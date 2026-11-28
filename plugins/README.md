@@ -11,6 +11,7 @@ there were two formats, the API would have holes.
 | `terminal/` | The person's shell in a PTY the core runs: several as tabs and desk buffers (`endue.terminal`, ADR 0037) |
 | `onboarding/` | First-run scenario |
 | `explorer/` | The folders the person allows as a tree (`endue.explorer`); files open through `desk.files` |
+| `astronomy/` | Interactive solar system, satellite catalog, world calendars, time scales and the 24 solar terms (`endue.astronomy`) |
 | `calendar/` | iCalendar (RFC 5545) files in month, week, day and agenda views (`endue.calendar`), with reminders and commands for agents |
 | `launcher/` | Launcher (`endue.launcher`, ADR 0217): a grid of every plugin that opens on the desk, over the whole app, the ones opened lately first, filtered as you type; shown by the account bar's first button, `Mod+Alt+L` or the palette. The desk has no dock |
 | `mail/` | The person's mail from the index as threads in mailboxes, invitations read and answered (iTIP, iMIP), changes through the connector's commands (`endue.mail`) |

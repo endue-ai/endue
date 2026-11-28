@@ -1,0 +1,53 @@
+{
+  "id": "endue.astronomy",
+  "name": "Solar system",
+  "version": "0.1.0",
+  "kind": "ui",
+  "autoload": true,
+  "description": "Explore planetary systems, world calendars and the 24 solar terms on one clock.",
+  "messages": "messages",
+  "entry": "ui/index.html",
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Solar system",
+      "titleMessage": "title",
+      "placement": "center",
+      "window": {
+        "size": {
+          "width": 1056,
+          "height": 760
+        }
+      }
+    }
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "endue.astronomy.open",
+        "title": "Explore the solar system",
+        "titleMessage": "open",
+        "keywords": [
+          "astronomy",
+          "orrery",
+          "planet",
+          "moon",
+          "calendar",
+          "태양계",
+          "천체",
+          "위성",
+          "음력",
+          "24절기"
+        ],
+        "runs": {
+          "command": "desk.plugins.open",
+          "args": {
+            "plugin": "endue.astronomy"
+          }
+        },
+        "agent": true,
+        "description": "Open the solar system simulator and its calendars."
+      }
+    ]
+  }
+}

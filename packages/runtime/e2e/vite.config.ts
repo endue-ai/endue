@@ -44,6 +44,7 @@ const plugins: Record<string, string> = {
   "endue.dock": join(repo, "e2e/fixtures/built-in/dock"),
   "endue.agents": join(repo, "plugins/agents"),
   "endue.local-agents": join(repo, "plugins/local-agents"),
+  "endue.astronomy": join(repo, "plugins/astronomy"),
   "endue.android-emulator": join(repo, "plugins/android-emulator"),
   "endue.memory": join(repo, "plugins/memory"),
   "endue.database": join(repo, "plugins/database"),
@@ -151,7 +152,10 @@ export function pluginFiles(): Plugin {
         }
         // The fixture theme market (?market=1 on the shell page names it https://market.test/).
         const market = /^\/market\/(.+)$/.exec(url.pathname)?.[1];
-        const match = /^\/plugins\/([^/]+)\/(.+)$/.exec(url.pathname);
+        // The SDK reads its catalogs at /<id>/messages/<language>.json, as desk-plugin:// serves them.
+        const match =
+          /^\/plugins\/([^/]+)\/(.+)$/.exec(url.pathname) ??
+          /^\/([^/]+)\/(messages\/[a-z]+\.json)$/.exec(url.pathname);
         if (!source && !match && market === undefined) return next();
         // As the app's scheme does: a host that names no surface is refused, and so is another
         // plugin's path on a surface's host.
