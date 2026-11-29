@@ -26,14 +26,21 @@ export interface Clock {
 }
 
 /** The refreshes the `refresh` lines name between `from` and `to`, those the display link told
- * nothing of put in; `undefined` with too few to count on. */
-export function displayClock(lines: readonly Line[], from: number, to: number): Clock | undefined {
+ * nothing of put in; `undefined` with too few to count on. `hz` is the rate the desk draws at, which
+ * is none faster than the display's: a link that tells less often leaves refreshes out. */
+export function displayClock(
+  lines: readonly Line[],
+  from: number,
+  to: number,
+  hz: number,
+): Clock | undefined {
   const told = lines
     .filter((l) => l.e === "refresh" && l.f.at >= from && l.f.at <= to)
     .map((l) => l.f.at as number)
     .sort((a, b) => a - b);
   if (told.length < 10) return undefined;
-  const one = median(told.slice(1).map((at, i) => at - (told[i] as number)));
+  const gap = median(told.slice(1).map((at, i) => at - (told[i] as number)));
+  const one = gap / Math.max(1, Math.round((gap * hz) / 1000));
   const refreshes: number[] = [];
   for (const at of told) {
     const last = refreshes.at(-1);
@@ -91,7 +98,7 @@ const within = (swing: readonly [number, number], settle: number): [number, numb
  */
 export function beat(lines: readonly Line[], shake: Shake, hz: number): Beat | undefined {
   const [from, to] = within(shake.swing, 1000);
-  const clock = displayClock(lines, from - 200, to + 200);
+  const clock = displayClock(lines, from - 200, to + 200, hz);
   const frames = lines.filter((l) => l.e === "frame" && l.f.shown && l.t >= from && l.t <= to);
   if (!clock || frames.length === 0) return undefined;
   const { refreshes, every } = clock;

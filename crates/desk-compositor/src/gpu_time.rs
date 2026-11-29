@@ -19,7 +19,8 @@ const STAMPS: u32 = 2;
 const BYTES: u64 = (STAMPS * wgpu::QUERY_SIZE) as u64;
 
 /// How far a slot is: its frame is being drawn, or drawn; its timestamps are being copied, or
-/// there. `GONE` when they are not to be had, the device being lost.
+/// there. `GONE` when they are not to be had: the device is lost, or wgpu dropped what was to say
+/// so, as it does when it refuses to configure a surface.
 const DRAWING: u8 = 0;
 const DRAWN: u8 = 1;
 const COPYING: u8 = 2;
@@ -33,6 +34,29 @@ pub struct GpuTime {
     pub frame: u64,
     /// From where its pass began to where it ended.
     pub took: Duration,
+}
+
+/// What wgpu is given to say that a slot is a step on. Dropped without a word, the slot is `GONE`.
+struct Next(Option<Arc<AtomicU8>>);
+
+impl Next {
+    fn of(state: &Arc<AtomicU8>) -> Next {
+        Next(Some(Arc::clone(state)))
+    }
+
+    fn is(mut self, now: u8) {
+        if let Some(state) = self.0.take() {
+            state.store(now, Ordering::Release);
+        }
+    }
+}
+
+impl Drop for Next {
+    fn drop(&mut self) {
+        if let Some(state) = self.0.take() {
+            state.store(GONE, Ordering::Release);
+        }
+    }
 }
 
 struct Slot {
@@ -64,18 +88,9 @@ impl Timer {
         if !device.features().contains(wgpu::Features::TIMESTAMP_QUERY) {
             return None;
         }
-        let buffer = |size, usage| {
-            device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some("desk-compositor timestamps"),
-                size,
-                usage,
-                mapped_at_creation: false,
-            })
-        };
-        let read = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
         let resolve = wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC;
         let slots = (0..SLOTS).map(|_| Slot {
-            buffer: buffer(BYTES, read),
+            buffer: buffer(device, BYTES, READ),
             frame: None,
             state: Arc::default(),
         });
@@ -85,7 +100,7 @@ impl Timer {
                 ty: wgpu::QueryType::Timestamp,
                 count: SLOTS * STAMPS,
             }),
-            resolved: buffer(resolved(SLOTS), resolve),
+            resolved: buffer(device, resolved(SLOTS), resolve),
             slots: slots.collect(),
             period: f64::from(queue.get_timestamp_period()),
         })
@@ -112,8 +127,8 @@ impl Timer {
 
     /// The commands of that pass are submitted.
     pub fn submitted(&self, slot: u32, queue: &wgpu::Queue) {
-        let state = Arc::clone(&self.slots[slot as usize].state);
-        queue.on_submitted_work_done(move || state.store(DRAWN, Ordering::Release));
+        let next = Next::of(&self.slots[slot as usize].state);
+        queue.on_submitted_work_done(move || next.is(DRAWN));
     }
 
     /// Take every frame not read yet a step on: the times that came since the last call, by their
@@ -126,7 +141,10 @@ impl Timer {
             let Some(frame) = slot.frame.take_if(|_| done) else {
                 continue;
             };
-            if there && let Some(ticks) = slot.ticks() {
+            if !there {
+                // wgpu may hold the old one mapped, or about to be.
+                slot.buffer = buffer(device, BYTES, READ);
+            } else if let Some(ticks) = slot.ticks() {
                 let took = Duration::from_nanos((ticks as f64 * self.period) as u64);
                 times.push(GpuTime { frame, took });
             }
@@ -154,11 +172,10 @@ impl Timer {
         queue.submit([encoder.finish()]);
         for (_, slot) in drawn {
             slot.state.store(COPYING, Ordering::Relaxed);
-            let state = Arc::clone(&slot.state);
+            let next = Next::of(&slot.state);
             slot.buffer
                 .map_async(wgpu::MapMode::Read, .., move |there| {
-                    let now = if there.is_ok() { THERE } else { GONE };
-                    state.store(now, Ordering::Release);
+                    next.is(if there.is_ok() { THERE } else { GONE });
                 });
         }
     }
@@ -175,7 +192,37 @@ impl Slot {
     }
 }
 
+/// What a slot's buffer is for.
+const READ: wgpu::BufferUsages = wgpu::BufferUsages::COPY_DST.union(wgpu::BufferUsages::MAP_READ);
+
+fn buffer(device: &wgpu::Device, size: u64, usage: wgpu::BufferUsages) -> wgpu::Buffer {
+    device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("desk-compositor timestamps"),
+        size,
+        usage,
+        mapped_at_creation: false,
+    })
+}
+
 /// Where `slot`'s timestamps are resolved to.
 fn resolved(slot: u32) -> u64 {
     u64::from(slot) * wgpu::QUERY_RESOLVE_BUFFER_ALIGNMENT
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::Ordering;
+
+    use super::{DRAWN, GONE, Next, THERE};
+
+    #[test]
+    fn a_slot_is_gone_once_what_was_to_say_how_far_it_is_is_dropped() {
+        let state = std::sync::Arc::default();
+        Next::of(&state).is(DRAWN);
+        assert_eq!(state.load(Ordering::Relaxed), DRAWN, "what it said stays");
+        drop(Next::of(&state));
+        assert_eq!(state.load(Ordering::Relaxed), GONE);
+        Next::of(&state).is(THERE);
+        assert_eq!(state.load(Ordering::Relaxed), THERE);
+    }
 }
