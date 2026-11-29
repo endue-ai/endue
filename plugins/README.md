@@ -95,10 +95,12 @@ Decoders that several plugins need live once, in a library plugin (kind `library
 nothing itself, is never turned off, and its modules run in the importing plugin's frame under that
 plugin's grants. Plugins import it as `@endue-ai/formats/<folder>/<file>.js` through an import map entry
 `"@endue-ai/formats/": "/endue.formats/lib/"`; workers, which import maps do not reach, import it by URL.
+`endue.owners` (ADR 0412) is a library too: it reads no files but the answers of the system's programs.
 
 | Plugin | Role |
 | --- | --- |
 | `formats/` (`endue.formats`) | Shared readers over a ranged `Source`, answering one `Archive` shape: `codecs` (deflate glue, bzip2, LZMA/xz, Zstandard, LZ4, LZW), `sevenzip`, `rar` (RAR 4 and 5, ADR 0051), `djvu` (pages, text, outline), `disk` (VHD, VHDX, VMDK, QCOW2, MBR, GPT, FAT, exFAT, ext, NTFS), `apple` (UDIF, HFS+, APFS, LZFSE), `packs` (SquashFS, AppImage, WIM); imported by `endue.archives` and `endue.reader` |
+| `owners/` (`endue.owners`) | Who owns each process on macOS and Linux: readers for the process table, folders, TCP listeners and git's work trees, command lines with their secrets masked, and one join that names the owner (run, agent, terminal, container, app, shell, system) and whether anything still holds the process; for Ports, Traffic and the Fleet board |
 
 The built-in themes: plugins of kind `theme` (ADR 0056, ADR 0057), values and the font and image files
 they name, no code. Installing one does not apply it: `desk.theme.active` names the one in force, set
