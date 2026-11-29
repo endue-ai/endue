@@ -56,6 +56,7 @@ impl Core {
             R::StoreSet(r) => (r.id, self.store_set(caller, r.params)),
             R::BrainSay(r) => (r.id, self.brain_say(caller, r.params)),
             R::BrainAsk(r) => (r.id, self.brain_ask(caller, r.params)),
+            R::BrainStop(r) => (r.id, self.brain_stop(caller, r.params)),
             R::BrainAgentsList(r) => (r.id, self.brain_agents_list(caller, r.params)),
             R::BrainAgentsCard(r) => (r.id, self.brain_agents_card(caller, r.params)),
             R::BrainSpacesList(r) => (r.id, self.brain_spaces_list(caller, r.params)),
@@ -137,6 +138,15 @@ impl Core {
             R::AccountSignOut(r) => (r.id, self.account_sign_out(caller, r.params)),
             R::AccountSettingsGet(r) => (r.id, self.account_settings_get(caller, r.params)),
             R::AccountSettingsUpdate(r) => (r.id, self.account_settings_update(caller, r.params)),
+            R::AccountConnectorsStatus(r) => {
+                (r.id, self.account_connectors_status(caller, r.params))
+            }
+            R::AccountConnectorsEnable(r) => {
+                (r.id, self.account_connectors_enable(caller, r.params))
+            }
+            R::AccountConnectorsDisable(r) => {
+                (r.id, self.account_connectors_disable(caller, r.params))
+            }
             R::AgentsList(r) => (r.id, self.agents_list(caller, r.params)),
             R::AgentsSessions(r) => (r.id, self.agents_sessions(caller, r.params)),
             R::AgentsTranscript(r) => (r.id, self.agents_transcript(caller, r.params)),
@@ -175,6 +185,15 @@ impl Core {
                 (r.id, self.studio_conversations_list(caller, r.params))
             }
             R::StudioChatAsk(r) => (r.id, self.studio_chat_ask(caller, r.params)),
+            R::StudioTopicsList(r) => (r.id, self.studio_topics_list(caller, r.params)),
+            R::StudioRoutinesList(r) => (r.id, self.studio_routines_list(caller, r.params)),
+            R::StudioMessagesList(r) => (r.id, self.studio_messages_list(caller, r.params)),
+            R::StudioChatSend(r) => (r.id, self.studio_chat_send(caller, r.params)),
+            R::StudioChatAttach(r) => (r.id, self.studio_chat_attach(caller, r.params)),
+            R::StudioChatStop(r) => (r.id, self.studio_chat_stop(caller, r.params)),
+            R::StudioConversationsRead(r) => {
+                (r.id, self.studio_conversations_read(caller, r.params))
+            }
             R::StudioSpacesList(r) => (r.id, self.studio_spaces_list(caller, r.params)),
             R::StudioSpacesGet(r) => (r.id, self.studio_spaces_get(caller, r.params)),
             r @ (R::ComputerPermissionsStatus(_)

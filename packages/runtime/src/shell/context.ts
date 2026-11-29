@@ -1,4 +1,6 @@
+import type { BrainTurnReason } from "../bridge/types";
 import type { ErisState } from "../eris/states";
+import type { TurnHandle } from "../eris/turn";
 import type { Platform } from "../input";
 import type { PluginWindows } from "../surface/host";
 import type { WindowDocs } from "../surface/window-docs";
@@ -29,7 +31,13 @@ export interface ShellCtx extends Ctx {
   /** Eris's controls for parts that make her react (the composer, the rail). */
   eris: {
     say(text: string, words?: { word: string; at: number }[]): void;
+    /** A turn that failed: her sentence, kept with what fixes it, and her oops (FT-01). */
+    fail?(text: string, reason: BrainTurnReason): void;
     setState(state: ErisState): void;
+    /** Start or end a spoken turn (FT-02), as a click on her does; the talk line's microphone. */
+    talk?(): void;
+    /** A typed line's turn, shown on her card (FT-06); `about`, the windows the line names. */
+    turn?(line: string, about?: string[]): TurnHandle | undefined;
   };
 }
 

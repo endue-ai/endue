@@ -19,6 +19,7 @@ import type {
   AccountStatus,
   BrainStatus,
   BrainStep,
+  BrainTurnHooks,
   LocalAgentsBridge,
   ShellBridge,
 } from "@endue-ai/runtime";
@@ -63,8 +64,13 @@ function permissionOf(scope: string): { permission: Permission; reason: string }
 /** The runtime's BrainStatus from the core's: credits the brain does not report count as none. */
 function statusOf(status: BrainStatusResult): BrainStatus {
   if (status.mode !== "cloud") return status;
-  const { credits, brain } = status;
-  return { mode: "cloud", credits: credits ?? 0, ...(brain ? { brain } : {}) };
+  const { credits, brain, answering } = status;
+  return {
+    mode: "cloud",
+    credits: credits ?? 0,
+    ...(brain ? { brain } : {}),
+    ...(answering ? { answering } : {}),
+  };
 }
 
 /** A directory answer, which the bridge passes through as the brain contract's type. */
@@ -94,7 +100,7 @@ function accountOf(status: CoreAccount): AccountStatus {
 /** A tool step of the turn, as the shell draws it. */
 function stepOf(data: BrainTurnData): BrainStep | undefined {
   if ((data.kind !== "tool" && data.kind !== "tool-result") || !data.tool) return undefined;
-  const { callId, command, provider, title, ok } = data.tool;
+  const { callId, command, provider, title, ok, message } = data.tool;
   return {
     kind: data.kind,
     callId,
@@ -102,18 +108,22 @@ function stepOf(data: BrainTurnData): BrainStep | undefined {
     provider,
     ...(title ? { title } : {}),
     ...(ok === undefined ? {} : { ok }),
+    ...(message ? { message } : {}),
   };
 }
 
 /**
  * brain.say, with the desk the person sees when the runtime gives it (ADR 0109), then that turn's
- * brain.turn events until it completes or fails: one reply.
+ * brain.turn events until it completes or fails: one reply. On the way `turn` hears the turn's id,
+ * her answer so far at each delta, and each approval of the turn's that waits for the person
+ * (FT-06).
  */
 function say(
   core: BridgeClient,
   text: string,
   onStep?: (step: BrainStep) => void,
   desk?: BrainDesk,
+  turn?: BrainTurnHooks,
 ): Promise<BrainReply> {
   return new Promise((resolve, reject) => {
     let turnId: string | undefined;
@@ -129,16 +139,32 @@ function say(
     const on = (data: BrainTurnData) => {
       if (done || data.turnId !== turnId) return;
       if (data.kind === "started") answer = "";
-      else if (data.kind === "delta") answer += data.text ?? "";
-      else if (data.kind === "completed") finish({ text: answer });
-      else if (data.kind === "error") finish({ text: data.text ?? "" });
+      else if (data.kind === "delta") {
+        answer += data.text ?? "";
+        turn?.answer?.(answer);
+      } else if (data.kind === "completed") finish({ text: answer });
+      else if (data.kind === "error")
+        finish({ text: data.text ?? "", ...(data.reason ? { reason: data.reason } : {}) });
       else {
         const step = stepOf(data);
         if (step) onStep?.(step);
       }
-      // offline and online: the core retries, so the reply keeps waiting.
+      // offline and online: the core retries, and ends the turn with no_brain when none answers.
+    };
+    /** The approvals of this turn still open, by id. */
+    const waiting = new Set<string>();
+    const settled = (id: string) => {
+      if (waiting.delete(id)) turn?.needs?.(id, false);
     };
     const off = core.onEvent((event) => {
+      if (event.event === "perm.approval") {
+        if (turnId === undefined || event.data.task !== turnId) return;
+        waiting.add(event.data.approvalId);
+        turn?.needs?.(event.data.approvalId, true);
+        return;
+      }
+      if (event.event === "perm.approval.done") return settled(event.data.approvalId);
+      if (event.event === "perm.settled") return settled(event.data.id);
       if (event.event !== "brain.turn") return;
       if (turnId === undefined) early.push(event.data);
       else on(event.data);
@@ -146,6 +172,7 @@ function say(
     core.call("brain.say", { text, ...(desk ? { desk } : {}), scope: SCOPE }).then(
       (result) => {
         turnId = result.turnId;
+        turn?.started?.(result.turnId);
         for (const data of early.splice(0)) on(data);
       },
       (error: unknown) => {
@@ -179,17 +206,29 @@ function microphone(core: BridgeClient): Pick<Audio, "capture" | "captures" | "s
     for (const listener of listeners) listener(inForce);
   });
   return {
-    async capture(onFrame, onEnded) {
+    async capture(onFrame, onEnded, options) {
       let captureId: string;
+      const transcribe = options?.transcribe;
       try {
-        ({ captureId } = await core.call("audio.capture.start", { scope: MIC }));
-      } catch {
+        ({ captureId } = await core.call("audio.capture.start", {
+          scope: MIC,
+          ...(transcribe ? { transcribe } : {}),
+        }));
+      } catch (e) {
+        // With words asked for, the core says why none can be had; no microphone opened (ADR 0406).
+        const code = (e as { code?: string }).code;
+        if (transcribe && code === "unsupported") return "unheard";
+        if (transcribe && code === "forbidden") return "speech-refused";
         return null;
       }
       const off = core.onEvent((event) => {
         if (event.event === "audio.ended" && event.data.captureId === captureId) {
           off();
           onEnded?.();
+          return;
+        }
+        if (event.event === "audio.heard" && event.data.captureId === captureId) {
+          options?.onHeard?.(event.data.text, event.data.final);
           return;
         }
         if (event.event !== "audio.frame" || event.data.captureId !== captureId) return;
@@ -301,7 +340,9 @@ export function shellBridge(core: BridgeClient): ShellBridge {
           await core.call("settings.set", { key: BRAIN_MODEL_KEYS[brain], value: model });
         },
       },
-      say: (text, onStep, desk) => say(core, text, onStep, desk),
+      say: (text, onStep, desk, turn) => say(core, text, onStep, desk, turn),
+      stop: (turnId) =>
+        core.call("brain.stop", { turnId, scope: SCOPE }).then((result) => result.stopped),
     },
     // A sweep's snapshot (ADR 0296): windows' last frames, kept under ~/.desk/snapshots.
     snapshots: {

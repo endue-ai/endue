@@ -34,6 +34,33 @@ describe("where her card goes", () => {
     const narrow = placeSaid(her(0, 40), { width: 400, height: 500 });
     expect(narrow.width).toBe(368);
   });
+
+  it("the_card_does_not_cover_the_field_in_use", () => {
+    // She floats over the window in use, its field just under her: the card goes above her.
+    const field = { x: 420, y: 460, width: 440, height: 36 };
+    const over = placeSaid(her(576, 300), DESK, { field });
+    expect(over.bottom).toBe(DESK.height - 300 + 12);
+    // A field above her and the talk line below: beside her, on the side that covers neither.
+    const both = placeSaid(her(400, 300), DESK, {
+      field: { ...field, y: 200 },
+      line: { x: 400, y: 460, width: 480, height: 48 },
+    });
+    expect(both).toEqual({ left: 16, top: 300, width: 372, maxHeight: 484 });
+    // Nothing to keep clear of: where it always went.
+    expect(placeSaid(her(576, 40), DESK, {})).toEqual(placeSaid(her(576, 40), DESK));
+  });
+
+  it("it_opens_from_the_talk_line_while_she_rests_there", () => {
+    const line = { x: 380, y: 720, width: 520, height: 48 };
+    const low = placeSaid(her(380, 720), DESK, { line, resting: true });
+    expect(low).toEqual({ left: 400, bottom: DESK.height - 720 + 12, width: 480, maxHeight: 692 });
+    // A talk line high on the desk: the card opens under it.
+    const high = placeSaid(her(380, 40), DESK, {
+      line: { ...line, y: 40 },
+      resting: true,
+    });
+    expect(high.top).toBe(40 + 48 + 12);
+  });
 });
 
 describe("what is kept as text", () => {
@@ -66,6 +93,7 @@ describe("what is kept as text", () => {
 describe("her card", () => {
   function desk() {
     const commands = new Map<string, () => unknown>();
+    const ran: string[] = [];
     const ctx = {
       store: new Store(emptyState("en")),
       runtime: {
@@ -73,6 +101,10 @@ describe("her card", () => {
           define: (id: string, spec: { run: () => unknown }) => {
             commands.set(id, spec.run);
             return () => commands.delete(id);
+          },
+          run: (id: string) => {
+            ran.push(id);
+            return Promise.resolve();
           },
         },
       },
@@ -82,8 +114,56 @@ describe("her card", () => {
     const said = mountSaid(document.body, ctx, soul);
     const card = () => document.querySelector<HTMLElement>(".eris-said");
     const text = () => card()?.querySelector(".eris-said-text")?.textContent ?? "";
-    return { said, card, text, soul, commands };
+    return { said, card, text, soul, commands, ran };
   }
+
+  it("a_no_brain_line_offers_choose_a_brain", () => {
+    const d = desk();
+    d.said.fail("I can't reach endue right now.", "no_brain");
+    d.said.update(false);
+    expect(d.card()?.hidden).toBe(false);
+    expect(d.text()).toContain("I can't reach endue");
+    const fix = d.card()?.querySelector<HTMLButtonElement>("[data-fix=no_brain]");
+    expect(fix?.textContent).toBe("Choose a brain");
+    fix?.click();
+    expect(d.ran).toEqual(["desk.eris.model"]);
+    expect(d.card()?.querySelector("[data-fix]")).toBeNull();
+    d.said.dispose();
+  });
+
+  it("the_words_so_far_show_while_she_listens", () => {
+    const d = desk();
+    const heard = () => d.card()?.querySelector<HTMLElement>(".eris-said-heard");
+    d.said.update(false);
+    expect(d.card()?.hidden).toBe(true);
+    d.said.hearing("what time");
+    expect(d.card()?.hidden).toBe(false);
+    expect(heard()?.hidden).toBe(false);
+    expect(heard()?.textContent).toBe("what time");
+    expect(heard()?.getAttribute("aria-live")).toBe("polite");
+    d.said.hearing("what time is it");
+    expect(heard()?.textContent).toBe("what time is it");
+    // Her answer comes under the person's words, which stay as the turn's first line.
+    d.said.say("It's ten past three, and the meeting with the design team starts at four.");
+    expect(heard()?.textContent).toBe("what time is it");
+    d.said.hearing("");
+    expect(heard()?.hidden).toBe(true);
+    d.said.dispose();
+  });
+
+  it("a_signed_out_line_offers_sign_in_and_other_failures_only_their_sentence", () => {
+    const d = desk();
+    d.said.fail("Sign in to endue so I can think with it.", "signed_out");
+    d.card()?.querySelector<HTMLButtonElement>("[data-fix=signed_out]")?.click();
+    expect(d.ran).toEqual(["desk.account.sign-in"]);
+    d.said.fail("Something went wrong on my side.", "failed");
+    expect(d.card()?.querySelector("[data-fix]")).toBeNull();
+    // The next line clears what the last failure offered.
+    d.said.fail("I can't reach endue right now.", "no_brain");
+    d.said.say("Hello.");
+    expect(d.card()?.querySelector("[data-fix]")).toBeNull();
+    d.said.dispose();
+  });
 
   it("keeps a long line until the person closes it, and brings her last lines back", () => {
     const d = desk();

@@ -1,11 +1,14 @@
+import { SAMPLE_WORDS, type ScriptedWord, scriptedMic } from "./browser-mic";
+import { type Errand, type HeldTurn, turnsOf } from "./browser-turns";
 import { agentCard, type Directory, listAgents, listTasks, sampleDirectory } from "./directory";
+import userHello from "./envelopes/user-hello.json";
 import { type LocalStub, type LocalStubOptions, localAgentsStub } from "./local-agents";
 import type { StudioStub } from "./studio";
+import { type ThreadStub, threadStub } from "./studio-thread";
 import type {
   AccountStatus,
   AudioLevels,
   Bands,
-  BrainReply,
   BrainStatus,
   BrainStep,
   ShellBridge,
@@ -33,7 +36,7 @@ export interface BrowserBridgeOptions {
    * The errands Eris runs for a line before she answers (ADR 0089), or undefined for none; the
    * default sends a line about mail to the mail plugin (`sampleErrand`).
    */
-  errand?: (text: string) => { steps: BrainStep[]; reply: string } | undefined;
+  errand?: Errand;
   /**
    * The agent programs on this computer (ADR 0110): fixture ones when given (the dev page), none
    * otherwise, so the shell fixtures keep their agent bar.
@@ -45,6 +48,8 @@ export interface BrowserBridgeOptions {
    * agent directory.
    */
   studio?: StudioStub;
+  /** What the stub microphone's recogniser hears (`browser-mic.ts`); default `SAMPLE_WORDS`. */
+  heard?: readonly ScriptedWord[];
 }
 
 /** The stub plus the knobs tests and the dev page turn. */
@@ -64,6 +69,14 @@ export interface BrowserBridge extends ShellBridge {
     approveSignIn(): void;
     /** Put the account in any state, as account.changed would (a failure with its reason, say). */
     setAccount(status: AccountStatus): void;
+    /** What the stub microphone's recogniser hears from the next capture on; [] for nothing. */
+    hear(words: readonly ScriptedWord[]): void;
+    /** Hold Eris's next turn open, for the test to drive it (`turn`) or the person to stop it. */
+    holdTurn(): void;
+    /** The turn held open now. */
+    turn(): HeldTurn | undefined;
+    /** The agents' conversations (ADR 0411): their messages, and a run a test holds open. */
+    thread: ThreadStub;
   };
 }
 
@@ -133,7 +146,7 @@ export function wordTimes(text: string, msPerChar = 55): WordTime[] {
 }
 
 /** studio.* as the shell calls it, answered by the studio stub as the runtime (`desk`). */
-function studioShell(stub: StudioStub, opened: string[]): StudioShellBridge {
+function studioShell(stub: StudioStub, opened: string[], thread: ThreadStub): StudioShellBridge {
   const scope = { permission: "studio:manage" } as const;
   const on = <M extends keyof StudioStub["handlers"]>(method: M) => {
     const handler = stub.handlers[method];
@@ -149,6 +162,16 @@ function studioShell(stub: StudioStub, opened: string[]): StudioShellBridge {
     spaces: async () => (await on("studio.spaces.list")({ scope }, "desk")).spaces,
     space: async (spaceId) => on("studio.spaces.get")({ spaceId, scope }, "desk"),
     ask: async (question) => on("studio.chat.ask")({ ...question, scope }, "desk"),
+    thread: thread.bridge,
+    side: {
+      topics: async (agentId) =>
+        (await on("studio.topics.list")({ agentId, scope }, "desk")).topics,
+      threads: async (agentId, topicId) =>
+        (await on("studio.conversations.list")({ agentId, topicId, limit: 50, scope }, "desk"))
+          .conversations,
+      routines: async (agentId) =>
+        on("studio.routines.list")({ agentId, limit: 50, scope }, "desk"),
+    },
     async open(url) {
       opened.push(url);
     },
@@ -179,13 +202,25 @@ export function browserBridge(options: BrowserBridgeOptions): BrowserBridge {
     return p ? sampleEnvelope(p.envelope, options.now() - p.at) : SILENT;
   };
 
+  let heard = options.heard;
+  const mic = scriptedMic(
+    options.now,
+    () => userHello,
+    sampleEnvelope,
+    () => heard ?? SAMPLE_WORDS,
+  );
+
   const local = options.localAgents
     ? localAgentsStub({ epoch: options.epoch ?? Date.now(), ...options.localAgents })
     : undefined;
+  const wallNow = () => (options.epoch === undefined ? Date.now() : options.epoch + options.now());
+  const thread = threadStub(options.studio?.conversations ?? [], wallNow);
+  for (const c of options.studio?.side.threads ?? []) thread.seed(c);
+  const turns = turnsOf(options.errand ?? sampleErrand, (text) => wordTimes(text));
 
   return {
     ...(local ? { localAgents: local } : {}),
-    ...(options.studio ? { studio: studioShell(options.studio, opened) } : {}),
+    ...(options.studio ? { studio: studioShell(options.studio, opened, thread) } : {}),
     storage: {
       async get<T>(key: string) {
         const raw = store.getItem(PREFIX + key);
@@ -202,7 +237,11 @@ export function browserBridge(options: BrowserBridgeOptions): BrowserBridge {
       },
     },
     audio: {
-      levels: () => ({ user: level("user"), eris: level("eris") }),
+      levels: () => {
+        mic.pump();
+        return { user: level("user"), eris: level("eris") };
+      },
+      capture: mic.capture,
     },
     brain: {
       async status() {
@@ -215,17 +254,8 @@ export function browserBridge(options: BrowserBridgeOptions): BrowserBridge {
             : { mode: "cloud", credits: 1200, brain: chosen };
         return brain;
       },
-      async say(text, onStep): Promise<BrainReply> {
-        const errand = (options.errand ?? sampleErrand)(text);
-        for (const step of errand?.steps ?? []) {
-          onStep?.(structuredClone(step));
-          await Promise.resolve();
-        }
-        const reply =
-          errand?.reply ??
-          (text.trim() ? `I'll look into "${text.trim()}" and tell you.` : "I'm here.");
-        return { text: reply, words: wordTimes(reply) };
-      },
+      say: turns.say,
+      stop: turns.stop,
     },
     account: {
       status: () => wire(account),
@@ -261,6 +291,12 @@ export function browserBridge(options: BrowserBridgeOptions): BrowserBridge {
           changed({ state: "signed-in", profile: { ...SAMPLE_PROFILE } });
       },
       setAccount: (status) => changed(structuredClone(status)),
+      holdTurn: () => turns.hold(),
+      thread,
+      turn: () => turns.held(),
+      hear(words) {
+        heard = words;
+      },
       play(source, envelope, at) {
         playing[source] = { envelope, at: at ?? options.now() };
       },

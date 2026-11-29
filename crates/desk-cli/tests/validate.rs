@@ -61,6 +61,28 @@ fn the_github_connector_validates_as_an_http_connector_without_an_entry() {
 }
 
 #[test]
+fn the_social_connector_validates_as_an_endue_connector_with_no_code() {
+    let dir = repo().join("plugins/social");
+    let out = desk(&["plugin", "validate", dir.to_str().unwrap()]);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stderr}");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        "ok endue.social 0.1.0 (connector plugin)\n"
+    );
+    let mut files: Vec<String> = fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    files.sort();
+    assert_eq!(
+        files,
+        ["README.md", "plugin.json"],
+        "no script, wasm or page"
+    );
+}
+
+#[test]
 fn with_json_validate_prints_one_json_line_either_way() {
     let dir = repo().join("plugins/github");
     let out = desk(&["--json", "plugin", "validate", dir.to_str().unwrap()]);
@@ -276,4 +298,45 @@ fn a_library_that_runs_contributes_or_asks_fails_and_names_each_field() {
 fn usage_errors_exit_2() {
     assert_eq!(desk(&["plugin"]).status.code(), Some(2));
     assert_eq!(desk(&["nope"]).status.code(), Some(2));
+}
+
+/// A connector over the endue account's connectors with made-up tools (ADR 0409).
+const GADGET: &str = r#"{ "id": "fixture.gadget", "name": "Gadget", "version": "0.1.0",
+  "kind": "connector",
+  "contributes": { "commands": [
+    { "id": "fixture.gadget.thing.send", "title": "Send a thing", "irreversible": true } ] },
+  "connector": { "binding": "endue", "auth": { "kind": "endue" },
+    "resources": [{ "kind": "entry", "actions": ["fixture.gadget.thing.send"] }],
+    "sync": { "mode": "pull" },
+    "endue": { "tools": ["thing_read", "thing_send"],
+      "requests": [{ "tool": "thing_read", "items": "/items", "map": "thing" }],
+      "maps": { "thing": { "kind": "entry", "fields": { "id": "/id", "title": "/text" } } },
+      "actions": { "fixture.gadget.thing.send": { "tool": "thing_send", "risk": "send" } } } } }"#;
+
+#[test]
+fn an_endue_connector_validates_without_an_entry_and_names_what_does_not_resolve() {
+    let good = plugin_dir("endue-good", GADGET);
+    let out = desk(&["plugin", "validate", good.to_str().unwrap()]);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stderr}");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        "ok fixture.gadget 0.1.0 (connector plugin)\n"
+    );
+
+    let broken = GADGET
+        .replace(r#""irreversible": true"#, r#""irreversible": false"#)
+        .replace(r#""map": "thing""#, r#""map": "other""#)
+        .replace(r#""actions": { "fixture"#, r#""actions": { "fixture.gadget.thing.forget": { "tool": "thing_send", "risk": "read" }, "fixture"#);
+    let bad = plugin_dir("endue-bad", &broken);
+    let out = desk(&["plugin", "validate", bad.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    for problem in [
+        "/connector/endue/requests/0/map: other is not one of the endue block's maps",
+        "/connector/endue/actions/fixture.gadget.thing.forget: fixture.gadget.thing.forget is not in contributes.commands",
+        "/connector/endue/actions/fixture.gadget.thing.send/risk: fixture.gadget.thing.send calls a send or destructive tool, so it must be irreversible",
+    ] {
+        assert!(stderr.contains(problem), "missing {problem} in:\n{stderr}");
+    }
 }

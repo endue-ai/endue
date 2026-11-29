@@ -118,6 +118,42 @@ describe("the shell bridge over the core", () => {
     expect(listening()).toBe(before);
   });
 
+  test("deltas_reach_the_runtime_as_they_arrive", async () => {
+    const { stub, bridge, calls } = setup({
+      "brain.say": () => ({ turnId: "t7" }),
+      "brain.stop": () => ({ stopped: true }),
+    });
+    const heard: string[] = [];
+    const reply = bridge.brain.say("hello?", undefined, undefined, {
+      started: (id) => heard.push(`started ${id}`),
+      answer: (soFar) => heard.push(soFar),
+      needs: (id, waiting) => heard.push(`${id} ${waiting ? "waits" : "answered"}`),
+    });
+    await tick();
+    stub.emit(turn("t7", "delta", "hel"));
+    stub.emit(turn("t8", "delta", "nope"));
+    // An approval of this turn waits for the person; another turn's is not this card's.
+    const approval = { caller: "agent:eris", action: "fs.write", target: "/tmp/a" };
+    stub.emit({
+      event: "perm.approval",
+      data: { ...approval, approvalId: "a1", task: "t7" },
+    } as BridgeEvent);
+    stub.emit({
+      event: "perm.approval",
+      data: { ...approval, approvalId: "a2", task: "t8" },
+    } as BridgeEvent);
+    stub.emit({ event: "perm.settled", data: { kind: "approval", id: "a1" } });
+    stub.emit(turn("t7", "delta", "lo"));
+    await expect(bridge.brain.stop?.("t7")).resolves.toBe(true);
+    stub.emit(turn("t7", "completed"));
+    await expect(reply).resolves.toEqual({ text: "hello" });
+    expect(heard).toEqual(["started t7", "hel", "a1 waits", "a1 answered", "hello"]);
+    expect(calls().at(-1)).toEqual({
+      method: "brain.stop",
+      params: { turnId: "t7", scope: SCOPE },
+    });
+  });
+
   test("brain.say sends the desk the person sees with the line (ADR 0109)", async () => {
     const { stub, bridge, calls } = setup({ "brain.say": () => ({ turnId: "t7" }) });
     const desk = {
@@ -179,6 +215,17 @@ describe("the shell bridge over the core", () => {
     const idle = refused.listening();
     await expect(refused.bridge.brain.say("hello?")).rejects.toMatchObject({ code: "unsupported" });
     expect(refused.listening()).toBe(idle);
+  });
+
+  test("an_error_carries_its_reason", async () => {
+    const { stub, bridge } = setup({ "brain.say": () => ({ turnId: "t9" }) });
+    const reply = bridge.brain.say("hello?");
+    await tick();
+    stub.emit({
+      event: "brain.turn",
+      data: { turnId: "t9", kind: "error", text: "No brain.", reason: "no_brain" },
+    });
+    await expect(reply).resolves.toEqual({ text: "No brain.", reason: "no_brain" });
   });
 
   test("brain.say hands each of Eris's errands to onStep as it happens (ADR 0089)", async () => {

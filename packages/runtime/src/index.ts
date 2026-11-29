@@ -13,12 +13,16 @@ export type {
   Bands,
   BrainStatus,
   BrainStep,
+  BrainTurnHooks,
   LocalAgentEvent,
   LocalAgentsBridge,
   LocalAsk,
   LocalSessionQuery,
   ShellBridge,
+  StudioLine,
   StudioShellBridge,
+  StudioSideBridge,
+  StudioThreadBridge,
 } from "./bridge/types";
 export { type Clock, ManualClock, realClock, type Tween, tween } from "./clock";
 export { comboOf, type KeyLike, type Platform, ShortcutRouter } from "./input";

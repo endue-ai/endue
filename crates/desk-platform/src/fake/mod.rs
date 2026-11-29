@@ -1,6 +1,6 @@
 //! An in-process fake of endue AI's platform subset (specs/platform/v0), for tests only (feature
 //! `fake`): a small HTTP/1.1 server on 127.0.0.1 that keeps agents, their facets, one catalog agent,
-//! conversations and the person's own account in memory, checks the bearer token, answers the
+//! conversations, topics, routines and the person's own account in memory, checks the bearer token, answers the
 //! platform's envelopes and error
 //! envelopes, and records every request it saw. Nothing leaves this machine.
 
@@ -16,11 +16,17 @@ use serde_json::Value;
 mod account;
 mod board;
 mod chat;
+mod connectors;
+mod media;
 mod routes;
+mod side;
 mod spaces;
 mod state;
+mod stream;
 
 pub use account::FakeAccount;
+pub use connectors::{FakeConnector, FakeConnectors, FakeKey};
+pub use media::{FakeUpload, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES};
 pub use spaces::FakeSpace;
 pub use state::State;
 
@@ -35,6 +41,8 @@ pub struct Seen {
     pub headers: BTreeMap<String, String>,
     /// The JSON body, `Null` when there was none.
     pub body: Value,
+    /// A body that is not JSON, as it came (an upload's bytes); empty for a JSON one.
+    pub raw: Vec<u8>,
 }
 
 /// The fake platform: its state behind a lock, served until it is dropped with the test process.
@@ -91,26 +99,42 @@ fn serve(stream: TcpStream, state: &Mutex<State>) {
     let Some(seen) = read_request(&mut reader) else {
         return;
     };
-    let (delay, picture, (status, body)) = {
+    let (delay, picture, extra, script, (status, body)) = {
         let mut state = state.lock().unwrap_or_else(|p| p.into_inner());
         state.seen.push(seen.clone());
-        let mut bytes = state.pictures.get(&seen.path).cloned();
+        let bytes = state.pictures.get(&seen.path).cloned();
         let answer = match bytes {
             Some(_) => (200, None),
             None => routes::answer(&mut state, &seen),
         };
-        if answer.0 == 200 && chat::is_run(&seen) {
-            bytes = Some((
-                "text/event-stream".to_owned(),
-                state.chat_stream.as_bytes().to_vec(),
-            ));
-        }
-        (state.delay, bytes, answer)
+        let script = match chat::stream_of(&seen) {
+            Some((conversation, run)) if answer.0 == 200 => Some(stream::Script {
+                conversation: conversation.to_owned(),
+                text: if run {
+                    state.chat_stream.clone()
+                } else {
+                    state.attach_stream.clone().unwrap_or_default()
+                },
+                gap: state.chat_gap,
+                hold: state.chat_hold,
+            }),
+            _ => None,
+        };
+        let extra = if seen.path.starts_with("/api/public/v1/connectors") {
+            state.connectors.headers.clone()
+        } else {
+            BTreeMap::new()
+        };
+        (state.delay, bytes, extra, script, answer)
     };
     if let Some(delay) = delay {
         thread::sleep(delay);
     }
-    // A picture or run stream uses its own media type; the other answers are JSON.
+    if let Some(script) = script {
+        stream::write(writer, state, script);
+        return;
+    }
+    // A picture uses its own media type; the other answers are JSON.
     let (kind, payload) = match picture {
         Some((kind, bytes)) => (kind, bytes),
         None => (
@@ -118,8 +142,12 @@ fn serve(stream: TcpStream, state: &Mutex<State>) {
             body.map(|b| b.to_string().into_bytes()).unwrap_or_default(),
         ),
     };
+    let extra: String = extra
+        .iter()
+        .map(|(name, value)| format!("{name}: {value}\r\n"))
+        .collect();
     let head = format!(
-        "HTTP/1.1 {status} {}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\n\
+        "HTTP/1.1 {status} {}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\n{extra}\
          Connection: close\r\n\r\n",
         reason(status),
         payload.len()
@@ -174,6 +202,7 @@ fn read_request(reader: &mut BufReader<TcpStream>) -> Option<Seen> {
         path: decode(path),
         query,
         headers,
+        raw: if body.is_null() { bytes } else { Vec::new() },
         body,
     })
 }
@@ -241,6 +270,8 @@ fn reason(status: u16) -> &'static str {
         404 => "Not Found",
         409 => "Conflict",
         410 => "Gone",
+        429 => "Too Many Requests",
+        503 => "Service Unavailable",
         _ => "Status",
     }
 }

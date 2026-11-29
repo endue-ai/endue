@@ -6,8 +6,7 @@
  * sleep once quiet (ADR 0164). Delegated work brings her out of the talk line while its moons
  * are present and she docks again once the last one leaves (rest.ts, ADR 0254).
  */
-import userHello from "../bridge/envelopes/user-hello.json";
-import type { Bands, WordTime } from "../bridge/types";
+import type { Bands, BrainTurnReason, WordTime } from "../bridge/types";
 import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { h, listen } from "../shell/dom";
@@ -15,11 +14,11 @@ import { draggable } from "../shell/drag";
 import { IDLE } from "../shell/ticker";
 import { erisText } from "./copy";
 import { BODY } from "./draw";
-import { audioContext, openMic, sampleEar } from "./ear";
+import { audioContext, openMic } from "./ear";
 import { mountErrands } from "./errand";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
-import { speakAloud } from "./mouth";
+import { voiceIf } from "./mouth";
 import { atWork, homeOf, pillOf, Rest, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
 import { mountSaid } from "./said";
@@ -28,6 +27,7 @@ import { createScene } from "./scene";
 import { type ErisState, REST_MS } from "./states";
 import { defineSummon } from "./summon";
 import { Talk } from "./talk";
+import { mountTurns, type TurnHandle } from "./turn";
 import { type Cue, PULSE_TO_RIM_MS, Voice } from "./voice";
 
 const DEFAULT_TOP = 40;
@@ -41,7 +41,11 @@ function louder(host: Bands, heard: Bands): number[] {
 
 export interface ErisHandle {
   say(text: string, words?: WordTime[]): void;
+  /** A failed turn (FT-01): her sentence, kept with what fixes it, and her oops. */
+  fail(text: string, reason: BrainTurnReason): void;
   setState(state: ErisState): void;
+  /** A typed line's turn: its card (FT-06), fed as the line goes; `about`, the windows it names. */
+  turn(line: string, about?: string[]): TurnHandle;
   /** Start a spoken turn (or, while she listens, stop listening and answer). */
   talk(): void;
   dispose(): void;
@@ -71,7 +75,11 @@ export function mountEris(
     scene.body,
   );
   root.append(el, soul.live);
-  const said = mountSaid(root, ctx, soul.el);
+  // The card's changes are said where her lines are, once per change.
+  const turns = mountTurns(ctx, (text) => {
+    soul.live.textContent = text;
+  });
+  const said = mountSaid(root, ctx, soul.el, turns.card);
 
   const voice = new Voice();
   let dragging: { x: number; y: number } | null = null;
@@ -110,6 +118,18 @@ export function mountEris(
   const setState = (state: ErisState) => {
     ctx.store.set((s) => ({ eris: { ...s.eris, state } }));
   };
+  /** A failed turn (FT-01): her sentence, kept with what fixes it, and her oops. */
+  const fail = (text: string, reason: BrainTurnReason) => {
+    // The person stopped it (FT-06): a plain line, no oops; her turn's card says how it ended.
+    if (reason === "stopped") {
+      speakLine(text, undefined);
+      return;
+    }
+    said.fail(text, reason);
+    soul.stop(ctx.ticker.now());
+    soul.live.textContent = text;
+    setState("oops");
+  };
   const errands = mountErrands(
     () => (root.closest(".shell") as HTMLElement | null) ?? document.body,
     ctx,
@@ -126,18 +146,38 @@ export function mountEris(
       }
       return (await openMic(ctx.store.get().lang, audio, ctx.bridge.audio)) ?? "none";
     },
-    sampleEar: (at) => sampleEar(userHello, at),
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
+      const turn = turns.begin(text);
       try {
-        return await errands.say(text, (step) => errands.step(step));
+        const step = (s: Parameters<typeof errands.step>[0]) => {
+          errands.step(s);
+          turn.step(s);
+        };
+        const reply = await errands.say(text, step, undefined, turn.hooks);
+        turn.end(reply);
+        return reply;
+      } catch (error) {
+        turn.end({ text: "", reason: "failed" });
+        throw error;
       } finally {
         await errands.finish();
       }
     },
+    hearing: (words) => said.hearing(words),
+    typeInstead: (line) => {
+      if (line) speakLine(line, undefined);
+      // The talk line, with the caret in it.
+      (root.ownerDocument.getElementById("composer-input") as HTMLInputElement | null)?.focus();
+    },
+    failed: (text, reason) => fail(text, reason),
     line: (text, words, pulses) => speakLine(text, words, pulses),
-    voice: speakAloud,
+    voice: voiceIf(() => {
+      const s = ctx.store.get();
+      const mode = s.modes.find((m) => m.manifest.id === s.modeId) ?? s.modes[0];
+      return mode?.eris.manner.voice ?? false;
+    }),
     setState,
     hush: () => {
       const now = ctx.ticker.now();
@@ -224,8 +264,11 @@ export function mountEris(
     const p = position();
     el.style.left = `${p.x}px`;
     el.style.top = `${p.y}px`;
+    turns.card.tick();
     said.update(shown);
-    said.place({ x: p.x, y: p.y, width: BODY.width, height: BODY.height }, size());
+    // What the card keeps clear of is measured only while it shows.
+    const avoid = said.el.hidden ? undefined : turns.avoid(root, resting);
+    said.place({ x: p.x, y: p.y, width: BODY.width, height: BODY.height }, size(), avoid);
 
     // While the microphone question is open she does nothing and waits: its answer wakes her.
     const still =
@@ -325,7 +368,9 @@ export function mountEris(
     say(text, words) {
       speakLine(text, words);
     },
+    fail,
     setState,
+    turn: (line, about) => turns.begin(line, about),
     talk() {
       wake();
       talk.toggle(ctx.ticker.now());
@@ -334,6 +379,7 @@ export function mountEris(
       observer?.disconnect();
       talk.dispose();
       errands.dispose();
+      turns.dispose();
       for (const off of offs) off();
       el.remove();
       said.dispose();

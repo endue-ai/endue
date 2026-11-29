@@ -20,9 +20,15 @@ import type {
   StudioAgentsPictureResult,
   StudioChatAskParams,
   StudioChatAskResult,
+  StudioChatEventData,
+  StudioChatSendParams,
+  StudioChatSendResult,
   StudioConversation,
+  StudioMessagesListResult,
+  StudioRoutinesListResult,
   StudioSpace,
   StudioSpacesGetResult,
+  StudioTopic,
 } from "@endue-ai/bridge";
 
 /**
@@ -50,6 +56,13 @@ export interface CaptureFrame {
   atMs: number;
 }
 
+/** What a capture turns into words (ADR 0406). */
+export interface CaptureOptions {
+  transcribe?: { lang: "ko" | "en" };
+  /** The words so far (`final` false), then the final words once (`final` true). */
+  onHeard?(text: string, final: boolean): void;
+}
+
 /** A capture the runtime started. */
 export interface MicCapture {
   readonly captureId: string;
@@ -63,7 +76,7 @@ export interface CaptureInForce {
 }
 
 /** A brain the desk can choose for Eris (ADR 0094); claude is the person's Claude Code (ADR 0109). */
-export type BrainName = "endue" | "local" | "echo" | "claude";
+export type BrainName = "endue" | "local" | "echo" | "claude" | "codex";
 
 /**
  * Which brain answers. `brain` is the one the desk chose, where it can choose; `fallback` marks the
@@ -71,7 +84,7 @@ export type BrainName = "endue" | "local" | "echo" | "claude";
  */
 export type BrainStatus =
   | { mode: "local"; model: string; brain?: BrainName; fallback?: boolean }
-  | { mode: "cloud"; credits: number; brain?: BrainName }
+  | { mode: "cloud"; credits: number; brain?: BrainName; answering?: BrainName }
   | { mode: "offline"; brain?: BrainName };
 
 export interface WordTime {
@@ -80,8 +93,20 @@ export interface WordTime {
   at: number;
 }
 
+/** Why a turn failed (FT-01), for the desk to offer what fixes it; `text` is the sentence. */
+export type BrainTurnReason =
+  | "no_brain"
+  | "signed_out"
+  | "read_only"
+  | "too_many_steps"
+  | "failed"
+  /** The person stopped the turn (FT-06, ADR 0409). */
+  | "stopped";
+
 export interface BrainReply {
   text: string;
+  /** Set when the turn failed: `text` is then Eris's sentence about it. */
+  reason?: BrainTurnReason;
   /** TTS word timestamps when the voice has them. */
   words?: WordTime[];
 }
@@ -100,6 +125,18 @@ export interface BrainStep {
   title?: string;
   /** tool-result only: whether the command answered without an error. */
   ok?: boolean;
+  /** tool-result of a failed call only: the first line of the command's error (FT-06). */
+  message?: string;
+}
+
+/** What a turn tells as it goes, besides its steps (FT-06, ADR 0409). */
+export interface BrainTurnHooks {
+  /** The turn has its id: the one brain.stop takes. */
+  started?(turnId: string): void;
+  /** Her answer so far, each time more of it arrives. */
+  answer?(soFar: string): void;
+  /** A call of the turn waits for the person's approval (perm.approval), or no longer does. */
+  needs?(approvalId: string, waiting: boolean): void;
 }
 
 /** The desk's endue ID, as account.* answers it; no token ever reaches the runtime (ADR 0111). */
@@ -200,6 +237,41 @@ export interface LocalAgentsBridge {
  * desk is signed in (studio.*, ADR 0122 and ADR 0129). The token stays in the core.
  */
 export type StudioQuestion = Omit<StudioChatAskParams, "scope">;
+/** The person's line in an agent's window (ADR 0411). */
+export type StudioLine = Omit<StudioChatSendParams, "scope">;
+
+/**
+ * An agent's conversation as its window reads and writes it (ADR 0411). Only the shell sends, as
+ * the person's own act, so a send asks nothing; a run's steps come back to the shell alone.
+ */
+export interface StudioThreadBridge {
+  /** Messages before the message `before`, the newest first page without it. */
+  messages(conversationId: string, before?: string): Promise<StudioMessagesListResult>;
+  /** Send the person's line; its steps arrive through `onEvent`. */
+  send(line: StudioLine): Promise<StudioChatSendResult>;
+  /** Follow a run already going in the conversation. */
+  attach(conversationId: string, agentId: string): Promise<void>;
+  /** Stop a run in flight. */
+  stop(conversationId: string, runId: string): Promise<void>;
+  /** Mark the conversation read; returns when it was last read before. */
+  read(conversationId: string): Promise<string | undefined>;
+  /** Hear each step of the runs this shell sent or attached to; returns the unsubscribe. */
+  onEvent(listener: (event: StudioChatEventData) => void): () => void;
+}
+
+/**
+ * The side of an agent's window beyond its conversations (ADR 0411, FT-07): the agent's topics, a
+ * topic's threads read when it unfolds, and its routines. Read-only; a new thread is a send with
+ * its `topicId`.
+ */
+export interface StudioSideBridge {
+  /** The agent's topics, the most recently active first. */
+  topics(agentId: string): Promise<StudioTopic[]>;
+  /** One topic's threads: conversations, the most recently active first. */
+  threads(agentId: string, topicId: string): Promise<StudioConversation[]>;
+  /** The first page of the agent's routines and how many it has. */
+  routines(agentId: string): Promise<StudioRoutinesListResult>;
+}
 
 export interface StudioShellBridge {
   /** Every agent of the person's that is not deleted, the newest first. */
@@ -216,6 +288,10 @@ export interface StudioShellBridge {
   space(spaceId: string): Promise<StudioSpacesGetResult>;
   /** Ask one agent or the selected space's Front Desk through the runtime. */
   ask?(question: StudioQuestion): Promise<StudioChatAskResult>;
+  /** An agent's conversation (ADR 0411); absent on an older host, which keeps the ask form. */
+  thread?: StudioThreadBridge;
+  /** An agent's topics and routines (ADR 0411); absent on an older host, whose side lists conversations only. */
+  side?: StudioSideBridge;
   /** Open one of endue.ai's pages (an https URL) in the system browser. */
   open(url: string): Promise<void>;
 }
@@ -237,13 +313,17 @@ export interface ShellBridge {
     /**
      * Capture the microphone as the runtime (audio.capture, ADR 0245): `onFrame` hears every 20 ms
      * frame until `stop`, and `onEnded` once if the capture ends first (the person stopped it, the
-     * device went). Null when the person or the OS refuses, or there is no microphone. Hosts
-     * without a core leave it out.
+     * device went). With `transcribe`, the core's on-device recogniser turns it into words
+     * (ADR 0406): `onHeard` hears the words so far, then the final words once it stops. Null when
+     * the person or the OS refuses the microphone, or there is none; with `transcribe`, `unheard`
+     * when nothing here recognises the language and `speech-refused` when the OS refuses
+     * recognition (no microphone opens for either). Hosts without a core leave it out.
      */
     capture?(
       onFrame: (frame: CaptureFrame) => void,
       onEnded?: () => void,
-    ): Promise<MicCapture | null>;
+      options?: CaptureOptions,
+    ): Promise<MicCapture | "unheard" | "speech-refused" | null>;
     /**
      * Hear the captures in force, whoever started them: the list now, then on every change;
      * returns the unsubscribe.
@@ -268,7 +348,17 @@ export interface ShellBridge {
      * One turn of Eris's loop: its hand-offs reach `onStep` as they happen, then the reply. `desk`
      * is what the person sees as they say it (ADR 0109), so Eris knows which plugin it is for.
      */
-    say(text: string, onStep?: (step: BrainStep) => void, desk?: BrainDesk): Promise<BrainReply>;
+    say(
+      text: string,
+      onStep?: (step: BrainStep) => void,
+      desk?: BrainDesk,
+      turn?: BrainTurnHooks,
+    ): Promise<BrainReply>;
+    /**
+     * Stop a turn this desk started (FT-06): it calls nothing more, its local agent runs stop, and
+     * it ends as `stopped`. False when the turn had already ended. Hosts without it leave it out.
+     */
+    stop?(turnId: string): Promise<boolean>;
   };
   /**
    * Pictures of windows for a sweep's snapshot, and a place to keep them (ADR 0296): `window` is a

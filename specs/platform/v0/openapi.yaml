@@ -35,6 +35,10 @@ tags:
       the rooms answer an envelope.
   - name: memories
     description: ai-agent-service, under /api/v1/ai. Every answer is a success envelope.
+  - name: topics
+    description: ai-agent-service, under /api/v1/ai. Every answer is a success envelope.
+  - name: routines
+    description: ai-agent-service, under /api/v1/ai. Every answer is a success envelope.
   - name: artifacts
     description: artifact-service. A list answers its rows in data, with meta.pagination.
   - name: users
@@ -42,6 +46,11 @@ tags:
       user-service. The account, its preferences and the person's API keys answer the bare body.
   - name: notifications
     description: notification-service. Every answer is an envelope.
+  - name: connectors
+    description: >-
+      The connector API under /api/public/v1/connectors: the account's connectors and their tools,
+      called with an account API key the desk made for itself, never with the endue ID session. Every
+      answer is a success envelope.
 paths:
   /api/v1/agents:
     get:
@@ -403,6 +412,62 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/MemoryListEnvelope" }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/agents/{agent_id}/topics:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: listAgentTopics
+      tags: [topics]
+      summary: The agent's topics, the latest activity first
+      description: >-
+        The agent's topics, the latest activity first. endue asks for the active ones, one page of
+        100 (the most a page holds), and reads each one's name, thread count, last activity and main
+        conversation; no topic's instructions, goal or files are read. Another person's agent answers
+        an empty list.
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [active, archived] }
+        - $ref: "#/components/parameters/Page"
+        - name: limit
+          in: query
+          description: 50 unless given.
+          schema: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: The page, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TopicListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/routines:
+    get:
+      operationId: listRoutines
+      tags: [routines]
+      summary: One page of the person's routines, of one agent or all of them
+      description: >-
+        One page of the person's routines; agent_id narrows it to one agent's, and cancelled ones are
+        left out unless status asks for them. endue reads each one's name, status, trigger, schedule
+        and last run; no routine's prompt, webhook address or secret, config or runs are read.
+      parameters:
+        - name: agent_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/RoutineStatus" }
+        - $ref: "#/components/parameters/Page"
+        - name: limit
+          in: query
+          description: 20 unless given.
+          schema: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: The page, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoutineListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/me/api-keys:
     get:
       operationId: listApiKeys
@@ -418,6 +483,41 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiKeyList" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createApiKey
+      tags: [users]
+      summary: Make an account API key with the session, for the connector API
+      description: >-
+        endue makes one key for itself, named for the computer, when the person turns on "Use my endue
+        connectors on this desk". The answer carries the secret once; endue keeps it in the OS
+        keychain and never reads it back from endue AI.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApiKeyCreateRequest" }
+      responses:
+        "201":
+          description: The key, with its secret this once.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiKeyCreated" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/me/api-keys/{key_id}:
+    delete:
+      operationId: revokeApiKey
+      tags: [users]
+      summary: Revoke one of the person's API keys
+      description: endue revokes its own key when the person turns the feature off or signs out.
+      parameters:
+        - name: key_id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+      responses:
+        "204":
+          description: Revoked.
         default: { $ref: "#/components/responses/Error" }
   /api/v1/artifacts:
     get:
@@ -516,11 +616,15 @@ paths:
       tags: [conversations]
       summary: One page of the person's conversations, the most recently active first
       description: >-
-        One page of the person's conversations, the most recently active first.
+        One page of the person's conversations, the most recently active first. With topic_id, that
+        topic's conversations alone: its main conversation and its threads.
       parameters:
         - name: agent_id
           in: query
           schema: { type: string }
+        - name: topic_id
+          in: query
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
         - name: awaiting_input
           in: query
           schema: { type: boolean }
@@ -543,7 +647,12 @@ paths:
       operationId: createAgentConversation
       tags: [conversations]
       summary: Open a new conversation with the selected agent
-      description: Opens an agent conversation for the signed-in account at the ask approval level.
+      description: >-
+        Opens an agent conversation for the signed-in account. A reviewed question (ADR 0395) names it
+        "From Desk" at the ask approval level; a conversation the person starts in an agent's window
+        sends the agent alone, as endue.ai's "New chat" does, and endue AI names it from its first turn.
+        A new thread of a topic sends the agent and the topic; 404 unless it is the agent's active
+        topic.
       requestBody:
         required: true
         content:
@@ -556,14 +665,137 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/AgentConversationEnvelope" }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}:
+    get:
+      operationId: getConversation
+      tags: [conversations]
+      summary: One conversation; the desk reads when the person last read it
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      responses:
+        "200":
+          description: The conversation, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}/messages:
+    get:
+      operationId: listConversationMessages
+      tags: [conversations]
+      summary: One page of a conversation's message rows, oldest first
+      description: >-
+        The newest limit rows with latest=true, or the limit rows before the row before names. Rows
+        are user and assistant words, an assistant row's tool calls, and tool rows answering them; the
+        desk folds every row that is not the person's or the agent's words into the work of its run and
+        reads no tool argument, tool result, reasoning or file.
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - name: latest
+          in: query
+          description: true for the newest page; left out with before.
+          schema: { type: boolean }
+        - name: before
+          in: query
+          description: The id of the oldest row held; the page ends just before it.
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      responses:
+        "200":
+          description: The page, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}/read:
+    post:
+      operationId: markConversationRead
+      tags: [conversations]
+      summary: Mark the conversation read up to now
+      description: >-
+        The desk reads the conversation's last_read_at first (getConversation), which is where its
+        thread draws the new-messages line, and reads nothing of this answer but its status.
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmptyRequest" }
+      responses:
+        "200": { description: Marked. }
+        "204": { description: Marked. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}/cancel:
+    post:
+      operationId: cancelConversationRun
+      tags: [conversations]
+      summary: Stop the run in flight
+      description: >-
+        The run's stream ends with an error event whose code is RUN_CANCELLED. A 409 says no run was
+        in flight (it had ended), which the desk reads as done.
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CancelRunRequest" }
+      responses:
+        "200": { description: Stopped. }
+        "204": { description: Stopped. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}/attach:
+    get:
+      operationId: attachConversationRun
+      tags: [conversations]
+      summary: Join the run in flight and read its server-sent events from now on
+      description: The same events as runAgentConversation; 204 when no run is in flight.
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      responses:
+        "200":
+          description: A sequence of Server-Sent Event frames.
+          content:
+            text/event-stream:
+              schema: { type: string }
+              x-sse-events:
+                run_created: { $ref: "#/components/schemas/RunCreatedEvent" }
+                delta: { $ref: "#/components/schemas/RunDeltaEvent" }
+                step: { $ref: "#/components/schemas/RunStepEvent" }
+                run_presentation: { $ref: "#/components/schemas/RunPresentationEvent" }
+                interaction: { $ref: "#/components/schemas/RunInteractionEvent" }
+                done: { $ref: "#/components/schemas/AgentConversationDone" }
+                error: { $ref: "#/components/schemas/RunErrorEvent" }
+        "204": { description: No run is in flight. }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/ai/conversations/{conversation_id}/runs:
     post:
       operationId: runAgentConversation
       tags: [conversations]
       summary: Send a text turn and read its server-sent events
       description: >-
-        The terminal events are done and error. The assistant message in done is authoritative.
-        interaction describes a pending input. Fields and events outside this subset are additive.
+        The events are read as they arrive. The terminal events are done and error. The assistant
+        message in done is authoritative. interaction describes a pending input. Fields and events
+        outside this subset are additive and skipped. The desk gives up after 90 s without a byte (the
+        server pings well inside that) and reads at most 2 MiB of one run.
       parameters:
         - name: conversation_id
           in: path
@@ -581,7 +813,13 @@ paths:
             text/event-stream:
               schema: { type: string }
               x-sse-events:
+                run_created: { $ref: "#/components/schemas/RunCreatedEvent" }
+                delta: { $ref: "#/components/schemas/RunDeltaEvent" }
+                step: { $ref: "#/components/schemas/RunStepEvent" }
+                run_presentation: { $ref: "#/components/schemas/RunPresentationEvent" }
+                interaction: { $ref: "#/components/schemas/RunInteractionEvent" }
                 done: { $ref: "#/components/schemas/AgentConversationDone" }
+                error: { $ref: "#/components/schemas/RunErrorEvent" }
         default: { $ref: "#/components/responses/Error" }
   /api/v1/spaces:
     get:
@@ -773,6 +1011,73 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/NotificationPreferencesEnvelope" }
         default: { $ref: "#/components/responses/Error" }
+  /api/public/v1/connectors:
+    get:
+      operationId: listConnectors
+      tags: [connectors]
+      security:
+        - accountKey: []
+      summary: The account's connectors the key may use
+      description: >-
+        The connections of the account that are not turned off for API keys. An expired one must be
+        reconnected on endue.ai; endue cannot reconnect it.
+      responses:
+        "200":
+          description: The connectors, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConnectorListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/public/v1/connectors/{connector_id}/tools:
+    get:
+      operationId: listConnectorTools
+      tags: [connectors]
+      security:
+        - accountKey: []
+      summary: One connector's tools, their risk and whether this key may call them
+      parameters:
+        - $ref: "#/components/parameters/ConnectorId"
+      responses:
+        "200":
+          description: The tools, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConnectorToolListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/public/v1/connectors/{connector_id}/tools/{tool}/call:
+    post:
+      operationId: callConnectorTool
+      tags: [connectors]
+      security:
+        - accountKey: []
+      summary: Call one tool of a connector
+      description: >-
+        The network's own refusal is ok false with status 200. A refusal of the key or its scope is an
+        error envelope. Idempotency-Key makes a retry of a publishing call answer the first result.
+        X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset say how many calls are left;
+        a 429 carries Retry-After.
+      parameters:
+        - $ref: "#/components/parameters/ConnectorId"
+        - name: tool
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-z0-9_]{1,128}$" }
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema: { type: string, pattern: "^[A-Za-z0-9._:-]{1,128}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConnectorToolCallRequest" }
+      responses:
+        "200":
+          description: The tool's answer, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConnectorToolCallEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     endueId:
@@ -781,7 +1086,18 @@ components:
       description: >-
         The endue ID access token of the desk's account. endue sends no Origin header, waits 15 s at
         most, and after a 401 refreshes the token once and tries once more.
+    accountKey:
+      type: http
+      scheme: bearer
+      description: >-
+        An account API key (sk_...) endue made for itself with createApiKey. A 401 means the key is
+        gone; endue forgets it and never retries.
   parameters:
+    ConnectorId:
+      name: connector_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
     AgentId:
       name: agent_id
       in: path
@@ -813,7 +1129,8 @@ components:
         agent_id: { $ref: "#/components/schemas/ConversationIdentifier" }
         title: { type: string, maxLength: 60 }
         approval_level: { const: ask }
-      required: [agent_id, approval_level]
+        topic_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+      required: [agent_id]
       additionalProperties: false
     AgentConversationEnvelope:
       type: object
@@ -855,8 +1172,254 @@ components:
           properties:
             role: { const: assistant }
             content: { type: ["string", "null"] }
+            metadata: { $ref: "#/components/schemas/RowMetadata" }
           required: [role, content]
       required: [run_id, stop_reason, message]
+    ConversationEnvelope:
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            id: { $ref: "#/components/schemas/ConversationIdentifier" }
+            agent_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+            last_read_at: { type: ["string", "null"], format: date-time }
+          required: [id, agent_id]
+      required: [success, data]
+    EmptyRequest:
+      type: object
+      additionalProperties: false
+    CancelRunRequest:
+      type: object
+      properties:
+        run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+      required: [run_id]
+      additionalProperties: false
+    MessageListEnvelope:
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            items:
+              description: Oldest first; each a MessageRow or a ToolRow.
+              type: array
+              maxItems: 100
+              items:
+                oneOf:
+                  - { $ref: "#/components/schemas/MessageRow" }
+                  - { $ref: "#/components/schemas/ToolRow" }
+            total: { type: integer, minimum: 0 }
+            has_more: { type: ["boolean", "null"] }
+          required: [items]
+      required: [success, data]
+    MessageRow:
+      description: >-
+        The person's or the agent's words (content is markdown; null on a row that only calls tools),
+        or a system note, which the desk does not show. Of a tool call the desk reads its id and its
+        tool's name.
+      type: object
+      properties:
+        id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        run_id: { type: ["string", "null"] }
+        role: { enum: [user, assistant, system] }
+        content: { type: ["string", "null"] }
+        tool_calls:
+          type: ["array", "null"]
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              function:
+                type: object
+                properties:
+                  name: { type: string }
+                required: [name]
+            required: [function]
+        metadata: { $ref: "#/components/schemas/RowMetadata" }
+        created_at: { type: string, format: date-time }
+      required: [id, role, created_at]
+    ToolRow:
+      description: A tool's answer to one call; the desk reads its call, its tool and whether it failed, never its content.
+      type: object
+      properties:
+        id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        run_id: { type: ["string", "null"] }
+        role: { const: tool }
+        tool_call_id: { type: string }
+        name: { type: string }
+        metadata: { $ref: "#/components/schemas/RowMetadata" }
+        created_at: { type: string, format: date-time }
+      required: [id, role, tool_call_id]
+    RowMetadata:
+      type: ["object", "null"]
+      properties:
+        is_error: { type: boolean }
+        presentation: { $ref: "#/components/schemas/RunPresentation" }
+    RunPresentation:
+      description: >-
+        The run's summary as it stands (on run_presentation, and on the final answer's
+        metadata.presentation); a higher revision replaces a lower one.
+      type: object
+      properties:
+        run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        revision: { type: integer, minimum: 0 }
+        phase: { enum: [running, completed, awaiting_input, partial, failed, cancelled] }
+        started_at: { type: ["string", "null"], format: date-time }
+        ended_at: { type: ["string", "null"], format: date-time }
+        counts:
+          type: object
+          properties:
+            attempted: { type: integer, minimum: 0 }
+            succeeded: { type: integer, minimum: 0 }
+            failed: { type: integer, minimum: 0 }
+        references:
+          description: What the run leaned on; the desk reads the connectors' provider, label and usage.
+          type: array
+          items:
+            type: object
+            properties:
+              kind: { type: string }
+              provider: { type: ["string", "null"] }
+              label: { type: string }
+              usage: { type: string }
+            required: [kind, label]
+      required: [run_id, phase]
+    RunCreatedEvent:
+      description: JSON data of the run_created event.
+      type: object
+      properties:
+        run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+      required: [run_id]
+    RunDeltaEvent:
+      description: JSON data of the delta event, the next piece of the answer.
+      type: object
+      properties:
+        run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        content: { type: string }
+      required: [content]
+    RunStepEvent:
+      description: >-
+        JSON data of the step event: the calls one step made and how each went. Their arguments and
+        results are on the wire and never read.
+      type: object
+      properties:
+        run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        tool_calls:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              ok: { type: boolean }
+            required: [name]
+      required: [tool_calls]
+    RunPresentationEvent:
+      description: JSON data of the run_presentation event.
+      type: object
+      properties:
+        presentation: { $ref: "#/components/schemas/RunPresentation" }
+      required: [presentation]
+    RunInteractionEvent:
+      description: JSON data of the interaction event; the desk reads the question's words alone.
+      type: object
+      properties:
+        run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        correlation_id: { type: string }
+        payload:
+          type: object
+          properties:
+            question: { type: string }
+            prompt: { type: string }
+      required: [correlation_id]
+    RunErrorEvent:
+      description: JSON data of the error event; RUN_CANCELLED says the run was stopped.
+      type: object
+      properties:
+        run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        code: { type: string }
+        message: { type: string }
+      required: [code]
+    ConnectorStatus:
+      enum: [active, expired]
+    ConnectorSummary:
+      type: object
+      properties:
+        connector_id: { type: string, minLength: 1 }
+        type: { type: string, minLength: 1 }
+        name: { type: string }
+        display_name: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/ConnectorStatus" }
+        tool_count: { type: integer, minimum: 0 }
+      required: [connector_id, type, status]
+    ConnectorListEnvelope:
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            items: { type: array, items: { $ref: "#/components/schemas/ConnectorSummary" } }
+            total: { type: integer, minimum: 0 }
+          required: [items]
+      required: [success, data]
+    ConnectorRisk:
+      description: The tool's tier. null is a tool no key may call.
+      enum: [read, write, send, destructive, null]
+    ConnectorTool:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        description: { type: string }
+        risk: { $ref: "#/components/schemas/ConnectorRisk" }
+        callable: { type: boolean }
+        input_schema: { type: object }
+      required: [name, risk, callable]
+    ConnectorToolListEnvelope:
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            items: { type: array, items: { $ref: "#/components/schemas/ConnectorTool" } }
+            total: { type: integer, minimum: 0 }
+          required: [items]
+      required: [success, data]
+    ConnectorToolCallRequest:
+      type: object
+      properties:
+        arguments: { type: object }
+      required: [arguments]
+      additionalProperties: false
+    ConnectorToolError:
+      description: Why a network refused, for machines. Present when the tool names it.
+      type: object
+      properties:
+        reason: { enum: [unsupported, reauth, quota, rejected, invalid, in_progress] }
+        message: { type: string }
+        retry_after: { type: integer, minimum: 0 }
+      required: [reason, message]
+    ConnectorToolCall:
+      type: object
+      properties:
+        ok: { type: boolean }
+        content: { type: string }
+        data: { description: "The answer as JSON, when it is JSON and ok is true." }
+        truncated: { type: boolean }
+        tool: { type: string }
+        risk: { $ref: "#/components/schemas/ConnectorRisk" }
+        error: { $ref: "#/components/schemas/ConnectorToolError" }
+      required: [ok, content, tool]
+    ConnectorToolCallEnvelope:
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/ConnectorToolCall" }
+      required: [success, data]
     ErrorEnvelope:
       description: Every error of the platform. endue reads the status first (401 signed out, 403 forbidden, 404 and 410 not found, 400 and 422 invalid), then the code.
       type: object
@@ -1373,6 +1936,76 @@ components:
         success: { const: true }
         data: { $ref: "#/components/schemas/MemoryList" }
       required: [success, data]
+    Topic:
+      description: >-
+        One of the agent's topics, as far as endue reads it: its name, how many threads it holds
+        besides its main conversation, when it was last active, and its main conversation (null once
+        that one is gone).
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        agent_id: { type: string }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        status: { type: string, enum: [active, archived] }
+        thread_count: { type: integer, minimum: 0 }
+        last_activity_at: { type: [string, "null"] }
+        main_conversation_id: { type: [string, "null"] }
+      required: [id, name, thread_count]
+    TopicList:
+      description: One page of topics, and how many there are in all.
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Topic" }
+        total: { type: integer, minimum: 0 }
+      required: [items, total]
+    TopicListEnvelope:
+      description: The page in ai-agent-service's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/TopicList" }
+      required: [success, data]
+    RoutineStatus:
+      description: active, paused, cancelled, or done (a one-time routine that ran).
+      type: string
+      enum: [active, paused, cancelled, done]
+    Routine:
+      description: >-
+        One routine, as far as endue reads it: its name, status, what starts it (a schedule, five
+        cron fields or a one-time time in its time zone, or a webhook), when it last ran and how many
+        runs failed in a row up to then (0: the last one did not fail).
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        agent_id: { type: string }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/RoutineStatus" }
+        trigger: { type: string, enum: [schedule, webhook] }
+        schedule: { type: [string, "null"], enum: [recurring, one_time, webhook, null] }
+        cron_expr: { type: [string, "null"] }
+        fire_at: { type: [string, "null"] }
+        timezone: { type: string }
+        last_fired_at: { type: [string, "null"] }
+        consecutive_failures: { type: integer, minimum: 0 }
+      required: [id, name, status]
+    RoutineList:
+      description: One page of routines, and how many match in all.
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Routine" }
+        total: { type: integer, minimum: 0 }
+      required: [items, total]
+    RoutineListEnvelope:
+      description: The page in ai-agent-service's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/RoutineList" }
+      required: [success, data]
     ApiKey:
       description: >-
         An API key of the person's: its name, the agent it is for (null: all of them), when it stops
@@ -1386,6 +2019,31 @@ components:
         last_used_at: { type: [string, "null"] }
         created_at: { type: string }
       required: [id]
+    ApiKeyScope:
+      description: What a key may do with the account's connectors.
+      enum: ["connectors:read", "connectors:write", "connectors:send", "connectors:delete"]
+    ApiKeyCreateRequest:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80, pattern: "\\S" }
+        scopes:
+          type: array
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/ApiKeyScope" }
+      required: [name, scopes]
+      additionalProperties: false
+    ApiKeyCreated:
+      description: A key just made. secret is in no other answer.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        name: { type: string }
+        secret: { type: string, pattern: "^sk_[A-Za-z0-9_]+$" }
+        scopes: { type: array, items: { type: string } }
+        created_at: { type: string }
+      required: [id, secret, scopes]
     ApiKeyList:
       description: The person's keys.
       type: object
@@ -1617,6 +2275,9 @@ components:
         agent_id: { type: string, minLength: 1 }
         owner_id: { type: string }
         space_id: { type: [string, "null"] }
+        topic_id:
+          description: The topic it is a thread or the main conversation of; absent outside a topic.
+          type: [string, "null"]
         title: { type: [string, "null"] }
         status:
           type: string

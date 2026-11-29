@@ -189,6 +189,14 @@ const USES: &str = r#"{
   "endue.sheets": [{ "permission": "cmd:invoke", "ids": ["desk.files.changed", "desk.buffers.update"] }],
   "endue.sidebar": [{ "permission": "plugin:manage" }],
   "endue.slides": [{ "permission": "cmd:invoke", "ids": ["desk.files.changed"] }],
+  "endue.social-studio": [{ "permission": "data:read", "kinds": ["entry", "metric", "record"] },
+    { "permission": "cmd:invoke", "ids": ["desk.connectors.open", "endue.social.post.publish",
+      "endue.social.post.reply", "endue.social.post.delete"] },
+    { "permission": "shell:open", "schemes": ["https"] }, { "permission": "connector:manage" },
+    { "permission": "fs:read", "paths": ["~/Documents/Social Studio/**"] },
+    { "permission": "fs:write", "paths": ["~/Documents/Social Studio/**"] },
+    { "permission": "fs:read", "paths": ["/Volumes/USB/jacket.jpg"] },
+    { "permission": "brain:ask" }, { "permission": "account:manage" }],
   "endue.terminal": [{ "permission": "proc:spawn", "commands": ["zsh", "bash", "fish", "sh", "pwsh",
     "powershell", "cmd"], "pty": true },
     { "permission": "proc:spawn", "commands": ["/opt/homebrew/bin/nu"], "pty": true },
@@ -288,6 +296,9 @@ fn every_builtin_plugin_declares_what_it_uses() {
         let ready = plugin.status == PluginStatus::Ready;
         assert!(ready, "{}: {:?}", plugin.id, plugin.error);
         let manifest = plugin.manifest.as_ref().unwrap();
+        // A connector bound to the endue account declares nothing: the core calls the account's
+        // connectors for it, with the desk's key (ADR 0409).
+        let endue = serde_json::to_value(manifest).unwrap()["connector"]["binding"] == "endue";
         let scopes = uses.get(&plugin.id);
         if scopes.is_some_and(Vec::is_empty) {
             assert!(
@@ -302,7 +313,7 @@ fn every_builtin_plugin_declares_what_it_uses() {
         }
         assert_eq!(
             scopes.is_some(),
-            runs_code(manifest.kind),
+            runs_code(manifest.kind) && !endue,
             "{} is in the table if it runs code",
             plugin.id
         );

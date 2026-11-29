@@ -14,8 +14,12 @@ mod chat;
 mod faces;
 #[path = "studio/rows.rs"]
 mod rows;
+#[path = "studio/side.rs"]
+mod side;
 #[path = "studio/spaces.rs"]
 mod spaces;
+#[path = "studio/thread.rs"]
+mod thread;
 
 use std::fs;
 use std::sync::Arc;

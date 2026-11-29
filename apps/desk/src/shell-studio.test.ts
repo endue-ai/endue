@@ -96,4 +96,83 @@ describe("studio for the shell (ADR 0129)", () => {
       },
     ]);
   });
+
+  test("an agent's conversation goes to studio.* and hears only its runs (ADR 0411)", async () => {
+    const stub = browserStub({
+      "studio.messages.list": () => ({ messages: [], hasMore: false }),
+      "studio.chat.send": () => ({ conversationId: "cnv_1" }),
+      "studio.chat.stop": () => ({ stopped: true }),
+      "studio.conversations.read": () => ({ previousReadAt: at }),
+    });
+    const client = new BridgeClient({
+      name: "test",
+      call: (request, caller) => stub.call(request, caller),
+      onEvent: (listener) => stub.onEvent(listener),
+    });
+    const thread = studioShell(client).thread;
+    if (!thread) throw new Error("no thread");
+    const heard: string[] = [];
+    const off = thread.onEvent((e) => heard.push(e.kind));
+    await thread.messages("cnv_1", "msg_9");
+    await thread.send({
+      agentId: "ag_1",
+      conversationId: "cnv_1",
+      text: "Hi",
+      messageId: "desk_12345678",
+    });
+    await thread.stop("cnv_1", "run_1");
+    expect(await thread.read("cnv_1")).toBe(at);
+    stub.emit({ event: "studio.chat.event", data: { conversationId: "cnv_1", kind: "started" } });
+    stub.emit({ event: "brain.status", data: { state: "ready" } } as never);
+    off();
+    stub.emit({ event: "studio.chat.event", data: { conversationId: "cnv_1", kind: "delta" } });
+    expect(heard).toEqual(["started"]);
+    expect(stub.calls.map(({ method, params }) => ({ method, params }))).toEqual([
+      {
+        method: "studio.messages.list",
+        params: { conversationId: "cnv_1", before: "msg_9", limit: 30, scope: STUDIO },
+      },
+      {
+        method: "studio.chat.send",
+        params: {
+          agentId: "ag_1",
+          conversationId: "cnv_1",
+          text: "Hi",
+          messageId: "desk_12345678",
+          scope: STUDIO,
+        },
+      },
+      {
+        method: "studio.chat.stop",
+        params: { conversationId: "cnv_1", runId: "run_1", scope: STUDIO },
+      },
+      { method: "studio.conversations.read", params: { conversationId: "cnv_1", scope: STUDIO } },
+    ]);
+  });
+
+  test("an agent's side reads its topics, a topic's threads and its routines (ADR 0411)", async () => {
+    const stub = browserStub({
+      "studio.topics.list": () => ({ topics: [{ id: "tp_1", name: "Launch", threadCount: 2 }] }),
+      "studio.conversations.list": () => ({ conversations: [], total: 0, hasMore: false }),
+      "studio.routines.list": () => ({ routines: [], total: 0 }),
+    });
+    const client = new BridgeClient({
+      name: "test",
+      call: (request, caller) => stub.call(request, caller),
+      onEvent: (listener) => stub.onEvent(listener),
+    });
+    const side = studioShell(client).side;
+    if (!side) throw new Error("no side");
+    expect(await side.topics("ag_1")).toEqual([{ id: "tp_1", name: "Launch", threadCount: 2 }]);
+    expect(await side.threads("ag_1", "tp_1")).toEqual([]);
+    expect(await side.routines("ag_1")).toEqual({ routines: [], total: 0 });
+    expect(stub.calls.map(({ method, params }) => ({ method, params }))).toEqual([
+      { method: "studio.topics.list", params: { agentId: "ag_1", scope: STUDIO } },
+      {
+        method: "studio.conversations.list",
+        params: { agentId: "ag_1", topicId: "tp_1", limit: 50, scope: STUDIO },
+      },
+      { method: "studio.routines.list", params: { agentId: "ag_1", limit: 50, scope: STUDIO } },
+    ]);
+  });
 });
