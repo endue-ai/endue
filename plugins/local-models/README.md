@@ -17,7 +17,7 @@ question are found with an embedding model (vectors kept in `rag/`) and shown as
 | --- | --- |
 | `net:connect` (`localhost`, `127.0.0.1`) | Talk to local model servers. Add and Retry review the exact remote address for a lasting grant (ADR 0382) |
 | `net:fetch` (`huggingface.co`) | Search models and read catalog files from Discover and agent commands |
-| `proc:spawn` (`llama-server`, `curl`, `sysctl`, `nvidia-smi`) | Run model files, download them, read this computer's memory |
+| `proc:spawn` (`llama-server`, `curl`, `sysctl`, `nvidia-smi`) | Run model files, download them, read this computer's memory. Allow readings asks once for macOS's `ps`, `lsof`, `sysctl`, `ioreg` and `pmset`, by full path |
 | `fs:read`, `fs:write` (`${home}/**`) | Threads, presets and model files under `~/.endue/local-models/`, and the folders added |
 | `shell:open` (`http`, `https`) | Open a link from an answer in the browser |
 
@@ -29,6 +29,7 @@ question are found with an embedding model (vectors kept in `rag/`) and shown as
 | `ui/presets.js`, `sampling.js`, `controls.js`, `context.js` | Presets (yours in `presets.json`), the inspector's controls, the context count |
 | `ui/gguf.js`, `library.js`, `memory.js`, `proc.js`, `engine.js`, `local.js` | GGUF headers, the model files, fits, programs, llama-server |
 | `ui/hub.js`, `downloads.js`, `attach.js`, `rag.js` | Hugging Face; downloads and pulls; attachments; passages |
+| `ui/live/` | What a loaded model takes: readers of servers and OS programs, the sampler, ring and panel (ADR 0413) |
 | `ui/view-*.js`, `message.js`, `markdown.js`, `highlight.js`, `menu.js` | The window, messages, markdown and code colours |
 | `dev/` | The preview: `serve.mjs`, the SDK shim, made-up servers and llama-server, GGUF files, `shot.mjs` |
 

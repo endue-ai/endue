@@ -178,12 +178,13 @@ describe("the readings on screen", () => {
       models: [{ key, name: key, server: "made up", readings: {} }],
     });
     let latest = sampleOf("other");
-    let heard = () => {};
+    let listen = (_sample: Sample) => {};
+    const heard = () => listen(latest);
     const live = {
       latest: () => latest,
       points: () => [],
-      on(listener: () => void) {
-        heard = listener;
+      on(listener: (sample: Sample) => void) {
+        listen = listener;
         return () => true;
       },
       allow: async () => true,
