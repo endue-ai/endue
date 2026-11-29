@@ -326,13 +326,12 @@ impl Drawer {
             let format = composed.compositor.format();
             self.offscreen = Some(Offscreen::new(&self.device, size, format));
         }
-        if let Some(target) = self.offscreen.as_ref() {
-            composed.compositor.invalidate();
-            composed.compositor.render(scene, &target.view, size);
-        }
+        let target = self.offscreen.as_ref().map(|target| &target.view);
+        let times = target.map(|view| composed.draw(scene, view, size, n));
         composed.retire_drawn(n);
         drop(composed);
         timed.end(n, false);
+        frame_trace::gpu(times.unwrap_or_default());
     }
 }
 
@@ -352,13 +351,13 @@ fn present(
     let slow = started.elapsed() > SLOW_IMAGE;
     let shown = frame.is_some();
     let mut composed = shared.lock();
+    let mut times = Vec::new();
     if let Some(frame) = frame {
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
         let size = (frame.texture.width(), frame.texture.height());
-        composed.compositor.invalidate();
-        composed.compositor.render(scene, &view, size);
+        times = composed.draw(scene, &view, size, n);
         composed.retire_drawn(n);
         drop(composed);
         queue.present(frame);
@@ -367,6 +366,7 @@ fn present(
         drop(composed);
     }
     timed.end(n, shown);
+    frame_trace::gpu(times);
     (shown, slow)
 }
 

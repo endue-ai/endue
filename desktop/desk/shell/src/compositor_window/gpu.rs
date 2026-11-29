@@ -172,9 +172,11 @@ impl Gpu {
             }),
         }
         .map_err(|e| e.to_string())?;
-        // Windows and Linux import CEF's shared textures through these when the backend is Vulkan.
+        // Windows and Linux import CEF's shared textures through these when the backend is Vulkan;
+        // the frame trace times frames on the GPU with the other (ADR 0417).
         let wanted = wgpu::Features::VULKAN_EXTERNAL_MEMORY_DMA_BUF
-            | wgpu::Features::VULKAN_EXTERNAL_MEMORY_WIN32;
+            | wgpu::Features::VULKAN_EXTERNAL_MEMORY_WIN32
+            | wgpu::Features::TIMESTAMP_QUERY;
         let required_features = adapter.features() & wanted;
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("desk compositor"),

@@ -91,6 +91,8 @@ export interface Timing {
   attaches: number;
   lockP95: number;
   waitP95: number;
+  /** What a frame took the GPU, where its adapter can time it (`gpu` lines, ADR 0417). */
+  gpuP95?: number;
 }
 
 const p = (values: number[], q: number) => (values.length ? round1(percentile(values, q)) : 0);
@@ -105,6 +107,9 @@ export function timing(shake: Shake, longMs: number, screen: boolean): Timing {
   const seconds = (to - from) / 1000;
   const long = gaps.filter((g) => g > longMs).length;
   const attaches = inside.filter((l) => l.e === "attach");
+  // A frame's comes some frames after it: the last ones' after the swing.
+  const numbers = new Set(all.map((l) => l.f.n));
+  const gpu = shake.lines.filter((l) => l.e === "gpu" && numbers.has(l.f.n));
   return {
     seconds: round1(seconds),
     frames: frames.length,
@@ -131,6 +136,14 @@ export function timing(shake: Shake, longMs: number, screen: boolean): Timing {
       attaches.map((l) => l.f.waitMs as number),
       0.95,
     ),
+    ...(gpu.length
+      ? {
+          gpuP95: p(
+            gpu.map((l) => l.f.gpuMs as number),
+            0.95,
+          ),
+        }
+      : {}),
   };
 }
 

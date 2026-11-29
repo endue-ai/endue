@@ -1,7 +1,8 @@
 //! The compositor: draws a [`Scene`] into a texture view the caller owns (a swapchain image, an
 //! off-screen target), only when something changed or animates.
 
-use crate::draw_list::{self, DrawItem, ItemKind};
+use crate::draw_list::{self, DrawItem};
+use crate::gpu_time::{GpuTime, Timer};
 use crate::node::NodeKind;
 use crate::pipelines::{ITEM_SIZE, Pipelines};
 use crate::scene::{Scene, Wallpaper};
@@ -9,6 +10,10 @@ use crate::text::{Fonts, TextSystem};
 use crate::types::{Rect, TextureId, union};
 use std::collections::{BTreeSet, HashMap};
 use std::time::{Duration, Instant};
+
+mod encode;
+
+use encode::item_buffer;
 
 /// What one [`Compositor::render`] call did.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -62,6 +67,9 @@ pub struct Compositor {
     items: Vec<DrawItem>,
     staging: Vec<u8>,
     text: TextSystem,
+    /// What times a frame on this device, once one was asked about, and the next one's number.
+    timer: Option<Timer>,
+    asked: Option<u64>,
 }
 
 impl Compositor {
@@ -87,6 +95,8 @@ impl Compositor {
             items: Vec::new(),
             staging: Vec::new(),
             text: TextSystem::default(),
+            timer: None,
+            asked: None,
         }
     }
 
@@ -204,6 +214,22 @@ impl Compositor {
         self.text.atlas_side()
     }
 
+    /// Time what the next [`render`](Self::render) takes the GPU, as `frame`, if it draws. On a
+    /// device made without `TIMESTAMP_QUERY` nothing is timed.
+    pub fn time_frame(&mut self, frame: u64) {
+        if self.timer.is_none() {
+            self.timer = Timer::new(&self.device, &self.queue);
+        }
+        self.asked = Some(frame);
+    }
+
+    /// What frames took the GPU, of those asked about, that came since the last call. Call it after
+    /// each frame: it waits for none, and each call takes those still to come a step on.
+    pub fn gpu_times(&mut self) -> Vec<GpuTime> {
+        let timer = self.timer.as_mut();
+        timer.map_or_else(Vec::new, |timer| timer.read(&self.device, &self.queue))
+    }
+
     /// Draw `scene` into `target` (`size` pixels, the compositor's format) if anything changed
     /// since the last drawn frame or something animates; otherwise do nothing. Keep the scene's
     /// viewport equal to `size` ([`Scene::resize`]): the camera follows the scene, the scissor the
@@ -215,6 +241,7 @@ impl Compositor {
         size: (u32, u32),
     ) -> FrameStats {
         let start = Instant::now();
+        let asked = self.asked.take();
         let full = scene.camera().full();
         let seen = self.seen.get(&scene.id()).filter(|s| s.size == size);
         let mut damage = match seen {
@@ -249,7 +276,9 @@ impl Compositor {
             pipelines.atlas_group(d, mask, color)
         });
         self.upload();
-        let draw_calls = self.encode(scene, target, size);
+        let timed = asked.zip(self.timer.as_mut());
+        let timed = timed.and_then(|(frame, timer)| timer.begin(frame));
+        let draw_calls = self.encode(scene, target, size, timed);
         let seen = Seen {
             revision: scene.revision(),
             size,
@@ -269,106 +298,6 @@ impl Compositor {
             animating,
         }
     }
-
-    fn upload(&mut self) {
-        if self.items.len() > self.capacity {
-            self.capacity = self.items.len().next_power_of_two();
-            self.uniforms = item_buffer(&self.device, self.stride, self.capacity);
-            self.uniforms_group = self.pipelines.items_group(&self.device, &self.uniforms);
-        }
-        let stride = self.stride as usize;
-        self.staging.clear();
-        self.staging.resize(self.items.len() * stride, 0);
-        for (item, chunk) in self.items.iter().zip(self.staging.chunks_exact_mut(stride)) {
-            chunk[..ITEM_SIZE as usize].copy_from_slice(bytemuck::bytes_of(&item.uniform));
-        }
-        if !self.staging.is_empty() {
-            self.queue.write_buffer(&self.uniforms, 0, &self.staging);
-        }
-    }
-
-    fn encode(&self, scene: &Scene, target: &wgpu::TextureView, size: (u32, u32)) -> usize {
-        let clear = match scene.wallpaper() {
-            Wallpaper::Solid(c) => wgpu::Color {
-                r: f64::from(c.r * c.a),
-                g: f64::from(c.g * c.a),
-                b: f64::from(c.b * c.a),
-                a: f64::from(c.a),
-            },
-            _ => wgpu::Color::BLACK,
-        };
-        let mut encoder = self
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("desk-compositor"),
-            });
-        let mut draws = 0;
-        {
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("desk-compositor"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: target,
-                    resolve_target: None,
-                    depth_slice: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(clear),
-                        store: wgpu::StoreOp::Store,
-                    },
-                })],
-                ..Default::default()
-            });
-            let target_rect = Rect::new(0.0, 0.0, size.0 as f32, size.1 as f32);
-            if let Some(glyphs) = self.text.buffer() {
-                pass.set_vertex_buffer(0, glyphs.slice(..));
-            }
-            let mut current: Option<&wgpu::RenderPipeline> = None;
-            for (index, item) in self.items.iter().enumerate() {
-                let scissor = item.scissor.unwrap_or(target_rect).intersect(&target_rect);
-                let Some(scissor) = scissor.map(|s| s.round_out()) else {
-                    continue;
-                };
-                let (pipeline, group, instances) = match item.kind {
-                    ItemKind::Shape => (&self.pipelines.shape, None, 0..1),
-                    ItemKind::Surface(id) => match self.textures.get(&id) {
-                        Some(t) => (&self.pipelines.surface, Some(&t.group), 0..1),
-                        None => continue,
-                    },
-                    ItemKind::Text { first, count } => match self.text.group() {
-                        Some(atlas) => (&self.pipelines.glyph, Some(atlas), first..first + count),
-                        None => continue,
-                    },
-                };
-                if current != Some(pipeline) {
-                    pass.set_pipeline(pipeline);
-                    current = Some(pipeline);
-                }
-                pass.set_scissor_rect(
-                    scissor.x as u32,
-                    scissor.y as u32,
-                    (scissor.width as u32).min(size.0 - scissor.x as u32),
-                    (scissor.height as u32).min(size.1 - scissor.y as u32),
-                );
-                let offset = (index as u64 * self.stride) as u32;
-                pass.set_bind_group(0, &self.uniforms_group, &[offset]);
-                if let Some(group) = group {
-                    pass.set_bind_group(1, group, &[]);
-                }
-                pass.draw(0..6, instances);
-                draws += 1;
-            }
-        }
-        self.queue.submit([encoder.finish()]);
-        draws
-    }
-}
-
-fn item_buffer(device: &wgpu::Device, stride: u64, capacity: usize) -> wgpu::Buffer {
-    device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("desk-compositor items"),
-        size: stride * capacity as u64,
-        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    })
 }
 
 /// Where the surfaces (and the wallpaper) showing a texture in `dirty` are.

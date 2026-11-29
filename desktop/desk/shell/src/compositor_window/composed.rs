@@ -10,7 +10,7 @@ use std::time::Instant;
 
 use desk_compositor::headless::Target;
 use desk_compositor::{
-    AttachError, Attached, Compositor, Frames, Scene, Source, Submitted, TextureId,
+    AttachError, Attached, Compositor, Frames, GpuTime, Scene, Source, Submitted, TextureId,
 };
 use desk_surface::generated::{SurfaceAttach, SurfaceMessage, SurfacePixelRect};
 
@@ -126,6 +126,23 @@ impl Composed {
         let place = *self.popups.get(surface)?;
         let id = self.texture_of(&popup::id(surface))?;
         Some((place, id, self.frames.size(id)?))
+    }
+
+    /// Draw `scene` whole as frame `n`. While a frame trace runs it is timed on the GPU: what it
+    /// and the frames before it took comes with later ones, each once (ADR 0417).
+    pub fn draw(
+        &mut self,
+        scene: &Scene,
+        target: &wgpu::TextureView,
+        size: (u32, u32),
+        n: u64,
+    ) -> Vec<GpuTime> {
+        if frame_trace::on() {
+            self.compositor.time_frame(n);
+        }
+        self.compositor.invalidate();
+        self.compositor.render(scene, target, size);
+        self.compositor.gpu_times()
     }
 
     /// Draw `scene` into a fresh off-screen target and read it back (RGBA rows).

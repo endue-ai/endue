@@ -7,19 +7,21 @@
 //! drawn from its own page or from parts of the desk's, where each surface's texture is drawn, the
 //! size of each picture, of the window and of the scene the desk's page laid out, and where the
 //! system layer covers the windows), `frame` (a frame composed and shown or rendered unseen, its
-//! parts timed), `capture` (a frame read back to a file), `stall` (a page that stopped painting),
-//! `faults` (how many errors the GPU has reported since the start that were no one's answer,
-//! written when that changes), `device` (a lost device made again: how many the desk has made, and
-//! how long this one took; ADR 0415), `shake` (the shake's phases, `compositor_window/motion.rs`)
-//! and `sway` (the app window grown and shrunk on a sine, the same file). Without the variable
-//! every call does nothing. The file is appended to, so a desk that starts again (ADR 0202) writes
-//! on in the same file after a second `start`.
+//! parts timed), `gpu` (what frame `n` took the GPU, `gpuMs`: some frames after it, where the
+//! adapter can time it; ADR 0417), `capture` (a frame read back to a file), `stall` (a page that
+//! stopped painting), `faults` (how many errors the GPU has reported since the start that were no
+//! one's answer, written when that changes), `device` (a lost device made again: how many the desk
+//! has made, and how long this one took; ADR 0415), `shake` (the shake's phases,
+//! `compositor_window/motion.rs`) and `sway` (the app window grown and shrunk on a sine, the same
+//! file). Without the variable every call does nothing. The file is appended to, so a desk that
+//! starts again (ADR 0202) writes on in the same file after a second `start`.
 
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use desk_compositor::GpuTime;
 use desk_compositor::input::Input;
 use serde_json::{Value, json};
 
@@ -116,6 +118,16 @@ pub fn attached(surface: &str, locked: Duration, waited: Duration, damage: usize
             "attach",
             json!({ "surface": surface, "lockMs": ms(locked), "waitMs": ms(waited),
                 "damage": damage, "ok": ok }),
+        );
+    }
+}
+
+/// What frames took the GPU, each some frames after its own.
+pub fn gpu(times: Vec<GpuTime>) {
+    for GpuTime { frame, took } in times {
+        line(
+            "gpu",
+            json!({ "n": frame, "gpuMs": took.as_secs_f64() * 1000.0 }),
         );
     }
 }

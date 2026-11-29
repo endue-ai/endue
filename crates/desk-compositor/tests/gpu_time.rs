@@ -1,6 +1,6 @@
-//! What a frame takes the GPU (#898): a frame asked about (`Compositor::time_frame`) says it once
-//! the GPU is done with it (`Compositor::gpu_times`), by the number it was given. Every test has a
-//! device of its own, and they take turns.
+//! What a frame takes the GPU (#898): a frame asked about (`Compositor::time_frame`) says it some
+//! calls of `Compositor::gpu_times` after the GPU is done with it, by the number it was given. Every
+//! test has a device of its own, and they take turns.
 
 mod support;
 
@@ -83,10 +83,14 @@ impl Desk {
         assert!(stats.drawn);
     }
 
-    /// The frames the GPU's times have come for, once it is done.
+    /// The frames the GPU's times have come for, once it is done: one call has their timestamps
+    /// copied, and the next reads them.
     fn timed(&mut self) -> Vec<u64> {
-        faults::wait(self.compositor.device(), None).unwrap();
-        let times = self.compositor.gpu_times();
+        let mut times = Vec::new();
+        for _ in 0..2 {
+            faults::wait(self.compositor.device(), None).unwrap();
+            times.extend(self.compositor.gpu_times());
+        }
         for time in &times {
             assert!(time.took > Duration::ZERO, "{time:?}");
             assert!(time.took < Duration::from_secs(5), "{time:?}");

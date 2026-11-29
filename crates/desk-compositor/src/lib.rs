@@ -45,6 +45,7 @@ mod compositor;
 mod damage;
 mod draw_list;
 pub mod faults;
+mod gpu_time;
 pub mod headless;
 mod hit;
 pub mod icons;
@@ -65,6 +66,7 @@ pub use chrome::{
     Chrome, MapChrome, MapPart, Role, SpreadChrome, SpreadPart, SpreadText, WindowChrome,
 };
 pub use compositor::{Compositor, FrameStats};
+pub use gpu_time::GpuTime;
 pub use hit::{Hit, hit_test};
 pub use icons::{ICON_IDS, Icons};
 pub use node::{GroupNode, Node, NodeId, NodeKind, RectNode, SurfaceNode};
