@@ -4468,7 +4468,7 @@ pub enum LocalAgentRunState {
     Stopped,
 }
 
-/// One run of agents.ask: who asked (caller), what, where, in which session, with what access, and how it stands. text is the answer so far (the final answer once done), cut at 8000 characters; tools counts the tools the agent used. The core keeps the last 50 runs while it runs.
+/// One run of agents.ask: who asked (caller), what, where, in which session, with what access, and how it stands. text is the answer so far (the final answer once done), cut at 8000 characters; tools counts the tools the agent used. pid is there while the run is running: the OS process id of its program. A run that ended, or was stopped, has none. The core keeps the last 50 runs while it runs.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LocalAgentRun {
@@ -4490,6 +4490,9 @@ pub struct LocalAgentRun {
     pub tools: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    /// The OS process id of the run's program, while the run is running.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pid: Option<u64>,
 }
 
 /// A run's id, given by the core.

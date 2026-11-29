@@ -1,0 +1,17 @@
+900: /home/person
+1000: /home/person
+1100: /home/person
+1101: /home/person/work/app-feature
+1102: /home/person/work/app-feature
+1103: /home/person/work/app-feature
+1201: /home/person/work/app
+1202: /home/person/work/app
+1203: /home/person/work/app
+1204: /home/person/work/app
+1300: /home/person
+1301: /home/person/public
+1399: /home/person
+1400: /
+1450: /home/person
+1500: /home/person/work/app
+1501: /home/person

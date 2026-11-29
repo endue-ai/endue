@@ -6,6 +6,8 @@
  * A plugin whose last window closed is closed for the session, not gone (#565): what its manifest
  * declares stays registered, so the palette lists it and its keys work, and an invocation of one
  * opens the plugin again (`reopen`). What its page registered goes with the page.
+ * A read-only command that an agent or another plugin invokes for itself wakes its provider in the
+ * background; the person's own calls (the desk, the palette) show its window (ADR 0371, 0412).
  */
 import type {
   BridgeClient,
@@ -23,6 +25,9 @@ export interface Reopen {
   post(plugin: string, message: unknown): void;
 }
 
+/** A plugin's id has a dot; the desk's own names have none, `agent:` and `mcp:` ids a colon. */
+const PLUGIN_ID = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/;
+
 export class PluginCommands {
   readonly #bridge: BridgeClient;
   readonly #reopen: Reopen | undefined;
@@ -38,6 +43,8 @@ export class PluginCommands {
   readonly #reserved = new Map<string, { revision: number; ids: Set<string> }>();
   readonly #builtIn = new Set<string>();
   readonly #reads = new Set<string>();
+  /** The mounted palettes: what one invokes is the person's pick, not its own call. */
+  readonly #palettes = new Set<string>();
 
   constructor(bridge: BridgeClient, reopen?: Reopen) {
     this.#bridge = bridge;
@@ -54,6 +61,8 @@ export class PluginCommands {
     this.#live.add(info.id);
     this.#closed.delete(info.id);
     this.#reserved.delete(info.id);
+    if (info.manifest?.provides?.includes("role:palette")) this.#palettes.add(info.id);
+    else this.#palettes.delete(info.id);
     const own = this.#own(info);
     this.#declared.set(info.id, new Set(own.map((c) => c.id)));
     void this.#register(info, own);
@@ -84,13 +93,15 @@ export class PluginCommands {
     await Promise.all(registering);
   }
 
-  /** Whether a command requested by an agent can wake the provider without showing its window. */
+  /**
+   * Whether an invocation can wake its provider without showing its window: a read-only command an
+   * agent, or a plugin that is not a palette, asks for itself.
+   */
   background(event: BridgeEvent | undefined): boolean {
-    return (
-      event?.event === "cmd.invoked" &&
-      event.data.caller.startsWith("agent:") &&
-      this.#reads.has(event.data.id)
-    );
+    if (event?.event !== "cmd.invoked" || !this.#reads.has(event.data.id)) return false;
+    const { caller } = event.data;
+    if (caller.startsWith("agent:")) return true;
+    return PLUGIN_ID.test(caller) && !this.#palettes.has(caller);
   }
 
   #own(info: PluginInfo) {
@@ -130,6 +141,7 @@ export class PluginCommands {
   unmounted(plugin: string): void {
     this.#live.delete(plugin);
     this.#builtIn.delete(plugin);
+    this.#palettes.delete(plugin);
     this.#closed.delete(plugin);
     this.#reserved.delete(plugin);
     this.#declared.delete(plugin);

@@ -36,13 +36,14 @@ export function createLaunch(deps) {
     for (const [index, program] of session.programs.entries()) {
       try {
         const size = { cols: session.cols, rows: session.rows };
-        const { procId } = await spawnProgram(bridge, program, {
+        const { procId, pid } = await spawnProgram(bridge, program, {
           env: environment(settings()),
           ...size,
           invocationId,
         });
         session.program = program;
         session.procId = procId;
+        session.pid = pid ?? null;
         session.exit = null;
         ended(session, null);
         byProc.set(procId, session.id);

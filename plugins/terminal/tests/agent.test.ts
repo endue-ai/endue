@@ -24,6 +24,47 @@ describe("the terminal for agents (ADR 0088)", () => {
     expect(typeof sessions[0]?.command).toBe("string");
   });
 
+  it("endue.terminal.sessions answers each running session's process id", async () => {
+    const { host, settle } = await mount();
+    const listed = async () =>
+      (await host.command("endue.terminal.sessions")) as Array<Record<string, unknown>>;
+    await host.command("endue.terminal.new");
+    await settle();
+    expect(await listed()).toMatchObject([
+      { session: "t-1", running: true, pid: 1001 },
+      { session: "t-2", running: true, pid: 1002 },
+    ]);
+    host.emit({ event: "proc.exit", data: { procId: "p1", code: 0 } });
+    await settle();
+    const [ended, going] = await listed();
+    expect(ended).toMatchObject({ session: "t-1", running: false });
+    expect(ended).not.toHaveProperty("pid");
+    expect(going).toMatchObject({ session: "t-2", running: true, pid: 1002 });
+    // A host that answers no process id lists none; a restart's program has its own.
+    await host.command("endue.terminal.restart", { session: "t-1" });
+    await settle();
+    expect((await listed())[0]).toMatchObject({ running: true, pid: 1003 });
+    const unknown = await mount({ handlers: { "proc.spawn": () => ({ procId: "p1" }) } });
+    const [bare] = (await unknown.host.command("endue.terminal.sessions")) as object[];
+    expect(bare).toMatchObject({ running: true });
+    expect(bare).not.toHaveProperty("pid");
+
+    const command = manifest().contributes?.commands?.find(
+      (c) => c.id === "endue.terminal.sessions",
+    );
+    const result = command?.result as { items: { properties: Record<string, unknown> } };
+    expect(result.items.properties.pid).toMatchObject({ type: "integer", minimum: 1 });
+  });
+
+  it("a reloaded terminal still answers the process id of the program it kept", async () => {
+    const first = await mount();
+    const second = await mount({ state: first.host.state });
+    expect(second.params("proc.spawn")).toEqual([]);
+    await expect(second.host.command("endue.terminal.sessions")).resolves.toMatchObject([
+      { session: "t-1", running: true, pid: 1001 },
+    ]);
+  });
+
   it("answers what the program printed last, as plain text", async () => {
     const { host, settle } = await mount();
     host.emit(output("\x1b[1;32m~/repo\x1b[0m $ ls\r\n"));
