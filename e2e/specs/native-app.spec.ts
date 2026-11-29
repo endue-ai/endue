@@ -10,9 +10,10 @@
 // focus back to the desk, which goes on in the page's own order; the keys and the desk's
 // accessibility tree (what a screen reader reads, `compositor_a11y`) follow each move.
 import { browser, expect } from "@wdio/globals";
+import { gripOf } from "../perf/lib/motion";
 import { feed, inputState, keyPress, shellCommand } from "../support/compositor";
 import { focusedSurface, shellReady } from "../support/desk";
-import { partOf } from "../support/windows";
+import { partOf, run, windowUntil } from "../support/windows";
 
 const APP = "example.native-wgpu";
 const SURFACE = "main.example-native--wgpu";
@@ -31,7 +32,12 @@ interface Stats {
   browsers: number;
   native: Record<string, { pid: number | null; starts: number; deaths: number }>;
   surfaces: Record<string, Surface>;
-  windows: Array<{ id: string; rect: Quad; panes: Array<{ app: string | null; rect: Quad }> }>;
+  windows: Array<{
+    id: string;
+    rect: Quad;
+    titleInsets: number[];
+    panes: Array<{ app: string | null; rect: Quad }>;
+  }>;
 }
 
 interface A11y {
@@ -78,8 +84,7 @@ const until = (check: () => Promise<boolean>, timeoutMsg: string) =>
   browser.waitUntil(check, { timeout: 10_000, timeoutMsg });
 
 /** Drag the window's title bar from where it is by the pointer to `to`, and let go. */
-async function dragTitle(rect: Quad, to: [number, number]) {
-  const [x, y] = [rect[0] + 60, rect[1] + 18];
+async function dragTitle([x, y]: [number, number], to: [number, number]) {
   const steps = [0.25, 0.5, 0.75, 1].map((t) => ({
     type: "pointerMoved",
     x: x + (to[0] - x) * t,
@@ -93,6 +98,12 @@ async function dragTitle(rect: Quad, to: [number, number]) {
   ]);
   await browser.pause(300);
   await feed([{ type: "pointerButton", button: "left", pressed: false }]);
+}
+
+function titleGrip(win: Stats["windows"][number]): [number, number] {
+  const at = gripOf(win.rect, win.titleInsets);
+  if (!at) throw new Error(`${win.id} has no draggable title bar`);
+  return at;
 }
 
 describe("native app: a process of its own draws a window like any other (#59)", () => {
@@ -119,8 +130,11 @@ describe("native app: a process of its own draws a window like any other (#59)",
   });
 
   it("moves when dragged by its title and snaps to the left half at the app's edge", async () => {
+    await run("desk.windows.focus", { window: APP });
+    await windowUntil(APP, (window) => window.focused === true, "in front before the drag");
     const win = await nativeWindow();
-    await dragTitle(win.rect, [win.rect[0] - 80 + 60, win.rect[1] + 40 + 18]);
+    const at = titleGrip(win);
+    await dragTitle(at, [at[0] - 80, at[1] + 40]);
     await browser.waitUntil(
       async () => {
         const moved = (await nativeWindow()).rect;
@@ -135,7 +149,7 @@ describe("native app: a process of its own draws a window like any other (#59)",
       width: window.innerWidth,
       height: window.innerHeight,
     }));
-    await dragTitle((await nativeWindow()).rect, [3, height / 2]);
+    await dragTitle(titleGrip(await nativeWindow()), [3, height / 2]);
     // The left half as every window takes it (support/windows.ts, ADR 0128).
     const half = partOf("left", { w: width, h: height });
     let snapped: Quad | undefined;

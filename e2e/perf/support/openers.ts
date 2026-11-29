@@ -19,8 +19,18 @@ const WANTED: Record<string, number> = { "endue.images": 3, "endue.notes": 2, "e
 
 const appOf = (id: string) => id.replace(/@[1-9][0-9]*$/, "");
 
-/** Open the files under `home`, wait for their windows' pages, bring `front` forward; their ids. */
-export async function openFiles(run: MotionDesk, root: string, front: string): Promise<string[]> {
+/** Bring the measured window in front of any app covering its title in the opening layout. */
+export async function focusWindow(run: MotionDesk, window: string): Promise<void> {
+  const desk = await DeskSocket.connect(socketPath(run.home));
+  try {
+    await desk.run("desk.windows.focus", { window });
+  } finally {
+    desk.close();
+  }
+}
+
+/** Open the files under `home` and return their window IDs once their pages have painted. */
+export async function openFiles(run: MotionDesk, root: string): Promise<string[]> {
   const folder = join(run.home, "Documents", "motion");
   mkdirSync(folder, { recursive: true });
   for (const name of IMAGES)
@@ -41,7 +51,6 @@ export async function openFiles(run: MotionDesk, root: string, front: string): P
       return mine.every(painted) ? mine : undefined;
     });
     if (!opened) throw new Error("the opened files' windows did not paint within 60 s");
-    await desk.run("desk.windows.focus", { window: front });
     return opened;
   } finally {
     desk.close();

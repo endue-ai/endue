@@ -63,7 +63,7 @@ import {
   startDesk,
   stopDesk,
 } from "./support/motion-desk.ts";
-import { openFiles } from "./support/openers.ts";
+import { focusWindow, openFiles } from "./support/openers.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
@@ -141,8 +141,8 @@ async function once(n: number): Promise<{
 }> {
   const dir = join(OUT, `run-${n}`);
   mkdirSync(dir, { recursive: true });
-  // `--open` reaches the desk socket, whose path must fit a Unix socket's 104 bytes on macOS.
-  const temp = open ? "/tmp" : tmpdir();
+  // Placing the measured window uses the desk socket, which fits 104 bytes on macOS.
+  const temp = process.platform === "darwin" ? "/tmp" : tmpdir();
   const home = flag("--home") ?? mkdtempSync(join(temp, "desk-motion-"));
   if (resolve(home) === homedir()) throw new Error("--home must not be your own home");
   const trace = join(dir, "trace.jsonl");
@@ -157,9 +157,10 @@ async function once(n: number): Promise<{
     windows: config.windows,
   });
   try {
-    const opened = open ? await openFiles(desk, root, config.window) : undefined;
+    const opened = open ? await openFiles(desk, root) : undefined;
     const { amp, periodMs, stepMs, durationMs, captures, drop } = config.shake;
     // Its title bar, clear of the icon and the tools, where the swing has room, on whole pixels.
+    await focusWindow(desk, config.window);
     const { at } = await placeToSwing(desk.port, config.window, amp);
     const swing = { x: at[0], y: at[1], amp, periodMs, stepMs, durationMs };
     await shake(desk, { ...swing, tag: "timed" });

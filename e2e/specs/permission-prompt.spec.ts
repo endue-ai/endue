@@ -89,6 +89,14 @@ const buttonsOf = (panel: string) =>
 describe("a permission question always reaches the person", () => {
   before(async () => {
     await shellReady();
+    const frame = await shellCommand<{ x: number; y: number }>("compositor_window", {
+      frame: true,
+    });
+    await shellCommand("compositor_window", { frame: { ...frame, width: 1280, height: 800 } });
+    await until("the desk never reached 1280x800", async () => {
+      const { screen } = await deskNow();
+      return screen.w === 1280 && screen.h === 800;
+    });
     await feed([{ type: "windowFocused", focused: true }]);
   });
 
