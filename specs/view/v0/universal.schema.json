@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/view/v0/universal.schema.json",
   "title": "endue universal view v0",
-  "description": "A universal view: one presentation (timeline, calendar, kanban, list, text, chat or agent) of entries from any source that serves the universal data format, written as data (ADR 0087). Every source answers the same document, so a view written for an inline list works on a file, a URL, a plugin's command or the desk's item index alike. People and plugins write both as YAML; on the wire they are JSON of the same shape.",
+  "description": "A universal view: one presentation (timeline, calendar, kanban, list, text, chat or agent) of entries from any source that serves the universal data format, written as data (ADR 0087). Every source answers the same document, so a view written for an inline list works on a file, a URL, an app's command or the desk's item index alike. People and apps write both as YAML; on the wire they are JSON of the same shape.",
   "$defs": {
     "UniversalView": {
       "description": "One universal view: what it shows (type), where its entries come from (source), which entry field plays which role (map), and the commands it runs.",
@@ -136,11 +136,11 @@
       "additionalProperties": false
     },
     "UniversalAssetSource": {
-      "description": "A file in the folder of the plugin that opens the view, fetched by its own frame: no permission.",
+      "description": "A file in the folder of the app that opens the view, fetched by its own frame: no permission.",
       "type": "object",
       "properties": {
         "asset": {
-          "description": "A path relative to the plugin's folder, with forward slashes and no ..: data/board.yaml.",
+          "description": "A path relative to the app's folder, with forward slashes and no ..: data/board.yaml.",
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
@@ -179,11 +179,11 @@
       "additionalProperties": false
     },
     "UniversalCommandSource": {
-      "description": "A command another plugin provides, run with cmd.invoke under a cmd:invoke grant: its answer is the UniversalData document, as an object or as YAML text.",
+      "description": "A command another app provides, run with cmd.invoke under a cmd:invoke grant: its answer is the UniversalData document, as an object or as YAML text.",
       "type": "object",
       "properties": {
-        "command": { "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId" },
-        "args": { "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandArgs" }
+        "command": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId" },
+        "args": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandArgs" }
       },
       "required": ["command"],
       "additionalProperties": false

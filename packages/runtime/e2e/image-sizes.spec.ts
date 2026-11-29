@@ -1,6 +1,6 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// endue.images (plugins/images) on the browser stub, in the sandboxed frame a plugin page gets, at the
+// endue.images (apps/images) on the browser stub, in the sandboxed frame an app page gets, at the
 // sizes a person meets it (#162, QA draft 08 #9): the window the desk first opens, less its title bar
 // and border (326×169 at 1280×800, 379×219 at 1440×900, 400×263 before ADR 0182), and 298×178 when a
 // window is shrunk to 300×220. The image keeps most of the frame, and every tool of the toolbar can
@@ -21,7 +21,7 @@ test.use({ locale: "en-US", viewport: { width: 1280, height: 900 } });
 async function open(page: Page, path: string, size: { width: number; height: number }) {
   await page.goto("/images.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(
     (path) => window.__desk.runtime.commands.run("desk.files.open", { path }),
     path,

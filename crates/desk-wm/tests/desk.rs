@@ -1,8 +1,8 @@
-//! Ported from the rest of `packages/runtime/src/shell/windows.test.ts` (plugin windows in their
-//! slots, closing windows, new windows, plugin windows across desktops), case by case; #78 ported
+//! Ported from the rest of `packages/runtime/src/shell/windows.test.ts` (app windows in their
+//! slots, closing windows, new windows, app windows across desktops), case by case; #78 ported
 //! the same file's fills and snaps (`tests/fill.rs`). The TS cases' runtime unmounts a closed
-//! window's plugins and takes them out of the handed-over list; here `close_window` answers the
-//! plugins to unmount and `release` is the runtime's half.
+//! window's apps and takes them out of the handed-over list; here `close_window` answers the
+//! apps to unmount and `release` is the runtime's half.
 //!
 //! Also the `Desk` state's JSON and its snapshot, what `desk.windows.list` answers (#82), in the
 //! contract's type; `tests/scene.rs` checks it against the runtime's on one scene.
@@ -18,15 +18,15 @@ use serde_json::json;
 
 const ORIGIN: Offset = Offset::new(0.0, 0.0);
 
-mod plugin_windows_in_their_slots {
+mod app_windows_in_their_slots {
     use super::*;
 
     #[test]
-    fn revealing_a_plugin_focuses_its_own_window_and_leaves_an_empty_launcher_alone() {
+    fn revealing_an_app_focuses_its_own_window_and_leaves_an_empty_launcher_alone() {
         let mut c = sample(EPOCH);
         adopt(&mut c, &["p.a", "p.b", "p.c"]);
         let launcher = c.new_window();
-        c.show_plugin("p.a");
+        c.show_app("p.a");
         assert_eq!(c.focused.as_deref(), Some("p.a"));
         let tabs = c
             .windows()
@@ -69,7 +69,7 @@ mod closing_a_window {
     use super::*;
 
     #[test]
-    fn takes_a_moved_plugin_window_out_of_the_layout_and_unmounts_the_plugin() {
+    fn takes_a_moved_app_window_out_of_the_layout_and_unmounts_the_app() {
         let mut c = sample(EPOCH);
         adopt(&mut c, &["p.a", "p.b", "p.c"]);
         c.move_surface("p.a", Offset::new(700.0, 500.0));
@@ -81,7 +81,7 @@ mod closing_a_window {
     }
 
     #[test]
-    fn a_placed_window_whose_plugin_went_away_otherwise_is_not_drawn_and_comes_back_with_it() {
+    fn a_placed_window_whose_app_went_away_otherwise_is_not_drawn_and_comes_back_with_it() {
         let mut c = sample(EPOCH);
         adopt(&mut c, &["p.a", "p.b", "p.c"]);
         c.move_surface("p.a", Offset::new(700.0, 500.0));
@@ -143,11 +143,11 @@ mod normal_and_floating_windows {
     }
 }
 
-mod plugin_windows_across_desktops {
+mod app_windows_across_desktops {
     use super::*;
 
     #[test]
-    fn one_moved_on_a_desktop_lives_there_showing_its_plugin_goes_to_that_desktop() {
+    fn one_moved_on_a_desktop_lives_there_showing_its_app_goes_to_that_desktop() {
         let mut c = sample(EPOCH);
         adopt(&mut c, &["p.a", "p.b", "p.c"]);
         c.move_surface("p.a", Offset::new(700.0, 500.0));
@@ -155,7 +155,7 @@ mod plugin_windows_across_desktops {
         // The others, in their slots, are on every desktop until moved.
         assert!(c.windows_of("2").iter().any(|p| p.id == "p.b"));
         c.set(|d| d.desktop = "2".into());
-        c.show_plugin("p.a");
+        c.show_app("p.a");
         assert_eq!(c.desktop, "1");
         assert_eq!(c.focused.as_deref(), Some("p.a"));
         assert!(!c.layout_of("2").surfaces.iter().any(|p| p.id == "p.a"));
@@ -163,7 +163,7 @@ mod plugin_windows_across_desktops {
 }
 
 /// Two windows on desktop 1 (Notes in use, Mail floating and filling the right half, at a pan),
-/// a plugin window in its slot, one put away, one on desktop 2.
+/// an app window in its slot, one put away, one on desktop 2.
 fn seen_desk() -> Desk {
     let mut d = sample(EPOCH);
     let mut mail = at("mail", "endue.mail", 0.0, 0.0, 400.0, 300.0);
@@ -197,7 +197,7 @@ mod the_snapshot {
             .iter()
             .map(|w| (w.id.as_str(), w.desktop.as_deref()))
             .collect();
-        // Notes is in use; Mail, snapped, was in use before it; the plugin window in its slot is
+        // Notes is in use; Mail, snapped, was in use before it; the app window in its slot is
         // named once, where it is seen; Files waits in the drawer.
         assert_eq!(
             order,
@@ -237,17 +237,17 @@ mod the_snapshot {
         assert_eq!(mail.state, Some(BrainDeskWindowState::Snapped));
         assert_eq!(mail.fill, Some(BrainDeskFill::Right));
         assert_eq!((mail.x, mail.y, mail.w, mail.h), (726, 0, 714, 900));
-        // Ranks from the back: the plugin window in its slot, then Mail, then Notes in use.
+        // Ranks from the back: the app window in its slot, then Mail, then Notes in use.
         assert_eq!((by("p.x").z, mail.z, notes.z), (Some(0), Some(1), Some(2)));
         let px = by("p.x");
-        assert_eq!(px.panes[0].view, "plugin:p.x");
-        assert_eq!(px.panes[0].plugin.as_deref(), Some("p.x"));
+        assert_eq!(px.panes[0].view, "app:p.x");
+        assert_eq!(px.panes[0].app.as_deref(), Some("p.x"));
         assert_eq!(px.panes[0].title.as_deref(), Some("p.x"));
         let files = by("files");
         assert_eq!(files.hidden, Some(true));
         assert_eq!(files.z, None);
         // A window on another desktop is where it is when that desktop comes to the front, over
-        // the plugin window in its slot there (#158).
+        // the app window in its slot there (#158).
         assert_eq!(
             (by("keys").x, by("keys").y, by("keys").z),
             (20, 30, Some(1))
@@ -304,7 +304,7 @@ mod the_desk_state {
     #[test]
     fn reads_a_layout_and_a_drawer_the_web_desk_saved() {
         let layout: DesktopLayout = serde_json::from_value(json!({
-            "surfaces": [{ "id": "notes", "plugin": "endue.notes", "x": 140, "y": 260, "w": 380, "h": 300, "pinned": false }],
+            "surfaces": [{ "id": "notes", "app": "endue.notes", "x": 140, "y": 260, "w": 380, "h": 300, "pinned": false }],
             "eris": { "x": 600, "y": 40 },
             "rail": { "visible": false },
             "drawer": { "visible": true }

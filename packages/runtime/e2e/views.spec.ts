@@ -13,7 +13,7 @@ async function load(page: Page, query = ""): Promise<void> {
   await page.goto(`/views.html${query}`);
   await page.waitForFunction(() => window.__views !== undefined);
   await page.evaluate(() => window.__views.ready);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await expect
     .poll(() => page.evaluate(() => window.__desk.runtime.commands.has("desk.views.open")))
     .toBe(true);
@@ -28,7 +28,7 @@ async function open(page: Page, args: Record<string, unknown>): Promise<Frame> {
   return frame;
 }
 
-/** The plugin's own bridge calls of one method, as the stub logged them. */
+/** The app's own bridge calls of one method, as the stub logged them. */
 const calls = (page: Page, method: string) =>
   page.evaluate(
     (m) =>

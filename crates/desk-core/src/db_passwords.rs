@@ -1,11 +1,11 @@
 //! Database passwords kept in the OS keychain for `db.open` (ADR 0311). Each one is an entry of the
-//! desk's keychain service, account `db/<plugin>/<name>`, whose secret is the password with the
+//! desk's keychain service, account `db/<app>/<name>`, whose secret is the password with the
 //! host, port and user it was kept for, so the binding is checked against what the keychain holds.
-//! `db-passwords.json` in the data folder says what each plugin keeps, without the password, so a
+//! `db-passwords.json` in the data folder says what each app keeps, without the password, so a
 //! list never reads the keychain; it is rewritten whole and readable by this user only:
 //!
 //! ```json
-//! { "version": 1, "note": "...", "passwords": { "<plugin>": { "<name>": { "host": "db.example.test",
+//! { "version": 1, "note": "...", "passwords": { "<app>": { "<name>": { "host": "db.example.test",
 //!   "port": 5432, "user": "reader" } } } }
 //! ```
 //!
@@ -23,11 +23,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::secrets::write_private;
 
-/// How many passwords one plugin keeps.
+/// How many passwords one app keeps.
 pub(crate) const MAX_KEPT: usize = 256;
 const VERSION: u32 = 1;
 const NOTE: &str =
-    "which database passwords each plugin keeps in the OS keychain; no password is here";
+    "which database passwords each app keeps in the OS keychain; no password is here";
 
 /// What a password is kept for: the session's host, port and user.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -80,18 +80,18 @@ impl DbPasswords {
         }
     }
 
-    /// Keep `password` for `bound` under the plugin's `name`, replacing what the name kept.
+    /// Keep `password` for `bound` under the app's `name`, replacing what the name kept.
     pub(crate) fn set(
         &mut self,
-        plugin: &str,
+        app: &str,
         name: &str,
         bound: Bound,
         password: String,
     ) -> Result<(), Error> {
         let keychain = self.keychain()?;
-        let mine = self.kept.get(plugin);
+        let mine = self.kept.get(app);
         if mine.is_some_and(|m| m.len() >= MAX_KEPT && !m.contains_key(name)) {
-            let why = format!("{plugin} already keeps {MAX_KEPT} database passwords");
+            let why = format!("{app} already keeps {MAX_KEPT} database passwords");
             return Err(Error::new(ErrorCode::InvalidValue, why));
         }
         let secret = Secret {
@@ -102,65 +102,65 @@ impl DbPasswords {
         };
         let text = serde_json::to_string(&secret)
             .map_err(|e| Error::new(ErrorCode::Internal, e.to_string()))?;
-        keychain.set(&account(plugin, name), &text)?;
-        let mine = self.kept.entry(plugin.to_owned()).or_default();
+        keychain.set(&account(app, name), &text)?;
+        let mine = self.kept.entry(app.to_owned()).or_default();
         mine.insert(name.to_owned(), bound);
         self.save();
         Ok(())
     }
 
-    /// Forget the plugin's `name`: its keychain entry and its line. Nothing kept is fine.
-    pub(crate) fn delete(&mut self, plugin: &str, name: &str) -> Result<(), Error> {
+    /// Forget the app's `name`: its keychain entry and its line. Nothing kept is fine.
+    pub(crate) fn delete(&mut self, app: &str, name: &str) -> Result<(), Error> {
         if let Some(keychain) = &self.keychain {
-            keychain.delete(&account(plugin, name))?;
+            keychain.delete(&account(app, name))?;
         }
-        self.drop_entry(plugin, name);
+        self.drop_entry(app, name);
         Ok(())
     }
 
-    /// What the plugin keeps, by name.
-    pub(crate) fn list(&self, plugin: &str) -> Vec<(String, Bound)> {
-        let mine = self.kept.get(plugin).into_iter().flatten();
+    /// What the app keeps, by name.
+    pub(crate) fn list(&self, app: &str) -> Vec<(String, Bound)> {
+        let mine = self.kept.get(app).into_iter().flatten();
         mine.map(|(name, bound)| (name.clone(), bound.clone()))
             .collect()
     }
 
-    /// Forget everything the plugin kept: it was removed.
-    pub(crate) fn forget_plugin(&mut self, plugin: &str) {
-        let names: Vec<String> = self.list(plugin).into_iter().map(|(n, _)| n).collect();
+    /// Forget everything the app kept: it was removed.
+    pub(crate) fn forget_app(&mut self, app: &str) {
+        let names: Vec<String> = self.list(app).into_iter().map(|(n, _)| n).collect();
         for name in names {
             if let Some(keychain) = &self.keychain {
-                let _ = keychain.delete(&account(plugin, &name));
+                let _ = keychain.delete(&account(app, &name));
             }
         }
-        if self.kept.remove(plugin).is_some() {
+        if self.kept.remove(app).is_some() {
             self.save();
         }
     }
 
-    /// The keychain and the account a lookup of the plugin's `name` for `bound` reads, when the
+    /// The keychain and the account a lookup of the app's `name` for `bound` reads, when the
     /// index says it is kept for exactly that server and user.
     pub(crate) fn lookup(
         &self,
-        plugin: &str,
+        app: &str,
         name: &str,
         bound: &Bound,
     ) -> Option<(Arc<dyn Keychain>, String)> {
-        let kept = self.kept.get(plugin)?.get(name)?;
+        let kept = self.kept.get(app)?.get(name)?;
         (kept == bound).then_some(())?;
-        Some((self.keychain.clone()?, account(plugin, name)))
+        Some((self.keychain.clone()?, account(app, name)))
     }
 
     /// The line for a name whose keychain entry is gone.
-    pub(crate) fn drop_entry(&mut self, plugin: &str, name: &str) {
-        let Some(mine) = self.kept.get_mut(plugin) else {
+    pub(crate) fn drop_entry(&mut self, app: &str, name: &str) {
+        let Some(mine) = self.kept.get_mut(app) else {
             return;
         };
         if mine.remove(name).is_none() {
             return;
         }
         if mine.is_empty() {
-            self.kept.remove(plugin);
+            self.kept.remove(app);
         }
         self.save();
     }
@@ -201,7 +201,7 @@ pub(crate) fn secret_for(text: &str, bound: &Bound) -> Option<String> {
     (kept == *bound).then_some(secret.password)
 }
 
-/// The keychain account of a plugin's kept password.
-fn account(plugin: &str, name: &str) -> String {
-    format!("db/{plugin}/{name}")
+/// The keychain account of an app's kept password.
+fn account(app: &str, name: &str) -> String {
+    format!("db/{app}/{name}")
 }

@@ -15,10 +15,10 @@ const PROFILE: CardContent = {
       {
         desktop: 1,
         windows: [
-          { id: "notes", plugin: "endue.notes", title: "Notes", x: 144, y: 90, w: 720, h: 450 },
+          { id: "notes", app: "endue.notes", title: "Notes", x: 144, y: 90, w: 720, h: 450 },
           {
             id: "terminal",
-            plugin: "endue.terminal",
+            app: "endue.terminal",
             title: "Terminal",
             x: 720,
             y: 450,
@@ -63,7 +63,7 @@ const press = (key: string) =>
 afterEach(() => document.body.replaceChildren());
 
 describe("the proposal card", () => {
-  it("draws a profile as a ghost of its desktops, the plugins it turns on and off and the settings it changes; Apply answers", async () => {
+  it("draws a profile as a ghost of its desktops, the apps it turns on and off and the settings it changes; Apply answers", async () => {
     const card = createCard(document.body);
     const choice = card.preview(PROFILE, NOTE);
     const el = document.querySelector('.proposal[data-proposal="profile"]');
@@ -78,12 +78,12 @@ describe("the proposal card", () => {
       ["10%", "10%", "50%", "50%"],
       ["50%", "50%", "40%", "40%"],
     ]);
-    expect(texts(el as Element, '.ghost-plugins [data-change="on"] li')).toEqual(["Terminal"]);
-    expect(texts(el as Element, '.ghost-plugins [data-change="off"] li')).toEqual([
+    expect(texts(el as Element, '.ghost-apps [data-change="on"] li')).toEqual(["Terminal"]);
+    expect(texts(el as Element, '.ghost-apps [data-change="off"] li')).toEqual([
       "Calendar",
       "Mail",
     ]);
-    expect(el?.querySelector(".ghost-same")?.textContent).toBe("7 other plugins stay as they are.");
+    expect(el?.querySelector(".ghost-same")?.textContent).toBe("7 other apps stay as they are.");
     expect(texts(el as Element, ".ghost-settings td")).toEqual(["desk.notify.dnd", "off", "on"]);
     expect(document.activeElement).toBe(button('[data-choice="apply"]'));
 

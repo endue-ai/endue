@@ -1,4 +1,4 @@
-/** Default keymap owned by the runtime, before plugin and personal bindings. */
+/** Default keymap owned by the runtime, before app and personal bindings. */
 import type { KeyBinding } from "@endue-ai/bridge";
 
 export const DEFAULT_KEYS: Array<KeyBinding & { owner: string }> = [
@@ -152,17 +152,17 @@ export const DEFAULT_KEYS: Array<KeyBinding & { owner: string }> = [
     command: "desk.settings.open",
     owner: "desk",
   },
-  // The Plugins list from any desk (ADR 0187): with the dock and the palette off, or every plugin
-  // held off by init.yaml, this key is still the way back to turning plugins on. desk.plugins.open
+  // The Apps list from any desk (ADR 0187): with the dock and the palette off, or every app
+  // held off by init.yaml, this key is still the way back to turning apps on. desk.apps.open
   // turns the list on when it is off. ⇧⌘X is where VS Code keeps its extensions.
   {
     key: "Mod+Shift+X",
-    command: "desk.plugins.open",
-    args: { plugin: "endue.sidebar" },
+    command: "desk.apps.open",
+    args: { app: "endue.sidebar" },
     owner: "desk",
   },
   // Arranging windows (ADR 0116). G for the grid: Control+Alt+T opens a terminal on GNOME, and
-  // create-plugin's policy template binds Mod+Alt+T.
+  // create-app's policy template binds Mod+Alt+T.
   {
     key: "Mod+Alt+G",
     command: "desk.windows.tile",

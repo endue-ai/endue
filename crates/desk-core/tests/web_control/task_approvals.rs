@@ -7,9 +7,7 @@ use desk_brain_endue::HttpBrain;
 use desk_core::{BrainOptions, Delivery};
 
 use super::common::Echo;
-use super::support::{
-    NeverAsk, Seen, approve_as_desk, manage, plugin_manage, set_enabled, wait_for,
-};
+use super::support::{NeverAsk, Seen, app_manage, approve_as_desk, manage, set_enabled, wait_for};
 use super::*;
 
 fn say(core: &Core, calls: &[(&str, Value)]) -> Value {
@@ -57,10 +55,10 @@ fn a_task_covers_different_browser_acts_only_in_the_reviewed_view_and_site() {
         BrainOptions::default(),
     ));
     core.route_tools();
-    let plugin = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/browser");
-    let installed = core.install_plugin(&plugin, true);
+    let app = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/browser");
+    let installed = core.install_app(&app, true);
     assert!(installed.built_in);
-    grant(&core, "desk", plugin_manage());
+    grant(&core, "desk", app_manage());
     set_enabled(&core, BROWSER, true);
     grant(&core, "desk", manage());
     grant(&core, "desk", json!({ "permission": "brain:converse" }));

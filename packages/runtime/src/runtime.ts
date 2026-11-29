@@ -1,4 +1,7 @@
 import type { BridgeClient } from "@endue-ai/bridge";
+import { appSettings, personalOf } from "./app-settings";
+import { AppHost, type AppHostOptions } from "./apps";
+import { anotherWindow, defineOpenApp } from "./apps-open";
 import { type Clock, realClock, tween } from "./clock";
 import { installDescribe } from "./describe/install";
 import { Edges, edgeOf } from "./edges";
@@ -11,10 +14,8 @@ import { listenForShortcuts, type Platform, ShortcutRouter } from "./input";
 import { installInspect } from "./inspect/install";
 import type { Notice } from "./notify";
 import type { SurfacePages } from "./pages/types";
-import { personalOf, pluginSettings } from "./plugin-settings";
-import { PluginHost, type PluginHostOptions } from "./plugins";
-import { anotherWindow, defineOpenPlugin } from "./plugins-open";
 import { installAliases } from "./policies/aliases";
+import { installAppTools } from "./policies/app-tools";
 import { installBuffers } from "./policies/buffers";
 import type { DeskContext } from "./policies/context";
 import { installCustomize } from "./policies/customize";
@@ -28,14 +29,13 @@ import { installKeysFile } from "./policies/keys-file";
 import { installLanguage } from "./policies/language";
 import { installNotify } from "./policies/notify";
 import { installPalette } from "./policies/palette";
-import { installPluginTools } from "./policies/plugin-tools";
 import { installProfiles } from "./policies/profiles";
 import { installSession } from "./policies/session";
 import { installSettingCommands } from "./policies/settings-commands";
 import { installTheme } from "./policies/theme";
 import { installWorkspaceTools } from "./policies/workspace-tools";
 import { chosenOf, mayMount, ROLES_SETTING } from "./roles";
-import type { Runtime, RuntimePlugins } from "./runtime-api";
+import type { Runtime, RuntimeApps } from "./runtime-api";
 import type { SettingsLanguage } from "./settings-ui/copy";
 import { installLiveSettingsWindow } from "./settings-ui/live-window";
 import { brokenRecordNotice, installStart, type StartInfo } from "./start";
@@ -45,7 +45,7 @@ import { timed } from "./timing";
 import { connectViews, type HostViews, type ViewRouting } from "./views";
 import type { WindowHost } from "./window-host";
 
-export type { Runtime, RuntimePlugins, RuntimeProfiles } from "./runtime-api";
+export type { Runtime, RuntimeApps, RuntimeProfiles } from "./runtime-api";
 
 export interface RuntimeOptions {
   /** The element the desk takes over. */
@@ -55,8 +55,8 @@ export interface RuntimeOptions {
   clock?: Clock;
   platform?: Platform;
   language?: SettingsLanguage;
-  /** Mount the core's UI plugins; without it the desk shows only what callers open. */
-  plugins?: PluginHostOptions;
+  /** Mount the core's UI apps; without it the desk shows only what callers open. */
+  apps?: AppHostOptions;
   /** Native shells can bring a newly shown overlay to the foreground. */
   onSurfaceShown?(id: string): void;
   /** Where the theme's tokens and data-scheme go; `root` unless a host (the shell) wraps the desk. */
@@ -122,7 +122,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const offKeys = listenForShortcuts(win, shortcuts);
 
-  let pluginHost: PluginHost | undefined;
+  let appHost: AppHost | undefined;
   const ctx: DeskContext = {
     hub,
     root,
@@ -131,26 +131,26 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     bridge,
     shortcuts,
     surfaces,
-    share: (message, plugin, drop) => pluginHost?.share(message, plugin, drop),
-    request: (plugin, command, args) =>
-      pluginHost
-        ? pluginHost.request(plugin, command, args)
-        : Promise.reject(new Error(`${plugin} is not running`)),
-    mounted: (plugin) => pluginHost?.mounted().includes(plugin) ?? false,
-    launch: (plugin, automatic) =>
-      pluginHost?.launch(plugin, { automatic }) ?? Promise.reject(new Error("no plugin host")),
-    whenReady: (plugin) =>
-      pluginHost ? pluginHost.whenReady(plugin) : Promise.reject(new Error("no plugin host")),
-    unmount: (plugin) => {
-      if (routing.owns(plugin)) views?.close(plugin);
-      else if (pluginHost) pluginHost.unmount(plugin);
-      else closeSurface(plugin);
+    share: (message, app, drop) => appHost?.share(message, app, drop),
+    request: (app, command, args) =>
+      appHost
+        ? appHost.request(app, command, args)
+        : Promise.reject(new Error(`${app} is not running`)),
+    mounted: (app) => appHost?.mounted().includes(app) ?? false,
+    launch: (app, automatic) =>
+      appHost?.launch(app, { automatic }) ?? Promise.reject(new Error("no app host")),
+    whenReady: (app) =>
+      appHost ? appHost.whenReady(app) : Promise.reject(new Error("no app host")),
+    unmount: (app) => {
+      if (routing.owns(app)) views?.close(app);
+      else if (appHost) appHost.unmount(app);
+      else closeSurface(app);
     },
-    instances: (plugin) => pluginHost?.instances(plugin) ?? [],
-    another: (plugin) => pluginHost?.another(plugin) ?? plugin,
-    inUse: (plugin) => pluginHost?.inUse(plugin),
+    instances: (app) => appHost?.instances(app) ?? [],
+    another: (app) => appHost?.another(app) ?? app,
+    inUse: (app) => appHost?.inUse(app),
   };
-  const theme = installTheme(ctx, options.themeRoot, options.plugins?.url);
+  const theme = installTheme(ctx, options.themeRoot, options.apps?.url);
   const customize = installCustomize(ctx, !!options.start?.safe);
   const notify = installNotify(ctx, statusLine);
   const speech = installLanguage(ctx, options.language);
@@ -181,13 +181,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     focused: () => shortcuts.focused ?? views?.focused() ?? null,
   });
   // Windows out of sight are unloaded, their state kept (ADR 0070); every frame is watched (#39).
-  const frames = installFrames(ctx, { windows, host: () => pluginHost, lang: speech.current() });
+  const frames = installFrames(ctx, { windows, host: () => appHost, lang: speech.current() });
   focusMoved = (id) => frames.focused(id);
   const inSight = (id: string) => surfaces.get(id) === undefined || surfaces.visible(id);
   const buffers = installBuffers(ctx, { focus: focusAny, inSight });
-  const pluginTools = installPluginTools(ctx, {
+  const appTools = installAppTools(ctx, {
     opened: (id) => ctx.mounted(id) || surfaces.get(id) !== undefined || routing.owns(id),
-    confirmClose: buffers.confirmPluginClose,
+    confirmClose: buffers.confirmAppClose,
   });
   routing = connectViews(views, buffers);
   const broken = (key: string) => notify.notify(brokenRecordNotice(key, options.start?.dataDir));
@@ -274,12 +274,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (shortcuts.focused === id) shortcuts.focus(null);
   }
 
-  let plugins: RuntimePlugins | undefined;
-  if (!options.plugins) void ready.then(() => keysFile.start()).then(() => session.restore());
-  if (options.plugins) {
-    const host = new PluginHost(
+  let apps: RuntimeApps | undefined;
+  if (!options.apps) void ready.then(() => keysFile.start()).then(() => session.restore());
+  if (options.apps) {
+    const host = new AppHost(
       {
-        bridge: pluginSettings(bridge, personalOf(hub, preferences)),
+        bridge: appSettings(bridge, personalOf(hub, preferences)),
         win,
         language: speech.current,
         open: openSurface,
@@ -308,19 +308,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
             windows: options.windows !== undefined,
           }),
       },
-      options.plugins,
+      options.apps,
     );
-    pluginHost = host;
+    appHost = host;
     hub.settings.onChange((keys) => keys.includes(ROLES_SETTING) && void host.reconcile());
-    defineOpenPlugin({
+    defineOpenApp({
       commands,
       bridge,
       launch: (id, waitForReady, mayEnable) => host.launch(id, { waitForReady, mayEnable }),
       focus: focusSurface,
       another: anotherWindow(host),
     });
-    plugins = {
-      // A desk without plugin:manage still works: it shows no plugins and says why (start.failed).
+    apps = {
+      // A desk without app:manage still works: it shows no apps and says why (start.failed).
       ready: ready
         .then(() => Promise.all([host.start(), keysFile.start()]))
         // The desk's built-ins are in the registry before profiles and the session run them.
@@ -335,7 +335,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       wake: (id) => host.wake(id),
       another: (id, before) => host.another(id, before),
       keep: (id, surface) => keepState(host, id, surface),
-      listed: () => hub.plugins,
+      listed: () => hub.apps,
       onListed: (listener) => hub.onPolicy(() => listener()),
     };
   }
@@ -343,7 +343,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   return {
     ready,
     shortcuts,
-    plugins,
+    apps,
     commands,
     settings: hub.settings,
     preferences,
@@ -371,7 +371,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     followSurface,
     status: () => notify.text(),
     dispose() {
-      pluginTools.dispose();
+      appTools.dispose();
       settingsWindow.dispose();
       preferences.dispose();
       frames.dispose();
@@ -381,7 +381,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         policy.dispose();
       }
       for (const policy of [keys, theme, notify]) policy.dispose();
-      pluginHost?.stop();
+      appHost?.stop();
       commands.dispose();
       offKeys();
       for (const id of surfaces.ids()) surfaces.close(id);

@@ -2,7 +2,7 @@
 //! index (desk-index, ADR 0033), each under the caller's `data:read` scope, which the index applies
 //! inside its SQL. A subscription is the index's, forwarded by a thread of its own as `data.changed`
 //! to its caller alone; it ends on data.unsubscribe, when no grant covers it any more (a revoke, a
-//! spent `once` grant) and when its plugin unloads, like `events.subscribe`.
+//! spent `once` grant) and when its app unloads, like `events.subscribe`.
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};

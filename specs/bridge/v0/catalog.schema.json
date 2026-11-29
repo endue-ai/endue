@@ -48,7 +48,7 @@
       "description": "A connected connector: its instances and the kinds of item it brings in.",
       "type": "object",
       "properties": {
-        "id": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" },
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
         "instances": {
           "type": "array",
           "items": { "$ref": "../../item/v0/item.schema.json#/$defs/InstanceId" },

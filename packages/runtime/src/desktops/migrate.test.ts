@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { PluginManifest, ProfileContribution } from "@endue-ai/bridge";
+import type { AppManifest, ProfileContribution } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { isDirty, savedLayout } from "../modes/model";
 import { baseMode, LAYOUTS, MODE, profileMode, recipeOf } from "../modes/profiles";
@@ -8,12 +8,12 @@ import { readMoved, readRecipe, writeList } from "./migrate";
 import { defaultDesktops } from "./model";
 
 const shell = JSON.parse(
-  readFileSync(new URL("../../../../plugins/shell/plugin.json", import.meta.url), "utf8"),
-) as PluginManifest;
+  readFileSync(new URL("../../../../apps/shell/app.json", import.meta.url), "utf8"),
+) as AppManifest;
 const base = baseMode(shell.contributes?.settings?.[MODE]?.default);
 
-const notes = { id: "notes", plugin: "endue.notes", x: 140, y: 260, w: 380, h: 300, pinned: false };
-const calendar = { ...notes, id: "calendar", plugin: "endue.calendar", x: 120, y: 240 };
+const notes = { id: "notes", app: "endue.notes", x: 140, y: 260, w: 380, h: 300, pinned: false };
+const calendar = { ...notes, id: "calendar", app: "endue.calendar", x: 120, y: 240 };
 const moved: DesktopLayout = {
   surfaces: [{ ...notes, x: 600 }],
   eris: { x: 10, y: 20 },

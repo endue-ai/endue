@@ -17,7 +17,7 @@ const MIRA: &str = "agent:mira";
 const NOTES_ONLY: &str =
     "agents:\n  mira:\n    allow:\n      - { permission: fs:write, paths: [\"~/Notes/**\"] }\n";
 
-/// A core whose Prompter must never be asked, `desk` and the permissions plugin holding perm:manage.
+/// A core whose Prompter must never be asked, `desk` and the permissions app holding perm:manage.
 fn prompted(home: &Path) -> (Core, Receiver<Delivery>) {
     let file = home.join("init.yaml");
     fs::write(&file, NOTES_ONLY).unwrap();
@@ -70,7 +70,7 @@ fn what_waits_is_listed_oldest_first_and_settles_whoever_answers() {
         );
         assert_eq!(waiting["approvals"], json!([]));
 
-        // Another prompter answers the second, and the permissions plugin hears that it settled.
+        // Another prompter answers the second, and the permissions app hears that it settled.
         let answer = json!({ "promptId": second["promptId"], "granted": false, "scope": manage() });
         call(&core, "desk", "perm.answer", answer).unwrap();
         let settled = wait_for(&deliveries, "perm.settled");
@@ -104,7 +104,7 @@ fn what_waits_is_listed_oldest_first_and_settles_whoever_answers() {
 fn a_prompt_withdrawn_with_its_caller_settles() {
     let home = home("pending-unload");
     let (core, deliveries) = prompted(&home);
-    grant(&core, "desk", plugin_manage());
+    grant(&core, "desk", app_manage());
     install_hello_declaring(&core, &home, json!([notes_read()]));
     std::thread::scope(|s| {
         let asking = s.spawn(|| ask(&core, "example.hello", notes_read()));

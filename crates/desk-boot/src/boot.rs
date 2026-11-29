@@ -1,5 +1,5 @@
 //! The desk's start, apart from any shell: the core with its files, the start record, the brains,
-//! the runtime's grants, the plugins, watchers, connectors and views, the desk socket and the MCP
+//! the runtime's grants, the apps, watchers, connectors and views, the desk socket and the MCP
 //! servers. A shell calls [`boot`] once, then forwards [`Booted::events`] to its runtime and answers
 //! the runtime's own commands with the rest of [`Booted`].
 
@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use desk_core::account::{Account, AccountOptions, NetIdClient};
 use desk_core::{
-    Core, Delivery, LocalAgents, LocalAgentsOptions, MockRemote, PluginWatcher, Roots, SyncError,
+    AppWatcher, Core, Delivery, LocalAgents, LocalAgentsOptions, MockRemote, Roots, SyncError,
     SyncOutcome, ThemeWatcher, ViewWatcher,
 };
 use desk_trace::Origin;
@@ -44,10 +44,10 @@ pub struct BootInput {
     pub updater: Option<desk_update::Updater>,
     /// What the shell attaches once tools are routed and before the account starts (computer use).
     pub attach: Option<Attach>,
-    /// Folders whose plugins install as built in (`DESK_PLUGIN_DIRS`).
-    pub plugin_dirs: Vec<PathBuf>,
-    /// Plugin folders to install for development (`DESK_DEV_PLUGINS`).
-    pub dev_plugins: Vec<PathBuf>,
+    /// Folders whose apps install as built in (`DESK_APP_DIRS`).
+    pub app_dirs: Vec<PathBuf>,
+    /// App folders to install for development (`DESK_DEV_APPS`).
+    pub dev_apps: Vec<PathBuf>,
 }
 
 /// The started desk, for the shell to keep and answer from.
@@ -66,7 +66,7 @@ pub struct Booted {
 /// What must live as long as the desk runs.
 pub struct Keep {
     _watchers: Mutex<(
-        Option<PluginWatcher>,
+        Option<AppWatcher>,
         Option<ViewWatcher>,
         Option<ThemeWatcher>,
     )>,
@@ -82,8 +82,8 @@ pub fn boot(input: BootInput) -> Booted {
         origin,
         updater,
         attach,
-        plugin_dirs,
-        dev_plugins,
+        app_dirs,
+        dev_apps,
     } = input;
     // A panic from here on leaves a redacted report in <data>/crashes (#322).
     let crash = crash::install(&version, &data, Some(&home));
@@ -96,15 +96,15 @@ pub fn boot(input: BootInput) -> Booted {
     // endue does not serve sync yet: until it does, a stand-in keeps endue's copy of init.yaml in the
     // data folder.
     let remote = MockRemote::with_file(data.join("sync-mock.json"));
-    // plugins.lock: the plugin set, rewritten on every install and turn on or off (ADR 0079).
-    let lock = home.join(".desk").join("plugins.lock");
+    // apps.lock: the app set, rewritten on every install and turn on or off (ADR 0079).
+    let lock = home.join(".desk").join("apps.lock");
     let core = Core::new(Roots { home: home.clone() })
         .with_init_file(init)
         .with_lock_file(lock)
         .with_sync(Arc::new(remote), Some(data.join("sync.json")));
     // Everything that outlives a quit: grants, settings, the log and the rest (#351).
     let core = core_files::open(core, &data);
-    // Safe mode, asked for or after two starts that never got ready, holds plugins off as they
+    // Safe mode, asked for or after two starts that never got ready, holds apps off as they
     // install (ADR 0061).
     let (mut core, last) = start::begin(&data, core, &crash);
     if let Some(problem) = core.init_problem() {
@@ -131,11 +131,11 @@ pub fn boot(input: BootInput) -> Booted {
     if let Some(speech) = desk_sys::speech::os() {
         core = core.with_speech(Arc::from(speech));
     }
-    // Before plugins install, so a setup pulled from another desk applies from this start.
+    // Before apps install, so a setup pulled from another desk applies from this start.
     sync_init(&core);
     // The person's own themes (ADR 0058) and what the market installed (ADR 0107).
     core = core.with_themes_dir(data.join("themes"));
-    core = core.with_market_dir(data.join("plugins"));
+    core = core.with_market_dir(data.join("apps"));
     // The person's endue ID (ADR 0089, 0111) at auth.endue.ai, through platform.endue.ai unless
     // DESK_ENDUE_PLATFORM_URL / DESK_ENDUE_AUTH_URL say otherwise.
     let mut account = AccountOptions::from_env();
@@ -154,9 +154,9 @@ pub fn boot(input: BootInput) -> Booted {
     account.keychain = keychain.clone();
     // The desk's own key for the account's connectors, in the same keychain alone (ADR 0407).
     core = core.with_account_connectors(keychain.clone());
-    // Database passwords a plugin keeps for db.open, in the same keychain (ADR 0311).
+    // Database passwords an app keeps for db.open, in the same keychain (ADR 0311).
     core = core.with_db_passwords(keychain, Some(data.join("db-passwords.json")));
-    // The SSH host keys a plugin's tunnels trust, by host and port (ADR 0359).
+    // The SSH host keys an app's tunnels trust, by host and port (ADR 0359).
     core = core.with_db_ssh_hosts(Some(data.join("db-ssh-hosts.json")));
     let account = Account::open(account, NetIdClient);
     core = core.with_account(account.clone());
@@ -184,29 +184,29 @@ pub fn boot(input: BootInput) -> Booted {
     tracing.phase("core init", started);
 
     let started = Instant::now();
-    for dir in plugin_dirs {
-        core.install_plugins_in(&dir, true);
+    for dir in app_dirs {
+        core.install_apps_in(&dir, true);
     }
-    for dir in dev_plugins {
-        core.install_plugin(&dir, false);
+    for dir in dev_apps {
+        core.install_app(&dir, false);
     }
-    core.install_market_plugins();
+    core.install_market_apps();
     // Hot reload leaves user themes to the themes watch, so each change is announced once.
-    let plugins = core.watch_plugins().ok();
+    let apps = core.watch_apps().ok();
     let themes = core
         .watch_themes()
         .map_err(|why| eprintln!("endue: the themes folder is not watched ({why})"))
         .ok();
-    tracing.phase("plugin registry", started);
+    tracing.phase("app registry", started);
 
     let started = Instant::now();
     core.start_connectors();
     core.start_connector_scheduler(CONNECTOR_TICK);
     core.keep_broken_views();
     let start = Start::new(&core, &data, last);
-    // A report names the plugins that are on: now, and again whenever one turns on or off.
-    crash::note_plugins(&core, &crash.context);
-    crash::follow_plugins(&core, Arc::clone(&crash.context));
+    // A report names the apps that are on: now, and again whenever one turns on or off.
+    crash::note_apps(&core, &crash.context);
+    crash::follow_apps(&core, Arc::clone(&crash.context));
     let views = core.watch_views().ok();
     for problem in core.view_problems() {
         eprintln!("endue: a view is left out ({problem})");
@@ -233,7 +233,7 @@ pub fn boot(input: BootInput) -> Booted {
         mcp,
         events,
         keep: Keep {
-            _watchers: Mutex::new((plugins, views, themes)),
+            _watchers: Mutex::new((apps, views, themes)),
             _socket: socket,
         },
     }

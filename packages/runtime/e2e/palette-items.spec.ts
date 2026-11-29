@@ -16,7 +16,7 @@ async function load(page: Page): Promise<FrameLocator> {
   await page.goto("/views.html");
   await page.waitForFunction(() => window.__views !== undefined);
   await page.evaluate(() => window.__views.ready);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   for (const id of ["desk.palette.open", "desk.palette.items", "test.search.find"])
     await expect
       .poll(() => page.evaluate((c) => window.__desk.runtime.commands.has(c), id))
@@ -103,7 +103,7 @@ test.describe("desk.palette providers", () => {
     ]);
   });
 
-  test("another plugin's provider is asked the same way and its actions run", async ({ page }) => {
+  test("another app's provider is asked the same way and its actions run", async ({ page }) => {
     const palette = await load(page);
     await type(page, palette, WORD);
     const tests = palette.getByRole("group", { name: "Test results" });

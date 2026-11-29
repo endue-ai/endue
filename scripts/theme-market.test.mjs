@@ -96,7 +96,7 @@ describe("theme-market", () => {
   it("refuses an invalid bundle", () => {
     const text = bundle("market.dusk", { colors: { card: "url(x.png)" } });
     const problems = checkMarket(market({ "dusk.desk-theme": text }, [entry("market.dusk", text)]));
-    has(problems, /market\.dusk: .*plugin\.json/);
+    has(problems, /market\.dusk: .*app\.json/);
   });
 
   it("refuses a bundle whose manifest is not the theme the index lists", () => {
@@ -128,7 +128,7 @@ describe("theme-market", () => {
         layout: { type: "list", binding: { kinds: ["task"] } },
       },
     };
-    const text = `${JSON.stringify({ format: "desk-plugin/1", manifest: view, files: {} })}\n`;
+    const text = `${JSON.stringify({ format: "desk-app/1", manifest: view, files: {} })}\n`;
     const listed = {
       id: "market.board",
       kind: "view",
@@ -136,12 +136,12 @@ describe("theme-market", () => {
       version: "1.0.0",
       publisher: "Team endue",
       license: "CC0-1.0",
-      url: "board.desk-plugin",
+      url: "board.desk-app",
       sha256: sha256(text),
       size: Buffer.byteLength(text),
     };
     const dir = mkdtempSync(join(tmpdir(), "view-market-"));
-    writeFileSync(join(dir, "board.desk-plugin"), text);
+    writeFileSync(join(dir, "board.desk-app"), text);
     const write = (entries) =>
       writeFileSync(
         join(dir, "index.json"),
@@ -153,9 +153,9 @@ describe("theme-market", () => {
     const problems = checkMarket(dir);
     has(problems, /market\.board: sha256 /);
     has(problems, /market\.board: the bundle's version is 1\.0\.0, the index says 1\.1\.0/);
-    write([{ ...listed, kind: "plugin" }]);
-    has(checkMarket(dir), /market\.board: the bundle is a view, the index says plugin/);
-    writeFileSync(join(dir, "stray.desk-plugin"), text);
-    has(checkMarket(dir), /stray\.desk-plugin: not in index\.json/);
+    write([{ ...listed, kind: "app" }]);
+    has(checkMarket(dir), /market\.board: the bundle is a view, the index says app/);
+    writeFileSync(join(dir, "stray.desk-app"), text);
+    has(checkMarket(dir), /stray\.desk-app: not in index\.json/);
   });
 });

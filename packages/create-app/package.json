@@ -1,0 +1,24 @@
+{
+  "name": "@endue-ai/create-app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "pnpm create @endue-ai/app: scaffold an endue app folder of any kind that passes endue app validate and carries one test.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "create-app": "./dist/create-app.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@endue-ai/bridge": "workspace:*",
+    "vite": "8.3.5"
+  }
+}

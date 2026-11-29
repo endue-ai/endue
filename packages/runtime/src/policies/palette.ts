@@ -1,6 +1,6 @@
 /**
  * desk.palette's side in the runtime: `desk.palette.providers`, the palette providers the enabled
- * plugins contribute (`contributes.paletteProviders`), in layer order. desk.palette reads it when it
+ * apps contribute (`contributes.paletteProviders`), in layer order. desk.palette reads it when it
  * opens, as it reads `desk.keys.list`, and asks each provider as the person types. The desk's own
  * come first (#304): its open windows (`desk.windows.find`, `arrange/find.ts`) and its settings
  * (`desk.settings.find`, `settings-ui/find.ts`), each while its command is there.

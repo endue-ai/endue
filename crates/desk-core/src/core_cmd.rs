@@ -2,7 +2,7 @@
 //! commands (the runtime registers the desk's built-in ones as `desk`); cmd.invoke checks the
 //! caller's `cmd:invoke` grant and the args, then the provider hears `cmd.invoked`, runs the command
 //! and answers with cmd.answer, which reaches the caller as `cmd.answered`. The registry tracks
-//! irreversible commands from the desk or a plugin manifest (ADR 0078). Commands that name an
+//! irreversible commands from the desk or an app manifest (ADR 0078). Commands that name an
 //! `undo` land on the desk's undo stack (`core_undo`, ADR 0077). What a registration leaves out comes
 //! from the manifest (`core_tools::described`), and commands marked `agent` are agents' tools
 //! (`core_tools`, ADR 0088).
@@ -253,7 +253,7 @@ impl Core {
         json(CmdAnswerResult {})
     }
 
-    /// A provider stopped (its plugin was turned off or removed): its commands go, and invocations
+    /// A provider stopped (its app was turned off or removed): its commands go, and invocations
     /// still waiting on it are answered `cancelled`.
     pub(crate) fn drop_provider(&self, provider: &str) {
         let ids: Vec<String> = self

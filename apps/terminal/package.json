@@ -1,0 +1,15 @@
+{
+  "name": "@endue-ai/app-terminal",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The terminal app's vendored emulator: xterm.js and its addons, copied into ui/vendor by `just vendor-terminal`.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "devDependencies": {
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/addon-search": "0.16.0",
+    "@xterm/addon-unicode11": "0.9.0",
+    "@xterm/addon-web-links": "0.12.0",
+    "@xterm/xterm": "6.0.0"
+  }
+}

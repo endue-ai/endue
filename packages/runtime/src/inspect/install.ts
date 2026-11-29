@@ -1,7 +1,7 @@
 /**
  * desk.inspect.open, the runtime's side of the inspector (#334): what only the runtime knows, for
- * the desk.inspector plugin and `desk inspect`. `{ section: "tree" }` answers the render tree of
- * `#desk` (ADR 0011's serializer), `surfaces` the surfaces with their plugin, the host's views, the
+ * the desk.inspector app and `desk inspect`. `{ section: "tree" }` answers the render tree of
+ * `#desk` (ADR 0011's serializer), `surfaces` the surfaces with their app, the host's views, the
  * buffer list and the live frames (ADR 0134), `settings` every setting with the layer that won. It answers the person and the
  * callers that hold perm:manage themselves, as desk.describe shows grants (ADR 0075). Without args
  * it opens the inspector (the palette's "Inspect the desk").
@@ -53,7 +53,7 @@ export function installInspect(ctx: DeskContext, deps: InspectDeps): Installed {
         return surfacesSection({
           host: surfaces,
           focused: shortcuts.focused,
-          plugins: hub.plugins,
+          apps: hub.apps,
           views: deps.views,
           buffers: deps.buffers.list(),
           frames: deps.frames,
@@ -78,9 +78,9 @@ export function installInspect(ctx: DeskContext, deps: InspectDeps): Installed {
       run: async (args, from) => {
         const section = (args as { section?: unknown } | undefined)?.section;
         if (section === undefined) {
-          if (!commands.has("desk.plugins.open"))
-            throw new Error("No inspector to open: this desk mounts no plugins");
-          await commands.run("desk.plugins.open", { plugin: INSPECTOR });
+          if (!commands.has("desk.apps.open"))
+            throw new Error("No inspector to open: this desk mounts no apps");
+          await commands.run("desk.apps.open", { app: INSPECTOR });
           return;
         }
         if (!isSection(section))

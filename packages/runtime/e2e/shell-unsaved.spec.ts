@@ -1,5 +1,5 @@
-// Closing a plugin's window by its × with unsaved changes asks what ⌘W asks (#160, #162): the
-// shell fixture's counter marks its surface changed, as a file plugin marks the file it holds
+// Closing an app's window by its × with unsaved changes asks what ⌘W asks (#160, #162): the
+// shell fixture's counter marks its surface changed, as a file app marks the file it holds
 // (desk.buffers.update), and the window's × goes through desk.buffers' guard first.
 import { expect, type Page, test } from "@playwright/test";
 import { DESK, openShell } from "./shell-helpers";
@@ -27,8 +27,8 @@ const changed = (page: Page, modified: boolean) =>
   );
 
 test.beforeEach(async ({ page }) => {
-  await openShell(page, "?plugins=1&lang=en");
-  await page.evaluate(() => window.__shell.desk.runtime.plugins?.ready);
+  await openShell(page, "?testApps=1&lang=en");
+  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
   await expect
     .poll(() => page.evaluate(() => window.__shell.desk.runtime.commands.has("desk.palette.pick")))
     .toBe(true);

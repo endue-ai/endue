@@ -1,12 +1,12 @@
 /**
  * The windows closed recently (ADR 0124). The desk keeps a log of them by watching the store: a
  * window that is on no desktop and not in the drawer any more has closed. Each entry keeps the
- * plugin and title of what the window showed, its placement (place, size and tabs), the desktop it
+ * app and title of what the window showed, its placement (place, size and tabs), the desktop it
  * was on and when it closed; the last CLOSED_MAX, the last closed first, kept across restarts in the
  * shell's storage. A window that comes back leaves the log. The store's changes are looked at as
  * they come and decided on once per task, so a window that goes somewhere else in steps (into the
  * drawer, out of it) never counts, and one that closes keeps the place it had in its layout, not
- * the slot its plugin shows in until it stops. Nothing is logged before the desk has started, nor
+ * the slot its app shows in until it stops. Nothing is logged before the desk has started, nor
  * when a profile or a saved layout is put in place: only the person closes windows.
  */
 import type { DesktopId, SurfacePlacement } from "../modes/types";
@@ -25,10 +25,10 @@ export const CLOSED_KEY = "closed-windows";
 export interface ClosedWindow {
   id: string;
   title: string;
-  /** The plugin its first tab showed. */
-  plugin?: string;
-  /** Every plugin it showed, each once: reopening it starts those that are not running. */
-  plugins: string[];
+  /** The app its first tab showed. */
+  app?: string;
+  /** Every app it showed, each once: reopening it starts those that are not running. */
+  apps: string[];
   /** What each tab showed, resolved: a window that shows these again under its id came back. */
   views: string[];
   /** The desktop it was on; absent when it was in the drawer. */
@@ -64,7 +64,7 @@ export interface ClosedLog {
   dispose(): void;
 }
 
-/** A window where it is now; `placed`: its layout or the drawer holds it, not a plugin's slot. */
+/** A window where it is now; `placed`: its layout or the drawer holds it, not an app's slot. */
 type Seen = { window: Omit<ClosedWindow, "at">; placed: boolean };
 type Watched = Titled & { wall(): number };
 
@@ -79,18 +79,20 @@ function seenOf(
   name?: string,
 ): Seen {
   const views = tabsOf(p).map((leaf) => resolveView(s, p, leaf.view));
-  const plugins = [...new Set(views.filter((v) => v.startsWith("plugin:")).map((v) => v.slice(7)))];
-  const plugin = plugins[0];
+  const apps = [
+    ...new Set(views.filter((v) => v.startsWith("app:")).map((v) => v.slice("app:".length))),
+  ];
+  const app = apps[0];
   const title =
     name ??
-    (plugin ? (s.adopted.find((a) => a.id === plugin)?.title ?? plugin) : undefined) ??
+    (app ? (s.adopted.find((a) => a.id === app)?.title ?? app) : undefined) ??
     surfaceTitle(ctx, views[0] ?? p.id);
   const rect = desktop ? s.wm.rects[desktop]?.[p.id] : undefined;
   const window = {
     id: p.id,
     title,
-    ...(plugin ? { plugin } : {}),
-    plugins,
+    ...(app ? { app } : {}),
+    apps,
     views,
     ...(desktop ? { desktop } : {}),
     placement: p,

@@ -8,7 +8,7 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-The person asked for drag and drop between plugins that moves files or hands over paths (#518, #544),
+The person asked for drag and drop between apps that moves files or hands over paths (#518, #544),
 and the Explorer needs Rename, New Folder and Move to Trash. desk-sys has the primitives (`stat`,
 `mkdir`, `rename`, `copy`, `trash`, #509), but the bridge offered only `fs.read`, `fs.list`,
 `fs.write`, `fs.watch`, `fs.url`, `fs.history` and `fs.restore`. How do callers rename, move, copy,
@@ -27,7 +27,7 @@ make folders and trash files, under which permissions, and how does the desk tak
 * Five bridge methods (`fs.stat`, `fs.mkdir`, `fs.rename`, `fs.copy`, `fs.trash`), undone by inverses
   the core runs itself
 * One `fs.op { kind, ... }` method
-* Commands of a built-in plugin (`desk.files.rename`, ...) with `undo` in its manifest
+* Commands of a built-in app (`desk.files.rename`, ...) with `undo` in its manifest
 * Callers composing `fs.read`, `fs.write` and a delete
 
 ## Decision Outcome
@@ -70,7 +70,7 @@ inverse (a write's `fs.restore`) to stand beside.
 
 * Good, because drag and drop, the Explorer and agents move and copy files with one call each, and
   the person undoes any of them with the same Mod+Z as a write.
-* Good, because the permission model is unchanged: a plugin's manifest fs permissions already say
+* Good, because the permission model is unchanged: an app's manifest fs permissions already say
   what it may rename or copy.
 * Bad, because a rename's undo runs under `cmd:invoke` only, as a write's restore does: whoever may
   invoke `fs.rename` through the stack can move a file back that it holds no fs grant for.
@@ -84,4 +84,4 @@ Issue #553 (the bridge half of #518). `specs/bridge/v0/fs.schema.json`, `crates/
 core_fs/` (`ops.rs`, `moves.rs`, `undo.rs`, `trash.rs`), `core_undo.rs` (the hand-off),
 `crates/desk-core/tests/fs_ops.rs`, `packages/runtime/src/bridge/fs.ts` (the stub's file tree).
 Explorer actions stay in #518; drag to move and Alt-drag to copy land in #544. `desk:host` for logic
-plugins (`specs/wit/desk-host.wit`) and the CLI do not offer these yet.
+apps (`specs/wit/desk-host.wit`) and the CLI do not offer these yet.

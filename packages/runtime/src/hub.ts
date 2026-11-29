@@ -1,8 +1,8 @@
 /**
  * The policy hub: the commands, the settings and the policies in force, kept current from
- * plugin.list and init.get. Each policy module (keys, display, theme, ...) listens here.
+ * app.list and init.get. Each policy module (keys, display, theme, ...) listens here.
  */
-import type { BridgeClient, PluginInfo } from "@endue-ai/bridge";
+import type { AppInfo, BridgeClient } from "@endue-ai/bridge";
 import { Commands } from "./commands";
 import { CORE_SETTINGS } from "./core/defaults";
 import { collect, emptyPolicy, type PolicySet } from "./policy";
@@ -12,7 +12,7 @@ export class PolicyHub {
   readonly commands: Commands;
   readonly settings = new Settings();
   #policy: PolicySet = emptyPolicy();
-  #plugins: PluginInfo[] = [];
+  #apps: AppInfo[] = [];
   #profile = "default";
   #problem: string | undefined;
   readonly #listeners = new Set<(policy: PolicySet) => void>();
@@ -26,8 +26,8 @@ export class PolicyHub {
     return this.#policy;
   }
 
-  get plugins(): readonly PluginInfo[] {
-    return this.#plugins;
+  get apps(): readonly AppInfo[] {
+    return this.#apps;
   }
 
   /** The profile init.yaml asks to start in. */
@@ -40,12 +40,12 @@ export class PolicyHub {
     return this.#problem;
   }
 
-  /** Collect the policies of the plugins as listed now, and tell every module. */
-  apply(plugins: readonly PluginInfo[]): void {
-    this.#plugins = [...plugins];
-    this.#policy = collect(plugins);
-    // Plugins register their own commands (the plugin host does it for what a manifest declares).
-    this.commands.setActive(this.#policy.plugins);
+  /** Collect the policies of the apps as listed now, and tell every module. */
+  apply(apps: readonly AppInfo[]): void {
+    this.#apps = [...apps];
+    this.#policy = collect(apps);
+    // Apps register their own commands (the app host does it for what a manifest declares).
+    this.commands.setActive(this.#policy.apps);
     const defaults = Object.fromEntries(
       Object.entries(this.#policy.settings).map(([key, { owner: _owner, ...setting }]) => [
         key,
@@ -75,8 +75,8 @@ export class PolicyHub {
     return () => this.#listeners.delete(listener);
   }
 
-  /** Whether a plugin is on now, as the last plugin.list said. */
+  /** Whether an app is on now, as the last app.list said. */
   enabled(id: string): boolean {
-    return this.#policy.plugins.includes(id);
+    return this.#policy.apps.includes(id);
   }
 }

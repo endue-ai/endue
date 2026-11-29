@@ -133,7 +133,7 @@ describe("generated surface types agree with the schemas", () => {
     const create = {
       type: "create",
       surface: "s-7",
-      plugin: "example.hello-ui",
+      app: "example.hello-ui",
       view: "main",
       size: { width: 800, height: 600 },
       scale: 2,

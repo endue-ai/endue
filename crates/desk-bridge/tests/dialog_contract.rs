@@ -67,7 +67,7 @@ fn roundtrip<T: DeserializeOwned + Serialize>(file: &str, instance: &Value) {
 fn dialog_vectors_roundtrip() {
     let mut docs = Vec::new();
     for folder in [
-        "plugin/v0",
+        "app/v0",
         "item/v0",
         "view/v0",
         "connector/v0",

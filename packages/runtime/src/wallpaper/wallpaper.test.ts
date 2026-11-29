@@ -45,7 +45,7 @@ function setup() {
   } as unknown as ShellCtx;
   const off = mountWallpaper(root, ctx);
   cleanups.push(off, () => ticker.dispose());
-  // A plugin surface handed over opens its window in a slot; desk-wm publishes it at once.
+  // An app surface handed over opens its window in a slot; desk-wm publishes it at once.
   const open = (id: string) => void wm.edit([{ op: "adopt", id, title: id }]);
   const edit = (...edits: Edit[]) => void wm.edit(edits);
   return {
@@ -81,7 +81,7 @@ it("makes one world-space ripple for a new window, keeps it attached while panni
   edit({ op: "pan", to: { x: 150, y: -80 } }, { op: "focus", window: "endue.sidebar" });
   expect(root.querySelectorAll(".wallpaper-ripple")).toHaveLength(1);
   expect(ripple?.style.getPropertyValue("--ripple-x")).toBe(x);
-  for (let n = 0; n < 30; n++) open(`plugin-${n}`);
+  for (let n = 0; n < 30; n++) open(`app-${n}`);
   expect(root.querySelectorAll(".wallpaper-ripple").length).toBeLessThanOrEqual(16);
   clock.advance(4000);
   expect(root.querySelectorAll(".wallpaper-ripple")).toHaveLength(0);

@@ -1,6 +1,6 @@
 [package]
 name = "desk-link"
-description = "endue:// links (ADR 0244): the v1 grammar that opens a file, a plugin or a command in the desk, parsed and formatted without I/O."
+description = "endue:// links (ADR 0244): the v1 grammar that opens a file, an app or a command in the desk, parsed and formatted without I/O."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

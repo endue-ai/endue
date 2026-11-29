@@ -1,11 +1,11 @@
 //! One `Desk` state: the window manager's part of the shell's store (`DeskState` in
 //! `packages/runtime/src/shell/state.ts`, read by `shell/actions.ts`). It holds the profile's saved
 //! desktops, the session's moves over them, the desktop in front, each desktop's pan and window
-//! in use, the plugin surfaces handed over, the drawer and the focus. Its JSON keeps the runtime's
+//! in use, the app surfaces handed over, the drawer and the focus. Its JSON keeps the runtime's
 //! names and shapes. Operations are plain methods over it, split by concern:
 //!
 //! - `edit`: session edits of a desktop's layout, opening windows, switching desktops.
-//! - `windows`: focusing tabs, showing plugins, new windows, adding and closing tabs, fills.
+//! - `windows`: focusing tabs, showing apps, new windows, adding and closing tabs, fills.
 //! - `focus`: the focus order and cycling.
 //! - `drawer`: putting away, bringing back, a profile switch; the drawer holds only what is away.
 //! - `desktops`, `moves`: the list's changes and windows moved across (ADR 0117).
@@ -38,7 +38,7 @@ use crate::cover::UseOrder;
 use crate::desktops::{Desktop, DesktopId, DesktopRef, id_at};
 use crate::drawer::DrawerItem;
 use crate::layout::{DesktopLayout, Saved};
-use crate::placed::{PLUGIN_VIEW, resolve_view};
+use crate::placed::{APP_VIEW, resolve_view};
 use crate::tiling::slot_windows;
 use crate::types::{Adopted, Offset, Placement};
 
@@ -71,7 +71,7 @@ pub struct Desk {
     /// The window in use on each desktop the person left, by id.
     #[serde(default)]
     pub focus_by: BTreeMap<DesktopId, InUse>,
-    /// The plugin surfaces the runtime handed over (ADR 0040), in mount order.
+    /// The app surfaces the runtime handed over (ADR 0040), in mount order.
     #[serde(default)]
     pub adopted: Vec<Adopted>,
     /// What is put away: never a window a desktop places (#4).
@@ -185,22 +185,22 @@ impl Desk {
             .any(|(id, layout)| layout != self.saved.layout(id))
     }
 
-    /// Whether the runtime holds plugin `id`'s surface.
+    /// Whether the runtime holds app `id`'s surface.
     pub fn holds(&self, id: &str) -> bool {
         self.adopted.iter().any(|a| a.id == id)
     }
 
-    /// The view a tab of `p` shows: a tab named after its window whose plugin the runtime
-    /// holds shows that plugin (`resolveView`).
+    /// The view a tab of `p` shows: a tab named after its window whose app the runtime
+    /// holds shows that app (`resolveView`).
     pub fn resolve(&self, p: &Placement, view: &str) -> String {
         resolve_view(p, view, |id| self.holds(id))
     }
 
-    /// The plugins `p`'s tabs show, each once, first tab first: what closing it unmounts.
-    pub fn plugins_of(&self, p: &Placement) -> Vec<String> {
+    /// The apps `p`'s tabs show, each once, first tab first: what closing it unmounts.
+    pub fn apps_of(&self, p: &Placement) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         for tab in p.tabs() {
-            if let Some(id) = self.resolve(p, &tab.view).strip_prefix(PLUGIN_VIEW)
+            if let Some(id) = self.resolve(p, &tab.view).strip_prefix(APP_VIEW)
                 && !out.iter().any(|known| known == id)
             {
                 out.push(id.to_string());
@@ -209,27 +209,27 @@ impl Desk {
         out
     }
 
-    /// The plugin `p` has on screen: the one the tab it shows shows, if that is a plugin's. Those
+    /// The app `p` has on screen: the one the tab it shows shows, if that is an app's. Those
     /// in its other tabs are out of sight (ADR 0270).
-    pub fn shown_plugins(&self, p: &Placement) -> Vec<String> {
-        (self.resolve(p, &p.shown().view).strip_prefix(PLUGIN_VIEW))
+    pub fn shown_apps(&self, p: &Placement) -> Vec<String> {
+        (self.resolve(p, &p.shown().view).strip_prefix(APP_VIEW))
             .map(String::from)
             .into_iter()
             .collect()
     }
 
-    /// A placed window showing nothing but plugins the runtime does not hold now (one that
+    /// A placed window showing nothing but apps the runtime does not hold now (one that
     /// closed itself, was turned off or has not mounted yet) is not drawn; it keeps its place and
-    /// comes back there when its plugin mounts again.
+    /// comes back there when its app mounts again.
     fn shows_something(&self, p: &Placement) -> bool {
         p.tabs()
             .iter()
-            .any(|tab| (tab.view.strip_prefix(PLUGIN_VIEW)).is_none_or(|id| self.holds(id)))
+            .any(|tab| (tab.view.strip_prefix(APP_VIEW)).is_none_or(|id| self.holds(id)))
     }
 
-    /// `p` with the tabs it has now (ADR 0270): in a window of several tabs, one showing a plugin's
-    /// window the runtime does not hold is not there. Such a window closed by its plugin, or was
-    /// open in a session before this one: a plugin's later windows (ADR 0212) do not come back
+    /// `p` with the tabs it has now (ADR 0270): in a window of several tabs, one showing an app's
+    /// window the runtime does not hold is not there. Such a window closed by its app, or was
+    /// open in a session before this one: an app's later windows (ADR 0212) do not come back
     /// with a layout. A window none of whose tabs is there keeps them all, and is not drawn.
     pub(super) fn with_live_tabs(&self, mut p: Placement) -> Placement {
         let Some(tabs) = p.tabs.as_ref().filter(|tabs| tabs.len() > 1) else {
@@ -237,8 +237,7 @@ impl Desk {
         };
         let live: Vec<_> = (tabs.iter())
             .filter(|tab| {
-                (self.resolve(&p, &tab.view).strip_prefix(PLUGIN_VIEW))
-                    .is_none_or(|id| self.holds(id))
+                (self.resolve(&p, &tab.view).strip_prefix(APP_VIEW)).is_none_or(|id| self.holds(id))
             })
             .cloned()
             .collect();
@@ -248,7 +247,7 @@ impl Desk {
         p
     }
 
-    /// The plugin windows in their slots on a desktop (`autoPlacements`): those no layout of it
+    /// The app windows in their slots on a desktop (`autoPlacements`): those no layout of it
     /// places, not in the drawer, not living on another desktop (ADR 0117), and not a tab of
     /// another window (ADR 0270).
     pub fn auto_placements(&self, r: impl Into<DesktopRef>) -> Vec<Placement> {
@@ -257,7 +256,7 @@ impl Desk {
             .layout_of(here.as_str())
             .surfaces
             .into_iter()
-            .map(|p| p.plugin)
+            .map(|p| p.app)
             .collect();
         let elsewhere: Vec<String> = self
             .desktops()
@@ -266,12 +265,12 @@ impl Desk {
             .flat_map(|d| self.layout_of(d.id.as_str()).surfaces)
             .map(|p| p.id)
             .collect();
-        // A plugin's window that is a tab of another window, wherever that one is.
+        // An app's window that is a tab of another window, wherever that one is.
         let tabbed: Vec<String> = (self.desktops().iter())
             .flat_map(|d| self.layout_of(d.id.as_str()).surfaces)
             .chain(self.drawer.iter().filter_map(|d| d.placement.clone()))
             .flat_map(|p| p.tabs.unwrap_or_default())
-            .filter_map(|tab| tab.view.strip_prefix(PLUGIN_VIEW).map(String::from))
+            .filter_map(|tab| tab.view.strip_prefix(APP_VIEW).map(String::from))
             .collect();
         slot_windows(&self.adopted, |id| {
             placed.iter().any(|p| p == id)
@@ -279,14 +278,14 @@ impl Desk {
                 || self
                     .drawer
                     .iter()
-                    .any(|d| d.placement.as_ref().is_some_and(|p| p.plugin == id))
+                    .any(|d| d.placement.as_ref().is_some_and(|p| p.app == id))
                 || elsewhere.iter().any(|p| p == id)
         })
     }
 
-    /// Every window on a desktop's canvas in desk order: the plugin windows in their slots, then
+    /// Every window on a desktop's canvas in desk order: the app windows in their slots, then
     /// what its layout places and draws. What a profile, a move or an open placed lies over the
-    /// slots (#158): a profile's windows are not opened under the plugin windows already there. A
+    /// slots (#158): a profile's windows are not opened under the app windows already there. A
     /// window out in an OS window of its own is not on the canvas (`out_windows`, #235).
     pub fn windows_of(&self, r: impl Into<DesktopRef>) -> Vec<Placement> {
         let id = self.id_of(r);

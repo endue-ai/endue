@@ -108,8 +108,8 @@ describe("the turn card", () => {
     q<HTMLButtonElement>("[data-act=review]")?.click();
     main?.click();
     expect(acted).toEqual([
-      ["review", "plugin:endue.files"],
-      ["press", "plugin:endue.files"],
+      ["review", "app:endue.files"],
+      ["press", "app:endue.files"],
     ]);
     c.needs("a-1", false);
     expect(q("[data-act=review]")).toBeNull();

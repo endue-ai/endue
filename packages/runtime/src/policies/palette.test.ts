@@ -1,9 +1,9 @@
 import {
+  type AppContributes,
+  type AppInfo,
   BridgeClient,
   type BridgeEvent,
   browserStub,
-  type PluginContributes,
-  type PluginInfo,
   stubCommands,
 } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
@@ -11,8 +11,8 @@ import { PolicyHub } from "../hub";
 import { invokeAsEris } from "./agent-tool-test";
 import { installPalette } from "./palette";
 
-/** An installed plugin, on unless said otherwise, contributing `contributes`. */
-function plugin(id: string, contributes: PluginContributes, enabled = true): PluginInfo {
+/** An installed app, on unless said otherwise, contributing `contributes`. */
+function app(id: string, contributes: AppContributes, enabled = true): AppInfo {
   const ui = id === "desk.palette";
   return {
     id,
@@ -31,14 +31,14 @@ function plugin(id: string, contributes: PluginContributes, enabled = true): Plu
 }
 
 describe("desk.palette's policy", () => {
-  it("desk.palette.providers answers the enabled plugins' providers in layer order while desk.palette is on", async () => {
+  it("desk.palette.providers answers the enabled apps' providers in layer order while desk.palette is on", async () => {
     const registry = stubCommands((event: BridgeEvent) => stub.emit(event));
     const stub = browserStub({ ...registry.handlers });
     const hub = new PolicyHub(new BridgeClient(stub));
-    const files = plugin("example.files", {
+    const files = app("example.files", {
       paletteProviders: [{ command: "example.files.find", title: "Files" }],
     });
-    const off = plugin(
+    const off = app(
       "example.off",
       {
         paletteProviders: [{ command: "example.off.find", title: "Off" }],
@@ -46,7 +46,7 @@ describe("desk.palette's policy", () => {
       false,
     );
     const palette = (enabled: boolean) =>
-      plugin(
+      app(
         "desk.palette",
         { paletteProviders: [{ command: "desk.palette.items", title: "Items" }] },
         enabled,
@@ -70,14 +70,14 @@ describe("desk.palette's policy", () => {
     policy.dispose();
   });
 
-  it("the desk's Windows and Settings providers come before the plugins'", async () => {
+  it("the desk's Windows and Settings providers come before the apps'", async () => {
     const registry = stubCommands((event: BridgeEvent) => stub.emit(event));
     const stub = browserStub({ ...registry.handlers });
     const hub = new PolicyHub(new BridgeClient(stub));
-    const files = plugin("example.files", {
+    const files = app("example.files", {
       paletteProviders: [{ command: "example.files.find", title: "Files" }],
     });
-    const palette = plugin("desk.palette", {});
+    const palette = app("desk.palette", {});
     const policy = installPalette({ hub });
     hub.apply([files, palette]);
     await hub.commands.settled();
@@ -107,8 +107,8 @@ it("desk.search asks the selected palette providers and returns limited matches"
   const asked: unknown[] = [];
   let activated = false;
   hub.apply([
-    plugin("desk.palette", {}),
-    plugin("example.files", {
+    app("desk.palette", {}),
+    app("example.files", {
       paletteProviders: [{ command: "example.files.find", title: "Files" }],
     }),
   ]);

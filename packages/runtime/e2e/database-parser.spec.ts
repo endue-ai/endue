@@ -1,18 +1,18 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
 // endue.database's SQL parser (#445, ADR 0283) in Chromium: the parser ui/main.js provides with the
-// SDK's startWorker, in the plugin's sandboxed frame under the app's CSP, its worker fetching the
+// SDK's startWorker, in the app's sandboxed frame under the app's CSP, its worker fetching the
 // vendored wasm as the app's scheme serves it. Nothing on the page calls the parser yet, so the test
-// imports the plugin's own client module, the one main.js already loaded, and asks it.
+// imports the app's own client module, the one main.js already loaded, and asks it.
 const SURFACE = '[data-surface="endue.database"]';
 
 /** Open the fixture page and endue.database, and resolve with its frame once main.js has mounted. */
 async function open(page: Page): Promise<Frame> {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();
@@ -25,7 +25,7 @@ async function open(page: Page): Promise<Frame> {
 test("the SQL parser runs in its worker: trees, the server's message and position, a missing name", async ({
   page,
 }) => {
-  const served = await page.request.get("/plugins/endue.database/ui/index.html");
+  const served = await page.request.get("/apps/endue.database/ui/index.html");
   expect(served.headers()["content-security-policy"]).toContain("'wasm-unsafe-eval'");
   const problems: string[] = [];
   page.on("console", (message) => {

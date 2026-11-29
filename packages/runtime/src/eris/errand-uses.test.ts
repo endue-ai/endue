@@ -49,7 +49,7 @@ describe("the window a desk command of Eris's names", () => {
     reduced = false;
     clock = new ManualClock();
     store = new Store(sampleState("en", 0));
-    const placed = (id: string) => ({ id, plugin: "", x: 0, y: 0, w: 9, h: 9, pinned: false });
+    const placed = (id: string) => ({ id, app: "", x: 0, y: 0, w: 9, h: 9, pinned: false });
     const front = [
       { id: "w1", rect: { x: 100, y: 300, w: 400, h: 300 }, z: 0 },
       { id: "w2", rect: { x: 800, y: 200, w: 400, h: 200 }, z: 1 },
@@ -142,7 +142,7 @@ describe("the window a desk command of Eris's names", () => {
     errands.step(MOVE);
     await settle();
     expect(asked({ window: "w1" }, "desk"), "the person ran it").toBeUndefined();
-    expect(asked({ window: "w1" }, "endue.notes"), "a plugin ran it").toBeUndefined();
+    expect(asked({ window: "w1" }, "endue.notes"), "an app ran it").toBeUndefined();
     expect(asked({ window: "w1" }, "agent:eris", "desk.windows.close")).toBeUndefined();
     asked({ window: "gone" });
     asked({ window: 7 });

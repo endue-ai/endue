@@ -14,7 +14,7 @@ let the person pick the referenced row instead of typing its key. The grid (ADR 
 filters that a table view sends to the server as WHERE terms, names quoted and values literals; the schema
 cache (ADR 0285) already knows each held table's foreign keys. What does a followed key open, where do the
 keys come from when the cache does not hold a table, how does back restore a view, and how does a search
-of a referenced table work in a page whose dialogs cannot call back into the plugin?
+of a referenced table work in a page whose dialogs cannot call back into the app?
 
 ## Decision Drivers
 
@@ -36,7 +36,7 @@ of a referenced table work in a page whose dialogs cannot call back into the plu
 Chosen option: "the table view under quick filters", because a filter chip says what keeps the row, the
 person can remove it with one key to see the whole table, and the filters already build their SQL with
 quoted names and literal values. A console would leave the view's paging, editing and column state behind;
-a typed WHERE would be text the plugin wrote and the person then edits as raw SQL.
+a typed WHERE would be text the app wrote and the person then edits as raw SQL.
 
 * A key is followed (`g`, Mod+click, the cell's menu, `endue.database.follow-key`) from the grid's cursor in
   a PostgreSQL table view or a console's plain SELECT of one table. The referenced table's view opens, or
@@ -52,7 +52,7 @@ a typed WHERE would be text the plugin wrote and the person then edits as raw SQ
 * Each follow pushes where it came from on a trail kept in memory: the buffer, and a table view's WHERE,
   ORDER BY, sort keys, filters and offset. Back (`b`, `endue.database.go-back`) shows that buffer and, when
   its state changed since, sets it back and reads the page again. Views closed since are skipped and
-  counted. The trail keeps 50 steps and does not outlive the plugin.
+  counted. The trail keeps 50 steps and does not outlive the app.
 * Editing a key cell (Enter, F2 or a double click, `endue.database.pick-key`) opens the palette over the
   referenced table: 50 rows a page ordered by the key, each with the table's first text column outside the
   key, a More rows item, typed text searched on the server with ILIKE over the key and that column, and
@@ -67,14 +67,14 @@ a typed WHERE would be text the plugin wrote and the person then edits as raw SQ
 * Good, because the SQL of every step is built by the same quoting the filters and the cache use
 * Good, because a big referenced table is searched a page at a time on the server
 * Bad, because the search runs in the palette and not in a form beside the cell: the palette is the only
-  surface that can ask the plugin again while open, since a dialog's model is cloned and cannot call back
+  surface that can ask the app again while open, since a dialog's model is cloned and cannot call back
 * Bad, because following into a view that is already open replaces its filters; back restores them, but a
   second follow into the same view from elsewhere replaces them again
 * Bad, because keys of MySQL and SQLite are not followed yet; the commands say so on those connections
 
 ### Confirmation
 
-`plugins/database/tests/links-model.test.ts` (keys from the cache and from rows, the SQL of both reads,
+`apps/database/tests/links-model.test.ts` (keys from the cache and from rows, the SQL of both reads,
 filters, titles, the trail), `links-feature.test.ts` (follow, a composite key, a self-reference walked
 back, referencing rows counted, the search over two pages and with text, the pg_constraint fallback, the
 refusals), `links-grid.test.ts` (link cells, keys, Mod+click, Enter and the menu on jsdom),
@@ -82,6 +82,6 @@ refusals), `links-grid.test.ts` (link cells, keys, Mod+click, Enter and the menu
 
 ## More Information
 
-`plugins/database/ui/links/model.js` (keys, filters, search SQL, trail), `links/grid-links.js` (the grid's
+`apps/database/ui/links/model.js` (keys, filters, search SQL, trail), `links/grid-links.js` (the grid's
 side), `ui/features/links/` (`read.js` the source table and keys, `follow.js` follow, referencing and
 back, `pick.js` the search). The filters are ADR 0288's; the cache is ADR 0285's.

@@ -11,6 +11,6 @@
     "state": "snapped",
     "fill": "centre",
     "floating": true,
-    "panes": [{ "id": "p1", "view": "plugin:endue.mail", "plugin": "endue.mail" }]
+    "panes": [{ "id": "p1", "view": "app:endue.mail", "app": "endue.mail" }]
   }
 }

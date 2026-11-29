@@ -1,7 +1,7 @@
 # market/design-systems
 
 The desk's first design system market (ADR 0091): `index.json`, a `ThemeIndex`
-(`specs/plugin/v0/theme-index.schema.json`) whose entries are of `kind: design-system`, and the
+(`specs/app/v0/theme-index.schema.json`) whose entries are of `kind: design-system`, and the
 `.desk-design` bundles it lists. Desks read it from
 `https://raw.githubusercontent.com/endue-ai/endue/main/market/design-systems/index.json`, the default of
 the setting `desk.design.markets`, and the design system studio's Market tab shows its
@@ -13,7 +13,7 @@ sha256 checked.
 A design system is published by a pull request that adds its bundle and its index entry.
 
 1. Make it in the design system studio (tune a copy, or describe it) and export it, or write a
-   design-system plugin folder and export it with `desk.design.export`. A design system holds no
+   design-system app folder and export it with `desk.design.export`. A design system holds no
    colours, so it passes the theme gate under every theme.
 2. Give it an id inside `market.` (`market.<name>`), a version, `designSystem.author` and
    `designSystem.license` (an SPDX expression). Name only what differs from the endue design system.

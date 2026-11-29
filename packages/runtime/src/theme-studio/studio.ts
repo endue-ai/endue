@@ -1,6 +1,6 @@
 /**
  * The theme studio (ADR 0056, docs/ko/theme-requirements.md TS-01, TS-02): a system window of the main
- * UI, not a plugin. Its gallery shows the endue theme and every installed theme plugin as cards; the
+ * UI, not an app. Its gallery shows the endue theme and every installed theme app as cards; the
  * focused or hovered card is previewed on the whole desk, Enter or a click applies it, and Escape (or
  * closing) puts back what was in force. Its editor (editor.ts, TS-03 to TS-05) tunes a copy of a theme
  * while the desk previews it; "From an image" (brand.ts, TS-09) starts one from a logo's colours, and
@@ -212,7 +212,7 @@ export function mountThemeStudio(host: HTMLElement, deps: StudioDeps): ThemeStud
   const draw = () => {
     if (!scrim || view === "edit") return;
     const list = shown();
-    // A theme just saved or imported is selected before plugin.list lists it: keep it until it comes.
+    // A theme just saved or imported is selected before app.list lists it: keep it until it comes.
     if (arriving !== undefined && list.some((c) => c.id === arriving)) {
       const came = arriving;
       arriving = undefined;

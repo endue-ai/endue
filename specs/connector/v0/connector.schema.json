@@ -5,7 +5,7 @@
   "description": "One contract for every connector, with three bindings: a Wasm component, an MCP server (ADR 0032) or a declarative HTTP binding the core runs (ADR 0106). A connector brings an app's data in as items and its actions as commands; it has no screen of its own.",
   "$defs": {
     "ConnectorManifest": {
-      "description": "What a kind connector plugin declares under connector in plugin.json.",
+      "description": "What a kind connector app declares under connector in app.json.",
       "type": "object",
       "properties": {
         "binding": { "$ref": "#/$defs/ConnectorBinding" },
@@ -48,7 +48,7 @@
       ]
     },
     "ConnectorBinding": {
-      "description": "How the connector runs: wasm, a component the plugin's entry names (no VM to boot); mcp, an MCP server inside the VM that follows the endue profile in the README; http, requests and a mapping the core runs from the http block, with no code of the plugin's own (ADR 0106); endue, the endue account's connectors, whose tools the core calls with the desk's own key from the endue block (ADR 0409).",
+      "description": "How the connector runs: wasm, a component the app's entry names (no VM to boot); mcp, an MCP server inside the VM that follows the endue profile in the README; http, requests and a mapping the core runs from the http block, with no code of the app's own (ADR 0106); endue, the endue account's connectors, whose tools the core calls with the desk's own key from the endue block (ADR 0409).",
       "type": "string",
       "enum": ["wasm", "mcp", "http", "endue"]
     },
@@ -333,7 +333,7 @@
       "additionalProperties": false
     },
     "EndueBinding": {
-      "description": "A connector as data over the endue account's connectors (binding endue, ADR 0409): every account connector that offers all of tools is an instance, named by its display name. The core calls their tools with the desk's own key (ADR 0407), maps what the requests answer into items, and runs the actions as commands. Nothing of the plugin runs, and it needs no net:fetch.",
+      "description": "A connector as data over the endue account's connectors (binding endue, ADR 0409): every account connector that offers all of tools is an instance, named by its display name. The core calls their tools with the desk's own key (ADR 0407), maps what the requests answer into items, and runs the actions as commands. Nothing of the app runs, and it needs no net:fetch.",
       "type": "object",
       "properties": {
         "tools": {
@@ -359,9 +359,9 @@
           "minProperties": 1
         },
         "actions": {
-          "description": "By id of a command the plugin declares in contributes.commands: the tool that command calls.",
+          "description": "By id of a command the app declares in contributes.commands: the tool that command calls.",
           "type": "object",
-          "propertyNames": { "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId" },
+          "propertyNames": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId" },
           "additionalProperties": { "$ref": "#/$defs/EndueAction" }
         },
         "budget": {
@@ -489,9 +489,9 @@
       "properties": {
         "kind": { "$ref": "../../item/v0/item.schema.json#/$defs/ItemKind" },
         "actions": {
-          "description": "Command ids, each one the plugin declares in contributes.commands: actions are commands.",
+          "description": "Command ids, each one the app declares in contributes.commands: actions are commands.",
           "type": "array",
-          "items": { "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId" },
+          "items": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId" },
           "uniqueItems": true
         },
         "live": {
@@ -565,7 +565,7 @@
       "description": "One connection of a connector, as the host lists it. Secret settings are never in settings.",
       "type": "object",
       "properties": {
-        "connector": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" },
+        "connector": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
         "instance": { "$ref": "../../item/v0/item.schema.json#/$defs/InstanceId" },
         "title": { "description": "The name the person gave it: Work calendar.", "type": "string" },
         "settings": {

@@ -17,29 +17,29 @@ export interface DeskContext {
   shortcuts: ShortcutRouter;
   surfaces: SurfaceHost;
   /**
-   * Keep a message for every plugin: sent now and after each plugin's init (the theme, say). With
-   * `plugin`, for that plugin's windows only (ADR 0398); `drop` forgets it once it is sent.
+   * Keep a message for every app: sent now and after each app's init (the theme, say). With
+   * `app`, for that app's windows only (ADR 0398); `drop` forgets it once it is sent.
    */
-  share(message: { type: string; [field: string]: unknown }, plugin?: string, drop?: boolean): void;
-  /** Ask a running plugin and wait for its answer; rejects when it is not running. */
-  request(plugin: string, command: string, args?: unknown): Promise<unknown>;
-  /** Whether a plugin's surface is mounted now. */
-  mounted(plugin: string): boolean;
-  /** Mount and reveal an installed UI plugin; its frame may still be connecting. */
-  launch(plugin: string, automatic?: boolean): Promise<void>;
-  /** Resolves once a mounted plugin has connected; rejects if it stops first or none is mounted. */
-  whenReady(plugin: string): Promise<void>;
+  share(message: { type: string; [field: string]: unknown }, app?: string, drop?: boolean): void;
+  /** Ask a running app and wait for its answer; rejects when it is not running. */
+  request(app: string, command: string, args?: unknown): Promise<unknown>;
+  /** Whether an app's surface is mounted now. */
+  mounted(app: string): boolean;
+  /** Mount and reveal an installed UI app; its frame may still be connecting. */
+  launch(app: string, automatic?: boolean): Promise<void>;
+  /** Resolves once a mounted app has connected; rejects if it stops first or none is mounted. */
+  whenReady(app: string): Promise<void>;
   /**
-   * Take a plugin's window away for the rest of this session: by its key (ADR 0212), or the
-   * plugin's first by the plugin id. Its last window takes the plugin with it.
+   * Take an app's window away for the rest of this session: by its key (ADR 0212), or the
+   * app's first by the app id. Its last window takes the app with it.
    */
-  unmount(plugin: string): void;
-  /** A mounted plugin's open windows by key, the first it opened first (ADR 0212). */
-  instances?(plugin: string): string[];
-  /** Open another window of a mounted plugin: its key; its frame may still be connecting. */
-  another?(plugin: string): string;
-  /** A plugin's window in use: the one that last had the focus or called the desk. */
-  inUse?(plugin: string): string | undefined;
+  unmount(app: string): void;
+  /** A mounted app's open windows by key, the first it opened first (ADR 0212). */
+  instances?(app: string): string[];
+  /** Open another window of a mounted app: its key; its frame may still be connecting. */
+  another?(app: string): string;
+  /** An app's window in use: the one that last had the focus or called the desk. */
+  inUse?(app: string): string | undefined;
   /** The desk's language in force (desk.language, ADR 0250), once its policy is installed. */
   language?(): Language;
 }

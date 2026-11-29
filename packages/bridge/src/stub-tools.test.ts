@@ -48,7 +48,7 @@ describe("the stub's cmd.tools (ADR 0088)", () => {
     expect((await client.call("cmd.tools", { limit: 1 })).tools).toHaveLength(1);
   });
 
-  it("shows a plugin what its grants cover and an agent every one, with what it holds", async () => {
+  it("shows an app what its grants cover and an agent every one, with what it holds", async () => {
     const client = await setup();
     const notes = await client.call("cmd.tools", {}, { caller: "example.notes" });
     expect(notes.tools.map((t) => t.command)).toEqual(["endue.git.state"]);

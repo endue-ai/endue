@@ -32,7 +32,7 @@ export function defineAwayCommand(ctx: ShellCtx): () => void {
     },
     agent: {
       description:
-        "Put a window of the current desktop away in the drawer under its title, the window in use when none is named: it leaves the desktop and keeps its place and panes, and the drawer brings it back. Not a close: the plugins it shows are kept.",
+        "Put a window of the current desktop away in the drawer under its title, the window in use when none is named: it leaves the desktop and keeps its place and panes, and the drawer brings it back. Not a close: the apps it shows are kept.",
       args: {
         type: "object",
         properties: { window: { type: "string", description: "The window, by id." } },

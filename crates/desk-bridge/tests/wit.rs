@@ -61,7 +61,7 @@ fn every_wit_function_is_a_bridge_method() {
 }
 
 #[test]
-fn logic_plugins_cannot_spawn_processes_or_capture_audio() {
+fn logic_apps_cannot_spawn_processes_or_capture_audio() {
     let functions = wit_functions();
     let forbidden: Vec<&String> = functions
         .iter()

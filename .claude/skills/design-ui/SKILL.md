@@ -1,6 +1,6 @@
 ---
 name: design-ui
-description: Build or change any UI of the desk (a plugin page, the shell, an @endue-ai/ui element, a theme or design system) on the endue design system of endue.ai/design, then run its checks. Use as /design-ui <path or issue>, and follow it whenever a change touches CSS, HTML or what a page draws.
+description: Build or change any UI of the desk (an app page, the shell, an @endue-ai/ui element, a theme or design system) on the endue design system of endue.ai/design, then run its checks. Use as /design-ui <path or issue>, and follow it whenever a change touches CSS, HTML or what a page draws.
 argument-hint: <path or issue>
 ---
 
@@ -14,11 +14,11 @@ stays inside it follows every theme, design system, scheme and contrast setting 
 
 1. Read `docs/design-system.md` whole: the principles, the screen check, the colour roles, the
    components and the page patterns. Its examples are what to copy.
-2. Read the page's current CSS and HTML whole, and `examples/plugin-hello-ui` for the smallest page.
+2. Read the page's current CSS and HTML whole, and `examples/app-hello-ui` for the smallest page.
 
 ## Steps
 
-1. **Sheets.** A plugin page links `/_desk/tokens.css` and `/_desk/base.css` (the kit and the patterns
+1. **Sheets.** An app page links `/_desk/tokens.css` and `/_desk/base.css` (the kit and the patterns
    in `packages/ui/src/{base,patterns}.css`) and imports `@endue-ai/ui` for the elements. The shell uses
    `packages/runtime/src/shell/kit.css`.
 2. **Controls are components.** Use the elements (`<desk-button>`, `<desk-input>`, `<desk-menu>` …) or
@@ -38,9 +38,9 @@ stays inside it follows every theme, design system, scheme and contrast setting 
    never "OK"; an error says what failed and how to fix it; a placeholder is an example, not the label;
    "endue" is lowercase.
 7. **Something is missing.** A role, a component or an option the system lacks is a change to the
-   system, not to the page: spec first (`specs/plugin/v0/design-system.schema.json` for a recipe
+   system, not to the page: spec first (`specs/app/v0/design-system.schema.json` for a recipe
    option), then `packages/ui` (`tokens.ts`, `design/catalogue.ts`, `design/compile.ts`, the kit),
-   `plugins/theme` and the built-in themes for a colour, `just codegen`, `just build-ui`, docs, and an
+   `apps/theme` and the built-in themes for a colour, `just codegen`, `just build-ui`, docs, and an
    ADR (`/add-adr`) when it is hard to reverse. Never a literal in the page instead.
 
 ## Checks
@@ -49,7 +49,7 @@ Run before every push and put the results in the PR body:
 
 - `node scripts/ui-lint.mjs` and `node scripts/ds-lint.mjs`: no new literal, no native control without
   a kit class (the baselines only go down: `--update` after removing some).
-- `pnpm exec vitest run packages/ui plugins/theme` and the touched plugin's tests (a plugin without a
+- `pnpm exec vitest run packages/ui apps/theme` and the touched app's tests (an app without a
   ui-lint baseline keeps a `tests/theme.test.ts`).
 - The screen check of `docs/design-system.md` in dark and light, high contrast and reduced motion, and at
   360px wide. Browser checks run only through `just test-e2e` (for example

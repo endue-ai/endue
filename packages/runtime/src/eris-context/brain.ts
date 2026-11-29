@@ -10,7 +10,7 @@ import type { ClosedWindow } from "./closed";
 
 /** The contract's limits (specs/bridge/v0/brain.schema.json, BrainDesk). */
 export const LIMITS = { closed: 20, desktops: 32, id: 128, desktopId: 64, name: 40, title: 200 };
-export const PLUGIN_ID = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/;
+export const APP_ID = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/;
 
 /** A whole number of pixels, as the contract takes it: never NaN, never below `min`. */
 export const int = (n: number, min = Number.NEGATIVE_INFINITY) =>
@@ -24,7 +24,7 @@ export function closedForBrain(s: DeskState, entries: readonly ClosedWindow[]): 
     const { x, y, w, h } = e.rect ?? e.placement;
     return {
       id: e.id.slice(0, LIMITS.id),
-      ...(e.plugin && PLUGIN_ID.test(e.plugin) ? { plugin: e.plugin } : {}),
+      ...(e.app && APP_ID.test(e.app) ? { app: e.app } : {}),
       ...(e.title ? { title: e.title.slice(0, LIMITS.title) } : {}),
       x: int(x),
       y: int(y),

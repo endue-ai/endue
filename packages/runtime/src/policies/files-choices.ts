@@ -51,7 +51,7 @@ const grantFiles = (
 export function installFileChoices(ctx: DeskContext, files: Buffers) {
   const { hub } = ctx;
   const chosen = new Map<string, string>();
-  const builtIn = (id: string) => hub.plugins.some((plugin) => plugin.id === id && plugin.builtIn);
+  const builtIn = (id: string) => hub.apps.some((app) => app.id === id && app.builtIn);
 
   const bindings = [
     hub.commands.define("desk.files.attach", {
@@ -90,7 +90,7 @@ export function installFileChoices(ctx: DeskContext, files: Buffers) {
         const { buffer, paths } = (args ?? {}) as { buffer?: unknown; paths?: unknown };
         if (typeof buffer !== "string" || !Array.isArray(paths)) return false;
         const file = files.get(buffer);
-        if (file?.plugin !== PLAYER || !file.path || chosen.get(buffer) !== file.path) return false;
+        if (file?.app !== PLAYER || !file.path || chosen.get(buffer) !== file.path) return false;
         const folders = new Set<string>();
         for (const value of paths.slice(0, 1000)) {
           const path = typeof value === "string" && literalFile(value);
@@ -104,26 +104,26 @@ export function installFileChoices(ctx: DeskContext, files: Buffers) {
   ];
   return {
     close: (id: string) => chosen.delete(id),
-    async read(plugin: string, path: string, id: string) {
+    async read(app: string, path: string, id: string) {
       if (!literalFile(path)) return;
       chosen.set(id, path);
       await grantFiles(
         ctx,
-        plugin,
+        app,
         "fs:read",
         folderRead(path).paths,
         "The person opened this file",
       ).catch(() => undefined);
     },
     async save(buffer: Buffer & { path: string }, caller?: string) {
-      if (caller?.startsWith("agent:") && buffer.plugin === CALENDAR && builtIn(CALENDAR))
+      if (caller?.startsWith("agent:") && buffer.app === CALENDAR && builtIn(CALENDAR))
         throw new CommandError("failed", "Use endue.calendar.save for this Calendar buffer");
-      if (caller?.startsWith("agent:") && buffer.plugin === SHEETS && builtIn(SHEETS))
+      if (caller?.startsWith("agent:") && buffer.app === SHEETS && builtIn(SHEETS))
         throw new CommandError("failed", "Use endue.sheets.save with this worksheet's path");
       if (caller === undefined && chosen.get(buffer.id) === buffer.path)
         await grantFiles(
           ctx,
-          buffer.plugin,
+          buffer.app,
           "fs:write",
           [buffer.path],
           "The person saved this file",

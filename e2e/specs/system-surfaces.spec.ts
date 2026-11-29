@@ -1,8 +1,8 @@
 // System surfaces (#55, ADR 0160): the desk is the compositor and its system surfaces. What stays
 // web of the shell runs in browsers with fixed callers (the desk's own page and the palette's), and the compositor places them in its system layer, above every window: the
-// desk's parts whole, the dock's surface under them, an overlay's (the palette) over them. No plugin
-// runs in the desk's page: the runtime keeps only each plugin surface's place there, and its plugin
-// host talks to each plugin's own browser through the shell. Read through the shell's development
+// desk's parts whole, the dock's surface under them, an overlay's (the palette) over them. No app
+// runs in the desk's page: the runtime keeps only each app surface's place there, and its app
+// host talks to each app's own browser through the shell. Read through the shell's development
 // command `compositor_stats` and the pages' DOM; keys and the pointer are fed as winit would hand them
 // over.
 import { browser, expect } from "@wdio/globals";
@@ -15,11 +15,11 @@ interface Stats {
   system: {
     surfaces: Array<{ id: string; role: string; caller: string }>;
     parts: string[];
-    /** The system layer back to front: the page's own plugin surfaces by plugin, its page as desk. */
+    /** The system layer back to front: the page's own app surfaces by app, its page as desk. */
     order: string[];
-    plugins: Array<{ plugin: string; shown: boolean; layer: string }>;
+    apps: Array<{ app: string; shown: boolean; layer: string }>;
   };
-  surfaces: Record<string, { plugin: string; asleep: boolean; counts: { paints: number } }>;
+  surfaces: Record<string, { app: string; asleep: boolean; counts: { paints: number } }>;
   relayed: [number, number];
 }
 
@@ -37,7 +37,7 @@ async function pages(): Promise<string[]> {
   return urls;
 }
 
-/** What the desk's own page holds where plugins show: frames, and surfaces' places by host. */
+/** What the desk's own page holds where apps show: frames, and surfaces' places by host. */
 /** The frames and surface places a page holds. */
 const holds = () =>
   browser.execute(() => ({
@@ -77,7 +77,7 @@ describe("system surfaces: the desk is the compositor and its system surfaces", 
     ]);
   });
 
-  it("holds no plugin in the desk's page: each plugin's page is a browser of its own, reached through the shell", async () => {
+  it("holds no app in the desk's page: each app's page is a browser of its own, reached through the shell", async () => {
     const held = await pageHolds();
     expect(held.frames).toBe(0);
     expect(held.places.length).toBeGreaterThan(0);
@@ -86,33 +86,33 @@ describe("system surfaces: the desk is the compositor and its system surfaces", 
     expect(made.length).toBeGreaterThan(0);
     // Every surface the compositor made has its place in the page, and nothing else stands in.
     for (const host of made) expect(held.places).toContain(host);
-    // Each plugin's page is a DevTools page of its own, on its surface's host.
+    // Each app's page is a DevTools page of its own, on its surface's host.
     const urls = await pages();
     for (const host of made.filter((h) => !s.surfaces[h]?.asleep))
-      expect(urls.some((u) => u.startsWith(`desk-plugin://${host}/`))).toBe(true);
-    // The plugin host's messages went down to the plugins and back up, with no frame between.
+      expect(urls.some((u) => u.startsWith(`desk-app-surface://${host}/`))).toBe(true);
+    // The app host's messages went down to the apps and back up, with no frame between.
     const [down, up] = s.relayed;
     expect(down).toBeGreaterThan(0);
     expect(up).toBeGreaterThan(0);
   });
 
-  it("draws the desk's parts whole above the windows, and its own plugin surfaces in their layers", async () => {
+  it("draws the desk's parts whole above the windows, and its own app surfaces in their layers", async () => {
     await browser.waitUntil(async () => (await stats()).system.parts.includes("desk.agents"), {
       timeoutMsg: "the agent bar was never drawn as a part of the system layer",
     });
     const { system } = await stats();
     for (const part of ["desk.profiles", "desk.desktops", "desk.agents"])
       expect(system.parts).toContain(part);
-    const palette = system.plugins.find((p) => p.plugin === "desk.palette");
-    expect(palette).toEqual({ plugin: "desk.palette", shown: false, layer: "overlay" });
+    const palette = system.apps.find((p) => p.app === "desk.palette");
+    expect(palette).toEqual({ app: "desk.palette", shown: false, layer: "overlay" });
   });
 
   it("puts the palette's overlay above every window and the desk's own surface: it paints there, takes the pointer, and Escape closes it", async () => {
-    const win = onScreen(await deskNow()).find((w) => w.panes.some((p) => p.plugin));
-    if (!win) throw new Error("no plugin window on screen");
+    const win = onScreen(await deskNow()).find((w) => w.panes.some((p) => p.app));
+    if (!win) throw new Error("no app window on screen");
     const at = { x: win.x + win.w / 2, y: win.y + win.h / 2 };
     const s = await stats();
-    const palette = Object.entries(s.surfaces).find(([, x]) => x.plugin === "desk.palette")?.[0];
+    const palette = Object.entries(s.surfaces).find(([, x]) => x.app === "desk.palette")?.[0];
     if (!palette) throw new Error("the palette has no surface");
     expect(s.system.order).not.toContain("desk.palette");
     /** Whether the pointer at `point` reaches the palette's surface, the topmost under it. */

@@ -1,7 +1,7 @@
 //! Passwords kept in the OS keychain for `db.open` (ADR 0311), through `Core::handle` with a fake
 //! keychain: kept by name for one host, port and user, listed without the password, used by
 //! `passwordRef` only for that server and after the password file, forgotten by name and with the
-//! plugin, refused to agents and to plugins that do not declare `db:connect`, `unsupported` without a
+//! app, refused to agents and to apps that do not declare `db:connect`, `unsupported` without a
 //! keychain, and no answer holding the password. The server is an in-process `TcpListener` on
 //! 127.0.0.1 that asks for an md5 password with a fixed salt and reports the proof it was sent, so a
 //! test sees which password signed in without reading it back. No test touches the person's keychain.
@@ -266,7 +266,7 @@ fn the_password_file_answers_before_the_keychain() {
 }
 
 #[test]
-fn a_password_kept_for_another_server_user_or_plugin_is_not_used() {
+fn a_password_kept_for_another_server_user_or_app_is_not_used() {
     let home = home("db-passwords");
     let core = core_with(&Arc::new(FakeKeychain::new()), &home);
     let kept_for = Md5Server::start();
@@ -292,7 +292,7 @@ fn a_password_kept_for_another_server_user_or_plugin_is_not_used() {
         kept_for.port,
         json!({ "passwordRef": "c-1" }),
     );
-    assert_eq!(theirs.unwrap(), needs, "another plugin's name");
+    assert_eq!(theirs.unwrap(), needs, "another app's name");
     assert_eq!(kept_for.proof(), None);
     assert_eq!(listed(&core, stranger), json!({ "passwords": [] }));
     call(
@@ -312,7 +312,7 @@ fn a_password_kept_for_another_server_user_or_plugin_is_not_used() {
 }
 
 #[test]
-fn forgetting_it_and_removing_the_plugin_delete_the_keychain_entry() {
+fn forgetting_it_and_removing_the_app_delete_the_keychain_entry() {
     let home = home("db-passwords");
     let keychain = Arc::new(FakeKeychain::new());
     let core = core_with(&keychain, &home);
@@ -339,14 +339,14 @@ fn forgetting_it_and_removing_the_plugin_delete_the_keychain_entry() {
     keep(&core, "example.hello", "c-1", 5432, "reader", PASSWORD);
     keep(&core, "example.hello", "c-2", 5433, "reader", PASSWORD);
     keep(&core, DATABASE, "c-1", 5432, "reader", PASSWORD);
-    assert!(core.remove_plugin("example.hello"));
+    assert!(core.remove_app("example.hello"));
     let left: Vec<_> = keychain.secrets().into_keys().collect();
     assert_eq!(left, ["db/example.database/c-1"]);
     assert_eq!(listed(&core, "example.hello"), json!({ "passwords": [] }));
 }
 
 #[test]
-fn agents_and_plugins_that_do_not_declare_db_connect_are_refused() {
+fn agents_and_apps_that_do_not_declare_db_connect_are_refused() {
     let home = home("db-passwords");
     let core = core_with(&Arc::new(FakeKeychain::new()), &home);
     let set = json!({ "name": "c-1", "host": "127.0.0.1", "user": "reader", "password": PASSWORD });

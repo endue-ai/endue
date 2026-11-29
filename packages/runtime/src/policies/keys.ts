@@ -29,7 +29,7 @@ const text = moduleText("policies", { en, ko });
 
 export interface KeysPolicy extends Installed {
   keymap: Keymap;
-  /** Core defaults and plugin bindings, in layer order, without the person's. */
+  /** Core defaults and app bindings, in layer order, without the person's. */
   contributed(): PolicySet["keys"];
   /** The person's layer as it is now. */
   personal(): KeyBinding[];
@@ -61,7 +61,7 @@ export function installKeys(
   const apply = () =>
     keymap.apply(
       withSources(DEFAULT_KEYS, hub.policy.keys, personal(), {
-        plugins: hub.plugins,
+        apps: hub.apps,
         layer: layer(),
         file: sources.get(),
       }),
@@ -85,7 +85,7 @@ export function installKeys(
   const ownerName = (owner: string) => {
     if (owner === "person") return sequenceText(language, "you");
     if (owner === "desk") return sequenceText(language, "desk");
-    return hub.plugins.find((p) => p.id === owner)?.manifest?.name ?? owner;
+    return hub.apps.find((p) => p.id === owner)?.manifest?.name ?? owner;
   };
   if (ctx.root) {
     const overlay = mountWhichKey({

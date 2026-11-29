@@ -2,8 +2,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type {
-  PluginInfo,
-  PluginManifest,
+  AppInfo,
+  AppManifest,
   ThemeBundle,
   ThemeIndex,
   ThemeMarketListResult,
@@ -20,8 +20,8 @@ const repo = join(import.meta.dirname, "../../../..");
 const read = (path: string) => readFileSync(join(repo, path), "utf8");
 
 describe("this repository's market", () => {
-  const manifest = (name: string): PluginInfo => {
-    const m = JSON.parse(read(`plugins/${name}/plugin.json`)) as PluginManifest;
+  const manifest = (name: string): AppInfo => {
+    const m = JSON.parse(read(`apps/${name}/app.json`)) as AppManifest;
     return { id: m.id, status: "ready", enabled: true, builtIn: true, revision: 1, manifest: m };
   };
   const { themes } = collect([manifest("theme"), manifest("shell")]);

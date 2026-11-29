@@ -85,16 +85,13 @@ fn desk_open_hands_a_path_or_link_to_the_desk() {
     );
 
     let (dir, app) = fake_desk("link");
-    let out = desk_open(&app, &dir, &["ENDUE://v1/Plugin/endue.notes"]);
+    let out = desk_open(&app, &dir, &["ENDUE://v1/App/endue.notes"]);
     assert!(
         out.status.success(),
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    assert_eq!(
-        started(&dir).as_deref(),
-        Some("endue://v1/plugin/endue.notes")
-    );
+    assert_eq!(started(&dir).as_deref(), Some("endue://v1/app/endue.notes"));
 
     let (dir, app) = fake_desk("refused");
     let out = desk_open(&app, &dir, &["endue://v1/nope"]);

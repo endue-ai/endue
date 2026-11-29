@@ -1,4 +1,4 @@
-/** System appearance remains usable without a theme plugin; plugins may override these tokens. */
+/** System appearance remains usable without a theme app; apps may override these tokens. */
 export const LIGHT_COLORS = {
   background: "#ffffff",
   card: "#ffffff",

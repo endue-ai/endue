@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hello Window</title>
+    <!-- Desk serves these under /_desk/: the design tokens and the base sheet for app pages, the SDK
+         and the elements (docs/design-system.md). The import map lets apps import the two by name. -->
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <h1>Hello from an app</h1>
+    <p>This page is <span data-testid="size"></span> px, on the canvas and out of it.</p>
+    <p data-testid="bridge">bridge: waiting</p>
+    <p>
+      <desk-button variant="primary">Count</desk-button>
+      <span data-testid="count">0</span>
+    </p>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

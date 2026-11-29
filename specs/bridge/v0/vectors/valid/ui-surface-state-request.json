@@ -1,6 +1,6 @@
 {
   "target": "UiSurfaceStateRequest",
-  "description": "the runtime asks a plugin's frame for the state to keep before it unloads the surface",
+  "description": "the runtime asks an app's frame for the state to keep before it unloads the surface",
   "instance": {
     "id": 7,
     "method": "ui.surface.state",

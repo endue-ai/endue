@@ -1,6 +1,6 @@
-//! A native plugin's bridge calls (`specs/bridge/v0`) on the wire of `desk.sock`: a request per line
+//! A native app's bridge calls (`specs/bridge/v0`) on the wire of `desk.sock`: a request per line
 //! out, its answer back; events that come meanwhile are kept for [`Bridge::events`]. The desk answers
-//! every call as this plugin, under its manifest's permissions.
+//! every call as this app, under its manifest's permissions.
 
 use std::collections::VecDeque;
 use std::io::{self, Write};
@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use super::lines::{LineReader, Next};
 
-/// The plugin's end of its bridge connection.
+/// The app's end of its bridge connection.
 pub struct Bridge {
     writer: Mutex<UnixStream>,
     reader: Mutex<LineReader<UnixStream>>,

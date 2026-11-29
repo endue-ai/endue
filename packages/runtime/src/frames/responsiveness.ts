@@ -1,5 +1,5 @@
 /**
- * Whether each plugin frame still answers the desk (#39, #32 §9): the model alone, apart from the
+ * Whether each app frame still answers the desk (#39, #32 §9): the model alone, apart from the
  * window that shows it (`surface/not-responding.ts`), so Stage 1 (#44) can swap the pings for the
  * renderer's own hang and death signals. From its hello, the runtime pings a live frame every 2 s and
  * the SDK answers each ping by itself (`desk:pong`). A frame is watched once it has answered: watched

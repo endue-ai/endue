@@ -1,7 +1,7 @@
 /**
  * The notification centre's rows (#307): the history under Today and Earlier (the local calendar
- * day of the wall clock), newest first, and one row a notice: its plugin's name, its time, its
- * title and body, its actions, and a Dismiss. A running plugin's notice opens what it is about
+ * day of the wall clock), newest first, and one row a notice: its app's name, its time, its
+ * title and body, its actions, and a Dismiss. A running app's notice opens what it is about
  * (ADR 0113): its words are a button, as its text is on the status line.
  */
 import type { Language } from "@endue-ai/bridge";
@@ -52,9 +52,9 @@ export function timeLabel(lang: Language, time: number, today: boolean, now: num
 export interface RowContext {
   lang: Language;
   now: number;
-  /** A plugin's name for people: plugin.list's. */
-  pluginName(caller: string): string;
-  /** Whether a notice has a running plugin to open. */
+  /** An app's name for people: app.list's. */
+  appName(caller: string): string;
+  /** Whether a notice has a running app to open. */
   opens(notice: Notice): boolean;
   open(notice: Notice): void;
   act(notice: Notice, action: NoticeAction): void;
@@ -64,12 +64,12 @@ export interface RowContext {
 /** One notice's row, under group `key`. */
 export function rowOf(notice: Notice, key: GroupKey, ctx: RowContext): HTMLLIElement {
   const { lang } = ctx;
-  const name = notice.caller === "desk" ? centreText(lang, "desk") : ctx.pluginName(notice.caller);
+  const name = notice.caller === "desk" ? centreText(lang, "desk") : ctx.appName(notice.caller);
   const when = notice.time;
   const meta = h(
     "span",
     { class: "desk-notify-meta" },
-    h("span", { class: "desk-notify-plugin" }, name),
+    h("span", { class: "desk-notify-app" }, name),
     when === undefined
       ? null
       : h(

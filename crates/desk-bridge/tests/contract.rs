@@ -1,4 +1,4 @@
-//! Contract: the bridge, plugin, item, view, connector and init vectors are judged by the JSON Schemas
+//! Contract: the bridge, app, item, view, connector and init vectors are judged by the JSON Schemas
 //! (and, for views and manifests, the rules the schemas cannot say) exactly as their folders say, and
 //! every valid vector round-trips through the generated Rust types unchanged.
 
@@ -8,25 +8,25 @@ use std::path::{Path, PathBuf};
 use desk_bridge::{
     AccountSettingsGetResult, AccountStatusResult, AgentListResult, AgentRecord, AgentsAskResult,
     AgentsImportResult, AgentsListResult, AgentsRunsResult, AgentsSessionsResult,
-    AgentsTranscriptResult, BrainDesk, BridgeEvent, BridgeRequest, BridgeResponse,
-    CatalogGetResult, CmdRecentResult, CmdRedoResult, CmdToolsResult, CmdUndoResult,
-    ComputerAxTreeResult, ComputerInputClickResult, ComputerPermissionsStatusResult,
-    ComputerScreenshotResult, ConnectorInstance, ConnectorListResult, ConnectorManifest,
-    ConnectorStatus, ConnectorSyncResult, DesignSystemPackage, FsHistoryResult, FsReadResult,
-    FsRestoreResult, FsStatResult, FsUrlResult, FsWriteResult, InitDocument, InitGetResult,
-    InitSettingKey, Item, ItemChange, ItemPage, ItemQuery, KeysFile, MarketEntry, MarketIndex,
-    MarketListResult, MemoryEntry, MemoryEpisode, MemoryFact, MemoryFactsFile, MemoryHit,
-    NetConnectResult, PaletteResults, PermQueryResult, PermRequestResult, Permission, PluginBundle,
-    PluginContributes, PluginListResult, PluginManifest, PluginStatsResult, PluginsLock,
-    ProfileFile, RefusalReason, SettingsListResult, ShellOpenResult, StoreGetResult,
-    StudioAgentsCreateResult, StudioAgentsFacetsResult, StudioAgentsListResult,
-    StudioAgentsPictureResult, StudioAgentsPromptUpdateResult, StudioAgentsRemoveResult,
-    StudioCatalogListResult, StudioCatalogRecommendResult, StudioCatalogUseResult,
-    StudioConversationsListResult, StudioSpacesGetResult, StudioSpacesListResult, ThemeBundle,
-    ThemeExportResult, ThemeIndex, ThemeMarketFetchResult, ThemeMarketListResult, ThemePackage,
-    ThemeTokensResult, ThemeType, ThemeVariant, UiSurfaceSnapshotResult, UiSurfaceStateRequest,
-    UiSurfaceStateResult, UniversalData, UniversalPage, UniversalSource, UniversalView, View,
-    ViewGetResult, ViewListResult, ViewSource, ViewSummary, manifest_problems, view_problems,
+    AgentsTranscriptResult, AppBundle, AppContributes, AppListResult, AppManifest, AppStatsResult,
+    AppsLock, BrainDesk, BridgeEvent, BridgeRequest, BridgeResponse, CatalogGetResult,
+    CmdRecentResult, CmdRedoResult, CmdToolsResult, CmdUndoResult, ComputerAxTreeResult,
+    ComputerInputClickResult, ComputerPermissionsStatusResult, ComputerScreenshotResult,
+    ConnectorInstance, ConnectorListResult, ConnectorManifest, ConnectorStatus,
+    ConnectorSyncResult, DesignSystemPackage, FsHistoryResult, FsReadResult, FsRestoreResult,
+    FsStatResult, FsUrlResult, FsWriteResult, InitDocument, InitGetResult, InitSettingKey, Item,
+    ItemChange, ItemPage, ItemQuery, KeysFile, MarketEntry, MarketIndex, MarketListResult,
+    MemoryEntry, MemoryEpisode, MemoryFact, MemoryFactsFile, MemoryHit, NetConnectResult,
+    PaletteResults, PermQueryResult, PermRequestResult, Permission, ProfileFile, RefusalReason,
+    SettingsListResult, ShellOpenResult, StoreGetResult, StudioAgentsCreateResult,
+    StudioAgentsFacetsResult, StudioAgentsListResult, StudioAgentsPictureResult,
+    StudioAgentsPromptUpdateResult, StudioAgentsRemoveResult, StudioCatalogListResult,
+    StudioCatalogRecommendResult, StudioCatalogUseResult, StudioConversationsListResult,
+    StudioSpacesGetResult, StudioSpacesListResult, ThemeBundle, ThemeExportResult, ThemeIndex,
+    ThemeMarketFetchResult, ThemeMarketListResult, ThemePackage, ThemeTokensResult, ThemeType,
+    ThemeVariant, UiSurfaceSnapshotResult, UiSurfaceStateRequest, UiSurfaceStateResult,
+    UniversalData, UniversalPage, UniversalSource, UniversalView, View, ViewGetResult,
+    ViewListResult, ViewSource, ViewSummary, manifest_problems, view_problems,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -41,10 +41,10 @@ fn read_json(path: &Path) -> Value {
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// The plugin manifest and the specs it references, which reference it back: one set of documents.
-fn plugin_schemas() -> Vec<Value> {
+/// The app manifest and the specs it references, which reference it back: one set of documents.
+fn app_schemas() -> Vec<Value> {
     [
-        "plugin/v0",
+        "app/v0",
         "item/v0",
         "view/v0",
         "connector/v0",
@@ -104,7 +104,7 @@ fn names_resolve(target: &str, instance: &Value) -> bool {
     match target {
         "View" => serde_json::from_value::<View>(instance.clone())
             .is_ok_and(|view| view_problems(&view).is_empty()),
-        "PluginManifest" => serde_json::from_value::<PluginManifest>(instance.clone())
+        "AppManifest" => serde_json::from_value::<AppManifest>(instance.clone())
             .is_ok_and(|manifest| manifest_problems(&manifest).is_empty()),
         _ => true,
     }
@@ -150,26 +150,26 @@ fn judge(docs: &[Value], spec: &str) -> Vec<String> {
 
 #[test]
 fn bridge_vectors_are_judged_as_their_folder_says() {
-    let mut docs = plugin_schemas();
+    let mut docs = app_schemas();
     docs.extend(schemas("bridge/v0"));
     assert_eq!(judge(&docs, "bridge"), Vec::<String>::new());
 }
 
 #[test]
-fn plugin_vectors_are_judged_as_their_folder_says() {
-    assert_eq!(judge(&plugin_schemas(), "plugin"), Vec::<String>::new());
+fn app_vectors_are_judged_as_their_folder_says() {
+    assert_eq!(judge(&app_schemas(), "app"), Vec::<String>::new());
 }
 
 #[test]
 fn init_vectors_are_judged_as_their_folder_says() {
-    let mut docs = plugin_schemas();
+    let mut docs = app_schemas();
     docs.extend(schemas("init/v0"));
     assert_eq!(judge(&docs, "init"), Vec::<String>::new());
 }
 
 #[test]
 fn item_view_connector_and_memory_vectors_are_judged_as_their_folders_say() {
-    let docs = plugin_schemas();
+    let docs = app_schemas();
     for spec in ["item", "view", "connector", "memory", "agent"] {
         let all = vectors(spec);
         let valid = all.iter().filter(|v| v.valid).count();
@@ -206,7 +206,7 @@ fn item_view_connector_and_memory_vectors_are_judged_as_their_folders_say() {
 
 #[test]
 fn market_vectors_are_judged_as_their_folder_says() {
-    let docs = plugin_schemas();
+    let docs = app_schemas();
     let all = vectors("market");
     let valid = all.iter().filter(|v| v.valid).count();
     assert!(
@@ -218,7 +218,7 @@ fn market_vectors_are_judged_as_their_folder_says() {
         match vector.target.as_str() {
             "MarketIndex" => roundtrip::<MarketIndex>(vector),
             "MarketEntry" => roundtrip::<MarketEntry>(vector),
-            "PluginBundle" => roundtrip::<PluginBundle>(vector),
+            "AppBundle" => roundtrip::<AppBundle>(vector),
             other => panic!("{}: no Rust type mapped for {other}", vector.file),
         }
     }
@@ -239,7 +239,7 @@ fn the_rules_beyond_the_schemas_name_what_does_not_resolve() {
             "/title: {params.days} reads a param the view does not declare",
         ]
     );
-    let manifest: PluginManifest = serde_json::from_value(json!({
+    let manifest: AppManifest = serde_json::from_value(json!({
         "id": "example.tasks", "version": "0.1.0", "kind": "connector", "entry": "c.wasm",
         "contributes": { "commands": [{ "id": "example.tasks.done", "title": "Done" }] },
         "connector": {
@@ -258,7 +258,7 @@ fn the_rules_beyond_the_schemas_name_what_does_not_resolve() {
 
 #[test]
 fn the_rules_beyond_the_schemas_name_what_an_http_block_does_not_resolve() {
-    let manifest: PluginManifest = serde_json::from_value(json!({
+    let manifest: AppManifest = serde_json::from_value(json!({
         "id": "example.tracker", "version": "0.1.0", "kind": "connector",
         "connector": {
             "binding": "http", "auth": { "kind": "none" }, "sync": { "mode": "pull" },
@@ -320,7 +320,7 @@ fn roundtrip<T: DeserializeOwned + Serialize>(vector: &Vector) {
 
 #[test]
 fn valid_vectors_roundtrip_through_generated_types() {
-    for spec in ["bridge", "plugin", "init"] {
+    for spec in ["bridge", "app", "init"] {
         for vector in vectors(spec).iter().filter(|v| v.valid) {
             match vector.target.as_str() {
                 "BridgeRequest" => roundtrip::<BridgeRequest>(vector),
@@ -334,8 +334,8 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 "FsStatResult" => roundtrip::<FsStatResult>(vector),
                 "PermQueryResult" => roundtrip::<PermQueryResult>(vector),
                 "PermRequestResult" => roundtrip::<PermRequestResult>(vector),
-                "PluginListResult" => roundtrip::<PluginListResult>(vector),
-                "PluginStatsResult" => roundtrip::<PluginStatsResult>(vector),
+                "AppListResult" => roundtrip::<AppListResult>(vector),
+                "AppStatsResult" => roundtrip::<AppStatsResult>(vector),
                 "CmdRecentResult" => roundtrip::<CmdRecentResult>(vector),
                 "StoreGetResult" => roundtrip::<StoreGetResult>(vector),
                 "SettingsListResult" => roundtrip::<SettingsListResult>(vector),
@@ -357,15 +357,15 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 "AgentsRunsResult" => roundtrip::<AgentsRunsResult>(vector),
                 "UiSurfaceStateRequest" => roundtrip::<UiSurfaceStateRequest>(vector),
                 "UiSurfaceStateResult" => roundtrip::<UiSurfaceStateResult>(vector),
-                "PluginManifest" => roundtrip::<PluginManifest>(vector),
+                "AppManifest" => roundtrip::<AppManifest>(vector),
                 "Permission" => roundtrip::<Permission>(vector),
                 "InitDocument" => roundtrip::<InitDocument>(vector),
                 "InitSettingKey" => roundtrip::<InitSettingKey>(vector),
                 "InitGetResult" => roundtrip::<InitGetResult>(vector),
                 "ProfileFile" => roundtrip::<ProfileFile>(vector),
                 "KeysFile" => roundtrip::<KeysFile>(vector),
-                "PluginsLock" => roundtrip::<PluginsLock>(vector),
-                "PluginContributes" => roundtrip::<PluginContributes>(vector),
+                "AppsLock" => roundtrip::<AppsLock>(vector),
+                "AppContributes" => roundtrip::<AppContributes>(vector),
                 "PaletteResults" => roundtrip::<PaletteResults>(vector),
                 "ViewListResult" => roundtrip::<ViewListResult>(vector),
                 "ViewGetResult" => roundtrip::<ViewGetResult>(vector),
@@ -481,10 +481,10 @@ fn generated_types_reject_a_request_without_scope() {
 
 #[test]
 fn typed_view_results_say_where_each_view_came_from() {
-    let mut docs = plugin_schemas();
+    let mut docs = app_schemas();
     docs.extend(schemas("bridge/v0"));
     let validator = validators(&docs);
-    let summary = |id: &str, source, plugin: Option<&str>| ViewSummary {
+    let summary = |id: &str, source, app: Option<&str>| ViewSummary {
         id: id.to_owned(),
         version: Some("0.1.0".to_owned()),
         r#type: None,
@@ -492,23 +492,23 @@ fn typed_view_results_say_where_each_view_came_from() {
         title: "Today".to_owned(),
         description: None,
         source,
-        plugin: plugin.map(str::to_owned),
+        app: app.map(str::to_owned),
     };
     let listed = ViewListResult {
         views: vec![
-            summary("desk.today", ViewSource::Plugin, Some("desk.today")),
+            summary("desk.today", ViewSource::App, Some("desk.today")),
             summary("example.notes", ViewSource::File, None),
         ],
     };
     let listed = serde_json::to_value(&listed).unwrap();
     assert!(validator("ViewListResult").is_valid(&listed), "{listed}");
-    assert_eq!(listed["views"][0]["source"], "plugin");
+    assert_eq!(listed["views"][0]["source"], "app");
     assert_eq!(listed["views"][1]["source"], "file");
-    assert_eq!(listed["views"][1].get("plugin"), None);
+    assert_eq!(listed["views"][1].get("app"), None);
 
-    let vector = specs().join("bridge/v0/vectors/valid/view-get-result-plugin.json");
+    let vector = specs().join("bridge/v0/vectors/valid/view-get-result-app.json");
     let view = read_json(&vector)["instance"]["view"].take();
-    let unnamed = json!({ "view": view, "source": "plugin" });
+    let unnamed = json!({ "view": view, "source": "app" });
     assert!(!validator("ViewGetResult").is_valid(&unnamed), "{unnamed}");
 }
 

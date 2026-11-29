@@ -2,13 +2,13 @@
 
 One record for every agent the desk knows (ADR 0100): Eris, the agents init.yaml names, agents that call
 the desk as `agent:<id>` (the brain's agents, apps over MCP), agents of the brain's directory and the
-programs a plugin runs on this computer (the local agents). `agent.schema.json` is `AgentRecord`; the
+programs an app runs on this computer (the local agents). `agent.schema.json` is `AgentRecord`; the
 bridge lists them with `agent.list` (`specs/bridge/v0/agent.schema.json`). v0 may break on any minor
 release (ADR 0004).
 
 | Field | Meaning |
 | --- | --- |
-| `id` | `eris`, the id of an `agent:<id>` caller or of the directory, or `<plugin>/<id>` for an agent a plugin runs |
+| `id` | `eris`, the id of an `agent:<id>` caller or of the directory, or `<app>/<id>` for an agent an app runs |
 | `name`, `colour?` | What people see |
 | `source` | `eris`, `init`, `caller`, `directory` or `local` |
 | `caller?` | `agent:<id>`, when it calls the desk |

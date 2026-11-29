@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/theme.schema.json",
   "title": "endue bridge v0: theme",
-  "description": "The person's own themes (ADR 0058). A user theme is a theme plugin in the desk's user themes folder, one folder per theme, installed like any plugin but not built in: theme.save writes one, theme.import installs a .desk-theme bundle (specs/plugin ThemeBundle), theme.export writes any installed theme as one, and theme.remove deletes a user theme; theme.market.list and theme.market.fetch read the markets desk.theme.markets lists (ADR 0060). theme.tokens hands the core the look in force as one flat table of tokens, which the compositor draws the desk's chrome from (ADR 0146). Every call needs theme:manage; each change reaches plugin:manage holders as plugin.changed. Which theme is in force stays with the setting desk.theme.active. The same methods carry design systems (plugins of kind design-system, .desk-design bundles, ADR 0091), which desk.design.active chooses.",
+  "description": "The person's own themes (ADR 0058). A user theme is a theme app in the desk's user themes folder, one folder per theme, installed like any app but not built in: theme.save writes one, theme.import installs a .desk-theme bundle (specs/app ThemeBundle), theme.export writes any installed theme as one, and theme.remove deletes a user theme; theme.market.list and theme.market.fetch read the markets desk.theme.markets lists (ADR 0060). theme.tokens hands the core the look in force as one flat table of tokens, which the compositor draws the desk's chrome from (ADR 0146). Every call needs theme:manage; each change reaches app:manage holders as app.changed. Which theme is in force stays with the setting desk.theme.active. The same methods carry design systems (apps of kind design-system, .desk-design bundles, ADR 0091), which desk.design.active chooses.",
   "$defs": {
     "ThemeSaveFile": {
       "description": "One of the theme's font or image files, given inline.",
       "type": "object",
       "properties": {
-        "path": { "$ref": "../../plugin/v0/theme.schema.json#/$defs/ThemeAssetPath" },
-        "base64": { "$ref": "../../plugin/v0/theme.schema.json#/$defs/ThemeAssetData" }
+        "path": { "$ref": "../../app/v0/theme.schema.json#/$defs/ThemeAssetPath" },
+        "base64": { "$ref": "../../app/v0/theme.schema.json#/$defs/ThemeAssetData" }
       },
       "required": ["path", "base64"],
       "additionalProperties": false
@@ -26,7 +26,7 @@
       "pattern": "^[0-9a-f]{64}$"
     },
     "ThemeSaveRequest": {
-      "description": "Save a theme as the person's own: write its folder in the user themes folder, check it as a theme plugin, then install it. It replaces an earlier user theme of the same id whole; when the check fails nothing is written and the earlier one stays. An id a built-in or any other plugin holds is already_exists.",
+      "description": "Save a theme as the person's own: write its folder in the user themes folder, check it as a theme app, then install it. It replaces an earlier user theme of the same id whole; when the check fails nothing is written and the earlier one stays. An id a built-in or any other app holds is already_exists.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
@@ -41,8 +41,8 @@
       "type": "object",
       "properties": {
         "manifest": {
-          "description": "The theme's plugin.json: kind theme, or kind design-system for a design system (ADR 0091), with an id inside local. (for example local.my-paper).",
-          "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginManifest",
+          "description": "The theme's app.json: kind theme, or kind design-system for a design system (ADR 0091), with an id inside local. (for example local.my-paper).",
+          "$ref": "../../app/v0/app.schema.json#/$defs/AppManifest",
           "type": "object",
           "properties": {
             "id": { "type": "string", "pattern": "^local\\." },
@@ -51,16 +51,16 @@
           "required": ["id", "kind"]
         },
         "files": {
-          "description": "Font and image files the theme block names, each path once. With the ones copyFrom brings they are the theme folder's only files besides plugin.json.",
+          "description": "Font and image files the theme block names, each path once. With the ones copyFrom brings they are the theme folder's only files besides app.json.",
           "type": "array",
           "items": { "$ref": "#/$defs/ThemeSaveFile" },
           "maxItems": 10
         },
         "copyFrom": {
           "description": "An installed theme (built-in, market or local) to copy files from: every font and backdrop image the saved theme block names that files does not give and that exists at the same path in that theme's folder. How a tuned copy keeps the fonts and images of the theme it started from. One that is not an installed theme is not_found.",
-          "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId"
+          "$ref": "../../app/v0/app.schema.json#/$defs/AppId"
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ThemeManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ThemeManagePermission" }
       },
       "required": ["manifest", "scope"],
       "additionalProperties": false
@@ -68,8 +68,8 @@
     "ThemeSaveResult": {
       "description": "Result of theme.save: the theme as installed.",
       "type": "object",
-      "properties": { "plugin": { "$ref": "plugins.schema.json#/$defs/PluginInfo" } },
-      "required": ["plugin"],
+      "properties": { "app": { "$ref": "apps.schema.json#/$defs/AppInfo" } },
+      "required": ["app"],
       "additionalProperties": false
     },
     "ThemeImportRequest": {
@@ -87,7 +87,7 @@
       "description": "Parameters of theme.import: exactly one of bundle, path and url, and sha256 with url (market only with url).",
       "type": "object",
       "properties": {
-        "bundle": { "$ref": "../../plugin/v0/theme.schema.json#/$defs/ThemeBundle" },
+        "bundle": { "$ref": "../../app/v0/theme.schema.json#/$defs/ThemeBundle" },
         "path": {
           "description": "A .desk-theme or .desk-design file to read.",
           "$ref": "bridge.schema.json#/$defs/Path"
@@ -98,7 +98,7 @@
           "description": "With url, the market index that listed it: kept beside a market. theme with its version and sha256, so theme.market.list tells an update from the person's own changes.",
           "$ref": "#/$defs/ThemeMarketUrl"
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ThemeManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ThemeManagePermission" }
       },
       "required": ["scope"],
       "additionalProperties": false,
@@ -119,12 +119,12 @@
     "ThemeImportResult": {
       "description": "Result of theme.import: the theme as installed, under the id it landed with.",
       "type": "object",
-      "properties": { "plugin": { "$ref": "plugins.schema.json#/$defs/PluginInfo" } },
-      "required": ["plugin"],
+      "properties": { "app": { "$ref": "apps.schema.json#/$defs/AppInfo" } },
+      "required": ["app"],
       "additionalProperties": false
     },
     "ThemeExportRequest": {
-      "description": "Make a .desk-theme bundle of any installed theme, built-in ones too: its plugin.json and the font and image files its theme block names. A design system is bundled the same way, as <id>.desk-design. Returned with inline; otherwise written to path, or to <Downloads>/<id>.desk-theme (<id>-2.desk-theme and on when that is taken; .desk-design for a design system), and the file's path returned.",
+      "description": "Make a .desk-theme bundle of any installed theme, built-in ones too: its app.json and the font and image files its theme block names. A design system is bundled the same way, as <id>.desk-design. Returned with inline; otherwise written to path, or to <Downloads>/<id>.desk-theme (<id>-2.desk-theme and on when that is taken; .desk-design for a design system), and the file's path returned.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
@@ -138,13 +138,13 @@
       "description": "Parameters of theme.export. inline: true takes no path.",
       "type": "object",
       "properties": {
-        "theme": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" },
+        "theme": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
         "path": {
           "description": "Where to write the bundle; an existing file there is replaced.",
           "$ref": "bridge.schema.json#/$defs/Path"
         },
         "inline": { "description": "Return the bundle instead of writing it.", "type": "boolean" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ThemeManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ThemeManagePermission" }
       },
       "required": ["theme", "scope"],
       "additionalProperties": false,
@@ -156,7 +156,7 @@
       "type": "object",
       "properties": {
         "path": { "description": "The file written, as an absolute path.", "type": "string" },
-        "bundle": { "$ref": "../../plugin/v0/theme.schema.json#/$defs/ThemeBundle" }
+        "bundle": { "$ref": "../../app/v0/theme.schema.json#/$defs/ThemeBundle" }
       },
       "additionalProperties": false,
       "anyOf": [
@@ -165,7 +165,7 @@
       ]
     },
     "ThemeRemoveRequest": {
-      "description": "Remove a user theme: its folder goes and plugin.changed says removed. Only themes in the user themes folder (local. and market. ids); any other plugin is invalid_params, an id nothing holds not_found. A removed theme that desk.theme.active names leaves the desk's own theme in force.",
+      "description": "Remove a user theme: its folder goes and app.changed says removed. Only themes in the user themes folder (local. and market. ids); any other app is invalid_params, an id nothing holds not_found. A removed theme that desk.theme.active names leaves the desk's own theme in force.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
@@ -179,8 +179,8 @@
       "description": "Parameters of theme.remove.",
       "type": "object",
       "properties": {
-        "theme": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ThemeManagePermission" }
+        "theme": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ThemeManagePermission" }
       },
       "required": ["theme", "scope"],
       "additionalProperties": false
@@ -192,7 +192,7 @@
       "additionalProperties": false
     },
     "ThemeMarketUrl": {
-      "description": "An https URL of a market index (specs/plugin ThemeIndex, desk-theme-index/1).",
+      "description": "An https URL of a market index (specs/app ThemeIndex, desk-theme-index/1).",
       "type": "string",
       "pattern": "^https://[^\\s]+$",
       "maxLength": 2048
@@ -212,7 +212,7 @@
       "description": "Parameters of theme.market.list.",
       "type": "object",
       "properties": {
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ThemeManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ThemeManagePermission" }
       },
       "required": ["scope"],
       "additionalProperties": false
@@ -231,12 +231,12 @@
       "description": "One theme a market offers: its index entry with url made absolute, the market that listed it, and how it stands on this desk.",
       "type": "object",
       "properties": {
-        "theme": { "$ref": "../../plugin/v0/theme-index.schema.json#/$defs/ThemeIndexEntry" },
+        "theme": { "$ref": "../../app/v0/theme-index.schema.json#/$defs/ThemeIndexEntry" },
         "market": { "$ref": "#/$defs/ThemeMarketUrl" },
         "state": { "$ref": "#/$defs/ThemeMarketState" },
         "installed": {
           "description": "The version this desk has, when it has the theme.",
-          "$ref": "../../plugin/v0/plugin.schema.json#/$defs/Version"
+          "$ref": "../../app/v0/app.schema.json#/$defs/Version"
         }
       },
       "required": ["theme", "market", "state"],
@@ -258,7 +258,7 @@
       "additionalProperties": false
     },
     "ThemeMarketFetchRequest": {
-      "description": "Download a market theme to look at it before installing it: over https from the URL's host only, refused unless its bytes match sha256, and checked as a theme plugin in a temporary folder that goes again. Nothing is installed; the answer is the bundle, which the studio previews.",
+      "description": "Download a market theme to look at it before installing it: over https from the URL's host only, refused unless its bytes match sha256, and checked as a theme app in a temporary folder that goes again. Nothing is installed; the answer is the bundle, which the studio previews.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
@@ -274,7 +274,7 @@
       "properties": {
         "url": { "$ref": "#/$defs/ThemeBundleUrl" },
         "sha256": { "$ref": "#/$defs/ThemeSha256" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ThemeManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ThemeManagePermission" }
       },
       "required": ["url", "sha256", "scope"],
       "additionalProperties": false
@@ -283,7 +283,7 @@
       "description": "Result of theme.market.fetch: the checked bundle.",
       "type": "object",
       "properties": {
-        "bundle": { "$ref": "../../plugin/v0/theme.schema.json#/$defs/ThemeBundle" }
+        "bundle": { "$ref": "../../app/v0/theme.schema.json#/$defs/ThemeBundle" }
       },
       "required": ["bundle"],
       "additionalProperties": false
@@ -316,14 +316,14 @@
       "description": "Parameters of theme.tokens: the look the runtime resolved.",
       "type": "object",
       "properties": {
-        "scheme": { "$ref": "../../plugin/v0/contributes.schema.json#/$defs/ThemeScheme" },
-        "contrast": { "$ref": "../../plugin/v0/contributes.schema.json#/$defs/ThemeContrast" },
+        "scheme": { "$ref": "../../app/v0/contributes.schema.json#/$defs/ThemeScheme" },
+        "contrast": { "$ref": "../../app/v0/contributes.schema.json#/$defs/ThemeContrast" },
         "reducedMotion": {
           "description": "Whether motion is reduced; the motion tokens are 0ms then.",
           "type": "boolean"
         },
         "theme": {
-          "description": "The theme plugin in force or previewed; empty or absent for the desk's own.",
+          "description": "The theme app in force or previewed; empty or absent for the desk's own.",
           "type": "string",
           "maxLength": 128
         },
@@ -333,7 +333,7 @@
           "maxLength": 128
         },
         "tokens": { "$ref": "#/$defs/ThemeTokenMap" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ThemeManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ThemeManagePermission" }
       },
       "required": ["scheme", "contrast", "reducedMotion", "tokens", "scope"],
       "additionalProperties": false

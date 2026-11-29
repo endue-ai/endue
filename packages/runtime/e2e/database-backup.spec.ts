@@ -1,7 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
 // endue.database's backup and restore (PG-62, ADR 0313) on the browser stub: the scripted
-// PostgreSQL connection `warehouse` (plugins/database/tests/activity-fixture.ts) and the scripted
+// PostgreSQL connection `warehouse` (apps/database/tests/activity-fixture.ts) and the scripted
 // pg_dump and pg_restore (backup-fixture.ts). The backup form with its exact command line, then
 // pg_dump's lines and what it wrote in the log panel; the restore form with the archive's entries,
 // filtered and chosen, then pg_restore's. Both forms stay inside the page at two sizes.
@@ -26,9 +26,9 @@ const resize = (page: Page, { width, height }: Size) =>
 async function open(page: Page, size: Size) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   await expect(iframe(page)).toBeVisible();
   await resize(page, size);

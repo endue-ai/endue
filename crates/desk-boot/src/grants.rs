@@ -3,23 +3,23 @@
 use std::path::Path;
 
 use desk_bridge::{
-    AccountManagePermission, AgentsManagePermission, BrainAskPermission, BrainConversePermission,
-    CmdInvokePermission, ConnectorManagePermission, DataReadPermission, FsReadPermission,
-    FsWritePermission, ItemKind, MemoryReadPermission, MemoryWritePermission, PermManagePermission,
-    Permission, PluginManagePermission, ShellOpenPermission, ShellScheme, StudioManagePermission,
+    AccountManagePermission, AgentsManagePermission, AppManagePermission, BrainAskPermission,
+    BrainConversePermission, CmdInvokePermission, ConnectorManagePermission, DataReadPermission,
+    FsReadPermission, FsWritePermission, ItemKind, MemoryReadPermission, MemoryWritePermission,
+    PermManagePermission, Permission, ShellOpenPermission, ShellScheme, StudioManagePermission,
     ThemeManagePermission, UiSurfacePermission, UpdateManagePermission, ViewManagePermission,
 };
 use desk_core::Core;
 
-/// The caller id of the web runtime itself. Plugins call under their own ids.
+/// The caller id of the web runtime itself. Apps call under their own ids.
 pub const RUNTIME_CALLER: &str = "desk";
 
 /// Grant the runtime what it needs, `data` being the app's data folder and `home` the person's.
 pub fn grant_runtime(core: &Core, data: &Path, home: &Path) {
-    // The runtime mounts plugins, so it may list and toggle them.
+    // The runtime mounts apps, so it may list and toggle them.
     core.grant(
         RUNTIME_CALLER,
-        Permission::PluginManage(PluginManagePermission {
+        Permission::AppManage(AppManagePermission {
             permission: Default::default(),
         }),
     );

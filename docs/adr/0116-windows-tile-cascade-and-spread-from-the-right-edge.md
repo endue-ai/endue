@@ -24,7 +24,7 @@ above them (ADR 0082). A person with many windows can only drag, snap and maximi
 time. The person asked for three ways to tidy the desk at once, from buttons on the right side: a
 grid, an overlapping cascade, and a "Minority Report" spread that fans every window out to pick one.
 Where do arrangements live and what do they move? How is one undone? And how does the spread show
-every window without waking every unloaded plugin (ADR 0070)?
+every window without waking every unloaded app (ADR 0070)?
 
 ## Decision Drivers
 
@@ -65,7 +65,7 @@ And a transform changes nothing that the layout, the cover test or the unloading
   of the layout in that order, so the stacking (desk order, ADR 0082) follows the cascade whichever
   window takes the focus later.
 * **One step.**
-  * Each arrangement is one store change. A plugin window that sat in its slot enters the layout
+  * Each arrangement is one store change. An app window that sat in its slot enters the layout
     where it was put (ADR 0040).
   * Built-in commands can now name their inverse (`CommandSpec.undo`, passed to `cmd.register`).
     Tile and cascade name `desk.windows.restore-arrangement`. They answer
@@ -80,9 +80,9 @@ And a transform changes nothing that the layout, the cover test or the unloading
     that kept its stack) is restored from the geometry in the answer.
 * **Spread.**
   * A scrim blurs the desk and its bars. The windows' layer rises above it with a perspective, and
-    each window is drawn at a pose: a transform and an opacity. Plugin frames keep running, and the
+    each window is drawn at a pose: a transform and an opacity. App frames keep running, and the
     layout and the cover test see the windows where they are.
-  * A window whose plugin frames are all covered or already unloaded gets a placeholder over its
+  * A window whose app frames are all covered or already unloaded gets a placeholder over its
     content, and choosing it brings the frame back.
   * The fan takes as many rows as makes its smallest card largest, each extra row costing a
     quarter. Windows keep their order on screen: rows from the top of the desk, left to right. A
@@ -106,15 +106,15 @@ And a transform changes nothing that the layout, the cover test or the unloading
   * There is one Tab stop and the arrow keys move inside. Tooltips and `aria-keyshortcuts` name the
     keys. Restore is `aria-disabled` until there is a layout to restore.
 * **Keys.** `Mod+Alt+G` tiles, `Mod+Alt+C` cascades, `Mod+Alt+S` spreads and `Mod+Alt+Z` restores.
-  Tile is not on T: Control+Alt+T opens a terminal on GNOME, and `create-plugin`'s policy template
-  binds Mod+Alt+T. The terminal hands all four to the desk (`plugins/terminal/ui/keys.js`), as it
+  Tile is not on T: Control+Alt+T opens a terminal on GNOME, and `create-app`'s policy template
+  binds Mod+Alt+T. The terminal hands all four to the desk (`apps/terminal/ui/keys.js`), as it
   does the desk's other chords, so they work from inside a terminal on every platform.
 
 ### Consequences
 
 * Good: arranging is window management like a drag. It saves, dirties the profile, restores and
   undoes the same way, and the palette and Eris run it as tools (ADR 0088).
-* Good: the spread costs no plugin a reload. What was asleep stays asleep until it is chosen.
+* Good: the spread costs no app a reload. What was asleep stays asleep until it is chosen.
 * Good: any built-in command can now be undoable by naming its inverse.
 * Bad: the history of arrangements is in memory, as the core's stack is; a quit loses both.
 * Bad: on Windows, Control+Alt is AltGr on many layouts: Control+Alt+S, C and Z type ś, ć and ż on
@@ -125,15 +125,15 @@ And a transform changes nothing that the layout, the cover test or the unloading
 * Bad: while the spread animates, WebKit holds every window as a transformed layer above the bars
   and uses notably more memory. In the 3 GB e2e container, four pages spreading at once crashed, so
   the spread's specs run one at a time.
-* Bad: the strip sits beside the rail, not in it. When the rail moves into a plugin (#490), the
+* Bad: the strip sits beside the rail, not in it. When the rail moves into an app (#490), the
   strip may join it.
 
 ## More Information
 
 Amends ADR 0040 (window management on top of drag and resize) and ADR 0077 (built-ins naming their
 undo). Issue #541. Code: `packages/runtime/src/arrange/`, `packages/runtime/src/commands.ts`
-(`CommandSpec.undo`), `packages/runtime/src/core/keys.ts`, `plugins/terminal/ui/keys.js`. Tests:
+(`CommandSpec.undo`), `packages/runtime/src/core/keys.ts`, `apps/terminal/ui/keys.js`. Tests:
 `arrange/geometry.test.ts`, `arrange/commands.test.ts`, `arrange/spread.test.ts`,
-`core/keys.test.ts`, `plugins/terminal/tests/keys.test.ts` and
+`core/keys.test.ts`, `apps/terminal/tests/keys.test.ts` and
 `packages/runtime/e2e/arrange.spec.ts`. `docs/ko/desk-structure.md` and `docs/architecture.md` do
 not describe window management in this detail, so neither changes.

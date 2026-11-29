@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-// A plugin's notice opens what it is about (#538, ADR 0113): a click on its text in the status line,
-// or picking it in the notification centre (#307), focuses the plugin that sent it
+// An app's notice opens what it is about (#538, ADR 0113): a click on its text in the status line,
+// or picking it in the notification centre (#307), focuses the app that sent it
 // (desk.display.show) and then hands it the notification (the desk's request desk.notify.open), so a
-// terminal can show the tab that sent it. The desk's own notices and plugins that are not running get
+// terminal can show the tab that sent it. The desk's own notices and apps that are not running get
 // neither.
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { browserCore } from "../bridge/core";
 import { ManualClock } from "../clock";
@@ -55,15 +55,15 @@ function statusLine() {
 const TERMINAL = "endue.terminal";
 
 async function desk() {
-  const manifests: PluginManifest[] = [
+  const manifests: AppManifest[] = [
     { id: "desk.notify", kind: "policy", version: "0.1.0" },
     { id: TERMINAL, kind: "ui", version: "0.1.0", entry: "ui/index.html" },
   ];
   const core = browserCore({ manifests });
   const hub = new PolicyHub(core.client);
   const log: string[] = [];
-  const request = vi.fn(async (plugin: string, name: string, args?: unknown) => {
-    log.push(`${name} ${plugin} ${JSON.stringify(args)}`);
+  const request = vi.fn(async (app: string, name: string, args?: unknown) => {
+    log.push(`${name} ${app} ${JSON.stringify(args)}`);
     return null;
   });
   const ctx = {
@@ -71,7 +71,7 @@ async function desk() {
     bridge: core.client,
     clock: new ManualClock(),
     request,
-    mounted: (plugin: string) => plugin === TERMINAL,
+    mounted: (app: string) => app === TERMINAL,
   } as unknown as DeskContext;
   const line = statusLine();
   const policy = installNotify(ctx, line as unknown as HTMLElement);
@@ -80,7 +80,7 @@ async function desk() {
     owner: "desk",
     run: (args) => void log.push(`show ${JSON.stringify(args)}`),
   });
-  hub.apply(core.plugins);
+  hub.apply(core.apps);
   await hub.commands.settled();
   const notified = (notificationId: string, caller = TERMINAL) =>
     core.stub.emit({
@@ -91,8 +91,8 @@ async function desk() {
   return { hub, line, policy, request, log, notified, show };
 }
 
-describe("opening a plugin's notice", () => {
-  it("a click on the notice focuses the plugin and hands it the notification", async () => {
+describe("opening an app's notice", () => {
+  it("a click on the notice focuses the app and hands it the notification", async () => {
     const d = await desk();
     d.notified("n7");
     // The notice's text is the button: the status line reads as before (desk.notify's e2e).
@@ -103,7 +103,7 @@ describe("opening a plugin's notice", () => {
     d.show()?.click();
     await vi.waitFor(() => expect(d.request).toHaveBeenCalledOnce());
     expect(d.log).toEqual([
-      `show {"plugin":"${TERMINAL}"}`,
+      `show {"app":"${TERMINAL}"}`,
       `desk.notify.open ${TERMINAL} {"notificationId":"n7"}`,
     ]);
     expect(d.policy.notifications.current()).toBeNull();
@@ -119,12 +119,12 @@ describe("opening a plugin's notice", () => {
         notificationId: "n8",
       }),
     );
-    expect(d.log[0]).toBe(`show {"plugin":"${TERMINAL}"}`);
+    expect(d.log[0]).toBe(`show {"app":"${TERMINAL}"}`);
     // The panel gives way to what it opened.
     expect(d.panel()).toBeNull();
   });
 
-  it("the desk's own notices and plugins that are not running have nothing to open", async () => {
+  it("the desk's own notices and apps that are not running have nothing to open", async () => {
     const d = await desk();
     d.policy.notify({ caller: "desk", title: "Saved", level: "info" });
     expect(d.show()).toBeUndefined();
@@ -149,8 +149,8 @@ describe("opening a plugin's notice", () => {
 /** The centre on a page, the terminal running, recording what opening a notice does. */
 async function centre() {
   const log: string[] = [];
-  const request = vi.fn(async (plugin: string, name: string, args?: unknown) => {
-    log.push(`${name} ${plugin} ${JSON.stringify(args)}`);
+  const request = vi.fn(async (app: string, name: string, args?: unknown) => {
+    log.push(`${name} ${app} ${JSON.stringify(args)}`);
     return null;
   });
   const d = await centreDesk({ mounted: [TERMINAL], request });

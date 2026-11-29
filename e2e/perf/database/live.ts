@@ -1,13 +1,13 @@
-// The plugin as the live tests mount it (plugins/database/tests/harness.ts): the real controller,
+// The app as the live tests mount it (apps/database/tests/harness.ts): the real controller,
 // engines and sessions, PostgreSQL through the desk core's sessions (core-bridge.ts), on the
 // server ENDUE_DB_TEST_POSTGRES names. The recording view copies every console model it is shown,
 // which costs what the desk's view does not: here it keeps the last one only, as drawn.
 
-import { type Mounted, mount } from "../../../plugins/database/tests/harness";
-import { liveSessions } from "../../../plugins/database/tests/live-sessions";
-import { realProcs } from "../../../plugins/database/tests/scripted";
-import { normalize, parseUri } from "../../../plugins/database/ui/connections.js";
-import type { Connection, ResultSet } from "../../../plugins/database/ui/engines/common.js";
+import { type Mounted, mount } from "../../../apps/database/tests/harness";
+import { liveSessions } from "../../../apps/database/tests/live-sessions";
+import { realProcs } from "../../../apps/database/tests/scripted";
+import { normalize, parseUri } from "../../../apps/database/ui/connections.js";
+import type { Connection, ResultSet } from "../../../apps/database/ui/engines/common.js";
 
 export const URI = process.env.ENDUE_DB_TEST_POSTGRES ?? "";
 export const PREFIX = "endue perf";
@@ -21,7 +21,7 @@ export function liveConnection(id: string): Connection {
 }
 
 /**
- * The plugin mounted on the live server, `settings` set, over `store` (what a start before kept);
+ * The app mounted on the live server, `settings` set, over `store` (what a start before kept);
  * the view keeps its last console.
  */
 export async function live(

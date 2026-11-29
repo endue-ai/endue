@@ -1,6 +1,6 @@
 import { Base, element, shadow } from "./base";
 
-/** What a file plugin promises when it saves a format (ADR 0071), most to least. */
+/** What a file app promises when it saves a format (ADR 0071), most to least. */
 export const EDIT_TIERS = ["lossless", "text", "read-only"] as const;
 export type EditTier = (typeof EDIT_TIERS)[number];
 

@@ -1,7 +1,7 @@
 /**
  * desk.settings.find: the palette's Settings group (#304), a palette provider the desk defines
  * itself (`policies/palette.ts`). The sections whose words hold the query, then the rows: the one
- * for the palette's own key in Keyboard (`global-key.ts`) and those drawn from what plugins and the
+ * for the palette's own key in Keyboard (`global-key.ts`) and those drawn from what apps and the
  * core declare (`declared.ts`). Each opens Settings at its section and row (`revealRow`).
  */
 

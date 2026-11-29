@@ -1,7 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
 // A PostgreSQL connection's session options (PG-12) on the browser stub: the connection form shows
-// them for PostgreSQL only; saved on the fixture's `fixture-pg` (plugins/database/tests/fixtures-pg.ts),
+// them for PostgreSQL only; saved on the fixture's `fixture-pg` (apps/database/tests/fixtures-pg.ts),
 // the console's header says the role and the search path, and `SHOW search_path` answers what the
 // session signed in with (session-options-fixture.ts answers it from the session's settings).
 const SURFACE = '[data-surface="endue.database"]';
@@ -12,9 +12,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page): Promise<Frame> {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

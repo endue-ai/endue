@@ -20,7 +20,7 @@ once copy tools and other modules depend on them.
 * One choice for the whole desk: the shell must speak what Settings › General shows.
 * The shell words its menus before the runtime loads, and the runtime may never load (safe mode, a
   page that fails).
-* The same catalog format as the runtime and the plugins, so one copy tool reads them all.
+* The same catalog format as the runtime and the apps, so one copy tool reads them all.
 * No new dependency and no new bridge method.
 
 ## Considered Options
@@ -44,8 +44,8 @@ value survives in `settings.json`, so the next start speaks it before the page i
 * **The shell** holds the choice, not a language. `system`, an unknown value or no value is the
   first of the OS's languages the desk speaks, else English, as `resolveLanguage` decides it.
   macOS gives `NSLocale.preferredLanguages`; elsewhere the shell reads `LANGUAGE`, `LC_ALL`,
-  `LC_MESSAGES` and `LANG`. `apps/desk/shell/src/language.rs` reads it at start and follows it.
-* **Catalogs**: `apps/desk/shell/messages/{en,ko}.json` in `messages.schema.json`'s format. They
+  `LC_MESSAGES` and `LANG`. `desktop/desk/shell/src/language.rs` reads it at start and follows it.
+* **Catalogs**: `desktop/desk/shell/messages/{en,ko}.json` in `messages.schema.json`'s format. They
   are embedded with `include_str!`, and their ids are `desk.<area>.<name>`. The runtime's catalog
   test validates them with the others. The lookup in `words.rs` is a Rust twin of `messageText`.
 * **A change** re-words the menu bar's items in place (`set_text`), so AppKit keeps the windows it
@@ -70,7 +70,7 @@ value survives in `settings.json`, so the next start speaks it before the page i
 
 ## More Information
 
-* Code: `apps/desk/shell/src/{language,words}.rs`, `menu.rs` with `menu/model.rs`, `tray.rs`,
+* Code: `desktop/desk/shell/src/{language,words}.rs`, `menu.rs` with `menu/model.rs`, `tray.rs`,
   `dialog/save.rs`, `open_files.rs`, `palette/shortcut.rs`, `eris_window/shortcut.rs`.
-* Tests: `apps/desk/shell/tests/words.rs`, `packages/runtime/src/policies/language.test.ts`,
+* Tests: `desktop/desk/shell/tests/words.rs`, `packages/runtime/src/policies/language.test.ts`,
   `packages/runtime/src/i18n/catalogs.test.ts`.

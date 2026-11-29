@@ -1,14 +1,14 @@
 /**
  * A proposed profile as a ghost: each desktop it lays out drawn small in the shell's 1440x900 frame
- * with its windows as outlines, then the plugins it turns on and off and the settings it changes.
+ * with its windows as outlines, then the apps it turns on and off and the settings it changes.
  * Nothing here is live; the card shows it before the profile is kept.
  */
 
 /** One window a profile places, in the 1440x900 frame. */
 export interface GhostWindow {
   id: string;
-  plugin: string;
-  /** The plugin's name. */
+  app: string;
+  /** The app's name. */
   title: string;
   x: number;
   y: number;
@@ -22,10 +22,10 @@ export interface ProfileModel {
   description?: string;
   /** The desktops it lays out, in order. */
   desktops: Array<{ desktop: number; windows: GhostWindow[] }>;
-  /** Plugins the switch turns on, and off. */
+  /** Apps the switch turns on, and off. */
   on: Array<{ id: string; name: string }>;
   off: Array<{ id: string; name: string }>;
-  /** How many installed plugins stay as they are. */
+  /** How many installed apps stay as they are. */
   same: number;
   /** Settings whose value in force changes. */
   settings: Array<{ name: string; from: unknown; to: unknown }>;
@@ -73,7 +73,7 @@ export function drawProfile(doc: Document, model: ProfileModel): HTMLElement {
     const frame = make("div", "ghost-frame");
     for (const w of windows) {
       const el = make("div", "ghost-window", w.title);
-      el.dataset.plugin = w.plugin;
+      el.dataset.app = w.app;
       el.style.left = percent(w.x, FRAME.width);
       el.style.top = percent(w.y, FRAME.height);
       el.style.width = percent(w.w, FRAME.width);
@@ -87,7 +87,7 @@ export function drawProfile(doc: Document, model: ProfileModel): HTMLElement {
     desktops.append(make("p", "ghost-empty", "It lays out no windows."));
   body.append(desktops);
 
-  const plugins = make("div", "ghost-plugins");
+  const apps = make("div", "ghost-apps");
   for (const [change, label, list] of [
     ["on", "Turns on", model.on],
     ["off", "Turns off", model.off],
@@ -97,19 +97,19 @@ export function drawProfile(doc: Document, model: ProfileModel): HTMLElement {
     group.dataset.change = change;
     group.append(make("h3", "ghost-label", label));
     const items = make("ul", "ghost-chips");
-    for (const plugin of list) {
-      const li = make("li", "ghost-chip", plugin.name);
-      li.title = plugin.id;
+    for (const app of list) {
+      const li = make("li", "ghost-chip", app.name);
+      li.title = app.id;
       items.append(li);
     }
     group.append(items);
-    plugins.append(group);
+    apps.append(group);
   }
   const s = model.same === 1 ? "" : "s";
   const stays = model.same === 1 ? "stays as it is" : "stay as they are";
   const others = model.on.length + model.off.length ? "other " : "";
-  plugins.append(make("p", "ghost-same", `${model.same} ${others}plugin${s} ${stays}.`));
-  body.append(plugins);
+  apps.append(make("p", "ghost-same", `${model.same} ${others}app${s} ${stays}.`));
+  body.append(apps);
 
   if (model.settings.length) {
     const table = make("table", "ghost-settings");

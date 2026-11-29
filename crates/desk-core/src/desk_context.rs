@@ -1,9 +1,9 @@
 //! What the person sees, for the brain (ADR 0109, ADR 0124). brain.say may carry the runtime's
 //! snapshot of the desk (`BrainDesk`): the screen and every window with the panes each shows, the
 //! desktops, the windows closed recently and what the person can do. The core words it once, as the
-//! first part of the turn's message, and names each plugin's tools beside its window, so the brain
-//! can tell which plugin a request is for ("this", "here", "the window on the left") and hand it to
-//! that plugin's commands. The words stay within BUDGET characters: each part has its share and,
+//! first part of the turn's message, and names each app's tools beside its window, so the brain
+//! can tell which app a request is for ("this", "here", "the window on the left") and hand it to
+//! that app's commands. The words stay within BUDGET characters: each part has its share and,
 //! cut short, ends with a line that names the command listing the rest, so the same desk always
 //! gives the same words (desk_context_parts.rs). The person's line follows as its own part.
 
@@ -14,7 +14,7 @@ use desk_bridge::{BrainDesk, BrainDeskDesktop, BrainDeskWindow};
 mod parts;
 use parts::{Part, about, capabilities, closed, elsewhere, pane, place, placed};
 
-/// The most tool names said beside one plugin; desk-tools lists the rest.
+/// The most tool names said beside one app; desk-tools lists the rest.
 const NAMES: usize = 12;
 /// The most characters the desk's words take (ADR 0124): about 2,000 tokens.
 pub(crate) const BUDGET: usize = 8_192;
@@ -64,9 +64,9 @@ fn on_screen(window: &BrainDeskWindow, here: Option<&str>) -> bool {
     }
 }
 
-/// The plugins the desk shows, each once: the focused window's first, then the other windows' on
+/// The apps the desk shows, each once: the focused window's first, then the other windows' on
 /// screen front to back, then those put away in the drawer, then those on the other desktops.
-pub(crate) fn plugins(desk: &BrainDesk) -> Vec<String> {
+pub(crate) fn apps(desk: &BrainDesk) -> Vec<String> {
     let here = current(desk).map(|(_, d)| d.id.as_str());
     let windows = &desk.windows;
     let shown = |w: &&BrainDeskWindow| on_screen(w, here) && w.hidden != Some(true);
@@ -84,23 +84,23 @@ pub(crate) fn plugins(desk: &BrainDesk) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let all = focused.chain(windows.iter().filter(shown)).chain(hidden);
     for window in all.chain(elsewhere) {
-        for plugin in window.panes.iter().filter_map(|p| p.plugin.as_deref()) {
-            if !out.iter().any(|seen| seen == plugin) {
-                out.push(plugin.to_owned());
+        for app in window.panes.iter().filter_map(|p| p.app.as_deref()) {
+            if !out.iter().any(|seen| seen == app) {
+                out.push(app.to_owned());
             }
         }
     }
     out
 }
 
-/// The desk in words: the windows on screen, each where it is and with the tools of each plugin the
+/// The desk in words: the windows on screen, each where it is and with the tools of each app the
 /// first time it appears; then the other desktops, the windows closed recently and what the person
-/// can do. `tools_of` names a plugin's tools (none when not routed).
+/// can do. `tools_of` names an app's tools (none when not routed).
 pub(crate) fn render(desk: &BrainDesk, tools_of: &dyn Fn(&str) -> Vec<String>) -> String {
     let mut out = String::from(
         "[The desk as the person sees it while saying the line below. Use it to tell which \
-         plugin a request is for: \"this\", \"here\" or \"the window on the left\" mean a window \
-         listed here, the focused one first. Hand the work to that plugin's tools.]\n",
+         app a request is for: \"this\", \"here\" or \"the window on the left\" mean a window \
+         listed here, the focused one first. Hand the work to that app's tools.]\n",
     );
     out.push_str(&about(desk));
     out.push_str(&screen(desk, tools_of));
@@ -115,7 +115,7 @@ pub(crate) fn render(desk: &BrainDesk, tools_of: &dyn Fn(&str) -> Vec<String>) -
     out
 }
 
-/// The desktop in front: one line per window and, the first time a plugin appears, its tools.
+/// The desktop in front: one line per window and, the first time an app appears, its tools.
 fn screen(desk: &BrainDesk, tools_of: &dyn Fn(&str) -> Vec<String>) -> String {
     let (sw, sh) = (desk.screen.w, desk.screen.h);
     let here = current(desk);
@@ -141,12 +141,12 @@ fn screen(desk: &BrainDesk, tools_of: &dyn Fn(&str) -> Vec<String>) -> String {
         let place = on_desk.then(|| place(window, sw, sh));
         let mut lines = vec![format!("- {}", line(window, place))];
         let mut new: Vec<String> = Vec::new();
-        for plugin in window.panes.iter().filter_map(|p| p.plugin.as_deref()) {
-            if said.iter().chain(&new).any(|s| s == plugin) {
+        for app in window.panes.iter().filter_map(|p| p.app.as_deref()) {
+            if said.iter().chain(&new).any(|s| s == app) {
                 continue;
             }
-            new.push(plugin.to_owned());
-            let names = tools_of(plugin);
+            new.push(app.to_owned());
+            let names = tools_of(app);
             if names.is_empty() {
                 continue;
             }
@@ -155,7 +155,7 @@ fn screen(desk: &BrainDesk, tools_of: &dyn Fn(&str) -> Vec<String>) -> String {
             if more > 0 {
                 listed.push_str(&format!(" and {more} more (desk-tools)"));
             }
-            lines.push(format!("  {plugin} tools: {listed}"));
+            lines.push(format!("  {app} tools: {listed}"));
         }
         if part.add(&lines) {
             said.extend(new);
@@ -198,7 +198,7 @@ mod tests {
     use super::*;
     use desk_bridge::{BrainDeskPane, BrainDeskResponsiveness, BrainDeskSize};
 
-    fn window(id: &str, rect: (i64, i64, u64, u64), plugin: Option<&str>) -> BrainDeskWindow {
+    fn window(id: &str, rect: (i64, i64, u64, u64), app: Option<&str>) -> BrainDeskWindow {
         BrainDeskWindow {
             id: id.to_owned(),
             x: rect.0,
@@ -216,9 +216,9 @@ mod tests {
             out: None,
             panes: vec![BrainDeskPane {
                 id: None,
-                view: plugin.map_or("launcher".to_owned(), |p| format!("plugin:{p}")),
-                plugin: plugin.map(str::to_owned),
-                title: plugin.map(|p| p.trim_start_matches("endue.").to_owned()),
+                view: app.map_or("launcher".to_owned(), |p| format!("app:{p}")),
+                app: app.map(str::to_owned),
+                title: app.map(|p| p.trim_start_matches("endue.").to_owned()),
                 focused: None,
                 asleep: None,
                 responsiveness: None,
@@ -238,19 +238,19 @@ mod tests {
     }
 
     #[test]
-    fn the_focused_plugin_comes_first_then_front_to_back_then_the_drawer() {
+    fn the_focused_app_comes_first_then_front_to_back_then_the_drawer() {
         let mut mail = window("mail", (0, 0, 400, 300), Some("endue.mail"));
         mail.hidden = Some(true);
         let notes = window("notes", (40, 60, 600, 400), Some("endue.notes"));
         let mut git = window("git", (720, 60, 680, 760), Some("endue.git"));
         git.focused = Some(true);
         let empty = window("window-1", (300, 300, 480, 320), None);
-        let plugins = plugins(&desk(vec![mail, notes, empty, git]));
-        assert_eq!(plugins, ["endue.git", "endue.notes", "endue.mail"]);
+        let apps = apps(&desk(vec![mail, notes, empty, git]));
+        assert_eq!(apps, ["endue.git", "endue.notes", "endue.mail"]);
     }
 
     #[test]
-    fn each_window_says_where_it_is_and_each_plugin_its_tools_once() {
+    fn each_window_says_where_it_is_and_each_app_its_tools_once() {
         let mut git = window("git", (720, 60, 680, 760), Some("endue.git"));
         git.focused = Some(true);
         git.panes[0].focused = Some(true);
@@ -259,7 +259,7 @@ mod tests {
         let again = window("git-2", (2000, 0, 300, 300), Some("endue.git"));
         let mut mail = window("mail", (200, 120, 560, 400), Some("endue.mail"));
         mail.hidden = Some(true);
-        let tools = |plugin: &str| match plugin {
+        let tools = |app: &str| match app {
             "endue.git" => vec!["endue_git_state".to_owned(), "endue_git_diff".to_owned()],
             "endue.mail" => vec!["endue_mail_latest".to_owned()],
             _ => Vec::new(),
@@ -294,7 +294,7 @@ mod tests {
         let line = "- terminal: terminal (endue.terminal) (popped out into its own OS window), at";
         assert!(text.contains(line), "{text}");
         assert!(text.contains("- \"1\" (desktop 1): no windows"), "{text}");
-        assert_eq!(plugins(&d), ["endue.terminal"]);
+        assert_eq!(apps(&d), ["endue.terminal"]);
     }
 
     #[test]
@@ -351,7 +351,7 @@ mod tests {
                 pan: None,
             },
         ]);
-        assert_eq!(plugins(&desk), ["endue.git", "endue.notes"]);
+        assert_eq!(apps(&desk), ["endue.git", "endue.notes"]);
         let text = render(&desk, &|_| Vec::new());
         assert!(text.contains("desktop \"Code\" (2 of 2) in front, 1 window(s), front to back:\n"));
         assert!(text.contains("- \"Mail\" (desktop 1): notes: notes (endue.notes), at 40,60 "));

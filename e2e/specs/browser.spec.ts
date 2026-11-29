@@ -1,5 +1,5 @@
 // The Browser shows a live web page in a desk window (#273, ADR 0216): the page is a web view of
-// the desk's, a browser of its own the compositor draws over the plugin's surface. The spec serves
+// the desk's, a browser of its own the compositor draws over the app's surface. The spec serves
 // two pages on this machine and drives them as a person does, through the compositor's input: the
 // page shows, a link in it is followed and the address field follows, back returns and paints,
 // what is typed into a field of the page arrives, and the page has nothing of the desk in it.
@@ -76,7 +76,7 @@ describe("the Browser: a live web page in a desk window (#273)", () => {
   let server: Server;
   let origin = "";
 
-  /** Where a point of the web page is in the app window: under the plugin's toolbar. */
+  /** Where a point of the web page is in the app window: under the app's toolbar. */
   async function inWeb(id: string): Promise<[number, number]> {
     const [px, py] = await inPage<[number, number]>(origin, middle(id));
     const [bx, by] = await inSurface<[number, number]>(
@@ -103,7 +103,7 @@ describe("the Browser: a live web page in a desk window (#273)", () => {
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
     origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     await shellReady();
-    await run("desk.plugins.open", { plugin: BROWSER });
+    await run("desk.apps.open", { app: BROWSER });
     await windowUntil(BROWSER, (w) => w.focused === true, "the Browser's window is in use");
   });
 
@@ -120,7 +120,7 @@ describe("the Browser: a live web page in a desk window (#273)", () => {
     await browser.waitUntil(async () => (await address()) === `${origin}/`);
     expect(await title()).toBe("Page A");
     expect(await inPage<string>(origin, "typeof globalThis.__deskNative")).toBe("undefined");
-    // The view lies under the toolbar, as large as the box the plugin gave.
+    // The view lies under the toolbar, as large as the box the app gave.
     const box = await inSurface<number[]>(
       HOST,
       `(() => {
@@ -155,7 +155,7 @@ describe("the Browser: a live web page in a desk window (#273)", () => {
     await browser.waitUntil(async () => ((await web())[WEB]?.counts.paints ?? 0) > before, {
       timeoutMsg: "the page it returned to never painted",
     });
-    // The press on the toolbar took the keys back to the plugin.
+    // The press on the toolbar took the keys back to the app.
     expect((await inputState()).focused).toBe(HOST);
   });
 

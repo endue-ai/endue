@@ -2,7 +2,7 @@ import { expect, type Frame, type Page, test } from "@playwright/test";
 
 // endue.database's other PostgreSQL kinds (PG-50, #474) on the browser stub: the fixture's
 // PostgreSQL connection `fixture-pg` answers the schema cache from the shop catalog
-// (plugins/database/tests/pg-catalog.ts), so its explorer shows a schema's Types, Aggregates,
+// (apps/database/tests/pg-catalog.ts), so its explorer shows a schema's Types, Aggregates,
 // Operators, Collations and Text search, a table's Partitions and Policies, and the connection's
 // Database and Server rows; d on a type opens its DDL, read-only.
 const SURFACE = '[data-surface="endue.database"]';
@@ -13,9 +13,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

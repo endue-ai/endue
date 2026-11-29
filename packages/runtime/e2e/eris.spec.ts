@@ -1,14 +1,14 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
 
 test("the state command switches Eris between her six poses", async ({ page }) => {
-  await page.goto("/onboarding.html?plugins=eris");
+  await page.goto("/onboarding.html?apps=eris");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   const frame = page.frameLocator('[data-surface="endue.eris"] iframe');
   await expect(frame.locator("#pose")).toHaveAttribute("data-state", "idle");
   for (const state of ["listening", "thinking", "done", "heads-up", "oops", "idle"]) {
     await page.evaluate(
-      (s) => window.__desk.runtime.plugins?.command("endue.eris", "state", s),
+      (s) => window.__desk.runtime.apps?.command("endue.eris", "state", s),
       state,
     );
     await expect(frame.locator("#pose")).toHaveAttribute("data-state", state);
@@ -28,7 +28,7 @@ test.describe("talking to Eris", () => {
   async function open(page: Page, brain: "echo" | "offline"): Promise<FrameLocator> {
     await page.clock.install({ time: 0 });
     await page.clock.pauseAt(1000);
-    await page.goto(`/onboarding.html?plugins=eris&brain=${brain}`);
+    await page.goto(`/onboarding.html?apps=eris&brain=${brain}`);
     await page.waitForFunction(() => window.__desk !== undefined);
     const frame = page.frameLocator('[data-surface="endue.eris"] iframe');
     await expect(frame.locator("#say")).toHaveJSProperty("inert", false);
@@ -42,7 +42,7 @@ test.describe("talking to Eris", () => {
     );
 
   /**
-   * Type a line and send it, then wait until brain.say reached the stub brain. The plugin SDK fires
+   * Type a line and send it, then wait until brain.say reached the stub brain. The app SDK fires
    * the form's submit a timer of 0 ms later (forms.ts: the frame's sandbox has no allow-forms), so a
    * run of 0 ms fires it on the paused clock; the bridge's round trip then takes real time (Eris'
    * frame is on its own origin, in another process on Chromium), and the stub brain's answer runs on
@@ -60,7 +60,7 @@ test.describe("talking to Eris", () => {
   test("the first message can be entered once the composer is listening", async ({ page }) => {
     await page.clock.install({ time: 0 });
     await page.clock.pauseAt(1000);
-    const module = "**/plugins/endue.eris/ui/main.js*";
+    const module = "**/apps/endue.eris/ui/main.js*";
     let resume!: () => void;
     const paused = new Promise<void>((resolve) => {
       resume = resolve;
@@ -73,7 +73,7 @@ test.describe("talking to Eris", () => {
     try {
       await Promise.all([
         page.waitForRequest(module),
-        page.goto("/onboarding.html?plugins=eris&brain=echo", { waitUntil: "domcontentloaded" }),
+        page.goto("/onboarding.html?apps=eris&brain=echo", { waitUntil: "domcontentloaded" }),
       ]);
       const field = frame.locator("#say-text");
       await expect(field).toBeVisible();

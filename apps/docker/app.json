@@ -1,0 +1,1095 @@
+{
+  "id": "endue.docker",
+  "name": "Docker",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "description": "Containers, Compose stacks, images, volumes and networks of the engine the docker program reaches: an overview first, dense lists with live resource use, marks for bulk actions, a detail pane with logs, stats, files and the inspect tree, image history, pulls and builds with progress, every operation a command that runs docker without a shell.",
+  "permissions": [
+    {
+      "permission": "proc:spawn",
+      "commands": ["docker"]
+    },
+    {
+      "permission": "cmd:invoke",
+      "ids": [
+        "desk.palette.pick",
+        "desk.buffers.open",
+        "desk.buffers.update",
+        "desk.files.open",
+        "endue.terminal.run"
+      ]
+    },
+    {
+      "permission": "ui:notify"
+    },
+    {
+      "permission": "shell:open",
+      "schemes": ["http", "https"]
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Docker",
+      "placement": "center"
+    }
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "endue.docker.open",
+        "title": "Docker: open",
+        "keywords": ["containers", "whale", "engine"],
+        "description": "Show the Docker surface, on a list when view names one.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "view": {
+              "enum": [
+                "overview",
+                "containers",
+                "compose",
+                "images",
+                "volumes",
+                "networks",
+                "system"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.docker.refresh",
+        "title": "Docker: refresh",
+        "keywords": ["reload"],
+        "description": "Read what is on screen again.",
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.docker.containers",
+        "title": "Docker: containers",
+        "keywords": ["ps", "list"],
+        "description": "Show and return the containers (all, or only running ones with all: false), with resource use when sampled.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.docker.compose",
+        "title": "Docker: Compose projects",
+        "keywords": ["compose", "stack", "services"],
+        "description": "Show and return the Compose projects with their status and files.",
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.docker.images",
+        "title": "Docker: images",
+        "keywords": ["image", "tags"],
+        "description": "Show and return the images.",
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.docker.volumes",
+        "title": "Docker: volumes",
+        "keywords": ["volume", "storage"],
+        "description": "Show and return the volumes.",
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.docker.networks",
+        "title": "Docker: networks",
+        "keywords": ["network"],
+        "description": "Show and return the networks.",
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.docker.system",
+        "title": "Docker: engine and disk use",
+        "keywords": ["df", "version", "info"],
+        "description": "Show and return the engine's versions, the contexts and disk use.",
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.docker.start",
+        "title": "Docker: start the container",
+        "keywords": ["run", "up"],
+        "description": "Start a stopped container.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "container": {
+              "type": "string",
+              "description": "A container's name or id"
+            },
+            "containers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "description": "Several containers' names or ids; the answer says which worked and which failed"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.stop",
+        "title": "Docker: stop the container",
+        "keywords": ["halt"],
+        "description": "Stop a container, killing it after the stop timeout.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "container": {
+              "type": "string",
+              "description": "A container's name or id"
+            },
+            "containers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "description": "Several containers' names or ids; the answer says which worked and which failed"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.restart",
+        "title": "Docker: restart the container",
+        "keywords": ["reboot"],
+        "description": "Restart a container.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "container": {
+              "type": "string",
+              "description": "A container's name or id"
+            },
+            "containers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "description": "Several containers' names or ids; the answer says which worked and which failed"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.pause",
+        "title": "Docker: pause the container",
+        "keywords": ["freeze"],
+        "description": "Pause every process in a container.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "container": {
+              "type": "string",
+              "description": "A container's name or id"
+            },
+            "containers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "description": "Several containers' names or ids; the answer says which worked and which failed"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.unpause",
+        "title": "Docker: unpause the container",
+        "keywords": ["resume"],
+        "description": "Resume a paused container.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "container": {
+              "type": "string",
+              "description": "A container's name or id"
+            },
+            "containers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "description": "Several containers' names or ids; the answer says which worked and which failed"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.kill",
+        "title": "Docker: kill the container",
+        "keywords": ["sigkill"],
+        "irreversible": true,
+        "description": "Kill a container's processes at once. Asks first.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "container": {
+              "type": "string",
+              "description": "A container's name or id"
+            },
+            "containers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "description": "Several containers' names or ids; the answer says which worked and which failed"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.remove",
+        "title": "Docker: remove the container",
+        "keywords": ["rm", "delete"],
+        "irreversible": true,
+        "description": "Remove a container (or several), stopping it first when it runs. Asks first.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "container": {
+              "type": "string",
+              "description": "A container's name or id"
+            },
+            "containers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "description": "Several containers' names or ids; the answer says which worked and which failed"
+            },
+            "volumes": {
+              "type": "boolean",
+              "description": "Also remove its anonymous volumes"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.logs",
+        "title": "Docker: logs",
+        "keywords": ["tail", "follow", "output"],
+        "description": "Show a container's or project's logs, following them unless follow is false.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "container": {
+              "type": "string",
+              "description": "A container's name or id"
+            },
+            "project": {
+              "type": "string",
+              "description": "A Compose project's name"
+            },
+            "follow": {
+              "type": "boolean"
+            },
+            "tail": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.docker.tail",
+        "title": "Docker: read the last log lines",
+        "keywords": ["logs", "read"],
+        "description": "Return a container's or project's last log lines (both streams, in time order) without showing them.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "container": {
+              "type": "string",
+              "description": "A container's name or id"
+            },
+            "project": {
+              "type": "string",
+              "description": "A Compose project's name"
+            },
+            "tail": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "since": {
+              "type": "string",
+              "description": "A duration (10m) or a time (RFC 3339)"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.docker.inspect",
+        "title": "Docker: container detail",
+        "keywords": ["inspect", "env", "mounts"],
+        "description": "Show and return a container's state, health, ports, mounts, networks, environment (secrets masked), labels and limits.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "container": {
+              "type": "string",
+              "description": "A container's name or id"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.docker.stats",
+        "title": "Docker: resource use",
+        "keywords": ["cpu", "memory", "top"],
+        "description": "Return one sample of every running container's CPU, memory, network and disk use.",
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.docker.shell",
+        "title": "Docker: open a shell in the container",
+        "keywords": ["exec", "attach", "terminal"],
+        "description": "Open a terminal running a shell (or command) inside a running container.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "container": {
+              "type": "string",
+              "description": "A container's name or id"
+            },
+            "command": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The program and its arguments; the shell setting when absent"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.run",
+        "title": "Docker: run a container from an image",
+        "keywords": ["create", "new"],
+        "irreversible": true,
+        "description": "Start a new container in the background from an image.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "image": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "ports": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "[ip:][host:]container[/proto]"
+            },
+            "env": {
+              "description": "KEY=value lines or an object"
+            },
+            "volumes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "source:target[:options]"
+            },
+            "restart": {
+              "type": "string"
+            },
+            "command": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["image"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.pull",
+        "title": "Docker: pull an image",
+        "keywords": ["download", "update"],
+        "description": "Pull an image by its reference.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "image": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.remove-image",
+        "title": "Docker: remove the image",
+        "keywords": ["rmi", "delete"],
+        "irreversible": true,
+        "description": "Remove an image no container uses. Asks first.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "image": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.prune-images",
+        "title": "Docker: remove dangling images",
+        "keywords": ["prune", "clean"],
+        "irreversible": true,
+        "description": "Remove dangling images, or every unused one with all. Asks first.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.remove-volume",
+        "title": "Docker: remove the volume",
+        "keywords": ["delete"],
+        "irreversible": true,
+        "description": "Remove a volume and its data. Asks first.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "volume": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.prune-volumes",
+        "title": "Docker: remove unused volumes",
+        "keywords": ["prune", "clean"],
+        "irreversible": true,
+        "description": "Remove anonymous volumes no container uses, named ones too with all. Asks first.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.remove-network",
+        "title": "Docker: remove the network",
+        "keywords": ["delete"],
+        "irreversible": true,
+        "description": "Remove a network. Asks first.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "network": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.prune-networks",
+        "title": "Docker: remove unused networks",
+        "keywords": ["prune", "clean"],
+        "irreversible": true,
+        "description": "Remove every network no container uses. Asks first.",
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.up",
+        "title": "Docker: Compose up",
+        "keywords": ["compose", "start", "deploy"],
+        "description": "Create and start a Compose project's services in the background.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "description": "A Compose project's name"
+            },
+            "file": {
+              "type": "string",
+              "description": "An absolute path to a Compose file"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.down",
+        "title": "Docker: Compose down",
+        "keywords": ["compose", "teardown"],
+        "irreversible": true,
+        "description": "Stop and remove a project's containers and networks; its volumes too with volumes. Asks first.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "description": "A Compose project's name"
+            },
+            "file": {
+              "type": "string",
+              "description": "An absolute path to a Compose file"
+            },
+            "volumes": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.compose-start",
+        "title": "Docker: start the Compose project",
+        "keywords": ["compose"],
+        "description": "Start a project's stopped services.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "description": "A Compose project's name"
+            },
+            "file": {
+              "type": "string",
+              "description": "An absolute path to a Compose file"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.compose-stop",
+        "title": "Docker: stop the Compose project",
+        "keywords": ["compose"],
+        "description": "Stop a project's services.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "description": "A Compose project's name"
+            },
+            "file": {
+              "type": "string",
+              "description": "An absolute path to a Compose file"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.compose-restart",
+        "title": "Docker: restart the Compose project",
+        "keywords": ["compose"],
+        "description": "Restart a project's services.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "description": "A Compose project's name"
+            },
+            "file": {
+              "type": "string",
+              "description": "An absolute path to a Compose file"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.compose-pull",
+        "title": "Docker: pull the Compose project's images",
+        "keywords": ["compose", "update"],
+        "description": "Pull the images a project's services use.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "description": "A Compose project's name"
+            },
+            "file": {
+              "type": "string",
+              "description": "An absolute path to a Compose file"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.open-file",
+        "title": "Docker: open the Compose file",
+        "keywords": ["compose", "yaml", "edit"],
+        "description": "Open a project's Compose file on the desk.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "description": "A Compose project's name"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.prune",
+        "title": "Docker: clean up",
+        "keywords": ["system", "prune", "disk"],
+        "irreversible": true,
+        "description": "Remove stopped containers, unused networks, dangling images and the build cache; unused images with all, anonymous volumes with volumes. Asks first.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "boolean"
+            },
+            "volumes": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.context",
+        "title": "Docker: switch context",
+        "keywords": ["engine", "remote", "host"],
+        "description": "Talk to another Docker context (\"\" for the CLI's current one). Picks when name is absent.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.cancel",
+        "title": "Docker: cancel the running operation",
+        "keywords": ["kill", "abort"],
+        "description": "Stop a pull, Compose up or other command still running.",
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.overview",
+        "title": "Docker: overview",
+        "keywords": ["dashboard", "summary", "status"],
+        "description": "Show and return the overview: the engine, containers counted by state, the Compose stacks, disk use per kind with what could be reclaimed, and the images, volumes and networks.",
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.docker.filter",
+        "title": "Docker: filter the list",
+        "keywords": ["search", "find", "query"],
+        "description": "Show a list with only what matches: words, and terms like state:running, is:stopped, project:shop, image:postgres, port:8080 (a leading - negates). Empty shows all.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "view": {
+              "enum": ["containers", "compose", "images", "volumes", "networks"]
+            },
+            "query": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": ["query"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.sort",
+        "title": "Docker: sort the list",
+        "keywords": ["order"],
+        "description": "Sort a list: containers by name, state, cpu, memory, uptime or image; images by name, size, created or used; the others by name.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "view": {
+              "enum": ["containers", "compose", "images", "volumes", "networks"]
+            },
+            "key": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "boolean"
+            }
+          },
+          "required": ["key"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.open-port",
+        "title": "Docker: open the container's port in the browser",
+        "keywords": ["web", "url", "localhost", "link"],
+        "description": "Open a container's published TCP port in the browser; picks when it has several.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "container": {
+              "type": "string",
+              "description": "A container's name or id"
+            },
+            "port": {
+              "type": "string",
+              "description": "Host or container port"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.history",
+        "title": "Docker: image history",
+        "keywords": ["layers", "image"],
+        "description": "Show and return an image's layers: the instruction each ran and its size.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "image": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.docker.build",
+        "title": "Docker: build an image",
+        "keywords": ["dockerfile", "image", "tag"],
+        "irreversible": true,
+        "description": "Build an image from a Dockerfile (its folder the context unless one is named), showing BuildKit's steps as they run.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "dockerfile": {
+              "type": "string",
+              "description": "An absolute path to the Dockerfile"
+            },
+            "tag": {
+              "type": "string"
+            },
+            "context": {
+              "type": "string",
+              "description": "An absolute path to the build context"
+            },
+            "pull": {
+              "type": "boolean"
+            },
+            "noCache": {
+              "type": "boolean"
+            }
+          },
+          "required": ["dockerfile"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.files",
+        "title": "Docker: browse the container's files",
+        "keywords": ["ls", "folder", "explore"],
+        "description": "Show and return a folder of a running container, read with its own ls.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "container": {
+              "type": "string",
+              "description": "A container's name or id"
+            },
+            "path": {
+              "type": "string",
+              "description": "An absolute path inside the container"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.docker.copy-out",
+        "title": "Docker: copy out of the container",
+        "keywords": ["cp", "download", "export"],
+        "irreversible": true,
+        "description": "Copy a file or folder of a container into a folder of this computer (docker cp).",
+        "args": {
+          "type": "object",
+          "properties": {
+            "container": {
+              "type": "string",
+              "description": "A container's name or id"
+            },
+            "path": {
+              "type": "string",
+              "description": "An absolute path inside the container"
+            },
+            "dest": {
+              "type": "string",
+              "description": "A folder of this computer, absolute or home-relative (~/Downloads), or the new path the copy gets there"
+            }
+          },
+          "required": ["path"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.copy-in",
+        "title": "Docker: copy into the container",
+        "keywords": ["cp", "upload", "import"],
+        "irreversible": true,
+        "description": "Copy a file or folder of this computer into a folder of a container (docker cp); what a drop on a container or its Files tab runs.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "container": {
+              "type": "string",
+              "description": "A container's name or id"
+            },
+            "source": {
+              "type": "string",
+              "description": "A path of this computer, absolute or home-relative (~/seed.sql)"
+            },
+            "path": {
+              "type": "string",
+              "description": "An absolute path inside the container"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.docker.view",
+        "title": "Docker: Read the current view",
+        "description": "Read the current list, search, sort, selection, marked items and detail pane tab.",
+        "args": {
+          "type": "object",
+          "properties": {}
+        },
+        "agent": true,
+        "readOnly": true
+      }
+    ],
+    "keys": [
+      {
+        "key": "Mod+Shift+K",
+        "command": "endue.docker.open"
+      }
+    ],
+    "settings": {
+      "endue.docker.context": {
+        "kind": "string",
+        "default": "",
+        "description": "The Docker context every call uses (docker --context). Empty: the CLI's current context. Docker: switch context changes it for this app only."
+      },
+      "endue.docker.path": {
+        "kind": "string",
+        "default": "",
+        "description": "The PATH docker is looked up on and runs with (folders separated by :), for a desk started without the shell's PATH. Empty: the desk's PATH, then where Docker Desktop, OrbStack and Homebrew install it."
+      },
+      "endue.docker.show-all": {
+        "kind": "boolean",
+        "default": true,
+        "description": "List stopped containers too, not only running ones."
+      },
+      "endue.docker.stop-timeout": {
+        "kind": "integer",
+        "default": 10,
+        "description": "Seconds a stop or restart waits before docker kills the container (0 to 600)."
+      },
+      "endue.docker.log-tail": {
+        "kind": "integer",
+        "default": 500,
+        "description": "How many of the last log lines open with the logs (0 to 100000)."
+      },
+      "endue.docker.log-max": {
+        "kind": "integer",
+        "default": 5000,
+        "description": "How many log lines the logs view keeps while following (100 to 100000)."
+      },
+      "endue.docker.timestamps": {
+        "kind": "boolean",
+        "default": false,
+        "description": "Show each log line's time."
+      },
+      "endue.docker.follow": {
+        "kind": "boolean",
+        "default": true,
+        "description": "Follow logs as they are written when they open."
+      },
+      "endue.docker.stats-interval": {
+        "kind": "integer",
+        "default": 2,
+        "description": "Seconds between the points of the CPU, memory and network sparklines, streamed from docker stats while containers show (0: no resource use, up to 3600)."
+      },
+      "endue.docker.shell": {
+        "kind": "string",
+        "default": "/bin/sh",
+        "description": "The program a shell in a container runs: a path or name inside the container, like /bin/bash."
+      },
+      "endue.docker.confirm": {
+        "kind": "boolean",
+        "default": true,
+        "description": "Ask before killing, removing, taking down or pruning."
+      },
+      "endue.docker.notify": {
+        "kind": "string",
+        "default": "failures",
+        "choices": ["failures", "none"],
+        "description": "Tell the person when a container stops with an error, runs out of memory or turns unhealthy."
+      },
+      "endue.docker.reveal-env": {
+        "kind": "boolean",
+        "default": false,
+        "description": "Show the values of environment variables whose names look secret (PASSWORD, TOKEN, KEY…) in a container's detail."
+      }
+    }
+  }
+}

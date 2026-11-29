@@ -204,7 +204,7 @@ pub fn format_chord(chord: &str, platform: Platform) -> String {
     out
 }
 
-/// Whether a canonical chord holds Meta, Control or Alt (what a plugin frame forwards).
+/// Whether a canonical chord holds Meta, Control or Alt (what an app frame forwards).
 pub fn is_chorded(chord: &str) -> bool {
     let (mods, _) = split_chord(chord);
     mods.iter()

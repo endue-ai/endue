@@ -28,7 +28,7 @@ function entry(/** @type {string} */ name, /** @type {string} */ body) {
 }
 
 describe("vendor-sheetjs", () => {
-  it("the committed copy in plugins/sheets/ui/vendor matches the hashes VERSIONS records", () => {
+  it("the committed copy in apps/sheets/ui/vendor matches the hashes VERSIONS records", () => {
     const files = committed();
     assert.deepEqual(Object.keys(files).sort(), [...Object.keys(FILES), "VERSIONS"].sort());
     const versionsText = files.VERSIONS ?? "";
@@ -40,7 +40,7 @@ describe("vendor-sheetjs", () => {
     }
   });
 
-  it("the database plugin's copy is the same pin's reader and licence, byte for byte", () => {
+  it("the database app's copy is the same pin's reader and licence, byte for byte", () => {
     const files = committed(DATABASE_VENDOR);
     assert.deepEqual(Object.keys(files).sort(), [...DATABASE_FILES, "VERSIONS"].sort());
     assert.deepEqual(files, databaseFiles(committed()));

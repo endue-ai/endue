@@ -1,5 +1,5 @@
 /**
- * The person's changes to plugin pages (desk.customize, ADR 0398), kept in the core's store under
+ * The person's changes to app pages (desk.customize, ADR 0398), kept in the core's store under
  * `customize`: one set per endue account signed in on this desk, and one for this computer while
  * nobody is. An account is named by a hash of its email, never the email. The first time an
  * account signs in with no set of its own, it takes this computer's, so nothing made before
@@ -13,9 +13,9 @@ export const LOCAL = "local";
 /** The most a style or a script may weigh, in UTF-8 bytes. */
 export const MAX_BYTES = 64 * 1024;
 const ACCOUNT = { permission: "account:manage" } as const;
-const PLUGIN_ID = /^[a-z0-9][a-z0-9_-]*(\.[a-z0-9][a-z0-9_-]*)+$/;
+const APP_ID = /^[a-z0-9][a-z0-9_-]*(\.[a-z0-9][a-z0-9_-]*)+$/;
 
-/** One plugin's changes: a style, a script, the person's words for them, and when they last changed. */
+/** One app's changes: a style, a script, the person's words for them, and when they last changed. */
 export interface Custom {
   css?: string;
   js?: string;
@@ -33,7 +33,7 @@ const text = (value: unknown) =>
 
 export const bytes = (value: string): number => new TextEncoder().encode(value).length;
 
-/** One plugin's entry as stored, or undefined when it holds nothing worth keeping. */
+/** One app's entry as stored, or undefined when it holds nothing worth keeping. */
 function readCustom(value: unknown): Custom | undefined {
   if (!record(value)) return undefined;
   const css = text(value.css);
@@ -48,12 +48,12 @@ function readCustom(value: unknown): Custom | undefined {
 export function readSets(value: unknown): Sets {
   if (!record(value) || value.version !== 1 || !record(value.sets)) return {};
   const sets: Sets = {};
-  for (const [owner, plugins] of Object.entries(value.sets)) {
-    if (!record(plugins)) continue;
+  for (const [owner, apps] of Object.entries(value.sets)) {
+    if (!record(apps)) continue;
     const kept: Record<string, Custom> = {};
-    for (const [plugin, entry] of Object.entries(plugins)) {
-      const custom = PLUGIN_ID.test(plugin) ? readCustom(entry) : undefined;
-      if (custom) kept[plugin] = custom;
+    for (const [app, entry] of Object.entries(apps)) {
+      const custom = APP_ID.test(app) ? readCustom(entry) : undefined;
+      if (custom) kept[app] = custom;
     }
     sets[owner] = kept;
   }
@@ -108,13 +108,13 @@ export class CustomStore {
     return new Map(Object.entries(this.#sets[this.#owner] ?? {}));
   }
 
-  get(plugin: string): Custom | undefined {
-    return this.#sets[this.#owner]?.[plugin];
+  get(app: string): Custom | undefined {
+    return this.#sets[this.#owner]?.[app];
   }
 
-  /** Change one plugin's entry (null removes a field) and keep it: the entry as it is now. */
-  put(plugin: string, change: CustomChange, now: Date = new Date()): Custom | undefined {
-    const before = this.get(plugin);
+  /** Change one app's entry (null removes a field) and keep it: the entry as it is now. */
+  put(app: string, change: CustomChange, now: Date = new Date()): Custom | undefined {
+    const before = this.get(app);
     const merged: Record<string, unknown> = { ...before };
     for (const [field, value] of Object.entries(change)) {
       if (value === null || value === "") delete merged[field];
@@ -122,8 +122,8 @@ export class CustomStore {
     }
     const entry = readCustom({ ...merged, updated: now.toISOString() });
     const set = { ...this.#sets[this.#owner] };
-    if (entry) set[plugin] = entry;
-    else delete set[plugin];
+    if (entry) set[app] = entry;
+    else delete set[app];
     this.#sets[this.#owner] = set;
     this.#save();
     return entry;
@@ -146,5 +146,5 @@ export class CustomStore {
   }
 }
 
-export const isPluginId = (id: unknown): id is string =>
-  typeof id === "string" && id.length <= 128 && PLUGIN_ID.test(id);
+export const isAppId = (id: unknown): id is string =>
+  typeof id === "string" && id.length <= 128 && APP_ID.test(id);

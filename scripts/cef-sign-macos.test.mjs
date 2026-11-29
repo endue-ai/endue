@@ -53,7 +53,10 @@ function bundle(helpers = 5) {
   copyFileSync("/usr/bin/true", join(cef, "Chromium Embedded Framework"));
   copyFileSync("/usr/bin/true", join(cef, "Libraries/libvulkan.dylib"));
   copyFileSync("/usr/bin/true", join(cef, "Libraries/libcef_sandbox.dylib"));
-  const template = readFileSync(join(ROOT, "apps/desk/shell/packager/macos/helper.plist"), "utf8");
+  const template = readFileSync(
+    join(ROOT, "desktop/desk/shell/packager/macos/helper.plist"),
+    "utf8",
+  );
   for (const helper of helperApps("ai.endue.desktop.test").slice(0, helpers)) {
     const own = join(contents, "Frameworks", `${helper.name}.app`, "Contents");
     mkdirSync(join(own, "MacOS"), { recursive: true });
@@ -104,7 +107,7 @@ describe("cef-sign-macos", { skip }, () => {
       "the GPU process, which CEF 156 starts from the base Helper (ADR 0148)",
     );
     assert.doesNotMatch(entitlements(helper(" (Alerts)")), /allow-jit|unsigned-executable/u);
-    assert.doesNotMatch(entitlements(helper(" (Plugin)")), /allow-jit|unsigned-executable/u);
+    assert.doesNotMatch(entitlements(helper(" (App)")), /allow-jit|unsigned-executable/u);
     assert.match(
       main,
       /disable-library-validation/u,

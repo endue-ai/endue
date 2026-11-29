@@ -9,7 +9,7 @@ decision-makers: Team endue
 ## Context and Problem Statement
 
 ADR 0032 made connected data items, views and connectors; ADR 0033 put the items in `desk-index`;
-ADR 0034 runs Wasm connectors in `desk-plugin-host`. Issue #98 wires them into `desk-core` behind
+ADR 0034 runs Wasm connectors in `desk-app-host`. Issue #98 wires them into `desk-core` behind
 `data.*`, `connector.*`, `view.*` and `catalog.get` (DM-02, DM-03, DM-05, CN-02, CN-04, CN-05,
 CN-06, CN-09, VW-01, PRV-01, PRV-05). What lives where on disk, where the OS calendar's connectors
 live, where secret settings go before Desk talks to the keychain, and how the crates meet are all
@@ -25,10 +25,10 @@ in every desk's data folder and every connector built against them.
 
 ## Considered Options
 
-* Built-in connectors in desk-core; or as plugin folders (a `wasm` connector cannot reach EventKit)
+* Built-in connectors in desk-core; or as app folders (a `wasm` connector cannot reach EventKit)
 * Secrets in a 0600 file now; the OS keychain now (desk-sys has no keychain yet); refusing secret
   settings until it has one
-* desk-core depending on desk-index and desk-plugin-host; or a core-side trait over the connector
+* desk-core depending on desk-index and desk-app-host; or a core-side trait over the connector
   host with a glue crate, wired in the app
 
 ## Decision Outcome
@@ -53,9 +53,9 @@ same methods later.
 * **Secrets** until desk-sys has a keychain: `{ version: 1, note, secrets: { "<connector>/<instance>":
   { "<setting>": "<value>" } } }`, written whole through a temp file created 0600 on Unix (the
   profile folder's ACL on Windows), never listed, never handed to a guest, removed on disconnect.
-* **Crates.** desk-core depends on desk-index and desk-plugin-host, holds the index as
+* **Crates.** desk-core depends on desk-index and desk-app-host, holds the index as
   `Arc<dyn ItemIndex>` and one `ConnectorHost`, and is the host's `Host` and `IndexSink` through an
-  adapter that holds the core weakly. Each import is `Core::handle` as the plugin with the narrowest
+  adapter that holds the core weakly. Each import is `Core::handle` as the app with the narrowest
   scope, so the person's grants decide; the core never holds its own lock across a host call.
 
 ### Consequences
@@ -75,6 +75,6 @@ same methods later.
 ## More Information
 
 Issue #98. Code: `crates/desk-core/src/{core_data,core_connectors,core_builtins,core_wasm,core_host,
-core_views,core_catalog,calendar_items,secrets}.rs`, `apps/desk/src-tauri`. ADR 0029 (grants on
+core_views,core_catalog,calendar_items,secrets}.rs`, `desktop/desk/src-tauri`. ADR 0029 (grants on
 disk), ADR 0032 (items, views, connectors), ADR 0033 (the index), ADR 0034 (Wasm connectors). The
 architecture documents get the integration layer's line in a docs task after this one.

@@ -53,9 +53,9 @@ out for, and the hold is CEF's: the shell, which tells the screen, also ends it.
   `0 0 100vw 100vh`, written once; in the desk's page at its window's rect, as before.
 * **The shell** (`web_host/popup_screen.rs`, `tell_screens`): for a window's own page
   (`window:<id>`), `notify_screen_info_changed` is followed by `invalidate(PaintElementType::VIEW)`,
-  once per settle (`SETTLE`, 150 ms at rest), never in motion. A plugin's page is told as before: it
-  paints of its own, and ADR 0210 catches up one that does not. The gate's resize loop lost a
-  plugin's page (ADR 0210's stall) in 2 of 9 runs with the frame asked of every view, in 1 of 6 with it
+  once per settle (`SETTLE`, 150 ms at rest), never in motion. An app's page is told as before: it
+  paints of its own, and ADR 0210 catches up one that does not. The gate's resize loop lost an
+  app's page (ADR 0210's stall) in 2 of 9 runs with the frame asked of every view, in 1 of 6 with it
   asked of window pages only (a set started at a load average of 11.5), and in 1 of 23 runs of other
   builds that day: the stall is ADR 0210's either way, and the frame goes only where it is needed.
 * **The gate** (`e2e/perf/support/sections.ts`, `lib/motion-sections.ts`): `sway-sections`, ADR
@@ -72,8 +72,8 @@ out for, and the hold is CEF's: the shell, which tells the screen, also ends it.
 * Bad, because each settled window page paints one whole frame, even with nothing new
 * Bad, because the check adds a DevTools session to every window page for the sway and a callback in
   each frame where a page's size changes
-* Neutral, because a pane's plugin, a browser of its own, is still drawn from its pane's top left while
-  its page catches up (ADR 0211): this lays out the window's section, not the plugins' pages in it
+* Neutral, because a pane's app, a browser of its own, is still drawn from its pane's top left while
+  its page catches up (ADR 0211): this lays out the window's section, not the apps' pages in it
 
 ## More Information
 

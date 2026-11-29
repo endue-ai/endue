@@ -317,7 +317,7 @@ fn refuse_agents(caller: &str) -> Result<(), BridgeError> {
     match agent_of(caller) {
         Some(_) => Err(error(
             ErrorCode::PermissionDenied,
-            "agents reach databases through the plugin's commands".to_owned(),
+            "agents reach databases through the app's commands".to_owned(),
         )),
         None => Ok(()),
     }

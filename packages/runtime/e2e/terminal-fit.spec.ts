@@ -2,7 +2,7 @@
 // never reaches a section a shell window holds. Before the fix a stale cell (a layout an earlier desk
 // saved, a session restore, a move) dropped the section into the pane's implicit grid tracks, drawn
 // from a third of the way across and clipped. The fixture's terminal is the counter's page under the
-// terminal's id (shell.html?apps=1), so this measures the runtime; plugins/terminal/tests cover the
+// terminal's id (shell.html?apps=1), so this measures the runtime; apps/terminal/tests cover the
 // terminal's own fit and the PTY size.
 import { expect, type Page, test } from "@playwright/test";
 import { DESK, openShell, putAway } from "./shell-helpers";
@@ -11,7 +11,7 @@ test.use({ viewport: DESK });
 
 const ID = "endue.terminal";
 const window_ = (page: Page) => page.locator(`section.surface[data-surface="${ID}"]`);
-const pane = (page: Page) => window_(page).locator(".plugin-pane");
+const pane = (page: Page) => window_(page).locator(".app-pane");
 const inner = (page: Page) => page.locator(`.desk-surface[data-surface="${ID}"]`);
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -65,7 +65,7 @@ const wm = {
 
 test("a terminal window fills its pane at every size", async ({ page }) => {
   await openShell(page, "?apps=1&lang=en");
-  await page.evaluate(() => window.__shell.desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
   await expect(window_(page)).toBeVisible();
   await expect(inner(page)).toBeVisible();
   const sizes: Record<string, Awaited<ReturnType<typeof geometry>>> = {};

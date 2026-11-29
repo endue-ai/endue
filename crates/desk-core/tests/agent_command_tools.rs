@@ -1,4 +1,4 @@
-//! An agent controls plugins through their commands (ADR 0088), against examples/brain-echo: the
+//! An agent controls apps through their commands (ADR 0088), against examples/brain-echo: the
 //! desk's turns offer desk-tools, desk-run and every agent command by name; a tool call by a
 //! command's name, by desk-run or by its id runs the command as `agent:<id>`, without a question
 //! (ADR 0268) and answering what the provider answers; desk-tools answers cmd.tools.
@@ -94,8 +94,8 @@ fn core(echo: &Echo, home: &Path) -> (Arc<Core>, Arc<Recording>, Receiver<Delive
 }
 
 /// `example.git` with one read-only agent command, `example.git.state`.
-fn git_plugin(core: &Core, home: &Path) {
-    let dir = home.join("plugins/git");
+fn git_app(core: &Core, home: &Path) {
+    let dir = home.join("apps/git");
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>git</p>").unwrap();
     let manifest = json!({ "id": GIT, "version": "0.1.0", "kind": "ui", "entry": "ui/index.html",
@@ -104,8 +104,8 @@ fn git_plugin(core: &Core, home: &Path) {
               "description": "The branch and the changed files.",
               "args": { "type": "object", "properties": { "path": { "type": "string" } } },
               "agent": true, "readOnly": true } ] } });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    core.install_plugin(&dir, false);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    core.install_app(&dir, false);
     let registered = json!({ "id": "example.git.state", "title": "Git: state" });
     call(core, GIT, "cmd.register", registered).unwrap();
 }
@@ -167,13 +167,13 @@ fn names(offered: &Option<Vec<ToolDefinition>>) -> Vec<String> {
 }
 
 #[test]
-fn a_desk_turn_offers_the_desks_tools_once_a_plugin_has_agent_commands() {
+fn a_desk_turn_offers_the_desks_tools_once_an_app_has_agent_commands() {
     let echo = Echo::start();
     let home = home("agent-tools-offer");
     let (core, brain, deliveries) = core(&echo, &home);
     let turn = say(&core, "hello");
     answer(&core, &deliveries, &turn, json!(null), &mut Vec::new());
-    git_plugin(&core, &home);
+    git_app(&core, &home);
     let turn = say(&core, "hello again");
     answer(&core, &deliveries, &turn, json!(null), &mut Vec::new());
 
@@ -194,13 +194,13 @@ fn a_desk_turn_offers_the_desks_tools_once_a_plugin_has_agent_commands() {
 }
 
 #[test]
-fn an_agent_runs_an_installed_plugins_command_by_its_tool_name_without_a_question() {
+fn an_agent_runs_an_installed_apps_command_by_its_tool_name_without_a_question() {
     let echo = Echo::start();
     let home = home("agent-tools-name");
     // NeverAsk is the prompter, and no perm:manage holder answers a prompt here: the call passes
-    // because the person installed the plugin (ADR 0268).
+    // because the person installed the app (ADR 0268).
     let (core, _brain, deliveries) = core(&echo, &home);
-    git_plugin(&core, &home);
+    git_app(&core, &home);
     let turn = say(
         &core,
         r#"tool example_git_state as mira: {"path": "~/repo"}"#,
@@ -219,11 +219,11 @@ fn an_agent_runs_an_installed_plugins_command_by_its_tool_name_without_a_questio
 }
 
 #[test]
-fn the_allowlist_still_caps_an_installed_plugins_command() {
+fn the_allowlist_still_caps_an_installed_apps_command() {
     let echo = Echo::start();
     let home = home("agent-tools-capped");
     let (core, _brain, deliveries) = core(&echo, &home);
-    git_plugin(&core, &home);
+    git_app(&core, &home);
     let capped = "agents:\n  mira:\n    allow:\n      - { permission: cmd:invoke, ids: [\"example.notes.*\"] }\n";
     fs::write(home.join("init.yaml"), capped).unwrap();
     let turn = say(&core, r#"tool example_git_state as mira: {}"#);
@@ -238,7 +238,7 @@ fn desk_run_and_the_command_id_run_it_too_and_desk_tools_lists_it() {
     let echo = Echo::start();
     let home = home("agent-tools-run");
     let (core, _brain, deliveries) = core(&echo, &home);
-    git_plugin(&core, &home);
+    git_app(&core, &home);
     grant(
         &core,
         "agent:mira",
@@ -272,7 +272,7 @@ fn a_tool_call_naming_no_command_fails_with_what_desk_has() {
     let echo = Echo::start();
     let home = home("agent-tools-unknown");
     let (core, _brain, deliveries) = core(&echo, &home);
-    git_plugin(&core, &home);
+    git_app(&core, &home);
     let lines = [
         r#"tool desk-run as mira: {"command": "example.git.nothing"}"#,
         r#"tool desk-run as mira: {"command": "example.git.state", "args": [1]}"#,

@@ -34,7 +34,7 @@ export interface BrowserBridgeOptions {
   epoch?: number;
   /**
    * The errands Eris runs for a line before she answers (ADR 0089), or undefined for none; the
-   * default sends a line about mail to the mail plugin (`sampleErrand`).
+   * default sends a line about mail to the mail app (`sampleErrand`).
    */
   errand?: Errand;
   /**
@@ -43,7 +43,7 @@ export interface BrowserBridgeOptions {
    */
   localAgents?: Partial<Omit<LocalStubOptions, "epoch">>;
   /**
-   * The person's endue agents and spaces (ADR 0129): the studio stub the plugins' core uses too,
+   * The person's endue agents and spaces (ADR 0129): the studio stub the apps' core uses too,
    * answering the shell once its account signs in; none otherwise, so the agent bar keeps the
    * agent directory.
    */
@@ -96,7 +96,7 @@ function stubSignIn(screen: "sign-in" | "sign-up"): NonNullable<AccountStatus["s
   };
 }
 
-/** A line about mail goes to the mail plugin's latest-mail tool and comes back with two messages. */
+/** A line about mail goes to the mail app's latest-mail tool and comes back with two messages. */
 export function sampleErrand(text: string): { steps: BrainStep[]; reply: string } | undefined {
   if (!/\bmail\b|메일|편지/i.test(text)) return undefined;
   const call = {

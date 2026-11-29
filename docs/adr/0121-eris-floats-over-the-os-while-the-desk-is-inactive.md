@@ -26,7 +26,7 @@ what does the floating window need from the platform?
   the desk picks it up where the person left it (ADR 0027)
 * The desk inside stays exactly as it is: same figure, same composer, same snapshots
 * Never take the focus from the app the person is working in, never fight their windows
-* The template that already works: the palette window (`apps/desk/src-tauri/src/palette.rs`, ADR 0053)
+* The template that already works: the palette window (`desktop/desk/src-tauri/src/palette.rs`, ADR 0053)
 * Rules that can be tested without a window; macOS first, Windows and Linux with what Tauri has
 
 ## Considered Options
@@ -44,10 +44,10 @@ Chosen option: "a second window with its own view, calling the core as the desk"
 the desk untouched, follows the palette's proven shape and keeps the conversation in one place, the
 core's `desk` caller.
 
-* **When she floats** (`apps/desk/src-tauri/src/eris_window/machine.rs`). In go the focus of the main,
+* **When she floats** (`desktop/desk/src-tauri/src/eris_window/machine.rs`). In go the focus of the main,
   palette and floating windows, whether the main window is on screen (shown, not minimized), the
   setting and the shortcut; out come show, hide, summon and "open her composer in the desk". The
-  setting is `endue.eris.float` (declared by `plugins/eris`): `auto` (default) floats while the desk is
+  setting is `endue.eris.float` (declared by `apps/eris`): `auto` (default) floats while the desk is
   not the active app, `always` also over the active desk, `never` not at all. Focus moves in bursts,
   so the window layer decides 150 ms after the last change; the palette passing through changes
   nothing (no flash of Eris over Search Desk); her own window in focus keeps her. Nothing floats
@@ -62,7 +62,7 @@ core's `desk` caller.
   unfocusable window elsewhere, so the app in front keeps the focus; a summon focuses it. It grows
   for the composer keeping her figure where it is and folds back. Her spot is kept per display (the
   middle of the window's top edge from the display's work area) in `<data>/eris-window.json`. Its
-  commands are the app's inline plugin `eris-window`, allowed to her window only.
+  commands are the app's inline app `eris-window`, allowed to her window only.
 * **Transparency needs `macos-private-api`.** Tauri's `macos-private-api` feature and
   `app.macOSPrivateApi: true` make the window clear around her. Apple does not accept private API in
   the Mac App Store; the desk ships outside it (ADR 0054), so nothing is lost now. A store build would
@@ -78,7 +78,7 @@ core's `desk` caller.
   person's line, her state while a turn runs and her answer. The desk takes her state at once and
   says the answer once its window is in front, so the conversation goes on in the desk. A new start
   is a new transcript; the brain keeps the history.
-* **Option+Enter.** `Alt+Enter` (⌥↩) is registered globally with `tauri-plugin-global-shortcut`; the
+* **Option+Enter.** `Alt+Enter` (⌥↩) is registered globally with Tauri’s global shortcut integration; the
   setting `endue.eris.shortcut` or `DESK_ERIS_SHORTCUT` (as `DESK_PALETTE_SHORTCUT`) names another.
   While the desk is active it runs the runtime's new `desk.eris.summon` through the core (her composer
   opens, or closes when it is open); otherwise it summons the floating window with its composer open,
@@ -86,8 +86,8 @@ core's `desk` caller.
   the desk says so with a notice (`ui.notify`, once the runtime listens) and the tray's new "Talk to
   Eris" does the same as the key.
 
-Rejected: shrinking the main window loses the person's layout and every plugin's state on each
-switch; a second runtime would load every plugin twice and split the store; NSPanel would make
+Rejected: shrinking the main window loses the person's layout and every app's state on each
+switch; a second runtime would load every app twice and split the store; NSPanel would make
 clicking her not activate the desk, which is better, but adds an unaudited crate and a second window
 system for one window, and is a follow-up if activation proves to be a problem.
 
@@ -109,7 +109,7 @@ system for one window, and is a follow-up if activation proves to be a problem.
 
 ## More Information
 
-Issue #546. Template: `apps/desk/src-tauri/src/palette.rs` and `capabilities/palette.json` (ADR 0053).
+Issue #546. Template: `desktop/desk/src-tauri/src/palette.rs` and `capabilities/palette.json` (ADR 0053).
 Related: ADR 0027 (one Eris), ADR 0054 (releases outside the store), ADR 0056 (the palette window
 follows the theme through storage), ADR 0078 (approvals her status waits on), ADR 0089 (her agentic
 loop). Not here: Settings showing the shortcut's state (follow-up; today the notice and the tray say

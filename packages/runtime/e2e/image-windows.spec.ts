@@ -49,7 +49,7 @@ async function openThree(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await openShell(page, "?files=1&lang=en");
-  await page.evaluate(() => window.__shell.desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
 });
 
 test("three images open in three windows, each showing its own", async ({ page }) => {

@@ -6,7 +6,7 @@ import type { DeskContext } from "./context";
 import { type DeskFolder, deskFolder } from "./desk-folder";
 import { installProfiles } from "./profiles";
 
-const MANAGE = { permission: "plugin:manage" } as const;
+const MANAGE = { permission: "app:manage" } as const;
 
 /** desk.profiles on the stub core with two contributed profiles, `plain` in force. */
 async function desk(folder?: (bridge: BridgeClient) => DeskFolder) {
@@ -29,7 +29,7 @@ async function desk(folder?: (bridge: BridgeClient) => DeskFolder) {
   });
   const bridge = core.client;
   const hub = new PolicyHub(bridge);
-  hub.apply((await bridge.call("plugin.list", { scope: MANAGE })).plugins);
+  hub.apply((await bridge.call("app.list", { scope: MANAGE })).apps);
   await hub.readInit(bridge);
   const profiles = installProfiles(
     { hub, bridge } as unknown as DeskContext,
@@ -55,7 +55,7 @@ describe("desk.profiles.remove", () => {
       id: "mine",
       name: "Mine",
       description: "Only what I use.",
-      plugins: {},
+      apps: {},
       settings: {},
     };
     await m.run("desk.profiles.save", mine);
@@ -71,7 +71,7 @@ describe("desk.profiles.remove", () => {
 
   it("a file taken back from the Trash is that profile again", async () => {
     const m = await desk();
-    await m.run("desk.profiles.save", { id: "mine", name: "Mine", plugins: {}, settings: {} });
+    await m.run("desk.profiles.save", { id: "mine", name: "Mine", apps: {}, settings: {} });
     const text = m.file("mine") as string;
     await m.run("desk.profiles.remove", { id: "mine" });
     m.edit("mine", text);
@@ -85,7 +85,7 @@ describe("desk.profiles.remove", () => {
       trash: async () => false,
     });
     const m = await desk(keeping);
-    await m.run("desk.profiles.save", { id: "mine", name: "Mine", plugins: {}, settings: {} });
+    await m.run("desk.profiles.save", { id: "mine", name: "Mine", apps: {}, settings: {} });
     await m.run("desk.profiles.remove", { id: "mine" });
     expect(m.file("mine")).toBeDefined();
     expect(m.profiles.list().map((p) => p.id)).toEqual(["plain", "loud"]);
@@ -102,7 +102,7 @@ describe("desk.profiles.remove", () => {
     await expect(m.run("desk.profiles.remove", { id: "gone" })).rejects.toThrow(
       /gone is not a saved profile/,
     );
-    await m.run("desk.profiles.save", { id: "mine", name: "Mine", plugins: {}, settings: {} });
+    await m.run("desk.profiles.save", { id: "mine", name: "Mine", apps: {}, settings: {} });
     await m.run("desk.profiles.switch", { id: "mine" });
     await expect(m.run("desk.profiles.remove", { id: "mine" })).rejects.toThrow(/mine is in force/);
     expect(m.profiles.list().map((p) => p.id)).toContain("mine");
@@ -111,14 +111,14 @@ describe("desk.profiles.remove", () => {
   it("lists the saved profiles by id, a file over a contributed profile among them", async () => {
     const m = await desk();
     expect(m.profiles.saved()).toEqual([]);
-    await m.run("desk.profiles.save", { id: "mine", name: "Mine", plugins: {}, settings: {} });
-    await m.run("desk.profiles.save", { id: "loud", name: "Louder", plugins: {}, settings: {} });
+    await m.run("desk.profiles.save", { id: "mine", name: "Mine", apps: {}, settings: {} });
+    await m.run("desk.profiles.save", { id: "loud", name: "Louder", apps: {}, settings: {} });
     expect(m.profiles.saved()).toEqual(["mine", "loud"]);
   });
 
   it("removing a file over the contributed profile in force brings that profile back, in force", async () => {
     const m = await desk();
-    await m.run("desk.profiles.save", { id: "plain", name: "Mine now", plugins: {}, settings: {} });
+    await m.run("desk.profiles.save", { id: "plain", name: "Mine now", apps: {}, settings: {} });
     expect(m.profiles.list().find((p) => p.id === "plain")?.name).toBe("Mine now");
     expect(m.profiles.active()).toBe("plain");
 

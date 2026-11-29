@@ -46,7 +46,7 @@ Chosen option: "a frame trace and a shake in the shell, judged by a script", bec
 app as shipped (CEF's pages, the web host, `desk-wm`, the compositor) at the optimized build's speed,
 reads back exactly the frames it judges, and needs nothing of the machine's but a GPU.
 
-* **The trace** (`apps/desk/shell/src/frame_trace.rs`, `DESK_FRAME_TRACE=<file>`): one JSON line per
+* **The trace** (`desktop/desk/shell/src/frame_trace.rs`, `DESK_FRAME_TRACE=<file>`): one JSON line per
   event, appended, so a desk that starts again (ADR 0202) writes on after a second `start`. A frame
   with its scene, image and render times; each laid-out scene with every window's place and whether it
   is drawn from its own page (ADR 0201) or from parts of the desk's; each surface's paint copied; each
@@ -63,8 +63,8 @@ reads back exactly the frames it judges, and needs nothing of the machine's but 
   desk's own clock, not the display's. `--screen` presents to the window instead (for #249, which moves
   frames to the display's clock); its run fails when a frame was not presented.
 * **The gate** (`just perf-motion`, `e2e/perf/motion.ts`, limits in `e2e/perf/motion.json`): the
-  optimized shell with its development commands on, a fresh desk on the Default profile's 13 plugin
-  windows at 1280×800, the Plugins window shaken once the desk's page has rested (no paint for 1.5 s;
+  optimized shell with its development commands on, a fresh desk on the Default profile's 13 app
+  windows at 1280×800, the Apps window shaken once the desk's page has rested (no paint for 1.5 s;
   shaken during the desk's start, which paints 60 times a second, the same build measured 43 to 54
   frames a second on a busy machine); per run a timed shake and a captured one, three runs, the worst
   of them judged. It fails on:

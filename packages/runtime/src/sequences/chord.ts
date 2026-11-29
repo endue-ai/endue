@@ -61,7 +61,7 @@ function keyName(event: KeyLike): string {
   const digit = event.shiftKey ? /^Digit([0-9])$/.exec(event.code ?? "") : null;
   if (digit?.[1]) return digit[1];
   // With Shift held a punctuation key is named by the key, so Mod+Shift+/ matches ⌘⇧/ (which
-  // arrives as "?"), in the main window and from a plugin frame alike.
+  // arrives as "?"), in the main window and from an app frame alike.
   const unshifted = event.shiftKey ? UNSHIFTED[event.key] : undefined;
   if (unshifted) return unshifted;
   // macOS composes Option+letter into another character (⌥D is ∂): with Alt held, a letter or
@@ -124,7 +124,7 @@ export function formatChord(chord: string, platform: Platform): string {
   return [...symbols, MAC_SYMBOLS[key] ?? key].join("");
 }
 
-/** Whether a canonical chord holds Meta, Control or Alt (what a plugin frame forwards). */
+/** Whether a canonical chord holds Meta, Control or Alt (what an app frame forwards). */
 export function isChorded(chord: string): boolean {
   const { mods } = splitChord(chord);
   return mods.some((mod) => mod === "Meta" || mod === "Control" || mod === "Alt");

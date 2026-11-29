@@ -12,7 +12,7 @@ decision-makers: Team endue
 `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`. Reading a slow plan needs more: the estimate against what
 each node returned, its own time apart from its children's, the reason in words, the options the
 server has, and the plan before and after a change side by side (PG-70 of the PostgreSQL plan).
-What does the plugin read from a plan, what does it keep, and how are two plans lined up?
+What does the app read from a plan, what does it keep, and how are two plans lined up?
 
 ## Decision Drivers
 
@@ -42,7 +42,7 @@ of own time, because each keeps one model that every view reads and says what a 
   children's), an inner side that ran 1,000 times, an index scan whose filter removed at least 100
   rows and at least as many as it kept. A write's own row count is never a misestimate.
 * The options are those of the server's version, read once a session with `SHOW
-  server_version_num` (13 when that fails), and kept in the plugin's store as `explain:<connection>`.
+  server_version_num` (13 when that fails), and kept in the app's store as `explain:<connection>`.
   An option the server turns on with ANALYZE and the person turned off is sent as `FALSE`.
 * ANALYZE of a write runs as the console's dry run through `deps.execute`: in a transaction rolled
   back at the end, refused on a read-only connection, asked on production and for an agent.

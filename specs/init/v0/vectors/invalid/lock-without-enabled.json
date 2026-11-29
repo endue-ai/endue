@@ -1,9 +1,9 @@
 {
-  "target": "PluginsLock",
-  "description": "a locked plugin without its enabled state",
+  "target": "AppsLock",
+  "description": "a locked app without its enabled state",
   "instance": {
     "version": 0,
-    "plugins": [
+    "apps": [
       {
         "id": "desk.keys",
         "version": "0.1.0",
@@ -13,7 +13,7 @@
       {
         "id": "example.hello-ui",
         "version": "0.2.0-beta.1",
-        "source": "folder:~/plugins/hello-ui",
+        "source": "folder:~/apps/hello-ui",
         "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
         "enabled": false
       }

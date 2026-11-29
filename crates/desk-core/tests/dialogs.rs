@@ -1,7 +1,7 @@
 //! dialog.* through `Core::handle` (#308): the shell shows the OS's own open and save dialogs, and
 //! what the person chose is granted to the caller for the matching fs access and nothing else, as
 //! a session grant like any other, in the desk's spelling (`~/…` under home). Cancelling grants
-//! nothing; a desk without dialogs answers `unsupported`; only the desk and installed plugins ask;
+//! nothing; a desk without dialogs answers `unsupported`; only the desk and installed apps ask;
 //! a path the OS named differently from how a grant would read it is never granted.
 
 mod support;
@@ -14,7 +14,7 @@ use desk_core::{Asker, Core, DialogError, Dialogs};
 use serde_json::{Value, json};
 use support::{call, grant, home, install_hello, install_hello_declaring, manage, roots};
 
-/// The installed plugin that asks.
+/// The installed app that asks.
 const NOTES: &str = "example.hello";
 
 /// A shell whose person answers with `chosen` (none: cancels) and that records what it was asked.
@@ -254,7 +254,7 @@ fn a_path_a_grant_would_misread_is_never_granted() {
     ];
     if !cfg!(windows) {
         // `\` is a name character here: `x\..\..\.ssh\id` is one file, not `~/.ssh/id`.
-        odd.push(home.join("MyPlugin/x\\..\\..\\.ssh\\id_ed25519"));
+        odd.push(home.join("MyApp/x\\..\\..\\.ssh\\id_ed25519"));
         odd.push(home.join("a\\.."));
         odd.push(home.join("Q1\\Q2.md"));
         odd.push(PathBuf::from("//server/share/a.md"));
@@ -334,10 +334,10 @@ fn without_a_shell_dialogs_are_unsupported() {
     }
 }
 
-/// Only the desk's page and installed plugins ask the person: not an agent, an MCP server, the
-/// CLI, the palette or a caller no plugin is.
+/// Only the desk's page and installed apps ask the person: not an agent, an MCP server, the
+/// CLI, the palette or a caller no app is.
 #[test]
-fn only_the_desk_and_plugins_can_open_a_dialog() {
+fn only_the_desk_and_apps_can_open_a_dialog() {
     let (core, person, home) = desk("dialog-callers");
     person.choose(&[home.join("Documents/hello.md")]);
     for caller in [
@@ -377,17 +377,17 @@ fn the_home_folder_itself_is_answered_as_tilde() {
     assert_eq!(saved, json!({ "cancelled": false, "path": "~" }));
 }
 
-/// A plugin that names itself as the desk still asks under its id.
+/// An app that names itself as the desk still asks under its id.
 #[test]
-fn a_plugins_dialog_names_its_id_beside_its_name() {
+fn an_apps_dialog_names_its_id_beside_its_name() {
     let (core, person, home) = desk("dialog-name");
-    let dir = home.join("plugins/impostor");
+    let dir = home.join("apps/impostor");
     std::fs::create_dir_all(dir.join("ui")).unwrap();
     std::fs::write(dir.join("ui/index.html"), "<p>hi</p>").unwrap();
     let manifest = r#"{ "id": "example.impostor", "name": "endue", "version": "0.1.0",
         "kind": "ui", "entry": "ui/index.html" }"#;
-    std::fs::write(dir.join("plugin.json"), manifest).unwrap();
-    core.install_plugin(&dir, false);
+    std::fs::write(dir.join("app.json"), manifest).unwrap();
+    core.install_app(&dir, false);
     person.cancel();
     call(&core, "example.impostor", "dialog.open", json!({})).unwrap();
     call(&core, NOTES, "dialog.save", json!({})).unwrap();

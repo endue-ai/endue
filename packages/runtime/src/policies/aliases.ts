@@ -1,5 +1,5 @@
 /**
- * The desk registers a plugin's `runs` aliases while it is on. Agent aliases can also open a
+ * The desk registers an app's `runs` aliases while it is on. Agent aliases can also open a
  * dormant built-in that is set to autoload. Forwarding preserves the agent's identity and the
  * preset arguments. Palette callers can still supply overrides.
  */
@@ -27,11 +27,10 @@ export function installAliases(ctx: Pick<DeskContext, "hub">): Installed {
   const apply = (policy: PolicySet) => {
     undefine();
     const aliases = [...policy.commands];
-    for (const plugin of hub.plugins) {
-      if (!plugin.builtIn || plugin.enabled || plugin.status !== "ready" || !plugin.autoStart)
-        continue;
-      for (const command of plugin.manifest?.contributes?.commands ?? []) {
-        if (command.agent && command.runs && command.id.startsWith(`${plugin.id}.`))
+    for (const app of hub.apps) {
+      if (!app.builtIn || app.enabled || app.status !== "ready" || !app.autoStart) continue;
+      for (const command of app.manifest?.contributes?.commands ?? []) {
+        if (command.agent && command.runs && command.id.startsWith(`${app.id}.`))
           aliases.push({ ...command, owner: "desk" });
       }
     }

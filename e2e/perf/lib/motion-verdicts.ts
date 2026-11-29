@@ -45,7 +45,7 @@ export interface Limits {
   minRestSharpness: number;
   /** Frames of the sway where a window's picture was laid out for another size. */
   maxUnfitFrames: number;
-  /** The share of the sway's frames where a pane's plugin may show a picture of another size
+  /** The share of the sway's frames where a pane's app may show a picture of another size
    * than its pane, ahead of its frame (ADR 0227) or behind it (ADR 0233). */
   maxPaneShare?: number;
 }
@@ -205,7 +205,7 @@ export interface SwayFindings {
   frames: number;
   unfitFrames: number;
   sceneFrames: number;
-  /** Frames where a pane's plugin showed a picture of another size than its pane (ADR 0227). */
+  /** Frames where a pane's app showed a picture of another size than its pane (ADR 0227). */
   paneFrames?: number;
   /** Frames the windows' own pages laid out, and those whose section did not fill its page: laid
    * out for another size than the page has (#270, `motion-sections.ts`). */
@@ -313,7 +313,7 @@ export function swayVerdicts(
       },
       {
         check: "sway-panes",
-        says: `frames where a pane's plugin shows a picture of another size than its pane, ahead of its frame or behind it (${found.paneFrames ?? 0} of ${found.frames})`,
+        says: `frames where a pane's app shows a picture of another size than its pane, ahead of its frame or behind it (${found.paneFrames ?? 0} of ${found.frames})`,
         value: pct((found.paneFrames ?? 0) / Math.max(found.frames, 1)),
         limit: `<= ${pct(limits.maxPaneShare ?? 1)}`,
         passed:

@@ -1,14 +1,14 @@
 /**
- * Profiles as a kind Eris proposes (ADR 0073): a plugin set plus settings, `ProfileContribution` of
- * specs/plugin/v0 without its id, which the desk writes from the name (`quiet-night`, `-2` when a
+ * Profiles as a kind Eris proposes (ADR 0073): an app set plus settings, `ProfileContribution` of
+ * specs/app/v0 without its id, which the desk writes from the name (`quiet-night`, `-2` when a
  * profile has it). The desk checks it (`profile-model.ts`), shows it as a ghost of the layout and the
- * plugin set on the runtime's card, and applies it through desk.profiles' own commands: save, then
+ * app set on the runtime's card, and applies it through desk.profiles' own commands: save, then
  * switch. Undo switches back to the profile in force before and removes it (desk.profiles.remove).
  * Where desk.profiles keeps saved profiles is its own business (#286 moves them to files).
  */
 import type {
+  AppInfo,
   BridgeClient,
-  PluginInfo,
   ProfileContribution,
   SettingContribution,
 } from "@endue-ai/bridge";
@@ -25,17 +25,17 @@ import { nameOf, profileModel, profileProblems } from "./profile-model";
 import type { Schemas } from "./schema";
 import { PROFILE, specSchemas } from "./specs";
 
-const PLUGINS = { permission: "plugin:manage" } as const;
+const APPS = { permission: "app:manage" } as const;
 const SCALAR = new Set(["boolean", "integer", "number", "string"]);
 
 const GUIDE = [
-  "A profile is a plugin set plus settings that endue switches as one. plugins.enabled turns plugins",
-  "on and plugins.disabled turns them off; a plugin named in neither keeps its state, except one an",
-  "earlier profile turned off, which comes back: to keep a plugin off, name it in disabled. Turn the",
+  "A profile is an app set plus settings that endue switches as one. apps.enabled turns apps",
+  "on and apps.disabled turns them off; an app named in neither keeps its state, except one an",
+  "earlier profile turned off, which comes back: to keep an app off, name it in disabled. Turn the",
   "apps (kind ui) on and off and leave the desk's own (kind policy) as they are. settings take the",
   "setting names the desk lists, with values of their kind. To lay windows out, set",
   '"desk.shell.mode": {"desktops": [{"id": "1", "name": "Write", "layout": {"surfaces": [{"id":',
-  '"notes", "plugin": "endue.notes", "x": 120, "y": 200, "w": 520, "h": 480, "pinned": false}]}}]}:',
+  '"notes", "app": "endue.notes", "x": 120, "y": 200, "w": 520, "h": 480, "pinned": false}]}}]}:',
   "the desktops in order, 1 to 32 of them, each with a short id (lowercase, digits, -), a short",
   "name and its windows in a 1440 by 900 frame. Give it a short name; the desk makes its id from",
   "the name.",
@@ -47,7 +47,7 @@ export interface ProfileKindOptions {
   commands: { run(id: string, args?: unknown): Promise<unknown> };
   /** The settings in force and their layers. */
   settings: Pick<Settings, "get" | "layer">;
-  /** The settings the plugins that are on declare; the core's own (ADR 0055) are added to them. */
+  /** The settings the apps that are on declare; the core's own (ADR 0055) are added to them. */
   declared(): Record<string, SettingContribution>;
   card: Card;
   schemas?: Schemas;
@@ -63,7 +63,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 export function profileKind(options: ProfileKindOptions): ProposalKind<ProfileContribution> {
   const { bridge, commands, card } = options;
-  // The core declares its settings with no plugin on, and its declaration wins, as in PolicyHub.
+  // The core declares its settings with no app on, and its declaration wins, as in PolicyHub.
   const declared = () => ({ ...options.declared(), ...CORE_SETTINGS });
   let schemas: Schemas | undefined;
   let tool: AskTool | undefined;
@@ -74,9 +74,9 @@ export function profileKind(options: ProfileKindOptions): ProposalKind<ProfileCo
     return schemas;
   };
   const listed = async () => (await commands.run("desk.profiles.list")) as Listed;
-  /** Installed plugins a profile can turn on and off: ready, and not autoload. */
-  const installed = async (): Promise<PluginInfo[]> =>
-    (await bridge.call("plugin.list", { scope: PLUGINS })).plugins.filter(
+  /** Installed apps a profile can turn on and off: ready, and not autoload. */
+  const installed = async (): Promise<AppInfo[]> =>
+    (await bridge.call("app.list", { scope: APPS })).apps.filter(
       (p) => p.status === "ready" && !autoloads(p),
     );
   const turnedOff = async () => {
@@ -85,9 +85,9 @@ export function profileKind(options: ProfileKindOptions): ProposalKind<ProfileCo
     return Array.isArray(value) ? value.filter((p): p is string => typeof p === "string") : [];
   };
   const modelOf = async (value: ProfileContribution) => {
-    const [plugins, off] = await Promise.all([installed(), turnedOff()]);
+    const [apps, off] = await Promise.all([installed(), turnedOff()]);
     const model = profileModel(value, {
-      installed: plugins,
+      installed: apps,
       turnedOff: off,
       settings: options.settings,
       declared: declared(),
@@ -104,7 +104,7 @@ export function profileKind(options: ProfileKindOptions): ProposalKind<ProfileCo
       tool ??= {
         name: "propose_profile",
         description:
-          "Propose one profile for endue (ProfileContribution of specs/plugin/v0) as the person asked: its name, description, the plugins it turns on and off, and its settings. The desk makes its id.",
+          "Propose one profile for endue (ProfileContribution of specs/app/v0) as the person asked: its name, description, the apps it turns on and off, and its settings. The desk makes its id.",
         schema: specs().bundle(PROFILE, { omit: ["id"] }),
       };
       return tool;
@@ -114,16 +114,16 @@ export function profileKind(options: ProfileKindOptions): ProposalKind<ProfileCo
       return compact;
     },
 
-    /** The plugins (name, kind, on or off), the scalar settings with their kinds, the profiles. */
+    /** The apps (name, kind, on or off), the scalar settings with their kinds, the profiles. */
     async context() {
-      const [profiles, plugins] = await Promise.all([listed(), installed()]);
+      const [profiles, apps] = await Promise.all([listed(), installed()]);
       const settings = Object.entries(declared())
         .filter(([, setting]) => SCALAR.has(setting.kind))
         .sort(([a], [b]) => (a < b ? -1 : 1))
         .map(([name, setting]) => [name, setting.choices ?? setting.kind]);
       return {
-        plugins: Object.fromEntries(
-          plugins.map((p) => [
+        apps: Object.fromEntries(
+          apps.map((p) => [
             p.id,
             `${nameOf(p)}, ${p.manifest?.kind ?? "ui"}, ${p.enabled ? "on" : "off"}`,
           ]),
@@ -137,14 +137,14 @@ export function profileKind(options: ProfileKindOptions): ProposalKind<ProfileCo
     async check(answer) {
       if (!isObject(answer)) return { problems: ["/: the answer is not a JSON object"] };
       const { id: _brains, ...rest } = answer;
-      const [profiles, plugins] = await Promise.all([listed(), installed()]);
+      const [profiles, apps] = await Promise.all([listed(), installed()]);
       const taken = new Set(profiles.profiles.map((p) => p.id));
       const base = slugOf(typeof rest.name === "string" ? rest.name : "", "profile");
       let id = base;
       for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
       const value = { id, ...rest } as unknown as ProfileContribution;
       const problems = specs().validate(value, PROFILE);
-      if (problems.length === 0) problems.push(...profileProblems(value, plugins, declared()));
+      if (problems.length === 0) problems.push(...profileProblems(value, apps, declared()));
       return problems.length ? { problems } : { value };
     },
 
@@ -168,7 +168,7 @@ export function profileKind(options: ProfileKindOptions): ProposalKind<ProfileCo
         id,
         name,
         ...(description ? { description } : {}),
-        plugins: value.plugins ?? {},
+        apps: value.apps ?? {},
         settings: value.settings ?? {},
       });
       try {

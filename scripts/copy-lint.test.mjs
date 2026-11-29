@@ -22,20 +22,20 @@ function tree(files) {
   return root;
 }
 
-test("scan reads sources under packages, apps/desk/src and plugins, not tests or vendored code", () => {
+test("scan reads sources under packages, desktop/desk/src and apps, not tests or vendored code", () => {
   const root = tree({
     "packages/runtime/src/a.ts": `x(lang === "ko");`,
     "packages/runtime/src/a.test.ts": `x(lang === "ko");`,
-    "apps/desk/src/b.ts": `x(lang === "ko"); y(lang === "ko");`,
-    "plugins/notes/ui/c.js": `x(lang === "ko");`,
-    "plugins/notes/ui/vendor/d.js": `x(lang === "ko");`,
+    "desktop/desk/src/b.ts": `x(lang === "ko"); y(lang === "ko");`,
+    "apps/notes/ui/c.js": `x(lang === "ko");`,
+    "apps/notes/ui/vendor/d.js": `x(lang === "ko");`,
     "packages/ui/node_modules/e/f.js": `x(lang === "ko");`,
     "packages/runtime/src/clean.ts": `x(1);`,
   });
   assert.deepEqual(scan(root), {
-    "apps/desk/src/b.ts": 2,
+    "desktop/desk/src/b.ts": 2,
     "packages/runtime/src/a.ts": 1,
-    "plugins/notes/ui/c.js": 1,
+    "apps/notes/ui/c.js": 1,
   });
 });
 

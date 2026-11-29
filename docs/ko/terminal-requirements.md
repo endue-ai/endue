@@ -2,14 +2,14 @@
 
 2026-10-31 · Team endue · 2026-11-07 알림 · 창 맞춤 · 검색 · 링크 · 붙이기 · 탭 (#538, ADR 0113) · 2026-11-16 X10 마우스 · OSC 52 · 제목 스택 · 이벤트 커맨드 (issue 319, ADR 0258)
 
-> 터미널 플러그인(`plugins/terminal`, `endue.terminal`)이 프로덕션 수준에서 갖춰야 할 것을 번호를 붙여 적은 문서입니다. `desk-requirements.md` 의 SYSP `terminal`(2단계) · SYS-02 · CORE-01 을 한 플러그인 단위로 펼친 것이고, 그 문서의 ID 를 그대로 가리킵니다. 왜 xterm.js 를 폴더 안에 복사해 두는지는 ADR 0037 이, 코드가 하는 일은 `plugins/terminal/README.md` 가 말합니다. 코드와 어긋나면 이 문서를 고치고, 되돌리기 어려운 갈림길은 ADR 로 남깁니다.
+> 터미널 앱(`apps/terminal`, `endue.terminal`)이 프로덕션 수준에서 갖춰야 할 것을 번호를 붙여 적은 문서입니다. `desk-requirements.md` 의 SYSP `terminal`(2단계) · SYS-02 · CORE-01 을 한 앱 단위로 펼친 것이고, 그 문서의 ID 를 그대로 가리킵니다. 왜 xterm.js 를 폴더 안에 복사해 두는지는 ADR 0037 이, 코드가 하는 일은 `apps/terminal/README.md` 가 말합니다. 코드와 어긋나면 이 문서를 고치고, 되돌리기 어려운 갈림길은 ADR 로 남깁니다.
 
-터미널은 *사용자의 셸을 데스크 안에서 돌리는 표면* 입니다. Emacs 의 `term` 과 VS Code 의 통합 터미널이 하던 일을 endue의 말로 옮깁니다. 프로세스는 코어가 갖고(`proc.*`, 권한 검사 뒤), 플러그인은 화면 · 키 · 세션 · 데스크 통합만 맡습니다. 사람과 에이전트가 같은 손을 쓴다는 약속 3 · 6 이 여기서 가장 직접적으로 시험됩니다.
+터미널은 *사용자의 셸을 데스크 안에서 돌리는 표면* 입니다. Emacs 의 `term` 과 VS Code 의 통합 터미널이 하던 일을 endue의 말로 옮깁니다. 프로세스는 코어가 갖고(`proc.*`, 권한 검사 뒤), 앱은 화면 · 키 · 세션 · 데스크 통합만 맡습니다. 사람과 에이전트가 같은 손을 쓴다는 약속 3 · 6 이 여기서 가장 직접적으로 시험됩니다.
 
 ## 한눈에
 
 ```text
- plugins/terminal (iframe, 공개 SDK 만)
+ apps/terminal (iframe, 공개 SDK 만)
  ├ view.js      xterm.js 6 (vendor/: fit · unicode11 · search · web-links) · 판 · 상태 live region
  │ └ tabs · searchbar · menu   탭 줄(배지 · 이름 · 순서) · 검색 막대 · 우클릭 메뉴
  ├ sessions.js  세션 · proc.* 호출 · 이벤트 · OSC · 데스크 버퍼 · 리로드 스냅샷(snapshot.js)
@@ -18,7 +18,7 @@
  └ shell · keys · theme · output · osc · fit · ime · paste · links · search · spawn
                 기본 셸 · 키 소유 · 테마 · 출력 · OSC 읽기 · 다시 맞추기 · IME · 붙이기 · 링크 · 검색 (DOM 없음, Node 에서 테스트)
           │ proc.spawn{pty} · proc.write · proc.resize · proc.kill        proc.output · proc.exit
- packages/runtime  PluginHost + owners.ts: procId → 그 플러그인에게만 (turn · watch 와 같은 길)
+ packages/runtime  AppHost + owners.ts: procId → 그 앱에게만 (turn · watch 와 같은 길)
           │
  crates/desk-core  core_proc.rs: 권한(명령 · pty) → 프로세스 테이블(호출자 소유) → 이벤트 · 정리(off · 회수)
           │
@@ -31,7 +31,7 @@
 | --- | --- | --- |
 | 쓰는 사람 | 열면 내 셸이 뜨고, 평소 키가 그대로 먹고, 복사 · 붙이기 · 한글이 되고, 창을 나눠도 깨지지 않는다 | TERM-S01 · TERM-I · TERM-E |
 | 꾸미는 사람 | 셸 · 글꼴 · 색 · 키를 설정과 테마로 바꾸고, 프로필 레이아웃에 터미널을 놓는다 | TERM-SET · TERM-E03 · TERM-C06 |
-| 만드는 사람 | 다른 플러그인에서 "여기서 터미널 열기" · "이 프로그램 돌리기" 를 커맨드로 부른다 | TERM-C |
+| 만드는 사람 | 다른 앱에서 "여기서 터미널 열기" · "이 프로그램 돌리기" 를 커맨드로 부른다 | TERM-C |
 | 에이전트 | 프로그램을 돌리고 결과를 읽되, 사람이 허락한 범위에서, 사람이 보는 터미널 안에서 | TERM-P03 · TERM-C03 · TERM-C04 |
 
 ## 하지 않는 것
@@ -67,7 +67,7 @@
 | TERM-S03 | PTY 시작: `pty` 크기는 뷰가 잰 값, `TERM=xterm-256color` · `COLORTERM=truecolor` · `TERM_PROGRAM=endue-desk` 위에 설정 `env`, 시작 폴더는 설정 `cwd`(기본 `~`). 셸 없이 인자 배열로 넘긴다 | 있음 | 0 |
 | TERM-S04 | 세션 여럿: 한 표면에 탭으로, 각각 데스크 버퍼(`desk.buffers.open`)라서 `Mod+B` · `Mod+W` · 버퍼 목록이 그대로 먹는다. 셸이 제목(OSC 0 · 2)을 바꾸면 탭과 버퍼 이름이 따라간다 | 있음 | 0 |
 | TERM-S05 | 종료: 종료 코드 또는 신호를 한 줄로 보이고(`zsh exited with code 1. Press Enter to start it again.`), 판 아래에 Restart · Close 단추가 있는 종료 막대를, 탭에 끝난 표시를 둔다. Enter · Restart · `endue.terminal.restart` 로 다시 시작한다. 실행 중의 restart 는 `term` 을 보내고 종료 뒤 다시 띄운다. 시작 실패(`Not allowed to run fish.`)도 같은 막대 | 있음 | 0 |
-| TERM-S06 | 끝내기: 탭 닫기는 셸에 `hup`. 플러그인이 꺼지면 코어가 그 프로세스를 끝내고, grant 가 회수되면 그 grant 가 덮던 프로세스를 끝낸다(`kill`). 앱이 꺼질 때 남는 프로세스가 없다 | 있음 (off · 회수). 앱 종료 경로는 데스크의 `Core` drop 에 기대고 있어 e2e 로 확인해야 한다 | 0 · 1 |
+| TERM-S06 | 끝내기: 탭 닫기는 셸에 `hup`. 앱이 꺼지면 코어가 그 프로세스를 끝내고, grant 가 회수되면 그 grant 가 덮던 프로세스를 끝낸다(`kill`). 앱이 꺼질 때 남는 프로세스가 없다 | 있음 (off · 회수). 앱 종료 경로는 데스크의 `Core` drop 에 기대고 있어 e2e 로 확인해야 한다 | 0 · 1 |
 | TERM-S07 | 핫리로드 · 표면 크래시: 세션 · procId · 마지막 32 KiB 출력(tail) 을 스냅샷으로 남기고, 다시 올라오면 같은 프로세스에 붙어 tail 을 재생하고 크기를 다시 맞춘다. 리로드 사이에 온 출력은 잃는다(한계, §열린 질문) | 있음 | 0 |
 | TERM-S08 | 작업 폴더: 셸이 OSC 7(`file://host/path`, ConEmu 의 `9;9`)로 알린 폴더를 세션이 기억하고, 새 탭은 화면의 탭이 있는 폴더에서 연다(`endue.terminal.new-tab-folder`: `current` · `setting`). 재시작 뒤 복원: `desk.session` 이 표면을 되살릴 때 마지막 cwd 로 새 셸을 띄운다. 스크롤백은 되살리지 않는다 | 일부 (새 탭 · 리로드 스냅샷의 cwd 있음, 재시작 뒤 복원 없음) | 1 · 2 |
 | TERM-S09 | 닫기 전 확인: 전경 프로세스가 있으면(셸 통합이 알려 줄 때) `desk.buffers.confirm-unsaved` 처럼 묻는다 | 없음 | 2 |
@@ -79,7 +79,7 @@
 
 | ID | 요구사항 | 현재 | 단계 |
 | --- | --- | --- | --- |
-| TERM-E01 | VT100 · xterm 호환 에뮬레이터: 256색 · 트루컬러 · 대체 화면 · 스크롤 영역 · 괄호 붙이기(bracketed paste) · 마우스 리포팅. xterm.js 6 을 플러그인 폴더에 복사해 쓴다(ADR 0037) | 있음 | 0 |
+| TERM-E01 | VT100 · xterm 호환 에뮬레이터: 256색 · 트루컬러 · 대체 화면 · 스크롤 영역 · 괄호 붙이기(bracketed paste) · 마우스 리포팅. xterm.js 6 을 앱 폴더에 복사해 쓴다(ADR 0037) | 있음 | 0 |
 | TERM-E02 | 유니코드 11 폭(한글 · CJK · 이모지) 과 IME 조합 입력(한글). 한글을 치고 지우는 동안 커서와 폭이 맞고, 음절이 빠지거나 두 번 들어가지 않는다: 조합 중 xterm 이 보내는 것을 잡아 두었다가 compositionend 의 글자를 한 번, 그 뒤에 나머지(Enter 등)를 순서대로 보내고, xterm 이 늦게 다시 보내는 같은 글자는 버린다(`ime.js`) | 일부 (코드 · 단위 테스트, 실기 검증 전) | 1 |
 | TERM-E03 | 테마: `--desk-*` 토큰에서 배경 · 글자 · 커서 · 선택을, 밝음 · 어두움 팔레트에서 ANSI 16색을 가져온다. 고대비면 7:1 과 글자색 선택, 동작 줄이기면 커서 깜빡임 끔. 테마가 바뀌면 열린 터미널이 즉시 따라간다 | 있음 | 0 |
 | TERM-E04 | 글꼴 · 크기 설정(`font-family` · `font-size`), 스크롤백(`scrollback`), 데스크 글자 배율(RT-12)을 따라간다. 설정이 바뀌면(`settings.changed`) 열린 터미널이 바로 따른다 | 일부 (설정 · 실행 중 반영, 글자 배율 없음) | 1 |
@@ -107,15 +107,15 @@
 
 | ID | 요구사항 | 현재 | 단계 |
 | --- | --- | --- | --- |
-| TERM-P01 | 매니페스트는 셸 7종(zsh · bash · fish · sh · pwsh · powershell · cmd) 과 `pty` 를 선언한다. 내장 플러그인이라 설치 때 코어가 그대로 허락한다(모든 내장의 정책). 셸은 CORE-03 의 광역 권한이라 permissions 창이 경고 문구를 붙인다(#69). 내장 터미널도 *첫 열기에서 묻게* 할지는 결정 후보(§결정) | 있음 (사전 허락) | 0 · 1 |
+| TERM-P01 | 매니페스트는 셸 7종(zsh · bash · fish · sh · pwsh · powershell · cmd) 과 `pty` 를 선언한다. 내장 앱이라 설치 때 코어가 그대로 허락한다(모든 내장의 정책). 셸은 CORE-03 의 광역 권한이라 permissions 창이 경고 문구를 붙인다(#69). 내장 터미널도 *첫 열기에서 묻게* 할지는 결정 후보(§결정) | 있음 (사전 허락) | 0 · 1 |
 | TERM-P02 | 범위 밖 프로그램(설정의 셸, `run` 의 프로그램)은 `perm.request` 로 한 번 묻고, 거절은 터미널과 상태 줄에 문장으로(`Not allowed to run fish.`). 반복해 묻지 않는다 | 있음 | 0 |
 | TERM-P03 | `endue.terminal.run` 은 셸에 인자를 붙인 호출(`zsh -c …`)을 거부한다. 셸 grant 를 빌려 아무 명령이나 조용히 돌리는 길을 막기 위해서다. 프로그램 자체는 grant 가 없으면 사람에게 묻는다. 호출자는 코어가 `cmd.invoked` 에 기록한다 | 있음 | 0 |
-| TERM-P04 | 환경 위생: 자식 프로세스에 endue의 토큰 · 비밀 · 내부 변수를 넣지 않는다. 플러그인이 더하는 건 `TERM` 류와 사용자가 설정한 `env` 뿐이고, 환경 변수 이름은 식별자 형식만 받는다 | 있음 | 0 |
+| TERM-P04 | 환경 위생: 자식 프로세스에 endue의 토큰 · 비밀 · 내부 변수를 넣지 않는다. 앱이 더하는 건 `TERM` 류와 사용자가 설정한 `env` 뿐이고, 환경 변수 이름은 식별자 형식만 받는다 | 있음 | 0 |
 | TERM-P05 | 셸 주입 없음: 명령은 PATH 이름 또는 경로, 인자는 배열, 입력은 해석 없이 바이트로. 코어는 명령 이름에 공백 · NUL 을 받지 않는다 | 있음 | 0 |
-| TERM-P06 | 소유: 프로세스는 시작한 호출자의 것. 다른 호출자의 procId 는 `not_found`, 이후 호출은 그 명령을 덮는 scope 가 필요, 이벤트는 런타임이 시작한 플러그인에게만 보낸다(owners) | 있음 | 0 |
-| TERM-P07 | 위협 모델(`docs/security/threat-model.md`)에 터미널 항목: 셸은 사용자 권한 그대로이고 플러그인 격리 밖이다. 터미널이 덮는 것(화면 · 키 · 세션)과 덮지 않는 것(셸이 하는 일)을 긋는다 | 없음 | 1 |
-| TERM-P08 | 기록: 에이전트 · 다른 플러그인이 `run` 으로 돌린 프로그램을 `log.write` 로 채널에 남긴다(코어 `log.*` 는 #81 뒤). 사람이 친 입력은 남기지 않는다 | 없음 | 2 |
-| TERM-P09 | 리소스 상한: 플러그인 하나가 띄울 수 있는 프로세스 수 · 출력 속도에 상한을 두고 넘으면 문장으로 거절한다 | 없음 | 2 |
+| TERM-P06 | 소유: 프로세스는 시작한 호출자의 것. 다른 호출자의 procId 는 `not_found`, 이후 호출은 그 명령을 덮는 scope 가 필요, 이벤트는 런타임이 시작한 앱에게만 보낸다(owners) | 있음 | 0 |
+| TERM-P07 | 위협 모델(`docs/security/threat-model.md`)에 터미널 항목: 셸은 사용자 권한 그대로이고 앱 격리 밖이다. 터미널이 덮는 것(화면 · 키 · 세션)과 덮지 않는 것(셸이 하는 일)을 긋는다 | 없음 | 1 |
+| TERM-P08 | 기록: 에이전트 · 다른 앱이 `run` 으로 돌린 프로그램을 `log.write` 로 채널에 남긴다(코어 `log.*` 는 #81 뒤). 사람이 친 입력은 남기지 않는다 | 없음 | 2 |
+| TERM-P09 | 리소스 상한: 앱 하나가 띄울 수 있는 프로세스 수 · 출력 속도에 상한을 두고 넘으면 문장으로 거절한다 | 없음 | 2 |
 
 ### 커맨드와 통합 (TERM-C)
 
@@ -125,8 +125,8 @@
 | TERM-C02 | 키: `` Control+` `` focus(없으면 연다), `Mod+Shift+T` new. 둘 다 터미널 안에서도 데스크에 닿는다 | 있음 | 0 |
 | TERM-C03 | `run { command, args?, cwd?, title? }` 은 `{ session, procId }` 를 답한다. 결과를 읽어야 하는 호출자(에이전트)를 위해 종료까지의 출력을 묶어 답하는 `endue.terminal.capture`(상한과 타임아웃) 를 더한다 | 일부 (`run` 만) | 2 · 3 |
 | TERM-C04 | `send { text, session? }`(타이핑): 사람의 터미널에 글자를 넣는 건 에이전트 승인 정책(AG-04) 뒤에 | 없음 | 3 |
-| TERM-C05 | 다른 플러그인과: files · explorer 의 "여기서 터미널 열기"(`cwd` 인자), 두뇌의 도구 라우팅(CORE-14)에서 `run` 호출 | 일부 (`run` 의 `cwd` 는 있음) | 2 |
-| TERM-C06 | 프로필 레이아웃(`desk.shell.mode`)에 `plugin: endue.terminal` 표면을 놓을 수 있고, display 규칙은 center · 포커스 | 있음 | 0 |
+| TERM-C05 | 다른 앱과: files · explorer 의 "여기서 터미널 열기"(`cwd` 인자), 두뇌의 도구 라우팅(CORE-14)에서 `run` 호출 | 일부 (`run` 의 `cwd` 는 있음) | 2 |
+| TERM-C06 | 프로필 레이아웃(`desk.shell.mode`)에 `app: endue.terminal` 표면을 놓을 수 있고, display 규칙은 center · 포커스 | 있음 | 0 |
 | TERM-C07 | CLI: `desk cmd run endue.terminal.run --args '{…}'` 가 돌고 결과가 JSON 으로 온다(PKG-02) | 있음 (CLI 는 #85) — 확인만 | 1 |
 
 ### 알림 (TERM-N, ADR 0113)
@@ -142,12 +142,12 @@
 | TERM-N05 | 문구: 제목은 `<탭 제목> — <프로그램의 제목>`(없으면 탭 제목), 본문은 이스케이프 · 제어 문자를 빼고 공백을 접어 300자로 자른다(넘으면 `…`) | 있음 | 1 |
 | TERM-N06 | 폭주: 탭마다 10초에 5개, 데스크 전체 10초에 10개. 같은 탭 · 제목 · 본문은 30초에 한 번. 막힌 것은 세어 두었다가 그 탭의 다음 알림이 `(and N more held back)` 으로 말한다 | 있음 | 1 |
 | TERM-N07 | 안 읽음: 안 보는 탭의 알림은 그 탭의 배지(`desk-badge`, 스크린 리더에는 `zsh, 2 unread`)로 세고, 그 탭을 보이거나 포커스하면 지운다 | 있음 | 1 |
-| TERM-N09 | 이벤트 커맨드: 벨 · 프로그램의 알림 · 긴 명령 · 프로그램의 끝이 `endue.terminal.event-commands` 가 그 이벤트에 붙인 데스크 커맨드를 `{ event, session, tab, looking, level, … }` 인자로 돌린다(Emacs 의 `ring-bell-function` 처럼). 보든 안 보든, `bell` · `program-notify` 와 상관없이. 폭주는 알림처럼 막고(`held`), grant 밖 커맨드는 `perm.request` 로 한 번 묻는다. 돌 때마다 코어 버스의 `cmd.invoked` 라 다른 플러그인도 듣는다(ADR 0258) | 있음 (issue 319) | 1 |
-| TERM-N08 | 클릭: 상태 줄의 플러그인 알림(글이 곧 단추), 알림 기록에서 고르기 → 런타임이 `desk.display.show { plugin }` 다음 데스크 요청 `desk.notify.open { notificationId }`. 터미널은 그 알림을 보낸 탭을 보이고 포커스한다. OS 알림(#521)의 클릭도 같은 요청 | 있음 | 1 |
+| TERM-N09 | 이벤트 커맨드: 벨 · 프로그램의 알림 · 긴 명령 · 프로그램의 끝이 `endue.terminal.event-commands` 가 그 이벤트에 붙인 데스크 커맨드를 `{ event, session, tab, looking, level, … }` 인자로 돌린다(Emacs 의 `ring-bell-function` 처럼). 보든 안 보든, `bell` · `program-notify` 와 상관없이. 폭주는 알림처럼 막고(`held`), grant 밖 커맨드는 `perm.request` 로 한 번 묻는다. 돌 때마다 코어 버스의 `cmd.invoked` 라 다른 앱도 듣는다(ADR 0258) | 있음 (issue 319) | 1 |
+| TERM-N08 | 클릭: 상태 줄의 앱 알림(글이 곧 단추), 알림 기록에서 고르기 → 런타임이 `desk.display.show { app }` 다음 데스크 요청 `desk.notify.open { notificationId }`. 터미널은 그 알림을 보낸 탭을 보이고 포커스한다. OS 알림(#521)의 클릭도 같은 요청 | 있음 | 1 |
 
 ### 설정 (TERM-SET)
 
-`contributes.settings` 에 선언하고(`plugin.json`), 시작할 때 `init.get` 으로 읽습니다. 실행 중 바뀌면(`settings.changed`) 열린 터미널이 바로 따릅니다. 값이 종류나 범위를 벗어나면 기본값으로 떨어집니다(SET-04).
+`contributes.settings` 에 선언하고(`app.json`), 시작할 때 `init.get` 으로 읽습니다. 실행 중 바뀌면(`settings.changed`) 열린 터미널이 바로 따릅니다. 값이 종류나 범위를 벗어나면 기본값으로 떨어집니다(SET-04).
 
 | 키 | 기본값 | 뜻 |
 | --- | --- | --- |
@@ -171,8 +171,8 @@
 | 층 | 무엇을 | 어디 | 현재 |
 | --- | --- | --- | --- |
 | 통합 (Rust) | `proc.*` 가 권한 엔진을 지나고(명령 · pty · 소유), 출력과 종료가 호출자에게 순서대로 가고, off · 회수가 프로세스를 끝낸다. 자식은 테스트 바이너리 자신이라 3 OS 에서 돈다 | `crates/desk-core/tests/proc.rs`(10) · `core_proc.rs` 단위(UTF-8 쪼개짐, 2) | 있음 |
-| 단위 (TS) | 세션(시작 · 후보 · 묻기 · 출력 · 입력 · 종료 · 재시작 · 탭 · 버퍼 · run · 리로드), 기본 셸 · 설정, 키 소유, 테마, 매니페스트 | `plugins/terminal/tests`(52) · `packages/runtime/src/owners.test.ts`(7) · `scripts/vendor-xterm.test.mjs`(3) | 있음 |
-| 런타임 (웹) | 실제 iframe 에서 xterm 이 뜨고 키 · 크기 · 테마가 가는지. 브라우저 스텁에 가짜 `proc`(BR-07)이 있어야 한다. 터미널 창이 여러 크기(열기 · 크기 바꾸기 · 반쪽 · 최대화 · 서랍에서 다시)에서 판을 채우는지는 측정과 스냅샷으로(픽스처의 터미널은 카운터 페이지) | `packages/runtime/e2e/terminal-fit.spec.ts` · `terminal-render.spec.ts`(실제 플러그인을 `test.terminal` 로, 대본 PTY 가 지어낸 테스트 패턴을 찍는다: 색 · 밑줄 모양 · 박스 · 넓은 글자 · 상태 줄의 알림 · 제목 스택 · X10 클릭 · OSC 52) | 일부 (창 맞춤 · 그리기 · 알림, 키 입력은 아직) → 1 |
+| 단위 (TS) | 세션(시작 · 후보 · 묻기 · 출력 · 입력 · 종료 · 재시작 · 탭 · 버퍼 · run · 리로드), 기본 셸 · 설정, 키 소유, 테마, 매니페스트 | `apps/terminal/tests`(52) · `packages/runtime/src/owners.test.ts`(7) · `scripts/vendor-xterm.test.mjs`(3) | 있음 |
+| 런타임 (웹) | 실제 iframe 에서 xterm 이 뜨고 키 · 크기 · 테마가 가는지. 브라우저 스텁에 가짜 `proc`(BR-07)이 있어야 한다. 터미널 창이 여러 크기(열기 · 크기 바꾸기 · 반쪽 · 최대화 · 서랍에서 다시)에서 판을 채우는지는 측정과 스냅샷으로(픽스처의 터미널은 카운터 페이지) | `packages/runtime/e2e/terminal-fit.spec.ts` · `terminal-render.spec.ts`(실제 앱을 `test.terminal` 로, 대본 PTY 가 지어낸 테스트 패턴을 찍는다: 색 · 밑줄 모양 · 박스 · 넓은 글자 · 상태 줄의 알림 · 제목 스택 · X10 클릭 · OSC 52) | 일부 (창 맞춤 · 그리기 · 알림, 키 입력은 아직) → 1 |
 | 앱 e2e | 실제 셸에서 `echo hello` 가 화면에 보이고, 닫으면 프로세스가 없다(Linux) | `e2e/specs` | 없음 → 1 |
 | 성능 | TERM-E10 의 예산 | 야간 | 없음 → 1 · 4 |
 
@@ -180,12 +180,12 @@
 
 | 질문 | 결정 · 추천 | 왜 |
 | --- | --- | --- |
-| 에뮬레이터 | **xterm.js 6 을 플러그인 폴더(`ui/vendor/`)에 고정 버전으로 복사. 결정됨 (ADR 0037)** | 플러그인은 폴더 그대로 돌아야 하고(ADR 0012), CSP 가 폴더 밖 스크립트를 막는다. 직접 만든 VT 파서는 프로덕션이 아니다 |
+| 에뮬레이터 | **xterm.js 6 을 앱 폴더(`ui/vendor/`)에 고정 버전으로 복사. 결정됨 (ADR 0037)** | 앱은 폴더 그대로 돌아야 하고(ADR 0012), CSP 가 폴더 밖 스크립트를 막는다. 직접 만든 VT 파서는 프로덕션이 아니다 |
 | 내장 터미널의 셸 grant | 추천: 내장 정책대로 사전 허락을 유지하되, permissions 창의 광역 경고를 터미널 첫 열기에서도 한 번 보인다. "첫 열기에서 묻기" 로 바꾸려면 내장 전체의 정책이라 ADR | 셸은 사용자 권한 그대로다. 묻는 건 옳지만 내장만 예외로 두면 정책이 둘이 된다 |
 | 로그인 셸 발견 | 추천: `init.get` 에 `platform { os, shell }` 을 더하거나 `proc.defaultShell` 원시 기능. 명세 먼저(BR), SYS 에 한 줄 | 샌드박스 프레임은 환경을 볼 수 없고, 후보 순서는 fish 사용자를 놓친다 |
 | 클립보드 | BR-06 의 `clipboard:read` · `clipboard:write` 가 오면 그걸로. 그때까지 네이티브 paste 이벤트 | 권한 모델 밖에서 Clipboard API 를 부르지 않는다 |
 | 출력 묶음 | 열린 질문. 코어는 8 KiB 단위로 읽고 이벤트마다 postMessage 한 번. 폭주 때 런타임 또는 코어가 묶어야 하면 측정 뒤(TERM-E10) | 지금은 xterm 의 쓰기 버퍼가 받아 낸다. 숫자 없이 고치지 않는다 |
-| `run` 의 셸+인자 | 거부. 결정됨(이 변경) | 셸 grant 로 임의 명령을 조용히 돌리는 우회를 플러그인 층에서 막는다. 코어의 grant 는 명령 이름까지만 본다 |
+| `run` 의 셸+인자 | 거부. 결정됨(이 변경) | 셸 grant 로 임의 명령을 조용히 돌리는 우회를 앱 층에서 막는다. 코어의 grant 는 명령 이름까지만 본다 |
 
 ## 단계
 

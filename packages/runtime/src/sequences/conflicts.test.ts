@@ -4,7 +4,7 @@ import { conflictText, lintLines } from "./report";
 
 const keysYaml = (line: number) => ({ file: "~/.desk/keys.yaml", line });
 const manifest = (n: number) => ({
-  file: "/desk/plugins/notes/plugin.json",
+  file: "/desk/apps/notes/app.json",
   path: `contributes.keys[${n}]`,
 });
 
@@ -32,12 +32,12 @@ describe("the conflict resolver", () => {
       by: { command: "example.todo.sort", owner: "example.todo" },
     });
     expect(conflictText(conflicts[0] ?? ({} as never), { platform: "mac" })).toBe(
-      "⌘K ⌘S for example.notes.save-all (/desk/plugins/notes/plugin.json contributes.keys[0]) is replaced by example.todo.sort (plugin example.todo)",
+      "⌘K ⌘S for example.notes.save-all (/desk/apps/notes/app.json contributes.keys[0]) is replaced by example.todo.sort (app example.todo)",
     );
   });
 
   it("reports a shorter key that shadows a sequence: the higher layer's binding wins", () => {
-    // The person binds Mod+K; a plugin's Mod+K Mod+S can then never be reached.
+    // The person binds Mod+K; an app's Mod+K Mod+S can then never be reached.
     const entries: KeyEntry[] = [
       {
         key: "Mod+K Mod+S",
@@ -58,7 +58,7 @@ describe("the conflict resolver", () => {
       },
     ]);
     expect(lintLines(conflicts, { platform: "other" })).toEqual([
-      "/desk/plugins/notes/plugin.json contributes.keys[1]: info: Ctrl+K Ctrl+S for example.notes.save-all (/desk/plugins/notes/plugin.json contributes.keys[1]) cannot be reached: Ctrl+K runs desk.palette.open (~/.desk/keys.yaml:4)",
+      "/desk/apps/notes/app.json contributes.keys[1]: info: Ctrl+K Ctrl+S for example.notes.save-all (/desk/apps/notes/app.json contributes.keys[1]) cannot be reached: Ctrl+K runs desk.palette.open (~/.desk/keys.yaml:4)",
     ]);
   });
 
@@ -74,7 +74,7 @@ describe("the conflict resolver", () => {
         kind: "shadowed",
         severity: "info",
         binding: { combo: "Meta+K", command: "desk.palette.open", layer: "default" },
-        by: { combo: "Meta+K Meta+S", layer: "plugin" },
+        by: { combo: "Meta+K Meta+S", layer: "app" },
       },
     ]);
     expect(conflictText(conflicts[0] ?? ({} as never), { platform: "mac" })).toMatch(
@@ -129,7 +129,7 @@ describe("the conflict resolver", () => {
     ]);
   });
 
-  it("orders by precedence, personal > plugin > default, whatever order the layers come in", () => {
+  it("orders by precedence, personal > app > default, whatever order the layers come in", () => {
     const entries: KeyEntry[] = [
       { key: "Mod+J", command: "example.person.jump", owner: "person" },
       { key: "Mod+J", command: "example.notes.jump", owner: "example.notes" },

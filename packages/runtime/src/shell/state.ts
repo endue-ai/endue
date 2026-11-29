@@ -114,7 +114,7 @@ export interface DeskState {
   /** What is put away: never a surface that a desktop places (#4). */
   drawer: DrawerItem[];
   /**
-   * Plugin surfaces the runtime handed to the shell's windows (ADR 0040), in mount order, each with
+   * App surfaces the runtime handed to the shell's windows (ADR 0040), in mount order, each with
    * the slot its window takes while no layout places it and the canvas's pan when it arrived.
    */
   adopted: Adopted[];

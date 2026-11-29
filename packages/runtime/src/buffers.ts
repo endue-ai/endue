@@ -1,30 +1,30 @@
 /**
- * The buffer list (like Emacs's buffers): what is open, apart from where it shows. Every plugin
- * surface on the grid is a buffer; a plugin may open more (a file each, say) and shows them in its
+ * The buffer list (like Emacs's buffers): what is open, apart from where it shows. Every app
+ * surface on the grid is a buffer; an app may open more (a file each, say) and shows them in its
  * own surface. The list keeps the order buffers were used in, most recent first.
  */
 
 export interface Buffer {
   id: string;
   name: string;
-  /** The plugin that shows it. */
-  plugin: string;
+  /** The app that shows it. */
+  app: string;
   /**
-   * The plugin's window that shows it, when that is not its first (ADR 0212): `<plugin>@<n>`.
-   * Absent: the plugin's first window, whose key is the plugin id.
+   * The app's window that shows it, when that is not its first (ADR 0212): `<app>@<n>`.
+   * Absent: the app's first window, whose key is the app id.
    */
   instance?: string;
   /** The file it holds, as a bridge path, when it holds one. */
   path?: string;
   /** Changed since it was opened or saved. */
   modified: boolean;
-  /** The plugin's own surface rather than a buffer the plugin opened. */
+  /** The app's own surface rather than a buffer the app opened. */
   surface: boolean;
 }
 
-/** The key of the window that shows a buffer: its instance, or its plugin's first window. */
-export function windowOf(buffer: Pick<Buffer, "plugin" | "instance">): string {
-  return buffer.instance ?? buffer.plugin;
+/** The key of the window that shows a buffer: its instance, or its app's first window. */
+export function windowOf(buffer: Pick<Buffer, "app" | "instance">): string {
+  return buffer.instance ?? buffer.app;
 }
 
 export type BufferPatch = Partial<Pick<Buffer, "name" | "modified" | "path">>;
@@ -105,26 +105,24 @@ export class Buffers {
     return this.list().find((buffer) => buffer.path === path);
   }
 
-  /** A plugin's buffers, in every window of it, most recently used first. */
-  ofPlugin(plugin: string): Buffer[] {
-    return this.list().filter((buffer) => buffer.plugin === plugin);
+  /** An app's buffers, in every window of it, most recently used first. */
+  ofApp(app: string): Buffer[] {
+    return this.list().filter((buffer) => buffer.app === app);
   }
 
-  /** The buffers one window of a plugin shows (by its key: the plugin id for its first). */
+  /** The buffers one window of an app shows (by its key: the app id for its first). */
   ofWindow(key: string): Buffer[] {
     return this.list().filter((buffer) => windowOf(buffer) === key);
   }
 
   /**
-   * The buffer `step` places from `from` in a stable order (by plugin, then name), wrapping around,
+   * The buffer `step` places from `from` in a stable order (by app, then name), wrapping around,
    * for next and previous. Undefined when there are none.
    */
   step(from: string | undefined, step: number): Buffer | undefined {
     const order = [...this.#byId.values()].sort(
       (a, b) =>
-        a.plugin.localeCompare(b.plugin) ||
-        a.name.localeCompare(b.name) ||
-        a.id.localeCompare(b.id),
+        a.app.localeCompare(b.app) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
     );
     if (order.length === 0) return undefined;
     const at = order.findIndex((buffer) => buffer.id === from);
@@ -144,18 +142,16 @@ export class Buffers {
   }
 
   /**
-   * Whether buffers may go: the buffers of `plugins` (their windows' keys) as the window showing
+   * Whether buffers may go: the buffers of `apps` (their windows' keys) as the window showing
    * them closes, or every buffer as the desk quits. Each guard is asked in turn, and the first that
    * says no keeps them.
    */
   async mayGo(
     leaving: Leaving,
-    options: { plugins?: readonly string[]; asking?: () => void } = {},
+    options: { apps?: readonly string[]; asking?: () => void } = {},
   ): Promise<boolean> {
-    const { plugins, asking = () => {} } = options;
-    const buffers = this.list().filter(
-      (b) => plugins === undefined || plugins.includes(windowOf(b)),
-    );
+    const { apps, asking = () => {} } = options;
+    const buffers = this.list().filter((b) => apps === undefined || apps.includes(windowOf(b)));
     if (buffers.length === 0) return true;
     for (const guard of [...this.#guards]) {
       if (!(await guard({ buffers, leaving, asking }))) return false;

@@ -6,7 +6,7 @@
 
 use desk_wm::{Rect, SpreadModel, SpreadWindow, drawn_box, lifted_box, spread_slots, spread_stage};
 
-/// The dock's top, up from the app's bottom: the bottom edge's 72 px (`plugins/display`) over the
+/// The dock's top, up from the app's bottom: the bottom edge's 72 px (`apps/display`) over the
 /// status line's 28 px track (`packages/runtime/src/desk.css`).
 const DOCK: f64 = 100.0;
 /// The app's first size, the smallest it takes, and the others a person's display gives it.

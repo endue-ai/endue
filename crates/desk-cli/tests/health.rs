@@ -1,5 +1,5 @@
-//! `desk doctor` (ADR 0061): offline, it lists the plugins the runtime quarantined (`desk`'s store
-//! key `plugins.quarantined` in store.json) and every `.broken` file in the data folder and the views
+//! `desk doctor` (ADR 0061): offline, it lists the apps the runtime quarantined (`desk`'s store
+//! key `apps.quarantined` in store.json) and every `.broken` file in the data folder and the views
 //! folder. It exits 0 unless `--data` names no folder; `--json` prints `{ quarantined, broken }`.
 
 use std::fs;
@@ -35,17 +35,17 @@ fn doctor(home: &Path, data: &Path, json: bool) -> std::process::Output {
 }
 
 #[test]
-fn doctor_lists_quarantined_plugins_and_broken_files() {
+fn doctor_lists_quarantined_apps_and_broken_files() {
     let home = temp("lists");
     let data = home.join("data");
     let views = home.join(".desk/views");
     fs::create_dir_all(&data).unwrap();
     fs::create_dir_all(&views).unwrap();
-    let store = json!({ "desk": { "plugins.quarantined": [
+    let store = json!({ "desk": { "apps.quarantined": [
         { "id": "example.throws", "version": "0.1.0", "at": "2026-11-02T09:00:00Z" }
     ] } });
     fs::write(data.join("store.json"), store.to_string()).unwrap();
-    fs::write(data.join("plugins.json.broken"), "{").unwrap();
+    fs::write(data.join("apps.json.broken"), "{").unwrap();
     fs::write(views.join("torn.yaml.broken"), "id: [").unwrap();
 
     let out = doctor(&home, &data, false);
@@ -55,7 +55,7 @@ fn doctor_lists_quarantined_plugins_and_broken_files() {
         text.contains("quarantined\texample.throws\t0.1.0"),
         "{text}"
     );
-    assert!(text.contains("plugins.json.broken"), "{text}");
+    assert!(text.contains("apps.json.broken"), "{text}");
     assert!(text.contains("torn.yaml.broken"), "{text}");
 
     let out = doctor(&home, &data, true);
@@ -70,11 +70,7 @@ fn doctor_lists_quarantined_plugins_and_broken_files() {
         .map(|path| path.as_str().unwrap().to_owned())
         .collect();
     assert_eq!(broken.len(), 2, "{broken:?}");
-    assert!(
-        broken
-            .iter()
-            .any(|path| path.ends_with("plugins.json.broken"))
-    );
+    assert!(broken.iter().any(|path| path.ends_with("apps.json.broken")));
     assert!(broken.iter().any(|path| path.ends_with("torn.yaml.broken")));
 }
 

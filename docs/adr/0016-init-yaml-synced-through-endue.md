@@ -9,7 +9,7 @@ decision-makers: Team endue
 ## Context and Problem Statement
 
 Emacs reads `init.el` at every start, and people carry that one file from machine to machine. Desk's
-design names its boot config "modes (a plugin set plus settings)", but there was no file a person
+design names its boot config "modes (an app set plus settings)", but there was no file a person
 could read, edit and take to another desk. The setup should follow the person through their endue
 account. endue does not serve sync yet, but the core's half of it (what to push, what to pull, what to
 do when both sides changed, what to do offline) can be built and tested now.
@@ -18,7 +18,7 @@ do when both sides changed, what to do offline) can be built and tested now.
 
 * People read and edit their setup by hand, with comments, like `init.el`
 * Every desk of a person starts the same way, and no edit made on either side is lost
-* The core owns sync, as it owns the brain conversation (ADR 0014); plugins never hold credentials
+* The core owns sync, as it owns the brain conversation (ADR 0014); apps never hold credentials
 * endue's server arrives later without changing the core's sync logic
 * Offline is a normal state
 
@@ -42,9 +42,9 @@ person's comments and layout as they wrote them.
 * File: `~/.desk/init.yaml`, or the file `DESK_INIT` names. A missing file is written from the
   template. A file that does not parse or match the schema is never overwritten: the defaults (or the
   last setup that matched) stay in force, and the problem is reported with where it is.
-* Format v0: `version`, `mode`, `plugins.disabled`, `settings` (key to any JSON value) and
+* Format v0: `version`, `mode`, `apps.disabled`, `settings` (key to any JSON value) and
   `sync.enabled`. Unknown keys are refused, so typos surface; new keys come with a new `version`,
-  which an older desk refuses. Plugins in `plugins.disabled` start disabled without changing their
+  which an older desk refuses. Apps in `apps.disabled` start disabled without changing their
   persisted flag.
 * Sync compares three versions: the file, endue's copy (with a revision) and the base, the last
   version both agreed on (revision and digest, in `sync.json` in the data folder). The side that
@@ -54,7 +54,7 @@ person's comments and layout as they wrote them.
   neither pushed nor pulled, so a copy from a newer desk stays on endue until this desk is updated.
   A push names its base revision, and a push from a stale base becomes a conflict.
 * Until endue serves sync, `MockRemote` keeps "endue's" copy in `sync-mock.json` in the data folder.
-  The app syncs once at start, before plugins install.
+  The app syncs once at start, before apps install.
 
 ### Consequences
 
@@ -65,7 +65,7 @@ person's comments and layout as they wrote them.
   check a file against the same schema.
 * Bad, because the unit is the whole file: edits to different keys on two desks conflict, not merge.
 * Bad, because nothing calls `resolve_init` yet; a UI or bridge method comes later (spec first).
-* Bad, because plugins cannot read `settings` yet; that also needs a bridge method.
+* Bad, because apps cannot read `settings` yet; that also needs a bridge method.
 * Bad, because the core gains a YAML parser (`yaml_serde`).
 * Bad, because sync runs only at start; the real client needs a short timeout so start-up never
   waits on the network.

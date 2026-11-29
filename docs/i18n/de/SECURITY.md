@@ -30,11 +30,11 @@ Sicherheitskorrekturen.
 
 ## Geltungsbereich
 
-Im Geltungsbereich: die Desktop-App, die Rust-Crates, die TypeScript-Pakete, die eingebauten Plugins und
-das Berechtigungsmodell der Bridge (greift ein Plugin oder Agent ohne Berechtigung auf ein Primitiv zu,
+Im Geltungsbereich: die Desktop-App, die Rust-Crates, die TypeScript-Pakete, die eingebauten Apps und
+das Berechtigungsmodell der Bridge (greift eine App oder Agent ohne Berechtigung auf ein Primitiv zu,
 ist das eine Sicherheitslücke).
 
-Nicht im Geltungsbereich: Plugins von Drittanbietern sowie Dienste außerhalb dieses Repositorys (diese
+Nicht im Geltungsbereich: Apps von Drittanbietern sowie Dienste außerhalb dieses Repositorys (diese
 bitte unter derselben Adresse an endue melden).
 
 ## Bedrohungsmodell

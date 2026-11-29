@@ -56,5 +56,5 @@ read, and no theme file changes.
 ## More Information
 
 Code: `packages/runtime/src/theme.ts` (`opaqueWindows`). Tests: `packages/runtime/src/theme.test.ts`
-("a window shows nothing of the windows under it"), `plugins/theme-glass/tests/theme.test.ts`.
+("a window shows nothing of the windows under it"), `apps/theme-glass/tests/theme.test.ts`.
 `docs/design-system.md` (Material) says it. No section of `docs/ko/desk-structure.md` changes.

@@ -31,12 +31,12 @@
 .surface.is-dragging { user-select: none; }
 /* A frame would swallow the pointer mid-drag; while anything is dragged, frames get none. */
 .is-grabbing iframe { pointer-events: none; }
-/* A plugin's surface in a pane fills it; its own section has no border of its own there. One cell
+/* An app's surface in a pane fills it; its own section has no border of its own there. One cell
    that its content cannot widen: the frame's own 300 × 150 never sizes the track (issue 538). */
-.plugin-pane { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: 100%; min-height: 0; }
-.plugin-pane > .desk-surface { grid-area: 1 / 1; }
-.plugin-off { margin: 0; padding: var(--space-4); color: var(--desk-text-muted); font-size: var(--text-sm); }
-/* A running plugin's notice in the status line is a button that opens what it is about (ADR 0113):
+.app-pane { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: 100%; min-height: 0; }
+.app-pane > .desk-surface { grid-area: 1 / 1; }
+.app-off { margin: 0; padding: var(--space-4); color: var(--desk-text-muted); font-size: var(--text-sm); }
+/* A running app's notice in the status line is a button that opens what it is about (ADR 0113):
    it reads as the line's text, and takes the pointer although the desk's layer does not. */
 .desk-status .desk-status-open {
   padding: 0;

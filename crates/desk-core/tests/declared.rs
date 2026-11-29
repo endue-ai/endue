@@ -1,7 +1,7 @@
-//! A plugin is asked for, granted and allowed only what its manifest declares (ADR 0260): a scope no
-//! declaration covers is refused without asking anyone, whatever the plugin holds; one it declares is
+//! An app is asked for, granted and allowed only what its manifest declares (ADR 0260): a scope no
+//! declaration covers is refused without asking anyone, whatever the app holds; one it declares is
 //! asked as before; a declared `*` lets any host or program be asked, never `*` itself; and callers
-//! that are not installed plugins keep their own rules (agents: their allowlist, ADR 0072 and 0268).
+//! that are not installed apps keep their own rules (agents: their allowlist, ADR 0072 and 0268).
 
 mod support;
 
@@ -12,7 +12,7 @@ use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use desk_bridge::{BridgeError, ErrorCode, Permission, PluginStatus};
+use desk_bridge::{AppStatus, BridgeError, ErrorCode, Permission};
 use desk_core::{Core, Prompter};
 use desk_sys::shell::Opener;
 use serde_json::{Value, json};
@@ -54,16 +54,16 @@ impl Opener for Fake {
     }
 }
 
-/// Install `id`, a UI plugin declaring `permissions`, from a folder under `home`.
+/// Install `id`, a UI app declaring `permissions`, from a folder under `home`.
 fn install(core: &Core, home: &Path, id: &str, permissions: Value, built_in: bool) -> PathBuf {
-    let dir = home.join("plugins").join(id);
+    let dir = home.join("apps").join(id);
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>hello</p>").unwrap();
     let manifest = json!({ "id": id, "version": "0.1.0", "kind": "ui",
         "entry": "ui/index.html", "permissions": permissions });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    let info = core.install_plugin(&dir, built_in);
-    assert_eq!(info.status, PluginStatus::Ready, "{:?}", info.error);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    let info = core.install_app(&dir, built_in);
+    assert_eq!(info.status, AppStatus::Ready, "{:?}", info.error);
     dir
 }
 
@@ -148,7 +148,7 @@ fn a_declared_scope_without_a_grant_is_asked() {
     }
     assert_eq!(person.asked(), 3);
 
-    // A plugin that declares the scope itself is asked for it as today.
+    // An app that declares the scope itself is asked for it as today.
     install(&core, &home, REMOTE, json!([calendar_read()]), false);
     assert_eq!(request(&core, REMOTE, calendar_read())["granted"], true);
     assert_eq!(person.asked(), 4);
@@ -181,8 +181,8 @@ fn an_undeclared_scope_is_permission_denied_whatever_is_held() {
     // Its next version declares only the notes.
     let manifest = json!({ "id": VIEWER, "version": "0.2.0", "kind": "ui",
         "entry": "ui/index.html", "permissions": [notes_read()] });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    core.install_plugin(&dir, false);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    core.install_app(&dir, false);
 
     let read = read_today(&core, VIEWER).unwrap_err();
     assert_eq!(read.code, ErrorCode::PermissionDenied);
@@ -252,7 +252,7 @@ fn a_star_declaration_lets_any_host_or_program_be_asked_but_never_a_star() {
 }
 
 #[test]
-fn callers_that_are_not_plugins_keep_their_rules() {
+fn callers_that_are_not_apps_keep_their_rules() {
     let home = home("declared-others");
     let file = home.join("init.yaml");
     let init =
@@ -283,7 +283,7 @@ fn callers_that_are_not_plugins_keep_their_rules() {
     assert_eq!(request(&core, "agent:mira", notes)["granted"], true);
     assert_eq!(person.asked(), 3);
 
-    // An agent without an allowlist runs a command an installed plugin offers agents without a
+    // An agent without an allowlist runs a command an installed app offers agents without a
     // question (ADR 0268, ADR 0367).
     let command = json!({ "id": "example.viewer.show", "title": "Show",
         "description": "Show the note.", "agent": true });
@@ -292,7 +292,7 @@ fn callers_that_are_not_plugins_keep_their_rules() {
         "scope": { "permission": "cmd:invoke", "ids": ["example.viewer.show"] } });
     call(&core, "agent:theo", "cmd.invoke", invoke).unwrap();
     assert_eq!(person.asked(), 3);
-    // One the plugin keeps for the person asks first, once for the session.
+    // One the app keeps for the person asks first, once for the session.
     let kept = json!({ "id": "example.viewer.clear", "title": "Clear" });
     call(&core, VIEWER, "cmd.register", kept).unwrap();
     let invoke = json!({ "id": "example.viewer.clear",

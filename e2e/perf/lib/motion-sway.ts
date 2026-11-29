@@ -70,7 +70,7 @@ export interface Pictures {
   unfit: number;
   /** By window surface, the frames its picture was cut and padded. */
   windows: Record<string, { cut: number; padded: number }>;
-  /** Frames where a pane's plugin showed a picture of another size than its pane, cut or padded
+  /** Frames where a pane's app showed a picture of another size than its pane, cut or padded
    * in a frame of another size (ADR 0227). */
   paneUnfit: number;
   /** Frames where the desk's own page was laid out for another size than the scene drawn with it

@@ -22,7 +22,7 @@ const epoch = Date.parse("2026-11-15T09:00:00.000Z");
 
 const at = (id: string, x: number, more: Partial<SurfacePlacement> = {}): SurfacePlacement => ({
   id,
-  plugin: `endue.${id}`,
+  app: `endue.${id}`,
   x,
   y: 200,
   w: 400,
@@ -60,7 +60,7 @@ async function desk() {
   } as unknown as ShellCtx;
   await edit(ctx, { op: "adopt", id: "endue.mail", title: "Mail" });
   await wm.edit([
-    place("1", at("endue.mail", 300, { plugin: "endue.mail" })),
+    place("1", at("endue.mail", 300, { app: "endue.mail" })),
     place("1", at("window-1", 800, { panes: split })),
     place("2", at("tomorrow", 700)),
     { op: "focus", window: "endue.mail" },

@@ -3,11 +3,11 @@
 // sleeping. The dock's tiles are pressed with their own click (support/desk.ts, press): the canvas map
 // sits over the dock's end at 1280x800.
 //
-// A surface put away from the dock stays away: the flag is in plugins.json. One opened and in use
+// A surface put away from the dock stays away: the flag is in apps.json. One opened and in use
 // comes back focused: the desk.session record in store.json. The dock is endue.dock, the runtime's
 // bottom edge inside the shell's mode layer, on under the Default profile that
-// e2e/fixtures/init-no-first-run.yaml keeps; the shell's own drawer cannot put a plugin surface away or
-// bring one back, so the case stays on the dock. plugins/shell's sample profiles turn the dock off, so
+// e2e/fixtures/init-no-first-run.yaml keeps; the shell's own drawer cannot put an app surface away or
+// bring one back, so the case stays on the dock. apps/shell's sample profiles turn the dock off, so
 // no spec runs under them.
 //
 // The shell's own part of desk.session (`parts.shell`) is checked with the desktop switcher in the
@@ -29,17 +29,17 @@ import { deskNow, onScreen } from "../support/windows";
 const HELLO = "e2e.hello";
 const DOCK = "endue.dock";
 
-/** A press on the title bar of plugin `plugin`'s window, as the person gives it (ADR 0201). */
-async function pressTitleOf(plugin: string): Promise<void> {
-  const win = onScreen(await deskNow()).find((w) => w.panes.some((p) => p.plugin === plugin));
-  if (!win) throw new Error(`${plugin} has no window on the desk`);
+/** A press on the title bar of app `app`'s window, as the person gives it (ADR 0201). */
+async function pressTitleOf(app: string): Promise<void> {
+  const win = onScreen(await deskNow()).find((w) => w.panes.some((p) => p.app === app));
+  if (!win) throw new Error(`${app} has no window on the desk`);
   await click(titleAt(win, win.w / 2));
 }
-const TILE = `button.tile[data-plugin="${HELLO}"]`;
+const TILE = `button.tile[data-app="${HELLO}"]`;
 const tile = () => $(TILE);
 const desktop = (n: number) => $(`${SYSTEM} [data-desktop="${n}"]`);
 
-type Plugins = { enabled?: Record<string, boolean> };
+type Apps = { enabled?: Record<string, boolean> };
 type Store = {
   desk?: { session?: { focused?: string | null; parts?: { shell?: { desktop?: number } } } };
 };
@@ -60,8 +60,8 @@ describe("session: the shell across a relaunch", () => {
     });
     await expectSurface(HELLO, false);
     await waitForData(
-      "plugins.json",
-      (value) => (value as Plugins | undefined)?.enabled?.[HELLO] === false,
+      "apps.json",
+      (value) => (value as Apps | undefined)?.enabled?.[HELLO] === false,
       `${HELLO} turned off`,
     );
 

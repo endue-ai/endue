@@ -1,16 +1,16 @@
-// Test page: the terminal plugin (plugins/terminal) over the desk.* policies on the browser stub
+// Test page: the terminal app (apps/terminal) over the desk.* policies on the browser stub
 // (issue 319), its PTY scripted: proc.spawn starts nothing, proc.write is recorded, and the test
 // prints the test pattern (terminal-pattern.ts) and more with __terminal.print.
-// The shell page keeps endue.terminal for its counter (terminal-fit.spec.ts), so the plugin runs
+// The shell page keeps endue.terminal for its counter (terminal-fit.spec.ts), so the app runs
 // here as test.terminal, with its permissions and without its commands. Never shipped.
-import type { BridgeEvent, PluginManifest } from "@endue-ai/bridge";
-import terminalManifest from "../../../../plugins/terminal/plugin.json";
+import type { AppManifest, BridgeEvent } from "@endue-ai/bridge";
+import terminalManifest from "../../../../apps/terminal/app.json";
 import "../../src/desk.css";
 import { browserCore, memoryStore } from "../../src/bridge/core";
 import { createRuntime, ManualClock } from "../../src/index";
 import { PATTERN } from "./terminal-pattern";
 
-const manifests = import.meta.glob<PluginManifest>("../../../../plugins/*/plugin.json", {
+const manifests = import.meta.glob<AppManifest>("../../../../apps/*/app.json", {
   eager: true,
   import: "default",
 });
@@ -20,14 +20,12 @@ const policies = Object.values(manifests).filter(
 
 const ID = "test.terminal";
 const terminal = {
-  ...(terminalManifest as PluginManifest),
+  ...(terminalManifest as AppManifest),
   id: ID,
   contributes: {
-    display: [
-      { match: { plugin: ID }, area: "center", size: { columns: 1, rows: 1 }, focus: true },
-    ],
+    display: [{ match: { app: ID }, area: "center", size: { columns: 1, rows: 1 }, focus: true }],
   },
-} as PluginManifest;
+} as AppManifest;
 
 let emit: (event: BridgeEvent) => void = () => {};
 const writes: Array<{ data: string; encoding: string }> = [];
@@ -73,7 +71,7 @@ const runtime = createRuntime({
   bridge: core.client,
   clock,
   platform: "other",
-  plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+  apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 
 window.__desk = { clock, runtime, stub: core.stub, commands: [] };

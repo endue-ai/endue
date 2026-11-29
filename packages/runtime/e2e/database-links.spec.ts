@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 // Following a foreign key from endue.database's grid (PG-41, #468) on the browser stub: the fixture's
 // PostgreSQL connection `fixture-pg` answers the schema cache from the shop catalog, whose orders
-// point at people (orders_person_fkey), and pages both tables (plugins/database/tests/
+// point at people (orders_person_fkey), and pages both tables (apps/database/tests/
 // links-fixture.ts). The person cells are drawn as links; `g` opens people filtered to the row, its
 // quick filter a chip, and `b` comes back to the orders.
 const SURFACE = '[data-surface="endue.database"]';
@@ -13,9 +13,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

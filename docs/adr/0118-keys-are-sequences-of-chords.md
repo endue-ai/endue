@@ -11,17 +11,17 @@ decision-makers: Team endue
 A binding was one chord (`KeyCombo`), and `resolveKeymap` kept one binding per chord, the last of
 its layer order. The person asked for shortcuts that extend without limit, with Emacs-style prefixes
 of any depth, and for them never to conflict. With one chord per binding the keymap runs out of
-memorable chords, and a later plugin silently took a key from an earlier one. How is a key written,
-how does the desk wait for the rest of it (also when the focus is in a plugin's frame), how long does
+memorable chords, and a later app silently took a key from an earlier one. How is a key written,
+how does the desk wait for the rest of it (also when the focus is in an app's frame), how long does
 it wait, and what happens when two bindings want the same key or one is the prefix of another?
 
 ## Decision Drivers
 
-* Every existing binding, plugin manifest and `keys.yaml` keeps working and means the same
+* Every existing binding, app manifest and `keys.yaml` keeps working and means the same
 * Any depth, anywhere a key is bound: core defaults, `contributes.keys`, `~/.desk/keys.yaml`, the
   rebinder
 * No binding is ever dropped without a word, and the word names the file and line to fix
-* Plain keys after a prefix (`Ctrl+C p f`) must work while a plugin frame has the focus, without
+* Plain keys after a prefix (`Ctrl+C p f`) must work while an app frame has the focus, without
   changing the frame protocol (#544 owns it)
 * Keyboard-only and slow typists are not punished; the person can always see that the desk waits
 
@@ -38,7 +38,7 @@ Chosen option: "a string of chords separated by one space", because a single cho
 same string it was, the files stay readable (`key: Ctrl+X Ctrl+F`), and the grammar is one regular
 expression the schema and the runtime share.
 
-* **Grammar.** `KeySequence` in `specs/plugin/v0/contributes.schema.json`: one chord, or chords
+* **Grammar.** `KeySequence` in `specs/app/v0/contributes.schema.json`: one chord, or chords
   separated by exactly one space, at most 256 characters. `KeyBinding.key` and `mac` use it, and
   `keys.yaml` through `KeyBinding`. `KeyCombo` stays one chord (view actions use it). A chord after
   a prefix may be plain. `Space` names the space bar, so a space only ever separates chords.
@@ -63,7 +63,7 @@ expression the schema and the runtime share.
   and only chords with a modifier continue. The status area shows "⌘K –" meanwhile. Both exist
   only while they say something, so render trees of an idle desk are unchanged.
 * **Conflicts.** `sequences/conflicts.ts` resolves every layer's bindings by precedence: personal >
-  plugin > core default, then the later binding within a layer. It reports a duplicate (the same
+  app > core default, then the later binding within a layer. It reports a duplicate (the same
   sequence), prefix shadowing in both directions (the loser either only waits now or cannot be
   reached) and reserved chords: chords macOS or Windows and Linux take (`⌘Q`, `⌘Tab`, `Alt+F4` …) and
   the desk's global `Mod+Shift+Space` stay bound, for whoever turned the system shortcut off, and are
@@ -72,7 +72,7 @@ expression the schema and the runtime share.
   ""` taking a key away is intended and not reported. Every binding with a command ends up in force,
   in a conflict or taken away.
 * **Sources.** Each binding names where it is written: `~/.desk/keys.yaml:<line>` (desk.keys reads
-  the file and shares its lines), a manifest's `contributes.keys[<n>]` in the plugin's folder, init.yaml
+  the file and shares its lines), a manifest's `contributes.keys[<n>]` in the app's folder, init.yaml
   or a profile, or "core default". Settings › Keyboard lists every conflict with it, and
   `desk.keys.conflicts` answers the same conflicts and lint lines (`<where>: <severity>: <sentence>`)
   for `desk settings lint` (#290) to print.
@@ -91,9 +91,9 @@ expression the schema and the runtime share.
 
 * Good, because every existing key, manifest and `keys.yaml` reads the same, and a sequence is one
   more space in the same field.
-* Good, because a binding a later layer or plugin beats is listed with the line that beats it, in the
+* Good, because a binding a later layer or app beats is listed with the line that beats it, in the
   desk and for the CLI.
-* Good, because plain keys after a prefix work in plugin frames without a protocol change.
+* Good, because plain keys after a prefix work in app frames without a protocol change.
 * Bad, because a prefix makes its first chord wait: binding `Mod+K Mod+S` takes `Mod+K` from the
   palette until the person resets it (the rebinder says so first).
 * Bad, because the reserved list is ours to keep up to date with the operating systems.
@@ -105,6 +105,6 @@ expression the schema and the runtime share.
 Issue #543. Code: `packages/runtime/src/sequences/` (`parse`, `chord`, `router`, `conflicts`,
 `reserved`, `report`, `sources`, `which-key`, `indicator`, `record`, `keyboard-parts`),
 `keymap.ts`, `input.ts`, `rebind.ts`, `settings-ui/keyboard.ts`, `policies/keys.ts`,
-`policies/keys-file.ts`, `describe/describe.ts`, `plugins/palette/ui/keys.js`. Contract:
+`policies/keys-file.ts`, `describe/describe.ts`, `apps/palette/ui/keys.js`. Contract:
 `specs/runtime/v0/settings.md`. Amends ADR 0055 (conflicts in the editor) and ADR 0079 (keys.yaml
 holds sequences); `desk settings lint` is #290. No section of `docs/ko/desk-structure.md` changes.

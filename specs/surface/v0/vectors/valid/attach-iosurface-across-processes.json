@@ -1,6 +1,6 @@
 {
   "target": "SurfaceMessage",
-  "description": "a native plugin's frame on macOS: the send right travels out of band, and the compositor samples the texture until a later frame replaces it",
+  "description": "a native app's frame on macOS: the send right travels out of band, and the compositor samples the texture until a later frame replaces it",
   "instance": {
     "type": "attach",
     "surface": "s-7",

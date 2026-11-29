@@ -24,11 +24,11 @@ programs, every second.
 
 * Work readings out from this window's own answers
 * A bridge method, or a helper with more rights, that reads the computer
-* Readers of the servers' own answers and of the OS's own programs, in the plugin
+* Readers of the servers' own answers and of the OS's own programs, in the app
 
 ## Decision Outcome
 
-Chosen option: "readers in the plugin". The first sees only its own answers; the second adds a
+Chosen option: "readers in the app". The first sees only its own answers; the second adds a
 permission for what an ordinary program is told already.
 
 * **A reading** is `{ value, unit, source, at }` or `{ missing: reason }`, the reason an id of the
@@ -38,7 +38,7 @@ permission for what an ordinary program is told already.
   Speed is what the slots' counters rose by between two samples, else the averages of `/metrics`; an
   average of 0 while something is answered is no reading. Its totals are printed to six digits, so
   their difference is not used. Ollama: `/api/ps` (memory and context size). Any other: `/v1/models`.
-* **The process** is the pid the plugin was given for an engine it started, else what `lsof` lists on
+* **The process** is the pid the app was given for an engine it started, else what `lsof` lists on
   the server's port, looked up again after 10 seconds or once it ends. `lsof` lists only this
   person's processes, so nothing listed for a server that answers is another person's. Ollama's
   listener does not hold the model, so its memory is named as the server process's.
@@ -68,4 +68,4 @@ permission for what an ordinary program is told already.
 ## More Information
 
 [Issue #858](https://github.com/endue-ai/endue/issues/858), part of
-[#857](https://github.com/endue-ai/endue/issues/857); `plugins/local-models/ui/live/`.
+[#857](https://github.com/endue-ai/endue/issues/857); `apps/local-models/ui/live/`.

@@ -80,4 +80,4 @@ the person's line.
 `crates/desk-brain-local/src/codex_tests.rs`, `crates/desk-brain-local/tests/failures.rs`
 (`a_model_the_server_does_not_hold_is_no_model_not_a_lost_session`) and
 `crates/desk-platform/tests/chat.rs`; for the reasons, `crates/desk-core/tests/turn_failures.rs`,
-`packages/runtime/src/eris/said.test.ts` and `apps/desk/src/shell-bridge.test.ts`.
+`packages/runtime/src/eris/said.test.ts` and `desktop/desk/src/shell-bridge.test.ts`.

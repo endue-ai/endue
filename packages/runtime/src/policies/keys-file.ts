@@ -19,7 +19,7 @@ import { SESSION_KEY } from "./session";
 export const KEYS_FILE = `${DESK_DIR}/keys.yaml`;
 
 const HEADER = [
-  "Your key bindings (specs/init/v0/keys.schema.json), over every plugin's: a later binding of the",
+  "Your key bindings (specs/init/v0/keys.schema.json), over every app's: a later binding of the",
   'same key wins, and command: "" takes a key away. A key may be a sequence: Ctrl+X Ctrl+F. endue',
   "writes this file when you rebind a key; edit it freely, endue applies a change at once.",
 ].join("\n");

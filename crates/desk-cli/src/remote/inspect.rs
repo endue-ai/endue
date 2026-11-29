@@ -1,8 +1,8 @@
-//! `desk inspect [section]` (#334): what the inspector plugin's Export JSON gives, made the same way
-//! (`plugins/inspector/ui/sections.js`): the core's `cmd.recent`, `perm.list`, `plugin.list` and
-//! `plugin.stats`, and the runtime's `desk.inspect.open` for the render tree, the surfaces and the
+//! `desk inspect [section]` (#334): what the inspector app's Export JSON gives, made the same way
+//! (`apps/inspector/ui/sections.js`): the core's `cmd.recent`, `perm.list`, `app.list` and
+//! `app.stats`, and the runtime's `desk.inspect.open` for the render tree, the surfaces and the
 //! settings. Printed with two spaces and keys in the order JavaScript gives a sorted object, so the
-//! text is the plugin's byte for byte (the golden pair in `plugins/inspector/tests/golden/`).
+//! text is the app's byte for byte (the golden pair in `apps/inspector/tests/golden/`).
 
 use std::cmp::Ordering;
 use std::process::ExitCode;
@@ -39,7 +39,7 @@ impl Session {
     /// One section's data, or the failure's code and message.
     fn section(&mut self, section: &str) -> Result<Result<Value, (String, String)>, Problem> {
         let manage = json!({ "scope": { "permission": "perm:manage" } });
-        let plugins = json!({ "scope": { "permission": "plugin:manage" } });
+        let apps = json!({ "scope": { "permission": "app:manage" } });
         Ok(match section {
             "commands" => self
                 .call("cmd.recent", manage)?
@@ -49,14 +49,11 @@ impl Session {
                 .call("perm.list", manage)?
                 .result
                 .map(|r| r["grants"].clone()),
-            "plugins" => self.call("plugin.list", plugins)?.result.map(|r| {
-                let listed = r["plugins"]
-                    .as_array()
-                    .map(Vec::as_slice)
-                    .unwrap_or_default();
-                Value::Array(listed.iter().map(plugin_state).collect())
+            "apps" => self.call("app.list", apps)?.result.map(|r| {
+                let listed = r["apps"].as_array().map(Vec::as_slice).unwrap_or_default();
+                Value::Array(listed.iter().map(app_state).collect())
             }),
-            "calls" => self.call("plugin.stats", manage)?.result,
+            "calls" => self.call("app.stats", manage)?.result,
             _ => {
                 let args = json!({ "section": section });
                 self.invoke_and_wait(INSPECT, args.as_object().cloned())?
@@ -66,9 +63,9 @@ impl Session {
     }
 }
 
-/// A plugin and its state, as the plugin's `pluginState` makes it: on or off, autoload, and
-/// `quarantined` or `notResponding` only when plugin.list carries them.
-fn plugin_state(info: &Value) -> Value {
+/// An app and its state, as the app's `appState` makes it: on or off, autoload, and
+/// `quarantined` or `notResponding` only when app.list carries them.
+fn app_state(info: &Value) -> Value {
     let manifest = &info["manifest"];
     let mut state = Map::new();
     state.insert("id".to_owned(), info["id"].clone());

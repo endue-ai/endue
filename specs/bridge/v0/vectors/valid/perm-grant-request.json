@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "perm.grant of read access to a file's folder, for the plugin that opens the file the person chose",
+  "description": "perm.grant of read access to a file's folder, for the app that opens the file the person chose",
   "instance": {
     "id": 46,
     "method": "perm.grant",

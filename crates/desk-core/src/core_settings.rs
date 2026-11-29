@@ -63,7 +63,7 @@ impl Core {
 
     pub(crate) fn settings_set(&self, caller: &str, params: SettingsSetParams) -> Answer {
         valid_key(&params.key)?;
-        let schemas = Schemas::new(&self.plugins());
+        let schemas = Schemas::new(&self.apps());
         if let Some(declared) = schemas
             .get(caller, &params.key)
             .filter(|d| d.owner == caller)
@@ -132,7 +132,7 @@ impl Core {
             .collect();
         Layers {
             set,
-            schemas: Schemas::new(&self.plugins()),
+            schemas: Schemas::new(&self.apps()),
             init: self.init().settings,
         }
     }
@@ -140,13 +140,13 @@ impl Core {
     /// Every setting some layer holds, layered as `setting_in_force` does, with the earlier name
     /// its value was read under. An init.yaml name goes to the setting that declares it or lists it
     /// as an earlier name, else to the longest owner it starts with among the known ones: installed
-    /// plugins, owners of set values, `desk`, the caller and owners the `patterns` name without a
+    /// apps, owners of set values, `desk`, the caller and owners the `patterns` name without a
     /// `*`; one with no known owner is left out.
     fn resolved(&self, caller: &str, patterns: &[String]) -> Resolved {
         let layers = self.layers();
         let mut known: BTreeSet<&str> = BTreeSet::from(["desk", caller]);
-        let plugins = self.plugins();
-        known.extend(plugins.iter().map(|p| p.id.as_str()));
+        let apps = self.apps();
+        known.extend(apps.iter().map(|p| p.id.as_str()));
         known.extend(layers.set.keys().map(|(owner, _)| owner.as_str()));
         known.extend(
             patterns

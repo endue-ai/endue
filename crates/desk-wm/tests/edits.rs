@@ -236,7 +236,7 @@ mod the_desktops_undo {
     }
 
     #[test]
-    fn a_removal_that_closed_its_windows_answers_their_plugins_and_is_not_kept() {
+    fn a_removal_that_closed_its_windows_answers_their_apps_and_is_not_kept() {
         let mut desk = Desk::default();
         let mut kept = Kept::default();
         let edits = [
@@ -248,7 +248,7 @@ mod the_desktops_undo {
             Edit::SwitchTo {
                 desktop: "2".into(),
             },
-            Edit::ShowPlugin { id: "p.a".into() },
+            Edit::ShowApp { id: "p.a".into() },
             Edit::TogglePin { id: "p.a".into() },
         ];
         run(&mut desk, &mut kept, &edits);
@@ -278,7 +278,7 @@ mod closing {
     use super::*;
 
     #[test]
-    fn a_closed_window_lets_its_plugins_go_with_it_so_none_comes_back_in_its_slot() {
+    fn a_closed_window_lets_its_apps_go_with_it_so_none_comes_back_in_its_slot() {
         let mut desk = Desk::default();
         let mut kept = Kept::default();
         let edits = [
@@ -326,7 +326,7 @@ mod what_the_runtime_reads {
         assert!(view.dirty && view.moved.is_some());
         let p = &view.windows["1"][0];
         assert_eq!(view.front[0].rect.x, p.x - 100.0, "on screen at the pan");
-        assert_eq!(view.focused_plugin, None, "a launcher is the shell's own");
+        assert_eq!(view.focused_app, None, "a launcher is the shell's own");
         assert!(!view.restorable);
         let tiled = run(
             &mut desk,

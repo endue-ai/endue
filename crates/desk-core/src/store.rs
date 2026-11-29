@@ -100,14 +100,14 @@ impl Store {
         Ok(Some(value))
     }
 
-    /// Forget every value `caller` kept, in one write: its plugin was removed.
+    /// Forget every value `caller` kept, in one write: its app was removed.
     pub(crate) fn remove_caller(&mut self, caller: &str) {
         if self.data.remove(caller).is_some() {
             let _ = self.save();
         }
     }
 
-    /// Write the whole file, readable by this user only: plugins keep secrets here (secret
+    /// Write the whole file, readable by this user only: apps keep secrets here (secret
     /// variables, tokens, cookies). Through a temp file and a rename, so a crash leaves the old one.
     fn save(&self) -> Result<(), String> {
         let Some(path) = &self.path else {

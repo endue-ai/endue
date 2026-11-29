@@ -148,7 +148,7 @@ describe("the Arrange button (ADR 0220)", () => {
 
   const window_ = (id: string, more: Record<string, unknown> = {}) => ({
     id,
-    plugin: "endue.shell",
+    app: "endue.shell",
     x: 0,
     y: 0,
     w: 400,

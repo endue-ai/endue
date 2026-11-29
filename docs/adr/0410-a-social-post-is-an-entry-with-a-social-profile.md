@@ -7,7 +7,7 @@ decision-makers: Team endue
 # A social post is an entry with a social profile
 
 Builds on ADR 0032 (actions are commands), ADR 0078 (irreversible commands wait for approval) and
-ADR 0409 (a connector plugin can be the endue account's connectors, as data).
+ADR 0409 (a connector app can be the endue account's connectors, as data).
 
 ## Context and Problem Statement
 
@@ -20,7 +20,7 @@ network the same way, and Mail and Chat stay as they are?
 ## Decision Drivers
 
 * One set of fields with one meaning on every network; a number a network does not give is absent
-* No schema change for one more domain, and no table of networks in a plugin
+* No schema change for one more domain, and no table of networks in an app
 * What the account cannot do comes from the account, not from Desk
 
 ## Considered Options
@@ -42,7 +42,7 @@ spec README can hold without a schema change.
   numbers are `metric` items.
 * Publishing, replying and deleting are `<connector>.post.publish`, `.post.reply` and `.post.delete`,
   `irreversible` and `agent: true`.
-* `endue.social` (`plugins/social`) is the data-only connector that brings them from the account.
+* `endue.social` (`apps/social`) is the data-only connector that brings them from the account.
 
 ### Consequences
 
@@ -50,11 +50,11 @@ spec README can hold without a schema change.
   (`raw.network exists`) and one set of keys.
 * Good, because a new network on endue AI needs no change in Desk.
 * Bad, because the profile lives in `raw`, which the item schema does not check: the item vectors
-  and the plugin's tests keep it honest.
+  and the app's tests keep it honest.
 
 ### Confirmation
 
-`crates/desk-core/tests/endue_social.rs` loads `plugins/social` against two fake networks and
+`crates/desk-core/tests/endue_social.rs` loads `apps/social` against two fake networks and
 compares what it writes with `specs/item/v0/vectors/valid/*social*.json`; `crates/desk-cli/tests/validate.rs`
-validates the plugin; Mail's and Chat's tests show their lists unchanged with social entries in the
+validates the app; Mail's and Chat's tests show their lists unchanged with social entries in the
 index.

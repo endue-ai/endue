@@ -1,8 +1,8 @@
-//! User themes (ADR 0058, docs/ko/theme-requirements.md TC-01 to TC-03): theme plugins in a folder the
+//! User themes (ADR 0058, docs/ko/theme-requirements.md TC-01 to TC-03): theme apps in a folder the
 //! app hands the core (`<data>/themes`), one folder per theme, installed at start but not built in, and
 //! watched. theme.save and theme.import write a folder beside the others, check it with `validate_dir`
 //! and only then put it in place; theme.export makes a `.desk-theme` bundle of any installed theme;
-//! theme.remove deletes a user theme. Every call needs theme:manage; built-in ids and plugins outside
+//! theme.remove deletes a user theme. Every call needs theme:manage; built-in ids and apps outside
 //! the folder are never replaced. Downloads, which market bundles install, and what a market theme
 //! keeps beside it are core_market's.
 
@@ -16,20 +16,20 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use desk_bridge::{
-    BridgeError, BridgeEvent, ErrorCode, LogLevel, Permission, PluginInfo, PluginKind,
-    PluginManifest, ThemeBundle, ThemeExportParams, ThemeImportParams, ThemeManagePermission,
-    ThemeRemoveParams, ThemeSaveParams,
+    AppInfo, AppKind, AppManifest, BridgeError, BridgeEvent, ErrorCode, LogLevel, Permission,
+    ThemeBundle, ThemeExportParams, ThemeImportParams, ThemeManagePermission, ThemeRemoveParams,
+    ThemeSaveParams,
 };
 use desk_sys::fs::{WatchOptions, watch_debounced};
 use serde_json::json;
 
+use crate::apps::{
+    Landing, app_dirs, declared, fingerprint, folder_in, is_look, land_folder, local_id,
+    theme_files,
+};
 use crate::handler::{Answer, Core, error, io_error};
 use crate::manifest::THEME_ASSET_MAX;
 use crate::perm::Target;
-use crate::plugins::{
-    Landing, declared, fingerprint, folder_in, is_look, land_folder, local_id, plugin_dirs,
-    theme_files,
-};
 
 /// The largest `.desk-theme` bundle (and market index), in bytes.
 const BUNDLE_MAX: usize = 16 << 20;
@@ -59,8 +59,8 @@ type Failed<T> = Result<T, BridgeError>;
 
 impl Core {
     /// Keep user themes in `dir` (created when missing) and install every theme folder in it, not
-    /// built in: one whose plugin.json is a theme with an id inside `local.` or `market.`. Call it
-    /// after `with_plugin_store`, which starts a fresh registry.
+    /// built in: one whose app.json is a theme with an id inside `local.` or `market.`. Call it
+    /// after `with_app_store`, which starts a fresh registry.
     pub fn with_themes_dir(mut self, dir: PathBuf) -> Self {
         let _ = fs::create_dir_all(&dir);
         for entry in fs::read_dir(&dir).into_iter().flatten().flatten() {
@@ -80,7 +80,7 @@ impl Core {
     }
 
     /// Watch the user themes folder until the watcher drops: a theme folder added, changed or deleted
-    /// by hand is installed, refreshed or removed, with `plugin.changed`. `watch_plugins` leaves user
+    /// by hand is installed, refreshed or removed, with `app.changed`. `watch_apps` leaves user
     /// themes to this watch.
     pub fn watch_themes(self: &Arc<Self>) -> io::Result<ThemeWatcher> {
         let none = || io::Error::new(io::ErrorKind::NotFound, "no user themes folder");
@@ -109,13 +109,13 @@ impl Core {
             self.installed_theme(&from)?;
             for path in theme_files(&manifest) {
                 if !files.contains_key(&path)
-                    && let Ok(bytes) = self.plugin_file(&from, &path)
+                    && let Ok(bytes) = self.app_file(&from, &path)
                 {
                     files.insert(path, bytes);
                 }
             }
         }
-        Ok(json!({ "plugin": self.land(manifest, files)? }))
+        Ok(json!({ "app": self.land(manifest, files)? }))
     }
 
     pub(crate) fn theme_import(&self, caller: &str, params: ThemeImportParams) -> Answer {
@@ -123,7 +123,7 @@ impl Core {
         self.import_theme(params)
     }
 
-    /// theme.import once its caller is checked; plugin.install of a theme or design system too.
+    /// theme.import once its caller is checked; app.install of a theme or design system too.
     pub(crate) fn import_theme(&self, params: ThemeImportParams) -> Answer {
         let sha256 = params.sha256.as_deref();
         let url = params.url.clone();
@@ -157,9 +157,9 @@ impl Core {
         }
         let files = decode(&manifest, bundle.files.into_iter().collect())?;
         let record = self.market_guard(&manifest, url, sha256, params.market)?;
-        let plugin = self.land(manifest, files)?;
-        self.market_landed(&plugin.id, record);
-        Ok(json!({ "plugin": plugin }))
+        let app = self.land(manifest, files)?;
+        self.market_landed(&app.id, record);
+        Ok(json!({ "app": app }))
     }
 
     pub(crate) fn theme_export(&self, caller: &str, params: ThemeExportParams) -> Answer {
@@ -168,7 +168,7 @@ impl Core {
         let ext = extension(manifest.kind);
         let mut files = BTreeMap::new();
         for path in theme_files(&manifest) {
-            let bytes = self.plugin_file(id, &path).map_err(io_error)?;
+            let bytes = self.app_file(id, &path).map_err(io_error)?;
             files.insert(path, STANDARD.encode(bytes));
         }
         let format = Default::default();
@@ -196,10 +196,10 @@ impl Core {
         let _landing = self.landing();
         let id = params.theme;
         let Some(folder) = self.user_theme_dir(&id) else {
-            if self.plugins().iter().any(|plugin| plugin.id == id) {
+            if self.apps().iter().any(|app| app.id == id) {
                 return Err(invalid(format!("{id} is not a user theme")));
             }
-            return Err(error(ErrorCode::NotFound, format!("no plugin {id}")));
+            return Err(error(ErrorCode::NotFound, format!("no app {id}")));
         };
         fs::remove_dir_all(&folder).map_err(io_error)?;
         self.forget_market(&id);
@@ -209,15 +209,15 @@ impl Core {
 
     /// Write `manifest` and `files` as a folder beside the user themes, check it, and only then put
     /// it in place of the earlier user theme of its id (or as `<dir>/<id>`) and install it.
-    fn land(&self, manifest: PluginManifest, files: Files) -> Failed<PluginInfo> {
+    fn land(&self, manifest: AppManifest, files: Files) -> Failed<AppInfo> {
         let dir = self.themes_dir()?;
         let mut landing = self.landing();
         let id = manifest.id.clone();
         let target = self.user_theme_dir(&id).unwrap_or_else(|| dir.join(&id));
-        let folders = self.plugin_folders();
+        let folders = self.app_folders();
         let held = |(other, folder): &(String, PathBuf)| (*other == id) != (*folder == target);
         if folders.iter().any(held) {
-            let why = format!("{id} is held by a plugin that is not a user theme");
+            let why = format!("{id} is held by an app that is not a user theme");
             return Err(error(ErrorCode::AlreadyExists, why));
         }
         land_folder(&target, &manifest, &files).map_err(|landing| match landing {
@@ -226,10 +226,10 @@ impl Core {
         })?;
         landing.insert(target.clone(), fingerprint(&target));
         if !folders.iter().any(|(other, _)| *other == id) {
-            return Ok(self.install_plugin(&target, false));
+            return Ok(self.install_app(&target, false));
         }
-        self.plugin_files_changed(&id);
-        let info = self.plugins().into_iter().find(|plugin| plugin.id == id);
+        self.app_files_changed(&id);
+        let info = self.apps().into_iter().find(|app| app.id == id);
         info.ok_or_else(|| internal(format!("{id} left the registry")))
     }
 
@@ -239,14 +239,14 @@ impl Core {
         let mut landing = self.landing();
         for (id, folder) in self.user_themes(dir) {
             let now = fingerprint(&folder);
-            if !folder.join("plugin.json").is_file() {
+            if !folder.join("app.json").is_file() {
                 self.forget_theme(&id);
             } else if touched.contains(&folder) && landing.insert(folder, now) != Some(now) {
-                self.plugin_files_changed(&id);
+                self.app_files_changed(&id);
             }
         }
-        let known = self.plugin_folders();
-        for folder in plugin_dirs(dir) {
+        let known = self.app_folders();
+        for folder in app_dirs(dir) {
             if known.iter().any(|(_, installed)| *installed == folder) {
                 continue;
             }
@@ -256,7 +256,7 @@ impl Core {
                     if (kind == "theme" || kind == "design-system") && user_id(&id) =>
                 {
                     landing.insert(folder.clone(), fingerprint(&folder));
-                    self.install_plugin(&folder, false);
+                    self.install_app(&folder, false);
                     continue;
                 }
                 _ => "not a theme or design system with an id inside local. or market.",
@@ -266,9 +266,9 @@ impl Core {
         }
     }
 
-    /// Installed user themes: plugins not built in whose folder is in the user themes folder `dir`.
+    /// Installed user themes: apps not built in whose folder is in the user themes folder `dir`.
     fn user_themes(&self, dir: &Path) -> Vec<(String, PathBuf)> {
-        let registry = self.plugins.lock().unwrap_or_else(PoisonError::into_inner);
+        let registry = self.apps.lock().unwrap_or_else(PoisonError::into_inner);
         registry.in_folder(dir)
     }
 
@@ -277,25 +277,25 @@ impl Core {
         Some(themes.find(|(other, _)| other == id)?.1)
     }
 
-    /// Take a user theme out of the registry, with `plugin.changed` `removed` for the plugin:manage
+    /// Take a user theme out of the registry, with `app.changed` `removed` for the app:manage
     /// holders and the callers subscribed to it.
     fn forget_theme(&self, id: &str) {
-        let info = self.plugins().into_iter().find(|plugin| plugin.id == id);
-        let revision = info.map_or(0, |plugin| plugin.revision);
-        let mut registry = self.plugins.lock().unwrap_or_else(PoisonError::into_inner);
+        let info = self.apps().into_iter().find(|app| app.id == id);
+        let revision = info.map_or(0, |app| app.revision);
+        let mut registry = self.apps.lock().unwrap_or_else(PoisonError::into_inner);
         registry.remove(id);
         drop(registry);
-        let manage = serde_json::from_value(json!({ "permission": "plugin:manage" }));
-        let managers = self.holders(&manage.expect("plugin:manage is a permission"));
-        let to = self.recipients(desk_bridge::EventName::PluginChanged, managers);
-        let data = json!({ "plugin": id, "change": "removed", "revision": revision });
-        let event = json!({ "event": "plugin.changed", "data": data });
-        let event: BridgeEvent = serde_json::from_value(event).expect("plugin.changed is an event");
+        let manage = serde_json::from_value(json!({ "permission": "app:manage" }));
+        let managers = self.holders(&manage.expect("app:manage is a permission"));
+        let to = self.recipients(desk_bridge::EventName::AppChanged, managers);
+        let data = json!({ "app": id, "change": "removed", "revision": revision });
+        let event = json!({ "event": "app.changed", "data": data });
+        let event: BridgeEvent = serde_json::from_value(event).expect("app.changed is an event");
         self.events().publish_to(to, event);
     }
 
-    fn installed_theme(&self, id: &str) -> Failed<PluginManifest> {
-        let info = self.plugins().into_iter().find(|plugin| plugin.id == id);
+    fn installed_theme(&self, id: &str) -> Failed<AppManifest> {
+        let info = self.apps().into_iter().find(|app| app.id == id);
         let theme = info
             .and_then(|info| info.manifest)
             .filter(|m| is_look(m.kind));
@@ -321,7 +321,7 @@ impl Core {
 }
 
 /// Files by path from base64: each one the theme names, once, and no larger than an asset may be.
-pub(crate) fn decode(manifest: &PluginManifest, given: Vec<(String, String)>) -> Failed<Files> {
+pub(crate) fn decode(manifest: &AppManifest, given: Vec<(String, String)>) -> Failed<Files> {
     let named = theme_files(manifest);
     let mut files = Files::new();
     for (path, base64) in given {
@@ -360,8 +360,8 @@ fn user_id(id: &str) -> bool {
 }
 
 /// The file extension a look of `kind` travels under: `.desk-design` for a design system.
-pub(crate) fn extension(kind: PluginKind) -> &'static str {
-    if kind == PluginKind::DesignSystem {
+pub(crate) fn extension(kind: AppKind) -> &'static str {
+    if kind == AppKind::DesignSystem {
         "desk-design"
     } else {
         "desk-theme"

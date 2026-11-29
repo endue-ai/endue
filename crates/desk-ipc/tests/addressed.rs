@@ -247,19 +247,19 @@ fn a_command_answer_reaches_only_the_caller_that_ran_it() {
 }
 
 #[test]
-fn plugin_changes_still_reach_cli() {
+fn app_changes_still_reach_cli() {
     let home = home();
     let (core, _listener, path) = serve(&home);
     let mut cli = Conn::open(&path);
     cli.ask(json!({ "id": 2, "method": "init.get", "params": {} }));
-    let dir = home.join("plugins/hello");
+    let dir = home.join("apps/hello");
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>hello</p>").unwrap();
     fs::write(
-        dir.join("plugin.json"),
+        dir.join("app.json"),
         r#"{ "id": "example.hello", "version": "0.1.0", "kind": "ui", "entry": "ui/index.html" }"#,
     )
     .unwrap();
-    core.install_plugin(&dir, false);
-    cli.wait_for("plugin.changed");
+    core.install_app(&dir, false);
+    cli.wait_for("app.changed");
 }

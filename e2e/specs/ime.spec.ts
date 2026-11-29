@@ -1,5 +1,5 @@
-// Typing through the compositor (#56): the desk runs in compositor mode, so the input plugin
-// (e2e/fixtures/plugin-e2e-input) is an off-screen browser and only the compositor's router puts
+// Typing through the compositor (#56): the desk runs in compositor mode, so the input app
+// (e2e/fixtures/app-e2e-input) is an off-screen browser and only the compositor's router puts
 // keys and IME text into it. A click focuses its field; keys type; a Korean composition commits
 // syllable by syllable, its candidate window placed at the field's caret; a chord the desk's keymap
 // binds never reaches the field; the cursor follows the surface. The events are winit's, fed to
@@ -21,7 +21,7 @@ const preedit = (text: string) => ({
   cursor: text ? [text.length * 3, text.length * 3] : null,
 });
 
-describe("ime: keys and a Korean composition reach a plugin's input through the compositor", () => {
+describe("ime: keys and a Korean composition reach an app's input through the compositor", () => {
   before(async () => {
     await shellReady();
     await browser.waitUntil(
@@ -32,7 +32,7 @@ describe("ime: keys and a Korean composition reach a plugin's input through the 
         )) === "ready",
       {
         timeout: 20_000,
-        timeoutMsg: "the input plugin never mounted",
+        timeoutMsg: "the input app never mounted",
       },
     );
     await feed([{ type: "windowFocused", focused: true }]);

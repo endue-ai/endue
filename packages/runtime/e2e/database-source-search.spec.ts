@@ -1,7 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// The source search of endue.database (plugins/database/ui/features/source-search) on the fixture
-// page's scripted PostgreSQL connection `ledger` (plugins/database/tests/source-search-fixture.ts):
+// The source search of endue.database (apps/database/ui/features/source-search) on the fixture
+// page's scripted PostgreSQL connection `ledger` (apps/database/tests/source-search-fixture.ts):
 // it opens from its command, finds the routine, view and table parts that mention `customer` with
 // their lines, the form and the results lie inside the page at the first size and at 900×600, and a
 // line opens the routine's source with that line selected.
@@ -15,9 +15,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page, size: Size) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

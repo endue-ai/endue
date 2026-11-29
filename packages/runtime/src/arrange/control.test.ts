@@ -128,17 +128,17 @@ describe("desk.windows.new, new-tab and close-tab", () => {
     expect(drawn(store, frame.window)).toBeDefined();
   });
 
-  it("opens a tab of the window's own plugin, then closes it (ADR 0270)", async () => {
+  it("opens a tab of the window's own app, then closes it (ADR 0270)", async () => {
     const { commands, store, wm, ctx } = await desk();
-    // As the plugin host opens another window of a plugin: its key is told first, then its
+    // As the app host opens another window of an app: its key is told first, then its
     // surface is handed over.
-    const another = (plugin: string, before?: (key: string) => void) => {
-      const key = `${plugin}@2`;
+    const another = (app: string, before?: (key: string) => void) => {
+      const key = `${app}@2`;
       before?.(key);
       void wm.edit([{ op: "adopt", id: key, title: key }]);
       return key;
     };
-    (ctx.runtime as unknown as { plugins: object }).plugins = { unmount() {}, another };
+    (ctx.runtime as unknown as { apps: object }).apps = { unmount() {}, another };
     await wm.edit([{ op: "adopt", id: "endue.notes", title: "Notes" }]);
     const tabs = () => tabsOf(placed(store, "notes") ?? { id: "notes" });
     const opened = (await commands.run(NEW_TAB, { window: "notes" })) as {
@@ -146,7 +146,7 @@ describe("desk.windows.new, new-tab and close-tab", () => {
       tab: string;
     };
     expect(opened.window).toBe("notes");
-    expect(tabs().map((t) => t.view)).toEqual(["notes", "plugin:endue.notes@2"]);
+    expect(tabs().map((t) => t.view)).toEqual(["notes", "app:endue.notes@2"]);
     expect(tabs().map((t) => t.id)).toContain(opened.tab);
     expect(await commands.run(CLOSE_TAB, { window: "notes", tab: opened.tab })).toEqual({
       window: "notes",

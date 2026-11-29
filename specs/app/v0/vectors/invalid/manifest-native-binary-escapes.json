@@ -1,0 +1,15 @@
+{
+  "target": "AppManifest",
+  "description": "a program lies inside the app folder",
+  "instance": {
+    "id": "example.native-wgpu",
+    "name": "Native wgpu",
+    "version": "0.1.0",
+    "kind": "native",
+    "native": {
+      "binaries": {
+        "macos-aarch64": "../../target/debug/app"
+      }
+    }
+  }
+}

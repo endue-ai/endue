@@ -24,13 +24,13 @@ process.
 
 * A renderer holds 116 MB of RSS at the median. Its own memory is about 35 MB of physical
   footprint: RSS also counts the framework pages that every helper maps again.
-* The renderers are the desk's own and one per plugin page (#36). On the Default profile that is
-  14 windows and 5 overlays that were never shown: the launcher, the palette's plugin, permissions,
+* The renderers are the desk's own and one per app page (#36). On the Default profile that is
+  14 windows and 5 overlays that were never shown: the launcher, the palette's app, permissions,
   universal and views.
-* A desk with no plugin page holds 880 MB.
+* A desk with no app page holds 880 MB.
 
 So the memory follows the number of renderers. No CEF switch shrinks a renderer's own 35 MB, and
-isolation per plugin stays (ADR 0140).
+isolation per app stays (ADR 0140).
 
 With the window closed, nothing slept, for two reasons:
 
@@ -44,12 +44,12 @@ With the window closed, nothing slept, for two reasons:
 
 * A desk nobody sees costs no more than the live budget allows (#312: 30 % under 3,555 MB)
 * No visible change: a surface brought back shows its state (`desk:state`, ADR 0070)
-* Isolation per plugin stays; the motion gate stays green (ADR 0208)
+* Isolation per app stays; the motion gate stays green (ADR 0208)
 
 ## Considered Options
 
 * Out of sight is out of sight: the budget sees no window in sight, and hidden overlays sleep
-* Share one renderer between plugins (`--renderer-process-limit` lower, or one site)
+* Share one renderer between apps (`--renderer-process-limit` lower, or one site)
 * Lower `desk.surfaces.live` for everyone
 * Start overlays only when first shown
 
@@ -88,7 +88,7 @@ its first baseline, 3,560.3 MB.
   greyed for about one first paint (137 to 248 ms, ADR 0142).
 * Bad, because a sleeping overlay summoned while the desk is out of sight loads first.
 * Bad, because `startup` still has no baseline. The start-up spec times out on main at its sixth
-  file in the runtime's open path for autoload plugins, which went to #339.
+  file in the runtime's open path for autoload apps, which went to #339.
 
 ## More Information
 

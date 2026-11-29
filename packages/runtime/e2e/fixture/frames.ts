@@ -1,7 +1,7 @@
-// Test page: the runtime with two UI plugins, test.worker and example.hello-ui, on the browser bridge
-// stub, for the plugin frames' CSP (frames.spec.ts, ADR 0048) and their per-surface origins (#36).
-// `?surface=<id>` names both plugins' surface. Never shipped.
-import { BridgeClient, browserStub, type PluginInfo } from "@endue-ai/bridge";
+// Test page: the runtime with two UI apps, test.worker and example.hello-ui, on the browser bridge
+// stub, for the app frames' CSP (frames.spec.ts, ADR 0048) and their per-surface origins (#36).
+// `?surface=<id>` names both apps' surface. Never shipped.
+import { type AppInfo, BridgeClient, browserStub } from "@endue-ai/bridge";
 import "../../src/desk.css";
 import { createRuntime, ManualClock, surfaceHost } from "../../src/index";
 
@@ -9,7 +9,7 @@ const root = document.getElementById("desk");
 if (!root) throw new Error("no #desk element");
 
 const surface = new URLSearchParams(location.search).get("surface") ?? "main";
-const info = (id: string, title: string): PluginInfo => ({
+const info = (id: string, title: string): AppInfo => ({
   id,
   status: "ready",
   enabled: true,
@@ -24,19 +24,19 @@ const info = (id: string, title: string): PluginInfo => ({
   },
 });
 
-// Each surface on a host of its own, as the app's scheme serves it: <surface>.<plugin label>.localhost
+// Each surface on a host of its own, as the app's scheme serves it: <surface>.<app label>.localhost
 // on this server's port. What names no surface stays on this page's host.
 const url = (id: string, path: string, revision: number, named?: string) => {
   const host = named === undefined ? undefined : surfaceHost(id, named);
   const origin = host === undefined ? "" : `http://${host}.localhost:${location.port}`;
-  return `${origin}/plugins/${id}/${path}?v=${revision}`;
+  return `${origin}/apps/${id}/${path}?v=${revision}`;
 };
 
 const clock = new ManualClock();
 const stub = browserStub({
   "perm.query": () => ({ grants: [] }),
-  "plugin.list": () => ({
-    plugins: [info("test.worker", "Worker"), info("example.hello-ui", "Hello")],
+  "app.list": () => ({
+    apps: [info("test.worker", "Worker"), info("example.hello-ui", "Hello")],
   }),
 });
 const runtime = createRuntime({
@@ -44,7 +44,7 @@ const runtime = createRuntime({
   bridge: new BridgeClient(stub),
   clock,
   platform: "other",
-  plugins: { url },
+  apps: { url },
 });
 
 window.__desk = { clock, runtime, stub, commands: [] };

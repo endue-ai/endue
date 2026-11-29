@@ -47,13 +47,13 @@ section a plain universal view (one presentation, one source) while Today and th
 * **Sources without requires.** A universal view has no `requires` and no source picker: an items
   query reads every source of its kinds the reader may read, or names a connector in `sources`
   (Today's GitHub section reads `desk.github`). `$name` sources stay an item view's.
-* **View plugins.** A view plugin's `view` and `views` hold a `PluginView`: a universal view or page
+* **View apps.** A view app's `view` and `views` hold a `AppView`: a universal view or page
   with its id, or an item view. The core lists and opens them as the person's files; desk.views hands
   a universal one, with its params, to desk.universal. desk.today and endue.chat-digest are pages,
   desk.item a detail view; the shell's calendar, tomorrow and notes samples are universal views
   with inline data drawn by `<desk-universal-view>`.
 * **Item views.** `View` is described as deprecated: the core and desk.views read them through v0;
-  nothing in the repository writes a new one (desk.propose has no item view kind, create-plugin's
+  nothing in the repository writes a new one (desk.propose has no item view kind, create-app's
   view template writes a universal view).
 
 ### Consequences
@@ -73,4 +73,4 @@ section a plain universal view (one presentation, one source) while Today and th
 
 Issue #474. ADR 0032 (views are data), 0087 (universal views), 0102 (the views folder holds both),
 0093 (the roadmap). `specs/view/v0/universal.schema.json` (`UniversalPage`, `UniversalParams`,
-`UniversalAggregate`), `packages/ui/src/universal/figures.ts`, `packages/plugin-sdk/src/universal-clock.ts`.
+`UniversalAggregate`), `packages/ui/src/universal/figures.ts`, `packages/app-sdk/src/universal-clock.ts`.

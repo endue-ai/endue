@@ -52,18 +52,18 @@ and ids that are the old numbers make the old data the new data's first four ent
 * **Migration.** None to run: a recipe or `desk.shell.layouts` that is an object keyed by number is
   read as layouts by id over the four default desktops, a session's pan keyed by number is the same
   ids, and a saved numeric `desktop` is a position (`desktops/migrate.ts`, `migrate.test.ts`). The
-  sample profiles in `plugins/shell/plugin.json` stay in the old form and load through it.
+  sample profiles in `apps/shell/app.json` stay in the old form and load through it.
 * **Unsaved, like a moved window.** Adding, renaming, removing and reordering change the session's
   list; the profile shows its "changed" dot until it is saved into (or as) a profile or reverted.
   Switching profiles drops the session's list with its layouts.
 * **Windows across desktops.** Moving a window keeps its size, panes and place on screen (adjusted
   for the two desktops' pans) and makes it the window in use there; it can be undone
-  (`desk.shell.desktop-undo`). A plugin window in its slot is on every desktop until it is moved,
-  resized or sent somewhere; once a desktop places it, it lives there only, and showing its plugin
+  (`desk.shell.desktop-undo`). An app window in its slot is on every desktop until it is moved,
+  resized or sent somewhere; once a desktop places it, it lives there only, and showing its app
   goes to that desktop. Removing a desktop moves its windows to the desktop before it (after it, for
   the first) or closes them, after asking when there are any.
 * **Keys.** `desk.shell.desktop-1` to `-9` and `move-to-desktop-1` to `-9` exist for the list's
-  first nine desktops, bound to `Mod+1…9` and `Mod+Shift+1…9` in `plugins/shell/plugin.json`; the
+  first nine desktops, bound to `Mod+1…9` and `Mod+Shift+1…9` in `apps/shell/app.json`; the
   core's `Control+1…4` stay. `Mod+Shift+]` and `Mod+Shift+[` go to the next and previous desktop,
   `Mod+Shift+\` opens the overview. A key whose desktop is not there passes on.
 * **Eris.** `propose/profile-model.ts` accepts the list (unique short ids, names, layouts checked as
@@ -76,7 +76,7 @@ and ids that are the old numbers make the old data the new data's first four ent
 * Good, because every profile and session saved before loads, and the default desk is unchanged.
 * Bad, because two forms of `desk.shell.mode.desktops` are read for as long as old profiles exist;
   only the list is written.
-* Bad, because a plugin window that a desktop places no longer shows on the other desktops in its
+* Bad, because an app window that a desktop places no longer shows on the other desktops in its
   slot, as it did before; it shows where it lives.
 * Neutral: on macOS ⌘⇧3, ⌘⇧4 and ⌘⇧5 are the system's screenshot keys, so those three moves are
   reached through the window menu, the palette or a drag; physical Shift+digit matching in the key
@@ -86,7 +86,7 @@ and ids that are the old numbers make the old data the new data's first four ent
 
 `desktops/model.test.ts` (create, rename, remove moving the windows, reorder, the cap, each desktop's
 own layout and pan), `desktops/migrate.test.ts` (four-desktop profiles and sessions),
-`desktops/move.test.ts` (geometry, focus, undo, plugin windows), `shell/commands.test.ts` (commands
+`desktops/move.test.ts` (geometry, focus, undo, app windows), `shell/commands.test.ts` (commands
 and keys), `propose/profile-model.test.ts`, and `e2e/desktops.spec.ts` with snapshots of six named
 desktops, the overview and a moved window; the full-shell snapshots stay as they were.
 

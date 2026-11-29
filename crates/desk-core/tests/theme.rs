@@ -1,5 +1,5 @@
-//! Theme plugins (ADR 0056, docs/ko/theme-requirements.md TH-02, TH-09): a `theme` block and its font
-//! and image files, no code. The desk validates the block against specs/plugin and checks the files
+//! Theme apps (ADR 0056, docs/ko/theme-requirements.md TH-02, TH-09): a `theme` block and its font
+//! and image files, no code. The desk validates the block against specs/app and checks the files
 //! are there and small enough; it installs a theme like a library, always on and never mounted.
 
 mod support;
@@ -7,10 +7,10 @@ mod support;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use desk_bridge::{ErrorCode, PluginKind, PluginStatus, ThemeRadius};
+use desk_bridge::{AppKind, AppStatus, ErrorCode, ThemeRadius};
 use desk_core::{Core, validate_dir};
 use serde_json::{Value, json};
-use support::{call, grant, home, plugin_manage, roots};
+use support::{app_manage, call, grant, home, roots};
 
 const THEME: &str = "example.paper";
 
@@ -20,17 +20,17 @@ fn fixture() -> PathBuf {
 
 /// A copy of the fixture theme under `home`, with its manifest changed by `edit`.
 fn copy(home: &Path, edit: impl FnOnce(&mut Value)) -> PathBuf {
-    let dir = home.join("plugins/paper");
+    let dir = home.join("apps/paper");
     for sub in ["fonts", "images"] {
         fs::create_dir_all(dir.join(sub)).unwrap();
     }
     for file in ["fonts/fixture.woff2", "images/paper.webp"] {
         fs::copy(fixture().join(file), dir.join(file)).unwrap();
     }
-    let text = fs::read_to_string(fixture().join("plugin.json")).unwrap();
+    let text = fs::read_to_string(fixture().join("app.json")).unwrap();
     let mut manifest: Value = serde_json::from_str(&text).unwrap();
     edit(&mut manifest);
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
     dir
 }
 
@@ -41,11 +41,11 @@ fn problems(dir: &Path) -> String {
 }
 
 #[test]
-fn a_theme_plugin_validates_with_its_assets() {
+fn a_theme_app_validates_with_its_assets() {
     let manifest = validate_dir(&fixture()).expect("the fixture theme is valid");
-    assert_eq!(manifest.kind, PluginKind::Theme);
+    assert_eq!(manifest.kind, AppKind::Theme);
     assert_eq!(manifest.entry, None);
-    let theme = manifest.theme.expect("a theme plugin has its theme block");
+    let theme = manifest.theme.expect("a theme app has its theme block");
     assert_eq!(theme.shape.and_then(|s| s.radius), Some(ThemeRadius::Round));
     let light = theme.light.expect("a light variant");
     assert_eq!(
@@ -115,7 +115,7 @@ fn a_theme_has_no_code() {
         let dir = copy(&home, |m| m[field] = value.clone());
         fs::write(dir.join("theme.js"), "").unwrap();
         let refused = problems(&dir);
-        assert!(refused.contains("plugin.json"), "{field}: {refused}");
+        assert!(refused.contains("app.json"), "{field}: {refused}");
     }
     let dir = copy(&home, |m| {
         m["kind"] = json!("ui");
@@ -123,46 +123,40 @@ fn a_theme_has_no_code() {
     });
     fs::write(dir.join("index.html"), "").unwrap();
     let ui = problems(&dir);
-    assert!(
-        ui.contains("plugin.json"),
-        "a ui plugin carries no theme: {ui}"
-    );
+    assert!(ui.contains("app.json"), "a ui app carries no theme: {ui}");
     let dir = copy(&home, |m| {
         m.as_object_mut().unwrap().remove("theme");
     });
     let bare = problems(&dir);
-    assert!(
-        bare.contains("plugin.json"),
-        "a theme needs its block: {bare}"
-    );
+    assert!(bare.contains("app.json"), "a theme needs its block: {bare}");
 }
 
 #[test]
 fn a_theme_is_always_on_and_never_disabled() {
     let home = home("theme-on");
-    let store = home.join("plugins.json");
+    let store = home.join("apps.json");
     fs::write(&store, json!({ "enabled": { THEME: false } }).to_string()).unwrap();
-    let core = Core::new(roots(&home)).with_plugin_store(store);
+    let core = Core::new(roots(&home)).with_app_store(store);
 
-    let info = core.install_plugin(&copy(&home, |_| {}), false);
-    assert_eq!(info.status, PluginStatus::Ready, "{:?}", info.error);
+    let info = core.install_app(&copy(&home, |_| {}), false);
+    assert_eq!(info.status, AppStatus::Ready, "{:?}", info.error);
     assert!(info.enabled, "a stored flag does not hold a theme off");
     let kind = info.manifest.as_ref().map(|m| m.kind);
-    assert_eq!(kind, Some(PluginKind::Theme));
+    assert_eq!(kind, Some(AppKind::Theme));
 
-    // Its files are served like any plugin's: the runtime loads its fonts and images from here.
-    let font = core.plugin_file(THEME, "fonts/fixture.woff2").unwrap();
+    // Its files are served like any app's: the runtime loads its fonts and images from here.
+    let font = core.app_file(THEME, "fonts/fixture.woff2").unwrap();
     assert!(font.starts_with(b"wOF2"));
 
-    grant(&core, "desk", plugin_manage());
+    grant(&core, "desk", app_manage());
     let off = call(
         &core,
         "desk",
-        "plugin.setEnabled",
-        json!({ "plugin": THEME, "enabled": false, "scope": plugin_manage() }),
+        "app.setEnabled",
+        json!({ "app": THEME, "enabled": false, "scope": app_manage() }),
     )
     .unwrap_err();
     assert_eq!(off.code, ErrorCode::Unsupported);
     assert!(off.message.contains("desk.theme.active"), "{}", off.message);
-    assert!(core.plugins().iter().any(|p| p.id == THEME && p.enabled));
+    assert!(core.apps().iter().any(|p| p.id == THEME && p.enabled));
 }

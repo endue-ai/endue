@@ -29,7 +29,7 @@ bridge methods that reach them follow in #103.
 ## Considered Options
 
 * Items: eight kinds plus `record`; a free-form record per connector; a large model with every app's fields
-* Views: data (a plugin kind `view`); code only (UI plugins); data with an embedded script language
+* Views: data (an app kind `view`); code only (UI apps); data with an embedded script language
 * Connectors: one logical contract with two bindings (Wasm, MCP); MCP only; Wasm only; one contract per
   app category
 * Actions: commands in the one registry (ADR 0017); a write API per connector behind `data:write`
@@ -53,7 +53,7 @@ is an upsert or a removal. Fewer kinds and views could not use the data; more an
 fill them. The count is revisited after five real connectors; until then a vendor's own kind is a record.
 
 **Views are data (VW-01, VW-02).** A view is a file, not code: `View` in `specs/view/v0`, YAML in
-`~/.desk/views/`, or a plugin of kind `view` with no entry that carries one inline (`view`) or as files
+`~/.desk/views/`, or an app of kind `view` with no entry that carries one inline (`view`) or as files
 (`views`). It declares `requires` (named sources: kinds and optionally a connector, bound to instances
 when it opens, so one view opens on two accounts), `params` (string, integer, boolean, enum), a layout
 tree of containers (`grid`, `split`, `tabs`, `stack`) and components (`list`, `table`, `card`, `detail`,
@@ -62,9 +62,9 @@ as `$name`), fields, actions and empty text, and `provenance` (who made it, when
 Templates (`{path}`, `{params.name}`, `|time`, `|date`, `|relative`, `|number`) are the only computation;
 the expression language (VW-03) comes later. The schema checks a view at install, plus two rules it
 cannot say: every `$name` is a requires entry and every param a template reads is declared
-(`desk_bridge::view_problems`). What a view cannot say is a UI plugin's job.
+(`desk_bridge::view_problems`). What a view cannot say is a UI app's job.
 
-**One connector contract, two bindings (CN-01).** A plugin of kind `connector` declares `connector`:
+**One connector contract, two bindings (CN-01).** An app of kind `connector` declares `connector`:
 `binding` `wasm` (a component its entry names; no VM) or `mcp` (a server in the VM), `auth` (`none`,
 `token`, `oauth`: declared, with no flow in v0), `resources` (per item kind: its actions and whether it
 answers live queries), `sync` (`pull`, `push`, `both`; an interval) and `instanceSettings`, whose `secret`
@@ -79,7 +79,7 @@ strong one whose items views show.
 keys, the palette, Eris and agents run them all with `cmd.invoke` under `cmd:invoke`. There is no
 `data:write`. Reading the index is `data:read` (`kinds`, and `sources` as connector id patterns matched
 like command ids; absent means all); managing connections is `connector:manage` and the person's views
-`view:manage`, scopeless like `plugin:manage`. The draft's `connector:read` and `connector:act` per
+`view:manage`, scopeless like `app:manage`. The draft's `connector:read` and `connector:act` per
 instance and kind become `data:read` and `cmd:invoke`; a per-instance `sources` form can narrow them later.
 
 ### Consequences
@@ -103,9 +103,9 @@ instance and kind become `data:read` and `cmd:invoke`; a per-instance `sources` 
 
 ## More Information
 
-Issue #92 (the specs, codegen, `desk plugin validate`, vectors) and #103 (`data.*`, `connector.*`,
+Issue #92 (the specs, codegen, `desk app validate`, vectors) and #103 (`data.*`, `connector.*`,
 `view.*`, `catalog.get`, the stub's fixtures). Specs: `specs/item/v0`, `specs/view/v0`,
-`specs/connector/v0`, `specs/plugin/v0`. Requirements DM-01, VW-01, VW-02, VW-03, CN-01, CN-05, AX-01 and
+`specs/connector/v0`, `specs/app/v0`. Requirements DM-01, VW-01, VW-02, VW-03, CN-01, CN-05, AX-01 and
 BR-11 of the integration requirements draft, and BR-05, BR-06 of `docs/ko/desk-requirements.md`.
 ADR 0002 (MCP in the VM), ADR 0004 (v0 compatibility), ADR 0017 (contributions are data). The layer
 gets its place in `docs/ko/desk-structure.md` and `docs/architecture.md` when the draft lands.

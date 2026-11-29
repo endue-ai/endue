@@ -15,7 +15,7 @@ afterEach(() => {
 describe("the desk's start", () => {
   // The whole desk mounts here, which takes a while on a busy machine.
   it("lists the local agents while the desk's start still waits", { timeout: 30_000 }, async () => {
-    // A start that never finishes, as when the saved session reopens a file whose plugin waits on
+    // A start that never finishes, as when the saved session reopens a file whose app waits on
     // a permission prompt nobody answers: the runtime's first call is never answered.
     const core = browserCore({
       manifests: [],
@@ -29,7 +29,7 @@ describe("the desk's start", () => {
       root,
       bridge: browserBridge({ now: () => clock.now(), epoch, localAgents: { stepMs: 0 } }),
       core: core.client,
-      plugins: { url: (id, path) => `/plugins/${id}/${path}` },
+      apps: { url: (id, path) => `/apps/${id}/${path}` },
       clock,
       epoch,
       platform: "mac",
@@ -62,7 +62,7 @@ describe("a press on a window (#251)", () => {
       root,
       bridge: browserBridge({ now: () => clock.now(), epoch }),
       core: browserCore({ manifests: [] }).client,
-      plugins: { url: (id, path) => `/plugins/${id}/${path}` },
+      apps: { url: (id, path) => `/apps/${id}/${path}` },
       windowManager: decides ? { ...wm, decidesPress: true } : wm,
       clock,
       epoch,

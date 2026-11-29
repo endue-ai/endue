@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
-// Plugins' places while their windows lie in pages of their own (ADR 0201): one group a window in the
-// desk's page, led by a stop for the window's chrome, so Shift+Tab out of a plugin stops at its own
+// Apps' places while their windows lie in pages of their own (ADR 0201): one group a window in the
+// desk's page, led by a stop for the window's chrome, so Shift+Tab out of an app stops at its own
 // window's chrome and Tab past it at the next window's, as when the windows lay in the page.
 import { afterEach, describe, expect, it } from "vitest";
 import { surfaceAnchors } from "./anchors";
 
-/** A window's section named `name`, its body holding plugin `plugin`'s section. */
-function window(id: string, name: string, plugin: string) {
+/** A window's section named `name`, its body holding app `app`'s section. */
+function window(id: string, name: string, app: string) {
   const el = document.createElement("section");
   el.setAttribute("aria-label", name);
   el.innerHTML = `<header><button>a</button></header><div class="body"><div class="desk-surface"
-    data-surface="${plugin}"><div data-surface-host="h" tabindex="-1"></div></div></div>`;
+    data-surface="${app}"><div data-surface-host="h" tabindex="-1"></div></div></div>`;
   document.body.append(el);
   return { id, el, body: el.querySelector<HTMLElement>(".body") as HTMLElement };
 }
@@ -25,7 +25,7 @@ const order = (root: HTMLElement) =>
 describe("surface anchors", () => {
   afterEach(() => document.body.replaceChildren());
 
-  it("keep each window's plugin places in a group of its own, after a stop for its chrome", () => {
+  it("keep each window's app places in a group of its own, after a stop for its chrome", () => {
     const layer = document.createElement("div");
     document.body.append(layer);
     const anchors = surfaceAnchors(layer);
@@ -38,7 +38,7 @@ describe("surface anchors", () => {
     expect(a.body.querySelector(".desk-surface")).toBeNull();
   });
 
-  it("keeps one reachable chrome stop after the last plugin as windows open and close", () => {
+  it("keeps one reachable chrome stop after the last app as windows open and close", () => {
     const layer = document.createElement("div");
     document.body.append(layer);
     const anchors = surfaceAnchors(layer);
@@ -86,7 +86,7 @@ describe("surface anchors", () => {
     expect(document.activeElement).toBe(place);
   });
 
-  it("make no group for a window without plugins, and drop a window's group with it", () => {
+  it("make no group for a window without apps, and drop a window's group with it", () => {
     const layer = document.createElement("div");
     document.body.append(layer);
     const anchors = surfaceAnchors(layer);

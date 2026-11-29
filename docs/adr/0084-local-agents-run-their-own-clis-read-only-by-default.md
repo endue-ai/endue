@@ -9,7 +9,7 @@ decision-makers: Team endue
 ## Context and Problem Statement
 
 People already have agent programs on their computers: Claude Code, Codex (OpenAI), Gemini CLI, Grok
-CLI and others, each signed in with its own account. AG-09 says external agents attach as plugins
+CLI and others, each signed in with its own account. AG-09 says external agents attach as apps
 and are offered only when the person names them (the first-run rule: Claude and Codex are not on by
 default). `endue.local-agents` asks them questions from the desk, in a chat, side by side and on a
 board of tasks. How does it reach them, and what may they do when it does?
@@ -31,7 +31,7 @@ board of tasks. How does it reach them, and what may they do when it does?
 ## Decision Outcome
 
 Chosen option: "the non-interactive mode through `proc.spawn`", because it reuses what the person
-installed and signed in to, needs only `proc:spawn` for eight named programs, and gives the plugin
+installed and signed in to, needs only `proc:spawn` for eight named programs, and gives the app
 the text, tools and sessions to draw instead of a terminal's screen.
 
 * **A catalog is data.** `ui/catalog.js` says, per program, its arguments, how it resumes a session,
@@ -53,16 +53,16 @@ the text, tools and sessions to draw instead of a terminal's screen.
 ### Consequences
 
 * Good, because whatever works in the person's terminal works in the desk, with their accounts.
-* Good, because the plugin needs no new bridge method, no network grant and nothing in the core.
+* Good, because the app needs no new bridge method, no network grant and nothing in the core.
 * Bad, because the desk cannot see or limit what a program does inside its own process: read-only is
   only as strong as each program's mode, which the Agents view says for each one.
 * Bad, because bridge v0 cannot close stdin, so a program that waits for stdin pauses first (Claude
   Code waits three seconds); the prompt goes as an argument, up to 100,000 characters.
-* Bad, because an app started from the Finder has the system's PATH: the plugin tries the usual
-  folders once and offers `endue.local-agents.path`, as the Docker plugin does (ADR 0039).
+* Bad, because an app started from the Finder has the system's PATH: the app tries the usual
+  folders once and offers `endue.local-agents.path`, as the Docker app does (ADR 0039).
 
 ## More Information
 
-`plugins/local-agents/README.md`; AG-09 in `docs/ko/desk-requirements.md`, the first-run rule in
-`docs/ko/first-run-scenario.md`; ADR 0039 (a plugin that drives a CLI), ADR 0046 (autoload), ADR
+`apps/local-agents/README.md`; AG-09 in `docs/ko/desk-requirements.md`, the first-run rule in
+`docs/ko/first-run-scenario.md`; ADR 0039 (an app that drives a CLI), ADR 0046 (autoload), ADR
 0072 (the desk's own agents, which are callers and are not these programs).

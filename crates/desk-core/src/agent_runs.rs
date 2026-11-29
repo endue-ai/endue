@@ -2,7 +2,7 @@
 //! draw it. The core records a run for every command an agent caller (`agent:<id>`) asks for: it is
 //! `running` from cmd.invoke, `waiting` while held for the person's approval (with the approval's
 //! id), and ends `done`, `failed` or `cancelled` with its answer cut short. The brain directory's A2A
-//! tasks become runs of their target agent when brain.tasks.list answers, and a plugin reports the
+//! tasks become runs of their target agent when brain.tasks.list answers, and an app reports the
 //! runs of the agents it runs with agent.report (`agent_registry`). This session's runs live here and,
 //! when the desk has one, in the item index too; each change of one is `agent.changed` to the
 //! perm:manage holders.
@@ -47,7 +47,7 @@ pub(crate) struct Runs {
     next: u64,
     pub(crate) by_key: BTreeMap<(String, String), Run>,
     by_invocation: BTreeMap<String, String>,
-    /// The agents plugins reported runs of, by registry id: name and brain.
+    /// The agents apps reported runs of, by registry id: name and brain.
     reported: BTreeMap<String, (String, Option<String>)>,
 }
 
@@ -248,12 +248,12 @@ impl Core {
         }
     }
 
-    /// Remember an agent a plugin reported a run of.
+    /// Remember an agent an app reported a run of.
     pub(crate) fn remember_reported(&self, agent: &str, name: String, brain: Option<String>) {
         self.runs().reported.insert(agent.to_owned(), (name, brain));
     }
 
-    /// The agents plugins reported runs of: id, name and brain.
+    /// The agents apps reported runs of: id, name and brain.
     pub(crate) fn reported_agents(&self) -> Vec<(String, (String, Option<String>))> {
         let runs = self.runs();
         runs.reported

@@ -8,7 +8,7 @@ test("Eris discovers a dormant Docs tool and receives its answer without opening
 }) => {
   await page.goto("/docs.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   const section = page.locator(`[data-surface="${DOCS}"]`);
   await expect(section).toHaveCount(0);
   const tools = await page.evaluate(async () => {

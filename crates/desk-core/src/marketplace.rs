@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use desk_bridge::{
-    MarketEntry, MarketIndex, MarketKind, Permission, PluginBundle, PluginKind, ThemeIndexEntry,
+    AppBundle, AppKind, MarketEntry, MarketIndex, MarketKind, Permission, ThemeIndexEntry,
     ThemeIndexKind,
 };
 use serde::{Deserialize, Serialize};
@@ -20,7 +20,7 @@ use crate::manifest::schema_registry;
 /// The endue index: what this repository's market folder serves. Code installs only from it.
 pub const ENDUE_MARKET: &str = "https://raw.githubusercontent.com/endue-ai/endue/main/market/";
 const DESK_MARKET: &str = "https://raw.githubusercontent.com/endue-ai/Desk/main/market/";
-/// Where a market install's record lives in the market folder: hidden, so never a plugin.
+/// Where a market install's record lives in the market folder: hidden, so never an app.
 pub(crate) const RECORDS: &str = ".market";
 
 /// Beside a market install, `.market/<id>.json`: where it came from and what it was granted.
@@ -36,8 +36,9 @@ pub(crate) struct Record {
 
 /// A market index's bytes as a `MarketIndex`, checked against its schema, or why not.
 pub(crate) fn read_index(bytes: &[u8]) -> Result<MarketIndex, String> {
-    let value: Value =
+    let mut value: Value =
         serde_json::from_slice(bytes).map_err(|e| format!("not a market index: {e}"))?;
+    crate::app_upgrade::market_index(&mut value).map_err(|e| e.to_string())?;
     if let Some(problem) = validator("MarketIndex").iter_errors(&value).next() {
         let at = problem.instance_path().to_string();
         return Err(format!("not a market index: {at}: {problem}"));
@@ -45,23 +46,34 @@ pub(crate) fn read_index(bytes: &[u8]) -> Result<MarketIndex, String> {
     serde_json::from_value(value).map_err(|e| format!("not a market index: {e}"))
 }
 
-/// A bundle's bytes as a `PluginBundle`, checked against its schema, and its files decoded.
-pub(crate) fn read_bundle(
-    bytes: &[u8],
-) -> Result<(PluginBundle, BTreeMap<String, Vec<u8>>), String> {
-    let value: Value =
-        serde_json::from_slice(bytes).map_err(|e| format!("not a .desk-plugin: {e}"))?;
-    if let Some(problem) = validator("PluginBundle").iter_errors(&value).next() {
+/// A bundle's bytes as an `AppBundle`, checked against its schema, and its files decoded.
+pub(crate) fn read_bundle(bytes: &[u8]) -> Result<(AppBundle, BTreeMap<String, Vec<u8>>), String> {
+    let mut value: Value =
+        serde_json::from_slice(bytes).map_err(|e| format!("not a .desk-app: {e}"))?;
+    let earlier = crate::app_upgrade::market_bundle(&mut value).map_err(|e| e.to_string())?;
+    if let Some(problem) = validator("AppBundle").iter_errors(&value).next() {
         let at = problem.instance_path().to_string();
-        return Err(format!("not a .desk-plugin: {at}: {problem}"));
+        return Err(format!("not a .desk-app: {at}: {problem}"));
     }
-    let bundle: PluginBundle =
-        serde_json::from_value(value).map_err(|e| format!("not a .desk-plugin: {e}"))?;
+    let bundle: AppBundle =
+        serde_json::from_value(value).map_err(|e| format!("not a .desk-app: {e}"))?;
     let mut files = BTreeMap::new();
     for (path, data) in &bundle.files {
-        let bytes = STANDARD
+        let mut bytes = STANDARD
             .decode(data)
             .map_err(|e| format!("{path} is not base64: {e}"))?;
+        if earlier
+            && bundle
+                .manifest
+                .views
+                .iter()
+                .flatten()
+                .any(|name| name == path)
+            && let Some(output) =
+                crate::app_upgrade::view_file(path, &bytes).map_err(|e| format!("{path}: {e}"))?
+        {
+            bytes = output;
+        }
         files.insert(path.clone(), bytes);
     }
     Ok((bundle, files))
@@ -85,14 +97,14 @@ fn validator(name: &str) -> &'static jsonschema::Validator {
     })
 }
 
-/// The market kind a plugin of `kind` installs as.
-pub(crate) fn kind_of(kind: PluginKind) -> MarketKind {
+/// The market kind an app of `kind` installs as.
+pub(crate) fn kind_of(kind: AppKind) -> MarketKind {
     match kind {
-        PluginKind::Theme => MarketKind::Theme,
-        PluginKind::DesignSystem => MarketKind::DesignSystem,
-        PluginKind::View => MarketKind::View,
-        PluginKind::Pack => MarketKind::Pack,
-        _ => MarketKind::Plugin,
+        AppKind::Theme => MarketKind::Theme,
+        AppKind::DesignSystem => MarketKind::DesignSystem,
+        AppKind::View => MarketKind::View,
+        AppKind::Pack => MarketKind::Pack,
+        _ => MarketKind::App,
     }
 }
 

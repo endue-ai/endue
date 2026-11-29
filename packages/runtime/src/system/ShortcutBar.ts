@@ -1,11 +1,11 @@
 /**
  * The shortcut bar (ADR 0274): a floating bar of the bars' one shape, hung under the profile
  * switcher above the agent bar, fixed in every desktop and mode. It holds the person's shortcuts
- * top to bottom, each a button that opens a plugin or runs a command (Search first on a fresh desk),
+ * top to bottom, each a button that opens an app or runs a command (Search first on a fresh desk),
  * then a "+" that lists what may go on it (shortcut-picker.ts). A right-click on a shortcut, or
  * Shift+F10 while it has the focus, opens its menu: move it, or take it off (shortcut-menu.ts).
  * The list is the core setting `desk.shell.shortcuts`, kept with the person's preferences;
- * `desk.shortcuts.add` and `desk.shortcuts.remove` change it from the palette, a plugin or an agent.
+ * `desk.shortcuts.add` and `desk.shortcuts.remove` change it from the palette, an app or an agent.
  * The bar tells its layer how many buttons it has (`--shortcuts-count`): the agent bar keeps clear
  * of it (system.css).
  */
@@ -57,7 +57,7 @@ export function mountShortcutBar(root: HTMLElement, ctx: ShellCtx): () => void {
   const list = () => shortcutsOf(settings.get(SHORTCUTS));
   const save = (next: Shortcut[]) => settings.set(SHORTCUTS, next);
   const known = (): Known => ({
-    plugins: ctx.runtime.plugins?.listed?.() ?? [],
+    apps: ctx.runtime.apps?.listed?.() ?? [],
     commands: commands.list(),
     named: (id) => deskName(lang(), id),
   });
@@ -84,8 +84,7 @@ export function mountShortcutBar(root: HTMLElement, ctx: ShellCtx): () => void {
 
   const run = (shortcut: Shortcut) => {
     ctx.store.set({ popover: null });
-    if ("plugin" in shortcut)
-      void runGesture(ctx.runtime, "desk.plugins.open", { plugin: shortcut.plugin });
+    if ("app" in shortcut) void runGesture(ctx.runtime, "desk.apps.open", { app: shortcut.app });
     else void runGesture(ctx.runtime, shortcut.command);
   };
   const toggle = (shortcut: Shortcut) =>
@@ -223,7 +222,7 @@ export function mountShortcutBar(root: HTMLElement, ctx: ShellCtx): () => void {
         if (bare(args)) return void open("shortcuts", ADD);
         const shortcut = shortcutOf(args);
         if (!shortcut)
-          throw new CommandError("failed", "Name a plugin ({ plugin }) or a command ({ command })");
+          throw new CommandError("failed", "Name an app ({ app }) or a command ({ command })");
         if (!holds(list(), shortcut) && list().length >= MAX)
           throw new CommandError("failed", shortcutText("en", "full", { n: MAX }));
         save(added(list(), shortcut));
@@ -238,7 +237,7 @@ export function mountShortcutBar(root: HTMLElement, ctx: ShellCtx): () => void {
         if (bare(args)) return void open("shortcuts", ADD);
         const shortcut = shortcutOf(args);
         if (!shortcut)
-          throw new CommandError("failed", "Name a plugin ({ plugin }) or a command ({ command })");
+          throw new CommandError("failed", "Name an app ({ app }) or a command ({ command })");
         save(removed(list(), shortcut));
         return { shortcuts: list() };
       },
@@ -250,7 +249,7 @@ export function mountShortcutBar(root: HTMLElement, ctx: ShellCtx): () => void {
     ctx.store.watch((s) => [s.popover, s.lang], draw),
     settings.onChange((keys) => keys.includes(SHORTCUTS) && draw()),
     commands.onChange(draw),
-    ctx.runtime.plugins?.onListed?.(draw) ?? (() => {}),
+    ctx.runtime.apps?.onListed?.(draw) ?? (() => {}),
   ];
   return () => {
     for (const off of offs) off();

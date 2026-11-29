@@ -101,7 +101,7 @@ describe("tooltips: a page's hover title is drawn by the compositor, in the them
           INPUT,
           "document.querySelector('[data-testid=ready]').textContent",
         )) === "ready",
-      { timeout: 20_000, timeoutMsg: "the input plugin never mounted" },
+      { timeout: 20_000, timeoutMsg: "the input app never mounted" },
     );
     await feed([{ type: "windowFocused", focused: true }]);
     const local = await inSurface<[number, number]>(
@@ -117,7 +117,7 @@ describe("tooltips: a page's hover title is drawn by the compositor, in the them
     field = await raise(INPUT, [20, 20]);
   });
 
-  it("shows a plugin page's title under the pointer once it rests, in the theme's look", async () => {
+  it("shows an app page's title under the pointer once it rests, in the theme's look", async () => {
     await arrive(field);
     await browser.pause(DELAY + 200);
     expect((await tooltip()).shown).toBeNull();
@@ -169,10 +169,10 @@ describe("tooltips: a page's hover title is drawn by the compositor, in the them
 
   it("shows the desk's own titles, and its page's cursor reaches the window", async () => {
     // The launcher: the account bar's button with a title (Settings is in the avatar's menu, #293).
-    const launcher = await middle('[title="Open a plugin"]');
+    const launcher = await middle('[title="Open an app"]');
     if (!launcher) throw new Error("no launcher button in sight");
     await arrive(launcher);
-    const shown = await showing("Open a plugin");
+    const shown = await showing("Open an app");
     expect(shown.surface).toBe("desk");
     expect((await inputState()).cursor).toContain("Pointer");
   });
@@ -209,9 +209,7 @@ describe("tooltips: a page's hover title is drawn by the compositor, in the them
   });
 
   it("shows nothing where a window is dropped by its title, until the pointer moves on", async () => {
-    const win = (await deskNow()).windows.find((w) =>
-      w.panes.some((p) => p.plugin === "e2e.input"),
-    );
+    const win = (await deskNow()).windows.find((w) => w.panes.some((p) => p.app === "e2e.input"));
     if (!win) throw new Error("no input window");
     const grab = titleAt(rectOf(win), 60);
     const to = { x: grab.x + 60, y: grab.y + 40 };
@@ -230,7 +228,7 @@ describe("tooltips: a page's hover title is drawn by the compositor, in the them
 
   it("shows a title bar tool's name, from the window's own page (ADR 0255)", async () => {
     const dropped = (await deskNow()).windows.find((w) =>
-      w.panes.some((p) => p.plugin === "e2e.input"),
+      w.panes.some((p) => p.app === "e2e.input"),
     );
     if (!dropped) throw new Error("no input window");
     // Its tools clear of the bars that float over the windows' ends.

@@ -19,7 +19,7 @@ describe("launch: the desk shell on a fresh data folder", () => {
     }
     await expect($(`${MODE} footer.desk-status`)).toHaveElementProperty("textContent", READY);
     // commands/ready.rs prints the same line on the app's stdout once desk.ready resolved
-    // (apps/desk/src/main.ts).
+    // (desktop/desk/src/main.ts).
     await browser.waitUntil(async () => appLog().includes(READY), {
       timeout: 10_000,
       timeoutMsg: `the app's stdout has no "${READY}" line`,

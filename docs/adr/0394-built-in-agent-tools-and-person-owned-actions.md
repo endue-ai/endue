@@ -10,14 +10,14 @@ decision-makers: Team endue
 
 EP-01 through EP-25 (#717–#741) established the agent and approval paths for #716. The second
 pass reads the shipped manifests and the runtime registrations together. At the start of this
-pass, 66 built-ins, including 41 UI plugins, declared 695 commands, 432 offered to agents. The
+pass, 66 built-ins, including 41 UI apps, declared 695 commands, 432 offered to agents. The
 desk also registers commands outside the manifests. Android device actions, image pan, details
 and slice controls, and Player's view, chapter and retry paths needed additional coverage.
 
 ## Decision Drivers
 
 - A read answers from the state the person can see. Reading an idle window uses cached state.
-- A reviewed guest action must identify the session it will affect and still have the plugin's
+- A reviewed guest action must identify the session it will affect and still have the app's
   SDK grant when it runs. A review cannot silently move to a replacement device.
 - Use the same view, file grants and transport as the person's controls.
 
@@ -54,8 +54,8 @@ name. The table includes the runtime providers and the built-ins with no agent m
 
 | Built-ins | Shared agent paths and coverage |
 | --- | --- |
-| Buffers, Display, Files, Shell, Session, Launcher, Sidebar, Toolbar and Palette | File opening and search, the current workspace and exact window listing, desktop navigation, focus, close and arrangement. The launcher's plugin opening and the sidebar's window selection use the runtime's plugin and window operations. The palette's items are offered directly as commands. ADR 0377. |
-| Theme, Design, Profiles, Notify, Market and Login | Runtime settings, theme/design list and explicit changes, notifications, profiles, and plugin/market lookup and installation. Themes Amber, Fjord, Glass and Paper, design systems Blueprint, Compact and Soft, and Formats contribute data, styles or SDK formats. Choose installed themes and design systems through the runtime. ADRs 0376–0378. |
+| Buffers, Display, Files, Shell, Session, Launcher, Sidebar, Toolbar and Palette | File opening and search, the current workspace and exact window listing, desktop navigation, focus, close and arrangement. The launcher's app opening and the sidebar's window selection use the runtime's app and window operations. The palette's items are offered directly as commands. ADR 0377. |
+| Theme, Design, Profiles, Notify, Market and Login | Runtime settings, theme/design list and explicit changes, notifications, profiles, and app/market lookup and installation. Themes Amber, Fjord, Glass and Paper, design systems Blueprint, Compact and Soft, and Formats contribute data, styles or SDK formats. Choose installed themes and design systems through the runtime. ADRs 0376–0378. |
 | Agents, Eris, Fleet, Local Agents, Local Models and Computer | Agent definitions and runs, local detection/model selection, board and transcripts, activity and stop, and computer observation and reviewed input. Eris's own tools use the core's turn and command surface. ADRs 0072, 0089, 0109, 0375 and 0377. |
 | API Studio, Browser, Network, Screens and Web | Saved safe HTTP/API reads, current tabs, page reads and navigation, form state and reviewed submission, endpoint tests and active VNC session operations. ADRs 0382, 0385 and 0390. |
 | Docker, Docker Studio, Terminal, Git, Git Studio and Database | Current process/container/repository/connection state, logs and diffs, local edits, exact file or record actions, and reviewed execution, removal, commits and remote changes. User-facing aliases and Undo handlers share these operations. ADRs 0379–0384. |
@@ -94,7 +94,7 @@ name. The table includes the runtime providers and the built-ins with no agent m
 | 0, read or show | Core installed-tool and read-only command tests, quiet Android state in `android-emulator.spec.ts`, and the Image and Player view regressions. |
 | 1, explicit selection | ADR 0374's scoped choice tests cover open, save, drop and attach; the file-viewer tests exercise the picked playlist's hand-off. |
 | 2, reversible local operation | ADR 0373's tested receipts cover a granted versioned save and memory edit. ADR 0383 verifies reviewed Git discard's scoped inverse. ADR 0391 tests Sheets restoring the version written by the same actor. |
-| 3, reviewed effect | ADRs 0372 and 0375 test exact target approval, failed or stale requests and plugin-scope hand-off. Android tests check review gating, a stale session, coordinate bounds and quiet refusal with the SDK grant removed. |
+| 3, reviewed effect | ADRs 0372 and 0375 test exact target approval, failed or stale requests and app-scope hand-off. Android tests check review gating, a stale session, coordinate bounds and quiet refusal with the SDK grant removed. |
 
 Core command/tool tests and the browser e2e exercise different layers. The browser fixture has a
 fake Android SDK. The native SDK, hardware and account flows need the corresponding environment.

@@ -1,7 +1,7 @@
 /**
- * The integration layer for the browser stub (ADR 0032), so views, plugins and tests run without the
+ * The integration layer for the browser stub (ADR 0032), so views, apps and tests run without the
  * core: an in-memory index of items (data.*), the installed connectors and their instances
- * (connector.*), the person's views (view.*; the stub has no view plugins, so every view it keeps
+ * (connector.*), the person's views (view.*; the stub has no view apps, so every view it keeps
  * is source file) and catalog.get. It starts with the fixture connector `desk.fixtures` and its
  * items (fixtures.ts); `upsert` and `remove` change the index as a sync would, and subscribers hear
  * it as data.changed.
@@ -46,7 +46,7 @@ export interface DataContext {
   check(caller: string | undefined, scope: Permission): void;
   /** Whether the caller holds a grant covering `permission`; the runtime holds every one. */
   may(caller: string | undefined, permission: Permission): boolean;
-  /** The plugin callers holding a grant that covers `permission`. */
+  /** The app callers holding a grant that covers `permission`. */
   holders(permission: Permission): string[];
   later(event: BridgeEvent): void;
   fresh(prefix: string): string;

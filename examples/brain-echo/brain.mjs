@@ -165,7 +165,7 @@ function namedTool(body, said) {
   })?.name;
 }
 
-/** The local agents a message may name (plugins/local-agents), and the command that asks one. */
+/** The local agents a message may name (apps/local-agents), and the command that asks one. */
 const LOCAL_AGENT = /\b(claude|codex|gemini|grok|qwen|copilot|cursor|opencode)\b/i;
 const ASK_LOCAL = "endue_local-agents_ask";
 

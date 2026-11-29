@@ -102,7 +102,7 @@
       "type": "object",
       "properties": {
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/AccountManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AccountManagePermission"
         }
       },
       "required": ["scope"],
@@ -113,7 +113,7 @@
       "type": "object",
       "properties": {
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/AccountManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AccountManagePermission"
         },
         "screen": { "$ref": "#/$defs/AccountScreen" }
       },
@@ -264,7 +264,7 @@
       "type": "object",
       "properties": {
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/AccountManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AccountManagePermission"
         },
         "displayName": {
           "type": "string",
@@ -379,7 +379,7 @@
       "type": "object",
       "properties": {
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/AccountManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AccountManagePermission"
         },
         "allow": {
           "type": "array",

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Fetch the CEF build the desk ships (#46): the exact archive apps/desk/shell/packager/cef.json pins
+// Fetch the CEF build the desk ships (#46): the exact archive desktop/desk/shell/packager/cef.json pins
 // for a target, refused unless its size, SHA-256 and the CDN's SHA-1 all match, then unpacked into the
 // layout the cef-dll-sys build script reads from CEF_PATH (`<out>/<cef version>/cef_<os>_<arch>`, with
 // its archive.json), so cargo never downloads CEF itself. The archive stays beside it as the cache: a
@@ -27,7 +27,7 @@ import { pipeline } from "node:stream/promises";
 import { pathToFileURL } from "node:url";
 
 const ROOT = resolve(import.meta.dirname, "..");
-export const PIN = join(ROOT, "apps/desk/shell/packager/cef.json");
+export const PIN = join(ROOT, "desktop/desk/shell/packager/cef.json");
 const MARK = ".desk-sha256";
 
 /** The pin, with every target's archive checked for the fields a fetch needs. */

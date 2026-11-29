@@ -34,7 +34,7 @@ pub enum Step<'a> {
     FetchAndLog(&'a str),
     /// settings.set of the key to the JSON text.
     Set(&'a str, &'a str),
-    /// settings.get of the plugin's own key, then log.write (info) of the JSON text it read, or of
+    /// settings.get of the app's own key, then log.write (info) of the JSON text it read, or of
     /// `none` when the key was never set.
     GetAndLog(&'a str),
     /// log.write of the level, the message and the fields (JSON object text).

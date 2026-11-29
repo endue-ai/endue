@@ -15,7 +15,7 @@ use desk_wm::{
 };
 
 /// `commands.test.ts`'s desk: four windows on desktop 1 (one filled to the left, one floating, one
-/// pinned), two on desktop 2, a plugin window in its slot, the calendar in use.
+/// pinned), two on desktop 2, an app window in its slot, the calendar in use.
 fn arranged_desk() -> Desk {
     let mut calendar = at("calendar", "endue.notes", 10.0, 20.0, 400.0, 300.0);
     calendar.fill = Some(Fill::Left);
@@ -83,19 +83,19 @@ mod desk_windows_tile_and_desk_windows_cascade {
         let done = arrange(&mut d, &mut a, ArrangeKind::Tile).expect("tiled");
         let grid = tile_rects(3, area(), 12.0);
         let now = rects(&d, "1");
-        // In desk order: the plugin window in its slot first, under what the layout places (#158).
+        // In desk order: the app window in its slot first, under what the layout places (#158).
         assert_eq!(now["p.counter"], boxed(grid[0]));
         assert_eq!(now["calendar"], boxed(grid[1]));
         assert_eq!(now["notes"], boxed(grid[2]));
         assert_eq!(now["reference"], before["reference"]);
         assert_eq!(now["pinned"], before["pinned"]);
-        // Desktop 2's own windows stay; the plugin window, placed on desktop 1 by the tile, now
+        // Desktop 2's own windows stay; the app window, placed on desktop 1 by the tile, now
         // lives there and leaves the others (ADR 0117).
         let mut kept = other.clone();
         kept.remove("p.counter");
         assert_eq!(rects(&d, "2"), kept);
         assert!(other.contains_key("p.counter"));
-        // The plugin window entered the layout where it was tiled; the floating one still floats.
+        // The app window entered the layout where it was tiled; the floating one still floats.
         let placed = d.layout().surfaces;
         assert!(placed.iter().any(|p| p.id == "p.counter"));
         let floating = placed.iter().find(|p| p.id == "reference");
@@ -176,7 +176,7 @@ mod undo_and_restore {
         let one = rects(&d, "1");
         arrange(&mut d, &mut a, ArrangeKind::Tile).expect("tiled");
         let tiled_one = rects(&d, "1");
-        // Desktop 2 as the tile on desktop 1 left it: the plugin window it placed lives on 1.
+        // Desktop 2 as the tile on desktop 1 left it: the app window it placed lives on 1.
         let two = rects(&d, "2");
         d.set_desktop("2");
         assert!(!a.can_restore(&d, None));

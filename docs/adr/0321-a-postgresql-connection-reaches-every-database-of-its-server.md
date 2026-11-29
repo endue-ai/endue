@@ -14,7 +14,7 @@ wanted a second database of the same server added the connection again, with its
 history and its tag, and kept the copies alike by hand. Issue #450 (PG-13) asks that one connection
 show every database of its server that its role may use, open any of them with the same
 credentials, and let a console or a table view say which one it is on and switch. How does the
-plugin name the connection on another database, so that what it reads, runs, keeps and drops goes
+app name the connection on another database, so that what it reads, runs, keeps and drops goes
 to the right database, and what stays the connection's?
 
 ## Decision Drivers
@@ -76,7 +76,7 @@ another database takes a console id of its own. Agents' `.schema` and `.query` t
   nothing until it is opened
 * Good, because the list costs no statement: it comes with the cache's pass
 * Bad, because another database's cache reads its own schemas on first open, so a server of many
-  databases fills the plugin's store faster (16 chunks each, ADR 0285)
+  databases fills the app's store faster (16 chunks each, ADR 0285)
 * Bad, because the per-console sessions (PG-02) must end a console's session when it switches, or its
   next run would still reach the old database
 * Neutral, because one statement still reads one database: queries across databases stay out of
@@ -86,5 +86,5 @@ another database takes a console id of its own. Agents' `.schema` and `.query` t
 
 Issue #450 (PG-13), plan #438; ADR 0281 (the core's sessions), ADR 0285 and ADR 0295 (the schema
 cache and its server reader), ADR 0311 (the keychain), ADR 0286 (many consoles). Code:
-`plugins/database/ui/databases.js`, `ui/explorer-databases.js`, `ui/features/databases/`,
+`apps/database/ui/databases.js`, `ui/explorer-databases.js`, `ui/features/databases/`,
 `ui/manage-databases.js`, `ui/schema-cache/index.js`.

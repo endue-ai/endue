@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 // endue.database's SQL warnings (PG-36, ADR 0328) on the browser stub: on the fixture's PostgreSQL
-// connection `fixture-pg` (the shop of plugins/database/tests/pg-catalog.ts, read by the schema
+// connection `fixture-pg` (the shop of apps/database/tests/pg-catalog.ts, read by the schema
 // cache), a statement that is likely a mistake is underlined as a warning while typing, its hover
 // names its identifier and offers the fix, and the fix rewrites the text; the palette's command
 // fixes the warning at the caret.
@@ -12,9 +12,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

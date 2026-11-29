@@ -15,7 +15,7 @@ layers; the bridge reads and writes them with `memory.*` (`specs/bridge/v0/memor
 | `MemoryFactsFile`, `MemoryFactLine` | `facts.yaml`: `version: 0` and the facts; a line a person adds needs only `text` |
 
 Ids are `fact_` or `ep_` and a time-ordered suffix, so they sort by when they were made and two desks
-never pick the same one. The writer `by` is `person` (the desk's own screens), `eris`, a plugin id or
+never pick the same one. The writer `by` is `person` (the desk's own screens), `eris`, an app id or
 `agent:<id>`.
 
 ## On disk

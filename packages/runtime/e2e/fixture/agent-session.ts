@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
-// The same invented notebook through the real plugin frame, Studio and the agent bar.
-import type { PluginManifest, StubHandlers } from "@endue-ai/bridge";
-import agents from "../../../../plugins/agents/plugin.json";
-import workspace from "../../../../plugins/local-agents/plugin.json";
+// The same invented notebook through the real app frame, Studio and the agent bar.
+import type { AppManifest, StubHandlers } from "@endue-ai/bridge";
+import agents from "../../../../apps/agents/app.json";
+import workspace from "../../../../apps/local-agents/app.json";
 import "../../src/desk.css";
 import "../../src/shell/styles";
 import { browserBridge, browserCore, ManualClock, mountDesk } from "../../src/index";
@@ -53,7 +53,7 @@ if (params.has("long")) {
   if (assistant) assistant.text += "\n\n```text\n" + "example".repeat(140) + "\n```";
 }
 const policies = Object.values(
-  import.meta.glob<PluginManifest>("../../../../plugins/*/plugin.json", {
+  import.meta.glob<AppManifest>("../../../../apps/*/app.json", {
     eager: true,
     import: "default",
   }),
@@ -68,7 +68,7 @@ const handlers: StubHandlers = {
   }),
 };
 const core = browserCore({
-  manifests: [...policies, agents as PluginManifest, workspace as PluginManifest],
+  manifests: [...policies, agents as AppManifest, workspace as AppManifest],
   handlers,
   init: {
     settings: {
@@ -81,15 +81,15 @@ const core = browserCore({
 });
 const root = document.getElementById("desk");
 if (!root) throw Error("Missing fixture root");
-const plugins = {
+const apps = {
   url: (id: string, path: string, revision?: string | number) =>
-    `/plugins/${id}/${path}?v=${revision ?? ""}`,
+    `/apps/${id}/${path}?v=${revision ?? ""}`,
 };
 const desk = mountDesk({
   root,
   bridge,
   core: core.client,
-  plugins,
+  apps,
   clock,
   epoch,
   platform: "other",
@@ -116,7 +116,7 @@ if (entry === "screen") {
   }
 } else {
   const runtime = desk.runtime;
-  await runtime.plugins?.ready;
+  await runtime.apps?.ready;
   const id = entry === "studio" ? "endue.agents" : "endue.local-agents";
-  await runtime.commands.run("desk.plugins.open", { plugin: id });
+  await runtime.commands.run("desk.apps.open", { app: id });
 }

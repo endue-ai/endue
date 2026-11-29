@@ -7,12 +7,14 @@
 // typed without a click makes its file there. The pointer and the keys are winit's, fed to the
 // compositor window (support/compositor.ts): the screen may be locked. e2e.ask (wdio.conf.ts) asks
 // for a folder, which brings up the permission question.
+
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { browser, expect } from "@wdio/globals";
-import { click, feed, inputState, keyPress, shellCommand } from "../support/compositor";
+import { click, feed, inputState, inSurface, keyPress, shellCommand } from "../support/compositor";
 import { inFrame, press, shellReady } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
+import { openFile } from "../support/files";
 import { bodyAt, drag, drawerButtonAt, release, titleAt } from "../support/gestures";
 import { inWindowPage } from "../support/pages";
 import { deskNow, inUse, rectOf, run, windowNow, windowUntil } from "../support/windows";
@@ -21,7 +23,7 @@ const TERMINAL = "endue.terminal";
 const TERMINAL_HOST = "main.endue-terminal";
 const PALETTE = "main.desk-palette";
 const PERMISSIONS = "endue.permissions";
-/** A 1×1 PNG: the images the Images plugin walks. */
+/** A 1×1 PNG: the images the Images app walks. */
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
 const MOD = process.platform === "darwin" ? { meta: true } : { ctrl: true };
@@ -84,7 +86,7 @@ async function pressInto(id: string, host: string): Promise<void> {
 }
 
 /**
- * Plugin surfaces other than `own` that lie under window `w`'s body at x, each with a y where they
+ * App surfaces other than `own` that lie under window `w`'s body at x, each with a y where they
  * do: what a press there would reach if the window let it through.
  */
 async function surfacesUnder(
@@ -105,7 +107,7 @@ async function surfacesUnder(
 /** The surfaces the windows show, by host: the keys may be with none of them but the one in use. */
 const windowHosts = async () =>
   (await deskNow()).windows.flatMap((w) =>
-    w.panes.flatMap((p) => (p.plugin ? [`main.${p.plugin.replace(".", "-")}`] : [])),
+    w.panes.flatMap((p) => (p.app ? [`main.${p.app.replace(".", "-")}`] : [])),
   );
 
 describe("keys follow the window in use", () => {
@@ -179,7 +181,7 @@ describe("keys follow the window in use", () => {
   it("a command that shows a window gives it the keys", async () => {
     await run("desk.windows.focus", { window: "endue.git" });
     await holds(async () => (await focused()) === "main.endue-git", "Switch to window: Git");
-    await run("desk.display.show", { plugin: TERMINAL });
+    await run("desk.display.show", { app: TERMINAL });
     await keysReachTerminal("aftershow", "desk.display.show");
   });
 
@@ -187,20 +189,30 @@ describe("keys follow the window in use", () => {
     const pics = join(home(), "pics");
     mkdirSync(pics, { recursive: true });
     for (const name of ["a", "b", "c"]) writeFileSync(join(pics, `${name}.png`), PNG, "base64");
-    await run("desk.files.open", { path: join(pics, "a.png") });
+    await openFile(join(pics, "a.png"));
     await holds(async () => (await focused()) === "main.endue-images", "the image has no keys");
-    const shown = async () =>
-      ((await run("desk.buffers.list")) as Array<{ path?: string; plugin?: string }>)
-        .filter((b) => b.plugin === "endue.images" && b.path)
-        .map((b) => b.path?.split("/").at(-1));
+    const showing = async (name: string) => {
+      const buffers = (await run("desk.buffers.list")) as Array<{ path?: string; app?: string }>;
+      const images = buffers.filter((b) => b.app === "endue.images" && b.path);
+      // A step first opens the new buffer, then displays it and closes the previous buffer.
+      if (images.length !== 1 || !images[0]?.path?.endsWith(`/${name}`)) return false;
+      return (
+        (await inSurface<string>(
+          "main.endue-images",
+          "document.getElementById('name')?.textContent",
+        )) === name
+      );
+    };
+    await holds(() => showing("a.png"), "Images did not finish opening a.png");
     for (const next of ["b.png", "c.png"]) {
       await feed(keyPress("ArrowRight", "ArrowRight"));
-      await holds(async () => (await shown()).includes(next), `ArrowRight never showed ${next}`);
+      await holds(() => showing(next), `ArrowRight never showed ${next}`);
       expect(await focused()).toBe("main.endue-images");
     }
   });
 
   it("a permission question has the keys: Escape answers it, and they go back", async () => {
+    await use("e2e.ask", "main.e2e-ask");
     const back = inUse(await deskNow())?.id;
     await inFrame("e2e.ask", () => press('button[data-folder="~/Pictures/2025"]'));
     // The question is endue.permissions' overlay (ADR 0190), whatever its surface is called.

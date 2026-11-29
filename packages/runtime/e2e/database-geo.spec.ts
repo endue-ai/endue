@@ -2,11 +2,11 @@ import { expect, type Frame, type Page, test } from "@playwright/test";
 
 // endue.database's Map tab (PG-46, ADR 0325) on the browser stub: the PostgreSQL connection
 // "fixture-pg" whose scripted server answers a table of parcels and one of twenty thousand squares
-// as geometry values (plugins/database/tests/geo-fixture.ts). The parcels drawn on the plugin's own
+// as geometry values (apps/database/tests/geo-fixture.ts). The parcels drawn on the app's own
 // canvas in their coordinates with a scale, a curve read back by the viewer's own statement, a shape
 // picked by the pointer and the keyboard and shown in the grid, the grid's rows shown on the map;
 // then twenty thousand shapes zoomed and panned while a timer chain in the frame measures its
-// longest task. No tiles, no network: the map draws in the plugin's worker.
+// longest task. No tiles, no network: the map draws in the app's worker.
 const SURFACE = '[data-surface="endue.database"]';
 const SIZE = { width: 898, height: 558 };
 /** A frame budget with room for a loaded machine, as the editor's and the grid's measures allow. */
@@ -19,9 +19,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

@@ -1,6 +1,6 @@
 //! Local crash reports (#322). A panic hook (`install_hook`) and the webview's uncaught errors
 //! (`Report::webview`) write `<data>/crashes/<timestamp>.json`: the version, the OS, the message, a
-//! backtrace and the plugins that were on, with every path under the person's home as `~` and long
+//! backtrace and the apps that were on, with every path under the person's home as `~` and long
 //! text cut. A run that ended without quitting leaves nothing to write with, so the next start
 //! writes its `exit` report (`Report::exit`, ADR 0187). `desk doctor --last-crash` prints the
 //! newest; the next start takes it once (`take_unseen`) to show a notice. Nothing is uploaded (ADR
@@ -49,17 +49,17 @@ pub struct Report {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thread: Option<String>,
     pub backtrace: Vec<String>,
-    pub plugins: Vec<String>,
+    pub apps: Vec<String>,
 }
 
-/// What a report says about the desk, set once at start; the plugins are refreshed as they change.
+/// What a report says about the desk, set once at start; the apps are refreshed as they change.
 #[derive(Debug, Default)]
 pub struct Context {
     pub version: String,
     pub commit: Option<String>,
     /// The person's home folder, which reports never name.
     pub home: Option<String>,
-    plugins: Mutex<Vec<String>>,
+    apps: Mutex<Vec<String>>,
 }
 
 impl Context {
@@ -68,23 +68,20 @@ impl Context {
             version: version.to_owned(),
             commit: commit.map(str::to_owned),
             home: home.map(|h| h.display().to_string()),
-            plugins: Mutex::default(),
+            apps: Mutex::default(),
         }
     }
 
-    /// The ids of the plugins that are on now.
-    pub fn set_plugins(&self, ids: Vec<String>) {
-        if let Ok(mut plugins) = self.plugins.lock() {
-            *plugins = ids;
+    /// The ids of the apps that are on now.
+    pub fn set_apps(&self, ids: Vec<String>) {
+        if let Ok(mut apps) = self.apps.lock() {
+            *apps = ids;
         }
     }
 
-    /// The plugins, without waiting: a panic while the list is being set reports none.
-    fn plugins_now(&self) -> Vec<String> {
-        self.plugins
-            .try_lock()
-            .map(|p| p.clone())
-            .unwrap_or_default()
+    /// The apps, without waiting: a panic while the list is being set reports none.
+    fn apps_now(&self) -> Vec<String> {
+        self.apps.try_lock().map(|p| p.clone()).unwrap_or_default()
     }
 }
 
@@ -108,7 +105,7 @@ impl Report {
                 .take(BACKTRACE_MAX)
                 .map(|line| cut(&redact(line, home), MESSAGE_MAX))
                 .collect(),
-            plugins: context.plugins_now(),
+            apps: context.apps_now(),
         }
     }
 

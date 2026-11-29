@@ -54,7 +54,7 @@ press on a title bar the other way, into the talk line.
   that gives them to a surface the compositor does not draw yet waits on until it is drawn. They go
   on anyway when the window loses the OS focus, when a drag starts, or 500 ms after the press, its
   release or the answer.
-* **The page** (`apps/desk/src/compositor-focus.ts`): it reports a focus move at the end of the task
+* **The page** (`desktop/desk/src/compositor-focus.ts`): it reports a focus move at the end of the task
   that made it (a microtask), answers a press once its release is handled (after the click it
   made), and answers a key the desk ran by the focus move its command made, or once the command
   settled (`Keymap.onRun`, `packages/runtime/src/keymap.ts`). `compositor_focus` carries `answer`.
@@ -77,9 +77,9 @@ press on a title bar the other way, into the talk line.
 
 Work order P2 of the QA pass #154 (the talk pill case of `e2e/specs/system-parts.spec.ts`, and the
 palette case found with the live harness). Code: `crates/desk-compositor/src/input/{hold,router,
-keys}.rs`, `apps/desk/shell/src/compositor_window/{input,commands}.rs`,
-`apps/desk/src/{compositor-focus,desk}.ts`, `packages/runtime/src/keymap.ts`. Tests:
-`crates/desk-compositor/tests/input_hold.rs`, `apps/desk/src/compositor-focus.test.ts`,
+keys}.rs`, `desktop/desk/shell/src/compositor_window/{input,commands}.rs`,
+`desktop/desk/src/{compositor-focus,desk}.ts`, `packages/runtime/src/keymap.ts`. Tests:
+`crates/desk-compositor/tests/input_hold.rs`, `desktop/desk/src/compositor-focus.test.ts`,
 `packages/runtime/src/keymap.test.ts`, app e2e `e2e/specs/system-parts.spec.ts` (keys typed in the
 same burst as the press on the pill) and `e2e/specs/keys-follow.spec.ts` (a word typed 10 ms apart
 after ⌘K). `docs/architecture.md` does not describe the focus, so it does not change.

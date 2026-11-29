@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type ViteDevServer } from "vite";
 import { deskWmWasm } from "../../../scripts/desk-wm-wasm.mjs";
 import { joinSheets } from "../../ui/src/sheets";
 import { largePng } from "./perf/large-png.mjs";
@@ -9,64 +9,64 @@ import { largePng } from "./perf/large-png.mjs";
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const repo = here("../../../");
 
-// What the core serves over desk-plugin:// in the app, the fixture serves over plain HTTP.
-const plugins: Record<string, string> = {
-  "example.hello-ui": join(repo, "examples/plugin-hello-ui"),
-  "test.counter": here("./fixture/plugins/test-counter"),
-  "test.echo": here("./fixture/plugins/test-echo"),
-  "test.worker": here("./fixture/plugins/test-worker"),
+// What the core serves over desk-app-surface:// in the app, the fixture serves over plain HTTP.
+const apps: Record<string, string> = {
+  "example.hello-ui": join(repo, "examples/app-hello-ui"),
+  "test.counter": here("./fixture/apps/test-counter"),
+  "test.echo": here("./fixture/apps/test-echo"),
+  "test.worker": here("./fixture/apps/test-worker"),
   // Fails to start every time (safe-mode.html, ADR 0061).
-  "test.throws": here("./fixture/plugins/test-throws"),
+  "test.throws": here("./fixture/apps/test-throws"),
   // Stops answering the desk on command (shell.html?hang=1, #39).
-  "test.hang": here("./fixture/plugins/test-hang"),
+  "test.hang": here("./fixture/apps/test-hang"),
   "test.theme": here("./themes/test-theme"),
   // Another provider of role:dock on the edges page (ADR 0104) is the counter under another id.
-  "test.dock": here("./fixture/plugins/test-counter"),
-  // The autoload opener of the desk page is the echo plugin under another id.
-  "test.lazy": here("./fixture/plugins/test-echo"),
+  "test.dock": here("./fixture/apps/test-counter"),
+  // The autoload opener of the desk page is the echo app under another id.
+  "test.lazy": here("./fixture/apps/test-echo"),
   // The shell page's terminal (?apps=1) is the counter under the terminal's id.
-  "endue.terminal": here("./fixture/plugins/test-counter"),
+  "endue.terminal": here("./fixture/apps/test-counter"),
   // The real terminal on its own page (terminal.html), under an id of its own (issue 319).
-  "test.terminal": join(repo, "plugins/terminal"),
-  "desk.palette": join(repo, "plugins/palette"),
-  "desk.views": join(repo, "plugins/views"),
-  "desk.universal": join(repo, "plugins/universal"),
-  "endue.eris": join(repo, "plugins/eris"),
-  "endue.onboarding": join(repo, "plugins/onboarding"),
-  "endue.sidebar": join(repo, "plugins/sidebar"),
-  "endue.toolbar": join(repo, "plugins/toolbar"),
-  "endue.notes": join(repo, "plugins/notes"),
-  "endue.image-studio": join(repo, "plugins/image-studio"),
-  "endue.images": join(repo, "plugins/images"),
-  "endue.player": join(repo, "plugins/player"),
-  "endue.explorer": join(repo, "plugins/explorer"),
-  // The bottom dock is no built-in plugin (#276): the edges page keeps it as its bottom-edge fixture.
+  "test.terminal": join(repo, "apps/terminal"),
+  "desk.palette": join(repo, "apps/palette"),
+  "desk.views": join(repo, "apps/views"),
+  "desk.universal": join(repo, "apps/universal"),
+  "endue.eris": join(repo, "apps/eris"),
+  "endue.onboarding": join(repo, "apps/onboarding"),
+  "endue.sidebar": join(repo, "apps/sidebar"),
+  "endue.toolbar": join(repo, "apps/toolbar"),
+  "endue.notes": join(repo, "apps/notes"),
+  "endue.image-studio": join(repo, "apps/image-studio"),
+  "endue.images": join(repo, "apps/images"),
+  "endue.player": join(repo, "apps/player"),
+  "endue.explorer": join(repo, "apps/explorer"),
+  // The bottom dock is no built-in app (#276): the edges page keeps it as its bottom-edge fixture.
   "endue.dock": join(repo, "e2e/fixtures/built-in/dock"),
-  "endue.agents": join(repo, "plugins/agents"),
-  "endue.local-agents": join(repo, "plugins/local-agents"),
-  "endue.astronomy": join(repo, "plugins/astronomy"),
-  "endue.android-emulator": join(repo, "plugins/android-emulator"),
-  "endue.memory": join(repo, "plugins/memory"),
-  "endue.database": join(repo, "plugins/database"),
-  "endue.git-studio": join(repo, "plugins/git-studio"),
-  "endue.mail": join(repo, "plugins/mail"),
-  "endue.social-studio": join(repo, "plugins/social-studio"),
-  "endue.projects": join(repo, "plugins/projects"),
-  "endue.docs": join(repo, "plugins/docs"),
+  "endue.agents": join(repo, "apps/agents"),
+  "endue.local-agents": join(repo, "apps/local-agents"),
+  "endue.astronomy": join(repo, "apps/astronomy"),
+  "endue.android-emulator": join(repo, "apps/android-emulator"),
+  "endue.memory": join(repo, "apps/memory"),
+  "endue.database": join(repo, "apps/database"),
+  "endue.git-studio": join(repo, "apps/git-studio"),
+  "endue.mail": join(repo, "apps/mail"),
+  "endue.social-studio": join(repo, "apps/social-studio"),
+  "endue.projects": join(repo, "apps/projects"),
+  "endue.docs": join(repo, "apps/docs"),
 };
 /** The shell page's ?many=<n> windows (#37): the hello-ui page under test.many-1, test.many-2 … */
-/** Each fixture plugin's manifest `imports` by its plugin label: whose files its surfaces may load. */
+/** Each fixture app's manifest `imports` by its app label: whose files its surfaces may load. */
 let importsByLabel: Map<string, string[]> | undefined;
 function importsOf(label: string): string[] {
   importsByLabel ??= new Map(
-    Object.entries(plugins).map(([id, dir]) => [pluginLabel(id), manifestImports(dir)]),
+    Object.entries(apps).map(([id, dir]) => [appLabel(id), manifestImports(dir)]),
   );
   return importsByLabel.get(label) ?? [];
 }
 
 function manifestImports(dir: string): string[] {
   try {
-    const manifest = JSON.parse(readFileSync(join(dir, "plugin.json"), "utf8"));
+    const manifest = JSON.parse(readFileSync(join(dir, "app.json"), "utf8"));
     return Array.isArray(manifest.imports) ? manifest.imports : [];
   } catch {
     return [];
@@ -74,23 +74,23 @@ function manifestImports(dir: string): string[] {
 }
 
 const many = (id: string) =>
-  /^test\.many-\d+$/.test(id) ? join(repo, "examples/plugin-hello-ui") : undefined;
-const sdk = join(repo, "packages/plugin-sdk/src/index.ts");
+  /^test\.many-\d+$/.test(id) ? join(repo, "examples/app-hello-ui") : undefined;
+const sdk = join(repo, "packages/app-sdk/src/index.ts");
 const ui = join(repo, "packages/ui/src/bundle.ts");
 const baseSheet = join(repo, "packages/ui/src/base.css");
 /** What the app serves under /_desk/ (the SDK, elements and shared sheets), from their sources. */
 const desk: Record<string, string> = {
-  "/_desk/plugin-sdk.js": sdk,
+  "/_desk/app-sdk.js": sdk,
   "/_desk/ui.js": ui,
   "/_desk/tokens.css": join(repo, "packages/ui/src/tokens.css"),
   "/_desk/base.css": baseSheet,
 };
 /**
- * The app's plugin-frame CSP with this server's origins in place of the plugin scheme: the shared host
- * and every surface's, as `desk-plugin:` covers them all in the app.
+ * The app's app-frame CSP with this server's origins in place of the app scheme: the shared host
+ * and every surface's, as `desk-app-surface:` covers them all in the app.
  */
-const csp = readFileSync(join(repo, "crates/desk-web/src/plugin-csp.txt"), "utf8").trim();
-export const pluginCsp = (port: string) =>
+const csp = readFileSync(join(repo, "crates/desk-web/src/app-csp.txt"), "utf8").trim();
+export const appCsp = (port: string) =>
   csp.replaceAll(
     "{sources}",
     `http://127.0.0.1:${port} http://localhost:${port} http://*.localhost:${port}`,
@@ -98,8 +98,8 @@ export const pluginCsp = (port: string) =>
 
 /**
  * What a request's Host names, as the app's scheme reads it (#36): the shared host (127.0.0.1 or
- * localhost, where the fixture pages are), or one surface of a plugin, `<surface>.<plugin
- * label>.localhost`, with its plugin label. Undefined for any other host.
+ * localhost, where the fixture pages are), or one surface of an app, `<surface>.<app
+ * label>.localhost`, with its app label. Undefined for any other host.
  */
 function hostOf(header = ""): { label?: string; port: string } | undefined {
   const [name = "", port = ""] = header.split(":");
@@ -108,10 +108,10 @@ function hostOf(header = ""): { label?: string; port: string } | undefined {
   return label === undefined ? undefined : { label, port };
 }
 /**
- * A plugin id as one host label, as `pluginLabel` in src/plugin-origins.ts makes it. A copy, not an
+ * An app id as one host label, as `appLabel` in src/app-origins.ts makes it. A copy, not an
  * import, so the config loads without the runtime's sources; frames.spec.ts fails if the two differ.
  */
-const pluginLabel = (id: string) => id.replaceAll("-", "--").replaceAll(".", "-");
+const appLabel = (id: string) => id.replaceAll("-", "--").replaceAll(".", "-");
 const types: Record<string, string> = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -123,20 +123,20 @@ const types: Record<string, string> = {
   ".png": "image/png",
   ".webp": "image/webp",
   ".woff2": "font/woff2",
-  // The database plugin's SQL parser (ADR 0283), as the app's scheme types it.
+  // The database app's SQL parser (ADR 0283), as the app's scheme types it.
   ".wasm": "application/wasm",
   ".desk-theme": "application/json",
 };
 
 /**
- * Serve plugin files, the SDK and @endue-ai/ui as the core does over desk-plugin:// (the dev page uses
- * it too), plugin pages under the app's CSP.
+ * Serve app files, the SDK and @endue-ai/ui as the core does over desk-app-surface:// (the dev page uses
+ * it too), app pages under the app's CSP.
  */
-export function pluginFiles(): Plugin {
+export function appFiles() {
   let largeImage: Buffer | undefined;
   return {
-    name: "desk-plugin-files",
-    configureServer(server) {
+    name: "desk-app-files",
+    configureServer(server: ViteDevServer) {
       server.middlewares.use((req, res, next) => {
         const url = new URL(req.url ?? "/", "http://fixture");
         // Sandboxed frames have an opaque origin; module scripts need CORS.
@@ -153,19 +153,19 @@ export function pluginFiles(): Plugin {
         }
         // The fixture theme market (?market=1 on the shell page names it https://market.test/).
         const market = /^\/market\/(.+)$/.exec(url.pathname)?.[1];
-        // The SDK reads its catalogs at /<id>/messages/<language>.json, as desk-plugin:// serves them.
+        // The SDK reads its catalogs at /<id>/messages/<language>.json, as desk-app-surface:// serves them.
         const match =
-          /^\/plugins\/([^/]+)\/(.+)$/.exec(url.pathname) ??
+          /^\/apps\/([^/]+)\/(.+)$/.exec(url.pathname) ??
           /^\/([^/]+)\/(messages\/[a-z]+\.json)$/.exec(url.pathname);
         if (!source && !match && market === undefined) return next();
         // As the app's scheme does: a host that names no surface is refused, and so is another
-        // plugin's path on a surface's host.
+        // app's path on a surface's host.
         const host = hostOf(req.headers.host);
         const asked = match?.[1] ?? "";
         const other =
           match &&
           host?.label !== undefined &&
-          host.label !== pluginLabel(asked) &&
+          host.label !== appLabel(asked) &&
           !importsOf(host.label).includes(asked);
         if (!host || other) {
           res.statusCode = 403;
@@ -190,7 +190,7 @@ export function pluginFiles(): Plugin {
           return;
         }
         const [, id = "", path = market ?? ""] = match ?? [];
-        const base = market === undefined ? (plugins[id] ?? many(id)) : here("./themes/market");
+        const base = market === undefined ? (apps[id] ?? many(id)) : here("./themes/market");
         const file = base ? normalize(join(base, path)) : "";
         if (!base || !file.startsWith(base) || !existsSync(file) || !statSync(file).isFile()) {
           res.statusCode = 404;
@@ -200,7 +200,7 @@ export function pluginFiles(): Plugin {
         res.setHeader("Content-Type", types[extname(file)] ?? "application/octet-stream");
         res.setHeader("Cache-Control", "no-store");
         if (extname(file) === ".html") {
-          res.setHeader("Content-Security-Policy", pluginCsp(host.port));
+          res.setHeader("Content-Security-Policy", appCsp(host.port));
         }
         res.end(readFileSync(file));
       });
@@ -212,10 +212,10 @@ export function pluginFiles(): Plugin {
  * The window manager the fixture pages and the dev page run (#83), served at /desk-wm.wasm: desk-wm
  * as WebAssembly, built when it is stale as the server starts, since these pages have no compositor.
  */
-export function deskWm(): Plugin {
+export function deskWm() {
   return {
     name: "desk-wm-wasm",
-    configureServer(server) {
+    configureServer(server: ViteDevServer) {
       const wasm = deskWmWasm();
       server.middlewares.use((req, res, next) => {
         if (new URL(req.url ?? "/", "http://fixture").pathname !== "/desk-wm.wasm") return next();
@@ -229,7 +229,7 @@ export function deskWm(): Plugin {
 
 export default defineConfig({
   root: here("./fixture"),
-  plugins: [pluginFiles(), deskWm()],
+  plugins: [appFiles(), deskWm()],
   server: {
     host: "127.0.0.1",
     // Set by the Playwright configs (e2e/port.ts); 4173 when the fixture is served by hand.
@@ -238,7 +238,7 @@ export default defineConfig({
     cors: { origin: "*" },
     fs: { allow: [repo] },
   },
-  // Only the fixture pages: test plugins import the SDK through their import map, not node_modules.
+  // Only the fixture pages: test apps import the SDK through their import map, not node_modules.
   optimizeDeps: { entries: ["*.html"] },
   logLevel: "warn",
 });

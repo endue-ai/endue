@@ -1,7 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
 // endue.database's query plans (PG-70, ADR 0289) on the browser stub: the saved PostgreSQL
-// connection "warehouse" whose server is scripted (plugins/database/tests/fixture-plans.ts) answers
+// connection "warehouse" whose server is scripted (apps/database/tests/fixture-plans.ts) answers
 // EXPLAIN with a plan of a join, another after `create index`. The plan's tree, its flame and
 // table, two plans compared side by side and the options dialog, in a 900×600 window's page.
 const SURFACE = '[data-surface="endue.database"]';
@@ -16,9 +16,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

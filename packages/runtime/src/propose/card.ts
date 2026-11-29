@@ -2,8 +2,8 @@
  * The runtime's own card for what Eris proposes that is not a view (ADR 0073): a profile drawn as a
  * ghost, key bindings as a table, a pack as what it brings (ADR 0108). It floats over the desk with Apply, Try again (with what should
  * change) and Discard, and answers with the person's choice as desk.views.preview does. Once applied
- * it says so with Undo. It belongs to the runtime, not to a plugin, because a profile may turn the
- * plugins off, desk.views among them, and the way back must outlive the switch. Escape is Discard
+ * it says so with Undo. It belongs to the runtime, not to an app, because a profile may turn the
+ * apps off, desk.views among them, and the way back must outlive the switch. Escape is Discard
  * (or Close once applied); a newer preview discards an older one. An applied card may offer the next
  * steps before Undo (a pack's board once its token is in, ADR 0108); the first one has the focus.
  */

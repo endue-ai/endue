@@ -189,7 +189,7 @@ fn a_broken_file_is_not_pushed_and_a_broken_copy_is_not_pulled() {
     assert_eq!(remote.copy().unwrap().revision, 1);
 
     desk.edit(&format!("profile: focus\n{ON}"));
-    remote.push(Some(1), "plugins: 3\n").unwrap();
+    remote.push(Some(1), "apps: 3\n").unwrap();
     assert!(matches!(desk.sync(), Err(SyncError::InvalidRemote(_))));
     assert_eq!(desk.text(), format!("profile: focus\n{ON}"));
 }

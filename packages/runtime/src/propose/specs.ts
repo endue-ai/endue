@@ -1,15 +1,15 @@
 /**
  * The spec files a proposal is checked against, by their `$id`: `UniversalView` and `View` of
- * specs/view/v0 and the item and plugin definitions they reference, `ProfileContribution` and
- * `KeyBinding` of the plugin contributions. Bundled into the runtime, so the desk checks an answer with the very schemas the
+ * specs/view/v0 and the item and app definitions they reference, `ProfileContribution` and
+ * `KeyBinding` of the app contributions. Bundled into the runtime, so the desk checks an answer with the very schemas the
  * core checks a view file or a manifest with. Key bindings come as a list (`KEYS`), the one schema
  * of the desk's own: a tool's arguments are an object.
  */
 
+import app from "../../../../specs/app/v0/app.schema.json";
+import contributes from "../../../../specs/app/v0/contributes.schema.json";
 import item from "../../../../specs/item/v0/item.schema.json";
 import query from "../../../../specs/item/v0/query.schema.json";
-import contributes from "../../../../specs/plugin/v0/contributes.schema.json";
-import plugin from "../../../../specs/plugin/v0/plugin.schema.json";
 import universal from "../../../../specs/view/v0/universal.schema.json";
 import view from "../../../../specs/view/v0/view.schema.json";
 import { type SchemaDocument, Schemas } from "./schema";
@@ -52,7 +52,7 @@ export function specSchemas(): Schemas {
     universal,
     item,
     query,
-    plugin,
+    app,
     contributes,
     keys,
   ] as unknown as SchemaDocument[]);

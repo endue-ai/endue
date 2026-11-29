@@ -58,7 +58,7 @@ pub fn page_parts(page: &HostWindow, drawn: &HostWindow) -> Vec<PagePart> {
         if let (Some(a), Some(b)) = (src.head, dst.head) {
             all.push(from_left(a, b));
         }
-        if src.plugin.is_none() && dst.plugin.is_none() {
+        if src.app.is_none() && dst.app.is_none() {
             all.push(from_left(src.rect, dst.rect));
         }
     }

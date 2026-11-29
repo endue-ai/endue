@@ -16,7 +16,7 @@ be reached?
 
 ## Decision Drivers
 
-* The person chooses, in the shell and in init.yaml, and a plugin cannot change it
+* The person chooses, in the shell and in init.yaml, and an app cannot change it
 * Offline is ordinary: a turn should be answered, not wait, when a brain on this machine can answer
 * A local choice keeps the conversation on this machine: nothing falls back to the cloud
 * No new bridge method or permission for what is a desk preference

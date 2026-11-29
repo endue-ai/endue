@@ -1,6 +1,6 @@
 {
   "target": "AgentRecord",
-  "description": "a local agent program the local-agents plugin runs, waiting for the person",
+  "description": "a local agent program the local-agents app runs, waiting for the person",
   "instance": {
     "id": "endue.local-agents/claude",
     "name": "Claude Code",

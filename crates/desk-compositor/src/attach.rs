@@ -1,6 +1,6 @@
 //! The texture import entry (#52): a frame a surface attached (`specs/surface/v0` `attach`) becomes
 //! the texture its surface nodes sample. The compositor knows surfaces, not engines: a web surface's
-//! host and a native plugin attach frames the same way.
+//! host and a native app attach frames the same way.
 //!
 //! - `after-copy` (an engine's paint callback, whose texture is valid only until it returns): the
 //!   damage is copied into a texture of the surface's own, kept across frames, and the GPU copy is

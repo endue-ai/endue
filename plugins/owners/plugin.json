@@ -1,7 +1,0 @@
-{
-  "id": "endue.owners",
-  "name": "Owners",
-  "version": "0.1.0",
-  "kind": "library",
-  "description": "What other plugins ask who owns a process: its folder, project and branch, what started it and whether anything still holds it, read from the system's own programs on macOS and Linux."
-}

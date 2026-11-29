@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// The shortcut bar (ADR 0274): Search on a fresh desk, a "+" that puts plugins and commands on it
+// The shortcut bar (ADR 0274): Search on a fresh desk, a "+" that puts apps and commands on it
 // and takes them off, a menu that moves and removes one, and the commands that do the same.
-import type { PluginInfo } from "@endue-ai/bridge";
+import type { AppInfo } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CommandInfo, CommandSpec } from "../commands";
 import { CORE_SETTINGS } from "../core/defaults";
@@ -12,7 +12,7 @@ import korean from "./messages/ko.json";
 import { mountShortcutBar } from "./ShortcutBar";
 import { SHORTCUTS, type Shortcut } from "./shortcuts";
 
-const plugin = (id: string, name: string, over: Partial<PluginInfo> = {}): PluginInfo =>
+const app = (id: string, name: string, over: Partial<AppInfo> = {}): AppInfo =>
   ({
     id,
     status: "ready",
@@ -21,17 +21,15 @@ const plugin = (id: string, name: string, over: Partial<PluginInfo> = {}): Plugi
     revision: 1,
     manifest: { id, name, version: "0.1.0", kind: "ui", surfaces: [] },
     ...over,
-  }) as PluginInfo;
+  }) as AppInfo;
 
 const REGISTRY: CommandInfo[] = [
   { id: "desk.palette.open", title: "Search endue and this computer", keywords: [], provider: "x" },
-  { id: "endue.launcher.open", title: "Launcher: Show every plugin", keywords: [], provider: "x" },
+  { id: "endue.launcher.open", title: "Launcher: Show all apps", keywords: [], provider: "x" },
   { id: "desk.windows.tile", title: "Tile windows", keywords: ["arrange"], provider: "desk" },
 ];
 
-function setup(
-  plugins: PluginInfo[] = [plugin("endue.notes", "Notes"), plugin("endue.terminal", "Terminal")],
-) {
+function setup(apps: AppInfo[] = [app("endue.notes", "Notes"), app("endue.terminal", "Terminal")]) {
   const settings = new Settings();
   settings.setDefaults(CORE_SETTINGS);
   const defined = new Map<string, CommandSpec>();
@@ -42,7 +40,7 @@ function setup(
     runtime: {
       settings,
       notify: vi.fn(),
-      plugins: { listed: () => plugins, onListed: () => () => {} },
+      apps: { listed: () => apps, onListed: () => () => {} },
       commands: {
         define: (id: string, spec: CommandSpec) => {
           defined.set(id, spec);
@@ -95,12 +93,12 @@ describe("the shortcut bar (ADR 0274)", () => {
     expect(root.querySelector(".shortcuts")).toBeNull();
   });
 
-  it("a press runs its command, or opens its plugin, and closes what was open", async () => {
+  it("a press runs its command, or opens its app, and closes what was open", async () => {
     const { settings, store, ran, button } = setup();
-    settings.set(SHORTCUTS, [{ command: "desk.palette.open" }, { plugin: "endue.notes" }]);
-    const notes = button("shortcut-plugin:endue.notes");
+    settings.set(SHORTCUTS, [{ command: "desk.palette.open" }, { app: "endue.notes" }]);
+    const notes = button("shortcut-app:endue.notes");
     expect(notes.getAttribute("aria-label")).toBe("Notes");
-    // A built-in plugin shows its windows' own icon (ADR 0273).
+    // A built-in app shows its windows' own icon (ADR 0273).
     expect(notes.querySelector("svg")?.dataset.icon).toBe("note");
     expect(notes.querySelector(".shortcut-letter")).toBeNull();
     store.set({ popover: "account" });
@@ -109,13 +107,13 @@ describe("the shortcut bar (ADR 0274)", () => {
     button("shortcut-command:desk.palette.open").click();
     await vi.waitFor(() =>
       expect(ran).toEqual([
-        ["desk.plugins.open", { plugin: "endue.notes" }],
+        ["desk.apps.open", { app: "endue.notes" }],
         ["desk.palette.open", undefined],
       ]),
     );
   });
 
-  it("the + lists the desk's actions and the plugins; a press puts one on or takes it off", () => {
+  it("the + lists the desk's actions and the apps; a press puts one on or takes it off", () => {
     const { store, root, button, choice, kept, keys } = setup();
     button("shortcuts-add").click();
     expect(store.get().popover).toBe("shortcuts");
@@ -124,17 +122,17 @@ describe("the shortcut bar (ADR 0274)", () => {
     expect(focused()).toBe("shortcuts-filter");
     expect(button("shortcuts-add").getAttribute("aria-expanded")).toBe("true");
     const titles = [...(popover?.querySelectorAll(".pop-title") ?? [])].map((t) => t.textContent);
-    expect(titles).toEqual(["endue", "Plugins"]);
+    expect(titles).toEqual(["endue", "Apps"]);
     expect(korean["system.shortcuts.desk"]).toBe("endue");
     expect(choice("command:desk.palette.open")?.getAttribute("aria-pressed")).toBe("true");
 
-    choice("plugin:endue.notes")?.click();
-    expect(kept()).toEqual([{ command: "desk.palette.open" }, { plugin: "endue.notes" }]);
-    expect(keys()).toContain("shortcut-plugin:endue.notes");
-    expect(choice("plugin:endue.notes")?.getAttribute("aria-pressed")).toBe("true");
+    choice("app:endue.notes")?.click();
+    expect(kept()).toEqual([{ command: "desk.palette.open" }, { app: "endue.notes" }]);
+    expect(keys()).toContain("shortcut-app:endue.notes");
+    expect(choice("app:endue.notes")?.getAttribute("aria-pressed")).toBe("true");
     // The list stays open for the next one; the same press takes it off again.
     expect(store.get().popover).toBe("shortcuts");
-    choice("plugin:endue.notes")?.click();
+    choice("app:endue.notes")?.click();
     expect(kept()).toEqual([{ command: "desk.palette.open" }]);
     choice("command:desk.palette.open")?.click();
     expect(kept()).toEqual([]);
@@ -180,34 +178,34 @@ describe("the shortcut bar (ADR 0274)", () => {
     const { settings, store, root, button, kept } = setup();
     settings.set(SHORTCUTS, [
       { command: "desk.palette.open" },
-      { plugin: "endue.notes" },
-      { plugin: "endue.terminal" },
+      { app: "endue.notes" },
+      { app: "endue.terminal" },
     ]);
-    rightClick(button("shortcut-plugin:endue.notes"));
+    rightClick(button("shortcut-app:endue.notes"));
     expect(store.get().popover).toBe("shortcut-menu");
     const menu = root.querySelector<HTMLElement>(".shortcut-menu");
     expect(menu?.getAttribute("role")).toBe("menu");
     expect(menu?.getAttribute("aria-label")).toBe("Notes shortcut");
-    expect(button("shortcut-plugin:endue.notes").getAttribute("aria-expanded")).toBe("true");
+    expect(button("shortcut-app:endue.notes").getAttribute("aria-expanded")).toBe("true");
     expect(focused()).toBe("shortcut-menu-up");
     press("ArrowDown");
     expect(focused()).toBe("shortcut-menu-down");
     (document.activeElement as HTMLElement).click();
     expect(kept()).toEqual([
       { command: "desk.palette.open" },
-      { plugin: "endue.terminal" },
-      { plugin: "endue.notes" },
+      { app: "endue.terminal" },
+      { app: "endue.notes" },
     ]);
     expect(store.get().popover).toBeNull();
-    expect(focused()).toBe("shortcut-plugin:endue.notes");
+    expect(focused()).toBe("shortcut-app:endue.notes");
 
     // Last on the bar, it moves no further down.
-    rightClick(button("shortcut-plugin:endue.notes"));
+    rightClick(button("shortcut-app:endue.notes"));
     const down = root.querySelector<HTMLButtonElement>('[data-key="shortcut-menu-down"]');
     expect(down?.disabled).toBe(true);
     root.querySelector<HTMLElement>('[data-key="shortcut-menu-remove"]')?.click();
-    expect(kept()).toEqual([{ command: "desk.palette.open" }, { plugin: "endue.terminal" }]);
-    expect(focused()).toBe("shortcut-plugin:endue.terminal");
+    expect(kept()).toEqual([{ command: "desk.palette.open" }, { app: "endue.terminal" }]);
+    expect(focused()).toBe("shortcut-app:endue.terminal");
   });
 
   it("Shift+F10 on a shortcut opens its menu; Escape closes it back to the shortcut", () => {
@@ -228,32 +226,32 @@ describe("the shortcut bar (ADR 0274)", () => {
     const remove = defined.get("desk.shortcuts.remove");
     expect(add?.owner).toBe("desk");
     expect(typeof add?.title === "function" ? add.title() : add?.title).toBe("Add a shortcut");
-    expect(await add?.run({ plugin: "endue.terminal" }, {})).toEqual({
-      shortcuts: [{ command: "desk.palette.open" }, { plugin: "endue.terminal" }],
+    expect(await add?.run({ app: "endue.terminal" }, {})).toEqual({
+      shortcuts: [{ command: "desk.palette.open" }, { app: "endue.terminal" }],
     });
     await remove?.run({ command: "desk.palette.open" }, {});
-    expect(kept()).toEqual([{ plugin: "endue.terminal" }]);
-    expect(() => add?.run({ plugin: "endue.notes", command: "x.y" }, {})).toThrow(/Name a plugin/);
+    expect(kept()).toEqual([{ app: "endue.terminal" }]);
+    expect(() => add?.run({ app: "endue.notes", command: "x.y" }, {})).toThrow(/Name an app/);
     await add?.run({}, {});
     expect(store.get().popover).toBe("shortcuts");
     store.set({ popover: null });
     await remove?.run(undefined, {});
     expect(store.get().popover).toBe("shortcuts");
     // Terminal and eleven more fill the bar; a thirteenth is refused and says why.
-    for (let i = 0; i < 11; i++) await add?.run({ plugin: `p.n${i}` }, {});
+    for (let i = 0; i < 11; i++) await add?.run({ app: `p.n${i}` }, {});
     expect(kept()).toHaveLength(12);
-    expect(() => add?.run({ plugin: "endue.notes" }, {})).toThrow(
+    expect(() => add?.run({ app: "endue.notes" }, {})).toThrow(
       "The bar holds 12 shortcuts at most",
     );
   });
 
-  it("a shortcut whose plugin is gone stays, faint, and says why", () => {
+  it("a shortcut whose app is gone stays, faint, and says why", () => {
     const { settings, button } = setup();
-    settings.set(SHORTCUTS, [{ plugin: "endue.gone" }]);
-    const gone = button("shortcut-plugin:endue.gone");
+    settings.set(SHORTCUTS, [{ app: "endue.gone" }]);
+    const gone = button("shortcut-app:endue.gone");
     expect(gone.hasAttribute("data-missing")).toBe(true);
     expect(gone.getAttribute("aria-label")).toBe("endue.gone · Not installed");
-    // A plugin the desk has no icon for shows its name's first letter.
+    // An app the desk has no icon for shows its name's first letter.
     expect(gone.querySelector(".shortcut-letter")?.textContent).toBe("E");
   });
 

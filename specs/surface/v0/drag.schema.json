@@ -171,7 +171,7 @@
       "additionalProperties": false
     },
     "SurfaceDragEnter": {
-      "description": "A drag came over the surface. types is the offered types it accepts, never empty; from is the plugin the drag started in, os for a drag from the operating system, desk for the desk's own. The surface answers drag.status.",
+      "description": "A drag came over the surface. types is the offered types it accepts, never empty; from is the app the drag started in, os for a drag from the operating system, desk for the desk's own. The surface answers drag.status.",
       "type": "object",
       "properties": {
         "type": { "const": "drag.enter" },
@@ -268,7 +268,7 @@
       "additionalProperties": false
     },
     "SurfaceDragEnded": {
-      "description": "To the source: how its drag ended, the effect performed (none: refused or cancelled) and the plugin the items went to.",
+      "description": "To the source: how its drag ended, the effect performed (none: refused or cancelled) and the app the items went to.",
       "type": "object",
       "properties": {
         "type": { "const": "drag.ended" },

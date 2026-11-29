@@ -1,4 +1,4 @@
-//! Where plugin windows go when no profile places them (`packages/runtime/src/surface/tiling.ts`,
+//! Where app windows go when no profile places them (`packages/runtime/src/surface/tiling.ts`,
 //! ADR 0040): each into its own slot, given when the runtime hands its surface over and kept while
 //! it stays mounted. A slot's rect never depends on the other windows, so a window never moves or
 //! resizes because another one arrived, moved or closed. Six slots of one size fill the free area
@@ -57,9 +57,9 @@ pub fn free_slot(taken: impl IntoIterator<Item = usize>) -> usize {
     (0..).find(|n| !held.contains(n)).unwrap_or(0)
 }
 
-/// The windows of plugin surfaces no layout places (`autoPlacements`), each in its slot: its own,
+/// The windows of app surfaces no layout places (`autoPlacements`), each in its slot: its own,
 /// or its place in `adopted`, in the free area it arrived in. A normal window, at its slot on
-/// screen as the canvas was when it arrived, as large as its manifest asks (`hints.rs`). `skip` names the plugins that have a window
+/// screen as the canvas was when it arrived, as large as its manifest asks (`hints.rs`). `skip` names the apps that have a window
 /// elsewhere: placed by the desktop's layout, in the drawer or on another desktop (the desk state
 /// decides, #79).
 pub fn slot_windows(adopted: &[Adopted], skip: impl Fn(&str) -> bool) -> Vec<Placement> {
@@ -78,7 +78,7 @@ pub fn slot_windows(adopted: &[Adopted], skip: impl Fn(&str) -> bool) -> Vec<Pla
                 a.id.clone(),
                 Rect::new(rect.x - at.x, rect.y - at.y, rect.w, rect.h),
             );
-            p.tabs = Some(vec![Tab::new("p1", format!("plugin:{}", a.id))]);
+            p.tabs = Some(vec![Tab::new("p1", format!("app:{}", a.id))]);
             p
         })
         .collect()
@@ -112,7 +112,7 @@ mod tests {
     }
 
     #[test]
-    fn a_skipped_plugin_keeps_the_others_slots_where_they_were() {
+    fn a_skipped_app_keeps_the_others_slots_where_they_were() {
         let adopted = ["a", "b", "c"].map(|id| Adopted {
             id: id.into(),
             title: id.into(),
@@ -125,6 +125,6 @@ mod tests {
         let ids: Vec<&str> = windows.iter().map(|p| p.id.as_str()).collect();
         assert_eq!(ids, ["a", "c"]);
         assert_eq!(windows[1].rect(), slot_rect(2));
-        assert_eq!(windows[1].tabs, Some(vec![Tab::new("p1", "plugin:c")]));
+        assert_eq!(windows[1].tabs, Some(vec![Tab::new("p1", "app:c")]));
     }
 }

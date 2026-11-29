@@ -19,11 +19,11 @@ the person see, and how does that stay bearable for an agent that writes ten fil
 ## Decision Drivers
 
 * The person sees what an irreversible call would change before it changes, even under a grant
-* The hold sits in the core, where every agent call passes, not in a plugin or in the brain
-* A person's own calls (the runtime, the CLI, plugins) are never held
+* The hold sits in the core, where every agent call passes, not in an app or in the brain
+* A person's own calls (the runtime, the CLI, apps) are never held
 * One answer can cover the rest of a task, so a busy agent is not one card per file
 * Fail closed: with nobody to ask, an agent's irreversible call does not run by default
-* `specs/` first: the card, the answer and the plugin's `irreversible` flag are contract
+* `specs/` first: the card, the answer and the app's `irreversible` flag are contract
 
 ## Considered Options
 
@@ -48,7 +48,7 @@ not a guarantee.
 * **The card.** `perm.approval` to the `perm:manage` holders: the agent, the action, the scope, the
   target and a preview: a unified diff (three lines of context, the first 200 changed lines, files up
   to 1 MiB, both sides UTF-8 text, a new file all additions; else only the size), the command line
-  quoted for a POSIX shell, the method and URL, or the command's args (4 KiB). The permissions plugin
+  quoted for a POSIX shell, the method and URL, or the command's args (4 KiB). The permissions app
   draws it with Deny focused.
 * **The answers** (`perm.approve`). `once` runs this call. `task` runs it and lets the agent's later
   calls of the same action through, without a card, while the approved scope covers their target (a
@@ -80,14 +80,14 @@ not a guarantee.
   in each one.
 * Bad, because the preview is bounded: a large or binary file shows only its size, a long diff its
   first 200 changed lines, and a fetch its method and URL but not its body.
-* Bad, because `irreversible` is the plugin author's word, and a card waits as long as the person
+* Bad, because `irreversible` is the app author's word, and a card waits as long as the person
   does, holding the turn, as a prompt does.
 
 ## More Information
 
 Issue #338, on #337 (ADR 0072) and #336 (the prompt policy). Code: `crates/desk-core/src/{approvals,
 approval_action,approval_preview}.rs`, `Core::hold` in `fs_write`, `proc_spawn`, `net_fetch` and
-`cmd_invoke`, the turn passed to `Tools::run`; `plugins/permissions/ui/approval.js`;
+`cmd_invoke`, the turn passed to `Tools::run`; `apps/permissions/ui/approval.js`;
 `examples/brain-echo` (several tool lines in one turn). Specs: `specs/bridge/v0/perm.schema.json`
-(`perm.approval`, `perm.approve`, `perm.approval.done`), `specs/plugin/v0/contributes.schema.json`
+(`perm.approval`, `perm.approve`, `perm.approval.done`), `specs/app/v0/contributes.schema.json`
 (`irreversible`). Threat model: "Brain and its lease".

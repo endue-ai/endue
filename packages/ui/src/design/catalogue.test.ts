@@ -14,7 +14,7 @@ import {
 
 const spec = JSON.parse(
   readFileSync(
-    new URL("../../../../specs/plugin/v0/design-system.schema.json", import.meta.url),
+    new URL("../../../../specs/app/v0/design-system.schema.json", import.meta.url),
     "utf8",
   ),
 ) as { $defs: Record<string, Record<string, unknown>> };

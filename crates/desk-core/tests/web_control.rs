@@ -170,7 +170,7 @@ fn act(core: &Core, view: &str, action: Value) -> Result<Value, BridgeError> {
 }
 
 #[test]
-fn showing_a_page_does_not_let_its_plugin_read_it_or_act_in_it() {
+fn showing_a_page_does_not_let_its_app_read_it_or_act_in_it() {
     let pages = Arc::new(Pages::default());
     let core = core_with(&pages);
     let view = view_at(&core, BROWSER, "https://example.com/");

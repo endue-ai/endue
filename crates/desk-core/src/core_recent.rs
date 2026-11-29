@@ -1,5 +1,5 @@
 //! What the core tells an inspector (#334): `cmd.recent`, the last command invocations it saw with
-//! their caller, provider and duration, and `plugin.stats`, the bridge calls each caller made over
+//! their caller, provider and duration, and `app.stats`, the bridge calls each caller made over
 //! the last minute. Both need `perm:manage`. The registry notes each invocation and its answer
 //! (`core_cmd.rs`); `Core::handle` counts every call it answers. Times are the core's clock.
 
@@ -7,18 +7,18 @@ use std::collections::{BTreeMap, VecDeque};
 use std::sync::MutexGuard;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use desk_app_host::rfc3339;
 use desk_bridge::{
-    CallerStats, CmdRecentParams, CmdRecentResult, CommandFailureCode, CommandInvocation,
-    Permission, PluginStatsParams, PluginStatsResult,
+    AppStatsParams, AppStatsResult, CallerStats, CmdRecentParams, CmdRecentResult,
+    CommandFailureCode, CommandInvocation, Permission,
 };
-use desk_plugin_host::rfc3339;
 
 use crate::handler::{Answer, Core, json};
 use crate::perm::Target;
 
 /// How many invocations cmd.recent keeps.
 const KEPT: usize = 200;
-/// How far back plugin.stats counts, in seconds.
+/// How far back app.stats counts, in seconds.
 const WINDOW: u64 = 60;
 
 struct Noted {
@@ -72,7 +72,7 @@ impl Core {
             .collect()
     }
 
-    pub(crate) fn plugin_stats(&self, caller: &str, params: PluginStatsParams) -> Answer {
+    pub(crate) fn app_stats(&self, caller: &str, params: AppStatsParams) -> Answer {
         self.check(caller, &Permission::PermManage(params.scope), &Target::None)?;
         let now = seconds(self.clock.now());
         let mut recent = self.recent();
@@ -87,7 +87,7 @@ impl Core {
             })
             .collect();
         callers.sort_by(|a, b| b.calls.cmp(&a.calls).then_with(|| a.caller.cmp(&b.caller)));
-        json(PluginStatsResult {
+        json(AppStatsResult {
             window_seconds: WINDOW,
             callers,
         })

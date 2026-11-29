@@ -20,7 +20,7 @@ after the desk approved a call.
 
 ## Considered Options
 
-- Drive the plugin's palette and use the current selection.
+- Drive the app's palette and use the current selection.
 - Expose the named target through the same composer and connector paths as the window.
 
 ## Decision Outcome

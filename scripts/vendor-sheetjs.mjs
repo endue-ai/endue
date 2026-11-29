@@ -1,7 +1,7 @@
-// Copies the sheets plugin's parser, SheetJS Community Edition, from its release tarball into
-// plugins/sheets/ui/vendor, with its licence and a VERSIONS file that records every file's SHA-256
-// (ADR 0043), and the reader alone into plugins/database/ui/vendor/sheetjs for the database
-// plugin's `.xlsx` import (a plugin's frame loads scripts from its own folder only; ADR 0363). SheetJS no longer publishes to npm, so the tarball comes from its own CDN and is
+// Copies the sheets app's parser, SheetJS Community Edition, from its release tarball into
+// apps/sheets/ui/vendor, with its licence and a VERSIONS file that records every file's SHA-256
+// (ADR 0043), and the reader alone into apps/database/ui/vendor/sheetjs for the database
+// app's `.xlsx` import (an app's frame loads scripts from its own folder only; ADR 0363). SheetJS no longer publishes to npm, so the tarball comes from its own CDN and is
 // pinned by hash. `node scripts/vendor-sheetjs.mjs` runs it; its test checks the committed copy
 // against VERSIONS without the network.
 import { createHash } from "node:crypto";
@@ -11,9 +11,9 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const VENDOR = join(ROOT, "plugins/sheets/ui/vendor");
-/** The database plugin's copy: the same pin, the reader and its licence. */
-export const DATABASE_VENDOR = join(ROOT, "plugins/database/ui/vendor/sheetjs");
+export const VENDOR = join(ROOT, "apps/sheets/ui/vendor");
+/** The database app's copy: the same pin, the reader and its licence. */
+export const DATABASE_VENDOR = join(ROOT, "apps/database/ui/vendor/sheetjs");
 export const DATABASE_FILES = ["xlsx.mjs", "LICENSE"];
 
 export const VERSION = "0.20.3";
@@ -123,7 +123,7 @@ export async function vendor() {
   return Object.keys(files).sort();
 }
 
-/** What the database plugin's copy holds, from the sheets plugin's files. */
+/** What the database app's copy holds, from the sheets app's files. */
 export function databaseFiles(/** @type {Record<string, string>} */ files) {
   /** @type {Record<string, string>} */
   const picked = Object.fromEntries(DATABASE_FILES.map((n) => [n, files[n] ?? ""]));

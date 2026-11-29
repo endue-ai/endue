@@ -1,6 +1,6 @@
 //! The MCP servers init.yaml lists (ADR 0098), attached once the runtime first reports ready, so the
 //! permissions view is there to ask the person for each server's first grant. Each server runs as
-//! `mcp:<name>`; edits to `mcp.servers` apply at the next start, as `plugins.disabled` does.
+//! `mcp:<name>`; edits to `mcp.servers` apply at the next start, as `apps.disabled` does.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};

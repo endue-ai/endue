@@ -2,7 +2,7 @@ import { expect, type Frame, type Page, test } from "@playwright/test";
 
 // Pinned results and two results compared (PG-26, ADR 0329) in endue.database on the browser stub:
 // the fixture's SQLite connection answers `select * from stock` with one version, then another
-// (plugins/database/tests/compare-fixture.ts). A result pinned from the toolbar stays as a tab after
+// (apps/database/tests/compare-fixture.ts). A result pinned from the toolbar stays as a tab after
 // the next run; Run again and compare opens the panel keyed by the primary key, with its counts, the
 // column only the new result has, and the changed price marked, at the page's three sizes.
 const SURFACE = '[data-surface="endue.database"]';
@@ -17,9 +17,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page, size: { width: number; height: number }) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

@@ -1,6 +1,6 @@
 /**
- * desk.theme: resolve the theme from its settings, the OS and the theme plugin desk.theme.active names,
- * apply it (tokens and fonts), and share it with plugins. The studio reaches the core's theme.* and,
+ * desk.theme: resolve the theme from its settings, the OS and the theme app desk.theme.active names,
+ * apply it (tokens and fonts), and share it with apps. The studio reaches the core's theme.* and,
  * for Describe, brain.ask, and for the Market tab theme.market.* (ADR 0060), through it.
  */
 import type {
@@ -38,9 +38,9 @@ export interface ThemePolicy extends Installed, RuntimeThemes {
 export interface RuntimeThemes {
   /** The theme in force (or previewed): its tokens, fonts and the gate's fixes. */
   state(): ThemeState;
-  /** The installed theme plugins, in layer order. */
+  /** The installed theme apps, in layer order. */
   installed(): InstalledTheme[];
-  /** The theme plugin desk.theme.active names; empty for the endue theme. */
+  /** The theme app desk.theme.active names; empty for the endue theme. */
   active(): string;
   /** Show a theme on the whole desk without choosing it (`""` the endue theme); undefined ends it. */
   preview(id: string | undefined): void;
@@ -109,14 +109,14 @@ export interface ThemeIo {
 /** The id a draft is previewed under. */
 export const DRAFT_THEME = "local.draft";
 
-/** Where the desk serves a plugin's file: the runtime's plugin URL, or a relative one. */
-export type PluginUrl = (id: string, path: string, revision: number) => string;
+/** Where the desk serves an app's file: the runtime's app URL, or a relative one. */
+export type AppUrl = (id: string, path: string, revision: number) => string;
 
 /** `target` takes the tokens and data-scheme: the desk's root unless a host gives its own. */
 export function installTheme(
   ctx: DeskContext,
   target: HTMLElement = ctx.root,
-  url: PluginUrl = (id, path) => `/${id}/${path}`,
+  url: AppUrl = (id, path) => `/${id}/${path}`,
 ): ThemePolicy {
   const { hub, win } = ctx;
   const { settings, commands } = hub;
@@ -259,7 +259,7 @@ export function installTheme(
     apply(id, scheme) {
       previewed = undefined;
       if (scheme && resolve("").scheme !== scheme) settings.set("desk.theme.scheme", scheme);
-      // A theme just saved or imported is chosen before plugin.list has caught up with it.
+      // A theme just saved or imported is chosen before app.list has caught up with it.
       const user = id.startsWith("local.") || id.startsWith("market.");
       const next = known(id) || user ? id : "";
       if (next === (read().active ?? "")) apply();
@@ -324,7 +324,7 @@ function themeIo(ctx: DeskContext): ThemeIo {
         bundle: bundle as never,
         scope,
       });
-      return result.plugin.id;
+      return result.app.id;
     },
     async remove(id) {
       await ctx.bridge.call("theme.remove", { theme: id, scope });
@@ -340,7 +340,7 @@ function themeMarket(ctx: DeskContext): ThemeMarket {
     fetch: async (url, sha256) =>
       (await ctx.bridge.call("theme.market.fetch", { url, sha256, scope })).bundle,
     install: async ({ url, sha256, market }) =>
-      (await ctx.bridge.call("theme.import", { url, sha256, market, scope })).plugin.id,
+      (await ctx.bridge.call("theme.import", { url, sha256, market, scope })).app.id,
   };
 }
 

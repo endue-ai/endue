@@ -22,7 +22,7 @@ the request going to a window, the window working and the answer coming back?
 
 ## Decision Drivers
 
-* A window glows only while she uses it: from the moment her request reaches it until its plugin
+* A window glows only while she uses it: from the moment her request reaches it until its app
   has answered. A line that runs nothing lights nothing
 * Each step shows, one after the other, in the order the data moves
 * No contract changes (`specs/bridge`), and the compositor's glow stays as ADR 0271 made it
@@ -49,13 +49,13 @@ the steps read in the order they happen to the data.
   (`data-mind="reading"`, or a spoken turn's `data-talk="thinking"`), dims and loses its motes while
   her errands are out (`waiting`), and goes when the turn is over. A request leaving her opens a
   ring out of her core, an answer reaching her closes one into it (`takeIn`, on the ticker).
-* **The request**: her gold spark with the plugin's name and the command's title, along its thread.
+* **The request**: her gold spark with the app's name and the command's title, along its thread.
   The window lights when the spark lands, not when the errand starts; a window a desk command names
   lights when the spark that flew on to it lands, or at once if the spark went elsewhere first. The
-  spark stays at the window at least `DWELL_MS` (520 ms) before the answer may leave: in the app a
-  plugin often answers before the spark lands, and its window would light and go dark at once.
-* **Which windows**: as before, every window that shows the plugin, found in the desk's page and the
-  windows' own pages, and now also every window the window manager places with the plugin in it
+  spark stays at the window at least `DWELL_MS` (520 ms) before the answer may leave: in the app an
+  app often answers before the spark lands, and its window would light and go dark at once.
+* **Which windows**: as before, every window that shows the app, found in the desk's page and the
+  windows' own pages, and now also every window the window manager places with the app in it
   (`windowsShowing`), whose page the desk's cannot read.
 * **The answer**: on `tool-result` the window's glow goes and the spark flies back in the star's
   colour, its label edged in it, whole until the last part of the way (`1 - t⁶`), and she takes it

@@ -134,7 +134,7 @@ impl Targets {
         self.overlays.insert(node, name.to_owned());
     }
 
-    /// Surface `surface` draws `owner`'s content: a plugin id, or `desk`.
+    /// Surface `surface` draws `owner`'s content: an app id, or `desk`.
     pub fn set_owner(&mut self, surface: &str, owner: &str) {
         self.owners.insert(surface.to_owned(), owner.to_owned());
     }

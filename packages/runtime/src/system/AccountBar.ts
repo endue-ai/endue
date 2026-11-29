@@ -2,7 +2,7 @@
  * The account bar: the launcher and the person's avatar, fixed at the bottom left in every desktop
  * and mode. The inbox, Settings and the person's profile are in the avatar's popover
  * (account-menu.ts); this keeps the bar, its two commands and the focus as the popover comes and goes.
- * It stays when the rail is hidden or another plugin holds `role:rail`, so while anything captures
+ * It stays when the rail is hidden or another app holds `role:rail`, so while anything captures
  * the microphone the avatar says so too, and its menu's first row stops it (ADR 0245).
  */
 import { runGesture } from "../gesture";
@@ -15,7 +15,7 @@ import { accountText } from "./account-copy";
 import { type AccountView, accountPopover, viewOf, walkButtons } from "./account-menu";
 import { mountEndueId } from "./endue-id";
 
-/** The command the launcher plugin answers. */
+/** The command the launcher app answers. */
 const LAUNCHER = "endue.launcher.open";
 
 export function mountAccountBar(root: HTMLElement, ctx: ShellCtx): () => void {
@@ -88,8 +88,8 @@ export function mountAccountBar(root: HTMLElement, ctx: ShellCtx): () => void {
     const held = slot.contains(root.ownerDocument.activeElement);
     bar.setAttribute("aria-label", tr("controls"));
     render(bar, () => [
-      // The launcher's grid of every plugin (endue.launcher, ADR 0217): the one place on screen
-      // that opens a plugin, since the desk has no dock.
+      // The launcher's grid of every app (endue.launcher, ADR 0217): the one place on screen
+      // that opens an app, since the desk has no dock.
       h(
         "button",
         {

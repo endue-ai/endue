@@ -22,7 +22,7 @@ const buffers = (page: Page) =>
 async function open(page: Page, query = "") {
   await page.goto(`/desk.html${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await expect(echo(page).getByTestId("scheme")).not.toHaveText("none");
   await expect
     .poll(() => page.evaluate(() => window.__desk.runtime.commands.has("desk.palette.pick")))
@@ -30,7 +30,7 @@ async function open(page: Page, query = "") {
 }
 
 test.describe("desk.files", () => {
-  test("a file opens in the plugin its rule names, as a buffer, and is remembered", async ({
+  test("a file opens in the app its rule names, as a buffer, and is remembered", async ({
     page,
   }) => {
     await open(page);
@@ -40,7 +40,7 @@ test.describe("desk.files", () => {
     await expect(echo(page).getByTestId("file")).toHaveText("file:~/notes/a.txt: ~/notes/a.txt");
     expect((await buffers(page))[0]).toBe("file:~/notes/a.txt");
     const recent = await page.evaluate(() => window.__deskStore["files.recent"]);
-    expect(recent).toEqual([{ path: "~/notes/a.txt", plugin: "test.echo" }]);
+    expect(recent).toEqual([{ path: "~/notes/a.txt", app: "test.echo" }]);
     // Opening it again shows the same buffer instead of a second one.
     await run(page, "desk.files.open", { path: "~/notes/a.txt" });
     await expect(echo(page).getByTestId("log")).toHaveText(
@@ -48,7 +48,7 @@ test.describe("desk.files", () => {
     );
   });
 
-  test("Mod+S has the plugin save the file in use, and says so", async ({ page }) => {
+  test("Mod+S has the app save the file in use, and says so", async ({ page }) => {
     await open(page);
     await run(page, "desk.files.open", { path: "~/notes/a.txt" });
     await echo(page).getByTestId("field").fill("changed");
@@ -61,13 +61,13 @@ test.describe("desk.files", () => {
     expect(await buffers(page)).toContain("file:~/notes/a.txt");
   });
 
-  test("a file no plugin opens is refused with a warning", async ({ page }) => {
+  test("a file no app opens is refused with a warning", async ({ page }) => {
     await open(page);
     const failed = await run(page, "desk.files.open", { path: "~/x.pdf" }).catch(
       (e: Error) => e.message,
     );
-    expect(failed).toContain("no plugin opens ~/x.pdf");
-    await expect(status(page)).toHaveText("No plugin opens x.pdf");
+    expect(failed).toContain("no app opens ~/x.pdf");
+    await expect(status(page)).toHaveText("No app opens x.pdf");
     await expect(status(page)).toHaveAttribute("data-level", "warning");
   });
 
@@ -146,7 +146,7 @@ test.describe("desk.files: a file no rule names, one file one buffer, the ring (
     );
     expect(await run(page, "desk.files.open", { path: "~/src/README" })).toBe("file:~/src/README");
     await expect(echo(page).getByTestId("file")).toHaveText("file:~/src/README: ~/src/README");
-    await expect(status(page)).not.toHaveText(/No plugin opens/);
+    await expect(status(page)).not.toHaveText(/No app opens/);
   });
 
   test("the same file by three spellings of its path is one buffer", async ({ page }) => {
@@ -162,11 +162,11 @@ test.describe("desk.files: a file no rule names, one file one buffer, the ring (
     await expect(echo(page).getByTestId("log")).not.toContainText(`visit ${home}`);
   });
 
-  test("Mod+W twice in a plugin with three files leaves the third showing", async ({ page }) => {
+  test("Mod+W twice in an app with three files leaves the third showing", async ({ page }) => {
     await open(page);
     for (const name of ["a", "b", "c"])
       await run(page, "desk.files.open", { path: `~/${name}.txt` });
-    // The plugin's own surface, which a walk with Mod+Alt+Right used to stop at, stands for its file.
+    // The app's own surface, which a walk with Mod+Alt+Right used to stop at, stands for its file.
     expect(await run(page, "desk.buffers.switch", { id: "surface:test.echo" })).toBe(
       "file:~/c.txt",
     );
@@ -179,7 +179,7 @@ test.describe("desk.files: a file no rule names, one file one buffer, the ring (
   });
 });
 
-test.describe("desk.files: the plugin's own writes", () => {
+test.describe("desk.files: the app's own writes", () => {
   test("saving a file does not report it as changed on disk", async ({ page }) => {
     await open(page);
     await run(page, "desk.files.open", { path: "~/notes/a.txt" });

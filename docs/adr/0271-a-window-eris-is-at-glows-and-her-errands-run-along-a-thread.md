@@ -21,11 +21,11 @@ and the errand's thread). Builds on ADR 0109 (the desk goes to the brain with ev
 
 ## Context and Problem Statement
 
-An errand lit "the plugin's window" with a class on the element it found (ADR 0089). Since the
-compositor draws the windows, that element is the plugin's section in the desk's page, at its pane:
+An errand lit "the app's window" with a class on the element it found (ADR 0089). Since the
+compositor draws the windows, that element is the app's section in the desk's page, at its pane:
 the glow lay around the pane, not the window, in Eris's gold, in the page's picture, which is drawn
 above every window, so it showed over a window lying in front and stayed behind a window on its
-way. Only the first of a plugin's windows was found. Nothing showed which window she looked at when
+way. Only the first of an app's windows was found. Nothing showed which window she looked at when
 a line came in, though the desk goes to her brain with it, and one spark does not read as data
 going out and coming back. How does the person see which windows a line reached, and the data
 moving between Eris and them?
@@ -35,7 +35,7 @@ moving between Eris and them?
 * The windows she looks at and uses are seen at a glance, several at once, softly, in the brand's
   one colour: the star's, which marks an agent at work (ADR 0265)
 * The glow is the window's: at its frame, under what lies over it, with it when it moves
-* No contract changes: a step names a command and its plugin, no window (`specs/bridge`)
+* No contract changes: a step names a command and its app, no window (`specs/bridge`)
 * Laying the scene out again costs a frame's work (R1, `compose.rs`): nothing lays it out every
   frame for as long as she works, and a desk at rest draws nothing (ADR 0164)
 * Reduced motion means no motion
@@ -53,11 +53,11 @@ Chosen option: "the page says, the compositor draws the glow, the page draws the
 the glow then belongs to the window in the stack and the errand stays one piece of code.
 
 * **What she is at.** *Using*: every window of the desktop in front that shows a surface of the
-  plugin a command belongs to, each once (`errand-targets.ts`), from `tool` until its sparks leave
-  after `tool-result`. A plugin's section kept in the desk's page names its window by its group
+  app a command belongs to, each once (`errand-targets.ts`), from `tool` until its sparks leave
+  after `tool-result`. An app's section kept in the desk's page names its window by its group
   (`surface/anchors.ts`), and the spark flies to the window's border where it is drawn, not to
   that place: the point where the way from the window's middle toward her crosses its edge
-  (`edgeOf`, `borderPoint`). A command of the desk's own has no plugin window, but may name one: the runtime
+  (`edgeOf`, `borderPoint`). A command of the desk's own has no app window, but may name one: the runtime
   hears each built-in the core asks it to run (`Commands.watchRuns`), and one Eris runs
   (`agent:eris`) uses the window its `window` names, or the one its answer names: that window
   glows and the errand's spark flies on to it (ADR 0269's window commands, `desk.windows.focus`).
@@ -75,7 +75,7 @@ the glow then belongs to the window in the stack and the errand stays one piece 
   `is-eris-visiting` and `--eris-glow`, and `compositor.css` leaves that unpainted in the app.
 * **The thread** (`errand-thread.ts`, `errand.css`): an SVG in the desk's page from Eris to the
   window's border along the spark's arc, in the star's colour; marks run out with the request,
-  stand still while the plugin works, and run back with the answer. Both ends are read again on
+  stand still while the app works, and run back with the answer. Both ends are read again on
   every frame while the spark is out (`errand-spark.ts`, a tick on the ticker): her body, and the
   window's section or the rect the gesture holds or the window manager draws, the pan in it, so a
   window dragged or a desk panned keeps the thread joined to her and to its border. The spark keeps
@@ -90,7 +90,7 @@ the glow then belongs to the window in the stack and the errand stays one piece 
 * Good, because nothing in `specs/` changes and the errand is still drawn once, by the runtime
 * Neutral: the star's colour is no longer the star's alone. It still says one thing, an agent at
   work, now also where (`docs/design-system.md`, principle 2)
-* Bad, because a step names no window: every window of a plugin glows, also when its command is
+* Bad, because a step names no window: every window of an app glows, also when its command is
   about one of them; only the desk's own commands say which, by their `window`
 * Bad, because each change of a glow is a report and a layout of the scene: up to ten as it comes
   and ten as it goes. It does not breathe: that would lay the scene out for as long as she works
@@ -106,8 +106,8 @@ the glow then belongs to the window in the stack and the errand stays one piece 
 
 `packages/runtime/src/eris/{errand,errand-uses,errand-thread,errand-edge,visiting}.test.ts`,
 `commands.test.ts`, `shell/ticker.test.ts`,
-`apps/desk/src/compositor-desk.test.ts`, `crates/desk-compositor/src/chrome/glow.rs`,
-`apps/desk/shell/src/compositor_window/{report.rs,report_lit_tests.rs}`; painted in
+`desktop/desk/src/compositor-desk.test.ts`, `crates/desk-compositor/src/chrome/glow.rs`,
+`desktop/desk/shell/src/compositor_window/{report.rs,report_lit_tests.rs}`; painted in
 `packages/runtime/e2e/eris-errand.spec.ts`, and in the app, from the compositor's own frame and
 with examples/brain-echo answering, in `e2e/specs/eris-glow.spec.ts`. The motion gate
 (`just perf-motion`, ADR 0208) covers `draw.rs`; this adds no threshold to the compositor.
@@ -131,6 +131,6 @@ with examples/brain-echo answering, in `e2e/specs/eris-glow.spec.ts`. The motion
 `docs/ko/desk-structure.md` names `eris/` only: no section of it changes; `docs/design-system.md`
 says where the star's colour goes. Code:
 `packages/runtime/src/eris/{errand,errand-spark,errand-targets,errand-thread,visiting}.ts`, `errand.css`,
-`commands.ts`, `shell/Composer.ts`, `apps/desk/src/{compositor-desk.ts,compositor.css}`,
+`commands.ts`, `shell/Composer.ts`, `desktop/desk/src/{compositor-desk.ts,compositor.css}`,
 `crates/desk-compositor/src/{chrome.rs,chrome/glow.rs,theme/mod.rs}`,
-`apps/desk/shell/src/compositor_window/{draw.rs,report.rs}`.
+`desktop/desk/shell/src/compositor_window/{draw.rs,report.rs}`.

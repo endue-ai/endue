@@ -14,7 +14,7 @@ Status: amended by ADR 0257: no focus ring is drawn round a pane, so none follow
 
 Nothing in the compositor's draw path snapped to device pixels. A drag, a pan, a glide or a split
 ratio leaves a window at a fraction of a pixel, and the surfaces in it (its own page, ADR 0201, its
-plugins' pages, parts of the desk's page) were sampled with a linear filter wherever they landed. On
+apps' pages, parts of the desk's page) were sampled with a linear filter wherever they landed. On
 2026-11-13 a window dropped at (510.4, 450.6) on a 1x display stayed blurred at rest, 24 % less edge
 contrast, while the compositor's own title text, set at the device's size, stayed sharp. The window's
 surfaces were also square under its 12 px rounded frame, so content showed past its corners. How does
@@ -79,7 +79,7 @@ place itself right, keeps motion filtered, and holds at fractional scales.
   510.4. Drawn on another display it is rounded again at rest, so it stays sharp, but its number
   is not a whole CSS pixel.
 * Bad, because a split's boxes now differ from the page's `flex-basis` layout by under half a CSS
-  pixel; the compositor's divider and plugin surfaces cover the page's own.
+  pixel; the compositor's divider and app surfaces cover the page's own.
 * Bad, because at 1.25 and 1.5 a 1 CSS px border is 1.25 or 1.5 device pixels and stays soft on one
   edge; only textures are exact there.
 

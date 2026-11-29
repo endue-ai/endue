@@ -1,7 +1,7 @@
 /**
  * Bottom centre: the line you talk on. A 2 px line with a hint until focused, then a 48 px input that
  * doubles as the command palette. A sent line fades where it stands while a trail carries it to
- * what it is about, or into Eris wherever she floats (eris/trail.ts, ADR 0408); she reads it, and her hand-offs to plugins while she answers are drawn as errands
+ * what it is about, or into Eris wherever she floats (eris/trail.ts, ADR 0408); she reads it, and her hand-offs to apps while she answers are drawn as errands
  * once it is in her (eris/errand.ts, ADR 0089, ADR 0275). A request to change the look goes to the
  * theme studio's Describe tab instead (eris/look.ts, TS-07), and one to make something to
  * desk.propose (ADR 0073); propose/route.ts decides which.
@@ -242,7 +242,7 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
 
   /**
    * Eris's conversation: the line goes to the brain with the desk the person sees (ADR 0109) and
-   * into her, there once `arrived` (its flight from the input); her agentic loop runs plugin
+   * into her, there once `arrived` (its flight from the input); her agentic loop runs app
    * commands on the desk, each one an errand on screen once she has read the line, and she says
    * the answer once the line is in her and every errand is back (ADR 0275).
    */
@@ -250,7 +250,7 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
     ctx.eris.setState("thinking");
     errands.ask(arrived);
     let reply: Awaited<ReturnType<typeof ctx.bridge.brain.say>>;
-    // What the line is about: "this" is that window, and its plugin's tools come first (ADR 0407).
+    // What the line is about: "this" is that window, and its app's tools come first (ADR 0407).
     const about = windowsOf(addressBook(ctx.store).current(ctx.store.get())).slice(0, 16);
     // Its turn's card (FT-06): a row per component she goes to, her answer as it comes, Stop.
     const turn = ctx.eris.turn?.(text, about);

@@ -13,7 +13,7 @@ async function seed(page: Page, notes = { x: 600, y: 200 }) {
   await page.evaluate(async (at) => {
     const win = (id: string, x: number, y: number): SurfacePlacement => ({
       id,
-      plugin: "endue.shell",
+      app: "endue.shell",
       x,
       y,
       w: 380,

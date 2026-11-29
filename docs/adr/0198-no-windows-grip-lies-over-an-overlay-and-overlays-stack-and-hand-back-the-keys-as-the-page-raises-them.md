@@ -34,7 +34,7 @@ whatever lies under it and whatever overlay is up, take the pointer and the keys
   grip, title bar or edge lies under it
 * What the compositor draws in front, what takes the pointer there and what has the keys agree
 * An overlay answered or closed over another leaves the keys with the one still up
-* No change to the page's DOM, the window manager's crate or a plugin
+* No change to the page's DOM, the window manager's crate or an app
 
 ## Considered Options
 
@@ -54,11 +54,11 @@ window manager already keeps the page's parts and the edge bars apart (its curso
 window gliding); an overlay is one more of them.
 
 * `compositor_window/system.rs`: `over_windows` is the boxes of the page's named parts and of every
-  plugin surface it shows itself, edge bars and overlays; `on_grip` finds a grip only where none of
+  app surface it shows itself, edge bars and overlays; `on_grip` finds a grip only where none of
   them lies. `hosted.rs` and `wm.rs` give `desk-wm` the same boxes as its system parts, so neither
   its cursor nor a press on a gliding window counts under an overlay or the dock.
 * The page reports each system surface's stacking order (`Place.z`, the section's `z-index`, which
-  the runtime raises for each overlay shown, `apps/desk/src/compositor-desk.ts`), and the compositor
+  the runtime raises for each overlay shown, `desktop/desk/src/compositor-desk.ts`), and the compositor
   draws each layer's surfaces in it, the page's order breaking ties; the hit test follows.
 * `packages/runtime/src/surfaces.ts`: an overlay with the page's focus that hides gives it to the
   overlay still shown in front, so its surface has the keys (ADR 0192's router follows the page's
@@ -81,10 +81,10 @@ window gliding); an overlay is one more of them.
 ## More Information
 
 Found by the QA of C21 (Archives, #162) on main; work order B9b, a follow-up of B9 (ADR 0190).
-Code: `apps/desk/shell/src/compositor_window/{system,wm,hosted,report}.rs`,
-`apps/desk/src/compositor-desk.ts`, `packages/runtime/src/surfaces.ts`. Tests:
+Code: `desktop/desk/shell/src/compositor_window/{system,wm,hosted,report}.rs`,
+`desktop/desk/src/compositor-desk.ts`, `packages/runtime/src/surfaces.ts`. Tests:
 `compositor_window/system_tests.rs` (no grip under an overlay or the dock),
-`compositor_window/system_stack_tests.rs`, `apps/desk/src/compositor-desk.test.ts`,
+`compositor_window/system_stack_tests.rs`, `desktop/desk/src/compositor-desk.test.ts`,
 `packages/runtime/src/surfaces.test.ts`, app e2e `e2e/specs/permission-prompt.spec.ts`.
 `docs/architecture.md` does not describe the window manager's grips or the overlays' order, so it
 does not change.

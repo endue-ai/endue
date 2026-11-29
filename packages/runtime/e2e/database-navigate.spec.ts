@@ -2,7 +2,7 @@ import { expect, type Frame, type Page, test } from "@playwright/test";
 
 // endue.database's navigation from a name (PG-32) on the browser stub: the fixture's PostgreSQL
 // connection `fixture-pg` has a scripted server whose catalog the schema cache reads (the shop of
-// plugins/database/tests/pg-catalog.ts). F12 on a CTE's use selects where it is defined, F12 on a
+// apps/database/tests/pg-catalog.ts). F12 on a CTE's use selects where it is defined, F12 on a
 // table opens its DDL, resting the pointer on a table shows its card, Alt+F12 shows a column's card
 // at the caret, and Shift+F12 lists the console's places in the usages panel, one of which brings
 // the caret back to it.
@@ -14,9 +14,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

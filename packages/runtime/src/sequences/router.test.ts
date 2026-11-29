@@ -117,7 +117,7 @@ describe("the pending-prefix router", () => {
     expect(d.ran).toEqual(["project-file", "deep", "project-search"]);
   });
 
-  it("gives the desk the keys from a plugin frame while a prefix is pending", () => {
+  it("gives the desk the keys from an app frame while a prefix is pending", () => {
     const d = desk();
     d.bind("Mod+K Mod+S", "desk.save-all");
     d.bind("Ctrl+C p", "desk.project");

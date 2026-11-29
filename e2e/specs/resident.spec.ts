@@ -25,10 +25,10 @@ const occluded = async () =>
   (await shellCommand<{ occluded: boolean }>("compositor_stats")).occluded;
 const hidden = () => browser.execute(() => document.hidden);
 
-/** The built-in plugin the run is reported as: it holds `ui:notify`, as a plugin that runs agents does. */
+/** The built-in app the run is reported as: it holds `ui:notify`, as an app that runs agents does. */
 const REPORTER = "endue.terminal";
 
-/** One bridge call as plugin `REPORTER`, through the desk's own page, which hosts it. */
+/** One bridge call as app `REPORTER`, through the desk's own page, which hosts it. */
 async function bridge(method: string, params: Record<string, unknown>): Promise<Answer> {
   const request = { id: 1, method, params };
   const answer = await shellCommand<Answer>("bridge_call", { request, caller: REPORTER });

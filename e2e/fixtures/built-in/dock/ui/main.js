@@ -1,27 +1,27 @@
-// The bottom dock. It uses only the public bridge API (plugin.list, plugin.setEnabled,
-// plugin.changed, and cmd.invoke of desk.windows.list and desk.plugins.open), exactly as a
-// community plugin granted plugin:manage and those two commands would.
-import { defineUiPlugin } from "@endue-ai/plugin-sdk";
+// The bottom dock. It uses only the public bridge API (app.list, app.setEnabled,
+// app.changed, and cmd.invoke of desk.windows.list and desk.apps.open), exactly as a
+// community app granted app:manage and those two commands would.
+import { defineUiApp } from "@endue-ai/app-sdk";
 import { bringsForward } from "./front.js";
 import { intoSight, sideways } from "./scroll.js";
 import { tiles } from "./tiles.js";
 
-const scope = { permission: "plugin:manage" };
+const scope = { permission: "app:manage" };
 const NEXT = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
-defineUiPlugin({
+defineUiApp({
   async mount({ bridge, commands }) {
     const root = document.getElementById("root");
     const bar = document.getElementById("tiles");
     const empty = document.getElementById("empty");
     const status = document.getElementById("status");
-    /** The tile that takes Tab into the dock (roving tabindex), by plugin id. */
+    /** The tile that takes Tab into the dock (roving tabindex), by app id. */
     let current;
 
-    /** Whether the plugin's window waits behind; a desk that cannot say gets the plain toggle. */
-    const behind = (plugin) =>
+    /** Whether the app's window waits behind; a desk that cannot say gets the plain toggle. */
+    const behind = (app) =>
       commands.run("desk.windows.list").then(
-        (desk) => bringsForward(desk, plugin),
+        (desk) => bringsForward(desk, app),
         () => false,
       );
 
@@ -32,13 +32,13 @@ defineUiPlugin({
       }
       try {
         // A window under others, in the drawer or on another desktop comes forward; the one in
-        // front, or a plugin with no window, is put away.
+        // front, or an app with no window, is put away.
         if (tile.open && (await behind(tile.id))) {
-          await commands.run("desk.plugins.open", { plugin: tile.id });
+          await commands.run("desk.apps.open", { app: tile.id });
           status.textContent = `${tile.name} brought forward`;
           return;
         }
-        await bridge.call("plugin.setEnabled", { plugin: tile.id, enabled: !tile.open, scope });
+        await bridge.call("app.setEnabled", { app: tile.id, enabled: !tile.open, scope });
         status.textContent = `${tile.name} ${tile.open ? "put away" : "opened"}`;
       } catch (error) {
         status.textContent = `${tile.name}: ${error.code ?? "error"}`;
@@ -50,7 +50,7 @@ defineUiPlugin({
       item.type = "button";
       item.className = "desk-btn tile";
       if (!tile.available) item.classList.add("unavailable");
-      item.dataset.plugin = tile.id;
+      item.dataset.app = tile.id;
       item.tabIndex = tile.id === current ? 0 : -1;
       item.setAttribute("aria-pressed", String(tile.open));
       if (!tile.available) item.setAttribute("aria-disabled", "true");
@@ -71,8 +71,8 @@ defineUiPlugin({
     };
 
     const refresh = async () => {
-      const { plugins } = await bridge.call("plugin.list", { scope });
-      const list = tiles(plugins);
+      const { apps } = await bridge.call("app.list", { scope });
+      const list = tiles(apps);
       if (!list.some((tile) => tile.id === current)) current = list[0]?.id;
       const focused = bar.contains(document.activeElement);
       bar.replaceChildren(...list.map(button));
@@ -107,7 +107,7 @@ defineUiPlugin({
       items[to].tabIndex = 0;
       items[to].focus();
       reveal(items[to]);
-      current = items[to].dataset.plugin;
+      current = items[to].dataset.app;
     });
 
     // The row runs sideways only: a vertical wheel scrolls it too.
@@ -123,7 +123,7 @@ defineUiPlugin({
     );
 
     bridge.onEvent((event) => {
-      if (event.event === "plugin.changed") void refresh();
+      if (event.event === "app.changed") void refresh();
     });
     await refresh();
   },

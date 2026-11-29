@@ -85,17 +85,15 @@ export function isDirty(
 const placedBy = (mode: Mode, base: Mode | undefined): Set<string> =>
   new Set(mode.list.flatMap((d) => savedLayout(mode, base, d.id).surfaces.map((s) => s.id)));
 
-/** A plugin's own window: named after its plugin and showing nothing else; its slot shows it again. */
+/** An app's own window: named after its app and showing nothing else; its slot shows it again. */
 function ownWindow(s: SurfacePlacement): boolean {
-  return (
-    s.id === s.plugin && tabsOf(s).every((l) => l.view === s.id || l.view === `plugin:${s.plugin}`)
-  );
+  return s.id === s.app && tabsOf(s).every((l) => l.view === s.id || l.view === `app:${s.app}`);
 }
 
 /**
  * Surfaces open now that the next mode does not place anywhere and that would be lost: they go to
  * the drawer, not away. The mode left's own windows leave with it (it lays them out again when it
- * is back), and a plugin's own window goes back to its slot (#158). desk-wm's `switch_profile` is
+ * is back), and an app's own window goes back to its slot (#158). desk-wm's `switch_profile` is
  * what the desk runs; this says the same.
  */
 export function leftBehind(

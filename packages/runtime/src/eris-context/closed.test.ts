@@ -30,15 +30,15 @@ describe("the windows closed recently (ADR 0124)", () => {
     expect(calendar).toMatchObject({
       id: "calendar",
       title: "surfaceCalendar",
-      plugins: [],
+      apps: [],
       desktop: "2",
       at: EPOCH + 6000,
       placement: { id: "calendar", x: 300, y: 200, w: 700, h: 500 },
     });
-    expect(calendar).not.toHaveProperty("plugin");
+    expect(calendar).not.toHaveProperty("app");
   });
 
-  it("logs a plugin's window at the place it had in its layout, not the slot it falls back to", async () => {
+  it("logs an app's window at the place it had in its layout, not the slot it falls back to", async () => {
     const desk = fakeDesk();
     const log = watchClosed(desk.ctx);
     await log.ready;
@@ -46,12 +46,12 @@ describe("the windows closed recently (ADR 0124)", () => {
     desk.adopt("endue.git");
     await move(desk, "endue.git", { x: 40, y: 60, w: 600, h: 400 });
     desk.tick(6000);
-    // desk-wm closes it (it shows in its slot again) and the runtime then unmounts its plugin.
+    // desk-wm closes it (it shows in its slot again) and the runtime then unmounts its app.
     await closeWindow(desk.ctx, "endue.git");
     expect(log.list()[0]).toMatchObject({
       id: "endue.git",
-      plugin: "endue.git",
-      plugins: ["endue.git"],
+      app: "endue.git",
+      apps: ["endue.git"],
       title: "endue.git",
       desktop: "2",
       at: EPOCH + 7000,
@@ -187,14 +187,14 @@ describe("desk.windows.closed and desk.windows.reopen", () => {
     expect(back).toMatchObject({ x: 100, y: 120, w: 500, h: 400, out: frame });
   });
 
-  it("starts the plugin a reopened window shows, and reopens the last closed when none is named", async () => {
+  it("starts the app a reopened window shows, and reopens the last closed when none is named", async () => {
     const { desk } = await mounted();
     desk.adopt("endue.git");
     await move(desk, "endue.git", { x: 100, y: 120, w: 500, h: 400 });
     await closeWindow(desk.ctx, "endue.git");
     expect(desk.store.get().adopted).toEqual([]);
     await desk.run("desk.windows.reopen");
-    expect(desk.ran).toContainEqual({ id: "desk.plugins.open", args: { plugin: "endue.git" } });
+    expect(desk.ran).toContainEqual({ id: "desk.apps.open", args: { app: "endue.git" } });
     const s = desk.store.get();
     expect(s.focused).toBe("endue.git");
     expect(layoutOf(s).surfaces.find((p) => p.id === "endue.git")).toMatchObject({
@@ -243,7 +243,7 @@ describe("desk.windows.closed and desk.windows.reopen", () => {
     expect(surfaces.find((p) => p.id === id)?.tabs).toMatchObject([{ view: "launcher" }]);
   });
 
-  it("puts a window back in the log when its plugin cannot start", async () => {
+  it("puts a window back in the log when its app cannot start", async () => {
     const { desk, log } = await mounted();
     desk.adopt("endue.gone");
     await move(desk, "endue.gone", { x: 10, y: 10, w: 300, h: 200 });

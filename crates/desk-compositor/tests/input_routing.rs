@@ -265,12 +265,12 @@ fn the_desks_keymap_takes_its_chords_first_and_every_key_while_a_prefix_waits() 
     );
     // What is typed next waits until the page says where ⌘K left the keys (input_hold.rs).
     d.answer();
-    // An unbound chord reaches the surface: the plugin's own ⌘B.
+    // An unbound chord reaches the surface: the app's own ⌘B.
     assert_eq!(
         kinds(&d.key("b", "KeyB", Some("b"), META)),
         ["key.down@a.one", "key.up@a.one"]
     );
-    // A prefix, then a plain key typed in the plugin: the desk's.
+    // A prefix, then a plain key typed in the app: the desk's.
     assert!(matches!(
         d.key("c", "KeyC", None, CTRL).first(),
         Some(Out::DeskKey {
@@ -290,7 +290,7 @@ fn the_desks_keymap_takes_its_chords_first_and_every_key_while_a_prefix_waits() 
         "{p:?}"
     );
     d.answer();
-    // Without a prefix, plain keys and Escape are the plugin's first, as in Stage 1.
+    // Without a prefix, plain keys and Escape are the app's first, as in Stage 1.
     assert_eq!(
         kinds(&d.key("p", "KeyP", Some("p"), NO_MODS)),
         ["key.down@a.one", "key.char@a.one", "key.up@a.one"]

@@ -1,7 +1,7 @@
 //! ui.surface.open and ui.surface.close through `Core::handle`: a surface opens only under
 //! `ui:surface` and only when the caller's manifest declares it, the runtime hears
-//! `ui.surface.opened` and `ui.surface.closed`, a handle belongs to the caller that opened it, and a
-//! plugin turned off closes its surfaces.
+//! `ui.surface.opened` and `ui.surface.closed`, a handle belongs to the caller that opened it, and an
+//! app turned off closes its surfaces.
 
 mod support;
 
@@ -9,10 +9,10 @@ use std::fs;
 use std::path::Path;
 use std::sync::mpsc::Receiver;
 
-use desk_bridge::{BridgeError, ErrorCode, PluginStatus};
+use desk_bridge::{AppStatus, BridgeError, ErrorCode};
 use desk_core::{Core, Delivery};
 use serde_json::{Value, json};
-use support::{Seen, call, drain, grant, home, plugin_manage, roots, set_enabled};
+use support::{Seen, app_manage, call, drain, grant, home, roots, set_enabled};
 
 const HELLO: &str = "example.hello";
 const OTHER: &str = "example.other";
@@ -21,10 +21,10 @@ fn surface() -> Value {
     json!({ "permission": "ui:surface" })
 }
 
-/// Install the UI plugin `id`, which declares `main` (center, titled "Hello") and `panel` (right,
+/// Install the UI app `id`, which declares `main` (center, titled "Hello") and `panel` (right,
 /// untitled), and `ui:surface` (ADR 0260).
 fn install_ui(core: &Core, home: &Path, id: &str) {
-    let dir = home.join("plugins").join(id);
+    let dir = home.join("apps").join(id);
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>hello</p>").unwrap();
     let manifest = json!({
@@ -35,9 +35,9 @@ fn install_ui(core: &Core, home: &Path, id: &str) {
         ],
         "permissions": [{ "permission": "ui:surface" }],
     });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    let info = core.install_plugin(&dir, false);
-    assert_eq!(info.status, PluginStatus::Ready, "{:?}", info.error);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    let info = core.install_app(&dir, false);
+    assert_eq!(info.status, AppStatus::Ready, "{:?}", info.error);
 }
 
 /// A core with `example.hello` and `example.other` installed.
@@ -188,11 +188,11 @@ fn ui_surface_close_needs_a_handle_the_caller_holds() {
 }
 
 #[test]
-fn a_disabled_plugin_closes_its_surfaces() {
+fn a_disabled_app_closes_its_surfaces() {
     let core = core();
     grant(&core, HELLO, surface());
     let other_grant = grant(&core, OTHER, surface());
-    grant(&core, "desk", plugin_manage());
+    grant(&core, "desk", app_manage());
     let main = handle_of(open_main(&core, HELLO).unwrap());
     let panel = open(
         &core,
@@ -235,7 +235,7 @@ fn a_disabled_plugin_closes_its_surfaces() {
     assert_eq!(
         off.code,
         ErrorCode::InvalidParams,
-        "a plugin turned off opens nothing"
+        "an app turned off opens nothing"
     );
     assert_eq!(core.surface_count(), 1);
 }

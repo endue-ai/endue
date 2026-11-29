@@ -24,9 +24,9 @@ pub enum Action {
     Doctor(Option<PathBuf>),
     /// `doctor --last-crash`: the newest crash report in the data folder (#322).
     LastCrash(Option<PathBuf>),
-    /// `plugin list --lock`: `~/.desk/plugins.lock` from disk.
+    /// `app list --lock`: `~/.desk/apps.lock` from disk.
     Lock,
-    /// `plugin test <dir>`: the folder's tests, on the harness or the SDK's test host.
+    /// `app test <dir>`: the folder's tests, on the harness or the SDK's test host.
     Test(PathBuf),
     /// `doctor --trace <file>`: a start-up trace, summarized offline.
     Trace(PathBuf),
@@ -45,7 +45,7 @@ pub enum Action {
     /// `mcp`: an MCP server on stdin and stdout for another app, as an agent (ADR 0086).
     Mcp {
         agent: Option<String>,
-        plugins: Vec<String>,
+        apps: Vec<String>,
     },
     /// `open <path|link>`: hand it to the running desk, or start the desk with it (#310).
     Open(String),
@@ -66,16 +66,16 @@ pub enum Remote {
         /// `--timeout`: the seconds to wait for the answer at most.
         timeout: Option<u64>,
     },
-    PluginList,
-    /// `plugin sync`: on and off as `~/.desk/plugins.lock` says (ADR 0079).
-    PluginSync,
+    AppList,
+    /// `app sync`: on and off as `~/.desk/apps.lock` says (ADR 0079).
+    AppSync,
     /// `market list` and `market install <id> [--accept]` (ADR 0107).
     MarketList,
     MarketInstall {
         id: String,
         accept: bool,
     },
-    PluginSetEnabled {
+    AppSetEnabled {
         id: String,
         enabled: bool,
     },
@@ -89,7 +89,7 @@ pub enum Remote {
     },
     /// update.status, or update.check, update.download or update.apply.
     Update(UpdateStep),
-    /// What a key, command, setting, plugin or grant is: the runtime's desk.describe.open answers.
+    /// What a key, command, setting, app or grant is: the runtime's desk.describe.open answers.
     Describe {
         kind: &'static str,
         name: String,
@@ -188,14 +188,14 @@ fn action(words: &[&str]) -> Parsed<Action> {
         ["--help" | "-h" | "help"] => Action::Help,
         ["run", prompt] if !prompt.trim().is_empty() => Action::Run((*prompt).to_owned()),
         ["run", ..] => return Err(Miss::Wrong("run needs one nonempty prompt argument".into())),
-        ["plugin", "validate", dir] => Action::Validate(PathBuf::from(dir)),
+        ["app", "validate", dir] => Action::Validate(PathBuf::from(dir)),
         ["doctor"] => Action::Doctor(None),
         ["doctor", "--data", dir] => Action::Doctor(Some(PathBuf::from(name(dir)?))),
         ["doctor", "--last-crash"] => Action::LastCrash(None),
         ["doctor", "--last-crash", "--data", dir] | ["doctor", "--data", dir, "--last-crash"] => {
             Action::LastCrash(Some(PathBuf::from(name(dir)?)))
         }
-        ["plugin", "test", dir] => Action::Test(PathBuf::from(dir)),
+        ["app", "test", dir] => Action::Test(PathBuf::from(dir)),
         ["doctor", "--trace", file] => Action::Trace(PathBuf::from(file)),
         ["export", target, rest @ ..] => {
             let (with_data, data) = carry("export", rest)?;
@@ -221,9 +221,9 @@ fn action(words: &[&str]) -> Parsed<Action> {
             query: (!words.is_empty()).then(|| words.join(" ")),
         }),
         ["cmd", "run", rest @ ..] => Action::Remote(cmd_run(rest)?),
-        ["plugin", "list"] => Action::Remote(Remote::PluginList),
-        ["plugin", "list", "--lock"] => Action::Lock,
-        ["plugin", "sync"] => Action::Remote(Remote::PluginSync),
+        ["app", "list"] => Action::Remote(Remote::AppList),
+        ["app", "list", "--lock"] => Action::Lock,
+        ["app", "sync"] => Action::Remote(Remote::AppSync),
         ["market", "list"] => Action::Remote(Remote::MarketList),
         ["market", "install", id] => Action::Remote(Remote::MarketInstall {
             id: name(id)?,
@@ -233,12 +233,10 @@ fn action(words: &[&str]) -> Parsed<Action> {
             id: name(id)?,
             accept: true,
         }),
-        ["plugin", toggle @ ("enable" | "disable"), id] => {
-            Action::Remote(Remote::PluginSetEnabled {
-                id: name(id)?,
-                enabled: *toggle == "enable",
-            })
-        }
+        ["app", toggle @ ("enable" | "disable"), id] => Action::Remote(Remote::AppSetEnabled {
+            id: name(id)?,
+            enabled: *toggle == "enable",
+        }),
         ["perm", "list"] => Action::Remote(Remote::PermList),
         ["perm", "revoke", grant] => Action::Remote(Remote::PermRevoke {
             grant_id: name(grant)?,
@@ -300,7 +298,7 @@ fn unmatched(words: &[&str]) -> String {
     }
 }
 
-/// The inspector's sections, in its order (`plugins/inspector/ui/sections.js`).
+/// The inspector's sections, in its order (`apps/inspector/ui/sections.js`).
 pub const SECTIONS: [&str; 7] = [
-    "tree", "surfaces", "commands", "grants", "settings", "plugins", "calls",
+    "tree", "surfaces", "commands", "grants", "settings", "apps", "calls",
 ];

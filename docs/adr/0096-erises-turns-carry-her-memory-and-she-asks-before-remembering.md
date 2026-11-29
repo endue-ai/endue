@@ -36,7 +36,7 @@ mechanism.
 
 * `specs/brain/v0` `TurnRequest.context`: `facts` (up to 8: all facts while there are 8 or fewer,
   else those memory search finds for the line), `episodes` (the 3 newest) and `working` (the time, the
-  plugins with surfaces that are on, the last 5 commands). Items in view stay with the runtime for now.
+  apps with surfaces that are on, the last 5 commands). Items in view stay with the runtime for now.
   The local brain reads it as one system message for that turn only; HttpBrain sends it in the JSON.
 * After a brain.say turn that ends in words the core records an episode by `eris`: the line, her
   answer and the commands her errands ran. A failed or offline turn records none.
@@ -55,6 +55,6 @@ mechanism.
 * Bad, because the first remembered fact asks twice (the grant, then the card) unless the person
   answers the grant with Always.
 * Neutral: ADR 0109's desk snapshot (the windows on screen, where they are, which has the focus)
-  goes in the message's first part when the composer sends it; `working.surfaces` stays the plugins
+  goes in the message's first part when the composer sends it; `working.surfaces` stays the apps
   that can show a surface, so a line without the snapshot (the CLI, MCP) still carries them.
 * Neutral: `docs/ko/` does not describe memory in turns yet; the maintainers add it.

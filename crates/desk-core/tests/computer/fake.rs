@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 
 use super::support::*;
 
-pub const PLUGIN: &str = "example.computer";
+pub const APP: &str = "example.computer";
 pub const MIRA: &str = "agent:mira";
 pub const SAFARI: &str = "com.apple.Safari";
 pub const TEXTEDIT: &str = "com.apple.TextEdit";
@@ -139,17 +139,17 @@ pub fn runs(core: &Core) -> Vec<Value> {
 
 /// `example.computer` providing the agent command `example.computer.click`, declaring and holding
 /// computer:control.
-pub fn computer_plugin(core: &Core, home: &Path) {
-    let dir = home.join("plugins/computer");
+pub fn computer_app(core: &Core, home: &Path) {
+    let dir = home.join("apps/computer");
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>computer</p>").unwrap();
-    let manifest = json!({ "id": PLUGIN, "version": "0.1.0", "kind": "ui", "entry": "ui/index.html",
+    let manifest = json!({ "id": APP, "version": "0.1.0", "kind": "ui", "entry": "ui/index.html",
         "permissions": [{ "permission": "computer:control" }],
         "contributes": { "commands": [{ "id": "example.computer.click", "title": "Click",
             "description": "Clicks.", "agent": true }] } });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    core.install_plugin(&dir, false);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    core.install_app(&dir, false);
     let click = json!({ "id": "example.computer.click", "title": "Click" });
-    call(core, PLUGIN, "cmd.register", click).unwrap();
-    grant(core, PLUGIN, control(None));
+    call(core, APP, "cmd.register", click).unwrap();
+    grant(core, APP, control(None));
 }

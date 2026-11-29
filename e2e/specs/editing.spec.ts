@@ -1,7 +1,7 @@
 // The Mac's editing keys and the clipboard in an off-screen page (#156). Every page is an
 // off-screen browser, which never hears AppKit's key bindings (⌘←, ⌘⌫, ⌃A ...) or the Edit menu's
 // key equivalents (⌘A, ⌘C, ⌘X, ⌘V, ⌘Z, ⇧⌘Z), so the shell sends those keys down with the edit
-// commands a windowed view would have given Blink (`apps/desk/shell/src/web_host/edit_keys.rs`).
+// commands a windowed view would have given Blink (`desktop/desk/shell/src/web_host/edit_keys.rs`).
 // The keys are winit's, fed to the compositor window's own input entry (support/compositor.ts):
 // the screen may be locked. The keys are macOS only: on Windows and Linux Blink binds Ctrl+A,
 // Ctrl+C and the rest itself. A right click in a field opens the field menu the shell places in the
@@ -169,13 +169,13 @@ before(async () => {
         INPUT,
         "document.querySelector('[data-testid=ready]').textContent",
       )) === "ready",
-    { timeout: 20_000, timeoutMsg: "the input plugin never mounted" },
+    { timeout: 20_000, timeoutMsg: "the input app never mounted" },
   );
   await feed([{ type: "windowFocused", focused: true }]);
   // The window in use fills the app, so no first layout decides what of it shows.
   await browser.waitUntil(
     async () => {
-      await run("desk.display.show", { plugin: WINDOW });
+      await run("desk.display.show", { app: WINDOW });
       return byId(await deskNow(), WINDOW)?.focused === true;
     },
     { timeout: 15_000, interval: 300, timeoutMsg: `${WINDOW} is not shown and in use` },
@@ -186,7 +186,7 @@ before(async () => {
 });
 
 (mac ? describe : describe.skip)(
-  "editing: the Mac's editing keys and the clipboard in a plugin's text field",
+  "editing: the Mac's editing keys and the clipboard in an app's text field",
   () => {
     before(async () => {
       await clickAt(await spot("field", 20));

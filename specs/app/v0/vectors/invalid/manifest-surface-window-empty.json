@@ -1,0 +1,18 @@
+{
+  "target": "AppManifest",
+  "description": "a window block that says nothing",
+  "instance": {
+    "id": "example.app",
+    "name": "App",
+    "version": "0.1.0",
+    "kind": "ui",
+    "entry": "ui/index.html",
+    "surfaces": [
+      {
+        "id": "main",
+        "placement": "center",
+        "window": {}
+      }
+    ]
+  }
+}

@@ -2,7 +2,7 @@
 //! `sequences/{chord,parse,reserved,conflicts,router}.ts` (ADR 0118), so the compositor knows before
 //! it delivers a key whether the desk's keymap takes it. The bindings come from the runtime as the
 //! entries it resolves itself (every layer, with its owner); this resolves them by the same
-//! precedence (personal > plugin > core default, the later one within a layer) and routes presses
+//! precedence (personal > app > core default, the later one within a layer) and routes presses
 //! through the same pending-prefix router. A key whose command is not registered passes on, as a
 //! key of a command that is off does in the runtime.
 
@@ -131,7 +131,7 @@ impl Keymap {
             command: command.to_owned(),
             args: None,
             owner: surface.to_owned(),
-            layer: KeyLayer::Plugin,
+            layer: KeyLayer::App,
             index: usize::MAX,
             source: None,
         });

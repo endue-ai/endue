@@ -56,7 +56,7 @@ which alone knows what floats above a window, still says what a press starts.
   took (`applied`). Until then `desk-wm` keeps drawing its own, so a report made before the runtime
   took a change never draws the window back.
 * **Who decides what a press starts.** The compositor's pointer reaches `desk-wm` before the router.
-  A press on a window's grip goes to the page rather than to the plugin surface the grip lies over
+  A press on a window's grip goes to the page rather than to the app surface the grip lies over
   (`InputRouter::press_to`). The page's DOM finds what the press lands on, as the runtime's handles
   accepted it (the title bar away from its tools, a grip, Shift on the canvas or a title bar, never
   a pinned window's title bar, never a bar above it), and says so (`compositor_grab`). `desk-wm`
@@ -68,7 +68,7 @@ which alone knows what floats above a window, still says what a press starts.
   until that desk is in. The page's handles keep their drag lifecycle
   for the cursor, no text selected and the click after a drag swallowed; they move nothing.
 * **The gestures** (`desk_wm::interact`): the threshold, capture (the page holds the pointer, so no
-  plugin hears a drag), moves with the snap aim and its intent rule, a filled window coming off its
+  app hears a drag), moves with the snap aim and its intent rule, a filled window coming off its
   fill under the pointer with its size gliding back, resizes from the eight grips with the opposite
   edges anchored, the pan of the desktop it started on, published as it moves. Escape cancels a
   drag and goes nowhere else; the app losing the focus cancels it too.
@@ -89,7 +89,7 @@ which alone knows what floats above a window, still says what a press starts.
   holds it, and a drag takes it from there; a press that never drags, or a cancelled drag, lets it
   glide on from there. A press elsewhere on it is the page's and the surfaces' as before.
 * **Cards.** A placeholder card's Wait, Stop and Reload are the compositor's own buttons: they run
-  `desk.frames.wait`, `stop` and `reload` for their plugin in the page (`desk://compositor-run`).
+  `desk.frames.wait`, `stop` and `reload` for their app in the page (`desk://compositor-run`).
 * **Window commands.** `desk.display.maximize`, the eight `snap-*`, `move-*` and the four
   `grow-*`/`shrink-*` (a 32 px step; moving or resizing a filled window ends its fill where it is)
   run on the window in use: in compositor mode `desk-wm` runs them (`compositor_wm`, the page
@@ -117,10 +117,10 @@ Issue #80 (child 3 of #53, epic #32 §5). Amends ADR 0151 (the seam's direction,
 bullet and the Bad consequence about the pointer working the page's windows), ADR 0128 and ADR 0132
 in compositor mode (where the preview and the glide are drawn). Code: `crates/desk-wm/src/interact/**`,
 `crates/desk-wm/src/host/{mod,parts}.rs`, `crates/desk-compositor/src/input/{pointer,router}.rs`,
-`apps/desk/shell/src/compositor_window/{wm,hosted,draw}.rs`, `apps/desk/src/compositor-wm.ts`,
+`desktop/desk/shell/src/compositor_window/{wm,hosted,draw}.rs`, `desktop/desk/src/compositor-wm.ts`,
 `packages/runtime/src/shell/{wm-host,window-commands}.ts`, `packages/runtime/src/surface/host-gestures.ts`.
 Tests: `crates/desk-wm/tests/interactions.rs`, `crates/desk-compositor/tests/input_routing.rs`,
 `compositor_window/draw_tests.rs`, `packages/runtime/src/shell/window-commands.test.ts`,
-`packages/runtime/src/surface/host-gestures.test.ts`, `apps/desk/src/compositor-wm.test.ts`,
+`packages/runtime/src/surface/host-gestures.test.ts`, `desktop/desk/src/compositor-wm.test.ts`,
 `e2e/specs/windows-*.spec.ts` with `DESK_COMPOSITOR=1`. No section of `docs/ko/desk-structure.md`
 changes before #83.

@@ -1,17 +1,15 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { ggufBytes, modelMeta } from "../../../plugins/local-models/dev/gguf-write.mjs";
+import { ggufBytes, modelMeta } from "../../../apps/local-models/dev/gguf-write.mjs";
 import { DEFAULT_THEME_SETTINGS, resolveTheme } from "../src/theme";
 
-const plugin = join(import.meta.dirname, "../../../plugins/local-models");
-const fixture = (name: string) => readFileSync(join(plugin, "tests/fixtures/live", name), "utf8");
-const catalog = JSON.parse(readFileSync(join(plugin, "messages/en.json"), "utf8"));
-const { themes } = JSON.parse(
-  readFileSync(join(plugin, "../theme/plugin.json"), "utf8"),
-).contributes;
+const app = join(import.meta.dirname, "../../../apps/local-models");
+const fixture = (name: string) => readFileSync(join(app, "tests/fixtures/live", name), "utf8");
+const catalog = JSON.parse(readFileSync(join(app, "messages/en.json"), "utf8"));
+const { themes } = JSON.parse(readFileSync(join(app, "../theme/app.json"), "utf8")).contributes;
 
-/** A scheme as the desk resolves it for a plugin's page, with reduced motion. */
+/** A scheme as the desk resolves it for an app's page, with reduced motion. */
 const themeOf = (scheme: "dark" | "light") =>
   resolveTheme(
     themes,
@@ -155,14 +153,14 @@ const host = `
     "store.set": () => ({}),
   };
 
-  export function defineUiPlugin(plugin) {
+  export function defineUiApp(app) {
     const root = document.documentElement;
     const light = matchMedia("(prefers-color-scheme: light)").matches;
     const theme = answers.themes[light ? "light" : "dark"];
     for (const [name, value] of Object.entries(theme.variables)) root.style.setProperty(name, value);
     root.dataset.scheme = theme.scheme;
     root.dataset.motion = theme.reducedMotion ? "reduce" : "full";
-    plugin.mount({
+    app.mount({
       messages: {
         ready: Promise.resolve(),
         t: (id, params = {}) =>
@@ -185,13 +183,13 @@ async function serve(page: Page) {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "userAgentData", { value: { platform: "macOS" } });
   });
-  await page.route("**/_desk/plugin-sdk.js", (route) =>
+  await page.route("**/_desk/app-sdk.js", (route) =>
     route.fulfill({ contentType: "text/javascript", body: host }),
   );
   await page.route("**/local-models-fixture/**", (route) => {
     const { pathname } = new URL(route.request().url());
     const name = pathname.slice(pathname.indexOf("/local-models-fixture/") + 22);
-    return route.fulfill({ path: join(plugin, "ui", name) });
+    return route.fulfill({ path: join(app, "ui", name) });
   });
 }
 
@@ -218,7 +216,7 @@ async function lineInSight(panel: Locator) {
   await expect(spark.locator("path")).toHaveAttribute("d", /L/);
 }
 
-// The plugin's own page on a stubbed SDK, its bridge answering the committed fixtures: the built-in
+// The app's own page on a stubbed SDK, its bridge answering the committed fixtures: the built-in
 // engine's card and the rows under Servers at 360 px, with reduced motion.
 test("the readings hold at 360px in light and dark", async ({ page }, info) => {
   await page.setViewportSize({ width: 360, height: 740 });
@@ -231,7 +229,7 @@ test("the readings hold at 360px in light and dark", async ({ page }, info) => {
     grounds.add(await page.evaluate(() => getComputedStyle(document.body).backgroundColor));
     await page.getByRole("button", { name: "My models" }).click();
 
-    // The built-in engine's card, its memory followed by the pid the plugin was answered.
+    // The built-in engine's card, its memory followed by the pid the app was answered.
     await page.getByRole("button", { name: "Load", exact: true }).click();
     const card = page.locator(".lm-engine .lm-live");
     await expect(card.locator("[data-reading='memory']")).toContainText("6 GB");

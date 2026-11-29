@@ -18,7 +18,7 @@ export function cefBinary(root: string, platform = process.platform): string {
   return join(root, "target/debug", platform === "win32" ? "endue-desk.exe" : "endue-desk");
 }
 
-/** The desk's data folder under `home`, as the desk names it (apps/desk/shell/src/paths.rs). */
+/** The desk's data folder under `home`, as the desk names it (desktop/desk/shell/src/paths.rs). */
 export function dataDir(home: string, platform = process.platform): string {
   if (platform === "darwin") return join(home, "Library/Application Support/ai.endue.desktop");
   if (platform === "win32") return join(home, "AppData/Roaming/ai.endue.desktop");

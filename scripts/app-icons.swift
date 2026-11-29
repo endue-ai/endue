@@ -1,6 +1,6 @@
 // Renders the desk's app icons from the brand's app icon, brand/endue/app-icon.svg (a square ink
 // tile with the white mark, as endue.ai/design/app-icon.svg serves it), into
-// apps/desk/shell/icons/: the PNGs (Linux and the tray), icon.ico (Windows) and icon.icns (macOS).
+// desktop/desk/shell/icons/: the PNGs (Linux and the tray), icon.ico (Windows) and icon.icns (macOS).
 // The tile is drawn as it is and only its corners are rounded (a continuous-corner square, as macOS
 // draws app icons). macOS sizes follow Apple's grid: an 824 px tile in a 1024 px canvas. macOS only
 // (AppKit, iconutil).
@@ -12,7 +12,7 @@ import Foundation
 
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 let source = root.appendingPathComponent("brand/endue/app-icon.svg")
-let out = root.appendingPathComponent("apps/desk/shell/icons")
+let out = root.appendingPathComponent("desktop/desk/shell/icons")
 
 func fail(_ why: String) -> Never {
     FileHandle.standardError.write(Data("app-icons: \(why)\n".utf8))

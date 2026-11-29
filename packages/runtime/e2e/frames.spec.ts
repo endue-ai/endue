@@ -1,30 +1,30 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// The plugin frames' CSP (ADR 0048), which this server serves as the app does: workers from blob:,
+// The app frames' CSP (ADR 0048), which this server serves as the app does: workers from blob:,
 // WebAssembly, fetch of the desk's own URLs; eval and other origins stay blocked. Every surface loads
-// on a host of its own, <surface>.<plugin label>.localhost here (#36).
+// on a host of its own, <surface>.<app label>.localhost here (#36).
 const worker = '[data-surface="test.worker"]';
 const hello = '[data-surface="example.hello-ui"]';
 
 async function open(page: Page, query = ""): Promise<void> {
   await page.goto(`/frames.html${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
 }
 
-/** `location.origin` inside a plugin's frame, once its page has loaded. */
+/** `location.origin` inside an app's frame, once its page has loaded. */
 async function originOf(page: Page, id: string): Promise<string> {
-  const frame = () => page.frames().find((f) => f.url().includes(`/plugins/${id}/`));
-  await expect.poll(() => frame()?.url() ?? "").toContain(`/plugins/${id}/`);
+  const frame = () => page.frames().find((f) => f.url().includes(`/apps/${id}/`));
+  await expect.poll(() => frame()?.url() ?? "").toContain(`/apps/${id}/`);
   return (await frame()?.evaluate(() => location.origin)) ?? "";
 }
 
-test("a plugin frame runs a worker that compiles WebAssembly, fetches its files, and cannot eval", async ({
+test("an app frame runs a worker that compiles WebAssembly, fetches its files, and cannot eval", async ({
   page,
 }) => {
-  const served = await page.request.get("/plugins/test.worker/ui/index.html");
+  const served = await page.request.get("/apps/test.worker/ui/index.html");
   const csp = served.headers()["content-security-policy"] ?? "";
-  // Scheme-wide: the shared host and every surface's, as `desk-plugin:` in the app.
+  // Scheme-wide: the shared host and every surface's, as `desk-app-surface:` in the app.
   const port = new URL(served.url()).port;
   const sources = `http://127.0.0.1:${port} http://localhost:${port} http://*.localhost:${port}`;
   expect(csp).toContain(`worker-src blob: ${sources};`);
@@ -37,15 +37,15 @@ test("a plugin frame runs a worker that compiles WebAssembly, fetches its files,
   const frame = page.frameLocator(`${worker} iframe`);
   await expect(page.locator(`${worker} iframe`)).toHaveAttribute("sandbox", "allow-scripts");
   await expect(frame.getByTestId("eval")).toHaveText("blocked");
-  await expect(frame.getByTestId("fetch")).toHaveText("a file of the plugin");
+  await expect(frame.getByTestId("fetch")).toHaveText("a file of the app");
   await expect(frame.getByTestId("worker")).toHaveText("15");
   await expect(frame.getByTestId("wasm")).toHaveText("7");
-  await expect(frame.getByTestId("worker-fetch")).toHaveText("a file of the plugin");
+  await expect(frame.getByTestId("worker-fetch")).toHaveText("a file of the app");
   // The surface's own origin opened nothing beyond the desk's.
   await expect(frame.getByTestId("elsewhere")).toHaveText("blocked by connect-src");
 });
 
-test("two surfaces of one plugin have their own origins, and each loads, calls the bridge and reloads", async ({
+test("two surfaces of one app have their own origins, and each loads, calls the bridge and reloads", async ({
   page,
   context,
 }) => {
@@ -69,7 +69,7 @@ test("two surfaces of one plugin have their own origins, and each loads, calls t
     );
     expect(log).toContainEqual(["example.hello-ui", "perm.query"]);
 
-    // The count goes to the desk as the plugin's state (desk:state), a message from the frame's own
+    // The count goes to the desk as the app's state (desk:state), a message from the frame's own
     // process on Chromium. The update reloads the frame once the desk has it, as one a person makes
     // seconds later would: sent at once, it navigated the frame first, and the state then came with no
     // source the desk could tell, so the reloaded frame counted from 0.
@@ -84,8 +84,8 @@ test("two surfaces of one plugin have their own origins, and each loads, calls t
     await expect(desk.locator("body")).toHaveAttribute("data-kept", '{"count":1}');
     await desk.evaluate(() =>
       window.__desk.stub.emit({
-        event: "plugin.changed",
-        data: { plugin: "example.hello-ui", change: "updated", revision: 2 },
+        event: "app.changed",
+        data: { app: "example.hello-ui", change: "updated", revision: 2 },
       }),
     );
     await expect(frame.getByTestId("revision")).toHaveText("revision 2");
@@ -94,7 +94,7 @@ test("two surfaces of one plugin have their own origins, and each loads, calls t
   }
 });
 
-test("a surface's host refuses another plugin's path with 403 and serves the desk's files", async ({
+test("a surface's host refuses another app's path with 403 and serves the desk's files", async ({
   page,
 }) => {
   await open(page);
@@ -102,8 +102,8 @@ test("a surface's host refuses another plugin's path with 403 and serves the des
   const statuses = await page.evaluate(async (base) => {
     const status = (path: string) => fetch(`${base}${path}`).then((r) => r.status);
     return {
-      own: await status("/plugins/test.worker/ui/data.txt"),
-      other: await status("/plugins/example.hello-ui/ui/index.html"),
+      own: await status("/apps/test.worker/ui/data.txt"),
+      other: await status("/apps/example.hello-ui/ui/index.html"),
       sheet: await status("/_desk/tokens.css"),
     };
   }, `http://main.test-worker.localhost:${port}`);
@@ -121,9 +121,9 @@ test.describe("a window whose frame stops answering", () => {
   const listed = (page: Page) =>
     page.evaluate(async (id) => {
       const desk = (await window.__shell.desk.runtime.commands.run("desk.windows.list")) as {
-        windows: Array<{ panes: Array<{ plugin?: string; responsiveness?: string }> }>;
+        windows: Array<{ panes: Array<{ app?: string; responsiveness?: string }> }>;
       };
-      return desk.windows.flatMap((w) => w.panes).find((p) => p.plugin === id);
+      return desk.windows.flatMap((w) => w.panes).find((p) => p.app === id);
     }, HANG);
 
   /** The shell with test.hang mounted, the clock paused, and the frame watched (it answered once). */
@@ -132,7 +132,7 @@ test.describe("a window whose frame stops answering", () => {
     await page.goto("/shell.html?hang=1&lang=en");
     await page.waitForFunction(() => window.__shell !== undefined);
     await page.evaluate(() => window.__shell.desk.ready);
-    await page.evaluate(() => window.__shell.desk.runtime.plugins?.ready);
+    await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
     await expect(frame(page).getByTestId("call")).toHaveText("idle");
     const now = await page.evaluate(() => Date.now());
     await page.clock.pauseAt(now + 100);
@@ -181,7 +181,7 @@ test.describe("a window whose frame stops answering", () => {
     await expect(section(page)).toHaveAttribute("data-responding", "responding");
   });
 
-  test("a plugin that awaits a slow bridge call keeps answering and is never flagged", async ({
+  test("an app that awaits a slow bridge call keeps answering and is never flagged", async ({
     page,
   }) => {
     await open(page);

@@ -1,6 +1,6 @@
 {
   "target": "BridgeEvent",
-  "description": "Eris hands work to the mail plugin's command",
+  "description": "Eris hands work to the mail app's command",
   "instance": {
     "event": "brain.turn",
     "data": {

@@ -27,7 +27,7 @@ fn core_on(home: &Path) -> Core {
         .with_store_file(data.join("store.json"))
         .with_settings_file(data.join("settings.json"))
         .with_grant_file(data.join("grants.json"))
-        .with_plugin_store(data.join("plugins.json"))
+        .with_app_store(data.join("apps.json"))
         .with_secrets_file(data.join("secrets.json"))
         .with_sync(Arc::new(MockRemote::new()), Some(data.join("sync.json")))
         .with_brain(brain, options)
@@ -37,7 +37,7 @@ const FILES: [&str; 7] = [
     "store.json",
     "settings.json",
     "grants.json",
-    "plugins.json",
+    "apps.json",
     "secrets.json",
     "sync.json",
     "brain.json",
@@ -120,7 +120,7 @@ fn a_missing_or_readable_state_file_is_not_broken() {
     )
     .unwrap();
     fs::write(
-        data.join("plugins.json"),
+        data.join("apps.json"),
         r#"{ "enabled": { "example.notes": false } }"#,
     )
     .unwrap();

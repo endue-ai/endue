@@ -19,7 +19,7 @@ export interface NoticeAction {
 
 export interface Notice {
   id: string;
-  /** The plugin that asked, or `desk` for the runtime itself. */
+  /** The app that asked, or `desk` for the runtime itself. */
   caller: string;
   title: string;
   body?: string;

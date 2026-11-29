@@ -1,6 +1,6 @@
 /**
- * Durable personal settings, independent of desk.session and every other plugin: the core's, and the
- * plugins' settings the person sets in the settings window (`set`), under their full names. The
+ * Durable personal settings, independent of desk.session and every other app: the core's, and the
+ * apps' settings the person sets in the settings window (`set`), under their full names. The
  * person's key bindings are not among them: desk.keys keeps those in ~/.desk/keys.yaml (ADR 0079).
  */
 import type { BridgeClient } from "@endue-ai/bridge";
@@ -26,8 +26,8 @@ export function validPreferences(value: unknown): Record<string, unknown> {
   );
 }
 
-/** The plugins' settings in a record: full names the core does not declare, of any value. */
-export function pluginPreferences(value: unknown): Record<string, unknown> {
+/** The apps' settings in a record: full names the core does not declare, of any value. */
+export function appPreferences(value: unknown): Record<string, unknown> {
   if (!record(value)) return {};
   return Object.fromEntries(
     Object.entries(value).filter(
@@ -43,7 +43,7 @@ export class Preferences {
   #dirty = false;
   #disposed = false;
   #revision = 0;
-  /** Plugins' settings kept besides the core's: set in the window, or found in the record. */
+  /** Apps' settings kept besides the core's: set in the window, or found in the record. */
   readonly #kept = new Set<string>();
   readonly #listeners = new Set<() => void>();
   readonly #off: () => void;
@@ -71,10 +71,10 @@ export class Preferences {
     try {
       const { value } = await this.bridge.call("store.get", { key: PREFERENCES_KEY });
       const stored = record(value) && value.version === 1 ? value.values : undefined;
-      const plugins = pluginPreferences(stored);
-      const values = { ...plugins, ...validPreferences(stored) };
+      const apps = appPreferences(stored);
+      const values = { ...apps, ...validPreferences(stored) };
       if (this.#disposed) return;
-      for (const key of Object.keys(plugins)) this.#kept.add(key);
+      for (const key of Object.keys(apps)) this.#kept.add(key);
       // A user edit made while storage was loading always wins over the stored value.
       const edited = this.#dirty;
       this.settings.setLayer("session", { ...values, ...this.settings.layer("session") });
@@ -91,12 +91,12 @@ export class Preferences {
 
   /** A setting the person chose in the settings window: in force at once, and kept from now on. */
   set(key: string, value: unknown): void {
-    if (Object.keys(pluginPreferences({ [key]: value })).length > 0) this.#kept.add(key);
+    if (Object.keys(appPreferences({ [key]: value })).length > 0) this.#kept.add(key);
     this.settings.set(key, value);
   }
 
-  /** The plugins' keys kept: the person set them in the window, or the record had them (#570). */
-  pluginKeys(): string[] {
+  /** The apps' keys kept: the person set them in the window, or the record had them (#570). */
+  appKeys(): string[] {
     return [...this.#kept];
   }
 
@@ -104,8 +104,8 @@ export class Preferences {
     if (this.#disposed) return;
     const session = this.settings.layer("session");
     const kept = [...this.#kept].filter((key) => Object.hasOwn(session, key));
-    const plugins = Object.fromEntries(kept.map((key) => [key, session[key]]));
-    const value = { version: 1, values: { ...plugins, ...validPreferences(session) } };
+    const apps = Object.fromEntries(kept.map((key) => [key, session[key]]));
+    const value = { version: 1, values: { ...apps, ...validPreferences(session) } };
     const revision = ++this.#revision;
     this.#setState("saving");
     // Serialize writes so an older bridge response can never overwrite the latest edit.

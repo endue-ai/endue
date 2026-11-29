@@ -1,22 +1,24 @@
 // The focus at a start (issues 160 and 163). The window desk.windows.list marks in use has the
 // keys without a click: the compositor's router names its surface, and what is typed reaches it
 // (the Terminal of the Default profile, whose shell starts in HOME, so a `touch` shows where the
-// keys went). A relaunch with files open in two plugins (a note and an image) used to loop the
+// keys went). A relaunch with files open in two apps (a note and an image) used to loop the
 // focus between their windows for good: it settles on the window in use when the desk quit, and
 // the window manager publishes nothing more. Keys are winit's, fed to the compositor window
 // (support/compositor.ts): the screen may be locked. browser.reloadSession() quits the app and
 // starts it again with the same HOME (support/driver.ts).
+
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { browser, expect } from "@wdio/globals";
 import { feed, inputState, keyPress, shellCommand } from "../support/compositor";
 import { shellReady, waitForData } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
+import { openFile } from "../support/files";
 import { deskNow, inUse, run } from "../support/windows";
 
 const TERMINAL = "endue.terminal";
 const TERMINAL_HOST = "main.endue-terminal";
-/** A 1×1 PNG: the image the Images plugin opens. */
+/** A 1×1 PNG: the image the Images app opens. */
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
 
@@ -99,8 +101,8 @@ describe("focus: the window in use at a start has the keys, and the focus settle
     const image = join(home(), "pics", "red.png");
     writeFileSync(note, "# hello\n");
     writeFileSync(image, Buffer.from(PNG, "base64"));
-    await run("desk.files.open", { path: note });
-    await run("desk.files.open", { path: image });
+    await openFile(note);
+    await openFile(image);
     await run("desk.windows.focus", { window: TERMINAL });
     await waitForData(
       "store.json",

@@ -1,7 +1,7 @@
 // The runtime's side of the windows (#83): which window a tab is in, where it goes and what a close
 // leaves are desk-wm's (crates/desk-wm/tests/desk.rs, tabs.rs, tiling.rs, fill.rs, cover.rs);
 // what stays here is the runtime's surfaces following the tab in use, a new tab opening another
-// window of the window's plugin (ADR 0270), the plugins a close
+// window of the window's app (ADR 0270), the apps a close
 // unmounts for the session (ADR 0040) and the question about their unsaved changes before (#160).
 import { describe, expect, it, vi } from "vitest";
 import { Buffers } from "../buffers";
@@ -18,14 +18,14 @@ import {
   isFollowing,
   newTab,
   newWindow,
+  showApp,
   showInTab,
-  showPlugin,
   takeAndFollow,
 } from "./windows";
 
 const epoch = Date.parse("2026-10-28T09:00:00.000Z");
 
-/** The shell over desk-wm, with plugins `p.a`, `p.b` and `p.c` handed over in slots 0 to 2. */
+/** The shell over desk-wm, with apps `p.a`, `p.b` and `p.c` handed over in slots 0 to 2. */
 async function ctx(wm = testWindowManager()) {
   const store = new Store(sampleState("en", epoch));
   wm.connect((published) => takeDesk(store, published));
@@ -34,13 +34,13 @@ async function ctx(wm = testWindowManager()) {
     shortcuts.focused = id;
   });
   const unmount = vi.fn((id: string) => void wm.edit([{ op: "release", id }]));
-  // As the plugin host opens another window of a plugin (ADR 0212): its key is told first, then
+  // As the app host opens another window of an app (ADR 0212): its key is told first, then
   // its surface is handed over.
   const opened = new Map<string, number>();
-  const another = vi.fn((plugin: string, before?: (key: string) => void) => {
-    const n = (opened.get(plugin) ?? 1) + 1;
-    opened.set(plugin, n);
-    const key = `${plugin}@${n}`;
+  const another = vi.fn((app: string, before?: (key: string) => void) => {
+    const n = (opened.get(app) ?? 1) + 1;
+    opened.set(app, n);
+    const key = `${app}@${n}`;
     before?.(key);
     void wm.edit([{ op: "adopt", id: key, title: key }]);
     return key;
@@ -60,7 +60,7 @@ async function ctx(wm = testWindowManager()) {
       shortcuts,
       focusSurface,
       followSurface: focusSurface,
-      plugins: { unmount, another },
+      apps: { unmount, another },
       buffers,
     } as never,
     bridge: undefined as never,
@@ -71,12 +71,12 @@ async function ctx(wm = testWindowManager()) {
 }
 
 describe("the runtime's surfaces follow the tab in use", () => {
-  it("a plugin's tab takes the keys, and a view of the shell's own takes them from the plugins", async () => {
+  it("an app's tab takes the keys, and a view of the shell's own takes them from the apps", async () => {
     const c = await ctx();
-    await showPlugin(c, "p.a");
+    await showApp(c, "p.a");
     expect(c.store.get().focused).toBe("p.a");
     expect(c.focusSurface).toHaveBeenLastCalledWith("p.a");
-    // ⌘N answers the id desk-wm gave its window, whose launcher takes the keys from the plugins.
+    // ⌘N answers the id desk-wm gave its window, whose launcher takes the keys from the apps.
     const id = await newWindow(c);
     expect(c.store.get().focused).toBe(id);
     expect(c.focusSurface).toHaveBeenLastCalledWith(null);
@@ -95,11 +95,11 @@ describe("the runtime's surfaces follow the tab in use", () => {
     expect(c.shortcuts.focused).toBe("p.a");
   });
 
-  it("a plugin shown in the tab of the shell's window takes the keys there", async () => {
+  it("an app shown in the tab of the shell's window takes the keys there", async () => {
     const c = await ctx();
     const id = await newWindow(c);
     expect(c.shortcuts.focused).toBeNull();
-    await showInTab(c, id, "p1", "plugin:p.a");
+    await showInTab(c, id, "p1", "app:p.a");
     expect(c.store.get().focused).toBe(id);
     expect(c.shortcuts.focused).toBe("p.a");
   });
@@ -114,12 +114,12 @@ describe("the focus settles while the window manager's desk comes late (#160)", 
     const c = await ctx(lateWindowManager());
     c.focusSurface.mockImplementation((id: string | null) => {
       c.shortcuts.focused = id;
-      if (id) void showPlugin(c, id);
+      if (id) void showApp(c, id);
     });
     return c;
   }
 
-  it("two windows shown at once (a restore's files in two plugins) end on the second, and nothing moves after", async () => {
+  it("two windows shown at once (a restore's files in two apps) end on the second, and nothing moves after", async () => {
     const c = await late();
     const edit = vi.spyOn(c.wm, "edit");
     c.focusSurface("p.a");
@@ -145,7 +145,7 @@ describe("the focus settles while the window manager's desk comes late (#160)", 
 
   it("a surface the runtime focused while the move was on its way keeps the keys", async () => {
     const c = await late();
-    const showing = showPlugin(c, "p.a");
+    const showing = showApp(c, "p.a");
     // The palette (an overlay: no window shows it) takes the keys before the desk is in.
     c.shortcuts.focused = "p.palette";
     await showing;
@@ -213,10 +213,10 @@ describe("a press that focuses a window and puts it in the drawer", () => {
       wall: () => epoch + 1000,
       tr: (key: string) => key,
     };
-    // As the runtime does: a plugin's surface taking the keys shows its window.
+    // As the runtime does: an app's surface taking the keys shows its window.
     const focus = vi.fn((id: string | null) => {
       shortcuts.focused = id;
-      if (id) void showPlugin(c, id);
+      if (id) void showApp(c, id);
     });
     await focusTab(c, "p.a");
     // The press focuses p.b, its click on the drawer tool puts it away.
@@ -232,7 +232,7 @@ describe("a press that focuses a window and puts it in the drawer", () => {
 });
 
 describe("closing a window", () => {
-  it("unmounts the plugins it showed for the session", async () => {
+  it("unmounts the apps it showed for the session", async () => {
     const c = await ctx();
     await closeWindow(c, "p.b");
     expect(c.unmount).toHaveBeenCalledWith("p.b");
@@ -246,7 +246,7 @@ describe("closing a window", () => {
     expect(c.unmount).not.toHaveBeenCalled();
   });
 
-  it("the last tab of a plugin's window closes it, and its plugin unmounts", async () => {
+  it("the last tab of an app's window closes it, and its app unmounts", async () => {
     const c = await ctx();
     await focusTab(c, "p.c");
     await closeTab(c);
@@ -256,21 +256,21 @@ describe("closing a window", () => {
 });
 
 describe("closing a window with unsaved changes (#160, #162)", () => {
-  const unsaved = (c: Awaited<ReturnType<typeof ctx>>, plugin: string) => {
-    c.buffers.add({ id: `${plugin}:1`, name: "a.md", plugin, modified: true, surface: false });
+  const unsaved = (c: Awaited<ReturnType<typeof ctx>>, app: string) => {
+    c.buffers.add({ id: `${app}:1`, name: "a.md", app, modified: true, surface: false });
     const guard = vi.fn(async () => false);
     c.buffers.guard(guard);
     return guard;
   };
 
-  it("asks about the buffers of the plugins it shows first; kept, the window stays", async () => {
+  it("asks about the buffers of the apps it shows first; kept, the window stays", async () => {
     const c = await ctx();
     const guard = unsaved(c, "p.b");
     await closeWindow(c, "p.b");
     expect(guard).toHaveBeenCalledWith(
       expect.objectContaining({
         leaving: "close",
-        buffers: [expect.objectContaining({ plugin: "p.b" })],
+        buffers: [expect.objectContaining({ app: "p.b" })],
       }),
     );
     expect(c.unmount).not.toHaveBeenCalled();
@@ -341,8 +341,8 @@ describe("the page follows the window the window manager put in use (#251)", () 
     wm.connect((published) => takeAndFollow(c, published));
     // Two moves asked before the first one's desk is in (Ctrl+Tab twice): the desk of the first
     // must not take the page's focus back to it.
-    const first = showPlugin(c, "p.a");
-    const second = showPlugin(c, "p.b");
+    const first = showApp(c, "p.a");
+    const second = showApp(c, "p.b");
     await Promise.all([first, second]);
     expect(c.store.get().focused).toBe("p.b");
     // Once, for the last move, as one the runtime asked for (no overlay keeps the focus from it),
@@ -359,11 +359,11 @@ describe("the page follows the window the window manager put in use (#251)", () 
     expect(followed).toEqual(["p.a"]);
   });
 
-  it("a view of the shell's own in use takes the page's focus from the plugins", async () => {
+  it("a view of the shell's own in use takes the page's focus from the apps", async () => {
     const { c, wm, followed } = await told();
     await wm.edit([{ op: "focus", window: "p.a" }]);
     await wm.edit([{ op: "new-window" }]);
-    expect(c.store.get().wm.focusedPlugin).toBeNull();
+    expect(c.store.get().wm.focusedApp).toBeNull();
     expect(followed).toEqual(["p.a", null]);
   });
 });

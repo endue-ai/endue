@@ -23,7 +23,7 @@ const PALETTE = "main.desk-palette";
 const MOD = process.platform === "darwin" ? { meta: true } : { ctrl: true };
 
 interface Stats {
-  surfaces: Record<string, { plugin: string; rect: number[] | null; pieces: number[][] }>;
+  surfaces: Record<string, { app: string; rect: number[] | null; pieces: number[][] }>;
 }
 
 type Answer = { granted: boolean; grant?: { duration: string }; reason?: string };
@@ -47,7 +47,7 @@ async function ask(host: string): Promise<Answer> {
 async function overlay(): Promise<{ host: string; rect: number[] | null; shown: boolean }> {
   const { surfaces } = await shellCommand<Stats>("compositor_stats");
   const [host, placed] =
-    Object.entries(surfaces).find(([, s]) => s.plugin === PERMISSIONS) ?? ([] as never[]);
+    Object.entries(surfaces).find(([, s]) => s.app === PERMISSIONS) ?? ([] as never[]);
   if (!host || !placed) throw new Error(`${PERMISSIONS} has no surface`);
   return { host, rect: placed.rect, shown: placed.pieces.length > 0 };
 }
@@ -86,9 +86,26 @@ const buttonsOf = (panel: string) =>
     }, panel),
   );
 
+/** A real Tab reaches the next button once the overlay's renderer receives it. */
+async function tabToAllowOnce(): Promise<void> {
+  await feed(keyPress("Tab", "Tab", "\t"));
+  await until(
+    "Tab did not focus Allow once",
+    async () => (await buttonsOf("#prompt")).focused === "Allow once",
+  );
+}
+
 describe("a permission question always reaches the person", () => {
   before(async () => {
     await shellReady();
+    const frame = await shellCommand<{ x: number; y: number }>("compositor_window", {
+      frame: true,
+    });
+    await shellCommand("compositor_window", { frame: { ...frame, width: 1280, height: 800 } });
+    await until("the desk never reached 1280x800", async () => {
+      const { screen } = await deskNow();
+      return screen.w === 1280 && screen.h === 800;
+    });
     await feed([{ type: "windowFocused", focused: true }]);
   });
 
@@ -140,8 +157,7 @@ describe("a permission question always reaches the person", () => {
       async () => (await inputState()).focused === host,
     );
     await armed();
-    await feed(keyPress("Tab", "Tab"));
-    expect((await buttonsOf("#prompt")).focused).toBe("Allow once");
+    await tabToAllowOnce();
     await feed(keyPress("Enter", "Enter", "\r"));
     expect(await asked).toMatchObject({ granted: true, grant: { duration: "once" } });
   });
@@ -152,7 +168,7 @@ describe("a permission question always reaches the person", () => {
       granted: false,
       reason: "refused-earlier",
     });
-    await run("desk.plugins.open", { plugin: PERMISSIONS });
+    await run("desk.apps.open", { app: PERMISSIONS });
     await until("the list never showed", async () => (await overlay()).shown);
     await inFrame(PERMISSIONS, async () => {
       await expect($("#refused")).toBeDisplayed();
@@ -266,8 +282,7 @@ describe("every card answers, the first or the seventh, by pointer and by keys",
     await feed(keyPress("Escape", "Escape"));
     await until("the palette kept the keys", async () => (await focused()) !== PALETTE);
     const { answer } = await card("three.example");
-    await feed(keyPress("Tab", "Tab"));
-    expect((await buttonsOf("#prompt")).focused).toBe("Allow once");
+    await tabToAllowOnce();
     await feed(keyPress("Enter", "Enter", "\r"));
     expect(await within(answer, "Enter never answered")).toMatchObject({ granted: true });
   });

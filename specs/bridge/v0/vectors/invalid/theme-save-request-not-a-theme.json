@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "theme.save takes only plugins of kind theme",
+  "description": "theme.save takes only apps of kind theme",
   "instance": {
     "id": 71,
     "method": "theme.save",

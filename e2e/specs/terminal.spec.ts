@@ -1,7 +1,7 @@
 // The terminal on the CEF desk (#160), with the person's shell in a real PTY. Closed by its window's
 // × and opened again, it follows the same shell: the runtime keeps routing the core's proc.output
-// to a plugin put away for the session, whose processes go on. Keys that reach it in one burst
-// reach the shell in the order typed (the plugin sends one write at a time). "Focus the terminal"
+// to an app put away for the session, whose processes go on. Keys that reach it in one burst
+// reach the shell in the order typed (the app sends one write at a time). "Focus the terminal"
 // (Control+`) from another window brings it forward with the keys, and on macOS ⌥← and ⌥→ move the
 // shell's caret a word. Keys and clicks go through the compositor's own input
 // (support/compositor.ts); what the terminal received is read through its own command.
@@ -44,7 +44,7 @@ const shows = (text: string, what: string) =>
     timeoutMsg: `${what}: no line of the terminal reads "${text}"`,
   });
 
-/** Click where surface `host` of plugin `id` shows and wait until it has the keys. */
+/** Click where surface `host` of app `id` shows and wait until it has the keys. */
 async function into(id: string, host: string): Promise<void> {
   await windowUntil(id, (w) => !w.hidden, `${id}'s window shows`);
   const at = await visiblePoint(host);
@@ -84,7 +84,7 @@ describe("terminal: a real shell in the terminal's window (#160)", () => {
     const close = toolAt(await windowUntil(TERMINAL, () => true, "the terminal's window"), "close");
     await click([close.x, close.y]);
     await until((d) => byId(d, TERMINAL) === undefined, "the terminal's window closed");
-    await run("desk.plugins.open", { plugin: TERMINAL });
+    await run("desk.apps.open", { app: TERMINAL });
     await intoTerminal();
     await feed([...typing("echo two"), ...ENTER]);
     await shows("two", "after the window opened again");

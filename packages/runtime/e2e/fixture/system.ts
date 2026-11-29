@@ -1,9 +1,9 @@
-// Test page: the runtime as the desk's system surface (ADR 0160), the way the app runs it. Its plugin
+// Test page: the runtime as the desk's system surface (ADR 0160), the way the app runs it. Its app
 // surfaces' pages are not frames of the runtime's page (`#desk`): the runtime keeps only each
 // surface's place there, and this page plays the CEF shell and the compositor, showing each surface's
-// page in a frame of its own layer (`#surfaces`) over its place and carrying the plugin host's
+// page in a frame of its own layer (`#surfaces`) over its place and carrying the app host's
 // messages to and from it by the surface's host (`remotePages`). Never shipped.
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import "../../src/desk.css";
 import { browserCore, memoryStore } from "../../src/bridge/core";
 import {
@@ -14,7 +14,7 @@ import {
   type SurfaceTransport,
 } from "../../src/index";
 
-const ui = (id: string, title: string): PluginManifest => ({
+const ui = (id: string, title: string): AppManifest => ({
   id,
   version: "0.1.0",
   kind: "ui",
@@ -97,7 +97,7 @@ const runtime = createRuntime({
   bridge: client,
   clock,
   pages,
-  plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+  apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 const look = () => {
   compose(pages);

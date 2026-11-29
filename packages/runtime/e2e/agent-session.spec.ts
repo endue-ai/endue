@@ -27,12 +27,12 @@ const select = async (host: ReturnType<Page["locator"]>, title: string) => {
   await host.locator("[data-session-key]").filter({ hasText: title }).first().click();
 };
 test("reads the same conversation from three entry points", async ({ page }, info) => {
-  for (const entry of ["plugin", "screen", "studio"]) {
+  for (const entry of ["app", "screen", "studio"]) {
     const host = await open(page, entry);
     await select(host, "Review the outline");
     await expect(host.getByRole("heading", { name: "Summary" })).toBeVisible();
     await expect(host.locator("summary").filter({ hasText: "2 tool calls" })).toBeVisible();
-    if (entry === "plugin") {
+    if (entry === "app") {
       await expect(host.getByRole("complementary", { name: "Task details" })).toBeVisible();
       const filters = host.locator(".filters summary");
       await filters.click();

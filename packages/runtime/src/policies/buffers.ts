@@ -2,45 +2,45 @@
  * desk.buffers (buffer.el, ibuffer): the buffer list and its commands. Switching shows a buffer's
  * surface; closing one with unsaved changes asks first, and so do closing the window that shows it
  * and quitting the desk (the list's guard); after a close the previous buffer in sight shows.
- * Plugins open, rename and mark their own buffers with desk.buffers.open and desk.buffers.update. The
- * ring that switching, next, previous and Mod+W walk holds what shows something: a plugin's own
- * surface is one of its stops only while the plugin holds no buffer of its own (#162). A plugin with
+ * Apps open, rename and mark their own buffers with desk.buffers.open and desk.buffers.update. The
+ * ring that switching, next, previous and Mod+W walk holds what shows something: an app's own
+ * surface is one of its stops only while the app holds no buffer of its own (#162). An app with
  * several windows (ADR 0212) is all of this per window: each buffer names the window that shows it.
  */
 import { WORKSPACE_TOOLS } from "../agent-specs";
 import { type Buffer, Buffers, type Going, type Leaving, windowOf } from "../buffers";
 import { type AgentSpec, CommandError } from "../commands";
-import { pluginOf } from "../instances";
+import { appOf } from "../instances";
 import { type DeskContext, disposer, type Installed } from "./context";
 
 export interface BuffersPolicy extends Installed {
   buffers: Buffers;
-  /** A plugin's surface (one of its windows, by key) opened on the grid: it becomes a buffer. */
+  /** An app's surface (one of its windows, by key) opened on the grid: it becomes a buffer. */
   surfaceOpened(key: string, title: string): void;
   surfaceClosed(key: string): void;
-  /** The focus moved to a plugin's surface (by its window's key): its current buffer is in use. */
+  /** The focus moved to an app's surface (by its window's key): its current buffer is in use. */
   focused(key: string | null): void;
-  /** Show a buffer: its surface, and the buffer inside it when the plugin holds several. */
+  /** Show a buffer: its surface, and the buffer inside it when the app holds several. */
   show(id: string): Promise<void>;
 }
 
 /** What desk.buffers tells the policies that follow its buffers (desk.files). */
 export interface BufferEvents {
   /**
-   * Hear every buffer that closes: after its plugin heard desk.buffers.closed, before the next
-   * buffer shows, and each one that goes with its plugin's surface.
+   * Hear every buffer that closes: after its app heard desk.buffers.closed, before the next
+   * buffer shows, and each one that goes with its app's surface.
    */
   onClosed(listener: (buffer: Buffer) => void): () => void;
 }
 
 export interface BuffersActions {
-  focus(plugin: string): void;
+  focus(app: string): void;
   /**
-   * Whether a plugin's surface (or a host's view) is in sight: a close shows the buffer used before
+   * Whether an app's surface (or a host's view) is in sight: a close shows the buffer used before
    * it only from those, so one in the drawer or on another desktop stays where the person put it
    * (issue 163, finding 6). Every one is, without it.
    */
-  inSight?(plugin: string): boolean;
+  inSight?(app: string): boolean;
 }
 
 /** What the person picks about a buffer with unsaved changes as it closes, or as the desk quits. */
@@ -60,7 +60,7 @@ const CHOICES: Record<Leaving, Array<{ id: string; label: string }>> = {
 export function installBuffers(
   ctx: DeskContext,
   actions: BuffersActions,
-): BuffersPolicy & BufferEvents & { confirmPluginClose(plugin: string): Promise<boolean> } {
+): BuffersPolicy & BufferEvents & { confirmAppClose(app: string): Promise<boolean> } {
   const { hub, surfaces } = ctx;
   const { commands, settings } = hub;
   const buffers = new Buffers();
@@ -74,12 +74,12 @@ export function installBuffers(
   const surfaceId = (key: string) => `surface:${key}`;
   const inSight = (buffer: Buffer) => actions.inSight?.(windowOf(buffer)) ?? true;
 
-  /** A window's own buffers, most recently used first: what its plugin opened, not its surface. */
+  /** A window's own buffers, most recently used first: what its app opened, not its surface. */
   const own = (key: string) => buffers.ofWindow(key).filter((b) => !b.surface);
-  /** What a buffer shows: a plugin's surface, while it holds buffers, shows one of them. */
+  /** What a buffer shows: an app's surface, while it holds buffers, shows one of them. */
   const shown = (buffer: Buffer | undefined) =>
     buffer?.surface ? (own(windowOf(buffer))[0] ?? buffer) : buffer;
-  /** Whether the ring stops at a buffer: every one but a surface beside its plugin's own. */
+  /** Whether the ring stops at a buffer: every one but a surface beside its app's own. */
   const inRing = (buffer: Buffer) => shown(buffer)?.id === buffer.id;
   /** The buffer in use: the most recent, as it shows. */
   const inUse = () => shown(buffers.current());
@@ -130,7 +130,7 @@ export function installBuffers(
     for (const { id } of going) {
       const buffer = buffers.get(id);
       if (!buffer?.modified) continue;
-      const terminal = buffer.plugin === "endue.terminal" && !buffer.surface;
+      const terminal = buffer.app === "endue.terminal" && !buffer.surface;
       if (!terminal && !askFiles) continue;
       if (!commands.has("desk.palette.pick")) {
         if (leaving === "quit" && !terminal) continue;
@@ -154,7 +154,7 @@ export function installBuffers(
 
   /** Close a buffer, asking first when it has unsaved changes and the person closes it. */
   const close = async (buffer: Buffer, asks: boolean, force = false): Promise<boolean> => {
-    // A plugin's own surface takes the other buffers its window shows with it.
+    // An app's own surface takes the other buffers its window shows with it.
     const window = windowOf(buffer);
     const going = buffer.surface ? buffers.ofWindow(window) : [buffer];
     if (asks && !(await ask({ buffers: going, leaving: "close", asking: () => {} }, force)))
@@ -191,7 +191,7 @@ export function installBuffers(
 
   define("desk.buffers.list", "List open buffers", () => buffers.list(), ["ibuffer"], {
     description:
-      "What is open on the desk, most recently used first: each buffer's id, name, plugin, file path, and whether it has unsaved changes.",
+      "What is open on the desk, most recently used first: each buffer's id, name, app, file path, and whether it has unsaved changes.",
     readOnly: true,
   });
   define(
@@ -207,7 +207,7 @@ export function installBuffers(
           buffers
             .list()
             .filter(inRing)
-            .map((b) => ({ id: b.id, label: label(b), detail: b.path ?? b.plugin })),
+            .map((b) => ({ id: b.id, label: label(b), detail: b.path ?? b.app })),
         ));
       if (!id) return null;
       await show(id);
@@ -234,27 +234,27 @@ export function installBuffers(
       const agent = caller?.startsWith("agent:") === true;
       if (agent && !named)
         throw new CommandError("failed", "Give a buffer ID from desk.buffers.list");
-      // Mod+W closes what shows; a plugin's surface named by its id goes with the plugin's buffers.
+      // Mod+W closes what shows; an app's surface named by its id goes with the app's buffers.
       const buffer = named === undefined ? inUse() : buffers.get(named);
       if (!buffer) return false;
-      if (!agent && caller !== undefined && caller !== buffer.plugin && caller !== "desk.palette")
-        throw new CommandError("failed", `${caller} may not close ${buffer.plugin}'s buffers`);
-      // A plugin closing its own buffer has already decided; the person is asked.
-      return close(buffer, caller !== buffer.plugin, agent);
+      if (!agent && caller !== undefined && caller !== buffer.app && caller !== "desk.palette")
+        throw new CommandError("failed", `${caller} may not close ${buffer.app}'s buffers`);
+      // An app closing its own buffer has already decided; the person is asked.
+      return close(buffer, caller !== buffer.app, agent);
     },
     ["kill-buffer"],
     WORKSPACE_TOOLS.bufferClose,
   );
-  define("desk.buffers.open", "Open a buffer in a plugin", (args, caller) => {
+  define("desk.buffers.open", "Open a buffer in an app", (args, caller) => {
     const { name, path } = (args ?? {}) as { name?: string; path?: string };
-    if (!caller) throw new CommandError("failed", "plugins open their own buffers");
+    if (!caller) throw new CommandError("failed", "apps open their own buffers");
     if (typeof name !== "string" || name === "") throw new CommandError("failed", "say its name");
-    // Every window calls as its plugin: the buffer is the window's in use, which just called.
+    // Every window calls as its app: the buffer is the window's in use, which just called.
     const window = ctx.inUse?.(caller) ?? caller;
     const buffer = buffers.add({
       id: `${caller}:${++opened}`,
       name,
-      plugin: caller,
+      app: caller,
       ...(window === caller ? {} : { instance: window }),
       modified: false,
       surface: false,
@@ -270,7 +270,7 @@ export function installBuffers(
       modified?: boolean;
     };
     const buffer = buffers.get(id ?? "");
-    if (!buffer || (caller !== undefined && caller !== buffer.plugin))
+    if (!buffer || (caller !== undefined && caller !== buffer.app))
       throw new CommandError("failed", `no buffer ${id} of ${caller}`);
     return buffers.update(buffer.id, {
       ...(name !== undefined ? { name } : {}),
@@ -281,13 +281,13 @@ export function installBuffers(
   return {
     buffers,
     surfaceOpened: (key, title) => {
-      const plugin = pluginOf(key);
+      const app = appOf(key);
       if (!buffers.get(surfaceId(key)))
         buffers.add({
           id: surfaceId(key),
           name: title,
-          plugin,
-          ...(key === plugin ? {} : { instance: key }),
+          app,
+          ...(key === app ? {} : { instance: key }),
           modified: false,
           surface: true,
         });
@@ -303,8 +303,8 @@ export function installBuffers(
       if (mine) buffers.touch(mine.id);
     },
     show,
-    confirmPluginClose: (plugin) =>
-      ask({ buffers: buffers.ofPlugin(plugin), leaving: "close", asking: () => {} }, true),
+    confirmAppClose: (app) =>
+      ask({ buffers: buffers.ofApp(app), leaving: "close", asking: () => {} }, true),
     onClosed: (listener) => {
       closedListeners.add(listener);
       return () => closedListeners.delete(listener);

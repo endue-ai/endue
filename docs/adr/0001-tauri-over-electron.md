@@ -44,7 +44,7 @@ reimplementing only the bridge.
   We develop against Safari, ship Linux in 2D mode first, ban Chromium-only APIs, and run per-engine
   visual regression tests.
 * Bad, because Rust changes mean recompiling, signing and notarising. The core stays small and features
-  move into plugins.
+  move into apps.
 
 ### Confirmation
 

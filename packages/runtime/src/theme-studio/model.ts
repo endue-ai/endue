@@ -1,12 +1,12 @@
 /**
  * The theme studio's gallery as data: one card for the endue theme and one per installed theme
- * plugin, what each shows (name, description, author, tags, preview colours per scheme), the filter,
+ * app, what each shows (name, description, author, tags, preview colours per scheme), the filter,
  * and how the arrow keys move through a grid. DOM-free.
  */
 import type { InstalledTheme } from "../theme";
 
 export interface ThemeCard {
-  /** The theme plugin's id; "" is the endue theme. */
+  /** The theme app's id; "" is the endue theme. */
   id: string;
   name: string;
   description: string;

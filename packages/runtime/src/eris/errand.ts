@@ -2,9 +2,9 @@
  * Eris's errands (ADR 0089, ADR 0271, ADR 0275): each hand-off of her agentic loop drawn on the
  * desk, so the person sees how she works a line. The talk line's line flies into her (`ask`): she
  * takes it in and reads it, her ring turning (`mind.ts`), and only then do her errands leave. On
- * `tool` a spark in her gold leaves her body, labelled with the plugin it goes to, and flies along
- * a thread to every window that shows that plugin (or, with no window on screen, to a place beside
- * her); each window glows in the star's colour from the moment its spark lands until the plugin
+ * `tool` a spark in her gold leaves her body, labelled with the app it goes to, and flies along
+ * a thread to every window that shows that app (or, with no window on screen, to a place beside
+ * her); each window glows in the star's colour from the moment its spark lands until the app
  * has answered (`visiting.ts`), her ring dim meanwhile. On `tool-result` the answer flies back
  * along the thread in the star's colour and she takes it in and reads it. A command of the desk's
  * own that names a window (its `window`, or the one its answer names) uses that window: the spark
@@ -31,9 +31,9 @@ export { centre, labelOf, nameOf, targetOf, windowOf } from "./errand-targets";
 export const LEG_MS = 640;
 /** How long she reads a line once it is in her before her first errand for it leaves. */
 export const READ_MS = 480;
-/** How long a spark stays at its window, lit, however soon the plugin answers. */
+/** How long a spark stays at its window, lit, however soon the app answers. */
 export const DWELL_MS = 520;
-/** Where the spark waits beside Eris when the plugin has no window on screen. */
+/** Where the spark waits beside Eris when the app has no window on screen. */
 const BESIDE = { x: 150, y: -36 };
 const legEase = cubicBezier(0.45, 0, 0.2, 1);
 /** Who runs a command of the desk's as Eris's tool call (`system/local-agent-commands.ts`). */
@@ -48,7 +48,7 @@ interface Errand {
   leaves: Array<() => void>;
   /** Its sparks are on their way: once the line is in her and read. */
   drawn: Promise<void>;
-  /** The plugin answered and she left its windows: nothing lights for it any more. */
+  /** The app answered and she left its windows: nothing lights for it any more. */
   left: boolean;
 }
 
@@ -62,7 +62,7 @@ export interface Errands {
   ask(arrived: Promise<void>): void;
   step(step: BrainStep): void;
   /**
-   * The turn is over: an errand whose plugin never answered comes back empty, and this resolves
+   * The turn is over: an errand whose app never answered comes back empty, and this resolves
    * once the line is in her and every errand's spark is home; her ring goes.
    */
   finish(): Promise<void>;
@@ -118,7 +118,7 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
   /**
    * The spark's way out to `to`: there once this flight, and no later one, has landed. What it
    * carries lands (`landed`) when the flight is over, even if a later one took the spark on; the
-   * way back waits `DWELL_MS` more, so a window a fast plugin answers for is still seen lit.
+   * way back waits `DWELL_MS` more, so a window a fast app answers for is still seen lit.
    */
   const out = (
     spark: Spark,
@@ -198,7 +198,7 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
     away -= 1;
     if (!gone) mind();
   };
-  /** Light window `id` as one `errand` uses, unless its plugin has answered already. */
+  /** Light window `id` as one `errand` uses, unless its app has answered already. */
   const glow = (errand: Errand, id: string) => {
     if (!errand.left && !gone) errand.leaves.push(visiting.enter(id, USE));
   };

@@ -10,7 +10,7 @@ test("Notes shares the design scale and follows live theme and reduced-motion ch
   });
   await page.goto("/design-system.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   const frame = page.frameLocator('[data-surface="endue.notes"] iframe');
   await expect(frame.locator("html")).toHaveAttribute("data-scheme", "dark");
   await expect(frame.locator('link[href="/_desk/tokens.css"]')).toHaveCount(1);

@@ -58,7 +58,7 @@
           "minimum": 1,
           "maximum": 120000
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/DbConnectPermission" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/DbConnectPermission" },
         "ssh": { "$ref": "#/$defs/DbSsh" }
       },
       "required": ["engine", "host", "database", "user", "scope"],
@@ -714,7 +714,7 @@
       "additionalProperties": false
     },
     "DbPasswordsSetParams": {
-      "description": "Parameters of db.passwords.set. A name already kept is replaced. A plugin's manifest must declare db:connect for the host and port; no grant is needed, since using it is db.open's.",
+      "description": "Parameters of db.passwords.set. A name already kept is replaced. An app's manifest must declare db:connect for the host and port; no grant is needed, since using it is db.open's.",
       "type": "object",
       "properties": {
         "name": { "$ref": "#/$defs/DbPasswordName" },
@@ -1051,7 +1051,7 @@
       "additionalProperties": false
     },
     "DbClosedReason": {
-      "description": "closed: db.close. server: the server ended it, with its FATAL error when it sent one. io: the network failed. encoding: the server's client_encoding stopped being UTF8. unloaded: its plugin stopped. revoked: the grant that covers it went. desk: the desk let it go.",
+      "description": "closed: db.close. server: the server ended it, with its FATAL error when it sent one. io: the network failed. encoding: the server's client_encoding stopped being UTF8. unloaded: its app stopped. revoked: the grant that covers it went. desk: the desk let it go.",
       "type": "string",
       "enum": ["closed", "server", "io", "encoding", "unloaded", "revoked", "desk"]
     }

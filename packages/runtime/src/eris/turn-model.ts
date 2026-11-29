@@ -1,13 +1,13 @@
 /**
  * One turn of Eris's as her card shows it (FT-06, ADR 0409): the line she took in, a row per
  * component she went to, in the order she first went to it, her answer so far, and how the turn
- * ended. A row is a component, not a call: a plugin, a window the desk's own command names, a local
+ * ended. A row is a component, not a call: an app, a window the desk's own command names, a local
  * agent, or an endue agent. Calls to one component fold into its row. Pure: the card draws it.
  */
 import type { BrainReply, BrainStep } from "../bridge/types";
 import { nameOf } from "./errand-targets";
 
-export type RowKind = "plugin" | "window" | "agent" | "endue";
+export type RowKind = "app" | "window" | "agent" | "endue";
 /** `sent`: a call already sent when the turn was stopped, which cannot be taken back. */
 export type RowState = "waiting" | "working" | "needs" | "done" | "failed" | "stopped" | "sent";
 
@@ -18,7 +18,7 @@ export interface Component {
   name: string;
   /** The window to bring forward on a press, when the row has one. */
   window?: string;
-  /** The window's title, shown with a plugin's name. */
+  /** The window's title, shown with an app's name. */
   place?: string;
   /** A local agent's id (its Stop) or an endue agent's (its conversation). */
   agent?: string;
@@ -71,8 +71,8 @@ export function componentOf(
   if (step.provider === "desk" && window)
     return { key: `window:${window.id}`, kind: "window", name: window.title, window: window.id };
   return {
-    key: `plugin:${step.provider}`,
-    kind: "plugin",
+    key: `app:${step.provider}`,
+    kind: "app",
     name: nameOf(step.provider),
     ...(window ? { window: window.id, place: window.title } : {}),
   } satisfies Component;

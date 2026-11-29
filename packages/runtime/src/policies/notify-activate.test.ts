@@ -1,7 +1,7 @@
 // Hosts outside the page (the OS's notifications while endue is out of sight, #306) hear every
-// notice that shows, from a plugin's ui.notified and from the desk itself, but not one do not
+// notice that shows, from an app's ui.notified and from the desk itself, but not one do not
 // disturb holds back; and act on one as a click would: its first action, or open what it is about.
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { browserCore } from "../bridge/core";
 import { ManualClock } from "../clock";
@@ -54,15 +54,15 @@ function statusLine() {
 const TERMINAL = "endue.terminal";
 
 async function desk() {
-  const manifests: PluginManifest[] = [
+  const manifests: AppManifest[] = [
     { id: "desk.notify", kind: "policy", version: "0.1.0" },
     { id: TERMINAL, kind: "ui", version: "0.1.0", entry: "ui/index.html" },
   ];
   const core = browserCore({ manifests });
   const hub = new PolicyHub(core.client);
   const log: string[] = [];
-  const request = vi.fn(async (plugin: string, name: string, args?: unknown) => {
-    log.push(`${name} ${plugin} ${JSON.stringify(args)}`);
+  const request = vi.fn(async (app: string, name: string, args?: unknown) => {
+    log.push(`${name} ${app} ${JSON.stringify(args)}`);
     return null;
   });
   const ctx = {
@@ -70,7 +70,7 @@ async function desk() {
     bridge: core.client,
     clock: new ManualClock(),
     request,
-    mounted: (plugin: string) => plugin === TERMINAL,
+    mounted: (app: string) => app === TERMINAL,
   } as unknown as DeskContext;
   const line = statusLine();
   const policy = installNotify(ctx, line as unknown as HTMLElement);
@@ -84,7 +84,7 @@ async function desk() {
     owner: "desk",
     run: () => void log.push("restart"),
   });
-  hub.apply(core.plugins);
+  hub.apply(core.apps);
   await hub.commands.settled();
   const notified = (notificationId: string, caller = TERMINAL) =>
     core.stub.emit({
@@ -123,7 +123,7 @@ describe("notices for hosts outside the page", () => {
       }),
     );
     expect(d.log.slice(1)).toEqual([
-      `show {"plugin":"${TERMINAL}"}`,
+      `show {"app":"${TERMINAL}"}`,
       `desk.notify.open ${TERMINAL} {"notificationId":"n1"}`,
     ]);
 

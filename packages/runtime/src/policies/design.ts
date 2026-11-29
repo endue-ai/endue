@@ -133,7 +133,7 @@ export function installDesign(ctx: Pick<DeskContext, "hub" | "bridge">): DesignP
   const io = designIo(ctx);
   const apply = (id: string) => {
     previewed = undefined;
-    // One just saved or imported is chosen before plugin.list has caught up with it.
+    // One just saved or imported is chosen before app.list has caught up with it.
     const next = known(id) || USER.test(id) ? id : "";
     if (next === active()) notify();
     else settings.set("desk.design.active", next);
@@ -219,11 +219,11 @@ function designIo(ctx: Pick<DeskContext, "bridge">): DesignIo {
       return result.path ?? id;
     },
     async importBundle(bundle) {
-      return (await ctx.bridge.call("theme.import", { bundle: bundle as never, scope: SCOPE }))
-        .plugin.id;
+      return (await ctx.bridge.call("theme.import", { bundle: bundle as never, scope: SCOPE })).app
+        .id;
     },
     async importPath(path) {
-      return (await ctx.bridge.call("theme.import", { path, scope: SCOPE })).plugin.id;
+      return (await ctx.bridge.call("theme.import", { path, scope: SCOPE })).app.id;
     },
     async remove(id) {
       await ctx.bridge.call("theme.remove", { theme: id, scope: SCOPE });
@@ -248,6 +248,6 @@ function designMarket(ctx: Pick<DeskContext, "bridge">): DesignMarket {
       return design;
     },
     install: async ({ url, sha256, market }) =>
-      (await ctx.bridge.call("theme.import", { url, sha256, market, scope: SCOPE })).plugin.id,
+      (await ctx.bridge.call("theme.import", { url, sha256, market, scope: SCOPE })).app.id,
   };
 }

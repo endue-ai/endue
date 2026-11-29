@@ -1,7 +1,7 @@
 /**
  * A window's title bar (ADR 0255): its heading (the icon and title of the tab it shows, which
  * `Surface.ts` draws), the pinned and floating marks, and three tools: the window menu, Pop out
- * where the window shows one plugin and nothing else (issue 235), and Close. What else a window's
+ * where the window shows one app and nothing else (issue 235), and Close. What else a window's
  * tools did are rows of the window menu (`desktops/window-rows.ts`), which the tool opens under it
  * and a right-click on the bar opens where it was pressed (ADR 0117). 36 px high (`surface.css`), as
  * desk-wm lays it out (`host::TITLE`; `TITLE_END` keeps the room of the marks and the tools). Each

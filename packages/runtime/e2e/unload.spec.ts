@@ -1,4 +1,4 @@
-// Hidden surfaces are unloaded and their state kept (ADR 0070), in the shell: a plugin window the
+// Hidden surfaces are unloaded and their state kept (ADR 0070), in the shell: an app window the
 // live budget leaves out loses its frame to a placeholder and gets it back when the budget lets it in
 // again. Which windows keep a frame is desk-wm's to decide (`LiveBudget`, ADR 0151, #83: a window
 // wholly under a fill is out of sight, crates/desk-wm tests/host.rs); this page has no compositor, so
@@ -24,8 +24,8 @@ const keep = (page: Page, ids: string[]) =>
   page.evaluate((kept) => window.__shell.wm.keep(kept), ids);
 
 test.beforeEach(async ({ page }) => {
-  await openShell(page, `?plugins=1&lang=en&init=${init}`);
-  await page.evaluate(() => window.__shell.desk.runtime.plugins?.ready);
+  await openShell(page, `?testApps=1&lang=en&init=${init}`);
+  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
 });
 
 test("a window the budget leaves out (wholly under a maximized one) is unloaded to a placeholder and loads again when it is let in", async ({
@@ -64,7 +64,7 @@ test("a window that loads again does not take the focus when its page focuses it
   await keep(page, [HELLO, COUNTER]);
   await expect(frame(page, COUNTER).getByRole("button")).toBeVisible();
   // The person is in the desk's own page; the Counter page focuses its button as it shows, as many
-  // plugins do when they mount.
+  // apps do when they mount.
   await page.locator(".desktop-button").first().focus();
   await frame(page, COUNTER)
     .getByRole("button")

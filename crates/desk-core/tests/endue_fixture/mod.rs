@@ -1,4 +1,4 @@
-//! The fixture of the endue binding's tests (ADR 0409): a connector plugin with made-up tools
+//! The fixture of the endue binding's tests (ADR 0409): a connector app with made-up tools
 //! (`gadget__thing_read`, `gadget__thing_send`), a desk signed in to the in-process fake platform
 //! with its key in a fake keychain, and the account connectors, pages and calls the fake answers.
 #![allow(dead_code)]
@@ -52,12 +52,12 @@ pub fn manifest() -> Value {
     })
 }
 
-/// A desk signed in to `fake`, its key in a fake keychain, the fixture plugin installed.
+/// A desk signed in to `fake`, its key in a fake keychain, the fixture app installed.
 pub fn desk(tag: &str, fake: &FakePlatform) -> Desk {
     desk_with(tag, fake, "gadget", &manifest())
 }
 
-/// A desk signed in to `fake` with the plugin `manifest` installed as `plugins/<name>`.
+/// A desk signed in to `fake` with the app `manifest` installed as `apps/<name>`.
 pub fn desk_with(tag: &str, fake: &FakePlatform, name: &str, manifest: &Value) -> Desk {
     let keychain = Arc::new(FakeKeychain::default());
     let url = fake.url().to_owned();
@@ -69,10 +69,10 @@ pub fn desk_with(tag: &str, fake: &FakePlatform, name: &str, manifest: &Value) -
             .with_account_connectors(Some(keychain as Arc<dyn Keychain>))
     });
     desk.grant("desk", json!({ "permission": "account:manage" }));
-    let dir = desk.home.join("plugins").join(name);
+    let dir = desk.home.join("apps").join(name);
     fs::create_dir_all(&dir).unwrap();
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    desk.core.install_plugin(&dir, true);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    desk.core.install_app(&dir, true);
     desk
 }
 

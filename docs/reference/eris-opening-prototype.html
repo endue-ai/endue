@@ -17,7 +17,7 @@
     The typed name rises into the sphere, a flash, then "Nice to meet you, <name>." / "Let's make this desk yours."
   - Skip intro jumps straight to the question. prefers-reduced-motion collapses every animation to short fades.
 
-  Porting notes for plugins/onboarding
+  Porting notes for apps/onboarding
   - Keep the data table `LINES` (word, start ms) as the single source of timing; in the app the start
     times come from TTS word timestamps (see the scenario's "소울 텍스트" section).
   - Drive animations from an injected clock so runtime snapshot tests can freeze them at a fixed time.

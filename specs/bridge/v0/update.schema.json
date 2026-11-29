@@ -108,7 +108,7 @@
       "type": "object",
       "properties": {
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/UpdateManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/UpdateManagePermission"
         }
       },
       "required": ["scope"],
@@ -191,7 +191,7 @@
       "properties": {
         "channel": { "$ref": "#/$defs/UpdateChannel" },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/UpdateManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/UpdateManagePermission"
         }
       },
       "required": ["channel", "scope"],

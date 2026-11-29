@@ -1,9 +1,9 @@
-//! The SSH host keys each plugin trusts for its db.open tunnels (ADR 0359): trust on first use, by
-//! the person's yes in the plugin. `db-ssh-hosts.json` in the data folder holds them, rewritten
+//! The SSH host keys each app trusts for its db.open tunnels (ADR 0359): trust on first use, by
+//! the person's yes in the app. `db-ssh-hosts.json` in the data folder holds them, rewritten
 //! whole and readable by this user only; without a file they are kept for this run of the desk:
 //!
 //! ```json
-//! { "version": 1, "note": "...", "hosts": { "<plugin>": { "bastion.example.test:22": {
+//! { "version": 1, "note": "...", "hosts": { "<app>": { "bastion.example.test:22": {
 //!   "algorithm": "ssh-ed25519", "fingerprint": "SHA256:..." } } } }
 //! ```
 
@@ -15,10 +15,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::secrets::write_private;
 
-/// How many host keys one plugin trusts; past it, the oldest name in order goes.
+/// How many host keys one app trusts; past it, the oldest name in order goes.
 pub(crate) const MAX_TRUSTED: usize = 1024;
 const VERSION: u32 = 1;
-const NOTE: &str = "the SSH host keys each plugin trusts for its database tunnels";
+const NOTE: &str = "the SSH host keys each app trusts for its database tunnels";
 
 /// A trusted key.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -59,15 +59,15 @@ impl DbSshHosts {
         Self { file, hosts }
     }
 
-    /// The fingerprint the plugin trusts for `host:port`.
-    pub(crate) fn known(&self, plugin: &str, host: &str, port: u16) -> Option<String> {
-        let trusted = self.hosts.get(plugin)?.get(&at(host, port))?;
+    /// The fingerprint the app trusts for `host:port`.
+    pub(crate) fn known(&self, app: &str, host: &str, port: u16) -> Option<String> {
+        let trusted = self.hosts.get(app)?.get(&at(host, port))?;
         Some(trusted.fingerprint.clone())
     }
 
     /// Trust `key` for `host:port` from now on.
-    pub(crate) fn trust(&mut self, plugin: &str, host: &str, port: u16, key: Trusted) {
-        let mine = self.hosts.entry(plugin.to_owned()).or_default();
+    pub(crate) fn trust(&mut self, app: &str, host: &str, port: u16, key: Trusted) {
+        let mine = self.hosts.entry(app.to_owned()).or_default();
         if mine.get(&at(host, port)) == Some(&key) {
             return;
         }
@@ -81,22 +81,22 @@ impl DbSshHosts {
     }
 
     /// Forget the key trusted for `host:port`; nothing trusted is fine.
-    pub(crate) fn forget(&mut self, plugin: &str, host: &str, port: u16) {
-        let Some(mine) = self.hosts.get_mut(plugin) else {
+    pub(crate) fn forget(&mut self, app: &str, host: &str, port: u16) {
+        let Some(mine) = self.hosts.get_mut(app) else {
             return;
         };
         if mine.remove(&at(host, port)).is_none() {
             return;
         }
         if mine.is_empty() {
-            self.hosts.remove(plugin);
+            self.hosts.remove(app);
         }
         self.save();
     }
 
-    /// The plugin was removed: every key it trusted goes.
-    pub(crate) fn forget_plugin(&mut self, plugin: &str) {
-        if self.hosts.remove(plugin).is_some() {
+    /// The app was removed: every key it trusted goes.
+    pub(crate) fn forget_app(&mut self, app: &str) {
+        if self.hosts.remove(app).is_some() {
             self.save();
         }
     }

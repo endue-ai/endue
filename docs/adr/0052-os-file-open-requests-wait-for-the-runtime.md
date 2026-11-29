@@ -28,7 +28,7 @@ The existing file policy and viewer permissions already decide how a local file 
 
 Chosen option: "an app-local consumable queue", because it covers startup without changing the public
 bridge. macOS `RunEvent::Opened` supplies file URLs; startup/forwarded arguments supply absolute local
-paths. The single-instance plugin runs first and focuses the existing window. Non-file URLs,
+paths. The single-instance integration runs first and focuses the existing window. Non-file URLs,
 flags, relative paths and malformed inputs are ignored. Pending duplicates coalesce; later opens remain possible.
 
 The main window subscribes before its first `take_open_files` drain, waits for `desk.ready`, and serially
@@ -40,11 +40,11 @@ and named `OpenWithProgids` values. Install, upgrade and removal leave extension
 and other applications' entries untouched. Linux advertises MIME types without changing `mimeapps.list`; its supported desktop template adds
 `%F` so file managers pass each local file as a separate argument (Debian/RPM and AppImage).
 
-The single-instance plugin is a narrow local copy of official version 2.5.5: its published Windows,
+The single-instance integration is a narrow local copy of official version 2.5.5: its published Windows,
 macOS and public API source stays intact, while Linux uses maintained zbus 6. The stable upstream
-plugin still pulls the discontinued zbus 5 type crates (RustSec 2026-0370/0371/0372); target-gating it
+crate still pulls the discontinued zbus 5 type crates (RustSec 2026-0370/0371/0372); target-gating it
 does not remove those packages from Cargo's all-target policy graph. No advisory is suppressed.
-`vendor/tauri-plugin-single-instance/NOTICE` records provenance, licenses and the removal condition:
+The vendored Tauri single-instance NOTICE records provenance, licenses and the removal condition:
 return to an official Tauri 2 compatible release when it adopts maintained zbus and passes the same
 private-bus delivery and cleanup tests. The Linux primary owns its async runtime and connection until
 resource cleanup; a secondary succeeds only after the primary acknowledges its arguments.
@@ -58,8 +58,7 @@ resource cleanup; a secondary succeeds only after the primary acknowledges its a
 ## More Information
 
 [Task #212](https://github.com/endue-ai/Desk/issues/212),
-[Tauri single instance](https://v2.tauri.app/plugin/single-instance/),
-[upstream zbus 6 migration](https://github.com/tauri-apps/plugins-workspace/pull/3722),
+[Tauri single-instance documentation and upstream zbus 6 proposal in the original decision](https://github.com/endue-ai/endue/blob/e67d525ba0d4ae58ac9bcfaa42f9df6aa6301ef7/docs/adr/0052-os-file-open-requests-wait-for-the-runtime.md#more-information),
 [Tauri file associations](https://v2.tauri.app/reference/config/#fileassociation),
 [Tauri installer customization](https://v2.tauri.app/distribute/windows-installer/),
 [Microsoft Open With registration](https://learn.microsoft.com/en-us/windows/win32/shell/how-to-include-an-application-on-the-open-with-dialog-box),

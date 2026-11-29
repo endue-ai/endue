@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Solar system</title>
+    <link rel="stylesheet" href="/_desk/tokens.css">
+    <link rel="stylesheet" href="/_desk/base.css">
+    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./portraits.css">
+    <script type="importmap">
+    {
+      "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" }
+    }
+    </script>
+  </head>
+  <body>
+    <main>
+      <header class="mast">
+        <h1 data-word="title">Solar system</h1>
+        <nav class="desk-tabs" aria-label="Views" data-label="views">
+          <button
+            class="desk-tab"
+            data-tab="orbits"
+            data-word="orbits"
+            aria-pressed="true"
+          ></button>
+          <button
+            class="desk-tab"
+            data-tab="calendars"
+            data-word="calendars"
+            aria-pressed="false"
+          ></button>
+          <button class="desk-tab" data-tab="terms" data-word="terms" aria-pressed="false"></button>
+        </nav>
+      </header>
+      <section class="transport">
+        <div class="instant"><time id="current-time"></time><span id="current-date"></span></div>
+        <div class="controls">
+          <button class="desk-btn desk-btn-primary" id="play"></button>
+          <label
+            ><span class="sr-only" data-word="speed"></span
+            ><select class="desk-field" id="rate"></select></label
+          >
+          <button class="desk-btn" id="reverse" aria-pressed="false" data-word="reverse"></button>
+          <button class="desk-btn" id="now" data-word="now"></button>
+        </div>
+        <details id="time-settings">
+          <summary data-word="setTime"></summary>
+          <form id="jump">
+            <label
+              ><span data-word="dateMode"></span
+              ><select id="date-mode" class="desk-field">
+                <option value="solar" data-word="solarMode"></option>
+                <option value="lunar" data-word="lunarMode"></option>
+              </select></label
+            >
+            <label id="solar-field"
+              ><span data-word="utcDate"></span>
+              <input
+                class="desk-field"
+                id="date-input"
+                type="datetime-local"
+                min="1800-01-01T00:00:00"
+                max="2050-12-31T23:59:59"
+                step="1"
+                required
+              ></label
+            >
+            <div id="lunar-fields" hidden>
+              <label
+                ><span data-word="year"></span>
+                <input
+                  id="lunar-year"
+                  type="number"
+                  class="desk-field"
+                  min="1799"
+                  max="2050"
+                  required
+                  disabled
+                ></label
+              >
+              <label
+                ><span data-word="month"></span>
+                <input
+                  id="lunar-month"
+                  type="number"
+                  class="desk-field"
+                  min="1"
+                  max="12"
+                  required
+                  disabled
+                ></label
+              >
+              <label
+                ><span data-word="day"></span>
+                <input
+                  id="lunar-day"
+                  type="number"
+                  class="desk-field"
+                  min="1"
+                  max="30"
+                  required
+                  disabled
+                ></label
+              >
+              <label
+                ><input type="checkbox" class="desk-check" id="lunar-leap" disabled>
+                <span data-word="leap"></span></label
+              >
+              <p class="caption" data-word="lunarHelp"></p>
+            </div>
+            <button class="desk-btn" data-word="go"></button>
+          </form>
+          <span id="date-error" role="alert"></span>
+          <label
+            ><span data-word="zone"></span><select class="desk-field" id="zone"></select></label
+          >
+        </details>
+      </section>
+      <section id="orbits" class="view orbit-layout">
+        <div class="map-area">
+          <div class="section-heading">
+            <h2 id="system-title"></h2>
+            <button class="desk-btn desk-btn-quiet" id="home" data-word="back"></button>
+          </div>
+          <svg
+            id="chart"
+            viewBox="0 0 640 370"
+            role="group"
+            aria-label="Orbit diagram"
+            data-label="map"
+          ></svg>
+          <p class="caption" data-word="scale"></p>
+          <div id="family-picks" class="desk-chips"></div>
+        </div>
+        <aside class="inspector">
+          <label
+            ><span data-word="search"></span>
+            <input class="desk-field" id="search" type="search" autocomplete="off"></label
+          >
+          <label
+            ><span data-word="chooseBody"></span
+            ><select class="desk-field" id="body"></select></label
+          >
+          <p id="search-status" role="status"></p>
+          <div class="detail-title">
+            <span id="kind"></span>
+            <h2 id="body-name"></h2>
+          </div>
+          <figure id="portrait" hidden>
+            <button id="portrait-open" class="desk-btn" aria-haspopup="dialog">
+              <img id="portrait-preview" alt="">
+              <span data-word="enlarge"></span>
+            </button>
+            <figcaption class="caption" id="portrait-caption"></figcaption>
+          </figure>
+          <p id="body-note"></p>
+          <dl class="facts" id="body-facts"></dl>
+          <button class="desk-btn" id="explore"></button>
+          <details class="import">
+            <summary data-word="catalogImport"></summary>
+            <p class="caption" data-word="importGuide"></p>
+            <label
+              ><span data-word="importFile"></span>
+              <input id="import-file" type="file" accept=".json,application/json"></label
+            >
+            <p id="import-result" role="status"></p>
+          </details>
+        </aside>
+      </section>
+      <section id="calendars" class="view" hidden>
+        <div class="almanac">
+          <div>
+            <h2 data-word="sameDate"></h2>
+            <p id="calendar-zone"></p>
+          </div>
+          <div class="phase">
+            <svg viewBox="-22 -22 44 44" aria-hidden="true">
+              <circle r="20"></circle>
+              <path id="phase-lit"></path>
+            </svg>
+            <div>
+              <strong id="phase-name"></strong>
+              <p id="phase-light"></p>
+            </div>
+          </div>
+        </div>
+        <div class="calendar-layout">
+          <section>
+            <h3 data-word="calendarList"></h3>
+            <dl class="facts" id="calendar-dates"></dl>
+          </section>
+          <section>
+            <h3 data-word="times"></h3>
+            <dl class="facts" id="clocks"></dl>
+            <p class="caption" data-word="clockNote"></p>
+          </section>
+        </div>
+      </section>
+      <section id="terms" class="view" hidden>
+        <div class="almanac">
+          <div>
+            <h2 id="term-title"></h2>
+            <p data-word="termGuide"></p>
+          </div>
+          <div class="term-readout">
+            <strong id="longitude"></strong><span data-word="longitude"></span>
+          </div>
+        </div>
+        <p class="caption" id="term-zone"></p>
+        <div id="term-list"></div>
+      </section>
+    </main>
+    <dialog id="portrait-viewer" aria-labelledby="portrait-title" aria-describedby="portrait-description">
+      <header class="portrait-bar">
+        <div><h2 id="portrait-title" aria-live="polite"></h2><p id="portrait-observation" class="caption"></p></div>
+        <button class="desk-btn" id="portrait-close" data-word="closePortrait" autofocus></button>
+      </header>
+      <div id="portrait-viewport" tabindex="0" role="region" data-label="observationImage">
+        <img id="portrait-photo" alt="">
+      </div>
+      <div class="portrait-tools">
+        <button class="desk-btn" id="portrait-previous" data-word="previousBody"></button>
+        <button class="desk-btn" id="portrait-next" data-word="nextBody"></button>
+        <button class="desk-btn" id="portrait-zoom" aria-pressed="false" data-word="actualPixels"></button>
+      </div>
+      <p id="portrait-description"></p>
+      <p class="caption" id="portrait-credit"></p>
+    </dialog>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

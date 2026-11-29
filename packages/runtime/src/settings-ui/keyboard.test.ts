@@ -303,7 +303,7 @@ describe("keyboard settings' list", () => {
       ],
       platform: "other",
       language: "en",
-      plugin: (id) => ({ "endue.notes": "Notes", "endue.git": "Git" })[id] ?? id,
+      app: (id) => ({ "endue.notes": "Notes", "endue.git": "Git" })[id] ?? id,
     });
     document.body.append(keyboard.el);
   });

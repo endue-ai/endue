@@ -14,7 +14,7 @@ const skip = missing ? `just is not installed (${missing.message}); CI runs this
 /** What `just <recipe>` would run, as `just --dry-run` prints it, with the environment given. */
 function dryRun(env, recipe = "dev", deps = false) {
   const base = { ...process.env };
-  delete base.DESK_DEV_PLUGINS;
+  delete base.DESK_DEV_APPS;
   const args = ["--justfile", join(root, "justfile"), "--dry-run", ...(deps ? [] : ["--no-deps"])];
   const run = spawnSync("just", [...args, recipe], {
     cwd: root,
@@ -45,21 +45,21 @@ function appEnv(script) {
 }
 
 // just joins its own paths with "/", so on Windows they mix separators: compare them resolved.
-test("just dev loads plugin-hello-ui and plugin-hello-view by default", { skip }, () => {
+test("just dev loads app-hello-ui and app-hello-view by default", { skip }, () => {
   const env = appEnv(dryRun({}));
-  const folders = env.DESK_DEV_PLUGINS.split(delimiter).map((folder) => resolve(folder));
+  const folders = env.DESK_DEV_APPS.split(delimiter).map((folder) => resolve(folder));
   assert.deepEqual(folders, [
-    join(root, "examples/plugin-hello-ui"),
-    join(root, "examples/plugin-hello-view"),
+    join(root, "examples/app-hello-ui"),
+    join(root, "examples/app-hello-view"),
   ]);
-  assert.equal(resolve(env.DESK_PLUGIN_DIRS), join(root, "plugins"));
+  assert.equal(resolve(env.DESK_APP_DIRS), join(root, "apps"));
 });
 
-test("just dev loads the dev plugin folder the caller names in DESK_DEV_PLUGINS", { skip }, () => {
-  for (const folder of ["/some/folder", "/tmp/my plugins/a $HOME 'theme'"]) {
-    const env = appEnv(dryRun({ DESK_DEV_PLUGINS: folder }));
-    assert.equal(env.DESK_DEV_PLUGINS, folder);
-    assert.equal(resolve(env.DESK_PLUGIN_DIRS), join(root, "plugins"));
+test("just dev loads the dev app folder the caller names in DESK_DEV_APPS", { skip }, () => {
+  for (const folder of ["/some/folder", "/tmp/my apps/a $HOME 'theme'"]) {
+    const env = appEnv(dryRun({ DESK_DEV_APPS: folder }));
+    assert.equal(env.DESK_DEV_APPS, folder);
+    assert.equal(resolve(env.DESK_APP_DIRS), join(root, "apps"));
   }
 });
 
@@ -72,15 +72,15 @@ test("just dev builds the CEF desk first, and dev-shell is the same recipe", { s
 
 test("just example runs an example on the compositor desk, a native one first", { skip }, () => {
   const args = ["--justfile", join(root, "justfile"), "--dry-run", "--no-deps"];
-  const run = spawnSync("just", [...args, "example", "plugin-native-wgpu"], {
+  const run = spawnSync("just", [...args, "example", "app-native-wgpu"], {
     cwd: root,
     encoding: "utf8",
   });
   assert.equal(run.status, 0, run.stderr);
   const script = `${run.stdout}${run.stderr}`.trim();
-  assert.match(script, /^node scripts\/example\.mjs build 'plugin-native-wgpu'$/mu);
+  assert.match(script, /^node scripts\/example\.mjs build 'app-native-wgpu'$/mu);
   const env = appEnv(script);
   assert.equal(env.DESK_COMPOSITOR, "1");
-  assert.equal(resolve(env.DESK_DEV_PLUGINS), join(root, "examples/plugin-native-wgpu"));
-  assert.equal(resolve(env.DESK_PLUGIN_DIRS), join(root, "plugins"));
+  assert.equal(resolve(env.DESK_DEV_APPS), join(root, "examples/app-native-wgpu"));
+  assert.equal(resolve(env.DESK_APP_DIRS), join(root, "apps"));
 });

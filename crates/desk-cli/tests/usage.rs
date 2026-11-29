@@ -13,7 +13,7 @@ fn endue_help_distinguishes_local_commands_from_commands_for_the_running_app() {
     assert!(help.status.success());
     let text = String::from_utf8(help.stdout).unwrap();
     assert!(text.starts_with("usage: endue [--json] <command>"));
-    assert!(text.contains("endue plugin validate"));
+    assert!(text.contains("endue app validate"));
     assert!(text.contains("endue cmd list"));
     assert!(text.contains("running app"));
     let version = Command::new(executable).arg("--version").output().unwrap();
@@ -114,9 +114,9 @@ fn a_bad_value_says_what_was_wrong_and_shows_its_command_only() {
 
 #[test]
 fn words_that_stop_short_or_name_no_command_say_so() {
-    let lines = usage(&["plugin", "enable"]);
-    assert_eq!(lines[0], "desk: 'desk plugin enable' is not complete");
-    assert!(lines.iter().any(|l| l.starts_with("  plugin enable <id> ")));
+    let lines = usage(&["app", "enable"]);
+    assert_eq!(lines[0], "desk: 'desk app enable' is not complete");
+    assert!(lines.iter().any(|l| l.starts_with("  app enable <id> ")));
     assert!(
         !lines.iter().any(|l| l.starts_with("  ping ")),
         "{lines:#?}"

@@ -1,6 +1,6 @@
-//! What an agent may run of an installed plugin (ADR 0268, ADR 0367): a command the plugin offers
+//! What an agent may run of an installed app (ADR 0268, ADR 0367): a command the app offers
 //! agents (`agent`) runs without a question; one it keeps for the person asks, as any call does; and
-//! no agent runs a command of a plugin that answers the person's questions (`perm:manage`), whatever
+//! no agent runs a command of an app that answers the person's questions (`perm:manage`), whatever
 //! it holds, so an agent never answers an approval.
 
 mod support;
@@ -53,14 +53,14 @@ fn core(home: &Path) -> (Core, SaysNo) {
 }
 
 /// Install `id` with `commands` and `permissions` in its manifest and register each command.
-fn plugin(core: &Core, home: &Path, id: &str, commands: Value, permissions: Value) {
-    let dir = home.join("plugins").join(id);
+fn app(core: &Core, home: &Path, id: &str, commands: Value, permissions: Value) {
+    let dir = home.join("apps").join(id);
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>x</p>").unwrap();
     let manifest = json!({ "id": id, "version": "0.1.0", "kind": "ui", "entry": "ui/index.html",
         "permissions": permissions, "contributes": { "commands": commands } });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    core.install_plugin(&dir, false);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    core.install_app(&dir, false);
     for command in commands.as_array().unwrap() {
         let registered = json!({ "id": command["id"], "title": command["title"] });
         call(core, id, "cmd.register", registered).unwrap();
@@ -78,7 +78,7 @@ fn invoke(core: &Core, caller: &str, id: &str) -> Result<Value, BridgeError> {
 }
 
 #[test]
-fn a_command_the_plugin_keeps_for_the_person_asks_an_agent_while_its_agent_commands_do_not() {
+fn a_command_the_app_keeps_for_the_person_asks_an_agent_while_its_agent_commands_do_not() {
     let home = home("agent-gate-offered");
     let (core, person) = core(&home);
     let commands = json!([
@@ -86,7 +86,7 @@ fn a_command_the_plugin_keeps_for_the_person_asks_an_agent_while_its_agent_comma
           "agent": true, "readOnly": true },
         { "id": "example.git.wipe", "title": "Git: wipe the work tree" }
     ]);
-    plugin(&core, &home, GIT, commands, json!([]));
+    app(&core, &home, GIT, commands, json!([]));
 
     assert!(
         invoke(&core, MIRA, "example.git.state").is_ok(),
@@ -105,7 +105,7 @@ fn a_grant_still_lets_an_agent_run_a_command_kept_for_the_person() {
     let home = home("agent-gate-granted");
     let (core, person) = core(&home);
     let commands = json!([{ "id": "example.git.wipe", "title": "Git: wipe the work tree" }]);
-    plugin(&core, &home, GIT, commands, json!([]));
+    app(&core, &home, GIT, commands, json!([]));
     grant(
         &core,
         MIRA,
@@ -116,7 +116,7 @@ fn a_grant_still_lets_an_agent_run_a_command_kept_for_the_person() {
 }
 
 #[test]
-fn no_agent_runs_a_command_of_a_plugin_that_answers_the_persons_questions() {
+fn no_agent_runs_a_command_of_an_app_that_answers_the_persons_questions() {
     let home = home("agent-gate-manage");
     let (core, person) = core(&home);
     let commands = json!([
@@ -124,7 +124,7 @@ fn no_agent_runs_a_command_of_a_plugin_that_answers_the_persons_questions() {
           "description": "Approve the approval a run waits for.", "agent": true },
         { "id": "example.asks.deny", "title": "Deny the run" }
     ]);
-    plugin(
+    app(
         &core,
         &home,
         ASKS,

@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { expected, LAYERS, PACKAGE, PLUGIN, VENDOR, version } from "./vendor-pdfjs.mjs";
+import { APP, expected, LAYERS, PACKAGE, VENDOR, version } from "./vendor-pdfjs.mjs";
 
 describe("vendor-pdfjs", () => {
-  it("the committed copy in plugins/reader/ui/vendor matches the pinned package", () => {
+  it("the committed copy in apps/reader/ui/vendor matches the pinned package", () => {
     const files = expected();
     assert.deepEqual(readdirSync(VENDOR).sort(), Object.keys(files).sort());
     for (const [name, text] of Object.entries(files)) {
@@ -13,8 +13,8 @@ describe("vendor-pdfjs", () => {
     }
   });
 
-  it("the plugin pins pdf.js to one exact version, 6.4.299", () => {
-    const manifest = JSON.parse(readFileSync(join(PLUGIN, "package.json"), "utf8"));
+  it("the app pins pdf.js to one exact version, 6.4.299", () => {
+    const manifest = JSON.parse(readFileSync(join(APP, "package.json"), "utf8"));
     assert.equal(manifest.devDependencies[PACKAGE], version());
     assert.equal(version(), "6.4.299");
   });

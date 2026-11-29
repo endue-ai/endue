@@ -48,17 +48,17 @@ describe("the turn's rows", () => {
     const place = call("c1", "desk.windows.place", "desk", "Place a window");
     turn.step(files.out, 0);
     turn.step(place.out, 5);
-    expect(turn.rows().map((r) => r.key)).toEqual(["plugin:endue.files", "plugin:desk"]);
+    expect(turn.rows().map((r) => r.key)).toEqual(["app:endue.files", "app:desk"]);
     // The desk runs it and its arguments name the window: the row is that window's, in its place.
     turn.hint("desk.windows.place", { window: { id: "w-notes", title: "Notes" } });
     const rows = turn.rows();
     expect(rows.map((r) => [r.key, r.kind, r.name, r.window])).toEqual([
-      ["plugin:endue.files", "plugin", "Files", undefined],
+      ["app:endue.files", "app", "Files", undefined],
       ["window:w-notes", "window", "Notes", "w-notes"],
     ]);
-    // A plugin's call that names its window keeps the plugin's row and shows the window's title.
+    // An app's call that names its window keeps the app's row and shows the window's title.
     turn.hint("endue.files.list", { window: { id: "w-files", title: "Downloads" } });
-    expect(turn.rows()[0]).toMatchObject({ key: "plugin:endue.files", place: "Downloads" });
+    expect(turn.rows()[0]).toMatchObject({ key: "app:endue.files", place: "Downloads" });
   });
 
   it("an_endue_ask_is_the_agents_row", () => {

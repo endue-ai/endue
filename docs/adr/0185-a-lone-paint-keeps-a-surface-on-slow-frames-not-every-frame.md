@@ -99,7 +99,7 @@ second where it cost sixty, and every other page keeps the frames it had.
 ## More Information
 
 Issue #163 (from the QA pass #154), finding 15. Amends ADR 0164 and ADR 0157. Code:
-`apps/desk/shell/src/web_host/frames.rs`, `frames_pacing.rs` (`Pacing`, moved out of `frames.rs`).
+`desktop/desk/shell/src/web_host/frames.rs`, `frames_pacing.rs` (`Pacing`, moved out of `frames.rs`).
 Tests: `web_host/frames_slow_tests.rs`, `web_host/frames_pacing_tests.rs`, `web_host/frames_tests.rs`,
 `tests/budgets.rs` through `just perf-compositor` (`deskAtRest`, `inputFromRest`). No section of
 `docs/ko/desk-structure.md` changes.

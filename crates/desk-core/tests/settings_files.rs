@@ -15,10 +15,10 @@ use support::*;
 
 const READER: &str = "example.reader";
 
-/// The built-in plugin folder `name` of this repository.
+/// The built-in app folder `name` of this repository.
 fn built_in(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins")
+        .join("../../apps")
         .join(name)
 }
 
@@ -29,7 +29,7 @@ fn desk(home: &Path, text: &str) -> Core {
     fs::write(&init, text).unwrap();
     let core = Core::new(roots(home)).with_init_file(init);
     for name in ["theme", "notify"] {
-        assert_eq!(core.install_plugin(&built_in(name), true).error, None);
+        assert_eq!(core.install_app(&built_in(name), true).error, None);
     }
     core
 }
@@ -171,14 +171,14 @@ fn profile_values_name_their_file_and_line() {
     let saved = "name: Focus\ndescription: Quiet\nsettings:\n  desk.notify.dnd: \"yes\"\n";
     fs::create_dir_all(home.join(".desk/profiles")).unwrap();
     fs::write(home.join(".desk/profiles/focus.yaml"), saved).unwrap();
-    let dir = home.join("plugins/loud");
+    let dir = home.join("apps/loud");
     fs::create_dir_all(&dir).unwrap();
     let manifest = json!({ "id": "example.loud", "version": "0.1.0", "kind": "policy",
         "contributes": { "profiles": [{ "id": "loud", "name": "Loud",
             "settings": { "desk.notify.dnd": "yes", "desk.theme.contrast": "high" } }] } });
     let manifest = serde_json::to_string_pretty(&manifest).unwrap();
-    fs::write(dir.join("plugin.json"), &manifest).unwrap();
-    assert_eq!(core.install_plugin(&dir, false).error, None);
+    fs::write(dir.join("app.json"), &manifest).unwrap();
+    assert_eq!(core.install_app(&dir, false).error, None);
     let deliveries = core.events().subscribe_addressed();
 
     call(&core, "desk", "init.get", json!({})).unwrap();
@@ -190,7 +190,7 @@ fn profile_values_name_their_file_and_line() {
     assert_eq!(seen.len(), 2, "{seen:?}");
     assert_eq!(seen[0]["file"], "~/.desk/profiles/focus.yaml");
     assert_eq!(seen[0]["line"], 4);
-    assert_eq!(seen[1]["file"], "~/plugins/loud/plugin.json");
+    assert_eq!(seen[1]["file"], "~/apps/loud/app.json");
     assert_eq!(seen[1]["line"], line_of(&manifest, "desk.notify.dnd"));
     for data in &seen {
         assert_eq!(

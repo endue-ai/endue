@@ -1,4 +1,4 @@
-/** Pointer capture starts at once so crossing a plugin frame cannot lose the drag. */
+/** Pointer capture starts at once so crossing an app frame cannot lose the drag. */
 export const DRAG_THRESHOLD = 8;
 
 export interface DragHandlers {

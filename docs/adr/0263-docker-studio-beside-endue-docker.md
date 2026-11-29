@@ -27,12 +27,12 @@ proposes docker commands needs a rule for when those commands may run.
 ## Considered Options
 
 * Grow `endue.docker` into the graphical client
-* A second plugin, `endue.docker-studio`, beside it (the shape `endue.git-studio` took beside `endue.git`)
+* A second app, `endue.docker-studio`, beside it (the shape `endue.git-studio` took beside `endue.git`)
 * AI's commands run as given, or are refused, or run from a list after the person agrees
 
 ## Decision Outcome
 
-Chosen option: a second plugin, `endue.docker-studio`, and AI's commands run from a list after the
+Chosen option: a second app, `endue.docker-studio`, and AI's commands run from a list after the
 person agrees, because the two ways of working serve different people and neither should cost the other
 its habits, and because an assistant that cannot act is half a help while one that acts alone is a risk.
 
@@ -47,14 +47,14 @@ its habits, and because an assistant that cannot act is half a help while one th
 
 ### Consequences
 
-* Good, because each plugin keeps its people: keys for some, a window for others, on the same engine
+* Good, because each app keeps its people: keys for some, a window for others, on the same engine
 * Good, because the assistant can fix what it diagnoses, and a mistake costs a click of No
-* Bad, because two plugins read the same engine: both may stream `docker events` and `docker stats`
+* Bad, because two apps read the same engine: both may stream `docker events` and `docker stats`
   when both are open
 * Bad, because the list of subcommands has to grow with docker, or a good suggestion is refused
 
 ## More Information
 
-`plugins/docker-studio/README.md`; the list is `ui/ai-commands.js`, the prompts `ui/ai-prompts.js`.
+`apps/docker-studio/README.md`; the list is `ui/ai-commands.js`, the prompts `ui/ai-prompts.js`.
 ADR 0039 (docker through the CLI), ADR 0088 (commands as agents' tools), ADR 0114 (endue.docker's
 overview).

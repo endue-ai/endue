@@ -63,4 +63,4 @@ rules untouched, and only the one case the person asked for (files, out of the w
 ## More Information
 
 Issue #309; amends ADR 0119 ("a drag cannot leave the window"); `crates/desk-compositor/src/input/
-dnd/os.rs`, `router_os.rs`; `apps/desk/shell/src/os_dnd.rs`, `os_dnd/macos.rs`.
+dnd/os.rs`, `router_os.rs`; `desktop/desk/shell/src/os_dnd.rs`, `os_dnd/macos.rs`.

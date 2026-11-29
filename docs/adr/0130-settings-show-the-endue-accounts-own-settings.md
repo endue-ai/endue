@@ -18,7 +18,7 @@ keeps them, and how does a change reach endue.ai?
 ## Decision Drivers
 
 * endue.ai and the desk show the same values: one truth, on endue, nothing mirrored on the desk
-* The token stays in the core (ADR 0111, ADR 0122); no plugin and no frame sees it
+* The token stays in the core (ADR 0111, ADR 0122); no app and no frame sees it
 * Closed services only through a written contract and a client crate, testable without the network
 * A part endue does not answer for does not hide the rest
 * No setting endue.ai keeps only in a browser (its theme) or for its own screens (window layout,
@@ -31,7 +31,7 @@ keeps them, and how does a change reach endue.ai?
   Settings, "endue account"
 * Mirror the settings into init.yaml or the preferences record and sync them both ways
 * Open endue.ai's settings page in the browser from the account popover
-* A built-in plugin with a new permission that calls the platform itself
+* A built-in app with a new permission that calls the platform itself
 
 ## Decision Outcome
 

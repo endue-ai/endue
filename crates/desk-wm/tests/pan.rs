@@ -286,7 +286,7 @@ mod the_canvas_extent {
             &mut desk,
             json!({ "op": "pan", "to": { "x": -EXTENT, "y": 0.0 } }),
         );
-        let far = json!({ "id": "far", "plugin": "endue.shell", "x": 3e5, "y": 100, "w": 400,
+        let far = json!({ "id": "far", "app": "endue.shell", "x": 3e5, "y": 100, "w": 400,
             "h": 300, "pinned": false });
         edit(&mut desk, json!({ "op": "place", "placement": far }));
         let revealed = edit(&mut desk, json!({ "op": "reveal", "id": "far" }));
@@ -370,7 +370,7 @@ mod the_canvas_map_on_the_desk {
     }
 
     fn window(id: &str, more: serde_json::Value) -> serde_json::Value {
-        let mut p = json!({ "id": id, "plugin": "endue.shell", "x": 100, "y": 80, "w": 600,
+        let mut p = json!({ "id": id, "app": "endue.shell", "x": 100, "y": 80, "w": 600,
             "h": 400, "pinned": false });
         for (k, v) in more.as_object().unwrap() {
             p[k] = v.clone();

@@ -321,6 +321,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
+name = "app-native-wgpu"
+version = "0.0.0"
+dependencies = [
+ "bytemuck",
+ "desk-surface",
+ "libc",
+ "objc2-io-surface",
+ "pollster",
+ "serde_json",
+ "wgpu",
+]
+
+[[package]]
 name = "apple-native-keyring-store"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1902,6 +1915,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "desk-app-host"
+version = "0.0.0"
+dependencies = [
+ "desk-bridge",
+ "serde",
+ "serde_json",
+ "wasmtime",
+ "wasmtime-wasi",
+ "wat",
+ "wit-parser 0.263.0",
+]
+
+[[package]]
 name = "desk-boot"
 version = "0.0.0"
 dependencies = [
@@ -1965,6 +1991,7 @@ dependencies = [
 name = "desk-cli"
 version = "0.0.0"
 dependencies = [
+ "desk-app-host",
  "desk-brain",
  "desk-brain-endue",
  "desk-bridge",
@@ -1973,7 +2000,6 @@ dependencies = [
  "desk-ipc",
  "desk-link",
  "desk-mcp",
- "desk-plugin-host",
  "desk-trace",
  "desk-update",
  "flate2",
@@ -2029,6 +2055,7 @@ name = "desk-core"
 version = "0.0.0"
 dependencies = [
  "base64 0.23.1",
+ "desk-app-host",
  "desk-brain",
  "desk-brain-endue",
  "desk-brain-local",
@@ -2038,7 +2065,6 @@ dependencies = [
  "desk-memory",
  "desk-pg",
  "desk-platform",
- "desk-plugin-host",
  "desk-ssh",
  "desk-surface",
  "desk-sys",
@@ -2050,6 +2076,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.1",
+ "tempfile",
  "wat",
  "yaml_serde",
 ]
@@ -2156,19 +2183,6 @@ dependencies = [
  "serde_json",
  "ureq",
  "yaml_serde",
-]
-
-[[package]]
-name = "desk-plugin-host"
-version = "0.0.0"
-dependencies = [
- "desk-bridge",
- "serde",
- "serde_json",
- "wasmtime",
- "wasmtime-wasi",
- "wat",
- "wit-parser 0.263.0",
 ]
 
 [[package]]
@@ -5560,19 +5574,6 @@ dependencies = [
  "quick-xml 0.42.0",
  "serde",
  "time",
-]
-
-[[package]]
-name = "plugin-native-wgpu"
-version = "0.0.0"
-dependencies = [
- "bytemuck",
- "desk-surface",
- "libc",
- "objc2-io-surface",
- "pollster",
- "serde_json",
- "wgpu",
 ]
 
 [[package]]

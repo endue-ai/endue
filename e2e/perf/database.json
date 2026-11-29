@@ -1,5 +1,5 @@
 {
-  "$comment": "The database plugin's budgets (#498, ADR 0362), measured by just perf-database (e2e/perf/database/*.perf.ts) against the server ENDUE_DB_TEST_POSTGRES names (the live cases are skipped without it), recorded with just perf-database record. A value is the fastest of its runs; it fails past (baseline × (1 + allowedRegression) + slack), scaled by the calibration measured just before it (e2e/perf/lib/calibrated.ts, the median of five runs of a fixed workload on the case's clock) over calibrationMs, at least 1 and at most 6; MiB and % are not scaled. Past a load average of twice the cores a value over its limit is reported as busy, and a baseline of another platform is reported, never failed. load is the one-minute load average at the record. The baselines below are the median of three runs on the reference machine (docs/qa/TESTING.md) on 2026-11-23 at load averages of about 30 on its 16 cores, other sessions building: no quiet moment was to be had, so a quiet run reads faster, and the live cases, whose server's container the calibration does not see, allow twice their baseline.",
+  "$comment": "The database app's budgets (#498, ADR 0362), measured by just perf-database (e2e/perf/database/*.perf.ts) against the server ENDUE_DB_TEST_POSTGRES names (the live cases are skipped without it), recorded with just perf-database record. A value is the fastest of its runs; it fails past (baseline × (1 + allowedRegression) + slack), scaled by the calibration measured just before it (e2e/perf/lib/calibrated.ts, the median of five runs of a fixed workload on the case's clock) over calibrationMs, at least 1 and at most 6; MiB and % are not scaled. Past a load average of twice the cores a value over its limit is reported as busy, and a baseline of another platform is reported, never failed. load is the one-minute load average at the record. The baselines below are the median of three runs on the reference machine (docs/qa/TESTING.md) on 2026-11-23 at load averages of about 30 on its 16 cores, other sessions building: no quiet moment was to be had, so a quiet run reads faster, and the live cases, whose server's container the calibration does not see, allow twice their baseline.",
   "rows.firstRowsMs": {
     "baseline": 45.9,
     "unit": "ms",
@@ -155,7 +155,7 @@
     "platform": "darwin-arm64",
     "recorded": "2026-11-23",
     "load": 28.8,
-    "reason": "CPU clock. A result of 1,000 columns and 1,000 rows drawn by the grid the first time (jsdom: the plugin's work to make the elements, only the lane in view)."
+    "reason": "CPU clock. A result of 1,000 columns and 1,000 rows drawn by the grid the first time (jsdom: the app's work to make the elements, only the lane in view)."
   },
   "grid.sidewaysScreenMs": {
     "baseline": 8.8,

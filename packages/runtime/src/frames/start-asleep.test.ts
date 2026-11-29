@@ -1,14 +1,14 @@
-// Plugins that start asleep (#590, ADR 0070): the host mounts them without a surface, registers
+// Apps that start asleep (#590, ADR 0070): the host mounts them without a surface, registers
 // their manifest commands, and opens the surface on first use. Frames are played by the test.
-import { BridgeClient, type BridgeEvent, browserStub, type PluginInfo } from "@endue-ai/bridge";
+import { type AppInfo, BridgeClient, type BridgeEvent, browserStub } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
-import { PluginHost } from "../plugins";
+import { AppHost } from "../apps";
 import { startsAsleep } from "./start-asleep";
 
 type Placement = "center" | "floating" | "left" | "right" | "bottom" | "overlay";
 
-/** A ready, enabled UI plugin with one surface, and a command of its own. */
-function plugin(id: string, placement: Placement = "center", more: object = {}): PluginInfo {
+/** A ready, enabled UI app with one surface, and a command of its own. */
+function app(id: string, placement: Placement = "center", more: object = {}): AppInfo {
   return {
     id,
     status: "ready",
@@ -24,16 +24,16 @@ function plugin(id: string, placement: Placement = "center", more: object = {}):
       contributes: { commands: [{ id: `${id}.hello`, title: "Hello" }] },
       ...more,
     },
-  } as PluginInfo;
+  } as AppInfo;
 }
 
 type Posted = { type: string; name?: string; call?: number; event?: BridgeEvent };
 
-/** A host whose `asleep` plugins start asleep, over frames that record what they are sent. */
-async function host(plugins: PluginInfo[], asleep: string[]) {
+/** A host whose `asleep` apps start asleep, over frames that record what they are sent. */
+async function host(apps: AppInfo[], asleep: string[]) {
   const registered: Array<{ id: string; caller: string | undefined }> = [];
   const stub = browserStub({
-    "plugin.list": () => ({ plugins }),
+    "app.list": () => ({ apps }),
     "cmd.register": (params, caller) => {
       registered.push({ id: params.id, caller });
       return {};
@@ -58,7 +58,7 @@ async function host(plugins: PluginInfo[], asleep: string[]) {
   });
   const close = vi.fn();
   const show = vi.fn();
-  const plugins_ = new PluginHost(
+  const apps_ = new AppHost(
     {
       bridge: new BridgeClient(stub),
       win,
@@ -72,7 +72,7 @@ async function host(plugins: PluginInfo[], asleep: string[]) {
     },
     { url: () => "about:blank" },
   );
-  await plugins_.start();
+  await apps_.start();
   await new Promise((resolve) => setTimeout(resolve, 0));
   /** The frame of `id` says hello, as the SDK does once its page loaded. */
   const hello = (id: string) =>
@@ -83,32 +83,32 @@ async function host(plugins: PluginInfo[], asleep: string[]) {
       data: { type: "desk:reply", call, ok: true, result },
     } as unknown as MessageEvent);
   const posted = (id: string) => frames.get(id)?.posted ?? [];
-  return { stub, host: plugins_, opened, close, show, registered, hello, reply, posted };
+  return { stub, host: apps_, opened, close, show, registered, hello, reply, posted };
 }
 
-describe("a plugin that starts asleep (#590)", () => {
-  it("a plugin the host starts asleep does not mount: no surface opens, its manifest commands are registered and asleep() says so", async () => {
+describe("an app that starts asleep (#590)", () => {
+  it("an app the host starts asleep does not mount: no surface opens, its manifest commands are registered and asleep() says so", async () => {
     const {
-      host: plugins,
+      host: apps,
       opened,
       registered,
-    } = await host([plugin("test.asleep"), plugin("test.awake")], ["test.asleep"]);
+    } = await host([app("test.asleep"), app("test.awake")], ["test.asleep"]);
     expect(opened).toEqual(["test.awake"]);
-    expect(plugins.mounted()).toEqual(["test.asleep", "test.awake"]);
-    expect(plugins.asleep("test.asleep")).toBe(true);
-    expect(plugins.asleep("test.awake")).toBe(false);
+    expect(apps.mounted()).toEqual(["test.asleep", "test.awake"]);
+    expect(apps.asleep("test.asleep")).toBe(true);
+    expect(apps.asleep("test.awake")).toBe(false);
     expect(registered).toContainEqual({ id: "test.asleep.hello", caller: "test.asleep" });
-    plugins.stop();
+    apps.stop();
   });
 
   it("a command invocation wakes it: its surface opens and the invocation reaches the frame after its hello", async () => {
     const {
       stub,
-      host: plugins,
+      host: apps,
       opened,
       hello,
       posted,
-    } = await host([plugin("test.asleep")], ["test.asleep"]);
+    } = await host([app("test.asleep")], ["test.asleep"]);
     const invoked = {
       event: "cmd.invoked",
       data: { invocationId: "i-1", id: "test.asleep.hello", caller: "desk" },
@@ -116,22 +116,22 @@ describe("a plugin that starts asleep (#590)", () => {
     stub.emit(invoked);
     expect(opened).toEqual(["test.asleep"]);
     // It still sleeps until its frame says hello: what needs its answer waits for that.
-    expect(plugins.asleep("test.asleep")).toBe(true);
+    expect(apps.asleep("test.asleep")).toBe(true);
     expect(posted("test.asleep")).toEqual([]);
 
     hello("test.asleep");
-    expect(plugins.asleep("test.asleep")).toBe(false);
+    expect(apps.asleep("test.asleep")).toBe(false);
     const types = posted("test.asleep").map((m) => m.event?.event ?? m.type);
     expect(types).toEqual(["desk:init", "cmd.invoked"]);
     // Woken once: a second invocation goes straight to the frame.
     stub.emit(invoked);
     expect(opened).toEqual(["test.asleep"]);
-    plugins.stop();
+    apps.stop();
   });
 
   it("a request (a palette provider, desk.files.visit) and a launch wake it too, and unmounting one that never woke closes nothing", async () => {
     const {
-      host: plugins,
+      host: apps,
       opened,
       close,
       show,
@@ -139,10 +139,10 @@ describe("a plugin that starts asleep (#590)", () => {
       reply,
       posted,
     } = await host(
-      [plugin("test.notes"), plugin("test.git"), plugin("test.mail")],
+      [app("test.notes"), app("test.git"), app("test.mail")],
       ["test.notes", "test.git", "test.mail"],
     );
-    const visit = plugins.request("test.notes", "desk.files.visit", { path: "~/a.md" });
+    const visit = apps.request("test.notes", "desk.files.visit", { path: "~/a.md" });
     expect(opened).toEqual(["test.notes"]);
     hello("test.notes");
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -151,76 +151,76 @@ describe("a plugin that starts asleep (#590)", () => {
     reply("test.notes", asked?.call, { ok: true });
     await expect(visit).resolves.toEqual({ ok: true });
 
-    await plugins.launch("test.git");
+    await apps.launch("test.git");
     expect(opened).toEqual(["test.notes", "test.git"]);
     expect(show).toHaveBeenCalledWith("test.git", true);
 
     // The shell wakes what its layout places; waking one that is awake does nothing.
-    plugins.wake("test.notes");
+    apps.wake("test.notes");
     expect(opened).toEqual(["test.notes", "test.git"]);
 
-    plugins.unmount("test.mail");
+    apps.unmount("test.mail");
     expect(close).not.toHaveBeenCalled();
-    expect(plugins.mounted()).not.toContain("test.mail");
-    plugins.unmount("test.git");
+    expect(apps.mounted()).not.toContain("test.mail");
+    apps.unmount("test.git");
     expect(close).toHaveBeenCalledWith("test.git");
-    plugins.stop();
+    apps.stop();
   });
 
-  it("turning it on again, as desk.display.show does for a plugin with no surface, opens its surface", async () => {
-    const { stub, host: plugins, opened } = await host([plugin("test.notes")], ["test.notes"]);
+  it("turning it on again, as desk.display.show does for an app with no surface, opens its surface", async () => {
+    const { stub, host: apps, opened } = await host([app("test.notes")], ["test.notes"]);
     stub.emit({
-      event: "plugin.changed",
-      data: { plugin: "test.notes", change: "enabled", revision: 1 },
+      event: "app.changed",
+      data: { app: "test.notes", change: "enabled", revision: 1 },
     } as BridgeEvent);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(opened).toEqual(["test.notes"]);
-    plugins.stop();
+    apps.stop();
   });
 });
 
 describe("startsAsleep", () => {
-  it("startsAsleep: with a saved session, only enabled UI plugins that are not autoload, whose surface is a window and that the session does not show; without one, none", () => {
-    const off = { ...plugin("p.off"), enabled: false };
-    const policy = { ...plugin("p.policy"), manifest: { id: "p.policy", kind: "policy" } };
-    const bare = plugin("p.bare");
+  it("startsAsleep: with a saved session, only enabled UI apps that are not autoload, whose surface is a window and that the session does not show; without one, none", () => {
+    const off = { ...app("p.off"), enabled: false };
+    const policy = { ...app("p.policy"), manifest: { id: "p.policy", kind: "policy" } };
+    const bare = app("p.bare");
     delete bare.manifest?.surfaces;
-    const plugins = [
-      plugin("p.window"),
-      plugin("p.floating", "floating"),
+    const apps = [
+      app("p.window"),
+      app("p.floating", "floating"),
       bare,
-      plugin("p.shown"),
-      plugin("p.file"),
-      plugin("p.auto", "center", { autoload: true }),
-      plugin("p.left", "left"),
-      plugin("p.right", "right"),
-      plugin("p.dock", "bottom"),
-      plugin("p.palette", "overlay"),
+      app("p.shown"),
+      app("p.file"),
+      app("p.auto", "center", { autoload: true }),
+      app("p.left", "left"),
+      app("p.right", "right"),
+      app("p.dock", "bottom"),
+      app("p.palette", "overlay"),
       off,
       policy,
-    ] as PluginInfo[];
+    ] as AppInfo[];
     const shown = new Set(["p.shown", "p.file"]);
-    expect([...startsAsleep(plugins, shown)].sort()).toEqual(["p.bare", "p.floating", "p.window"]);
-    expect([...startsAsleep(plugins, undefined)]).toEqual([]);
+    expect([...startsAsleep(apps, shown)].sort()).toEqual(["p.bare", "p.floating", "p.window"]);
+    expect([...startsAsleep(apps, undefined)]).toEqual([]);
   });
 
   it("on a desk whose window host holds the side surfaces too, a side window the session does not show starts asleep: one the person closed stays closed (issue 163, finding 3)", () => {
-    const plugins = [
-      plugin("p.window"),
-      plugin("p.shown"),
-      plugin("p.left", "left"),
-      plugin("p.right", "right"),
-      plugin("p.side", "right"),
-      plugin("p.dock", "bottom"),
-      plugin("p.palette", "overlay"),
-    ] as PluginInfo[];
+    const apps = [
+      app("p.window"),
+      app("p.shown"),
+      app("p.left", "left"),
+      app("p.right", "right"),
+      app("p.side", "right"),
+      app("p.dock", "bottom"),
+      app("p.palette", "overlay"),
+    ] as AppInfo[];
     const shown = new Set(["p.shown", "p.side"]);
-    expect([...startsAsleep(plugins, shown, { windows: true })].sort()).toEqual([
+    expect([...startsAsleep(apps, shown, { windows: true })].sort()).toEqual([
       "p.left",
       "p.right",
       "p.window",
     ]);
-    expect([...startsAsleep(plugins, shown, { windows: false })]).toEqual(["p.window"]);
-    expect([...startsAsleep(plugins, undefined, { windows: true })]).toEqual([]);
+    expect([...startsAsleep(apps, shown, { windows: false })]).toEqual(["p.window"]);
+    expect([...startsAsleep(apps, undefined, { windows: true })]).toEqual([]);
   });
 });

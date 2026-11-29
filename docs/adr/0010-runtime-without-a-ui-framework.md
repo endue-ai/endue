@@ -14,27 +14,27 @@ runtime be written in React too?
 
 ## Decision Drivers
 
-* The runtime is the shell every plugin depends on; it should be small and fast to load
+* The runtime is the shell every app depends on; it should be small and fast to load
 * Deterministic, framework-independent rendering for snapshot tests on an injected clock
-* Plugins choose their own UI technology inside their iframes
+* Apps choose their own UI technology inside their iframes
 
 ## Considered Options
 
-* Plain TypeScript and DOM for the runtime; React for UI components and plugins
+* Plain TypeScript and DOM for the runtime; React for UI components and apps
 * React for everything, the runtime included
 
 ## Decision Outcome
 
 Chosen option: "plain TypeScript and DOM for the runtime", because the runtime manages a handful of
 long-lived elements (the compositor, surfaces, the status line) and gains nothing from a virtual DOM,
-while every kilobyte and every render pass is paid by every plugin. React remains the choice for
-`packages/ui` components and for built-in plugins.
+while every kilobyte and every render pass is paid by every app. React remains the choice for
+`packages/ui` components and for built-in apps.
 
 ### Consequences
 
 * Good, because the runtime is a few hundred lines with no runtime dependencies besides the bridge and
   the tokens, and its render tree is fully determined by CSS and the clock.
-* Good, because plugins are free to use React, another framework, or none.
+* Good, because apps are free to use React, another framework, or none.
 * Bad, because shared components cannot be dropped into the runtime chrome without a small adapter.
 
 ## More Information

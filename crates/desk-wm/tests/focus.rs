@@ -13,11 +13,11 @@ use common::*;
 use desk_wm::Desk;
 use desk_wm::buffers::{Buffer, BufferPatch, Buffers, base_name};
 
-fn buffer(id: &str, plugin: &str) -> Buffer {
+fn buffer(id: &str, app: &str) -> Buffer {
     Buffer {
         id: id.into(),
         name: id.into(),
-        plugin: plugin.into(),
+        app: app.into(),
         path: None,
         modified: false,
         surface: false,
@@ -45,7 +45,7 @@ mod buffers {
     }
 
     #[test]
-    fn finds_buffers_by_path_and_plugin_and_updates_them() {
+    fn finds_buffers_by_path_and_app_and_updates_them() {
         let mut list = Buffers::default();
         list.add(Buffer {
             path: Some("~/a.md".into()),
@@ -57,7 +57,7 @@ mod buffers {
             Some("file:~/a.md")
         );
         let chat: Vec<String> = list
-            .of_plugin("example.chat")
+            .of_app("example.chat")
             .into_iter()
             .map(|b| b.id)
             .collect();
@@ -77,8 +77,8 @@ mod buffers {
     #[test]
     fn steps_through_buffers_in_a_stable_order_wrapping_around() {
         let mut list = Buffers::default();
-        for (id, plugin) in [("b", "p2"), ("a", "p1"), ("c", "p2")] {
-            list.add(buffer(id, plugin));
+        for (id, app) in [("b", "p2"), ("a", "p1"), ("c", "p2")] {
+            list.add(buffer(id, app));
         }
         let step = |from: Option<&str>, by: i64| list.step(from, by).map(|b| b.id);
         assert_eq!(step(Some("a"), 1).as_deref(), Some("b"));
@@ -116,7 +116,7 @@ mod buffers {
     }
 }
 
-/// Calendar and Notes placed on desktop 1, two plugin windows in their slots, the second moved to
+/// Calendar and Notes placed on desktop 1, two app windows in their slots, the second moved to
 /// desktop 2; Notes in use.
 fn desk() -> Desk {
     let mut desk = sample(EPOCH);
@@ -131,14 +131,13 @@ mod focus_cycling {
     use super::*;
 
     #[test]
-    fn the_order_is_the_shells_own_panes_then_the_plugin_surfaces_in_sight() {
+    fn the_order_is_the_shells_own_panes_then_the_app_surfaces_in_sight() {
         let mut desk = desk();
         assert_eq!(desk.focus_order(), ["calendar/p1", "notes/p1", "p.a"]);
         assert_eq!(desk.focused_id().as_deref(), Some("notes/p1"));
         // A window's tabs are one stop, the tab it shows: the others are its window's to show.
         desk.adopt("p.a@2", "A", desk_wm::FREE);
-        desk.add_tab("p.a", "plugin:p.a@2")
-            .expect("a tab of its kind");
+        desk.add_tab("p.a", "app:p.a@2").expect("a tab of its kind");
         assert_eq!(desk.focus_order(), ["calendar/p1", "notes/p1", "p.a@2"]);
         assert_eq!(desk.focused_id().as_deref(), Some("p.a@2"));
     }
@@ -149,10 +148,10 @@ mod focus_cycling {
         assert_eq!(desk.focus_next(1).as_deref(), Some("p.a"));
         assert_eq!(desk.focused.as_deref(), Some("p.a"));
         assert_eq!(desk.tab.as_deref(), Some("p1"));
-        assert_eq!(desk.focused_plugin().as_deref(), Some("p.a"));
+        assert_eq!(desk.focused_app().as_deref(), Some("p.a"));
         assert_eq!(desk.focus_next(1).as_deref(), Some("calendar/p1"));
         assert_eq!(desk.focused.as_deref(), Some("calendar"));
-        assert_eq!(desk.focused_plugin(), None);
+        assert_eq!(desk.focused_app(), None);
         assert_eq!(desk.focus_next(-1).as_deref(), Some("p.a"));
     }
 
@@ -169,12 +168,12 @@ mod focus_cycling {
     }
 
     #[test]
-    fn a_plugin_surface_takes_the_focus_through_the_window_that_shows_it_even_on_another_desktop() {
+    fn an_app_surface_takes_the_focus_through_the_window_that_shows_it_even_on_another_desktop() {
         let mut desk = desk();
         desk.focus("p.b");
         assert_eq!(desk.desktop, "2");
         assert_eq!(desk.focused.as_deref(), Some("p.b"));
-        assert_eq!(desk.focused_plugin().as_deref(), Some("p.b"));
+        assert_eq!(desk.focused_app().as_deref(), Some("p.b"));
         desk.focus("calendar/p1");
         assert_eq!(desk.desktop, "2", "a pane is focused only where it is");
         assert_eq!(desk.focused.as_deref(), Some("p.b"));
@@ -188,27 +187,26 @@ mod focusing_a_pane {
     fn the_tab_a_window_shows_when_none_or_a_missing_one_is_named() {
         let mut desk = desk();
         desk.adopt("p.a@2", "A", desk_wm::FREE);
-        desk.add_tab("p.a", "plugin:p.a@2")
-            .expect("a tab of its kind");
+        desk.add_tab("p.a", "app:p.a@2").expect("a tab of its kind");
         assert_eq!(desk.tab.as_deref(), Some("p2"));
         // Naming none keeps the tab it shows; naming one shows it.
         desk.focus_tab("p.a", None);
         assert_eq!(desk.tab.as_deref(), Some("p2"));
         desk.focus_tab("p.a", Some("p1"));
         assert_eq!(desk.tab.as_deref(), Some("p1"));
-        assert_eq!(desk.focused_plugin().as_deref(), Some("p.a"));
+        assert_eq!(desk.focused_app().as_deref(), Some("p.a"));
         desk.focus_tab("p.a", Some("p9"));
         assert_eq!(desk.tab.as_deref(), Some("p1"));
     }
 
     #[test]
-    fn a_pane_showing_a_plugins_surface_hands_that_plugin_the_keys() {
+    fn a_pane_showing_an_apps_surface_hands_that_app_the_keys() {
         let mut desk = desk();
         desk.focus_tab("p.a", None);
-        assert_eq!(desk.focused_plugin().as_deref(), Some("p.a"));
+        assert_eq!(desk.focused_app().as_deref(), Some("p.a"));
         assert_eq!(desk.focused_window().as_deref(), Some("p.a"));
         desk.focus_tab("calendar", None);
-        assert_eq!(desk.focused_plugin(), None);
+        assert_eq!(desk.focused_app(), None);
     }
 
     #[test]

@@ -83,7 +83,7 @@ struct Window {
     aim: Option<Aim>,
     /// A filled window coming off its fill: its size glides back from the filled one, since `at`.
     unsnap: Option<(Size, f64)>,
-    /// The smallest a resize leaves it: any window's, or what its plugin asks (`least_of`).
+    /// The smallest a resize leaves it: any window's, or what its app asks (`least_of`).
     least: Size,
     /// The other windows on screen, whose edges its edges pull to (`magnet.rs`).
     others: Vec<Rect>,
@@ -154,7 +154,7 @@ impl Gesture {
                 true
             }
             Kind::Resize { .. } => {
-                // A window whose plugin keeps its size has no edge to drag (ADR 0226).
+                // A window whose app keeps its size has no edge to drag (ADR 0226).
                 let Some(p) = self.placement(desk).filter(|p| desk.resizable(p)) else {
                     return false;
                 };

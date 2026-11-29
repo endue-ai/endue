@@ -20,8 +20,8 @@
         "panes": [
           {
             "id": "p1",
-            "view": "plugin:endue.notes",
-            "plugin": "endue.notes",
+            "view": "app:endue.notes",
+            "app": "endue.notes",
             "title": "Notes",
             "responsiveness": "late"
           }
@@ -59,8 +59,8 @@
         "panes": [
           {
             "id": "p1",
-            "view": "plugin:endue.git",
-            "plugin": "endue.git",
+            "view": "app:endue.git",
+            "app": "endue.git",
             "title": "Git",
             "responsiveness": "stopped"
           }
@@ -99,8 +99,8 @@
         "panes": [
           {
             "id": "p1",
-            "view": "plugin:endue.mail",
-            "plugin": "endue.mail",
+            "view": "app:endue.mail",
+            "app": "endue.mail",
             "title": "Mail",
             "asleep": true
           }
@@ -117,8 +117,8 @@
         "panes": [
           {
             "id": "p1",
-            "view": "plugin:e2e.hello",
-            "plugin": "e2e.hello",
+            "view": "app:e2e.hello",
+            "app": "e2e.hello",
             "title": "Hello"
           }
         ]

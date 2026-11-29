@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // spec-docs: render the API reference from specs/ into a folder: every bridge method (params, result,
-// errors, the permission that covers it), every event, the permission vocabulary, the plugin manifest
+// errors, the permission that covers it), every event, the permission vocabulary, the app manifest
 // fields, the brain endpoints and every item, view and connector type. The docs site builds it and it
 // is never committed, so specs in open PRs never drift from it (docs/site/README.md). Node 22, yaml.
 //   node scripts/spec-docs.mjs <out> [--root <dir with specs/>]      (just docs-api <out>)
@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { loadBrain, loadDefs, PLUGIN_FOLDERS } from "./codegen/load.mjs";
+import { APP_FOLDERS, loadBrain, loadDefs } from "./codegen/load.mjs";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 /** Specs whose page lists every type they define, as [title, folder]; the file is the title. */
@@ -26,8 +26,8 @@ const constOf = (schema) => schema?.properties?.permission?.const;
 const table = (head, rows) =>
   [head, head.map(() => "---"), ...rows].map((row) => `| ${row.join(" | ")} |`).join("\n");
 
-/** The plugin, item, view, connector, init and bridge schemas, every definition by name and folder. */
-const loadSpecs = (root) => loadDefs(root, [...PLUGIN_FOLDERS, "init/v0", "bridge/v0"]);
+/** The app, item, view, connector, init and bridge schemas, every definition by name and folder. */
+const loadSpecs = (root) => loadDefs(root, [...APP_FOLDERS, "init/v0", "bridge/v0"]);
 
 /** Blocks of a spec README keyed by what starts them: `**name**` paragraphs and `## Heading` parts. */
 function blocks(text, split, start) {
@@ -41,7 +41,7 @@ function blocks(text, split, start) {
 const paragraphs = (text) => blocks(text, /\n\s*\n/, /^\*\*([^*\s]+)\*\*/);
 const sections = (text) => blocks(text, /\n(?=## )/, /^## (.+)\n([\s\S]*)$/);
 
-/** The vocabulary table of specs/plugin/v0/README.md: permission → its Covers cell and the names in it. */
+/** The vocabulary table of specs/app/v0/README.md: permission → its Covers cell and the names in it. */
 function coversTable(text) {
   const out = new Map();
   for (const line of text.split("\n")) {
@@ -178,7 +178,7 @@ function permissionLine({ names, required }, covered) {
 function renderBridge(root, specs) {
   const readme = read(join(root, "specs/bridge/v0/README.md"));
   const prose = paragraphs(readme);
-  const covers = coversTable(read(join(root, "specs/plugin/v0/README.md")));
+  const covers = coversTable(read(join(root, "specs/app/v0/README.md")));
   const coveredBy = (name) => [...covers].filter(([, c]) => c.names.includes(name)).map(([p]) => p);
   const codes = specs.defs.get("ErrorCode")?.schema?.enum ?? [];
   const { methods, events } = bridgeModel(specs);
@@ -228,10 +228,10 @@ function renderBridge(root, specs) {
 }
 
 function renderPermissions(root, specs) {
-  const covers = coversTable(read(join(root, "specs/plugin/v0/README.md")));
+  const covers = coversTable(read(join(root, "specs/app/v0/README.md")));
   const vocabulary = specs.defs.get("Permission")?.schema;
   const perms = (vocabulary?.oneOf ?? []).map((s) => specs.defs.get(refName(s.$ref))?.schema);
-  const ctx = context(specs.defs, perms, (d) => d.folder === "plugin/v0");
+  const ctx = context(specs.defs, perms, (d) => d.folder === "app/v0");
   const { methods } = bridgeModel(specs);
   const [rows, parts] = [[], []];
   for (const schema of perms.filter(Boolean)) {
@@ -246,22 +246,22 @@ function renderPermissions(root, specs) {
   }
   const body = [vocabulary?.description ?? "", "", table(["Permission", "Scope", "Covers"], rows)];
   body.push("", "## Permissions", "", ...parts, ...typesSection(ctx.types, ctx));
-  return page("Permissions", "The endue permission vocabulary, from specs/plugin/v0.", body);
+  return page("Permissions", "The endue permission vocabulary, from specs/app/v0.", body);
 }
 
 function manifestRoot(specs) {
-  const doc = specs.docs["plugin/v0"].find((d) => d.$id?.endsWith("/plugin.schema.json"));
-  return specs.defs.get(refName(doc?.$ref ?? "PluginManifest"))?.schema;
+  const doc = specs.docs["app/v0"].find((d) => d.$id?.endsWith("/app.schema.json"));
+  return specs.defs.get(refName(doc?.$ref ?? "AppManifest"))?.schema;
 }
 
 function renderManifest(specs) {
   const manifest = manifestRoot(specs);
-  const owns = (d) => d.folder === "plugin/v0" && !d.doc.$id?.endsWith("/permission.schema.json");
+  const owns = (d) => d.folder === "app/v0" && !d.doc.$id?.endsWith("/permission.schema.json");
   const ctx = context(specs.defs, [manifest], owns);
   const body = [manifest?.description ?? "", "", "## Fields", "", fields(manifest, ctx), ""];
   body.push("`permissions` holds entries of the permission vocabulary (see Permissions).", "");
   body.push(...typesSection(ctx.types, ctx));
-  return page("Plugin manifest", "Every plugin.json field, from specs/plugin/v0.", body);
+  return page("App manifest", "Every app.json field, from specs/app/v0.", body);
 }
 
 /** A spec's page: its schemas' descriptions, then every type it defines, in file order. */
@@ -327,8 +327,8 @@ function renderBrain(root) {
 
 const INDEX = [
   ["[Bridge](bridge/)", "`specs/bridge/v0`", "Methods: params, result, errors, permission; events"],
-  ["[Permissions](permissions/)", "`specs/plugin/v0`", "The vocabulary and what each covers"],
-  ["[Plugin manifest](manifest/)", "`specs/plugin/v0`", "Every `plugin.json` field"],
+  ["[Permissions](permissions/)", "`specs/app/v0`", "The vocabulary and what each covers"],
+  ["[App manifest](manifest/)", "`specs/app/v0`", "Every `app.json` field"],
   ["[Brain API](brain/)", "`specs/brain/v0/openapi.yaml`", "Endpoints, responses and schemas"],
   ...TYPED.map(([t, f]) => [`[${t}](${slug(t)}/)`, code(`specs/${f}`), "Every type it defines"]),
 ];
@@ -374,7 +374,7 @@ export function missing(root, out) {
   const expected = [
     ...scan("bridge/v0", "method").map(heading("bridge.md", "method")),
     ...scan("bridge/v0", "event").map(heading("bridge.md", "event")),
-    ...scan("plugin/v0", "permission").map(heading("permissions.md", "permission")),
+    ...scan("app/v0", "permission").map(heading("permissions.md", "permission")),
     ...[...ids].map((m) => heading("brain.md", "endpoint")(m[1])),
     ...fieldNames.map((f) => ["manifest.md", "field", f, `| ${code(f)} |`]),
   ];

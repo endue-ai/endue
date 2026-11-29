@@ -1,6 +1,6 @@
 //! Commands as agents' tools (ADR 0088): a registration takes what it leaves out from the manifest,
 //! an agent command needs a description and an irreversible one never reads only, and cmd.tools
-//! lists the agent commands an agent's allowlist could let it run (an installed plugin's as granted,
+//! lists the agent commands an agent's allowlist could let it run (an installed app's as granted,
 //! ADR 0268), or another caller's grants cover.
 
 mod support;
@@ -25,8 +25,8 @@ fn core_with(home: &Path, init: &str) -> Core {
 }
 
 /// `example.git`: a read-only agent command with schemas, an irreversible one, and one for people.
-fn git_plugin(core: &Core, home: &Path) {
-    let dir = home.join("plugins/git");
+fn git_app(core: &Core, home: &Path) {
+    let dir = home.join("apps/git");
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>git</p>").unwrap();
     let manifest = json!({ "id": GIT, "version": "0.1.0", "kind": "ui", "entry": "ui/index.html",
@@ -39,8 +39,8 @@ fn git_plugin(core: &Core, home: &Path) {
             { "id": "example.git.push", "title": "Git: push", "description": "Push the branch.",
               "agent": true, "irreversible": true },
             { "id": "example.git.open", "title": "Git: open" } ] } });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    core.install_plugin(&dir, false);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    core.install_app(&dir, false);
     for id in ["example.git.state", "example.git.push", "example.git.open"] {
         call(core, GIT, "cmd.register", json!({ "id": id, "title": id })).unwrap();
     }
@@ -66,7 +66,7 @@ fn commands_of(tools: &[Value]) -> Vec<&str> {
 fn a_registration_takes_what_it_leaves_out_from_the_manifest() {
     let home = home("agent-cmd-manifest");
     let core = core_with(&home, "");
-    git_plugin(&core, &home);
+    git_app(&core, &home);
     grant(&core, "desk", every_command());
     let listed = call(
         &core,
@@ -104,7 +104,7 @@ fn a_registration_takes_what_it_leaves_out_from_the_manifest() {
 fn an_agent_command_needs_a_description_and_an_irreversible_one_never_reads_only() {
     let home = home("agent-cmd-rules");
     let core = core_with(&home, "");
-    git_plugin(&core, &home);
+    git_app(&core, &home);
     let bare = json!({ "id": "example.git.blame", "title": "Blame", "agent": true });
     let refused = call(&core, GIT, "cmd.register", bare).unwrap_err();
     assert_eq!(refused.code, ErrorCode::InvalidParams);
@@ -139,7 +139,7 @@ fn an_agent_command_needs_a_description_and_an_irreversible_one_never_reads_only
 fn a_caller_that_is_no_agent_sees_the_tools_its_grants_cover() {
     let home = home("agent-cmd-callers");
     let core = core_with(&home, "");
-    git_plugin(&core, &home);
+    git_app(&core, &home);
     assert!(tools(&core, NOTES, json!({})).is_empty());
     grant(
         &core,
@@ -165,13 +165,13 @@ fn a_caller_that_is_no_agent_sees_the_tools_its_grants_cover() {
 fn an_agent_sees_what_its_allowlist_could_let_it_run_and_what_it_holds() {
     let home = home("agent-cmd-agent");
     let core = core_with(&home, "");
-    git_plugin(&core, &home);
+    git_app(&core, &home);
     let shown = tools(&core, MIRA, json!({}));
     assert_eq!(
         commands_of(&shown),
         ["example.git.state", "example.git.push"]
     );
-    // The person installed the plugin, so an agent runs its commands without a grant (ADR 0268).
+    // The person installed the app, so an agent runs its commands without a grant (ADR 0268).
     assert!(shown.iter().all(|t| t["granted"] == true), "{shown:?}");
     assert!(query(&core, MIRA).is_empty());
 
@@ -187,7 +187,7 @@ fn an_agent_sees_what_its_allowlist_could_let_it_run_and_what_it_holds() {
 fn a_tool_goes_when_its_provider_unregisters_it() {
     let home = home("agent-cmd-gone");
     let core = core_with(&home, "");
-    git_plugin(&core, &home);
+    git_app(&core, &home);
     call(
         &core,
         GIT,

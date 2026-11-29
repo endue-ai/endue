@@ -1,7 +1,7 @@
-/// Host interface for endue logic plugins (Wasm components).
+/// Host interface for endue logic apps (Wasm components).
 ///
 /// A subset of the endue bridge (specs/bridge/v0): every function here is one bridge method, named
-/// `<interface>.<function>` there. Calls carry no scope argument; the host attaches the plugin's
+/// `<interface>.<function>` there. Calls carry no scope argument; the host attaches the app's
 /// granted permission from its manifest, and anything not granted fails with permission-denied.
 package desk:host@0.0.0;
 
@@ -119,7 +119,7 @@ interface perm {
 
   record grant {
     grant-id: string,
-    /// The permission as JSON, in the vocabulary of specs/plugin/v0/permission.schema.json.
+    /// The permission as JSON, in the vocabulary of specs/app/v0/permission.schema.json.
     permission: string,
   }
 
@@ -148,7 +148,7 @@ interface store {
   get: func(key: string) -> result<option<string>, error>;
 
   /// bridge: store.set. The value is JSON text, 64 KiB at most. Values outlive the instance: a
-  /// reloaded plugin reads what the one before it wrote.
+  /// reloaded app reads what the one before it wrote.
   set: func(key: string, value: string) -> result<_, error>;
 }
 
@@ -184,21 +184,21 @@ interface cmd {
     message: string,
   }
 
-  /// bridge: cmd.register. Adds or updates one of the plugin's commands; the plugin becomes its
+  /// bridge: cmd.register. Adds or updates one of the app's commands; the app becomes its
   /// provider and hears each invocation through the `on-command` export.
   register: func(command: command) -> result<_, error>;
 
   /// bridge: cmd.unregister
   unregister: func(id: string) -> result<_, error>;
 
-  /// bridge: cmd.list. The commands the plugin's `cmd:invoke` grant covers, with their providers.
+  /// bridge: cmd.list. The commands the app's `cmd:invoke` grant covers, with their providers.
   %list: func() -> result<list<command-info>, error>;
 
   /// bridge: cmd.invoke. `args-json` is JSON object text. Returns the invocation id at once; the
   /// answer arrives as a `cmd.answered` event.
   invoke: func(id: string, args-json: option<string>) -> result<string, error>;
 
-  /// bridge: cmd.answer. Answers one invocation of the plugin's own commands, once: `ok` carries
+  /// bridge: cmd.answer. Answers one invocation of the app's own commands, once: `ok` carries
   /// the result as JSON text.
   answer: func(invocation-id: string, outcome: result<string, failure>) -> result<_, error>;
 }
@@ -225,13 +225,13 @@ interface settings {
   }
 
   /// bridge: settings.get. The value is JSON text, none when the key was never set. `owner` none
-  /// is the plugin's own; another owner needs a `settings:read` grant.
+  /// is the app's own; another owner needs a `settings:read` grant.
   get: func(key: string, owner: option<string>) -> result<option<string>, error>;
 
-  /// bridge: settings.set. Writes one of the plugin's own settings: JSON text, 64 KiB at most.
+  /// bridge: settings.set. Writes one of the app's own settings: JSON text, 64 KiB at most.
   set: func(key: string, value: string) -> result<_, error>;
 
-  /// bridge: settings.list. False: the plugin's own settings. True: every setting its
+  /// bridge: settings.list. False: the app's own settings. True: every setting its
   /// `settings:read` grant covers, whoever owns it.
   %list: func(others: bool) -> result<list<setting>, error>;
 }
@@ -257,7 +257,7 @@ interface log {
     fields: option<string>,
   }
 
-  /// bridge: log.write. Adds an entry to the plugin's own channel; `fields` is JSON object text.
+  /// bridge: log.write. Adds an entry to the app's own channel; `fields` is JSON object text.
   write: func(level: level, message: string, fields: option<string>) -> result<_, error>;
 
   /// bridge: log.tail. The latest entries, oldest first: of one channel, or with `channel` none of
@@ -265,8 +265,8 @@ interface log {
   tail: func(channel: option<string>, count: option<u32>) -> result<list<entry>, error>;
 }
 
-/// What a logic plugin may import, and what it exports.
-world plugin {
+/// What a logic app may import, and what it exports.
+world app {
   use types.{error};
 
   import fs;
@@ -279,11 +279,11 @@ world plugin {
   import settings;
   import log;
 
-  /// Called after the plugin is loaded and after every reload. Not a bridge method: the host calls
+  /// Called after the app is loaded and after every reload. Not a bridge method: the host calls
   /// it, so it is a world function rather than an interface, as are the two below.
   export start: func() -> result<_, error>;
 
-  /// Called for each invocation of one of the plugin's own commands. The plugin answers through
+  /// Called for each invocation of one of the app's own commands. The app answers through
   /// `cmd.answer` with `invocation-id`; `args-json` is JSON object text, `{}` without args.
   export on-command: func(
     invocation-id: string,
@@ -291,7 +291,7 @@ world plugin {
     args-json: string,
   ) -> result<_, error>;
 
-  /// Called for each event the plugin hears: those about its own work (`cmd.answered`,
+  /// Called for each event the app hears: those about its own work (`cmd.answered`,
   /// `settings.changed`, `perm.changed`) and those it subscribed to. `data-json` is JSON text.
   export on-event: func(name: string, data-json: string) -> result<_, error>;
 }

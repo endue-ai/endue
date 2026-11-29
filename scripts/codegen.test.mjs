@@ -50,14 +50,14 @@ describe("codegen", () => {
   it("emits the init.yaml types from specs/init/v0", () => {
     const rust = first["crates/desk-bridge/src/generated.rs"];
     const ts = first["packages/bridge/src/generated.ts"];
-    for (const name of ["InitDocument", "InitPlugins", "InitSync"]) {
+    for (const name of ["InitDocument", "InitApps", "InitSync"]) {
       assert.match(rust, new RegExp(`pub struct ${name} \\{`), `${name} in Rust`);
       assert.match(ts, new RegExp(`export interface ${name} \\{`), `${name} in TypeScript`);
     }
     assert.match(rust, /"https:\/\/endue\.ai\/specs\/init\/v0\/init\.schema\.json"/);
   });
 
-  it("emits the item, view and connector types, and the new plugin kinds and permission", () => {
+  it("emits the item, view and connector types, and the new app kinds and permission", () => {
     const rust = first["crates/desk-bridge/src/generated.rs"];
     const ts = first["packages/bridge/src/generated.ts"];
     for (const name of [
@@ -75,12 +75,12 @@ describe("codegen", () => {
       assert.match(rust, new RegExp(`pub enum ${name} \\{`), `${name} in Rust`);
       assert.match(ts, new RegExp(`export type ${name} =`), `${name} in TypeScript`);
     }
-    const kinds = /pub enum PluginKind \{[^}]*\}/.exec(rust)?.[0] ?? "";
+    const kinds = /pub enum AppKind \{[^}]*\}/.exec(rust)?.[0] ?? "";
     for (const kind of ["connector", "view", "theme", "design-system", "pack", "native"])
-      assert.ok(kinds.includes(`#[serde(rename = "${kind}")]`), `PluginKind ${kind} in Rust`);
+      assert.ok(kinds.includes(`#[serde(rename = "${kind}")]`), `AppKind ${kind} in Rust`);
     assert.match(
       ts,
-      /export type PluginKind =[^;]*"connector"\s*\|\s*"view"\s*\|\s*"theme"\s*\|\s*"design-system"\s*\|\s*"pack"\s*\|\s*"native";/,
+      /export type AppKind =[^;]*"connector"\s*\|\s*"view"\s*\|\s*"theme"\s*\|\s*"design-system"\s*\|\s*"pack"\s*\|\s*"native";/,
     );
     for (const file of ["item/v0/item", "item/v0/query", "view/v0/view", "connector/v0/connector"])
       assert.ok(

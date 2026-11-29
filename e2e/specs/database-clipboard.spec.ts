@@ -1,11 +1,11 @@
 // A copy from endue.database reaches the system clipboard when the person asks for it in the
-// palette (#504, ADR 0318). The palette runs the command in another page, so the plugin's page has
+// palette (#504, ADR 0318). The palette runs the command in another page, so the app's page has
 // no key or press of its own to write with: the shell gives it one for a command the palette runs or
 // a question it answers, and lends it the focus when another window is in use. A clipboard call
 // the person did not start is refused at once, never left hanging. A copy past 100,000 cells asks
-// first in the palette. Every check reads the clipboard back through a paste in the plugin's page
+// first in the palette. Every check reads the clipboard back through a paste in the app's page
 // (Mod+V, whose event carries the text and the HTML the clipboard holds) and, on macOS, `pbpaste`
-// too. The keys are winit's, fed to the compositor (support/compositor.ts); the plugin opens a
+// too. The keys are winit's, fed to the compositor (support/compositor.ts); the app opens a
 // SQLite file the spec writes with `sqlite3`, and is skipped where there is none.
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
@@ -65,7 +65,7 @@ async function paletteAsks(title: string) {
 /** Mod+K, the command picked by its words, then each answer typed and picked in turn. */
 async function fromPalette(words: string, ...answers: Array<[title: string, typed: string]>) {
   await chord(MOD, "k", "KeyK");
-  await paletteAsks("Search Desk");
+  await paletteAsks("Search endue");
   await type(words);
   await browser.waitUntil(async () => (await palette()).rows[0] === `Database: ${words}`, {
     timeout: 10_000,
@@ -92,7 +92,7 @@ async function says(text: string) {
   });
 }
 
-/** A point of the plugin's page in the window: the middle of `selector`'s box, once in sight. */
+/** A point of the app's page in the window: the middle of `selector`'s box, once in sight. */
 async function spot(selector: string): Promise<[number, number]> {
   let at: [number, number] | undefined;
   let middle: unknown;
@@ -115,18 +115,18 @@ async function spot(selector: string): Promise<[number, number]> {
   return at;
 }
 
-/** Make `plugin`'s window the one in use. */
-async function inUse(plugin: string) {
+/** Make `app`'s window the one in use. */
+async function inUse(app: string) {
   await browser.waitUntil(
     async () => {
-      await run("desk.display.show", { plugin });
-      return byId(await deskNow(), plugin)?.focused === true;
+      await run("desk.display.show", { app });
+      return byId(await deskNow(), app)?.focused === true;
     },
-    { timeout: 15_000, interval: 300, timeoutMsg: `${plugin} is not shown and in use` },
+    { timeout: 15_000, interval: 300, timeoutMsg: `${app} is not shown and in use` },
   );
 }
 
-/** What a paste in the plugin's grid reads: Mod+V, its event caught before the plugin's. */
+/** What a paste in the app's grid reads: Mod+V, its event caught before the app's. */
 async function pasted(): Promise<{ text: string; html: string }> {
   await inUse(DATABASE);
   await click(await spot("#result [role=gridcell]"));
@@ -156,7 +156,7 @@ async function pasted(): Promise<{ text: string; html: string }> {
       );
       return got !== undefined;
     },
-    { timeout: 10_000, timeoutMsg: "Mod+V pasted nothing in the plugin's page" },
+    { timeout: 10_000, timeoutMsg: "Mod+V pasted nothing in the app's page" },
   );
   return got as { text: string; html: string };
 }
@@ -189,7 +189,7 @@ const forget = (text: string) => {
           `insert into wide select ${columns.map(() => "i").join(", ")} from n;`,
         ].join("\n"),
       ]);
-      await run("desk.plugins.open", { plugin: DATABASE });
+      await run("desk.apps.open", { app: DATABASE });
       await windowUntil(DATABASE, (w) => !w.hidden, "the database window shows");
       // The window in use fills the app, so its grid is in sight whatever the first layout gave it.
       await inUse(DATABASE);
@@ -253,7 +253,7 @@ const forget = (text: string) => {
 
     it("Copy as CSV from the palette while another window is in use", async () => {
       forget("before");
-      await run("desk.plugins.open", { plugin: HELLO });
+      await run("desk.apps.open", { app: HELLO });
       await windowUntil(HELLO, (w) => !w.hidden, "the hello window shows");
       await inUse(HELLO);
       await fromPalette("copy the result as", ["Database: copy the result as", "csv"]);

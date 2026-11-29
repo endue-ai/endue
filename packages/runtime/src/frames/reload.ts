@@ -1,10 +1,10 @@
 /**
- * A plugin frame's reload (a hot reload on `plugin.changed`, ADR 0012) waits until what the frame
+ * An app frame's reload (a hot reload on `app.changed`, ADR 0012) waits until what the frame
  * already sent has reached the desk. Chromium hands the desk a message from a page that has gone with
- * no `source`, and the desk drops a message it cannot tell from another plugin's (ADR 0012): the
- * desk:state a plugin set just before the reload was lost, and the frame came back with an older one.
+ * no `source`, and the desk drops a message it cannot tell from another app's (ADR 0012): the
+ * desk:state an app set just before the reload was lost, and the frame came back with an older one.
  * A frame's messages reach the desk in the order it posted them, and the SDK answers a ping by itself
- * from its import (`plugin-sdk/src/ping.ts`, #39), so once the frame's own pong is in, everything it
+ * from its import (`app-sdk/src/ping.ts`, #39), so once the frame's own pong is in, everything it
  * sent before has arrived from its window. A frame that has not answered within DRAIN_MS (wedged, its
  * next page still loading, or an SDK from before #39) reloads all the same, and one that is not on the
  * page or has not said hello reloads at once: it has nothing on its way.

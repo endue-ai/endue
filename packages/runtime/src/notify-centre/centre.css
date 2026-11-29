@@ -224,7 +224,7 @@
   font-size: var(--desk-text-xs);
 }
 
-.desk-notify-plugin {
+.desk-notify-app {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

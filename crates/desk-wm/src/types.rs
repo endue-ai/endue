@@ -125,7 +125,7 @@ impl Restore {
 
 /// One tab of a window (ADR 0270): its id (`p1`, `p2`, ..., the ids panes had, so a saved layout
 /// and `desk.windows.list` keep theirs) and the view it shows: `"calendar"`, `"launcher"`,
-/// `"agent:<id>"`, `"plugin:<key>"`, ... The operations on a window's tabs are the tabs module's.
+/// `"agent:<id>"`, `"app:<key>"`, ... The operations on a window's tabs are the tabs module's.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Tab {
     pub id: String,
@@ -195,7 +195,7 @@ fn stored_tabs<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<Tab>
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Placement {
     pub id: String,
-    pub plugin: String,
+    pub app: String,
     pub x: f64,
     pub y: f64,
     pub w: f64,
@@ -229,10 +229,10 @@ pub struct Placement {
 
 impl Placement {
     /// A normal, unpinned window of one pane at `rect`.
-    pub fn new(id: impl Into<String>, plugin: impl Into<String>, rect: Rect) -> Self {
+    pub fn new(id: impl Into<String>, app: impl Into<String>, rect: Rect) -> Self {
         Self {
             id: id.into(),
-            plugin: plugin.into(),
+            app: app.into(),
             x: rect.x,
             y: rect.y,
             w: rect.w,
@@ -277,7 +277,7 @@ impl Placement {
     }
 }
 
-/// A plugin surface the runtime handed to the window manager: its window's slot, kept while it
+/// An app surface the runtime handed to the window manager: its window's slot, kept while it
 /// stays mounted, the pan its desktop had when it arrived (`at`) and the app's free area then
 /// (`area`, #158), so the slot opens in sight and inside the app.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

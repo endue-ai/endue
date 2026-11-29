@@ -8,31 +8,31 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-Everything a person, a plugin, an agent or the CLI does goes through one command registry (ADR 0017),
+Everything a person, an app, an agent or the CLI does goes through one command registry (ADR 0017),
 and since ADR 0076 every write over a file keeps the bytes it replaced. Command undo was an open question
 in `docs/ko/desk-requirements.md`: Mod+Z inside a frame undoes that frame's own text, but nothing undoes
 "delete this note", "extract this archive" or a file an agent rewrote. Where does undo live, who can
-undo what, and what does a plugin have to write for its commands to be undoable?
+undo what, and what does an app have to write for its commands to be undoable?
 
 ## Decision Drivers
 
-* One Mod+Z for the desk: the person does not need to know which plugin or agent did the last thing
-* A plugin declares its inverse as data; the desk keeps the history, not each plugin
-* Every file write is undoable without plugin work, since the core already keeps its before-image
+* One Mod+Z for the desk: the person does not need to know which app or agent did the last thing
+* An app declares its inverse as data; the desk keeps the history, not each app
+* Every file write is undoable without app work, since the core already keeps its before-image
 * The same grants decide who may undo as who may run the inverse
 * Additive to bridge v0 (ADR 0004)
 
 ## Considered Options
 
 * One desk-level stack in the core, fed by the registry: `undo` names the inverse command
-* One stack per plugin (as Emacs keeps one per buffer), each plugin's Mod+Z its own
-* Undo only inside plugins, the desk doing nothing
+* One stack per app (as Emacs keeps one per buffer), each app's Mod+Z its own
+* Undo only inside apps, the desk doing nothing
 * A transaction log of bridge calls the core replays backwards
 
 ## Decision Outcome
 
 Chosen option: "one desk-level stack in the core", because the desk's commands cross buffers and
-callers: an agent's write, a CLI restore and a plugin's delete are one history to the person, and the
+callers: an agent's write, a CLI restore and an app's delete are one history to the person, and the
 registry already sees every invocation and its answer.
 
 * `contributes.commands[].undo` and `cmd.register`'s `undo` name the inverse, a command the same
@@ -59,18 +59,18 @@ registry already sees every invocation and its answer.
 
 ### Consequences
 
-* Good, because a plugin makes a command undoable with one manifest field and one inverse command, and
+* Good, because an app makes a command undoable with one manifest field and one inverse command, and
   every write is undoable without any.
 * Good, because who may undo is the grant model already in place: the runtime and the CLI hold
-  `cmd:invoke ["*"]`; a plugin needs a grant covering the inverse.
-* Bad, because the stack is the desk's: Mod+Z may undo something done in another plugin than the one in
+  `cmd:invoke ["*"]`; an app needs a grant covering the inverse.
+* Bad, because the stack is the desk's: Mod+Z may undo something done in another app than the one in
   front of the person. The notice names what was undone (#279).
 * Bad, because the stack is lost on quit; the file versions stay (ADR 0076) and `fs.restore` still
   reaches them.
-* Bad, because an inverse is only as good as its plugin: the core cannot check that it undoes.
+* Bad, because an inverse is only as good as its app: the core cannot check that it undoes.
 
 ## More Information
 
 Issue #276. `crates/desk-core/src/core_undo.rs` (the stack, cmd.undo, cmd.redo), `core_cmd.rs`
 (invocations and the push on an ok answer), `specs/bridge/v0/cmd.schema.json` (`UndoEntry`),
-`packages/bridge/src/stub-undo.ts` (the browser stub's copy). Mod+Z and the plugins' inverses are #279.
+`packages/bridge/src/stub-undo.ts` (the browser stub's copy). Mod+Z and the apps' inverses are #279.

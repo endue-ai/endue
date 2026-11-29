@@ -1,5 +1,5 @@
 //! The windows out of the canvas in the plan (#235, ADR 0205): each in an OS window of its own,
-//! drawn by nobody here, its plugins in sight for the live budget and seated at its OS window's
+//! drawn by nobody here, its apps in sight for the live budget and seated at its OS window's
 //! size (`Plan::seat`), whatever desktop is in front.
 
 use crate::desk::Desk;
@@ -15,18 +15,18 @@ pub struct OutWindow {
     pub desktop: String,
     /// Its OS window's frame, in points of the OS's desktop.
     pub frame: Rect,
-    /// The plugins it shows, first tab first.
-    pub plugins: Vec<String>,
-    /// Its title: its first plugin's, else its id.
+    /// The apps it shows, first tab first.
+    pub apps: Vec<String>,
+    /// Its title: its first app's, else its id.
     pub title: String,
     /// The window in use.
     pub focused: bool,
 }
 
 impl Plan {
-    /// The window out of the canvas that shows plugin `plugin`, if one does.
-    pub fn out_of(&self, plugin: &str) -> Option<&OutWindow> {
-        (self.out.iter()).find(|w| w.plugins.iter().any(|p| p == plugin))
+    /// The window out of the canvas that shows app `app`, if one does.
+    pub fn out_of(&self, app: &str) -> Option<&OutWindow> {
+        (self.out.iter()).find(|w| w.apps.iter().any(|p| p == app))
     }
 }
 
@@ -35,8 +35,8 @@ impl Desk {
     pub(super) fn out_plan(&self) -> Vec<OutWindow> {
         (self.out_windows().into_iter())
             .filter_map(|(desktop, p)| {
-                let plugins = self.plugins_of(&p);
-                let title = (plugins.first())
+                let apps = self.apps_of(&p);
+                let title = (apps.first())
                     .and_then(|id| self.adopted.iter().find(|a| &a.id == id))
                     .map_or_else(|| p.id.clone(), |a| a.title.clone());
                 Some(OutWindow {
@@ -44,7 +44,7 @@ impl Desk {
                     id: p.id,
                     desktop,
                     frame: p.out?,
-                    plugins,
+                    apps,
                     title,
                 })
             })

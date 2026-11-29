@@ -279,7 +279,7 @@ pub struct SurfaceDragStart {
     pub image: Option<SurfaceDragImage>,
 }
 
-/// A drag came over the surface. types is the offered types it accepts, never empty; from is the plugin the drag started in, os for a drag from the operating system, desk for the desk's own. The surface answers drag.status.
+/// A drag came over the surface. types is the offered types it accepts, never empty; from is the app the drag started in, os for a drag from the operating system, desk for the desk's own. The surface answers drag.status.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SurfaceDragEnter {
@@ -356,7 +356,7 @@ pub struct SurfaceDragDone {
     pub effect: SurfaceDropAnswer,
 }
 
-/// To the source: how its drag ended, the effect performed (none: refused or cancelled) and the plugin the items went to.
+/// To the source: how its drag ended, the effect performed (none: refused or cancelled) and the app the items went to.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SurfaceDragEnded {
@@ -732,10 +732,10 @@ pub struct SurfaceCursorChange {
     pub cursor: SurfaceCursor,
 }
 
-/// Whose content the surface draws: a plugin id, or desk for the desk's own system surfaces (palette, Eris, bars, settings).
+/// Whose content the surface draws: an app id, or desk for the desk's own system surfaces (palette, Eris, bars, settings).
 pub type SurfaceOwner = String;
 
-/// Which of the owner's surfaces to draw: the id of a surfaces entry of its plugin.json.
+/// Which of the owner's surfaces to draw: the id of a surfaces entry of its app.json.
 pub type SurfaceView = String;
 
 /// Make a surface and start drawing it. It starts shown unless hidden is true; it answers ready once it takes input, and attaches its first frame when it has one.
@@ -744,7 +744,7 @@ pub type SurfaceView = String;
 pub struct SurfaceCreate {
     pub r#type: SurfaceCreateType,
     pub surface: SurfaceId,
-    pub plugin: SurfaceOwner,
+    pub app: SurfaceOwner,
     pub view: SurfaceView,
     pub size: SurfaceSize,
     pub scale: SurfaceScale,
@@ -850,10 +850,10 @@ pub struct SurfaceTitle {
     pub title: String,
 }
 
-/// A page message as the plugin SDK and the desk's runtime post it: an object with a desk: type. The desk reads only its type; the rest is the message's own.
+/// A page message as the app SDK and the desk's runtime post it: an object with a desk: type. The desk reads only its type; the rest is the message's own.
 pub type SurfacePageMessage = serde_json::Map<String, serde_json::Value>;
 
-/// The desk posts message to the plugin, as it posts to a web plugin's frame: desk:init after the plugin's desk:hello, desk:ping, desk:theme, desk:command, desk:event.
+/// The desk posts message to the app, as it posts to a web app's frame: desk:init after the app's desk:hello, desk:ping, desk:theme, desk:command, desk:event.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SurfaceDeskMessage {
@@ -862,16 +862,16 @@ pub struct SurfaceDeskMessage {
     pub message: SurfacePageMessage,
 }
 
-/// The plugin posts message to the desk, as a web plugin's page posts to its parent: desk:hello once it listens, desk:ready once it is up, desk:pong for each desk:ping, desk:state to keep its state.
+/// The app posts message to the desk, as a web app's page posts to its parent: desk:hello once it listens, desk:ready once it is up, desk:pong for each desk:ping, desk:state to keep its state.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct SurfacePluginMessage {
-    pub r#type: SurfacePluginMessageType,
+pub struct SurfaceAppMessage {
+    pub r#type: SurfaceAppMessageType,
     pub surface: SurfaceId,
     pub message: SurfacePageMessage,
 }
 
-/// A message the compositor sends to a surface: its lifecycle, the release of its textures, its frame pace, input, IME, drag and drop, accessibility requests, and a native plugin's page messages.
+/// A message the compositor sends to a surface: its lifecycle, the release of its textures, its frame pace, input, IME, drag and drop, accessibility requests, and a native app's page messages.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum CompositorMessage {
@@ -908,7 +908,7 @@ pub enum CompositorMessage {
     SurfaceDesk(SurfaceDeskMessage),
 }
 
-/// A message a surface sends to the compositor: that it is ready or died, its title, its frames and frame rate, its cursor, the focus it hands back, its IME state, its drags, its accessibility tree, and a native plugin's page messages.
+/// A message a surface sends to the compositor: that it is ready or died, its title, its frames and frame rate, its cursor, the focus it hands back, its IME state, its drags, its accessibility tree, and a native app's page messages.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum SurfaceMessage {
@@ -926,7 +926,7 @@ pub enum SurfaceMessage {
     SurfaceDragStatus(SurfaceDragStatus),
     SurfaceDragDone(SurfaceDragDone),
     SurfaceA11yUpdate(SurfaceA11yUpdate),
-    SurfacePlugin(SurfacePluginMessage),
+    SurfaceApp(SurfaceAppMessage),
 }
 
 /// The compositor's name for one surface, unique while the desk runs. The compositor picks it in create; every later message about the surface carries it, so one connection can carry many surfaces.
@@ -1515,12 +1515,12 @@ pub enum SurfaceDeskMessageType {
     DeskMessage,
 }
 
-/// The `type` of [`SurfacePluginMessage`]: always `"plugin.message"`.
+/// The `type` of [`SurfaceAppMessage`]: always `"app.message"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
-pub enum SurfacePluginMessageType {
+pub enum SurfaceAppMessageType {
     #[default]
-    #[serde(rename = "plugin.message")]
-    PluginMessage,
+    #[serde(rename = "app.message")]
+    AppMessage,
 }
 
 /// The `kind` of [`SurfaceIoSurfaceHandle`]: always `"iosurface"`.

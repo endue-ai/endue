@@ -1,0 +1,43 @@
+{
+  "id": "desk.files",
+  "name": "Files",
+  "version": "0.1.0",
+  "kind": "policy",
+  "description": "Which app opens which file, recent files, saving, and what happens when a file changes on disk.",
+  "contributes": {
+    "settings": {
+      "desk.files.recent-max": {
+        "kind": "integer",
+        "default": 20,
+        "description": "How many recent files to remember."
+      },
+      "desk.files.fallback": {
+        "kind": "string",
+        "default": "endue.data",
+        "description": "The app that opens a file no rule names: it reads the format from the first bytes and shows the file's details when it cannot show the file. A name without an extension opens as text first. Empty: such a file does not open."
+      },
+      "desk.files.on-change": {
+        "kind": "string",
+        "default": "reload",
+        "choices": ["reload", "ask", "ignore"],
+        "description": "A file changed on disk: reload it when it has no unsaved changes (and ask when it has), always ask, or do nothing."
+      },
+      "desk.files.window": {
+        "kind": "string",
+        "default": "per-file",
+        "choices": ["per-file", "shared"],
+        "description": "Where an opener that can show each file in a window of its own (Images, Notes, Data) opens a file: in a window of its own, or in the opener's one window, which then shows them all."
+      },
+      "desk.files.history-max-bytes": {
+        "kind": "integer",
+        "default": 268435456,
+        "description": "How many bytes the history of earlier versions may hold in all; the oldest versions go first."
+      },
+      "desk.files.history-max-versions": {
+        "kind": "integer",
+        "default": 50,
+        "description": "How many earlier versions of each file the desk keeps; 0 keeps none."
+      }
+    }
+  }
+}

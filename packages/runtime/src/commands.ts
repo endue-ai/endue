@@ -1,12 +1,12 @@
 /**
  * The desk's side of the command registry (ADR 0017). The registry is the core's (bridge cmd.*):
- * the runtime registers its built-in commands there as `desk` while the policy plugin that owns each
- * is on, answers their cmd.invoked events, and runs every command, its own or a plugin's, with
+ * the runtime registers its built-in commands there as `desk` while the policy app that owns each
+ * is on, answers their cmd.invoked events, and runs every command, its own or an app's, with
  * cmd.invoke. Keys and the palette read a mirror of the registry kept current from cmd.changed.
  */
 import type { BridgeClient, BridgeEvent, CmdAnsweredData } from "@endue-ai/bridge";
 
-/** Who runs a command: a plugin by id, or the person (keys, the palette's runs for them) when absent. */
+/** Who runs a command: an app by id, or the person (keys, the palette's runs for them) when absent. */
 export interface CommandCaller {
   caller?: string;
   /** The core verified the named file came from a person's choice. */
@@ -19,7 +19,7 @@ export interface CommandSpec {
   /** Its title, or a function read at each registration: a title in the desk's language (ADR 0250). */
   title: string | (() => string);
   keywords?: string[];
-  /** The policy plugin the command belongs to; `desk` is the runtime itself and is always on. */
+  /** The policy app the command belongs to; `desk` is the runtime itself and is always on. */
   owner: string;
   run: CommandHandler;
   /** What agents read of the command when it is one of their tools (ADR 0088). */
@@ -49,7 +49,7 @@ export interface CommandInfo {
   id: string;
   title: string;
   keywords: string[];
-  /** The caller that provides it: `desk` for built-ins, else a plugin id. */
+  /** The caller that provides it: `desk` for built-ins, else an app id. */
   provider: string;
   /** It answers data and changes nothing the person keeps. */
   readOnly?: boolean;
@@ -125,9 +125,9 @@ export class Commands {
     };
   }
 
-  /** The plugins that are on: their built-in commands are registered, the others unregistered. */
-  setActive(plugins: Iterable<string>): void {
-    this.#active = new Set([DESK, ...plugins]);
+  /** The apps that are on: their built-in commands are registered, the others unregistered. */
+  setActive(apps: Iterable<string>): void {
+    this.#active = new Set([DESK, ...apps]);
     this.#schedule();
   }
 
@@ -146,7 +146,7 @@ export class Commands {
   }
 
   /**
-   * Watch the built-ins the core asks this desk to run, whoever asked (the person, a plugin, an
+   * Watch the built-ins the core asks this desk to run, whoever asked (the person, an app, an
    * agent as `agent:<id>`): Eris's errands read which window a command of hers names (ADR 0271).
    */
   watchRuns(watcher: RunWatcher): () => void {
@@ -194,7 +194,7 @@ export class Commands {
     return () => this.#listeners.delete(listener);
   }
 
-  /** Registry changes, including plugins enabled or disabled while settings is open. */
+  /** Registry changes, including apps enabled or disabled while settings is open. */
   onChange(listener: () => void): () => void {
     this.#changes.add(listener);
     return () => this.#changes.delete(listener);
@@ -322,7 +322,7 @@ export class Commands {
 
   /**
    * One pass: the calls of each step go out together, not one after another. At start the listed
-   * policy plugins bring dozens of built-ins while the plugin frames load, and one call waiting for
+   * policy apps bring dozens of built-ins while the app frames load, and one call waiting for
    * the answer of the one before took the core's round trip that many times.
    */
   async #sync(): Promise<void> {

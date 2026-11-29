@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { Buffers, baseName } from "./buffers";
 import { opener } from "./policies/files";
 
-const buffer = (id: string, plugin: string, extra: { path?: string; modified?: boolean } = {}) => ({
+const buffer = (id: string, app: string, extra: { path?: string; modified?: boolean } = {}) => ({
   id,
   name: id,
-  plugin,
+  app,
   modified: false,
   surface: false,
   ...extra,
@@ -24,24 +24,24 @@ describe("Buffers", () => {
     expect(list.current()?.id).toBe("b");
   });
 
-  it("finds buffers by path and plugin, and updates them", () => {
+  it("finds buffers by path and app, and updates them", () => {
     const list = new Buffers();
     list.add(buffer("file:~/a.md", "example.notes", { path: "~/a.md" }));
     list.add(buffer("surface:example.chat", "example.chat"));
     expect(list.byPath("~/a.md")?.id).toBe("file:~/a.md");
-    expect(list.ofPlugin("example.chat").map((b) => b.id)).toEqual(["surface:example.chat"]);
+    expect(list.ofApp("example.chat").map((b) => b.id)).toEqual(["surface:example.chat"]);
     expect(list.update("file:~/a.md", { modified: true })?.modified).toBe(true);
     expect(list.update("missing", { modified: true })).toBeUndefined();
   });
 
   it("steps through buffers in a stable order, wrapping around", () => {
     const list = new Buffers();
-    for (const [id, plugin] of [
+    for (const [id, app] of [
       ["b", "p2"],
       ["a", "p1"],
       ["c", "p2"],
     ] as const)
-      list.add(buffer(id, plugin));
+      list.add(buffer(id, app));
     expect(list.step("a", 1)?.id).toBe("b");
     expect(list.step("c", 1)?.id).toBe("a");
     expect(list.step("a", -1)?.id).toBe("c");
@@ -64,13 +64,13 @@ describe("Buffers", () => {
     };
     const off = list.guard(first);
     list.guard(second);
-    expect(await list.mayGo("close", { plugins: ["p1"] })).toBe(false);
+    expect(await list.mayGo("close", { apps: ["p1"] })).toBe(false);
     expect(await list.mayGo("quit")).toBe(true);
     // Nothing goes with a window that shows no buffer: no guard is asked.
-    expect(await list.mayGo("close", { plugins: ["p3"] })).toBe(true);
+    expect(await list.mayGo("close", { apps: ["p3"] })).toBe(true);
     expect(told).toEqual(["close:a", "quit:a,b", "second"]);
     off();
-    expect(await list.mayGo("close", { plugins: ["p1"] })).toBe(true);
+    expect(await list.mayGo("close", { apps: ["p1"] })).toBe(true);
   });
 
   it("tells listeners about every change", () => {
@@ -86,9 +86,9 @@ describe("Buffers", () => {
 
 describe("opener and baseName", () => {
   const rules = [
-    { pattern: "**/Makefile", plugin: "example.make", owner: "example.make" },
-    { pattern: "*.md", plugin: "example.notes", owner: "example.notes" },
-    { pattern: "*", plugin: "example.text", owner: "example.text" },
+    { pattern: "**/Makefile", app: "example.make", owner: "example.make" },
+    { pattern: "*.md", app: "example.notes", owner: "example.notes" },
+    { pattern: "*", app: "example.text", owner: "example.text" },
   ];
 
   it("asks the rules in order: patterns with a slash see the path, others the name", () => {

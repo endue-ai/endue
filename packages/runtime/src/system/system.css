@@ -164,7 +164,7 @@
   z-index: 0;
 }
 
-/* The runtime under the mode layer: plugin surfaces and the status line, blocking nothing else. */
+/* The runtime under the mode layer: app surfaces and the status line, blocking nothing else. */
 .layer-desk.desk {
   position: absolute;
   inset: 0;
@@ -221,7 +221,7 @@
   text-overflow: ellipsis;
 }
 /* A notice is a card over whatever lies under it, edged in its level's colour: one line until it is
-   pointed at or focused, then the whole of it (safe mode names every plugin it held off), scrolling
+   pointed at or focused, then the whole of it (safe mode names every app it held off), scrolling
    past half the app. One that stays until it is dismissed has a Dismiss button (notify policy). */
 .layer-desk .desk-status[data-level] {
   height: auto;
@@ -279,7 +279,7 @@
   color: var(--desk-text);
 }
 
-/* The palette (an overlay plugin) comes over the whole shell, the system layer included. */
+/* The palette (an overlay app) comes over the whole shell, the system layer included. */
 .layer-desk .desk-surface--overlay {
   position: fixed;
   z-index: var(--z-modal);

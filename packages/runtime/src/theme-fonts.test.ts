@@ -30,13 +30,15 @@ describe("the active theme's fonts in the shell", () => {
     applyThemeFonts(shell, [
       {
         family: "Literata",
-        url: "desk-plugin://localhost/example.paper/fonts/l.woff2?v=1",
+        url: "desk-app-surface://localhost/example.paper/fonts/l.woff2?v=1",
         weight: "200 900",
       },
     ]);
     const [face] = [...shell.faces];
     expect(face?.family).toBe("Literata");
-    expect(face?.source).toBe('url("desk-plugin://localhost/example.paper/fonts/l.woff2?v=1")');
+    expect(face?.source).toBe(
+      'url("desk-app-surface://localhost/example.paper/fonts/l.woff2?v=1")',
+    );
     expect(face?.descriptors).toMatchObject({ weight: "200 900", display: "swap" });
   });
 

@@ -38,7 +38,7 @@ manager. Three faults came of it.
   itself, for as long as the run lasts
 * The shell decides alone where a pan begins, from the scene: it cannot tell the page's own controls
   on the background apart from it
-* The page keeps every wheel and latches in its listener: a wheel over a plugin never reaches the
+* The page keeps every wheel and latches in its listener: a wheel over an app never reaches the
   page, so the run would still stop there, and each step still waits for the page
 * A run that lasts while the wheel's phase says so (`TouchPhase`): a mouse's wheel has no phase, and
   winit cannot tell a trackpad's momentum from a new gesture
@@ -52,7 +52,7 @@ other wheel off the page's round.
 * **The step** (`crates/desk-wm/src/edits.rs`): `{op: "pan-by", by}` moves the canvas of the desktop
   in front from where the window manager has it. The runtime's wheel sends it
   (`packages/runtime/src/shell/Pan.ts`); `pan` stays for a pan to a place (the reset, a restore).
-* **The run** (`crates/desk-wm/src/pan.rs`, `WheelLatch`; `apps/desk/shell/src/compositor_window/pan.rs`):
+* **The run** (`crates/desk-wm/src/pan.rs`, `WheelLatch`; `desktop/desk/shell/src/compositor_window/pan.rs`):
   a `pan-by` from the page begins a run at the pointer. A wheel of the run pans in the shell, in the
   turn of the event loop it arrives in, and reaches no page. The run ends 500 ms after its last wheel,
   once the pointer is more than 10 CSS pixels from where the run began, when a button goes down or

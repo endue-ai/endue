@@ -1,5 +1,5 @@
-// Copies the database plugin's SQL parser, PostgreSQL's own grammar through libpg_query built to
-// WebAssembly, from the npm package libpg-query's registry tarball into plugins/database/ui/vendor,
+// Copies the database app's SQL parser, PostgreSQL's own grammar through libpg_query built to
+// WebAssembly, from the npm package libpg-query's registry tarball into apps/database/ui/vendor,
 // with the licences of the wrapper (MIT), libpg_query (BSD-3-Clause) and PostgreSQL, and a VERSIONS
 // file that records every file's SHA-256 (ADR 0283). The tarball and the two licence files are pinned
 // by hash. The Emscripten glue becomes an ES module that never takes Node's paths, so a module worker
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { ROOT, sha256, untar } from "./vendor-sheetjs.mjs";
 
-export const VENDOR = join(ROOT, "plugins/database/ui/vendor");
+export const VENDOR = join(ROOT, "apps/database/ui/vendor");
 
 export const PACKAGE = "libpg-query";
 export const VERSION = "18.2.4";

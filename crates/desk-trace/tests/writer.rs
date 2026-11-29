@@ -85,7 +85,7 @@ fn core_phases_are_complete_events_in_microseconds_from_process_start() {
 }
 
 #[test]
-fn runtime_phases_land_on_the_process_clock_with_each_plugin_mount_on_its_own_track() {
+fn runtime_phases_land_on_the_process_clock_with_each_app_mount_on_its_own_track() {
     let origin = origin();
     let trace = Trace::new(origin);
     let start = origin.instant();
@@ -111,13 +111,13 @@ fn runtime_phases_land_on_the_process_clock_with_each_plugin_mount_on_its_own_tr
 
     let notes = named(&events, "mount endue.notes");
     let dock = named(&events, "mount endue.dock");
-    assert_eq!(notes["cat"], "plugin");
+    assert_eq!(notes["cat"], "app");
     assert_eq!(notes["ts"], 110_000);
     assert_eq!(notes["dur"], 30_500);
     assert_ne!(notes["tid"], dock["tid"]);
     assert_ne!(notes["tid"], restore["tid"]);
-    assert_eq!(thread_name(&events, &notes["tid"]), "plugin endue.notes");
-    assert_eq!(thread_name(&events, &dock["tid"]), "plugin endue.dock");
+    assert_eq!(thread_name(&events, &notes["tid"]), "app endue.notes");
+    assert_eq!(thread_name(&events, &dock["tid"]), "app endue.dock");
 
     // From the end of the core's last phase to the webview's time origin.
     let webview = named(&events, desk_trace::WEBVIEW_START);
@@ -131,16 +131,16 @@ fn a_later_runtime_report_replaces_the_earlier_one() {
     let origin = origin();
     let trace = Trace::new(origin);
     let time_origin = 1_000_000.0 + 100.0;
-    trace.runtime(time_origin, &[phase("plugin list", 5.0, 5.0)]);
+    trace.runtime(time_origin, &[phase("app list", 5.0, 5.0)]);
     trace.runtime(
         time_origin,
         &[
-            phase("plugin list", 5.0, 5.0),
+            phase("app list", 5.0, 5.0),
             phase(desk_trace::FIRST_FRAME, 800.0, 33.0),
         ],
     );
     let events = events(&trace);
-    let lists = events.iter().filter(|e| e["name"] == "plugin list").count();
+    let lists = events.iter().filter(|e| e["name"] == "app list").count();
     assert_eq!(lists, 1, "{events:#?}");
     assert_eq!(named(&events, desk_trace::FIRST_FRAME)["ts"], 900_000);
 }

@@ -1,4 +1,4 @@
-import type { PluginInfo } from "@endue-ai/bridge";
+import type { AppInfo } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { type CapabilitySource, catalogue, summarise } from "./capabilities";
 import { fakeDesk } from "./fixtures";
@@ -10,7 +10,7 @@ const registered = [
   { id: "endue.git.state", title: "Git · State", keywords: [], provider: "endue.git" },
 ];
 const policy = {
-  plugins: ["desk.display", "endue.git", "endue.notes"],
+  apps: ["desk.display", "endue.git", "endue.notes"],
   commands: [
     { id: "endue.git.state", title: "Git · State", owner: "endue.git" },
     { id: "endue.notes.new", title: "Notes · New note", owner: "endue.notes" },
@@ -27,12 +27,12 @@ const source: CapabilitySource = {
   contributed: () => policy.commands,
   bindings: () => bindings,
   keysOf: (id) => bindings.filter((b) => b.command === id).flatMap((b) => b.keys),
-  plugins: () => policy.plugins,
+  apps: () => policy.apps,
   windows: () => [{ id: "endue.git", title: "Git" }],
 };
 
 describe("what the person can do (ADR 0124)", () => {
-  it("lists every command, the desk's and the plugins', with its owner, keys and availability", () => {
+  it("lists every command, the desk's and the apps', with its owner, keys and availability", () => {
     expect(catalogue(source).commands).toEqual([
       {
         id: "desk.palette.open",
@@ -72,8 +72,8 @@ describe("what the person can do (ADR 0124)", () => {
     ]);
   });
 
-  it("lists the plugins that are on, with their commands, their window and the views they open", () => {
-    expect(catalogue(source).plugins).toEqual([
+  it("lists the apps that are on, with their commands, their window and the views they open", () => {
+    expect(catalogue(source).apps).toEqual([
       {
         id: "desk.display",
         title: "desk.display",
@@ -88,7 +88,7 @@ describe("what the person can do (ADR 0124)", () => {
         commands: 2,
         available: 2,
         open: true,
-        views: ["plugin:endue.git"],
+        views: ["app:endue.git"],
       },
       {
         id: "endue.notes",
@@ -101,8 +101,8 @@ describe("what the person can do (ADR 0124)", () => {
     ]);
   });
 
-  it("describes unmounted and excluded plugins with their declared tools", () => {
-    const plugin = (id: string, enabled: boolean, autoStart?: boolean): PluginInfo => ({
+  it("describes unmounted and excluded apps with their declared tools", () => {
+    const app = (id: string, enabled: boolean, autoStart?: boolean): AppInfo => ({
       id,
       status: "ready",
       enabled,
@@ -122,13 +122,13 @@ describe("what the person can do (ADR 0124)", () => {
     const catalogueWithOff = catalogue({
       ...source,
       installed: () => [
-        plugin("endue.docs", false, true),
-        plugin("endue.browser", false),
-        plugin("endue.reader", true),
+        app("endue.docs", false, true),
+        app("endue.browser", false),
+        app("endue.reader", true),
       ],
       mayMount: ({ id }) => id !== "endue.reader",
     });
-    expect(catalogueWithOff.plugins).toEqual(
+    expect(catalogueWithOff.apps).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: "endue.docs", state: "autoload" }),
         expect.objectContaining({
@@ -142,19 +142,19 @@ describe("what the person can do (ADR 0124)", () => {
     );
   });
 
-  it("sums it up for Eris's words: counts, then the plugins with something to offer, open ones first", () => {
+  it("sums it up for Eris's words: counts, then the apps with something to offer, open ones first", () => {
     expect(summarise(catalogue(source))).toEqual({
       commands: 5,
       available: 3,
       keyed: 3,
-      plugins: [
+      apps: [
         {
           id: "endue.git",
           title: "Git",
           commands: 2,
           available: 2,
           open: true,
-          views: ["plugin:endue.git"],
+          views: ["app:endue.git"],
         },
         { id: "endue.notes", title: "endue.notes", commands: 1, available: 0 },
       ],
@@ -171,12 +171,12 @@ describe("what the person can do (ADR 0124)", () => {
       total: number;
       available: number;
       commands: { id: string }[];
-      plugins: unknown[];
+      apps: unknown[];
     };
     const all = (await desk.run("desk.capabilities", {}, "eris")) as Answer;
     expect(all).toMatchObject({ total: 5, available: 3 });
     expect(all.commands.map((c) => c.id)).toContain("endue.notes.new");
-    expect(all.plugins).toHaveLength(3);
+    expect(all.apps).toHaveLength(3);
     const git = (await desk.run("desk.capabilities", { owner: "endue.git" }, "eris")) as Answer;
     expect(git.commands.map((c) => c.id)).toEqual(["endue.git.commit", "endue.git.state"]);
     const off = (await desk.run("desk.capabilities", { available: false }, "eris")) as Answer;

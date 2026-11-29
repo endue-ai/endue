@@ -1,0 +1,93 @@
+{
+  "id": "desk.universal",
+  "name": "Universal View",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "description": "Opens and builds universal views: entries from inline data, a file, a folder, a URL, another app or the desk's items, drawn as a timeline, calendar, board, list, text, chat or agent run; Eris previews the ones she makes here.",
+  "permissions": [
+    {
+      "permission": "data:read"
+    },
+    {
+      "permission": "fs:read",
+      "paths": ["${home}/**"]
+    },
+    {
+      "permission": "cmd:invoke",
+      "ids": ["*"]
+    },
+    {
+      "permission": "view:manage"
+    },
+    { "permission": "fs:read", "paths": ["/**"] },
+    { "permission": "net:fetch", "hosts": ["*"] }
+  ],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Universal View",
+      "placement": "overlay",
+      "hidden": true
+    }
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "desk.universal.open",
+        "title": "Open a universal view",
+        "keywords": [
+          "view",
+          "timeline",
+          "calendar",
+          "kanban",
+          "board",
+          "list",
+          "chat",
+          "agent",
+          "yaml"
+        ]
+      },
+      {
+        "id": "desk.universal.build",
+        "title": "Build a view…",
+        "keywords": [
+          "view",
+          "builder",
+          "make",
+          "board",
+          "timeline",
+          "calendar",
+          "list",
+          "source",
+          "map"
+        ]
+      },
+      {
+        "id": "desk.universal.close",
+        "title": "Close the universal view"
+      },
+      {
+        "id": "desk.universal.allow",
+        "title": "Allow the universal view's source",
+        "keywords": ["permission", "access"]
+      },
+      {
+        "id": "desk.universal.drafting",
+        "title": "Show that Eris is making a view",
+        "keywords": ["eris", "view", "draft"]
+      },
+      {
+        "id": "desk.universal.preview",
+        "title": "Preview a proposed universal view",
+        "keywords": ["eris", "view", "preview"]
+      },
+      {
+        "id": "desk.universal.folder",
+        "title": "A folder as universal data",
+        "keywords": ["folder", "files", "timeline"],
+        "readOnly": true
+      }
+    ]
+  }
+}

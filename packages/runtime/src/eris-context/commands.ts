@@ -13,13 +13,13 @@ import { reopenWindow } from "./reopen";
 
 const CLOSED: AgentSpec = {
   description:
-    "The windows the person closed recently, the last closed first (at most 20): each with its id, the plugin and title of what it showed, where it was in CSS pixels as when its desktop is in front, the desktop it was on, and when it closed. desk.windows.reopen brings one back.",
+    "The windows the person closed recently, the last closed first (at most 20): each with its id, the app and title of what it showed, where it was in CSS pixels as when its desktop is in front, the desktop it was on, and when it closed. desk.windows.reopen brings one back.",
   readOnly: true,
 };
 
 const REOPEN: AgentSpec = {
   description:
-    "Reopen a window the person closed: it comes back where it was, on the desktop it was on, with its size and panes, starts the plugins it showed and is the window in use. Without id, the last one closed. Use it when the person asks to bring back, undo closing or reopen a window.",
+    "Reopen a window the person closed: it comes back where it was, on the desktop it was on, with its size and panes, starts the apps it showed and is the window in use. Without id, the last one closed. Use it when the person asks to bring back, undo closing or reopen a window.",
   args: {
     type: "object",
     properties: {
@@ -31,13 +31,13 @@ const REOPEN: AgentSpec = {
 
 const CAPABILITIES: AgentSpec = {
   description:
-    "Everything the person can do on the desk: every command it knows (the desk's own and each plugin's) with its title, owner (desk or a plugin id), the keys that run it and whether it can run now, and the plugins that are on with how many commands each has, whether its window is open and the views it opens. Use it to answer what the person can do here, or to find the command for a request; filter by owner, a word, or availability.",
+    "Everything the person can do on the desk: every command it knows (the desk's own and each app's) with its title, owner (desk or an app id), the keys that run it and whether it can run now, and the apps that are on with how many commands each has, whether its window is open and the views it opens. Use it to answer what the person can do here, or to find the command for a request; filter by owner, a word, or availability.",
   args: {
     type: "object",
     properties: {
       owner: {
         type: "string",
-        description: "Only the commands of this owner: desk, or a plugin id.",
+        description: "Only the commands of this owner: desk, or an app id.",
       },
       query: { type: "string", description: "Only the commands whose id or title has this word." },
       available: {

@@ -99,13 +99,13 @@ fn a_press_puts_the_window_in_use_with_the_tab_it_shows() {
     assert_eq!(wm.in_use().1, Some(shown.as_str()));
 }
 
-/// `window` showing a plugin, with a second tab of that plugin, which it shows.
+/// `window` showing an app, with a second tab of that app, which it shows.
 fn common_tabs(desk: &mut desk_wm::Desk, window: &str) {
     for id in ["p.tabs", "p.tabs@2"] {
         desk.adopt(id, id, desk_wm::FREE);
     }
-    desk.show_in_tab(window, "p1", "plugin:p.tabs");
-    desk.add_tab(window, "plugin:p.tabs@2")
+    desk.show_in_tab(window, "p1", "app:p.tabs");
+    desk.add_tab(window, "app:p.tabs@2")
         .expect("a tab of its kind");
 }
 

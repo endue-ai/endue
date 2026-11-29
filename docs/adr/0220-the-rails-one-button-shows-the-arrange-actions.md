@@ -50,7 +50,7 @@ open", because it is what the person asked for and it leaves no button of the st
   the same, so the keyboard and a touch need no hover.
 * **Where it opens**: beside the rail, its bottom level with the button's bottom, so the list grows
   up from the rail's last button and stays inside the app at every size the desk supports.
-* **The part goes** (`desk_web::sender::PARTS`, `apps/desk/src/compositor-system.ts`): no
+* **The part goes** (`desk_web::sender::PARTS`, `desktop/desk/src/compositor-system.ts`): no
   `desk.arrange`. The button is in `desk.rail` and its popover in `desk.overlays`, as the rail's
   other popovers are.
 * **The canvas map** (`compositor_window/draw_map.rs`) moves into the corner the strip left: 24 px

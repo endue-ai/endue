@@ -17,7 +17,7 @@ of the key's setting, and how a command's args are asked.
 ## Considered Options
 
 * Groups: the palette fetches every window and settings row when it opens and matches them itself;
-  or the desk defines two palette providers of its own, as plugins contribute theirs.
+  or the desk defines two palette providers of its own, as apps contribute theirs.
 * The key: a setting the palette's manifest declares (`desk.palette` owning `shortcut`); or the
   runtime's own core setting `palette.shortcut`, read as `desk.palette.shortcut`.
 * Args: a form per command; or one question at a time in the palette's input.
@@ -25,7 +25,7 @@ of the key's setting, and how a command's args are asked.
 ## Decision Outcome
 
 * **The desk's own providers.** `desk.palette.providers` answers `desk.windows.find` ("Windows")
-  and `desk.settings.find` ("Settings") ahead of the plugins' providers, each while its command is
+  and `desk.settings.find` ("Settings") ahead of the apps' providers, each while its command is
   defined. They answer PaletteResults, so the palette needs no new kind of row and an agent can ask
   them too. A window's action is `desk.windows.focus`, which now brings the window's desktop to the
   front first; a setting's is `desk.settings.open { section, row }`, which scrolls to the row and
@@ -33,7 +33,7 @@ of the key's setting, and how a command's args are asked.
 * **`desk.palette.shortcut` is the runtime's own setting.** In the core its owner is `desk` and its
   key `palette.shortcut`, as `desk.update.channel` is `update.channel`: core settings belong to the
   caller that sets them, so only the runtime, which draws Settings, can write it. init.yaml cannot:
-  there `desk.palette.shortcut` names the palette plugin's keys (the longest owner wins), and an
+  there `desk.palette.shortcut` names the palette app's keys (the longest owner wins), and an
   init.yaml edit sends no `settings.changed`. The value is written in the shell's shortcut syntax
   (`CommandOrControl+Shift+Space`), as `endue.eris.shortcut` is. The shell reads it at start and on
   every `settings.changed` for it, so a change applies without a restart; `DESK_PALETTE_SHORTCUT`

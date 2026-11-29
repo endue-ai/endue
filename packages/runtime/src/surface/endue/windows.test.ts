@@ -15,7 +15,7 @@ afterEach(() => {
 
 async function mounted(body: "agent" | "space", id: string, lang: "en" | "ko" = "en") {
   const desk = testDesk(lang);
-  // The desk's commands, as the Agents plugin hears them: every run, in order.
+  // The desk's commands, as the Agents app hears them: every run, in order.
   const ran: { command: string; args?: unknown }[] = [];
   (desk.ctx as unknown as { runtime: Record<string, unknown> }).runtime.commands = {
     run: async (command: string, args?: unknown) => void ran.push({ command, args }),
@@ -252,7 +252,7 @@ describe("an endue agent's window (ADR 0411)", () => {
     pressIn(el, '[data-action="open-studio"]');
     await settle();
     const studio = (facet: string) => [
-      { command: "desk.plugins.open", args: { plugin: "endue.agents" } },
+      { command: "desk.apps.open", args: { app: "endue.agents" } },
       { command: "endue.agents.studio", args: { agent: MISO, facet } },
     ];
     expect(ran.slice(0, 4)).toEqual([...studio("prompt"), ...studio("settings")]);

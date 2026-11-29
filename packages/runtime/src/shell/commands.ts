@@ -1,5 +1,5 @@
 /**
- * The shell's commands, in the runtime's one registry (ADR 0017): keys, the composer and plugins
+ * The shell's commands, in the runtime's one registry (ADR 0017): keys, the composer and apps
  * all run these ids. Pane commands belong to desk.display; desktops, views, profiles, agents and
  * Eris's settings to desk.shell. Profiles and agents come and go, so their commands follow them.
  */
@@ -77,7 +77,7 @@ export function defineCommands(ctx: ShellCtx): () => void {
     ["new", "window", "surface", "새", "표면", "창"],
     () => newWindow(ctx),
   );
-  // Tabs (ADR 0270): another window of the plugin the focused window shows, in that window.
+  // Tabs (ADR 0270): another window of the app the focused window shows, in that window.
   display(
     "new-tab",
     () => ctx.tr("cmdNewTab"),

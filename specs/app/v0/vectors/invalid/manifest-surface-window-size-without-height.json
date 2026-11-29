@@ -1,0 +1,22 @@
+{
+  "target": "AppManifest",
+  "description": "a window's first size with a width alone",
+  "instance": {
+    "id": "example.app",
+    "name": "App",
+    "version": "0.1.0",
+    "kind": "ui",
+    "entry": "ui/index.html",
+    "surfaces": [
+      {
+        "id": "main",
+        "placement": "center",
+        "window": {
+          "size": {
+            "width": 480
+          }
+        }
+      }
+    ]
+  }
+}

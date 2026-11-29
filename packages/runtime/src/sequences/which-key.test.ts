@@ -20,7 +20,7 @@ const titles: Record<string, string> = {
 function desk() {
   const root = document.createElement("div");
   const frame = document.createElement("button");
-  frame.textContent = "a plugin frame";
+  frame.textContent = "an app frame";
   document.body.append(root, frame);
   const router = new ShortcutRouter({ platform: "other" });
   const ran: string[] = [];

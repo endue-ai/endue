@@ -8,7 +8,7 @@ mod support;
 use std::time::Duration;
 
 use desk_mcp::{
-    CALL_BRIDGE, LIST_COMMANDS, LIST_PLUGINS, Options, PROTOCOL_VERSIONS, RUN_COMMAND, SERVER_NAME,
+    CALL_BRIDGE, LIST_APPS, LIST_COMMANDS, Options, PROTOCOL_VERSIONS, RUN_COMMAND, SERVER_NAME,
 };
 use serde_json::{Value, json};
 use support::{AGENT, Mcp, nowhere};
@@ -16,7 +16,7 @@ use support::{AGENT, Mcp, nowhere};
 fn options() -> Options {
     Options {
         agent: AGENT.to_owned(),
-        plugins: Vec::new(),
+        apps: Vec::new(),
         socket: Some(nowhere()),
     }
 }
@@ -33,7 +33,7 @@ fn initialize_answers_in_the_clients_version_with_what_the_server_serves() {
         result["instructions"]
             .as_str()
             .unwrap()
-            .contains("list-plugins")
+            .contains("list-apps")
     );
 
     let (_mcp, newer) = Mcp::initialized(options(), "2999-01-01");
@@ -41,15 +41,12 @@ fn initialize_answers_in_the_clients_version_with_what_the_server_serves() {
 }
 
 #[test]
-fn the_four_tools_work_with_every_plugin_and_need_no_desk_to_be_listed() {
+fn the_four_tools_work_with_every_app_and_need_no_desk_to_be_listed() {
     let (mut mcp, _) = Mcp::initialized(options(), PROTOCOL_VERSIONS[0]);
     let listed = mcp.request("tools/list", json!({}));
     let tools = listed["result"]["tools"].as_array().unwrap();
     let names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
-    assert_eq!(
-        names,
-        [LIST_PLUGINS, LIST_COMMANDS, RUN_COMMAND, CALL_BRIDGE]
-    );
+    assert_eq!(names, [LIST_APPS, LIST_COMMANDS, RUN_COMMAND, CALL_BRIDGE]);
     for tool in tools {
         assert_eq!(tool["inputSchema"]["type"], "object", "{tool}");
         assert!(tool["description"].as_str().unwrap().len() > 40);
@@ -62,7 +59,7 @@ fn the_four_tools_work_with_every_plugin_and_need_no_desk_to_be_listed() {
 fn without_a_desk_a_tool_call_says_so_and_how_to_fix_it() {
     let (mut mcp, _) = Mcp::initialized(options(), PROTOCOL_VERSIONS[0]);
     for (tool, arguments) in [
-        (LIST_PLUGINS, json!({})),
+        (LIST_APPS, json!({})),
         (RUN_COMMAND, json!({ "command": "example.git.status" })),
     ] {
         let (output, is_error) = mcp.tool(tool, arguments);
@@ -84,7 +81,7 @@ fn without_a_desk_a_tool_call_says_so_and_how_to_fix_it() {
         .iter()
         .map(|r| &r["uri"])
         .collect();
-    assert_eq!(uris, [&json!("desk://plugins")]);
+    assert_eq!(uris, [&json!("desk://apps")]);
 }
 
 #[test]

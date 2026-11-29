@@ -1,6 +1,6 @@
 // The desk the motion gate measures (`e2e/perf/motion.ts`, #247): started from a bundle with a fresh
-// data folder, the e2e init (no first run) and the repository's plugins, so its first layout is the
-// Default profile's 13 plugin windows; headless unless `screen` (frames rendered off screen, so no
+// data folder, the e2e init (no first run) and the repository's apps, so its first layout is the
+// Default profile's 13 app windows; headless unless `screen` (frames rendered off screen, so no
 // screen, pointer or keyboard of the machine's is needed); with a frame trace. The shake and its
 // captures are the shell's (`compositor_input { shake }`), as is the sway of the app window
 // (`compositor_window { sway }`, #258); a poke makes every page in sight paint; the busy shake
@@ -51,13 +51,13 @@ export async function startDesk(opts: {
   rmSync(dataDir(home), { recursive: true, force: true });
   rmSync(trace, { force: true });
   mkdirSync(home, { recursive: true });
-  // The terminal plugin's shell, quiet and the same each run.
+  // The terminal app's shell, quiet and the same each run.
   if (!existsSync(join(home, ".zshrc"))) writeFileSync(join(home, ".zshrc"), "PROMPT='%# '\n");
   const env: NodeJS.ProcessEnv = {};
   for (const [k, v] of Object.entries(process.env)) if (!/^(XDG_|DESK_)/.test(k)) env[k] = v;
   Object.assign(env, {
     HOME: home,
-    DESK_PLUGIN_DIRS: join(root, "plugins"),
+    DESK_APP_DIRS: join(root, "apps"),
     DESK_INIT: join(root, "e2e/fixtures/init-no-first-run.yaml"),
     DESK_FRAME_TRACE: trace,
     ...(opts.screen ? {} : { DESK_COMPOSITOR_HEADLESS: "1" }),
@@ -238,10 +238,10 @@ export const snap = (port: number, window: string, fill: string) =>
 /** The composed frame read back to `path`. */
 export const capture = (port: number, path: string) => shell(port, "compositor_capture", { path });
 
-/** Which surface a DevTools page target is: the desk's page, a window's page or a plugin's. */
+/** Which surface a DevTools page target is: the desk's page, a window's page or an app's. */
 function surfaceOf(t: { url: string; title: string }): string {
   if (t.url === "desk-app://app/index.html") return "desk";
-  if (t.url.startsWith("desk-plugin://")) return new URL(t.url).host;
+  if (t.url.startsWith("desk-app-surface://")) return new URL(t.url).host;
   if (t.title.startsWith("desk-window:")) return `window:${t.title.slice("desk-window:".length)}`;
   return "";
 }
@@ -261,7 +261,7 @@ const TOUCH = `(() => { const d = document.createElement("div");
   (document.body ?? document.documentElement).appendChild(d);
   requestAnimationFrame(() => requestAnimationFrame(() => d.remove())); return true; })()`;
 
-/** Touch every page in sight (the desk's, each window's, each plugin's shown and awake) and say
+/** Touch every page in sight (the desk's, each window's, each app's shown and awake) and say
  * which painted nothing within 1.5 s. */
 export async function poke(port: number): Promise<{ poked: string[]; unpainted: string[] }> {
   const before: Stats = await shell(port, "compositor_stats");

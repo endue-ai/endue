@@ -66,7 +66,7 @@ surface's focusable elements are a stretch of it, as a frame's are in a page.
   The desk takes `focus.leave` only while the surface's place has its focus, so a surface in the
   background cannot move it.
 - A web surface's host does the same in the desk's own process, with the engine's own focus order
-  (CEF's `OnTakeFocus`); a native plugin says it on its connection (`native.md`).
+  (CEF's `OnTakeFocus`); a native app says it on its connection (`native.md`).
 
 ## Cursor
 
@@ -94,7 +94,7 @@ offers each type at most once and is 4 MiB at most; its image is a PNG, JPEG, GI
 | `drag.leave` | compositor → target | | It left, or was cancelled over it. |
 | `drag.drop` | compositor → target | `x`, `y`, `effect`, `items` | It landed, with the agreed effect and the items of the types it accepts. |
 | `drag.done` | target → compositor | `effect` | The effect performed, or `none`. |
-| `drag.ended` | compositor → source | `effect`, `to?` | How the drag ended and which plugin took it. |
+| `drag.ended` | compositor → source | `effect`, `to?` | How the drag ended and which app took it. |
 
 - **A person's gesture.** The compositor takes `drag.start` only while a press on that surface is
   held: it owns the input, so a surface cannot start a drag by itself. From then on the compositor
@@ -102,7 +102,7 @@ offers each type at most once and is 4 MiB at most; its image is a PNG, JPEG, GI
   above every window, and hit-tests the targets itself.
 - **Nothing to those who cannot take it.** A surface hears `drag.enter` only when it accepts one of
   the offered types (`drag.accept`), and receives the items only in `drag.drop`, only of the types it
-  accepts. `from` names the source plugin, `os` for a drop from the operating system, `desk` for the
+  accepts. `from` names the source app, `os` for a drop from the operating system, `desk` for the
   desk's own.
 - **The target decides.** By default Alt copies, Mod (Meta or Ctrl) moves and both link, as Finder
   does; otherwise the target's preference wins. On release the compositor waits up to 400 ms for the

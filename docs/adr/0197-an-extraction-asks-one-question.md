@@ -68,5 +68,5 @@ more"), in front of the person's own steps; a combined question changes the spec
 
 ## More Information
 
-Issue #162, finding 15 (QA pass of 2026-11-11). Code: `plugins/archives/ui/{extract,existing,files}.js`.
-Tests: `plugins/archives/tests/extract-ask.test.ts`, `plugins/archives/tests/extract.test.ts`.
+Issue #162, finding 15 (QA pass of 2026-11-11). Code: `apps/archives/ui/{extract,existing,files}.js`.
+Tests: `apps/archives/tests/extract-ask.test.ts`, `apps/archives/tests/extract.test.ts`.

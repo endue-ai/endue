@@ -101,7 +101,7 @@ fn values_over_64_kib_are_refused() {
     assert_eq!(result, Err(ErrorCode::InvalidParams));
 }
 
-/// The store holds plugins' secrets (API Studio's secret variables, tokens, cookies), so its file
+/// The store holds apps' secrets (API Studio's secret variables, tokens, cookies), so its file
 /// is this user's only, as secrets.json and account.json are; one that was readable by others
 /// becomes private at the next write.
 #[cfg(unix)]

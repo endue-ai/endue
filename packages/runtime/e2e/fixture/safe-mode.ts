@@ -1,11 +1,11 @@
 /// <reference types="vite/client" />
 // Test page: the desk shell as a start that found something (ADR 0061), on the stubs. The core's
 // store lives in localStorage, so each page load is one more desk start. ?safe=asked|crash-loop with
-// ?held=a,b; ?broken=store.json,plugins.json (kept under /data); ?throws=1 installs test.throws,
+// ?held=a,b; ?broken=store.json,apps.json (kept under /data); ?throws=1 installs test.throws,
 // which fails to start; ?session=torn stores a session that cannot be put back; ?failed=N; ?lang=en; ?settle=1.
-// The stub holds off what the core would: every plugin but the desk.* policies in safe mode, and
-// the quarantined plugins at their listed version. Never shipped.
-import type { PluginManifest } from "@endue-ai/bridge";
+// The stub holds off what the core would: every app but the desk.* policies in safe mode, and
+// the quarantined apps at their listed version. Never shipped.
+import type { AppManifest } from "@endue-ai/bridge";
 import "../../src/desk.css";
 import "../../src/shell/styles";
 import { browserBridge } from "../../src/bridge/browser";
@@ -22,7 +22,7 @@ const params = new URLSearchParams(location.search);
 const list = (name: string) => (params.get(name) ?? "").split(",").filter(Boolean);
 const clock = new ManualClock();
 const manifests = Object.values(
-  import.meta.glob<PluginManifest>("../../../../plugins/*/plugin.json", {
+  import.meta.glob<AppManifest>("../../../../apps/*/app.json", {
     eager: true,
     import: "default",
   }),
@@ -30,7 +30,7 @@ const manifests = Object.values(
   (m) =>
     m.id.startsWith("desk.") && m.id !== "desk.views" && m.kind !== "view" && m.kind !== "pack",
 );
-const throws: PluginManifest = {
+const throws: AppManifest = {
   id: "test.throws",
   name: "Throws",
   version: "0.1.0",
@@ -44,8 +44,7 @@ const store = localStore("desk.safe.");
 if (params.get("session") === "torn") store.set("session", { version: 1, files: "torn" });
 // ?failed=2: test.throws already failed two starts in a row, so this one quarantines it.
 const failed = Number(params.get("failed") ?? 0);
-if (failed > 0)
-  store.set("plugins.failures", { "test.throws": { version: "0.1.0", starts: failed } });
+if (failed > 0) store.set("apps.failures", { "test.throws": { version: "0.1.0", starts: failed } });
 const safe = params.get("safe");
 const start: StartInfo = {
   broken: list("broken").map((name) => ({ name, path: `/data/${name}.broken` })),
@@ -54,7 +53,7 @@ const start: StartInfo = {
     ? { safe: { reason: safe, heldOff: list("held") } }
     : {}),
 };
-const quarantined = (store.get("plugins.quarantined") ?? []) as Array<{
+const quarantined = (store.get("apps.quarantined") ?? []) as Array<{
   id: string;
   version: string;
 }>;
@@ -76,7 +75,7 @@ const desk = mountDesk({
   root,
   bridge: browserBridge({ now: () => clock.now(), epoch }),
   core: core.client,
-  plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+  apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
   clock,
   epoch,
   platform: "mac",

@@ -132,11 +132,11 @@ it("opens the selected agent's existing screen and returns focus to the talk lin
   expect(store.get().focused).toBe("agent:mira");
   expect(document.activeElement).toBe(input);
 });
-it("opens from a plugin's forwarded shortcut and honors a personal replacement binding", () => {
+it("opens from an app's forwarded shortcut and honors a personal replacement binding", () => {
   const { root, input, shortcuts, keymap } = setup();
   keymap.apply([{ key: "Alt+Enter", command: "desk.shell.talk", owner: "person" }]);
   expect(root.querySelector(".talk-shortcut")?.textContent).toBe("⌥↩");
-  shortcuts.focus("test.plugin");
+  shortcuts.focus("test.app");
   expect(
     shortcuts.handle({ key: " ", altKey: true, metaKey: false, ctrlKey: false, shiftKey: false }),
   ).toBe(false);

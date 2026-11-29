@@ -166,7 +166,7 @@
       "description": "Parameters of agents.list: the scope alone.",
       "type": "object",
       "properties": {
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
       },
       "required": ["scope"],
       "additionalProperties": false
@@ -211,7 +211,7 @@
         "query": { "type": "string", "maxLength": 200 },
         "offset": { "type": "integer", "minimum": 0 },
         "limit": { "type": "integer", "minimum": 1, "maximum": 200 },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
       },
       "required": ["agent", "scope"],
       "additionalProperties": false
@@ -244,7 +244,7 @@
         "agent": { "$ref": "#/$defs/LocalAgentId" },
         "sessionId": { "$ref": "#/$defs/LocalAgentSessionId" },
         "limit": { "type": "integer", "minimum": 1, "maximum": 1000 },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
       },
       "required": ["agent", "sessionId", "scope"],
       "additionalProperties": false
@@ -284,7 +284,7 @@
           "maxItems": 500,
           "uniqueItems": true
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
       },
       "required": ["agent", "scope"],
       "additionalProperties": false
@@ -321,7 +321,7 @@
         "cwd": { "$ref": "bridge.schema.json#/$defs/Path" },
         "access": { "$ref": "#/$defs/LocalAgentAccess" },
         "model": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
       },
       "required": ["agent", "prompt", "scope"],
       "additionalProperties": false
@@ -349,7 +349,7 @@
       "type": "object",
       "properties": {
         "agent": { "$ref": "#/$defs/LocalAgentId" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
       },
       "required": ["scope"],
       "additionalProperties": false
@@ -379,7 +379,7 @@
       "type": "object",
       "properties": {
         "runId": { "$ref": "#/$defs/LocalAgentRunId" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
       },
       "required": ["runId", "scope"],
       "additionalProperties": false

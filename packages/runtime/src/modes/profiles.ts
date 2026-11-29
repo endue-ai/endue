@@ -1,5 +1,5 @@
 /**
- * A profile as the shell lays it out. desk.profiles holds the profiles (a plugin set plus settings);
+ * A profile as the shell lays it out. desk.profiles holds the profiles (an app set plus settings);
  * the shell reads two of those settings: `desk.shell.mode`, its desktops and what it lays out on each
  * over the setting's default (the base every profile starts from), and `desk.shell.layouts`, the
  * desktops changed since it was saved. Both keep desktops as a list (ADR 0117, `desktops/migrate.ts`);

@@ -6,7 +6,7 @@
     "method": "init.get",
     "params": {
       "scope": {
-        "permission": "plugin:manage"
+        "permission": "app:manage"
       }
     }
   }

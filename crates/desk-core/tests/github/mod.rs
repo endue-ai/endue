@@ -1,6 +1,6 @@
 //! A fixture GitHub for the http binding's tests: an in-process server on 127.0.0.1 that answers the
-//! three searches of plugins/github from the JSON pages in plugins/github/tests/fixtures, with a Link
-//! header to the second page of the assigned search, and a copy of plugins/github pointed at it.
+//! three searches of apps/github from the JSON pages in apps/github/tests/fixtures, with a Link
+//! header to the second page of the assigned search, and a copy of apps/github pointed at it.
 //! Nothing here touches the network.
 #![allow(dead_code)]
 
@@ -39,7 +39,7 @@ pub struct Server {
 }
 
 impl Server {
-    /// `http://127.0.0.1:<port>`, the base URL the copy of plugins/github uses.
+    /// `http://127.0.0.1:<port>`, the base URL the copy of apps/github uses.
     pub fn base(&self) -> String {
         format!("http://127.0.0.1:{}", self.port)
     }
@@ -61,9 +61,9 @@ impl Server {
     }
 }
 
-/// The fixture pages plugins/github's tests share.
+/// The fixture pages apps/github's tests share.
 pub fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/github/tests/fixtures")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/github/tests/fixtures")
 }
 
 /// A server that accepts `Authorization: Bearer <token>` and answers 401 otherwise.
@@ -205,16 +205,16 @@ fn decode(text: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// A copy of plugins/github under `parent` whose base URL and net:fetch host are the server's, its
+/// A copy of apps/github under `parent` whose base URL and net:fetch host are the server's, its
 /// manifest changed further by `edit`. Returns its folder.
-pub fn plugin_copy(parent: &Path, server: &Server, edit: impl FnOnce(&mut Value)) -> PathBuf {
-    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/github/plugin.json");
+pub fn app_copy(parent: &Path, server: &Server, edit: impl FnOnce(&mut Value)) -> PathBuf {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/github/app.json");
     let mut manifest: Value = serde_json::from_str(&fs::read_to_string(source).unwrap()).unwrap();
     manifest["connector"]["http"]["baseUrl"] = Value::String(server.base());
     manifest["permissions"][0]["hosts"] = serde_json::json!([format!("127.0.0.1:{}", server.port)]);
     edit(&mut manifest);
     let dir = parent.join(manifest["id"].as_str().unwrap());
     fs::create_dir_all(&dir).unwrap();
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
     dir
 }

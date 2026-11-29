@@ -287,7 +287,7 @@ mod saved_layouts {
         assert_eq!(
             json,
             serde_json::json!({
-                "id": "calendar", "plugin": "endue.calendar",
+                "id": "calendar", "app": "endue.calendar",
                 "x": 726.0, "y": 0.0, "w": 714.0, "h": 444.0, "pinned": false,
                 "floating": true, "fill": "top-right",
                 "restore": { "x": 120.0, "y": 240.0, "w": 560.0, "h": 400.0, "floating": false }

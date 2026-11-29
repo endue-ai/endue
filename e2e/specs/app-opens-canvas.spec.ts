@@ -1,4 +1,4 @@
-// An app opens on the canvas (#239, ADR 0226), on the CEF desk: examples/plugin-hello-window with
+// An app opens on the canvas (#239, ADR 0226), on the CEF desk: examples/app-hello-window with
 // `DESK_APP_WINDOWS=off`, which keeps every window on the canvas whatever its manifest says. Its
 // window opens with a page of the 480 × 360 its manifest asks for, a resize stops at its smallest
 // page (320 × 240), and it pops out into an OS window with the same page and its count. The twin
@@ -46,7 +46,7 @@ describe("an app that opens on the canvas", () => {
   });
 
   it("stops a resize at the smallest page its manifest asks", async () => {
-    await run("desk.display.show", { plugin: APP });
+    await run("desk.display.show", { app: APP });
     const before = await appWindow((w) => w.focused === true, "not in use");
     const grip = gripAt(rectOf(before), "se");
     await uncoverGrip(grip);

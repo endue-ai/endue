@@ -21,14 +21,14 @@ live, how does a desk decide which build is next and when, and who decides when 
   desk back or freeze it
 * No server: static files only, and every decision (channel, version, path, rollout) is made on the device
 * No telemetry (promise 7): the check carries no identifier, and can be turned off entirely
-* Reuse `tauri-plugin-updater` for download, signature verification and the per-OS install, which are
+* Reuse the Tauri updater for download, signature verification and the per-OS install, which are
   the parts that are easy to get wrong
 
 ## Considered Options
 
 * R2 holds static manifests and artifacts; a `desk-update` crate picks the next build from a signed
   channel index, downloads it at once, keeps it on disk, and installs it only on `update.apply`
-* GitHub Releases as the origin, with the plugin's `latest.json` and `download_and_install` on check
+* GitHub Releases as the origin, with the app's `latest.json` and `download_and_install` on check
 * A dynamic update server that answers each desk with its next build (Omaha style)
 * Install silently on quit or at the next start, with no action from the person
 
@@ -48,9 +48,9 @@ person's hands while removing the wait.
   reached through the newest build whose `minFrom` is not; `rollout` is a local bucket from a salt
   that never leaves the device; never a downgrade; a staged build that the index no longer lists is
   discarded. Checks run 30 s after `desk_ready`, every 4 h, and on `update.check`.
-* **Stage, then apply.** The next build downloads at once (plugin `download`, which verifies the
+* **Stage, then apply.** The next build downloads at once (app `download`, which verifies the
   minisign signature), is compared with the manifest's `sha256` and kept under `<data>/updates/`.
-  `update.apply` re-verifies the file (the plugin's `install` does not) and installs it: the `.app`
+  `update.apply` re-verifies the file (the app's `install` does not) and installs it: the `.app`
   bundle is replaced on macOS, NSIS runs `/UPDATE /P` per user on Windows, AppImage is rewritten in
   place and `.deb`/`.rpm` go through `pkexec` on Linux.
 * **One key, embedded at build time.** Index, manifests and artifacts are signed with the updater key
@@ -75,7 +75,7 @@ Decided with the person on 2026-11-02:
 * **Canary builds are kept two weeks.** Each canary run unlists canary builds older than 14 days and
   deletes their files unless beta or stable lists them.
 * **Applying stays with the person.** `update:manage` goes to the runtime and the CLI only. Agents and
-  plugins may read the status (`update.changed` through `events.subscribe`) and ask for a check; when a
+  apps may read the status (`update.changed` through `events.subscribe`) and ask for a check; when a
   caller other than the person invokes the runtime's `desk.update.apply`, the runtime asks the person
   first. The CLI is the same OS user's hand (ADR 0030) and is not asked.
 
@@ -84,9 +84,9 @@ Decided with the person on 2026-11-02:
 * Good, because a desk is ready to switch the moment the person asks, and never switches on its own.
 * Good, because a compromised or stale origin can neither downgrade nor freeze a desk: metadata is
   signed, versions only go up, and an unlisted build is thrown away.
-* Good, because the plugin's install paths and signature format are reused unchanged; Desk adds
+* Good, because the app's install paths and signature format are reused unchanged; Desk adds
   only policy and staging, which are plain Rust with tests.
-* Bad, because applying after a restart needs one small network fetch (the plugin's `Update` object
+* Bad, because applying after a restart needs one small network fetch (the app's `Update` object
   cannot be built from outside, so it is rebuilt from the release manifest), so a desk that went
   offline across a restart cannot apply the build it holds until it is back online. Within one session
   the handle made while staging is reused and no fetch is needed.

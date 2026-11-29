@@ -747,7 +747,7 @@
       {
        "tag": "button",
        "class": "icon-button launcher-button",
-       "aria-label": "플러그인 열기",
+       "aria-label": "앱 열기",
        "box": [
         24,
         800,

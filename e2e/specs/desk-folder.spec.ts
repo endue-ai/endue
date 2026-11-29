@@ -1,7 +1,7 @@
-// A desk from a folder (#288, ADR 0079): a desk with a saved profile, a rebound key, a view and a
-// plugin turned off is exported with `desk export --with-data`; the app quits, its HOME's desk folder
+// A desk from a folder (#288, ADR 0079): a desk with a saved profile, a rebound key, a view and an
+// app turned off is exported with `desk export --with-data`; the app quits, its HOME's desk folder
 // and data folder are emptied (a fresh desk), the export is imported with `desk import --with-data`,
-// and the app starts again with the same profiles, bindings, views and enabled plugins. Both sessions
+// and the app starts again with the same profiles, bindings, views and enabled apps. Both sessions
 // are read the same way (the desk's own lists over its socket, the views as the core reads them) and
 // compared whole. The CLI is built beside the app (support/cli.ts).
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -17,7 +17,7 @@ const KEY = "Mod+Shift+Y";
 /** The person's binding as desk.keys.list says it: the combo is canonical (Control on Linux). */
 const MINE = "desk.palette.open person";
 
-type Plugins = { enabled?: Record<string, boolean> };
+type Apps = { enabled?: Record<string, boolean> };
 const home = () => process.env[HOME_VAR] ?? "";
 const deskFolder = () => join(home(), ".desk");
 const dataFolder = () => appData();
@@ -46,7 +46,7 @@ async function until(test: (now: ReturnType<typeof snapshot>) => boolean, what: 
   );
 }
 
-/** The desk as the person sees it: profiles, key bindings, views and plugins, read from outside. */
+/** The desk as the person sees it: profiles, key bindings, views and apps, read from outside. */
 function snapshot() {
   const profiles = JSON.parse(deskOk(["cmd", "run", "desk.profiles.list"])) as {
     profiles: Array<{ id: string; name?: string }>;
@@ -66,7 +66,7 @@ function snapshot() {
     views: (files.files ?? [])
       .filter((f) => f.path.includes("/.desk/views/"))
       .map((f) => `${f.path.split("/.desk/")[1]} ${f.state}`),
-    plugins: deskOk(["plugin", "list"]).trim().split("\n").sort(),
+    apps: deskOk(["app", "list"]).trim().split("\n").sort(),
   };
 }
 
@@ -76,19 +76,19 @@ describe("a desk from a folder", () => {
     deskCli();
   });
 
-  it("an export imported into a fresh desk brings back its profiles, bindings, views and plugins", async function () {
+  it("an export imported into a fresh desk brings back its profiles, bindings, views and apps", async function () {
     this.timeout(180_000);
     await shellReady();
-    put("profiles/e2e-quiet.yaml", "name: E2E quiet\nplugins:\n  disabled: [e2e.hello]\n");
+    put("profiles/e2e-quiet.yaml", "name: E2E quiet\napps:\n  disabled: [e2e.hello]\n");
     put("keys.yaml", `bindings:\n  - key: ${KEY}\n    command: desk.palette.open\n`);
     put(
       "views/e2e.today.yaml",
       "id: e2e.today\nversion: 0.1.0\ntitle: Today\nlayout:\n  type: list\n  binding:\n    kinds: [event]\n",
     );
-    deskOk(["plugin", "disable", HELLO]);
+    deskOk(["app", "disable", HELLO]);
     await waitForData(
-      "plugins.json",
-      (value) => (value as Plugins | undefined)?.enabled?.[HELLO] === false,
+      "apps.json",
+      (value) => (value as Apps | undefined)?.enabled?.[HELLO] === false,
       `${HELLO} turned off`,
     );
     // Relaunch, so the desk reads the files it found at start.

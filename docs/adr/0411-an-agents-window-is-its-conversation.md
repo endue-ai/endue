@@ -82,7 +82,7 @@ it cannot send); reading (a skeleton of three rows); an agent that is not active
 replaced by "This agent is not taking work." and a way to its Studio tab); a run that needs the
 person; a failed run with Try again, which sends the same line again.
 
-The pieces a plugin page can take too are in `packages/ui/src/patterns.css`: `.desk-thread`,
+The pieces an app page can take too are in `packages/ui/src/patterns.css`: `.desk-thread`,
 `.desk-bubble`, `.desk-work`, `.desk-composer`.
 
 **The side's topics, routines and outputs** (FT-07, #837). The side has two tabs at its head,
@@ -110,7 +110,7 @@ configuration and run history are never read into a type (`crates/desk-platform/
 endue AI gives a schedule as cron fields and a time zone, so the client words it
 (`src/schedule.rs`: "Every weekday at 9:00"). Its routine list has no status of the last run, so
 "failed" is read from its count of consecutive failures. Making, editing, turning on or off and
-deleting a routine, and adding, renaming or deleting a topic, stay with the Agents plugin and
+deleting a routine, and adding, renaming or deleting a topic, stay with the Agents app and
 endue.ai; "New thread" is the one thing the side makes.
 
 ### Consequences

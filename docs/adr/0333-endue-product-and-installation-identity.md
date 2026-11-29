@@ -8,7 +8,7 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-Desk is the graphical client. Its current CLI validates plugins and reads files on its own, and sends live commands to the app over a local socket. Giving both clients the name **endue** affects package ownership, installed data and signed updates. Some machines may already have an application or command with that name.
+Desk is the graphical client. Its current CLI validates apps and reads files on its own, and sends live commands to the app over a local socket. Giving both clients the name **endue** affects package ownership, installed data and signed updates. Some machines may already have an application or command with that name.
 
 ## Decision Drivers
 
@@ -26,9 +26,9 @@ Adopt the second option. The current GUI is the **endue app**. The public `crate
 | Surface today | Public name and transition | Owner and verification |
 | --- | --- | --- |
 | endue Desk, `ai.endue.desk`, Debian package `endue-desk` | Display **endue**. Carry forward the app bundle ID, Windows upgrade and uninstall identities, Debian package identity and file registrations. | Desktop packaging (#582). Upgrade an installed copy on each supported OS and open an associated file. |
-| `~/.desk`, platform data under `ai.endue.desk`, OS credential store | Reopen the same profile, settings, plugin lock, permissions and credential references in place. | Desktop packaging (#582). Seed a disposable profile, grant and test credential, upgrade and read them back. |
+| `~/.desk`, platform data under `ai.endue.desk`, OS credential store | Reopen the same profile, settings, app lock, permissions and credential references in place. | Desktop packaging (#582). Seed a disposable profile, grant and test credential, upgrade and read them back. |
 | `desk`, its `DESK_*` overrides and `desk.sock` | Install `endue` as the primary command. Route the legacy entry point through the same implementation, retaining existing arguments, overrides, output and exit codes for scripts. | CLI (#585). Exercise both command names against file-only and socket-backed commands. |
-| `endue://v1/…` links, `desk.*` commands and existing plugin IDs | Continue to dispatch existing links and commands under their published names. | Desktop and CLI (#582, #585). Open an existing link and invoke an installed plugin by its original command ID. |
+| `endue://v1/…` links, `desk.*` commands and existing app IDs | Continue to dispatch existing links and commands under their published names. | Desktop and CLI (#582, #585). Open an existing link and invoke an installed app by its original command ID. |
 | `endue-ai/Desk` and its signed release URLs | Rename the existing repository to `endue-ai/endue`. A transition release reads the exact old and new release paths. Keep tag indexes readable by a client that missed the transition. | Release (#581, #584). Test both hops with both tags already visible, and test the documented manual path for installer-only builds. |
 
 [ADR 0401](0401-the-app-identifier-is-ai-endue-desktop.md) replaces the identifier `ai.endue.desk` in the first two rows with `ai.endue.desktop`, before the first signed release.

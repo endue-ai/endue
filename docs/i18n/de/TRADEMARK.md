@@ -12,10 +12,10 @@ Marken von Team endue.
 
 ## Was erlaubt ist
 
-- Wahrheitsgemäß auf endue Bezug nehmen, zum Beispiel „ein Plugin für endue“ oder „basiert auf
+- Wahrheitsgemäß auf endue Bezug nehmen, zum Beispiel „eine App für endue“ oder „basiert auf
   endue“.
 - Screenshots und die unveränderten Dateien in `brand/` in Rezensionen, Artikeln, Vorträgen und
-  Plugin-Verzeichnissen verwenden, sofern klar erkennbar ist, dass man nicht selbst endue ist.
+  App-Verzeichnissen verwenden, sofern klar erkennbar ist, dass man nicht selbst endue ist.
 - Den Code für sich selbst oder die eigene Organisation bauen, ausführen und ändern.
 
 ## Was nicht erlaubt ist

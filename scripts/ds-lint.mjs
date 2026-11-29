@@ -4,7 +4,7 @@
 // a base.css kit class on a native control (.desk-btn, .desk-field, .desk-check, .desk-tab …), or the
 // shell's kit (.btn, .input, .icon-button, .segment, .menu-item …). They all read the component tokens,
 // so the design system in force restyles them all. This counts native <button>, <input>, <select> and
-// <textarea> that carry none of those classes, in a plugin's pages and scripts, the shell, @endue-ai/ui
+// <textarea> that carry none of those classes, in an app's pages and scripts, the shell, @endue-ai/ui
 // and the examples; @endue-ai/ui itself is left out, its controls being the components' own insides.
 // Hidden, file, range and colour inputs have no component and are not counted; a
 // `ds: own` comment on the line (or the line before) marks a control that draws a file's own content.

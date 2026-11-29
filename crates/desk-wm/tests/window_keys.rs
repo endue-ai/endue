@@ -1,5 +1,5 @@
-//! A plugin's several windows (ADR 0212): each is adopted, seated and named by its key (the plugin
-//! id for the first, `<plugin>@<n>` after), and the snapshot names the plugin that draws each.
+//! An app's several windows (ADR 0212): each is adopted, seated and named by its key (the app
+//! id for the first, `<app>@<n>` after), and the snapshot names the app that draws each.
 
 use desk_wm::{Adopted, Desk, Frame, Seen};
 
@@ -36,14 +36,14 @@ fn three_images() -> Desk {
 }
 
 #[test]
-fn each_window_of_a_plugin_is_its_own_window_and_names_the_plugin() {
+fn each_window_of_an_app_is_its_own_window_and_names_the_app() {
     let shot = three_images().snapshot_seen(1440.0, 900.0, &Runtime);
     let mut seen: Vec<_> = (shot.windows.iter())
         .map(|w| {
             let pane = &w.panes[0];
             (
                 w.id.clone(),
-                pane.plugin.clone(),
+                pane.app.clone(),
                 pane.title.clone(),
                 pane.asleep == Some(true),
             )
@@ -51,8 +51,8 @@ fn each_window_of_a_plugin_is_its_own_window_and_names_the_plugin() {
         .collect();
     seen.sort();
     let image = |id: &str, asleep| {
-        let (plugin, title) = (Some("endue.images".into()), Some("Images".into()));
-        (id.to_owned(), plugin, title, asleep)
+        let (app, title) = (Some("endue.images".into()), Some("Images".into()));
+        (id.to_owned(), app, title, asleep)
     };
     assert_eq!(
         seen,

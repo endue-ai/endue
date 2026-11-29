@@ -33,7 +33,7 @@ import type {
 
 /**
  * What the desk shell needs from the host. The browser stub (`browser.ts`) implements it for development
- * and tests; the app's adapter is `@endue-ai/bridge`'s `cefAdapter` (`apps/desk/src/host.ts`).
+ * and tests; the app's adapter is `@endue-ai/bridge`'s `cefAdapter` (`desktop/desk/src/host.ts`).
  */
 
 /** Nine band energies in 0..1, index 0 = 80 Hz … 8 = 8 kHz (see `eris/voice.ts`). */
@@ -69,7 +69,7 @@ export interface MicCapture {
   stop(): Promise<void>;
 }
 
-/** A capture in force and who started it: a plugin id, or `desk` for the runtime. */
+/** A capture in force and who started it: an app id, or `desk` for the runtime. */
 export interface CaptureInForce {
   captureId: string;
   caller: string;
@@ -113,14 +113,14 @@ export interface BrainReply {
 
 /**
  * One hand-off of Eris's agentic loop (ADR 0089), as brain.turn's tool and tool-result say it: she
- * goes to the command's plugin (`tool`) and comes back with its answer (`tool-result`).
+ * goes to the command's app (`tool`) and comes back with its answer (`tool-result`).
  */
 export interface BrainStep {
   kind: "tool" | "tool-result";
   callId: string;
   /** The command the brain's call runs, `endue.mail.latest`. */
   command: string;
-  /** Who provides it: a plugin id, or `desk`. */
+  /** Who provides it: an app id, or `desk`. */
   provider: string;
   title?: string;
   /** tool-result only: whether the command answered without an error. */
@@ -346,7 +346,7 @@ export interface ShellBridge {
     };
     /**
      * One turn of Eris's loop: its hand-offs reach `onStep` as they happen, then the reply. `desk`
-     * is what the person sees as they say it (ADR 0109), so Eris knows which plugin it is for.
+     * is what the person sees as they say it (ADR 0109), so Eris knows which app it is for.
      */
     say(
       text: string,
@@ -361,13 +361,13 @@ export interface ShellBridge {
     stop?(turnId: string): Promise<boolean>;
   };
   /**
-   * Pictures of windows for a sweep's snapshot, and a place to keep them (ADR 0296): `window` is a
-   * plugin surface's last frame (ui.surface.snapshot), `save` writes a PNG (base64) under
+   * Pictures of windows for a sweep's snapshot, and a place to keep them (ADR 0296): `window` is an
+   * app surface's last frame (ui.surface.snapshot), `save` writes a PNG (base64) under
    * ~/.desk/snapshots and answers its path. Hosts without a compositor leave it out.
    */
   snapshots?: {
     window(
-      plugin: string,
+      app: string,
       surface?: string,
     ): Promise<{ image: string; width: number; height: number } | null>;
     save(name: string, png: string): Promise<string>;

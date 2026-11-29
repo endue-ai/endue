@@ -2,13 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/agent.schema.json",
   "title": "endue bridge v0: agent",
-  "description": "One registry for every agent and its runs (ADR 0100). agent.list answers the registry (specs/agent/v0) and agent.cancel stops a run, both under perm:manage: they show and stop what agents do with their grants. Runs are items of kind run (specs/item/v0), so data.query and views read them: the core records one for every command an agent caller asks for and for the brain directory's tasks, and a plugin reports the runs of the agents it runs with agent.report. agent.cancelled tells the reporter to stop a run, and agent.changed tells perm:manage holders that a run changed.",
+  "description": "One registry for every agent and its runs (ADR 0100). agent.list answers the registry (specs/agent/v0) and agent.cancel stops a run, both under perm:manage: they show and stop what agents do with their grants. Runs are items of kind run (specs/item/v0), so data.query and views read them: the core records one for every command an agent caller asks for and for the brain directory's tasks, and an app reports the runs of the agents it runs with agent.report. agent.cancelled tells the reporter to stop a run, and agent.changed tells perm:manage holders that a run changed.",
   "$defs": {
     "AgentListParams": {
       "description": "Parameters of agent.list.",
       "type": "object",
       "properties": {
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/PermManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission" }
       },
       "required": ["scope"],
       "additionalProperties": false
@@ -42,7 +42,7 @@
       "properties": {
         "runId": { "$ref": "../../item/v0/item.schema.json#/$defs/ItemId" },
         "source": { "$ref": "../../item/v0/item.schema.json#/$defs/ItemSource" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/PermManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission" }
       },
       "required": ["runId", "scope"],
       "additionalProperties": false
@@ -97,7 +97,7 @@
       "additionalProperties": false
     },
     "AgentReportRequest": {
-      "description": "Report a run of an agent the caller runs (a plugin's local agent programs). It needs no scope: a caller reports only under its own source, { connector: <caller>, instance: default }.",
+      "description": "Report a run of an agent the caller runs (an app's local agent programs). It needs no scope: a caller reports only under its own source, { connector: <caller>, instance: default }.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },

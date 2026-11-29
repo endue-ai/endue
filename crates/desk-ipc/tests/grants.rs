@@ -15,7 +15,7 @@ fn the_cli_gets_the_permissions_adr_0030_lists_update_and_theme_manage_and_files
         granted,
         [
             json!({ "permission": "cmd:invoke", "ids": ["*"] }),
-            json!({ "permission": "plugin:manage" }),
+            json!({ "permission": "app:manage" }),
             json!({ "permission": "perm:manage" }),
             json!({ "permission": "log:read" }),
             json!({ "permission": "update:manage" }),

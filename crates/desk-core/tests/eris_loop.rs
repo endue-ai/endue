@@ -25,7 +25,7 @@ use support::*;
 use eris_brain::*;
 
 #[test]
-fn a_turn_offers_the_commands_plugins_mark_as_tools() {
+fn a_turn_offers_the_commands_apps_mark_as_tools() {
     let echo = Echo::start();
     let home = home("eris-offer");
     let brain = errands(&echo, false);
@@ -52,9 +52,9 @@ fn about_names_the_window_in_what_the_brain_reads() {
     let home = home("eris-about");
     let brain = errands(&echo, false);
     let (core, deliveries) = core_on(brain.clone(), &home);
-    let window = |id: &str, plugin: &str| {
+    let window = |id: &str, app: &str| {
         json!({ "id": id, "x": 0, "y": 0, "w": 400, "h": 300,
-        "panes": [{ "view": format!("plugin:{plugin}"), "plugin": plugin }] })
+        "panes": [{ "view": format!("app:{app}"), "app": app }] })
     };
     let desk = json!({ "screen": { "w": 1440, "h": 900 }, "about": { "windows": ["mail"] },
         "windows": [window("git", "example.git"), window("mail", MAIL)] });
@@ -72,7 +72,7 @@ fn about_names_the_window_in_what_the_brain_reads() {
 }
 
 #[test]
-fn eris_goes_to_the_plugin_and_comes_back_with_its_answer() {
+fn eris_goes_to_the_app_and_comes_back_with_its_answer() {
     let echo = Echo::start();
     let home = home("eris-errand");
     let brain = errands(&echo, false);

@@ -27,11 +27,11 @@ pub(crate) trait Tools: Send + Sync {
     fn stop(&self, _turn: &str) -> Option<std::sync::Arc<std::sync::atomic::AtomicBool>> {
         None
     }
-    /// The tools a turn offers the brain, those of the plugins on `desk` first; `None` offers none.
+    /// The tools a turn offers the brain, those of the apps on `desk` first; `None` offers none.
     fn offer(&self, _desk: Option<&BrainDesk>) -> Option<Vec<ToolDefinition>> {
         None
     }
-    /// The desk in words for the brain, each plugin with its tools (ADR 0109).
+    /// The desk in words for the brain, each app with its tools (ADR 0109).
     fn describe(&self, desk: &BrainDesk) -> String {
         desk_context::render(desk, &|_| Vec::new())
     }

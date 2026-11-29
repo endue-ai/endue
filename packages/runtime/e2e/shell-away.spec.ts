@@ -1,6 +1,6 @@
 // The desk's chrome goes away while a window fills the whole app, and comes back at the app's
 // edges (ADR 0221, `src/shell/away.ts`). This page hears its own pointer everywhere; on the desk
-// the compositor says where the pointer is over a window (`apps/desk/shell`, `edges.rs`).
+// the compositor says where the pointer is over a window (`desktop/desk/shell`, `edges.rs`).
 import { expect, type Page, test } from "@playwright/test";
 import type { SurfacePlacement } from "../src/modes/types";
 import { DESK, openShell } from "./shell-helpers";
@@ -20,7 +20,7 @@ async function seed(page: Page) {
   await page.evaluate(async () => {
     const at = (id: string, x: number, y: number): SurfacePlacement => ({
       id,
-      plugin: "endue.shell",
+      app: "endue.shell",
       x,
       y,
       w: 420,

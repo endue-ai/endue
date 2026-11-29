@@ -39,7 +39,7 @@ const GUIDE = [
   "is items (the desk's index: an item query with kinds, where, sort, limit; an event's start, a",
   "task's status as its group and a message's sender as its author come with them), url (an http or",
   "https address that answers YAML or JSON entries), file (a .yaml or .json file on the desk),",
-  "command (a plugin's read-only command that answers entries: desk.universal.folder { path }",
+  "command (an app's read-only command that answers entries: desk.universal.folder { path }",
   "lists a folder, its files' modified times as start and their kinds as group) or data (entries",
   "written inline).",
   "map says which entry field plays which role (title, start, end, group, author, status, text,",

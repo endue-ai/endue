@@ -4,9 +4,9 @@
  * The calendar, tomorrow and notes samples are universal views with inline data (ADR 0103).
  */
 import type { SurfacePlacement } from "../modes/types";
+import { viewIcon } from "../shell/app-icons";
 import type { ShellCtx } from "../shell/context";
 import { h } from "../shell/dom";
-import { viewIcon } from "../shell/plugin-icons";
 import type { DeskState } from "../shell/state";
 import { ENDUE_AGENT_VIEW, ENDUE_SPACE_VIEW, enduePresence } from "../system/endue-ids";
 import { isLocalAgent, LOCAL_VIEW, localName } from "../system/local-ids";
@@ -46,27 +46,27 @@ export interface View {
 const still = (el: HTMLElement): Mounted => ({ el });
 
 /**
- * The view a tab shows. A tab named after its surface whose plugin the runtime handed over shows
- * that plugin's surface, so a profile that places `endue.calendar` gets the plugin, not a sample.
+ * The view a tab shows. A tab named after its surface whose app the runtime handed over shows
+ * that app's surface, so a profile that places `endue.calendar` gets the app, not a sample.
  */
 export function resolveView(
   s: DeskState,
-  p: Pick<SurfacePlacement, "id" | "plugin">,
+  p: Pick<SurfacePlacement, "id" | "app">,
   view: string,
 ): string {
-  if (view === p.id && s.adopted.some((a) => a.id === p.plugin)) return `plugin:${p.plugin}`;
+  if (view === p.id && s.adopted.some((a) => a.id === p.app)) return `app:${p.app}`;
   return view;
 }
 
-/** The view the title bar names: the one the tab shown shows (a plugin's surface when it holds one). */
+/** The view the title bar names: the one the tab shown shows (an app's surface when it holds one). */
 export function activeView(ctx: Pick<ShellCtx, "store">, p: SurfacePlacement): string {
   return resolveView(ctx.store.get(), p, shownTab(p).view);
 }
 
 export function viewOf(ctx: ShellCtx, view: string): View {
   const s = ctx.store.get();
-  if (view.startsWith("plugin:")) {
-    const id = view.slice("plugin:".length);
+  if (view.startsWith("app:")) {
+    const id = view.slice("app:".length);
     const adopted = s.adopted.find((a) => a.id === id);
     const name = adopted?.title ?? id;
     return {
@@ -78,7 +78,7 @@ export function viewOf(ctx: ShellCtx, view: string): View {
         still(
           ctx.windows.has(id)
             ? ctx.windows.body(id)
-            : h("p", { class: "plugin-off" }, ctx.tr("pluginOff", { name })),
+            : h("p", { class: "app-off" }, ctx.tr("appOff", { name })),
         ),
     };
   }

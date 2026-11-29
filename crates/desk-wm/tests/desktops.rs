@@ -292,7 +292,7 @@ mod moving_a_window_to_another_desktop {
     }
 
     #[test]
-    fn a_plugin_window_in_its_slot_lives_on_the_desktop_it_went_to_and_only_there() {
+    fn an_app_window_in_its_slot_lives_on_the_desktop_it_went_to_and_only_there() {
         let mut s = Desk::default();
         adopt(&mut s, &["p.term"]);
         assert_eq!(on(&s, "1"), ["p.term"]);

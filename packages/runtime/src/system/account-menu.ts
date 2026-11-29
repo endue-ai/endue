@@ -64,7 +64,7 @@ function menu(view: AccountMenu, s: DeskState): Child[] {
     h(
       "div",
       { class: "account-menu", role: "menu", "aria-label": tr("controls") },
-      // The microphone, first while it is on: the rail may be hidden or another plugin's (ADR 0245).
+      // The microphone, first while it is on: the rail may be hidden or another app's (ADR 0245).
       view.mic
         ? row("account-mic", view.mic.label, "mic", view.mic.label, view.mic.stop, null)
         : null,

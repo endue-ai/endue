@@ -40,7 +40,7 @@ def pack(binary_path, version, out):
     os.chdir(ROOT)
     files = notices()
     files["LICENSE"] = (ROOT / "LICENSE").read_bytes()
-    files["bin/activate"] = (ROOT / "apps/desk/shell/packager/cli/activate").read_bytes()
+    files["bin/activate"] = (ROOT / "desktop/desk/shell/packager/cli/activate").read_bytes()
     files["bin/endue"] = binary
     out.mkdir(parents=True, exist_ok=True)
     archive = out / (name + ".tar.gz")

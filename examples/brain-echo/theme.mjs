@@ -1,7 +1,7 @@
 // brain-echo's propose_theme: a theme from the words it recognises in a sentence, in English or in
 // Korean, so describing a theme runs and is tested without endue AI. The answer is the tool's
 // arguments, { name, description, theme }, where theme is a theme block (ThemePackage in
-// specs/plugin/v0/theme.schema.json). Only the prompt's last line is read: the person's sentence comes
+// specs/app/v0/theme.schema.json). Only the prompt's last line is read: the person's sentence comes
 // after whatever else the caller sends. The same sentence always gives the same theme.
 
 // Role colours per palette and scheme (the desk's token names in camelCase): background, card,

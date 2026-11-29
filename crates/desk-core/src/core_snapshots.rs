@@ -1,7 +1,7 @@
 //! `ui.surface.snapshot` (#54, ADR 0161): a PNG of a surface's last frame as the compositor holds
 //! it, for Eris, agents and tests. The core keeps no pixels: the shell that composites the surfaces
 //! hands it a [`SurfaceSnapshots`] once its compositor is up, and each call asks it. The caller rule
-//! is ADR 0012's: a plugin calls only as itself, so it snapshots only its own surfaces; a caller
+//! is ADR 0012's: an app calls only as itself, so it snapshots only its own surfaces; a caller
 //! without a manifest (the runtime `desk`, which Eris speaks through, an agent, the CLI) snapshots
 //! any surface. Every call needs `ui:surface`.
 
@@ -43,11 +43,11 @@ pub enum ShotError {
 /// What takes snapshots: the shell's compositor. Called on the bridge's own threads, never on the
 /// shell's event loop.
 pub trait SurfaceSnapshots: Send + Sync {
-    /// Plugin `plugin`'s surface `surface` (its manifest's id), at most `max` pixels on each side
+    /// App `app`'s surface `surface` (its manifest's id), at most `max` pixels on each side
     /// that is given, its aspect ratio kept and never enlarged.
     fn snapshot(
         &self,
-        plugin: &str,
+        app: &str,
         surface: &str,
         max: (Option<u32>, Option<u32>),
     ) -> Result<SurfaceShot, ShotError>;
@@ -78,7 +78,7 @@ impl Core {
     pub(crate) fn surface_snapshot(&self, caller: &str, params: UiSurfaceSnapshotParams) -> Answer {
         let scope = Permission::UiSurface(params.scope);
         self.check(caller, &scope, &Target::None)?;
-        if params.plugin.as_str() != caller && !sees_every_surface(caller) {
+        if params.app.as_str() != caller && !sees_every_surface(caller) {
             return Err(BridgeError {
                 code: ErrorCode::PermissionDenied,
                 message: format!("{caller} may snapshot only its own surfaces"),
@@ -95,7 +95,7 @@ impl Core {
         let max = |v: Option<u64>| v.map(|v| v.clamp(1, 8192) as u32);
         let shot = source
             .snapshot(
-                params.plugin.as_str(),
+                params.app.as_str(),
                 surface,
                 (max(params.max_width), max(params.max_height)),
             )

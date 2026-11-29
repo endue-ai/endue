@@ -10,9 +10,9 @@ test("opens the solar system, explores a moon and carries one clock through Kore
       encodeURIComponent(JSON.stringify({ "desk.language": "ko", "desk.theme.scheme": "dark" })),
   );
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.astronomy" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.astronomy" }),
   );
   await expect
     .poll(() => page.evaluate(() => window.__desk.runtime.commands.has("endue.astronomy.open")))

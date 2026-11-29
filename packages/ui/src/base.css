@@ -1,5 +1,5 @@
 /*
- * @endue-ai/ui base sheet for plugin pages: what every frame used to copy. Colours and sizes come
+ * @endue-ai/ui base sheet for app pages: what every frame used to copy. Colours and sizes come
  * only from the --desk-* tokens (tokens.css, and the theme the runtime applies), so a theme restyles
  * the page without a change here. Link it after tokens.css:
  *   <link rel="stylesheet" href="/_desk/tokens.css" />

@@ -21,4 +21,4 @@ playwright-report/
 .claude/settings.local.json
 
 # The web frontend's build output (the CEF shell serves it)
-apps/desk/dist/
+desktop/desk/dist/

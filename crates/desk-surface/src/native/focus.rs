@@ -1,7 +1,7 @@
-//! A native plugin's own focus order (`input.md`, Tab through a surface, #128): its focusable parts
+//! A native app's own focus order (`input.md`, Tab through a surface, #128): its focusable parts
 //! in order, the one with the focus, and what `focus.enter`, Tab and Shift+Tab do to it. Tab moves
-//! on and Shift+Tab back; past the last part, or before the first, the focus leaves the plugin and
-//! it hands the focus back with `focus.leave` (`Plugin::leave_focus`), as a page's last control
+//! on and Shift+Tab back; past the last part, or before the first, the focus leaves the app and
+//! it hands the focus back with `focus.leave` (`App::leave_focus`), as a page's last control
 //! hands it on past its frame. Nothing wraps. Pure: no connection, no clock.
 
 use crate::generated::{SurfaceFocusEdge, SurfaceKeyDown, SurfaceModifier};
@@ -9,7 +9,7 @@ use crate::generated::{SurfaceFocusEdge, SurfaceKeyDown, SurfaceModifier};
 /// What a message did to the focus order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tabbed {
-    /// Not Tab or Shift+Tab: a key of the plugin's own.
+    /// Not Tab or Shift+Tab: a key of the app's own.
     Not,
     /// The focus is on this part now.
     To(usize),
@@ -17,7 +17,7 @@ pub enum Tabbed {
     Out(SurfaceFocusEdge),
 }
 
-/// The plugin's focusable parts, `0..parts` in Tab's order, and the one with the focus.
+/// The app's focusable parts, `0..parts` in Tab's order, and the one with the focus.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FocusOrder {
     parts: usize,
@@ -61,7 +61,7 @@ impl FocusOrder {
     }
 
     /// A key went down while the surface has the keys: Tab and Shift+Tab move the focus, any other
-    /// key (Control+Tab is the desk's and never comes) is the plugin's.
+    /// key (Control+Tab is the desk's and never comes) is the app's.
     pub fn key(&mut self, key: &SurfaceKeyDown) -> Tabbed {
         let held = |m: SurfaceModifier| key.modifiers.contains(&m);
         let chord = [
@@ -143,7 +143,7 @@ mod tests {
     }
 
     #[test]
-    fn a_plugin_with_nothing_to_focus_passes_the_focus_on_out_of_its_other_end() {
+    fn an_app_with_nothing_to_focus_passes_the_focus_on_out_of_its_other_end() {
         let mut order = FocusOrder::new(0);
         assert_eq!(order.enter(Edge::First), Tabbed::Out(Edge::Last));
         assert_eq!(order.enter(Edge::Last), Tabbed::Out(Edge::First));
@@ -164,7 +164,7 @@ mod tests {
     }
 
     #[test]
-    fn other_keys_and_chords_with_tab_are_the_plugins_own() {
+    fn other_keys_and_chords_with_tab_are_the_apps_own() {
         let mut order = FocusOrder::new(2);
         order.focus(0);
         assert_eq!(order.key(&key("a", &[])), Tabbed::Not);

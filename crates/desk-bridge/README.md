@@ -1,6 +1,6 @@
 # desk-bridge
 
-Rust side of the endue bridge: the types generated from `specs/bridge/v0`, `specs/plugin/v0`,
+Rust side of the endue bridge: the types generated from `specs/bridge/v0`, `specs/app/v0`,
 `specs/item/v0`, `specs/view/v0`, `specs/connector/v0` and `specs/init/v0`.
 
 Layer: endue bridge (see `docs/architecture.md`). Status: generated types only; traits arrive with the core.
@@ -9,14 +9,14 @@ Layer: endue bridge (see `docs/architecture.md`). Status: generated types only; 
 
 - Request, response and event types: `BridgeRequest`, `BridgeResponse`, `BridgeEvent`, and one
   `*Request` / `*Params` / `*Result` per method (`FsReadRequest`, `ProcSpawnParams`, ...).
-- The permission vocabulary (`Permission` and one struct per permission) and `PluginManifest`.
-- init.yaml: `InitDocument`, `InitPlugins`, `InitSettings`, `InitSync`.
+- The permission vocabulary (`Permission` and one struct per permission) and `AppManifest`.
+- init.yaml: `InitDocument`, `InitApps`, `InitSettings`, `InitSync`.
 - Items, views and connectors: `Item` (one variant per kind), `ItemQuery`, `ItemPage`, `ItemChange`,
   `View`, `ConnectorManifest`, `ConnectorInstance`, `ConnectorStatus`, `ConnectorSyncResult`.
-- `view_problems(&View)` and `manifest_problems(&PluginManifest)`: the rules the schemas cannot say
+- `view_problems(&View)` and `manifest_problems(&AppManifest)`: the rules the schemas cannot say
   (a view's `$name` sources and `{params.<name>}` templates resolve; a connector's actions are
   commands it declares), one problem per line, each starting with its JSON pointer.
-- `SCHEMAS`: every plugin, item, view, connector, init and bridge JSON Schema as `($id, json)` for
+- `SCHEMAS`: every app, item, view, connector, init and bridge JSON Schema as `($id, json)` for
   validation at run time.
 - `NAME`: the crate name.
 

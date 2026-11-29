@@ -16,7 +16,7 @@ use support::*;
 
 fn built_in(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins")
+        .join("../../apps")
         .join(name)
 }
 
@@ -26,7 +26,7 @@ fn desk(home: &Path, text: &str) -> (Core, PathBuf) {
     fs::write(&init, text).unwrap();
     let core = Core::new(roots(home)).with_init_file(init.clone());
     for name in ["theme", "notify"] {
-        assert_eq!(core.install_plugin(&built_in(name), true).error, None);
+        assert_eq!(core.install_app(&built_in(name), true).error, None);
     }
     (core, init)
 }
@@ -72,8 +72,8 @@ fn the_runtimes_first_init_get_brings_one_notice_naming_each_line() {
 }
 
 #[test]
-fn a_plugins_own_init_get_tells_nobody() {
-    let home = home("notice-plugin");
+fn an_apps_own_init_get_tells_nobody() {
+    let home = home("notice-app");
     let (core, _) = desk(&home, BAD);
     let deliveries = core.events().subscribe_addressed();
     call(&core, "desk.theme", "init.get", json!({})).unwrap();

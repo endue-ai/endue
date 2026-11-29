@@ -1,8 +1,8 @@
-//! A native plugin's bridge connection, on the wire of `desk.sock` (ADR 0030): a `BridgeRequest` per
-//! `\n`-terminated line in, its `BridgeResponse` and the events for the plugin out. Every request
-//! goes through `Core::handle` as the plugin the desk started (ADR 0012's rule, ADR 0154): no line
-//! names a caller, and the socket's `socket.agent` is refused, so a plugin can only ever call as
-//! itself. The desk never waits on the plugin: a connection that lets [`QUEUE`] lines pile up is
+//! A native app's bridge connection, on the wire of `desk.sock` (ADR 0030): a `BridgeRequest` per
+//! `\n`-terminated line in, its `BridgeResponse` and the events for the app out. Every request
+//! goes through `Core::handle` as the app the desk started (ADR 0012's rule, ADR 0154): no line
+//! names a caller, and the socket's `socket.agent` is refused, so an app can only ever call as
+//! itself. The desk never waits on the app: a connection that lets [`QUEUE`] lines pile up is
 //! closed.
 
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -22,7 +22,7 @@ use serde_json::Value;
 use super::events::{Claims, claim_key};
 use crate::handler::Core;
 
-/// Lines that may wait for the plugin before its connection is closed.
+/// Lines that may wait for the app before its connection is closed.
 const QUEUE: usize = 1000;
 /// The longest request line.
 const MOST_LINE: usize = 16 << 20;
@@ -30,7 +30,7 @@ const MOST_LINE: usize = 16 << 20;
 type Line = Arc<str>;
 
 struct Connection {
-    plugin: String,
+    app: String,
     queue: SyncSender<Line>,
     claims: Mutex<Claims>,
     closed: AtomicBool,
@@ -42,7 +42,7 @@ impl Connection {
         self.claims.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Queue a line; a plugin that stopped reading is dropped.
+    /// Queue a line; an app that stopped reading is dropped.
     fn send(&self, line: String) {
         if self.queue.try_send(Line::from(line)).is_err() {
             self.close();
@@ -55,11 +55,11 @@ impl Connection {
     }
 }
 
-/// Serve `stream` as plugin `plugin` until either side closes it.
-pub(crate) fn serve(core: Arc<Core>, plugin: String, stream: UnixStream) -> io::Result<()> {
+/// Serve `stream` as app `app` until either side closes it.
+pub(crate) fn serve(core: Arc<Core>, app: String, stream: UnixStream) -> io::Result<()> {
     let (queue, lines) = mpsc::sync_channel::<Line>(QUEUE);
     let connection = Arc::new(Connection {
-        plugin,
+        app,
         queue,
         claims: Mutex::default(),
         closed: AtomicBool::new(false),
@@ -88,7 +88,7 @@ pub(crate) fn serve(core: Arc<Core>, plugin: String, stream: UnixStream) -> io::
                     Err(RecvTimeoutError::Disconnected) => break,
                 };
                 let mut claims = events.claims();
-                for event in claims.decide(&events.plugin, delivery) {
+                for event in claims.decide(&events.app, delivery) {
                     send_event(&events, &event);
                 }
             }
@@ -126,7 +126,7 @@ fn read(core: &Core, connection: &Connection, stream: UnixStream) {
         let (method, answer) = match asked {
             Ok(request) => {
                 let method = method_of(&request);
-                (method, core.handle(&connection.plugin, *request))
+                (method, core.handle(&connection.app, *request))
             }
             Err(invalid) => (None, invalid),
         };
@@ -164,7 +164,7 @@ fn request(line: &[u8]) -> Option<Result<Box<BridgeRequest>, BridgeResponse>> {
         .and_then(Value::as_str)
         .map(str::to_owned);
     if method.as_deref() == Some("socket.agent") {
-        let why = "a native plugin calls as itself: it cannot become an agent";
+        let why = "a native app calls as itself: it cannot become an agent";
         return Some(Err(invalid(id, why.to_owned())));
     }
     Some(match serde_json::from_value(value) {

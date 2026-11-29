@@ -71,7 +71,7 @@ pub fn run(o: Options) -> Result<(), String> {
             o.cef_shared_texture,
             present.device(),
             present.queue(),
-            desk.plugin_size,
+            desk.app_size,
         )?),
         None => None,
     };
@@ -149,7 +149,7 @@ pub fn run(o: Options) -> Result<(), String> {
         if let Some(web) = &web {
             web.pump();
             if let Some(texture) = web.take_paint() {
-                desk.plugin_painted(&texture);
+                desk.app_painted(&texture);
             }
         }
 

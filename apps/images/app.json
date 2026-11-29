@@ -1,0 +1,392 @@
+{
+  "id": "endue.images",
+  "name": "Images",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "autoload": true,
+  "description": "Opens still images in one viewer: the web formats the desk's engine decodes, its own decoders for TGA, Netpbm, QOI, DDS, HDR, OpenEXR, ICNS, KTX, DICOM, FITS and NIfTI, camera RAW previews; zoom, pan, rotate, details and EXIF, the folder's other images, and two images side by side. A format it cannot show opens as details that say why and show the file in the file manager for another app. It never writes a file.",
+  "permissions": [
+    {
+      "permission": "cmd:invoke",
+      "ids": ["desk.files.changed", "desk.files.open", "desk.buffers.close"]
+    },
+    {
+      "permission": "shell:open",
+      "paths": ["${home}/**"]
+    },
+    { "permission": "fs:read", "paths": ["/**"] },
+    { "permission": "shell:open", "paths": ["/**"] }
+  ],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Images",
+      "placement": "center",
+      "instances": "per-file"
+    }
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "endue.images.pan",
+        "title": "Images: Pan the current image",
+        "description": "Move the image view by CSS pixel offsets within the active pane. Read the matching pane view from desk.windows.list to name a window.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "window": { "type": "string", "description": "Pane view from desk.windows.list." },
+            "dx": { "type": "number" },
+            "dy": { "type": "number" }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.images.show-details",
+        "title": "Images: Show or hide image details",
+        "description": "Set whether the image details panel is shown in this pane.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "window": { "type": "string", "description": "Pane view from desk.windows.list." },
+            "shown": { "type": "boolean" }
+          },
+          "required": ["shown"],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.images.slice",
+        "title": "Images: Show a volume slice",
+        "description": "Show the one-based slice of the current imaging volume. Details reports the number of slices.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "window": { "type": "string", "description": "Pane view from desk.windows.list." },
+            "at": { "type": "integer", "minimum": 1 }
+          },
+          "required": ["at"],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.images.details",
+        "title": "Images: Read the current image",
+        "description": "Read the visible image's dimensions, parsed EXIF, folder position and view transforms.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "window": { "type": "string", "description": "Pane view from desk.windows.list." }
+          },
+          "additionalProperties": false
+        },
+        "readOnly": true,
+        "agent": true
+      },
+      {
+        "id": "endue.images.zoom",
+        "title": "Images: Set image zoom",
+        "description": "Set the view scale, where 1 is 100%, or fit the image to the pane.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "level": {
+              "anyOf": [{ "type": "number", "minimum": 0.01, "maximum": 64 }, { "const": "fit" }]
+            },
+            "window": { "type": "string", "description": "Pane view from desk.windows.list." }
+          },
+          "required": ["level"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.images.turn",
+        "title": "Images: Turn the image view",
+        "description": "Rotate by degrees in multiples of 90 or set whether the image is mirrored. Changes only the view.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "rotate": { "type": "integer", "multipleOf": 90 },
+            "flip": { "type": "boolean" },
+            "window": { "type": "string", "description": "Pane view from desk.windows.list." }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.images.step",
+        "title": "Images: Walk the image folder",
+        "description": "Show the next, previous, first or last image in this pane's folder.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "to": { "enum": ["next", "previous", "first", "last"] },
+            "window": { "type": "string", "description": "Pane view from desk.windows.list." }
+          },
+          "required": ["to"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.images.compare",
+        "title": "Images: Compare images",
+        "description": "Show a second image beside the current image using an existing read grant. Pass null to end the comparison.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "path": { "type": ["string", "null"] },
+            "window": { "type": "string", "description": "Pane view from desk.windows.list." }
+          },
+          "required": ["path"],
+          "additionalProperties": false
+        },
+        "agent": true
+      }
+    ],
+    "files": [
+      {
+        "pattern": "*.png",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.apng",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.jpg",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.jpeg",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.jpe",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.jfif",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.pjpeg",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.gif",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.webp",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.avif",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.heic",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.heif",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.jxl",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.bmp",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.dib",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.tif",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.tiff",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.ico",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.cur",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.icns",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.svg",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.svgz",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.tga",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.pnm",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.pbm",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.pgm",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.ppm",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.pam",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.qoi",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.dds",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.hdr",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.exr",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.ktx",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.eps",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.wmf",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.emf",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.dng",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.cr2",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.cr3",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.crw",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.nef",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.nrw",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.arw",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.srf",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.sr2",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.orf",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.rw2",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.raf",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.pef",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.srw",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.3fr",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.erf",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.kdc",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.mrw",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.dcm",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.fits",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.fit",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.fts",
+        "app": "endue.images"
+      },
+      {
+        "pattern": "*.nii",
+        "app": "endue.images"
+      }
+    ]
+  }
+}

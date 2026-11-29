@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 // Packs in Make with Eris (ADR 0108): "Set up GitHub" (or "깃허브 연결해줘") routes to a pack
 // proposal; the card previews what the pack brings (its connector, what it opens, its layout); Apply
-// installs it from the market when the desk lacks it, turns it and its plugins on, switches to its
+// installs it from the market when the desk lacks it, turns it and its apps on, switches to its
 // profile and leaves the person in front of the next step: the token form while its connector has no
 // account, else what it opens. Undo takes back what Apply did. No brain call.
 import {
+  type AppInfo,
   BridgeClient,
   browserStub,
   type ConnectorInstance,
   type MarketListing,
-  type PluginInfo,
   type StubHandlers,
 } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it } from "vitest";
@@ -17,8 +17,8 @@ import { createCard } from "./card";
 import { proposePack, serviceOf, setUpPack } from "./pack";
 import { routeOf } from "./route";
 
-const PLUGINS = { permission: "plugin:manage" } as const;
-const PACK: PluginInfo = {
+const APPS = { permission: "app:manage" } as const;
+const PACK: AppInfo = {
   id: "desk.pack-github",
   status: "ready",
   enabled: false,
@@ -32,7 +32,7 @@ const PACK: PluginInfo = {
     description: "Your GitHub work set up in one go.",
     pack: {
       services: ["github", "깃허브"],
-      plugins: ["desk.github"],
+      apps: ["desk.github"],
       opens: [{ command: "desk.pack-github.board" }],
       profile: "builder-morning",
     },
@@ -42,7 +42,7 @@ const PACK: PluginInfo = {
     },
   },
 };
-const GITHUB: PluginInfo = {
+const GITHUB: AppInfo = {
   id: "desk.github",
   status: "ready",
   enabled: false,
@@ -80,7 +80,7 @@ const LISTING: MarketListing = {
     publisher: "Team endue",
     license: "Apache-2.0",
     tags: ["github"],
-    url: "https://example.test/github.desk-plugin",
+    url: "https://example.test/github.desk-app",
     sha256: "0".repeat(64),
     size: 10,
     permissions: [{ permission: "net:fetch", hosts: ["api.github.com"] }],
@@ -88,7 +88,7 @@ const LISTING: MarketListing = {
 };
 
 interface Setup {
-  installed: PluginInfo[];
+  installed: AppInfo[];
   market?: MarketListing[];
   accounts?: ConnectorInstance[];
   /** The profile in force before Apply. */
@@ -98,27 +98,27 @@ interface Setup {
 }
 
 function desk(setup: Setup) {
-  const plugins = structuredClone(setup.installed);
+  const apps = structuredClone(setup.installed);
   const calls: Array<{ method: string; params: unknown }> = [];
   const ran: Array<{ id: string; args?: unknown }> = [];
   let active = setup.active ?? "default";
   const handlers: StubHandlers = {
-    "plugin.list": () => ({ plugins: structuredClone(plugins) }),
-    "plugin.setEnabled": (params) => {
-      calls.push({ method: "plugin.setEnabled", params });
-      const found = plugins.find((p) => p.id === params.plugin);
+    "app.list": () => ({ apps: structuredClone(apps) }),
+    "app.setEnabled": (params) => {
+      calls.push({ method: "app.setEnabled", params });
+      const found = apps.find((p) => p.id === params.app);
       if (found) found.enabled = params.enabled;
-      return { plugin: structuredClone(found ?? plugins[0]) as PluginInfo };
+      return { app: structuredClone(found ?? apps[0]) as AppInfo };
     },
     "market.list": () => ({ entries: structuredClone(setup.market ?? []), problems: [] }),
-    "plugin.install": (params) => {
-      calls.push({ method: "plugin.install", params });
-      plugins.push(structuredClone(PACK), structuredClone(GITHUB));
-      return { plugin: structuredClone(PACK) };
+    "app.install": (params) => {
+      calls.push({ method: "app.install", params });
+      apps.push(structuredClone(PACK), structuredClone(GITHUB));
+      return { app: structuredClone(PACK) };
     },
-    "plugin.remove": (params) => {
-      calls.push({ method: "plugin.remove", params });
-      plugins.splice(0, plugins.length, ...plugins.filter((p) => p.id !== params.plugin));
+    "app.remove": (params) => {
+      calls.push({ method: "app.remove", params });
+      apps.splice(0, apps.length, ...apps.filter((p) => p.id !== params.app));
       return {};
     },
     "connector.list": () => ({
@@ -157,9 +157,9 @@ const press = async (host: HTMLElement, selector: string) => {
   host.querySelector<HTMLButtonElement>(selector)?.click();
 };
 const apply = (host: HTMLElement) => press(host, '[data-choice="apply"]');
-const on = (plugin: string, enabled: boolean) => ({
-  method: "plugin.setEnabled",
-  params: { plugin, enabled, scope: PLUGINS },
+const on = (app: string, enabled: boolean) => ({
+  method: "app.setEnabled",
+  params: { app, enabled, scope: APPS },
 });
 
 afterEach(() => {
@@ -219,12 +219,12 @@ describe("packs in Make with Eris", () => {
     await apply(host);
     expect(await done).toEqual({ status: "applied", id: "desk.pack-github" });
     expect(calls[0]).toEqual({
-      method: "plugin.install",
+      method: "app.install",
       params: {
         id: "desk.pack-github",
         market: LISTING.market,
         accept: LISTING.entry.permissions,
-        scope: PLUGINS,
+        scope: APPS,
       },
     });
   });
@@ -281,8 +281,8 @@ describe("Undo of a pack", () => {
     await press(host, '[data-action="undo"]');
     for (let i = 0; i < 20 && host.querySelector(".proposal"); i++) await tick();
     expect(calls.at(-1)).toEqual({
-      method: "plugin.remove",
-      params: { plugin: "desk.pack-github", scope: PLUGINS },
+      method: "app.remove",
+      params: { app: "desk.pack-github", scope: APPS },
     });
   });
 });

@@ -3,7 +3,7 @@
 // off screen into a texture of its own and the compositor draws over the window's frame. The desk's
 // page lays out no window, so nothing of a window is cut out of its picture: a window dragged at any
 // speed shows only its own pixels and leaves nothing behind, and its page paints nothing for a move.
-// Its title bar still moves it (and pans the canvas on Shift), and a press on a plugin's pane in it
+// Its title bar still moves it (and pans the canvas on Shift), and a press on an app's pane in it
 // still makes it the window in use, as when the page held its DOM.
 import { expect } from "@wdio/globals";
 import { feed, shellCommand } from "../support/compositor";
@@ -137,15 +137,13 @@ describe("window pages: each window draws from a page of its own (#227)", () => 
     expect([now.x - pan.x, now.y - pan.y]).toEqual([120, 60]);
   });
 
-  it("a press on a plugin's pane makes its window the one in use, heard by its own page", async () => {
-    await run("desk.plugins.open", { plugin: TERMINAL });
+  it("a press on an app's pane makes its window the one in use, heard by its own page", async () => {
+    await run("desk.apps.open", { app: TERMINAL });
     await pause(800);
     const id = await openWindow();
     await pause(500);
     expect(inUse(await deskNow())?.id).toBe(id);
-    const terminal = onScreen(await deskNow()).find((w) =>
-      w.panes.some((p) => p.plugin === TERMINAL),
-    );
+    const terminal = onScreen(await deskNow()).find((w) => w.panes.some((p) => p.app === TERMINAL));
     if (!terminal) throw new Error("Terminal's window is not on the desk");
     await press(bodyAt(terminal));
     await pause(500);

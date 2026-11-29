@@ -1,5 +1,5 @@
 // A fresh desk sends only bridge requests the core accepts (#566): every request the core stub
-// sees from the start until the desk is ready, the runtime's and its plugins', validates against
+// sees from the start until the desk is ready, the runtime's and its apps', validates against
 // BridgeRequest (specs/bridge/v0). The core refuses one that does not, and the refusal once came
 // back as an uncaught rejection that a fresh start reported as a crash.
 import { readdirSync, readFileSync } from "node:fs";
@@ -11,8 +11,8 @@ import { DESK, openShell } from "./shell-helpers";
 test.use({ viewport: DESK });
 
 const specs = join(import.meta.dirname, "../../../specs");
-/** The bridge's schemas and the plugin specs they reference. */
-const SETS = ["plugin", "item", "view", "connector", "memory", "agent", "market", "bridge"];
+/** The bridge's schemas and the app specs they reference. */
+const SETS = ["app", "item", "view", "connector", "memory", "agent", "market", "bridge"];
 
 function bridgeRequest() {
   const ajv = new Ajv2020({ strict: false, allErrors: true, validateFormats: false });
@@ -30,7 +30,7 @@ function bridgeRequest() {
 
 test("every request a fresh desk sends fits the bridge contract", async ({ page }) => {
   await openShell(page, "?lang=en");
-  await page.evaluate(() => window.__shell.desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
   await expect
     .poll(() => page.evaluate(() => window.__shell.desk.runtime.commands.has("desk.palette.open")))
     .toBe(true);

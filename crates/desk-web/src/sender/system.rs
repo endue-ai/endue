@@ -6,12 +6,12 @@ use super::{PALETTE, RUNTIME, Role};
 /// The desk's system surfaces (#55, ADR 0160): what stays web of the shell, each a browser the
 /// browser process made for one of its windows, so its caller is fixed by that window, never by
 /// what the page claims (ADR 0012's rule, #45). The desk starts the compositor, then these, in this
-/// order. A plugin's surface in the system layer (the palette's overlay, the first run, the dock) is
-/// its plugin's browser and calls as that plugin.
+/// order. An app's surface in the system layer (the palette's overlay, the first run, the dock) is
+/// its app's browser and calls as that app.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum System {
     /// The system layer: the runtime's page in the main window, off screen, drawn above every
-    /// window (its parts in [`PARTS`]), and the plugin host of every plugin surface.
+    /// window (its parts in [`PARTS`]), and the app host of every app surface.
     Desk,
     /// Search endue over every app, a window of its own.
     Palette,
@@ -44,7 +44,7 @@ impl System {
         }
     }
 
-    /// The system surface a window's browser is, if any: the banner is a plugin page.
+    /// The system surface a window's browser is, if any: the banner is an app page.
     pub fn of(role: Role) -> Option<System> {
         System::ALL.into_iter().find(|s| s.role() == role)
     }
@@ -110,7 +110,7 @@ pub const PARTS: &[SystemPart] = &[
     },
     SystemPart {
         id: "desk.shortcuts",
-        holds: "the shortcut bar above the agent bar: the person's plugins and commands",
+        holds: "the shortcut bar above the agent bar: the person's apps and commands",
         level: Level::Bar,
     },
     SystemPart {
@@ -224,7 +224,7 @@ mod tests {
         assert_eq!(
             System::of(Role::Banner),
             None,
-            "a plugin page without the bridge"
+            "an app page without the bridge"
         );
     }
 

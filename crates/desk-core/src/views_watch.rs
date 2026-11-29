@@ -1,6 +1,6 @@
 //! The views folder watched both ways: a view file written, rewritten or deleted by hand is a
 //! `view.changed`, as view.save and view.remove are, and the core's own writes are not announced
-//! twice. Like `PluginWatcher`, a debounced desk-sys watch on a thread holding the core weakly.
+//! twice. Like `AppWatcher`, a debounced desk-sys watch on a thread holding the core weakly.
 
 use std::collections::BTreeSet;
 use std::io;

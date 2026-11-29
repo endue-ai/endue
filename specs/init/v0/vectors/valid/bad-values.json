@@ -1,10 +1,10 @@
 {
   "target": "InitDocument",
-  "description": "setting values that fail the built-in plugins' declarations still load: the core checks each value against the installed plugins, and one that fails falls back to its default with a warning naming its line (ADR 0080); desk.theme.contrast is valid and stays",
+  "description": "setting values that fail the built-in apps' declarations still load: the core checks each value against the installed apps, and one that fails falls back to its default with a warning naming its line (ADR 0080); desk.theme.contrast is valid and stays",
   "instance": {
     "version": 0,
     "profile": "default",
-    "plugins": {
+    "apps": {
       "disabled": ["endue.onboarding"]
     },
     "settings": {

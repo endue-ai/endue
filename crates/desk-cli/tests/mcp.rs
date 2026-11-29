@@ -46,7 +46,7 @@ fn desk_mcp_runs_a_command_as_the_agent_it_names() {
     let _listener = Listener::bind(&path, Arc::clone(&core)).expect("bind the desk socket");
 
     let mut child = Command::new(env!("CARGO_BIN_EXE_desk"))
-        .args(["mcp", "--plugin", "desk", "--agent", "claude-code"])
+        .args(["mcp", "--app", "desk", "--agent", "claude-code"])
         .env("DESK_SOCKET", &path)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -95,7 +95,7 @@ fn desk_mcp_flags_that_are_wrong_are_usage() {
         &["mcp", "--agent", "has space"][..],
         &["mcp", "--agent"],
         &["mcp", "--agent", "a", "--agent", "b"],
-        &["mcp", "--plugin", "--agent"],
+        &["mcp", "--app", "--agent"],
         &["mcp", "extra"],
     ] {
         let out = Command::new(env!("CARGO_BIN_EXE_desk"))

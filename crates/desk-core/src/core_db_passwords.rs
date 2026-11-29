@@ -1,6 +1,6 @@
 //! The kept-password side of `Core` (ADR 0311): db.passwords.set, db.passwords.delete and
 //! db.passwords.list, scoped to the caller, and the password `db.open` signs in with when it names
-//! one by `passwordRef`. Keeping one needs the plugin's manifest to declare `db:connect` for its host
+//! one by `passwordRef`. Keeping one needs the app's manifest to declare `db:connect` for its host
 //! and port, and no grant, since using it is `db.open`'s, checked against the grant; forgetting and
 //! listing reach only the caller's own. Agents are refused. The keychain is never read while the
 //! table is locked, so a keychain that asks the person holds up no other call.
@@ -127,9 +127,9 @@ impl Core {
         })
     }
 
-    /// The plugin was removed: every password it kept goes.
-    pub(crate) fn forget_db_passwords(&self, plugin: &str) {
-        self.lock_db_passwords().forget_plugin(plugin);
+    /// The app was removed: every password it kept goes.
+    pub(crate) fn forget_db_passwords(&self, app: &str) {
+        self.lock_db_passwords().forget_app(app);
     }
 
     fn lock_db_passwords(&self) -> MutexGuard<'_, DbPasswords> {
@@ -150,7 +150,7 @@ fn refuse_agents(caller: &str) -> Result<(), BridgeError> {
     match agent_of(caller) {
         Some(_) => Err(error(
             ErrorCode::PermissionDenied,
-            "agents reach databases through the plugin's commands".to_owned(),
+            "agents reach databases through the app's commands".to_owned(),
         )),
         None => Ok(()),
     }

@@ -73,7 +73,7 @@ test("release-build builds the CEF desk and refuses any other", () => {
     /\.tar\.bz2$/u,
     "the archive only: every run checks its hash and unpacks it",
   );
-  assert.match(cache.with.key, /hashFiles\('apps\/desk\/shell\/packager\/cef\.json'\)/u);
+  assert.match(cache.with.key, /hashFiles\('desktop\/desk\/shell\/packager\/cef\.json'\)/u);
   const linuxBuild = cef.find((step) => /cargo build -p desk-shell/u.test(step.run ?? ""));
   assert.match(
     linuxBuild.env.RUSTFLAGS,
@@ -122,7 +122,10 @@ test("the manual release dry run rehearses the packaged CEF app at the selected 
   assert.equal(dry.jobs.build.with.ref, expr("inputs.ref || github.sha"));
   assert.ok("workflow_dispatch" in dry.on);
   const ci = scripts(workflow("ci").jobs.changes);
-  assert.ok(ci.includes("apps/desk/shell/packager/"), "ci runs it for a release pull request too");
+  assert.ok(
+    ci.includes("desktop/desk/shell/packager/"),
+    "ci runs it for a release pull request too",
+  );
 });
 
 test("workspace, support and release metadata use the public endue name", () => {

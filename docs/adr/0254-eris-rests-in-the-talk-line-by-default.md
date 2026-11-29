@@ -44,7 +44,7 @@ at rest and keeps everything she shows today when she has something to show.
 * **At rest** the large orb stays in the DOM, `is-resting`: faded and sunk 12 toward the pill over
   `--motion-base`, then hidden, `aria-hidden` and out of the tab order, so the compositor gets no
   `desk.eris` part for it. A press on the pill, its key or "Hey Eris" opens the talk line as before.
-* **No pill** in her root (a plugin holds the dock's role): she rests at the top centre in sight.
+* **No pill** in her root (an app holds the dock's role): she rests at the top centre in sight.
 * **The pill** (`bottom.css`, `talk-place.ts`): 440 by 40 at rest and under the pointer, whose
   border alone changes; its small orb 18; open as before. Where the pill at rest leaves the running
   chips less than 120 beside it, they rise above it as they do above the open line.
@@ -84,5 +84,5 @@ at rest and keeps everything she shows today when she has something to show.
 
 Issue #297, design #291. `docs/ko/desk-structure.md` does not describe where Eris stands on the
 desk (its file tree names `eris/` only), so no section of it changes; the onboarding's Eris
-(`plugins/onboarding`), the island (ADR 0204) and the floating Eris (ADR 0121) are unchanged. ADR
+(`apps/onboarding`), the island (ADR 0204) and the floating Eris (ADR 0121) are unchanged. ADR
 0164 (a desk at rest draws nothing), ADR 0221 (the chrome while a window fills the app).

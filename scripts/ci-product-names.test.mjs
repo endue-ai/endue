@@ -29,24 +29,24 @@ test("public workflow labels, input descriptions and notices use the endue name"
   assert.match(build.name, /\bendue\b/u);
 });
 
-test("plugin validation runs the official endue command on the manifests", () => {
-  const job = workflow("plugin-validate.yml").jobs["plugin-validate"];
-  const step = job.steps.find((step) => step.run?.includes("plugin validate"));
+test("app validation runs the official endue command on the manifests", () => {
+  const job = workflow("app-validate.yml").jobs["app-validate"];
+  const step = job.steps.find((step) => step.run?.includes("app validate"));
   assert.match(step.name, /\bendue\b/u);
-  assert.match(step.run, /\.\/target\/debug\/endue plugin validate "\$dir"/u);
+  assert.match(step.run, /\.\/target\/debug\/endue app validate "\$dir"/u);
 });
 
-test("plugin validation builds native examples before checking the program paths", () => {
-  const config = workflow("plugin-validate.yml");
+test("app validation builds native examples before checking the program paths", () => {
+  const config = workflow("app-validate.yml");
   assert.deepEqual(Object.keys(config.on), ["workflow_dispatch"]);
-  const job = config.jobs["plugin-validate"];
+  const job = config.jobs["app-validate"];
   assert.equal(job["timeout-minutes"], 10);
   assert.equal(job.env.CARGO_PROFILE_DEV_DEBUG, "0");
   assert.equal(job.env.CARGO_INCREMENTAL, "0");
   const commands = job.steps.map((step) => step.run ?? "");
   assert.ok(commands.includes("cargo build --locked -p desk-cli --bin endue"));
   const build = commands.findIndex((cmd) => cmd.includes("node scripts/example.mjs build"));
-  const check = commands.findIndex((cmd) => cmd.includes("endue plugin validate"));
+  const check = commands.findIndex((cmd) => cmd.includes("endue app validate"));
   assert.ok(build >= 0 && build < check);
-  assert.match(commands[build], /examples\/\*\/plugin\.json/u);
+  assert.match(commands[build], /examples\/\*\/app\.json/u);
 });

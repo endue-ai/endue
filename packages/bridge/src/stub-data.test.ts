@@ -210,10 +210,10 @@ describe("the stub's views and connectors", () => {
     await client.call("view.save", { view: TODAY, scope: VIEWS });
     const { views } = await client.call("view.list", { scope: VIEWS });
     expect(views).toEqual([{ ...SUMMARY, description: "Today's events." }]);
-    expect(views[0]).not.toHaveProperty("plugin");
+    expect(views[0]).not.toHaveProperty("app");
     const got = await client.call("view.get", { id: "example.today", scope: VIEWS });
     expect(got).toEqual({ view: TODAY, source: "file" });
-    expect(got).not.toHaveProperty("plugin");
+    expect(got).not.toHaveProperty("app");
   });
 
   it("view.save keeps a valid view, view.list and view.get return it, view.remove drops it, and an invalid view is invalid_params", async () => {

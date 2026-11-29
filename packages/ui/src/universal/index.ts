@@ -1,5 +1,5 @@
 // The universal views without a DOM (ADR 0087): entries read through a map into rows, and each
-// presentation's model. `<desk-universal-view>` (@endue-ai/ui/elements) draws them; plugins and tests
+// presentation's model. `<desk-universal-view>` (@endue-ai/ui/elements) draws them; apps and tests
 // may use them directly.
 
 export {

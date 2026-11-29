@@ -5,7 +5,7 @@
     "id": 33,
     "method": "ui.surface.snapshot",
     "params": {
-      "plugin": "example.hello-ui",
+      "app": "example.hello-ui",
       "scope": {
         "permission": "ui:notify"
       }

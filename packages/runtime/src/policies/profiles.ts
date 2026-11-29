@@ -1,10 +1,10 @@
 /**
- * desk.profiles (init.el, switched while Desk runs): a profile is a plugin set plus settings. The
+ * desk.profiles (init.el, switched while Desk runs): a profile is an app set plus settings. The
  * one init.yaml names applies at start; switching applies another: its settings layer over
- * init.yaml's and its plugins turn on and off. People save their own with desk.profiles.save, as
+ * init.yaml's and its apps turn on and off. People save their own with desk.profiles.save, as
  * files in the desk folder that they may edit (`profile-files.ts`), and remove them with
- * desk.profiles.remove (Undo of a profile Eris made, ADR 0073; a file over a plugin's profile gives
- * the plugin's back, also in force). Autoload plugins are desk.files' to turn on and off (ADR 0046): profiles leave them as they are.
+ * desk.profiles.remove (Undo of a profile Eris made, ADR 0073; a file over an app's profile gives
+ * the app's back, also in force). Autoload apps are desk.files' to turn on and off (ADR 0046): profiles leave them as they are.
  */
 import type { ProfileContribution } from "@endue-ai/bridge";
 import { PROFILE_TOOLS } from "../agent-specs";
@@ -17,7 +17,7 @@ import { PERSONAL_KEYS } from "./keys";
 import { PROFILE_ID, profileFiles } from "./profile-files";
 
 export { PROFILES_KEY } from "./profile-files";
-/** The plugins a profile switch turned off, kept so the next profile that leaves them on brings them back. */
+/** The apps a profile switch turned off, kept so the next profile that leaves them on brings them back. */
 export const OFF_KEY = "profiles.off";
 /** Never turned off by a profile: there would be no way back. */
 export const KEEP_ON: ReadonlySet<string> = new Set(["desk.profiles", "desk.palette"]);
@@ -31,7 +31,7 @@ export interface ProfilesPolicy extends Installed {
   saved(): string[];
   /** Hear every switch and save (the shell's profile switcher listens). */
   onChange(listener: () => void): () => void;
-  /** Read the saved profiles and apply init.yaml's (once, after the plugins are listed). */
+  /** Read the saved profiles and apply init.yaml's (once, after the apps are listed). */
   start(): Promise<void>;
 }
 
@@ -61,9 +61,9 @@ export function installProfiles(
     return [...byId.values()];
   };
 
-  const setEnabled = (plugin: string, enabled: boolean) =>
+  const setEnabled = (app: string, enabled: boolean) =>
     bridge
-      .call("plugin.setEnabled", { plugin, enabled, scope: { permission: "plugin:manage" } })
+      .call("app.setEnabled", { app, enabled, scope: { permission: "app:manage" } })
       .catch(() => undefined);
 
   const apply = async (id: string, quiet = false) => {
@@ -73,23 +73,23 @@ export function installProfiles(
     // Before the settings: a profile that turns on do-not-disturb still says it is in force.
     if (!quiet) notify({ caller: "desk", title: `Profile: ${profile.name}`, level: "info" });
     settings.setLayer("profile", profile.settings ?? {});
-    const installed = new Map(hub.plugins.map((p) => [p.id, p.enabled]));
-    const lazy = new Set(hub.plugins.filter((p) => autoloads(p)).map((p) => p.id));
-    const disabled = new Set((profile.plugins?.disabled ?? []).filter((p) => !lazy.has(p)));
+    const installed = new Map(hub.apps.map((p) => [p.id, p.enabled]));
+    const lazy = new Set(hub.apps.filter((p) => autoloads(p)).map((p) => p.id));
+    const disabled = new Set((profile.apps?.disabled ?? []).filter((p) => !lazy.has(p)));
     // What an earlier switch turned off comes back under a profile that leaves it on; what the
     // person turned off by hand is not in this list and stays off.
-    for (const plugin of turnedOff) {
-      if (!disabled.has(plugin) && !lazy.has(plugin) && installed.get(plugin) === false)
-        await setEnabled(plugin, true);
+    for (const app of turnedOff) {
+      if (!disabled.has(app) && !lazy.has(app) && installed.get(app) === false)
+        await setEnabled(app, true);
     }
-    const off = new Set(turnedOff.filter((plugin) => disabled.has(plugin)));
-    for (const plugin of profile.plugins?.enabled ?? []) {
-      if (!lazy.has(plugin) && installed.get(plugin) === false) await setEnabled(plugin, true);
+    const off = new Set(turnedOff.filter((app) => disabled.has(app)));
+    for (const app of profile.apps?.enabled ?? []) {
+      if (!lazy.has(app) && installed.get(app) === false) await setEnabled(app, true);
     }
-    for (const plugin of disabled) {
-      if (installed.get(plugin) === true && !KEEP_ON.has(plugin)) {
-        await setEnabled(plugin, false);
-        off.add(plugin);
+    for (const app of disabled) {
+      if (installed.get(app) === true && !KEEP_ON.has(app)) {
+        await setEnabled(app, false);
+        off.add(app);
       }
     }
     if (off.size !== turnedOff.length || [...off].some((p) => !turnedOff.includes(p))) {
@@ -157,7 +157,7 @@ export function installProfiles(
     "desk.profiles.save",
     "Save this setup as a profile",
     async (args, { caller }) => {
-      // `settings` and `plugins` save that profile as given (a copy of another) instead of this setup.
+      // `settings` and `apps` save that profile as given (a copy of another) instead of this setup.
       const { id: given, name, ...rest } = (args ?? {}) as Partial<ProfileContribution>;
       const agent = caller?.startsWith("agent:") === true;
       if (agent && (!given || !name || Object.keys(rest).length > 0))
@@ -168,7 +168,7 @@ export function installProfiles(
         throw new CommandError("failed", `${id} is not a profile name (lowercase, digits, . _ -)`);
       if (agent && all().some((profile) => profile.id === id))
         throw new CommandError("failed", `Profile ${id} already exists`);
-      const plugins = hub.plugins.filter((p) => p.status === "ready" && !autoloads(p));
+      const apps = hub.apps.filter((p) => p.status === "ready" && !autoloads(p));
       // The person's key bindings are keys.yaml's, for every profile: they stay in the session.
       const { [PERSONAL_KEYS]: keys, ...session } = settings.layer("session");
       const { [PERSONAL_KEYS]: _keys, ...inForce } = settings.layer("profile");
@@ -176,9 +176,9 @@ export function installProfiles(
         id,
         name: name ?? all().find((p) => p.id === id)?.name ?? id,
         ...(rest.description ? { description: rest.description } : {}),
-        plugins: rest.plugins ?? {
-          enabled: plugins.filter((p) => p.enabled).map((p) => p.id),
-          disabled: plugins.filter((p) => !p.enabled).map((p) => p.id),
+        apps: rest.apps ?? {
+          enabled: apps.filter((p) => p.enabled).map((p) => p.id),
+          disabled: apps.filter((p) => !p.enabled).map((p) => p.id),
         },
         settings: rest.settings ?? { ...inForce, ...session },
       };
@@ -209,7 +209,7 @@ export function installProfiles(
       const id = idOf(args);
       if (!id || !files.saved().some((p) => p.id === id))
         throw new CommandError("failed", `${id} is not a saved profile`);
-      // A file over a plugin's profile may go while in force: the plugin's profile takes its place.
+      // A file over an app's profile may go while in force: the app's profile takes its place.
       const contributed = hub.policy.profiles.some((p) => p.id === id);
       if (id === active && !contributed)
         throw new CommandError("failed", `${id} is in force: switch to another profile first`);

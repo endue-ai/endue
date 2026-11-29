@@ -1,11 +1,11 @@
 // desk.github as the views page lists it under ?github=1: its `work` instance connected, and the
-// fixture search pages its own tests serve (plugins/github/tests/fixtures) as the task items its
-// http map makes (plugins/github/plugin.json): the record whole in raw, one item per node_id.
+// fixture search pages its own tests serve (apps/github/tests/fixtures) as the task items its
+// http map makes (apps/github/app.json): the record whole in raw, one item per node_id.
 import type { ConnectorInfo, TaskItem } from "@endue-ai/bridge";
-import assigned1 from "../../../../plugins/github/tests/fixtures/assigned-1.json";
-import assigned2 from "../../../../plugins/github/tests/fixtures/assigned-2.json";
-import authored from "../../../../plugins/github/tests/fixtures/authored.json";
-import review from "../../../../plugins/github/tests/fixtures/review-requested.json";
+import assigned1 from "../../../../apps/github/tests/fixtures/assigned-1.json";
+import assigned2 from "../../../../apps/github/tests/fixtures/assigned-2.json";
+import authored from "../../../../apps/github/tests/fixtures/authored.json";
+import review from "../../../../apps/github/tests/fixtures/review-requested.json";
 
 export const GITHUB = "desk.github";
 

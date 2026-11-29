@@ -17,7 +17,7 @@ sentence, so a script reading stdout as JSON broke. `desk cmd run desk.start.nor
 restarted the desk as asked, then said `lost the desk … the desk closed the connection` and exited 1:
 the old desk exits before it can answer. `desk doctor --data /no/such/dir` said `ok`. `desk theme
 list` called a `--dev` theme `user` while `desk theme remove` refused it as no user theme, and listed
-`--dev` folders that are no plugin as failed user themes. What does the CLI say, and how does it
+`--dev` folders that are no app as failed user themes. What does the CLI say, and how does it
 exit, when there is no answer line to print?
 
 ## Decision Drivers
@@ -44,12 +44,12 @@ no moment left to answer (`desk_boot::start::relaunch` exits right after it spaw
 * **Usage errors** (exit 2): `desk: <what was wrong>`, then the usage header and the lines of that
   command only (`src/usage.rs`): the value and what it should be (`--timeout takes a whole number, 1
   or more, not '0'`), the word past the longest start that is a whole command (`'extra' is not
-  expected after 'desk ping'`), a flag with no value, or `'desk plugin enable' is not complete`.
+  expected after 'desk ping'`), a flag with no value, or `'desk app enable' is not complete`.
   `desk` alone still prints all of it.
 * **`--json` without an answer**: `{"ok":false,"error":{"code","message"}}` on stdout, the shape of
   a desk's failure line without an `id`, and nothing on stderr. Codes: `no_desk` (nothing answers at
   the socket), `io_error` (the connection failed or was lost), `timeout` (`cmd run --timeout`),
-  `failed`, `unsupported`, `not_found` (`doctor --data`). `plugin validate --json` prints
+  `failed`, `unsupported`, `not_found` (`doctor --data`). `app validate --json` prints
   `{ ok, id, version, kind }` or `{ ok: false, problems }`.
 * **A desk that closes while `cmd run` waits**: the CLI looks for a desk at the socket again,
   every 100 ms for 15 s, and takes it as back once `init.get` round-trips; a socket file gone for
@@ -58,7 +58,7 @@ no moment left to answer (`desk_boot::start::relaunch` exits right after it spaw
 * **`doctor --data <dir>`** that is not a folder exits 1 and says so; the desk's own data folder not
   there yet says `ok: no data folder at … yet (no desk has run as this user)`, exit 0, as before.
 * **`theme list`** says where a theme comes from by its folder: `built-in`, `user` (in the user themes
-  folder, what `theme remove` deletes), `pack` (`<pack>/plugins/<folder>`) or `dev`; a failed plugin
+  folder, what `theme remove` deletes), `pack` (`<pack>/apps/<folder>`) or `dev`; a failed app
   is listed only when it is in the user themes folder.
 * `export` counts every file it writes, desk.json too; `import` prints `replaced <file>` for each
   file of this HOME that held something else, and refuses a file that is neither a folder nor a zip
@@ -72,7 +72,7 @@ no moment left to answer (`desk_boot::start::relaunch` exits right after it spaw
 * Bad, because a desk that closes the connection and crashes is reported only after the 15 s look
   (a crash leaves the socket file behind), and a desk that closed the connection without exiting
   would count as started again.
-* Bad, because `pack` and `dev` are told from folder names (`plugins`, `themes`); plugin.list says
+* Bad, because `pack` and `dev` are told from folder names (`apps`, `themes`); app.list says
   only `builtIn` and the folder.
 
 ## More Information

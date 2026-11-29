@@ -1,7 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// The value search of endue.database (plugins/database/ui/features/search) on the fixture page's
-// scripted PostgreSQL connection `ledger` (plugins/database/tests/search-fixture.ts): it opens from
+// The value search of endue.database (apps/database/ui/features/search) on the fixture page's
+// scripted PostgreSQL connection `ledger` (apps/database/tests/search-fixture.ts): it opens from
 // its command with the estimate, the form and the results grouped by table and column lie inside
 // the page at the first size and at 900×600, and a hit opens its table filtered to its row.
 const SURFACE = '[data-surface="endue.database"]';
@@ -14,9 +14,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page, size: Size) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

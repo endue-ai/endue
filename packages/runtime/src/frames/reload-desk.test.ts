@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
-// A plugin's last desk:state across a hot reload, on the runtime itself: the browser stub's core,
-// plugin frames played by the test, and fake timers. Each frame's messages are in flight until the
+// An app's last desk:state across a hot reload, on the runtime itself: the browser stub's core,
+// app frames played by the test, and fake timers. Each frame's messages are in flight until the
 // desk's thread gets to them, in the order the frame posted them, as in a browser; one that answers
-// pings as the SDK does (`plugin-sdk/src/ping.ts`) gets them there first. When a frame's page has gone,
+// pings as the SDK does (`app-sdk/src/ping.ts`) gets them there first. When a frame's page has gone,
 // what is still in flight arrives with no `source`, as Chromium hands it (#32 Stage 1, #75's finding),
 // and what the desk posts to the frame then reaches no page until the next one connects (#142).
-import type { BridgeEvent, PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest, BridgeEvent } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { browserCore } from "../bridge/core";
 import { createRuntime } from "../runtime";
 
 type Message = { type: string; [field: string]: unknown };
 
-const centre = (id: string): PluginManifest => ({
+const centre = (id: string): AppManifest => ({
   id,
   version: "0.1.0",
   kind: "ui",
@@ -21,8 +21,8 @@ const centre = (id: string): PluginManifest => ({
   contributes: { commands: [{ id: `${id}.count`, title: "Count" }] },
 });
 
-/** One plugin's frame, played by the test. */
-class Plugin {
+/** One app's frame, played by the test. */
+class App {
   messages: Message[] = [];
   /** It answers pings, as the SDK does; false for a page that takes no messages. */
   answers = true;
@@ -112,23 +112,23 @@ async function desk(ids: string[]) {
   const runtime = createRuntime({
     root,
     bridge: core.client,
-    plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+    apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
   });
   let started = false;
-  void runtime.plugins?.ready.then(() => {
+  void runtime.apps?.ready.then(() => {
     started = true;
   });
   for (let i = 0; i < 50 && !started; i++) await flush(10);
-  const plugins = ids.map((id) => new Plugin(id, root));
-  for (const plugin of plugins) plugin.connect();
+  const apps = ids.map((id) => new App(id, root));
+  for (const app of apps) app.connect();
   await flush();
-  /** The plugin's files changed: the core says so, as its watcher does. */
+  /** The app's files changed: the core says so, as its watcher does. */
   const update = (id: string, revision: number) =>
     core.stub.emit({
-      event: "plugin.changed",
-      data: { plugin: id, change: "updated", revision },
+      event: "app.changed",
+      data: { app: id, change: "updated", revision },
     } as BridgeEvent);
-  return { runtime, plugins, update };
+  return { runtime, apps, update };
 }
 
 afterEach(() => {
@@ -136,10 +136,10 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-describe("a plugin's last desk:state across a reload", () => {
-  it("comes back when the plugin set it just before the update, before the desk got to it", async () => {
-    const { plugins, update } = await desk(["a.one"]);
-    const [a] = plugins as [Plugin];
+describe("an app's last desk:state across a reload", () => {
+  it("comes back when the app set it just before the update, before the desk got to it", async () => {
+    const { apps, update } = await desk(["a.one"]);
+    const [a] = apps as [App];
     a.send({ type: "desk:state", state: { count: 1 } });
     a.post({ type: "desk:state", state: { count: 2 } });
     update("a.one", 2);
@@ -150,12 +150,12 @@ describe("a plugin's last desk:state across a reload", () => {
     a.messages = [];
     a.connect();
     await flush();
-    expect(a.inits()).toEqual([{ type: "desk:init", pluginId: "a.one", state: { count: 2 } }]);
+    expect(a.inits()).toEqual([{ type: "desk:init", appId: "a.one", state: { count: 2 } }]);
   });
 
   it("a frame that takes no messages still reloads, with the state that had arrived", async () => {
-    const { plugins, update } = await desk(["a.one"]);
-    const [a] = plugins as [Plugin];
+    const { apps, update } = await desk(["a.one"]);
+    const [a] = apps as [App];
     a.answers = false;
     a.send({ type: "desk:state", state: { count: 1 } });
     update("a.one", 2);
@@ -165,16 +165,16 @@ describe("a plugin's last desk:state across a reload", () => {
     a.messages = [];
     a.connect();
     await flush();
-    expect(a.inits()).toEqual([{ type: "desk:init", pluginId: "a.one", state: { count: 1 } }]);
+    expect(a.inits()).toEqual([{ type: "desk:init", appId: "a.one", state: { count: 1 } }]);
   });
 
-  it("never takes a desk:state that comes with no source, for the plugin reloaded or any other", async () => {
-    const { plugins, update } = await desk(["a.one", "b.two"]);
-    const [a, b] = plugins as [Plugin, Plugin];
+  it("never takes a desk:state that comes with no source, for the app reloaded or any other", async () => {
+    const { apps, update } = await desk(["a.one", "b.two"]);
+    const [a, b] = apps as [App, App];
     a.send({ type: "desk:state", state: { mine: "a" } });
     b.send({ type: "desk:state", state: { mine: "b" } });
     update("a.one", 2);
-    // Sent by nobody the desk can tell: neither plugin's state, whoever reloaded just now.
+    // Sent by nobody the desk can tell: neither app's state, whoever reloaded just now.
     window.dispatchEvent(
       new MessageEvent("message", { data: { type: "desk:state", state: { forged: true } } }),
     );
@@ -182,18 +182,18 @@ describe("a plugin's last desk:state across a reload", () => {
     expect(a.frame()?.src).toContain("v=2");
     update("b.two", 2);
     await flush();
-    for (const plugin of [a, b]) {
-      plugin.messages = [];
-      plugin.connect();
+    for (const app of [a, b]) {
+      app.messages = [];
+      app.connect();
     }
     await flush();
-    expect(a.inits()).toEqual([{ type: "desk:init", pluginId: "a.one", state: { mine: "a" } }]);
-    expect(b.inits()).toEqual([{ type: "desk:init", pluginId: "b.two", state: { mine: "b" } }]);
+    expect(a.inits()).toEqual([{ type: "desk:init", appId: "a.one", state: { mine: "a" } }]);
+    expect(b.inits()).toEqual([{ type: "desk:init", appId: "b.two", state: { mine: "b" } }]);
   });
 
   it("a command run while it reloads in place reaches its new page after its hello, and is answered (#142)", async () => {
-    const { runtime, plugins, update } = await desk(["a.one"]);
-    const [a] = plugins as [Plugin];
+    const { runtime, apps, update } = await desk(["a.one"]);
+    const [a] = apps as [App];
     a.post({ type: "desk:state", state: { count: 2 } });
     update("a.one", 2);
     // Run right behind the update. The page on the frame goes once it has answered the reload's
@@ -206,7 +206,7 @@ describe("a plugin's last desk:state across a reload", () => {
     a.connect();
     await flush();
     // Its last desk:state came in before the frame loaded again (#84); the invocation after init.
-    expect(a.inits()).toEqual([{ type: "desk:init", pluginId: "a.one", state: { count: 2 } }]);
+    expect(a.inits()).toEqual([{ type: "desk:init", appId: "a.one", state: { count: 2 } }]);
     const [invoked] = a.invoked();
     expect(invoked).toBeDefined();
     const init = a.messages.findIndex((m) => m.type === "desk:init");

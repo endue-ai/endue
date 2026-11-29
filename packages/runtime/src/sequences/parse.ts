@@ -2,7 +2,7 @@
  * Key sequences (ADR 0118): one chord, or chords separated by one space, pressed one after another
  * as in Emacs: "Mod+K Mod+S", "Ctrl+X Ctrl+F", "Ctrl+C p f". Every chord but the last is a prefix;
  * a key after a prefix may be plain. A single chord means what it always meant. The grammar is
- * `KeySequence` in specs/plugin/v0/contributes.schema.json.
+ * `KeySequence` in specs/app/v0/contributes.schema.json.
  */
 import { canonicalChord, formatChord, type Platform } from "./chord";
 

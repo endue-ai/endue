@@ -5,7 +5,7 @@
 //! checked against the fingerprint its owner trusts or the person accepted, never taken silently;
 //! a key file is read and decoded here, and no key, passphrase or password is printed or handed
 //! back. A failure names its hop (the jump host, the SSH host) and stage (connect, host key, auth,
-//! forward). The crate knows nothing of plugins or grants: `desk-core` decides what is trusted.
+//! forward). The crate knows nothing of apps or grants: `desk-core` decides what is trusted.
 
 mod agent;
 mod client;

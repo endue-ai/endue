@@ -27,7 +27,7 @@ pub const SAFE: Insets = Insets {
 };
 
 /// The band along the app's bottom that windows open and tile above (#158): the dock, the bottom
-/// edge's 72 px (`desk.display`, `plugins/display`) over the status line's 28 px track
+/// edge's 72 px (`desk.display`, `apps/display`) over the status line's 28 px track
 /// (`packages/runtime/src/desk.css`), and the 12 px gap the slots keep. The drawer button, the
 /// composer and the running chips lie in it too (`SAFE.bottom`).
 pub const DOCK_BAND: f64 = 112.0;
@@ -38,7 +38,7 @@ pub const MIN: Size = Size { w: 240.0, h: 160.0 };
 /// Where Eris sits by default (centred, 40 px from the top, 138 px tall): windows tile below her.
 pub const BELOW_ERIS: f64 = 190.0;
 
-/// The free area between the bars and under Eris's place in the reference frame: where plugin
+/// The free area between the bars and under Eris's place in the reference frame: where app
 /// windows open. A window can still be dragged or resized over the bars, which stay on top.
 pub const FREE: Rect = free_area(REF.w, REF.h, BELOW_ERIS);
 

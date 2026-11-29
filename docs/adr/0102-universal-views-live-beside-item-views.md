@@ -11,7 +11,7 @@ decision-makers: Team endue
 Killer feature 1 of the roadmap (ADR 0093, M3) is "say it, see it": one sentence turns any source into
 the view the person wants, and the person can build the same view by hand. Universal views (ADR 0087)
 draw any source, but nothing could keep one: `view.*` (ADR 0036) knew item views only, so a
-universal view lived in a plugin's own file or in a command's arguments. `desk.propose` (ADR 0073)
+universal view lived in an app's own file or in a command's arguments. `desk.propose` (ADR 0073)
 made item views only, which draw the desk's index and nothing else. Where does a universal view the
 person keeps live, how does it come back, and what makes one?
 
@@ -69,4 +69,4 @@ Chosen option: "`view.*` takes either language", because one folder and one set 
 Issue #472. ADR 0036 (the core serves `view.*`), 0073 (Eris proposes desk data), 0087 (universal
 views), 0090 (design system controls), 0093 (the roadmap). `specs/bridge/v0/view.schema.json`
 (`AnyView`), `crates/desk-core/src/core_views_check.rs`, `packages/runtime/src/propose/universal.ts`,
-`plugins/universal`, `examples/brain-echo/universal.mjs`.
+`apps/universal`, `examples/brain-echo/universal.mjs`.

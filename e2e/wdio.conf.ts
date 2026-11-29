@@ -40,9 +40,9 @@ const DEFAULT_INIT = "init-no-first-run.yaml";
  * The app's environment a spec adds: persist.spec.ts and keys-follow.spec.ts ask for permissions
  * from e2e.ask, sandbox.spec.ts runs e2e.sandbox's checks in its renderer, the input specs (the
  * editing keys' and the hover titles' too, #156) run with the input and drag fixtures (#56), the
- * native plugin spec with the native example (#59), the accessibility and popup specs with
- * their own fixtures (#57, #156), the windows out of the canvas with a floating plugin, or with the
- * switch that opens a plugin out (#235), and the app specs with the app example, as its manifest
+ * native app spec with the native example (#59), the accessibility and popup specs with
+ * their own fixtures (#57, #156), the windows out of the canvas with a floating app, or with the
+ * switch that opens an app out (#235), and the app specs with the app example, as its manifest
  * says and with every window kept on the canvas (#239).
  */
 const ENV: Record<string, Record<string, string>> = {
@@ -51,33 +51,33 @@ const ENV: Record<string, Record<string, string>> = {
   "dnd.spec.ts": compositorEnv(root),
   "tooltips.spec.ts": compositorEnv(root),
   "a11y.spec.ts": {
-    DESK_DEV_PLUGINS: join(root, "e2e/fixtures/plugin-e2e-a11y"),
+    DESK_DEV_APPS: join(root, "e2e/fixtures/app-e2e-a11y"),
   },
   "persist.spec.ts": {
-    DESK_DEV_PLUGINS: [
-      join(root, "e2e/fixtures/plugin-e2e-hello"),
-      join(root, "e2e/fixtures/plugin-e2e-ask"),
+    DESK_DEV_APPS: [
+      join(root, "e2e/fixtures/app-e2e-hello"),
+      join(root, "e2e/fixtures/app-e2e-ask"),
     ].join(delimiter),
   },
-  "sandbox.spec.ts": { DESK_DEV_PLUGINS: join(root, "e2e/fixtures/plugin-e2e-sandbox") },
-  "keys-follow.spec.ts": { DESK_DEV_PLUGINS: join(root, "e2e/fixtures/plugin-e2e-ask") },
-  "native-plugin.spec.ts": {
-    DESK_DEV_PLUGINS: join(root, "examples/plugin-native-wgpu"),
+  "sandbox.spec.ts": { DESK_DEV_APPS: join(root, "e2e/fixtures/app-e2e-sandbox") },
+  "keys-follow.spec.ts": { DESK_DEV_APPS: join(root, "e2e/fixtures/app-e2e-ask") },
+  "native-app.spec.ts": {
+    DESK_DEV_APPS: join(root, "examples/app-native-wgpu"),
   },
-  "popups.spec.ts": { DESK_DEV_PLUGINS: join(root, "e2e/fixtures/plugin-e2e-popup") },
+  "popups.spec.ts": { DESK_DEV_APPS: join(root, "e2e/fixtures/app-e2e-popup") },
   "windows-out-switch.spec.ts": { DESK_APP_WINDOWS: "e2e.hello" },
   "windows-out.spec.ts": {
-    DESK_DEV_PLUGINS: [
-      join(root, "e2e/fixtures/plugin-e2e-hello"),
-      join(root, "e2e/fixtures/plugin-e2e-float"),
+    DESK_DEV_APPS: [
+      join(root, "e2e/fixtures/app-e2e-hello"),
+      join(root, "e2e/fixtures/app-e2e-float"),
     ].join(delimiter),
   },
-  "app-opens-out.spec.ts": { DESK_DEV_PLUGINS: join(root, "examples/plugin-hello-window") },
+  "app-opens-out.spec.ts": { DESK_DEV_APPS: join(root, "examples/app-hello-window") },
   // The echo brain the spec starts for itself, on a port of its own (ADR 0271, ADR 0275).
   "eris-glow.spec.ts": { DESK_ECHO_URL: "http://127.0.0.1:18787/v0" },
   "browser-control.spec.ts": { DESK_ECHO_URL: "http://127.0.0.1:18788/v0" },
   "app-opens-canvas.spec.ts": {
-    DESK_DEV_PLUGINS: join(root, "examples/plugin-hello-window"),
+    DESK_DEV_APPS: join(root, "examples/app-hello-window"),
     DESK_APP_WINDOWS: "off",
   },
 };
@@ -87,7 +87,7 @@ const ARGS: Record<string, string[]> = { "resident.spec.ts": ["--background"] };
 
 /** What a spec builds before its app starts: the native example's program (#59). */
 const BUILD: Record<string, string[]> = {
-  "native-plugin.spec.ts": ["scripts/example.mjs", "build", "plugin-native-wgpu"],
+  "native-app.spec.ts": ["scripts/example.mjs", "build", "app-native-wgpu"],
 };
 
 /**

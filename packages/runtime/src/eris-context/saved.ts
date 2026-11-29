@@ -14,12 +14,11 @@ function readEntry(value: unknown): ClosedWindow | undefined {
   const e = value as Partial<ClosedWindow>;
   const p = e.placement as Partial<SurfacePlacement> | undefined;
   if (typeof e.id !== "string" || !e.id || typeof e.title !== "string") return undefined;
-  if (!finite(e.at) || !strings(e.plugins) || !strings(e.views)) return undefined;
-  if (!p || typeof p !== "object" || p.id !== e.id || typeof p.plugin !== "string")
-    return undefined;
+  if (!finite(e.at) || !strings(e.apps) || !strings(e.views)) return undefined;
+  if (!p || typeof p !== "object" || p.id !== e.id || typeof p.app !== "string") return undefined;
   if (![p.x, p.y, p.w, p.h].every(finite)) return undefined;
   if (e.desktop !== undefined && typeof e.desktop !== "string") return undefined;
-  if (e.plugin !== undefined && typeof e.plugin !== "string") return undefined;
+  if (e.app !== undefined && typeof e.app !== "string") return undefined;
   return e as ClosedWindow;
 }
 

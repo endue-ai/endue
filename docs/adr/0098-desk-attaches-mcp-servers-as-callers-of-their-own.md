@@ -10,7 +10,7 @@ decision-makers: Team endue
 
 Desk is an MCP server for other apps (ADR 0086), but not a client: the tools people already run as MCP
 servers (GitHub, a database, a notes app) do not reach Eris or the desk's agents. The roadmap's control
-center (milestone M4, killer feature 10, ADR 0093) needs them on the same footing as plugin commands.
+center (milestone M4, killer feature 10, ADR 0093) needs them on the same footing as app commands.
 Where does a person list servers, under which caller and grant does a server run, how do its tools
 become something an agent may call, and what keeps a server from seeing more than it was given?
 
@@ -28,15 +28,15 @@ become something an agent may call, and what keeps a server from seeing more tha
 
 * A new crate, `desk-mcp-client`, that runs each init.yaml server as the caller `mcp:<name>` through
   the bridge, after `perm.request` of `proc:spawn`, and registers its tools as `mcp.<name>.*` commands
-* Servers as plugins: a manifest and a plugin folder per server
-* The core spawning servers through bridge `proc.spawn`, as a plugin would
+* Servers as apps: a manifest and an app folder per server
+* The core spawning servers through bridge `proc.spawn`, as an app would
 * A tool list of its own for the brain, beside commands
 
 ## Decision Outcome
 
 Chosen option: "a new crate that runs each server as `mcp:<name>`", because a server is then one more
 provider in the command registry: agents find its tools with `cmd.tools`, run them with `desk-run` or by
-name, and the person sees, allows and revokes them where every other grant lives. A plugin per server
+name, and the person sees, allows and revokes them where every other grant lives. An app per server
 would ask people to write manifests for programs they did not write; bridge `proc.spawn` cannot clear a
 child's environment; a separate tool list would bypass the registry, undo and approvals.
 
@@ -50,7 +50,7 @@ child's environment; a separate tool list would bypass the registry, undo and ap
   stops and its commands go.
 * **The process.** The client starts it over stdio with a cleared environment: the variables the MCP
   SDKs pass by default (HOME, LOGNAME, PATH, SHELL, TERM, USER; the Windows set) and the named ones.
-  The usual install folders follow the desk's PATH, as the local-agents plugin does (ADR 0084). Stopping
+  The usual install folders follow the desk's PATH, as the local-agents app does (ADR 0084). Stopping
   closes its input, waits two seconds, then kills it. Its stderr goes to its log channel.
 * **The protocol.** The client offers 2025-11-25 and takes 2024-11-05 to 2025-11-25. It declares no
   capabilities, answers `ping`, refuses sampling, roots and elicitation, follows `tools/list` pages and
@@ -80,6 +80,6 @@ child's environment; a separate tool list would bypass the registry, undo and ap
 ## More Information
 
 Issue #471. Code: `crates/desk-mcp-client` (`rpc`, `session`, `process`, `tools`, `host`), the
-`mcp:` rule in `crates/desk-core/src/core_tools.rs`, `apps/desk/src-tauri/src/mcp.rs`. Specs:
+`mcp:` rule in `crates/desk-core/src/core_tools.rs`, `desktop/desk/src-tauri/src/mcp.rs`. Specs:
 `specs/init/v0/init.schema.json` (`InitMcp`), `specs/bridge/v0/bridge.schema.json` (`CallerId`).
 Builds on ADR 0002, 0016, 0072, 0078, 0084, 0086 and 0088.

@@ -1,5 +1,5 @@
 {
   "target": "UniversalView",
-  "description": "an asset stays inside the plugin's folder",
-  "instance": { "type": "text", "source": { "asset": "../other-plugin/secrets.yaml" } }
+  "description": "an asset stays inside the app's folder",
+  "instance": { "type": "text", "source": { "asset": "../other-app/secrets.yaml" } }
 }

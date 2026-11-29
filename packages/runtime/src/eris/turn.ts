@@ -10,7 +10,7 @@ import type { BrainReply, BrainStep, BrainTurnHooks } from "../bridge/types";
 import { windowsOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { surfaceTitle } from "../shell/titles";
-import { focusTab, showPlugin } from "../shell/windows";
+import { focusTab, showApp } from "../shell/windows";
 import { agentHome } from "../system/endue-ids";
 import type { Avoid, Box } from "./said";
 import { mountTurnCard, type TurnCard } from "./turn-card";
@@ -51,7 +51,7 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
 
   const press = (row: Row) => {
     if (row.window) return void focusTab(ctx, row.window);
-    if (row.kind === "plugin") return void showPlugin(ctx, row.key.slice("plugin:".length));
+    if (row.kind === "app") return void showApp(ctx, row.key.slice("app:".length));
     if (row.kind === "agent")
       return void ctx.runtime?.commands.run(
         "desk.agents.open",

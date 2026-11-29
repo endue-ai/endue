@@ -1,0 +1,13 @@
+{
+  "target": "AppManifest",
+  "description": "only theme apps carry a theme block",
+  "instance": {
+    "id": "example.hello",
+    "version": "0.1.0",
+    "kind": "ui",
+    "entry": "index.html",
+    "theme": {
+      "dark": {}
+    }
+  }
+}

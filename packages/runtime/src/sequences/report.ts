@@ -6,7 +6,7 @@ import type { Platform } from "./chord";
 import type { Conflict, Resolved } from "./conflicts";
 import { formatSequence } from "./parse";
 
-/** Where a binding is written: "~/.desk/keys.yaml:4", "/desk/plugins/notes/plugin.json
+/** Where a binding is written: "~/.desk/keys.yaml:4", "/desk/apps/notes/app.json
  * contributes.keys[2]", "core default". */
 export function sourceText(binding: Resolved): string {
   const source = binding.source;
@@ -14,7 +14,7 @@ export function sourceText(binding: Resolved): string {
   if (source?.file) return source.path ? `${source.file} ${source.path}` : source.file;
   if (source?.label) return source.label;
   if (binding.layer === "default") return "core default";
-  return binding.layer === "plugin" ? `plugin ${binding.owner}` : "your desk.keys.bindings";
+  return binding.layer === "app" ? `app ${binding.owner}` : "your desk.keys.bindings";
 }
 
 export interface Wording {

@@ -1,6 +1,6 @@
 [package]
 name = "desk-boot"
-description = "The desk's composition root apart from any shell: the core, its files, grants, plugins and services."
+description = "The desk's composition root apart from any shell: the core, its files, grants, apps and services."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

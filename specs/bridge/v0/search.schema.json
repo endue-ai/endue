@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/search.schema.json",
   "title": "endue bridge v0: search",
-  "description": "Caller-owned searchable documents, installed plugin launchers and the host OS index. Replacement is atomic, persists across restarts, and an empty list clears it. Only ready, enabled plugins contribute documents. Native paths are kept in the core; search.open accepts only a recent result id issued to that caller.",
+  "description": "Caller-owned searchable documents, installed app launchers and the host OS index. Replacement is atomic, persists across restarts, and an empty list clears it. Only ready, enabled apps contribute documents. Native paths are kept in the core; search.open accepts only a recent result id issued to that caller.",
   "$defs": {
     "SearchDocument": {
       "type": "object",
@@ -26,7 +26,7 @@
           "maxLength": 16384
         },
         "command": {
-          "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId"
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
         },
         "args": {
           "type": "object"
@@ -34,7 +34,7 @@
       },
       "required": ["id", "title"],
       "additionalProperties": false,
-      "description": "A plugin explicitly publishes searchable text. command must belong to that plugin; args are sent only after the person opens the result. Do not publish secrets."
+      "description": "An app explicitly publishes searchable text. command must belong to that app; args are sent only after the person opens the result. Do not publish secrets."
     },
     "SearchHit": {
       "type": "object",
@@ -55,7 +55,7 @@
         "kind": {
           "$ref": "#/$defs/SearchKind"
         },
-        "plugin": {
+        "app": {
           "type": "string"
         },
         "command": {
@@ -70,7 +70,7 @@
     },
     "SearchKind": {
       "type": "string",
-      "enum": ["plugin", "document", "file", "application"]
+      "enum": ["app", "document", "file", "application"]
     },
     "SearchReplaceParams": {
       "type": "object",
@@ -121,7 +121,7 @@
           "maximum": 100
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/SearchReadPermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/SearchReadPermission"
         }
       },
       "required": ["query", "scope"],
@@ -165,7 +165,7 @@
           "maxLength": 256
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/SearchSystemPermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/SearchSystemPermission"
         }
       },
       "required": ["query", "scope"],
@@ -209,7 +209,7 @@
           "maxLength": 512
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/SearchSystemPermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/SearchSystemPermission"
         }
       },
       "required": ["id", "scope"],

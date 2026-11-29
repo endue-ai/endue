@@ -2,7 +2,7 @@
 //! `ui.notified` event. How long it shows, and whether do-not-disturb holds it, is the runtime's
 //! notify policy (ADR 0017). ui.surface.open and ui.surface.close keep the open surfaces per caller:
 //! a caller opens only what its manifest declares, the runtime hears `ui.surface.opened` and
-//! `ui.surface.closed` and mounts as its display policy says, and a plugin turned off closes its
+//! `ui.surface.closed` and mounts as its display policy says, and an app turned off closes its
 //! surfaces. Losing `ui:surface` closes nothing: open surfaces are the person's windows.
 
 use std::sync::MutexGuard;
@@ -104,7 +104,7 @@ impl Core {
         self.surface_closed(closed);
         let last = !surfaces.open.iter().any(|s| s.caller == caller);
         drop(surfaces);
-        // A plugin whose last surface closed no longer shows anyone it listens (ADR 0245).
+        // An app whose last surface closed no longer shows anyone it listens (ADR 0245).
         if last {
             self.surfaces_gone(caller);
         }
@@ -128,20 +128,19 @@ impl Core {
         self.surfaces().open.len()
     }
 
-    /// The surface `id` as the caller's manifest declares it. Only a plugin that is running has one:
+    /// The surface `id` as the caller's manifest declares it. Only an app that is running has one:
     /// the runtime (`desk`) and the CLI have no manifest.
     fn declared_surface(&self, caller: &str, id: &str) -> Result<Surface, BridgeError> {
         let invalid = |why: String| error(ErrorCode::InvalidParams, why);
-        let plugin = self
-            .plugins()
+        let app = self
+            .apps()
             .into_iter()
-            .find(|plugin| plugin.id == caller)
+            .find(|app| app.id == caller)
             .ok_or_else(|| invalid(format!("{caller} has no manifest that declares surfaces")))?;
         if !self.running(caller) {
             return Err(invalid(format!("{caller} is not running")));
         }
-        plugin
-            .manifest
+        app.manifest
             .and_then(|manifest| manifest.surfaces)
             .unwrap_or_default()
             .into_iter()

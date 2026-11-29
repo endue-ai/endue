@@ -91,5 +91,5 @@ with its own code signing requirements and XPC protocol, for a step that runs on
 
 Issue #99 (found by #47); epic #32 §7, §12. ADR 0054 (the updater), ADR 0147 (the installer without
 Tauri). Code: `crates/desk-update/src/install/{elevate,admin,app,file,windows}.rs`,
-`crates/desk-update/src/install/admin.sh`, `apps/desk/shell/src/update.rs`. Tauri's own path:
-`tauri-plugin-updater` 2.14, `updater.rs`, the macOS `install_inner`.
+`crates/desk-update/src/install/admin.sh`, `desktop/desk/shell/src/update.rs`. Tauri's own path:
+the Tauri updater, version 2.14, `updater.rs`, the macOS `install_inner`.

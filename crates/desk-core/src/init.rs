@@ -29,7 +29,7 @@ const INIT_SCHEMA_ID: &str = "https://endue.ai/specs/init/v0/init.schema.json";
 pub struct Init {
     pub version: u64,
     pub profile: String,
-    pub plugins: PluginSetup,
+    pub apps: AppSetup,
     pub settings: BTreeMap<String, Value>,
     /// `agents.<id>.allow` by agent id: what each agent may be granted (ADR 0072).
     pub agents: BTreeMap<String, Vec<Permission>>,
@@ -39,8 +39,8 @@ pub struct Init {
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct PluginSetup {
-    /// Plugin ids that start disabled.
+pub struct AppSetup {
+    /// App ids that start disabled.
     pub disabled: Vec<String>,
 }
 
@@ -62,10 +62,10 @@ impl From<InitDocument> for Init {
         Self {
             version: document.version.unwrap_or(INIT_VERSION),
             profile: document.profile.unwrap_or_else(|| "default".to_owned()),
-            plugins: PluginSetup {
+            apps: AppSetup {
                 disabled: document
-                    .plugins
-                    .and_then(|plugins| plugins.disabled)
+                    .apps
+                    .and_then(|apps| apps.disabled)
                     .unwrap_or_default(),
             },
             settings: document.settings.unwrap_or_default(),
@@ -346,11 +346,11 @@ mod tests {
     #[test]
     fn reads_keys_and_leaves_the_rest_at_their_defaults() {
         let init = Init::parse(
-            "profile: focus\nplugins: { disabled: [endue.sidebar] }\nsettings:\n  eris.voice: true\n",
+            "profile: focus\napps: { disabled: [endue.sidebar] }\nsettings:\n  eris.voice: true\n",
         )
         .unwrap();
         assert_eq!(init.profile, "focus");
-        assert_eq!(init.plugins.disabled, ["endue.sidebar"]);
+        assert_eq!(init.apps.disabled, ["endue.sidebar"]);
         assert_eq!(init.setting("eris.voice"), Some(&json!(true)));
         assert!(!init.sync.enabled);
     }
@@ -366,8 +366,8 @@ mod tests {
     fn refuses_what_the_spec_refuses_and_says_where() {
         let unknown = Init::parse("profile: focus\ntheme: dark\n").unwrap_err();
         assert!(unknown.contains("theme"), "{unknown}");
-        let id = Init::parse("plugins: { disabled: [Sidebar] }\n").unwrap_err();
-        assert!(id.starts_with("init.yaml/plugins/disabled/0: "), "{id}");
+        let id = Init::parse("apps: { disabled: [Sidebar] }\n").unwrap_err();
+        assert!(id.starts_with("init.yaml/apps/disabled/0: "), "{id}");
         let flag = Init::parse("sync: { enabled: yes }\n").unwrap_err();
         assert!(flag.starts_with("init.yaml/sync/enabled: "), "{flag}");
     }

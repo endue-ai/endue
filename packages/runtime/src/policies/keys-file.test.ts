@@ -1,4 +1,4 @@
-import type { KeyBinding, PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest, KeyBinding } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { browserCore, memoryStore } from "../bridge/core";
 import { checkKeysFile, readDeskYaml } from "../desk-yaml";
@@ -9,17 +9,17 @@ import type { DeskContext } from "./context";
 import { installKeys, PERSONAL_KEYS } from "./keys";
 import { installKeysFile, KEYS_FILE } from "./keys-file";
 
-const MANAGE = { permission: "plugin:manage" } as const;
+const MANAGE = { permission: "app:manage" } as const;
 
-const keys: PluginManifest = {
+const keys: AppManifest = {
   id: "desk.keys",
   version: "0.1.0",
   kind: "policy",
   contributes: { keys: [{ key: "Mod+K", command: "desk.palette.open" }] },
 };
 
-/** desk.keys as its plugin.json declares the person's layer: a setting whose default is none. */
-const withSetting: PluginManifest = {
+/** desk.keys as its app.json declares the person's layer: a setting whose default is none. */
+const withSetting: AppManifest = {
   ...keys,
   contributes: {
     ...keys.contributes,
@@ -43,7 +43,7 @@ async function desk({ files = {}, store = {}, init = {} }: Start = {}) {
   });
   const bridge = core.client;
   const hub = new PolicyHub(bridge);
-  hub.apply((await bridge.call("plugin.list", { scope: MANAGE })).plugins);
+  hub.apply((await bridge.call("app.list", { scope: MANAGE })).apps);
   await hub.readInit(bridge);
   const notices: NoticeInput[] = [];
   const ctx = { hub, bridge, shortcuts: new ShortcutRouter({ platform: "other" }) };
@@ -89,7 +89,7 @@ describe("desk.keys keeps the person's bindings in ~/.desk/keys.yaml", () => {
     expect(d.command("Control+K")).toBe("desk.palette.open");
   });
 
-  it("the plugins' defaults arriving at start do not write over keys.yaml", async () => {
+  it("the apps' defaults arriving at start do not write over keys.yaml", async () => {
     const text = "bindings:\n  - key: Mod+J\n    command: desk.palette.open\n";
     const core = browserCore({ manifests: [withSetting], files: { [KEYS_FILE]: text } });
     const bridge = core.client;
@@ -97,8 +97,8 @@ describe("desk.keys keeps the person's bindings in ~/.desk/keys.yaml", () => {
     const ctx = { hub, bridge, shortcuts: new ShortcutRouter({ platform: "other" }) };
     const policy = installKeys(ctx as unknown as DeskContext);
     const file = installKeysFile(ctx as unknown as DeskContext, () => {});
-    // The plugin list (and with it desk.keys.bindings' default) arrives before the file is read.
-    hub.apply((await bridge.call("plugin.list", { scope: MANAGE })).plugins);
+    // The app list (and with it desk.keys.bindings' default) arrives before the file is read.
+    hub.apply((await bridge.call("app.list", { scope: MANAGE })).apps);
     await file.start();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(core.folder.read(KEYS_FILE)).toBe(text);

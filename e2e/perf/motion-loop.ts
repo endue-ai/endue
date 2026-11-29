@@ -1,5 +1,5 @@
 // The motion gate's resize loop (#248, ADR 0210), after the sway: each turn the app window grows or
-// shrinks back by four sizes at once, as one turn of a live resize sends them, and a plugin window is
+// shrinks back by four sizes at once, as one turn of a live resize sends them, and an app window is
 // maximized or restored (each of them in turn), its glide still running when the next turn comes. A
 // page that stops painting in it or after it fails the gate, the desk's own included; so does a desk
 // started again (ADR 0202), which only a deadlock of the desk's page has caused. The desk is captured

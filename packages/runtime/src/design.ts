@@ -1,6 +1,6 @@
 /**
  * Design systems (ADR 0090, docs/ko/design-system-requirements.md DH): what the desk's components are
- * made of. desk.design.active names an installed plugin of kind design-system (empty for the endue
+ * made of. desk.design.active names an installed app of kind design-system (empty for the endue
  * design system); its recipe compiles into component tokens (`@endue-ai/ui/design`) that the theme
  * engine lays over the theme's tokens, so the shell and every frame get both at once (DH-06).
  */
@@ -17,7 +17,7 @@ export interface InstalledDesign {
 
 /** The design system in force (or previewed): which one, its full recipe and its component tokens. */
 export interface DesignState {
-  /** The design system plugin in force; empty for the endue design system. */
+  /** The design system app in force; empty for the endue design system. */
   id: string;
   recipe: FullRecipe;
   tokens: Record<string, string>;

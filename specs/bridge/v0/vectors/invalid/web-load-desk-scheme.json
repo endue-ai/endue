@@ -6,7 +6,7 @@
     "method": "web.load",
     "params": {
       "viewId": "w-1",
-      "url": "desk-plugin://main.endue-notes/endue.notes/ui/index.html",
+      "url": "desk-app-surface://main.endue-notes/endue.notes/ui/index.html",
       "scope": {
         "permission": "web:browse"
       }

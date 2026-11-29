@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 // A bound key whose command fails says why (#582): Mod+S with no file in use used to say nothing.
 // The whole runtime on the browser stub's core, with desk.files and desk.notify on.
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import files from "../../../plugins/files/plugin.json";
-import notify from "../../../plugins/notify/plugin.json";
+import files from "../../../apps/files/app.json";
+import notify from "../../../apps/notify/app.json";
 import { browserCore } from "./bridge/core";
 import { ManualClock } from "./clock";
 import { CommandError } from "./commands";
@@ -23,15 +23,15 @@ const meta = (key: string) => ({
 async function desk() {
   const root = document.createElement("div");
   document.body.replaceChildren(root);
-  const core = browserCore({ manifests: [files as PluginManifest, notify as PluginManifest] });
+  const core = browserCore({ manifests: [files as AppManifest, notify as AppManifest] });
   const runtime = createRuntime({
     root,
     bridge: core.client,
     clock: new ManualClock(),
     platform: "mac",
-    plugins: { url: (id, path) => `/plugins/${id}/${path}` },
+    apps: { url: (id, path) => `/apps/${id}/${path}` },
   });
-  await runtime.plugins?.ready;
+  await runtime.apps?.ready;
   await runtime.commands.settled();
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   const status = () => root.querySelector<HTMLElement>(".desk-status");

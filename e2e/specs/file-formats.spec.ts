@@ -3,16 +3,16 @@
 // the Player's card naming the decoder this build lacks; a HEIC shows, or opens as Images' card
 // naming this build's limit; an uncompressed 8-bit RGB TIFF (as `sips` writes) is drawn by Images
 // itself. Each card offers Show in Finder; it is not pressed, since that opens the system's file
-// manager. The files are opened with `desk cmd run desk.files.open`, which gives the opener the
-// file's folder (ADR 0131).
+// manager. A second launch hands each file to the test desk as a file opened from the OS. That
+// choice grants the app access to the folder (ADR 0131).
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { $, browser, expect } from "@wdio/globals";
-import { deskOk } from "../support/cli";
 import { inFrame, press, shellReady } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
-import { inPluginPage } from "../support/pages";
+import { openFile } from "../support/files";
+import { inAppPage } from "../support/pages";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -25,12 +25,9 @@ function media(): string {
   return dir;
 }
 
-const open = (path: string) =>
-  deskOk(["cmd", "run", "desk.files.open", "--args", JSON.stringify({ path })]);
-
 /** Images keeps one page per file, including the previously opened picture. */
 function inImage(name: string, check: () => Promise<void>): Promise<void> {
-  return inPluginPage("endue.images", check, () =>
+  return inAppPage("endue.images", check, () =>
     browser.execute((file: string) => document.querySelector("#name")?.textContent === file, name),
   );
 }
@@ -72,8 +69,8 @@ describe("file formats: what this build plays and shows, or says it does not", (
   it("an H.264 + AAC MP4 plays, or the Player's card names the decoder this build lacks", async () => {
     await shellReady();
     const clip = join(media(), "clip.mp4");
-    copyFileSync(join(root, "plugins/player/tests/fixtures/clip.mp4"), clip);
-    open(clip);
+    copyFileSync(join(root, "apps/player/tests/fixtures/clip.mp4"), clip);
+    await openFile(clip);
     await inFrame("endue.player", async () => {
       await expect($("#title")).toHaveText("clip.mp4", { wait: 15_000 });
       const h264 = await browser.execute(() =>
@@ -101,8 +98,8 @@ describe("file formats: what this build plays and shows, or says it does not", (
   it("a HEIC shows, or Images' card names this build's limit", async () => {
     await shellReady();
     const photo = join(media(), "photo.heic");
-    copyFileSync(join(root, "plugins/images/tests/fixtures/exif.heic"), photo);
-    open(photo);
+    copyFileSync(join(root, "apps/images/tests/fixtures/exif.heic"), photo);
+    await openFile(photo);
     await inImage("photo.heic", async () => {
       await expect($("#name")).toHaveText("photo.heic", { wait: 15_000 });
       // The webview's <img> is tried first: decoded, or its error turns it into the card.
@@ -128,7 +125,7 @@ describe("file formats: what this build plays and shows, or says it does not", (
     await shellReady();
     const scan = join(media(), "scan.tif");
     writeFileSync(scan, plainTiff());
-    open(scan);
+    await openFile(scan);
     await inImage("scan.tif", async () => {
       await expect($("#name")).toHaveText("scan.tif", { wait: 15_000 });
       await expect($("#format")).toHaveText("TIFF · 4 × 2");

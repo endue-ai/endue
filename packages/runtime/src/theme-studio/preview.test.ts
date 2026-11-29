@@ -1,12 +1,12 @@
-import { BridgeClient, browserStub, type PluginInfo } from "@endue-ai/bridge";
+import { type AppInfo, BridgeClient, browserStub } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
-import themeManifest from "../../../../plugins/theme/plugin.json";
+import themeManifest from "../../../../apps/theme/app.json";
 import type { Clock } from "../clock";
 import { PolicyHub } from "../hub";
 import type { DeskContext } from "../policies/context";
 import { installTheme } from "../policies/theme";
 
-const paper: PluginInfo = {
+const paper: AppInfo = {
   id: "example.paper",
   status: "ready",
   enabled: true,
@@ -27,7 +27,7 @@ const deskTheme = {
   builtIn: true,
   revision: 1,
   manifest: themeManifest,
-} as PluginInfo;
+} as AppInfo;
 
 function setup() {
   const bridge = new BridgeClient(browserStub({}));

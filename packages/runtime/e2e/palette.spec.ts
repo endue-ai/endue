@@ -6,7 +6,7 @@ const frame = (page: Page) => page.frameLocator(`${palette} iframe`);
 async function open(page: Page, query = "") {
   await page.goto(`/desk.html${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await expect(
     page.frameLocator('[data-surface="test.echo"] iframe').getByTestId("scheme"),
   ).not.toHaveText("none");
@@ -88,10 +88,10 @@ test.describe("desk.palette", () => {
 });
 
 test.describe("desk.display", () => {
-  test("a plugin's rule puts its surface in its area and gives it the focus", async ({ page }) => {
+  test("an app's rule puts its surface in its area and gives it the focus", async ({ page }) => {
     const rules = [
       {
-        match: { plugin: "test.echo" },
+        match: { app: "test.echo" },
         area: "center",
         size: { columns: 2, rows: 2 },
         focus: true,
@@ -123,15 +123,13 @@ test.describe("desk.display", () => {
   });
 });
 
-test("search opens a disabled plugin and matches another plugin's published body", async ({
-  page,
-}) => {
+test("search opens a disabled app and matches another app's published body", async ({ page }) => {
   await open(page);
   await page.evaluate(async () => {
     await window.__desk.stub.call({
       id: 900,
-      method: "plugin.setEnabled",
-      params: { plugin: "test.counter", enabled: false, scope: { permission: "plugin:manage" } },
+      method: "app.setEnabled",
+      params: { app: "test.counter", enabled: false, scope: { permission: "app:manage" } },
     });
     await window.__desk.stub.call(
       {
@@ -160,7 +158,7 @@ test("search opens a disabled plugin and matches another plugin's published body
   await page.keyboard.press("Enter");
   await expect(page.locator(palette)).toBeHidden();
   await expect(page.locator('[data-surface="test.counter"]')).toBeVisible();
-  await page.evaluate(() => window.__desk.runtime.plugins?.unmount("test.echo"));
+  await page.evaluate(() => window.__desk.runtime.apps?.unmount("test.echo"));
   await page.keyboard.press("Control+K");
   await frame(page).getByTestId("query").fill("서울 출장");
   await expect(frame(page).getByRole("option").first()).toContainText("Travel plan");
@@ -174,12 +172,12 @@ test.describe("desk.palette: a command that fails", () => {
     await open(page);
     await page.keyboard.press("Control+K");
     await expect(frame(page).getByTestId("query")).toBeFocused();
-    await page.keyboard.type("Show a plugin");
-    await expect(frame(page).getByRole("option").first()).toContainText("Show a plugin's surface");
+    await page.keyboard.type("Show an app");
+    await expect(frame(page).getByRole("option").first()).toContainText("Show an app's surface");
     await page.keyboard.press("Enter");
     await expect(page.locator(palette)).toBeHidden();
     await expect(page.locator(".desk-status")).toHaveText(
-      "Show a plugin's surface failed — say which plugin: { plugin }",
+      "Show an app's surface failed — say which app: { app }",
     );
     await expect(page.locator(".desk-status")).toHaveAttribute("data-level", "error");
   });

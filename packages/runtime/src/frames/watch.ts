@@ -3,7 +3,7 @@
  * to each live frame and pongs come back on the desk's window. A late frame's surface shows "Not
  * responding" with Wait and Stop (`surface/not-responding.ts`); Stop unloads the frame as the unload
  * policy does (ADR 0070) but asks it for nothing, and its placeholder offers Reload, which loads it
- * again: the plugin's next init brings back its last desk:state. The section says its state in
+ * again: the app's next init brings back its last desk:state. The section says its state in
  * `data-responding` once its frame is watched. Agents read and act through `responses`.
  */
 import type { DeskContext } from "../policies/context";
@@ -15,7 +15,7 @@ import type { FrameTimers } from "./policy";
 import { CrashRecovery } from "./recovery";
 import { type Response, type Responsiveness, ResponsivenessModel } from "./responsiveness";
 
-/** Whether plugin frames answer the desk, and the person's actions on those that do not. */
+/** Whether app frames answer the desk, and the person's actions on those that do not. */
 export interface FrameResponses {
   /** How surface `id`'s frame answers the desk; undefined for a surface the desk does not watch. */
   state(id: string): Responsiveness | undefined;
@@ -40,7 +40,7 @@ export interface FrameResponses {
   /**
    * The CEF shell loaded its page again by itself, as it does a page that stopped painting (#157,
    * #378): the frame is left as the shell loaded it, and what the page before it started ends as on
-   * any reload (its plugin's captures, ADR 0245). The frames installer answers it (`install.ts`).
+   * any reload (its app's captures, ADR 0245). The frames installer answers it (`install.ts`).
    */
   loadedAgain(id: string): void;
   /**

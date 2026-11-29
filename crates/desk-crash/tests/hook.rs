@@ -1,5 +1,5 @@
 //! The panic hook (#322): a panic anywhere writes one redacted report with where it happened and the
-//! plugins that were on.
+//! apps that were on.
 
 use std::fs;
 use std::sync::Arc;
@@ -12,7 +12,7 @@ fn the_panic_hook_writes_a_report() {
     let _ = fs::remove_dir_all(&data);
     let home = std::env::temp_dir().join("endue-crash-fixture-home");
     let context = Arc::new(Context::new("0.1.0", None, Some(&home)));
-    context.set_plugins(vec!["endue.notes".into()]);
+    context.set_apps(vec!["endue.notes".into()]);
     install_hook(data.clone(), context);
 
     let secret = home.join("Notes/secret.md").display().to_string();
@@ -31,7 +31,7 @@ fn the_panic_hook_writes_a_report() {
         report["location"].as_str().unwrap().contains("hook.rs"),
         "{report}"
     );
-    assert_eq!(report["plugins"], serde_json::json!(["endue.notes"]));
+    assert_eq!(report["apps"], serde_json::json!(["endue.notes"]));
     assert!(
         report["message"]
             .as_str()

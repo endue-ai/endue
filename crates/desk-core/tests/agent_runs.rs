@@ -1,7 +1,7 @@
 //! One registry for every agent and its runs (ADR 0100): an agent's command call is a run item
 //! from cmd.invoke to its answer, waiting while it is held for approval; agent.list names Eris,
-//! init.yaml's agents and every agent that called, with its state; agent.cancel stops a run; a
-//! plugin reports the runs of the agents it runs; the brain directory's tasks become runs.
+//! init.yaml's agents and every agent that called, with its state; agent.cancel stops a run; an
+//! app reports the runs of the agents it runs; the brain directory's tasks become runs.
 
 mod common;
 mod support;
@@ -30,7 +30,7 @@ fn core(tag: &str) -> (Core, Receiver<Delivery>) {
         .with_prompter(NeverAsk)
         .with_init_file(init)
         .with_index_file(home.join("index.sqlite"));
-    notes_plugin(&core, &home);
+    notes_app(&core, &home);
     grant(&core, "desk", manage());
     grant(
         &core,
@@ -46,16 +46,16 @@ fn core(tag: &str) -> (Core, Receiver<Delivery>) {
     (core, deliveries)
 }
 
-fn notes_plugin(core: &Core, home: &Path) {
-    let dir = home.join("plugins/notes");
+fn notes_app(core: &Core, home: &Path) {
+    let dir = home.join("apps/notes");
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>notes</p>").unwrap();
     let manifest = json!({ "id": NOTES, "version": "0.1.0", "kind": "ui", "entry": "ui/index.html",
         "contributes": { "commands": [
             { "id": SEARCH, "title": "Search notes", "description": "Finds notes.", "agent": true, "readOnly": true },
             { "id": DROP, "title": "Drop a note", "description": "Deletes a note.", "agent": true, "irreversible": true } ] } });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    core.install_plugin(&dir, false);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    core.install_app(&dir, false);
     for (id, title) in [(SEARCH, "Search notes"), (DROP, "Drop a note")] {
         call(
             core,
@@ -77,13 +77,8 @@ fn invoke(core: &Core, id: &str, args: Value) -> Result<Value, desk_bridge::Brid
     )
 }
 
-/// The plugin answers its next invocation with `result`, or fails it with `error`.
-fn plugin_answers(
-    core: &Core,
-    deliveries: &Receiver<Delivery>,
-    result: Value,
-    error: Option<&str>,
-) {
+/// The app answers its next invocation with `result`, or fails it with `error`.
+fn app_answers(core: &Core, deliveries: &Receiver<Delivery>, result: Value, error: Option<&str>) {
     let invoked = wait_for(deliveries, "cmd.invoked");
     let mut answer = json!({ "invocationId": invoked.data()["invocationId"] });
     match error {
@@ -134,7 +129,7 @@ fn an_agents_command_call_is_a_run_from_start_to_answer() {
     assert_eq!(running["title"], "Search notes: the launch plan");
     assert_eq!(agent(&core, "mira")["state"], "working");
 
-    plugin_answers(
+    app_answers(
         &core,
         &deliveries,
         json!({ "text": "Two notes match." }),
@@ -146,7 +141,7 @@ fn an_agents_command_call_is_a_run_from_start_to_answer() {
     assert!(done["endedAt"].is_string());
 
     invoke(&core, SEARCH, json!({})).unwrap();
-    plugin_answers(&core, &deliveries, Value::Null, Some("the index is gone"));
+    app_answers(&core, &deliveries, Value::Null, Some("the index is gone"));
     let failed = &runs(&core)[1];
     assert_eq!(failed["state"], "failed");
     assert_eq!(failed["result"], "the index is gone");
@@ -231,7 +226,7 @@ fn cancel_ends_a_run_and_tells_whoever_runs_it() {
 }
 
 #[test]
-fn a_plugin_reports_runs_of_its_own_agents() {
+fn an_app_reports_runs_of_its_own_agents() {
     let (core, _) = core("runs-report");
     let report = |state: &str| {
         json!({ "id": "r7", "agent": { "id": "codex", "name": "Codex", "brain": "codex" },
@@ -306,12 +301,12 @@ fn each_change_of_a_run_tells_the_perm_manage_holders() {
     assert_eq!(started.to, strings(&["desk"]));
     let run = runs(&core)[0]["id"].clone();
     assert_eq!(started.data(), &json!({ "agent": "mira", "runId": run }));
-    plugin_answers(&core, &deliveries, json!({ "text": "Done." }), None);
+    app_answers(&core, &deliveries, json!({ "text": "Done." }), None);
     let ended = wait_for(&deliveries, "agent.changed");
     assert_eq!(ended.data(), &json!({ "agent": "mira", "runId": run }));
     assert_eq!(agent(&core, "mira")["state"], "idle");
 
-    // A plugin's reported run too, by its registry id.
+    // An app's reported run too, by its registry id.
     let report = json!({ "id": "r1", "agent": { "id": "codex", "name": "Codex" },
         "title": "Run the tests", "state": "running", "startedAt": "2026-11-13T09:40:00Z" });
     call(&core, "endue.local-agents", "agent.report", report).unwrap();

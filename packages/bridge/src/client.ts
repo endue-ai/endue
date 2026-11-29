@@ -13,15 +13,15 @@ import type {
 export interface BridgeAdapter {
   readonly name: string;
   /**
-   * Send one request. `caller` names a plugin when the runtime calls on its behalf; without it
-   * the runtime itself is the caller. Only the runtime can set it: plugins never reach an adapter.
+   * Send one request. `caller` names an app when the runtime calls on its behalf; without it
+   * the runtime itself is the caller. Only the runtime can set it: apps never reach an adapter.
    */
   call(request: BridgeRequest, caller?: string): Promise<BridgeResponse>;
   onEvent(listener: (event: BridgeEvent) => void): () => void;
 }
 
 export interface CallOptions {
-  /** The plugin this call is made for. */
+  /** The app this call is made for. */
   caller?: string;
 }
 
@@ -67,7 +67,7 @@ export class BridgeClient {
     throw new BridgeCallError(method, response.error);
   }
 
-  /** Relay a request a plugin made, unchanged, and hand back the raw response. */
+  /** Relay a request an app made, unchanged, and hand back the raw response. */
   forward(request: BridgeRequest, caller: string): Promise<BridgeResponse> {
     return this.#adapter.call(request, caller);
   }

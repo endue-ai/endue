@@ -64,7 +64,7 @@ because it takes no press from the window and keeps the motion where the parts a
   while the pointer is on one of them, while the keyboard's focus is on one, while a popover of
   theirs or the talk line is open, and while Eris is at work. They go 400 ms after none of these
   holds: the time to cross from the edge to the part.
-* **The pointer's edges** (`apps/desk/shell/src/compositor_window/edges.rs`): the compositor tells
+* **The pointer's edges** (`desktop/desk/shell/src/compositor_window/edges.rs`): the compositor tells
   the page the edges of the app the pointer is at each time they change, and none once it has left
   the app (`desk://compositor-edge`). The canvas map counts as the right edge while the pointer is
   on it. Where the page hears the pointer itself (its own parts; everywhere in a browser) it works
@@ -93,7 +93,7 @@ because it takes no press from the window and keeps the motion where the parts a
 
 `packages/runtime/src/shell/away.test.ts` (what goes where, what holds a part, the leave time),
 `packages/runtime/e2e/shell-away.spec.ts` (the same in a browser, the title clearance, reduced
-motion), `apps/desk/src/compositor-desk.test.ts` (the map in the report),
+motion), `desktop/desk/src/compositor-desk.test.ts` (the map in the report),
 `compositor_window/edges.rs` and `draw_spread_tests.rs` (the band, telling only changes, the map's
 slide).
 

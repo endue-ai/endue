@@ -1,6 +1,6 @@
 //! `desk theme` (ADR 0058): the installed themes, the one in force, and the person's own themes as
-//! `.desk-theme` files; design systems travel the same way (ADR 0091). `list` reads plugin.list
-//! (plugin:manage) and says what each entry is and where it comes from, `apply` runs the runtime's
+//! `.desk-theme` files; design systems travel the same way (ADR 0091). `list` reads app.list
+//! (app:manage) and says what each entry is and where it comes from, `apply` runs the runtime's
 //! `desk.theme.use` or `desk.design.use` (cmd:invoke), and `import`, `export` and `remove` call
 //! theme.* (theme:manage).
 
@@ -17,23 +17,17 @@ impl Session {
         let scope = json!({ "permission": "theme:manage" });
         match step {
             ThemeStep::List => {
-                let reply = self.plugins()?;
+                let reply = self.apps()?;
                 Ok(self.report(reply, |result| {
-                    let plugins = result["plugins"].as_array();
-                    plugins
-                        .into_iter()
-                        .flatten()
-                        .filter_map(theme_line)
-                        .collect()
+                    let apps = result["apps"].as_array();
+                    apps.into_iter().flatten().filter_map(theme_line).collect()
                 }))
             }
             ThemeStep::Apply(id) => self.apply(&id),
             ThemeStep::Import(file) => {
                 let params = json!({ "path": absolute(&file)?, "scope": scope });
                 let reply = self.call("theme.import", params)?;
-                Ok(self.report(reply, |result| {
-                    vec![text(&result["plugin"], "id").to_owned()]
-                }))
+                Ok(self.report(reply, |result| vec![text(&result["app"], "id").to_owned()]))
             }
             ThemeStep::Export { id, file } => {
                 let mut params = json!({ "theme": id, "scope": scope });
@@ -49,16 +43,16 @@ impl Session {
         }
     }
 
-    fn plugins(&mut self) -> Result<Reply, Problem> {
-        let params = json!({ "scope": { "permission": "plugin:manage" } });
-        self.call("plugin.list", params)
+    fn apps(&mut self) -> Result<Reply, Problem> {
+        let params = json!({ "scope": { "permission": "app:manage" } });
+        self.call("app.list", params)
     }
 
     /// `desk.theme.use { id }` for a theme, `desk.design.use { id }` for a design system: each answers
     /// the look now in force, and anything but `id` means the desk has no such one. An id the desk
     /// does not list runs neither, as either would put the endue one back in force.
     fn apply(&mut self, id: &str) -> Result<ExitCode, Problem> {
-        let listed = self.plugins()?;
+        let listed = self.apps()?;
         let command = match &listed.result {
             Ok(result) => use_command(result, id),
             Err(_) => return Ok(self.report(listed, |_| Vec::new())),
@@ -88,42 +82,42 @@ impl Session {
 const DESIGN: &str = "design-system";
 
 /// What puts `id` in force: `desk.theme.use` for a theme, `desk.design.use` for a design system,
-/// nothing for an id plugin.list does not name as either.
+/// nothing for an id app.list does not name as either.
 fn use_command(result: &Value, id: &str) -> Option<&'static str> {
-    let plugins = result["plugins"].as_array()?;
-    let plugin = plugins.iter().find(|plugin| text(plugin, "id") == id)?;
-    match plugin["manifest"]["kind"].as_str()? {
+    let apps = result["apps"].as_array()?;
+    let app = apps.iter().find(|app| text(app, "id") == id)?;
+    match app["manifest"]["kind"].as_str()? {
         "theme" => Some("desk.theme.use"),
         DESIGN => Some("desk.design.use"),
         _ => None,
     }
 }
 
-/// `id  kind  status  source  name` for a theme or design system, and for a failed plugin in the
+/// `id  kind  status  source  name` for a theme or design system, and for a failed app in the
 /// user themes folder, whose kind is `-` when its manifest could not be read.
-fn theme_line(plugin: &Value) -> Option<String> {
-    let source = source(plugin);
-    let kind = &plugin["manifest"]["kind"];
+fn theme_line(app: &Value) -> Option<String> {
+    let source = source(app);
+    let kind = &app["manifest"]["kind"];
     let theme =
-        kind == "theme" || kind == DESIGN || (plugin["status"] == "failed" && source == "user");
+        kind == "theme" || kind == DESIGN || (app["status"] == "failed" && source == "user");
     let kind = kind.as_str().unwrap_or("-");
-    let name = plugin["manifest"]["name"].as_str().unwrap_or("-");
-    let (id, status) = (text(plugin, "id"), text(plugin, "status"));
+    let name = app["manifest"]["name"].as_str().unwrap_or("-");
+    let (id, status) = (text(app, "id"), text(app, "status"));
     theme.then(|| format!("{id}\t{kind}\t{status}\t{source}\t{name}"))
 }
 
-/// Where an installed plugin comes from, by its folder: `built-in`; `user`, a folder in the user
+/// Where an installed app comes from, by its folder: `built-in`; `user`, a folder in the user
 /// themes folder (`<data>/themes`, which theme.import and the market write and theme.remove
-/// deletes from); `pack`, a pack's nested plugin (`<pack>/plugins/<folder>`); otherwise `dev`, a
-/// folder the desk was started with (`DESK_DEV_PLUGINS`).
-fn source(plugin: &Value) -> &'static str {
-    if plugin["builtIn"] == true {
+/// deletes from); `pack`, a pack's nested app (`<pack>/apps/<folder>`); otherwise `dev`, a
+/// folder the desk was started with (`DESK_DEV_APPS`).
+fn source(app: &Value) -> &'static str {
+    if app["builtIn"] == true {
         return "built-in";
     }
-    let folder = Path::new(text(plugin, "folder"));
+    let folder = Path::new(text(app, "folder"));
     match folder.parent().and_then(Path::file_name) {
         Some(parent) if parent == "themes" => "user",
-        Some(parent) if parent == "plugins" => "pack",
+        Some(parent) if parent == "apps" => "pack",
         _ => "dev",
     }
 }

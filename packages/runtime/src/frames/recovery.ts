@@ -1,5 +1,5 @@
 /**
- * What the desk does when a plugin frame's renderer dies (#44, #32 §9): the first death reloads the
+ * What the desk does when an app frame's renderer dies (#44, #32 §9): the first death reloads the
  * window by itself with its last desk:state; a second within a minute holds it stopped for the rest
  * of this run, until the person reloads it. ADR 0061's quarantine is for starts; this one lasts the
  * run and is never written down.

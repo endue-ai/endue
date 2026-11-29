@@ -1,10 +1,10 @@
 /**
  * desk.describe.open, the runtime's describe command (RT-06, ADR 0075): "Describe…" in the palette
- * and Mod+Shift+/ in the core's keys. Without arguments it offers a picker over commands, settings, plugins
+ * and Mod+Shift+/ in the core's keys. Without arguments it offers a picker over commands, settings, apps
  * and grants (desk.palette.pick) and waits for one chord at the same time: a chord pressed first is
  * described and the picker goes, a pick is described otherwise; Escape gives up on both. With
  * `{ kind, name }` it describes that thing and answers the description; `show: false` only answers,
- * which is how the CLI asks (`desk describe`). The desk provides it (`desk`), with no plugin on.
+ * which is how the CLI asks (`desk describe`). The desk provides it (`desk`), with no app on.
  */
 import type { CallerGrant } from "@endue-ai/bridge";
 import type { NoticeInput } from "../notify";
@@ -49,10 +49,10 @@ function choices(f: Facts) {
       detail: `command · ${c.id}`,
     })),
     ...[...settings].sort().map((key) => ({ id: `setting:${key}`, label: key, detail: "setting" })),
-    ...f.plugins.map((p) => ({
-      id: `plugin:${p.id}`,
+    ...f.apps.map((p) => ({
+      id: `app:${p.id}`,
       label: p.manifest?.name ?? p.id,
-      detail: `plugin · ${p.id}`,
+      detail: `app · ${p.id}`,
     })),
     ...(f.grants ?? []).map((g) => ({
       id: `grant:${g.grant.grantId}`,
@@ -119,7 +119,7 @@ export function installDescribe(ctx: DeskContext, deps: DescribeDeps): DescribeP
         ...deps.keys.contributed(),
         ...deps.keys.personal().map((b) => ({ ...b, owner: "person" })),
       ],
-      plugins: [...hub.plugins],
+      apps: [...hub.apps],
       declared: hub.policy.settings,
       layers: {
         init: settings.layer("init"),
@@ -168,7 +168,7 @@ export function installDescribe(ctx: DeskContext, deps: DescribeDeps): DescribeP
       .then((facts) =>
         commands.run("desk.palette.pick", {
           title: "Describe: press a key, or pick one",
-          placeholder: "Commands, settings, plugins and grants",
+          placeholder: "Commands, settings, apps and grants",
           items: choices(facts),
         }),
       )

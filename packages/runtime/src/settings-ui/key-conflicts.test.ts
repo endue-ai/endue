@@ -14,10 +14,10 @@ const words = (language: "en" | "ko" = "en"): ConflictWords => ({
   platform: "mac",
   language,
   title: (id) => titles[id],
-  plugin: (id) => ({ "desk.shell": "Shell", "example.a": "List", "example.b": "Items" })[id] ?? id,
+  app: (id) => ({ "desk.shell": "Shell", "example.a": "List", "example.b": "Items" })[id] ?? id,
 });
 const source = {
-  file: "/endue/plugins/shell/plugin.json",
+  file: "/endue/apps/shell/app.json",
   path: "contributes.keys[11]",
 };
 const panel = (entries: KeyEntry[], language: "en" | "ko" = "en") =>
@@ -64,10 +64,10 @@ describe("the conflicts panel", () => {
         keys: ["⇧⌘5"],
       },
     ]);
-    expect(el?.textContent).not.toMatch(/plugin\.json|contributes|\/Users|desk\.shell\./);
+    expect(el?.textContent).not.toMatch(/app\.json|contributes|\/Users|desk\.shell\./);
   });
 
-  it("words a key two plugins give, a key a longer one starts with, and one a person took over", () => {
+  it("words a key two apps give, a key a longer one starts with, and one a person took over", () => {
     const el = panel([
       { key: "Mod+J", command: "example.a.open", owner: "example.a" },
       { key: "Mod+J", command: "example.b.new", owner: "example.b" },
@@ -108,7 +108,7 @@ describe("the conflicts panel", () => {
     );
     expect(rows(el)[0]).toMatchObject({
       why: "macOS가 이 키로 스크린샷을 찍습니다. 시스템 설정에서 그 단축키를 끄거나 이 명령에 다른 키를 지정하세요.",
-      who: "플러그인: Shell",
+      who: "앱: Shell",
     });
   });
 });

@@ -15,7 +15,7 @@ const LONGEST: usize = 5;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Phase {
     pub name: String,
-    /// The event's `cat`: `core`, `webview`, `runtime` or `plugin` in the app's traces.
+    /// The event's `cat`: `core`, `webview`, `runtime` or `app` in the app's traces.
     pub category: String,
     pub start_ms: f64,
     pub duration_ms: f64,

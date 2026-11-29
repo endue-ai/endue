@@ -1,16 +1,16 @@
-//! Windows and their tabs (`packages/runtime/src/shell/windows.ts`): focusing a tab, revealing a
-//! plugin, ⌘N's new window with a launcher, adding a tab of the window's own kind (ADR 0270),
+//! Windows and their tabs (`packages/runtime/src/shell/windows.ts`): focusing a tab, revealing an
+//! app, ⌘N's new window with a launcher, adding a tab of the window's own kind (ADR 0270),
 //! closing tabs and windows, showing another view in a tab, and the fills (`fill.rs`) as session
 //! edits.
 //!
-//! The runtime's side stays the runtime's: the plugin surface in use (`focused_plugin`) is what
-//! takes the keys, and closing a window answers the plugins to unmount for the session (ADR 0040);
+//! The runtime's side stays the runtime's: the app surface in use (`focused_app`) is what
+//! takes the keys, and closing a window answers the apps to unmount for the session (ADR 0040);
 //! the runtime's unmount then `release`s them.
 
 use std::collections::BTreeSet;
 
 use crate::fill::{fill_with, toggle_floating, toggle_maximize};
-use crate::placed::PLUGIN_VIEW;
+use crate::placed::APP_VIEW;
 use crate::tabs::{self, LAUNCHER, kind_of};
 use crate::types::{Fill, Placement, Rect, Tab};
 
@@ -68,27 +68,27 @@ impl Desk {
         Some((p, id, view))
     }
 
-    /// The plugin surface in use, which takes the keys and the buffers: the one the tab in use
+    /// The app surface in use, which takes the keys and the buffers: the one the tab in use
     /// shows. A view of the shell's own in use leaves none.
-    pub fn focused_plugin(&self) -> Option<String> {
+    pub fn focused_app(&self) -> Option<String> {
         let (p, _, view) = self.focused_leaf()?;
         self.resolve(&p, &view)
-            .strip_prefix(PLUGIN_VIEW)
+            .strip_prefix(APP_VIEW)
             .map(String::from)
     }
 
-    /// The tab of `p` that shows plugin `id`.
+    /// The tab of `p` that shows app `id`.
     fn pane_showing(&self, p: &Placement, id: &str) -> Option<String> {
-        let want = format!("{PLUGIN_VIEW}{id}");
+        let want = format!("{APP_VIEW}{id}");
         (p.tabs().into_iter())
             .find(|tab| self.resolve(p, &tab.view) == want)
             .map(|tab| tab.id)
     }
 
-    /// Reveal plugin `id`: its tab on the desktop in front, else its window out of the canvas
+    /// Reveal app `id`: its tab on the desktop in front, else its window out of the canvas
     /// (#239), else on the desktop that shows it (the desk goes there, ADR 0117), else from the
     /// drawer, else in a new window.
-    pub fn show_plugin(&mut self, id: &str) {
+    pub fn show_app(&mut self, id: &str) {
         let shown = self
             .windows()
             .into_iter()
@@ -123,12 +123,12 @@ impl Desk {
                 self.bring_back(&item);
                 self.focus_tab(&window, Some(&pane));
             }
-            None => self.open_view(&format!("{PLUGIN_VIEW}{id}")),
+            None => self.open_view(&format!("{APP_VIEW}{id}")),
         }
     }
 
     /// Every window id on the desk (`windowIds`, #101): on each desktop, drawn or placed while its
-    /// plugin is away (it comes back there), the plugin windows in their slots, and the drawer's.
+    /// app is away (it comes back there), the app windows in their slots, and the drawer's.
     /// The drawer and `desk.windows.list` know a window by its id alone.
     pub fn window_ids(&self) -> BTreeSet<String> {
         let mut ids = BTreeSet::new();
@@ -168,8 +168,8 @@ impl Desk {
         id
     }
 
-    /// The plugin every tab of `p` shows a window of (ADR 0212): the kind of tab it takes. None
-    /// for a window showing a view of the shell's own, or windows of different plugins (a layout
+    /// The app every tab of `p` shows a window of (ADR 0212): the kind of tab it takes. None
+    /// for a window showing a view of the shell's own, or windows of different apps (a layout
     /// saved while a window split inside): it takes no tab.
     pub fn tab_kind(&self, p: &Placement) -> Option<String> {
         let tabs = p.tabs();
@@ -185,7 +185,7 @@ impl Desk {
 
     /// Add a tab showing `view` to window `window` of the desktop in front, right after the tab it
     /// shows, and show it. A window takes only tabs of its own kind (ADR 0270): `view` is another
-    /// window of the plugin its tabs show, one no tab of it shows yet. Answers the new tab's id;
+    /// window of the app its tabs show, one no tab of it shows yet. Answers the new tab's id;
     /// none when the window does not take it.
     pub fn add_tab(&mut self, window: &str, view: &str) -> Option<String> {
         let p = self.window(window)?;
@@ -218,7 +218,7 @@ impl Desk {
         }
     }
 
-    /// Close a window of the desktop in front: it leaves the layout, and the plugins it shows are
+    /// Close a window of the desktop in front: it leaves the layout, and the apps it shows are
     /// to unmount for the session (ADR 0040), so none comes back as a window of its own. Answers
     /// them; the runtime unmounts them.
     pub fn close_window(&mut self, id: &str) -> Vec<String> {
@@ -226,18 +226,18 @@ impl Desk {
             // One out of the canvas closes from whichever desktop it docks back to (#235).
             return self.close_out(id);
         };
-        let plugins = self.plugins_of(&p);
+        let apps = self.apps_of(&p);
         self.close_surface(id);
         if self.focused.as_deref() == Some(id) {
             self.focused = None;
             self.tab = None;
         }
-        plugins
+        apps
     }
 
     /// Close a tab of a window (the window in use unless named): the one named, else the one it
     /// shows. The window shows the tab that followed it and stays in use; its last tab closes the
-    /// window. Answers the plugins to unmount: the one the tab showed, or the window's.
+    /// window. Answers the apps to unmount: the one the tab showed, or the window's.
     pub fn close_tab(&mut self, window: Option<&str>, tab: Option<&str>) -> Vec<String> {
         let id = window.map(String::from).or_else(|| self.focused_window());
         let Some(p) = id.and_then(|id| self.window(&id)) else {
@@ -248,7 +248,7 @@ impl Desk {
         let Some(closed) = tabs::find(&all, &target) else {
             return Vec::new();
         };
-        let plugin = (self.resolve(&p, &closed.view).strip_prefix(PLUGIN_VIEW)).map(String::from);
+        let app = (self.resolve(&p, &closed.view).strip_prefix(APP_VIEW)).map(String::from);
         let Some((next, beside)) = tabs::close(&all, &target) else {
             return self.close_window(&p.id);
         };
@@ -263,7 +263,7 @@ impl Desk {
             q.tab = Some(show.clone());
         });
         self.focus_tab(&p.id, Some(&show));
-        plugin.into_iter().collect()
+        app.into_iter().collect()
     }
 
     /// Tab `tab` of `window` shows `view`, and takes the focus.

@@ -1,6 +1,6 @@
 //! The view side of `Core`: view.list, get, save and remove under `view:manage`, over the person's
 //! view files, `~/.desk/views/<id>.yaml`, each an item view (specs/view/v0, ADR 0032) or a universal
-//! view (ADR 0087, ADR 0102), and the view plugins' views (`core_plugin_views`), which a person's file
+//! view (ADR 0087, ADR 0102), and the view apps' views (`core_app_views`), which a person's file
 //! of the same id shadows and which are read-only. Files are read from disk on every call. A file
 //! must pass its language's check (`core_views_check`) and be named after the id inside it; one that
 //! does not is left out of view.list, view.get names it, and `Core::view_problems` lists it.
@@ -30,7 +30,7 @@ pub(crate) struct ViewsSeen(BTreeMap<String, String>);
 
 impl Core {
     /// Problems with the files in the views folder, each naming its file, then with the view
-    /// plugins' views, each naming its plugin and file: those are left out.
+    /// apps' views, each naming its app and file: those are left out.
     pub fn view_problems(&self) -> Vec<String> {
         let mut problems: Vec<String> = self
             .view_files()
@@ -40,7 +40,7 @@ impl Core {
                 ViewFile::Valid(..) => None,
             })
             .collect();
-        problems.extend(self.plugin_view_problems());
+        problems.extend(self.app_view_problems());
         problems
     }
 
@@ -55,9 +55,9 @@ impl Core {
                 ViewFile::Invalid(_) => None,
             })
             .collect();
-        for (id, (plugin, view)) in self.plugin_views() {
+        for (id, (app, view)) in self.app_views() {
             if !shadowed.contains(&id) {
-                views.push(summary(view, ViewSource::Plugin, Some(plugin)));
+                views.push(summary(view, ViewSource::App, Some(app)));
             }
         }
         views.sort_by(|a, b| a.id.cmp(&b.id));
@@ -70,14 +70,14 @@ impl Core {
             Ok(ViewFile::Valid(view, _)) => answer(ViewGetResult {
                 view: *view,
                 source: ViewSource::File,
-                plugin: None,
+                app: None,
             }),
             Ok(ViewFile::Invalid(problem)) => Err(error(ErrorCode::InvalidParams, problem)),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => match self.plugin_view(&params.id) {
-                Some((plugin, view)) => answer(ViewGetResult {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => match self.app_view(&params.id) {
+                Some((app, view)) => answer(ViewGetResult {
                     view,
-                    source: ViewSource::Plugin,
-                    plugin: Some(plugin),
+                    source: ViewSource::App,
+                    app: Some(app),
                 }),
                 None => Err(no_view(&params.id)),
             },
@@ -99,9 +99,9 @@ impl Core {
         };
         let path = self.view_path(&id)?;
         if !path.exists()
-            && let Some((plugin, _)) = self.plugin_view(&id)
+            && let Some((app, _)) = self.app_view(&id)
         {
-            let why = format!("{id} is owned by plugin {plugin}; save it under another id");
+            let why = format!("{id} is owned by app {app}; save it under another id");
             return Err(invalid(why));
         }
         let text =
@@ -115,16 +115,16 @@ impl Core {
         answer(ViewSaveResult {})
     }
 
-    /// Delete the person's file. A plugin's view of the id, if any, answers view.get after it.
+    /// Delete the person's file. An app's view of the id, if any, answers view.get after it.
     pub(crate) fn view_remove(&self, caller: &str, params: ViewRemoveParams) -> Answer {
         self.check_views(caller, params.scope)?;
         let path = self.view_path(&params.id)?;
-        let owner = self.plugin_view(&params.id).map(|(plugin, _)| plugin);
+        let owner = self.app_view(&params.id).map(|(app, _)| app);
         {
             let mut seen = self.views_seen();
             std::fs::remove_file(&path).map_err(|e| match (e.kind(), &owner) {
-                (io::ErrorKind::NotFound, Some(plugin)) => {
-                    let why = format!("{} is a view of plugin {plugin}, read-only", params.id);
+                (io::ErrorKind::NotFound, Some(app)) => {
+                    let why = format!("{} is a view of app {app}, read-only", params.id);
                     error(ErrorCode::InvalidParams, why)
                 }
                 (io::ErrorKind::NotFound, None) => no_view(&params.id),
@@ -155,10 +155,10 @@ impl Core {
 
     /// The file of view `id` may have changed on disk: announce it once if it did. A file that
     /// breaks is not announced; one that goes is `removed` if it had been announced, or `saved`
-    /// when a plugin's view of its id answers now.
+    /// when an app's view of its id answers now.
     pub(crate) fn view_file_changed(&self, id: &str) {
         let path = self.views_folder().join(format!("{id}.yaml"));
-        let provided = self.plugin_view(id).is_some();
+        let provided = self.app_view(id).is_some();
         let change = {
             let mut seen = self.views_seen();
             match read_view(&path) {
@@ -234,7 +234,7 @@ impl Core {
     }
 }
 
-/// What a change means for view.get: `saved` when an id still answers (a plugin's view under the
+/// What a change means for view.get: `saved` when an id still answers (an app's view under the
 /// person's file that went), `removed` when it no longer does.
 pub(crate) fn shown(answers: bool) -> ViewChange {
     if answers {

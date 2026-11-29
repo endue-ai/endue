@@ -1,7 +1,7 @@
 /**
  * The profile menu, under the chip of the profile in force (issue 295): every other profile to switch
  * to, "New profile", then the profile in force's own rows. It saves its layout and reverts it,
- * renames, deletes the person's own, and restores a plugin's profile the person saved over; another
+ * renames, deletes the person's own, and restores an app's profile the person saved over; another
  * profile is changed after switching to it. The arrow keys walk it; Esc and Tab close it, back to
  * the chip.
  */

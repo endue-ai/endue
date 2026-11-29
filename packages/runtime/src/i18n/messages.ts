@@ -1,5 +1,5 @@
 // The runtime's words come from catalogs beside each module (`<module>/messages/<lang>.json`, ADR
-// 0250), read with the one lookup the plugins' SDK uses too (@endue-ai/bridge `messageText`).
+// 0250), read with the one lookup the apps' SDK uses too (@endue-ai/bridge `messageText`).
 import { type Language, type MessageParams, messageText } from "@endue-ai/bridge";
 
 /** A module's catalogs as JSON imports give them: English whole, Korean perhaps not. */

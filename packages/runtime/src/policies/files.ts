@@ -1,6 +1,6 @@
 /**
- * desk.files (files.el, auto-mode-alist): which plugin opens a file, the recent files, saving, and
- * what happens when a file changes on disk. The desk never reads or writes files itself: the plugin
+ * desk.files (files.el, auto-mode-alist): which app opens a file, the recent files, saving, and
+ * what happens when a file changes on disk. The desk never reads or writes files itself: the app
  * that opens a file does, under its own permissions, and the desk asks it to (desk.files.visit,
  * desk.files.save, desk.files.revert). Opening a file the person chose never asks: the desk gives its
  * opener read access to the file's folder first (perm.grant, ADR 0131). An autoload opener that is
@@ -24,23 +24,23 @@ export { folderRead, opener, personChose } from "./files-open";
 
 export interface RecentFile {
   path: string;
-  plugin: string;
+  app: string;
 }
 
 export interface FilesPolicy extends Installed {
-  /** The plugin that opens `path` as the rules say (case folded when none matches as written). */
+  /** The app that opens `path` as the rules say (case folded when none matches as written). */
   openerFor(path: string): string | undefined;
   recent(): RecentFile[];
   /** Read the recent files the desk kept (store.get); call once at start. */
   load(): Promise<void>;
-  /** Once the session is back: turn off the autoload plugins the desk turned on that hold no file. */
+  /** Once the session is back: turn off the autoload apps the desk turned on that hold no file. */
   settle(): void;
 }
 
 const RECENT_KEY = "files.recent";
-/** The autoload plugins the desk turned on for a file, kept so that a restart still knows them. */
+/** The autoload apps the desk turned on for a file, kept so that a restart still knows them. */
 const AUTOLOADED_KEY = "files.autoloaded";
-const MANAGE = { permission: "plugin:manage" } as const;
+const MANAGE = { permission: "app:manage" } as const;
 /** How long after desk.files.save a change on disk at that path counts as the save itself. */
 const OWN_SAVE_MS = 3000;
 
@@ -67,17 +67,17 @@ export function installFiles(
   const choices = installFileChoices(ctx, list);
   offs.add(choices.dispose);
   let recent: RecentFile[] = [];
-  /** When the desk last had each path saved, so the plugin's own write is not reported as a change. */
+  /** When the desk last had each path saved, so the app's own write is not reported as a change. */
   const savedAt = new Map<string, number>();
-  /** Autoload plugins that were off until the desk turned them on for a file; not the person's. */
+  /** Autoload apps that were off until the desk turned them on for a file; not the person's. */
   const autoloaded = new Set<string>();
   const keepAutoloaded = () =>
     void bridge.call("store.set", { key: AUTOLOADED_KEY, value: [...autoloaded] }).catch(() => {});
-  /** Plugins the desk just turned off, until the plugin list says so too. */
+  /** Apps the desk just turned off, until the app list says so too. */
   const goingOff = new Set<string>();
   offs.add(
     hub.onPolicy(() => {
-      for (const plugin of goingOff) if (!hub.enabled(plugin)) goingOff.delete(plugin);
+      for (const app of goingOff) if (!hub.enabled(app)) goingOff.delete(app);
     }),
   );
 
@@ -88,32 +88,32 @@ export function installFiles(
   };
 
   /** Turn the opener on when it is off, and wait until it can answer. */
-  const ready = async (plugin: string) => {
-    if (!ctx.mounted(plugin)) {
-      const info = hub.plugins.find((p) => p.id === plugin);
-      const off = goingOff.delete(plugin) || info?.enabled === false;
-      await ctx.launch(plugin, info?.autoStart === true);
+  const ready = async (app: string) => {
+    if (!ctx.mounted(app)) {
+      const info = hub.apps.find((p) => p.id === app);
+      const off = goingOff.delete(app) || info?.enabled === false;
+      await ctx.launch(app, info?.autoStart === true);
       // Off and autoload: the desk turned it on, so the desk turns it off after its last file.
-      if (autoloads(info) && off && !autoloaded.has(plugin)) {
-        autoloaded.add(plugin);
+      if (autoloads(info) && off && !autoloaded.has(app)) {
+        autoloaded.add(app);
         keepAutoloaded();
       }
-    } else await ctx.launch(plugin);
-    await ctx.whenReady(plugin);
+    } else await ctx.launch(app);
+    await ctx.whenReady(app);
   };
 
-  /** Turn off an autoload plugin the desk turned on, once it holds no buffer: its windows go now. */
-  const release = (plugin: string) => {
-    if (!autoloaded.has(plugin) || list.ofPlugin(plugin).some((b) => !b.surface)) return;
-    autoloaded.delete(plugin);
+  /** Turn off an autoload app the desk turned on, once it holds no buffer: its windows go now. */
+  const release = (app: string) => {
+    if (!autoloaded.has(app) || list.ofApp(app).some((b) => !b.surface)) return;
+    autoloaded.delete(app);
     keepAutoloaded();
-    if (ctx.mounted(plugin))
-      for (const key of (ctx.instances?.(plugin) ?? [plugin]).reverse()) ctx.unmount(key);
-    goingOff.add(plugin);
-    const automatic = hub.plugins.find((p) => p.id === plugin)?.autoStart;
+    if (ctx.mounted(app))
+      for (const key of (ctx.instances?.(app) ?? [app]).reverse()) ctx.unmount(key);
+    goingOff.add(app);
+    const automatic = hub.apps.find((p) => p.id === app)?.autoStart;
     void bridge
-      .call("plugin.setEnabled", {
-        plugin,
+      .call("app.setEnabled", {
+        app,
         enabled: false,
         ...(automatic ? { automatic } : {}),
         scope: MANAGE,
@@ -128,18 +128,18 @@ export function installFiles(
       if (buffer.path) unshown.delete(buffer.path);
       choices.close(buffer.id);
       windows.closed(buffer);
-      release(buffer.plugin);
+      release(buffer.app);
     }),
   );
 
-  /** Opens still waiting for their plugin's visit (a permission prompt, a long read), by path. */
+  /** Opens still waiting for their app's visit (a permission prompt, a long read), by path. */
   const visiting = new Map<string, { opening: Promise<string>; show: boolean }>();
 
   /** Show an open file's buffer; the first time, the file joins the recent files. */
   const reveal = async (id: string) => {
     const buffer = list.get(id);
     if (buffer?.path && unshown.delete(buffer.path))
-      remember({ path: buffer.path, plugin: buffer.plugin });
+      remember({ path: buffer.path, app: buffer.app });
     await buffers.show(id);
     return id;
   };
@@ -156,7 +156,7 @@ export function installFiles(
 
   /**
    * Open `path`, or show its buffer; with `show` false (find-file-noselect), open it without showing
-   * it. A second open while the first visit is still on its way joins that one: the plugin cannot
+   * it. A second open while the first visit is still on its way joins that one: the app cannot
    * show a buffer it does not hold yet ("No note file:…").
    */
   const open = async (
@@ -173,7 +173,7 @@ export function installFiles(
       const id = going ? await going.opening : existing?.id;
       const buffer = id && list.get(id);
       if (!buffer) throw new CommandError("failed", "the file was closed");
-      if (chosen) await choices.read(buffer.plugin, path, buffer.id);
+      if (chosen) await choices.read(buffer.app, path, buffer.id);
       return show && !going?.show ? reveal(buffer.id) : buffer.id;
     }
     const opening = visit(path, by, show, chosen, caller).finally(() => {
@@ -183,11 +183,11 @@ export function installFiles(
     return opening;
   };
 
-  /** The plugins that may open `path`, in turn: the one named, its rule's, or the fallbacks. */
+  /** The apps that may open `path`, in turn: the one named, its rule's, or the fallbacks. */
   const openersOf = (path: string, by: string | undefined) => {
     if (by) return [by];
     const fallback = settings.get("desk.files.fallback", "endue.data");
-    const installed = (plugin: string) => hub.plugins.some((p) => p.id === plugin);
+    const installed = (app: string) => hub.apps.some((p) => p.id === app);
     return openers(hub.policy.files, path, typeof fallback === "string" ? fallback : "", installed);
   };
 
@@ -198,17 +198,17 @@ export function installFiles(
     chosen: boolean,
     caller: string | undefined,
   ) => {
-    const plugins = openersOf(path, by);
-    if (plugins.length === 0) {
-      notify({ caller: "desk", title: `No plugin opens ${baseName(path)}`, level: "warning" });
-      throw new CommandError("failed", `no plugin opens ${path}`);
+    const apps = openersOf(path, by);
+    if (apps.length === 0) {
+      notify({ caller: "desk", title: `No app opens ${baseName(path)}`, level: "warning" });
+      throw new CommandError("failed", `no app opens ${path}`);
     }
     const id = `file:${path}`;
-    for (const [at, plugin] of plugins.entries()) {
-      const { key, opened } = await windows.place(plugin, caller, () => ready(plugin));
-      if (chosen) await choices.read(plugin, path, id);
-      const file = { id, name: baseName(path), plugin, path, modified: false, surface: false };
-      list.add(key === plugin ? file : { ...file, instance: key });
+    for (const [at, app] of apps.entries()) {
+      const { key, opened } = await windows.place(app, caller, () => ready(app));
+      if (chosen) await choices.read(app, path, id);
+      const file = { id, name: baseName(path), app, path, modified: false, surface: false };
+      list.add(key === app ? file : { ...file, instance: key });
       windows.placed(key, opened);
       try {
         await ctx.request(key, "desk.files.visit", { buffer: id, path });
@@ -216,9 +216,9 @@ export function installFiles(
         choices.close(id);
         list.remove(id);
         windows.placed(key, opened);
-        release(plugin);
+        release(app);
         // The text opener could not read a name without an extension: the fallback shows it.
-        if (at < plugins.length - 1) continue;
+        if (at < apps.length - 1) continue;
         notify({
           caller: "desk",
           title: `${baseName(path)} did not open`,
@@ -271,9 +271,9 @@ export function installFiles(
     "desk.files.open",
     "Open a file",
     async (args, from) => {
-      const { path, plugin, show, grant } = (args ?? {}) as {
+      const { path, app, show, grant } = (args ?? {}) as {
         path?: string;
-        plugin?: string;
+        app?: string;
         show?: boolean;
         /** false: grant the opener nothing, so it asks for its read as usual (a link's open, #310). */
         grant?: boolean;
@@ -289,8 +289,8 @@ export function installFiles(
               true,
             ));
       if (!chosen) return null;
-      const chose = personChose(from, plugin) && grant !== false;
-      return open(chosen, plugin, show !== false, chose, from.caller);
+      const chose = personChose(from, app) && grant !== false;
+      return open(chosen, app, show !== false, chose, from.caller);
     },
     ["find-file"],
     OPEN_FOR_AGENTS,
@@ -338,7 +338,7 @@ export function installFiles(
       const path = onePath((args as { path?: string } | undefined)?.path ?? "");
       const buffer = list.byPath(path);
       if (!buffer) return "not open";
-      // The watch fires for the plugin's own write too: just saved and unchanged since means it.
+      // The watch fires for the app's own write too: just saved and unchanged since means it.
       const saved = savedAt.get(path);
       if (saved !== undefined && Date.now() - saved < OWN_SAVE_MS && !buffer.modified) {
         savedAt.delete(path);
@@ -383,16 +383,16 @@ export function installFiles(
         await bridge.call("store.set", { key: RECENT_KEY, value: [] }).catch(() => {});
         broken?.(RECENT_KEY);
       }
-      const plugins = (kept as { value?: unknown }).value;
-      if (Array.isArray(plugins)) {
-        for (const plugin of plugins) if (typeof plugin === "string") autoloaded.add(plugin);
+      const apps = (kept as { value?: unknown }).value;
+      if (Array.isArray(apps)) {
+        for (const app of apps) if (typeof app === "string") autoloaded.add(app);
       }
     },
     settle: () => {
-      for (const plugin of [...autoloaded]) {
+      for (const app of [...autoloaded]) {
         // Turned off since (by hand, or while Desk was not running): no longer the desk's.
-        if (hub.plugins.find((p) => p.id === plugin)?.enabled === true) release(plugin);
-        else if (autoloaded.delete(plugin)) keepAutoloaded();
+        if (hub.apps.find((p) => p.id === app)?.enabled === true) release(app);
+        else if (autoloaded.delete(app)) keepAutoloaded();
       }
     },
     dispose: offs.dispose,

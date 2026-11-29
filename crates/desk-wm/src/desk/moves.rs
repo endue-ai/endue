@@ -17,7 +17,7 @@ pub struct Moved {
     pub to: DesktopId,
     /// Where it was, on the first desktop's canvas.
     pub placement: Placement,
-    /// It was a plugin window in its slot, on every desktop and in no layout.
+    /// It was an app window in its slot, on every desktop and in no layout.
     pub slotted: bool,
     /// It was the window in use.
     pub focused: bool,

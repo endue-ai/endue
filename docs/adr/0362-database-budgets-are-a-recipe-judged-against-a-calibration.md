@@ -4,11 +4,11 @@ date: 2026-11-23
 decision-makers: Team endue
 ---
 
-# The database plugin's budgets are a recipe of their own, judged against a calibration run beside them
+# The database app's budgets are a recipe of their own, judged against a calibration run beside them
 
 ## Context and Problem Statement
 
-The database plugin has to stay quick as results, schemas and scripts grow (#498, PG-103). A few unit
+The database app has to stay quick as results, schemas and scripts grow (#498, PG-103). A few unit
 tests already held timing budgets: the problems and warnings of a 1 MB script
 (`problems-incremental.test.ts`, `warnings.test.ts`) in absolute milliseconds. Many agents build and
 test on one machine at once, and at load averages above 30 those budgets failed the default run with no
@@ -69,4 +69,4 @@ a regression failing on a loaded machine without failing for the load.
 ## More Information
 
 Issue #498 (PG-103), epic #438. The same budget-file shape as `e2e/perf/budgets.json` (#58). The cases,
-their sizes and baselines: `plugins/database/README.md` and `e2e/perf/database.json`.
+their sizes and baselines: `apps/database/README.md` and `e2e/perf/database.json`.

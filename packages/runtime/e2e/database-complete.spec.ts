@@ -2,7 +2,7 @@ import { expect, type Frame, type Page, test } from "@playwright/test";
 
 // endue.database's statement completion (PG-31, ADR 0327) on the browser stub: the fixture's
 // PostgreSQL connection `fixture-pg` has a scripted server whose catalog the schema cache reads (the
-// shop of plugins/database/tests/pg-catalog.ts, orders.person a foreign key to people.id). After
+// shop of apps/database/tests/pg-catalog.ts, orders.person a foreign key to people.id). After
 // JOIN the list offers the table the key links with its ON condition, a function's `(` shows its
 // arguments, and a 1 MB script is typed into while the list opens, with a timer chain in the frame
 // measuring its longest task.
@@ -15,9 +15,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

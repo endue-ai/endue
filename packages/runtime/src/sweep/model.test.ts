@@ -50,7 +50,7 @@ describe("a snapshot for Eris", () => {
   it("says the area, the windows in it and where the picture is", () => {
     const text = snapshotText(
       { x: 10, y: 20, w: 300, h: 200 },
-      [{ id: "w1", title: "Notes", plugin: "endue.notes", box: { x: 10, y: 20, w: 150, h: 100 } }],
+      [{ id: "w1", title: "Notes", app: "endue.notes", box: { x: 10, y: 20, w: 150, h: 100 } }],
       "~/.desk/snapshots/a.png",
     );
     expect(text).toContain("snapshot of an area of the desk (300×200 at 10,20)");

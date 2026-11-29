@@ -10,7 +10,7 @@ Amends ADR 0108 (what Apply opens, and in which order; what Undo takes back).
 
 ## Context and Problem Statement
 
-ADR 0108 has Apply on a pack's card install the pack when needed, turn it and its plugins on, switch
+ADR 0108 has Apply on a pack's card install the pack when needed, turn it and its apps on, switch
 to its profile, run what it opens and open Settings, Connections on its first connector. For
 `desk.pack-github` that opened the GitHub board, a universal view, which is an overlay drawn above
 the desk's page, together with Settings, a dialog of that page: the token form was underneath the
@@ -22,7 +22,7 @@ second Projects window, which a switch back would only have put in the drawer (#
 ## Decision Drivers
 
 * After Apply the person is in front of the next step, whole, and Escape closes what they see
-* Undo gives the desk back as it was: the profile, the plugins on, the windows
+* Undo gives the desk back as it was: the profile, the apps on, the windows
 * No new command or protocol; the card stays the runtime's (ADR 0073)
 
 ## Considered Options
@@ -49,7 +49,7 @@ the person did not ask for; keeping both is the defect.
   pack Apply installed from a market; what was on before stays on.
 * A pack's profile places no window that only its Apply would bring: a switch back puts every window
   a profile placed in the drawer (ADR 0117), which Undo cannot take back. Builder morning keeps its
-  plugins, icon and morning trigger.
+  apps, icon and morning trigger.
 * "Set up a service…" with no service asks which through `desk.palette.pick` (the packs on the desk,
   or a service typed) and answers at once, as `desk.propose` does.
 
@@ -66,4 +66,4 @@ the person did not ask for; keeping both is the defect.
 ## More Information
 
 `packages/runtime/src/propose/pack.ts`, `packages/runtime/src/propose/pack-undo.ts`,
-`packages/runtime/src/propose/card.ts`, `plugins/pack-github`. ADR 0073, ADR 0108, ADR 0117. Issue #161.
+`packages/runtime/src/propose/card.ts`, `apps/pack-github`. ADR 0073, ADR 0108, ADR 0117. Issue #161.

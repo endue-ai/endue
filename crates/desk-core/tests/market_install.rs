@@ -1,7 +1,7 @@
 //! The market for every kind (ADR 0107, specs/market/v0): market.list merges the market indexes and
-//! the theme markets, plugin.install lands a bundle with the permissions the person accepted and
-//! records it in plugins.lock, a sha256 mismatch and a widened update without consent are refused,
-//! code installs from the endue index only, and plugin.remove takes back what the market installed.
+//! the theme markets, app.install lands a bundle with the permissions the person accepted and
+//! records it in apps.lock, a sha256 mismatch and a widened update without consent are refused,
+//! code installs from the endue index only, and app.remove takes back what the market installed.
 //! The network is a map the test gives, never the real one.
 
 mod support;
@@ -16,7 +16,7 @@ use desk_bridge::ErrorCode;
 use desk_core::{Core, ThemeFetch};
 use desk_update::verify::sha256_hex;
 use serde_json::{Value, json};
-use support::{call, grant, home, plugin_manage, roots};
+use support::{app_manage, call, grant, home, roots};
 
 const RUNTIME: &str = "desk";
 const ENDUE: &str = "https://market.endue.test/market/";
@@ -44,13 +44,13 @@ impl Web {
 /// A desk with a market folder, a lock, the test's network and its endue index under `ENDUE`.
 fn desk(home: &Path, web: &Web) -> Core {
     let core = Core::new(roots(home))
-        .with_plugin_store(home.join("data/plugins.json"))
-        .with_lock_file(home.join(".desk/plugins.lock"))
+        .with_app_store(home.join("data/apps.json"))
+        .with_lock_file(home.join(".desk/apps.lock"))
         .with_themes_dir(home.join("data/themes"))
         .with_market_dir(market_dir(home))
         .with_endue_market(ENDUE)
         .with_theme_fetch(web.fetch());
-    grant(&core, RUNTIME, plugin_manage());
+    grant(&core, RUNTIME, app_manage());
     grant(&core, RUNTIME, json!({ "permission": "theme:manage" }));
     grant(&core, RUNTIME, json!({ "permission": "perm:manage" }));
     let set = |key: &str, value: Value| {
@@ -64,10 +64,10 @@ fn desk(home: &Path, web: &Web) -> Core {
 }
 
 fn market_dir(home: &Path) -> PathBuf {
-    home.join("data/plugins")
+    home.join("data/apps")
 }
 
-/// A .desk-plugin: a view plugin, or a ui plugin (code) with one page.
+/// A .desk-app: a view app, or a ui app (code) with one page.
 fn bundle(id: &str, kind: &str, version: &str, permissions: &Value) -> Vec<u8> {
     let mut manifest = json!({ "id": id, "name": id, "version": version, "kind": kind, "permissions": permissions });
     let mut files = json!({});
@@ -82,7 +82,7 @@ fn bundle(id: &str, kind: &str, version: &str, permissions: &Value) -> Vec<u8> {
         let page = base64::engine::general_purpose::STANDARD.encode("<p>tracker</p>");
         files = json!({ "ui/index.html": page });
     }
-    let bundle = json!({ "format": "desk-plugin/1", "manifest": manifest, "files": files });
+    let bundle = json!({ "format": "desk-app/1", "manifest": manifest, "files": files });
     serde_json::to_vec_pretty(&bundle).unwrap()
 }
 
@@ -106,14 +106,14 @@ fn index(entries: Vec<Value>) -> Vec<u8> {
     serde_json::to_vec(&json!({ "format": "desk-market-index/1", "entries": entries })).unwrap()
 }
 
-/// Publish a plugin at `url` in `market`'s index (replacing the index with these entries).
-fn publish(web: &Web, market: &str, plugins: &[(&str, &str, &str, &str, Value)]) {
+/// Publish an app at `url` in `market`'s index (replacing the index with these entries).
+fn publish(web: &Web, market: &str, apps: &[(&str, &str, &str, &str, Value)]) {
     let mut entries = Vec::new();
-    for (id, kind, version, url, permissions) in plugins {
+    for (id, kind, version, url, permissions) in apps {
         let bytes = bundle(id, kind, version, permissions);
         entries.push(entry(
             id,
-            if *kind == "view" { "view" } else { "plugin" },
+            if *kind == "view" { "view" } else { "app" },
             version,
             url,
             &bytes,
@@ -133,7 +133,7 @@ fn list(core: &Core) -> Vec<Value> {
         core,
         RUNTIME,
         "market.list",
-        json!({ "scope": plugin_manage() }),
+        json!({ "scope": app_manage() }),
     )
     .unwrap();
     listed["entries"].as_array().unwrap().clone()
@@ -147,8 +147,8 @@ fn listing<'a>(entries: &'a [Value], id: &str) -> &'a Value {
 }
 
 fn install(core: &Core, id: &str, accept: Value) -> Result<Value, desk_bridge::BridgeError> {
-    let params = json!({ "id": id, "accept": accept, "scope": plugin_manage() });
-    call(core, RUNTIME, "plugin.install", params)
+    let params = json!({ "id": id, "accept": accept, "scope": app_manage() });
+    call(core, RUNTIME, "app.install", params)
 }
 
 fn granted(core: &Core, caller: &str) -> Vec<Value> {
@@ -168,12 +168,12 @@ fn granted(core: &Core, caller: &str) -> Vec<Value> {
 }
 
 fn installed(core: &Core, id: &str) -> Option<String> {
-    let plugin = core.plugins().into_iter().find(|p| p.id == id)?;
-    plugin.manifest.map(|m| m.version)
+    let app = core.apps().into_iter().find(|p| p.id == id)?;
+    app.manifest.map(|m| m.version)
 }
 
 fn lock_text(home: &Path) -> String {
-    fs::read_to_string(home.join(".desk/plugins.lock")).unwrap_or_default()
+    fs::read_to_string(home.join(".desk/apps.lock")).unwrap_or_default()
 }
 
 fn theme_index(web: &Web) {
@@ -207,7 +207,7 @@ fn market_list_merges_every_kind_with_its_state_and_what_it_would_add() {
             "market.week",
             "view",
             "1.0.0",
-            "https://market.endue.test/market/views/week.desk-plugin",
+            "https://market.endue.test/market/views/week.desk-app",
             json!([]),
         )],
     );
@@ -219,21 +219,21 @@ fn market_list_merges_every_kind_with_its_state_and_what_it_would_add() {
                 "acme.tracker",
                 "ui",
                 "2.1.0",
-                "https://market.acme.test/tracker.desk-plugin",
+                "https://market.acme.test/tracker.desk-app",
                 tasks(),
             ),
             (
                 "acme.board",
                 "view",
                 "1.0.0",
-                "https://market.acme.test/board.desk-plugin",
+                "https://market.acme.test/board.desk-app",
                 tasks(),
             ),
             (
                 "market.week",
                 "view",
                 "9.9.9",
-                "https://market.acme.test/week.desk-plugin",
+                "https://market.acme.test/week.desk-app",
                 json!([]),
             ),
         ],
@@ -266,7 +266,7 @@ fn market_list_merges_every_kind_with_its_state_and_what_it_would_add() {
             tracker["entry"]["kind"].as_str(),
             tracker["verified"].as_bool()
         ),
-        (Some("plugin"), Some(false))
+        (Some("app"), Some(false))
     );
     assert_eq!(tracker["added"], tasks(), "a new install adds all it asks");
     let lagoon = listing(&entries, "market.lagoon");
@@ -295,17 +295,17 @@ fn market_list_merges_every_kind_with_its_state_and_what_it_would_add() {
 }
 
 #[test]
-fn plugin_install_lands_a_view_plugin_records_it_in_the_lock_and_grants_what_was_accepted() {
+fn app_install_lands_a_view_app_records_it_in_the_lock_and_grants_what_was_accepted() {
     let (home, web) = (home("market-install"), Web::default());
     let core = desk(&home, &web);
-    let url = "https://market.acme.test/board.desk-plugin";
+    let url = "https://market.acme.test/board.desk-app";
     publish(&web, ACME, &[("acme.board", "view", "1.0.0", url, tasks())]);
     web.put(VIEWS, index(vec![]));
 
     let answer = install(&core, "acme.board", tasks()).unwrap();
-    assert_eq!(answer["plugin"]["id"], "acme.board");
-    assert_eq!(answer["plugin"]["status"], "ready");
-    assert!(market_dir(&home).join("acme.board/plugin.json").is_file());
+    assert_eq!(answer["app"]["id"], "acme.board");
+    assert_eq!(answer["app"]["status"], "ready");
+    assert!(market_dir(&home).join("acme.board/app.json").is_file());
     assert_eq!(installed(&core, "acme.board").as_deref(), Some("1.0.0"));
     assert!(
         lock_text(&home).contains(&format!("source: \"url:{url}\"")),
@@ -319,7 +319,7 @@ fn plugin_install_lands_a_view_plugin_records_it_in_the_lock_and_grants_what_was
 
     drop(core);
     let core = desk(&home, &web);
-    core.install_market_plugins();
+    core.install_market_apps();
     assert_eq!(
         installed(&core, "acme.board").as_deref(),
         Some("1.0.0"),
@@ -336,7 +336,7 @@ fn plugin_install_lands_a_view_plugin_records_it_in_the_lock_and_grants_what_was
 fn a_sha256_mismatch_is_refused_and_nothing_lands() {
     let (home, web) = (home("market-sha"), Web::default());
     let core = desk(&home, &web);
-    let url = "https://market.acme.test/board.desk-plugin";
+    let url = "https://market.acme.test/board.desk-app";
     publish(
         &web,
         ACME,
@@ -362,13 +362,13 @@ fn an_update_that_widens_permissions_needs_them_accepted_again() {
     let (home, web) = (home("market-widen"), Web::default());
     let core = desk(&home, &web);
     web.put(VIEWS, index(vec![]));
-    let one = "https://market.acme.test/board-1.desk-plugin";
+    let one = "https://market.acme.test/board-1.desk-app";
     publish(&web, ACME, &[("acme.board", "view", "1.0.0", one, tasks())]);
     install(&core, "acme.board", tasks()).unwrap();
 
     let fetch = json!({ "permission": "net:fetch", "hosts": ["api.acme.test"] });
     let wider = json!([tasks()[0], fetch]);
-    let two = "https://market.acme.test/board-2.desk-plugin";
+    let two = "https://market.acme.test/board-2.desk-app";
     publish(
         &web,
         ACME,
@@ -399,7 +399,7 @@ fn an_update_that_widens_permissions_needs_them_accepted_again() {
 }
 
 #[test]
-fn a_code_plugin_installs_from_the_endue_index_only() {
+fn a_code_app_installs_from_the_endue_index_only() {
     let (home, web) = (home("market-code"), Web::default());
     let core = desk(&home, &web);
     web.put(VIEWS, index(vec![]));
@@ -411,14 +411,14 @@ fn a_code_plugin_installs_from_the_endue_index_only() {
                 "acme.tracker",
                 "ui",
                 "2.1.0",
-                "https://market.acme.test/tracker.desk-plugin",
+                "https://market.acme.test/tracker.desk-app",
                 json!([]),
             ),
             (
                 "acme.board",
                 "view",
                 "1.0.0",
-                "https://market.acme.test/board.desk-plugin",
+                "https://market.acme.test/board.desk-app",
                 json!([]),
             ),
         ],
@@ -445,7 +445,7 @@ fn a_code_plugin_installs_from_the_endue_index_only() {
             "acme.tracker",
             "ui",
             "2.1.0",
-            "https://market.endue.test/market/views/tracker.desk-plugin",
+            "https://market.endue.test/market/views/tracker.desk-app",
             json!([]),
         )],
     );
@@ -458,7 +458,7 @@ fn a_code_plugin_installs_from_the_endue_index_only() {
 }
 
 #[test]
-fn plugin_remove_drops_a_market_plugin_its_folder_and_its_lock_line() {
+fn app_remove_drops_a_market_app_its_folder_and_its_lock_line() {
     let (home, web) = (home("market-remove"), Web::default());
     let core = desk(&home, &web);
     publish(
@@ -468,7 +468,7 @@ fn plugin_remove_drops_a_market_plugin_its_folder_and_its_lock_line() {
             "market.week",
             "view",
             "1.0.0",
-            "https://market.endue.test/market/views/week.desk-plugin",
+            "https://market.endue.test/market/views/week.desk-app",
             tasks(),
         )],
     );
@@ -479,8 +479,8 @@ fn plugin_remove_drops_a_market_plugin_its_folder_and_its_lock_line() {
         call(
             &core,
             RUNTIME,
-            "plugin.remove",
-            json!({ "plugin": id, "scope": plugin_manage() }),
+            "app.remove",
+            json!({ "app": id, "scope": app_manage() }),
         )
     };
     assert_eq!(remove("market.week").unwrap(), json!({}));
@@ -494,9 +494,9 @@ fn plugin_remove_drops_a_market_plugin_its_folder_and_its_lock_line() {
     fs::create_dir_all(builtin.join("ui")).unwrap();
     let manifest =
         json!({ "id": "desk.alpha", "version": "0.1.0", "kind": "ui", "entry": "ui/index.html" });
-    fs::write(builtin.join("plugin.json"), manifest.to_string()).unwrap();
+    fs::write(builtin.join("app.json"), manifest.to_string()).unwrap();
     fs::write(builtin.join("ui/index.html"), "<p>a</p>").unwrap();
-    core.install_plugin(&builtin, true);
+    core.install_app(&builtin, true);
     assert_eq!(
         remove("desk.alpha").unwrap_err().code,
         ErrorCode::InvalidParams,

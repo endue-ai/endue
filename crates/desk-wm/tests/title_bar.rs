@@ -48,7 +48,7 @@ fn a_title_ends_before_three_tools_and_two_marks() {
 }
 
 #[test]
-fn a_window_is_38_taller_than_the_page_its_plugin_asked_for() {
+fn a_window_is_38_taller_than_the_page_its_app_asked_for() {
     let hints = json!({ "size": { "w": 480.0, "h": 360.0 }, "min": { "w": 400.0, "h": 300.0 } });
     let edit = json!({ "op": "adopt", "id": "p.app", "title": "App", "window": hints });
     let edit: Edit = serde_json::from_value(edit).expect("an adopt edit");

@@ -6,7 +6,7 @@ import { contrast, over, type RGBA } from "../src/shell/contrast";
 // change, a console's editor holding every kind of token, a plan's tree, flame and table with
 // their marks, and the overview, activity and maintenance panels. Every element that draws text is
 // walked, whatever its class, and its colour is measured on the backgrounds stacked under it:
-// 4.5:1, or 3:1 for large text (WCAG 1.4.3). plugins/database/tests/contrast.test.ts measures the
+// 4.5:1, or 3:1 for large text (WCAG 1.4.3). apps/database/tests/contrast.test.ts measures the
 // sheets' marks and the states this page does not reach.
 const SURFACE = '[data-surface="endue.database"]';
 const LARGE = { width: 898, height: 558 };
@@ -20,9 +20,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

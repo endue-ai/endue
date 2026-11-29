@@ -2,8 +2,8 @@
  * Settings, Market (ADR 0107): every kind the markets offer (market.list), in groups by kind, each
  * with its publisher, licence, version and whether it comes from the endue index. Install always
  * asks first, saying what it would be allowed (or that it asks for nothing) and where an entry that
- * is not verified comes from, before plugin.install runs; code that is not verified does not install.
- * What the market installed can be removed (plugin.remove), after a question too. A theme or a design
+ * is not verified comes from, before app.install runs; code that is not verified does not install.
+ * What the market installed can be removed (app.remove), after a question too. A theme or a design
  * system it installed is put in force from its row, which says it is in use, and its remove
  * (theme.remove) gives the desk back to the endue one first (#158 finding 19).
  */
@@ -16,16 +16,16 @@ import {
 import { CommandError } from "../commands";
 import { permissionWords } from "../describe/words";
 import { type KeyOf, moduleText } from "../i18n/messages";
-import type { MarketChoice } from "../policies/plugin-tools";
+import type { MarketChoice } from "../policies/app-tools";
 import { h, render } from "../shell/dom";
 import type { SettingsLanguage } from "./copy";
 import en from "./messages/en.json";
 import ko from "./messages/ko.json";
 
-const SCOPE = { permission: "plugin:manage" } as const;
+const SCOPE = { permission: "app:manage" } as const;
 const LOOK_SCOPE = { permission: "theme:manage" } as const;
 type Kind = MarketListing["entry"]["kind"];
-const KINDS: Kind[] = ["view", "pack", "plugin", "theme", "design-system"];
+const KINDS: Kind[] = ["view", "pack", "app", "theme", "design-system"];
 
 /** How a look the market installed is put in force, read back and given up for the endue one. */
 interface Look {
@@ -128,7 +128,7 @@ export function mountMarket(options: MarketOptions): {
       try {
         await work();
       } catch (error) {
-        // The core's own words, without the "plugin.install: invalid_params: " a call error starts with.
+        // The core's own words, without the "app.install: invalid_params: " a call error starts with.
         const said = error instanceof Error ? error.message : String(error);
         alerts.set(
           id,
@@ -159,13 +159,13 @@ export function mountMarket(options: MarketOptions): {
     const accept = listing.entry.permissions ?? listing.added;
     void queue(listing.entry.id, async () => {
       try {
-        const { plugin } = await bridge.call("plugin.install", {
+        const { app } = await bridge.call("app.install", {
           id: listing.entry.id,
           market: listing.market,
           accept,
           scope: SCOPE,
         });
-        waiting?.resolve({ id: plugin.id, installed: true });
+        waiting?.resolve({ id: app.id, installed: true });
       } catch (error) {
         waiting?.reject(error);
         throw error;
@@ -178,7 +178,7 @@ export function mountMarket(options: MarketOptions): {
     const look = lookOf(listing);
     const using = inUse(listing);
     void queue(id, async () => {
-      if (!look) return bridge.call("plugin.remove", { plugin: id, scope: SCOPE });
+      if (!look) return bridge.call("app.remove", { app: id, scope: SCOPE });
       // The endue look takes over before the one in force goes.
       if (using) await run(look.reset);
       return bridge.call("theme.remove", { theme: id, scope: LOOK_SCOPE });
@@ -193,7 +193,7 @@ export function mountMarket(options: MarketOptions): {
     const { entry, state, verified } = listing;
     // While its question is open, the question's own buttons are the row's.
     if (asking?.id === entry.id) return h("div", { class: "connection-actions" });
-    const blocked = entry.kind === "plugin" && !verified;
+    const blocked = entry.kind === "app" && !verified;
     const buttons: HTMLElement[] = [];
     if (state !== "installed") {
       const label = state === "update" ? tr("update") : tr("install");
@@ -346,7 +346,7 @@ export function mountMarket(options: MarketOptions): {
       const listing = entries.find(({ entry }) => entry.id === id && entry.kind === kind);
       if (!listing) throw new CommandError("failed", `${id} was not found in the ${kind} market`);
       if (listing.state === "installed") return { id, installed: true };
-      if (kind === "plugin" && !listing.verified)
+      if (kind === "app" && !listing.verified)
         throw new CommandError("failed", "Code installs only from the verified endue market");
       return new Promise((resolve, reject) => {
         asking = { id, remove: false };

@@ -2,7 +2,7 @@
 //! the desk with it. A path is made absolute against the folder `desk` runs in; a link is checked
 //! against the v1 grammar first (`desk-link`), and one the desk would refuse starts nothing. The desk
 //! itself takes it from there: a second start hands its argument to the running desk and quits
-//! (`apps/desk/shell/src/instance.rs`); on macOS `open` hands it over as the OS does from Finder.
+//! (`desktop/desk/shell/src/instance.rs`); on macOS `open` hands it over as the OS does from Finder.
 //! `DESK_APP` names the desk's executable instead of the installed one; it, and the installed one
 //! looked for, must be absolute paths, so a program planted in the folder `desk` runs in never runs.
 

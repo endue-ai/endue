@@ -64,16 +64,13 @@ describe("ds-lint", () => {
 
   it("holds a target with no baseline at zero", () => {
     const root = mkdtempSync(join(tmpdir(), "ds-lint-"));
-    for (const dir of ["plugins/demo/ui", "packages/runtime/src", "packages/ui/src", "examples"])
+    for (const dir of ["apps/demo/ui", "packages/runtime/src", "packages/ui/src", "examples"])
       mkdirSync(join(root, dir), { recursive: true });
     const baselines = join(root, "baselines");
     mkdirSync(baselines);
-    writeFileSync(join(root, "plugins/demo/ui/index.html"), '<button class="odd">Go</button>\n');
+    writeFileSync(join(root, "apps/demo/ui/index.html"), '<button class="odd">Go</button>\n');
     assert.equal(run([], root, baselines), false);
-    writeFileSync(
-      join(root, "plugins/demo/ui/index.html"),
-      '<button class="desk-btn">Go</button>\n',
-    );
+    writeFileSync(join(root, "apps/demo/ui/index.html"), '<button class="desk-btn">Go</button>\n');
     assert.equal(run([], root, baselines), true);
   });
 });

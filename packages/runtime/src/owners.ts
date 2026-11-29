@@ -1,6 +1,6 @@
 /**
- * Routes owned events (brain turns, fs watches, data subscriptions, processes, sockets, database sessions, web views) to the plugin whose
- * call started them: a plugin hears about its own work and nothing of other plugins'. Events that arrive before the
+ * Routes owned events (brain turns, fs watches, data subscriptions, processes, sockets, database sessions, web views) to the app whose
+ * call started them: an app hears about its own work and nothing of other apps'. Events that arrive before the
  * call's answer names their key wait for the claim, in order, so a process that writes at once is
  * not missed.
  */
@@ -21,7 +21,7 @@ import type {
 /** How many unclaimed keys keep their early events. */
 const EARLY_KEYS = 32;
 
-/** The key an owned event belongs to, or undefined for events that are not owned by one plugin. */
+/** The key an owned event belongs to, or undefined for events that are not owned by one app. */
 export function eventKey(event: BridgeEvent): string | undefined {
   switch (event.event) {
     case "brain.turn":
@@ -48,7 +48,7 @@ export function eventKey(event: BridgeEvent): string | undefined {
   }
 }
 
-/** The key a successful call starts: its events go to the plugin that made the call. */
+/** The key a successful call starts: its events go to the app that made the call. */
 export function claimKey(request: BridgeRequest, response: BridgeResponse): string | undefined {
   if (!response.ok) return undefined;
   switch (request.method) {
@@ -91,7 +91,7 @@ export class Owners {
   readonly #early = new Map<string, BridgeEvent[]>();
 
   /**
-   * The plugin an owned event goes to. Undefined when nobody owns the key yet: the event waits for
+   * The app an owned event goes to. Undefined when nobody owns the key yet: the event waits for
    * a claim, or is dropped once too many keys wait.
    */
   route(event: BridgeEvent, key: string): string | undefined {

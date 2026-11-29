@@ -75,7 +75,7 @@ are already in the worker, kept per statement, so an edit checks only what chang
 
 ### Confirmation
 
-`plugins/database/tests/warnings.test.ts` (each warning on its case and near miss, the fixes, the
+`apps/database/tests/warnings.test.ts` (each warning on its case and near miss, the fixes, the
 setting and the comment, a 1 MB script), `warnings-editor.test.ts` (jsdom),
 `classify-signals.test.ts`, `warnings-live.test.ts` on a real PostgreSQL,
 `packages/runtime/e2e/database-warnings.spec.ts`.

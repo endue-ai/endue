@@ -1,5 +1,5 @@
 /**
- * How the desk reaches the page of each plugin surface it shows (ADR 0160). In the app every
+ * How the desk reaches the page of each app surface it shows (ADR 0160). In the app every
  * surface's page is a browser of its own that the compositor draws, and the shell carries its
  * messages (`remote.ts`); the section the runtime keeps for it holds only the surface's place. A desk
  * without the compositor (the runtime's tests, its fixture pages, the dev page) shows each page in a
@@ -16,8 +16,8 @@ export interface SurfacePages {
   /** Load `src` in surface `id`'s `view` again (a new revision); `view` may be away (unloaded). */
   load(id: string, view: HTMLElement, src: string): void;
   /**
-   * The window the desk posts surface `id`'s messages to and hears them from (the plugin host tells
-   * plugins apart by it, ADR 0012); null while it has none (unloaded, or a frame out of the page).
+   * The window the desk posts surface `id`'s messages to and hears them from (the app host tells
+   * apps apart by it, ADR 0012); null while it has none (unloaded, or a frame out of the page).
    */
   port(id: string, view: HTMLElement): Window | null;
   /** `view` is back in its section after an unload and loads again; `focused`: its surface has the focus. */

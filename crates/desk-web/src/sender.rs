@@ -1,18 +1,18 @@
-//! Who a frame is: the shell's runtime on `desk-app://app/`, one plugin on its surface host of
-//! `desk-plugin` (#36), the palette, or nobody the desk knows. The CEF shell takes a
+//! Who a frame is: the shell's runtime on `desk-app://app/`, one app on its surface host of
+//! `desk-app-surface` (#36), the palette, or nobody the desk knows. The CEF shell takes a
 //! bridge call's caller from this, never from the call (#43). The palette's page loads from the
 //! same `desk-app://app/` as the runtime. The browser process sets the window's identity ([`Role`],
 //! #45), and the URL identifies the desk's own page within it. Those are the desk's system surfaces
 //! ([`System`], #55, ADR 0160). The compositor's system parts have stable ids too ([`PARTS`]).
 
-use crate::plugin_scheme::hosts::Host;
+use crate::app_scheme::hosts::Host;
 
 mod system;
 pub use system::{Level, PARTS, System, SystemPart, part};
 
 /// The runtime's caller id (desk-boot's `RUNTIME_CALLER`).
 pub const RUNTIME: &str = "desk";
-/// The palette window's fixed caller: one segment, so no installed plugin can have it.
+/// The palette window's fixed caller: one segment, so no installed app can have it.
 pub const PALETTE: &str = "palette";
 
 /// The commands of each window, as the Tauri shell's capabilities allowed them (its
@@ -28,7 +28,7 @@ const MAIN_COMMANDS: &[&str] = &[
     "desk_crash",
     "take_last_crash",
     "palette_reveal_main",
-    "plugin:dialog|open",
+    "app:dialog|open",
     // The answer to a quit the person asked for: asking about unsaved changes, quit or stay (#163).
     "desk_quit",
     "desk_login", // what desk.login.start is: the shell registers the desk to match (#237)
@@ -72,23 +72,23 @@ const PALETTE_COMMANDS: &[&str] = &[
 /// Which of the shell's windows a browser is, set by the browser process when it makes the browser.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Role {
-    /// The desk itself: the runtime and its plugin frames.
+    /// The desk itself: the runtime and its app frames.
     Main,
     /// Search endue over every app (`?view=palette`).
     Palette,
-    /// The computer-use banner (ADR 0120): a plugin page without the bridge.
+    /// The computer-use banner (ADR 0120): an app page without the bridge.
     Banner,
 }
 
 /// The origin a frame belongs to, as the bridge sees it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Sender {
-    /// The shell's own page: it hosts plugins and may call for one it names.
+    /// The shell's own page: it hosts apps and may call for one it names.
     Runtime,
     /// The palette window's page: it calls as `palette`.
     Palette,
-    /// A plugin's frame: it calls as itself, whatever it claims.
-    Plugin(String),
+    /// An app's frame: it calls as itself, whatever it claims.
+    App(String),
     /// Anything else: no bridge.
     Unknown,
 }
@@ -105,17 +105,17 @@ impl Sender {
             };
         }
         let host = url
-            .strip_prefix("desk-plugin://")
-            .or_else(|| url.strip_prefix("http://desk-plugin."))
+            .strip_prefix("desk-app-surface://")
+            .or_else(|| url.strip_prefix("http://desk-app-surface."))
             .map(|rest| rest.split(['/', '?', '#', ':']).next().unwrap_or_default());
         match Host::parse(host) {
-            Some(Host::Surface { plugin, .. }) => Self::Plugin(plugin),
+            Some(Host::Surface { app, .. }) => Self::App(app),
             _ => Self::Unknown,
         }
     }
 
     /// The sender of a frame at `url` in a browser of `role`: the desk's own page in the palette
-    /// is that window, never the runtime; plugin frames are themselves anywhere.
+    /// is that window, never the runtime; app frames are themselves anywhere.
     pub fn in_role(role: Role, url: &str) -> Self {
         match (role, Self::of(url)) {
             (Role::Main, sender) => sender,
@@ -126,12 +126,12 @@ impl Sender {
     }
 
     /// The caller a bridge call from this sender runs as, `named` being the caller the call names:
-    /// the runtime may call for a plugin it hosts. The palette and plugins use their own identities.
+    /// the runtime may call for an app it hosts. The palette and apps use their own identities.
     pub fn caller(&self, named: Option<&str>) -> Option<String> {
         match self {
             Self::Runtime => Some(named.unwrap_or(RUNTIME).to_owned()),
             Self::Palette => Some(PALETTE.to_owned()),
-            Self::Plugin(id) => Some(id.clone()),
+            Self::App(id) => Some(id.clone()),
             Self::Unknown => None,
         }
     }
@@ -141,7 +141,7 @@ impl Sender {
         let allowed = match self {
             Self::Runtime => MAIN_COMMANDS,
             Self::Palette => PALETTE_COMMANDS,
-            Self::Plugin(_) | Self::Unknown => &[],
+            Self::App(_) | Self::Unknown => &[],
         };
         allowed.contains(&cmd)
     }
@@ -152,7 +152,7 @@ mod tests {
     use super::{Role, Sender};
 
     #[test]
-    fn the_runtime_may_name_a_caller_and_a_plugin_never_can() {
+    fn the_runtime_may_name_a_caller_and_an_app_never_can() {
         let runtime = Sender::of("desk-app://app/index.html");
         assert_eq!(runtime, Sender::Runtime);
         assert_eq!(runtime.caller(None).as_deref(), Some("desk"));
@@ -162,13 +162,15 @@ mod tests {
         );
         assert!(runtime.may("desk_ready"));
 
-        let plugin = Sender::of("desk-plugin://main.endue-notes/endue.notes/ui/index.html");
-        assert_eq!(plugin, Sender::Plugin("endue.notes".to_owned()));
-        assert_eq!(plugin.caller(Some("desk")).as_deref(), Some("endue.notes"));
-        assert!(!plugin.may("desk_ready"));
+        let app = Sender::of("desk-app-surface://main.endue-notes/endue.notes/ui/index.html");
+        assert_eq!(app, Sender::App("endue.notes".to_owned()));
+        assert_eq!(app.caller(Some("desk")).as_deref(), Some("endue.notes"));
+        assert!(!app.may("desk_ready"));
         assert_eq!(
-            Sender::of("http://desk-plugin.main.endue-notes.localhost/endue.notes/ui/index.html"),
-            Sender::Plugin("endue.notes".to_owned())
+            Sender::of(
+                "http://desk-app-surface.main.endue-notes.localhost/endue.notes/ui/index.html"
+            ),
+            Sender::App("endue.notes".to_owned())
         );
     }
 
@@ -177,8 +179,8 @@ mod tests {
         for url in [
             "https://example.com/",
             "desk-app://evil/index.html",
-            "desk-plugin://localhost/endue.palette/ui/index.html",
-            "desk-plugin://nope/x",
+            "desk-app-surface://localhost/endue.palette/ui/index.html",
+            "desk-app-surface://nope/x",
             "about:blank",
             "",
         ] {
@@ -201,12 +203,12 @@ mod tests {
         // The floating Eris's view is gone (ADR 0204): in the main window it is the runtime's page.
         let eris = Sender::in_role(Role::Main, "desk-app://app/index.html?view=eris");
         assert_eq!(eris, Sender::Runtime);
-        // A plugin frame is itself in any window; other pages get nothing anywhere.
-        let frame = "desk-plugin://main.endue-notes/endue.notes/ui/index.html";
+        // An app frame is itself in any window; other pages get nothing anywhere.
+        let frame = "desk-app-surface://main.endue-notes/endue.notes/ui/index.html";
         for role in [Role::Main, Role::Palette, Role::Banner] {
             assert_eq!(
                 Sender::in_role(role, frame),
-                Sender::Plugin("endue.notes".to_owned()),
+                Sender::App("endue.notes".to_owned()),
                 "{role:?}"
             );
             assert_eq!(
@@ -215,7 +217,10 @@ mod tests {
                 "{role:?}"
             );
             assert_eq!(
-                Sender::in_role(role, "desk-plugin://localhost/_desk/palette/index.html"),
+                Sender::in_role(
+                    role,
+                    "desk-app-surface://localhost/_desk/palette/index.html"
+                ),
                 Sender::Unknown,
                 "{role:?}"
             );
@@ -234,19 +239,19 @@ mod tests {
             "desk_ready",
             "take_open_files",
             "real_path",
-            "plugin:dialog|open",
+            "app:dialog|open",
             "palette_reveal_main",
             "desk_quit",
         ] {
             assert!(runtime.may(cmd), "{cmd}");
         }
         // Only the desk's page names files for its buffers.
-        assert!(!Sender::Plugin("endue.notes".into()).may("real_path"));
-        // Only the desk's page answers a quit: a plugin cannot quit the desk or hold its quit.
-        assert!(!Sender::Plugin("endue.notes".into()).may("desk_quit"));
+        assert!(!Sender::App("endue.notes".into()).may("real_path"));
+        // Only the desk's page answers a quit: an app cannot quit the desk or hold its quit.
+        assert!(!Sender::App("endue.notes".into()).may("desk_quit"));
         assert!(!Sender::Palette.may("desk_quit"));
         assert!(!runtime.may("palette_hide"));
-        assert!(!runtime.may("plugin:eris-window|drag"));
+        assert!(!runtime.may("app:eris-window|drag"));
         // Compositor mode (#52, #81): the shell page publishes its desk; nobody else does.
         assert!(
             !runtime.may("compositor_layout"),
@@ -269,7 +274,7 @@ mod tests {
             "compositor_window",
         ] {
             assert!(runtime.may(cmd), "{cmd}");
-            assert!(!Sender::Plugin("endue.notes".into()).may(cmd), "{cmd}");
+            assert!(!Sender::App("endue.notes".into()).may(cmd), "{cmd}");
             assert!(!Sender::Palette.may(cmd), "{cmd}");
         }
         let palette = Sender::Palette;
@@ -284,19 +289,19 @@ mod tests {
         for cmd in [
             "desk_ready",
             "desk_relaunch",
-            "plugin:dialog|open",
+            "app:dialog|open",
             "take_open_files",
         ] {
             assert!(!palette.may(cmd), "{cmd}");
         }
         // The floating Eris's commands went with her window (ADR 0204).
         for cmd in ["state", "dismiss", "expand", "drag", "reveal_main"] {
-            let gone = format!("plugin:eris-window|{cmd}");
+            let gone = format!("app:eris-window|{cmd}");
             for sender in [Sender::Runtime, Sender::Palette] {
                 assert!(!sender.may(&gone), "{gone}");
             }
         }
-        for sender in [Sender::Plugin("endue.notes".to_owned()), Sender::Unknown] {
+        for sender in [Sender::App("endue.notes".to_owned()), Sender::Unknown] {
             assert!(!sender.may("desk_ready"));
             assert!(!sender.may("palette_hide"));
         }

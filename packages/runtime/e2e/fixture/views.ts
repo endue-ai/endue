@@ -1,15 +1,15 @@
 /// <reference types="vite/client" />
 // Test page: desk.views and desk.universal over the desk.* policies, desk.palette and the view
-// plugins desk.today and desk.item (universal views since ADR 0103), on the core's stub with the
+// apps desk.today and desk.item (universal views since ADR 0103), on the core's stub with the
 // fixture connector desk.fixtures and its items (packages/bridge/src/fixtures.ts). At start it saves the spec's view-today (as test.view-today:
-// desk.today is the plugin's) and view-table-with-actions, fixture/views/empty.json and each view
-// plugin's inline view, as the core will. It plays two test callers: example.jira provides the
-// table's action commands, and test.search, a policy plugin, a palette provider ("Test results");
+// desk.today is the app's) and view-table-with-actions, fixture/views/empty.json and each view
+// app's inline view, as the core will. It plays two test callers: example.jira provides the
+// table's action commands, and test.search, a policy app, a palette provider ("Test results");
 // both record what they get. Never shipped.
 //   ?status=error   connector.list answers desk.fixtures/default in error until it syncs
 //   ?jira=1         example.jira is connected too, with the fixture tasks and their deep links
 //   ?github=1       desk.github is connected too, with its fixture issues and pull requests
-//   market.list, plugin.install and plugin.remove answer from fixture/market.ts
+//   market.list, app.install and app.remove answer from fixture/market.ts
 //   ?empty=1        every fixture item is removed before anything opens
 //   ?resources=event,message,note   desk.fixtures serves and indexes only these kinds
 //   ?propose=1      desk.propose on a scripted brain (src/propose/fixtures.ts), as the shell has it,
@@ -18,13 +18,13 @@
 // desk.universal's builder and folder source (fixture/universal-files.ts).
 import {
   type AnyView,
+  type AppManifest,
   type ConnectorInfo,
   type ConnectorStatus,
   fixtureConnector,
   fixtureItems,
   type Item,
   type ItemSource,
-  type PluginManifest,
 } from "@endue-ai/bridge";
 import table from "../../../../specs/view/v0/vectors/valid/view-table-with-actions.json";
 import today from "../../../../specs/view/v0/vectors/valid/view-today.json";
@@ -39,7 +39,7 @@ import { universalFiles } from "./universal-files";
 import empty from "./views/empty.json";
 
 const params = new URLSearchParams(location.search);
-const manifests = import.meta.glob<PluginManifest>("../../../../plugins/*/plugin.json", {
+const manifests = import.meta.glob<AppManifest>("../../../../apps/*/app.json", {
   eager: true,
   import: "default",
 });
@@ -88,7 +88,7 @@ const listed = (): ConnectorInfo[] => {
 };
 
 /** A palette provider with nothing to mount: the page answers its commands. */
-const search: PluginManifest = {
+const search: AppManifest = {
   id: SEARCH,
   version: "0.1.0",
   kind: "policy",
@@ -111,7 +111,7 @@ const found = {
 
 const clock = new ManualClock();
 const core = browserCore({
-  // The bare desk, the palette, the view engine and the view plugins: every desk.* plugin but the
+  // The bare desk, the palette, the view engine and the view apps: every desk.* app but the
   // shell's own, and the test provider.
   manifests: [
     ...Object.values(manifests).filter((m) => m.id.startsWith("desk.") && m.id !== "desk.shell"),
@@ -168,10 +168,10 @@ const ready = (async () => {
     for (const item of fixtureItems())
       if (!kinds.includes(item.kind)) core.remove(item.source, item.id);
   const vector = { ...today.instance, id: "test.view-today" };
-  const plugins = Object.values(manifests).flatMap((m) =>
+  const apps = Object.values(manifests).flatMap((m) =>
     m.kind === "view" && m.view ? [m.view] : [],
   );
-  for (const view of [vector, table.instance, empty, ...plugins])
+  for (const view of [vector, table.instance, empty, ...apps])
     await client.call("view.save", { view: view as AnyView, scope: VIEWS });
   if (params.has("github")) for (const item of githubItems()) core.upsert(item);
   // example.jira brings in the fixture tasks, each with the way back to it.
@@ -192,7 +192,7 @@ const runtime = createRuntime({
   platform: "other",
   // desk.language's `system` as this page names it (ADR 0250): Korean, as the specs read the desk.
   language: "ko",
-  plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+  apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 
 if (params.has("propose"))

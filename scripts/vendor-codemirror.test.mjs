@@ -7,7 +7,7 @@ import { BUNDLE, ENTRY_PACKAGES, expected, ROOT, VENDOR, versions } from "./vend
 describe("vendor-codemirror", () => {
   const files = expected();
 
-  it("the committed bundle in plugins/database/ui/vendor/editor matches the pinned packages", () => {
+  it("the committed bundle in apps/database/ui/vendor/editor matches the pinned packages", () => {
     assert.deepEqual(readdirSync(VENDOR).sort(), Object.keys(files).sort());
     for (const [name, text] of Object.entries(files)) {
       assert.equal(
@@ -19,7 +19,7 @@ describe("vendor-codemirror", () => {
   });
 
   it("the Notes viewport contains its own reproducible module and dependency notices", () => {
-    const folder = join(ROOT, "plugins/notes/ui/vendor/editor");
+    const folder = join(ROOT, "apps/notes/ui/vendor/editor");
     const output = expected("notes");
     assert.deepEqual(readdirSync(folder).sort(), Object.keys(output).sort());
     for (const [name, content] of Object.entries(output)) {

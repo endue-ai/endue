@@ -22,7 +22,7 @@ live, so the count stays bounded by what the person sees and uses?
 * A bound that holds however many windows are open, and does not depend on how many are in sight
 * The windows the person returns to come back at once; the ones they left long ago may reload
 * One number that later also bounds Chromium's renderer processes (`--renderer-process-limit`, #44)
-* A request, a command or a prompt for a sleeping plugin still reaches it and gets its state back
+* A request, a command or a prompt for a sleeping app still reaches it and gets its state back
 
 ## Considered Options
 
@@ -57,7 +57,7 @@ keeps the ones they just used, and leaves the ones in sight to the screen's size
   can give the same N to Chromium.
 * Good, because the decisions are one pure function (`frames/live-budget.ts`) the frame policy runs.
 * Bad, because a default of 8 is an estimate until the PoC measures renderer memory (#35 changes it).
-* Bad, because a plugin that keeps no state comes back cold more often than under the old cap.
+* Bad, because an app that keeps no state comes back cold more often than under the old cap.
 * Bad, because a value of `desk.display.live-surfaces` someone set is no longer read.
 
 ## More Information
@@ -65,5 +65,5 @@ keeps the ones they just used, and leaves the ones in sight to the screen's size
 Issue #37, epic #32 §8. Amends ADR 0070's cap. Code: `packages/runtime/src/frames/live-budget.ts`,
 `frames/policy.ts`, `frames/install.ts`, `core/defaults.ts`, `inspect/sections.ts`. Tests:
 `frames/live-budget.test.ts`, `frames/policy.test.ts`, `frames/unload.test.ts`,
-`settings-ui/declared.test.ts`, `packages/runtime/e2e/shell-plugins.spec.ts` (20 windows, N = 8). No
+`settings-ui/declared.test.ts`, `packages/runtime/e2e/shell-apps.spec.ts` (20 windows, N = 8). No
 section of `docs/ko/desk-structure.md` changes.

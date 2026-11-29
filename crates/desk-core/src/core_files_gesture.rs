@@ -33,8 +33,7 @@ impl Core {
             return None;
         }
         let args = args?;
-        if args.contains_key("plugin") || args.get("grant").and_then(Value::as_bool) == Some(false)
-        {
+        if args.contains_key("app") || args.get("grant").and_then(Value::as_bool) == Some(false) {
             return None;
         }
         let selected = self.trusted_builtin(caller, "endue.explorer")
@@ -51,7 +50,7 @@ impl Core {
         self.capped(caller, scope).is_none() && self.lasting_grant(caller, scope).is_some()
     }
 
-    /// Grant the paths of a physical drop the host delivered. A plugin source can pass along
+    /// Grant the paths of a physical drop the host delivered. An app source can pass along
     /// only its own readable paths. An absent source means the host received them from the OS.
     pub fn grant_file_drop<'a>(
         &self,
@@ -60,11 +59,7 @@ impl Core {
         paths: impl IntoIterator<Item = &'a str>,
         destination: Option<&str>,
     ) {
-        if !self
-            .registry()
-            .get(target)
-            .is_some_and(|plugin| plugin.enabled)
-        {
+        if !self.registry().get(target).is_some_and(|app| app.enabled) {
             return;
         }
         let paths: Vec<String> = paths

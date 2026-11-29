@@ -10,7 +10,7 @@
     "publisher": "Team endue",
     "license": "Apache-2.0",
     "tags": ["github", "pack"],
-    "url": "packs/github.desk-plugin",
+    "url": "packs/github.desk-app",
     "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
     "size": 9120,
     "permissions": [{ "permission": "net:fetch", "hosts": ["api.github.com"] }],

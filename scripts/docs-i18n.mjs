@@ -19,7 +19,7 @@ export const DOCS = [
   "SECURITY.md",
   "TRADEMARK.md",
   "docs/architecture.md",
-  "docs/plugins/authoring.md",
+  "docs/apps/authoring.md",
 ];
 
 /**

@@ -37,19 +37,19 @@ export function setSweep(ctx: Pick<ShellCtx, "store">, patch: Partial<SweepState
 /** The windows on screen, in CSS pixels from the desk's top left, as the page lays them out. */
 export function windowsSeen(root: HTMLElement, ctx: Pick<ShellCtx, "store">): Seen[] {
   const origin = root.getBoundingClientRect();
-  const plugins = new Map(
+  const apps = new Map(
     Object.values(ctx.store.get().wm.windows)
       .flat()
-      .map((w) => [w.id, w.plugin]),
+      .map((w) => [w.id, w.app]),
   );
   return [...root.querySelectorAll<HTMLElement>(".surface[data-surface]")].flatMap((el) => {
     const id = el.dataset.surface ?? "";
     const r = el.getBoundingClientRect();
     if (!id || r.width <= 0 || r.height <= 0) return [];
-    const plugin = plugins.get(id) ?? id.split("#")[0] ?? id;
-    const title = el.querySelector(".surface-title")?.textContent?.trim() || plugin;
+    const app = apps.get(id) ?? id.split("#")[0] ?? id;
+    const title = el.querySelector(".surface-title")?.textContent?.trim() || app;
     const box = { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height };
-    return [{ id, title, plugin, box }];
+    return [{ id, title, app, box }];
   });
 }
 

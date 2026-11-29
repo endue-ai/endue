@@ -26,7 +26,7 @@ pub struct TokenTable {
     pub scheme: ThemeScheme,
     pub contrast: ThemeContrast,
     pub reduced_motion: bool,
-    /// The theme plugin in force; empty for the desk's own.
+    /// The theme app in force; empty for the desk's own.
     pub theme: String,
     /// The design system in force; empty for the endue design system.
     pub design: String,

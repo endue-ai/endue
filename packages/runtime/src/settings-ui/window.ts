@@ -1,15 +1,15 @@
-/** A runtime-owned system settings window. No plugin or shell is required to open it. */
+/** A runtime-owned system settings window. No app or shell is required to open it. */
 import type { Preferences } from "../core/preferences";
 import { canonical, comboOf } from "../input";
+import { installMarketTools } from "../policies/app-tools";
 import type { DeskContext } from "../policies/context";
 import type { KeysPolicy } from "../policies/keys";
-import { installMarketTools } from "../policies/plugin-tools";
 import { h, render } from "../shell/dom";
 import { mountAccount } from "./account";
 import { mountAccountIdentity } from "./account-identity";
 import { type ConnectionsFocus, mountConnections } from "./connections";
 import { type SettingsLanguage, settingsText } from "./copy";
-import { coreSettings, declaredSearch, pluginSettings } from "./declared";
+import { appSettings, coreSettings, declaredSearch } from "./declared";
 import { FIND as FIND_SETTINGS, revealRow, settingsResults } from "./find";
 import { settingsIcon } from "./icons";
 import { initFileRow } from "./init-file";
@@ -27,8 +27,8 @@ export interface SettingsWindow {
   dispose(): void;
 }
 
-/** The plugin whose window turns plugins on and off. */
-const PLUGIN_LIST = "endue.sidebar";
+/** The app whose window turns apps on and off. */
+const APP_LIST = "endue.sidebar";
 /** The palette's command: its keys leave the window for the palette (#158 finding 19). */
 const PALETTE = "desk.palette.open";
 
@@ -41,11 +41,11 @@ export function installSettingsWindow(
   const { hub } = ctx;
   const { commands, settings } = hub;
   const tr = (key: Parameters<typeof settingsText>[1]) => settingsText(language, key);
-  const pluginName = (id: string) => hub.plugins.find((p) => p.id === id)?.manifest?.name ?? id;
-  // Plugins are turned on and off in the Plugins window; Settings › Plugins leads there.
-  const pluginList = () =>
-    commands.has("desk.plugins.open") && hub.plugins.some((p) => p.id === PLUGIN_LIST)
-      ? () => leaveFor("desk.plugins.open", { plugin: PLUGIN_LIST })
+  const appName = (id: string) => hub.apps.find((p) => p.id === id)?.manifest?.name ?? id;
+  // Apps are turned on and off in the Apps window; Settings › Apps leads there.
+  const appList = () =>
+    commands.has("desk.apps.open") && hub.apps.some((p) => p.id === APP_LIST)
+      ? () => leaveFor("desk.apps.open", { app: APP_LIST })
       : undefined;
   let selected: SettingsSection = "general";
   let lastFocus: HTMLElement | null = null;
@@ -197,7 +197,7 @@ export function installSettingsWindow(
           keymap: keys.keymap,
           platform: ctx.shortcuts.platform,
           language,
-          plugin: pluginName,
+          app: appName,
           bridge: ctx.bridge,
         });
         return [keyboard.el];
@@ -215,8 +215,8 @@ export function installSettingsWindow(
         return [account.el];
       }
       const declared = { hub, preferences, language };
-      if (selected === "plugins")
-        return [pluginSettings({ ...declared, query: search.value, openPlugins: pluginList() })];
+      if (selected === "apps")
+        return [appSettings({ ...declared, query: search.value, openApps: appList() })];
       const general =
         selected === "general"
           ? [
@@ -319,9 +319,9 @@ export function installSettingsWindow(
       keywords: ["settings", "preferences", "설정", "keyboard", "shortcuts", "단축키"],
       run,
     });
-  // Plugins turned on or off while the window shows what they declare.
+  // Apps turned on or off while the window shows what they declare.
   const offPolicy = hub.onPolicy(() => {
-    if (dialog.open && (selected === "plugins" || selected === "general")) draw();
+    if (dialog.open && (selected === "apps" || selected === "general")) draw();
   });
   const offs = [
     offSave,

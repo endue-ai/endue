@@ -8,7 +8,7 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-ADR 0054 reuses `tauri-plugin-updater` for the install, the part that is easy to get wrong; the
+ADR 0054 reuses the Tauri updater for the install, the part that is easy to get wrong; the
 CEF desk (ADR 0143) has no Tauri, so it cannot. Beta desks run the Tauri desk today, and #32 needs
 them to move to the CEF desk through the normal updater flow, once and for good, then keep updating
 as CEF desks. ADR 0145 lets a release line build the CEF desk in the canonical artifact names.
@@ -27,15 +27,15 @@ does a desk start again?
 
 * `desk_update::install` (feature `install`): the OS mechanics without Tauri, with the shell
   supplying where it is installed and how it quits and starts again; the artifacts unchanged
-* Keep `tauri-plugin-updater` in the CEF desk for its install functions only
+* Keep the Tauri updater in the CEF desk for its install functions only
 * A transition release in new containers (a zip of the CEF app) and a Tauri build that reads them
 
 ## Decision Outcome
 
-Chosen option: "`desk_update::install` and the artifacts unchanged", because the plugin's install
+Chosen option: "`desk_update::install` and the artifacts unchanged", because the app's install
 needs a Tauri `AppHandle` and its `Update` object, which the CEF desk cannot make, and new containers
 would need one more Tauri release before the switch. The canonical artifacts (`.app.tar.gz`,
-`-setup.exe`, `.AppImage`, `.deb`) are what tauri-plugin-updater 2.14 already installs, so a Tauri desk
+`-setup.exe`, `.AppImage`, `.deb`) are what Tauri updater version 2.14 already installs, so a Tauri desk
 on beta installs the CEF build as it installs any other.
 
 * **Layout.** The running desk finds how it is installed (`install::Layout::of`): an `.app` bundle on
@@ -77,12 +77,12 @@ on beta installs the CEF build as it installs any other.
 * Good, because one beta release moves Tauri desks to the CEF desk with no Tauri release first.
 * Good, because the failure paths (a bad signature, a partial download, no permission to write) are
   plain Rust tests over real files, and the two hops are a smoke (`e2e/smoke/update-two-hops.sh`).
-* Good, because a staged build applies after a restart with no network fetch, which ADR 0054's plugin
+* Good, because a staged build applies after a restart with no network fetch, which ADR 0054's app
   handle needed.
 * Bad, because the Windows and Linux paths are proven only on those OSes (#61), and the macOS one with
   a Developer ID signature only on the signing runner; the rehearsal here was ad-hoc signed.
 * Bad, because no administrator prompt replaces an app the person cannot write: they move the app or
-  install the update by hand. Tauri's plugin asked for an administrator's password there.
+  install the update by hand. Tauri's updater asked for an administrator's password there.
 * Update (2026-11-11, #99): the OS asks once now (ADR 0163): on macOS an administrator's step
   swaps in the app from its own checked copy of the archive, a `.deb` goes through `pkexec`, a
   Windows installer for a folder the desk may not write runs through UAC, and an AppImage says how
@@ -99,5 +99,5 @@ on beta installs the CEF build as it installs any other.
 
 Issue #47; epic #32 §7, §12. ADR 0054 (the updater), ADR 0092 (release lines), ADR 0143 (the shell),
 ADR 0145 (packages and `.github/release-shell`). Code: `crates/desk-update/src/install/`,
-`apps/desk/shell/src/update.rs`, `apps/desk/shell/src/release.rs`. Procedure: `docs/releasing.md`, "The
+`desktop/desk/shell/src/update.rs`, `desktop/desk/shell/src/release.rs`. Procedure: `docs/releasing.md`, "The
 CEF desk".

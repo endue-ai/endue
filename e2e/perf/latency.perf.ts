@@ -1,8 +1,8 @@
-// Input latency on the Default profile (fresh data folder, no dev plugin): the palette from Mod+K
+// Input latency on the Default profile (fresh data folder, no dev app): the palette from Mod+K
 // (Command+K on macOS, Control+K elsewhere) to its surface shown, and the surface focus switch
 // (Control+Tab, desk.display.focus-next) to the focus moved, each the p95 of 20 tries after two
 // warm-ups.
-// lib/probe.ts times each one inside the shell page; a key that reached the desk through a plugin's
+// lib/probe.ts times each one inside the shell page; a key that reached the desk through an app's
 // frame instead is pressed again and listed in `throughFrames`. RT-16's 16 ms is printed beside,
 // not a gate.
 import { browser } from "@wdio/globals";

@@ -4,7 +4,7 @@
   "instance": {
     "type": "create",
     "surface": "s-7",
-    "plugin": "endue.notes",
+    "app": "endue.notes",
     "view": "main",
     "size": {
       "width": 800,

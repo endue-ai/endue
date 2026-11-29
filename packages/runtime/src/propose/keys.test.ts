@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { KeyBinding, PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest, KeyBinding } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { browserCore } from "../bridge/core";
 import type { ScriptedAnswer } from "../bridge/scripted-brain";
@@ -15,9 +15,9 @@ import { keysKind, settingsKeys } from "./keys";
 import { type Choice, createProposals } from "./pipeline";
 
 const root = join(import.meta.dirname, "../../../..");
-const MANAGE = { permission: "plugin:manage" } as const;
+const MANAGE = { permission: "app:manage" } as const;
 const manifest = (name: string) =>
-  JSON.parse(readFileSync(join(root, "plugins", name, "plugin.json"), "utf8")) as PluginManifest;
+  JSON.parse(readFileSync(join(root, "apps", name, "app.json"), "utf8")) as AppManifest;
 /** An answer through the tool: a few words and the call's arguments. */
 const told = (value: unknown): ScriptedAnswer => ({
   text: "Here they are.",
@@ -32,7 +32,7 @@ async function setup(answers: unknown[], choices: Choice[] = [{ choice: "apply" 
   });
   const bridge = core.client;
   const hub = new PolicyHub(bridge);
-  hub.apply((await bridge.call("plugin.list", { scope: MANAGE })).plugins);
+  hub.apply((await bridge.call("app.list", { scope: MANAGE })).apps);
   await hub.readInit(bridge);
   const shortcuts = new ShortcutRouter({ platform: "mac" });
   installKeys({ hub, shortcuts } as unknown as DeskContext);
@@ -185,7 +185,7 @@ describe("desk.propose for key bindings", () => {
     expect(m.session()).toBeUndefined();
   });
 
-  it("a key the core binds is taken with no keys plugin installed (ADR 0055)", async () => {
+  it("a key the core binds is taken with no keys app installed (ADR 0055)", async () => {
     const m = await setup(
       [{ bindings: [{ key: "Mod+K", command: "endue.terminal.focus" }] }],
       [{ choice: "discard" }],

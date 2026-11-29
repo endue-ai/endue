@@ -1,4 +1,4 @@
-//! The grant file (ADR 0029): the `always` grants, kept in one JSON file next to `plugins.json` and
+//! The grant file (ADR 0029): the `always` grants, kept in one JSON file next to `apps.json` and
 //! rewritten whole on every change. `session` and `once` grants never reach it.
 //!
 //! ```json

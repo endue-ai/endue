@@ -1,10 +1,10 @@
-//! The rules of views and plugin manifests that a JSON Schema cannot say: the names a document uses
+//! The rules of views and app manifests that a JSON Schema cannot say: the names a document uses
 //! must resolve inside it. `SCHEMAS` checks shapes; these check names (`specs/view/v0`,
 //! `specs/connector/v0`). Every problem starts with the JSON pointer of the value it is about.
 
 use serde_json::Value;
 
-use crate::{EndueRisk, PluginManifest, PluginView, View, ViewNode};
+use crate::{AppManifest, AppView, EndueRisk, View, ViewNode};
 
 /// Every `$name` source of a binding that is not one of the view's `requires`, and every
 /// `{params.<name>}` a template reads that is not one of its `params`, sorted.
@@ -36,15 +36,15 @@ pub fn view_problems(view: &View) -> Vec<String> {
 }
 
 /// The problems of an inline item view (under `/view`; a universal view's are the core's), every action of a connector resource that is not
-/// a command the plugin declares in `contributes.commands`, and the names an http block uses that
+/// a command the app declares in `contributes.commands`, and the names an http block uses that
 /// do not resolve (`http_names`), and those of an endue block (`endue_problems`), sorted.
-pub fn manifest_problems(manifest: &PluginManifest) -> Vec<String> {
+pub fn manifest_problems(manifest: &AppManifest) -> Vec<String> {
     let mut problems: Vec<String> = manifest
         .view
         .iter()
         .filter_map(|view| match view {
-            PluginView::View(view) => Some(view),
-            PluginView::Universal(_) | PluginView::UniversalPage(_) => None,
+            AppView::View(view) => Some(view),
+            AppView::Universal(_) | AppView::UniversalPage(_) => None,
         })
         .flat_map(view_problems)
         .map(|problem| format!("/view{problem}"))
@@ -73,9 +73,9 @@ pub fn manifest_problems(manifest: &PluginManifest) -> Vec<String> {
 
 /// The names an endue block (specs/connector/v0 `EndueBinding`, ADR 0409) uses that do not resolve:
 /// each tool a request or action names is one of its tools, each request's map one of its maps, each
-/// map makes a kind the connector lists with an id and a title, each action is a command the plugin
+/// map makes a kind the connector lists with an id and a title, each action is a command the app
 /// declares, and an action on a send or destructive tool is an irreversible command.
-fn endue_problems(manifest: &PluginManifest) -> Vec<String> {
+fn endue_problems(manifest: &AppManifest) -> Vec<String> {
     let Some(connector) = &manifest.connector else {
         return Vec::new();
     };
@@ -220,7 +220,7 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    /// A connector plugin of the endue binding with made-up tools, whose problems are none.
+    /// A connector app of the endue binding with made-up tools, whose problems are none.
     fn fixture() -> Value {
         json!({
             "id": "fixture.gadget", "name": "Gadget", "version": "0.1.0", "kind": "connector",

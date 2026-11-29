@@ -5,9 +5,9 @@ test.use({ viewport: { width: 1360, height: 900 } });
 async function openStudio(page: Page, gitlab = false) {
   await page.goto(gitlab ? "/git-studio.html?gitlab" : "/git-studio.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(async () => {
-    await window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.git-studio" });
+    await window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.git-studio" });
     await window.__desk.runtime.commands.run("endue.git-studio.open", { path: "/checkout" });
   });
   const surface = page.locator('[data-surface="endue.git-studio"]');

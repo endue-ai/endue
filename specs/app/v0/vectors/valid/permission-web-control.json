@@ -1,0 +1,7 @@
+{
+  "target": "Permission",
+  "description": "web:control for every page the app's views show",
+  "instance": {
+    "permission": "web:control"
+  }
+}

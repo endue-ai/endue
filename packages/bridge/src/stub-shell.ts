@@ -2,7 +2,7 @@
  * The browser stub's shell.open, as the core answers it (specs/bridge/v0/README.md): only http,
  * https and mailto URLs without control characters, read as the URL parser reads them, and paths
  * only revealed. Nothing reaches the system: every call that passes is recorded (`StubOpened`) and
- * handed to `open`, so plugin tests and runtime e2e can see it. Without a grant covering the scope
+ * handed to `open`, so app tests and runtime e2e can see it. Without a grant covering the scope
  * the stub asks, as the core does.
  */
 import { StubError, type StubHandlers } from "./adapters";
@@ -35,7 +35,7 @@ const SCHEMES: Record<string, ShellScheme> = {
   "https:": "https",
   "mailto:": "mailto",
 };
-const ROOTED = /^(\/|~(\/|$)|[A-Za-z]:\/|\$\{(plugin|workspace|home)\}(\/|$))[^\\]*$/;
+const ROOTED = /^(\/|~(\/|$)|[A-Za-z]:\/|\$\{(app|workspace|home)\}(\/|$))[^\\]*$/;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what it finds
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 const invalid = (message: string) => new StubError("invalid_params", message);

@@ -1,12 +1,12 @@
 # endue connector v0
 
 A connector brings an app's data into endue as items (`specs/item/v0`) and its actions as commands; it
-has no screen of its own (ADR 0032). One contract, four bindings: `wasm`, a component the plugin's
+has no screen of its own (ADR 0032). One contract, four bindings: `wasm`, a component the app's
 `entry` names (local and light, no VM), `mcp`, an MCP server inside the VM (ADR 0002), `http`,
 requests and a mapping the core runs from the manifest, with no code and no `entry` (ADR 0106), and
 `endue`, the endue account's connectors, whose tools the core calls with the desk's own key (no code,
-no `entry`; ADR 0409). A plugin of
-kind `connector` declares it under `connector` in `plugin.json`: `ConnectorManifest` in
+no `entry`; ADR 0409). An app of
+kind `connector` declares it under `connector` in `app.json`: `ConnectorManifest` in
 `connector.schema.json`. v0 may break on any minor release (ADR 0004).
 
 | Field | Meaning |
@@ -17,7 +17,7 @@ kind `connector` declares it under `connector` in `plugin.json`: `ConnectorManif
 | `sync` | `mode` `pull`, `push` or `both`; `intervalSeconds` between pulls, 60 to 86400, 900 when absent |
 | `instanceSettings` | What the person fills in per instance, by name: `kind` (`string`, `integer`, `boolean`), `title`, `description`, `default`, `required`, `secret` |
 
-- Actions are commands: every id in `resources[].actions` is one the plugin declares in
+- Actions are commands: every id in `resources[].actions` is one the app declares in
   `contributes.commands`, and views, the palette, Eris and agents run it with `cmd.invoke`. There is no
   `data:write`. `desk_bridge::manifest_problems` checks the rule; the contract tests judge vectors with it.
 - Secrets stay with the core and never come back out (ADR 0036): a `secret` setting is a string that is
@@ -25,11 +25,11 @@ kind `connector` declares it under `connector` in `plugin.json`: `ConnectorManif
 
 ## HTTP binding
 
-`http` (`HttpBinding`) is a connector as data. The core runs it; nothing of the plugin's runs.
+`http` (`HttpBinding`) is a connector as data. The core runs it; nothing of the app's runs.
 
 | Field | Meaning |
 | --- | --- |
-| `baseUrl` | https, or http on 127.0.0.1 / localhost. Every request needs the plugin's `net:fetch` grant for its host |
+| `baseUrl` | https, or http on 127.0.0.1 / localhost. Every request needs the app's `net:fetch` grant for its host |
 | `headers` | Sent with every request; never `Authorization`, `Cookie` or `Host` |
 | `auth` | `setting`, a secret instance setting the core reads; sent as `header` (`Authorization`) with `prefix` (`Bearer `) |
 | `requests` | GET `path` with `query`; the records at the pointer `items`; `pagination` `link` (RFC 8288 `rel="next"`) or `body` (a URL at `pointer`), on the base URL's origin only, `maxPages` (10) at most; the `map` that makes them items |
@@ -46,7 +46,7 @@ kind `connector` declares it under `connector` in `plugin.json`: `ConnectorManif
 ## endue binding
 
 `endue` (`EndueBinding`) is a connector as data over the endue account's connectors (ADR 0409). The
-core runs it with the desk's own key (ADR 0407); nothing of the plugin's runs, and it needs no
+core runs it with the desk's own key (ADR 0407); nothing of the app's runs, and it needs no
 `net:fetch`.
 
 | Field | Meaning |
@@ -68,7 +68,7 @@ core runs it with the desk's own key (ADR 0407); nothing of the plugin's runs, a
   nothing; a request with `since` only adds and changes. A 429 or `X-RateLimit-Remaining: 0` holds the
   next call until the wait. An expired account connector is `error` with `reauth`; with the desk's key
   off, instances are `paused` with a sentence that says where to turn it on.
-- The core registers the commands of `actions` while the plugin is on and answers them: the command's
+- The core registers the commands of `actions` while the app is on and answers them: the command's
   `instance` argument names the instance. Each invocation carries one `Idempotency-Key`, the same on the
   one retry after a lost answer. A tool whose risk is higher than its action's is refused uncalled.
 - A `{ file }` argument holds a path, or objects with `path` (`{ path, alt?, keepLocation? }`). The
@@ -91,7 +91,7 @@ settings but the secret ones; status), `ConnectorStatus` (`connected`, `syncing`
 ## Social profile
 
 A post, a reply and a mention from a social network are `entry` items with this profile in `raw`;
-a direct message is a `message`, never a social entry. `endue.social` (`plugins/social`) brings them
+a direct message is a `message`, never a social entry. `endue.social` (`apps/social`) brings them
 from the endue account's social connectors. An entry from one network and one from another differ
 only in values.
 
@@ -139,6 +139,6 @@ Any MCP server is a weak connector (tools only, for the brain); one that follows
   `ConnectorSyncResult` as `application/vnd.endue.sync+json`.
 - With `sync.mode` `push` or `both`, a `resources/subscribe` to `desk://sync` makes the server send
   `notifications/resources/updated` when something changed; the host reads again.
-- The action `<plugin id>.<name>` is the server's tool `<name>`, called with the command's args.
+- The action `<app id>.<name>` is the server's tool `<name>`, called with the command's args.
 
 `vectors/` holds valid and invalid connector blocks, instances, statuses and sync results.

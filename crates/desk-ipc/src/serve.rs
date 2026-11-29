@@ -161,7 +161,7 @@ impl Clients {
 
 /// Keep an owned event nobody claimed yet, for the answer that may claim it: the oldest key goes
 /// when too many wait, and a key's oldest line when it holds too many. Most never get claimed
-/// (they are the runtime's and its plugins'), so this stays small and bounded.
+/// (they are the runtime's and its apps'), so this stays small and bounded.
 fn wait(early: &mut VecDeque<(String, Vec<Line>)>, key: String, line: &Line) {
     match early.iter_mut().find(|(k, _)| *k == key) {
         Some((_, lines)) => {

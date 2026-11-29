@@ -1,0 +1,397 @@
+/* Every colour, font, size, radius and duration of the page comes from the theme's --desk-* tokens
+   (/_desk/tokens.css, then the runtime's values for the theme in force). Pages are paper: a
+   document's page and ink are the file's own, white and near-black whatever the theme. A narrow
+   page's rules are in small.css, which the page loads after this. */
+:root {
+  --docs-paper: #ffffff; /* theme: content: a document's page */
+  --docs-ink: #1a1a1a; /* theme: content: a document's text where it names no colour */
+  /* Marks the app lays on the paper (find hits, commented ranges, the selected comment): shares
+     of the warning role over the white page, so the document's ink stays readable in any theme. */
+  --docs-hit: color-mix(in srgb, var(--desk-warning) 40%, transparent);
+  --docs-hit-current: color-mix(in srgb, var(--desk-warning) 80%, transparent);
+  --docs-comment: color-mix(in srgb, var(--desk-warning) 20%, transparent);
+  --docs-comment-on: color-mix(in srgb, var(--desk-warning) 60%, transparent);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 0;
+  background: var(--desk-card);
+  color: var(--desk-text);
+  font: calc(var(--desk-text-sm) - 1px)/1.5 var(--desk-font-sans);
+}
+
+#bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 12px 6px;
+  border-bottom: 1px solid var(--desk-border);
+}
+
+#title {
+  min-width: 0;
+  flex: 1;
+}
+
+h1 {
+  overflow: hidden;
+  margin: 0;
+  font-size: calc(var(--desk-text-sm) + 1px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+h2 {
+  margin: 0 0 6px;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+#doc-detail,
+#outline-empty {
+  margin: 0;
+  color: var(--desk-text-muted);
+}
+
+#doc-badge {
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-full);
+  font-size: var(--desk-text-2xs);
+}
+
+#tools,
+#find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+#find {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--desk-border);
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 2px 8px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: transparent;
+  cursor: pointer;
+}
+
+button:hover,
+button[aria-pressed="true"] {
+  border-color: var(--desk-primary-text);
+}
+
+input {
+  min-width: 200px;
+  padding: 2px 8px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-background);
+}
+
+:focus-visible {
+  outline: 2px solid var(--desk-ring);
+  outline-offset: 2px;
+}
+
+#zoom-level,
+#find-count {
+  min-width: 44px;
+  color: var(--desk-text-muted);
+  text-align: center;
+}
+
+#layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+#outline,
+#comments {
+  overflow: auto;
+  box-sizing: border-box;
+  width: 220px;
+  flex: none;
+  padding: 10px;
+}
+
+#outline {
+  border-right: 1px solid var(--desk-border);
+}
+
+#comments {
+  width: 260px;
+  border-left: 1px solid var(--desk-border);
+}
+
+#outline ol,
+#comments ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#outline li button {
+  display: block;
+  padding-left: calc(8px + (var(--level, 1) - 1) * 12px);
+  overflow: hidden;
+  width: 100%;
+  margin: 1px 0;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comment {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.comment time {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+}
+#desk {
+  overflow: auto;
+  flex: 1;
+  min-width: 0;
+  background: var(--desk-background);
+}
+
+#sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 24px;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
+  background: var(--docs-paper);
+  color: var(--docs-ink);
+  box-shadow: var(--desk-shadow-md);
+  /* A document's own type, in points; the faces are view/render.js's FALLBACK. */
+  font: 11pt/1.17 -apple-system, "SUIT", "Inter", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; /* theme: content */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 792pt;
+}
+
+.page-header,
+.page-footer {
+  display: flex;
+  flex-direction: column;
+  color: color-mix(in srgb, var(--docs-ink) 80%, var(--docs-paper));
+}
+
+.page-footer { justify-content: flex-end; }
+
+.page-body {
+  flex: 1 0 auto;
+}
+
+.page-notes {
+  margin-top: 12pt;
+  padding-top: 6pt;
+  border-top: 0.75pt solid color-mix(in srgb, var(--docs-ink) 45%, var(--docs-paper));
+  font-size: 9pt; /* theme: content: a document's notes, in points */
+}
+
+.note {
+  display: flex;
+  gap: 4pt;
+}
+
+.note-label {
+  min-width: 12pt;
+}
+
+.para {
+  margin: 0;
+  min-height: 1em;
+  white-space: pre-wrap;
+  tab-size: 4;
+}
+
+/* Text-only documents carry no formatting: their headings still read as headings. */
+.text-only .para {
+  margin-bottom: 6pt;
+}
+
+.text-only [role="heading"] {
+  margin: 12pt 0 6pt;
+  font-size: 1.35em;
+  font-weight: 700;
+}
+
+.text-only [role="heading"][aria-level="1"] {
+  font-size: 1.6em;
+}
+
+.marker {
+  display: inline-block;
+  text-indent: 0;
+}
+
+.link {
+  color: #1a56c4; /* theme: content: a document's hyperlink blue, on its page */
+  text-decoration: underline;
+}
+
+.noteref {
+  padding: 0 1px;
+  border: 0;
+  color: inherit;
+  font-size: 0.7em;
+  vertical-align: super;
+}
+
+.commented {
+  background-color: var(--docs-comment);
+}
+
+.comment-point::after {
+  content: "\25B4";
+  color: var(--desk-warning);
+}
+
+.is-selected {
+  background-color: var(--docs-comment-on);
+  outline: 1px solid var(--desk-warning);
+}
+
+mark.find-hit {
+  background: var(--docs-hit);
+  color: inherit;
+}
+
+mark.is-current {
+  background: var(--docs-hit-current);
+}
+
+.page img {
+  max-width: 100%;
+  height: auto;
+  vertical-align: bottom;
+}
+
+.image-missing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 2em;
+  padding: 4pt;
+  border: 1px dashed color-mix(in srgb, var(--docs-ink) 45%, var(--docs-paper));
+  color: color-mix(in srgb, var(--docs-ink) 65%, var(--docs-paper));
+  font-size: var(--desk-text-xs);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 4pt 0;
+}
+
+.table {
+  border-collapse: collapse;
+}
+
+.table td {
+  padding: 2pt 5pt;
+  vertical-align: top;
+}
+
+.table.bordered td {
+  border: 0.75pt solid #000; /* theme: content: a bordered table's own rules */
+}
+
+#opening { flex: none; padding: 8px 12px; }
+
+#details {
+  overflow: auto;
+  flex: 1;
+  padding: 16px 12px;
+}
+
+#details-reason {
+  margin: 0 0 12px;
+  font-size: calc(var(--desk-text-sm) + 1px);
+}
+
+#details-preview {
+  display: block;
+  max-width: min(100%, 720px);
+  max-height: 60vh;
+  margin-bottom: 12px;
+  border: 1px solid var(--desk-border);
+}
+
+#details-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 0 0 8px;
+}
+
+#details-facts dt {
+  color: var(--desk-text-muted);
+}
+
+#details-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.selectable {
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+#status {
+  min-height: 1.5em;
+  margin: 0;
+  padding: 2px 12px 4px;
+  border-top: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
+}
+
+[hidden] {
+  display: none !important;
+}

@@ -56,7 +56,7 @@ describe("browserStub", () => {
 });
 
 describe("callers", () => {
-  it("reach the adapter, and forward() keeps the plugin's own request", async () => {
+  it("reach the adapter, and forward() keeps the app's own request", async () => {
     const stub = browserStub({ "perm.query": () => ({ grants: [] }) });
     const client = new BridgeClient(stub);
     await client.call("perm.query", {}, { caller: "example.a" });

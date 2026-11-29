@@ -34,7 +34,7 @@ export function wheelPan(
 /**
  * The canvas under the normal windows: Shift + drag on the empty background or on a window's title
  * bar moves it, and the normal windows with it; floating windows stay where they are. A wheel over
- * the empty background moves it too. Windows' contents, inputs and plugin scroll areas keep their
+ * the empty background moves it too. Windows' contents, inputs and app scroll areas keep their
  * input, and a plain drag never pans. Over the empty canvas the pointer shows how once (the root's
  * title, only there). The window manager (crates/desk-wm on the compositor, ADR 0153) pans from the press
  * the page found, and publishes the pan; the wheel's pan is the page's. The way back to the origin

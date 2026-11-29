@@ -1,6 +1,6 @@
 //! Core events for the web runtime: one shell event (`bridge://event`) per delivery, with the callers it is for riding
 //! along as `to`, so the runtime can hand an addressed event (a perm.prompt, a subscribed event) to
-//! the plugin it names.
+//! the app it names.
 
 use desk_core::Delivery;
 use serde_json::Value;

@@ -9,7 +9,7 @@ decision-makers: Team endue
 ## Context and Problem Statement
 
 PG-30 (#460) underlines a PostgreSQL console's problems as the person types: SQL the server cannot
-parse, and names that bind to nothing. The plugin already has the server's grammar in a worker
+parse, and names that bind to nothing. The app already has the server's grammar in a worker
 (ADR 0283), a resolver that binds names to a schema model, a schema cache of every read schema
 (ADR 0285) and a vendored CodeMirror (ADR 0282). Where does the check run, what does it know,
 and when does it say nothing? A false underline teaches the person to ignore all of them.
@@ -34,7 +34,7 @@ and when does it say nothing? A false underline teaches the person to ignore all
 Chosen option: "a check in the parse worker against the cached schema, through @codemirror/lint",
 because the grammar and the resolver are already there, and the trees never cross to the page.
 
-* `ui/diagnose/check.js` is the worker's request `check`: the script cut by the plugin's splitter,
+* `ui/diagnose/check.js` is the worker's request `check`: the script cut by the app's splitter,
   each statement parsed alone, a syntax error at the parser's cursor with its message (a point
   past the last token at the end of input), then names bound by `ui/sql/parse/resolve.js` under
   the search path the statements before it left. Each console keeps its statements keyed by text,
@@ -83,4 +83,4 @@ because the grammar and the resolver are already there, and the trees never cros
 
 Issue #460 (epic #438). ADR 0282 (editor), 0283 (parser and resolver), 0285 (schema cache), 0295
 (the cache's partitions and other kinds).
-`plugins/database/ui/diagnose/README.md`, `plugins/database/docs/features.md` (SQL problems).
+`apps/database/ui/diagnose/README.md`, `apps/database/docs/features.md` (SQL problems).

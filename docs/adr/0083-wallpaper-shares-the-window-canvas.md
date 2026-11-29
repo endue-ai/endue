@@ -15,13 +15,13 @@ continuous desk underneath their windows, a choice of wallpaper, and live scenes
 ## Decision Drivers
 
 * Scenery and normal windows must move by the same number of world pixels
-* Existing themes, window modes, saved layouts and plugin surfaces must keep working
+* Existing themes, window modes, saved layouts and app surfaces must keep working
 * Live scenes must respect reduced motion and avoid running unseen
 
 ## Considered Options
 
 * Built-in procedural scenes using the existing shell clock and personal preferences
-* Remote wallpaper downloads or a new executable wallpaper plugin contract
+* Remote wallpaper downloads or a new executable wallpaper app contract
 * Keep the viewport background and add a parallax effect
 
 ## Decision Outcome
@@ -43,7 +43,7 @@ Live updates use the injected ticker, capped at 30 fps, and unsubscribe while hi
 
 The three-state Eris bar wraps the existing composer, preserving its send, command and IME behavior.
 Hover previews directory agents; click or Option/Alt + Space opens input through the existing
-rebindable keymap, including keys forwarded from plugin frames and terminals. Its agent picker opens
+rebindable keymap, including keys forwarded from app frames and terminals. Its agent picker opens
 the existing agent screens and does not change the conversation's recipient.
 
 ### Consequences

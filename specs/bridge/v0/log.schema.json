@@ -71,7 +71,7 @@
       "properties": {
         "channel": { "$ref": "bridge.schema.json#/$defs/CallerId" },
         "count": { "type": "integer", "minimum": 1, "maximum": 1000 },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/LogReadPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/LogReadPermission" }
       },
       "required": ["scope"],
       "additionalProperties": false

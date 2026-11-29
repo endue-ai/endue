@@ -1,4 +1,4 @@
-import { FIXTURE_NOW, type PluginManifest, type UniversalView } from "@endue-ai/bridge";
+import { type AppManifest, FIXTURE_NOW, type UniversalView } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { browserCore } from "../bridge/core";
 import type { Commands } from "../commands";
@@ -8,7 +8,7 @@ import { typesFor, universalKind } from "./universal";
 // desk.propose's view kind makes universal views (ADR 0102): asked through propose_universal_view,
 // named and checked by the desk, previewed in desk.universal, saved with view.save, undone.
 const VIEWS = { permission: "view:manage" } as const;
-const manifests: PluginManifest[] = [
+const manifests: AppManifest[] = [
   { id: "desk.universal", version: "0.1.0", kind: "ui", entry: "ui/index.html" },
 ];
 const SENTENCE = "show this repo's issues as a board";

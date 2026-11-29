@@ -232,7 +232,7 @@ test.describe("the desk shell", () => {
     await expect(page.locator(".composer-field")).toHaveCSS("height", "1px");
   });
 
-  // Dragging and resizing are desk-wm's (e2e/specs/windows-plugins.spec.ts, ADR 0153): the page lays
+  // Dragging and resizing are desk-wm's (e2e/specs/windows-apps.spec.ts, ADR 0153): the page lays
   // a window out where the window manager publishes it.
   test("surfaces are laid out where the window manager moves and resizes them, and go into the drawer", async ({
     page,

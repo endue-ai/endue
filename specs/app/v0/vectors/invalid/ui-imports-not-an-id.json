@@ -1,0 +1,11 @@
+{
+  "target": "AppManifest",
+  "description": "imports names apps by id",
+  "instance": {
+    "id": "endue.onboarding",
+    "version": "0.2.0",
+    "kind": "ui",
+    "entry": "ui/index.html",
+    "imports": ["../endue.eris"]
+  }
+}

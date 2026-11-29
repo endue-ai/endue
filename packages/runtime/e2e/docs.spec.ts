@@ -1,7 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// endue.docs (plugins/docs) on the browser stub with its fixture document open (fixture/docs.ts:
-// rich.docx, with headings and a comment), in the sandboxed frame a plugin page gets, at the sizes a
+// endue.docs (apps/docs) on the browser stub with its fixture document open (fixture/docs.ts:
+// rich.docx, with headings and a comment), in the sandboxed frame an app page gets, at the sizes a
 // person first meets it (#162, QA draft 08 #8 and #9). A window's page is the window less its 40 px
 // title bar and border: the first window is 328×211 at 1280×800 (page 326×169); it was 402×305
 // (400×263); a window made small by its edges, 300×220 (298×178); the cascade makes 643×339 (641×297).
@@ -23,7 +23,7 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page, size: Size): Promise<Frame> {
   await page.goto("/docs.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
     window.__desk.runtime.commands.run("desk.files.open", { path: "~/Documents/rich.docx" }),
   );

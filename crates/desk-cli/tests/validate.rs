@@ -1,5 +1,5 @@
-//! `desk plugin validate <dir>`: the checked-in plugins pass, a broken one fails and says why; view,
-//! connector and library plugins validate as their kinds say.
+//! `desk app validate <dir>`: the checked-in apps pass, a broken one fails and says why; view,
+//! connector and library apps validate as their kinds say.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -18,10 +18,10 @@ fn desk(args: &[&str]) -> std::process::Output {
 }
 
 #[test]
-fn the_examples_and_built_in_plugins_validate() {
-    for folder in ["examples/plugin-hello-ui", "plugins/sidebar"] {
+fn the_examples_and_built_in_apps_validate() {
+    for folder in ["examples/app-hello-ui", "apps/sidebar"] {
         let dir = repo().join(folder);
-        let out = desk(&["plugin", "validate", dir.to_str().unwrap()]);
+        let out = desk(&["app", "validate", dir.to_str().unwrap()]);
         assert!(
             out.status.success(),
             "{folder}: {}",
@@ -33,8 +33,8 @@ fn the_examples_and_built_in_plugins_validate() {
 
 #[test]
 fn both_commands_return_the_same_offline_json_and_status() {
-    let dir = repo().join("examples/plugin-hello-ui");
-    let args = ["--json", "plugin", "validate", dir.to_str().unwrap()];
+    let dir = repo().join("examples/app-hello-ui");
+    let args = ["--json", "app", "validate", dir.to_str().unwrap()];
     let legacy = desk(&args);
     let path = env!("CARGO_BIN_EXE_endue");
     let primary = Command::new(path)
@@ -50,42 +50,38 @@ fn both_commands_return_the_same_offline_json_and_status() {
 
 #[test]
 fn the_github_connector_validates_as_an_http_connector_without_an_entry() {
-    let dir = repo().join("plugins/github");
-    let out = desk(&["plugin", "validate", dir.to_str().unwrap()]);
+    let dir = repo().join("apps/github");
+    let out = desk(&["app", "validate", dir.to_str().unwrap()]);
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(out.status.success(), "{stderr}");
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
-        "ok desk.github 0.1.0 (connector plugin)\n"
+        "ok desk.github 0.1.0 (connector app)\n"
     );
 }
 
 #[test]
 fn the_social_connector_validates_as_an_endue_connector_with_no_code() {
-    let dir = repo().join("plugins/social");
-    let out = desk(&["plugin", "validate", dir.to_str().unwrap()]);
+    let dir = repo().join("apps/social");
+    let out = desk(&["app", "validate", dir.to_str().unwrap()]);
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(out.status.success(), "{stderr}");
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
-        "ok endue.social 0.1.0 (connector plugin)\n"
+        "ok endue.social 0.1.0 (connector app)\n"
     );
     let mut files: Vec<String> = fs::read_dir(&dir)
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
     files.sort();
-    assert_eq!(
-        files,
-        ["README.md", "plugin.json"],
-        "no script, wasm or page"
-    );
+    assert_eq!(files, ["README.md", "app.json"], "no script, wasm or page");
 }
 
 #[test]
 fn with_json_validate_prints_one_json_line_either_way() {
-    let dir = repo().join("plugins/github");
-    let out = desk(&["--json", "plugin", "validate", dir.to_str().unwrap()]);
+    let dir = repo().join("apps/github");
+    let out = desk(&["--json", "app", "validate", dir.to_str().unwrap()]);
     assert!(out.status.success());
     let line: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(
@@ -94,7 +90,7 @@ fn with_json_validate_prints_one_json_line_either_way() {
     );
     let empty = std::env::temp_dir().join(format!("dcli-validate-json-{}", std::process::id()));
     fs::create_dir_all(&empty).unwrap();
-    let out = desk(&["plugin", "validate", empty.to_str().unwrap(), "--json"]);
+    let out = desk(&["app", "validate", empty.to_str().unwrap(), "--json"]);
     assert_eq!(out.status.code(), Some(1));
     assert!(
         out.stderr.is_empty(),
@@ -104,18 +100,15 @@ fn with_json_validate_prints_one_json_line_either_way() {
     let line: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(line["ok"], false);
     assert!(
-        line["problems"][0]
-            .as_str()
-            .unwrap()
-            .contains("plugin.json"),
+        line["problems"][0].as_str().unwrap().contains("app.json"),
         "{line}"
     );
 }
 
 #[test]
-fn hello_connector_validates_as_a_connector_plugin() {
-    let dir = repo().join("examples/plugin-hello-connector");
-    let out = desk(&["plugin", "validate", dir.to_str().unwrap()]);
+fn hello_connector_validates_as_a_connector_app() {
+    let dir = repo().join("examples/app-hello-connector");
+    let out = desk(&["app", "validate", dir.to_str().unwrap()]);
     assert!(
         out.status.success(),
         "{}",
@@ -123,29 +116,29 @@ fn hello_connector_validates_as_a_connector_plugin() {
     );
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
-        "ok example.hello-connector 0.1.0 (connector plugin)\n"
+        "ok example.hello-connector 0.1.0 (connector app)\n"
     );
 }
 
-/// A fresh plugin folder holding `manifest` as its plugin.json.
-fn plugin_dir(name: &str, manifest: &str) -> PathBuf {
+/// A fresh app folder holding `manifest` as its app.json.
+fn app_dir(name: &str, manifest: &str) -> PathBuf {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
     let dir = std::env::temp_dir().join(format!("desk-cli-{name}-{}-{nanos}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
-    fs::write(dir.join("plugin.json"), manifest).unwrap();
+    fs::write(dir.join("app.json"), manifest).unwrap();
     dir
 }
 
 #[test]
-fn a_broken_plugin_exits_1_and_names_each_problem() {
-    let dir = plugin_dir(
+fn a_broken_app_exits_1_and_names_each_problem() {
+    let dir = app_dir(
         "broken",
         r#"{ "id": "Bad", "version": "1", "kind": "gadget" }"#,
     );
-    let out = desk(&["plugin", "validate", dir.to_str().unwrap()]);
+    let out = desk(&["app", "validate", dir.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&out.stderr);
     for problem in ["/id", "/version", "/kind", "entry"] {
@@ -154,18 +147,18 @@ fn a_broken_plugin_exits_1_and_names_each_problem() {
 }
 
 #[test]
-fn a_theme_plugin_validates_and_says_it_is_a_theme() {
-    let dir = plugin_dir(
+fn a_theme_app_validates_and_says_it_is_a_theme() {
+    let dir = app_dir(
         "theme",
         r##"{ "id": "example.ember", "version": "0.1.0", "kind": "theme",
              "theme": { "dark": { "colors": { "background": "#1a1210" } } } }"##,
     );
-    let out = desk(&["plugin", "validate", dir.to_str().unwrap()]);
+    let out = desk(&["app", "validate", dir.to_str().unwrap()]);
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(out.status.success(), "{stderr}");
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
-        stdout.contains("ok example.ember 0.1.0 (theme plugin)"),
+        stdout.contains("ok example.ember 0.1.0 (theme app)"),
         "{stdout}"
     );
 }
@@ -191,47 +184,47 @@ const FOLDER: &str = r#"{
 #[test]
 fn a_view_manifest_without_an_entry_validates_and_a_connector_manifest_with_an_unknown_binding_fails()
  {
-    let view = plugin_dir("view", TODAY);
-    let out = desk(&["plugin", "validate", view.to_str().unwrap()]);
+    let view = app_dir("view", TODAY);
+    let out = desk(&["app", "validate", view.to_str().unwrap()]);
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(out.status.success(), "{stderr}");
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
-        "ok example.today 0.1.0 (view plugin)\n"
+        "ok example.today 0.1.0 (view app)\n"
     );
 
-    let connector = plugin_dir("connector", FOLDER);
+    let connector = app_dir("connector", FOLDER);
     fs::write(connector.join("connector.wasm"), b"\0asm").unwrap();
-    let out = desk(&["plugin", "validate", connector.to_str().unwrap()]);
+    let out = desk(&["app", "validate", connector.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(stderr.contains("/connector/binding"), "{stderr}");
 
-    let fixed = plugin_dir("connector-wasm", &FOLDER.replace("grpc", "wasm"));
+    let fixed = app_dir("connector-wasm", &FOLDER.replace("grpc", "wasm"));
     fs::write(fixed.join("connector.wasm"), b"\0asm").unwrap();
-    let out = desk(&["plugin", "validate", fixed.to_str().unwrap()]);
+    let out = desk(&["app", "validate", fixed.to_str().unwrap()]);
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
-        "ok example.folder 0.1.0 (connector plugin)\n",
+        "ok example.folder 0.1.0 (connector app)\n",
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
 }
 
 #[test]
-fn a_view_plugin_fails_on_names_that_do_not_resolve_and_on_missing_view_files() {
-    let unknown = plugin_dir("view-mail", &TODAY.replace("$calendar", "$mail"));
-    let out = desk(&["plugin", "validate", unknown.to_str().unwrap()]);
+fn a_view_app_fails_on_names_that_do_not_resolve_and_on_missing_view_files() {
+    let unknown = app_dir("view-mail", &TODAY.replace("$calendar", "$mail"));
+    let out = desk(&["app", "validate", unknown.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(
         stderr.contains(
-            "plugin.json/view/layout/binding/sources/0: $mail is not one of the view's requires"
+            "app.json/view/layout/binding/sources/0: $mail is not one of the view's requires"
         ),
         "{stderr}"
     );
 
-    let files = plugin_dir(
+    let files = app_dir(
         "view-files",
         r#"{ "id": "example.boards", "version": "0.1.0", "kind": "view",
              "views": ["views/sprint.yaml", "views/gone.json"] }"#,
@@ -239,7 +232,7 @@ fn a_view_plugin_fails_on_names_that_do_not_resolve_and_on_missing_view_files() 
     fs::create_dir_all(files.join("views")).unwrap();
     let sprint = "id: example.sprint\nversion: 0.1.0\ntitle: Sprint\nlayout: { type: list }\n";
     fs::write(files.join("views/sprint.yaml"), sprint).unwrap();
-    let out = desk(&["plugin", "validate", files.to_str().unwrap()]);
+    let out = desk(&["app", "validate", files.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(
@@ -251,20 +244,20 @@ fn a_view_plugin_fails_on_names_that_do_not_resolve_and_on_missing_view_files() 
 
 #[test]
 fn a_library_validates_without_an_entry_and_endue_formats_is_one() {
-    let dir = repo().join("plugins/formats");
-    let out = desk(&["plugin", "validate", dir.to_str().unwrap()]);
+    let dir = repo().join("apps/formats");
+    let out = desk(&["app", "validate", dir.to_str().unwrap()]);
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
-        "ok endue.formats 0.1.0 (library plugin)\n",
+        "ok endue.formats 0.1.0 (library app)\n",
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
 
-    let plain = plugin_dir(
+    let plain = app_dir(
         "library",
         r#"{ "id": "example.lib", "version": "0.1.0", "kind": "library" }"#,
     );
-    let out = desk(&["plugin", "validate", plain.to_str().unwrap()]);
+    let out = desk(&["app", "validate", plain.to_str().unwrap()]);
     assert!(
         out.status.success(),
         "{}",
@@ -272,13 +265,13 @@ fn a_library_validates_without_an_entry_and_endue_formats_is_one() {
     );
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
-        "ok example.lib 0.1.0 (library plugin)\n"
+        "ok example.lib 0.1.0 (library app)\n"
     );
 }
 
 #[test]
 fn a_library_that_runs_contributes_or_asks_fails_and_names_each_field() {
-    let dir = plugin_dir(
+    let dir = app_dir(
         "library-runs",
         r#"{ "id": "example.lib", "version": "0.1.0", "kind": "library", "entry": "lib/index.js",
              "permissions": [{ "permission": "ui:notify" }], "autoload": true,
@@ -286,7 +279,7 @@ fn a_library_that_runs_contributes_or_asks_fails_and_names_each_field() {
     );
     fs::create_dir_all(dir.join("lib")).unwrap();
     fs::write(dir.join("lib/index.js"), "export {};\n").unwrap();
-    let out = desk(&["plugin", "validate", dir.to_str().unwrap()]);
+    let out = desk(&["app", "validate", dir.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&out.stderr);
     for field in ["/entry", "/permissions", "/autoload", "/contributes"] {
@@ -296,7 +289,7 @@ fn a_library_that_runs_contributes_or_asks_fails_and_names_each_field() {
 
 #[test]
 fn usage_errors_exit_2() {
-    assert_eq!(desk(&["plugin"]).status.code(), Some(2));
+    assert_eq!(desk(&["app"]).status.code(), Some(2));
     assert_eq!(desk(&["nope"]).status.code(), Some(2));
 }
 
@@ -315,21 +308,21 @@ const GADGET: &str = r#"{ "id": "fixture.gadget", "name": "Gadget", "version": "
 
 #[test]
 fn an_endue_connector_validates_without_an_entry_and_names_what_does_not_resolve() {
-    let good = plugin_dir("endue-good", GADGET);
-    let out = desk(&["plugin", "validate", good.to_str().unwrap()]);
+    let good = app_dir("endue-good", GADGET);
+    let out = desk(&["app", "validate", good.to_str().unwrap()]);
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(out.status.success(), "{stderr}");
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
-        "ok fixture.gadget 0.1.0 (connector plugin)\n"
+        "ok fixture.gadget 0.1.0 (connector app)\n"
     );
 
     let broken = GADGET
         .replace(r#""irreversible": true"#, r#""irreversible": false"#)
         .replace(r#""map": "thing""#, r#""map": "other""#)
         .replace(r#""actions": { "fixture"#, r#""actions": { "fixture.gadget.thing.forget": { "tool": "thing_send", "risk": "read" }, "fixture"#);
-    let bad = plugin_dir("endue-bad", &broken);
-    let out = desk(&["plugin", "validate", bad.to_str().unwrap()]);
+    let bad = app_dir("endue-bad", &broken);
+    let out = desk(&["app", "validate", bad.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&out.stderr);
     for problem in [

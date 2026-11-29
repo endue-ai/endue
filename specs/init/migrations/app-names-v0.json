@@ -1,0 +1,25 @@
+{
+  "one": "plugin",
+  "many": "plugins",
+  "manifest": "plugin.json",
+  "registry": "plugins.json",
+  "lock": "plugins.lock",
+  "scope": "plugin:manage",
+  "commandPrefix": "desk.plugins.",
+  "root": "${plugin}",
+  "viewPrefix": "plugin:",
+  "bundleFormat": "desk-plugin/1",
+  "eventPrefix": "plugin.",
+  "quarantine": "plugins.quarantined",
+  "failures": "plugins.failures",
+  "otherSpellings": [
+    "plug-in",
+    "플러그인",
+    "플러그 인",
+    "플럭인",
+    "플럭.인",
+    "プラグイン",
+    "插件",
+    "外掛程式"
+  ]
+}

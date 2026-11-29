@@ -1,5 +1,5 @@
 //! Runs of agents.ask: the program runs once without a shell, in its non-interactive mode, with the
-//! arguments plugins/local-agents/ui/catalog.js gives it (read-only access is Claude Code's plan
+//! arguments apps/local-agents/ui/catalog.js gives it (read-only access is Claude Code's plan
 //! mode and Codex's read-only sandbox; no flag that widens a program's permissions is passed). Its
 //! output lines become agents.run steps for the callers named at the start, in order: each step is
 //! published while the runs are locked. The last 50 runs are kept. A run names its program's OS

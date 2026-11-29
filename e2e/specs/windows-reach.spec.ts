@@ -7,7 +7,7 @@
 import { browser, expect } from "@wdio/globals";
 import { feed, inputState } from "../support/compositor";
 import { shellReady } from "../support/desk";
-import { drag, gripAt, release, TITLE_BAR, titleAt } from "../support/gestures";
+import { drag, gripAt, type Point, release, TITLE_BAR, titleAt } from "../support/gestures";
 import {
   clearDesk,
   closeShellWindows,
@@ -51,6 +51,24 @@ async function cursorAt(at: { x: number; y: number }): Promise<string> {
   return (await inputState()).cursor;
 }
 
+/** Let the compositor hit the new title and capture the held pointer before the drop. */
+async function dragTitle(id: string, from: Point, to: Point, steps = 8): Promise<void> {
+  const surface = `window:${id}`;
+  await browser.waitUntil(
+    async () => {
+      await feed([{ type: "pointerMoved", x: from.x, y: from.y }]);
+      const { cursor, pointer } = await inputState();
+      return cursor.includes("Grab") && pointer.hearing.includes(surface);
+    },
+    { timeoutMsg: `${id}'s title never reached the pointer` },
+  );
+  await drag(from, to, { steps, hold: true });
+  await browser.waitUntil(async () => (await inputState()).pointer.capture === surface, {
+    timeoutMsg: `${id}'s title never captured the drag`,
+  });
+  await release();
+}
+
 describe("reach: a window's title bar stays where the pointer can take it (#159)", () => {
   before(async () => {
     await shellReady();
@@ -76,7 +94,7 @@ describe("reach: a window's title bar stays where the pointer can take it (#159)
     const grab = titleAt(rectOf(win));
     // The pointer let go on the dock's tiles, short of the bottom edge's snap band.
     const drop = { x: grab.x, y: Math.min(dock.y + 25, h - 40) };
-    await drag(grab, drop);
+    await dragTitle(id, grab, drop);
     const dropped = await windowUntil(id, (x) => x.y !== win.y, "dropped");
     expect(dropped.y + BAR).toBeLessThanOrEqual(Math.ceil(dock.y));
     expect(dropped.y + BAR).toBeGreaterThan(dock.y - 2);
@@ -84,7 +102,7 @@ describe("reach: a window's title bar stays where the pointer can take it (#159)
     // Taken again by its title bar, where it is drawn once it glided there from the drop.
     await browser.pause(GLIDE);
     const from = titleAt(rectOf(dropped));
-    await drag(from, { x: from.x, y: 300 });
+    await dragTitle(id, from, { x: from.x, y: 300 });
     const back = await windowUntil(id, (x) => x.y !== dropped.y, "taken again");
     expect(back.y).toBe(dropped.y + 300 - from.y);
   });
@@ -100,9 +118,9 @@ describe("reach: a window's title bar stays where the pointer can take it (#159)
       const id = await openWindow();
       const win = await windowNow(id);
       const grab = titleAt(rectOf(win));
-      await drag(grab, { x: side.edge, y: grab.y });
+      await dragTitle(id, grab, { x: side.edge, y: grab.y });
       const there = await windowUntil(id, (x) => x.x !== win.x, "at the edge");
-      await drag({ x: side.band, y: grab.y }, { x: side.out, y: grab.y }, { steps: 20 });
+      await dragTitle(id, { x: side.band, y: grab.y }, { x: side.out, y: grab.y }, 20);
       const out = await windowUntil(id, (x) => x.x !== there.x, "let go beyond the edge");
       expect({ reachable: reachable(rectOf(out), { w, h }), out }).toMatchObject({
         reachable: true,
@@ -112,7 +130,7 @@ describe("reach: a window's title bar stays where the pointer can take it (#159)
     // Up beyond the top it snaps to the top half (ADR 0128), its title bar in the app too.
     const id = await openWindow();
     const win = await windowNow(id);
-    await drag(titleAt(rectOf(win)), { x: 600, y: -600 }, { steps: 20 });
+    await dragTitle(id, titleAt(rectOf(win)), { x: 600, y: -600 }, 20);
     const up = await windowUntil(id, (x) => x.y !== win.y, "let go above the app");
     expect(reachable(rectOf(up), { w, h })).toBe(true);
   });

@@ -2,38 +2,38 @@
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-# Between folders in DESK_PLUGIN_DIRS and DESK_DEV_PLUGINS, as in PATH
+# Between folders in DESK_APP_DIRS and DESK_DEV_APPS, as in PATH
 path_sep := if os_family() == "windows" { ";" } else { ":" }
 
-# The dev plugins `just dev` loads when DESK_DEV_PLUGINS names none
-dev_examples := (justfile_directory() / "examples/plugin-hello-ui") + path_sep + (justfile_directory() / "examples/plugin-hello-view")
+# The dev apps `just dev` loads when DESK_DEV_APPS names none
+dev_examples := (justfile_directory() / "examples/app-hello-ui") + path_sep + (justfile_directory() / "examples/app-hello-view")
 
 # List recipes
 default:
     @just --list
 
-# Build and run the desk (the CEF shell, ADR 0143) in development: built-in plugins from plugins/ and,
-# as dev plugins, the folders in DESK_DEV_PLUGINS, else plugin-hello-ui and plugin-hello-view; saving
-# a plugin file reloads only that plugin
+# Build and run the desk (the CEF shell, ADR 0143) in development: built-in apps from apps/ and,
+# as dev apps, the folders in DESK_DEV_APPS, else app-hello-ui and app-hello-view; saving
+# an app file reloads only that app
 dev: build-shell
     #!/usr/bin/env bash
     set -euo pipefail
-    export DESK_PLUGIN_DIRS="{{justfile_directory()}}/plugins"
-    export DESK_DEV_PLUGINS={{quote(env("DESK_DEV_PLUGINS", dev_examples))}}
+    export DESK_APP_DIRS="{{justfile_directory()}}/apps"
+    export DESK_DEV_APPS={{quote(env("DESK_DEV_APPS", dev_examples))}}
     if [ "$(uname -s)" = Darwin ]; then exec target/bundle/endue.app/Contents/MacOS/endue-desk; fi
     exec target/debug/endue-desk
 
 # `just dev`, by the name it had while the Tauri shell was the default (Stage 1 of #32)
 alias dev-shell := dev
 
-# Run examples/<name> inside the desk in compositor mode, with the built-in plugins: a native plugin
-# (`just example plugin-native-wgpu`, #59) is built for this machine first
+# Run examples/<name> inside the desk in compositor mode, with the built-in apps: a native app
+# (`just example app-native-wgpu`, #59) is built for this machine first
 example name: build-shell
     #!/usr/bin/env bash
     set -euo pipefail
     node scripts/example.mjs build {{quote(name)}}
-    export DESK_PLUGIN_DIRS="{{justfile_directory()}}/plugins"
-    export DESK_DEV_PLUGINS={{quote(justfile_directory() / "examples" / name)}}
+    export DESK_APP_DIRS="{{justfile_directory()}}/apps"
+    export DESK_DEV_APPS={{quote(justfile_directory() / "examples" / name)}}
     export DESK_COMPOSITOR=1
     if [ "$(uname -s)" = Darwin ]; then exec target/bundle/endue.app/Contents/MacOS/endue-desk; fi
     exec target/debug/endue-desk
@@ -57,7 +57,7 @@ test-unit:
 test-e2e *args:
     node scripts/e2e.mjs test "$@"
 
-# The database plugin's live tests against real PostgreSQL 15 to 19, each in a throwaway container
+# The database app's live tests against real PostgreSQL 15 to 19, each in a throwaway container
 # (PG-101, ADR 0351): as the superuser, as a role that is not one with its own search_path, and over
 # TLS with a client certificate. `--versions 17,18`, `--variants main,app,cert`, file names narrow it;
 # skipped with one line where no container runtime answers
@@ -81,8 +81,8 @@ check:
     pnpm exec spectral lint specs/brain/v0/openapi.yaml --fail-severity=warn --quiet
 
 # Build the CEF shell (ADR 0143) with the web runtime it serves; on macOS also assemble
-# target/bundle/endue.app, which opens with its built-in plugins outside `just dev` too
-# (the CEF framework, its helper apps and a link to plugins/)
+# target/bundle/endue.app, which opens with its built-in apps outside `just dev` too
+# (the CEF framework, its helper apps and a link to apps/)
 build-shell: build-sdk build-ui
     pnpm --filter @endue-ai/desk-app build
     cargo build -p desk-shell --bins
@@ -90,7 +90,7 @@ build-shell: build-sdk build-ui
     @if [ "$(uname -s)" = Darwin ]; then cargo run -q -p desk-shell --features bundle --bin desk-shell-bundle -- target/bundle debug; fi
 
 # Lint and test the CEF shell crate, which downloads and builds CEF (so `just check` leaves it out);
-# it embeds the plugin SDK and the UI bundle, so those build first
+# it embeds the app SDK and the UI bundle, so those build first
 check-shell: build-sdk build-ui
     cargo clippy -p desk-shell --all-targets --all-features -- -D warnings
     cargo test -p desk-shell
@@ -138,27 +138,27 @@ codegen:
 docs-api out:
     node scripts/spec-docs.mjs {{out}}
 
-# Bundle the plugin SDK that the app serves to plugin frames
+# Bundle the app SDK that the app serves to app frames
 build-sdk:
-    pnpm --filter @endue-ai/plugin-sdk build
+    pnpm --filter @endue-ai/app-sdk build
 
-# Bundle @endue-ai/ui (its elements and the two sheets) that the app serves to plugin frames under
+# Bundle @endue-ai/ui (its elements and the two sheets) that the app serves to app frames under
 # /_desk/, and refresh the committed copy of the generated tokens.css the shell imports
 build-ui:
     pnpm --filter @endue-ai/ui build
     cp packages/ui/dist/tokens.css packages/ui/src/tokens.css
 
-# Copy the terminal plugin's emulator (xterm.js and its addons) from the pinned npm packages into
-# plugins/terminal/ui/vendor; scripts/vendor-xterm.test.mjs checks the copy matches (ADR 0037)
+# Copy the terminal app's emulator (xterm.js and its addons) from the pinned npm packages into
+# apps/terminal/ui/vendor; scripts/vendor-xterm.test.mjs checks the copy matches (ADR 0037)
 vendor-terminal:
     node scripts/vendor-xterm.mjs
 
-# Copy the Screen Sharing plugin's VNC client (noVNC's core and the pako files it imports) from the
-# pinned npm package into plugins/screens/ui/vendor/novnc; scripts/vendor-novnc.test.mjs checks it (ADR 0133)
+# Copy the Screen Sharing app's VNC client (noVNC's core and the pako files it imports) from the
+# pinned npm package into apps/screens/ui/vendor/novnc; scripts/vendor-novnc.test.mjs checks it (ADR 0133)
 vendor-novnc:
     node scripts/vendor-novnc.mjs
 
-# Render the desk's app icons (apps/desk/shell/icons: the PNGs, icon.ico, icon.icns) from the brand's
+# Render the desk's app icons (desktop/desk/shell/icons: the PNGs, icon.ico, icon.icns) from the brand's
 # app icon, brand/endue/app-icon.svg. macOS only (AppKit and iconutil)
 app-icons:
     swift scripts/app-icons.swift
@@ -168,7 +168,7 @@ app-icons:
 perf-opening mode="check":
     node scripts/e2e.mjs perf {{mode}}
 
-# The database plugin's budgets (#498, ADR 0362): a million-row read, 10,000 tables, 1,000 columns and
+# The database app's budgets (#498, ADR 0362): a million-row read, 10,000 tables, 1,000 columns and
 # a 1 MB script, each judged against a calibration run just before it, so load does not fail it; the
 # live cases need ENDUE_DB_TEST_POSTGRES (a scratch database: their tables are made and dropped there).
 # Baselines and reasons in e2e/perf/database.json ("record" sets them), lines in
@@ -190,13 +190,13 @@ perf-compositor mode="check":
     node e2e/perf/compositor.ts {{mode}}
 
 # The motion gate (#247, ADR 0208): the optimized shell (development commands on) on the Default
-# profile's 13 plugin windows, one shaken by its title bar at 2 Hz ±200 px, a move every 8 ms, headless
+# profile's 13 app windows, one shaken by its title bar at 2 Hz ±200 px, a move every 8 ms, headless
 # (no screen, pointer or keyboard of the machine's), three runs; fails on dropped frames, a window
 # showing pixels not its own, a page that stops painting, a window softer at rest than at a whole
 # pixel. Then the sway (#258, ADR 0213): the app window grown and shrunk on a sine (±300×±200 points, a
 # frame every 8 ms) while that window shakes, judged on the pictures' sizes, the desk's own page and the
 # windows once it rests. Last the resize loop (#248, ADR 0210): the app window resized by four sizes and
-# a plugin window maximized or restored, a turn every 100 ms for 100 turns, judged on pages that stop
+# an app window maximized or restored, a turn every 100 ms for 100 turns, judged on pages that stop
 # painting and restarts. Limits, known failures and the baseline in e2e/perf/motion.json ("record" sets
 # the baseline); `--debug` measures the development build for the record, `--screen` presents to the
 # window, `--runs N`, `--no-build`. macOS. Run it before every window change lands (docs/qa/TESTING.md)

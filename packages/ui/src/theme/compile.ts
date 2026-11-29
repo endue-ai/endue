@@ -1,5 +1,5 @@
 /**
- * Compile a theme block (specs/plugin/v0/theme.schema.json, ADR 0057) for one scheme into the desk's
+ * Compile a theme block (specs/app/v0/theme.schema.json, ADR 0057) for one scheme into the desk's
  * tokens: the shared type, shape and motion layers always, the scheme's palette, material, backdrop
  * and terminal colours when the theme has that scheme. Values outside the schema's bounds (a theme
  * the brain wrote, say) are clamped or dropped here, so nothing unsafe reaches a stylesheet.

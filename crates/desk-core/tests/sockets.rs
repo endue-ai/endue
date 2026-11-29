@@ -1,7 +1,7 @@
 //! net.connect, net.send and net.close through `Core::handle` (ADR 0133): the permission engine
 //! checks the host and port against a `net:connect` scope before anything connects, bytes arrive as
 //! `net.data` for the caller alone and the end as `net.closed`, a socket belongs to its caller, and it
-//! closes with the plugin that opened it or the grant that allowed it.
+//! closes with the app that opened it or the grant that allowed it.
 //!
 //! Every server is an in-process `TcpListener` on 127.0.0.1; nothing here touches the network.
 
@@ -18,7 +18,7 @@ use base64::engine::general_purpose::STANDARD;
 use desk_bridge::{BridgeError, ErrorCode};
 use desk_core::{Core, Delivery};
 use serde_json::{Value, json};
-use support::{call, grant, home, install_hello_declaring, plugin_manage, roots, set_enabled};
+use support::{app_manage, call, grant, home, install_hello_declaring, roots, set_enabled};
 
 const SCREENS: &str = "example.screens";
 const WAIT: Duration = Duration::from_secs(10);
@@ -237,7 +237,7 @@ fn a_refused_connection_is_an_io_error_and_a_caller_holds_at_most_eight() {
 }
 
 #[test]
-fn a_revoked_grant_or_a_disabled_plugin_closes_its_sockets() {
+fn a_revoked_grant_or_a_disabled_app_closes_its_sockets() {
     let home = home("sockets");
     let core = Core::new(roots(&home));
     let port = echo(b"");
@@ -256,14 +256,14 @@ fn a_revoked_grant_or_a_disabled_plugin_closes_its_sockets() {
     assert_eq!(end["reason"], "the permission was revoked");
 
     install_hello_declaring(&core, &home, json!([scope("127.0.0.1")]));
-    grant(&core, "desk", plugin_manage());
+    grant(&core, "desk", app_manage());
     grant(&core, "example.hello", scope("127.0.0.1"));
     let theirs = connect(&core, "example.hello", port, scope("127.0.0.1")).unwrap();
     set_enabled(&core, "example.hello", false);
     assert_eq!(
         core.socket_count(),
         0,
-        "a disabled plugin's sockets close: {theirs}"
+        "a disabled app's sockets close: {theirs}"
     );
 }
 

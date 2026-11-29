@@ -1,7 +1,7 @@
 /**
  * desk.language: the language the desk speaks (ADR 0250). `system` (the default) follows the OS's
  * language, which the page that mounts the desk names; `en` and `ko` are chosen. A change applies
- * at once: the shell's store, the settings window and every plugin frame (`desk:language`) follow,
+ * at once: the shell's store, the settings window and every app frame (`desk:language`) follow,
  * and the app's menu bar and tray, which read the choice in the core (ADR 0276).
  */
 import { type BridgeClient, type Language, resolveLanguage } from "@endue-ai/bridge";
@@ -12,7 +12,7 @@ export const LANGUAGE_SETTING = "desk.language";
 /**
  * desk.language in the core: the runtime's own setting `language`, as `desk.palette.shortcut` is
  * `palette.shortcut`. init.yaml's desk.language reads there too; the shell reads it at start and
- * follows its settings.changed (`apps/desk/shell/src/language.rs`).
+ * follows its settings.changed (`desktop/desk/shell/src/language.rs`).
  */
 export const CORE_LANGUAGE = "language";
 
@@ -90,7 +90,7 @@ export interface DeskLanguage extends Installed {
 }
 
 /**
- * desk.language for the runtime: kept current, shared with every plugin frame, put on the policy
+ * desk.language for the runtime: kept current, shared with every app frame, put on the policy
  * context (`ctx.language()`) for modules installed before a change, and each change re-titles the
  * desk's own commands (#359).
  */

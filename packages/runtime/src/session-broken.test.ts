@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { browserCore, memoryStore } from "./bridge/core";
 import { ManualClock } from "./clock";
@@ -8,15 +8,15 @@ import type { BuffersPolicy } from "./policies/buffers";
 import type { DeskContext } from "./policies/context";
 import { installSession, SESSION_KEY } from "./policies/session";
 
-const MANAGE = { permission: "plugin:manage" } as const;
-const policy = (id: string): PluginManifest => ({ id, version: "0.1.0", kind: "policy" });
+const MANAGE = { permission: "app:manage" } as const;
+const policy = (id: string): AppManifest => ({ id, version: "0.1.0", kind: "policy" });
 
 /** desk.session on the stub core over `store`, with no buffers; what it put back is in `set`. */
 async function session(store: Record<string, unknown>, options: { hold?: boolean } = {}) {
   const core = browserCore({ manifests: [policy("desk.session")], store: memoryStore(store) });
   const bridge = core.client;
   const hub = new PolicyHub(bridge);
-  hub.apply((await bridge.call("plugin.list", { scope: MANAGE })).plugins);
+  hub.apply((await bridge.call("app.list", { scope: MANAGE })).apps);
   const ctx = {
     hub,
     bridge,

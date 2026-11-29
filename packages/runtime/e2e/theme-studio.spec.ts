@@ -46,7 +46,7 @@ test("the theme studio previews, reverts, applies and keeps the theme, by keyboa
   await page.keyboard.press("Enter");
   await expect(studio).toBeHidden();
   await expect.poll(() => rootVar("--desk-radius-md")).toBe("0px");
-  await expect.poll(backdrop).toContain("/plugins/test.theme/images/tiles.png");
+  await expect.poll(backdrop).toContain("/apps/test.theme/images/tiles.png");
 
   // Kept with the session: after a reload the theme is still in force.
   await page.evaluate(() => window.__shell.desk.runtime.commands.run("desk.session.save"));
