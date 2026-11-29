@@ -129,7 +129,12 @@ fn publish(
 
 #[cfg(target_os = "macos")]
 fn development_bundle(path: &std::path::Path, identifier: &str) -> bool {
-    if !path.join("Contents/Resources/apps").is_symlink() {
+    let resources = path.join("Contents/Resources");
+    let previous = desk_core::app_upgrade::previous_app_directory();
+    if !resources.join("apps").is_symlink()
+        && !std::fs::read_link(resources.join(previous))
+            .is_ok_and(|target| target.ends_with(previous))
+    {
         return false;
     }
     let info = plist::Value::from_file(path.join("Contents/Info.plist")).ok();
@@ -175,6 +180,27 @@ fn main() {
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use std::{fs, io, os::unix::fs::symlink};
+
+    #[test]
+    fn the_previous_development_bundle_is_recognized_after_its_source_folder_moves() {
+        let out = tempfile::tempdir().unwrap();
+        let contents = out.path().join("Contents");
+        let resources = contents.join("Resources");
+        fs::create_dir_all(&resources).unwrap();
+        let id = "ai.endue.desktop";
+        let mut info = plist::Dictionary::new();
+        info.insert("CFBundleIdentifier".into(), id.into());
+        info.insert("CFBundleExecutable".into(), "endue-desk".into());
+        plist::to_file_xml(contents.join("Info.plist"), &info).unwrap();
+        let previous = desk_core::app_upgrade::previous_app_directory();
+        let link = resources.join(previous);
+        symlink(std::path::Path::new("../../..").join(previous), &link).unwrap();
+        assert!(super::development_bundle(out.path(), id));
+        assert!(!super::development_bundle(out.path(), "other.app"));
+        fs::remove_file(&link).unwrap();
+        symlink("../../../personal-files", &link).unwrap();
+        assert!(!super::development_bundle(out.path(), id));
+    }
 
     #[test]
     fn publishing_replaces_the_development_app_and_preserves_other_apps() {

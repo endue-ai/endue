@@ -181,7 +181,7 @@ enum Role {
 }
 
 fn market(data: &Path) -> io::Result<()> {
-    let before = data.join(&EARLIER.many);
+    let before = data.join(super::previous_app_directory());
     if entry(&before)?.is_none() {
         return Ok(());
     }

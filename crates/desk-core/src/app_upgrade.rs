@@ -38,6 +38,11 @@ static EARLIER: LazyLock<Earlier> = LazyLock::new(|| {
     .expect("the shipped app upgrade dictionary is valid")
 });
 
+/// Folder name in installations and development bundles made before the app cutover.
+pub fn previous_app_directory() -> &'static str {
+    &EARLIER.many
+}
+
 fn invalid(why: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, why.into())
 }
