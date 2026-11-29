@@ -41,9 +41,7 @@ export function osAnswer(command, args, machine) {
   if (command === "/bin/ps") {
     const pid = Number(args[args.indexOf("-p") + 1]);
     const found = machine.processes.find((p) => p.pid === pid);
-    return found
-      ? { code: 0, stdout: ` ${found.pid} ${found.rss}\n` }
-      : { code: 1, stdout: "" };
+    return found ? { code: 0, stdout: ` ${found.pid} ${found.rss}\n` } : { code: 1, stdout: "" };
   }
   if (command === "/usr/sbin/lsof") {
     const port = args.find((a) => a.startsWith("-iTCP:"))?.slice("-iTCP:".length);

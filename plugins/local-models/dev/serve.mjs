@@ -17,7 +17,9 @@ import { startFakeCurl } from "./fake-curl.mjs";
 import { startFakeEngine } from "./fake-engine.mjs";
 import { hubAnswer } from "./fake-hub.mjs";
 import { startFakeLlm } from "./fake-llm.mjs";
+import { fakeMachine, osAnswer } from "./fake-os.mjs";
 import { seedFiles, seedModels } from "./seed.mjs";
+import { themeCss } from "./theme-css.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const UI = join(HERE, "../ui");
@@ -116,10 +118,20 @@ const procs = new Map();
 /** Ports the made-up engine listens on, open to the page's sockets. @type {Set<number>} */
 const enginePorts = new Set();
 let nextProc = 0;
+/** The made-up computer the OS programs read, with the made-up servers' processes. */
+const uid = 501;
+const machine = fakeMachine({
+  processes: [
+    { pid: 5101, uid, rss: 180_224, listens: "127.0.0.1:11434" },
+    { pid: 5102, uid, rss: 5_242_880, listens: "127.0.0.1:8080" },
+  ],
+});
 
-/** Start a program for the page: the made-up llama-server, or sysctl's memory answer. @param {{ command: string, args?: string[] }} p */
+/** Start a program for the page: the made-up llama-server, curl and OS programs, or sysctl's total memory. @param {{ command: string, args?: string[] }} p */
 async function startProc(p) {
   const id = `p${++nextProc}`;
+  const pid = 6000 + nextProc;
+  const system = real ? undefined : osAnswer(p.command, p.args ?? [], machine);
   const entry = {
     queue: /** @type {string[]} */ ([]),
     wake: /** @type {(() => void) | undefined} */ (undefined),
@@ -146,10 +158,12 @@ async function startProc(p) {
     );
     const port = Number(args[args.indexOf("--port") + 1]);
     enginePorts.add(port);
+    machine.processes.push({ pid, uid, rss: 3_145_728, listens: `127.0.0.1:${port}` });
     const engine = await startFakeEngine(args, {
       onLine: out,
       onExit: (code) => {
         enginePorts.delete(port);
+        machine.processes = machine.processes.filter((process) => process.pid !== pid);
         exit(code);
       },
     });
@@ -158,13 +172,16 @@ async function startProc(p) {
     const cwd = /** @type {any} */ (p).cwd ? inside(/** @type {any} */ (p).cwd) : ROOT;
     const curl = startFakeCurl(p.args ?? [], cwd, { onLine: out, onExit: exit });
     entry.kill = () => curl.kill();
-  } else if (name === "sysctl") {
+  } else if (system) {
+    if (system.stdout) out("stdout", system.stdout.replace(/\n$/, ""));
+    exit(system.code);
+  } else if (p.command === "sysctl") {
     setTimeout(() => {
       out("stdout", `${totalmem()}\n1`);
       exit(0);
     }, 20);
   } else return { error: { code: "not_found", message: `${p.command} is not in the preview` } };
-  return { result: { procId: id } };
+  return { result: { procId: id, pid } };
 }
 
 /** A path the page names (~/x or /x), kept inside ROOT. @param {string} path */
@@ -238,20 +255,6 @@ async function fsCall(method, p) {
     return {};
   }
   throw Object.assign(new Error(`${method} is not in the preview`), { code: "unsupported" });
-}
-
-/** A theme of plugins/theme as the custom properties the desk would set on the page. */
-async function themeCss(/** @type {string} */ id) {
-  const manifest = JSON.parse(await readFile(join(HERE, "../../theme/plugin.json"), "utf8"));
-  const theme = (manifest.contributes?.themes ?? []).find(
-    (/** @type {{ id: string }} */ t) => t.id === id,
-  );
-  if (!theme) return "";
-  const prop = (/** @type {string} */ name) =>
-    `--desk-${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`).replace(/([a-z])(\d)/g, "$1-$2")}`;
-  return `:root {\n${Object.entries(theme.tokens ?? {})
-    .map(([k, v]) => `  ${prop(k)}: ${v};`)
-    .join("\n")}\n}\n`;
 }
 
 const codeOf = (/** @type {any} */ e) =>
@@ -360,6 +363,7 @@ createServer(async (req, res) => {
       file = join(HERE, url.pathname.slice(6));
     else if (url.pathname === "/_desk/tokens.css") file = join(KIT, "tokens.css");
     else if (url.pathname === "/_desk/base.css") file = join(KIT, "base.css");
+    else if (/^\/messages\/\w+\.json$/.test(url.pathname)) file = join(HERE, "..", url.pathname);
     else {
       const path = normalize(url.pathname === "/" ? "/index.html" : url.pathname).replace(
         /^(\.\.[/\\])+/,
