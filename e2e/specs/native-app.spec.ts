@@ -134,21 +134,33 @@ describe("native app: a process of its own draws a window like any other (#59)",
     await windowUntil(APP, (window) => window.focused === true, "in front before the drag");
     const win = await nativeWindow();
     const at = titleGrip(win);
-    await dragTitle(at, [at[0] - 80, at[1] + 40]);
-    await browser.waitUntil(
-      async () => {
-        const moved = (await nativeWindow()).rect;
-        return (
-          Math.abs(moved[0] - (win.rect[0] - 80)) <= 2 &&
-          Math.abs(moved[1] - (win.rect[1] + 40)) <= 2
-        );
-      },
-      { timeout: 5_000, timeoutMsg: "the window did not follow its title" },
-    );
     const { width, height } = await browser.execute(() => ({
       width: window.innerWidth,
       height: window.innerHeight,
     }));
+    // Aim at a neighbour's corner so magnetic alignment leaves the requested position exact.
+    const neighbour = (await stats()).windows.find(({ id, rect: [x, y] }) => {
+      const gx = at[0] + x - win.rect[0];
+      const gy = at[1] + y - win.rect[1];
+      return (
+        id !== win.id &&
+        Math.hypot(x - win.rect[0], y - win.rect[1]) >= 40 &&
+        gx > 16 &&
+        gx < width - 16 &&
+        gy > 16 &&
+        gy < height - 16
+      );
+    });
+    if (!neighbour) throw new Error("the native app has no other window in view to align with");
+    const [x, y] = neighbour.rect;
+    await dragTitle(at, [at[0] + x - win.rect[0], at[1] + y - win.rect[1]]);
+    await browser.waitUntil(
+      async () => {
+        const moved = (await nativeWindow()).rect;
+        return Math.abs(moved[0] - x) <= 2 && Math.abs(moved[1] - y) <= 2;
+      },
+      { timeout: 5_000, timeoutMsg: `the native window did not follow its title to ${x},${y}` },
+    );
     await dragTitle(titleGrip(await nativeWindow()), [3, height / 2]);
     // The left half as every window takes it (support/windows.ts, ADR 0128).
     const half = partOf("left", { w: width, h: height });
