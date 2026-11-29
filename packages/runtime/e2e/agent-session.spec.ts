@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { misfits, TAB_STYLES, wear } from "./shell-helpers";
 
 test.use({ viewport: { width: 1440, height: 980 } });
 async function open(page: Page, entry: string, options = "") {
@@ -182,4 +183,14 @@ test("holds the visible turn when older turns load and follows new output only a
   await expect(host.getByRole("button", { name: "Jump to latest" })).toBeVisible();
   await host.getByRole("button", { name: "Jump to latest" }).click();
   await expect(host.getByRole("button", { name: "Jump to latest" })).toBeHidden();
+});
+// The side leaves the tabs 147 px: in the underline style's wide gap their names broke onto two lines.
+test("the session tabs keep their names on one line in every style of tabs", async ({ page }) => {
+  await open(page, "screen");
+  const tabs = page.locator(".local-tabs");
+  await expect(tabs.locator(".segment")).toHaveText(["Sessions 3", "Archive 0", "In endue 0"]);
+  for (const style of TAB_STYLES) {
+    await wear(page, { tabs: { style } });
+    expect(await misfits(tabs), style).toEqual([]);
+  }
 });

@@ -24,8 +24,9 @@
   font-size: var(--text-xs);
 }
 .local-view > desk-agent-session {flex:1;min-width:0;min-height:0;height:auto}
-.local-tabs {display:flex;flex-wrap:wrap;max-width:100%}
-.local-tabs .segment {flex:1;padding:var(--space-1);font-size:var(--text-xs)}
+/* A segment is one line high, so a name never breaks; the side is narrow, so a wide gap closes up. */
+.local-tabs {display:flex;flex-wrap:wrap;gap:min(var(--desk-tabs-gap),var(--space-1));max-width:100%}
+.local-tabs .segment {flex:1;padding:var(--space-1);font-size:var(--text-xs);white-space:nowrap}
 .local-runs { flex: none; max-height: 34%; overflow: auto; }
 .local-runs:empty { display: none; }
 .local-runs .section-title { margin-top: 0; }

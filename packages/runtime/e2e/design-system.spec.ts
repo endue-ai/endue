@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import { TAB_STYLES, wear } from "./shell-helpers";
 
 test("Notes shares the design scale and follows live theme and reduced-motion changes", async ({
   page,
@@ -54,4 +55,55 @@ test("Notes shares the design scale and follows live theme and reduced-motion ch
   await expect(frame.locator("html")).toHaveAttribute("data-motion", "reduce");
   expect(await variable("--desk-motion-fast")).toBe("0ms");
   expect(failures).toEqual([]);
+});
+
+/** A page with one kit tab in its group, under the kit's sheets and `sheets`. */
+async function openTabs(page: Page, className: string, sheets: string[] = []) {
+  await page.route("**/tabs-fixture.html", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><html lang="en"><title>Tabs</title>
+        ${["/_desk/tokens.css", "/_desk/base.css", ...sheets]
+          .map((href) => `<link rel="stylesheet" href="${href}" />`)
+          .join("")}
+        <div class="${className}"><button class="desk-tab">One</button></div>`,
+    }),
+  );
+  await page.goto("/tabs-fixture.html");
+  /** The heights of the group and its tab with tabs of `style` and `size`. */
+  return async (style: (typeof TAB_STYLES)[number], size: "sm" | "md") => {
+    await wear(page, { tabs: { style, size } });
+    return page.evaluate(() =>
+      [".desk-tabs", ".desk-tab"].map(
+        (selector) => document.querySelector(selector)?.getBoundingClientRect().height,
+      ),
+    );
+  };
+}
+
+// The tabs' height is the control's (32 for sm, 40 for md) in every style: a segment's items give up
+// their track's padding, 4 above and below, and the other styles have none to give up.
+test("the kit's tabs are as high as their size says in all four styles", async ({ page }) => {
+  const heights = await openTabs(page, "desk-tabs");
+  const measured: Record<string, unknown> = {};
+  for (const style of TAB_STYLES)
+    measured[style] = [await heights(style, "sm"), await heights(style, "md")];
+  const whole = [
+    [32, 32],
+    [40, 40],
+  ];
+  const inTrack = [
+    [32, 24],
+    [40, 32],
+  ];
+  expect(measured).toEqual({ segment: inTrack, boxed: whole, pill: whole, underline: whole });
+});
+
+// Git Studio's list and diff switches sit in a line of small text: 24 high whatever the size is.
+test("Git Studio's small tabs keep their own height in all four styles", async ({ page }) => {
+  const sheet = "/apps/endue.git-studio/ui/style-panel.css";
+  const heights = await openTabs(page, "desk-tabs mini-tabs", [sheet]);
+  for (const style of TAB_STYLES)
+    for (const size of ["sm", "md"] as const)
+      expect((await heights(style, size))[1], `${style} ${size}`).toBe(24);
 });

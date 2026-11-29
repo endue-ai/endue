@@ -1,4 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
+import { compileDesignSystem, type DesignRecipe } from "../../ui/src/design";
+import { cssVariables } from "../../ui/src/tokens";
 
 export const DESK = { width: 1440, height: 900 };
 
@@ -44,6 +46,38 @@ export async function openThemes(page: Page): Promise<void> {
   const settings = page.locator(".desk-settings");
   await settings.locator('[data-key="settings-appearance"]').click();
   await settings.locator('[data-key="settings-themes"]').click();
+}
+
+export const TAB_STYLES = ["segment", "boxed", "pill", "underline"] as const;
+
+/** Put a design system's component tokens on the page's root, as the desk does. */
+export function wear(page: Page, recipe: DesignRecipe): Promise<void> {
+  return page.evaluate(
+    (variables) => {
+      for (const [name, value] of Object.entries(variables))
+        document.documentElement.style.setProperty(name, value);
+    },
+    cssVariables(compileDesignSystem(recipe)),
+  );
+}
+
+/** The segments in `box`, by name, whose words take a second line or lie outside, or which do. */
+export function misfits(box: Locator): Promise<string[]> {
+  return box.evaluate((el) => {
+    const inside = (a: DOMRect, b: DOMRect) =>
+      a.left > b.left - 1 && a.right < b.right + 1 && a.top > b.top - 1 && a.bottom < b.bottom + 1;
+    const fits = (segment: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(segment);
+      const words = range.getBoundingClientRect();
+      const at = segment.getBoundingClientRect();
+      const oneLine = words.height < 2 * Number.parseFloat(getComputedStyle(segment).fontSize);
+      return oneLine && inside(words, at) && inside(at, el.getBoundingClientRect());
+    };
+    return [...el.querySelectorAll(".segment")]
+      .filter((segment) => !fits(segment))
+      .map((segment) => segment.textContent ?? "");
+  });
 }
 
 /** Advance the manual clock by `ms` in 16 ms frames. */

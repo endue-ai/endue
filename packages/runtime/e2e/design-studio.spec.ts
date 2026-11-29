@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openShell } from "./shell-helpers";
+import { misfits, openShell } from "./shell-helpers";
 
 // The design system studio (ADR 0090, DS-01, DS-02): a system window of the shell beside the theme
 // studio. Focus previews a design system on the whole desk, Escape puts back what was in force, Enter
@@ -90,6 +90,41 @@ test("the profile chips, the desktop buttons and the talk pill take a design sys
   await use("endue.design-soft");
   await expect.poll(async () => (await corners()).chip).toBe("9999px");
   expect(Number.parseFloat((await corners()).pill)).toBeGreaterThanOrEqual(24);
+});
+
+// The shell's segments are as high as the kit's tabs, with 8 at their sides, in every style of tabs,
+// and the brains' names stay inside them: endue's segments, Blueprint's underlines and Soft's pills.
+test("the brain popover's segments take a design system's tab height and hold their names", async ({
+  page,
+}) => {
+  await openShell(page, "?designs=1&lang=en");
+  await page.click('[data-rail="brain"]');
+  const popover = page.locator('[data-popover="brain"]');
+  const segments = async () => ({
+    ...(await popover.locator(".segmented").evaluate((group) => ({
+      padding: getComputedStyle(group).padding,
+      height: group.getBoundingClientRect().height,
+      segments: [...new Set([...group.children].map((el) => el.getBoundingClientRect().height))],
+    }))),
+    misfits: await misfits(popover),
+  });
+  const use = (id: string) =>
+    page.evaluate(
+      (design) => window.__shell.desk.runtime.commands.run("desk.design.use", { id: design }),
+      id,
+    );
+  expect(await segments()).toEqual({
+    padding: "4px 8px",
+    height: 32,
+    segments: [24],
+    misfits: [],
+  });
+  for (const id of ["endue.design-blueprint", "endue.design-soft"]) {
+    await use(id);
+    await expect
+      .poll(segments, id)
+      .toEqual({ padding: "0px 8px", height: 32, segments: [32], misfits: [] });
+  }
 });
 
 // The tuner (DS-03, QA 2026-11-11 04 #19): Save and Reset stay at the bottom while the 48 choices
