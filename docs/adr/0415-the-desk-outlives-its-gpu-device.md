@@ -59,13 +59,21 @@ each, as a first frame does.
   is `AttachError::Gpu`, counted and released as any other refused frame. Nothing it made takes the
   place of what is drawn until all of it was accepted, so the surface keeps its last frame and the
   texture its next damage goes into. A software paint's upload is held the same way. So is the glyph
-  atlas's growth: a page the GPU will not make larger is at its limit from then on and drops the
-  glyphs the frame does not use, as at the device's own limit. It grows again on the next device.
-* **A wait answers** (`faults::wait`). On a device error `Device::poll` ends the thread itself
-  (`handle_error_fatal` in wgpu 30.0.1), whatever handler is set. Every wait in the desk's own code
+  atlas's growth: a page the GPU will not make larger says so in the log, is at its limit from then
+  on and drops the glyphs the frame does not use, as at the device's own limit. It grows again on the
+  next device.
+* **What a refused frame changed is copied with the next.** A frame's damage counts from the frame
+  before it. When that one was refused or never came, the next is copied whole. The surface protocol's
+  `frame` "counts up with every attach of this surface", which is read as by one: a frame that is not
+  the one after the last taken tells it. A software frame that was not uploaded, and a popup's, are
+  made good in the same way. A paint CEF gave without a shared texture takes no number, as before, so
+  what it changed is not copied until those pixels change again.
+* **A wait answers** (`faults`). On a device error `Device::poll` ends the thread itself
+  (`handle_error_fatal` in wgpu 30.0.1), whatever handler is set. Every poll in the desk's own code
   goes through one function that catches that and answers. wgpu has told the loss and let go of its
   locks by then. The crash reporter still writes a report for it, since its hook runs before the
-  catch, so a desk that recovered this way names the caught panic at its next start.
+  catch, so a desk that recovered this way names the caught panic at its next start. How a copy is
+  waited for is ADR 0416.
 * **A lost device is made again** (`compositor_window/recover.rs`). A lost device's errors reach no
   handler and no scope, only its own callback, which marks it lost and wakes the event loop. The
   next tick, in this order:
@@ -81,7 +89,12 @@ each, as a first frame does.
   4. starts the render thread on the new swapchain;
   5. has what is in sight paint. Each shown page, the desk's own page and an open popup are
      invalidated and given desk frames. Each live native app is told its size again. A page out of
-     sight is invalidated when it shows, as before.
+     sight is invalidated when it shows, as before, and so is the desk's own when its window is seen
+     again. A native app out of sight paints nothing until it shows;
+  6. on macOS, takes the lost device's layer out of the window once the new one has presented a
+     frame (`compositor_window/layers.rs`). Each surface made for a window adds a layer to its view,
+     which stays when the surface goes, so every recovery would have left one more there. Until then
+     it holds the last picture.
   The thread that wakes the GPU's copies (#133) makes its textures again on the new device.
 * **When it gives up.** A loss less than a minute after the one before counts as one more in a row. A
   device that cannot be made counts as a loss too. The first is made again on any adapter. The second
@@ -94,12 +107,35 @@ each, as a first frame does.
   waits a second, as before. `Outdated`, `Lost`, `Timeout` and `Validation` configure the swapchain
   again. All but `Outdated`, which a resize causes, are logged once for as long as the answer stays
   the same. With no wildcard arm, a new answer in a wgpu update does not compile until it is handled.
+* **A swapchain the GPU would not configure is asked again** (`Swapchain::fit`). wgpu configures a
+  surface once the GPU is done, and refuses if another thread submitted meanwhile, as pages that paint
+  do. It takes the new size all the same, so the desk drew the next frame for a size its images did
+  not have, and nothing asked again. Now each ask is in an error scope and is made up to three times.
+  If all are refused, the render thread makes them once more with the compositor's lock, so that most
+  others submit nothing. Until one is taken the window hands out no image, says why once and waits a
+  second. A window refused its first configuration is a device that could not be made.
 * **The swapchain is chosen by a rule**: `Bgra8Unorm`, then `Rgba8Unorm`, then the first format that
   is not sRGB, then the first; `Opaque`, then `PreMultiplied`, then the first. On macOS that is what
   the desk already took. What was chosen is in the log each time a device is made.
 * **A device is lost on purpose** with `compositor_input { lose: true }` (development builds):
   `Device::destroy`, and a wait for it to take. `compositor_stats` has the devices made and the errors
   counted (`gpu`).
+
+### How often a configure is refused
+
+A layer in no window was given 300 sizes beside threads that submit, on an M4 Max on 2026-11-29:
+
+| Submitted meanwhile | Refused at first | Asks it took | p50 | p95 | Longest |
+| --- | --- | --- | --- | --- | --- |
+| One 1400 px copy at a time, 1 ms apart | 77 | 2 at most | 0.50 ms | 1.44 ms | 8.06 ms |
+| The same, 0.2 ms apart | 116 | 2 at most | 0.31 ms | 0.56 ms | 18.63 ms |
+| Two such threads, 0.2 ms apart | 119 | 2, and 3 for 12 sizes | 0.21 ms | 0.51 ms | 13.01 ms |
+| Two threads, 20 copies of 1024 px with no rest | 186 | over 200 for 64 sizes | 15.56 ms | 72.38 ms | 79.96 ms |
+
+Three asks are enough beside pages that paint. Where the GPU never rests none may be, and the ask with
+the lock is for that. Before the asks were made again, 87 of 100 sizes were refused beside two pages
+that attach whole frames of 2048 px, in both of two runs. All 100 images were handed out as if they
+had the new size.
 
 ### What a recovery loses
 
@@ -108,7 +144,8 @@ each, as a first frame does.
 * Frames, until each page has painted: the windows are drawn as ones that have not painted yet.
 * A paint on its way at that moment. Its attach is refused, and the page is asked for another.
 * A native app that draws only for a size it did not have shows its next picture when it next
-  changes. The surface protocol has no message that asks for a frame alone.
+  changes. The surface protocol has no message that asks for a frame alone. One out of sight attaches
+  nothing whatever it is told. It paints when it shows, where the same holds.
 
 ### Consequences
 
@@ -126,19 +163,30 @@ each, as a first frame does.
   with #61
 * Bad, because a glyph page the GPU refused to grow once, for want of memory, stays at its size until
   the next device or the next start
+* Bad, because a frame after a refused one is copied whole, and a window with no swapchain shows
+  nothing new for a second at a time
+* Bad, because a recovery waits for the render thread to end, and nothing says for how long. That
+  thread may be waiting for an image, and wgpu-hal has Metal wait for one without a limit. A desk that
+  quits waits for it too. After three images in a row that came late, the desk asks for none for ten
+  seconds
 
 ### Confirmation
 
 * `crates/desk-compositor/tests/faults.rs`, each test on a device of its own: what is told and how
-  often, a refused frame whose surface keeps its last one, a wait on a lost device that answers, and
-  a wallpaper, text and a surface that draw byte for byte the same on the next device.
-  `src/text/atlas_tests.rs`: a glyph page that cannot grow keeps its glyphs.
+  often, a refused frame whose surface keeps its last one, the frame after one that never came copied
+  whole, a wait on a lost device that answers, and a wallpaper, text and a surface that draw byte for
+  byte the same on the next device. `src/text/atlas_tests.rs`: a glyph page that cannot grow keeps its
+  glyphs.
 * In the shell: `recover_tests.rs` (what the window does, loss by loss), `composed_lost_tests.rs`
   (nothing held aside on a lost device is shown, and each surface's next paint is its picture),
-  `gpu_tests.rs` (the swapchain's rule, and an answer told once) and `gpu_layer_tests.rs` (a layer
-  presents again on the next device).
+  `gpu_tests.rs` (the swapchain's rule, and an answer told once), `gpu_layer_tests.rs` (a layer
+  presents again on the next device, and the layers of the surfaces before the last go and no others)
+  and `gpu_resize_tests.rs` (a size the GPU refuses hands out no image until one it takes, and a
+  window resized while two pages attach shows each of 100 sizes). That the desk's own page paints
+  whole when its window is seen again is a call to CEF and has no unit test.
 * `e2e/specs/gpu-lost.spec.ts`, on the CEF desk: with the device lost on purpose, the windows are as
-  they were, in the same process and the same pages, and a page that changes after it is drawn anew.
+  they were, in the same process and the same pages, a page that changes after it is drawn anew, and
+  on macOS the window has one layer of wgpu's.
 * Measured on an M4 Max on 2026-11-29, with other builds running (load 15 to 22): an optimized desk
   with the Default profile's 13 windows, off screen, lost its device once. This was done three
   times, each time on a new desk. Times are from the tick that began the recovery:
