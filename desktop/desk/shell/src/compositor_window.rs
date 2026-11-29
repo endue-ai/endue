@@ -17,6 +17,7 @@
 pub mod a11y;
 pub mod a11y_check;
 mod a11y_chrome;
+mod beat;
 pub mod checks;
 mod clock;
 pub mod commands;
@@ -40,6 +41,7 @@ mod handed;
 pub mod harness;
 pub mod hosted;
 pub mod input;
+mod link;
 mod minimap;
 mod motion;
 mod os_pointer;

@@ -183,6 +183,7 @@ impl Behind {
 mod tests {
     use std::time::{Duration, Instant};
 
+    use super::super::beat::{Refresh, Told};
     use super::Due;
     use crate::web_host::frames::{FRAME, interval};
 
@@ -192,6 +193,7 @@ mod tests {
             occluded,
             last_frame: Instant::now() - Duration::from_secs(5),
             interval: FRAME,
+            beat: None,
             hosted: None,
             clock: None,
             withheld: None,
@@ -237,6 +239,22 @@ mod tests {
             Some(fast.last_frame + FRAME),
             "never a fixed FRAME"
         );
+    }
+
+    #[test]
+    fn a_frame_is_due_on_the_displays_refreshes_where_they_are_told() {
+        let mut shown = due(true, false);
+        let mut told = Told::default();
+        let refresh = shown.last_frame + Duration::from_millis(6);
+        told.tell(Refresh::new(refresh, Duration::from_nanos(16_666_667)).expect("a refresh"));
+        shown.beat = told.beat(FRAME);
+        let next = shown.frame().expect("a frame due");
+        assert_eq!(shown.beat.map(|b| b.after(shown.last_frame)), Some(next));
+        assert_ne!(next, shown.last_frame + FRAME, "not the desk's own beat");
+        let before = (refresh + Duration::from_nanos(16_666_667)) - next;
+        assert!(before.abs_diff(FRAME / 4) < Duration::from_micros(1), "{before:?}");
+        shown.occluded = true;
+        assert_eq!(shown.frame(), None, "out of sight: none");
     }
 
     #[test]
