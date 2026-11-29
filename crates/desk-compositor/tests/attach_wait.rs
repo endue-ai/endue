@@ -182,7 +182,7 @@ fn a_frame_whose_copy_never_ran_still_says_what_may_be_written_again() {
             Source::Imported(&shown),
         )
         .unwrap();
-    assert_eq!(first.released, vec![]);
+    assert!(first.released.is_empty(), "it is sampled");
 
     gpu.device.destroy();
     let _ = faults::wait(&gpu.device, None);

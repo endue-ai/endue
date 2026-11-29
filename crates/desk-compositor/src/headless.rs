@@ -126,10 +126,10 @@ impl Target {
             },
             extent(self.size),
         );
-        queue.submit([encoder.finish()]);
+        let copied = queue.submit([encoder.finish()]);
         let slice = buffer.slice(..);
         slice.map_async(wgpu::MapMode::Read, |_| {});
-        crate::faults::wait(device, None).map_err(HeadlessError::Readback)?;
+        crate::faults::wait(device, Some(copied)).map_err(HeadlessError::Readback)?;
         let data = slice
             .get_mapped_range()
             .map_err(|e| HeadlessError::Readback(format!("{e:?}")))?;

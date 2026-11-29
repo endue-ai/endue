@@ -5,7 +5,9 @@
 //! - `after-copy` (an engine's paint callback, whose texture is valid only until it returns): the
 //!   damage is copied into a texture of the surface's own, kept across frames, and the GPU copy is
 //!   waited for before `attach` returns, so the producer may reuse its texture at once. A first frame,
-//!   or one of a new size or format, is copied whole.
+//!   or one of a new size or format, is copied whole. [`Frames::submit`] takes a frame without the
+//!   wait, which [`Submitted::wait`] makes without the compositor: the GPU makes the copy before it
+//!   draws anything submitted later, so a frame composed in between has it (ADR 0416).
 //! - `when-replaced` (zero-copy): the attached texture itself is sampled until a later frame replaces
 //!   it, and the replaced frame is released then.
 //!
@@ -64,8 +66,9 @@ pub enum AttachError {
     Import(String),
     /// The GPU refused the frame: what was to hold it, or the copy.
     Gpu(Fault),
-    /// The copy did not finish.
-    Wait(String),
+    /// The copy did not finish, its device being lost. The frame was taken all the same, and
+    /// `released` is what [`Attached::released`] would be: the GPU reads none of them any more.
+    Wait { why: String, released: Vec<u64> },
 }
 
 impl fmt::Display for AttachError {
@@ -75,7 +78,7 @@ impl fmt::Display for AttachError {
             AttachError::Unsupported(what) => write!(f, "cannot import {what}"),
             AttachError::Import(why) => write!(f, "the texture did not import: {why}"),
             AttachError::Gpu(fault) => write!(f, "the GPU refused the frame: {fault}"),
-            AttachError::Wait(why) => write!(f, "the copy did not finish: {why}"),
+            AttachError::Wait { why, .. } => write!(f, "the copy did not finish: {why}"),
         }
     }
 }
@@ -107,6 +110,31 @@ struct Taken {
     copy: Option<wgpu::SubmissionIndex>,
 }
 
+/// A frame taken whose copy the GPU still has to make ([`Frames::submit`]). It is drawn already.
+#[must_use = "the producer may write its texture again only once the copy is waited for"]
+pub struct Submitted {
+    attached: Attached,
+    /// The copy and its device, when there is one to wait for.
+    copy: Option<(wgpu::Device, wgpu::SubmissionIndex)>,
+}
+
+impl Submitted {
+    /// Wait for the copy. The producer may write its texture again from then on, as it may the
+    /// frames this answers are released.
+    pub fn wait(self) -> Result<Attached, AttachError> {
+        match self
+            .copy
+            .map(|(device, copy)| faults::wait(&device, Some(copy)))
+        {
+            None | Some(Ok(())) => Ok(self.attached),
+            Some(Err(why)) => Err(AttachError::Wait {
+                why,
+                released: self.attached.released,
+            }),
+        }
+    }
+}
+
 /// The frames every surface attached, beside the [`Compositor`] that draws them.
 #[derive(Default)]
 pub struct Frames {
@@ -126,7 +154,9 @@ impl Frames {
         Frames::default()
     }
 
-    /// Take the frame `attach` describes for the surface drawn as `id`, from `source`.
+    /// Take the frame `attach` describes for the surface drawn as `id`, from `source`, and wait for
+    /// its copy. For a caller no one else waits for: one that holds a lock others need takes the two
+    /// steps apart.
     pub fn attach(
         &mut self,
         compositor: &mut Compositor,
@@ -134,6 +164,18 @@ impl Frames {
         attach: &SurfaceAttach,
         source: Source<'_>,
     ) -> Result<Attached, AttachError> {
+        self.submit(compositor, id, attach, source)?.wait()
+    }
+
+    /// Take the frame `attach` describes as [`Frames::attach`] does, its copy given to the GPU and
+    /// not waited for. `source` is the producer's until the wait ends.
+    pub fn submit(
+        &mut self,
+        compositor: &mut Compositor,
+        id: TextureId,
+        attach: &SurfaceAttach,
+        source: Source<'_>,
+    ) -> Result<Submitted, AttachError> {
         let texture = &attach.texture;
         let size = (texture.width as u32, texture.height as u32);
         let format = wgpu_format(texture.format);
@@ -180,10 +222,7 @@ impl Frames {
             })
         })
         .map_err(AttachError::Gpu)??;
-        // The producer reuses its texture next.
-        if let Some(copy) = taken.copy {
-            faults::wait(device, Some(copy)).map_err(AttachError::Wait)?;
-        }
+        let copy = taken.copy.map(|copy| (device.clone(), copy));
         if let Some(import) = taken.import {
             held.imports.insert(key, import);
         }
@@ -201,10 +240,13 @@ impl Frames {
             Some(drawable) => compositor.register(id, drawable),
             None => compositor.mark_dirty(id),
         }
-        Ok(Attached {
-            released,
-            copied_px: taken.copied_px,
-            size,
+        Ok(Submitted {
+            attached: Attached {
+                released,
+                copied_px: taken.copied_px,
+                size,
+            },
+            copy,
         })
     }
 

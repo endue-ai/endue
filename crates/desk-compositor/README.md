@@ -14,8 +14,8 @@ input too. No windowing, no CEF: it runs inside any shell and headless.
 - `Compositor::new(&device, &queue, format)`; `register_texture` / `update_texture` / `remove_texture`;
   `set_fonts(Fonts::system() | Fonts::from_data(..))`; `render(&scene, &view, size) -> FrameStats` draws
   only when something was damaged or animates. One compositor can draw several scenes (one per display).
-- `Frames::attach(&mut compositor, id, &SurfaceAttach, Source)`: a `specs/surface` frame into its texture. `faults`
-  (ADR 0415): a device's errors told, or an answer, and waits; `Compositor::remake`, `Frames::clear` after a lost one.
+- `Frames::attach(&mut compositor, id, &SurfaceAttach, Source)`: a `specs/surface` frame into its texture (or `submit`,
+  then `Submitted::wait`, ADR 0416). `faults` (ADR 0415): errors told, waits; `remake`, `clear` after a lost device.
 - Text and look (ADR 0146): cosmic-text with Latin, Hangul, CJK and emoji fallback, glyphs in an atlas;
   `Tokens` is `theme.tokens`' flat table (follows `var()`), `ChromeTheme::from_tokens` maps it to parts;
   `Chrome` builds windows, bars, previews, toasts, cards, the spread's and the map's parts; `set_theme` restyles.

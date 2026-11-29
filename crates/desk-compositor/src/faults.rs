@@ -15,6 +15,17 @@ use std::fmt;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
+
+/// How long one poll of a [`wait`] for a submission lasts at most. wgpu keeps a lock for as long as
+/// it polls, which a present takes alone: another thread's frame waits this long at most, not until
+/// the GPU is done (ADR 0416). DX12 drops what is not a whole millisecond of what is left of it, so
+/// one would not sleep there.
+const SLICE: Duration = if cfg!(windows) {
+    Duration::from_millis(2)
+} else {
+    Duration::from_micros(500)
+};
 
 /// The most bytes of an error's message kept.
 pub const MESSAGE: usize = 600;
@@ -181,16 +192,24 @@ pub fn scoped<T>(device: &wgpu::Device, work: impl FnOnce() -> T) -> Result<T, F
 }
 
 /// Wait for the GPU to finish `submission`, or all it was given. A device lost before it did, or
-/// while it is waited for, is why it did not.
+/// while it is waited for, is why it did not. Other threads present meanwhile, unless it is for all
+/// of them: what they submit would put its end off, so that wait is in one go.
 pub fn wait(
     device: &wgpu::Device,
     submission: Option<wgpu::SubmissionIndex>,
 ) -> Result<(), String> {
+    let timeout = submission.is_some().then_some(SLICE);
     answered(|| {
-        device.poll(wgpu::PollType::Wait {
-            submission_index: submission,
-            timeout: None,
-        })
+        loop {
+            let polled = device.poll(wgpu::PollType::Wait {
+                submission_index: submission.clone(),
+                timeout,
+            });
+            match polled {
+                Err(wgpu::PollError::Timeout) => {}
+                done => return done,
+            }
+        }
     })
 }
 

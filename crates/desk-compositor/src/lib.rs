@@ -59,7 +59,7 @@ mod theme;
 pub mod thumbnails;
 mod types;
 
-pub use attach::{AttachError, Attached, Frames, Source};
+pub use attach::{AttachError, Attached, Frames, Source, Submitted};
 pub use camera::{DEFAULT_FOV_Y, Projection};
 pub use chrome::{
     Chrome, MapChrome, MapPart, Role, SpreadChrome, SpreadPart, SpreadText, WindowChrome,

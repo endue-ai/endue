@@ -87,9 +87,10 @@ export interface Timing {
   tickP95: number;
   sceneP95: number;
   movesPerSecond: number;
-  /** Copies of the surfaces' paints, and the slowest. */
+  /** Copies of the surfaces' paints: how long each held the compositor, and waited for the GPU. */
   attaches: number;
-  copyP95: number;
+  lockP95: number;
+  waitP95: number;
 }
 
 const p = (values: number[], q: number) => (values.length ? round1(percentile(values, q)) : 0);
@@ -122,8 +123,12 @@ export function timing(shake: Shake, longMs: number, screen: boolean): Timing {
     ),
     movesPerSecond: round1(inside.filter((l) => l.e === "move").length / seconds),
     attaches: attaches.length,
-    copyP95: p(
-      attaches.map((l) => l.f.copyMs as number),
+    lockP95: p(
+      attaches.map((l) => l.f.lockMs as number),
+      0.95,
+    ),
+    waitP95: p(
+      attaches.map((l) => l.f.waitMs as number),
       0.95,
     ),
   };

@@ -1,8 +1,9 @@
 //! The frame trace the motion gate reads (#247, #258, ADR 0208): with `DESK_FRAME_TRACE=<file>` the
 //! desk appends one JSON line per event, `{ t, e, f }`, `t` the milliseconds since the trace
 //! opened. Events: `start` (the process, its pid and the wall clock), `move` and `button` (pointer
-//! input heard), `report` (the desk's page published its desk), `attach` (a surface's paint copied,
-//! and how long the copy took), `win` (a scene laid out: each window's place and whether it is
+//! input heard), `report` (the desk's page published its desk), `attach` (a surface's paint copied:
+//! how long it held the compositor's lock, `lockMs`, and then waited for its copy without it,
+//! `waitMs`; ADR 0416), `win` (a scene laid out: each window's place and whether it is
 //! drawn from its own page or from parts of the desk's, where each surface's texture is drawn, the
 //! size of each picture, of the window and of the scene the desk's page laid out, and where the
 //! system layer covers the windows), `frame` (a frame composed and shown or rendered unseen, its
@@ -17,7 +18,7 @@
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use desk_compositor::input::Input;
 use serde_json::{Value, json};
@@ -106,13 +107,15 @@ pub fn input(input: &Input) {
     }
 }
 
-/// A surface's paint copied into its texture, from `started`.
-pub fn attached(surface: &str, started: Instant, damage: usize, ok: bool) {
+/// A surface's paint copied into its texture: the compositor was `locked`, and the copy `waited` for
+/// after that.
+pub fn attached(surface: &str, locked: Duration, waited: Duration, damage: usize, ok: bool) {
     if on() {
-        let copy = ms(started);
+        let ms = |took: Duration| took.as_secs_f64() * 1000.0;
         line(
             "attach",
-            json!({ "surface": surface, "copyMs": copy, "damage": damage, "ok": ok }),
+            json!({ "surface": surface, "lockMs": ms(locked), "waitMs": ms(waited),
+                "damage": damage, "ok": ok }),
         );
     }
 }
