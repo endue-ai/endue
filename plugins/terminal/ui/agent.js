@@ -78,6 +78,7 @@ export function wireAgent(commands, app, showFind, scrollback) {
       ...(s.program ? { command: s.program.command, args: s.program.args } : {}),
       cwd: s.cwd ?? s.program?.cwd ?? null,
       running: s.procId !== null,
+      ...(s.procId !== null && s.pid ? { pid: s.pid } : {}),
       ...(s.exit ? { exit: s.exit } : {}),
       shown: s.id === app.shown(),
     })),
