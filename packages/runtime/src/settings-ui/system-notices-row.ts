@@ -1,7 +1,7 @@
 /**
  * Settings › Notifications' row for the system's notifications (#306): whether a notice reaches the
  * OS's notifications only when endue is in the background (the default), always, or never. It sets
- * `desk.notify.system`, which the desk's page follows (`apps/desk/src/system-notices.ts`). Its words
+ * `desk.notify.system`, which the desk's page follows (`desktop/desk/src/system-notices.ts`). Its words
  * are the settings catalog's (`messages/<lang>.json`, ADR 0250).
  */
 import type { Settings } from "../settings";

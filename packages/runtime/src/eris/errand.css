@@ -1,5 +1,5 @@
 /* Eris's errands (eris/errand.ts, ADR 0089, ADR 0271, ADR 0275): the spark that carries a hand-off
-   to a plugin in her gold and its answer back in the star's colour, the thread it runs along, and
+   to an app in her gold and its answer back in the star's colour, the thread it runs along, and
    what she is at meanwhile, lit in the star's colour: the brand's mark of an agent at work
    (docs/design-system.md). */
 .errand {
@@ -29,7 +29,7 @@
   box-shadow: 0 0 18px color-mix(in srgb, var(--desk-eris) 55%, transparent);
 }
 .errand[data-leg="there"] .errand-spark { animation: errand-work var(--motion-slow) ease-in-out infinite alternate; }
-/* The plugin's answer on its way to her: in the colour of the window it comes from. */
+/* The app's answer on its way to her: in the colour of the window it comes from. */
 .errand[data-leg="back"] .errand-spark {
   background: radial-gradient(
     circle,
@@ -72,7 +72,7 @@
   white-space: nowrap;
 }
 .errand-label small { color: var(--desk-text-muted); font-size: var(--text-xs); }
-/* On its way back the label carries the plugin's answer: edged in the star's colour. */
+/* On its way back the label carries the app's answer: edged in the star's colour. */
 .errand[data-leg="back"] .errand-label {
   border-color: color-mix(in srgb, var(--desk-star) 60%, var(--desk-border));
 }
@@ -101,12 +101,12 @@
   stroke-dasharray: 0.1 11.9;
   animation: errand-flow var(--motion-fast) linear infinite;
 }
-/* While the plugin works nothing travels: the line stays, dimmer. */
+/* While the app works nothing travels: the line stays, dimmer. */
 .errand-thread[data-leg="there"] { opacity: 0.55; }
 .errand-thread[data-leg="there"] .errand-thread-flow { opacity: 0; animation-play-state: paused; }
 
 /* What Eris is at: a window's section where the page draws the windows (the compositor lights the
-   frame itself where it draws them, apps/desk compositor.css), the agent bar's group. A window says
+   frame itself where it draws them, desktop/desk compositor.css), the agent bar's group. A window says
    how brightly (--eris-glow, eris/visiting.ts): fully while she uses it.
    A window's section says `outline: none` for its focus (surface.css), which this outweighs. */
 .is-eris-visiting,

@@ -9,7 +9,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId"
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
         },
         "title": {
           "description": "Shown in the palette and menus.",
@@ -42,7 +42,7 @@
         },
         "undo": {
           "description": "The command that undoes this one: cmd.undo runs it with { args, result } of an invocation. Absent when the command cannot be undone.",
-          "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId"
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
         },
         "resultSchema": {
           "description": "JSON Schema (2020-12) of what the command answers; absent when it is not described. The core does not check answers.",
@@ -86,7 +86,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId"
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
         },
         "title": {
           "type": "string",
@@ -120,7 +120,7 @@
         },
         "undo": {
           "description": "The command that undoes this one, which the caller provides too. Absent: the one the caller's manifest names for this id in contributes.commands, if any.",
-          "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId"
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
         },
         "resultSchema": {
           "description": "JSON Schema (2020-12) of what the command answers. Absent: the one the caller's manifest names for this id (result), if any.",
@@ -135,7 +135,7 @@
           "type": "boolean"
         },
         "irreversible": {
-          "description": "The desk provider may mark its own command for approval on each agent invocation. Plugin commands use the manifest declaration. MCP commands use the server's read-only policy.",
+          "description": "The desk provider may mark its own command for approval on each agent invocation. App commands use the manifest declaration. MCP commands use the server's read-only policy.",
           "type": "boolean"
         }
       },
@@ -170,7 +170,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId"
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
         }
       },
       "required": ["id"],
@@ -204,7 +204,7 @@
       "type": "object",
       "properties": {
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/CmdInvokePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/CmdInvokePermission"
         }
       },
       "required": ["scope"],
@@ -246,13 +246,13 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId"
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
         },
         "args": {
           "type": "object"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/CmdInvokePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/CmdInvokePermission"
         }
       },
       "required": ["id", "scope"],
@@ -379,7 +379,7 @@
           "pattern": "^[a-z0-9_-]{1,64}$"
         },
         "command": {
-          "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId"
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
         },
         "title": {
           "type": "string"
@@ -436,7 +436,7 @@
       "type": "object",
       "properties": {
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/PermManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
         }
       },
       "required": ["scope"],
@@ -466,7 +466,7 @@
           "minLength": 1
         },
         "id": {
-          "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId"
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
         },
         "caller": {
           "$ref": "bridge.schema.json#/$defs/CallerId"
@@ -534,7 +534,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId"
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
         },
         "change": {
           "$ref": "#/$defs/CommandChange"
@@ -574,7 +574,7 @@
           "minLength": 1
         },
         "id": {
-          "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId"
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
         },
         "args": {
           "type": "object"
@@ -617,7 +617,7 @@
           "minLength": 1
         },
         "id": {
-          "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId"
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
         },
         "caller": {
           "$ref": "bridge.schema.json#/$defs/CallerId"
@@ -647,7 +647,7 @@
       "properties": {
         "command": {
           "description": "The command that ran; fs.write or fs.restore for a write the core kept a version of.",
-          "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId"
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
         },
         "args": {
           "description": "The args it ran with.",
@@ -666,7 +666,7 @@
         },
         "inverse": {
           "description": "The command that undoes it: its `undo`, or fs.restore for a write.",
-          "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId"
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
         },
         "group": {
           "description": "The group the caller gave a rename or a copy: entries next to each other on the stack with the same caller and group are undone and redone as one step.",
@@ -698,7 +698,7 @@
       "type": "object",
       "properties": {
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/CmdInvokePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/CmdInvokePermission"
         }
       },
       "required": ["scope"],
@@ -740,7 +740,7 @@
       "type": "object",
       "properties": {
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/CmdInvokePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/CmdInvokePermission"
         }
       },
       "required": ["scope"],

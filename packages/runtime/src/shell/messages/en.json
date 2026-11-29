@@ -144,7 +144,7 @@
   "shell.cmdGrowHeight": "Surface · make taller",
   "shell.cmdShrinkHeight": "Surface · make shorter",
   "shell.maximize": "Maximize or restore (double-click the title)",
-  "shell.pluginOff": "{name} is off",
+  "shell.appOff": "{name} is off",
   "shell.cmdNextPane": "Surface · next pane",
   "shell.cmdPreviousPane": "Surface · previous pane",
   "shell.cmdDesktop": "Desktop · {n}",

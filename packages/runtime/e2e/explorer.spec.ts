@@ -35,9 +35,9 @@ const menuBoxes = (explorer: FrameLocator) =>
 
 test.beforeEach(async ({ page }) => {
   await openShell(page, "?files=1&lang=en");
-  await page.evaluate(() => window.__shell.desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
   await page.evaluate(
-    (id) => window.__shell.desk.runtime.commands.run("desk.plugins.open", { plugin: id }),
+    (id) => window.__shell.desk.runtime.commands.run("desk.apps.open", { app: id }),
     ID,
   );
   await expect(row(page, /picture\.png/)).toBeVisible();

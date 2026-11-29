@@ -33,7 +33,7 @@ R2 에는 정적 파일만 있고, 판단은 전부 기기 안에서 합니다.
 | 채널(canary → beta → stable)과 단계적 롤아웃 | Chrome(Omaha) | 채널별 `index.json`, `rollout` 비율, 기기 안의 난수 버킷 | UPD-01 · UPD-08 |
 | 정적 appcast + EdDSA 서명 | Sparkle | R2 의 정적 JSON + minisign(Ed25519) | UPD-01 · UPD-02 |
 | 메타데이터도 서명, 동결 · 다운그레이드 방어 | TUF | `index.json.sig` · `release.json.sig`, `requireSignedVersion`, 버전 단조 증가 | UPD-02 · UPD-08 |
-| 매니페스트 형식 · OS 별 설치 · 서명 검증 | Tauri updater 플러그인 | 형식과 서명은 그대로 쓴다. OS 별 설치는 CEF 데스크가 `desk_update::install` 로 같은 아티팩트를 직접 한다(ADR 0147). 정책(어느 판 · 언제)은 endue가 더한다 | UPD-11 · UPD-12 |
+| 매니페스트 형식 · OS 별 설치 · 서명 검증 | Tauri updater 앱 | 형식과 서명은 그대로 쓴다. OS 별 설치는 CEF 데스크가 `desk_update::install` 로 같은 아티팩트를 직접 한다(ADR 0147). 정책(어느 판 · 언제)은 endue가 더한다 | UPD-11 · UPD-12 |
 | 받아 둔 뒤 `quitAndInstall` | Electron autoUpdater | 받아 두기와 적용을 나눈 상태 기계 | UPD-09 · UPD-11 |
 
 ## 아키텍처 매핑
@@ -48,13 +48,13 @@ R2 에는 정적 파일만 있고, 판단은 전부 기기 안에서 합니다.
   저장소(디스크 · sha256 · `staged.json`), 체크 스케줄, 상태 기계. 전부 `crates/desk-update/tests` 로 검증한다.
 - **desk-core `core_update.rs`**: 브리지 `update.*` 를 답하고 `update.changed` 를 보낸다. 실제로 받고 설치하는 일은
   `Updater` 트레이트 뒤에 둔다(PKG-01: 코어는 트레이트로만 안다, `with_brain` · `with_calendar` 와 같은 꼴).
-- **앱 어댑터 `apps/desk/shell/src/update.rs`**: 받기는 `desk-update` 의 `https`(ureq · rustls), 설치와 재시작은
-  `desk_update::install`(ADR 0147). 1단계가 끝나기 전 Tauri 셸은 `tauri-plugin-updater` 로 설치했다(`update.rs`, #97 에서
+- **앱 어댑터 `desktop/desk/shell/src/update.rs`**: 받기는 `desk-update` 의 `https`(ureq · rustls), 설치와 재시작은
+  `desk_update::install`(ADR 0147). 1단계가 끝나기 전 Tauri 셸은 Tauri 업데이터로 설치했다(`update.rs`, #97 에서
   지움). 업데이터는 키가 있는 빌드에서만 돌고, 어느 페이지의 커맨드도 설치하지 않는다(`crates/desk-web/src/sender.rs`).
-- **셸**(`apps/desk/src/updates.ts`): 레일 attention 행, 알림 한 번, `desk.update.*` 커맨드. 정책 플러그인은 두지 않는다
-  (릴리스 빌드에는 내장 플러그인이 실리지 않고, 커맨드는 늘 있어야 해서 `desk` 소유다). **CLI**: `desk update`.
+- **셸**(`desktop/desk/src/updates.ts`): 레일 attention 행, 알림 한 번, `desk.update.*` 커맨드. 정책 앱은 두지 않는다
+  (릴리스 빌드에는 내장 앱이 실리지 않고, 커맨드는 늘 있어야 해서 `desk` 소유다). **CLI**: `desk update`.
   **트레이**: "Restart to update".
-- **권한**: `update:manage` 하나. 런타임(`desk`)과 `cli` 에만 준다. 플러그인은 `events.subscribe` 로 `update.changed`
+- **권한**: `update:manage` 하나. 런타임(`desk`)과 `cli` 에만 준다. 앱은 `events.subscribe` 로 `update.changed`
   를 들을 수 있을 뿐, 체크도 적용도 못 한다. 런타임의 커맨드 `desk.update.apply` 를 다른 호출자가 `cmd.invoke` 로
   부르면 사람에게 먼저 묻는다(§결정 4).
 - **설정**(owner `desk`, ADR 0031 의 계층을 따라 init.yaml `settings:` 로 적는다):
@@ -73,11 +73,11 @@ R2 에는 정적 파일만 있고, 판단은 전부 기기 안에서 합니다.
  channels/<ch>/index.json  ◀──GET── 시작 30 s 뒤, 4 h 마다, update.check 때
  index.json.sig            ◀──GET── 서명 검증 → 후보 고르기(정책) → 없으면 up-to-date
  releases/<v>/release.json ◀──GET── 서명 검증 → 내 target 의 url · signature · sha256
- releases/<v>/<artifact>   ◀──GET── 플러그인이 받으며 minisign 검증 → 디스크에 두고 sha256 비교
+ releases/<v>/<artifact>   ◀──GET── 앱이 받으며 minisign 검증 → 디스크에 두고 sha256 비교
                                     staged.json 기록 → update.changed{staged}  ──────────▶  레일 행 · 알림 · 트레이
                                     (기다린다. 다음 체크에서 인덱스에 없으면 버린다)
                                     update.apply  ◀─────────────────────────────────────  "Restart to update"
-                                    sha256 + minisign 재검증 → 플러그인 install → 재시작   ◀──  새 판
+                                    sha256 + minisign 재검증 → 앱 install → 재시작   ◀──  새 판
 ```
 
 ## R2 배치
@@ -116,7 +116,7 @@ desk/
 ## 매니페스트
 
 `release.json` — Tauri updater 의 정적 형식(`version` · `notes` · `pub_date` · `platforms`)에 `desk` 확장을 더한다.
-플러그인은 모르는 키를 무시하므로 한 파일로 둘 다 섬긴다.
+앱은 모르는 키를 무시하므로 한 파일로 둘 다 섬긴다.
 
 ```json
 {
@@ -169,7 +169,7 @@ desk/
 ## 데스크의 판단
 
 입력: 현재 버전(semver, 빌드 때 `DESK_VERSION` 으로 들어온다) · 내 커밋 · 내 target
-(`{os}-{arch}` 와 `{os}-{arch}-{installer}`, 플러그인이 정한다: `darwin-aarch64`, `windows-x86_64-nsis`,
+(`{os}-{arch}` 와 `{os}-{arch}-{installer}`, 앱이 정한다: `darwin-aarch64`, `windows-x86_64-nsis`,
 `linux-x86_64-deb` …) · 채널 · 기기 난수 salt(설치 때 한 번 만들어 데이터 폴더에 둔다).
 
 1. **후보** = 채널 인덱스의 항목 중 `version > 현재` 이고 `targets` 에 내 target 이 있는 것. 버전 비교는 semver
@@ -208,8 +208,8 @@ idle ──check──▶ checking ──▶ up-to-date ──(4 h)──▶ idl
 | 무엇을 | 언제 | 어떻게 |
 | --- | --- | --- |
 | `index.json` · `release.json` | 받을 때마다 | 옆의 `.sig` 를 앱에 내장한 공개키로 minisign 검증. 틀리면 그 체크는 실패(로그), 받아 둔 것은 건드리지 않는다 |
-| 아티팩트 | 받을 때 | 플러그인이 `download` 끝에 minisign 검증. 이어서 sha256 과 길이를 `release.json` 과 비교하고 디스크에 둔다 |
-| 받아 둔 아티팩트 | 적용 직전 | sha256 + minisign 을 **다시** 검증한다. 플러그인의 `install` 은 검증하지 않기 때문이다 |
+| 아티팩트 | 받을 때 | 앱이 `download` 끝에 minisign 검증. 이어서 sha256 과 길이를 `release.json` 과 비교하고 디스크에 둔다 |
+| 받아 둔 아티팩트 | 적용 직전 | sha256 + minisign 을 **다시** 검증한다. 앱의 `install` 은 검증하지 않기 때문이다 |
 | 서명의 버전 | 받을 때 | `requireSignedVersion: true`: 서명의 trusted comment 가 품은 버전이 매니페스트의 버전과 같아야 한다(옛 아티팩트에 새 버전 번호를 붙여 내리는 공격 방어) |
 
 키는 하나(`tauri signer generate`, Ed25519). 개인키와 비밀번호는 GitHub `signing` 환경에만 있고, 공개키는
@@ -222,7 +222,7 @@ idle ──check──▶ checking ──▶ up-to-date ──(4 h)──▶ idl
 | --- | --- | --- | --- | --- |
 | macOS | `.dmg` (aarch64 · x86_64 따로) | `.app.tar.gz` (서명 · 공증된 .app 그대로) | 번들 자리를 rename 으로 교체, 앱 재시작 | `/Applications` 에 쓰기 권한이 없으면 OS 인증 창이 한 번 뜬다 |
 | Windows | NSIS `-setup.exe`, 사용자별 설치(`installMode: currentUser`) | 같은 `-setup.exe` | `/UPDATE /P`(passive) 로 설치기가 돌고 앱을 다시 띄운다 | UAC 없음(사용자별 설치라서). MSI 는 업데이터 대상에서 뺀다(같은 버전 재설치 · 다운그레이드 제약) |
-| Linux | `.deb` · `.rpm` · `.AppImage` | 설치한 형식 그대로(플러그인이 `bundle_type` 으로 고른다) | AppImage 는 제자리 교체, `.deb` · `.rpm` 은 `pkexec` 로 `dpkg -i` · `rpm -U`(비밀번호 한 번) | 설치 스모크는 `.deb` 이다. AppImage 가 `/tmp` 와 다른 마운트면 실패 → 상태 `failed` 와 이유 |
+| Linux | `.deb` · `.rpm` · `.AppImage` | 설치한 형식 그대로(앱이 `bundle_type` 으로 고른다) | AppImage 는 제자리 교체, `.deb` · `.rpm` 은 `pkexec` 로 `dpkg -i` · `rpm -U`(비밀번호 한 번) | 설치 스모크는 `.deb` 이다. AppImage 가 `/tmp` 와 다른 마운트면 실패 → 상태 `failed` 와 이유 |
 
 ## 겉으로 보이는 것
 
@@ -232,7 +232,7 @@ idle ──check──▶ checking ──▶ up-to-date ──(4 h)──▶ idl
 - **알림** 한 번(`ui.notified`): `staged` 로 들어갈 때. 재시작 뒤 같은 판에 다시 알리지 않는다.
 - **트레이**: `staged` 일 때만 "Restart to update (0.2.0)" 항목(ADR 0053 의 Search · Open · Quit 옆).
 - **커맨드**: `desk.update.check` · `desk.update.download` · `desk.update.apply` · `desk.update.notes`(GitHub 의 릴리스
-  노트를 `shell.open` 으로). 팔레트 · 키 · 레일 · 트레이가 같은 길로 부른다. `desk.update.apply` 를 다른 호출자(플러그인 ·
+  노트를 `shell.open` 으로). 팔레트 · 키 · 레일 · 트레이가 같은 길로 부른다. `desk.update.apply` 를 다른 호출자(앱 ·
   에이전트)가 부르면 사람에게 먼저 묻는다.
 - **CLI**: `desk update`(상태) · `desk update check` · `desk update apply`. 소켓 호출자 `cli` 의 `update:manage` 로.
 - **설정 UI**: 지금은 init.yaml 세 키뿐. SET 의 생성된 설정 UI 가 생기면 거기 따라온다.
@@ -267,7 +267,7 @@ idle ──check──▶ checking ──▶ up-to-date ──(4 h)──▶ idl
   `release-publish.mjs`(올리는 순서 강제, `Cache-Control` 지정). 업로드는 S3 호환 API(`aws s3`, R2 엔드포인트)로
   하고, `.sig` 는 `tauri signer sign` 이 만든다.
 - **개발 루프**: `just release-serve <dir>` 가 가짜 R2 를 `http://127.0.0.1` 로 띄운다. 디버그 빌드만
-  `DESK_UPDATE_URL` 로 거기를 본다(플러그인은 디버그에서만 http 를 허용하고 릴리스 빌드는 무시한다).
+  `DESK_UPDATE_URL` 로 거기를 본다(앱은 디버그에서만 http 를 허용하고 릴리스 빌드는 무시한다).
 
 ## 요구사항
 
@@ -284,10 +284,10 @@ idle ──check──▶ checking ──▶ up-to-date ──(4 h)──▶ idl
 | UPD-08 | 정책(`desk-update`): 인덱스 · 매니페스트 파싱과 서명 검증, 후보 → `minFrom` 경로 → 롤아웃 → 다운그레이드 금지, 받아 둔 판의 운명(§데스크의 판단 1–5) | 있음 (#292) | 1 |
 | UPD-09 | 스테이징: 받은 바이트를 `<data>/updates/<v>/` 에, sha256 · 길이 비교, `staged.json`, 디스크에 한 판, 버리기 | 있음 (#292) | 1 |
 | UPD-10 | 스케줄: 시작 30 s · 4 h 지터 · 수동 · 백오프, 전부 메인 스레드 밖. `desk.update.check: false` 면 네트워크 0 | 있음 (#292) | 1 |
-| UPD-11 | 적용: 재검증(sha256 + minisign) → 설치(`desk_update::install`, Tauri 셸에서는 플러그인 `install`) → 재시작. OS 별 경로는 §OS 별 적용. 실패는 `failed{reason}` 로 남고 받아 둔 것은 지운다 | 있음 (#297) | 1 |
-| UPD-12 | 앱 어댑터: 업데이터 등록(1단계가 끝난 뒤 `apps/desk/shell/src/update.rs`, 그 전에는 `tauri-plugin-updater`), 컴파일 시점 `DESK_UPDATER_PUBKEY` · `DESK_BUILD_COMMIT` 내장, 채널별 인덱스 주소, 디버그 `DESK_UPDATE_URL`, 트레이 항목 | 있음 (#297) | 1 |
+| UPD-11 | 적용: 재검증(sha256 + minisign) → 설치(`desk_update::install`, Tauri 셸에서는 앱 `install`) → 재시작. OS 별 경로는 §OS 별 적용. 실패는 `failed{reason}` 로 남고 받아 둔 것은 지운다 | 있음 (#297) | 1 |
+| UPD-12 | 앱 어댑터: 업데이터 등록(1단계가 끝난 뒤 `desktop/desk/shell/src/update.rs`, 그 전에는 Tauri 업데이터), 컴파일 시점 `DESK_UPDATER_PUBKEY` · `DESK_BUILD_COMMIT` 내장, 채널별 인덱스 주소, 디버그 `DESK_UPDATE_URL`, 트레이 항목 | 있음 (#297) | 1 |
 | UPD-13 | 코어: `Updater` 트레이트 · `core_update.rs` · 설정 `desk.update.{channel,auto,check}` · `desk` 와 `cli` 에 `update:manage` · 로그 채널 `desk.update` | 있음 (#303) | 1 |
-| UPD-14 | 셸(`apps/desk/src/updates.ts`): 레일 attention 행(받는 중 · 준비됨 · 버튼), 판마다 알림 한 번, 커맨드 넷, 다른 호출자의 `desk.update.apply` 는 사람에게 묻기 | 있음 (#297) | 1 |
+| UPD-14 | 셸(`desktop/desk/src/updates.ts`): 레일 attention 행(받는 중 · 준비됨 · 버튼), 판마다 알림 한 번, 커맨드 넷, 다른 호출자의 `desk.update.apply` 는 사람에게 묻기 | 있음 (#297) | 1 |
 | UPD-15 | CLI: `desk update`(상태) · `desk update check` · `desk update apply` | 있음 (#303) | 1 |
 | UPD-16 | 업데이트 스모크: 직전 canary `.deb` 설치 → `canary` 채널로 실행 → 상태 줄의 `update: staged` → `desk update apply` → 새 버전 확인. `verify-signature.sh` 를 실제 검사로(minisign `.sig`, `spctl`, `signtool`) | 없음(스텁) | 2 |
 | UPD-17 | 문서: `desk-structure.md` §뼈대(R2), `docs/security/threat-model.md` §The updater, `docs/qa/TESTING.md`, `SECURITY.md` 지원 버전 | 있음 (#298 · #297) | 1 |
@@ -318,7 +318,7 @@ idle ──check──▶ checking ──▶ up-to-date ──(4 h)──▶ idl
 | T1 | #268 `update.*` 계약과 이 문서 · ADR 0054 | UPD-07 | `specs/bridge/v0/update.schema.json`, `update:manage`, `update.changed`, 벡터, codegen, 코어는 `unsupported` |
 | T2 | #278 (#292) crate `desk-update` | UPD-08 · 09 · 10 | 인덱스 · 매니페스트 타입, minisign 검증, 정책(후보 · `minFrom` · 롤아웃 · 다운그레이드 금지), 스테이징, 스케줄, 상태 기계. Tauri 를 모른다 |
 | T3 | #296 (#303) 코어가 `update.*` 를 섬긴다, CLI `desk update` | UPD-13 · 15 | `core_update.rs`, `desk` · `cli` 에 `update:manage`, 설정 `desk.update.*`, `update.changed` 발행 |
-| T4 | #297 앱 어댑터와 셸 | UPD-11 · 12 · 14 | `tauri-plugin-updater` 로 설치 · 재시작, 트레이 항목, 정책 플러그인 `desk.update`, 레일 행 · 알림 · 커맨드 |
+| T4 | #297 앱 어댑터와 셸 | UPD-11 · 12 · 14 | Tauri 업데이터로 설치 · 재시작, 트레이 항목, 정책 앱 `desk.update`, 레일 행 · 알림 · 커맨드 |
 | T5 | #294 (#298) 릴리스 파이프라인과 문서 | UPD-01~06 · 17 · 20 | `scripts/release/*.mjs`, `canary` · `release` · `promote` · `rollback` 워크플로, 위협 모델 · 구조 문서 · TESTING.md |
 
 순서: T1 ∥ T2 → T3 → T4, T5 는 T1 뒤 언제든.
@@ -334,20 +334,20 @@ idle ──check──▶ checking ──▶ up-to-date ──(4 h)──▶ idl
 2. 업데이터 키는 하나이고 인덱스 · 매니페스트 · 아티팩트를 같은 키로 서명한다. 키 롤오버는 2단계 절차(§검증).
 3. Windows 는 NSIS 사용자별 설치만 업데이트한다. MSI 는 첫 설치용으로만 남긴다(기업 배포가 생기면 다시 본다).
 4. Linux `.deb` · `.rpm` 업데이트는 `pkexec` 비밀번호 한 번을 받아들인다. 비밀번호 없는 길은 AppImage 다.
-5. 받아 두기는 1단계에서 플러그인의 `download`(메모리 → 디스크)로 한다. 이어 받기(UPD-18)는 2단계.
+5. 받아 두기는 1단계에서 앱의 `download`(메모리 → 디스크)로 한다. 이어 받기(UPD-18)는 2단계.
 6. 롤아웃 버킷의 salt 는 `<data>/updates/salt` 에 두고 기기 밖으로 내보내지 않는다.
 7. 체크 주기 4 h · 시작 지연 30 s · 백오프 1 m / 5 m / 30 m 는 상수이고 설정이 아니다.
 8. `desk.update.auto: false` 일 때의 "받기" 동작은 `update.download` 커맨드다(1단계에 포함, UI 는 같은 행).
 9. 버전 `0.0.0` → 첫 stable `0.1.0`. 그 전의 main 빌드는 `0.1.0-pre.<run>`. 저장소의 버전 문자열은 바꾸지 않는다.
 10. 적용은 세션 안에서는 받아 둘 때 만든 업데이트 핸들을 그대로 쓴다. 재시작 뒤에는 작은 `release.json` 을 한 번 다시
-    받아 핸들을 만든다(플러그인의 `Update` 는 밖에서 만들 수 없다). 그래서 재시작 직후 오프라인이면 적용이 실패하고,
+    받아 핸들을 만든다(앱의 `Update` 는 밖에서 만들 수 없다). 그래서 재시작 직후 오프라인이면 적용이 실패하고,
     받아 둔 판은 그대로 남는다.
 
 ## 하지 않는 것
 
 - 델타 · 바이너리 패치 업데이트. 아티팩트는 통째로 받는다(200 MB 안쪽).
 - 서버 쪽 판단(동적 엔드포인트). R2 는 정적 파일만 두고, 204 로 답하는 서버는 없다.
-- 플러그인 업데이트. 그것은 마켓(MKT-03 · 04)의 일이고 다른 서명 키 · 다른 주기다.
+- 앱 업데이트. 그것은 마켓(MKT-03 · 04)의 일이고 다른 서명 키 · 다른 주기다.
 - 강제 업데이트(사람이 미루지 못하는 판). `minFrom` 은 경로를 정할 뿐, 적용 시점은 늘 사람이다.
 - 자동 다운그레이드. 롤백은 내리기 + 롤포워드다.
 
@@ -359,7 +359,7 @@ idle ──check──▶ checking ──▶ up-to-date ──(4 h)──▶ idl
    canary · beta 는 그 빌드의 커밋 페이지. `release.json` 의 `notes` 는 그 주소이고, `desk.update.notes` 가 연다.
 3. **canary 는 2주 보관한다.** canary 워크플로가 게시할 때마다 14일 지난 canary 판을 인덱스에서 내리고, beta ·
    stable 인덱스에 오르지 않은 판이면 `releases/<v>/` 도 지운다(UPD-20).
-4. **적용은 사람의 몫이다(권장안).** `update:manage` 는 런타임과 CLI 에만 준다. 에이전트와 플러그인은
+4. **적용은 사람의 몫이다(권장안).** `update:manage` 는 런타임과 CLI 에만 준다. 에이전트와 앱은
    `update.changed` 를 구독해 상태를 읽을 수 있고, 체크는 커맨드로 부를 수 있다. `desk.update.apply` 를 사람 아닌
    호출자가 부르면 런타임이 사람에게 먼저 묻는다. CLI 는 같은 OS 사용자의 손이라(ADR 0030) 묻지 않는다.
 

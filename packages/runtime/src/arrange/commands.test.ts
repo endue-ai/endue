@@ -24,7 +24,7 @@ const epoch = Date.parse("2026-11-07T09:00:00.000Z");
 
 const at = (id: string, x: number, y: number, more: Partial<SurfacePlacement> = {}) => ({
   id,
-  plugin: "endue.notes",
+  app: "endue.notes",
   x,
   y,
   w: 400,
@@ -58,7 +58,7 @@ async function desk(keys?: (window: string) => void) {
     place("1", at("pinned", 900, 500, { pinned: true })),
     place("2", at("tomorrow", 700, 300)),
     place("2", at("keys", 20, 30)),
-    // A plugin window no layout places, in its slot: arranging places it.
+    // An app window no layout places, in its slot: arranging places it.
     { op: "adopt", id: "p.counter", title: "Counter" },
     { op: "focus", window: "calendar" },
   ]);

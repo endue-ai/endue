@@ -7,7 +7,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { openShell } from "./shell-helpers";
 
 /** The page's parts outside its windows, as the app's compositor takes them
- * (apps/desk/src/compositor-system.ts' PARTS, without the dialogs and overlays). */
+ * (desktop/desk/src/compositor-system.ts' PARTS, without the dialogs and overlays). */
 const PARTS: ReadonlyArray<readonly [id: string, selector: string]> = [
   ["desk.profiles", '[data-layer="system"] .modes'],
   ["desk.desktops", '[data-layer="system"] .desktops'],

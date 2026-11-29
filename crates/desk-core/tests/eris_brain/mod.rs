@@ -131,7 +131,7 @@ pub fn core_with(
     home: &Path,
     bin: Option<PathBuf>,
 ) -> (Arc<Core>, Receiver<Delivery>) {
-    let dir = home.join("plugins/mail");
+    let dir = home.join("apps/mail");
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>mail</p>").unwrap();
     let manifest = json!({
@@ -143,7 +143,7 @@ pub fn core_with(
             { "id": "example.mail.compose", "title": "New message" },
         ] },
     });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
     let options = BrainOptions {
         retry: Duration::from_millis(50),
         ..BrainOptions::default()
@@ -163,7 +163,7 @@ pub fn core_with(
         };
         core = core.with_local_agents(LocalAgents::new(agents));
     }
-    core.install_plugin(&dir, false);
+    core.install_app(&dir, false);
     let core = Arc::new(core);
     core.route_tools();
     grant(&core, "desk", json!({ "permission": "brain:converse" }));
@@ -200,7 +200,7 @@ pub fn say(core: &Core, text: &str) -> String {
 }
 
 /// The turn's brain.turn data up to its completed or error, answering every cmd.invoked of the
-/// mail plugin with two messages.
+/// mail app with two messages.
 pub fn play(core: &Core, deliveries: &Receiver<Delivery>, turn: &str) -> Vec<Value> {
     let mut steps = Vec::new();
     loop {

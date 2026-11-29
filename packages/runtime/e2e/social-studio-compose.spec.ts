@@ -1,12 +1,12 @@
 import { basename, join } from "node:path";
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// endue.social-studio's Drafts view (plugins/social-studio) on the browser stub over three
+// endue.social-studio's Drafts view (apps/social-studio) on the browser stub over three
 // endue.social accounts with their capabilities: a draft written once, previewed per account,
 // reviewed and published account by account, at 360 px and 900 px in both schemes. Each run writes
 // screenshots of the composer, the review and the outcome to its output folder.
 const SURFACE = '[data-surface="endue.social-studio"]';
-const PLUGIN = join(import.meta.dirname, "../../../plugins/social-studio");
+const APP = join(import.meta.dirname, "../../../apps/social-studio");
 const SIZES = { narrow: { width: 360, height: 720 }, wide: { width: 900, height: 640 } };
 
 test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 900 } });
@@ -20,14 +20,14 @@ const run = (page: Page, command: string, args: Record<string, unknown> = {}) =>
 async function open(page: Page, size: { width: number; height: number }, scheme: "dark" | "light") {
   await page.context().route("**/endue.social-studio/messages/*.json", (route) =>
     route.fulfill({
-      path: join(PLUGIN, "messages", basename(new URL(route.request().url()).pathname)),
+      path: join(APP, "messages", basename(new URL(route.request().url()).pathname)),
     }),
   );
   await page.goto("/social-studio-compose.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   if (scheme === "light") await run(page, "desk.theme.light");
-  await run(page, "desk.plugins.open", { plugin: "endue.social-studio" });
+  await run(page, "desk.apps.open", { app: "endue.social-studio" });
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();
   await page.addStyleTag({

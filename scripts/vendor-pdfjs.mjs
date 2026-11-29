@@ -1,5 +1,5 @@
-// Copies the reader plugin's PDF engine, pdf.js, from the npm package the lockfile pins into
-// plugins/reader/ui/vendor: the minified ES modules, the text and annotation layer rules of its
+// Copies the reader app's PDF engine, pdf.js, from the npm package the lockfile pins into
+// apps/reader/ui/vendor: the minified ES modules, the text and annotation layer rules of its
 // viewer stylesheet, its licence and a VERSIONS file (ADR 0042, as ADR 0037 does for xterm.js).
 // Its test checks the committed copy matches, like codegen-check.
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -8,8 +8,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const PLUGIN = join(ROOT, "plugins/reader");
-export const VENDOR = join(PLUGIN, "ui/vendor");
+export const APP = join(ROOT, "apps/reader");
+export const VENDOR = join(APP, "ui/vendor");
 export const PACKAGE = "pdfjs-dist";
 
 /** The package's files, by the name they get in ui/vendor. */
@@ -22,7 +22,7 @@ export const FILES = {
 /** The viewer stylesheet's top-level rules the reader needs: the text and annotation layers. */
 export const LAYERS = [".textLayer", ".textLayerImages", ".annotationLayer"];
 
-const require = createRequire(join(PLUGIN, "package.json"));
+const require = createRequire(join(APP, "package.json"));
 const packageDir = () => dirname(require.resolve(`${PACKAGE}/package.json`));
 
 export function version() {

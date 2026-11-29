@@ -1,8 +1,8 @@
-//! Search is a core primitive: plugins publish their own documents; only granted callers read them.
+//! Search is a core primitive: apps publish their own documents; only granted callers read them.
 use crate::handler::{Answer, Core, error, io_error, json};
 use crate::perm::Target;
 use desk_bridge::{
-    ErrorCode, Permission, PluginKind, PluginStatus, SearchDocument, SearchHit, SearchKind,
+    AppKind, AppStatus, ErrorCode, Permission, SearchDocument, SearchHit, SearchKind,
     SearchOpenParams, SearchQueryParams, SearchQueryResult, SearchReplaceParams,
     SearchSystemParams,
 };
@@ -23,13 +23,13 @@ pub(crate) struct RecentResults {
 impl Core {
     pub(crate) fn search_replace(&self, caller: &str, params: SearchReplaceParams) -> Answer {
         if !self
-            .plugins()
+            .apps()
             .iter()
-            .any(|p| p.id == caller && p.enabled && p.status == PluginStatus::Ready)
+            .any(|p| p.id == caller && p.enabled && p.status == AppStatus::Ready)
         {
             return Err(error(
                 ErrorCode::PermissionDenied,
-                "Only enabled installed plugins publish documents".into(),
+                "Only enabled installed apps publish documents".into(),
             ));
         }
         let mut ids = HashSet::new();
@@ -76,45 +76,45 @@ impl Core {
         let query = params.query.trim().to_lowercase();
         let words: Vec<_> = query.split_whitespace().collect();
         let mut ranked = Vec::new();
-        let plugins = self.plugins();
+        let apps = self.apps();
         let store = self.store.lock().unwrap_or_else(|e| e.into_inner());
-        for plugin in plugins {
-            let Some(manifest) = plugin.manifest else {
+        for app in apps {
+            let Some(manifest) = app.manifest else {
                 continue;
             };
-            if plugin.status != PluginStatus::Ready
-                || manifest.kind != PluginKind::Ui
-                || plugin.id == "desk.palette"
+            if app.status != AppStatus::Ready
+                || manifest.kind != AppKind::Ui
+                || app.id == "desk.palette"
             {
                 continue;
             }
             let detail = manifest.description.unwrap_or_default();
             let hit = SearchHit {
-                id: format!("plugin:{}", plugin.id),
-                title: manifest.name.unwrap_or_else(|| plugin.id.clone()),
+                id: format!("app:{}", app.id),
+                title: manifest.name.unwrap_or_else(|| app.id.clone()),
                 detail: Some(detail),
-                kind: SearchKind::Plugin,
-                plugin: Some(plugin.id.clone()),
+                kind: SearchKind::App,
+                app: Some(app.id.clone()),
                 command: None,
                 args: None,
             };
-            if let Some(rank) = rank(&hit, &plugin.id, &query, &words) {
+            if let Some(rank) = rank(&hit, &app.id, &query, &words) {
                 ranked.push((rank, hit));
             }
-            if !plugin.enabled {
+            if !app.enabled {
                 continue;
             }
             let docs: Vec<SearchDocument> = store
-                .get(INDEX, &plugin.id)
+                .get(INDEX, &app.id)
                 .and_then(|v| serde_json::from_value(v).ok())
                 .unwrap_or_default();
             for doc in docs {
                 let hit = SearchHit {
-                    id: format!("document:{}:{}", plugin.id, doc.id),
+                    id: format!("document:{}:{}", app.id, doc.id),
                     title: doc.title,
                     detail: doc.detail,
                     kind: SearchKind::Document,
-                    plugin: Some(plugin.id.clone()),
+                    app: Some(app.id.clone()),
                     command: doc.command,
                     args: doc.args,
                 };
@@ -173,7 +173,7 @@ impl Core {
                 } else {
                     SearchKind::File
                 },
-                plugin: None,
+                app: None,
                 command: None,
                 args: None,
             });

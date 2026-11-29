@@ -1,9 +1,9 @@
 /**
  * Where each binding is written (ADR 0118), so a conflict names its source line: keys.yaml's line
  * for the person's (desk.keys reads the file, `keys-file.ts`), the manifest and its contributes.keys
- * index for a plugin's, "core default" for the desk's own.
+ * index for an app's, "core default" for the desk's own.
  */
-import type { KeyBinding, PluginInfo } from "@endue-ai/bridge";
+import type { AppInfo, KeyBinding } from "@endue-ai/bridge";
 import { isSeq, LineCounter, type Node, parseDocument } from "yaml";
 import type { KeyEntry, KeySource } from "./conflicts";
 
@@ -56,7 +56,7 @@ export function personalSources(settings: object): PersonalSources {
 }
 
 export interface SourceFacts {
-  plugins: readonly PluginInfo[];
+  apps: readonly AppInfo[];
   /** The settings layer the person's bindings come from: session (keys.yaml), profile or init. */
   layer: "session" | "profile" | "init" | undefined;
   file?: PersonalFile;
@@ -65,19 +65,19 @@ export interface SourceFacts {
 /** Every layer's bindings, in layer order, each with where it is written. */
 export function withSources(
   defaults: Array<KeyBinding & { owner: string }>,
-  plugins: Array<KeyBinding & { owner: string }>,
+  apps: Array<KeyBinding & { owner: string }>,
   personal: KeyBinding[],
   facts: SourceFacts,
 ): KeyEntry[] {
   const seen = new Map<string, number>();
-  const folder = (owner: string) => facts.plugins.find((p) => p.id === owner)?.folder;
-  const pluginSource = (owner: string): KeySource => {
+  const folder = (owner: string) => facts.apps.find((p) => p.id === owner)?.folder;
+  const appSource = (owner: string): KeySource => {
     const n = seen.get(owner) ?? 0;
     seen.set(owner, n + 1);
     const at = folder(owner);
     return at
-      ? { file: `${at}/plugin.json`, path: `contributes.keys[${n}]` }
-      : { label: `plugin ${owner}`, path: `contributes.keys[${n}]` };
+      ? { file: `${at}/app.json`, path: `contributes.keys[${n}]` }
+      : { label: `app ${owner}`, path: `contributes.keys[${n}]` };
   };
   const personalSource = (i: number): KeySource => {
     const { layer, file } = facts;
@@ -91,7 +91,7 @@ export function withSources(
   };
   return [
     ...defaults.map((entry) => ({ ...entry, source: { label: "core default" } })),
-    ...plugins.map((entry) => ({ ...entry, source: pluginSource(entry.owner) })),
+    ...apps.map((entry) => ({ ...entry, source: appSource(entry.owner) })),
     ...personal.map((entry, i) => ({ ...entry, owner: "person", source: personalSource(i) })),
   ];
 }

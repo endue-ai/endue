@@ -23,7 +23,7 @@
     },
     "MigratedFrom": {
       "description": "The earlier full name (owner.key, from the setting's renamed list) the value in force was read under, because no layer held one under the setting's own name.",
-      "$ref": "../../plugin/v0/contributes.schema.json#/$defs/SettingName"
+      "$ref": "../../app/v0/contributes.schema.json#/$defs/SettingName"
     },
     "SettingsGetRequest": {
       "description": "Read one setting: the caller's own, or another caller's under settings:read.",
@@ -43,7 +43,7 @@
         "key": { "$ref": "#/$defs/SettingKey" },
         "owner": { "$ref": "bridge.schema.json#/$defs/CallerId" },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/SettingsReadPermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/SettingsReadPermission"
         }
       },
       "required": ["key"],
@@ -101,7 +101,7 @@
       "type": "object",
       "properties": {
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/SettingsReadPermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/SettingsReadPermission"
         }
       },
       "additionalProperties": false
@@ -116,7 +116,7 @@
       "additionalProperties": false
     },
     "InvalidSetting": {
-      "description": "A value a layer holds for a setting that fails its declaration, so the layer below is in force instead (for init.yaml, the default). file and line say where the value is written: init.yaml, a profile file or a plugin.json; a value set through settings.set has neither.",
+      "description": "A value a layer holds for a setting that fails its declaration, so the layer below is in force instead (for init.yaml, the default). file and line say where the value is written: init.yaml, a profile file or an app.json; a value set through settings.set has neither.",
       "type": "object",
       "properties": {
         "owner": { "$ref": "bridge.schema.json#/$defs/CallerId" },

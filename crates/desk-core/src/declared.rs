@@ -1,10 +1,10 @@
-//! A plugin is asked for, granted and allowed only what its manifest declares (ADR 0260). The core
-//! reads an installed plugin's `permissions` at every ask (`capped`: perm.request, the calls that ask
+//! An app is asked for, granted and allowed only what its manifest declares (ADR 0260). The core
+//! reads an installed app's `permissions` at every ask (`capped`: perm.request, the calls that ask
 //! by themselves, perm.grant, a prompt's wider offer, a dialog's grant) and at every check, so a
 //! grant kept from before, or one the host made, allows nothing they do not cover. A declared `*`
 //! host or program, or `/**` path, covers any the person names at run time; a scope that itself
 //! holds `*` is never covered, so `*` widens what may be asked, never what is held, and an install
-//! grants no declaration holding `*` or `/**`. Callers the core did not install as plugins (the
+//! grants no declaration holding `*` or `/**`. Callers the core did not install as apps (the
 //! desk, the CLI, agents, MCP servers) are not bounded here.
 
 use desk_bridge::Permission;
@@ -19,7 +19,7 @@ const ANY: &str = "*";
 const ANY_PATH: &str = "/**";
 
 impl Core {
-    /// Whether `caller` is an installed plugin and no permission its manifest declares covers
+    /// Whether `caller` is an installed app and no permission its manifest declares covers
     /// `scope`. Any other caller declares nothing and is not bounded by it.
     pub(crate) fn undeclared(&self, caller: &str, scope: &Permission) -> bool {
         let registry = self.registry();
@@ -27,16 +27,16 @@ impl Core {
         declared.is_some_and(|declared| !declared.iter().any(|d| declares(d, scope)))
     }
 
-    /// What installing `plugin` grants of `permissions`: each one but those that hold a `*` host or
-    /// program or a `/**` path, which say only what the plugin may be asked for at run time.
-    pub(crate) fn grant_installed(&self, plugin: &str, permissions: Vec<Permission>) {
+    /// What installing `app` grants of `permissions`: each one but those that hold a `*` host or
+    /// program or a `/**` path, which say only what the app may be asked for at run time.
+    pub(crate) fn grant_installed(&self, app: &str, permissions: Vec<Permission>) {
         for permission in permissions.into_iter().filter(|p| !open_ended(p)) {
-            self.grant(plugin, permission);
+            self.grant(app, permission);
         }
     }
 }
 
-/// Whether a permission a manifest declares lets its plugin have `scope`: as a grant covers it
+/// Whether a permission a manifest declares lets its app have `scope`: as a grant covers it
 /// (`perm::covers`), and a declared `*` host or program, or `/**` path, covers any, though never a
 /// scope that holds `*` itself.
 pub(crate) fn declares(declared: &Permission, scope: &Permission) -> bool {

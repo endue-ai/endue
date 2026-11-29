@@ -1,7 +1,7 @@
 // User themes in the app's data folder (ADR 0058, docs/ko/theme-requirements.md TC-01). The app hands the
 // core `<data>/themes/` and watches it, and grants the runtime theme:manage: a theme the runtime saves
-// is a folder there, a folder put there by hand is installed, and both are listed by plugin.list as theme
-// plugins, not built in, after a relaunch. browser.reloadSession() quits the app and launches it again
+// is a folder there, a folder put there by hand is installed, and both are listed by app.list as theme
+// apps, not built in, after a relaunch. browser.reloadSession() quits the app and launches it again
 // with the same HOME (support/driver.ts). The spec asks the core as the runtime does, through the
 // `bridge_call` command, caller `desk`, over the desk's native channel.
 import { cpSync, existsSync } from "node:fs";
@@ -16,8 +16,8 @@ const SAVED = "local.e2e-saved";
 const PLACED = "local.e2e-paper";
 const FIXTURE = resolve(dirname(fileURLToPath(import.meta.url)), "../fixtures/theme-e2e-paper");
 
-type Plugin = { id: string; status: string; builtIn: boolean; manifest?: { kind?: string } };
-type Answer = { result?: { plugins?: Plugin[]; plugin?: Plugin }; error?: { message: string } };
+type App = { id: string; status: string; builtIn: boolean; manifest?: { kind?: string } };
+type Answer = { result?: { apps?: App[]; app?: App }; error?: { message: string } };
 /**
  * What the desk puts on the window: its native channel (packages/bridge/src/cef.ts), which answers a
  * call `{ id, cmd, args }` with `{ id, ok }` or `{ id, error }` through `onMessage`.
@@ -58,11 +58,11 @@ function bridge(method: string, params: Record<string, unknown>): Promise<Answer
   );
 }
 
-/** The installed plugin `id` as plugin.list answers it, or undefined. */
-async function listed(id: string): Promise<Plugin | undefined> {
-  const answer = await bridge("plugin.list", { scope: { permission: "plugin:manage" } });
-  if (answer.error) throw new Error(`plugin.list: ${answer.error.message}`);
-  return answer.result?.plugins?.find((plugin) => plugin.id === id);
+/** The installed app `id` as app.list answers it, or undefined. */
+async function listed(id: string): Promise<App | undefined> {
+  const answer = await bridge("app.list", { scope: { permission: "app:manage" } });
+  if (answer.error) throw new Error(`app.list: ${answer.error.message}`);
+  return answer.result?.apps?.find((app) => app.id === id);
 }
 
 const asUserTheme = { status: "ready", builtIn: false, manifest: { kind: "theme" } };
@@ -81,8 +81,8 @@ describe("themes: user themes in the app's data folder", () => {
     };
     const saved = await bridge("theme.save", { manifest, scope: { permission: "theme:manage" } });
     expect(saved.error).toBeUndefined();
-    expect(saved.result?.plugin).toMatchObject(asUserTheme);
-    expect(existsSync(join(themesFolder(), SAVED, "plugin.json"))).toBe(true);
+    expect(saved.result?.app).toMatchObject(asUserTheme);
+    expect(existsSync(join(themesFolder(), SAVED, "app.json"))).toBe(true);
 
     // A folder put there by hand while the app runs is installed by the watch.
     cpSync(FIXTURE, join(themesFolder(), PLACED), { recursive: true });

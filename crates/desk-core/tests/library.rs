@@ -1,28 +1,28 @@
-//! Library plugins: files other plugins import. The desk installs one like any plugin and serves its
+//! Library apps: files other apps import. The desk installs one like any app and serves its
 //! files at `/<id>/<path>`; it has no entry and no surfaces, so nothing ever mounts it, and nothing
-//! turns it off: not `plugin.setEnabled`, not a stored flag, not init.yaml's `plugins.disabled`.
+//! turns it off: not `app.setEnabled`, not a stored flag, not init.yaml's `apps.disabled`.
 
 mod support;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use desk_bridge::{BridgeEvent, ErrorCode, PluginChange, PluginHold, PluginKind, PluginStatus};
-use desk_core::{Core, PluginRegistry};
+use desk_bridge::{AppChange, AppHold, AppKind, AppStatus, BridgeEvent, ErrorCode};
+use desk_core::{AppRegistry, Core};
 use serde_json::json;
-use support::{call, grant, home, plugin_manage, roots};
+use support::{app_manage, call, grant, home, roots};
 
 const LIBRARY: &str = "example.formats";
 const MODULE: &str = "export const answer = 42;\n";
 
 /// A library folder under `parent`: a manifest and one module in `lib/`.
 fn library(parent: &Path) -> PathBuf {
-    let dir = parent.join("plugins/formats");
+    let dir = parent.join("apps/formats");
     fs::create_dir_all(dir.join("lib/codecs")).unwrap();
     fs::write(
-        dir.join("plugin.json"),
+        dir.join("app.json"),
         json!({ "id": LIBRARY, "name": "Formats", "version": "0.1.0", "kind": "library",
-                "description": "Readers other plugins import." })
+                "description": "Readers other apps import." })
         .to_string(),
     )
     .unwrap();
@@ -40,37 +40,37 @@ fn a_library_installs_and_serves_its_files() {
     let core = Core::new(roots(&home));
     let events = core.events().subscribe();
     let dir = library(&home);
-    fs::write(home.join("plugins/beside.txt"), "not the library's").unwrap();
+    fs::write(home.join("apps/beside.txt"), "not the library's").unwrap();
 
-    let info = core.install_plugin(&dir, true);
-    assert_eq!(info.status, PluginStatus::Ready, "{:?}", info.error);
+    let info = core.install_app(&dir, true);
+    assert_eq!(info.status, AppStatus::Ready, "{:?}", info.error);
     let manifest = info.manifest.expect("a ready library has its manifest");
-    assert_eq!(manifest.kind, PluginKind::Library);
+    assert_eq!(manifest.kind, AppKind::Library);
     assert_eq!(manifest.entry, None, "a library has no entry");
     assert!(info.enabled && info.built_in);
-    match events.try_recv().expect("plugin.changed for the install") {
-        BridgeEvent::PluginChanged(changed) => {
-            assert_eq!(changed.data.plugin, LIBRARY);
-            assert_eq!(changed.data.change, PluginChange::Installed);
+    match events.try_recv().expect("app.changed for the install") {
+        BridgeEvent::AppChanged(changed) => {
+            assert_eq!(changed.data.app, LIBRARY);
+            assert_eq!(changed.data.change, AppChange::Installed);
         }
-        other => panic!("expected plugin.changed, got {other:?}"),
+        other => panic!("expected app.changed, got {other:?}"),
     }
 
-    // The plugin scheme serves `/<id>/<path>` from here, as for any plugin.
-    let served = core.plugin_file(LIBRARY, "lib/codecs/index.js").unwrap();
+    // The app scheme serves `/<id>/<path>` from here, as for any app.
+    let served = core.app_file(LIBRARY, "lib/codecs/index.js").unwrap();
     assert_eq!(served, MODULE.as_bytes());
-    assert!(core.plugin_file(LIBRARY, "lib/missing.js").is_err());
-    assert!(core.plugin_file(LIBRARY, "../beside.txt").is_err());
-    assert!(core.plugin_file(LIBRARY, "lib/../../beside.txt").is_err());
+    assert!(core.app_file(LIBRARY, "lib/missing.js").is_err());
+    assert!(core.app_file(LIBRARY, "../beside.txt").is_err());
+    assert!(core.app_file(LIBRARY, "lib/../../beside.txt").is_err());
 
     // The built-in endue.formats is one: its codecs and 7z reader are served the same way.
-    let formats = core.install_plugin(&repo().join("plugins/formats"), true);
+    let formats = core.install_app(&repo().join("apps/formats"), true);
     assert_eq!(formats.id, "endue.formats");
-    assert_eq!(formats.status, PluginStatus::Ready, "{:?}", formats.error);
+    assert_eq!(formats.status, AppStatus::Ready, "{:?}", formats.error);
     let kind = formats.manifest.map(|m| m.kind);
-    assert_eq!(kind, Some(PluginKind::Library));
+    assert_eq!(kind, Some(AppKind::Library));
     for module in ["lib/codecs/index.js", "lib/sevenzip/index.js"] {
-        let bytes = core.plugin_file("endue.formats", module).unwrap();
+        let bytes = core.app_file("endue.formats", module).unwrap();
         assert!(bytes.starts_with(b"// "), "{module} is served");
     }
 }
@@ -79,14 +79,14 @@ fn a_library_installs_and_serves_its_files() {
 fn a_library_is_never_mounted_or_turned_off() {
     let home = home("library-on");
     let init = home.join("init.yaml");
-    fs::write(&init, format!("plugins:\n  disabled: [{LIBRARY}]\n")).unwrap();
-    let store = home.join("plugins.json");
+    fs::write(&init, format!("apps:\n  disabled: [{LIBRARY}]\n")).unwrap();
+    let store = home.join("apps.json");
     fs::write(&store, json!({ "enabled": { LIBRARY: false } }).to_string()).unwrap();
     let core = Core::new(roots(&home))
         .with_init_file(init)
-        .with_plugin_store(store);
+        .with_app_store(store);
 
-    let info = core.install_plugin(&library(&home), true);
+    let info = core.install_app(&library(&home), true);
     assert!(
         info.enabled,
         "neither init.yaml nor a stored flag holds a library off"
@@ -105,14 +105,14 @@ fn a_library_is_never_mounted_or_turned_off() {
     assert_eq!(mounted.code, ErrorCode::PermissionDenied);
     assert_eq!(core.surface_count(), 0);
 
-    // plugin.setEnabled refuses to turn it off, and nothing changes.
-    grant(&core, "desk", plugin_manage());
+    // app.setEnabled refuses to turn it off, and nothing changes.
+    grant(&core, "desk", app_manage());
     let events = core.events().subscribe();
     let off = call(
         &core,
         "desk",
-        "plugin.setEnabled",
-        json!({ "plugin": LIBRARY, "enabled": false, "scope": plugin_manage() }),
+        "app.setEnabled",
+        json!({ "app": LIBRARY, "enabled": false, "scope": app_manage() }),
     )
     .unwrap_err();
     assert_eq!(off.code, ErrorCode::Unsupported);
@@ -121,54 +121,40 @@ fn a_library_is_never_mounted_or_turned_off() {
         "{}",
         off.message
     );
-    assert!(
-        events.try_recv().is_err(),
-        "no plugin.changed: it stayed on"
-    );
+    assert!(events.try_recv().is_err(), "no app.changed: it stayed on");
     let on = call(
         &core,
         "desk",
-        "plugin.setEnabled",
-        json!({ "plugin": LIBRARY, "enabled": true, "scope": plugin_manage() }),
+        "app.setEnabled",
+        json!({ "app": LIBRARY, "enabled": true, "scope": app_manage() }),
     )
     .unwrap();
-    assert_eq!(on["plugin"]["enabled"], true);
+    assert_eq!(on["app"]["enabled"], true);
     assert!(
         events.try_recv().is_err(),
         "turning on what is on changes nothing"
     );
-    let listed = core.plugins();
+    let listed = core.apps();
     assert!(listed.iter().any(|p| p.id == LIBRARY && p.enabled));
 
     // The registry alone keeps it on too, and remembers no flag for it.
-    let mut registry = PluginRegistry::new(Some(home.join("registry.json")));
+    let mut registry = AppRegistry::new(Some(home.join("registry.json")));
     registry.install(&library(&home), true);
-    assert!(
-        registry
-            .hold_off(LIBRARY, PluginHold::Init)
-            .unwrap()
-            .enabled
-    );
+    assert!(registry.hold_off(LIBRARY, AppHold::Init).unwrap().enabled);
     assert!(registry.set_enabled(LIBRARY, false).unwrap().enabled);
     assert!(!home.join("registry.json").exists());
 }
 
 #[test]
-fn plugin_list_reports_the_library_kind() {
+fn app_list_reports_the_library_kind() {
     let home = home("library-list");
     let core = Core::new(roots(&home));
-    core.install_plugin(&library(&home), true);
-    grant(&core, "desk", plugin_manage());
+    core.install_app(&library(&home), true);
+    grant(&core, "desk", app_manage());
 
-    let listed = call(
-        &core,
-        "desk",
-        "plugin.list",
-        json!({ "scope": plugin_manage() }),
-    )
-    .unwrap();
-    let plugins = listed["plugins"].as_array().unwrap();
-    let formats = plugins.iter().find(|p| p["id"] == LIBRARY).unwrap();
+    let listed = call(&core, "desk", "app.list", json!({ "scope": app_manage() })).unwrap();
+    let apps = listed["apps"].as_array().unwrap();
+    let formats = apps.iter().find(|p| p["id"] == LIBRARY).unwrap();
     assert_eq!(formats["status"], "ready");
     assert_eq!(formats["enabled"], true);
     assert_eq!(formats["builtIn"], true);

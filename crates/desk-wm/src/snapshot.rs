@@ -8,11 +8,11 @@
 //! it comes back), its rank in its desktop's stacking order (0 at the back), how it is placed
 //! (normal, floating, snapped, filled), whether it is pinned or in use, its desktop and its tabs
 //! (the contract's `panes`, from when a window split inside: the one in use is the tab it shows).
-//! A plugin window in its slot is on every desktop until it is moved (ADR 0117): it is named once,
+//! An app window in its slot is on every desktop until it is moved (ADR 0117): it is named once,
 //! where it is seen. The desktops carry their pans.
 //!
 //! What the window manager does not hold comes through [`Seen`]: the shell's titles for its own
-//! views and how each plugin's frame is doing. The windows closed recently and the capabilities are
+//! views and how each app's frame is doing. The windows closed recently and the capabilities are
 //! the command's to add; the contract's limits (64 windows, 16 panes, the strings' lengths) hold
 //! here. `tests/scene.rs` and the runtime's `desk-view.scene.test.ts` build one scene and both
 //! must equal the contract's vector `desk-windows-list-scene.json`.
@@ -28,9 +28,9 @@ use serde::{Deserialize, Serialize};
 use crate::coordinates::{is_floating, screen_rect};
 use crate::desk::Desk;
 use crate::math::round;
-use crate::placed::PLUGIN_VIEW;
+use crate::placed::APP_VIEW;
 use crate::types::{Fill, Offset, Placement};
-use crate::window_key::plugin_of;
+use crate::window_key::app_of;
 
 /// The contract's limits (`BrainDesk`).
 const WINDOWS: usize = 64;
@@ -43,7 +43,7 @@ const NAME: usize = 40;
 const TITLE: usize = 200;
 const VIEW: usize = 256;
 
-/// How a plugin's frame is doing, as the runtime knows it (ADR 0134, #39).
+/// How an app's frame is doing, as the runtime knows it (ADR 0134, #39).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Frame {
@@ -66,9 +66,9 @@ pub trait Seen {
         None
     }
 
-    /// How plugin `id`'s frame is doing.
-    fn frame(&self, plugin: &str) -> Frame {
-        let _ = plugin;
+    /// How app `id`'s frame is doing.
+    fn frame(&self, app: &str) -> Frame {
+        let _ = app;
         Frame::Live
     }
 }
@@ -78,8 +78,8 @@ pub struct Unseen;
 
 impl Seen for Unseen {}
 
-/// What the runtime tells a snapshot: the titles of the shell's own views and each plugin frame's
-/// state, by plugin (one not named is live).
+/// What the runtime tells a snapshot: the titles of the shell's own views and each app frame's
+/// state, by app (one not named is live).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Told {
     #[serde(default)]
@@ -93,8 +93,8 @@ impl Seen for Told {
         self.titles.get(view).cloned()
     }
 
-    fn frame(&self, plugin: &str) -> Frame {
-        self.frames.get(plugin).copied().unwrap_or_default()
+    fn frame(&self, app: &str) -> Frame {
+        self.frames.get(app).copied().unwrap_or_default()
     }
 }
 
@@ -120,8 +120,8 @@ fn cut(text: &str, at: usize) -> String {
     text.chars().take(at).collect()
 }
 
-/// A plugin id as the plugin spec writes it (`PluginId`): dotted lower-case words.
-fn is_plugin_id(id: &str) -> bool {
+/// An app id as the app spec writes it (`AppId`): dotted lower-case words.
+fn is_app_id(id: &str) -> bool {
     let parts: Vec<&str> = id.split('.').collect();
     parts.len() >= 2
         && parts.iter().all(|part| {
@@ -185,14 +185,14 @@ impl Desk {
         seen: &dyn Seen,
     ) -> BrainDeskPane {
         let resolved = self.resolve(p, view);
-        // A plugin's later window (ADR 0212) is adopted under its key: the pane names the plugin, and
+        // An app's later window (ADR 0212) is adopted under its key: the pane names the app, and
         // takes the window's title and frame by the key.
-        let key = (resolved.strip_prefix(PLUGIN_VIEW)).filter(|key| is_plugin_id(plugin_of(key)));
-        let plugin = key.map(|key| plugin_of(key).to_owned());
+        let key = (resolved.strip_prefix(APP_VIEW)).filter(|key| is_app_id(app_of(key)));
+        let app = key.map(|key| app_of(key).to_owned());
         let title = match key {
             Some(key) => Some(
                 (self.adopted.iter().find(|a| a.id == key))
-                    .map_or_else(|| plugin_of(key).to_owned(), |a| a.title.clone()),
+                    .map_or_else(|| app_of(key).to_owned(), |a| a.title.clone()),
             ),
             None => seen.title(view),
         };
@@ -200,7 +200,7 @@ impl Desk {
         BrainDeskPane {
             id: (!id.is_empty()).then(|| cut(id, PANE_ID)),
             view: cut(&resolved, VIEW),
-            plugin,
+            app,
             title: title.filter(|t| !t.is_empty()).map(|t| cut(&t, TITLE)),
             focused: yes(Some(id) == in_use),
             asleep: yes(frame == Frame::Asleep),
@@ -234,7 +234,7 @@ impl Desk {
             panes.push(BrainDeskPane {
                 id: None,
                 view: cut(&p.id, VIEW),
-                plugin: None,
+                app: None,
                 title: None,
                 focused: None,
                 asleep: None,

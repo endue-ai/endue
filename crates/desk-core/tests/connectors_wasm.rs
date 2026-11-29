@@ -1,6 +1,6 @@
-//! connector.* over the connector host: Wasm connectors (a copy of examples/plugin-hello-connector)
+//! connector.* over the connector host: Wasm connectors (a copy of examples/app-hello-connector)
 //! feeding the index through the core's `desk:host`, settings checked, secrets kept out of
-//! everything listed and removed on disconnect, instances paused with their plugin, and connections
+//! everything listed and removed on disconnect, instances paused with their app, and connections
 //! across a restart. Syncs run on an explicit tick and a fake clock.
 
 mod layer;
@@ -177,20 +177,20 @@ fn disconnect_clears_the_items_and_the_secrets() {
 }
 
 #[test]
-fn a_connector_plugin_turned_off_pauses_its_instances() {
+fn a_connector_app_turned_off_pauses_its_instances() {
     let desk = Desk::new("connector-paused", None);
     write_at(&desk.home.join("Notes/alpha.md"), "# Alpha", NOW - DAY);
     hello(&desk, true, |_| {});
     notes(&desk, "notes").unwrap();
     desk.tick();
     assert_eq!(desk.items(json!({ "kinds": ["note"] })).len(), 1);
-    desk.grant("desk", json!({ "permission": "plugin:manage" }));
+    desk.grant("desk", json!({ "permission": "app:manage" }));
     let enable = |enabled: bool| {
-        let scope = json!({ "permission": "plugin:manage" });
+        let scope = json!({ "permission": "app:manage" });
         desk.ok(
             "desk",
-            "plugin.setEnabled",
-            json!({ "plugin": HELLO, "enabled": enabled, "scope": scope }),
+            "app.setEnabled",
+            json!({ "app": HELLO, "enabled": enabled, "scope": scope }),
         );
     };
     desk.drain();

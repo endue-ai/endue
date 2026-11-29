@@ -1,5 +1,5 @@
 /** The runtime's public services, independent of its mounting and lifecycle wiring. */
-import type { PluginInfo, ProfileContribution } from "@endue-ai/bridge";
+import type { AppInfo, ProfileContribution } from "@endue-ai/bridge";
 import type { Buffers } from "./buffers";
 import type { Commands } from "./commands";
 import type { Preferences } from "./core/preferences";
@@ -26,29 +26,29 @@ export interface RuntimeProfiles {
   onChange(listener: () => void): () => void;
 }
 
-export interface RuntimePlugins {
-  /** Resolves once the installed plugins are mounted (or the list could not be read). */
+export interface RuntimeApps {
+  /** Resolves once the installed apps are mounted (or the list could not be read). */
   readonly ready: Promise<void>;
   mounted(): string[];
-  /** Send a command to a mounted plugin, for example `command("endue.eris", "state", "thinking")`. */
+  /** Send a command to a mounted app, for example `command("endue.eris", "state", "thinking")`. */
   command(id: string, name: string, args?: unknown): void;
-  /** Take a plugin's surface away for the rest of this session (closing its window does this). */
+  /** Take an app's surface away for the rest of this session (closing its window does this). */
   unmount(id: string): void;
-  /** Open the surface of a plugin that started asleep (#590), as a window placing it asks. */
+  /** Open the surface of an app that started asleep (#590), as a window placing it asks. */
   wake(id: string): void;
   /**
-   * Another window of a running plugin (ADR 0212): its key. `before` hears the key before the
+   * Another window of a running app (ADR 0212): its key. `before` hears the key before the
    * window opens, to ask the window manager for the tab that takes it (ADR 0270).
    */
   another?(id: string, before?: (key: string) => void): string;
   /**
-   * Ask a plugin for its surface's state and keep it for its next page, as an unload does: before
+   * Ask an app for its surface's state and keep it for its next page, as an unload does: before
    * its window moves into or out of an OS window (issue 235), which loads its page again.
    */
   keep?(id: string, surface?: string): Promise<void>;
-  /** The installed plugins as plugin.list said last: empty until it first answers. */
-  listed?(): readonly PluginInfo[];
-  /** Hear each new list of the installed plugins. */
+  /** The installed apps as app.list said last: empty until it first answers. */
+  listed?(): readonly AppInfo[];
+  /** Hear each new list of the installed apps. */
   onListed?(listener: () => void): () => void;
 }
 
@@ -56,25 +56,25 @@ export interface Runtime {
   /** Resolves once the bridge answered and the status line shows the result. */
   readonly ready: Promise<void>;
   readonly shortcuts: ShortcutRouter;
-  readonly plugins: RuntimePlugins | undefined;
-  /** Every command the desk can run: keys, the palette and plugins call these ids. */
+  readonly apps: RuntimeApps | undefined;
+  /** Every command the desk can run: keys, the palette and apps call these ids. */
   readonly commands: Commands;
-  /** Settings in layers: plugin defaults, init.yaml, the active profile, this session. */
+  /** Settings in layers: app defaults, init.yaml, the active profile, this session. */
   readonly settings: Settings;
   readonly preferences: Preferences;
   readonly settingsWindow: SettingsWindow;
-  /** Core and plugin bindings with the person's layer last. */
+  /** Core and app bindings with the person's layer last. */
   readonly keymap: Keymap;
-  /** The buffer list (desk.buffers): plugin surfaces, their buffers and a host's views. */
+  /** The buffer list (desk.buffers): app surfaces, their buffers and a host's views. */
   readonly buffers: Buffers;
-  /** Whether each plugin frame answers the desk, and Wait, Stop and Reload for one that does not (#39). */
+  /** Whether each app frame answers the desk, and Wait, Stop and Reload for one that does not (#39). */
   readonly frames: FrameResponses;
   readonly profiles: RuntimeProfiles;
   /** Run when the person quits what is in progress (desk.keys.quit, Escape by default). */
   onQuit(handler: () => void): () => void;
   /** Keep a host's state in the session record (desk.session); returns a function that drops it. */
   keep(name: string, part: SessionPart): () => void;
-  /** The policies the enabled plugins contribute, as collected last. */
+  /** The policies the enabled apps contribute, as collected last. */
   policy(): PolicySet;
   /** Show a notice in the status line, as desk.notify says; it goes to the history too. */
   notify(input: NoticeInput): Notice;

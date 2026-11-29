@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Package the CEF desk for one target with cargo-packager (#46, ADR 0145), from binaries already built
 // (`cargo build -p desk-shell --bins --release --target T` against the CEF that scripts/cef-fetch.mjs
-// fetched) and the built shell (apps/desk/dist):
+// fetched) and the built shell (desktop/desk/dist):
 // - macOS: `endue.app` with the CEF framework and the five helper apps in Contents/Frameworks,
 //   signed inside out by scripts/cef-sign-macos.sh (ad-hoc without APPLE_SIGNING_IDENTITY) before the
 //   .dmg is made, notarised and stapled when the Apple credentials are set; then the .app.tar.gz.
@@ -9,7 +9,7 @@
 //   signed through DESK_WINDOWS_SIGN_COMMAND (cargo-packager's signCommand, `%1` the file) when set.
 // - Linux: the executable and CEF's files in /usr/lib/endue-desk, a launcher in /usr/bin; a .deb
 //   and an AppImage. libcef.so ships stripped.
-// Every package carries the built-in plugins (git's plugins/ without tests) beside the shell (#47).
+// Every package carries the built-in apps (git's apps/ without tests) beside the shell (#47).
 // Outputs land in <out>/bundle/{macos,dmg,nsis,msi,deb,appimage}/, the layout
 // scripts/release-collect.mjs reads. `--dry-run` prints the config and touches nothing; `--formats`
 // makes some of the target's formats only (`app`: the .app and .app.tar.gz without a disk image).
@@ -34,6 +34,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { plan, readPin } from "./cef-fetch.mjs";
 import {
+  appFiles,
   bundleFolder,
   HELPER,
   helperApps,
@@ -42,7 +43,6 @@ import {
   osOf,
   PACKAGER,
   packagerConfig,
-  pluginFiles,
   ROOT,
 } from "./cef-package/config.mjs";
 import { stageWindowsTemplates } from "./cef-package/windows.mjs";
@@ -78,7 +78,7 @@ export function resolveRun(args, env = process.env) {
     stage: join(out, "stage"),
     bundle: join(out, "bundle"),
     cef: plan(pin, target, cefPath).dir,
-    dist: join(ROOT, "apps/desk/dist"),
+    dist: join(ROOT, "desktop/desk/dist"),
   };
   const os = osOf(target);
   const app = join(
@@ -136,17 +136,16 @@ function stageHelpers(r) {
   }
 }
 
-/** A copy of the built-in plugins the package carries (`pluginFiles`): what git tracks, no tests. */
-export function stagePlugins(stage, root = ROOT) {
-  const listed = spawnSync("git", ["ls-files", "-z", "--", "plugins"], {
+/** A copy of the built-in apps the package carries (`appFiles`): what git tracks, no tests. */
+export function stageApps(stage, root = ROOT) {
+  const listed = spawnSync("git", ["ls-files", "-z", "--", "apps"], {
     cwd: root,
     encoding: "utf8",
   });
-  if (listed.status !== 0)
-    throw new Error(`git ls-files plugins: ${listed.stderr || listed.error}`);
-  const files = pluginFiles(listed.stdout.split("\0").filter(Boolean));
-  if (files.length === 0) throw new Error("no built-in plugins to package");
-  const into = join(stage, "plugins");
+  if (listed.status !== 0) throw new Error(`git ls-files apps: ${listed.stderr || listed.error}`);
+  const files = appFiles(listed.stdout.split("\0").filter(Boolean));
+  if (files.length === 0) throw new Error("no built-in apps to package");
+  const into = join(stage, "apps");
   rmSync(into, { recursive: true, force: true });
   for (const file of files) {
     const to = join(stage, file);
@@ -250,7 +249,7 @@ export function packageCef(r) {
   for (const dir of [r.paths.out, r.paths.stage, r.paths.bundle])
     rmSync(dir, { recursive: true, force: true });
   mkdirSync(r.paths.stage, { recursive: true });
-  stagePlugins(r.paths.stage);
+  stageApps(r.paths.stage);
   if (r.os === "macos") {
     need(join(r.paths.binaries, HELPER), "the helper's release build");
     stageHelpers(r);

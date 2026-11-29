@@ -1,4 +1,4 @@
-import type { PluginInfo } from "@endue-ai/bridge";
+import type { AppInfo } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { resolveBindings } from "./conflicts";
 import { lintLines } from "./report";
@@ -17,9 +17,9 @@ const text = [
 
 const notes = {
   id: "example.notes",
-  folder: "/desk/plugins/notes",
+  folder: "/desk/apps/notes",
   manifest: { id: "example.notes", version: "0.1.0", kind: "ui" },
-} as unknown as PluginInfo;
+} as unknown as AppInfo;
 
 describe("where a binding is written", () => {
   it("finds the line of each binding in keys.yaml", () => {
@@ -41,29 +41,29 @@ describe("where a binding is written", () => {
         { key: "Mod+K", command: "desk.theme.toggle" },
       ],
       {
-        plugins: [notes],
+        apps: [notes],
         layer: "session",
         file: { file: "~/.desk/keys.yaml", lines: bindingLines(text) },
       },
     );
     expect(entries.map((e) => [e.owner, e.source])).toEqual([
       ["desk", { label: "core default" }],
-      ["example.notes", { file: "/desk/plugins/notes/plugin.json", path: "contributes.keys[0]" }],
-      ["example.notes", { file: "/desk/plugins/notes/plugin.json", path: "contributes.keys[1]" }],
-      ["example.todo", { label: "plugin example.todo", path: "contributes.keys[0]" }],
+      ["example.notes", { file: "/desk/apps/notes/app.json", path: "contributes.keys[0]" }],
+      ["example.notes", { file: "/desk/apps/notes/app.json", path: "contributes.keys[1]" }],
+      ["example.todo", { label: "app example.todo", path: "contributes.keys[0]" }],
       ["person", { file: "~/.desk/keys.yaml", line: 3 }],
       ["person", { file: "~/.desk/keys.yaml", line: 6 }],
     ]);
     const { conflicts } = resolveBindings(entries, "mac");
     expect(lintLines(conflicts, { platform: "mac" })).toEqual([
       "core default: info: ⌘K for desk.palette.open (core default) is replaced by desk.theme.toggle (~/.desk/keys.yaml:6)",
-      "/desk/plugins/notes/plugin.json contributes.keys[1]: info: ⌘K ⌘S for example.notes.save-all (/desk/plugins/notes/plugin.json contributes.keys[1]) cannot be reached: ⌘K runs desk.theme.toggle (~/.desk/keys.yaml:6)",
+      "/desk/apps/notes/app.json contributes.keys[1]: info: ⌘K ⌘S for example.notes.save-all (/desk/apps/notes/app.json contributes.keys[1]) cannot be reached: ⌘K runs desk.theme.toggle (~/.desk/keys.yaml:6)",
     ]);
   });
 
   it("says the layer when the person's bindings come from init.yaml or a profile", () => {
     const [entry] = withSources([], [], [{ key: "Mod+J", command: "desk.keys.list" }], {
-      plugins: [],
+      apps: [],
       layer: "init",
     });
     expect(entry?.source).toEqual({ label: "init.yaml desk.keys.bindings[0]" });

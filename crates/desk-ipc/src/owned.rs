@@ -1,7 +1,7 @@
 //! Who on the socket hears a core event (ADR 0262). An event the core addresses goes only to the
 //! connections whose caller it names. An owned event (a turn, a watch, a data subscription, a
 //! process, a socket, a web view) goes only to the connection whose call started it, which its
-//! answer names, as the runtime routes them to plugins (`packages/runtime/src/owners.ts`): the core
+//! answer names, as the runtime routes them to apps (`packages/runtime/src/owners.ts`): the core
 //! sends most of these to nobody in particular. A command's answer goes to the callers named in it.
 //! Every `cli` connection is the same caller, so what one of them started for `cli` is keyed too
 //! (#377): a command it ran answers only that connection, and its capture's frames reach only it,

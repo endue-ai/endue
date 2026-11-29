@@ -1,6 +1,6 @@
 /**
  * The design system studio (ADR 0090, docs/ko/design-system-requirements.md DS): a system window of the
- * main UI beside the theme studio, not a plugin. Its gallery shows the endue design system and every
+ * main UI beside the theme studio, not an app. Its gallery shows the endue design system and every
  * installed one as cards whose specimen is drawn with the card's own component tokens; the focused or
  * hovered card is previewed on the whole desk, Enter or a click applies it, and Escape (or closing) puts
  * back what was in force. The editor (editor.ts) tunes a copy, Describe (describe.ts) makes one from a

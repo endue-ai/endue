@@ -4,7 +4,7 @@ import { renderTree } from "./render-tree";
 async function open(page: Page, query = "") {
   await page.goto(`/edges.html${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await expect(page.locator(".desk-surface")).toHaveCount(query ? 7 : 6);
   await page.evaluate(() => window.__desk.clock.advance(1000));
 }
@@ -15,7 +15,7 @@ const box = async (page: Page, id: string) => {
   return rect;
 };
 
-test("the built-in plugins sit on the desk's edges and the rest side by side", async ({ page }) => {
+test("the built-in apps sit on the desk's edges and the rest side by side", async ({ page }) => {
   await open(page);
   const sidebar = await box(page, "endue.sidebar");
   const eris = await box(page, "endue.eris");
@@ -50,8 +50,8 @@ test("an edge goes away with its last surface, and the surfaces take the room ba
   const before = await page.locator(".desk-surfaces").boundingBox();
   await page.evaluate(() =>
     window.__desk.stub.emit({
-      event: "plugin.changed",
-      data: { plugin: "endue.dock", change: "disabled", revision: 1 },
+      event: "app.changed",
+      data: { app: "endue.dock", change: "disabled", revision: 1 },
     }),
   );
   await expect(page.locator('[data-surface="endue.dock"]')).toHaveCount(0);
@@ -61,7 +61,7 @@ test("an edge goes away with its last surface, and the surfaces take the room ba
   await expect(page.locator(".desk-edge--right .desk-surface")).toHaveCount(2);
 });
 
-test("a plugin named in desk.roles takes its edge's place alone, and turning it off removes that edge", async ({
+test("an app named in desk.roles takes its edge's place alone, and turning it off removes that edge", async ({
   page,
 }) => {
   await open(page, "?roles=1");
@@ -77,11 +77,11 @@ test("a plugin named in desk.roles takes its edge's place alone, and turning it 
 
   // The named provider turned off: its edge goes, and the other provider does not come back.
   await page.evaluate(async () => {
-    const info = window.__deskPlugins.find((p) => p.id === "test.dock");
+    const info = window.__deskApps.find((p) => p.id === "test.dock");
     if (info) info.enabled = false;
     window.__desk.stub.emit({
-      event: "plugin.changed",
-      data: { plugin: "test.dock", change: "disabled", revision: 1 },
+      event: "app.changed",
+      data: { app: "test.dock", change: "disabled", revision: 1 },
     });
   });
   await expect(page.locator(".desk-edge--bottom")).toHaveCount(0);

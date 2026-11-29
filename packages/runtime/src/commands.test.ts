@@ -8,7 +8,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { CommandError, Commands } from "./commands";
 
-/** A runtime-side Commands on a stub core that keeps the registry, and a client for plugins. */
+/** A runtime-side Commands on a stub core that keeps the registry, and a client for apps. */
 function setup(): { commands: Commands; client: BridgeClient; registry: StubCommands } {
   const registry = stubCommands((event: BridgeEvent) => stub.emit(event));
   const stub = browserStub({ ...registry.handlers });
@@ -16,26 +16,26 @@ function setup(): { commands: Commands; client: BridgeClient; registry: StubComm
   return { commands: new Commands(client), client, registry };
 }
 
-/** A plugin that provides `id` and answers every invocation with `answer(args)`. */
+/** An app that provides `id` and answers every invocation with `answer(args)`. */
 async function provide(
   client: BridgeClient,
-  plugin: string,
+  app: string,
   id: string,
   answer: (args: unknown) => unknown,
 ) {
-  await client.call("cmd.register", { id, title: id }, { caller: plugin });
+  await client.call("cmd.register", { id, title: id }, { caller: app });
   client.onEvent((event) => {
     if (event.event !== "cmd.invoked" || event.data.id !== id) return;
     const { invocationId, args } = event.data;
     void Promise.resolve()
       .then(() => answer(args))
       .then(
-        (result) => client.call("cmd.answer", { invocationId, result }, { caller: plugin }),
+        (result) => client.call("cmd.answer", { invocationId, result }, { caller: app }),
         (e: Error) =>
           client.call(
             "cmd.answer",
             { invocationId, error: { code: "cancelled", message: e.message } },
-            { caller: plugin },
+            { caller: app },
           ),
       );
   });
@@ -95,11 +95,11 @@ describe("Commands", () => {
       { id: "example.notes.share", title: "Share", irreversible: true },
       { caller: "example.notes" },
     );
-    const { commands: plugin } = await client.call("cmd.list", {
+    const { commands: app } = await client.call("cmd.list", {
       scope: { permission: "cmd:invoke", ids: ["example.notes.share"] },
     });
-    expect(plugin).toHaveLength(1);
-    expect(plugin[0]?.irreversible).toBeUndefined();
+    expect(app).toHaveLength(1);
+    expect(app[0]?.irreversible).toBeUndefined();
   });
 
   it("knows which registered commands only read, as a proposed view's source must (ADR 0367)", async () => {
@@ -138,7 +138,7 @@ describe("Commands", () => {
     expect(commands.has("desk.buffers.next")).toBe(false);
   });
 
-  it("runs a plugin's command and hands back its answer", async () => {
+  it("runs an app's command and hands back its answer", async () => {
     const { commands, client } = setup();
     await provide(client, "example.notes", "example.notes.new", (args) => ({ made: args }));
     await commands.settled();
@@ -151,7 +151,7 @@ describe("Commands", () => {
     expect(runs).toEqual([{ id: "example.notes.new", args: { title: "a" }, ok: true }]);
   });
 
-  it("tells a built-in which plugin invoked it", async () => {
+  it("tells a built-in which app invoked it", async () => {
     const { commands, client } = setup();
     commands.define("desk.buffers.open", {
       title: "Open",

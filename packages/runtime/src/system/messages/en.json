@@ -45,7 +45,7 @@
   "system.shortcuts.removeOne": "Remove a shortcut",
   "system.shortcuts.find": "Find an app or a command",
   "system.shortcuts.desk": "endue",
-  "system.shortcuts.plugins": "Apps",
+  "system.shortcuts.apps": "Apps",
   "system.shortcuts.commands": "Commands",
   "system.shortcuts.none": "Nothing matches “{typed}”",
   "system.shortcuts.full": "The bar holds {n} shortcuts at most",

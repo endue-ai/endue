@@ -7,9 +7,9 @@
       "at": "2026-10-29T09:00:00Z",
       "channel": "core",
       "level": "error",
-      "message": "The plugin endue.dock failed to load.",
+      "message": "The app endue.dock failed to load.",
       "fields": {
-        "plugin": "endue.dock"
+        "app": "endue.dock"
       }
     }
   }

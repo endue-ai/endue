@@ -1,6 +1,6 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// The table form of endue.database (plugins/database/ui/features/table-design/) on the fixture's
+// The table form of endue.database (apps/database/ui/features/table-design/) on the fixture's
 // scripted PostgreSQL connection `fixture-pg` (the shop, its designs answered by
 // table-design-fixture.ts): a new table from a schema's menu (`o`) and its CREATE growing as columns
 // are added, a table's form from its menu inside the page at two sizes, the script written as a name
@@ -26,7 +26,7 @@ const resize = (page: Page, { width, height }: Size) =>
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() => {
     window.__desk.runtime.commands.define("desk.palette.pick", {
       title: "Pick",
@@ -40,7 +40,7 @@ async function open(page: Page) {
     });
   });
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   await expect(iframe(page)).toBeVisible();
   await resize(page, LARGE);

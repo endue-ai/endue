@@ -2,7 +2,7 @@ import { expect, type Frame, type Page, test } from "@playwright/test";
 
 // What a check of the real app found in endue.database (#564), on the fixture page: the grid's
 // sticky header never draws over the value viewer or the pending-changes preview (the fixture's
-// PostgreSQL table public.items, plugins/database/tests/fixtures-pg.ts), the connection form's Test
+// PostgreSQL table public.items, apps/database/tests/fixtures-pg.ts), the connection form's Test
 // result shows without scrolling, and Check the clients fits the footer's one line.
 const SURFACE = '[data-surface="endue.database"]';
 type Size = { width: number; height: number };
@@ -14,9 +14,9 @@ const iframe = (page: Page) => page.locator(`${SURFACE} iframe`);
 async function open(page: Page, size: Size) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   await expect(iframe(page)).toBeVisible();
   // The surface (its title bar and border) grows with the frame, so nothing clips the frame.

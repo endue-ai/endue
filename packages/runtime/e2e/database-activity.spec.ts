@@ -1,7 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// The server's activity in endue.database (plugins/database/ui/features/activity/) on the fixture's
-// scripted PostgreSQL connection `warehouse` (plugins/database/tests/activity-fixture.ts): the
+// The server's activity in endue.database (apps/database/ui/features/activity/) on the fixture's
+// scripted PostgreSQL connection `warehouse` (apps/database/tests/activity-fixture.ts): the
 // sessions, who waits for whom and the locks inside the page at two sizes, and a cancel from the
 // panel that asks first (a desk command stands in for the palette and answers yes) and reads again.
 const SURFACE = '[data-surface="endue.database"]';
@@ -25,9 +25,9 @@ const resize = (page: Page, { width, height }: Size) =>
 async function open(page: Page, size: Size) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   await expect(iframe(page)).toBeVisible();
   await resize(page, size);

@@ -1,6 +1,6 @@
-//! Ported from `packages/runtime/src/surface/tiling.test.ts` (the slots of unplaced plugin windows,
+//! Ported from `packages/runtime/src/surface/tiling.test.ts` (the slots of unplaced app windows,
 //! ADR 0040), the tile grid and the cascade of `arrange/geometry.test.ts` (ADR 0116), and
-//! `shell/windows.test.ts`'s case of a plugin window arriving on a panned canvas.
+//! `shell/windows.test.ts`'s case of an app window arriving on a panned canvas.
 
 use std::collections::BTreeSet;
 
@@ -60,7 +60,7 @@ mod normal_and_floating_windows {
     use super::*;
 
     #[test]
-    fn a_plugin_window_arriving_on_a_panned_canvas_takes_its_slot_in_sight() {
+    fn a_app_window_arriving_on_a_panned_canvas_takes_its_slot_in_sight() {
         let pan = Offset::new(-500.0, -300.0);
         let adopted = [Adopted {
             id: "p.a".into(),

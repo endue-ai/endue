@@ -1,6 +1,6 @@
 /**
  * The which-key overlay (ADR 0118): while a prefix is pending it lists every continuation, takes the
- * keyboard focus (so the plain keys a plugin frame would keep reach the desk), and gives the focus
+ * keyboard focus (so the plain keys an app frame would keep reach the desk), and gives the focus
  * back to where it was when the wait ends, before the command runs. It is mounted only while a
  * prefix is pending, so the desk's render tree is unchanged otherwise.
  */

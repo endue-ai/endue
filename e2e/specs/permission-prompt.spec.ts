@@ -23,7 +23,7 @@ const PALETTE = "main.desk-palette";
 const MOD = process.platform === "darwin" ? { meta: true } : { ctrl: true };
 
 interface Stats {
-  surfaces: Record<string, { plugin: string; rect: number[] | null; pieces: number[][] }>;
+  surfaces: Record<string, { app: string; rect: number[] | null; pieces: number[][] }>;
 }
 
 type Answer = { granted: boolean; grant?: { duration: string }; reason?: string };
@@ -47,7 +47,7 @@ async function ask(host: string): Promise<Answer> {
 async function overlay(): Promise<{ host: string; rect: number[] | null; shown: boolean }> {
   const { surfaces } = await shellCommand<Stats>("compositor_stats");
   const [host, placed] =
-    Object.entries(surfaces).find(([, s]) => s.plugin === PERMISSIONS) ?? ([] as never[]);
+    Object.entries(surfaces).find(([, s]) => s.app === PERMISSIONS) ?? ([] as never[]);
   if (!host || !placed) throw new Error(`${PERMISSIONS} has no surface`);
   return { host, rect: placed.rect, shown: placed.pieces.length > 0 };
 }
@@ -152,7 +152,7 @@ describe("a permission question always reaches the person", () => {
       granted: false,
       reason: "refused-earlier",
     });
-    await run("desk.plugins.open", { plugin: PERMISSIONS });
+    await run("desk.apps.open", { app: PERMISSIONS });
     await until("the list never showed", async () => (await overlay()).shown);
     await inFrame(PERMISSIONS, async () => {
       await expect($("#refused")).toBeDisplayed();

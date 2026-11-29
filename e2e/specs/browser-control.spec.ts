@@ -88,7 +88,7 @@ describe("the Browser, read and operated by the desk's assistant (ADR 0272)", ()
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
     origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     await shellReady();
-    await run("desk.plugins.open", { plugin: BROWSER });
+    await run("desk.apps.open", { app: BROWSER });
     await windowUntil(BROWSER, (w) => w.focused === true, "the Browser's window is in use");
   });
 

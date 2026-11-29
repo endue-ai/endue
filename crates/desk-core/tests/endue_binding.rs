@@ -1,4 +1,4 @@
-//! The endue connector binding (ADR 0409) over a fixture plugin whose tools are made up
+//! The endue connector binding (ADR 0409) over a fixture app whose tools are made up
 //! (`gadget__thing_read`, `gadget__thing_send`), so no network's name, field or limit is in the core:
 //! its instances are the account's connectors that offer every tool, a sync maps what the read tool
 //! answers into items, and its command calls the send tool, all with the desk's own key (ADR 0407)
@@ -325,7 +325,7 @@ fn with_the_feature_off_instances_are_paused_and_say_how_to_turn_it_on() {
 }
 
 #[test]
-fn removing_the_plugin_removes_its_instances_items_and_store() {
+fn removing_the_app_removes_its_instances_items_and_store() {
     let fake = FakePlatform::start();
     let a = gadget(&fake, "Studio A", &BOTH);
     pages(&fake, &a, vec![page(json!([thing("t1", "Hello")]), None)]);
@@ -333,7 +333,7 @@ fn removing_the_plugin_removes_its_instances_items_and_store() {
     turn_on(&desk);
     desk.tick();
     assert_eq!(entries(&desk, &a).len(), 1);
-    assert!(desk.core.remove_plugin(GADGET));
+    assert!(desk.core.remove_app(GADGET));
     assert!(entries(&desk, &a).is_empty());
     assert!(!desk.connectors().iter().any(|c| c["id"] == GADGET));
     let store = std::fs::read_to_string(desk.data.join("store.json")).unwrap_or_default();
@@ -342,7 +342,7 @@ fn removing_the_plugin_removes_its_instances_items_and_store() {
 }
 
 #[test]
-fn the_plugin_needs_no_net_fetch() {
+fn the_app_needs_no_net_fetch() {
     let fake = FakePlatform::start();
     let a = gadget(&fake, "Studio A", &BOTH);
     pages(&fake, &a, vec![page(json!([thing("t1", "Hello")]), None)]);

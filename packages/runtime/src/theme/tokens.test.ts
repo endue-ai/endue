@@ -2,8 +2,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BridgeClient } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
-import desk from "../../../../plugins/theme/plugin.json";
-import amber from "../../../../plugins/theme-amber/plugin.json";
+import desk from "../../../../apps/theme/app.json";
+import amber from "../../../../apps/theme-amber/app.json";
 import type { PolicySet } from "../policy";
 import { type InstalledTheme, resolveTheme, type ThemeState } from "../theme";
 import { tokenPublisher, tokenTable } from "./tokens";
@@ -108,7 +108,7 @@ describe("theme.tokens", () => {
     const path = join(VECTORS, file);
     if (process.env.UPDATE_VECTORS === "1")
       writeFileSync(path, `${JSON.stringify(vector, null, 2)}\n`);
-    // A token change in @endue-ai/ui or a theme plugin shows here: UPDATE_VECTORS=1 rewrites them.
+    // A token change in @endue-ai/ui or a theme app shows here: UPDATE_VECTORS=1 rewrites them.
     expect(JSON.parse(readFileSync(path, "utf8"))).toEqual(vector);
   });
 });

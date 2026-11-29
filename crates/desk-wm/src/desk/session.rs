@@ -80,7 +80,7 @@ impl Desk {
     }
 
     /// The session record as it was saved: the desktop in front (an id, or a position before ADR
-    /// 0117), each desktop's pan, the drawer (items dated by a clock dated `now`) and the plugin
+    /// 0117), each desktop's pan, the drawer (items dated by a clock dated `now`) and the app
     /// windows' slots, so each comes back on the slot and at the pan it had (#76).
     pub fn restore_session(
         &mut self,
@@ -138,7 +138,7 @@ fn slots_of(value: &Value) -> BTreeMap<String, Slot> {
     slots
 }
 
-/// The windows back on the slot and at the pan they had (#76): at start the plugins mount in their
+/// The windows back on the slot and at the pan they had (#76): at start the apps mount in their
 /// own order, each on the first slot left free. A window the save did not hold keeps its slot, or
 /// takes a free one when a window that came back had it.
 fn slotted(adopted: &[Adopted], slots: &BTreeMap<String, Slot>) -> Vec<Adopted> {

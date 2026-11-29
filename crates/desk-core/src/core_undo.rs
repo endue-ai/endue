@@ -13,11 +13,11 @@
 use std::collections::VecDeque;
 use std::sync::MutexGuard;
 
+use desk_app_host::rfc3339;
 use desk_bridge::{
     BridgeError, BridgeEvent, CmdRedoParams, CmdRedoResult, CmdUndoParams, CmdUndoResult,
     CmdUndoneData, CmdUndoneEvent, ErrorCode, EventName, Permission, UndoEntry,
 };
-use desk_plugin_host::rfc3339;
 use serde_json::{Map, Value, json};
 
 use crate::core_cmd::Kind;

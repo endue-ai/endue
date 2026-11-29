@@ -21,12 +21,12 @@
       "properties": {
         "names": {
           "type": "array",
-          "items": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/EventName" },
+          "items": { "$ref": "../../app/v0/permission.schema.json#/$defs/EventName" },
           "minItems": 1,
           "uniqueItems": true
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/EventsSubscribePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/EventsSubscribePermission"
         }
       },
       "required": ["names", "scope"],

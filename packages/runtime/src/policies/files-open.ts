@@ -1,5 +1,5 @@
 /**
- * Which plugin opens a file, and under which name (desk.files, #162 findings 10 and 12). The rules
+ * Which app opens a file, and under which name (desk.files, #162 findings 10 and 12). The rules
  * (`contributes.files`, auto-mode-alist) name the opener; a file no rule names opens in the desk's
  * fallbacks, as Emacs's fundamental-mode: a name without an extension (README, Makefile, .zshrc) as
  * text first, then `desk.files.fallback`, whose view reads the format from the first bytes and shows
@@ -21,22 +21,22 @@ export function opener(rules: PolicySet["files"], path: string): string | undefi
   const exact = rules.find((rule) => globMatch(rule.pattern, subject(rule.pattern)));
   const folded = (pattern: string) =>
     globMatch(pattern.toLowerCase(), subject(pattern).toLowerCase());
-  return (exact ?? rules.find((rule) => folded(rule.pattern)))?.plugin;
+  return (exact ?? rules.find((rule) => folded(rule.pattern)))?.app;
 }
 
 /** Whether a file name has an extension: a dot after its first character (`.zshrc` has none). */
 export const hasExtension = (name: string) => name.lastIndexOf(".") > 0;
 
 /**
- * The plugins that may open `path`, to try in turn: the one its rule names; for a file no rule
- * names, the text opener (the plugin `.txt` files open with) when the name has no extension, then
- * `fallback`. Only installed plugins; none when nothing may open it.
+ * The apps that may open `path`, to try in turn: the one its rule names; for a file no rule
+ * names, the text opener (the app `.txt` files open with) when the name has no extension, then
+ * `fallback`. Only installed apps; none when nothing may open it.
  */
 export function openers(
   rules: PolicySet["files"],
   path: string,
   fallback: string,
-  installed: (plugin: string) => boolean,
+  installed: (app: string) => boolean,
 ): string[] {
   const ruled = opener(rules, path);
   if (ruled) return [ruled];
@@ -84,12 +84,12 @@ export const folderRead = (path: string) => ({
 /** What agents read of desk.files.open (ADR 0088). */
 export const OPEN_FOR_AGENTS: AgentSpec = {
   description:
-    "Open a file on the desk for the person, in the plugin that opens its kind (plugin names another); answers its buffer id.",
+    "Open a file on the desk for the person, in the app that opens its kind (app names another); answers its buffer id.",
   args: {
     type: "object",
     properties: {
       path: { type: "string", minLength: 1, description: "A bridge path, such as ~/Notes/a.md" },
-      plugin: { type: "string", minLength: 1 },
+      app: { type: "string", minLength: 1 },
     },
   },
 };

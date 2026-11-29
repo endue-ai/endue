@@ -1,5 +1,5 @@
 //! `desk inspect [section]` against a scripted server on `DESK_SOCKET` that answers what the inspector
-//! plugin's tests answer (`plugins/inspector/tests/golden/answers.json`): the CLI makes the plugin's
+//! app's tests answer (`apps/inspector/tests/golden/answers.json`): the CLI makes the app's
 //! calls and prints what its Export JSON gives (`export.txt`), byte for byte.
 #![cfg(unix)]
 
@@ -12,8 +12,8 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::{Value, json};
 
-const ANSWERS: &str = include_str!("../../../plugins/inspector/tests/golden/answers.json");
-const EXPORT: &str = include_str!("../../../plugins/inspector/tests/golden/export.txt");
+const ANSWERS: &str = include_str!("../../../apps/inspector/tests/golden/answers.json");
+const EXPORT: &str = include_str!("../../../apps/inspector/tests/golden/export.txt");
 const INSPECT: &str = "desk.inspect.open";
 
 static COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -140,8 +140,8 @@ fn inspect_prints_what_export_json_gives() {
             core("cmd.recent", "perm:manage"),
             core("perm.list", "perm:manage"),
             runtime("settings"),
-            core("plugin.list", "plugin:manage"),
-            core("plugin.stats", "perm:manage"),
+            core("app.list", "app:manage"),
+            core("app.stats", "perm:manage"),
         ]
     );
 

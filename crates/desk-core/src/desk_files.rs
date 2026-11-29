@@ -1,5 +1,5 @@
 //! The files that make a desk (ADR 0079): the person's desk folder, `~/.desk` (init.yaml,
-//! profiles/<id>.yaml, keys.yaml, views/<id>.yaml, plugins.lock), and the desk's data folder (its
+//! profiles/<id>.yaml, keys.yaml, views/<id>.yaml, apps.lock), and the desk's data folder (its
 //! state files). `desk doctor` lists them with who writes them, their size and whether they read
 //! as their spec says; `desk export` and `desk import` carry the desk folder and, asked, the data
 //! files that are safe to carry. Problems name the line where the YAML says it.
@@ -15,7 +15,7 @@ use crate::init::{Step, line_of};
 use crate::manifest::schema_registry;
 
 /// The desk folder's single files an export carries, by path under `~/.desk`.
-pub const DESK_FILES: [&str; 3] = ["init.yaml", "keys.yaml", "plugins.lock"];
+pub const DESK_FILES: [&str; 3] = ["init.yaml", "keys.yaml", "apps.lock"];
 /// The desk folder's folders whose YAML files an export carries.
 pub const DESK_FOLDERS: [&str; 2] = ["profiles", "views"];
 /// The data files `--with-data` carries: never secrets.json (connector credentials), account.json
@@ -24,7 +24,7 @@ pub const DATA_FILES: [&str; 5] = [
     "store.json",
     "grants.json",
     "settings.json",
-    "plugins.json",
+    "apps.json",
     "brain.json",
 ];
 
@@ -82,7 +82,7 @@ pub fn desk_files(home: &Path, data: &Path) -> Vec<DeskFile> {
         .into_iter()
         .map(|rel| {
             let path = desk.join(&rel);
-            let owner = if rel == Path::new("plugins.lock") {
+            let owner = if rel == Path::new("apps.lock") {
                 Owner::Desk
             } else {
                 Owner::Person
@@ -150,7 +150,7 @@ pub fn check_desk_file(rel: &Path, path: &Path) -> FileState {
                 Err(e) => FileState::Invalid(e.to_string()),
             };
         }
-        "plugins.lock" => "https://endue.ai/specs/init/v0/lock.schema.json#/$defs/PluginsLock",
+        "apps.lock" => "https://endue.ai/specs/init/v0/lock.schema.json#/$defs/AppsLock",
         _ => return FileState::Unchecked,
     };
     yaml_state(&text, schema)

@@ -1,4 +1,4 @@
-// `just example <name>`'s first step: an example that is a native plugin (kind `native`, #59) is
+// `just example <name>`'s first step: an example that is a native app (kind `native`, #59) is
 // built with cargo and its program put where its manifest names it for this platform, so the desk
 // loads it. Other examples need no build. Usage: node scripts/example.mjs build <name>
 import { execFileSync } from "node:child_process";
@@ -7,19 +7,19 @@ import { dirname, join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "..");
 
-/** This machine as a native plugin's manifest names it: `<os>-<arch>`, as Rust does. */
+/** This machine as a native app's manifest names it: `<os>-<arch>`, as Rust does. */
 export function platform(os = process.platform, arch = process.arch) {
   const oses = { darwin: "macos", linux: "linux", win32: "windows" };
   const arches = { arm64: "aarch64", x64: "x86_64" };
-  if (!oses[os] || !arches[arch]) throw new Error(`no native plugins on ${os}-${arch}`);
+  if (!oses[os] || !arches[arch]) throw new Error(`no native apps on ${os}-${arch}`);
   return `${oses[os]}-${arches[arch]}`;
 }
 
-/** What building example `name` takes: undefined when it is not a native plugin. */
+/** What building example `name` takes: undefined when it is not a native app. */
 export function plan(name, root = ROOT, here = platform()) {
   if (!/^[a-z0-9-]+$/.test(name)) throw new Error(`not an example name: ${name}`);
   const folder = join(root, "examples", name);
-  const manifest = JSON.parse(readFileSync(join(folder, "plugin.json"), "utf8"));
+  const manifest = JSON.parse(readFileSync(join(folder, "app.json"), "utf8"));
   if (manifest.kind !== "native") return undefined;
   const program = manifest.native?.binaries?.[here];
   if (!program) throw new Error(`${name} has no program for ${here}`);

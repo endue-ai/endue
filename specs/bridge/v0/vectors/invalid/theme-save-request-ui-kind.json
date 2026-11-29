@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "theme.save takes a theme or a design system, not a ui plugin",
+  "description": "theme.save takes a theme or a design system, not a ui app",
   "instance": {
     "id": 62,
     "method": "theme.save",

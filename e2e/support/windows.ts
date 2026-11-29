@@ -153,8 +153,8 @@ export async function freshDesktop(): Promise<string> {
   return front(desk).id;
 }
 
-/** A window of the shell's own (a launcher, a view): none of its panes is a plugin's. */
-const shellWindow = (w: Window) => !w.panes.some((p) => p.plugin);
+/** A window of the shell's own (a launcher, a view): none of its panes is an app's. */
+const shellWindow = (w: Window) => !w.panes.some((p) => p.app);
 
 /**
  * Close the shell's windows on the desktop in front, as the person does with ⌘W: the tab in use,
@@ -172,25 +172,25 @@ export async function closeShellWindows(): Promise<void> {
   throw new Error("the shell's windows did not close");
 }
 
-type Listed = { plugins: Array<{ id: string; enabled?: boolean }> };
+type Listed = { apps: Array<{ id: string; enabled?: boolean }> };
 
 /**
- * Turn off every plugin whose window the profile put on the desk but those in `keep`, through the
- * bridge (plugin.setEnabled, as `desk plugin disable` does), so a spec starts from an empty canvas as
+ * Turn off every app whose window the profile put on the desk but those in `keep`, through the
+ * bridge (app.setEnabled, as `desk app disable` does), so a spec starts from an empty canvas as
  * the runtime e2e's fixture does. The data folder keeps it across a relaunch.
  */
 export async function clearDesk(keep: string[] = []): Promise<void> {
-  const scope = { permission: "plugin:manage" };
+  const scope = { permission: "app:manage" };
   const shown = new Set(
-    (await deskNow()).windows.flatMap((w) => w.panes.flatMap((p) => (p.plugin ? [p.plugin] : []))),
+    (await deskNow()).windows.flatMap((w) => w.panes.flatMap((p) => (p.app ? [p.app] : []))),
   );
-  const { plugins } = (await call("plugin.list", { scope })) as Listed;
-  const off = plugins.filter((p) => p.enabled && shown.has(p.id) && !keep.includes(p.id));
-  for (const p of off) await call("plugin.setEnabled", { plugin: p.id, enabled: false, scope });
+  const { apps } = (await call("app.list", { scope })) as Listed;
+  const off = apps.filter((p) => p.enabled && shown.has(p.id) && !keep.includes(p.id));
+  for (const p of off) await call("app.setEnabled", { app: p.id, enabled: false, scope });
   const gone = new Set(off.map((p) => p.id));
   await until(
-    (d) => !d.windows.some((w) => w.panes.some((p) => p.plugin && gone.has(p.plugin))),
-    "the plugins turned off left the desk",
+    (d) => !d.windows.some((w) => w.panes.some((p) => p.app && gone.has(p.app))),
+    "the apps turned off left the desk",
     20_000,
   );
 }

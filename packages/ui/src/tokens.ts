@@ -1,9 +1,9 @@
 /**
  * The desk's design tokens: the endue design system as `--desk-*` custom properties
- * (docs/design-system.md). `colors` are role colours a theme sets per scheme (plugins/theme carries
+ * (docs/design-system.md). `colors` are role colours a theme sets per scheme (apps/theme carries
  * the light set and the high-contrast layers); `scale` is type, space, radius, control height and
  * motion, which a theme's type, shape and motion layers retune; `material` is what surfaces are made
- * of and what lies behind the windows, per scheme; `terminal` is the sixteen ANSI colours. Plugin pages
+ * of and what lies behind the windows, per scheme; `terminal` is the sixteen ANSI colours. App pages
  * and the shell read them all; a theme (docs/ko/theme-requirements.md) sets them through
  * `@endue-ai/ui/theme`.
  */
@@ -12,7 +12,7 @@ import { componentTokens } from "./design/compile";
 
 /**
  * Role colours, with the dark scheme's values: Stone, endue.ai/design's dark theme (warm black with
- * paper-coloured text; plugins/theme carries Ink, the light one). The fill is ink and there is one:
+ * paper-coloured text; apps/theme carries Ink, the light one). The fill is ink and there is one:
  * `primary` is the main action's fill and never a decoration; selection is a surface (`hover`,
  * `primarySoft`); the one colour is `star`, the mark of an agent at work (ADR 0265). A theme
  * redefines any of them; none is a literal elsewhere.
@@ -124,7 +124,7 @@ export const scale = {
   space10: "40px",
   space12: "48px",
   space16: "64px",
-  // Control heights: sm for a plugin page's bars and rows, md for forms and dialog footers.
+  // Control heights: sm for an app page's bars and rows, md for forms and dialog footers.
   controlXs: "28px",
   controlSm: "32px",
   controlMd: "40px",

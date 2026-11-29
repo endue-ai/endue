@@ -4,7 +4,7 @@
 //! runtime keeps no window manager state of its own: it reads what was published and sends these.
 //!
 //! Each edit is one of `Desk`'s operations, or the `Arranger`'s, or the desktops' undo (`Undo`).
-//! Some answer something (`apply`'s value): the id of a new window or desktop, the plugins a close
+//! Some answer something (`apply`'s value): the id of a new window or desktop, the apps a close
 //! leaves to unmount, whether a move or an undo did anything, what an arrangement replaced. Times
 //! are the runtime's wall clock in whole milliseconds; titles are its copy.
 
@@ -71,7 +71,7 @@ pub enum Edit {
     Drawer {
         items: Vec<DrawerItem>,
     },
-    /// The runtime handed plugin `id`'s surface over (its slot laid in the app's free area as it
+    /// The runtime handed app `id`'s surface over (its slot laid in the app's free area as it
     /// is now), or let it go.
     Adopt {
         id: String,
@@ -107,7 +107,7 @@ pub enum Edit {
     SetGeometry {
         geometry: Geometry,
     },
-    ShowPlugin {
+    ShowApp {
         id: String,
     },
     OpenView {
@@ -133,7 +133,7 @@ pub enum Edit {
         window: String,
         view: String,
     },
-    /// Answers the plugins to unmount.
+    /// Answers the apps to unmount.
     CloseTab {
         #[serde(default)]
         window: Option<String>,
@@ -144,7 +144,7 @@ pub enum Edit {
     StepTab {
         step: i64,
     },
-    /// Answers the plugins to unmount.
+    /// Answers the apps to unmount.
     CloseWindow {
         id: String,
     },
@@ -200,7 +200,7 @@ pub enum Edit {
         #[serde(default)]
         by: Option<i64>,
     },
-    /// Answers `{ name, closed }` (the plugins to unmount), or null for the last desktop.
+    /// Answers `{ name, closed }` (the apps to unmount), or null for the last desktop.
     RemoveDesktop {
         desktop: DesktopRef,
         windows: Windows,
@@ -302,7 +302,7 @@ pub fn apply(desk: &mut Desk, kept: &mut Kept, edit: &Edit, screen: Size) -> Val
             let geometry = geometry.clone();
             Change::Window { desktop, geometry }.apply(desk);
         }
-        Edit::ShowPlugin { id } => desk.show_plugin(id),
+        Edit::ShowApp { id } => desk.show_app(id),
         Edit::OpenView { view } => desk.open_view(view),
         Edit::NewWindow => return json!(desk.new_window()),
         Edit::Focus { window, tab } => desk.focus_tab(window, tab.as_deref()),
@@ -313,13 +313,13 @@ pub fn apply(desk: &mut Desk, kept: &mut Kept, edit: &Edit, screen: Size) -> Val
         Edit::FocusNext { step } => return json!(desk.focus_next(*step)),
         Edit::AddTab { window, view } => return json!(desk.add_tab(window, view)),
         Edit::CloseTab { window, tab } => {
-            let plugins = desk.close_tab(window.as_deref(), tab.as_deref());
-            return released(desk, plugins);
+            let apps = desk.close_tab(window.as_deref(), tab.as_deref());
+            return released(desk, apps);
         }
         Edit::StepTab { step } => desk.step_tab(*step),
         Edit::CloseWindow { id } => {
-            let plugins = desk.close_window(id);
-            return released(desk, plugins);
+            let apps = desk.close_window(id);
+            return released(desk, apps);
         }
         Edit::ShowInTab { window, tab, view } => desk.show_in_tab(window, tab, view),
         Edit::TogglePin { id } => desk.toggle_pin(id),
@@ -389,14 +389,14 @@ pub fn apply(desk: &mut Desk, kept: &mut Kept, edit: &Edit, screen: Size) -> Val
     Value::Null
 }
 
-/// A closed window's plugins unmount for the session (ADR 0040): they are let go here at once, so
+/// A closed window's apps unmount for the session (ADR 0040): they are let go here at once, so
 /// the desk published with the close never shows them back in their slots, and answered for the
 /// runtime to unmount (its own `release` then changes nothing).
-pub(crate) fn released(desk: &mut Desk, plugins: Vec<String>) -> Value {
-    for plugin in &plugins {
-        desk.release(plugin);
+pub(crate) fn released(desk: &mut Desk, apps: Vec<String>) -> Value {
+    for app in &apps {
+        desk.release(app);
     }
-    json!(plugins)
+    json!(apps)
 }
 
 impl From<Windows> for OnRemove {

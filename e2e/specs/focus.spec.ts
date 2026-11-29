@@ -1,7 +1,7 @@
 // The focus at a start (issues 160 and 163). The window desk.windows.list marks in use has the
 // keys without a click: the compositor's router names its surface, and what is typed reaches it
 // (the Terminal of the Default profile, whose shell starts in HOME, so a `touch` shows where the
-// keys went). A relaunch with files open in two plugins (a note and an image) used to loop the
+// keys went). A relaunch with files open in two apps (a note and an image) used to loop the
 // focus between their windows for good: it settles on the window in use when the desk quit, and
 // the window manager publishes nothing more. Keys are winit's, fed to the compositor window
 // (support/compositor.ts): the screen may be locked. browser.reloadSession() quits the app and
@@ -16,7 +16,7 @@ import { deskNow, inUse, run } from "../support/windows";
 
 const TERMINAL = "endue.terminal";
 const TERMINAL_HOST = "main.endue-terminal";
-/** A 1×1 PNG: the image the Images plugin opens. */
+/** A 1×1 PNG: the image the Images app opens. */
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
 

@@ -1,4 +1,4 @@
-//! Search crosses plugin boundaries only through explicitly published, permission-checked documents.
+//! Search crosses app boundaries only through explicitly published, permission-checked documents.
 use desk_bridge::{BridgeResponse, ErrorCode};
 use desk_core::{Core, Roots};
 use serde_json::{Value, json};
@@ -19,12 +19,12 @@ fn core(file: Option<&Path>) -> Core {
     if let Some(file) = file {
         core = core.with_store_file(file.into());
     }
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
-    core.install_plugin(&root.join("notes"), true);
-    core.install_plugin(&root.join("eris"), true);
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps");
+    core.install_app(&root.join("notes"), true);
+    core.install_app(&root.join("eris"), true);
     for scope in [
         json!({"permission":"search:read"}),
-        json!({"permission":"plugin:manage"}),
+        json!({"permission":"app:manage"}),
     ] {
         core.grant("palette", serde_json::from_value(scope).unwrap());
     }
@@ -47,7 +47,7 @@ fn publish(core: &Core, caller: &str, docs: Value) -> Result<Value, ErrorCode> {
 }
 
 #[test]
-fn searches_titles_and_content_in_multiple_plugins_without_reading_private_store() {
+fn searches_titles_and_content_in_multiple_apps_without_reading_private_store() {
     let core = core(None);
     publish(&core, "endue.notes", json!([{"id":"a","title":"회의 기록","text":"다음 주 서울 출장","command":"endue.notes.search-open","args":{"path":"~/Notes/a.md"}}])).unwrap();
     publish(
@@ -68,7 +68,7 @@ fn searches_titles_and_content_in_multiple_plugins_without_reading_private_store
     assert_eq!(hits[0]["kind"], "document");
     assert_ne!(hits[0]["id"], hits[1]["id"]);
     assert!(query(&core, "비밀").is_empty());
-    assert_eq!(query(&core, "Notes")[0]["kind"], "plugin");
+    assert_eq!(query(&core, "Notes")[0]["kind"], "app");
     assert_eq!(
         call(
             &core,
@@ -117,17 +117,17 @@ fn replacement_clear_disable_and_restart_do_not_leave_stale_or_cross_owner_docum
     call(
         &core,
         "palette",
-        "plugin.setEnabled",
-        json!({"plugin":"endue.notes","enabled":false,"scope":{"permission":"plugin:manage"}}),
+        "app.setEnabled",
+        json!({"app":"endue.notes","enabled":false,"scope":{"permission":"app:manage"}}),
     )
     .unwrap();
     assert!(query(&core, "Replacement").is_empty());
-    assert_eq!(query(&core, "Notes")[0]["kind"], "plugin");
+    assert_eq!(query(&core, "Notes")[0]["kind"], "app");
     call(
         &core,
         "palette",
-        "plugin.setEnabled",
-        json!({"plugin":"endue.notes","enabled":true,"scope":{"permission":"plugin:manage"}}),
+        "app.setEnabled",
+        json!({"app":"endue.notes","enabled":true,"scope":{"permission":"app:manage"}}),
     )
     .unwrap();
     publish(&core, "endue.notes", json!([])).unwrap();

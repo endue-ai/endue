@@ -2,7 +2,7 @@
 // Test page: the desk shell on the browser bridge stubs (the core's and the shell's), a manual clock
 // and in-memory storage. ?lang=en, ?persist=1 (the core's store and the desk folder in localStorage), ?reduced=1
 // (desk.theme.motion: reduce), ?init={...} (more init.yaml settings), ?themes=1 (the test theme
-// plugin installed), ?studio=1 (the theme studio open once the desk is ready; ?studio=<theme id>
+// app installed), ?studio=1 (the theme studio open once the desk is ready; ?studio=<theme id>
 // previews that theme too; ?edit=<theme id> opens the editor on a copy of it; ?describe=<sentence>
 // runs Describe on it; ?say=<sentence> says it to Eris through the composer; ?market=1 lists the
 // fixture market, e2e/themes/market served at /market/, as https://market.test/index.json, and
@@ -15,13 +15,13 @@
 // the shell the studio stub's sample endue agents and spaces (ADR 0129), shown once it signs in;
 // ?endue=signed-in starts signed in. ?account=1 serves account.* from src/bridge/account-stub.ts,
 // signed in with the sample account (ADR 0130); ?account=signedout starts signed out. ?many=<n>
-// (with ?plugins=1) adds n more centre windows, test.many-1 to test.many-<n>, each the hello-ui page
+// (with ?apps=1) adds n more centre windows, test.many-1 to test.many-<n>, each the hello-ui page
 // whose count lives in desk:state, for the live budget (#37). With ?files=1 and ?apps=1, ?heavy=1
 // adds a long note and a large image (heavy-files.ts, #38). ?hang=1 adds test.hang, a window whose
 // frame stops answering the desk on command and whose net.fetch the core never answers (#39);
 // ?hang=late wedges it once mounted and ?hang=stopped stops it once late (for screenshots). Never
 // shipped.
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import "../../src/desk.css";
 import "../../src/shell/styles";
 import { proposeTheme } from "../../../../examples/brain-echo/theme.mjs";
@@ -35,8 +35,8 @@ import { ManualClock } from "../../src/clock";
 import { proposalFor } from "../../src/propose/fixtures";
 import { mountDesk } from "../../src/shell/Desk";
 import { sampleState } from "../../src/shell/state";
-import testTheme from "../themes/test-theme/plugin.json";
-import { fileHandlers, files as fixtureFiles, grantFilePlugins } from "./file-viewers";
+import testTheme from "../themes/test-theme/app.json";
+import { fileHandlers, files as fixtureFiles, grantFileApps } from "./file-viewers";
 import { heavyHandlers } from "./heavy-files";
 import { fixtureWm } from "./wm";
 import { pageWindowManager } from "./wm-host";
@@ -45,15 +45,15 @@ const root = document.getElementById("desk");
 if (!root) throw new Error("no #desk element");
 const params = new URLSearchParams(location.search);
 const clock = new ManualClock();
-// The desk.* policies (the shell's own included) and the palette: the plugin chrome the shell
+// The desk.* policies (the shell's own included) and the palette: the app chrome the shell
 // replaces (dock, toolbar, sidebar) is not installed here, nor the view engines (desk.views and
-// desk.universal, which ?views=1 adds) and the view plugins (views.html has them).
-const manifests = import.meta.glob<PluginManifest>("../../../../plugins/*/plugin.json", {
+// desk.universal, which ?views=1 adds) and the view apps (views.html has them).
+const manifests = import.meta.glob<AppManifest>("../../../../apps/*/app.json", {
   eager: true,
   import: "default",
 });
-// ?plugins=1 adds centre test surfaces; ?edges=1 adds the actual left and right plugin panels.
-const testPlugins: PluginManifest[] = [
+// ?apps=1 adds centre test surfaces; ?edges=1 adds the actual left and right app panels.
+const testApps: AppManifest[] = [
   {
     id: "test.counter",
     version: "0.1.0",
@@ -70,7 +70,7 @@ const testPlugins: PluginManifest[] = [
   },
 ];
 // ?many=<n>: the hello-ui page under n more ids (e2e/vite.config.ts serves test.many-* from it).
-const many: PluginManifest[] = Array.from(
+const many: AppManifest[] = Array.from(
   { length: Math.min(Number(params.get("many")) || 0, 50) },
   (_, i) => ({
     id: `test.many-${i + 1}`,
@@ -84,9 +84,9 @@ const MARKET = "https://market.test/";
 /** Where ?persist=1 keeps the desk folder's files. */
 const FOLDER = "desk.folder";
 const market = params.has("market");
-// ?apps=1: the notes plugin, and the counter's page standing in for the terminal with the
+// ?apps=1: the notes app, and the counter's page standing in for the terminal with the
 // terminal's name, its two first commands and its key (Mod+Shift+T opens a new one).
-const terminal: PluginManifest = {
+const terminal: AppManifest = {
   id: "endue.terminal",
   name: "Terminal",
   version: "0.1.0",
@@ -103,7 +103,7 @@ const terminal: PluginManifest = {
 };
 const apps = Object.values(manifests).filter((m) => m.id === "endue.notes");
 const files = params.has("heavy") ? await heavyHandlers(fileHandlers) : fileHandlers;
-const hang: PluginManifest = {
+const hang: AppManifest = {
   id: "test.hang",
   version: "0.1.0",
   kind: "ui",
@@ -122,15 +122,15 @@ const core = browserCore({
       (m) =>
         m.id.startsWith("desk.") &&
         ((m.id !== "desk.views" && m.id !== "desk.universal") || params.has("views")) &&
-        // View plugins and packs are views.html's, where the view engines are (ADR 0108).
+        // View apps and packs are views.html's, where the view engines are (ADR 0108).
         m.kind !== "view" &&
         m.kind !== "pack",
     ),
-    ...(params.has("plugins") ? [...testPlugins, ...many] : []),
+    ...(params.has("apps") ? [...testApps, ...many] : []),
     ...(params.has("edges")
       ? Object.values(manifests).filter((m) => ["endue.sidebar", "endue.toolbar"].includes(m.id))
       : []),
-    ...(params.has("themes") ? [testTheme as PluginManifest] : []),
+    ...(params.has("themes") ? [testTheme as AppManifest] : []),
     // ?designs=1: the built-in design systems (ADR 0090).
     ...(params.has("designs")
       ? Object.values(manifests).filter((m) => m.kind === "design-system")
@@ -182,7 +182,7 @@ if (params.has("files")) {
     ...(params.has("heavy") ? ["endue.notes"] : []),
     ...(params.has("imageStudio") ? ["endue.image-studio"] : []),
   ];
-  await grantFilePlugins(core, more);
+  await grantFileApps(core, more);
 }
 // Snapshots use a fixed wall clock and macOS shortcuts. Input tests can request the other platform.
 const epoch = Date.parse("2026-10-28T09:00:00.000Z");
@@ -202,7 +202,7 @@ const desk = mountDesk({
   root,
   bridge,
   core: core.client,
-  plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+  apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
   clock,
   epoch,
   platform: params.get("platform") === "other" ? "other" : "mac",
@@ -292,7 +292,7 @@ const hangMode = params.get("hang");
 if (hangMode === "late" || hangMode === "stopped") {
   desk.runtime.frames.onChange((id, state) => {
     if (id !== "test.hang") return;
-    if (state === "responding") desk.runtime.plugins?.command(id, "wedge");
+    if (state === "responding") desk.runtime.apps?.command(id, "wedge");
     if (state === "late" && hangMode === "stopped") desk.runtime.frames.stop(id);
   });
 }

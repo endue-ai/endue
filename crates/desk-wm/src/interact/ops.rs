@@ -93,7 +93,7 @@ impl Wm {
             Op::Spread | Op::PopOut { .. } | Op::Dock | Op::OutFrame { .. } | Op::Focus => {
                 Vec::new()
             }
-            // A window whose plugin keeps its size is not resized (ADR 0226).
+            // A window whose app keeps its size is not resized (ADR 0226).
             Op::Resize { .. } if !self.drawn.resizable(&p) => Vec::new(),
             Op::Resize { dw, dh } => {
                 let (rect, floating) = self.on_screen(&p);

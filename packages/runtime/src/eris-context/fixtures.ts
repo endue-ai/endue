@@ -1,7 +1,7 @@
 /**
  * A shell context for the tests of what Eris knows (ADR 0124): the sample desk with an empty drawer
- * and desk-wm under it (#83), a clock the test moves, a plugin host that hands a plugin's surface
- * over when desk.plugins.open runs and takes it back when its window closes, and the commands the
+ * and desk-wm under it (#83), a clock the test moves, an app host that hands an app's surface
+ * over when desk.apps.open runs and takes it back when its window closes, and the commands the
  * module defines.
  */
 import { Buffers } from "../buffers";
@@ -31,8 +31,8 @@ export interface FakeOptions {
   storage?: ReturnType<typeof memoryStorage>;
   /** The registry as the core lists it. */
   commands?: CommandInfo[];
-  /** Plugins that are on, with the commands their manifests contribute. */
-  policy?: { plugins: string[]; commands: Array<{ id: string; title: string; owner: string }> };
+  /** Apps that are on, with the commands their manifests contribute. */
+  policy?: { apps: string[]; commands: Array<{ id: string; title: string; owner: string }> };
   bindings?: Array<{ combo: string; command: string; owner: string; keys: string[] }>;
 }
 
@@ -53,7 +53,7 @@ export function fakeDesk(options: FakeOptions = {}) {
     notify() {},
     // No buffer with unsaved changes: a window closes without a question.
     buffers: new Buffers(),
-    plugins: {
+    apps: {
       ready: Promise.resolve(),
       mounted: () => store.get().adopted.map((a) => a.id),
       unmount: (id: string) => void wm.edit([{ op: "release", id }]),
@@ -65,10 +65,10 @@ export function fakeDesk(options: FakeOptions = {}) {
       },
       async run(id: string, args?: unknown) {
         ran.push({ id, args });
-        const plugin = (args as { plugin?: unknown } | undefined)?.plugin;
-        if (id === "desk.plugins.open" && typeof plugin === "string") {
-          if (plugin === "endue.gone") throw new Error(`No launchable plugin ${plugin}`);
-          adopt(plugin);
+        const app = (args as { app?: unknown } | undefined)?.app;
+        if (id === "desk.apps.open" && typeof app === "string") {
+          if (app === "endue.gone") throw new Error(`No launchable app ${app}`);
+          adopt(app);
         }
       },
       list: () => options.commands ?? [],
@@ -79,7 +79,7 @@ export function fakeDesk(options: FakeOptions = {}) {
       keysFor: (command: string) =>
         (options.bindings ?? []).filter((b) => b.command === command).flatMap((b) => b.keys),
     },
-    policy: () => options.policy ?? { plugins: [], commands: [] },
+    policy: () => options.policy ?? { apps: [], commands: [] },
   };
   const ctx = {
     store,

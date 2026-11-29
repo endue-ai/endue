@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ui-lint: theme conformance (docs/ko/theme-requirements.md, TP). Desk's UI reads every colour, font,
 // text size, corner radius and duration from the theme's --desk-* tokens, so a theme reaches all of it: the
-// shell, @endue-ai/ui, the examples and every plugin page. A literal is allowed only where a
+// shell, @endue-ai/ui, the examples and every app page. A literal is allowed only where a
 // `theme: content` comment marks it: the colours of a file's own content (a document's text, an
 // image's checkerboard), which a theme must not change. The engine's own parts (scrollbars, checkboxes,
 // selects) follow the theme too (rule `scheme`): every page links /_desk/tokens.css, which sets them
@@ -24,14 +24,14 @@ export const RULES = ["color", "font", "size", "radius", "duration", "scheme"];
 const MARKER = /theme:\s*content/;
 const SKIP_DIRS = new Set(["vendor", "node_modules", "dist", "tests", "e2e", "lib"]);
 
-/** Every target: each plugin with a ui/ folder, then the shell, @endue-ai/ui and the examples. */
+/** Every target: each app with a ui/ folder, then the shell, @endue-ai/ui and the examples. */
 export function targets(root = ROOT) {
-  const plugins = readdirSync(join(root, "plugins"))
-    .filter((name) => existsSync(join(root, "plugins", name, "ui")))
+  const apps = readdirSync(join(root, "apps"))
+    .filter((name) => existsSync(join(root, "apps", name, "ui")))
     .sort()
-    .map((name) => ({ name, dirs: [join("plugins", name, "ui")] }));
+    .map((name) => ({ name, dirs: [join("apps", name, "ui")] }));
   return [
-    ...plugins,
+    ...apps,
     { name: "_runtime", dirs: ["packages/runtime/src"] },
     { name: "_ui", dirs: ["packages/ui/src"] },
     { name: "_examples", dirs: ["examples"] },
@@ -255,9 +255,9 @@ export function lintTarget(target, root = ROOT) {
   });
 }
 
-/** The findings of one plugin by folder name (plugins/<name>/ui), for a plugin's own test. */
-export function lintPlugin(name, root = ROOT) {
-  return lintTarget({ name, dirs: [join("plugins", name, "ui")] }, root);
+/** The findings of one app by folder name (apps/<name>/ui), for an app's own test. */
+export function lintApp(name, root = ROOT) {
+  return lintTarget({ name, dirs: [join("apps", name, "ui")] }, root);
 }
 
 export const count = (findings) =>
@@ -276,7 +276,7 @@ export function readBaseline(name, dir = BASELINES) {
 /**
  * Compare counts to a baseline: `problems` (more literals than the baseline allows) fail the check;
  * `notes` (fewer) only ask for a lower baseline, so work in parallel that removes literals never
- * fails another PR. Each plugin's own tests/theme.test.ts holds it at zero once migrated.
+ * fails another PR. Each app's own tests/theme.test.ts holds it at zero once migrated.
  */
 export function compare(name, counts, baseline) {
   const problems = [];

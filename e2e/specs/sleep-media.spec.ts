@@ -35,7 +35,7 @@ describe("media openers: an image or a video that slept comes back as it was (#1
     this.timeout(120_000);
     const IMAGES = "endue.images";
     const photo = join(files, "photo.png");
-    const fixture = new URL("../../plugins/images/tests/fixtures/exif.png", import.meta.url);
+    const fixture = new URL("../../apps/images/tests/fixtures/exif.png", import.meta.url);
     writeFileSync(photo, readFileSync(fixture));
     await run("desk.files.open", { path: photo });
     await show(IMAGES);
@@ -81,7 +81,7 @@ describe("media openers: an image or a video that slept comes back as it was (#1
   it("Player: a video comes back where it was, paused", async function () {
     this.timeout(120_000);
     const clip = join(files, "clip.webm");
-    copyFileSync(join(root, "plugins/player/tests/fixtures/clip.webm"), clip);
+    copyFileSync(join(root, "apps/player/tests/fixtures/clip.webm"), clip);
     await run("desk.files.open", { path: clip });
     await show(PLAYER);
     type At = { time: number; paused: boolean; src: string };

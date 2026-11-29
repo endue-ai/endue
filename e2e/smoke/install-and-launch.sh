@@ -15,7 +15,7 @@
 # line it prints (desk_ready; DESK_SMOKE_READY_WITHIN seconds, 60 by default, the end of the app's
 # stdout and stderr printed when it fails) and quits it with SIGTERM: the app within 10 s, then its CEF
 # helpers (what names the temp HOME) within 10 s more. With DESK_SMOKE_POSTGRES set (a
-# postgresql:// URI, the password in PGPASSWORD), it also opens the database plugin and runs one
+# postgresql:// URI, the password in PGPASSWORD), it also opens the database app and runs one
 # query on that server through the desk CLI (DESK_SMOKE_CLI, else the build's `desk`) before quitting
 # (e2e/smoke/database-query.mjs; skipped with one line on Windows, which has no desk socket yet).
 # Exits 0 only when every step passed;
@@ -252,7 +252,7 @@ if [ -n "${DESK_SMOKE_POSTGRES:-}" ]; then
     while read -r name; do unset "$name"; done < <(compgen -e | grep -E '^(XDG_|DESK_SOCKET)' || true)
     export HOME="$home"
     node "$root/e2e/smoke/database-query.mjs" run "$cli"
-  ) || fail "the database plugin's query (see above)"
+  ) || fail "the database app's query (see above)"
 fi
 
 step="quit"

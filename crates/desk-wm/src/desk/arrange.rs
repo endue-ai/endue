@@ -151,7 +151,7 @@ impl Arranger {
         let pan = desk.pan_of(&desktop);
         let before = desk.session.get(&desktop).cloned();
         // The arranged windows go last, in the order they took their places, so the windows never
-        // in use stack as the cascade lays them out too; a plugin window no layout placed yet
+        // in use stack as the cascade lays them out too; an app window no layout placed yet
         // enters it here.
         let moved: Vec<Placement> = windows
             .iter()

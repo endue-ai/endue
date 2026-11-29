@@ -1,5 +1,5 @@
-// A window's tabs (ADR 0270): the shell fixture with ?plugins=1, whose test plugins open in the
-// shell's windows. The window menu's New tab opens another window of the window's plugin (ADR 0212)
+// A window's tabs (ADR 0270): the shell fixture with ?apps=1, whose test apps open in the
+// shell's windows. The window menu's New tab opens another window of the window's app (ADR 0212)
 // as a tab of that window: a page of its own, shown one at a time under the strip of tabs, and
 // never a window of its own. Which tab a window takes is desk-wm's (crates/desk-wm/tests/tabs.rs).
 import { expect, type Page, test } from "@playwright/test";
@@ -21,12 +21,12 @@ const newTab = async (page: Page) =>
 
 test.describe("a window's tabs", () => {
   test.beforeEach(async ({ page }) => {
-    await openShell(page, "?plugins=1&lang=en");
-    await page.evaluate(() => window.__shell.desk.runtime.plugins?.ready);
+    await openShell(page, "?apps=1&lang=en");
+    await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
     await expect(frame(page).getByRole("button")).toBeVisible();
   });
 
-  test("a new tab is another window of the plugin, in the same window", async ({ page }) => {
+  test("a new tab is another window of the app, in the same window", async ({ page }) => {
     await expect(window_(page).locator(".tab-strip")).toBeHidden();
     await newTab(page);
     await expect(tabs(page)).toHaveCount(2);
@@ -36,7 +36,7 @@ test.describe("a window's tabs", () => {
     await expect(frame(page, SECOND).getByRole("button")).toBeVisible();
     await expect(inner(page)).toBeHidden();
     await expect(inner(page)).toHaveCount(1);
-    // The plugin's second window is that tab: no window of its own opens for it.
+    // The app's second window is that tab: no window of its own opens for it.
     await expect(window_(page, SECOND)).toHaveCount(0);
     await expect(page.locator("section.surface")).toHaveCount(2);
   });

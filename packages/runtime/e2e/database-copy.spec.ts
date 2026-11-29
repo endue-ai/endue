@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 // A console's COPY through standard input or output (PG-23) on the browser stub: the fixture's
 // connection `fixture-pg` copies its items out to the file the save dialog answers (~/Downloads)
-// and in from the one the open dialog answers (plugins/database/tests/copy-fixture.ts). While a write
+// and in from the one the open dialog answers (apps/database/tests/copy-fixture.ts). While a write
 // waits, the console's bar shows the COPY with Cancel; the console shows the COPY's row count.
 const SURFACE = '[data-surface="endue.database"]';
 const LARGE = { width: 1100, height: 600 };
@@ -12,9 +12,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

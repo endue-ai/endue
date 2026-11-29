@@ -8,7 +8,7 @@ const dialog = ".desk-describe";
 async function open(page: Page) {
   await page.goto(`/desk.html?init=${encodeURIComponent('{"desk.theme.scheme":"light"}')}`);
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await expect
     .poll(() => page.evaluate(() => window.__desk.runtime.commands.has("desk.palette.pick")))
     .toBe(true);

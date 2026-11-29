@@ -1,21 +1,21 @@
 /**
  * What the runtime's own commands tell agents when they are offered as tools (ADR 0088): the words
- * and schemas a brain reads. Eris opens the plugin a request needs with desk.plugins.open (ADR 0109).
+ * and schemas a brain reads. Eris opens the app a request needs with desk.apps.open (ADR 0109).
  */
 import type { AgentSpec } from "./commands";
 
-export const OPEN_PLUGIN: AgentSpec = {
+export const OPEN_APP: AgentSpec = {
   description:
-    "Open a plugin's window and give it the focus: the window that shows it, else the one in the drawer, else a new one. A plugin the person turned off is turned on. A data-only plugin, such as desk.today or desk.fleet, opens what its own open command shows; one with nothing to show answers that it has no window. Use it when the person asks to open, show or switch to a plugin, or before working in one they cannot see; plugin is its id, as the desk's windows name it.",
+    "Open an app's window and give it the focus: the window that shows it, else the one in the drawer, else a new one. An app the person turned off is turned on. A data-only app, such as desk.today or desk.fleet, opens what its own open command shows; one with nothing to show answers that it has no window. Use it when the person asks to open, show or switch to an app, or before working in one they cannot see; app is its id, as the desk's windows name it.",
   args: {
     type: "object",
     properties: {
-      plugin: { type: "string", description: "The plugin's id, for example endue.git." },
-      waitForReady: { type: "boolean", description: "Answer once the plugin has started." },
+      app: { type: "string", description: "The app's id, for example endue.git." },
+      waitForReady: { type: "boolean", description: "Answer once the app has started." },
       another: {
         type: "boolean",
         description:
-          "Open one more window of a plugin that has several (its manifest says instances: many) and answer its id; any other plugin refuses.",
+          "Open one more window of an app that has several (its manifest says instances: many) and answer its id; any other app refuses.",
       },
     },
     additionalProperties: false,
@@ -104,8 +104,7 @@ export const PROFILE_TOOLS = {
     args: objectArgs({ id: NAME }),
   },
   save: {
-    description:
-      "Save the active settings and plugin setup under a new profile ID and display name.",
+    description: "Save the active settings and app setup under a new profile ID and display name.",
     args: { ...objectArgs({ id: NAME, name: NAME }), additionalProperties: true },
   },
   remove: {
@@ -148,7 +147,7 @@ export const WORKSPACE_TOOLS = {
     args: objectArgs({ id: NAME }),
   },
   filesRecent: {
-    description: "List recently opened files and the plugins that opened them.",
+    description: "List recently opened files and the apps that opened them.",
     readOnly: true,
   },
   fileSave: {

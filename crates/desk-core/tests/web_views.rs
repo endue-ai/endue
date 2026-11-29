@@ -163,7 +163,7 @@ fn it_needs_web_browse_and_an_address_its_hosts_cover() {
     assert!(core.web_allows(&view, "https://api.example.com/x"));
     assert!(!core.web_allows(&view, "https://elsewhere.test/"));
     assert!(!core.web_allows(&view, "file:///etc/passwd"));
-    assert!(!core.web_allows(&view, "desk-plugin://main.endue-notes/x"));
+    assert!(!core.web_allows(&view, "desk-app-surface://main.endue-notes/x"));
     assert!(!core.web_allows("w-999", "https://docs.example.com/"));
 }
 

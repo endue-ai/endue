@@ -1,12 +1,12 @@
 {
   "target": "CompositorMessage",
-  "description": "the desk's init after the plugin's hello, with the state it kept when the surface slept",
+  "description": "the desk's init after the app's hello, with the state it kept when the surface slept",
   "instance": {
     "type": "desk.message",
     "surface": "main.example-native--wgpu",
     "message": {
       "type": "desk:init",
-      "pluginId": "example.native-wgpu",
+      "appId": "example.native-wgpu",
       "state": null,
       "restored": {
         "angle": 1.25

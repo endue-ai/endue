@@ -1,15 +1,15 @@
-//! The shell's own files on `desk-app://app/`: the built web runtime (`apps/desk/dist`).
+//! The shell's own files on `desk-app://app/`: the built web runtime (`desktop/desk/dist`).
 
 use std::path::{Component, Path, PathBuf};
 
 use crate::{Reply, mime};
 
-/// The shell page's Content-Security-Policy. Plugins never load here: they live on `desk-plugin:`,
+/// The shell page's Content-Security-Policy. Apps never load here: they live on `desk-app-surface:`,
 /// in frames this policy allows, and reach the core only through the bridge.
 pub const SHELL_CSP: &str = "default-src 'self'; script-src 'self'; \
-    style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: desk-plugin:; \
-    font-src 'self' data: desk-plugin:; media-src 'self' blob: desk-plugin:; \
-    frame-src 'self' data: blob: desk-plugin:; connect-src 'self' desk-plugin:; \
+    style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: desk-app-surface:; \
+    font-src 'self' data: desk-app-surface:; media-src 'self' blob: desk-app-surface:; \
+    frame-src 'self' data: blob: desk-app-surface:; connect-src 'self' desk-app-surface:; \
     worker-src 'self' blob:; object-src 'none'; base-uri 'none'";
 
 /// Answer `path` (the URL path, `/` or `/assets/x.js`) from the files under `root`.

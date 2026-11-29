@@ -67,7 +67,7 @@
 
 /* The activity indicator inside the glass core while she works a line (mind.ts, ADR 0275), in the star's colour, the brand's mark of an
    agent at work (docs/design-system.md): it turns while she reads a line or an answer that came
-   back, dims and loses its motes while her errands are out with the plugins, and is gone
+   back, dims and loses its motes while her errands are out with the apps, and is gone
    otherwise. A ring closes into her core as something reaches her (`.eris-intake`, on the
    ticker). Reduced motion keeps it still. */
 .eris-mind {

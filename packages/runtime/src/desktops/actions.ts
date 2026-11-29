@@ -2,7 +2,7 @@
  * What the shell does with desktops (ADR 0117): switch (bringing back the window each one had in
  * use), add, rename, remove, reorder, move a window across, and undo the last move or removal. Each
  * is an edit the window manager makes (crates/desk-wm, #83), which keeps the undo too; what stays
- * here is the runtime's side: the notices, and unmounting the plugins a removal closed.
+ * here is the runtime's side: the notices, and unmounting the apps a removal closed.
  */
 import type { DesktopId, DesktopRef, SurfacePlacement } from "../modes/types";
 import { desktopIsEmpty, desktopsOf, edit, layoutOf } from "../shell/actions";
@@ -67,7 +67,7 @@ export async function newDesktop(
 
 /**
  * The next empty desktop after the one in front, round the list; none when every other shows a
- * window. Empty is what the person sees: no window of its own and no plugin window in its slot.
+ * window. Empty is what the person sees: no window of its own and no app window in its slot.
  */
 export function emptyDesktop(s: DeskState): DesktopId | undefined {
   const list = desktopsOf(s);
@@ -80,7 +80,7 @@ export function emptyDesktop(s: DeskState): DesktopId | undefined {
 }
 
 /**
- * The windows a removal moves or closes: those the desktop places. The plugin windows in their
+ * The windows a removal moves or closes: those the desktop places. The app windows in their
  * slots are on every desktop and stay (ADR 0117).
  */
 export const ownWindows = (s: DeskState, id: DesktopId): number => layoutOf(s, id).surfaces.length;
@@ -112,8 +112,8 @@ export async function remove(
   const [removal] = await edit(ctx, { op: "remove-desktop", desktop, windows });
   if (!removal || typeof removal !== "object") return false;
   const { name, closed } = removal as { name: string; closed: string[] };
-  // Closed windows' plugins are gone for the session: only a move comes back whole.
-  for (const plugin of closed) ctx.runtime?.plugins?.unmount(plugin);
+  // Closed windows' apps are gone for the session: only a move comes back whole.
+  for (const app of closed) ctx.runtime?.apps?.unmount(app);
   say(ctx, tx(ctx, "removed", { name }), "info", windows === "move");
   return true;
 }

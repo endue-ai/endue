@@ -1,0 +1,22 @@
+{
+  "name": "@endue-ai/app-sdk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Everything an app author imports: app definitions, the bridge client and a test harness.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts",
+    "./testing/theme": "./src/testing/theme.ts"
+  },
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@endue-ai/bridge": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "8.3.5"
+  }
+}

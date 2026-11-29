@@ -1,8 +1,8 @@
-//! Endue connectors (`binding: endue`, ADR 0409): plugins whose instances are the endue account's
+//! Endue connectors (`binding: endue`, ADR 0409): apps whose instances are the endue account's
 //! connectors. The core lists the account's connectors with the desk's own key (ADR 0407) at start,
 //! on connector.sync and every sync interval, keeps one instance per connector that offers every
 //! tool the block names, and removes the instance and its items when its connector leaves. Records
-//! live in the plugin's store under `desk.connector/instances`, as the http binding's do.
+//! live in the app's store under `desk.connector/instances`, as the http binding's do.
 
 use std::collections::BTreeMap;
 use std::time::SystemTime;
@@ -38,17 +38,17 @@ pub(crate) struct EndueInstance {
     pub(crate) syncing: bool,
 }
 
-/// One plugin's instances and when the account's connectors are listed again.
+/// One app's instances and when the account's connectors are listed again.
 #[derive(Default)]
-pub(crate) struct EnduePlugin {
+pub(crate) struct EndueApp {
     pub(crate) instances: BTreeMap<String, EndueInstance>,
     pub(crate) refresh: Option<SystemTime>,
 }
 
-/// The endue plugins by id, and the files the desk uploaded for their actions.
+/// The endue apps by id, and the files the desk uploaded for their actions.
 #[derive(Default)]
 pub(crate) struct EndueConnectors(
-    pub(crate) BTreeMap<String, EnduePlugin>,
+    pub(crate) BTreeMap<String, EndueApp>,
     pub(crate) crate::core_endue_media::Uploaded,
 );
 
@@ -63,9 +63,9 @@ pub(crate) fn reconnect(title: &str) -> String {
 }
 
 impl Core {
-    /// The connector block and its endue block of a ready endue connector plugin.
+    /// The connector block and its endue block of a ready endue connector app.
     pub(crate) fn endue_manifest(&self, id: &str) -> Option<(ConnectorManifest, EndueBinding)> {
-        let info = self.plugins().into_iter().find(|p| p.id == id)?;
+        let info = self.apps().into_iter().find(|p| p.id == id)?;
         let connector = crate::core_wasm::listed(&info)?.clone();
         let binding = connector.endue.clone()?;
         (connector.binding == desk_bridge::ConnectorBinding::Endue).then_some((connector, binding))
@@ -75,27 +75,27 @@ impl Core {
         self.endue_manifest(id).is_some()
     }
 
-    /// Load the plugin's instances from its store, once; the account is listed at the next tick.
+    /// Load the app's instances from its store, once; the account is listed at the next tick.
     pub(crate) fn load_endue(&self, id: &str) {
         if !self.endue().0.contains_key(id) {
             let now = self.clock.now();
-            let mut plugin = EnduePlugin {
+            let mut app = EndueApp {
                 refresh: Some(now),
-                ..EnduePlugin::default()
+                ..EndueApp::default()
             };
             if let Some(Value::Array(records)) = self.stored(id, INSTANCES) {
                 for record in records {
                     if let Some((name, instance)) = stored(&record, now) {
-                        plugin.instances.insert(name, instance);
+                        app.instances.insert(name, instance);
                     }
                 }
             }
-            self.endue().0.insert(id.to_owned(), plugin);
+            self.endue().0.insert(id.to_owned(), app);
         }
         self.register_endue_commands(id);
     }
 
-    /// The plugin's instances as connector.list lists them; paused while the plugin is off.
+    /// The app's instances as connector.list lists them; paused while the app is off.
     pub(crate) fn endue_instances(&self, id: &str) -> Vec<ConnectorInstance> {
         let running = self.running(id);
         let endue = self.endue();
@@ -115,7 +115,7 @@ impl Core {
             .collect()
     }
 
-    /// connector.connect and connector.disconnect: an endue plugin's instances are the account's.
+    /// connector.connect and connector.disconnect: an endue app's instances are the account's.
     pub(crate) fn endue_not_connected_here(&self, id: &str) -> Answer {
         let why = format!(
             "{id}'s instances are the endue account's connectors: connect or remove them on endue.ai"
@@ -147,12 +147,12 @@ impl Core {
         })
     }
 
-    /// Every endue plugin that is on: the account listed when due, then every due sync.
+    /// Every endue app that is on: the account listed when due, then every due sync.
     pub(crate) fn tick_endue(&self) -> Vec<(String, String)> {
         let now = self.clock.now();
-        let plugins: Vec<String> = self.endue().0.keys().cloned().collect();
+        let apps: Vec<String> = self.endue().0.keys().cloned().collect();
         let mut ran = Vec::new();
-        for id in plugins.into_iter().filter(|id| self.running(id)) {
+        for id in apps.into_iter().filter(|id| self.running(id)) {
             let refresh = self.endue().0.get(&id).and_then(|p| p.refresh);
             if refresh.is_some_and(|at| at <= now) {
                 self.refresh_endue(&id);
@@ -171,21 +171,21 @@ impl Core {
         ran
     }
 
-    /// The desk's key was turned on or off: every endue plugin lists the account at the next tick.
+    /// The desk's key was turned on or off: every endue app lists the account at the next tick.
     pub(crate) fn endue_key_changed(&self) {
         let now = self.clock.now();
-        for plugin in self.endue().0.values_mut() {
-            plugin.refresh = Some(now);
+        for app in self.endue().0.values_mut() {
+            app.refresh = Some(now);
         }
     }
 
-    /// The plugin was turned on or off: its instances say so, and its commands come back when on.
+    /// The app was turned on or off: its instances say so, and its commands come back when on.
     pub(crate) fn endue_toggled(&self, id: &str) {
         if self.running(id) {
             let now = self.clock.now();
-            if let Some(plugin) = self.endue().0.get_mut(id) {
-                plugin.refresh = Some(now);
-                for instance in plugin.instances.values_mut() {
+            if let Some(app) = self.endue().0.get_mut(id) {
+                app.refresh = Some(now);
+                for instance in app.instances.values_mut() {
                     instance.due = Some(now);
                 }
             }
@@ -196,15 +196,15 @@ impl Core {
         }
     }
 
-    /// The plugin is being removed: its instances leave memory and their items the index.
+    /// The app is being removed: its instances leave memory and their items the index.
     pub(crate) fn forget_endue(&self, id: &str) {
-        let Some(plugin) = self.endue().0.remove(id) else {
+        let Some(app) = self.endue().0.remove(id) else {
             return;
         };
         let Ok(index) = self.index() else {
             return;
         };
-        for name in plugin.instances.keys() {
+        for name in app.instances.keys() {
             if let Err(why) = index.clear(&source(id, name)) {
                 eprintln!("desk: the index kept {id}/{name}'s items: {}", why.message);
             }
@@ -213,11 +213,11 @@ impl Core {
 
     pub(crate) fn endue_title(&self, id: &str, name: &str) -> Option<String> {
         let endue = self.endue();
-        let plugin = endue.0.get(id)?;
-        plugin.instances.get(name).map(|i| i.title.clone())
+        let app = endue.0.get(id)?;
+        app.instances.get(name).map(|i| i.title.clone())
     }
 
-    /// The instances' records in the plugin's own store.
+    /// The instances' records in the app's own store.
     pub(crate) fn persist_endue(&self, id: &str) {
         let records: Vec<Value> = {
             let endue = self.endue();

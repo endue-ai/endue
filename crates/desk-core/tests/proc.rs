@@ -1,6 +1,6 @@
 //! proc.* through `Core::handle`: every call passes the permission engine, a PTY needs a scope and a
 //! grant that allow it, output and the exit reach the caller as events in order, a process belongs
-//! to its caller, and it ends with the plugin that started it or the grant that allowed it.
+//! to its caller, and it ends with the app that started it or the grant that allowed it.
 //!
 //! The child program is this test binary again (`DESK_CORE_TEST_CHILD` names its role), so the tests
 //! need no shell and run the same on every OS.
@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use desk_bridge::{BridgeError, ErrorCode};
 use desk_core::{Core, Delivery};
 use serde_json::{Value, json};
-use support::{call, grant, home, install_hello_declaring, plugin_manage, roots, set_enabled};
+use support::{app_manage, call, grant, home, install_hello_declaring, roots, set_enabled};
 
 const ROLE: &str = "DESK_CORE_TEST_CHILD";
 const TERM: &str = "example.term";
@@ -330,12 +330,12 @@ fn a_pty_can_be_resized() {
 }
 
 #[test]
-fn a_plugin_turned_off_takes_its_processes_with_it() {
+fn a_app_turned_off_takes_its_processes_with_it() {
     let home = home("proc");
     let core = Core::new(roots(&home));
     install_hello_declaring(&core, &home, json!([scope(false)]));
     grant(&core, "example.hello", scope(false));
-    grant(&core, "desk", plugin_manage());
+    grant(&core, "desk", app_manage());
     let events = core.events().subscribe_addressed();
     let proc_id = spawn(&core, "example.hello", params("sleep", false, scope(false))).unwrap();
     wait_for(&events, &proc_id, "ready");

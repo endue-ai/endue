@@ -1,6 +1,6 @@
 [package]
 name = "desk-mcp"
-description = "An MCP server over the desk socket: other apps and their AI agents list a running desk's plugins and commands and run them, as an agent of their own."
+description = "An MCP server over the desk socket: other apps and their AI agents list a running desk's apps and commands and run them, as an agent of their own."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

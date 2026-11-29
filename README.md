@@ -15,7 +15,7 @@ The open-source desktop where every app lives on one canvas, AI is one sentence 
 fixed.
 
 [Website](https://endue.ai) · [Download](#install) · [First five minutes](#your-first-five-minutes) ·
-[Make a plugin](docs/plugins/authoring.md) · [Roadmap](docs/roadmap.md)
+[Make an app](docs/apps/authoring.md) · [Roadmap](docs/roadmap.md)
 
 [![Release](https://img.shields.io/github/v/release/endue-ai/endue?label=release)](https://github.com/endue-ai/endue/releases/latest)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
@@ -30,7 +30,7 @@ fixed.
 
 endue is a desktop app that is one OS: a terminal, a browser, Git, databases, documents and your agents
 open as windows on one canvas, and Eris, the secretary who lives there, does what you ask across all of
-them. Every screen is a plugin you can restyle, rewrite or remove while the app runs, until only what
+them. Every screen is an app you can restyle, rewrite or remove while the app runs, until only what
 you need is left. The code is Apache-2.0, there is no telemetry, and it works without an account.
 
 > [!NOTE]
@@ -65,9 +65,9 @@ separate work, and pop any window out into an OS window of its own, then dock it
 ### Shape every view and app until the UI disappears
 
 Nothing on screen is fixed. Switch the theme and the design system, rebind keys, or put your own style
-and script on any plugin's page, yourself or by telling Eris ("make the notes text bigger"). Views are
-data, themes are values with no code, and a built-in feature is a plugin in the same folder format as
-yours: replace it, or turn it off. Profiles save a set of plugins, settings and a layout and switch in
+and script on any app's page, yourself or by telling Eris ("make the notes text bigger"). Views are
+data, themes are values with no code, and a built-in feature is an app in the same folder format as
+yours: replace it, or turn it off. Profiles save a set of apps, settings and a layout and switch in
 one step.
 
 <img src="docs/media/readme/customize.gif" alt="The theme studio opens from the talk line, the arrows preview each built-in theme on the whole desk, and Enter leaves the desk in the amber terminal theme" width="100%">
@@ -77,9 +77,9 @@ one step.
 A terminal, a browser, a file explorer and notes; Git Studio, Docker Studio, API Studio, a database client
 and Image Studio; viewers for spreadsheets, documents, slides, PDFs, e-books, images, video, archives and
 structured data; a calendar, mail, and every chat service in one interface; a client for language models
-that run on this computer. Each is a plugin in [`plugins/`](plugins/README.md). To write your own, copy
+that run on this computer. Each is an app in [`apps/`](apps/README.md). To write your own, copy
 the smallest one from [`examples/`](examples/README.md) and run `just dev`: saving a file reloads only
-that plugin.
+that app.
 
 ## Your first five minutes
 
@@ -88,14 +88,14 @@ that plugin.
 2. **Meet Eris.** The first run introduces her and asks for the microphone (**Not now** is fine) and an
    endue ID (**Skip for now** is fine: nothing needs an account).
 3. **Open something.** Press `Mod+Alt+L` (`Mod` is `Cmd` on macOS), type `term` and press Enter. Do the
-   same for `notes`. `Mod+K` searches plugins, commands, documents and files in one list.
+   same for `notes`. `Mod+K` searches apps, commands, documents and files in one list.
 4. **Move around.** Scroll, or hold Shift and drag, to pan the canvas. Drag a window's title to the left
    edge to give it half the screen.
 5. **Ask.** Press `Alt+Space`, type `tile` and press Enter, or say what you want in a sentence.
 6. **Make it yours.** Type `theme studio` in the talk line, then pick a theme with the arrows and Enter.
 
 Everything you shape lives in `~/.desk`: `init.yaml`, your profiles, `keys.yaml`, your views and
-`plugins.lock`, plain files you can read, edit and keep in git. `endue export <folder|file.zip>` carries
+`apps.lock`, plain files you can read, edit and keep in git. `endue export <folder|file.zip>` carries
 them to another computer (`--with-data` adds the desk's own state, never secrets), `endue import` brings
 them back without overwriting your `init.yaml`, and `endue doctor` lists every file with whether it reads
 as its spec says.
@@ -137,9 +137,13 @@ Privacy & Security.
 - On Windows or Linux, use the same package type as your installed copy when that package is listed.
   Windows keeps the existing installation directory. Debian continues to track the package as
   `endue-desk`.
-- Reopen the app. Your profiles and `plugins.lock` stay in `~/.desk`. The app also keeps its existing
+- Reopen the app. Your profiles and `apps.lock` stay in `~/.desk`. The app also keeps its existing
   settings, grants and credential references. An installer-only Desk release such as v0.3.0 upgrades
   manually with the installer. The v0.3.0 disk images predate the bundled CLI.
+
+On the first launch with the app format, endue converts your saved app list, profiles and permissions.
+Changed configuration files have a sibling backup ending in `.pre-app`.
+Authors of community apps with executable code need to publish a build for the current SDK.
 
 </details>
 
@@ -191,8 +195,8 @@ Playwright directly.
 
 | I want to | Start here |
 | --- | --- |
-| Write a plugin, a view or a theme | [`docs/plugins/authoring.md`](docs/plugins/authoring.md), [`examples/`](examples/README.md) |
-| See what is built in | [`plugins/`](plugins/README.md) |
+| Write an app, a view or a theme | [`docs/apps/authoring.md`](docs/apps/authoring.md), [`examples/`](examples/README.md) |
+| See what is built in | [`apps/`](apps/README.md) |
 | Understand how the layers fit | [`docs/architecture.md`](docs/architecture.md) |
 | Know why a decision was made | [`docs/adr/`](docs/adr) |
 | See where endue is going | [`docs/roadmap.md`](docs/roadmap.md) |

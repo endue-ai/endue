@@ -2,7 +2,7 @@
 # Sign, notarise and staple the CEF desk on macOS (#46, ADR 0145). cargo-packager signs every Mach-O
 # with one entitlements file and never seals the helper apps as bundles, so this signs inside out
 # itself: the CEF framework's libraries, the framework, each helper app with its own entitlements
-# (apps/desk/shell/packager/macos/entitlements), then the app; all under the hardened runtime.
+# (desktop/desk/shell/packager/macos/entitlements), then the app; all under the hardened runtime.
 #   scripts/cef-sign-macos.sh app <endue.app>    sign, verify (--deep --strict), notarise, staple
 #   scripts/cef-sign-macos.sh hook <endue.app>   cargo-packager's beforeEachPackageCommand: `app`
 #                                                     before the dmg format, nothing before the others
@@ -15,7 +15,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-entitlements="$root/apps/desk/shell/packager/macos/entitlements"
+entitlements="$root/desktop/desk/shell/packager/macos/entitlements"
 identity="${APPLE_SIGNING_IDENTITY:--}"
 keychain=""
 work=""

@@ -33,7 +33,7 @@ export function stubDbSsh(script: StubDatabase | undefined, check: Check) {
   const trusted = new Map<string, Map<string, string>>();
   const mine = (caller: string | undefined) => {
     if (caller?.startsWith("agent:"))
-      throw new StubError("permission_denied", "agents reach databases through the plugin");
+      throw new StubError("permission_denied", "agents reach databases through the app");
     const me = caller ?? "desk";
     const found = trusted.get(me) ?? new Map<string, string>();
     trusted.set(me, found);

@@ -21,7 +21,7 @@ const TERMINAL = "endue.terminal";
 const TERMINAL_HOST = "main.endue-terminal";
 const PALETTE = "main.desk-palette";
 const PERMISSIONS = "endue.permissions";
-/** A 1×1 PNG: the images the Images plugin walks. */
+/** A 1×1 PNG: the images the Images app walks. */
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
 const MOD = process.platform === "darwin" ? { meta: true } : { ctrl: true };
@@ -84,7 +84,7 @@ async function pressInto(id: string, host: string): Promise<void> {
 }
 
 /**
- * Plugin surfaces other than `own` that lie under window `w`'s body at x, each with a y where they
+ * App surfaces other than `own` that lie under window `w`'s body at x, each with a y where they
  * do: what a press there would reach if the window let it through.
  */
 async function surfacesUnder(
@@ -105,7 +105,7 @@ async function surfacesUnder(
 /** The surfaces the windows show, by host: the keys may be with none of them but the one in use. */
 const windowHosts = async () =>
   (await deskNow()).windows.flatMap((w) =>
-    w.panes.flatMap((p) => (p.plugin ? [`main.${p.plugin.replace(".", "-")}`] : [])),
+    w.panes.flatMap((p) => (p.app ? [`main.${p.app.replace(".", "-")}`] : [])),
   );
 
 describe("keys follow the window in use", () => {
@@ -179,7 +179,7 @@ describe("keys follow the window in use", () => {
   it("a command that shows a window gives it the keys", async () => {
     await run("desk.windows.focus", { window: "endue.git" });
     await holds(async () => (await focused()) === "main.endue-git", "Switch to window: Git");
-    await run("desk.display.show", { plugin: TERMINAL });
+    await run("desk.display.show", { app: TERMINAL });
     await keysReachTerminal("aftershow", "desk.display.show");
   });
 
@@ -190,8 +190,8 @@ describe("keys follow the window in use", () => {
     await run("desk.files.open", { path: join(pics, "a.png") });
     await holds(async () => (await focused()) === "main.endue-images", "the image has no keys");
     const shown = async () =>
-      ((await run("desk.buffers.list")) as Array<{ path?: string; plugin?: string }>)
-        .filter((b) => b.plugin === "endue.images" && b.path)
+      ((await run("desk.buffers.list")) as Array<{ path?: string; app?: string }>)
+        .filter((b) => b.app === "endue.images" && b.path)
         .map((b) => b.path?.split("/").at(-1));
     for (const next of ["b.png", "c.png"]) {
       await feed(keyPress("ArrowRight", "ArrowRight"));

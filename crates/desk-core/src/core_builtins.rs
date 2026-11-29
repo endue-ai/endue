@@ -7,12 +7,12 @@
 use std::collections::BTreeMap;
 use std::time::{Duration, SystemTime};
 
+use desk_app_host::rfc3339;
 use desk_bridge::{
     ConnectorConnectParams, ConnectorConnectResult, ConnectorInfo, ConnectorInstance,
     ConnectorResource, ConnectorState, ConnectorStatus, ErrorCode, ItemKind, ItemQuery,
 };
 use desk_index::DataReadScope;
-use desk_plugin_host::rfc3339;
 use desk_sys::calendar::Authorization;
 use serde_json::{Value, json};
 

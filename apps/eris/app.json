@@ -1,0 +1,25 @@
+{
+  "id": "endue.eris",
+  "name": "Eris",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "description": "Eris, the secretary: her status poses, a conversation typed to her, and the soul text and orb other apps reuse.",
+  "permissions": [
+    { "permission": "brain:converse" },
+    { "permission": "cmd:invoke", "ids": ["desk.files.attach"] },
+    { "permission": "fs:read", "paths": ["${home}/**"] },
+    { "permission": "fs:read", "paths": ["/**"] }
+  ],
+  "surfaces": [{ "id": "main", "title": "Eris", "placement": "right" }],
+  "contributes": {
+    "commands": [{ "id": "endue.eris.search-open", "title": "Open a conversation from search" }],
+    "settings": {
+      "endue.eris.shortcut": {
+        "kind": "string",
+        "default": "Alt+Enter",
+        "description": "The shortcut that brings endue forward and opens the talk line (Option+Enter on macOS). With endue in front, it toggles the talk line. DESK_ERIS_SHORTCUT overrides it. Talk to Eris in the tray works with any shortcut."
+      }
+    }
+  }
+}

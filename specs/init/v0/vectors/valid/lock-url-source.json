@@ -1,13 +1,13 @@
 {
-  "target": "PluginsLock",
-  "description": "a plugin from the market, by its https URL",
+  "target": "AppsLock",
+  "description": "an app from the market, by its https URL",
   "instance": {
     "version": 0,
-    "plugins": [
+    "apps": [
       {
         "id": "acme.board",
         "version": "1.4.2",
-        "source": "url:https://market.endue.ai/plugins/acme.board-1.4.2.desk-plugin",
+        "source": "url:https://market.endue.ai/apps/acme.board-1.4.2.desk-app",
         "sha256": "9f2c00000000000000000000000000000000000000000000000000000000a1b2",
         "enabled": true
       }

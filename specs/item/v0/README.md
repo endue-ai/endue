@@ -8,7 +8,7 @@ release (ADR 0004).
 | Envelope | Meaning |
 | --- | --- |
 | `id` | Unique within its source, as the source gives it. No global id format: an index keys items by `source.connector`, `source.instance` and `id` |
-| `source` | `{ connector, instance }`: the connector plugin's id and its instance (`default`, `work`) |
+| `source` | `{ connector, instance }`: the connector app's id and its instance (`default`, `work`) |
 | `kind`, `title`, `updatedAt` | One of the kinds below; one line for a list; when the source last changed it |
 | `createdAt`, `deepLink`, `body`, `raw` | Optional: when it was made, the URL back to the original app, its text, everything else the source said |
 

@@ -13,7 +13,7 @@ function desk(options: { patient?: boolean; pressed?: boolean } = {}) {
   const drawn: Array<{ at?: Point; effect?: DropAnswer; shown?: boolean; hidden?: boolean }> = [];
   const grantDrop = vi.fn(async () => {});
   const broker = new DragBroker({
-    pluginAt: (x) => FRAMES[Math.floor(x / 400)],
+    appAt: (x) => FRAMES[Math.floor(x / 400)],
     toFrame: (id, at) => ({ x: at.x - left(id), y: at.y }),
     toPage: (id, at) => ({ x: at.x + left(id), y: at.y }),
     post: (id, message) => posted.get(id)?.push(message),

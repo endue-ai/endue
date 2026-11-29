@@ -30,9 +30,7 @@ describe("the shell's words in catalogs", () => {
     expect(dt("en", "newDesktop")).toBe("New desktop");
     expect(erisText("en", "talk.summon")).toBe("Talk to Eris");
     expect(erisText("ko", "talk.summon")).toBe("Eris에게 말하기");
-    expect(arrangeText("ko", "foundOn", { plugin: "Notes", desktop: 2 })).toBe(
-      "Notes · 데스크톱 2",
-    );
+    expect(arrangeText("ko", "foundOn", { app: "Notes", desktop: 2 })).toBe("Notes · 데스크톱 2");
     expect(arrangeText("en", "tile")).toBe("Tile windows");
     // The compositor fills the spread's words itself.
     expect(spreadCopy("en").count).toContain("{");

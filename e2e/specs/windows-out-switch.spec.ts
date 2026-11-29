@@ -1,4 +1,4 @@
-// DESK_APP_WINDOWS on the CEF desk (#235, ADR 0205): the plugins the switch names open out of the
+// DESK_APP_WINDOWS on the CEF desk (#235, ADR 0205): the apps the switch names open out of the
 // canvas, in OS windows of their own, the first time their window shows in a session; the others
 // stay on the canvas, and one the person docks stays docked. wdio.conf.ts starts this spec's desk
 // with the switch naming e2e.hello. Read as windows-out.spec.ts reads the desk: nothing needs the
@@ -15,15 +15,15 @@ const NOTES = "endue.notes";
 const mac = process.platform === "darwin";
 
 (mac ? describe : describe.skip)(
-  "out: DESK_APP_WINDOWS names the plugins that open out (#235)",
+  "out: DESK_APP_WINDOWS names the apps that open out (#235)",
   () => {
     before(async () => {
       await shellReady();
     });
 
-    it("the plugin it names opens in an OS window of its own, and the others on the canvas", async () => {
+    it("the app it names opens in an OS window of its own, and the others on the canvas", async () => {
       const out = await windowUntil(HELLO, (w) => w.out !== undefined, "out as the desk started");
-      expect(out.panes[0]?.plugin).toBe(HELLO);
+      expect(out.panes[0]?.app).toBe(HELLO);
       expect(await appWindowUntil(HELLO)).toMatchObject({ window: HELLO, title: "E2E Hello" });
       const desk = await until((d) => byId(d, NOTES) !== undefined, "Notes's window");
       expect(desk.windows.filter((w) => w.out).map((w) => w.id)).toEqual([HELLO]);

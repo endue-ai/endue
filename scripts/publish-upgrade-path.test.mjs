@@ -8,10 +8,10 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-// `pnpm --filter @endue-ai/desk-app exec` runs its command in apps/desk, so a stub that signs from
+// `pnpm --filter @endue-ai/desk-app exec` runs its command in desktop/desk, so a stub that signs from
 // there finds only the paths that hold from there.
 const pnpm = `#!/bin/bash
-cd "${join(root, "apps/desk")}" || exit 1
+cd "${join(root, "desktop/desk")}" || exit 1
 file="\${@: -1}"
 [ -f "$file" ] || { echo "stub pnpm: no $file in $PWD" >&2; exit 1; }
 echo test-signature > "$file.sig"
@@ -28,7 +28,7 @@ test("sign writes and signs the upgrade path into a folder named relative to the
   const name = "endue_0.5.0_linux-x86_64.deb";
   writeFileSync(join(dist, name), "package");
   writeFileSync(join(dist, `${name}.sig`), "test-signature");
-  // As release-build.yml passes it: a path relative to the checkout, not to apps/desk.
+  // As release-build.yml passes it: a path relative to the checkout, not to desktop/desk.
   const out = relative(root, join(work, "upgrade-path"));
   const args = ["scripts/publish-upgrade-path.sh", "sign", dist, "0.5.0", "c46d12b", "", out];
   const run = spawnSync("bash", args, {

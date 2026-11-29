@@ -1,19 +1,19 @@
-//! plugins.lock without the core (specs/init/v0/lock.schema.json, ADR 0079): the folder digest a
-//! line pins, the YAML the core writes (one flow mapping per plugin, sorted by id, so each plugin is
-//! one line in a diff), reading it back, and the plan `endue plugin sync` follows.
+//! apps.lock without the core (specs/init/v0/lock.schema.json, ADR 0079): the folder digest a
+//! line pins, the YAML the core writes (one flow mapping per app, sorted by id, so each app is
+//! one line in a diff), reading it back, and the plan `endue app sync` follows.
 
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use desk_bridge::{LockedPlugin, PluginInfo, PluginStatus, PluginsLock};
+use desk_bridge::{AppInfo, AppStatus, AppsLock, LockedApp};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 /// The format version this desk writes and reads.
 pub const LOCK_VERSION: u64 = 0;
 
-const HEADER: &str = "# plugins.lock: the plugins of this desk, one line each, written by endue on every install,\n# removal, version change and turn on or off. `endue plugin sync` turns plugins on and off as it\n# says (specs/init/v0/lock.schema.json).\n";
+const HEADER: &str = "# apps.lock: the apps of this desk, one line each, written by endue on every install,\n# removal, version change and turn on or off. `endue app sync` turns apps on and off as it\n# says (specs/init/v0/lock.schema.json).\n";
 
 /// The folder digest: every regular file under `dir` whose path has no part starting with `.`, in
 /// byte order of its path relative to `dir` (forward slashes), each fed as path, NUL, decimal length,
@@ -56,17 +56,17 @@ fn collect(dir: &Path, prefix: &str, files: &mut Vec<(String, PathBuf)>) -> io::
     Ok(())
 }
 
-/// The lock's text: the header, `version: 0` and one line per plugin, sorted by id.
-pub fn render(lock: &PluginsLock) -> String {
-    let mut plugins: Vec<&LockedPlugin> = lock.plugins.iter().collect();
-    plugins.sort_by(|a, b| a.id.cmp(&b.id));
+/// The lock's text: the header, `version: 0` and one line per app, sorted by id.
+pub fn render(lock: &AppsLock) -> String {
+    let mut apps: Vec<&LockedApp> = lock.apps.iter().collect();
+    apps.sort_by(|a, b| a.id.cmp(&b.id));
     let mut text = format!("{HEADER}version: {}\n", lock.version);
-    if plugins.is_empty() {
-        text.push_str("plugins: []\n");
+    if apps.is_empty() {
+        text.push_str("apps: []\n");
         return text;
     }
-    text.push_str("plugins:\n");
-    for p in plugins {
+    text.push_str("apps:\n");
+    for p in apps {
         text.push_str(&format!(
             "  - {{ id: {}, version: {}, source: {}, sha256: {}, enabled: {} }}\n",
             scalar(&p.id),
@@ -96,21 +96,21 @@ fn scalar(text: &str) -> String {
 
 /// The lock in `text`, or why it cannot be read: not YAML, a version newer than this desk reads, or
 /// not the schema's shape.
-pub fn parse(text: &str) -> Result<PluginsLock, String> {
+pub fn parse(text: &str) -> Result<AppsLock, String> {
     let value: Value = yaml_serde::from_str::<Option<Value>>(text)
-        .map_err(|e| format!("plugins.lock is not YAML: {e}"))?
+        .map_err(|e| format!("apps.lock is not YAML: {e}"))?
         .unwrap_or(Value::Null);
     if let Some(version) = value.get("version").and_then(Value::as_u64)
         && version > LOCK_VERSION
     {
         return Err(format!(
-            "plugins.lock is version {version}, newer than endue supports ({LOCK_VERSION})"
+            "apps.lock is version {version}, newer than endue supports ({LOCK_VERSION})"
         ));
     }
-    serde_json::from_value(value).map_err(|e| format!("plugins.lock does not read as v0: {e}"))
+    serde_json::from_value(value).map_err(|e| format!("apps.lock does not read as v0: {e}"))
 }
 
-/// What `endue plugin sync` does with a lock against the installed plugins.
+/// What `endue app sync` does with a lock against the installed apps.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Plan {
     /// Installed and off, on in the lock.
@@ -123,15 +123,15 @@ pub struct Plan {
     pub versions: Vec<(String, String, String)>,
 }
 
-/// The plan for `lock` against `plugins`: plugins the lock does not name are left alone, and so is
+/// The plan for `lock` against `apps`: apps the lock does not name are left alone, and so is
 /// one held off for this run (init.yaml, safe mode, a quarantine): the lock keeps its remembered
-/// choice, holds aside, so a plugin it says is on is not turned on against the hold.
-pub fn plan(lock: &PluginsLock, plugins: &[PluginInfo]) -> Plan {
+/// choice, holds aside, so an app it says is on is not turned on against the hold.
+pub fn plan(lock: &AppsLock, apps: &[AppInfo]) -> Plan {
     let mut plan = Plan::default();
-    let mut locked: Vec<&LockedPlugin> = lock.plugins.iter().collect();
+    let mut locked: Vec<&LockedApp> = lock.apps.iter().collect();
     locked.sort_by(|a, b| a.id.cmp(&b.id));
     for line in locked {
-        let Some(installed) = plugins.iter().find(|p| p.id == line.id) else {
+        let Some(installed) = apps.iter().find(|p| p.id == line.id) else {
             plan.missing.push(line.id.clone());
             continue;
         };
@@ -146,7 +146,7 @@ pub fn plan(lock: &PluginsLock, plugins: &[PluginInfo]) -> Plan {
         }
         let version = installed.manifest.as_ref().map(|m| m.version.clone());
         if let Some(version) = version.filter(|v| *v != line.version)
-            && installed.status == PluginStatus::Ready
+            && installed.status == AppStatus::Ready
         {
             plan.versions
                 .push((line.id.clone(), line.version.clone(), version));
@@ -155,7 +155,7 @@ pub fn plan(lock: &PluginsLock, plugins: &[PluginInfo]) -> Plan {
     plan
 }
 
-/// `folder:<path>` for a plugin folder, with `~` for `home` when it is under it.
+/// `folder:<path>` for an app folder, with `~` for `home` when it is under it.
 pub fn folder_source(dir: &Path, home: &Path) -> String {
     let absolute = std::path::absolute(dir).unwrap_or_else(|_| dir.to_path_buf());
     let path = match absolute.strip_prefix(home) {

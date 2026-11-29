@@ -5,7 +5,7 @@ version: 0
 
 profile: default
 
-plugins:
+apps:
   disabled: [endue.onboarding]
 
 settings:

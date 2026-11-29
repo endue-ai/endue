@@ -1,12 +1,12 @@
 /**
  * Key bindings as a kind Eris proposes (ADR 0073): `{ bindings: KeyBinding[] }`, each a
- * `KeyBinding` of specs/plugin/v0 for a command the desk has. The card shows them as a table with
+ * `KeyBinding` of specs/app/v0 for a command the desk has. The card shows them as a table with
  * each conflict marked (`keys-table.ts`), never refused: a key another command has in any layer, two
  * proposals on one key, a binding that is already there. Apply adds them to the person's layer of the
  * keymap, replacing the person's own entries on those keys; Undo puts the layer back exactly.
  *
  * The keymap is reached through one port, `PersonalKeys`. `settingsKeys` is the port over the
- * runtime: the core's default keys and every plugin's, then the setting desk.keys.bindings, as the
+ * runtime: the core's default keys and every app's, then the setting desk.keys.bindings, as the
  * keyboard settings write it (ADR 0055) and desk.keys keeps it in ~/.desk/keys.yaml (ADR 0079).
  */
 import type { KeyBinding } from "@endue-ai/bridge";
@@ -26,13 +26,13 @@ import { KEYS, specSchemas } from "./specs";
 
 export interface PersonalKeys {
   platform: Platform;
-  /** The core's and every plugin's bindings in layer order, the person's not included. */
+  /** The core's and every app's bindings in layer order, the person's not included. */
   contributed(): PolicySet["keys"];
   /** The person's layer in force. */
   personal(): KeyBinding[];
   /** Replace the person's layer; what it returns puts the layer back exactly as it was. */
   write(personal: KeyBinding[]): () => void;
-  /** Every command the desk knows: what the plugins that are on contribute and the registry. */
+  /** Every command the desk knows: what the apps that are on contribute and the registry. */
   commands(): Array<{ id: string; title: string; keywords?: string[] }>;
 }
 
@@ -168,7 +168,7 @@ export function keysKind(options: KeysKindOptions): ProposalKind<KeyBindings> {
       tool ??= {
         name: "propose_key_bindings",
         description:
-          "Propose key bindings (KeyBinding of specs/plugin/v0) for the person's layer of the keymap: which key runs which command.",
+          "Propose key bindings (KeyBinding of specs/app/v0) for the person's layer of the keymap: which key runs which command.",
         schema: specs().bundle(KEYS),
       };
       return tool;

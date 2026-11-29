@@ -2,18 +2,18 @@
  * Packs in Make with Eris (ADR 0108): "Set up GitHub" (or "깃허브 연결해줘") names a service; the
  * desk finds a pack for it (installed, else in the markets, by its services, name or tags), shows on
  * the proposal card what it brings, and on Apply installs it when the desk lacks it, turns it and its
- * plugins on and switches to its profile. Then it leaves the person in front of the next step: while
+ * apps on and switches to its profile. Then it leaves the person in front of the next step: while
  * its first connector has no account, Settings, Connections on it, with what the pack opens waiting
  * on the card (an overlay would cover the token form); else what it opens. Undo takes back what Apply
  * did (`pack-undo.ts`). With no service named, desk.pack.setup asks which (`setUpPack`). Nothing here
  * asks the brain: a pack is data the desk already has.
  */
-import type { BridgeClient, MarketListing, PluginInfo, PluginManifest } from "@endue-ai/bridge";
+import type { AppInfo, AppManifest, BridgeClient, MarketListing } from "@endue-ai/bridge";
 import type { NoticeInput } from "../notify";
 import type { Card, CardContent } from "./card";
 import { enabledOn, takeBack } from "./pack-undo";
 
-const SCOPE = { permission: "plugin:manage" } as const;
+const SCOPE = { permission: "app:manage" } as const;
 const CONNECTORS = { permission: "connector:manage" } as const;
 const SET_UP =
   /^\s*(?:please\s+)?(?:set\s*up|hook\s+up|connect)\s+(?:my\s+|the\s+)?(.+?)\s*[.!?]*\s*$/i;
@@ -40,7 +40,7 @@ export type PackOutcome =
   | { status: "none" };
 
 /** What a pack is called by: its services, its name, its id's last part, its tags. */
-const names = (manifest: PluginManifest | undefined, tags: string[] = []) =>
+const names = (manifest: AppManifest | undefined, tags: string[] = []) =>
   [
     ...(manifest?.pack?.services ?? []),
     manifest?.name ?? "",
@@ -79,8 +79,8 @@ export function setUpPack(
 
 /** Which service: a pack on the desk picked, or one typed (a sentence to Eris counts); "" backs out. */
 async function askService({ bridge, commands }: PackDeps): Promise<string> {
-  const plugins = (await bridge.call("plugin.list", { scope: SCOPE })).plugins;
-  const items = plugins
+  const apps = (await bridge.call("app.list", { scope: SCOPE })).apps;
+  const items = apps
     .filter((p) => p.manifest?.kind === "pack")
     .map((p) => ({
       id: p.manifest?.pack?.services?.[0] ?? p.id,
@@ -106,8 +106,8 @@ async function askService({ bridge, commands }: PackDeps): Promise<string> {
 export async function proposePack(deps: PackDeps, service: string): Promise<PackOutcome> {
   const { bridge, card } = deps;
   const wanted = service.toLowerCase();
-  const plugins = (await bridge.call("plugin.list", { scope: SCOPE })).plugins;
-  const installed = plugins.find(
+  const apps = (await bridge.call("app.list", { scope: SCOPE })).apps;
+  const installed = apps.find(
     (p) => p.manifest?.kind === "pack" && names(p.manifest).includes(wanted),
   );
   let listing: MarketListing | undefined;
@@ -132,7 +132,7 @@ export async function proposePack(deps: PackDeps, service: string): Promise<Pack
   const content = {
     kind: "pack" as const,
     title: `${title} pack`,
-    rows: rowsOf(installed, plugins, listing),
+    rows: rowsOf(installed, apps, listing),
   };
   const note = installed
     ? `It is on this desk. Apply turns it on.`
@@ -147,7 +147,7 @@ export async function proposePack(deps: PackDeps, service: string): Promise<Pack
 
 interface Found {
   /** The pack on the desk, or none when it comes from `listing`. */
-  installed: PluginInfo | undefined;
+  installed: AppInfo | undefined;
   listing: MarketListing | undefined;
   title: string;
   content: CardContent;
@@ -161,31 +161,31 @@ interface Found {
 async function applyPack(deps: PackDeps, found: Found): Promise<PackOutcome> {
   const { bridge, commands, card } = deps;
   const { installed, listing, title, content } = found;
-  // What Undo puts back: the profile in force and the plugins on.
+  // What Undo puts back: the profile in force and the apps on.
   const profiles = (await commands.run("desk.profiles.list").catch(() => undefined)) as
     | { active?: string }
     | undefined;
-  const now = (await bridge.call("plugin.list", { scope: SCOPE })).plugins;
+  const now = (await bridge.call("app.list", { scope: SCOPE })).apps;
   const before = { profile: profiles?.active, on: enabledOn(now) };
   let pack = installed;
   if (!pack && listing) {
     const accept = listing.entry.permissions ?? listing.added;
-    await bridge.call("plugin.install", {
+    await bridge.call("app.install", {
       id: listing.entry.id,
       market: listing.market,
       accept,
       scope: SCOPE,
     });
-    const after = (await bridge.call("plugin.list", { scope: SCOPE })).plugins;
+    const after = (await bridge.call("app.list", { scope: SCOPE })).apps;
     pack = after.find((p) => p.id === listing?.entry.id);
   }
   const block = pack?.manifest?.pack;
   if (!pack || !block) return { status: "none" };
-  for (const id of [pack.id, ...block.plugins])
-    await bridge.call("plugin.setEnabled", { plugin: id, enabled: true, scope: SCOPE });
+  for (const id of [pack.id, ...block.apps])
+    await bridge.call("app.setEnabled", { app: id, enabled: true, scope: SCOPE });
   if (block.profile) await commands.run("desk.profiles.switch", { id: block.profile });
-  const all = (await bridge.call("plugin.list", { scope: SCOPE })).plugins;
-  const connector = block.plugins.find(
+  const all = (await bridge.call("app.list", { scope: SCOPE })).apps;
+  const connector = block.apps.find(
     (id) => all.find((p) => p.id === id)?.manifest?.kind === "connector",
   );
   const opens = block.opens ?? [];
@@ -242,8 +242,8 @@ async function hasAccount(bridge: BridgeClient, connector: string): Promise<bool
 
 /** What the card lists: the connectors and views it brings, what it opens, its layout. */
 function rowsOf(
-  pack: PluginInfo | undefined,
-  plugins: PluginInfo[],
+  pack: AppInfo | undefined,
+  apps: AppInfo[],
   listing: MarketListing | undefined,
 ): Array<[string, string]> {
   if (!pack) {
@@ -256,13 +256,13 @@ function rowsOf(
   }
   const manifest = pack.manifest;
   const block = manifest?.pack;
-  const titleOf = (id: string) => plugins.find((p) => p.id === id)?.manifest?.name ?? id;
-  const kindOf = (id: string) => plugins.find((p) => p.id === id)?.manifest?.kind;
+  const titleOf = (id: string) => apps.find((p) => p.id === id)?.manifest?.name ?? id;
+  const kindOf = (id: string) => apps.find((p) => p.id === id)?.manifest?.kind;
   const commandTitle = (id: string) =>
     manifest?.contributes?.commands?.find((c) => c.id === id)?.title ?? id;
   const profile = manifest?.contributes?.profiles?.find((p) => p.id === block?.profile);
   return [
-    ...(block?.plugins ?? []).map((id): [string, string] => [
+    ...(block?.apps ?? []).map((id): [string, string] => [
       kindOf(id) === "connector" ? "Connector" : "Brings",
       titleOf(id),
     ]),

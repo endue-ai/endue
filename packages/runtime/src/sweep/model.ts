@@ -97,14 +97,14 @@ export function gridIn(area: Box, count: number): Box[] {
 /** An area too small to mean anything: a click, or a slip of the hand. */
 export const tooSmall = (area: Box) => area.w < 12 || area.h < 12;
 
-/** What Eris reads of windows: one line each, title, plugin and place. */
+/** What Eris reads of windows: one line each, title, app and place. */
 export function windowLines(
-  windows: ReadonlyArray<{ id: string; title: string; plugin: string; box: Box }>,
+  windows: ReadonlyArray<{ id: string; title: string; app: string; box: Box }>,
 ): string {
   return windows
     .map(
       (w) =>
-        `- ${w.title} (window ${w.id}, ${w.plugin}) at ${Math.round(w.box.x)},${Math.round(w.box.y)}, ${Math.round(w.box.w)}×${Math.round(w.box.h)}`,
+        `- ${w.title} (window ${w.id}, ${w.app}) at ${Math.round(w.box.x)},${Math.round(w.box.y)}, ${Math.round(w.box.w)}×${Math.round(w.box.h)}`,
     )
     .join("\n");
 }

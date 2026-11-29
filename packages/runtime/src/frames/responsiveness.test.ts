@@ -1,4 +1,4 @@
-// Whether plugin frames still answer the desk (#39), the model alone on manual timers: pings every
+// Whether app frames still answer the desk (#39), the model alone on manual timers: pings every
 // 2 s, late 5 s after the last answer of a watched frame, Wait for 10 s more, Stop until Reload.
 import { describe, expect, it } from "vitest";
 import type { FrameTimers } from "./policy";

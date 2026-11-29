@@ -2,7 +2,7 @@
 //! provider's manifest (`described`): the description, the args and result schemas, `agent`,
 //! `readOnly`, the undo and `irreversible`. Commands marked `agent` are the desk's tools: cmd.tools
 //! lists them for a caller (an agent sees those its allowlist could let it run, an installed
-//! plugin's as granted (ADR 0268), anyone else those its grants cover), and the desk's brain turns offer them (`offer`) with two tools of the desk's
+//! app's as granted (ADR 0268), anyone else those its grants cover), and the desk's brain turns offer them (`offer`) with two tools of the desk's
 //! own: desk-tools, which answers cmd.tools, and desk-run, which runs a command by id. A tool's
 //! name is its command id with every dot an underscore; command ids hold no underscores, so the
 //! name gives the id back, and the desk's two names, with no underscore, are never a command's.
@@ -131,11 +131,11 @@ impl Core {
     /// The tools the desk's brain turns offer: none without agent commands or memory; else
     /// desk-tools and desk-run, desk-remember on a desk with memory (ADR 0096), and every agent
     /// command by name when all of them fit in the turn. When they do not, the commands of the
-    /// plugins on `desk` (the focused one's first) and the desk's own come by name as far as they
+    /// apps on `desk` (the focused one's first) and the desk's own come by name as far as they
     /// fit (ADR 0109), and desk-tools finds the rest.
     pub(crate) fn offer(&self, desk: Option<&BrainDesk>) -> Option<Vec<ToolDefinition>> {
         let commands = self.agent_commands();
-        // Eris keeps facts on a desk with memory, whether or not plugins offer commands (ADR 0096).
+        // Eris keeps facts on a desk with memory, whether or not apps offer commands (ADR 0096).
         let remember = self.memory().is_some();
         if commands.is_empty() && !remember {
             return None;
@@ -153,7 +153,7 @@ impl Core {
             tools.extend(named);
             return Some(tools);
         }
-        let mut first = desk.map(desk_context::plugins).unwrap_or_default();
+        let mut first = desk.map(desk_context::apps).unwrap_or_default();
         first.push(DESK.to_owned());
         for provider in &first {
             let left = TURN_TOOLS - tools.len();
@@ -211,17 +211,17 @@ impl Core {
 
     /// The installed provider and what its manifest declares for `id`.
     fn manifest_command(&self, provider: &str, id: &str) -> (bool, Option<CommandContribution>) {
-        let Some(plugin) = self.registry().get(provider) else {
+        let Some(app) = self.registry().get(provider) else {
             return (false, None);
         };
-        let declared = plugin
+        let declared = app
             .manifest
             .and_then(|manifest| manifest.contributes)
             .and_then(|contributes| contributes.commands)
             .unwrap_or_default()
             .into_iter()
             .find(|c| c.id == id);
-        (plugin.built_in, declared)
+        (app.built_in, declared)
     }
 }
 
@@ -337,7 +337,7 @@ fn direct(info: &CommandInfo) -> Option<ToolDefinition> {
 fn desk_tools() -> ToolDefinition {
     ToolDefinition {
         name: DESK_TOOLS.to_owned(),
-        description: "List the commands of the desk's plugins you can run as tools: what each \
+        description: "List the commands of the desk's apps you can run as tools: what each \
             does, its args (argsSchema), what it answers (resultSchema), whether it only reads, \
             whether the person approves every call (irreversible) and whether a grant of yours \
             covers it already (granted). Words in query narrow the list."
@@ -358,7 +358,7 @@ fn desk_run() -> ToolDefinition {
         name: DESK_RUN.to_owned(),
         description: "Run one of the desk's commands by its id (command, as desk-tools lists \
             it) with args that match its argsSchema, and get what it answers. An installed \
-            plugin's command runs without a question; an irreversible command waits for the \
+            app's command runs without a question; an irreversible command waits for the \
             person's approval."
             .to_owned(),
         schema: object(json!({

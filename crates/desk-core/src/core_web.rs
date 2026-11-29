@@ -5,7 +5,7 @@
 //! `not_found`), an address outside the scope's hosts is refused here, and the shell asks
 //! [`Core::web_allows`] before a view's own page goes to another address by itself (a link, a
 //! redirect). What a view shows comes back through [`Core::web_changed`] as `web.changed` for its
-//! caller. A view ends with `web.close`, when its plugin stops, when a grant that covered it goes,
+//! caller. A view ends with `web.close`, when its app stops, when a grant that covered it goes,
 //! and when the shell says so (its window's surface slept, went away or moved out of the desk).
 //! Reading a view's page and acting in it is `core_web_control.rs`.
 

@@ -76,14 +76,14 @@ describe("a line on its way into Eris, and what she does with it", () => {
 
   afterEach(() => shell.remove());
 
-  /** A window's section in the desk's page at `rect`, showing `surface` (a plugin's) all over it. */
+  /** A window's section in the desk's page at `rect`, showing `surface` (an app's) all over it. */
   function windowAt(id: string, surface: string, rect: Parameters<typeof at>[1]) {
     const section = at(document.createElement("section"), rect);
     section.className = "surface";
     section.dataset.surface = id;
-    const plugin = at(document.createElement("section"), rect);
-    plugin.dataset.surface = surface;
-    section.append(plugin);
+    const app = at(document.createElement("section"), rect);
+    app.dataset.surface = surface;
+    section.append(app);
     shell.append(section);
     return section;
   }
@@ -119,7 +119,7 @@ describe("a line on its way into Eris, and what she does with it", () => {
 
     read?.();
     await vi.waitFor(() => expect(store.get().erisWindows).toEqual([{ id: "w1", glow: USE }]));
-    expect(eris.dataset.mind, "her spark is out with the plugin").toBe("waiting");
+    expect(eris.dataset.mind, "her spark is out with the app").toBe("waiting");
 
     errands.step(BACK);
     await vi.waitFor(() => expect(shell.querySelector(".errand")).toBeNull());

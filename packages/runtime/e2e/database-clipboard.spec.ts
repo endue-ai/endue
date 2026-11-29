@@ -24,7 +24,7 @@ declare global {
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() => {
     window.__answers = [];
     window.__asked = [];
@@ -38,7 +38,7 @@ async function open(page: Page) {
     });
   });
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();
@@ -48,7 +48,7 @@ async function open(page: Page) {
   const frame = await (await iframe.elementHandle())?.contentFrame();
   if (!frame) throw new Error("no endue.database frame");
   await expect(frame.locator("#tree [role=treeitem]").first()).toContainText("fixture");
-  // What the plugin writes, by type; the sandboxed frame's own clipboard would refuse it.
+  // What the app writes, by type; the sandboxed frame's own clipboard would refuse it.
   await frame.evaluate(() => {
     window.__written = [];
     const write = async (items: ClipboardItem[]) => {

@@ -1,4 +1,4 @@
-// `just perf-database` (ADR 0362): the database plugin's budgets, one file after another in one
+// `just perf-database` (ADR 0362): the database app's budgets, one file after another in one
 // forked process with the collector exposed, outside the default unit run (vitest.config.ts).
 import { defineConfig } from "vitest/config";
 import root from "../../../vitest.config.ts";

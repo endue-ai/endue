@@ -45,7 +45,7 @@
   "system.shortcuts.removeOne": "바로가기 빼기",
   "system.shortcuts.find": "앱이나 명령 찾기",
   "system.shortcuts.desk": "endue",
-  "system.shortcuts.plugins": "앱",
+  "system.shortcuts.apps": "앱",
   "system.shortcuts.commands": "명령",
   "system.shortcuts.none": "“{typed}”에 맞는 것이 없어요",
   "system.shortcuts.full": "바로가기는 {n}개까지 둘 수 있어요",

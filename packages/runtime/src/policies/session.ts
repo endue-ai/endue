@@ -2,7 +2,7 @@
  * desk.session (desktop.el, savehist): keep the desk as it was across restarts. The files open in
  * buffers, the surface in use, the notification history and the parts a host keeps (the shell's
  * desktops and windows) are kept with store.set whenever they change, and put back after the
- * plugins have mounted. The grid layout older records keep is read as nothing (ADR 0160). A record that cannot be put back is kept as
+ * apps have mounted. The grid layout older records keep is read as nothing (ADR 0160). A record that cannot be put back is kept as
  * `session.broken` and the desk starts empty (ADR 0061); in safe mode the record waits untouched.
  */
 import { WORKSPACE_TOOLS } from "../agent-specs";
@@ -19,7 +19,7 @@ const SAVE_DELAY_MS = 250;
 export interface SavedSession {
   version: 1;
   /** File buffers, least recently used first, so reopening them in order ends on the last one. */
-  files: Array<{ path: string; plugin: string }>;
+  files: Array<{ path: string; app: string }>;
   focused: string | null;
   notices: Notice[];
   /** What each part kept, by part name. */
@@ -48,10 +48,10 @@ export interface SessionActions {
 export interface SessionPolicy extends Installed {
   /** Something worth keeping changed: save soon. */
   changed(): void;
-  /** Put the saved session back (once, after the plugins mounted), if desk.session says so. */
+  /** Put the saved session back (once, after the apps mounted), if desk.session says so. */
   restore(): Promise<void>;
   /**
-   * The surfaces a restore would put back (#590): the plugins of the saved files,
+   * The surfaces a restore would put back (#590): the apps of the saved files,
    * the surface in use and those the saved parts name in their `shows` (#76); undefined when no
    * saved session would be put back.
    */
@@ -106,7 +106,7 @@ export function installSession(
     files: buffers.buffers
       .list()
       .filter((buffer) => buffer.path !== undefined)
-      .map((buffer) => ({ path: buffer.path as string, plugin: buffer.plugin }))
+      .map((buffer) => ({ path: buffer.path as string, app: buffer.app }))
       .reverse(),
     focused: actions.focused(),
     notices: settings.get("desk.session.save-history", true) ? actions.notices().reverse() : [],
@@ -187,13 +187,13 @@ export function installSession(
     phase("session restore", start);
   };
 
-  // Read on its own, before the plugins mount: a record that cannot be put back shows nothing.
+  // Read on its own, before the apps mount: a record that cannot be put back shows nothing.
   const shows = async () => {
     if (options.hold || !on() || !settings.get("desk.session.restore", true)) return undefined;
     const stored = await bridge.call("store.get", { key: SESSION_KEY }).catch(() => ({}));
     const saved = (stored as { value?: Partial<SavedSession> | null }).value;
     if (!saved || !restorable(saved)) return undefined;
-    const files = (saved.files ?? []).map((file) => file?.plugin);
+    const files = (saved.files ?? []).map((file) => file?.app);
     const ids = [...files, saved.focused, ...partsShow(saved.parts)];
     return new Set(ids.filter((id): id is string => typeof id === "string"));
   };

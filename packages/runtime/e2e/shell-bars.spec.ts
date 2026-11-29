@@ -201,7 +201,7 @@ test("the agent bar unfolds where it stands, over the windows, and folds again",
   await page.evaluate(async () => {
     const calendar: SurfacePlacement = {
       id: "calendar",
-      plugin: "endue.shell",
+      app: "endue.shell",
       x: 140,
       y: 230,
       w: 420,

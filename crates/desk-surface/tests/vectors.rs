@@ -1,7 +1,7 @@
 //! Contract: specs/surface/v0. Every vector is judged by the schemas as its folder says, every valid
 //! one reads through the generated types and writes back the same JSON, and the invalid ones that
 //! are a matter of shape are refused by the types too. packages/bridge/src/surface.contract.test.ts
-//! holds the TypeScript side to the same vectors, so the compositor, desk-web and a native plugin
+//! holds the TypeScript side to the same vectors, so the compositor, desk-web and a native app
 //! agree on one wire format.
 
 use std::fs;
@@ -118,7 +118,7 @@ const REFUSED_BY_THE_TYPES: &[&str] = &[
     "key-down-without-code.json",
     "a11y-node-unknown-field.json",
     "message-unknown-type.json",
-    "plugin-message-sent-by-the-compositor.json",
+    "app-message-sent-by-the-compositor.json",
     "desk-message-without-message.json",
     "focus-enter-without-edge.json",
     "focus-leave-sent-by-the-compositor.json",

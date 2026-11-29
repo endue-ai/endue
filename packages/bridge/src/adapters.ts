@@ -1,7 +1,7 @@
 import type { BridgeAdapter, ParamsOf, ResultOf } from "./client";
 import type { BridgeEvent, BridgeMethod, BridgeRequest, ErrorCode, Permission } from "./generated";
 
-/** Stub answers by method. `caller` is the plugin a call is made for (undefined: the runtime). */
+/** Stub answers by method. `caller` is the app a call is made for (undefined: the runtime). */
 export type StubHandlers = {
   [M in BridgeMethod]?: (
     params: ParamsOf<M>,

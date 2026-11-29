@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import {
+  type AppInfo,
   type BrainAskParams,
   type BrainStatusResult,
   BridgeClient,
   browserStub,
-  type PluginInfo,
 } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
-import themeManifest from "../../../../plugins/theme/plugin.json";
-import themeSchema from "../../../../specs/plugin/v0/theme.schema.json";
+import themeManifest from "../../../../apps/theme/app.json";
+import themeSchema from "../../../../specs/app/v0/theme.schema.json";
 import type { Clock } from "../clock";
 import { PolicyHub } from "../hub";
 import type { DeskContext } from "../policies/context";
@@ -24,7 +24,7 @@ const deskTheme = {
   builtIn: true,
   revision: 1,
   manifest: themeManifest,
-} as PluginInfo;
+} as AppInfo;
 
 // What a brain might answer for "warm paper": a light theme, with values the desk must not take.
 const WARM = {
@@ -178,7 +178,7 @@ describe("Describe", () => {
     expect(scope).toEqual({ permission: "brain:ask" });
     expect(tool).toEqual(PROPOSE_THEME);
     expect((tool.schema.properties as Record<string, unknown>).theme).toEqual({
-      $ref: "https://endue.ai/specs/plugin/v0/theme.schema.json#/$defs/ThemePackage",
+      $ref: "https://endue.ai/specs/app/v0/theme.schema.json#/$defs/ThemePackage",
     });
     const lines = prompt.split("\n");
     expect(lines.filter((l) => l.startsWith("## "))).toEqual([
@@ -207,7 +207,7 @@ describe("Describe", () => {
       current: {
         name: "Tiles",
         scheme: "dark",
-        tokens: { background: "#102030", backdrop: 'url("/plugins/test.theme/images/tiles.png")' },
+        tokens: { background: "#102030", backdrop: 'url("/apps/test.theme/images/tiles.png")' },
       },
     });
     const values = withImage.slice(
@@ -215,7 +215,7 @@ describe("Describe", () => {
       withImage.indexOf("## Sentence"),
     );
     expect(values).toContain('"background":"#102030"');
-    expect(values).not.toMatch(/url\(|\/plugins\//);
+    expect(values).not.toMatch(/url\(|\/apps\//);
   });
 
   it("cleans a proposal and previews it on the whole desk through the gate, in the scheme it has", async () => {

@@ -1,10 +1,10 @@
-// A plugin's window hints (ADR 0226) from its manifest to its window on the canvas: the runtime's
-// window host hands them to desk-wm (as WebAssembly) with the plugin's surface, and the window
-// opens at the page's first size, stops at its smallest and keeps a size the plugin fixed.
+// An app's window hints (ADR 0226) from its manifest to its window on the canvas: the runtime's
+// window host hands them to desk-wm (as WebAssembly) with the app's surface, and the window
+// opens at the page's first size, stops at its smallest and keeps a size the app fixed.
 import { describe, expect, it } from "vitest";
 import { windowsOf } from "../shell/actions";
 import { Store, sampleState } from "../shell/state";
-import { pluginWindows } from "../surface/host";
+import { appWindows } from "../surface/host";
 import { windowHints } from "./hints";
 import { testWindowManager } from "./testing";
 import { takeDesk } from "./view";
@@ -17,7 +17,7 @@ async function adopted(window: Parameters<typeof windowHints>[0]) {
   const store = new Store(sampleState("en", epoch));
   const wm = testWindowManager();
   wm.connect((published) => takeDesk(store, published));
-  const host = pluginWindows(store, () => wm);
+  const host = appWindows(store, () => wm);
   host.adopt({ id: "example.app", title: "App", window }, {} as HTMLElement);
   await wm.edit([]);
   const size = () => {
@@ -27,7 +27,7 @@ async function adopted(window: Parameters<typeof windowHints>[0]) {
   return { wm, size };
 }
 
-describe("a plugin's window hints", () => {
+describe("an app's window hints", () => {
   it("reads the manifest's block as the window manager's hints", () => {
     expect(
       windowHints({
@@ -56,7 +56,7 @@ describe("a plugin's window hints", () => {
     expect(size()).toEqual(framed(320, 240));
   });
 
-  it("leaves a window its plugin fixed at the size it opened with", async () => {
+  it("leaves a window its app fixed at the size it opened with", async () => {
     const { wm, size } = await adopted({ size: { width: 480, height: 360 }, resizable: false });
     wm.run({ op: "resize", dw: 200, dh: 200 }, "example.app");
     await wm.edit([]);

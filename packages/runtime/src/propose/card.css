@@ -162,7 +162,7 @@
   font-weight: 600;
 }
 
-.ghost-plugins {
+.ghost-apps {
   display: grid;
   gap: var(--desk-space-2);
 }

@@ -7,10 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
+  APP,
   answered,
   CONNECTION,
   dataDir,
-  PLUGIN,
   run,
   SQL,
   seed,
@@ -41,10 +41,10 @@ test("the data folder is the desk's on each OS", () => {
   assert.match(dataDir("win32", "/h", { APPDATA: "/r" }), /^\/r.ai\.endue\.desktop$/u);
 });
 
-test("the seed holds the plugin's connection, a lasting db:connect grant and an escaped password line", () => {
+test("the seed holds the app's connection, a lasting db:connect grant and an escaped password line", () => {
   const files = seedFiles(SERVER, new Date("2026-01-02T03:04:05Z"));
   const store = JSON.parse(files["store.json"]);
-  assert.deepEqual(store[PLUGIN].connections, [
+  assert.deepEqual(store[APP].connections, [
     {
       id: "c-smoke00001",
       engine: "postgresql",
@@ -61,7 +61,7 @@ test("the seed holds the plugin's connection, a lasting db:connect grant and an 
     nextId: 2,
     grants: [
       {
-        caller: PLUGIN,
+        caller: APP,
         grant: {
           grantId: "g1",
           permission: { permission: "db:connect", hosts: ["db.example.test:6543"] },
@@ -79,7 +79,7 @@ test("the seed writes its files where the desk reads them, the password file for
   try {
     const pgpass = seed(home, SERVER, "linux");
     const data = join(home, ".local", "share", "ai.endue.desktop");
-    assert.ok(JSON.parse(readFileSync(join(data, "store.json"), "utf8"))[PLUGIN]);
+    assert.ok(JSON.parse(readFileSync(join(data, "store.json"), "utf8"))[APP]);
     assert.ok(JSON.parse(readFileSync(join(data, "grants.json"), "utf8")).grants);
     if (process.platform !== "win32") assert.equal(statSync(pgpass).mode & 0o077, 0);
   } finally {
@@ -97,11 +97,11 @@ test("Windows says it skipped, in one line, without calling the CLI", async () =
   assert.equal(calls.length, 0);
 });
 
-test("the query step opens the plugin, waits for its query command and needs the row", async () => {
+test("the query step opens the app, waits for its query command and needs the row", async () => {
   const calls = [];
   const answers = {
     open: { status: 0, answer: { ok: true }, text: "" },
-    list: { status: 0, answer: { result: { commands: [{ id: `${PLUGIN}.query` }] } }, text: "" },
+    list: { status: 0, answer: { result: { commands: [{ id: `${APP}.query` }] } }, text: "" },
     query: {
       status: 0,
       answer: { result: { statements: [{ results: [{ columns: ["answer"], rows: [[42]] }] }] } },
@@ -111,13 +111,13 @@ test("the query step opens the plugin, waits for its query command and needs the
   const fake = (_program, args) => {
     calls.push(args);
     if (args[1] === "list") return answers.list;
-    return args[2] === `${PLUGIN}.open` ? answers.open : answers.query;
+    return args[2] === `${APP}.open` ? answers.open : answers.query;
   };
   assert.match(await run("desk", "linux", fake), /answered 42/u);
   assert.deepEqual(calls.at(-1), [
     "cmd",
     "run",
-    `${PLUGIN}.query`,
+    `${APP}.query`,
     "--args",
     JSON.stringify({ connection: CONNECTION, sql: SQL }),
     "--timeout",

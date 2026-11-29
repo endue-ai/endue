@@ -30,10 +30,10 @@ endue is pre-1.0. Only the latest release on each channel (stable, beta, canary)
 
 ## Scope
 
-In scope: the desktop app, the Rust crates, the TypeScript packages, the built-in plugins, and the bridge
-permission model (a plugin or agent reaching a primitive without permission is a vulnerability).
+In scope: the desktop app, the Rust crates, the TypeScript packages, the built-in apps, and the bridge
+permission model (an app or agent reaching a primitive without permission is a vulnerability).
 
-Out of scope: third-party plugins, and services outside this repository (report those to endue at the
+Out of scope: third-party apps, and services outside this repository (report those to endue at the
 same address).
 
 ## Threat model

@@ -3,7 +3,7 @@
 // place in the desk's page has the page's focus, which the compositor gives the keys to (ADR 0150,
 // ADR 0160). The runtime focuses a surface its display rules focus as it mounts, before its window
 // is in the page, which kept no focus: the keys went nowhere until a click.
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it } from "vitest";
 import { browserCore, memoryStore } from "../bridge/core";
 import { PolicyHub } from "../hub";
@@ -15,7 +15,7 @@ import { installSession, SESSION_KEY } from "./session";
 
 const TERMINAL = "example.terminal";
 const NOTES = "example.notes";
-const policy = (id: string): PluginManifest => ({ id, version: "0.1.0", kind: "policy" });
+const policy = (id: string): AppManifest => ({ id, version: "0.1.0", kind: "policy" });
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -41,7 +41,7 @@ async function desk(saved: unknown) {
   );
   const sections = new Map(
     [TERMINAL, NOTES].map((id) => {
-      const src = `desk-plugin://main.${id.replace(".", "-")}/${id}/ui/index.html`;
+      const src = `desk-app-surface://main.${id.replace(".", "-")}/${id}/ui/index.html`;
       return [id, surfaces.open({ id, title: id, src }, null)];
     }),
   );
@@ -69,7 +69,7 @@ async function desk(saved: unknown) {
     notices: () => [],
     restoreNotices: () => {},
   });
-  hub.apply(core.plugins);
+  hub.apply(core.apps);
   await hub.commands.settled();
   // The display rules focus Terminal as it mounts, its window not in the page yet.
   focus(TERMINAL);

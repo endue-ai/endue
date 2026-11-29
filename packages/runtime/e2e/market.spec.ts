@@ -9,16 +9,15 @@ async function openMarket(page: Page): Promise<void> {
   await page.goto("/views.html");
   await page.waitForFunction(() => window.__views !== undefined);
   await page.evaluate(() => window.__views.ready);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() => window.__desk.runtime.commands.run("desk.market.open"));
 }
 
 const installs = (page: Page) =>
   page.evaluate(
     () =>
-      window.__desk.stub.log.filter((e) =>
-        ["plugin.install", "plugin.remove"].includes(e.request.method),
-      ).length,
+      window.__desk.stub.log.filter((e) => ["app.install", "app.remove"].includes(e.request.method))
+        .length,
   );
 
 test("Install asks first, saying what it would be allowed; Remove asks too", async ({ page }) => {

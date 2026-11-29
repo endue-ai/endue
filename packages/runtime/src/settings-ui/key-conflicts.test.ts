@@ -14,10 +14,10 @@ const words = (language: "en" | "ko" = "en"): ConflictWords => ({
   platform: "mac",
   language,
   title: (id) => titles[id],
-  plugin: (id) => ({ "desk.shell": "Shell", "example.a": "List", "example.b": "Items" })[id] ?? id,
+  app: (id) => ({ "desk.shell": "Shell", "example.a": "List", "example.b": "Items" })[id] ?? id,
 });
 const source = {
-  file: "/endue/plugins/shell/plugin.json",
+  file: "/endue/apps/shell/app.json",
   path: "contributes.keys[11]",
 };
 const panel = (entries: KeyEntry[], language: "en" | "ko" = "en") =>
@@ -64,10 +64,10 @@ describe("the conflicts panel", () => {
         keys: ["⇧⌘5"],
       },
     ]);
-    expect(el?.textContent).not.toMatch(/plugin\.json|contributes|\/Users|desk\.shell\./);
+    expect(el?.textContent).not.toMatch(/app\.json|contributes|\/Users|desk\.shell\./);
   });
 
-  it("words a key two plugins give, a key a longer one starts with, and one a person took over", () => {
+  it("words a key two apps give, a key a longer one starts with, and one a person took over", () => {
     const el = panel([
       { key: "Mod+J", command: "example.a.open", owner: "example.a" },
       { key: "Mod+J", command: "example.b.new", owner: "example.b" },

@@ -20,12 +20,12 @@ use crate::tools::{self, Selection};
 use crate::watch::{self, Flags};
 use crate::{DEFAULT_AGENT, PROTOCOL_VERSIONS, SERVER_NAME};
 
-/// How `desk mcp` serves: the agent its calls run as, the plugins whose commands get tools of their
+/// How `desk mcp` serves: the agent its calls run as, the apps whose commands get tools of their
 /// own (`*` for all, `desk` for the runtime's), and the desk socket.
 #[derive(Clone, Debug)]
 pub struct Options {
     pub agent: String,
-    pub plugins: Vec<String>,
+    pub apps: Vec<String>,
     pub socket: Option<PathBuf>,
 }
 
@@ -34,15 +34,15 @@ impl Default for Options {
     fn default() -> Self {
         Self {
             agent: DEFAULT_AGENT.to_owned(),
-            plugins: Vec::new(),
+            apps: Vec::new(),
             socket: desk_ipc::socket_path(),
         }
     }
 }
 
-const INSTRUCTIONS: &str = "endue is a desktop app built of plugins: files, notes, mail, \
-calendar, git, docker, a terminal and more. list-plugins and list-commands show what the running \
-desk has; run-command runs any plugin's command; call-bridge calls the bridge methods \
+const INSTRUCTIONS: &str = "endue is a desktop app built of apps: files, notes, mail, \
+calendar, git, docker, a terminal and more. list-apps and list-commands show what the running \
+desk has; run-command runs any app's command; call-bridge calls the bridge methods \
 (specs/bridge/v0), such as data.query for the items connectors bring in. Every call runs as one \
 agent of the person's: endue asks them the first time, holds irreversible actions for their \
 approval and logs each call.";
@@ -53,7 +53,7 @@ pub fn serve(
     output: impl Write + Send + 'static,
     options: Options,
 ) -> io::Result<()> {
-    let selection = Selection::new(options.plugins);
+    let selection = Selection::new(options.apps);
     let session = Session {
         desk: Arc::new(Desk::new(options.socket, options.agent)),
         tools_change: selection.any(),

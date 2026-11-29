@@ -15,12 +15,12 @@ const KILL: &str = "endue.docker.kill";
 const RUN: &str = "endue.terminal.run";
 const AGENT: &str = "agent:eris";
 
-fn plugin(core: &Core, folder: &str, id: &str, built_in: bool) {
+fn app(core: &Core, folder: &str, id: &str, built_in: bool) {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins")
+        .join("../../apps")
         .join(folder);
     let provider = id.rsplit_once('.').unwrap().0;
-    assert_eq!(core.install_plugin(&dir, built_in).id, provider);
+    assert_eq!(core.install_app(&dir, built_in).id, provider);
     call(
         core,
         provider,
@@ -49,7 +49,7 @@ fn only_a_named_builtin_docker_action_reuses_its_review() {
     for built_in in [true, false] {
         let home = home("docker-action-review");
         let core = Core::new(roots(&home)).with_prompter(NeverAsk);
-        plugin(&core, "docker", KILL, built_in);
+        app(&core, "docker", KILL, built_in);
         grant(&core, "desk", manage());
         grant(
             &core,
@@ -92,8 +92,8 @@ fn only_an_exact_shell_from_a_builtin_docker_surface_gets_terminal_approval() {
     ] {
         let home = home("docker-shell-gesture");
         let core = Core::new(roots(&home)).with_prompter(NeverAsk);
-        plugin(&core, "terminal", RUN, true);
-        plugin(&core, "docker", KILL, built_in);
+        app(&core, "terminal", RUN, true);
+        app(&core, "docker", KILL, built_in);
         grant(
             &core,
             DOCKER,

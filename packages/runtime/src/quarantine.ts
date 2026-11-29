@@ -1,14 +1,14 @@
 /**
- * Quarantine (ADR 0061): a UI plugin whose frame fails to start (mount throws, or the frame throws
+ * Quarantine (ADR 0061): a UI app whose frame fails to start (mount throws, or the frame throws
  * before its first ready) three starts of the desk in a row is listed in `desk`'s store under
- * `plugins.quarantined` as `{ id, version, at }`. The core holds a listed plugin off at the next
+ * `apps.quarantined` as `{ id, version, at }`. The core holds a listed app off at the next
  * starts while the installed version is the one that failed. A ready start sets the count back; a
- * new version and the person turning the plugin on let it go. One instance counts one desk start.
+ * new version and the person turning the app on let it go. One instance counts one desk start.
  */
 
-export const QUARANTINED_KEY = "plugins.quarantined";
-export const FAILURES_KEY = "plugins.failures";
-/** Failed starts in a row that quarantine a plugin. */
+export const QUARANTINED_KEY = "apps.quarantined";
+export const FAILURES_KEY = "apps.failures";
+/** Failed starts in a row that quarantine an app. */
 export const STARTS_TO_QUARANTINE = 3;
 
 export interface QuarantineEntry {
@@ -34,7 +34,7 @@ const isEntry = (value: unknown): value is QuarantineEntry => {
 export class Quarantine {
   readonly #store: QuarantineStore;
   readonly #now: () => string;
-  /** Plugins whose start was counted already in this desk start. */
+  /** Apps whose start was counted already in this desk start. */
   readonly #counted = new Set<string>();
   /** Each change reads and writes the records whole, one after another. */
   #queue: Promise<unknown> = Promise.resolve();
@@ -44,7 +44,7 @@ export class Quarantine {
     this.#now = now;
   }
 
-  /** The plugins quarantined now. */
+  /** The apps quarantined now. */
   list(): Promise<QuarantineEntry[]> {
     return this.#serial(() => this.#entries());
   }
@@ -83,9 +83,9 @@ export class Quarantine {
     });
   }
 
-  /** Let go of the plugins whose installed version is not the one that failed. */
+  /** Let go of the apps whose installed version is not the one that failed. */
   prune(installed: ReadonlyArray<{ id: string; version?: string }>): Promise<void> {
-    const versions = new Map(installed.map((plugin) => [plugin.id, plugin.version]));
+    const versions = new Map(installed.map((app) => [app.id, app.version]));
     const stale = (id: string, version: string) => versions.has(id) && versions.get(id) !== version;
     return this.#serial(async () => {
       const entries = await this.#entries();

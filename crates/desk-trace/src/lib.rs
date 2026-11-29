@@ -25,7 +25,7 @@ pub const READY_LINE: &str = "ready line";
 pub const FIRST_FRAME: &str = "first interactive frame";
 /// The gap from the core's last phase to the webview's time origin, filled in by the writer.
 pub const WEBVIEW_START: &str = "webview start";
-/// A runtime phase named `mount <plugin id>` is that plugin's mount, on a track of its own.
+/// A runtime phase named `mount <app id>` is that app's mount, on a track of its own.
 pub const MOUNT: &str = "mount ";
 
 /// Whether a value of [`ENV`] turns the trace on: anything but unset, empty or `0`.

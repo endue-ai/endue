@@ -257,7 +257,7 @@ body {
 .shell.has-canvas .surface { cursor: auto; }
 .shell.has-canvas.pan-ready .surface-title { cursor: grab; }
 
-/* A shell part whose role another plugin holds (ADR 0104, shell/roles.ts). */
+/* A shell part whose role another app holds (ADR 0104, shell/roles.ts). */
 [data-role-yielded] {
   display: none !important;
 }

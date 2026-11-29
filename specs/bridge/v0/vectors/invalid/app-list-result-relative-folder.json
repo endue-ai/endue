@@ -1,0 +1,16 @@
+{
+  "target": "AppListResult",
+  "description": "an app's folder is an absolute path, never relative to the desk",
+  "instance": {
+    "apps": [
+      {
+        "id": "example.hello",
+        "status": "ready",
+        "enabled": true,
+        "builtIn": false,
+        "revision": 1,
+        "folder": "apps/hello"
+      }
+    ]
+  }
+}

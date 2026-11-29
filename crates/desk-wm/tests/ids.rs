@@ -59,9 +59,9 @@ fn a_window_placed_but_not_drawn_keeps_its_id() {
         "endue.window",
         Rect::new(0.0, 0.0, 480.0, 320.0),
     );
-    gone.tabs = Some(vec![Tab::new("p1", "plugin:p.gone")]);
+    gone.tabs = Some(vec![Tab::new("p1", "app:p.gone")]);
     c.edit(|l| l.surfaces.push(gone));
-    assert!(c.window("window-1").is_none(), "its plugin is away");
+    assert!(c.window("window-1").is_none(), "its app is away");
     c.set_desktop("2");
     assert_eq!(c.new_window(), "window-2");
 }

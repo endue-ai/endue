@@ -209,7 +209,7 @@
          "children": [
           {
            "tag": "div",
-           "class": "plugin-pane",
+           "class": "app-pane",
            "children": [
             {
              "tag": "section",

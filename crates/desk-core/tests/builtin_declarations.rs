@@ -1,16 +1,16 @@
-//! Every built-in plugin declares what it uses (ADR 0260). The core installs every
-//! `plugins/*/plugin.json` as the desk does, built in, and each scope a plugin was found to use (asked
+//! Every built-in app declares what it uses (ADR 0260). The core installs every
+//! `apps/*/app.json` as the desk does, built in, and each scope an app was found to use (asked
 //! for, checked, or granted for it by the runtime's opener grant, ADR 0131, or a dialog) is one its
 //! declarations cover, so none is refused as undeclared; a scope it never declares is. Values the
 //! person names at run time (any folder, computer, program or command id) stand for themselves
-//! through an example or two each. A plugin that runs code is in the table, so a new one is audited.
+//! through an example or two each. An app that runs code is in the table, so a new one is audited.
 
 mod support;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use desk_bridge::{PluginKind, PluginStatus};
+use desk_bridge::{AppKind, AppStatus};
 use desk_core::Core;
 use serde_json::{Value, json};
 use support::*;
@@ -46,7 +46,7 @@ const LINKERS: &[&str] = &["endue.docs", "endue.reader", "endue.slides", "endue.
 /// Those that show any file they hold in the file manager.
 const REVEALERS: &[&str] = &["endue.images", "endue.player", "endue.explorer"];
 
-/// Every other scope in use, by plugin, from the audit of their code (#346). `/Volumes/USB` stands
+/// Every other scope in use, by app, from the audit of their code (#346). `/Volumes/USB` stands
 /// for a folder outside the home folder, the person's choice.
 const USES: &str = r#"{
   "endue.agents": [{ "permission": "studio:manage" }, { "permission": "agents:manage" },
@@ -135,10 +135,10 @@ const USES: &str = r#"{
     { "permission": "fs:write", "paths": ["/Volumes/USB/result.png"] }],
   "endue.images": [{ "permission": "cmd:invoke", "ids": ["desk.files.changed", "desk.files.open",
     "desk.buffers.close"] }],
-  "desk.inspector": [{ "permission": "perm:manage" }, { "permission": "plugin:manage" },
+  "desk.inspector": [{ "permission": "perm:manage" }, { "permission": "app:manage" },
     { "permission": "cmd:invoke", "ids": ["desk.inspect.open"] }],
-  "endue.launcher": [{ "permission": "plugin:manage" },
-    { "permission": "cmd:invoke", "ids": ["desk.plugins.open"] }],
+  "endue.launcher": [{ "permission": "app:manage" },
+    { "permission": "cmd:invoke", "ids": ["desk.apps.open"] }],
   "endue.local-agents": [{ "permission": "proc:spawn", "commands": ["claude", "codex", "gemini", "grok",
     "qwen", "copilot", "cursor-agent", "opencode"] }, { "permission": "agents:manage" },
     { "permission": "cmd:invoke", "ids": ["desk.palette.pick"] }],
@@ -176,7 +176,7 @@ const USES: &str = r#"{
     { "permission": "cmd:invoke", "ids": ["desk.views.open"] },
     { "permission": "search:read" }, { "permission": "search:system" },
     { "permission": "data:read" }, { "permission": "ui:notify" }],
-  "endue.permissions": [{ "permission": "perm:manage" }, { "permission": "plugin:manage" },
+  "endue.permissions": [{ "permission": "perm:manage" }, { "permission": "app:manage" },
     { "permission": "events:subscribe", "names": ["perm.changed"] }],
   "endue.player": [{ "permission": "cmd:invoke", "ids": ["desk.files.changed", "desk.files.playlist-entries"] }],
   "endue.projects": [{ "permission": "data:read", "kinds": ["task"] },
@@ -187,7 +187,7 @@ const USES: &str = r#"{
   "endue.screens": [{ "permission": "net:connect", "hosts": ["studio.local:5900"] },
     { "permission": "net:connect", "hosts": ["192.168.1.20:5901"] }],
   "endue.sheets": [{ "permission": "cmd:invoke", "ids": ["desk.files.changed", "desk.buffers.update"] }],
-  "endue.sidebar": [{ "permission": "plugin:manage" }],
+  "endue.sidebar": [{ "permission": "app:manage" }],
   "endue.slides": [{ "permission": "cmd:invoke", "ids": ["desk.files.changed"] }],
   "endue.social-studio": [{ "permission": "data:read", "kinds": ["entry", "metric", "record"] },
     { "permission": "cmd:invoke", "ids": ["desk.connectors.open", "endue.social.post.publish",
@@ -206,7 +206,7 @@ const USES: &str = r#"{
     { "permission": "cmd:invoke", "ids": ["desk.buffers.open", "desk.buffers.update",
       "desk.buffers.close"] },
     { "permission": "cmd:invoke", "ids": ["endue.terminal.focus", "endue.git-studio.graph"] }],
-  "endue.toolbar": [{ "permission": "plugin:manage" }],
+  "endue.toolbar": [{ "permission": "app:manage" }],
   "desk.universal": [{ "permission": "data:read", "kinds": ["task"], "sources": ["desk.github"] },
     { "permission": "cmd:invoke", "ids": ["endue.chat.show"] }, { "permission": "view:manage" },
     { "permission": "fs:read", "paths": ["~/views/board.yaml"] },
@@ -221,16 +221,16 @@ const USES: &str = r#"{
     { "permission": "cmd:invoke", "ids": ["desk.files.open", "desk.files.changed"] }]
 }"#;
 
-fn repo_plugins() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins")
+fn repo_apps() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps")
 }
 
-/// Every audited plugin and its exercised scopes, including plugins that need none.
+/// Every audited app and its exercised scopes, including apps that need none.
 fn uses() -> BTreeMap<String, Vec<Value>> {
     let mut uses: BTreeMap<String, Vec<Value>> = serde_json::from_str(USES).unwrap();
-    let mut add = |plugins: &[&str], scope: Value| {
-        for plugin in plugins {
-            uses.entry((*plugin).to_owned())
+    let mut add = |apps: &[&str], scope: Value| {
+        for app in apps {
+            uses.entry((*app).to_owned())
                 .or_default()
                 .push(scope.clone());
         }
@@ -260,16 +260,16 @@ fn uses() -> BTreeMap<String, Vec<Value>> {
     uses
 }
 
-/// Whether a plugin of `kind` runs code under its own id: data and files others load do not.
-fn runs_code(kind: PluginKind) -> bool {
+/// Whether an app of `kind` runs code under its own id: data and files others load do not.
+fn runs_code(kind: AppKind) -> bool {
     !matches!(
         kind,
-        PluginKind::Policy
-            | PluginKind::Library
-            | PluginKind::View
-            | PluginKind::Theme
-            | PluginKind::DesignSystem
-            | PluginKind::Pack
+        AppKind::Policy
+            | AppKind::Library
+            | AppKind::View
+            | AppKind::Theme
+            | AppKind::DesignSystem
+            | AppKind::Pack
     )
 }
 
@@ -279,27 +279,27 @@ fn request(core: &Core, caller: &str, permission: Value) -> Value {
 }
 
 #[test]
-fn every_builtin_plugin_declares_what_it_uses() {
+fn every_builtin_app_declares_what_it_uses() {
     let home = home("builtin-declarations");
     let core = Core::new(roots(&home)).with_prompter(SayYes);
-    let folders = std::fs::read_dir(repo_plugins()).unwrap().flatten();
-    let folders = folders.filter(|e| e.path().join("plugin.json").is_file());
-    let installed = core.install_plugins_in(&repo_plugins(), true);
+    let folders = std::fs::read_dir(repo_apps()).unwrap().flatten();
+    let folders = folders.filter(|e| e.path().join("app.json").is_file());
+    let installed = core.install_apps_in(&repo_apps(), true);
     assert_eq!(
         installed.len(),
         folders.count(),
-        "the core reads every plugin.json"
+        "the core reads every app.json"
     );
     let uses = uses();
     let never = json!({ "permission": "update:manage" });
-    for plugin in &installed {
-        let ready = plugin.status == PluginStatus::Ready;
-        assert!(ready, "{}: {:?}", plugin.id, plugin.error);
-        let manifest = plugin.manifest.as_ref().unwrap();
+    for app in &installed {
+        let ready = app.status == AppStatus::Ready;
+        assert!(ready, "{}: {:?}", app.id, app.error);
+        let manifest = app.manifest.as_ref().unwrap();
         // A connector bound to the endue account declares nothing: the core calls the account's
         // connectors for it, with the desk's key (ADR 0409).
         let endue = serde_json::to_value(manifest).unwrap()["connector"]["binding"] == "endue";
-        let scopes = uses.get(&plugin.id);
+        let scopes = uses.get(&app.id);
         if scopes.is_some_and(Vec::is_empty) {
             assert!(
                 manifest
@@ -308,28 +308,25 @@ fn every_builtin_plugin_declares_what_it_uses() {
                     .unwrap_or_default()
                     .is_empty(),
                 "{} needs no permissions",
-                plugin.id
+                app.id
             );
         }
         assert_eq!(
             scopes.is_some(),
             runs_code(manifest.kind) && !endue,
             "{} is in the table if it runs code",
-            plugin.id
+            app.id
         );
         // None declares update:manage, so it is refused unasked: the declarations bound each one.
-        let refused = request(&core, &plugin.id, never.clone());
+        let refused = request(&core, &app.id, never.clone());
         let undeclared = json!({ "granted": false, "reason": "undeclared" });
-        assert_eq!(refused, undeclared, "{}", plugin.id);
+        assert_eq!(refused, undeclared, "{}", app.id);
     }
-    for (plugin, scopes) in uses {
-        assert!(
-            installed.iter().any(|p| p.id == plugin),
-            "{plugin} is built in"
-        );
+    for (app, scopes) in uses {
+        assert!(installed.iter().any(|p| p.id == app), "{app} is built in");
         for scope in scopes {
-            let answer = request(&core, &plugin, scope.clone());
-            assert_eq!(answer["granted"], true, "{plugin} uses {scope}: {answer}");
+            let answer = request(&core, &app, scope.clone());
+            assert_eq!(answer["granted"], true, "{app} uses {scope}: {answer}");
         }
     }
 }

@@ -10,7 +10,7 @@ use super::{Problem, Session, out, text};
 
 impl Session {
     pub(super) fn market_list(&mut self) -> Result<ExitCode, Problem> {
-        let scope = json!({ "permission": "plugin:manage" });
+        let scope = json!({ "permission": "app:manage" });
         let reply = self.call("market.list", json!({ "scope": scope }))?;
         let listed = match reply.result {
             Ok(listed) => listed,
@@ -48,7 +48,7 @@ impl Session {
     }
 
     pub(super) fn market_install(&mut self, id: &str, accept: bool) -> Result<ExitCode, Problem> {
-        let scope = json!({ "permission": "plugin:manage" });
+        let scope = json!({ "permission": "app:manage" });
         let reply = self.call("market.list", json!({ "scope": scope }))?;
         let listed = match reply.result {
             Ok(listed) => listed,
@@ -85,12 +85,12 @@ impl Session {
         }
         let params =
             json!({ "id": id, "market": listing["market"], "accept": asked, "scope": scope });
-        let reply = self.call("plugin.install", params)?;
+        let reply = self.call("app.install", params)?;
         match reply.result {
             Ok(installed) => {
-                let plugin = &installed["plugin"];
-                let version = plugin["manifest"]["version"].as_str().unwrap_or_default();
-                out(&format!("installed\t{}\t{version}", text(plugin, "id")));
+                let app = &installed["app"];
+                let version = app["manifest"]["version"].as_str().unwrap_or_default();
+                out(&format!("installed\t{}\t{version}", text(app, "id")));
                 Ok(ExitCode::SUCCESS)
             }
             Err((code, message)) => Ok(failed(&code, &message)),

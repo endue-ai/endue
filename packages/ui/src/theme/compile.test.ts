@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { scale } from "../tokens";
 import { compileTheme } from "./index";
 
-const url = (path: string) => `desk-plugin://localhost/example.paper/${path}?v=3`;
+const url = (path: string) => `desk-app-surface://localhost/example.paper/${path}?v=3`;
 
 describe("compileTheme", () => {
   it("turns presets into the scale's tokens", () => {
@@ -83,7 +83,7 @@ describe("compileTheme", () => {
       url,
     ).tokens;
     expect(image).toMatchObject({
-      backdrop: 'url("desk-plugin://localhost/example.paper/images/paper.webp?v=3")',
+      backdrop: 'url("desk-app-surface://localhost/example.paper/images/paper.webp?v=3")',
       backdropSize: "auto",
       backdropRepeat: "repeat",
       glow: "#d9c9a8",

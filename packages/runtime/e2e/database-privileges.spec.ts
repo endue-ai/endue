@@ -1,6 +1,6 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// Roles and privileges in endue.database (plugins/database/ui/features/privileges/) on the
+// Roles and privileges in endue.database (apps/database/ui/features/privileges/) on the
 // fixture's scripted PostgreSQL connection `fixture-pg` (answered by privileges-fixture.ts): `p` on a
 // table opens its privileges as a matrix whose cells name their grantors, a pressed cell is counted
 // for review, and its dialog shows the exact GRANT and runs it; and a new role's password is typed in a field that
@@ -16,9 +16,9 @@ const iframe = (page: Page) => page.locator(`${SURFACE} iframe`);
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   await expect(iframe(page)).toBeVisible();
   await iframe(page).evaluate((el, { width, height }) => {

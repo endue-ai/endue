@@ -24,11 +24,11 @@
           "description": "One line under the name in the switcher.",
           "type": "string"
         },
-        "plugins": { "$ref": "../../plugin/v0/contributes.schema.json#/$defs/ProfilePlugins" },
+        "apps": { "$ref": "../../app/v0/contributes.schema.json#/$defs/ProfileApps" },
         "settings": {
           "description": "Settings in force while the profile is, over init.yaml's.",
           "type": "object",
-          "propertyNames": { "$ref": "../../plugin/v0/contributes.schema.json#/$defs/SettingName" },
+          "propertyNames": { "$ref": "../../app/v0/contributes.schema.json#/$defs/SettingName" },
           "additionalProperties": {}
         }
       },

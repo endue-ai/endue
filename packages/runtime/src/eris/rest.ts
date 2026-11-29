@@ -3,7 +3,7 @@
  * orb comes out above the pill only while she is at work (a state other than idle, a spoken turn
  * listening, thinking or speaking, her words showing, or a drag), going back `RETURN_MS` after none
  * of these holds. A place of her own (a profile's, or one the person dragged her to) keeps her
- * there in sight, as does a desk with no talk pill (a plugin holds the dock's role): she rests at
+ * there in sight, as does a desk with no talk pill (an app holds the dock's role): she rests at
  * the top centre then, as before. At rest she stays in the DOM, hidden once her leave is over
  * (`eris.css`), out of the tab order and of the accessibility tree.
  */
@@ -60,7 +60,7 @@ export class Rest {
   }
 }
 
-/** The talk pill in her root, unless a plugin holds the dock's role (roles.ts yields the bottom). */
+/** The talk pill in her root, unless an app holds the dock's role (roles.ts yields the bottom). */
 export function pillOf(root: HTMLElement): HTMLElement | null {
   const pill = root.querySelector<HTMLElement>(".talk-pill");
   return pill && !pill.closest("[data-role-yielded]") ? pill : null;

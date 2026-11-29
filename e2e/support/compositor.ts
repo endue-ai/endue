@@ -1,4 +1,4 @@
-// The compositor's input for the app e2e (#56): every plugin surface is an off-screen browser the
+// The compositor's input for the app e2e (#56): every app surface is an off-screen browser the
 // compositor draws, and input reaches it only through the compositor's router. The machine running the specs may have its screen locked, so a spec feeds
 // the compositor window winit's events through the CEF shell's development command
 // `compositor_input` (the same entry the event loop uses, `compositor_window/harness.rs`) and reads
@@ -9,11 +9,9 @@ import { browser } from "@wdio/globals";
 
 /** The app's environment for an input spec: the input and drag fixtures. */
 export function compositorEnv(root: string): Record<string, string> {
-  const fixtures = ["plugin-e2e-input", "plugin-e2e-drag"].map((f) =>
-    join(root, "e2e/fixtures", f),
-  );
+  const fixtures = ["app-e2e-input", "app-e2e-drag"].map((f) => join(root, "e2e/fixtures", f));
   return {
-    DESK_DEV_PLUGINS: fixtures.join(process.platform === "win32" ? ";" : ":"),
+    DESK_DEV_APPS: fixtures.join(process.platform === "win32" ? ";" : ":"),
   };
 }
 
@@ -130,23 +128,23 @@ export async function raise(host: string, local: [number, number]): Promise<[num
 }
 
 /**
- * The window handle each plugin surface's page was last found at. Every window's own page is a
+ * The window handle each app surface's page was last found at. Every window's own page is a
  * window of chromedriver's too (ADR 0201), so a look through them all for each call took seconds,
  * and a spec's five-second waits ran past its time.
  */
 const handles = new Map<string, string>();
 
-/** Whether `handle` is plugin surface `host`'s page; it is the current window after. */
+/** Whether `handle` is app surface `host`'s page; it is the current window after. */
 async function isPageOf(handle: string, host: string): Promise<boolean> {
   try {
     await browser.switchToWindow(handle);
-    return (await browser.getUrl()).startsWith(`desk-plugin://${host}/`);
+    return (await browser.getUrl()).startsWith(`desk-app-surface://${host}/`);
   } catch {
     return false;
   }
 }
 
-/** Evaluate `expression` in plugin surface `host`'s own page, then go back to the main page. */
+/** Evaluate `expression` in app surface `host`'s own page, then go back to the main page. */
 export async function inSurface<T>(host: string, expression: string): Promise<T> {
   const main = await browser.getWindowHandle();
   try {

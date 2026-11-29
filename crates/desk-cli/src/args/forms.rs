@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 use super::{Action, FsStep, Miss, Parsed, Remote, ThemeStep};
 
 /// What `desk describe` can name.
-pub(super) const KINDS: [&str; 5] = ["key", "command", "setting", "plugin", "grant"];
+pub(super) const KINDS: [&str; 5] = ["key", "command", "setting", "app", "grant"];
 
 /// The update channels.
 pub(super) const CHANNELS: [&str; 3] = ["stable", "beta", "canary"];
@@ -76,17 +76,17 @@ pub(super) fn fs(rest: &[&str]) -> Parsed<FsStep> {
     })
 }
 
-/// `mcp [--agent <id>] [--plugin <id>]...`, the flags in any order; the agent id as Desk names one.
+/// `mcp [--agent <id>] [--app <id>]...`, the flags in any order; the agent id as Desk names one.
 pub(super) fn mcp(mut rest: &[&str]) -> Parsed<Action> {
     let mut agent = None;
-    let mut plugins = Vec::new();
+    let mut apps = Vec::new();
     while let [flag, more @ ..] = rest {
         let (value, more) = match (*flag, more) {
-            ("--agent" | "--plugin", [value, more @ ..]) => (*value, more),
+            ("--agent" | "--app", [value, more @ ..]) => (*value, more),
             ("--agent", []) => return Err("--agent needs an agent id".to_owned().into()),
-            ("--plugin", []) => return Err("--plugin needs a plugin id or *".to_owned().into()),
+            ("--app", []) => return Err("--app needs an app id or *".to_owned().into()),
             (word, _) => {
-                let takes = format!("{} mcp takes --agent <id> and --plugin <id>", crate::name());
+                let takes = format!("{} mcp takes --agent <id> and --app <id>", crate::name());
                 return Err(format!("'{word}' is not expected: {takes}").into());
             }
         };
@@ -96,11 +96,11 @@ pub(super) fn mcp(mut rest: &[&str]) -> Parsed<Action> {
                 return Err(format!("--agent: '{value}' is not an agent id").into());
             }
             "--agent" => agent = Some(value.to_owned()),
-            _ => plugins.push(name(value)?),
+            _ => apps.push(name(value)?),
         }
         rest = more;
     }
-    Ok(Action::Mcp { agent, plugins })
+    Ok(Action::Mcp { agent, apps })
 }
 
 /// `cmd run <id> [--args <json object>] [--timeout <seconds>]`, each flag once, before or after the id.

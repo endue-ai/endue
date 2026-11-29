@@ -2,7 +2,7 @@
 //! opens a real microphone: a capture needs `audio:capture`, asked once as perm.request asks, and
 //! then the OS's grant; its frames reach only its caller as `audio.frame`, `audio.ended` comes once
 //! with the reason, the runtime hears `audio.capturing` and may stop any capture, and a capture ends
-//! with its plugin, its grant or its caller's last surface.
+//! with its app, its grant or its caller's last surface.
 
 mod support;
 
@@ -13,15 +13,13 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::Receiver;
 
 use base64::Engine as _;
-use desk_bridge::{BridgeError, ErrorCode, Permission, PluginStatus};
+use desk_bridge::{AppStatus, BridgeError, ErrorCode, Permission};
 use desk_core::{Core, Delivery, Prompter};
 use desk_sys::audio::fake::FakeInput;
 use desk_sys::audio::{Authorization, InputDevice};
 use desk_sys::{Error, ErrorCode as SysCode};
 use serde_json::{Value, json};
-use support::{
-    SayYes, Seen, call, drain, grant, home, plugin_manage, roots, set_enabled, wait_for,
-};
+use support::{SayYes, Seen, app_manage, call, drain, grant, home, roots, set_enabled, wait_for};
 
 const MIC: &str = "fake:mic";
 const HELLO: &str = "example.hello";
@@ -42,10 +40,10 @@ fn fake_mic() -> FakeInput {
     }])
 }
 
-/// Install the UI plugin `id`, which declares the surface `main` and the microphone and surfaces it
+/// Install the UI app `id`, which declares the surface `main` and the microphone and surfaces it
 /// asks for (ADR 0260).
 fn install_ui(core: &Core, home: &Path, id: &str) {
-    let dir = home.join("plugins").join(id);
+    let dir = home.join("apps").join(id);
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>hello</p>").unwrap();
     let manifest = json!({
@@ -53,9 +51,9 @@ fn install_ui(core: &Core, home: &Path, id: &str) {
         "surfaces": [{ "id": "main", "placement": "center" }, { "id": "panel", "placement": "right" }],
         "permissions": [{ "permission": "audio:capture" }, { "permission": "ui:surface" }],
     });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    let info = core.install_plugin(&dir, false);
-    assert_eq!(info.status, PluginStatus::Ready, "{:?}", info.error);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    let info = core.install_app(&dir, false);
+    assert_eq!(info.status, AppStatus::Ready, "{:?}", info.error);
 }
 
 /// A core over `input` with `example.hello` and `example.other` installed.
@@ -267,19 +265,16 @@ fn the_runtime_stops_any_capture() {
 }
 
 #[test]
-fn unload_stops_the_plugins_captures() {
+fn unload_stops_the_apps_captures() {
     let input = Arc::new(fake_mic());
     let core = core_with(&input);
     grant(&core, HELLO, scope());
-    grant(&core, "desk", plugin_manage());
+    grant(&core, "desk", app_manage());
     let deliveries = core.events().subscribe_addressed();
     let capture = start_plain(&core, HELLO).unwrap();
     set_enabled(&core, HELLO, false);
     assert_eq!(input.open_captures(MIC), 0);
-    assert_eq!(
-        ended(&deliveries, &capture).data()["reason"],
-        "plugin_stopped"
-    );
+    assert_eq!(ended(&deliveries, &capture).data()["reason"], "app_stopped");
 }
 
 #[test]
@@ -399,7 +394,7 @@ fn a_capture_allowed_once_can_still_be_stopped() {
     assert_eq!(
         stop(&core, HELLO, &capture).unwrap(),
         json!({}),
-        "the spent grant does not stand between a plugin and its own stop"
+        "the spent grant does not stand between an app and its own stop"
     );
     assert_eq!(input.open_captures(MIC), 0);
     assert_eq!(ended(&deliveries, &capture).data()["reason"], "stopped");
@@ -416,10 +411,7 @@ fn a_callers_captures_end_when_it_leaves() {
     start_plain(&core, HELLO).unwrap();
     core.caller_left("agent:x");
     assert_eq!(input.open_captures(MIC), 1, "only agent:x's capture ends");
-    assert_eq!(
-        ended(&deliveries, &agents).data()["reason"],
-        "plugin_stopped"
-    );
+    assert_eq!(ended(&deliveries, &agents).data()["reason"], "app_stopped");
 }
 
 #[test]

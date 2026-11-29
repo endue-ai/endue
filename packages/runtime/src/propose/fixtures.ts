@@ -13,18 +13,18 @@ export const BIND = "bind Mod+Shift+T to open the terminal";
 const KEPT = ["endue.notes", "endue.terminal"];
 
 /**
- * The quiet night profile over the plugins the desk listed (`id: "Name, kind, on|off"`): notes and
- * the terminal on, every other app that is on (a ui plugin not the desk's own) off, do not disturb,
+ * The quiet night profile over the apps the desk listed (`id: "Name, kind, on|off"`): notes and
+ * the terminal on, every other app that is on (a ui app not the desk's own) off, do not disturb,
  * and the two side by side on desktop 1.
  */
-export function quietNight(plugins: Record<string, string> = {}) {
-  const others = Object.entries(plugins)
+export function quietNight(apps: Record<string, string> = {}) {
+  const others = Object.entries(apps)
     .filter(([id, what]) => !id.startsWith("desk.") && !KEPT.includes(id) && /, ui, on$/.test(what))
     .map(([id]) => id);
   return {
     name: "Quiet night",
     description: "Notes and a terminal, and nothing that interrupts.",
-    plugins: { enabled: KEPT, disabled: others },
+    apps: { enabled: KEPT, disabled: others },
     settings: {
       "desk.notify.dnd": true,
       "desk.shell.mode": {
@@ -32,10 +32,10 @@ export function quietNight(plugins: Record<string, string> = {}) {
         desktops: {
           "1": {
             surfaces: [
-              { id: "notes", plugin: "endue.notes", x: 120, y: 200, w: 520, h: 480, pinned: false },
+              { id: "notes", app: "endue.notes", x: 120, y: 200, w: 520, h: 480, pinned: false },
               {
                 id: "terminal",
-                plugin: "endue.terminal",
+                app: "endue.terminal",
                 x: 680,
                 y: 200,
                 w: 640,
@@ -55,13 +55,13 @@ export const TERMINAL_KEYS = {
   bindings: [{ key: "Mod+Shift+T", command: "endue.terminal.focus" }],
 };
 
-/** The plugins in a prompt's context (`The desk: {...}`), when it carries them. */
-function pluginsIn(prompt: string): Record<string, string> {
+/** The apps in a prompt's context (`The desk: {...}`), when it carries them. */
+function appsIn(prompt: string): Record<string, string> {
   const line = prompt.split("\n").find((l) => l.startsWith("The desk: "));
   try {
-    const desk = JSON.parse(line?.slice("The desk: ".length) ?? "{}") as { plugins?: unknown };
-    return typeof desk.plugins === "object" && desk.plugins !== null
-      ? (desk.plugins as Record<string, string>)
+    const desk = JSON.parse(line?.slice("The desk: ".length) ?? "{}") as { apps?: unknown };
+    return typeof desk.apps === "object" && desk.apps !== null
+      ? (desk.apps as Record<string, string>)
       : {};
   } catch {
     return {};
@@ -75,7 +75,7 @@ function pluginsIn(prompt: string): Record<string, string> {
 export function proposalFor(prompt: string, tool: string): Record<string, unknown> | undefined {
   if (tool === "propose_universal_view") return proposeUniversalView(prompt);
   if (tool === "propose_profile")
-    return /quiet night/i.test(prompt) ? quietNight(pluginsIn(prompt)) : undefined;
+    return /quiet night/i.test(prompt) ? quietNight(appsIn(prompt)) : undefined;
   if (tool === "propose_key_bindings")
     return /Mod\+Shift\+T/.test(prompt) ? TERMINAL_KEYS : undefined;
   return undefined;

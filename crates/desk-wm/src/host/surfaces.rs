@@ -1,5 +1,5 @@
-//! The plugin surfaces the host made and the lifecycle steps (`specs/surface/v0/lifecycle.md`)
-//! each new look at the desk calls for. A surface is keyed by its host (`<surface>.<plugin
+//! The app surfaces the host made and the lifecycle steps (`specs/surface/v0/lifecycle.md`)
+//! each new look at the desk calls for. A surface is keyed by its host (`<surface>.<app
 //! label>`, #36), never by where its window is, so a split, the drawer, a desktop switch or a
 //! profile switch only moves, resizes, hides or shows it: its document never loads again (ADR
 //! 0040's reload goes). It loads again only for a page its holder counts and it has not shown: a
@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-/// What a plugin's frame is doing, as its holder (the runtime, ADR 0156) says.
+/// What an app's frame is doing, as its holder (the runtime, ADR 0156) says.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum FrameState {
@@ -34,11 +34,11 @@ impl FrameState {
     }
 }
 
-/// One plugin surface as its holder reports it.
+/// One app surface as its holder reports it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FrameDoc {
-    pub plugin: String,
-    /// Its host, `<surface>.<plugin label>`: the protocol's surface id.
+    pub app: String,
+    /// Its host, `<surface>.<app label>`: the protocol's surface id.
     pub surface: String,
     /// The manifest's surface it draws.
     #[serde(default)]
@@ -64,7 +64,7 @@ pub enum Step {
     },
     Create {
         surface: String,
-        plugin: String,
+        app: String,
         view: String,
         size: (u32, u32),
         scale: f64,
@@ -112,7 +112,7 @@ impl Step {
 
 #[derive(Clone, Debug)]
 struct Known {
-    plugin: String,
+    app: String,
     src: String,
     loads: u64,
     size: (u32, u32),
@@ -122,10 +122,10 @@ struct Known {
     dead: bool,
 }
 
-/// Where each plugin is on screen, from the plan: its pane's size, and whether it is in sight.
+/// Where each app is on screen, from the plan: its pane's size, and whether it is in sight.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Seat {
-    /// The pane's logical size; `None` for a plugin with no window on the desktop in front.
+    /// The pane's logical size; `None` for an app with no window on the desktop in front.
     pub size: Option<(f64, f64)>,
     pub visible: bool,
 }
@@ -163,7 +163,7 @@ impl Surfaces {
     ) -> Vec<Step> {
         let mut steps = Vec::new();
         for doc in frames {
-            self.place(doc, seat(&doc.plugin), scale, &mut steps);
+            self.place(doc, seat(&doc.app), scale, &mut steps);
         }
         let present: BTreeSet<&str> = frames.iter().map(|d| d.surface.as_str()).collect();
         let gone: Vec<String> = (self.known.keys())
@@ -194,14 +194,14 @@ impl Surfaces {
             load(steps);
             steps.push(Step::Create {
                 surface: surface.clone(),
-                plugin: doc.plugin.clone(),
+                app: doc.app.clone(),
                 view: doc.view.clone(),
                 size,
                 scale,
                 hidden,
             });
             let known = Known {
-                plugin: doc.plugin.clone(),
+                app: doc.app.clone(),
                 src: doc.src.clone(),
                 loads: doc.loads,
                 size,
@@ -246,7 +246,7 @@ impl Surfaces {
         }
         known.src = doc.src.clone();
         known.loads = doc.loads;
-        known.plugin = doc.plugin.clone();
+        known.app = doc.app.clone();
         if (known.size, known.scale) != (size, scale) {
             known.size = size;
             known.scale = scale;
@@ -291,17 +291,17 @@ impl Surfaces {
         self.apply(frames, seat, scale)
     }
 
-    /// The surfaces made, by host, with their plugin and whether each is asleep.
+    /// The surfaces made, by host, with their app and whether each is asleep.
     pub fn made(&self) -> Vec<(String, String, bool)> {
         (self.known.iter())
-            .map(|(host, k)| (host.clone(), k.plugin.clone(), k.asleep))
+            .map(|(host, k)| (host.clone(), k.app.clone(), k.asleep))
             .collect()
     }
 
-    /// The surface of plugin `plugin`, once made.
-    pub fn of(&self, plugin: &str) -> Option<&str> {
+    /// The surface of app `app`, once made.
+    pub fn of(&self, app: &str) -> Option<&str> {
         (self.known.iter())
-            .find(|(_, k)| k.plugin == plugin)
+            .find(|(_, k)| k.app == app)
             .map(|(host, _)| host.as_str())
     }
 }

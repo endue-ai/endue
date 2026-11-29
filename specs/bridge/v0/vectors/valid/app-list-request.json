@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.list with its scope",
+  "instance": {
+    "id": 9,
+    "method": "app.list",
+    "params": {
+      "scope": {
+        "permission": "app:manage"
+      }
+    }
+  }
+}

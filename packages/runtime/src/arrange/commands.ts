@@ -92,7 +92,7 @@ const isArranged = (value: unknown): value is Arranged =>
 
 /**
  * The desk's arranging commands. `keys(id)` gives the keyboard to window `id` once it is focused,
- * when it shows the shell's own view (a plugin's surface takes the keys itself).
+ * when it shows the shell's own view (an app's surface takes the keys itself).
  */
 export function defineArrangeCommands(ctx: Ctx, keys?: (window: string) => void): () => void {
   const { commands } = ctx.runtime;
@@ -201,7 +201,7 @@ export function defineArrangeCommands(ctx: Ctx, keys?: (window: string) => void)
       },
       agent: {
         description:
-          "Close a window of the current desktop by id: the plugins it shows unmount for the session. Unsaved changes in them are asked about first, and the window stays when the person keeps them (closed: false).",
+          "Close a window of the current desktop by id: the apps it shows unmount for the session. Unsaved changes in them are asked about first, and the window stays when the person keeps them (closed: false).",
         args: WINDOW_ARGS,
       },
     }),

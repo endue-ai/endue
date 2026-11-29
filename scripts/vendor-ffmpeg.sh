@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Rebuilds endue.player's software decoder (ADR 0050): FFmpeg's decoders and demuxers, LGPL 2.1 only,
 # compiled to WebAssembly with Emscripten in a pinned container, linked with the player's own glue
-# (plugins/player/wasm), and copied with FFmpeg's licence and a VERSIONS file into
-# plugins/player/ui/vendor/ffmpeg/. scripts/vendor-ffmpeg.test.mjs checks the copy against VERSIONS.
+# (apps/player/wasm), and copied with FFmpeg's licence and a VERSIONS file into
+# apps/player/ui/vendor/ffmpeg/. scripts/vendor-ffmpeg.test.mjs checks the copy against VERSIONS.
 #
 #   scripts/vendor-ffmpeg.sh            # needs Docker; the tarball is cached in $FFMPEG_CACHE
 #   FFMPEG_WORK=/tmp/ff scripts/vendor-ffmpeg.sh   # keeps the build there: a glue change relinks only
@@ -34,8 +34,8 @@ dk_full_range dk_bt709 dk_samples dk_sample_count dk_sample_channels dk_sample_r
 dk_skip_nonref dk_close dk_quiet"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-GLUE="$ROOT/plugins/player/wasm"
-VENDOR="$ROOT/plugins/player/ui/vendor/ffmpeg"
+GLUE="$ROOT/apps/player/wasm"
+VENDOR="$ROOT/apps/player/ui/vendor/ffmpeg"
 CACHE="${FFMPEG_CACHE:-${TMPDIR:-/tmp}/endue-ffmpeg}"
 TARBALL="$CACHE/ffmpeg-${FFMPEG_VERSION}.tar.xz"
 
@@ -98,7 +98,7 @@ cp "$WORK/ffmpeg-${FFMPEG_VERSION}/COPYING.LGPLv2.1" "$VENDOR/COPYING.LGPLv2.1"
   echo "image $EMSDK_IMAGE"
   echo "configure $CONFIGURE"
   echo "link $LINK"
-  for file in decode.c decode.h frames.c; do echo "glue plugins/player/wasm/$file $(sha256 "$GLUE/$file")"; done
+  for file in decode.c decode.h frames.c; do echo "glue apps/player/wasm/$file $(sha256 "$GLUE/$file")"; done
   for file in COPYING.LGPLv2.1 ffmpeg.wasm; do echo "file $file $(sha256 "$VENDOR/$file")"; done
 } > "$VENDOR/VERSIONS"
 ls -l "$VENDOR"

@@ -3,7 +3,7 @@
 SSH tunnels for the core's PostgreSQL sessions (ADR 0359), on `russh` (=0.65.4, ring). A tunnel is
 one SSH connection (through a jump host when there is one); each database stream it carries is a
 `direct-tcpip` channel, so nothing listens on this computer. Its tasks run on one runtime thread,
-`desk-ssh`. The crate knows nothing of plugins, grants or the bridge: `desk-core` checks those,
+`desk-ssh`. The crate knows nothing of apps, grants or the bridge: `desk-core` checks those,
 keeps the trusted host keys and hands the tunnel to `desk-pg` as its `Dial`.
 Layer: Rust core. Status: password, key file and agent sign-in; Ed25519, ECDSA and RSA keys.
 

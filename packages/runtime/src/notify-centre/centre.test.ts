@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The notification centre's panel (#307): the desk's notices grouped Today and Earlier, newest
-// first, each with its plugin, time, title, body and actions; an action runs from it, a row is
+// first, each with its app, time, title, body and actions; an action runs from it, a row is
 // dismissed, all are cleared; do not disturb is in its header; and it reads as a list with a count.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { centreDesk, press } from "./fixtures";
@@ -50,11 +50,11 @@ describe("the notification centre", () => {
     expect(titles(groups[1] as Element)).toEqual(["zsh — make", "Backed up"]);
 
     const [test, upload, make] = d.rows();
-    // Each row: its plugin's name (plugin.list's, endue for the desk's own), its time, its words.
-    expect(text(test?.querySelector(".desk-notify-plugin"))).toBe("Terminal");
+    // Each row: its app's name (app.list's, endue for the desk's own), its time, its words.
+    expect(text(test?.querySelector(".desk-notify-app"))).toBe("Terminal");
     expect(text(test?.querySelector("time"))).toBe("09:40");
     expect(text(test?.querySelector(".desk-notify-row-body"))).toBe("2 failed");
-    expect(text(upload?.querySelector(".desk-notify-plugin"))).toBe("endue");
+    expect(text(upload?.querySelector(".desk-notify-app"))).toBe("endue");
     expect(text(upload?.querySelector("time"))).toBe("09:05");
     expect(text(upload?.querySelector(".desk-notify-row-body"))).toBe("The server is away.");
     expect(

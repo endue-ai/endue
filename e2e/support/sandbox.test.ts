@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { subprocesses } from "./sandbox";
 
 // `ps -axo pid=,ppid=,args=` while a CEF desk (pid 100) runs on macOS: its helpers live in the
-// bundle's Frameworks folder, whose names have spaces; a terminal plugin's shell is its child too.
+// bundle's Frameworks folder, whose names have spaces; a terminal app's shell is its child too.
 const app = "/A/endue.app/Contents/Frameworks";
 const PS = [
   "  100     1 /A/endue.app/Contents/MacOS/endue-desk",

@@ -17,8 +17,8 @@ describe("settings search", () => {
     ["방해금지 모드", "notifications"],
     ["이 기기의 설정", "general"],
     ["Press a shortcut", "keyboard"],
-    ["Turn apps on or off", "plugins"],
-    ["앱 켜고 끄기", "plugins"],
+    ["Turn apps on or off", "apps"],
+    ["앱 켜고 끄기", "apps"],
     ["notification history", "notifications"],
   ])("finds %s in %s from displayed copy", (query, section) => {
     expect(findSections(query)).toContain(section);

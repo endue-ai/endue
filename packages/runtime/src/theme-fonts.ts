@@ -1,7 +1,7 @@
 /**
  * The active theme's fonts in a document (TH-08): each one a FontFace in `document.fonts`, so a CSP
  * without inline styles still loads them; the previous theme's faces leave when the theme changes. The
- * plugin SDK does the same in every frame.
+ * app SDK does the same in every frame.
  */
 import type { ThemeFontFace } from "@endue-ai/ui/theme";
 

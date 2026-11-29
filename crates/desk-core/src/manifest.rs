@@ -1,15 +1,15 @@
-//! plugin.json validation against specs/plugin v0 (the schemas embedded in desk-bridge).
+//! app.json validation against specs/app v0 (the schemas embedded in desk-bridge).
 
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::OnceLock;
 
-use desk_bridge::{PluginManifest, SCHEMAS, ThemePackage};
+use desk_bridge::{AppManifest, SCHEMAS, ThemePackage};
 use serde_json::{Value, json};
 
-const MANIFEST_ID: &str = "https://endue.ai/specs/plugin/v0/plugin.schema.json";
+const MANIFEST_ID: &str = "https://endue.ai/specs/app/v0/app.schema.json";
 
-/// Every schema embedded in desk-bridge (bridge, plugin and init), for `$ref`s between them.
+/// Every schema embedded in desk-bridge (bridge, app and init), for `$ref`s between them.
 pub(crate) fn schema_registry() -> &'static jsonschema::Registry<'static> {
     static REGISTRY: OnceLock<jsonschema::Registry<'static>> = OnceLock::new();
     REGISTRY.get_or_init(|| {
@@ -35,27 +35,24 @@ fn validator() -> &'static jsonschema::Validator {
     })
 }
 
-/// Validate the plugin folder `dir`: plugin.json must match the schema, its entry, when it has one
-/// (policy plugins have none), must exist, and so must a theme's font and image files and a native
-/// plugin's program for this platform.
+/// Validate the app folder `dir`: app.json must match the schema, its entry, when it has one
+/// (policy apps have none), must exist, and so must a theme's font and image files and a native
+/// app's program for this platform.
 /// Returns every problem found, each prefixed with where it is.
-pub fn validate_dir(dir: &Path) -> Result<PluginManifest, Vec<String>> {
-    let text = fs::read_to_string(dir.join("plugin.json"))
-        .map_err(|e| vec![format!("plugin.json: cannot be read: {e}")])?;
-    let value: Value = serde_json::from_str(&text)
-        .map_err(|e| vec![format!("plugin.json: not valid JSON: {e}")])?;
+pub fn validate_dir(dir: &Path) -> Result<AppManifest, Vec<String>> {
+    let text = fs::read_to_string(dir.join("app.json"))
+        .map_err(|e| vec![format!("app.json: cannot be read: {e}")])?;
+    let value: Value =
+        serde_json::from_str(&text).map_err(|e| vec![format!("app.json: not valid JSON: {e}")])?;
     let problems: Vec<String> = validator()
         .iter_errors(&value)
-        .map(|error| format!("plugin.json{}: {error}", error.instance_path()))
+        .map(|error| format!("app.json{}: {error}", error.instance_path()))
         .collect();
     if !problems.is_empty() {
         return Err(problems);
     }
-    let manifest: PluginManifest = serde_json::from_value(value).map_err(|e| {
-        vec![format!(
-            "plugin.json: does not match the manifest type: {e}"
-        )]
-    })?;
+    let manifest: AppManifest = serde_json::from_value(value)
+        .map_err(|e| vec![format!("app.json: does not match the manifest type: {e}")])?;
     if let Some(theme) = &manifest.theme {
         let problems = theme_assets(dir, theme);
         if !problems.is_empty() {
@@ -73,7 +70,7 @@ pub fn validate_dir(dir: &Path) -> Result<PluginManifest, Vec<String>> {
     };
     match inside(dir, entry) {
         Some(file) if file.is_file() => Ok(manifest),
-        _ => Err(vec![format!("plugin.json: entry {entry} does not exist")]),
+        _ => Err(vec![format!("app.json: entry {entry} does not exist")]),
     }
 }
 
@@ -111,17 +108,17 @@ fn theme_assets(dir: &Path, theme: &ThemePackage) -> Vec<String> {
                 total += meta.len();
                 if meta.len() > THEME_ASSET_MAX {
                     problems.push(format!(
-                        "plugin.json: {place}: {path} is {} bytes, over the {THEME_ASSET_MAX} a theme asset may have",
+                        "app.json: {place}: {path} is {} bytes, over the {THEME_ASSET_MAX} a theme asset may have",
                         meta.len()
                     ));
                 }
             }
-            _ => problems.push(format!("plugin.json: {place}: {path} does not exist")),
+            _ => problems.push(format!("app.json: {place}: {path} does not exist")),
         }
     }
     if total > THEME_ASSETS_MAX {
         problems.push(format!(
-            "plugin.json: theme: its assets are {total} bytes, over the {THEME_ASSETS_MAX} a theme may bring"
+            "app.json: theme: its assets are {total} bytes, over the {THEME_ASSETS_MAX} a theme may bring"
         ));
     }
     problems
@@ -154,11 +151,7 @@ pub fn fallback_id(dir: &Path) -> String {
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
         .collect();
     let trimmed = cleaned.trim_matches('-');
-    let body = if trimmed.is_empty() {
-        "plugin"
-    } else {
-        trimmed
-    };
+    let body = if trimmed.is_empty() { "app" } else { trimmed };
     let body = if body.starts_with(|c: char| c.is_ascii_digit()) {
         format!("p{body}")
     } else {

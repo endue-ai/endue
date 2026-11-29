@@ -51,7 +51,7 @@ const closeKey = () =>
 
 /** Bring window `id` in front, as its dock tile does; where it is once its chrome is drawn there. */
 async function inFront(id: string): Promise<Rect> {
-  await run("desk.plugins.open", { plugin: id });
+  await run("desk.apps.open", { app: id });
   const w = await windowUntil(id, (w) => w.focused === true, "never came in front");
   await browser.pause(400);
   return rectOf(w);

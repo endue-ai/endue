@@ -6,11 +6,11 @@ import type { SurfacePages } from "./pages/types";
 /** The stacking level of overlays in desk.css; one shown later is raised above it. */
 const OVERLAY_Z = 10;
 
-/** A surface to show: a plugin's page with a title. */
+/** A surface to show: an app's page with a title. */
 export interface SurfaceSpec {
   id: string;
   title: string;
-  /** The surface's id in its plugin's manifest; display rules can match on it. */
+  /** The surface's id in its app's manifest; display rules can match on it. */
   surface?: string;
   /** A URL to load, or inline HTML in `srcdoc`. */
   src?: string;
@@ -22,14 +22,14 @@ export interface SurfaceSpec {
   placement?: string;
   /** Mounted but not shown until `show` (a palette waits for its command). */
   hidden?: boolean;
-  /** What the plugin's manifest asks of its window (ADR 0226); the window host reads it. */
+  /** What the app's manifest asks of its window (ADR 0226); the window host reads it. */
   window?: SurfaceWindow;
 }
 
 /**
  * The sections of the surfaces the desk shows: each holds its surface's page as `pages` shows it, a
  * place the compositor draws a browser of its own at in the app, or a sandboxed frame without the
- * compositor (ADR 0160). Plugins talk to the desk through the bridge alone.
+ * compositor (ADR 0160). Apps talk to the desk through the bridge alone.
  */
 export class SurfaceHost {
   readonly #container: HTMLElement;
@@ -219,7 +219,7 @@ export class SurfaceHost {
     return section !== undefined && !section.hidden && section.isConnected;
   }
 
-  /** The window a surface's messages go to and come from, to tell plugin messages apart. */
+  /** The window a surface's messages go to and come from, to tell app messages apart. */
   frame(id: string): Window | null {
     const view = this.#views.get(id);
     return view && !this.#parked.has(id) ? this.#pages.port(id, view) : null;

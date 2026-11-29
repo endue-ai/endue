@@ -1,15 +1,15 @@
 import {
+  type AppInfo,
   BridgeClient,
   type BridgeEvent,
   browserStub,
-  type PluginInfo,
   type ThemeTokensParams,
 } from "@endue-ai/bridge";
 import { componentTokens } from "@endue-ai/ui/design";
 import { describe, expect, it } from "vitest";
-import designManifest from "../../../../plugins/design/plugin.json";
-import softManifest from "../../../../plugins/design-soft/plugin.json";
-import themeManifest from "../../../../plugins/theme/plugin.json";
+import designManifest from "../../../../apps/design/app.json";
+import softManifest from "../../../../apps/design-soft/app.json";
+import themeManifest from "../../../../apps/theme/app.json";
 import { themeHandlers } from "../bridge/core-themes";
 import type { Clock } from "../clock";
 import { PolicyHub } from "../hub";
@@ -17,7 +17,7 @@ import type { DeskContext } from "./context";
 import { localDesignId } from "./design";
 import { installTheme } from "./theme";
 
-const plugin = (manifest: unknown): PluginInfo =>
+const app = (manifest: unknown): AppInfo =>
   ({
     id: (manifest as { id: string }).id,
     status: "ready",
@@ -25,14 +25,14 @@ const plugin = (manifest: unknown): PluginInfo =>
     builtIn: true,
     revision: 1,
     manifest,
-  }) as PluginInfo;
+  }) as AppInfo;
 
 function setup() {
-  const plugins: PluginInfo[] = [themeManifest, designManifest, softManifest].map(plugin);
+  const apps: AppInfo[] = [themeManifest, designManifest, softManifest].map(app);
   const events: BridgeEvent[] = [];
   const calls: Array<{ method: string; params: unknown }> = [];
   const looks: ThemeTokensParams[] = [];
-  const handlers = themeHandlers(plugins, (event) => events.push(event));
+  const handlers = themeHandlers(apps, (event) => events.push(event));
   const recorded = Object.fromEntries(
     Object.entries(handlers).map(([method, handler]) => [
       method,
@@ -46,7 +46,7 @@ function setup() {
   );
   const bridge = new BridgeClient(browserStub(recorded));
   const hub = new PolicyHub(bridge);
-  hub.apply(plugins);
+  hub.apply(apps);
   const set = new Map<string, string>();
   const root = {
     dataset: {},
@@ -68,7 +68,7 @@ function setup() {
     share: (message: unknown) => shared.push(message),
   } as unknown as DeskContext;
   const theme = installTheme(ctx, root);
-  return { theme, designs: theme.designs, hub, calls, looks, plugins, set, shared };
+  return { theme, designs: theme.designs, hub, calls, looks, apps, set, shared };
 }
 
 describe("desk.design", () => {
@@ -133,7 +133,7 @@ describe("desk.design", () => {
   });
 
   it("changes a built-in design system as a copy of the person's, and their own one in place", async () => {
-    const { designs, calls, hub, plugins } = setup();
+    const { designs, calls, hub, apps } = setup();
     designs.apply("endue.design-soft");
     const id = await designs.change({ field: { style: "underline" } }, "Soft lines");
     expect(id).toBe("local.soft-lines");
@@ -148,7 +148,7 @@ describe("desk.design", () => {
       },
     });
     expect(hub.settings.get("desk.design.active", "")).toBe("local.soft-lines");
-    hub.apply([...plugins]);
+    hub.apply([...apps]);
     const again = await designs.change({ button: { case: "uppercase" } });
     expect(again).toBe("local.soft-lines");
   });

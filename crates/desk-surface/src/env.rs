@@ -1,8 +1,8 @@
-//! The environment a native plugin's process starts with (`specs/surface/v0/native.md`): the desk
-//! that starts it and the plugin that reads it name the same variables from here.
+//! The environment a native app's process starts with (`specs/surface/v0/native.md`): the desk
+//! that starts it and the app that reads it name the same variables from here.
 
-/// The plugin's id.
-pub const PLUGIN_ID: &str = "DESK_PLUGIN_ID";
+/// The app's id.
+pub const APP_ID: &str = "DESK_APP_ID";
 
 /// Unix: the file descriptor of the surface connection, a stream socket the process inherited.
 pub const SURFACE_FD: &str = "DESK_SURFACE_FD";

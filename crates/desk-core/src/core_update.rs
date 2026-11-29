@@ -17,7 +17,7 @@ use serde_json::Value;
 use crate::handler::{Answer, Core, error, json};
 use crate::perm::Target;
 
-/// The policy plugin that declares the update settings (`plugins/update`).
+/// The policy app that declares the update settings (`apps/update`).
 const OWNER: &str = "desk.update";
 /// The runtime, whose own `update.channel` is the person's choice (`desk.update.channel`).
 const RUNTIME: &str = "desk";

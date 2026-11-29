@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Explorer</title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <h1 id="title">Explorer</h1>
+      <div class="tools" role="toolbar" aria-label="Explorer tools">
+        <!-- Line icons on a 24 grid, as the rows' (glyphs.js); style.css draws them. -->
+        <button id="add-folder" class="desk-icon-btn" type="button" title="Add a folder" aria-label="Add a folder">
+          <svg class="tool-icon" data-icon="folder-plus" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M3 17.5v-11a2 2 0 0 1 2-2h3.9a1.5 1.5 0 0 1 1.2.6l1.2 1.6a1.5 1.5 0 0 0 1.2.6H19a2 2 0 0 1 2 2v9.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <path d="M12 10.5v6M9 13.5h6" />
+          </svg>
+        </button>
+        <button id="new-file" class="desk-icon-btn" type="button" title="New file" aria-label="New file">
+          <svg class="tool-icon" data-icon="file-plus" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M13.5 3h-6A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5v-10zM13.5 3v3.5a2 2 0 0 0 2 2H19" />
+            <path d="M12 11.5v6M9 14.5h6" />
+          </svg>
+        </button>
+        <button id="toggle-preview" class="desk-icon-btn" type="button" aria-controls="preview" aria-expanded="false" title="Quick preview (Space)" aria-label="Quick preview">
+          <svg class="tool-icon" data-icon="eye" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+            <path d="M14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z" />
+          </svg>
+        </button>
+        <button id="refresh" class="desk-icon-btn" type="button" title="Refresh" aria-label="Refresh">
+          <svg class="tool-icon" data-icon="refresh" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
+            <path d="M17.3 2.7v4h-4" />
+          </svg>
+        </button>
+        <button
+          id="toggle-hidden" class="desk-icon-btn"
+          type="button"
+          title="Show dotfiles"
+          aria-label="Dotfiles"
+          aria-pressed="false"
+        >
+          <svg class="tool-icon" data-icon="dotfile" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M15 4h-3.5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2H18a2 2 0 0 0 2-2V9zM15 4v3.5A1.5 1.5 0 0 0 16.5 9H20" />
+            <path class="dot" d="M5 18.5h.01" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <form id="find" role="search" aria-label="Find by name" hidden>
+      <input id="find-query" class="desk-field" type="search" aria-label="Filter this folder" placeholder="Filter by name" autocomplete="off" spellcheck="false" />
+      <button id="find-below" class="desk-btn" type="button" aria-pressed="false" aria-label="Search below" title="Search the folders below too">Below</button>
+      <button id="find-close" class="desk-icon-btn" type="button" title="Close (Escape)" aria-label="Close find">×</button>
+    </form>
+    <main>
+      <ul id="results" role="listbox" aria-label="Found below" hidden></ul>
+      <ul id="tree" role="tree" aria-labelledby="title" aria-multiselectable="true" tabindex="0"></ul>
+      <p id="empty" hidden>Nothing to show.</p>
+    </main>
+    <section id="preview" role="region" aria-labelledby="preview-title" hidden>
+      <div class="preview-tools">
+        <h2 id="preview-title"></h2>
+        <button id="preview-open" class="desk-btn" type="button" title="Open file (Enter)">Open</button>
+        <button id="preview-close" class="desk-icon-btn" type="button" title="Close preview (Escape)" aria-label="Close preview">×</button>
+      </div>
+      <p id="preview-detail"></p>
+      <div id="preview-content"></div>
+    </section>
+    <p id="status" role="status"></p>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

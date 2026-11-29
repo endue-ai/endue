@@ -1,0 +1,9 @@
+{
+  "target": "AppManifest",
+  "description": "a theme app needs its theme block",
+  "instance": {
+    "id": "example.paper",
+    "version": "1.0.0",
+    "kind": "theme"
+  }
+}

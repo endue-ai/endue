@@ -9,23 +9,23 @@ const setting = (page: Page, key: string) =>
 async function open(page: Page, query = "") {
   await page.goto(`/desk.html${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await expect(echo(page).getByTestId("scheme")).not.toHaveText("none");
 }
 
-const setEnabled = (page: Page, plugin: string, enabled: boolean) =>
+const setEnabled = (page: Page, app: string, enabled: boolean) =>
   page.evaluate(
-    ([plugin, enabled]) =>
+    ([app, enabled]) =>
       window.__desk.stub.call({
         id: 900,
-        method: "plugin.setEnabled",
+        method: "app.setEnabled",
         params: {
-          plugin: plugin as string,
+          app: app as string,
           enabled: enabled as boolean,
-          scope: { permission: "plugin:manage" },
+          scope: { permission: "app:manage" },
         },
       }),
-    [plugin, enabled] as const,
+    [app, enabled] as const,
   );
 
 test.describe("desk.profiles", () => {
@@ -55,7 +55,7 @@ test.describe("desk.profiles", () => {
     expect(await setting(page, "desk.theme.contrast")).toBe("high");
   });
 
-  test("a saved profile keeps which plugins are on, and switching back applies it", async ({
+  test("a saved profile keeps which apps are on, and switching back applies it", async ({
     page,
   }) => {
     await open(page);
@@ -80,7 +80,7 @@ test.describe("desk.profiles", () => {
 });
 
 test.describe("desk.profiles: what a switch turned off", () => {
-  test("a plugin a profile turned off comes back with a profile that leaves it on", async ({
+  test("an app a profile turned off comes back with a profile that leaves it on", async ({
     page,
   }) => {
     await open(page);

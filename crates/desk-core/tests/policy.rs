@@ -1,4 +1,4 @@
-//! What the desk's policies need from the core (ADR 0017): policy plugins install without an entry,
+//! What the desk's policies need from the core (ADR 0017): policy apps install without an entry,
 //! init.get hands each caller its own settings, and ui.notify reaches the runtime as ui.notified.
 
 use std::fs;
@@ -40,26 +40,26 @@ fn call(core: &Core, caller: &str, request: Value) -> Result<Value, ErrorCode> {
     }
 }
 
-fn plugin(parent: &Path, folder: &str, manifest: Value) -> PathBuf {
+fn app(parent: &Path, folder: &str, manifest: Value) -> PathBuf {
     let dir = parent.join(folder);
     fs::create_dir_all(&dir).unwrap();
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
     dir
 }
 
 #[test]
-fn a_policy_plugin_installs_ready_without_an_entry() {
+fn a_policy_app_installs_ready_without_an_entry() {
     let parent = temp_dir("install");
-    let dir = plugin(
+    let dir = app(
         &parent,
         "keys",
         json!({ "id": "desk.keys", "version": "0.1.0", "kind": "policy",
                 "contributes": { "keys": [{ "key": "Mod+K", "command": "desk.palette.open" }] } }),
     );
     let core = core();
-    let info = core.install_plugin(&dir, true);
+    let info = core.install_app(&dir, true);
     assert_eq!(info.error, None);
-    let manifest = info.manifest.expect("a ready plugin keeps its manifest");
+    let manifest = info.manifest.expect("a ready app keeps its manifest");
     assert_eq!(manifest.entry, None);
     let keys = manifest
         .contributes
@@ -70,18 +70,18 @@ fn a_policy_plugin_installs_ready_without_an_entry() {
 }
 
 #[test]
-fn a_policy_plugin_with_an_entry_fails_with_where() {
+fn a_policy_app_with_an_entry_fails_with_where() {
     let parent = temp_dir("entry");
     fs::write(parent.join("policy.js"), "").unwrap();
-    let dir = plugin(
+    let dir = app(
         &parent,
         "bad",
         json!({ "id": "desk.bad", "version": "0.1.0", "kind": "policy", "entry": "policy.js",
                 "contributes": {} }),
     );
-    let info = core().install_plugin(&dir, false);
-    let error = info.error.expect("a policy plugin runs no code");
-    assert!(error.contains("plugin.json"), "{error}");
+    let info = core().install_app(&dir, false);
+    let error = info.error.expect("a policy app runs no code");
+    assert!(error.contains("app.json"), "{error}");
 }
 
 #[test]

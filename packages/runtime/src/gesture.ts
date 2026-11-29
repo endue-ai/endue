@@ -1,6 +1,6 @@
 /**
  * A command the person ran with a gesture (a bound key, a notice's button, a shell button) says why
- * it failed, in the palette's words (plugins/palette/ui/main.js): anything but `cancelled` posts one
+ * it failed, in the palette's words (apps/palette/ui/main.js): anything but `cancelled` posts one
  * error notice, "<command> failed" with the reason, and is logged. `cancelled` is the person backing
  * out (a pick closed), so it says nothing.
  */

@@ -21,19 +21,19 @@ Run `endue run "hello from SSH"` for one text turn. The answer goes to stdout, e
 ```sh
 endue --help                              # complete command reference
 endue --version                           # tagged release version
-endue plugin validate <dir>               # check plugin.json and declared files locally
-endue plugin test <dir>                   # run the plugin's tests
+endue app validate <dir>               # check app.json and declared files locally
+endue app test <dir>                   # run the app's tests
 endue doctor [--data <dir>]               # inspect local state; --last-crash or --trace <file>
 endue export <dir|file.zip> [--with-data] # export a profile; import restores it
-endue plugin list --lock                  # read ~/.desk/plugins.lock locally
+endue app list --lock                  # read ~/.desk/apps.lock locally
 endue ping                                # round trip to the running app
 endue cmd list                            # list the app's commands
 endue cmd run <id> [--args <json>]        # invoke an existing command and print its result
-endue mcp [--agent <id>] [--plugin <id>]  # serve the running app over stdio
+endue mcp [--agent <id>] [--app <id>]  # serve the running app over stdio
 endue open <path|endue://v1/…>            # open in the app, starting it if needed
 ```
 
-Live commands use the app's socket as `cli`; `DESK_SOCKET` selects another socket. `DESK_APP` selects an absolute app executable for `open`. MCP acts as its client agent. For JavaScript plugin tests with an installed binary, point `DESK_REPO` at the SDK checkout where you ran `pnpm install`. `--json` returns the documented machine-readable command result. Both executables exit 0 on success, 1 on a failed check or call, and 2 for usage errors.
+Live commands use the app's socket as `cli`; `DESK_SOCKET` selects another socket. `DESK_APP` selects an absolute app executable for `open`. MCP acts as its client agent. For JavaScript app tests with an installed binary, point `DESK_REPO` at the SDK checkout where you ran `pnpm install`. `--json` returns the documented machine-readable command result. Both executables exit 0 on success, 1 on a failed check or call, and 2 for usage errors.
 
 ## Testing
 

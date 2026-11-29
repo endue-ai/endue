@@ -1,6 +1,6 @@
 //! Helpers for the integration layer's tests (data, connectors, views, catalog): a desk with an item
 //! index on a temp file, a fake calendar, a fake clock, a temp home and a data folder; bridge calls
-//! and grants; the addressed deliveries seen so far; and copies of examples/plugin-hello-connector.
+//! and grants; the addressed deliveries seen so far; and copies of examples/app-hello-connector.
 #![allow(dead_code)]
 
 pub mod event_observation;
@@ -14,10 +14,10 @@ use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use desk_app_host::{Clock, rfc3339};
 use desk_bridge::{BridgeError, BridgeRequest, BridgeResponse, ErrorCode, Item, Permission};
 use desk_core::{Core, Delivery, Prompter, Roots};
 use desk_index::{Index, ItemIndex};
-use desk_plugin_host::{Clock, rfc3339};
 use desk_sys::calendar::CalendarSource;
 use serde_json::{Value, json};
 
@@ -108,7 +108,7 @@ impl Desk {
         Self::open_with(home, data, clock, None, true, build)
     }
 
-    /// A second desk over the same home, clock and files (store, secrets, plugins, index), as after
+    /// A second desk over the same home, clock and files (store, secrets, apps, index), as after
     /// a restart. The first one is dropped first.
     pub fn restart(self, calendar: Option<Arc<dyn CalendarSource>>) -> Self {
         let Desk {
@@ -144,7 +144,7 @@ impl Desk {
         let index = Arc::new(Index::open(data.join("index.sqlite")).unwrap());
         let shared: Arc<dyn ItemIndex> = index.clone();
         let mut core = Core::new(Roots { home: home.clone() })
-            .with_plugin_store(data.join("plugins.json"))
+            .with_app_store(data.join("apps.json"))
             .with_store_file(data.join("store.json"))
             .with_secrets_file(data.join("secrets.json"))
             .with_index(shared)

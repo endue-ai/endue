@@ -2,8 +2,8 @@ import { expect, type Frame, type Page, test } from "@playwright/test";
 
 // endue.database's refactorings (PG-33) on the browser stub: the fixture's PostgreSQL connection
 // `fixture-pg` has a scripted server whose catalog the schema cache reads (the shop of
-// plugins/database/tests/pg-catalog.ts) and which answers a rename's reads
-// (plugins/database/tests/refactor-fixture.ts). F2 on a CTE's use renames it everywhere with the
+// apps/database/tests/pg-catalog.ts) and which answers a rename's reads
+// (apps/database/tests/refactor-fixture.ts). F2 on a CTE's use renames it everywhere with the
 // palette's answer (a desk command stands in for the palette); renaming a column opens its script
 // in a console of its own, which holds the rewritten body and the ALTER and has not run.
 const SURFACE = '[data-surface="endue.database"]';
@@ -14,7 +14,7 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() => {
     window.__desk.runtime.commands.define("desk.palette.pick", {
       title: "Pick",
@@ -27,7 +27,7 @@ async function open(page: Page) {
     });
   });
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

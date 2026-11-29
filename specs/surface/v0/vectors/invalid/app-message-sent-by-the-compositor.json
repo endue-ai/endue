@@ -1,0 +1,11 @@
+{
+  "target": "CompositorMessage",
+  "description": "app.message is a surface's message: the desk sends desk.message",
+  "instance": {
+    "type": "app.message",
+    "surface": "main.example-native--wgpu",
+    "message": {
+      "type": "desk:hello"
+    }
+  }
+}

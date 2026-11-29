@@ -48,7 +48,7 @@ fn update_manage_covers_only_itself() {
     grant(
         &core,
         "example.manager",
-        json!({ "permission": "plugin:manage" }),
+        json!({ "permission": "app:manage" }),
     );
     grant(
         &core,

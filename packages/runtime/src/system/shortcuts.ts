@@ -1,26 +1,26 @@
 /**
  * The shortcut bar's list (ADR 0274): what the person put on the bar above the agent bar, as the core
  * setting `desk.shell.shortcuts` keeps it, and what the bar's "+" offers to put there. A shortcut
- * opens a plugin (`desk.plugins.open`) or runs a command (Search is `desk.palette.open`). Plain data
+ * opens an app (`desk.apps.open`) or runs a command (Search is `desk.palette.open`). Plain data
  * in, plain data out, so it is tested without a DOM; the bar's words are the bar's (ShortcutBar.ts).
  */
-import type { PluginInfo } from "@endue-ai/bridge";
+import type { AppInfo } from "@endue-ai/bridge";
 import type { CommandInfo } from "../commands";
-import { pluginIcon } from "../shell/plugin-icons";
+import { appIcon } from "../shell/app-icons";
 
 /** The core setting that keeps the list (core/defaults.ts): a person's, kept in their preferences. */
 export const SHORTCUTS = "desk.shell.shortcuts";
 /** How many shortcuts the bar holds. */
 export const MAX = 12;
 
-export type Shortcut = { plugin: string } | { command: string };
+export type Shortcut = { app: string } | { command: string };
 
 /** What a desk shows before the person changes it: Search. */
 export const DEFAULT_SHORTCUTS: readonly Shortcut[] = [{ command: "desk.palette.open" }];
 
 /**
  * The desk's own actions worth a button, in the order the "+" offers them, each with its icon
- * (shell/icons.ts). One the registry does not hold (its plugin is off) is not offered.
+ * (shell/icons.ts). One the registry does not hold (its app is off) is not offered.
  */
 export const SUGGESTED: ReadonlyArray<readonly [command: string, icon: string]> = [
   ["desk.palette.open", "search"],
@@ -39,27 +39,27 @@ const ON_DESK = new Set(["center", "floating"]);
 const isId = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= 128 && !/\s/.test(value);
 
-/** One shortcut's key, the same for the same target: `plugin:<id>` or `command:<id>`. */
+/** One shortcut's key, the same for the same target: `app:<id>` or `command:<id>`. */
 export const keyOf = (shortcut: Shortcut): string =>
-  "plugin" in shortcut ? `plugin:${shortcut.plugin}` : `command:${shortcut.command}`;
+  "app" in shortcut ? `app:${shortcut.app}` : `command:${shortcut.command}`;
 
 /**
- * The icon a shortcut shows, if it has one: a desk action's, or a built-in plugin's own (the one
- * its windows show, ADR 0273). Others show their name's first letter: a plugin the desk does not
+ * The icon a shortcut shows, if it has one: a desk action's, or a built-in app's own (the one
+ * its windows show, ADR 0273). Others show their name's first letter: an app the desk does not
  * know would get the box, the same for each one, which tells them apart from nothing.
  */
 export function iconOf(shortcut: Shortcut): string | undefined {
   if ("command" in shortcut) return ICONS.get(shortcut.command);
-  const own = pluginIcon(shortcut.plugin);
+  const own = appIcon(shortcut.app);
   return own === "box" ? undefined : own;
 }
 
-/** A shortcut as written (`{ plugin }` or `{ command }`), or undefined when it is neither. */
+/** A shortcut as written (`{ app }` or `{ command }`), or undefined when it is neither. */
 export function shortcutOf(value: unknown): Shortcut | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const v = value as Record<string, unknown>;
-  if ("plugin" in v === "command" in v) return undefined;
-  if (isId(v.plugin)) return { plugin: v.plugin };
+  if ("app" in v === "command" in v) return undefined;
+  if (isId(v.app)) return { app: v.app };
   if (isId(v.command) && !OWN.test(v.command)) return { command: v.command };
   return undefined;
 }
@@ -101,15 +101,15 @@ export function moved(list: readonly Shortcut[], shortcut: Shortcut, by: number)
   return out;
 }
 
-/** Whether a plugin opens on the desk as a window: a UI plugin not at an edge or over the app. */
-export function opensOnDesk(plugin: PluginInfo): boolean {
-  const manifest = plugin.manifest;
+/** Whether an app opens on the desk as a window: a UI app not at an edge or over the app. */
+export function opensOnDesk(app: AppInfo): boolean {
+  const manifest = app.manifest;
   if (manifest?.kind !== "ui") return false;
   const placement = manifest.surfaces?.[0]?.placement;
   return placement === undefined || ON_DESK.has(placement);
 }
 
-export type Group = "desk" | "plugins" | "commands";
+export type Group = "desk" | "apps" | "commands";
 
 /** One thing the "+" offers. */
 export interface Choice {
@@ -122,8 +122,8 @@ export interface Choice {
 }
 
 export interface Known {
-  /** The installed plugins, as plugin.list said last. */
-  plugins: readonly PluginInfo[];
+  /** The installed apps, as app.list said last. */
+  apps: readonly AppInfo[];
   /** The registered commands, as the registry said last. */
   commands: readonly CommandInfo[];
   /** The bar's own name for one of the desk's actions (SUGGESTED), in the desk's language. */
@@ -131,7 +131,7 @@ export interface Known {
 }
 
 /**
- * Everything the "+" may offer: the desk's actions, then every plugin that opens on the desk by
+ * Everything the "+" may offer: the desk's actions, then every app that opens on the desk by
  * name (one that failed cannot open, so it is not offered), then every other command by title.
  */
 export function choices(known: Known): Choice[] {
@@ -152,13 +152,13 @@ export function choices(known: Known): Choice[] {
   });
   const byName = (a: Choice, b: Choice) =>
     a.name.localeCompare(b.name, "en", { sensitivity: "base" });
-  const plugins: Choice[] = known.plugins
+  const apps: Choice[] = known.apps
     .filter((p) => p.status === "ready" && opensOnDesk(p))
     .map((p) => ({
-      shortcut: { plugin: p.id },
-      key: `plugin:${p.id}`,
+      shortcut: { app: p.id },
+      key: `app:${p.id}`,
       name: p.manifest?.name || p.id,
-      group: "plugins" as const,
+      group: "apps" as const,
       words: [p.id],
     }))
     .sort(byName);
@@ -172,7 +172,7 @@ export function choices(known: Known): Choice[] {
       words: [c.id, ...c.keywords],
     }))
     .sort(byName);
-  return [...desk, ...plugins, ...commands];
+  return [...desk, ...apps, ...commands];
 }
 
 /** The words of a name, an id or a keyword: what lies between spaces, dots and other marks. */
@@ -190,7 +190,7 @@ const wordsOf = (word: string) => (ID.test(word) ? partsOf(word).slice(1) : part
 const INSIDE = 3;
 
 /**
- * What the "+" lists for what was typed. Nothing typed: the desk's actions, the plugins, and the
+ * What the "+" lists for what was typed. Nothing typed: the desk's actions, the apps, and the
  * commands already on the bar (so they can be taken off). Typed: those whose name starts with it,
  * then a word of whose name does, then a word of whose id or keywords does (or the id itself),
  * then, from three letters, whose name holds it; each group in its order.
@@ -208,7 +208,7 @@ export function matching(all: readonly Choice[], typed: string, on: readonly Sho
       return 2;
     return q.length >= INSIDE && name.includes(q) ? 3 : 4;
   };
-  const order: Record<Group, number> = { desk: 0, plugins: 1, commands: 2 };
+  const order: Record<Group, number> = { desk: 0, apps: 1, commands: 2 };
   return all
     .map((c) => ({ c, r: rank(c) }))
     .filter(({ r }) => r < 4)
@@ -217,14 +217,14 @@ export function matching(all: readonly Choice[], typed: string, on: readonly Sho
 }
 
 /**
- * A shortcut's name and whether its target is missing: a plugin not installed or failed, a command
- * the registry does not hold. Until the plugins or the commands are first listed nothing is missing.
+ * A shortcut's name and whether its target is missing: an app not installed or failed, a command
+ * the registry does not hold. Until the apps or the commands are first listed nothing is missing.
  */
 export function labelOf(shortcut: Shortcut, known: Known): { name: string; missing: boolean } {
-  if ("plugin" in shortcut) {
-    const plugin = known.plugins.find((p) => p.id === shortcut.plugin);
-    const missing = known.plugins.length > 0 && plugin?.status !== "ready";
-    return { name: plugin?.manifest?.name || shortcut.plugin, missing };
+  if ("app" in shortcut) {
+    const app = known.apps.find((p) => p.id === shortcut.app);
+    const missing = known.apps.length > 0 && app?.status !== "ready";
+    return { name: app?.manifest?.name || shortcut.app, missing };
   }
   const command = known.commands.find((c) => c.id === shortcut.command);
   const name = known.named(shortcut.command) ?? command?.title ?? shortcut.command;

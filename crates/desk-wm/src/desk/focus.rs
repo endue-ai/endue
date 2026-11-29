@@ -1,12 +1,12 @@
 //! The focus order and cycling (`desk.display.focus-next` and `focus-previous` in
 //! `packages/runtime/src/policies/display.ts`, over the host's views of `shell/panes.ts` and the
 //! runtime's surfaces in sight). A pane of the shell's own is a stop named `<window>/<pane>`; a
-//! pane showing a plugin is that plugin's surface, a stop named by the plugin's id, counted once
+//! pane showing an app is that app's surface, a stop named by the app's id, counted once
 //! (ADR 0040). Buffers name the same stops. `reveal` brings a window wholly into sight, as the
 //! spread does before it gives a window the focus (ADR 0116).
 
 use crate::coordinates::{is_floating, screen_rect};
-use crate::placed::PLUGIN_VIEW;
+use crate::placed::APP_VIEW;
 use crate::types::Offset;
 
 use super::Desk;
@@ -27,26 +27,26 @@ pub fn cycle<'a>(order: &'a [String], focused: Option<&str>, step: i64) -> Optio
 
 impl Desk {
     /// The shell's own views the windows of the desktop in front show, in reading order
-    /// (`paneViews`): `<window>/<tab>` for the tab each shows, those showing a plugin's surface
+    /// (`paneViews`): `<window>/<tab>` for the tab each shows, those showing an app's surface
     /// left out. A tab a window does not show is no stop: showing it is its window's (ADR 0270).
     pub fn pane_views(&self) -> Vec<String> {
         self.windows()
             .into_iter()
             .filter_map(|p| {
                 let tab = p.shown();
-                (!self.resolve(&p, &tab.view).starts_with(PLUGIN_VIEW))
+                (!self.resolve(&p, &tab.view).starts_with(APP_VIEW))
                     .then(|| format!("{}/{}", p.id, tab.id))
             })
             .collect()
     }
 
-    /// Every stop the focus cycles through: the views of the shell's own, then the plugin
+    /// Every stop the focus cycles through: the views of the shell's own, then the app
     /// surfaces the desktop in front shows, in the order the runtime mounted them.
     pub fn focus_order(&self) -> Vec<String> {
         let shown: Vec<String> = self
             .windows()
             .iter()
-            .flat_map(|p| self.shown_plugins(p))
+            .flat_map(|p| self.shown_apps(p))
             .collect();
         let mut order = self.pane_views();
         order.extend(
@@ -58,10 +58,10 @@ impl Desk {
         order
     }
 
-    /// The stop in use: the plugin surface in use, else the view of the shell's own in use.
+    /// The stop in use: the app surface in use, else the view of the shell's own in use.
     pub fn focused_id(&self) -> Option<String> {
-        if let Some(plugin) = self.focused_plugin() {
-            return Some(plugin);
+        if let Some(app) = self.focused_app() {
+            return Some(app);
         }
         let window = self.focused_window()?;
         let p = self.window(&window)?;
@@ -69,15 +69,15 @@ impl Desk {
         self.pane_views().contains(&id).then_some(id)
     }
 
-    /// Give a stop the focus: a view of the shell's own on the desktop in front, or a plugin
-    /// surface wherever its window is (`show_plugin`). Anything else changes nothing.
+    /// Give a stop the focus: a view of the shell's own on the desktop in front, or an app
+    /// surface wherever its window is (`show_app`). Anything else changes nothing.
     pub fn focus(&mut self, id: &str) {
         if self.pane_views().iter().any(|v| v == id) {
             if let Some((window, tab)) = id.rsplit_once('/') {
                 self.focus_tab(window, Some(tab));
             }
         } else if self.holds(id) {
-            self.show_plugin(id);
+            self.show_app(id);
         }
     }
 

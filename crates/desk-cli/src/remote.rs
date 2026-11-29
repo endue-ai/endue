@@ -91,7 +91,7 @@ pub(crate) struct Session {
 
 impl Session {
     fn run(&mut self, remote: Remote) -> Result<ExitCode, Problem> {
-        let plugin_manage = json!({ "permission": "plugin:manage" });
+        let app_manage = json!({ "permission": "app:manage" });
         let perm_manage = json!({ "permission": "perm:manage" });
         match remote {
             Remote::Ping => self.done("init.get", json!({})),
@@ -132,25 +132,22 @@ impl Session {
                 let reply = self.invoke_and_wait(DESCRIBE, args.as_object().cloned())?;
                 Ok(self.report(reply, |result| vec![text(result, "text").to_owned()]))
             }
-            Remote::PluginList => self.listing(
-                "plugin.list",
-                json!({ "scope": plugin_manage }),
-                "plugins",
-                |p| {
+            Remote::AppList => {
+                self.listing("app.list", json!({ "scope": app_manage }), "apps", |p| {
                     let enabled = if p["enabled"] == true {
                         "enabled"
                     } else {
                         "disabled"
                     };
                     format!("{}\t{}\t{enabled}", text(p, "id"), text(p, "status"))
-                },
-            ),
-            Remote::PluginSync => self.sync(),
+                })
+            }
+            Remote::AppSync => self.sync(),
             Remote::MarketList => self.market_list(),
             Remote::MarketInstall { id, accept } => self.market_install(&id, accept),
-            Remote::PluginSetEnabled { id, enabled } => self.done(
-                "plugin.setEnabled",
-                json!({ "plugin": id, "enabled": enabled, "scope": plugin_manage }),
+            Remote::AppSetEnabled { id, enabled } => self.done(
+                "app.setEnabled",
+                json!({ "app": id, "enabled": enabled, "scope": app_manage }),
             ),
             Remote::PermList => self.listing(
                 "perm.list",

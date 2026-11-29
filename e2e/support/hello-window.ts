@@ -1,4 +1,4 @@
-// examples/plugin-hello-window in the app e2e (#239, ADR 0226): the app that says how its window
+// examples/app-hello-window in the app e2e (#239, ADR 0226): the app that says how its window
 // opens, read in its own page, which is the same page on the canvas and in an OS window of its own.
 import { $, browser } from "@wdio/globals";
 import { inFrame } from "./desk";

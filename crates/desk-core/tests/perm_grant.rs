@@ -1,5 +1,5 @@
 //! perm.grant (ADR 0131): a perm:manage holder grants another caller a permission for the person,
-//! without a prompt, when an act of theirs answers it. The runtime gives the plugin that opens a file
+//! without a prompt, when an act of theirs answers it. The runtime gives the app that opens a file
 //! the person chose read access to its folder, so opening a file never asks.
 
 mod support;

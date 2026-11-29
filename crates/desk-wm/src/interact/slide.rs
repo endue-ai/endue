@@ -4,7 +4,7 @@
 //! (`at`): from the right for a desktop further along the desktops' order, from the left for one
 //! before. The desktop that left goes the same way, a whole app ahead (`out`); the window manager
 //! no longer places its windows, so the compositor draws that sheet from the windows it drew last
-//! (`apps/desk/shell`, `compositor_window/draw_slide.rs`). Reduced motion slides nothing, and
+//! (`desktop/desk/shell`, `compositor_window/draw_slide.rs`). Reduced motion slides nothing, and
 //! neither does the first desk drawn or a switch from a desktop that is gone.
 
 use super::motion::{Glide, Motion};

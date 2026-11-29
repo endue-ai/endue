@@ -27,14 +27,14 @@ fn the_three_link_kinds_parse() {
         parse("endue://v1/open?path=C%3A%5CUsers%5Ca.md"),
         Ok(open("C:/Users/a.md"))
     );
-    let plugin = |surface: Option<&str>| Link::Plugin {
+    let app = |surface: Option<&str>| Link::App {
         id: "endue.notes".to_owned(),
         surface: surface.map(str::to_owned),
     };
-    assert_eq!(parse("endue://v1/plugin/endue.notes"), Ok(plugin(None)));
+    assert_eq!(parse("endue://v1/app/endue.notes"), Ok(app(None)));
     assert_eq!(
-        parse("endue://v1/plugin/endue.notes?surface=main"),
-        Ok(plugin(Some("main")))
+        parse("endue://v1/app/endue.notes?surface=main"),
+        Ok(app(Some("main")))
     );
     let command = Link::Command {
         id: "endue.notes.new".to_owned(),
@@ -45,7 +45,7 @@ fn the_three_link_kinds_parse() {
     );
     // The scheme, version and verb in any case.
     assert_eq!(parse("ENDUE://V1/Command/endue.notes.new"), Ok(command));
-    assert!(is_link("endue://v1/plugin/endue.notes") && is_link("Endue:x"));
+    assert!(is_link("endue://v1/app/endue.notes") && is_link("Endue:x"));
     assert!(!is_link("/Users/a/endue.md") && !is_link("end"));
 }
 
@@ -68,12 +68,12 @@ fn unknown_and_malformed_links_are_refused() {
         "endue://v1/open?path=/a%00.md",
         "endue://v1/open?path=/a%2.md",
         "endue://v1/open?path=/a.md#top",
-        "endue://me@v1/plugin/endue.notes",
-        "endue://v1:80/plugin/endue.notes",
-        "endue://v1/plugin/Endue.Notes",
-        "endue://v1/plugin/notes",
-        "endue://v1/plugin/endue.notes?surface=Main",
-        "endue://v1/plugin/endue.notes/main",
+        "endue://me@v1/app/endue.notes",
+        "endue://v1:80/app/endue.notes",
+        "endue://v1/app/Endue.Notes",
+        "endue://v1/app/notes",
+        "endue://v1/app/endue.notes?surface=Main",
+        "endue://v1/app/endue.notes/main",
         "endue://v1/command/endue.notes.new?args=%7B%7D",
         "endue://v1/command/rm%20-rf",
         "endue://v1/open?path=/a b.md",
@@ -99,8 +99,8 @@ fn a_link_round_trips() {
             "endue://v1/open?path=C%3A%2Fa.md",
         ),
         (
-            "endue://v1/plugin/endue.notes?surface=main",
-            "endue://v1/plugin/endue.notes?surface=main",
+            "endue://v1/app/endue.notes?surface=main",
+            "endue://v1/app/endue.notes?surface=main",
         ),
         (
             "endue://v1/Command/endue.notes.new",
@@ -126,7 +126,7 @@ fn hidden_characters_and_loose_escapes_are_refused() {
         "endue://v1/open?path=/a%0A.md",
         "endue://v1/open?path=/a%+A.md",
         "endue://v1/open?path=/a%-1.md",
-        "endue://v1/plugin/endue.notes?surface=%EF%BB%BFmain",
+        "endue://v1/app/endue.notes?surface=%EF%BB%BFmain",
     ] {
         assert!(parse(link).is_err(), "{link} was not refused");
     }
@@ -140,8 +140,8 @@ fn refusals_never_repeat_the_link() {
     for link in [
         format!("endue://{bait}/open?path=/a.md"),
         format!("endue://v1/open?path=/a.md&{bait}=1"),
-        format!("endue://v1/plugin/{bait}"),
-        format!("endue://v1/plugin/endue.notes?surface={bait}"),
+        format!("endue://v1/app/{bait}"),
+        format!("endue://v1/app/endue.notes?surface={bait}"),
         format!("endue://v1/command/{bait}"),
         format!("endue://v1/{bait}"),
     ] {

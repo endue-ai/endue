@@ -2,7 +2,7 @@
 //! last 20 windows moved to another desktop and desktops removed with their windows moved, taken
 //! back last first. A move comes back while its window is still where it went; a removal only
 //! while nothing changed since (the desktops, their layouts, pans and windows in use as it left
-//! them). Closed windows' plugins are gone for the session, so a removal that closed them is not
+//! them). Closed windows' apps are gone for the session, so a removal that closed them is not
 //! kept. In memory, as the runtime kept it.
 
 use std::collections::BTreeMap;
@@ -77,7 +77,7 @@ impl Undo {
     }
 
     /// Remove `desktop`, its windows moved to its neighbour or closed: `{ name, closed }` with the
-    /// plugins the closed windows showed (the runtime unmounts them), or null for the last one.
+    /// apps the closed windows showed (the runtime unmounts them), or null for the last one.
     pub fn remove(&mut self, desk: &mut Desk, desktop: DesktopRef, windows: Windows) -> Value {
         let before = Parts::of(desk);
         let id = desk.id_of(desktop.clone());
@@ -89,15 +89,15 @@ impl Undo {
         };
         let mut closed: Vec<String> = Vec::new();
         for p in &removal.closed {
-            for plugin in desk.plugins_of(p) {
-                if !closed.contains(&plugin) {
-                    closed.push(plugin);
+            for app in desk.apps_of(p) {
+                if !closed.contains(&app) {
+                    closed.push(app);
                 }
             }
         }
-        // Closed windows' plugins unmount for the session, let go with the removal (`released`).
-        for plugin in &closed {
-            desk.release(plugin);
+        // Closed windows' apps unmount for the session, let go with the removal (`released`).
+        for app in &closed {
+            desk.release(app);
         }
         if windows == Windows::Move {
             let after = Parts::of(desk);

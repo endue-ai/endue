@@ -1,14 +1,14 @@
 /**
- * Surface pages in browsers of their own (ADR 0160): the app's compositor draws each plugin surface
- * from its own process, and the shell carries the plugin host's messages (`desk:init`, `desk:state`,
+ * Surface pages in browsers of their own (ADR 0160): the app's compositor draws each app surface
+ * from its own process, and the shell carries the app host's messages (`desk:init`, `desk:state`,
  * the theme, pings) between this page and each surface's page, keyed by the surface's host
- * (`<surface>.<plugin label>`, #36), which only that surface's page has. No frame stands in for it:
+ * (`<surface>.<app label>`, #36), which only that surface's page has. No frame stands in for it:
  * the section holds the surface's place (`place.ts`), which keeps its spot in the page's focus order.
- * Each surface has one port, the `Window` the plugin host posts to and hears its messages from (ADR
- * 0012: a plugin is told apart by it, so it only ever calls as itself); a surface loaded again after
+ * Each surface has one port, the `Window` the app host posts to and hears its messages from (ADR
+ * 0012: an app is told apart by it, so it only ever calls as itself); a surface loaded again after
  * an unload gets a new one, as a frame put back gets a new window. Messages travel as JSON.
  */
-import { surfaceHost } from "../plugin-origins";
+import { surfaceHost } from "../app-origins";
 import type { SurfaceSpec } from "../surfaces";
 import { makePlace, type Place } from "./place";
 import type { SurfacePages } from "./types";
@@ -23,7 +23,7 @@ export interface SurfaceTransport {
 
 /** One surface's page as the compositor's report names it. */
 export interface RemoteSurface {
-  /** The plugin's id, which the runtime's section is named after. */
+  /** The app's id, which the runtime's section is named after. */
   id: string;
   host: string;
   /** The document its page shows. */
@@ -43,9 +43,9 @@ export interface RemotePages extends SurfacePages {
   dispose(): void;
 }
 
-/** The plugin surface host of a page's URL, `<surface>.<plugin label>`, if it names one. */
+/** The app surface host of a page's URL, `<surface>.<app label>`, if it names one. */
 export function surfaceHostOf(src: string): string | undefined {
-  const match = /^desk-plugin:\/\/([^/?#:]+)/.exec(src);
+  const match = /^desk-app-surface:\/\/([^/?#:]+)/.exec(src);
   const host = match?.[1];
   return host && host !== "localhost" && host.includes(".") ? host : undefined;
 }
@@ -93,7 +93,7 @@ export function remotePages(
       surface.place.leave((data as { next?: unknown }).next !== false);
       return;
     }
-    const event = new MessageEvent("message", { data, origin: `desk-plugin://${host}` });
+    const event = new MessageEvent("message", { data, origin: `desk-app-surface://${host}` });
     Object.defineProperty(event, "source", { value: surface.port });
     win.dispatchEvent(event);
   };

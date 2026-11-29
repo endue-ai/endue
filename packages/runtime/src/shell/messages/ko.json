@@ -144,7 +144,7 @@
   "shell.cmdGrowHeight": "표면 · 늘이기",
   "shell.cmdShrinkHeight": "표면 · 줄이기",
   "shell.maximize": "최대화 또는 복원 (제목 두 번 클릭)",
-  "shell.pluginOff": "{name} 이(가) 꺼져 있습니다",
+  "shell.appOff": "{name} 이(가) 꺼져 있습니다",
   "shell.cmdNextPane": "표면 · 다음 칸",
   "shell.cmdPreviousPane": "표면 · 이전 칸",
   "shell.cmdDesktop": "데스크톱 · {n}",

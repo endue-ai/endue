@@ -1,7 +1,7 @@
 // The window commands on a window popped out into an OS window of its own (issue 235, ADR 0294),
 // over desk-wm as WebAssembly with an OS window the test keeps: move, resize, fill and pin ask the
 // host for that OS window, in points, and answer where it is (out: true); a new tab opens the
-// plugin's next window out in an OS window of its own; its one tab closes the window; float and a
+// app's next window out in an OS window of its own; its one tab closes the window; float and a
 // move to another desktop say to dock it first; a desk without OS windows says so.
 import { describe, expect, it } from "vitest";
 import { windowsOf } from "../shell/actions";
@@ -97,16 +97,16 @@ describe("window commands on a window out in an OS window", () => {
     expect(os.asks).toHaveLength(1);
   });
 
-  it("opens a new tab as the plugin's next window, out in an OS window of its own", async () => {
+  it("opens a new tab as the app's next window, out in an OS window of its own", async () => {
     const { commands, ctx, wm, store } = await outDesk();
     const opened: string[] = [];
-    const plugins = ctx.runtime.plugins as unknown as Record<string, unknown>;
-    plugins.another = (plugin: string) => {
-      const key = `${plugin}@2`;
+    const apps = ctx.runtime.apps as unknown as Record<string, unknown>;
+    apps.another = (app: string) => {
+      const key = `${app}@2`;
       opened.push(key);
-      // The plugin's next window is placed a little later, as its frame says hello.
+      // The app's next window is placed a little later, as its frame says hello.
       setTimeout(() => {
-        const at = { id: key, plugin: key, x: 40, y: 40, w: 400, h: 300, pinned: false };
+        const at = { id: key, app: key, x: 40, y: 40, w: 400, h: 300, pinned: false };
         void wm.edit([{ op: "place", desktop: "1", placement: at }]);
       }, 0);
       return key;

@@ -150,7 +150,7 @@ fn the_same_sequence_twice_keeps_the_later_one_and_reports_the_other() {
 
 #[test]
 fn a_prefix_and_its_sequence_shadow_each_other_by_precedence() {
-    // The person's Mod+K: a plugin's Mod+K Mod+S can never be reached.
+    // The person's Mod+K: an app's Mod+K Mod+S can never be reached.
     let r = resolve_bindings(
         &[
             entry("Mod+K Mod+S", "example.notes.save-all", "example.notes"),
@@ -162,7 +162,7 @@ fn a_prefix_and_its_sequence_shadow_each_other_by_precedence() {
     assert_eq!(r.conflicts[0].kind, ConflictKind::Shadowed);
     assert_eq!(r.conflicts[0].severity, Severity::Info);
     assert_eq!(r.conflicts[0].binding.combo, "Control+K Control+S");
-    // A plugin's sequence over the core default: the default only waits now.
+    // An app's sequence over the core default: the default only waits now.
     let r = resolve_bindings(
         &[
             entry("Mod+K", "desk.palette.open", "desk"),
@@ -174,7 +174,7 @@ fn a_prefix_and_its_sequence_shadow_each_other_by_precedence() {
     assert_eq!(r.conflicts[0].binding.layer, KeyLayer::Default);
     assert_eq!(
         r.conflicts[0].by.as_ref().map(|b| b.layer),
-        Some(KeyLayer::Plugin)
+        Some(KeyLayer::App)
     );
     // Within one layer it is a warning.
     let same = resolve_bindings(
@@ -256,7 +256,7 @@ fn reserved_chords_are_reported_and_a_cancel_key_after_a_prefix_is_never_bound()
 }
 
 #[test]
-fn precedence_is_personal_then_plugin_then_default_whatever_order_they_come_in() {
+fn precedence_is_personal_then_app_then_default_whatever_order_they_come_in() {
     let r = resolve_bindings(
         &[
             entry("Mod+J", "example.person.jump", "person"),

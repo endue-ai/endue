@@ -5,10 +5,10 @@
     "id": 40,
     "method": "events.subscribe",
     "params": {
-      "names": ["cmd.changed", "plugin.changed"],
+      "names": ["cmd.changed", "app.changed"],
       "scope": {
         "permission": "events:subscribe",
-        "names": ["cmd.changed", "plugin.changed"]
+        "names": ["cmd.changed", "app.changed"]
       }
     }
   }

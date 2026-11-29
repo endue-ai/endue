@@ -11,7 +11,7 @@ export const SECTIONS = [
   "keyboard",
   "notifications",
   "accessibility",
-  "plugins",
+  "apps",
   "connections",
   "market",
 ] as const;
@@ -26,7 +26,7 @@ const TERMS: Record<SettingsSection, string> = {
   keyboard: "keyboard keys shortcuts bindings 키보드 단축키 키바인딩",
   notifications: "notifications focus do not disturb system background 알림 방해금지 집중 시스템",
   accessibility: "accessibility contrast motion animation 손쉬운 사용 대비 동작 애니메이션",
-  plugins: "apps app options 앱 옵션",
+  apps: "apps app options 앱 옵션",
   connections:
     "connections connectors accounts token github sources sync 연결 커넥터 계정 토큰 동기화 소스",
   market: "market install views packs apps themes store 마켓 설치 뷰 팩 앱 테마",
@@ -101,7 +101,7 @@ const SECTION_COPY: Record<SettingsSection, readonly SettingsCopy[]> = {
     "reduce",
     "full",
   ],
-  plugins: ["plugins", "pluginsDescription", "pluginsEmpty"],
+  apps: ["apps", "appsDescription", "appsEmpty"],
   connections: ["connections", "connectionsDescription"],
   market: ["market", "marketDescription"],
 };

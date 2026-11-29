@@ -1,5 +1,5 @@
 // The motion gate's analysis (`just perf-motion`, #247, ADR 0208): what a shake did, read from the
-// shell's frame trace (`DESK_FRAME_TRACE`, apps/desk/shell/src/frame_trace.rs) and from the frames it
+// shell's frame trace (`DESK_FRAME_TRACE`, desktop/desk/shell/src/frame_trace.rs) and from the frames it
 // read back, judged against the limits in e2e/perf/motion.json. Pure: motion.test.ts.
 import type { Image } from "../../support/png.ts";
 import { percentile, round1 } from "./stats.ts";

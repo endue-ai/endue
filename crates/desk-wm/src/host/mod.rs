@@ -6,9 +6,9 @@
 //! - `tabs`: each window's body under its title bar, and the strip of its tabs (ADR 0270).
 //! - [`Plan`] (`Desk::host_plan`): every window of the desktop in front back to front, at its
 //!   rectangle on screen, with its title, its fill's title clearance, and the box of the tab it
-//!   shows and what that is: a plugin's surface, or a view the page draws (the launcher, a sample
+//!   shows and what that is: an app's surface, or a view the page draws (the launcher, a sample
 //!   view); which
-//!   plugins are in sight (ADR 0070's cover); and where the page's system layer (bars, Eris,
+//!   apps are in sight (ADR 0070's cover); and where the page's system layer (bars, Eris,
 //!   menus) is drawn above the windows (`page`): the screen without what the page draws of a
 //!   window (its title bar's tools, its own views, its tabs' strip) under another window, which is
 //!   drawn at its window's place.
@@ -41,22 +41,22 @@ pub use tabs::{BORDER, TAB_STRIP, TITLE, TITLE_END, TITLE_START, body_of, strip_
 
 use crate::clearance::{TitleClearance, TopChrome, title_clearance};
 use crate::coordinates::{is_floating, screen_rect};
-use crate::cover::covered_plugins;
+use crate::cover::covered_apps;
 use crate::desk::Desk;
 use crate::geometry::screen_area;
-use crate::placed::PLUGIN_VIEW;
+use crate::placed::APP_VIEW;
 use crate::snapshot::Seen;
 use crate::types::{Fill, Placement, Rect, Size};
 
 /// What a window shows, on screen: the tab it shows (ADR 0270). A window's other tabs have no
-/// place on screen, so their plugins have no seat.
+/// place on screen, so their apps have no seat.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HostPane {
     pub id: String,
-    /// What it shows, resolved: `plugin:<id>` for a plugin's surface, else the page's view.
+    /// What it shows, resolved: `app:<id>` for an app's surface, else the page's view.
     pub view: String,
-    /// The plugin whose surface it shows; `None` for a view the page draws.
-    pub plugin: Option<String>,
+    /// The app whose surface it shows; `None` for a view the page draws.
+    pub app: Option<String>,
     pub title: String,
     /// Its box in the window: the window's body.
     pub rect: Rect,
@@ -104,7 +104,7 @@ pub fn title_insets_of(clearance: TitleClearance) -> (f64, f64) {
 impl HostPane {
     /// What the page draws of it: its window's strip of tabs, and the whole of a view of its own.
     pub fn drawn_by_page(&self) -> Vec<Rect> {
-        match self.plugin {
+        match self.app {
             None => vec![self.rect],
             Some(_) => self.head.into_iter().collect(),
         }
@@ -150,32 +150,29 @@ pub struct Plan {
     pub bars: Bars,
     /// Back to front.
     pub windows: Vec<HostWindow>,
-    /// The plugins in sight: in a window of the desktop in front that is not wholly covered or
+    /// The apps in sight: in a window of the desktop in front that is not wholly covered or
     /// off the screen.
     pub shown: BTreeSet<String>,
-    /// The plugin with the keys: the one the tab in use shows.
-    pub focused_plugin: Option<String>,
+    /// The app with the keys: the one the tab in use shows.
+    pub focused_app: Option<String>,
     /// Where the page's system layer is drawn above every window: the screen without what the
     /// page draws of a window (`HostWindow::drawn_by_page`) where another window lies over it;
     /// that is drawn with its window, at its place in the stack.
     pub page: Vec<Rect>,
     /// The windows out of the canvas, each in an OS window of its own (#235): drawn by nobody
-    /// here, their plugins in sight and seated at their OS windows' sizes.
+    /// here, their apps in sight and seated at their OS windows' sizes.
     pub out: Vec<OutWindow>,
 }
 
 impl Plan {
-    /// Where plugin `plugin` sits: the frontmost window showing it, and whether it is in sight.
+    /// Where app `app` sits: the frontmost window showing it, and whether it is in sight.
     /// One in a tab its window does not show has no seat.
-    pub fn seat(&self, plugin: &str) -> Seat {
+    pub fn seat(&self, app: &str) -> Seat {
         let pane = (self.windows.iter().rev())
             .flat_map(|w| w.panes.iter())
-            .find(|p| p.plugin.as_deref() == Some(plugin));
+            .find(|p| p.app.as_deref() == Some(app));
         if pane.is_none()
-            && let Some(out) = self
-                .out
-                .iter()
-                .find(|w| w.plugins.iter().any(|p| p == plugin))
+            && let Some(out) = self.out.iter().find(|w| w.apps.iter().any(|p| p == app))
         {
             return Seat {
                 size: Some((out.frame.w, out.frame.h)),
@@ -184,7 +181,7 @@ impl Plan {
         }
         Seat {
             size: pane.map(|p| (p.body.w, p.body.h)),
-            visible: pane.is_some() && self.shown.contains(plugin),
+            visible: pane.is_some() && self.shown.contains(app),
         }
     }
 
@@ -192,11 +189,11 @@ impl Plan {
         self.windows.iter().find(|w| w.id == id)
     }
 
-    /// Every window's tab showing plugin `plugin`, back to front.
-    pub fn panes_of<'a>(&'a self, plugin: &'a str) -> impl Iterator<Item = &'a HostPane> + 'a {
+    /// Every window's tab showing app `app`, back to front.
+    pub fn panes_of<'a>(&'a self, app: &'a str) -> impl Iterator<Item = &'a HostPane> + 'a {
         (self.windows.iter())
             .flat_map(|w| w.panes.iter())
-            .filter(move |p| p.plugin.as_deref() == Some(plugin))
+            .filter(move |p| p.app.as_deref() == Some(app))
     }
 }
 
@@ -248,17 +245,17 @@ impl Desk {
         let windows = self.windows_of(here.as_str());
         let focused = self.focused.as_deref();
         let levels = self.used.levels(&windows, focused);
-        let covered = covered_plugins(&windows, &levels, |p| self.shown_plugins(p), pan, vw, vh);
+        let covered = covered_apps(&windows, &levels, |p| self.shown_apps(p), pan, vw, vh);
         let mut shown = BTreeSet::new();
         for p in &windows {
             shown.extend(
-                self.shown_plugins(p)
+                self.shown_apps(p)
                     .into_iter()
                     .filter(|id| !covered.contains(id)),
             );
         }
         let out = self.out_plan();
-        shown.extend(out.iter().flat_map(|w| w.plugins.iter().cloned()));
+        shown.extend(out.iter().flat_map(|w| w.apps.iter().cloned()));
         // Equal levels keep desk order, as the page's stacking does.
         let stack = self.used.stack(&windows, focused);
         let hosted: Vec<HostWindow> = (stack.into_iter())
@@ -319,7 +316,7 @@ impl Desk {
             bars: bars(vw, vh, &self.layout()),
             windows: hosted,
             shown,
-            focused_plugin: self.focused_plugin(),
+            focused_app: self.focused_app(),
             page: subtract(screen_area(vw, vh), &under),
             out,
         }
@@ -338,10 +335,10 @@ impl Desk {
         let fill = p.fill.filter(|_| floating);
         let tab = p.shown();
         let resolved = self.resolve(p, &tab.view);
-        let plugin = resolved.strip_prefix(PLUGIN_VIEW).map(String::from);
-        let title = match &plugin {
-            Some(plugin) => (self.adopted.iter().find(|a| &a.id == plugin))
-                .map_or_else(|| plugin.clone(), |a| a.title.clone()),
+        let app = resolved.strip_prefix(APP_VIEW).map(String::from);
+        let title = match &app {
+            Some(app) => (self.adopted.iter().find(|a| &a.id == app))
+                .map_or_else(|| app.clone(), |a| a.title.clone()),
             None => seen.title(&tab.view).unwrap_or_else(|| tab.view.clone()),
         };
         let whole = body_of(rect);
@@ -349,7 +346,7 @@ impl Desk {
         let panes = vec![HostPane {
             id: tab.id,
             view: resolved,
-            plugin,
+            app,
             title: title.clone(),
             rect: whole,
             head,

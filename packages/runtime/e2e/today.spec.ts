@@ -1,7 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 import { viewTree } from "./view-tree";
 
-// desk.today (plugins/today), a page of universal views (ADR 0103) that desk.views hands to
+// desk.today (apps/today), a page of universal views (ADR 0103) that desk.views hands to
 // desk.universal, on the browser stub's fixture items (views.html), at the stub's clock: Friday 30
 // October 2026, 9 in the morning in Seoul.
 const UNIVERSAL = '[data-surface="desk.universal"]';
@@ -14,7 +14,7 @@ async function load(page: Page, query = ""): Promise<void> {
   await page.goto(`/views.html${query}`);
   await page.waitForFunction(() => window.__views !== undefined);
   await page.evaluate(() => window.__views.ready);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   for (const id of [
     "desk.views.open",
     "desk.universal.open",

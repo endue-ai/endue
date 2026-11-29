@@ -1,4 +1,4 @@
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { browserCore, memoryStore } from "../bridge/core";
 import { ManualClock } from "../clock";
@@ -9,37 +9,37 @@ import { installFiles } from "./files";
 
 const SHEETS = "example.sheets";
 const ECHO = "example.echo";
-const MANAGE = { permission: "plugin:manage" } as const;
+const MANAGE = { permission: "app:manage" } as const;
 
-const policy = (id: string): PluginManifest => ({
+const policy = (id: string): AppManifest => ({
   id,
   version: "0.1.0",
   kind: "policy",
   contributes: {},
 });
-/** A UI plugin with a centre surface that opens `pattern`. */
-const opener = (id: string, pattern: string, autoload = false): PluginManifest => ({
+/** A UI app with a centre surface that opens `pattern`. */
+const opener = (id: string, pattern: string, autoload = false): AppManifest => ({
   id,
   version: "0.1.0",
   kind: "ui",
   entry: "ui/index.html",
   surfaces: [{ id: "main", title: id, placement: "center" }],
-  contributes: { files: [{ pattern, plugin: id }] },
+  contributes: { files: [{ pattern, app: id }] },
   ...(autoload ? { autoload: true } : {}),
 });
 
 interface DeskOptions {
-  /** Off at start besides the autoload plugin, which starts off as the core starts it. */
+  /** Off at start besides the autoload app, which starts off as the core starts it. */
   off?: string[];
   /** On at start, as a stored enabled flag would have it. */
   on?: string[];
   store?: Record<string, unknown>;
-  /** How long the host takes to list the plugins again after a plugin.changed, in ms. */
+  /** How long the host takes to list the apps again after an app.changed, in ms. */
   listDelay?: number;
 }
 
 /**
- * desk.buffers and desk.files on the stub core, with a plugin host that mounts a UI plugin when it
+ * desk.buffers and desk.files on the stub core, with an app host that mounts a UI app when it
  * is turned on (its surface becomes a buffer) and takes it away when it is turned off.
  */
 async function desk({ off = [], on = [], store = {}, listDelay = 0 }: DeskOptions = {}) {
@@ -54,7 +54,7 @@ async function desk({ off = [], on = [], store = {}, listDelay = 0 }: DeskOption
     store: memoryStore(store),
   });
   for (const id of on) {
-    const info = core.plugins.find((p) => p.id === id);
+    const info = core.apps.find((p) => p.id === id);
     if (info) info.enabled = true;
   }
   const bridge = core.client;
@@ -63,7 +63,7 @@ async function desk({ off = [], on = [], store = {}, listDelay = 0 }: DeskOption
   const waiting = new Map<string, Array<() => void>>();
   const log: string[] = [];
   let buffers: (BuffersPolicy & BufferEvents) | undefined;
-  const list = async () => hub.apply((await bridge.call("plugin.list", { scope: MANAGE })).plugins);
+  const list = async () => hub.apply((await bridge.call("app.list", { scope: MANAGE })).apps);
   const mount = (id: string) => {
     if (mounted.has(id)) return;
     mounted.add(id);
@@ -75,12 +75,12 @@ async function desk({ off = [], on = [], store = {}, listDelay = 0 }: DeskOption
     if (mounted.delete(id)) buffers?.surfaceClosed(id);
   };
   bridge.onEvent((event) => {
-    if (event.event !== "plugin.changed") return;
-    const { plugin, change } = event.data;
-    if (change === "disabled") unmount(plugin);
+    if (event.event !== "app.changed") return;
+    const { app, change } = event.data;
+    if (change === "disabled") unmount(app);
     const later = new Promise((resolve) => setTimeout(resolve, listDelay));
     void later.then(list).then(() => {
-      if (change === "enabled") mount(plugin);
+      if (change === "enabled") mount(app);
     });
   });
   const ctx = {
@@ -89,36 +89,34 @@ async function desk({ off = [], on = [], store = {}, listDelay = 0 }: DeskOption
     clock: new ManualClock(),
     surfaces: { show: () => {} },
     share: () => {},
-    request: async (plugin: string, command: string, args?: { path?: string; buffer?: string }) => {
-      if (!mounted.has(plugin)) throw new Error(`${plugin} is not running`);
-      log.push(`${plugin} ${command} ${args?.path ?? args?.buffer ?? ""}`);
+    request: async (app: string, command: string, args?: { path?: string; buffer?: string }) => {
+      if (!mounted.has(app)) throw new Error(`${app} is not running`);
+      log.push(`${app} ${command} ${args?.path ?? args?.buffer ?? ""}`);
       return null;
     },
-    mounted: (plugin: string) => mounted.has(plugin),
-    launch: async (plugin: string) => {
-      log.push(`launch ${plugin}`);
-      if (!mounted.has(plugin))
-        await bridge.call("plugin.setEnabled", { plugin, enabled: true, scope: MANAGE });
+    mounted: (app: string) => mounted.has(app),
+    launch: async (app: string) => {
+      log.push(`launch ${app}`);
+      if (!mounted.has(app))
+        await bridge.call("app.setEnabled", { app, enabled: true, scope: MANAGE });
     },
-    whenReady: (plugin: string) =>
-      mounted.has(plugin)
+    whenReady: (app: string) =>
+      mounted.has(app)
         ? Promise.resolve()
-        : new Promise<void>((resolve) =>
-            waiting.set(plugin, [...(waiting.get(plugin) ?? []), resolve]),
-          ),
+        : new Promise<void>((resolve) => waiting.set(app, [...(waiting.get(app) ?? []), resolve])),
     unmount,
   } as unknown as DeskContext;
   buffers = installBuffers(ctx, { focus: () => {} });
   const files = installFiles(ctx, buffers, () => {});
   await files.load();
   await list();
-  for (const plugin of hub.plugins) if (plugin.enabled) mount(plugin.id);
+  for (const app of hub.apps) if (app.enabled) mount(app.id);
   await hub.commands.settled();
-  const enabled = (id: string) => core.plugins.find((p) => p.id === id)?.enabled;
+  const enabled = (id: string) => core.apps.find((p) => p.id === id)?.enabled;
   const run = (id: string, args?: unknown) => hub.commands.run(id, args);
-  const byHand = async (plugin: string, on: boolean) => {
-    await bridge.call("plugin.setEnabled", { plugin, enabled: on, scope: MANAGE });
-    await vi.waitFor(() => expect(mounted.has(plugin)).toBe(on));
+  const byHand = async (app: string, on: boolean) => {
+    await bridge.call("app.setEnabled", { app, enabled: on, scope: MANAGE });
+    await vi.waitFor(() => expect(mounted.has(app)).toBe(on));
   };
   /** Let every turn-off the desk asked for reach the core and the host. */
   const quiet = async () => {
@@ -129,7 +127,7 @@ async function desk({ off = [], on = [], store = {}, listDelay = 0 }: DeskOption
 }
 
 describe("desk.files turns autoload openers on for a file and off after its last one", () => {
-  it("opening a file of an off autoload plugin turns it on and visits", async () => {
+  it("opening a file of an off autoload app turns it on and visits", async () => {
     const d = await desk();
     expect(d.enabled(SHEETS)).toBe(false);
     expect(d.mounted.has(SHEETS)).toBe(false);
@@ -149,7 +147,7 @@ describe("desk.files turns autoload openers on for a file and off after its last
     expect(await d.run("desk.buffers.close", { id: "file:~/a.csv" })).toBe(true);
     await vi.waitFor(() => expect(d.enabled(SHEETS)).toBe(false));
     expect(d.mounted.has(SHEETS)).toBe(false);
-    expect(d.buffers.buffers.ofPlugin(SHEETS)).toEqual([]);
+    expect(d.buffers.buffers.ofApp(SHEETS)).toEqual([]);
     // It heard the close before it went.
     expect(d.log).toContain(`${SHEETS} desk.buffers.closed file:~/a.csv`);
   });
@@ -166,7 +164,7 @@ describe("desk.files turns autoload openers on for a file and off after its last
     await vi.waitFor(() => expect(d.enabled(SHEETS)).toBe(false));
   });
 
-  it("a plugin the person turned on is never turned off by the desk", async () => {
+  it("an app the person turned on is never turned off by the desk", async () => {
     const d = await desk();
     await d.byHand(SHEETS, true);
     await d.run("desk.files.open", { path: "~/a.csv" });
@@ -184,7 +182,7 @@ describe("desk.files turns autoload openers on for a file and off after its last
     expect(d.enabled(ECHO)).toBe(true);
     // Off, its rules do not count; named, desk.files turns it on, and it stays on all the same.
     const off = await desk({ off: [ECHO] });
-    await off.run("desk.files.open", { path: "~/b.txt", plugin: ECHO });
+    await off.run("desk.files.open", { path: "~/b.txt", app: ECHO });
     expect(off.enabled(ECHO)).toBe(true);
     await off.run("desk.buffers.close", { id: "file:~/b.txt" });
     await off.quiet();
@@ -193,8 +191,8 @@ describe("desk.files turns autoload openers on for a file and off after its last
   });
 });
 
-describe("what desk.files remembers about the autoload plugins it turned on", () => {
-  it("turned off and on again by hand while it held a file, the plugin is the person's", async () => {
+describe("what desk.files remembers about the autoload apps it turned on", () => {
+  it("turned off and on again by hand while it held a file, the app is the person's", async () => {
     const d = await desk();
     await d.run("desk.files.open", { path: "~/a.csv" });
     await d.byHand(SHEETS, false);
@@ -205,11 +203,11 @@ describe("what desk.files remembers about the autoload plugins it turned on", ()
     expect(d.enabled(SHEETS)).toBe(true);
   });
 
-  it("a file opened right after the last one closed brings the plugin back as the desk's", async () => {
+  it("a file opened right after the last one closed brings the app back as the desk's", async () => {
     const d = await desk({ listDelay: 50 });
     await d.run("desk.files.open", { path: "~/a.csv" });
     await d.run("desk.buffers.close", { id: "file:~/a.csv" });
-    // At once, before the plugin list says it is off.
+    // At once, before the app list says it is off.
     await d.run("desk.files.open", { path: "~/b.csv" });
     expect(d.mounted.has(SHEETS)).toBe(true);
     await d.run("desk.buffers.close", { id: "file:~/b.csv" });
@@ -217,7 +215,7 @@ describe("what desk.files remembers about the autoload plugins it turned on", ()
     expect(d.mounted.has(SHEETS)).toBe(false);
   });
 
-  it("after a restart, the plugin goes with its last file all the same", async () => {
+  it("after a restart, the app goes with its last file all the same", async () => {
     const first = await desk();
     await first.run("desk.files.open", { path: "~/a.csv" });
     await first.quiet();
@@ -229,7 +227,7 @@ describe("what desk.files remembers about the autoload plugins it turned on", ()
     await vi.waitFor(() => expect(next.enabled(SHEETS)).toBe(false));
   });
 
-  it("after a restart that brought no file back, settle turns the plugin off", async () => {
+  it("after a restart that brought no file back, settle turns the app off", async () => {
     const first = await desk();
     await first.run("desk.files.open", { path: "~/a.csv" });
     await first.quiet();
@@ -239,7 +237,7 @@ describe("what desk.files remembers about the autoload plugins it turned on", ()
     expect(next.mounted.has(SHEETS)).toBe(false);
   });
 
-  it("settle leaves a plugin the person turned on, and one that holds a file", async () => {
+  it("settle leaves an app the person turned on, and one that holds a file", async () => {
     const d = await desk({ on: [SHEETS] });
     await d.files.settle();
     await d.quiet();

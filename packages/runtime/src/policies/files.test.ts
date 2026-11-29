@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { opener } from "./files";
 
-const rule = (pattern: string, plugin: string) => ({ pattern, plugin, owner: plugin });
+const rule = (pattern: string, app: string) => ({ pattern, app, owner: app });
 
 describe("opener folds case when no rule matches as written", () => {
   const rules = [

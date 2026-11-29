@@ -24,7 +24,7 @@ fn topics_and_routines_need_studio_manage() {
     }));
     let core = shell("studio-side-scope", &fake);
     let scope = json!({"permission": SCOPE});
-    for caller in ["agent:eris", "plugin:notes"] {
+    for caller in ["agent:eris", "app:notes"] {
         for method in ["studio.topics.list", "studio.routines.list"] {
             let refused = call(
                 &core,

@@ -12,7 +12,7 @@ import { $, browser, expect } from "@wdio/globals";
 import { deskOk } from "../support/cli";
 import { inFrame, press, shellReady } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
-import { inPluginPage } from "../support/pages";
+import { inAppPage } from "../support/pages";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -30,7 +30,7 @@ const open = (path: string) =>
 
 /** Images keeps one page per file, including the previously opened picture. */
 function inImage(name: string, check: () => Promise<void>): Promise<void> {
-  return inPluginPage("endue.images", check, () =>
+  return inAppPage("endue.images", check, () =>
     browser.execute((file: string) => document.querySelector("#name")?.textContent === file, name),
   );
 }
@@ -72,7 +72,7 @@ describe("file formats: what this build plays and shows, or says it does not", (
   it("an H.264 + AAC MP4 plays, or the Player's card names the decoder this build lacks", async () => {
     await shellReady();
     const clip = join(media(), "clip.mp4");
-    copyFileSync(join(root, "plugins/player/tests/fixtures/clip.mp4"), clip);
+    copyFileSync(join(root, "apps/player/tests/fixtures/clip.mp4"), clip);
     open(clip);
     await inFrame("endue.player", async () => {
       await expect($("#title")).toHaveText("clip.mp4", { wait: 15_000 });
@@ -101,7 +101,7 @@ describe("file formats: what this build plays and shows, or says it does not", (
   it("a HEIC shows, or Images' card names this build's limit", async () => {
     await shellReady();
     const photo = join(media(), "photo.heic");
-    copyFileSync(join(root, "plugins/images/tests/fixtures/exif.heic"), photo);
+    copyFileSync(join(root, "apps/images/tests/fixtures/exif.heic"), photo);
     open(photo);
     await inImage("photo.heic", async () => {
       await expect($("#name")).toHaveText("photo.heic", { wait: 15_000 });

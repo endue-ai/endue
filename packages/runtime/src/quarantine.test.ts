@@ -45,7 +45,7 @@ describe("Quarantine", () => {
     expect(data[QUARANTINED_KEY]).toBeUndefined();
   });
 
-  it("lets a plugin go when a new version is installed or the person turns it on", async () => {
+  it("lets an app go when a new version is installed or the person turns it on", async () => {
     const { data, start } = desk();
     for (let i = 0; i < 3; i++) await start().failed(THROWS, "0.1.0");
     expect(await start().list()).toHaveLength(1);

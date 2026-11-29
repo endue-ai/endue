@@ -1,5 +1,5 @@
 // The first layout fits the app's first size (#158, #159, #160, #162): on a fresh desk at 1280×800
-// the Default profile's plugin windows open in their slots inside the app, between the agent bar and
+// the Default profile's app windows open in their slots inside the app, between the agent bar and
 // the rail and above the dock, with every title bar's tools in sight; Tile and the spread keep
 // clear of the dock too. Before, the slots of the 1440×900 reference frame put a third column past
 // the right edge and the second row under the dock. Windows are read through desk.windows.list, the

@@ -1,7 +1,7 @@
 //! Starting a server process over stdio. Its environment is cleared, then given the variables the
 //! MCP SDKs pass by default and the ones `env` names, from the desk's own environment: a server
 //! sees the tokens it was given and no others. An app started from the Finder has the system's
-//! PATH, so the usual install folders come after the desk's own (as the local-agents plugin does,
+//! PATH, so the usual install folders come after the desk's own (as the local-agents app does,
 //! ADR 0084), and the program is looked up on that PATH. Stopping kills the process.
 
 use std::ffi::OsString;

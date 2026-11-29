@@ -104,7 +104,7 @@ export async function fastest(
 
 /**
  * The calibration: building, sorting, joining, splitting and parsing a quarter of a million short
- * strings, the kind of work the plugin's cases do, about a tenth of a second on the reference
+ * strings, the kind of work the app's cases do, about a tenth of a second on the reference
  * machine; the median of `runs`, in milliseconds of the case's clock (the wall's or `cpuClock`). The median, not the fastest: on a
  * loaded machine one run in several still gets a core to itself, so the fastest would read as quiet
  * while a case of several runs and seconds does not.

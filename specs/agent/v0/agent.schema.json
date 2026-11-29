@@ -2,15 +2,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/agent/v0/agent.schema.json",
   "title": "endue agent v0",
-  "description": "One record for every agent the desk knows, wherever it comes from: Eris, the agents init.yaml names, agents that call the desk (the brain's agents, apps over MCP), agents of the brain's directory and the local agent programs a plugin runs (ADR 0100). What an agent does is a run, an item of kind run (specs/item/v0).",
+  "description": "One record for every agent the desk knows, wherever it comes from: Eris, the agents init.yaml names, agents that call the desk (the brain's agents, apps over MCP), agents of the brain's directory and the local agent programs an app runs (ADR 0100). What an agent does is a run, an item of kind run (specs/item/v0).",
   "$defs": {
     "AgentId": {
-      "description": "An agent's id in the registry: eris, the agent id of an agent:<id> caller or of the brain's directory, or <plugin>/<id> for an agent a plugin runs (endue.local-agents/claude).",
+      "description": "An agent's id in the registry: eris, the agent id of an agent:<id> caller or of the brain's directory, or <app>/<id> for an agent an app runs (endue.local-agents/claude).",
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,159}$"
     },
     "AgentSource": {
-      "description": "Where the desk knows the agent from. eris: the desk's own secretary. init: init.yaml's agents.<id>. caller: it called the desk as agent:<id> (a brain's tool call, an app over MCP). directory: the brain's agent directory (A2A tasks). local: a program a plugin runs on this computer.",
+      "description": "Where the desk knows the agent from. eris: the desk's own secretary. init: init.yaml's agents.<id>. caller: it called the desk as agent:<id> (a brain's tool call, an app over MCP). directory: the brain's agent directory (A2A tasks). local: a program an app runs on this computer.",
       "type": "string",
       "enum": ["eris", "init", "caller", "directory", "local"]
     },
@@ -42,7 +42,7 @@
           "pattern": "^agent:[A-Za-z0-9][A-Za-z0-9_.-]{0,121}$"
         },
         "brain": {
-          "description": "What thinks for it, in a word: endue, local, echo, or the program a plugin runs (claude, codex).",
+          "description": "What thinks for it, in a word: endue, local, echo, or the program an app runs (claude, codex).",
           "type": "string",
           "minLength": 1,
           "maxLength": 64
@@ -50,13 +50,13 @@
         "tools": {
           "description": "The commands it may be granted: the cmd:invoke ids of its allowlist (init.yaml), or of its grants when it has no allowlist. Absent: none named.",
           "type": "array",
-          "items": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/CommandPattern" },
+          "items": { "$ref": "../../app/v0/permission.schema.json#/$defs/CommandPattern" },
           "maxItems": 200
         },
         "grants": {
           "description": "The permissions it holds now.",
           "type": "array",
-          "items": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/Permission" },
+          "items": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" },
           "maxItems": 200
         },
         "state": { "$ref": "#/$defs/AgentState" },

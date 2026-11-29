@@ -4,11 +4,11 @@ import { canonical } from "../input";
 import { resolveKeymap } from "../keymap";
 import { DEFAULT_KEYS as keys } from "./keys";
 
-const PLUGINS = new URL("../../../../plugins/", import.meta.url);
-/** Every key the built-in plugins contribute, as their plugin.json writes it. */
-const pluginKeys = readdirSync(PLUGINS).flatMap((name) => {
+const APPS = new URL("../../../../apps/", import.meta.url);
+/** Every key the built-in apps contribute, as their app.json writes it. */
+const appKeys = readdirSync(APPS).flatMap((name) => {
   try {
-    const manifest = JSON.parse(readFileSync(new URL(`${name}/plugin.json`, PLUGINS), "utf8"));
+    const manifest = JSON.parse(readFileSync(new URL(`${name}/app.json`, APPS), "utf8"));
     return (manifest.contributes?.keys ?? []) as Array<{ key: string; mac?: string }>;
   } catch {
     return [];
@@ -54,31 +54,31 @@ describe("the default keymap", () => {
     }
   });
 
-  it("opens the Plugins list with Mod+Shift+X, which no plugin binds, so no plugin is needed", () => {
+  it("opens the Apps list with Mod+Shift+X, which no app binds, so no app is needed", () => {
     for (const platform of ["mac", "other"] as const) {
       const combo = `${platform === "mac" ? "Meta" : "Control"}+Shift+X`;
       const bound = resolveKeymap(keys, platform).find((b) => b.combo === combo);
-      expect(bound?.command).toBe("desk.plugins.open");
-      expect(bound?.args).toEqual({ plugin: "endue.sidebar" });
-      const taken = pluginKeys.map((k) =>
+      expect(bound?.command).toBe("desk.apps.open");
+      expect(bound?.args).toEqual({ app: "endue.sidebar" });
+      const taken = appKeys.map((k) =>
         canonical(platform === "mac" && k.mac ? k.mac : k.key, platform),
       );
       expect(taken).not.toContain(combo);
     }
   });
 
-  it("arranges windows with Mod+Alt+G, C, S and Z, which no other default or plugin binds", () => {
+  it("arranges windows with Mod+Alt+G, C, S and Z, which no other default or app binds", () => {
     const arrange = {
       G: "desk.windows.tile",
       C: "desk.windows.cascade",
       S: "desk.windows.spread",
       Z: "desk.windows.restore-arrangement",
     };
-    expect(pluginKeys.length).toBeGreaterThan(0);
+    expect(appKeys.length).toBeGreaterThan(0);
     for (const platform of ["mac", "other"] as const) {
       const mod = platform === "mac" ? "Meta" : "Control";
       const map = new Map(resolveKeymap(keys, platform).map((b) => [b.combo, b.command]));
-      const taken = pluginKeys.map((k) =>
+      const taken = appKeys.map((k) =>
         canonical(platform === "mac" && k.mac ? k.mac : k.key, platform),
       );
       for (const [letter, command] of Object.entries(arrange)) {

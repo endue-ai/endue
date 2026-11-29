@@ -14,7 +14,7 @@ use desk_bridge::{BridgeError, ErrorCode};
 use desk_core::{Core, ThemeFetch};
 use desk_update::verify::sha256_hex;
 use serde_json::{Value, json};
-use support::{call, grant, home, plugin_manage, roots};
+use support::{app_manage, call, grant, home, roots};
 
 const RUNTIME: &str = "desk";
 const ONE: &str = "https://one.example.com/themes/index.json";
@@ -63,7 +63,7 @@ fn desk(home: &Path, web: &Web) -> Core {
     let core = Core::new(roots(home)).with_themes_dir(themes(home));
     let core = core.with_theme_fetch(web.fetch());
     grant(&core, RUNTIME, json!({ "permission": "theme:manage" }));
-    grant(&core, RUNTIME, plugin_manage());
+    grant(&core, RUNTIME, app_manage());
     core
 }
 
@@ -164,8 +164,8 @@ fn by_url(url: &str, bytes: &[u8], market: Option<&str>) -> Value {
 }
 
 fn installed(core: &Core, id: &str) -> Option<String> {
-    let plugin = core.plugins().into_iter().find(|p| p.id == id)?;
-    Some(plugin.manifest?.version)
+    let app = core.apps().into_iter().find(|p| p.id == id)?;
+    Some(app.manifest?.version)
 }
 
 fn entries(home: &Path) -> Vec<String> {
@@ -227,7 +227,7 @@ fn indexes_are_fetched_in_order_and_merged_by_id_the_first_market_winning() {
     assert_eq!(web.asked(), [ONE, GONE, TWO, BAD]);
 
     let scope = json!({ "scope": { "permission": "theme:manage" } });
-    let other = call(&core, "example.plugin", "theme.market.list", scope);
+    let other = call(&core, "example.app", "theme.market.list", scope);
     assert_eq!(code(other), ErrorCode::PermissionDenied);
 }
 
@@ -242,7 +242,7 @@ fn the_default_market_is_this_repositorys_index_and_every_theme_in_it_installs()
         web.put(&format!("{base}{name}"), fs::read(file.path()).unwrap());
     }
     let core = desk(&home, &web);
-    let policy = core.install_plugin(&repo.join("plugins/theme"), true);
+    let policy = core.install_app(&repo.join("apps/theme"), true);
     assert!(policy.error.is_none(), "{:?}", policy.error);
 
     let all = list(&core);
@@ -256,8 +256,8 @@ fn the_default_market_is_this_repositorys_index_and_every_theme_in_it_installs()
             (&listed["market"], &listed["state"]),
             (&json!(DEFAULT), &json!("available"))
         );
-        let plugin = install(&core, id).unwrap_or_else(|e| panic!("{id}: {}", e.message));
-        assert_eq!(plugin["plugin"]["id"], id);
+        let app = install(&core, id).unwrap_or_else(|e| panic!("{id}: {}", e.message));
+        assert_eq!(app["app"]["id"], id);
     }
     for listed in list(&core)["themes"].as_array().unwrap() {
         assert_eq!(listed["state"], "installed");
@@ -293,7 +293,7 @@ fn a_bundle_whose_sha256_differs_is_refused() {
     assert_eq!(installed(&core, "market.dusk"), None);
     assert!(entries(&home).is_empty(), "{:?}", entries(&home));
     let landed = theme(&core, "import", params).unwrap();
-    assert_eq!(landed["plugin"]["id"], "market.dusk");
+    assert_eq!(landed["app"]["id"], "market.dusk");
     assert_eq!(listed(&list(&core), "market.dusk")["state"], "installed");
 
     // A bundle its index lists, with its right sha256, that is not a valid theme is refused too.
@@ -330,7 +330,7 @@ fn an_update_replaces_an_untouched_market_theme_and_leaves_an_edited_one() {
     assert_eq!(state(&core)["state"], "installed");
 
     // The person changes it by hand: it is theirs now, and no update replaces it.
-    let manifest = themes(&home).join("market.dusk/plugin.json");
+    let manifest = themes(&home).join("market.dusk/app.json");
     let mut mine: Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
     mine["description"] = json!("Mine now");
     fs::write(&manifest, serde_json::to_vec_pretty(&mine).unwrap()).unwrap();
@@ -390,8 +390,8 @@ fn a_market_bundle_installs_only_under_the_id_its_index_lists() {
     // A bundle from a file installs under its own id, as before; one with its entry's id installs.
     let file: Value = serde_json::from_slice(&other).unwrap();
     let landed = theme(&core, "import", json!({ "bundle": file })).unwrap();
-    assert_eq!(landed["plugin"]["id"], "market.other");
+    assert_eq!(landed["app"]["id"], "market.other");
     publish(&web, "1.0.0", &bundle("market.dusk", "1.0.0", "#8a4b2a"));
     let dusk = install(&core, "market.dusk").unwrap();
-    assert_eq!(dusk["plugin"]["id"], "market.dusk");
+    assert_eq!(dusk["app"]["id"], "market.dusk");
 }

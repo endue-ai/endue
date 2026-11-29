@@ -95,7 +95,7 @@ test("the empty desk, normal windows and pond scenery share one pan; floating wi
   await expect(page.locator(".wallpaper-ripple")).toHaveCount(0);
 });
 
-test("plugin side windows use the same normal and floating modes", async ({ page }) => {
+test("app side windows use the same normal and floating modes", async ({ page }) => {
   await openShell(page, '?lang=en&edges=1&init={"desk.wallpaper.scene":"pond"}');
   await page.evaluate(() =>
     window.__shell.desk.runtime.commands.run("desk.profiles.switch", { id: "default" }),
@@ -104,7 +104,7 @@ test("plugin side windows use the same normal and floating modes", async ({ page
     const win = page.locator(`.surface[data-surface="${id}"]`);
     await expect(win).toHaveAttribute("data-floating", "false");
     const before = await win.boundingBox();
-    if (!before) throw new Error("The plugin window must be visible");
+    if (!before) throw new Error("The app window must be visible");
     await pan(page, -100, 50);
     expect(await win.boundingBox()).toEqual({ ...before, x: before.x - 100, y: before.y + 50 });
     await toggleFloating(page, id);

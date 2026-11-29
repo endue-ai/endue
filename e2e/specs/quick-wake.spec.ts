@@ -17,28 +17,28 @@ const WEB = "endue.web";
 /** The host of Notes' main surface, which its page's URL names. */
 const HOST = "main.endue-notes";
 
-const asleep = (d: Awaited<ReturnType<typeof deskNow>>, plugin: string) =>
-  byId(d, plugin)?.panes[0]?.asleep === true;
+const asleep = (d: Awaited<ReturnType<typeof deskNow>>, app: string) =>
+  byId(d, app)?.panes[0]?.asleep === true;
 
-/** Mark the plugin's page, so the page that comes back is seen to be a new one. */
-const mark = (plugin: string) =>
-  inFrame(plugin, () =>
+/** Mark the app's page, so the page that comes back is seen to be a new one. */
+const mark = (app: string) =>
+  inFrame(app, () =>
     browser.execute(() => {
       (window as { slept?: boolean }).slept = true;
     }),
   );
-const marked = (plugin: string) =>
-  inFrame(plugin, () => browser.execute(() => (window as { slept?: boolean }).slept === true));
+const marked = (app: string) =>
+  inFrame(app, () => browser.execute(() => (window as { slept?: boolean }).slept === true));
 
-/** Show a plugin's window in front and in use, asked again while it is still mounting. */
-async function show(plugin: string): Promise<void> {
+/** Show an app's window in front and in use, asked again while it is still mounting. */
+async function show(app: string): Promise<void> {
   await browser.waitUntil(
     async () => {
-      await run("desk.display.show", { plugin });
-      const w = byId(await deskNow(), plugin);
+      await run("desk.display.show", { app });
+      const w = byId(await deskNow(), app);
       return w?.focused === true && !w.hidden;
     },
-    { timeout: 15_000, interval: 300, timeoutMsg: `${plugin} is not shown and in use` },
+    { timeout: 15_000, interval: 300, timeoutMsg: `${app} is not shown and in use` },
   );
 }
 
@@ -55,7 +55,7 @@ async function notesPages(): Promise<string[]> {
     url: string;
   }>;
   return targets
-    .filter((t) => t.type === "page" && t.url.startsWith(`desk-plugin://${HOST}/`))
+    .filter((t) => t.type === "page" && t.url.startsWith(`desk-app-surface://${HOST}/`))
     .map((t) => t.id);
 }
 
@@ -72,7 +72,7 @@ async function sleepAndWake(to: 1 | 2): Promise<number> {
   await openWindow();
   await until((d) => asleep(d, NOTES), `Notes asleep on desktop ${to}`, 20_000);
   const slept = Date.now();
-  await run("desk.display.show", { plugin: NOTES });
+  await run("desk.display.show", { app: NOTES });
   return Date.now() - slept;
 }
 

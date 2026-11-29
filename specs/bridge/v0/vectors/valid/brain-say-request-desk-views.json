@@ -18,7 +18,7 @@
             "focused": true,
             "desktop": "2",
             "panes": [
-              { "view": "plugin:endue.git", "plugin": "endue.git", "title": "Git", "focused": true }
+              { "view": "app:endue.git", "app": "endue.git", "title": "Git", "focused": true }
             ]
           },
           {
@@ -28,7 +28,7 @@
             "w": 560,
             "h": 400,
             "hidden": true,
-            "panes": [{ "view": "plugin:endue.mail", "plugin": "endue.mail", "title": "Mail" }]
+            "panes": [{ "view": "app:endue.mail", "app": "endue.mail", "title": "Mail" }]
           },
           {
             "id": "endue.notes",
@@ -37,7 +37,7 @@
             "w": 600,
             "h": 400,
             "desktop": "1",
-            "panes": [{ "view": "plugin:endue.notes", "plugin": "endue.notes", "title": "Notes" }]
+            "panes": [{ "view": "app:endue.notes", "app": "endue.notes", "title": "Notes" }]
           }
         ],
         "desktops": [
@@ -48,7 +48,7 @@
         "closed": [
           {
             "id": "endue.terminal",
-            "plugin": "endue.terminal",
+            "app": "endue.terminal",
             "title": "Terminal",
             "x": 80,
             "y": 480,
@@ -62,14 +62,14 @@
           "commands": 142,
           "available": 118,
           "keyed": 40,
-          "plugins": [
+          "apps": [
             {
               "id": "endue.git",
               "title": "Git",
               "commands": 12,
               "available": 12,
               "open": true,
-              "views": ["plugin:endue.git"]
+              "views": ["app:endue.git"]
             },
             { "id": "endue.terminal", "title": "Terminal", "commands": 6, "available": 0 }
           ]

@@ -26,7 +26,7 @@ const themes = [
 const os = { dark: false, highContrast: false, reducedMotion: false };
 
 describe("resolveTheme", () => {
-  it("provides light and high contrast colors without a theme plugin", () => {
+  it("provides light and high contrast colors without a theme app", () => {
     const light = resolveTheme([], { scheme: "light", contrast: "normal", motion: "full" }, os);
     // Ink, endue.ai/design's light theme: white paper, cool ink, and the fill is the ink.
     expect(light.tokens.background).toBe("#ffffff");
@@ -131,7 +131,7 @@ describe("resolveTheme", () => {
 });
 
 describe("the active theme (desk.theme.active)", () => {
-  const url = (path: string) => `desk-plugin://localhost/example.ember/${path}?v=2`;
+  const url = (path: string) => `desk-app-surface://localhost/example.ember/${path}?v=2`;
   const ember: InstalledTheme = {
     id: "example.ember",
     name: "Ember",

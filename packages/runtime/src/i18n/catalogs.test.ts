@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 const repo = join(import.meta.dirname, "../../../..");
 const schema = JSON.parse(
-  readFileSync(join(repo, "specs/plugin/v0/messages.schema.json"), "utf8"),
+  readFileSync(join(repo, "specs/app/v0/messages.schema.json"), "utf8"),
 ) as object;
 const validate = new Ajv2020({ strict: true, allErrors: true }).compile(schema);
 
@@ -34,8 +34,8 @@ const prefixOf = (folder: string) =>
     .split(/[\\/]/)[0]
     ?.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
 
-// The app's page and its Rust shell (`apps/desk/shell/messages`, ADR 0276) ship catalogs too.
-const found = ["packages/runtime/src", "apps/desk/src", "apps/desk/shell"].flatMap((dir) =>
+// The app's page and its Rust shell (`desktop/desk/shell/messages`, ADR 0276) ship catalogs too.
+const found = ["packages/runtime/src", "desktop/desk/src", "desktop/desk/shell"].flatMap((dir) =>
   folders(join(repo, dir)),
 );
 

@@ -1,4 +1,4 @@
-//! `desk describe key|command|setting|plugin|grant <x>` against a scripted server on `DESK_SOCKET`:
+//! `desk describe key|command|setting|app|grant <x>` against a scripted server on `DESK_SOCKET`:
 //! the CLI asks the runtime's `desk.describe.open` over cmd.invoke and prints the text it answers,
 //! the same text the runtime's tests read (`packages/runtime/src/describe/golden/`).
 #![cfg(unix)]
@@ -29,9 +29,9 @@ const GOLDEN: [(&str, &str, &str); 5] = [
         include_str!("../../../packages/runtime/src/describe/golden/setting.txt"),
     ),
     (
-        "plugin",
+        "app",
         "desk.palette",
-        include_str!("../../../packages/runtime/src/describe/golden/plugin.txt"),
+        include_str!("../../../packages/runtime/src/describe/golden/app.txt"),
     ),
     (
         "grant",

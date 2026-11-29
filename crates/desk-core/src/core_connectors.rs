@@ -12,13 +12,13 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
+use desk_app_host::{AppError, Clock, ConnectorHost};
 use desk_bridge::{
     BridgeError, BridgeEvent, ConnectorChange, ConnectorChangedData, ConnectorChangedEvent,
     ConnectorConnectParams, ConnectorDisconnectParams, ConnectorInstance, ConnectorListParams,
     ConnectorListResult, ConnectorManagePermission, ConnectorState, ConnectorStatus,
     ConnectorSyncNowParams, ErrorCode, Permission,
 };
-use desk_plugin_host::{Clock, ConnectorHost, PluginError};
 use desk_sys::calendar::CalendarSource;
 use serde_json::{Map, Value};
 
@@ -79,12 +79,12 @@ impl Core {
     }
 
     /// Start the connectors once the core is shared: the built-ins' instances from their records,
-    /// and every ready Wasm connector plugin into the connector host. Plugins installed later go
+    /// and every ready Wasm connector app into the connector host. Apps installed later go
     /// in as they install. Nothing asks the OS here.
     pub fn start_connectors(self: &Arc<Self>) {
         let _ = self.connectors.me.set(Arc::downgrade(self));
         self.load_builtins();
-        for info in self.plugins() {
+        for info in self.apps() {
             self.install_connector(&info);
         }
         self.drain_statuses();
@@ -114,7 +114,7 @@ impl Core {
     pub(crate) fn connector_list(&self, caller: &str, params: ConnectorListParams) -> Answer {
         self.check_manage(caller, params.scope)?;
         let mut connectors = self.builtin_infos();
-        connectors.extend(self.plugin_connector_infos());
+        connectors.extend(self.app_connector_infos());
         connectors.sort_by(|a, b| a.id.cmp(&b.id));
         json(ConnectorListResult { connectors })
     }
@@ -346,8 +346,8 @@ pub(crate) fn status(
 }
 
 /// A connector host failure as a bridge error.
-pub(crate) fn plugin_error(failure: PluginError) -> BridgeError {
-    use desk_plugin_host::ErrorCode as Wit;
+pub(crate) fn app_error(failure: AppError) -> BridgeError {
+    use desk_app_host::ErrorCode as Wit;
     let code = |code: Wit| match code {
         Wit::PermissionDenied => ErrorCode::PermissionDenied,
         Wit::InvalidParams => ErrorCode::InvalidParams,
@@ -360,11 +360,11 @@ pub(crate) fn plugin_error(failure: PluginError) -> BridgeError {
         Wit::Internal => ErrorCode::Internal,
     };
     match failure {
-        PluginError::Host(e) | PluginError::Guest(e) => error(code(e.code), e.message),
-        PluginError::NotInstalled(_) | PluginError::NoInstance(_) => {
+        AppError::Host(e) | AppError::Guest(e) => error(code(e.code), e.message),
+        AppError::NotInstalled(_) | AppError::NoInstance(_) => {
             error(ErrorCode::NotFound, failure.to_string())
         }
-        PluginError::Paused(_) => error(ErrorCode::InvalidParams, failure.to_string()),
+        AppError::Paused(_) => error(ErrorCode::InvalidParams, failure.to_string()),
         other => error(ErrorCode::Internal, other.to_string()),
     }
 }

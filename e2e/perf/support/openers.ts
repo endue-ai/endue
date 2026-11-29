@@ -17,14 +17,14 @@ const TEXT: Record<string, string> = {
 /** How many windows each opener has once every file is open. */
 const WANTED: Record<string, number> = { "endue.images": 3, "endue.notes": 2, "endue.data": 2 };
 
-const pluginOf = (id: string) => id.replace(/@[1-9][0-9]*$/, "");
+const appOf = (id: string) => id.replace(/@[1-9][0-9]*$/, "");
 
 /** Open the files under `home`, wait for their windows' pages, bring `front` forward; their ids. */
 export async function openFiles(run: MotionDesk, root: string, front: string): Promise<string[]> {
   const folder = join(run.home, "Documents", "motion");
   mkdirSync(folder, { recursive: true });
   for (const name of IMAGES)
-    copyFileSync(join(root, "plugins/images/tests/fixtures", name), join(folder, name));
+    copyFileSync(join(root, "apps/images/tests/fixtures", name), join(folder, name));
   for (const [name, text] of Object.entries(TEXT)) writeFileSync(join(folder, name), text);
   const desk = await DeskSocket.connect(socketPath(run.home));
   try {
@@ -34,8 +34,8 @@ export async function openFiles(run: MotionDesk, root: string, front: string): P
     const opened = await until(60_000, async () => {
       const stats: Stats = await shell(run.port, "compositor_stats");
       const ids = ((stats.windows ?? []) as WindowAt[]).map((w) => w.id);
-      const of = (plugin: string) => ids.filter((id) => pluginOf(id) === plugin);
-      if (Object.entries(WANTED).some(([plugin, n]) => of(plugin).length < n)) return undefined;
+      const of = (app: string) => ids.filter((id) => appOf(id) === app);
+      if (Object.entries(WANTED).some(([app, n]) => of(app).length < n)) return undefined;
       const mine = Object.keys(WANTED).flatMap(of);
       const painted = (id: string) => stats.pages?.[`window:${id}`]?.texture;
       return mine.every(painted) ? mine : undefined;

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-// The shell's part of desk.session (#76): it names the plugin windows open and not in the drawer, so
+// The shell's part of desk.session (#76): it names the app windows open and not in the drawer, so
 // the next start mounts them instead of leaving them asleep (ADR 0070), and puts each window that
-// came back on the slot and at the pan it had, whatever order the plugins mounted in. Which slot
+// came back on the slot and at the pan it had, whatever order the apps mounted in. Which slot
 // each window takes is desk-wm's (crates/desk-wm/tests/edits.rs); the record and handing it back
 // are the runtime's, so these run on desk-wm as WebAssembly.
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { browserCore, memoryStore } from "../bridge/core";
 import { PolicyHub } from "../hub";
@@ -19,12 +19,12 @@ import type { ShellCtx } from "./context";
 import { keepShell } from "./link";
 import { emptyState, Store } from "./state";
 
-const MANAGE = { permission: "plugin:manage" } as const;
+const MANAGE = { permission: "app:manage" } as const;
 const ONE = "test.one";
 const TWO = "test.two";
 const AWAY = "test.away";
 
-/** Plugin surfaces handed over in this order, each on the first slot left free. */
+/** App surfaces handed over in this order, each on the first slot left free. */
 const adopt = (...ids: string[]): Edit[] =>
   ids.map((id) => ({ op: "adopt", id, title: id.slice("test.".length) }));
 
@@ -64,10 +64,10 @@ async function nextStartShows(shellPart: unknown) {
     notices: [],
     parts: { shell: JSON.parse(JSON.stringify(shellPart)) },
   };
-  const manifests: PluginManifest[] = [{ id: "desk.session", version: "0.1.0", kind: "policy" }];
+  const manifests: AppManifest[] = [{ id: "desk.session", version: "0.1.0", kind: "policy" }];
   const core = browserCore({ manifests, store: memoryStore({ [SESSION_KEY]: saved }) });
   const hub = new PolicyHub(core.client);
-  hub.apply((await core.client.call("plugin.list", { scope: MANAGE })).plugins);
+  hub.apply((await core.client.call("app.list", { scope: MANAGE })).apps);
   const ctx = { hub, bridge: core.client, win: window, surfaces: { get: () => undefined } };
   const buffers = { buffers: { list: () => [], onChange: () => () => {} } };
   const session = installSession(
@@ -86,7 +86,7 @@ async function nextStartShows(shellPart: unknown) {
 }
 
 /**
- * Three plugin windows open, on the slots and pans a session kept for them, the third put away in
+ * Three app windows open, on the slots and pans a session kept for them, the third put away in
  * the drawer.
  */
 const OPEN: Edit[] = [
@@ -119,7 +119,7 @@ describe("the shell's part of desk.session keeps the windows open", () => {
 
   it("restored, each window that came back takes its saved slot and pan, and one it did not save a free slot", async () => {
     const saved = JSON.parse(JSON.stringify((await shell(OPEN)).part.save()));
-    // The next start: the plugins mounted in their own order, each on the first slot left free.
+    // The next start: the apps mounted in their own order, each on the first slot left free.
     const next = await shell(adopt(ONE, "test.new", TWO));
     next.part.restore(saved);
     await next.kept.done();

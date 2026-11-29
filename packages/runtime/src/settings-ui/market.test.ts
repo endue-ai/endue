@@ -38,7 +38,7 @@ function listing(
       version: "1.0.0",
       publisher: market === ENDUE ? "Team endue" : "Acme",
       license: "CC0-1.0",
-      url: `${id}.desk-plugin`,
+      url: `${id}.desk-app`,
       sha256: "0".repeat(64),
       size: 100,
     },
@@ -50,23 +50,23 @@ function mount() {
   const entries = [
     listing("market.week-ahead", "view", ENDUE),
     listing("acme.board", "view", ACME, { added: [READ] }),
-    listing("acme.tracker", "plugin", ACME, { added: [FETCH] }),
+    listing("acme.tracker", "app", ACME, { added: [FETCH] }),
     listing("market.lagoon", "theme", ENDUE, { state: "installed", installed: "1.0.0" }),
   ];
   const calls: Array<{ method: string; params: unknown }> = [];
   const handlers: StubHandlers = {
     "market.list": () => ({ entries: structuredClone(entries), problems: [] }),
-    "plugin.install": (params) => {
-      calls.push({ method: "plugin.install", params });
+    "app.install": (params) => {
+      calls.push({ method: "app.install", params });
       const found = entries.find((e) => e.entry.id === params.id);
       if (found) Object.assign(found, { state: "installed", installed: "1.0.0", added: [] });
       return {
-        plugin: { id: params.id, status: "ready", enabled: true, builtIn: false, revision: 1 },
+        app: { id: params.id, status: "ready", enabled: true, builtIn: false, revision: 1 },
       };
     },
-    "plugin.remove": (params) => {
-      calls.push({ method: "plugin.remove", params });
-      const found = entries.find((e) => e.entry.id === params.plugin);
+    "app.remove": (params) => {
+      calls.push({ method: "app.remove", params });
+      const found = entries.find((e) => e.entry.id === params.app);
       if (found) Object.assign(found, { state: "available", installed: undefined });
       return {};
     },
@@ -120,12 +120,12 @@ it("waits for the person's market review and installs the exact requested listin
   await expect(install).resolves.toMatchObject({ id: requested.id, installed: true });
   expect(calls).toEqual([
     {
-      method: "plugin.install",
+      method: "app.install",
       params: {
         id: requested.id,
         market: ACME,
         accept: [READ],
-        scope: { permission: "plugin:manage" },
+        scope: { permission: "app:manage" },
       },
     },
   ]);
@@ -141,7 +141,7 @@ it("does not install after cancelling, closing the review, or requesting unverif
   await expect.poll(() => button(board(), "Cancel") !== undefined).toBe(true);
   button(board(), "Cancel")?.click();
   await cancelled;
-  await expect(panel.requestInstall({ kind: "plugin", id: "acme.tracker" })).rejects.toThrow(
+  await expect(panel.requestInstall({ kind: "app", id: "acme.tracker" })).rejects.toThrow(
     /verified/i,
   );
   await expect(panel.requestInstall({ kind: "theme", id: "acme.board" })).rejects.toThrow(
@@ -195,12 +195,12 @@ describe("Settings, Market", () => {
     await panel.idle();
     expect(calls).toEqual([
       {
-        method: "plugin.install",
+        method: "app.install",
         params: {
           id: "market.week-ahead",
           market: ENDUE,
           accept: [],
-          scope: { permission: "plugin:manage" },
+          scope: { permission: "app:manage" },
         },
       },
     ]);
@@ -226,12 +226,12 @@ describe("Settings, Market", () => {
     await panel.idle();
     expect(calls).toEqual([
       {
-        method: "plugin.install",
+        method: "app.install",
         params: {
           id: "acme.board",
           market: ACME,
           accept: [READ],
-          scope: { permission: "plugin:manage" },
+          scope: { permission: "app:manage" },
         },
       },
     ]);
@@ -279,14 +279,14 @@ describe("Settings, Market", () => {
     await panel.idle();
     button(card(panel.el, "market.week-ahead"), "Remove")?.click();
     await panel.idle();
-    expect(calls.at(-1)?.method, "nothing is removed on the first press").toBe("plugin.install");
+    expect(calls.at(-1)?.method, "nothing is removed on the first press").toBe("app.install");
     const asked = card(panel.el, "market.week-ahead").querySelector('[role="alertdialog"]');
     expect(asked?.textContent).toContain("Remove it? You can install it again here.");
     button(card(panel.el, "market.week-ahead"), "Remove")?.click();
     await panel.idle();
     expect(calls.at(-1)).toEqual({
-      method: "plugin.remove",
-      params: { plugin: "market.week-ahead", scope: { permission: "plugin:manage" } },
+      method: "app.remove",
+      params: { app: "market.week-ahead", scope: { permission: "app:manage" } },
     });
     expect(button(card(panel.el, "market.week-ahead"), "Install")).toBeDefined();
     panel.dispose();
@@ -306,7 +306,7 @@ describe("Settings, Market", () => {
     const bridge = new BridgeClient(
       browserStub({
         "market.list": () => ({ entries: structuredClone(entries), problems: [] }),
-        "plugin.install": () => {
+        "app.install": () => {
           throw new StubError("invalid_value", "The bundle does not match its sha256.");
         },
       }),

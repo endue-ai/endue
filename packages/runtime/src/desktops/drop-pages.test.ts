@@ -31,7 +31,7 @@ describe("a window dropped on the switcher from its own page", () => {
 
   it("lights the desktop under the pointer, at the window's place on the desk", () => {
     const base = emptyState("en");
-    const notes = { id: "notes", plugin: "endue.notes", x: 0, y: 0, w: 400, h: 300, pinned: false };
+    const notes = { id: "notes", app: "endue.notes", x: 0, y: 0, w: 400, h: 300, pinned: false };
     const store = new Store({ ...base, wm: { ...base.wm, windows: { "1": [notes] } } });
     // The gesture holds the window at 300,0 on the desk.
     const pages = windowDocs((id) =>

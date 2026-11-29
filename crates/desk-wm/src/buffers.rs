@@ -1,6 +1,6 @@
 //! The buffer list, like Emacs's buffers (`packages/runtime/src/buffers.ts`): what is open, apart
-//! from where it shows. Every plugin surface and every pane of the shell's own is a buffer; a
-//! plugin may open more (a file each, say) and shows them in its own surface. The list keeps the
+//! from where it shows. Every app surface and every pane of the shell's own is a buffer; an
+//! app may open more (a file each, say) and shows them in its own surface. The list keeps the
 //! order buffers were used in, most recent first. It has no listeners: each change moves its
 //! `revision` on, and the host tells whoever listens.
 
@@ -13,14 +13,14 @@ use serde::{Deserialize, Serialize};
 pub struct Buffer {
     pub id: String,
     pub name: String,
-    /// The plugin that shows it.
-    pub plugin: String,
+    /// The app that shows it.
+    pub app: String,
     /// The file it holds, as a bridge path, when it holds one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
     /// Changed since it was opened or saved.
     pub modified: bool,
-    /// The plugin's own surface rather than a buffer the plugin opened.
+    /// The app's own surface rather than a buffer the app opened.
     pub surface: bool,
 }
 
@@ -106,20 +106,17 @@ impl Buffers {
             .find(|b| b.path.as_deref() == Some(path))
     }
 
-    /// A plugin's buffers, most recently used first.
-    pub fn of_plugin(&self, plugin: &str) -> Vec<Buffer> {
-        self.list()
-            .into_iter()
-            .filter(|b| b.plugin == plugin)
-            .collect()
+    /// An app's buffers, most recently used first.
+    pub fn of_app(&self, app: &str) -> Vec<Buffer> {
+        self.list().into_iter().filter(|b| b.app == app).collect()
     }
 
-    /// The buffer `step` places from `from` in a stable order (by plugin, then name, then id),
+    /// The buffer `step` places from `from` in a stable order (by app, then name, then id),
     /// wrapping around, for next and previous; from none, the first (or the last going back).
     pub fn step(&self, from: Option<&str>, step: i64) -> Option<Buffer> {
         let mut order: Vec<&Buffer> = self.by_id.values().collect();
         order.sort_by(|a, b| {
-            locale_compare(&a.plugin, &b.plugin)
+            locale_compare(&a.app, &b.app)
                 .then_with(|| locale_compare(&a.name, &b.name))
                 .then_with(|| locale_compare(&a.id, &b.id))
         });

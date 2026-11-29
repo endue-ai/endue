@@ -1,5 +1,5 @@
 //! `desk theme` against the real stack: the binary, the desk socket and a `Core` keeping user themes
-//! in a temporary folder (ADR 0058). The CLI holds theme:manage, plugin:manage and cmd:invoke; the
+//! in a temporary folder (ADR 0058). The CLI holds theme:manage, app:manage and cmd:invoke; the
 //! runtime (`desk`) provides `desk.theme.use` and `desk.design.use` (ADR 0091), which answer the look
 //! now in force.
 #![cfg(unix)]
@@ -54,17 +54,17 @@ impl Desk {
         let builtin = home.join("builtin/ember");
         let ember = json!({ "id": "example.ember", "name": "Ember", "version": "0.1.0", "kind": "theme",
             "theme": { "dark": { "colors": { "background": "#1a1210" } } } });
-        fs::write(builtin.join("plugin.json"), ember.to_string()).unwrap();
+        fs::write(builtin.join("app.json"), ember.to_string()).unwrap();
         let square = json!({ "id": "example.square", "name": "Square", "version": "0.1.0", "kind": "design-system",
             "designSystem": { "components": { "button": { "shape": "none" } } } });
-        fs::write(home.join("builtin/square/plugin.json"), square.to_string()).unwrap();
+        fs::write(home.join("builtin/square/app.json"), square.to_string()).unwrap();
         let core = Arc::new(
             Core::new(Roots { home: home.clone() }).with_themes_dir(home.join("data/themes")),
         );
-        core.install_plugin(&builtin, true);
-        core.install_plugin(&home.join("builtin/square"), true);
+        core.install_app(&builtin, true);
+        core.install_app(&home.join("builtin/square"), true);
         grant(&core, json!({ "permission": "theme:manage" }));
-        grant(&core, json!({ "permission": "plugin:manage" }));
+        grant(&core, json!({ "permission": "app:manage" }));
         grant(&core, json!({ "permission": "cmd:invoke", "ids": ["*"] }));
         for (id, title) in [
             ("desk.theme.use", "Use a theme"),
@@ -95,7 +95,7 @@ impl Desk {
                 let args = invoked.data.args.map(Value::Object).unwrap_or_default();
                 let id = args["id"].as_str().unwrap_or_default().to_owned();
                 seen.lock().unwrap().push((invoked.data.id.clone(), args));
-                let known = provider.plugins().iter().any(|p| p.id == id);
+                let known = provider.apps().iter().any(|p| p.id == id);
                 let active = if known { id } else { String::new() };
                 let result = if invoked.data.id == "desk.design.use" {
                     json!({ "active": active })
@@ -234,43 +234,43 @@ fn desk_theme_imports_lists_applies_exports_and_removes() {
     assert!(builtin.contains("invalid_params"), "{builtin}");
     let json = desk.ok(&["--json", "theme", "import", "paper.desk-theme"]);
     let answer: Value = serde_json::from_str(&json).unwrap();
-    assert_eq!(answer["result"]["plugin"]["id"], "local.paper-ink");
+    assert_eq!(answer["result"]["app"]["id"], "local.paper-ink");
 }
 
-/// A theme plugin folder `dir` with `id` and `name`.
+/// A theme app folder `dir` with `id` and `name`.
 fn theme_folder(dir: &Path, id: &str, name: &str) {
     fs::create_dir_all(dir).unwrap();
     let manifest = json!({ "id": id, "name": name, "version": "0.1.0", "kind": "theme",
         "theme": { "dark": { "colors": { "background": "#101010" } } } });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
 }
 
 #[test]
 fn desk_theme_list_says_where_each_theme_comes_from() {
     let desk = Desk::start();
     let core = &desk._core;
-    // Folders the desk was started with (DESK_DEV_PLUGINS): a theme, and one that is no plugin.
+    // Folders the desk was started with (DESK_DEV_APPS): a theme, and one that is no app.
     let dev = desk.home.join("dev");
     theme_folder(
         &dev.join("hello-theme"),
         "example.hello-theme",
         "Hello theme",
     );
-    core.install_plugin(&dev.join("hello-theme"), false);
+    core.install_app(&dev.join("hello-theme"), false);
     fs::create_dir_all(dev.join("brain-echo")).unwrap();
-    let not_a_plugin = core.install_plugin(&dev.join("brain-echo"), false);
+    let not_a_app = core.install_app(&dev.join("brain-echo"), false);
     // A pack's nested theme, and a user theme whose manifest is broken.
-    let nested = desk.home.join("packs/morning/plugins/dusk");
+    let nested = desk.home.join("packs/morning/apps/dusk");
     theme_folder(&nested, "example.dusk", "Dusk");
-    core.install_plugin(&nested, false);
+    core.install_app(&nested, false);
     let torn = desk.home.join("data/themes/local.torn");
     fs::create_dir_all(&torn).unwrap();
     fs::write(
-        torn.join("plugin.json"),
+        torn.join("app.json"),
         r#"{ "id": "local.torn", "kind": "theme" }"#,
     )
     .unwrap();
-    let torn = core.install_plugin(&torn, false);
+    let torn = core.install_app(&torn, false);
     assert_eq!(format!("{:?}", torn.status), "Failed");
 
     let listed = desk.ok(&["theme", "list"]);
@@ -290,8 +290,8 @@ fn desk_theme_list_says_where_each_theme_comes_from() {
     let torn_line = format!("{}\t-\tfailed\tuser\t-", torn.id);
     assert!(lines.contains(&torn_line.as_str()), "{listed}");
     assert!(
-        !listed.contains(&not_a_plugin.id),
-        "a folder that is no plugin is no theme: {listed}"
+        !listed.contains(&not_a_app.id),
+        "a folder that is no app is no theme: {listed}"
     );
     // The four, and the built-in design system every desk here has.
     assert_eq!(lines.len(), 5, "{listed}");

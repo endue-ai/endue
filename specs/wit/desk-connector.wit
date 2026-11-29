@@ -1,4 +1,4 @@
-/// Wasm connectors: plugins of kind `connector` with `binding: wasm` (specs/connector/v0).
+/// Wasm connectors: apps of kind `connector` with `binding: wasm` (specs/connector/v0).
 package desk:connector@0.0.0 {
   /// Items as they cross the WIT. Mirrors specs/item/v0; JSON crosses as text.
   interface types {
@@ -72,7 +72,7 @@ package desk:connector@0.0.0 {
     import desk:host/net@0.0.0;
     import desk:host/perm@0.0.0;
     import desk:host/store@0.0.0;
-    /// The connector's own plugin settings, which its instances share; theirs come in `instance`.
+    /// The connector's own app settings, which its instances share; theirs come in `instance`.
     import desk:host/settings@0.0.0;
     import desk:host/log@0.0.0;
 

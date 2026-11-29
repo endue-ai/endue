@@ -1,5 +1,5 @@
 /**
- * The browser stub's cmd.recent and plugin.stats, as the core keeps them (specs/bridge/v0/README.md):
+ * The browser stub's cmd.recent and app.stats, as the core keeps them (specs/bridge/v0/README.md):
  * the last 200 invocations with their caller, provider and duration on the stub's clock, and the
  * calls each caller made over the last minute, counted by `observe` (browserStub's observer). Both
  * need perm:manage.
@@ -7,7 +7,7 @@
 import type { StubHandlers } from "./adapters";
 import type { CallerStats, CommandFailureCode, CommandInvocation, Permission } from "./generated";
 
-export type RecentServed = "cmd.recent" | "plugin.stats";
+export type RecentServed = "cmd.recent" | "app.stats";
 
 const KEPT = 200;
 const WINDOW_MS = 60_000;
@@ -34,7 +34,7 @@ export function stubRecent({ now, me, check }: RecentDeps) {
       check(caller, scope);
       return { invocations: structuredClone(invocations) };
     },
-    "plugin.stats": ({ scope }, caller) => {
+    "app.stats": ({ scope }, caller) => {
       check(caller, scope);
       const from = Date.parse(now()) - WINDOW_MS;
       const by = new Map<string, CallerStats>();
@@ -66,7 +66,7 @@ export function stubRecent({ now, me, check }: RecentDeps) {
       noted.ok = error === undefined;
       if (error) noted.error = error;
     },
-    /** A call the stub answered, for plugin.stats; older than the window is forgotten. */
+    /** A call the stub answered, for app.stats; older than the window is forgotten. */
     observe(caller: string | undefined, ok: boolean): void {
       const at = Date.parse(now());
       while (calls.length > 0 && (calls[0]?.at ?? at) <= at - WINDOW_MS) calls.shift();

@@ -1,7 +1,7 @@
 //! Every `cli` connection on the desk socket is the same caller, but each hears only what its own
 //! calls started (#377, ADR 0262): its command's `cmd.answered` and its capture's `audio.frame` and
 //! `audio.ended` reach that connection alone, while what `cli` hears as a holder of grants
-//! (`plugin.changed`) still reaches every `cli` connection.
+//! (`app.changed`) still reaches every `cli` connection.
 #![cfg(unix)]
 
 use std::fs;
@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 
 static COUNTER: AtomicU64 = AtomicU64::new(0);
 const MIC: &str = "fake:mic";
-/// The plugin that provides the command the connections run.
+/// The app that provides the command the connections run.
 const NOTES: &str = "example.notes";
 
 struct Desk {
@@ -65,7 +65,7 @@ fn capture_scope() -> Value {
     json!({ "permission": "audio:capture" })
 }
 
-/// `caller`'s bridge call straight to the core, as a plugin's would come.
+/// `caller`'s bridge call straight to the core, as an app's would come.
 fn call(core: &Core, caller: &str, method: &str, params: Value) -> Value {
     let request: BridgeRequest =
         serde_json::from_value(json!({ "id": 1, "method": method, "params": params })).unwrap();
@@ -226,15 +226,15 @@ fn grant_events_still_reach_every_cli_connection() {
     for conn in [&mut first, &mut second] {
         conn.ask(json!({ "id": 1, "method": "init.get", "params": {} }));
     }
-    let dir = desk.home.join("plugins/hello");
+    let dir = desk.home.join("apps/hello");
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>hello</p>").unwrap();
     fs::write(
-        dir.join("plugin.json"),
+        dir.join("app.json"),
         r#"{ "id": "example.hello", "version": "0.1.0", "kind": "ui", "entry": "ui/index.html" }"#,
     )
     .unwrap();
-    desk.core.install_plugin(&dir, false);
-    first.wait_for("plugin.changed");
-    second.wait_for("plugin.changed");
+    desk.core.install_app(&dir, false);
+    first.wait_for("app.changed");
+    second.wait_for("app.changed");
 }

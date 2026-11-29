@@ -217,7 +217,7 @@ fn invoking_needs_the_scope_to_cover_the_command_and_the_command_to_exist() {
 }
 
 #[test]
-fn a_plugin_turned_off_takes_its_commands_and_cancels_what_waited_on_it() {
+fn a_app_turned_off_takes_its_commands_and_cancels_what_waited_on_it() {
     let n = COUNTER.fetch_add(1, Ordering::SeqCst);
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -226,16 +226,15 @@ fn a_plugin_turned_off_takes_its_commands_and_cancels_what_waited_on_it() {
     let dir = std::env::temp_dir().join(format!("desk-cmd-{}-{nanos}-{n}", std::process::id()));
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(
-        dir.join("plugin.json"),
+        dir.join("app.json"),
         json!({ "id": "desk.palette", "version": "0.1.0", "kind": "ui", "entry": "ui/index.html" })
             .to_string(),
     )
     .unwrap();
     fs::write(dir.join("ui/index.html"), "<p>palette</p>").unwrap();
     let core = core();
-    core.install_plugin(&dir, true);
-    let manage: Permission =
-        serde_json::from_value(json!({ "permission": "plugin:manage" })).unwrap();
+    core.install_app(&dir, true);
+    let manage: Permission = serde_json::from_value(json!({ "permission": "app:manage" })).unwrap();
     core.grant("desk", manage);
     grant(&core, "desk", &["*"]);
     call(
@@ -257,9 +256,9 @@ fn a_plugin_turned_off_takes_its_commands_and_cancels_what_waited_on_it() {
     call(
         &core,
         "desk",
-        "plugin.setEnabled",
-        json!({ "plugin": "desk.palette", "enabled": false,
-                "scope": { "permission": "plugin:manage" } }),
+        "app.setEnabled",
+        json!({ "app": "desk.palette", "enabled": false,
+                "scope": { "permission": "app:manage" } }),
     )
     .unwrap();
     let all: Vec<Value> = std::iter::from_fn(|| events.try_recv().ok())

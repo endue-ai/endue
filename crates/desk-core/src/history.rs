@@ -9,8 +9,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use desk_app_host::rfc3339;
 use desk_bridge::FsVersion;
-use desk_plugin_host::rfc3339;
 
 use crate::history_index::{self as files, Index, key_of, millis};
 

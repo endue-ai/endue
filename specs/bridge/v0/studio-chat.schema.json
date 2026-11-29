@@ -35,7 +35,7 @@
           "maxLength": 8000
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["agentId", "question", "scope"],
@@ -76,7 +76,7 @@
       "enum": ["user", "assistant"]
     },
     "StudioWorkGroup": {
-      "description": "One group of a turn's tool calls: its label, the connector or plugin that provides it, how many calls and how many failed. No argument or result.",
+      "description": "One group of a turn's tool calls: its label, the connector or app that provides it, how many calls and how many failed. No argument or result.",
       "type": "object",
       "properties": {
         "label": {
@@ -204,7 +204,7 @@
           "maximum": 100
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["conversationId", "scope"],
@@ -270,7 +270,7 @@
           "pattern": "^[A-Za-z0-9_-]{8,64}$"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["agentId", "text", "messageId", "scope"],
@@ -317,7 +317,7 @@
           "$ref": "studio.schema.json#/$defs/StudioAgentId"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["conversationId", "agentId", "scope"],
@@ -361,7 +361,7 @@
           "$ref": "studio.schema.json#/$defs/StudioAgentId"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["conversationId", "runId", "scope"],
@@ -402,7 +402,7 @@
           "$ref": "studio.schema.json#/$defs/StudioAgentId"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["conversationId", "scope"],

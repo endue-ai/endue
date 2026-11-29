@@ -1,6 +1,6 @@
 /**
- * Rows drawn from what is declared (`contributes.settings`, CORE_SETTINGS): Settings › Plugins for
- * every enabled plugin, and General's rows for core settings no hand-written panel shows. An edit
+ * Rows drawn from what is declared (`contributes.settings`, CORE_SETTINGS): Settings › Apps for
+ * every enabled app, and General's rows for core settings no hand-written panel shows. An edit
  * is in force at once in the runtime's settings and kept in the preferences record, as the core
  * settings are (specs/runtime/v0/settings.md). Arrays and objects are left to init.yaml.
  */
@@ -16,13 +16,13 @@ import { jumpHeading, jumpIndex } from "./jump";
 import type { SettingsSection } from "./panels";
 
 export interface DeclaredDeps {
-  hub: Pick<PolicyHub, "policy" | "plugins" | "settings">;
+  hub: Pick<PolicyHub, "policy" | "apps" | "settings">;
   preferences: Pick<Preferences, "set">;
   language: SettingsLanguage;
   /** The window's search: while it holds words, only the rows matching all of them show. */
   query?: string;
-  /** Open the window that turns plugins on and off, when there is one. */
-  openPlugins?: () => void;
+  /** Open the window that turns apps on and off, when there is one. */
+  openApps?: () => void;
 }
 
 /** Core settings a hand-written panel already shows; General's Language row is language-row.ts. */
@@ -42,7 +42,7 @@ interface Entry {
   key: string;
   setting: SettingContribution;
   title: string;
-  /** What the search looks in: the plugin, the key, the title and the description. */
+  /** What the search looks in: the app, the key, the title and the description. */
   words: string;
 }
 interface Group {
@@ -70,14 +70,14 @@ function entry(key: string, owner: string, setting: SettingContribution, context
   return { key, setting, title, words };
 }
 
-/** The enabled plugins' settings, one group per plugin by name; keys the core declares stay out. */
-function pluginGroups(hub: DeclaredDeps["hub"]): Group[] {
+/** The enabled apps' settings, one group per app by name; keys the core declares stay out. */
+function appGroups(hub: DeclaredDeps["hub"]): Group[] {
   const groups = new Map<string, Group>();
   for (const [key, { owner, ...setting }] of Object.entries(hub.policy.settings)) {
     if (Object.hasOwn(CORE_SETTINGS, key) || !SHOWN.has(setting.kind)) continue;
     let group = groups.get(owner);
     if (!group) {
-      const name = hub.plugins.find((p) => p.id === owner)?.manifest?.name ?? owner;
+      const name = hub.apps.find((p) => p.id === owner)?.manifest?.name ?? owner;
       group = { id: owner, name, entries: [] };
       groups.set(owner, group);
     }
@@ -92,13 +92,13 @@ function coreEntries(declared: Record<string, SettingContribution>): Entry[] {
     .map(([key, setting]) => entry(key, "desk", setting, ""));
 }
 
-/** The words the window's search finds Plugins and General's generated rows by. */
+/** The words the window's search finds Apps and General's generated rows by. */
 export function declaredSearch(
   hub: DeclaredDeps["hub"],
   declared: Record<string, SettingContribution> = CORE_SETTINGS,
 ): Partial<Record<SettingsSection, string>> {
   return {
-    plugins: pluginGroups(hub)
+    apps: appGroups(hub)
       .flatMap((group) => group.entries.map((e) => e.words))
       .join(" "),
     general: coreEntries(declared)
@@ -111,13 +111,13 @@ export function declaredSearch(
 export interface DeclaredRow {
   key: string;
   title: string;
-  /** The plugin's name; empty for General's rows. */
+  /** The app's name; empty for General's rows. */
   group: string;
-  section: "plugins" | "general";
+  section: "apps" | "general";
   words: string;
 }
 
-/** Every row Settings › Plugins and General draw from what is declared. */
+/** Every row Settings › Apps and General draw from what is declared. */
 export function declaredRows(
   hub: DeclaredDeps["hub"],
   declared: Record<string, SettingContribution> = CORE_SETTINGS,
@@ -130,7 +130,7 @@ export function declaredRows(
     words: e.words,
   });
   return [
-    ...pluginGroups(hub).flatMap((g) => g.entries.map((e) => row(e, g.name, "plugins"))),
+    ...appGroups(hub).flatMap((g) => g.entries.map((e) => row(e, g.name, "apps"))),
     ...coreEntries(declared).map((e) => row(e, "", "general")),
   ];
 }
@@ -228,25 +228,25 @@ function row(e: Entry, { hub: { settings }, preferences, language }: DeclaredDep
   );
 }
 
-const group = (title: string, rows: HTMLElement[], plugin?: string) =>
+const group = (title: string, rows: HTMLElement[], app?: string) =>
   h(
     "section",
-    { class: "settings-group", "data-plugin": plugin },
-    plugin ? jumpHeading("h3", plugin, title) : h("h3", {}, title),
+    { class: "settings-group", "data-app": app },
+    app ? jumpHeading("h3", app, title) : h("h3", {}, title),
     h("div", { class: "settings-group-rows" }, rows),
   );
 
-/** Settings › Plugins: the way to turn plugins on or off, an index of the plugins, and every
- * enabled plugin's settings, narrowed to the search's rows. */
-export function pluginSettings(deps: DeclaredDeps): HTMLElement {
+/** Settings › Apps: the way to turn apps on or off, an index of the apps, and every
+ * enabled app's settings, narrowed to the search's rows. */
+export function appSettings(deps: DeclaredDeps): HTMLElement {
   const tr = (key: SettingsCopy) => settingsText(deps.language, key);
-  const groups = pluginGroups(deps.hub);
+  const groups = appGroups(deps.hub);
   const words = (deps.query ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matching = (e: Entry) => words.every((word) => e.words.includes(word));
-  // A search that found the section by its own name (Plugins) narrows nothing.
+  // A search that found the section by its own name (Apps) narrows nothing.
   const narrowed = groups.some((g) => g.entries.some(matching));
   const el = h("div", { class: "settings-panel-body" });
-  if (deps.openPlugins)
+  if (deps.openApps)
     el.append(
       h(
         "div",
@@ -257,18 +257,18 @@ export function pluginSettings(deps: DeclaredDeps): HTMLElement {
           h(
             "div",
             { class: "settings-row-label" },
-            h("span", {}, tr("pluginsOnOff")),
-            h("p", {}, tr("pluginsOnOffHint")),
+            h("span", {}, tr("appsOnOff")),
+            h("p", {}, tr("appsOnOffHint")),
           ),
           h(
             "button",
             {
               type: "button",
               class: "btn btn-xs btn-outline",
-              "data-key": "settings-open-plugins",
-              onClick: deps.openPlugins,
+              "data-key": "settings-open-apps",
+              onClick: deps.openApps,
             },
-            tr("openPlugins"),
+            tr("openApps"),
           ),
         ),
       ),
@@ -286,7 +286,7 @@ export function pluginSettings(deps: DeclaredDeps): HTMLElement {
         g.id,
       ),
     );
-  if (groups.length === 0) el.append(h("p", { class: "settings-footnote" }, tr("pluginsEmpty")));
+  if (groups.length === 0) el.append(h("p", { class: "settings-footnote" }, tr("appsEmpty")));
   return el;
 }
 

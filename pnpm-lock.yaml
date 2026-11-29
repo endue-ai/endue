@@ -100,7 +100,7 @@ importers:
         specifier: 2.9.1
         version: 2.9.1
 
-  apps/desk:
+  desktop/desk:
     dependencies:
       '@endue-ai/bridge':
         specifier: workspace:*
@@ -118,7 +118,7 @@ importers:
 
   packages/bridge: {}
 
-  packages/create-plugin:
+  packages/create-app:
     devDependencies:
       '@endue-ai/bridge':
         specifier: workspace:*
@@ -127,7 +127,7 @@ importers:
         specifier: 8.3.5
         version: 8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
-  packages/plugin-sdk:
+  packages/app-sdk:
     dependencies:
       '@endue-ai/bridge':
         specifier: workspace:*
@@ -166,19 +166,19 @@ importers:
         specifier: 8.3.5
         version: 8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
-  plugins/reader:
+  apps/reader:
     devDependencies:
       pdfjs-dist:
         specifier: 6.4.299
         version: 6.4.299
 
-  plugins/screens:
+  apps/screens:
     devDependencies:
       '@novnc/novnc':
         specifier: 1.7.0
         version: 1.7.0
 
-  plugins/terminal:
+  apps/terminal:
     devDependencies:
       '@xterm/addon-fit':
         specifier: 0.11.0

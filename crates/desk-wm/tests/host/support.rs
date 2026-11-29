@@ -1,4 +1,4 @@
-//! What `tests/host.rs` builds its looks from: the plan of a 1440×900 app, a plugin's frame as
+//! What `tests/host.rs` builds its looks from: the plan of a 1440×900 app, an app's frame as
 //! the runtime reports it, the steps' kinds, and a holder that carries the budget's decisions
 //! out as the runtime does (ADR 0156).
 
@@ -13,17 +13,17 @@ pub fn plan(desk: &Desk) -> Plan {
     desk.host_plan(W, H, TopChrome::default(), &Unseen)
 }
 
-/// The surface host the runtime names a plugin's surface by (`<surface>.<plugin label>`).
-pub fn host_of(plugin: &str) -> String {
-    format!("main.{}", plugin.replace('.', "-"))
+/// The surface host the runtime names an app's surface by (`<surface>.<app label>`).
+pub fn host_of(app: &str) -> String {
+    format!("main.{}", app.replace('.', "-"))
 }
 
-pub fn doc(plugin: &str, state: FrameState) -> FrameDoc {
+pub fn doc(app: &str, state: FrameState) -> FrameDoc {
     FrameDoc {
-        plugin: plugin.into(),
-        surface: host_of(plugin),
+        app: app.into(),
+        surface: host_of(app),
         view: "main".into(),
-        src: format!("desk-plugin://{}/index.html", host_of(plugin)),
+        src: format!("desk-app-surface://{}/index.html", host_of(app)),
         loads: 1,
         state,
     }
@@ -48,10 +48,10 @@ pub fn kinds(steps: &[Step]) -> Vec<&'static str> {
 /// Apply the frames as the runtime reports them, seated by the plan.
 pub fn look(surfaces: &mut Surfaces, desk: &Desk, frames: &[FrameDoc]) -> Vec<Step> {
     let p = plan(desk);
-    surfaces.apply(frames, |plugin| p.seat(plugin), 2.0)
+    surfaces.apply(frames, |app| p.seat(app), 2.0)
 }
 
-/// The runtime carrying out the budget's decisions (ADR 0156): it asks a plugin for its
+/// The runtime carrying out the budget's decisions (ADR 0156): it asks an app for its
 /// `desk:state` before taking its frame away, and hands it back on the next hello.
 #[derive(Default)]
 pub struct Holder {
@@ -98,7 +98,7 @@ pub fn settle(
     ids: &[String],
 ) -> Vec<Step> {
     let p = plan(desk);
-    let d = budget.decide(&p.shown, p.focused_plugin.as_deref(), 8, 0.0, 0.0);
+    let d = budget.decide(&p.shown, p.focused_app.as_deref(), 8, 0.0, 0.0);
     for id in &d.sleep {
         holder.sleep(id);
     }
@@ -114,7 +114,7 @@ pub fn settle(
 pub fn live(surfaces: &Surfaces) -> Vec<String> {
     let mut all: Vec<String> = (surfaces.made().into_iter())
         .filter(|(_, _, asleep)| !asleep)
-        .map(|(_, plugin, _)| plugin)
+        .map(|(_, app, _)| app)
         .collect();
     all.sort();
     all

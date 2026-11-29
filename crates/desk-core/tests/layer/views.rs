@@ -1,5 +1,5 @@
-//! What the view tests share: views and view plugin folders to install, the person's view files,
-//! view.* calls as `desk`, plugin.setEnabled, and the view.changed deliveries seen.
+//! What the view tests share: views and view app folders to install, the person's view files,
+//! view.* calls as `desk`, app.setEnabled, and the view.changed deliveries seen.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -28,9 +28,9 @@ pub fn yaml(view: &Value) -> String {
     yaml_serde::to_string(view).unwrap()
 }
 
-/// A kind `view` plugin `id` in its own folder under `parent`: `fields` join id, version and kind,
-/// and `files` are written beside plugin.json.
-pub fn plugin(parent: &Path, id: &str, fields: Value, files: &[(&str, String)]) -> PathBuf {
+/// A kind `view` app `id` in its own folder under `parent`: `fields` join id, version and kind,
+/// and `files` are written beside app.json.
+pub fn app(parent: &Path, id: &str, fields: Value, files: &[(&str, String)]) -> PathBuf {
     let dir = parent.join(id);
     fs::create_dir_all(&dir).unwrap();
     for (path, text) in files {
@@ -41,7 +41,7 @@ pub fn plugin(parent: &Path, id: &str, fields: Value, files: &[(&str, String)]) 
     for (key, value) in fields.as_object().unwrap() {
         manifest[key] = value.clone();
     }
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
     dir
 }
 
@@ -76,10 +76,10 @@ pub fn get(desk: &Desk, id: &str) -> Result<Value, BridgeError> {
     call(desk, "view.get", json!({ "id": id }))
 }
 
-pub fn set_enabled(desk: &Desk, plugin: &str, enabled: bool) {
-    let scope = json!({ "permission": "plugin:manage" });
-    let params = json!({ "plugin": plugin, "enabled": enabled, "scope": scope });
-    desk.ok("desk", "plugin.setEnabled", params);
+pub fn set_enabled(desk: &Desk, app: &str, enabled: bool) {
+    let scope = json!({ "permission": "app:manage" });
+    let params = json!({ "app": app, "enabled": enabled, "scope": scope });
+    desk.ok("desk", "app.setEnabled", params);
 }
 
 /// The view.changed deliveries so far, each as (its recipients, its data), in id order.
@@ -98,11 +98,11 @@ pub fn to_desk(changes: &[(&str, &str)]) -> Vec<(Option<Vec<String>>, Value)> {
     changes.iter().map(|c| (to.clone(), data(c))).collect()
 }
 
-/// Replace `dir`'s plugin.json in one rename, so the watcher never reads it half written.
+/// Replace `dir`'s app.json in one rename, so the watcher never reads it half written.
 pub fn rewrite_manifest(dir: &Path, text: &str) {
-    let staged = dir.join(".plugin.json.new");
+    let staged = dir.join(".app.json.new");
     fs::write(&staged, text).unwrap();
-    fs::rename(staged, dir.join("plugin.json")).unwrap();
+    fs::rename(staged, dir.join("app.json")).unwrap();
 }
 
 /// The next `count` view.changed deliveries, as a set of (recipients, id, change).

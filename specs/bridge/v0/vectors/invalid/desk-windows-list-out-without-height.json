@@ -10,6 +10,6 @@
     "state": "normal",
     "desktop": "1",
     "out": { "x": 1200, "y": 400, "w": 720 },
-    "panes": [{ "id": "p1", "view": "plugin:endue.terminal", "plugin": "endue.terminal" }]
+    "panes": [{ "id": "p1", "view": "app:endue.terminal", "app": "endue.terminal" }]
   }
 }

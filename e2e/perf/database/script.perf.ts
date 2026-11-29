@@ -4,9 +4,9 @@
 // warnings.test.ts, which keep their checks of what is found (ADR 0362). Timed on the process's CPU
 // clock, the worker thread's included: the work, not the machine's other runs. No server.
 import { describe, expect, it } from "vitest";
-import { checker, PROBLEM_MODEL } from "../../../plugins/database/tests/problems-fixture";
-import { WARN_MODEL } from "../../../plugins/database/tests/warnings-fixture";
-import { createSqlParser } from "../../../plugins/database/ui/sql/parse/client.js";
+import { checker, PROBLEM_MODEL } from "../../../apps/database/tests/problems-fixture";
+import { WARN_MODEL } from "../../../apps/database/tests/warnings-fixture";
+import { createSqlParser } from "../../../apps/database/ui/sql/parse/client.js";
 import { cpuClock, fastest } from "../lib/calibrated";
 import { calibration, hold } from "./hold";
 import { threadWorker } from "./worker";

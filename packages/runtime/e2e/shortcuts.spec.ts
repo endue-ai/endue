@@ -1,6 +1,6 @@
 // The shortcut bar (ADR 0274, `src/system/ShortcutBar.ts`): hung under the profile switcher above
 // the agent bar, in the bars' one shape, the agent bar 12 under it however many it holds; Search
-// opens the palette; its "+" puts a plugin on it whose button opens the plugin's window, kept
+// opens the palette; its "+" puts an app on it whose button opens the app's window, kept
 // through a reload; a shortcut's menu takes it off; it goes past the left edge with the agent bar
 // while a window fills the app.
 import { expect, type Page, test } from "@playwright/test";
@@ -24,7 +24,7 @@ async function box(page: Page, selector: string) {
   };
 }
 
-/** Put shortcuts on the bar as desk.shortcuts.add does for a plugin or an agent. */
+/** Put shortcuts on the bar as desk.shortcuts.add does for an app or an agent. */
 const add = (page: Page, shortcuts: object[]) =>
   page.evaluate(async (all) => {
     for (const s of all) await window.__shell.desk.runtime.commands.run("desk.shortcuts.add", s);
@@ -74,29 +74,29 @@ test("Search opens the palette", async ({ page }) => {
   await expect(page.locator('[data-surface="desk.palette"]')).toBeVisible();
 });
 
-test("the + puts a plugin on the bar, its button opens it, and the bar keeps it through a reload", async ({
+test("the + puts an app on the bar, its button opens it, and the bar keeps it through a reload", async ({
   page,
 }) => {
   await openShell(page, "?apps=1&persist=1&lang=en");
-  await page.evaluate(() => window.__shell.desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
   await bar(page).locator('[data-key="shortcuts-add"]').click();
   const list = page.locator("#desk .shortcuts-popover");
   await expect(list).toBeVisible();
   await expect(list.locator(".shortcuts-filter")).toBeFocused();
   await page.keyboard.type("term");
-  // The plugin first, its name starting so; then its commands, a word of whose names does.
+  // The app first, its name starting so; then its commands, a word of whose names does.
   await expect(list.locator(".shortcuts-choice .pop-text")).toHaveText([
     "Terminal",
     "Focus the terminal",
     "New terminal",
   ]);
   await page.keyboard.press("Enter");
-  await expect(shortcut(page, "plugin:endue.terminal")).toHaveAttribute("aria-label", "Terminal");
+  await expect(shortcut(page, "app:endue.terminal")).toHaveAttribute("aria-label", "Terminal");
   await page.keyboard.press("Escape");
   await expect(list).toBeHidden();
   await expect(bar(page).locator('[data-key="shortcuts-add"]')).toBeFocused();
 
-  await shortcut(page, "plugin:endue.terminal").click();
+  await shortcut(page, "app:endue.terminal").click();
   await expect(page.locator('section.surface[data-surface="endue.terminal"]')).toBeVisible();
 
   await page.reload();
@@ -107,12 +107,12 @@ test("the + puts a plugin on the bar, its button opens it, and the bar keeps it 
     await bar(page)
       .locator(".shortcut")
       .evaluateAll((all) => all.map((el) => el.getAttribute("data-shortcut"))),
-  ).toEqual(["command:desk.palette.open", "plugin:endue.terminal"]);
+  ).toEqual(["command:desk.palette.open", "app:endue.terminal"]);
 
   // Its menu takes it off.
-  await shortcut(page, "plugin:endue.terminal").click({ button: "right" });
+  await shortcut(page, "app:endue.terminal").click({ button: "right" });
   await page.locator('#desk .shortcut-menu [data-key="shortcut-menu-remove"]').click();
-  await expect(shortcut(page, "plugin:endue.terminal")).toHaveCount(0);
+  await expect(shortcut(page, "app:endue.terminal")).toHaveCount(0);
   await expect(page.locator("#desk .shortcut-menu")).toHaveCount(0);
 });
 
@@ -126,7 +126,7 @@ test("goes past the left edge with the agent bar while a window fills the app", 
     await window.__shell.wm.session({
       1: {
         surfaces: [
-          { id: "notes", plugin: "endue.shell", x: 600, y: 300, w: 420, h: 320, pinned: false },
+          { id: "notes", app: "endue.shell", x: 600, y: 300, w: 420, h: 320, pinned: false },
         ],
         eris: null,
         rail: { visible: true },

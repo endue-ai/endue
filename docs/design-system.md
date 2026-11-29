@@ -1,9 +1,9 @@
 # Desk design system
 
-Desk keeps its design system in this repository. The shell and sandboxed plugin pages use the same
-layers: **theme tokens → component tokens → components → plugin layout**. A theme replaces values in
-the first layer; a design system decides the second, what each component is made of (ADR 0090). A
-plugin needs neither separate light and dark CSS nor its own button styles.
+Desk keeps its design system in this repository. The shell and sandboxed app pages use the same
+layers: **theme tokens → component tokens → components → app layout**. A theme replaces values in
+the first layer; a design system decides the second, what each component is made of (ADR 0090). An
+app needs neither separate light and dark CSS nor its own button styles.
 
 The defaults are the endue design system of [endue.ai/design](https://endue.ai/design), the one every
 endue product shares (ADR 0265): the themes Ink (light) and Stone (dark), its components and its rules.
@@ -49,16 +49,16 @@ placeholder is an example, never the label. The name is always lowercase "endue"
 | Layer | Source | Use |
 | --- | --- | --- |
 | Semantic colors and scale | `packages/ui/src/tokens.ts` | DOM-free `tokens`, `colors`, `scale`, `cssVariables` |
-| Generated defaults | `packages/ui/src/tokens.css` | Shell import and `/_desk/tokens.css` in plugin pages |
+| Generated defaults | `packages/ui/src/tokens.css` | Shell import and `/_desk/tokens.css` in app pages |
 | Base and kit | `packages/ui/src/base.css` | `/_desk/base.css`, after the default tokens |
 | Page patterns | `packages/ui/src/patterns.css` | Joined to the end of `/_desk/base.css` (`src/sheets.ts`) |
 | Interactive elements | `packages/ui/src/elements/` | `@endue-ai/ui` via `/_desk/ui.js` in a frame |
-| Default theme | `plugins/theme/plugin.json` | Light, dark and high-contrast color contributions |
+| Default theme | `apps/theme/app.json` | Light, dark and high-contrast color contributions |
 
 Run `just build-ui` after changing token values. It builds the served assets and refreshes the
 committed default sheet; a unit test rejects drift. The runtime applies the resolved theme as inline
 custom properties to the shell and each frame, overriding the sheet. The SDK also exposes `ctx.theme`
-and its changes. No plugin needs to copy literal colors into its stylesheet.
+and its changes. No app needs to copy literal colors into its stylesheet.
 
 ```html
 <link rel="stylesheet" href="/_desk/tokens.css" />
@@ -75,7 +75,7 @@ and its changes. No plugin needs to copy literal colors into its stylesheet.
 <main class="desk-pane"></main>
 ```
 
-`examples/plugin-hello-ui` is the minimal working example; `plugins/notes` shows a native text editor
+`examples/app-hello-ui` is the minimal working example; `apps/notes` shows a native text editor
 using the same sheets. A standalone page can use the built `tokens.css`, `base.css` and `ui.js` from
 `packages/ui/dist` with relative URLs. `ui.iife.js` is available for classic-script pages.
 
@@ -117,8 +117,8 @@ must check their own pairs in both schemes. Status needs a label or icon as well
 - Tracking and easing: `--desk-tracking` (body letter spacing, `0em`) and `--desk-easing` (the curve the
   motion tokens move along).
 
-The shell's existing unprefixed scale names alias these tokens. Plugin frames use the prefixed names.
-A theme plugin's type, shape and motion layers retune the scale through presets (below), so a page that
+The shell's existing unprefixed scale names alias these tokens. App frames use the prefixed names.
+A theme app's type, shape and motion layers retune the scale through presets (below), so a page that
 reads the tokens follows a theme's typeface, corners, density and motion without knowing it.
 
 ## Material, backdrop and terminal
@@ -138,7 +138,7 @@ At their defaults these tokens change nothing on screen.
 
 ## Choosing a theme
 
-A theme is a plugin of kind `theme` (`specs/plugin/v0/README.md`, ADR 0056, ADR 0057): six layers of
+A theme is an app of kind `theme` (`specs/app/v0/README.md`, ADR 0056, ADR 0057): six layers of
 values and its font and image files, no code. The setting `desk.theme.active` names the one in force
 (empty for the endue theme); installing a theme does not apply it. The theme studio, a system window
 of the shell (`desk.theme.studio`, or the palette button at the top right), lists the endue theme and
@@ -158,8 +158,8 @@ previewed on the whole desk through the gate with its fixes listed, and then app
 `local.` theme whose `origin.prompt` holds the sentences), refined with another sentence over it, tuned in
 the editor or discarded. Offline or out of credits Describe says so and Generate is off; the gallery
 and the editor keep working. The commands `desk.theme.use`
-(with `{ "id": "<theme plugin>" }`) and `desk.theme.default` change it too, a profile or `init.yaml`
-can carry it, and the choice comes back with the session. The runtime resolves the tokens in this order: the built-in tokens, the policy plugins'
+(with `{ "id": "<theme app>" }`) and `desk.theme.default` change it too, a profile or `init.yaml`
+can carry it, and the choice comes back with the session. The runtime resolves the tokens in this order: the built-in tokens, the policy apps'
 `contributes.themes` for the scheme (and their high-contrast layers), the active theme for the scheme,
 then high contrast and reduced motion.
 
@@ -182,13 +182,13 @@ The runtime loads a theme's fonts as `FontFace` in the shell, and the SDK does i
 
 ## Contributing tokens
 
-A policy plugin's `contributes.themes` entries always layer under the active theme: the shell's own
-tokens come this way. Use them for tokens a plugin adds, not for a theme people choose. Tokens are camelCase in manifests:
+A policy app's `contributes.themes` entries always layer under the active theme: the shell's own
+tokens come this way. Use them for tokens an app adds, not for a theme people choose. Tokens are camelCase in manifests:
 `primaryForeground` becomes `--desk-primary-foreground`, `space3` becomes `--desk-space-3`.
 Unsplit numeric names such as `--desk-space3` remain aliases for existing custom-token consumers.
 Themes for the current scheme layer in contribution order; high-contrast entries layer last when
 high contrast is active. A later theme may override one role or the full color set. No new settings
-format, custom CSS injection or plugin permission is needed.
+format, custom CSS injection or app permission is needed.
 
 ```json
 {
@@ -220,7 +220,7 @@ means the brand fill, while the web product's accent means a hover surface: do n
 ## Theme conformance
 
 A theme is the design system's values, so every UI reads colour, font family, text size, corner radius
-and duration from `--desk-*` tokens only: the shell, `@endue-ai/ui`, the examples and every plugin page,
+and duration from `--desk-*` tokens only: the shell, `@endue-ai/ui`, the examples and every app page,
 in stylesheets, `<style>` blocks, `style=""` attributes and the strings scripts paint with (canvas too;
 read a token with `getComputedStyle(document.documentElement).getPropertyValue("--desk-chart-1")`).
 Derived values stay token-based: `color-mix(in srgb, var(--desk-text) 8%, transparent)`,
@@ -237,14 +237,14 @@ a box that draws its own bars with `::-webkit-scrollbar` sets `scrollbar-color: 
 `theme: content` mark. The lint's `scheme` rule holds this, and a page without the sheet.
 
 `node scripts/ui-lint.mjs` checks this in `just check` as a ratchet. `scripts/ui-lint-baseline/<target>.json`
-holds the literals a plugin (or `_runtime`, `_ui`, `_examples`) may still have; more fail, fewer are
+holds the literals an app (or `_runtime`, `_ui`, `_examples`) may still have; more fail, fewer are
 reported until `node scripts/ui-lint.mjs --update` lowers the baseline (or deletes it at zero). `--list` names each
-literal. A plugin with no baseline keeps a `tests/theme.test.ts` that expects `lintPlugin("<folder>")` to
+literal. An app with no baseline keeps a `tests/theme.test.ts` that expects `lintApp("<folder>")` to
 be empty. The design behind it is `docs/ko/theme-requirements.md` (TP) and ADR 0056.
 
 ## Design systems and components
 
-A design system is a plugin of kind `design-system` (`specs/plugin/v0/design-system.schema.json`,
+A design system is an app of kind `design-system` (`specs/app/v0/design-system.schema.json`,
 ADR 0090): for each component of the catalogue (`@endue-ai/ui/design`), named options, no values and no
 code. `desk.design.active` names the one in force (empty for the endue design system, endue.ai/design's
 look); a theme and a design system are chosen apart and go together in any combination.
@@ -272,8 +272,8 @@ Every control is a component, drawn one of three ways that read the same compone
 
 | Where | Components |
 | --- | --- |
-| Plugin pages, elements | `<desk-button>` (variant `primary`, `danger` or `quiet`), `<desk-input>`, `<desk-list>`, `<desk-menu>`, `<desk-dialog>`, `<desk-toast>`, `<desk-table>`, `<desk-card>`, `<desk-progress>` |
-| Plugin pages, `base.css` kit | `.desk-btn` (+ `-primary`, `-danger`, `-quiet`), `.desk-icon-btn`, `.desk-field`, `.desk-check`, `.desk-tabs` / `.desk-tab`, `.desk-card`, `.desk-row`, `.desk-menu`, `.desk-dialog`, `.desk-scrim`, `.desk-badge`, `.desk-tooltip`, `.desk-table`, `.desk-progress` |
+| App pages, elements | `<desk-button>` (variant `primary`, `danger` or `quiet`), `<desk-input>`, `<desk-list>`, `<desk-menu>`, `<desk-dialog>`, `<desk-toast>`, `<desk-table>`, `<desk-card>`, `<desk-progress>` |
+| App pages, `base.css` kit | `.desk-btn` (+ `-primary`, `-danger`, `-quiet`), `.desk-icon-btn`, `.desk-field`, `.desk-check`, `.desk-tabs` / `.desk-tab`, `.desk-card`, `.desk-row`, `.desk-menu`, `.desk-dialog`, `.desk-scrim`, `.desk-badge`, `.desk-tooltip`, `.desk-table`, `.desk-progress` |
 | The shell (`shell/kit.css`) | `.btn` (+ `-primary`, `-outline`, `-danger`), `.icon-button`, `.input`, `.segmented` / `.segment`, `.menu-item`, `.badge`, `.tooltip`, `.dialog`, `.scrim` |
 
 Choose the semantic variant (the main action is primary, a destructive one danger, a toolbar's quiet);
@@ -282,7 +282,7 @@ leave its look to the design system. `node scripts/ds-lint.mjs` (in `just check`
 `scripts/ds-lint-baseline/`; `ds: own` marks a control that draws a file's own content.
 
 The design system studio (`desk.design.studio`, or "Design systems" in the theme studio) lists the endue
-design system, the built-in ones (`plugins/design-*`), the person's own and installed ones as cards
+design system, the built-in ones (`apps/design-*`), the person's own and installed ones as cards
 drawn with their own component tokens: focus previews on the whole desk, Enter applies, Escape restores.
 "Tune a copy" edits every component's options with the desk previewing them and saves `local.<name>`;
 Describe sends one sentence to the brain (`propose_design_system`); Import and Export move `.desk-design`
@@ -353,7 +353,7 @@ re-announcing the entire page. Controls retain visible focus and work with keybo
 
 ## Validation
 
-Run `pnpm exec vitest run packages/ui packages/runtime/src/theme.test.ts plugins/theme`, `just check`,
+Run `pnpm exec vitest run packages/ui packages/runtime/src/theme.test.ts apps/theme`, `just check`,
 `just check-shell`, and `just test-e2e packages/runtime/e2e/design-system.spec.ts`. The browser test loads
 Notes with the served shared sheets and checks live light/dark and reduced-motion changes inside its
 sandbox. Use `just test-e2e` only: on macOS it runs the supported Linux container.

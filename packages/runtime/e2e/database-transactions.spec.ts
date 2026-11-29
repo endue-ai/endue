@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 // A PostgreSQL console holds a transaction open in Manual commit (PG-20), on the browser stub: the
-// fixture's connection `fixture-pg` (plugins/database/tests/fixtures-pg.ts) has a scripted server
+// fixture's connection `fixture-pg` (apps/database/tests/fixtures-pg.ts) has a scripted server
 // that fails `select 1/0`. Manual mode begins a transaction at the first run and keeps it for the
 // next; the header shows its statements beside Commit and Rollback; Rollback ends it; a failed
 // statement leaves only Rollback.
@@ -13,9 +13,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

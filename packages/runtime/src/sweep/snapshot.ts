@@ -11,7 +11,7 @@ import { type Box, type SweepContext, windowLines } from "./model";
 export interface Seen {
   id: string;
   title: string;
-  plugin: string;
+  app: string;
   /** Its box on screen, in CSS pixels from the desk's top left. */
   box: Box;
 }
@@ -63,7 +63,7 @@ export async function composeSnapshot(
   draw.fillStyle = background;
   draw.fillRect(0, 0, canvas.width, canvas.height);
   for (const window of windows) {
-    const shot = await bridge.snapshots?.window(window.plugin).catch(() => null);
+    const shot = await bridge.snapshots?.window(window.app).catch(() => null);
     if (!shot) continue;
     const image = await load(`data:image/png;base64,${shot.image}`).catch(() => undefined);
     if (!image) continue;

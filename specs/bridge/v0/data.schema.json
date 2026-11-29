@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/data.schema.json",
   "title": "endue bridge v0: data",
-  "description": "The desk's item index, which connectors fill and views, plugins, the CLI and agents read (ADR 0032). Every read carries a data:read scope and sees only the items its kinds and sources cover. There is no data:write: changes go through the connectors' commands.",
+  "description": "The desk's item index, which connectors fill and views, apps, the CLI and agents read (ADR 0032). Every read carries a data:read scope and sees only the items its kinds and sources cover. There is no data:write: changes go through the connectors' commands.",
   "$defs": {
     "DataQueryRequest": {
       "description": "Read one page of the items a query matches.",
@@ -20,7 +20,7 @@
       "type": "object",
       "properties": {
         "query": { "$ref": "../../item/v0/query.schema.json#/$defs/ItemQuery" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/DataReadPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/DataReadPermission" }
       },
       "required": ["query", "scope"],
       "additionalProperties": false
@@ -46,7 +46,7 @@
       "properties": {
         "source": { "$ref": "../../item/v0/item.schema.json#/$defs/ItemSource" },
         "id": { "$ref": "../../item/v0/item.schema.json#/$defs/ItemId" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/DataReadPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/DataReadPermission" }
       },
       "required": ["source", "id", "scope"],
       "additionalProperties": false
@@ -75,7 +75,7 @@
       "type": "object",
       "properties": {
         "query": { "$ref": "../../item/v0/query.schema.json#/$defs/ItemQuery" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/DataReadPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/DataReadPermission" }
       },
       "required": ["query", "scope"],
       "additionalProperties": false

@@ -1,4 +1,4 @@
-//! Publishing to `endue.social` (plugins/social) with what can go wrong on the way: a picture from
+//! Publishing to `endue.social` (apps/social) with what can go wrong on the way: a picture from
 //! a file goes up once through the endue account, only when the caller may read it and it is within
 //! its size, and without where it was taken unless a person keeps it; an answer lost twice says the
 //! post may be up.
@@ -30,7 +30,7 @@ fn connected(tag: &str) -> (FakePlatform, Desk, String, String) {
     let fake = FakePlatform::start();
     let ig = connector(&fake, "instagram", "Studio on Instagram", &TOOLS);
     let rd = connector(&fake, "reddit", "Studio on Reddit", &TOOLS);
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins/social/plugin.json");
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/social/app.json");
     let manifest: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
     let desk = desk_with(tag, &fake, "social", &manifest);
     turn_on(&desk);

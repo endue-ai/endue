@@ -1,7 +1,7 @@
 //! The files an endue action sends (specs/connector/v0 README, endue binding, `{ file }`). A
 //! `{ file }` argument holds a path, or objects with `path`: each file the caller may read is checked
 //! (a picture or a video endue AI takes, within its size), its location taken out unless a person's
-//! plugin keeps it, uploaded with the desk's key and named by the `media_id` endue AI answers. The
+//! app keeps it, uploaded with the desk's key and named by the `media_id` endue AI answers. The
 //! same bytes are uploaded once per key while their id has an hour left, so one picture published to
 //! several accounts goes up once, and another endue account uploads its own.
 
@@ -102,7 +102,7 @@ impl Core {
     }
 
     /// The `media_id` of the file at `path`, uploaded unless the same bytes went up lately. Only a
-    /// person's plugin keeps the location: an agent's never does.
+    /// person's app keeps the location: an agent's never does.
     fn endue_upload(
         &self,
         caller: &str,

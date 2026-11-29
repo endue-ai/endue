@@ -18,7 +18,7 @@ async function load(page: Page): Promise<void> {
   await page.goto("/views.html?propose=1");
   await page.waitForFunction(() => window.__views !== undefined);
   await page.evaluate(() => window.__views.ready);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   for (const id of ["desk.propose", "desk.universal.preview", "desk.universal.build"])
     await expect
       .poll(() => page.evaluate((c) => window.__desk.runtime.commands.has(c), id))

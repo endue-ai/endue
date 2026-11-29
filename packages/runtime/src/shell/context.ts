@@ -2,7 +2,7 @@ import type { BrainTurnReason } from "../bridge/types";
 import type { ErisState } from "../eris/states";
 import type { TurnHandle } from "../eris/turn";
 import type { Platform } from "../input";
-import type { PluginWindows } from "../surface/host";
+import type { AppWindows } from "../surface/host";
 import type { WindowDocs } from "../surface/window-docs";
 import type { HeldWindows, WindowManagerHost } from "../wm/host";
 import type { Ctx } from "./actions";
@@ -20,8 +20,8 @@ export interface ShellCtx extends Ctx {
   platform: Platform;
   /** The first key bound to a command, as people read it on this platform. */
   keyOf(command: string): string | undefined;
-  /** The plugin surfaces the runtime handed to the shell's windows (ADR 0040). */
-  windows: PluginWindows;
+  /** The app surfaces the runtime handed to the shell's windows (ADR 0040). */
+  windows: AppWindows;
   /** The host that runs the window manager's gestures and commands (the compositor, ADR 0153). */
   wm: WindowManagerHost;
   /** Where the page lays out the window the host's gesture holds. */

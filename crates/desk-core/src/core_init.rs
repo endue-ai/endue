@@ -1,4 +1,4 @@
-//! The init side of `Core`: init.yaml read at start, the plugin setup it asks for, and its sync
+//! The init side of `Core`: init.yaml read at start, the app setup it asks for, and its sync
 //! through endue.
 
 use std::path::{Path, PathBuf};
@@ -12,7 +12,7 @@ use crate::sync::{Keep, SyncError, SyncOutcome, SyncRemote, Syncer, lock};
 
 impl Core {
     /// Read the setup from `path` (init.yaml), writing the template there when there is none. Call it
-    /// before installing plugins: the plugins it disables start disabled.
+    /// before installing apps: the apps it disables start disabled.
     pub fn with_init_file(self, path: PathBuf) -> Self {
         *self.init_file() = InitFile::open(path);
         self
@@ -40,7 +40,7 @@ impl Core {
     }
 
     /// Read init.yaml again, then push it to endue, pull endue's copy, or report a conflict. A pulled
-    /// copy is in force at once; the plugins it disables start disabled from the next start.
+    /// copy is in force at once; the apps it disables start disabled from the next start.
     pub fn sync_init(&self) -> Result<SyncOutcome, SyncError> {
         let syncer = self.syncer()?;
         syncer.sync(&self.init)
@@ -87,13 +87,13 @@ impl Core {
         json(answer)
     }
 
-    pub(crate) fn init_disables(&self, plugin: &str) -> bool {
+    pub(crate) fn init_disables(&self, app: &str) -> bool {
         self.init_file()
             .init()
-            .plugins
+            .apps
             .disabled
             .iter()
-            .any(|id| id == plugin)
+            .any(|id| id == app)
     }
 
     /// The syncer, once init.yaml (read again now) turns sync on.

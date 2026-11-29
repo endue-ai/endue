@@ -14,7 +14,7 @@ const MAX_KEPT = 256;
 
 function refuseAgents(caller: string | undefined) {
   if (caller?.startsWith("agent:"))
-    throw new StubError("permission_denied", "agents reach databases through the plugin");
+    throw new StubError("permission_denied", "agents reach databases through the app");
 }
 
 export function stubDbPasswords() {

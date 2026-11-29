@@ -1,9 +1,9 @@
 [workspace]
 resolver = "3"
 # The compatibility crates use the same lockfile and can run their own tests.
-members = ["crates/desk-*", "crates/compat/*", "apps/desk/shell", "examples/plugin-native-wgpu"]
+members = ["crates/desk-*", "crates/compat/*", "desktop/desk/shell", "examples/app-native-wgpu"]
 # The shell downloads and builds CEF, so day-to-day commands skip it; `just check-shell` covers it.
-default-members = ["crates/desk-*", "examples/plugin-native-wgpu"]
+default-members = ["crates/desk-*", "examples/app-native-wgpu"]
 
 [workspace.package]
 version = "0.0.0"
@@ -25,7 +25,7 @@ desk-index = { path = "crates/desk-index" }
 desk-memory = { path = "crates/desk-memory" }
 desk-pg = { path = "crates/desk-pg" }
 desk-ssh = { path = "crates/desk-ssh" }
-desk-plugin-host = { path = "crates/desk-plugin-host" }
+desk-app-host = { path = "crates/desk-app-host" }
 desk-compositor = { path = "crates/desk-compositor" }
 desk-surface = { path = "crates/desk-surface" }
 desk-sys = { path = "crates/desk-sys" }
@@ -72,7 +72,7 @@ todo = "deny"
 
 # `just dev` runs the dev build, whose compositor, window manager and text layout lay the scene out
 # every frame a window moves. Unoptimized, one layout of a 13-window desk took 3.4 to 3.7 ms (p50) of
-# the main thread against 0.2 ms optimized (`apps/desk/shell/src/compositor_window/draw_cost_tests.rs`,
+# the main thread against 0.2 ms optimized (`desktop/desk/shell/src/compositor_window/draw_cost_tests.rs`,
 # 2026-11-13): the desk's crates build at opt-level 1 (0.23 to 0.29 ms) and their dependencies at 2,
 # debug assertions and overflow checks still on. A rebuild after an edit took about 2 s either way;
 # the dependencies' first build takes longer.

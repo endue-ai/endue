@@ -1,10 +1,10 @@
-//! What a plugin's manifest asks of its window (`SurfaceWindow` in `specs/plugin/v0`, ADR 0226): the
+//! What an app's manifest asks of its window (`SurfaceWindow` in `specs/app/v0`, ADR 0226): the
 //! size it first opens with, the smallest the person can make it, and whether the person can
-//! resize it at all. The runtime hands them over with the plugin's surface (`Edit::Adopt`), so a
-//! window of one plugin has them on the canvas; the shell reads the same manifest for the window
-//! out of it. They are sizes of the plugin's page: on the canvas the window is its title bar and
+//! resize it at all. The runtime hands them over with the app's surface (`Edit::Adopt`), so a
+//! window of one app has them on the canvas; the shell reads the same manifest for the window
+//! out of it. They are sizes of the app's page: on the canvas the window is its title bar and
 //! border larger. Hints only: a place a profile or a session saved, a fill, a snap and tile size the
-//! window as they always did, and a window follows the hints of the plugin the tab it shows shows.
+//! window as they always did, and a window follows the hints of the app the tab it shows shows.
 
 use serde::{Deserialize, Serialize};
 
@@ -12,7 +12,7 @@ use crate::desk::Desk;
 use crate::host::{BORDER, TITLE};
 use crate::types::{Placement, Rect, Size};
 
-/// A plugin's window hints, as sizes of its page.
+/// An app's window hints, as sizes of its page.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct WindowHints {
     /// The page the first time the window opens; `None`: its slot's.
@@ -59,22 +59,22 @@ impl WindowHints {
 }
 
 impl Desk {
-    /// The runtime handed plugin `id`'s surface over with these hints (after `adopt`).
+    /// The runtime handed app `id`'s surface over with these hints (after `adopt`).
     pub fn hint(&mut self, id: &str, hints: Option<WindowHints>) {
         if let Some(a) = self.adopted.iter_mut().find(|a| a.id == id) {
             a.hints = hints;
         }
     }
 
-    /// The hints window `p` has: its plugin's, while it shows that plugin's surface and nothing
+    /// The hints window `p` has: its app's, while it shows that app's surface and nothing
     /// else.
     pub fn hints_of(&self, p: &Placement) -> Option<WindowHints> {
         let shown = self.resolve(p, &p.shown().view);
-        let plugin = shown.strip_prefix(crate::placed::PLUGIN_VIEW)?;
-        self.adopted.iter().find(|a| a.id == plugin)?.hints
+        let app = shown.strip_prefix(crate::placed::APP_VIEW)?;
+        self.adopted.iter().find(|a| a.id == app)?.hints
     }
 
-    /// The smallest window `p` gets: any window's (`MIN`), or its plugin's hint when that is
+    /// The smallest window `p` gets: any window's (`MIN`), or its app's hint when that is
     /// larger.
     pub fn least_of(&self, p: &Placement) -> Size {
         let least = crate::geometry::MIN;

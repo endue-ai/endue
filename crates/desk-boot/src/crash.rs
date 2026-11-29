@@ -1,7 +1,7 @@
 //! Crash reports (#322): the panic hook from desk-crash, installed before anything else runs, and
 //! what the shell's window asks for. `desk_crash` ([`Crash::record`]) writes a report for an uncaught error in
-//! the window; `take_last_crash` hands the next start the newest report not shown yet. The plugins in
-//! a report are the ones on, refreshed after start and on every plugin.changed. A run that ended
+//! the window; `take_last_crash` hands the next start the newest report not shown yet. The apps in
+//! a report are the ones on, refreshed after start and on every app.changed. A run that ended
 //! without quitting gets its `exit` report from the next start ([`Crash::ended_unclean`], ADR 0187).
 //! `DESK_E2E_PANIC=1` panics right after the ready line, so a live check can force a report on any
 //! build.
@@ -31,30 +31,30 @@ pub fn install(version: &str, data: &Path, home: Option<&Path>) -> Crash {
     }
 }
 
-/// The plugins that are on, as a report names them.
-pub fn note_plugins(core: &Core, context: &Context) {
+/// The apps that are on, as a report names them.
+pub fn note_apps(core: &Core, context: &Context) {
     let on = core
-        .plugins()
+        .apps()
         .into_iter()
-        .filter(|plugin| plugin.enabled)
-        .map(|plugin| plugin.id)
+        .filter(|app| app.enabled)
+        .map(|app| app.id)
         .collect();
-    context.set_plugins(on);
+    context.set_apps(on);
 }
 
-/// Note the plugins again on every plugin.changed, on a thread of its own, for the life of the app.
-pub fn follow_plugins(core: &Arc<Core>, context: Arc<Context>) {
+/// Note the apps again on every app.changed, on a thread of its own, for the life of the app.
+pub fn follow_apps(core: &Arc<Core>, context: Arc<Context>) {
     let events = core.events().subscribe();
     let core = Arc::downgrade(core);
     let _ = std::thread::Builder::new()
-        .name("desk-crash-plugins".to_owned())
+        .name("desk-crash-apps".to_owned())
         .spawn(move || {
             while let Ok(event) = events.recv() {
-                if !matches!(event, BridgeEvent::PluginChanged(_)) {
+                if !matches!(event, BridgeEvent::AppChanged(_)) {
                     continue;
                 }
                 let Some(core) = core.upgrade() else { return };
-                note_plugins(&core, &context);
+                note_apps(&core, &context);
             }
         });
 }

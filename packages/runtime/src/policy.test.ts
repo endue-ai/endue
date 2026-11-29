@@ -1,13 +1,13 @@
-import type { PluginContributes, PluginInfo } from "@endue-ai/bridge";
+import type { AppContributes, AppInfo } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { collect, globMatch, layers } from "./policy";
 import { Settings } from "./settings";
 
-export function plugin(
+export function app(
   id: string,
-  contributes: PluginContributes,
-  options: Partial<PluginInfo> & { kind?: "ui" | "policy" } = {},
-): PluginInfo {
+  contributes: AppContributes,
+  options: Partial<AppInfo> & { kind?: "ui" | "policy" } = {},
+): AppInfo {
   const { kind = "policy", ...info } = options;
   return {
     id,
@@ -27,21 +27,21 @@ export function plugin(
 }
 
 describe("layers", () => {
-  it("puts built-in desk.* policy plugins first, then the rest as listed", () => {
+  it("puts built-in desk.* policy apps first, then the rest as listed", () => {
     const order = layers([
-      plugin("example.notes", {}),
-      plugin("desk.theme", {}),
-      plugin("desk.keys", {}),
-      plugin("desk.extra", {}, { builtIn: false }),
+      app("example.notes", {}),
+      app("desk.theme", {}),
+      app("desk.keys", {}),
+      app("desk.extra", {}, { builtIn: false }),
     ]).map((p) => p.id);
     expect(order).toEqual(["desk.keys", "desk.theme", "example.notes", "desk.extra"]);
   });
 
-  it("leaves out disabled and failed plugins", () => {
+  it("leaves out disabled and failed apps", () => {
     const order = layers([
-      plugin("desk.keys", {}, { enabled: false }),
-      plugin("desk.theme", {}, { status: "failed" }),
-      plugin("example.on", {}),
+      app("desk.keys", {}, { enabled: false }),
+      app("desk.theme", {}, { status: "failed" }),
+      app("example.on", {}),
     ]).map((p) => p.id);
     expect(order).toEqual(["example.on"]);
   });
@@ -50,14 +50,14 @@ describe("layers", () => {
 describe("collect", () => {
   it("keeps keys in layer order and asks later display and file rules first", () => {
     const policy = collect([
-      plugin("example.notes", {
+      app("example.notes", {
         keys: [{ key: "Mod+W", command: "" }],
-        display: [{ match: { plugin: "example.notes" }, area: "right" }],
-        files: [{ pattern: "*.md", plugin: "example.notes" }],
+        display: [{ match: { app: "example.notes" }, area: "right" }],
+        files: [{ pattern: "*.md", app: "example.notes" }],
       }),
-      plugin("desk.keys", { keys: [{ key: "Mod+W", command: "desk.buffers.close" }] }),
-      plugin("desk.display", { display: [{ match: {}, area: "center" }] }),
-      plugin("desk.files", { files: [{ pattern: "*", plugin: "desk.files" }] }),
+      app("desk.keys", { keys: [{ key: "Mod+W", command: "desk.buffers.close" }] }),
+      app("desk.display", { display: [{ match: {}, area: "center" }] }),
+      app("desk.files", { files: [{ pattern: "*", app: "desk.files" }] }),
     ]);
     expect(policy.keys.map((k) => [k.owner, k.command])).toEqual([
       ["desk.keys", "desk.buffers.close"],
@@ -67,11 +67,11 @@ describe("collect", () => {
     expect(policy.files.map((f) => f.pattern)).toEqual(["*.md", "*"]);
   });
 
-  it("counts an off autoload plugin's file openers in its layer, and nothing else of it", () => {
-    const sheets = plugin(
+  it("counts an off autoload app's file openers in its layer, and nothing else of it", () => {
+    const sheets = app(
       "example.sheets",
       {
-        files: [{ pattern: "*.csv", plugin: "example.sheets" }],
+        files: [{ pattern: "*.csv", app: "example.sheets" }],
         commands: [{ id: "example.sheets.find", title: "Find" }],
         settings: { "example.sheets.encoding": { kind: "string", default: "auto" } },
       },
@@ -79,12 +79,12 @@ describe("collect", () => {
     );
     if (sheets.manifest) sheets.manifest.autoload = true;
     const policy = collect([
-      plugin("desk.files", { files: [{ pattern: "*", plugin: "desk.files" }] }),
+      app("desk.files", { files: [{ pattern: "*", app: "desk.files" }] }),
       sheets,
-      plugin("example.mine", { files: [{ pattern: "*.csv", plugin: "example.mine" }] }),
-      plugin(
+      app("example.mine", { files: [{ pattern: "*.csv", app: "example.mine" }] }),
+      app(
         "example.off",
-        { files: [{ pattern: "*.txt", plugin: "example.off" }] },
+        { files: [{ pattern: "*.txt", app: "example.off" }] },
         {
           enabled: false,
         },
@@ -95,14 +95,14 @@ describe("collect", () => {
       "example.sheets",
       "desk.files",
     ]);
-    expect(policy.plugins).toEqual(["desk.files", "example.mine"]);
+    expect(policy.apps).toEqual(["desk.files", "example.mine"]);
     expect(policy.commands).toEqual([]);
     expect(policy.settings).toEqual({});
   });
 
-  it("drops commands, settings and themes outside the plugin's own id", () => {
+  it("drops commands, settings and themes outside the app's own id", () => {
     const policy = collect([
-      plugin(
+      app(
         "example.notes",
         {
           commands: [
@@ -124,20 +124,20 @@ describe("collect", () => {
     expect(policy.ignored).toHaveLength(3);
   });
 
-  it("collects palette providers in layer order and ignores one whose command is outside its plugin", () => {
+  it("collects palette providers in layer order and ignores one whose command is outside its app", () => {
     const policy = collect([
-      plugin("example.files", {
+      app("example.files", {
         paletteProviders: [
           { command: "example.files.find", title: "Files" },
           { command: "desk.palette.items", title: "Steal the items" },
         ],
       }),
-      plugin(
+      app(
         "desk.palette",
         { paletteProviders: [{ command: "desk.palette.items", title: "Items" }] },
         { kind: "ui" },
       ),
-      plugin(
+      app(
         "example.off",
         { paletteProviders: [{ command: "example.off.find", title: "Off" }] },
         {
@@ -156,8 +156,8 @@ describe("collect", () => {
 
   it("lets a later layer's profile replace an earlier one of the same id", () => {
     const policy = collect([
-      plugin("example.focus", { profiles: [{ id: "focus", name: "Deep focus" }] }),
-      plugin("desk.profiles", {
+      app("example.focus", { profiles: [{ id: "focus", name: "Deep focus" }] }),
+      app("desk.profiles", {
         profiles: [
           { id: "default", name: "Default" },
           { id: "focus", name: "Focus" },
@@ -227,7 +227,7 @@ describe("Settings", () => {
 });
 
 describe("installed themes", () => {
-  const themePlugin = (id: string, info: Partial<PluginInfo> = {}): PluginInfo => ({
+  const themeApp = (id: string, info: Partial<AppInfo> = {}): AppInfo => ({
     id,
     status: "ready",
     enabled: true,
@@ -245,7 +245,7 @@ describe("installed themes", () => {
   });
 
   it("are listed for desk.theme.active to pick, with their revision, and contribute nothing", () => {
-    const set = collect([plugin("desk.theme", {}), themePlugin("example.paper")]);
+    const set = collect([app("desk.theme", {}), themeApp("example.paper")]);
     expect(set.installedThemes).toEqual([
       {
         id: "example.paper",
@@ -259,7 +259,7 @@ describe("installed themes", () => {
   });
 
   it("leave out a theme that failed validation", () => {
-    const failed = themePlugin("example.broken", { status: "failed" });
+    const failed = themeApp("example.broken", { status: "failed" });
     expect(collect([failed]).installedThemes).toEqual([]);
   });
 });

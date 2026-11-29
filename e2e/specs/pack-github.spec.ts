@@ -12,11 +12,11 @@ import { type Desk, deskNow, run } from "../support/windows";
 
 interface Stats {
   system: {
-    /** The system layer back to front: the page's own plugin surfaces by plugin, its page as desk. */
+    /** The system layer back to front: the page's own app surfaces by app, its page as desk. */
     order: string[];
     /** The desk page's parts drawn whole above every window. */
     parts: string[];
-    plugins: Array<{ plugin: string; shown: boolean; layer: string }>;
+    apps: Array<{ app: string; shown: boolean; layer: string }>;
   };
 }
 
@@ -95,7 +95,7 @@ describe("Set up GitHub: the token form in front, and Undo takes Apply back (#16
     const { system } = await stats();
     // The desk's page is the front of the system layer, and no overlay is shown over it.
     expect(system.order.at(-1)).toBe("desk");
-    expect(system.plugins.filter((p) => p.layer === "overlay" && p.shown)).toEqual([]);
+    expect(system.apps.filter((p) => p.layer === "overlay" && p.shown)).toEqual([]);
     // The token form is GitHub's, first in the list.
     expect(
       await browser.execute(

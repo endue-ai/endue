@@ -2,7 +2,7 @@
 //! lease, offers the caller's tool with toolChoice naming it, hands the tool call's arguments back as
 //! `structured` to the caller only, never runs the tool and releases the lease. It needs brain:ask,
 //! which brain:converse does not stand in for, and an unreachable brain gives brain.say's offline
-//! turn. brain-echo's propose_theme answers pass specs/plugin/v0/theme.schema.json.
+//! turn. brain-echo's propose_theme answers pass specs/app/v0/theme.schema.json.
 
 mod common;
 
@@ -29,7 +29,7 @@ use serde_json::{Value, json};
 const DESK: &str = "desk";
 const ERIS: &str = "endue.eris";
 const STUDIO: &str = "endue.studio";
-const THEME: &str = "https://endue.ai/specs/plugin/v0/theme.schema.json#/$defs/ThemePackage";
+const THEME: &str = "https://endue.ai/specs/app/v0/theme.schema.json#/$defs/ThemePackage";
 
 /// brain-echo, with every call the core makes written down.
 struct Recorder {
@@ -214,7 +214,7 @@ fn theme_validator() -> &'static jsonschema::Validator {
     })
 }
 
-/// A theme block that passes specs/plugin/v0/theme.schema.json, with a name and a description.
+/// A theme block that passes specs/app/v0/theme.schema.json, with a name and a description.
 fn assert_theme(answer: &Value) -> &Value {
     let errors: Vec<String> = theme_validator()
         .iter_errors(&answer["theme"])

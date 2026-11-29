@@ -20,7 +20,7 @@ import { type BoardKey, boardText, boardWord } from "./board-copy";
 /** A line's state: on (solid), off (dashed), a problem, or not read by the desk (dashed, muted). */
 export type LineState = "on" | "off" | "bad" | "unknown";
 
-/** Something a row offers: it opens a part of the agent's Studio in the Agents plugin. */
+/** Something a row offers: it opens a part of the agent's Studio in the Agents app. */
 export interface RowAction {
   key: string;
   label: string;

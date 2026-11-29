@@ -1,7 +1,7 @@
-//! Native plugins (#59, ADR 0154): kind `native` is a program per OS that the desk runs as a process
-//! of its own. The core decides whether a plugin may start and what starting it runs (`launch.rs`),
+//! Native apps (#59, ADR 0154): kind `native` is a program per OS that the desk runs as a process
+//! of its own. The core decides whether an app may start and what starting it runs (`launch.rs`),
 //! starts the process with its two connections and watches it end (`process.rs`), and serves its
-//! bridge connection on the wire of `desk.sock` with the plugin as the caller, whatever the process
+//! bridge connection on the wire of `desk.sock` with the app as the caller, whatever the process
 //! sends (`bridge.rs`), each event for it alone (`events.rs`). The surface connection is the
 //! shell's: it speaks `specs/surface` with the compositor.
 
@@ -22,7 +22,7 @@ pub use process::NativeProcess;
 
 pub(crate) use launch::problems;
 
-/// How a native plugin's process ended.
+/// How a native app's process ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Exit {
     /// It exited with this code.
@@ -31,7 +31,7 @@ pub enum Exit {
     Signal(i32),
 }
 
-/// A native plugin's process ended: how, and whether the desk had asked it to stop.
+/// A native app's process ended: how, and whether the desk had asked it to stop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Ended {
     pub exit: Exit,

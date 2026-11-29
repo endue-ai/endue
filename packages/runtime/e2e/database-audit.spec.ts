@@ -1,7 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// The agent audit in endue.database (plugins/database/ui/features/audit/) on the fixture's SQLite
-// connection `fixture` (plugins/database/tests/fixtures.ts: people Ada, Bob, Cy, Dee): a table's
+// The agent audit in endue.database (apps/database/ui/features/audit/) on the fixture's SQLite
+// connection `fixture` (apps/database/tests/fixtures.ts: people Ada, Bob, Cy, Dee): a table's
 // sample rows taken through the agents' tool land on the connection's audit list, a column marked
 // sensitive in the panel comes back masked in the next sample, and closing the connection to agents
 // shows in the panel. The desk runs the tool here, so it is the palette's call on the list.
@@ -15,9 +15,9 @@ const iframe = (page: Page) => page.locator(`${SURFACE} iframe`);
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   await expect(iframe(page)).toBeVisible();
   await iframe(page).evaluate((el, { width, height }) => {

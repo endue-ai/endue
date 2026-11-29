@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
-// Settings › Apps and General's generated rows: drawn from what plugins and the core declare
+// Settings › Apps and General's generated rows: drawn from what apps and the core declare
 // (`contributes.settings`), in force at once in the runtime's settings and kept in the preferences
 // record like the core settings (specs/runtime/v0/settings.md).
-import type { PluginManifest, SettingContribution } from "@endue-ai/bridge";
+import type { AppManifest, SettingContribution } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it } from "vitest";
 import { browserCore, memoryStore } from "../bridge/core";
 import { CORE_SETTINGS } from "../core/defaults";
 import { Preferences } from "../core/preferences";
 import { PolicyHub } from "../hub";
-import { coreSettings, declaredSearch, pluginSettings } from "./declared";
+import { appSettings, coreSettings, declaredSearch } from "./declared";
 import { findSections } from "./panels";
 
-const sample: PluginManifest = {
+const sample: AppManifest = {
   id: "endue.sample",
   name: "Sample",
   version: "1.0.0",
@@ -53,7 +53,7 @@ const sample: PluginManifest = {
     },
   },
 };
-const notify: PluginManifest = {
+const notify: AppManifest = {
   id: "desk.notify",
   name: "Notifications",
   version: "1.0.0",
@@ -69,7 +69,7 @@ const notify: PluginManifest = {
     },
   },
 };
-const off: PluginManifest = {
+const off: AppManifest = {
   id: "endue.off",
   name: "Off",
   version: "1.0.0",
@@ -83,7 +83,7 @@ afterEach(() => {
   for (const hub of hubs.splice(0)) hub.commands.dispose();
 });
 
-/** The runtime's start: init.yaml and the record read, then the plugins listed. */
+/** The runtime's start: init.yaml and the record read, then the apps listed. */
 async function setup(data: Record<string, unknown> = {}, init: Record<string, unknown> = {}) {
   const core = browserCore({
     manifests: [sample, notify, off],
@@ -95,7 +95,7 @@ async function setup(data: Record<string, unknown> = {}, init: Record<string, un
   hubs.push(hub);
   const preferences = new Preferences(hub.settings, core.client);
   await Promise.all([hub.readInit(core.client), preferences.load()]);
-  hub.apply(core.plugins);
+  hub.apply(core.apps);
   return { hub, preferences, data };
 }
 
@@ -117,11 +117,11 @@ function change(input: HTMLInputElement | HTMLSelectElement, value: string) {
 }
 
 describe("Settings, Apps", () => {
-  it("renders each enabled plugin's settings as controls with title and description", async () => {
+  it("renders each enabled app's settings as controls with title and description", async () => {
     const { hub, preferences } = await setup();
-    const el = shown(pluginSettings({ hub, preferences, language: "en" }));
-    const groups = [...el.querySelectorAll<HTMLElement>("[data-plugin]")];
-    expect(groups.map((g) => [g.dataset.plugin, g.querySelector("h3")?.textContent])).toEqual([
+    const el = shown(appSettings({ hub, preferences, language: "en" }));
+    const groups = [...el.querySelectorAll<HTMLElement>("[data-app]")];
+    expect(groups.map((g) => [g.dataset.app, g.querySelector("h3")?.textContent])).toEqual([
       ["desk.notify", "Notifications"],
       ["endue.sample", "Sample"],
     ]);
@@ -144,7 +144,7 @@ describe("Settings, Apps", () => {
     expect(week?.querySelector(".settings-row-label")?.getAttribute("title")).toBe(
       "endue.sample.week-start",
     );
-    // An index leads to each plugin's group.
+    // An index leads to each app's group.
     const jump = el.querySelector("nav.settings-jump");
     expect([...(jump?.querySelectorAll("button") ?? [])].map((b) => b.textContent)).toEqual([
       "Notifications",
@@ -171,27 +171,25 @@ describe("Settings, Apps", () => {
     const zoom = control<HTMLInputElement>(el, "endue.sample.zoom");
     expect([zoom.type, zoom.min, zoom.max, zoom.step]).toEqual(["number", "0.5", "3", "any"]);
     expect(control<HTMLInputElement>(el, "endue.sample.signature").type).toBe("text");
-    expect(el.querySelector('[data-plugin="endue.off"]')).toBeNull();
+    expect(el.querySelector('[data-app="endue.off"]')).toBeNull();
   });
 
-  it("leads to the window that turns plugins on and off, when there is one", async () => {
+  it("leads to the window that turns apps on and off, when there is one", async () => {
     const { hub, preferences } = await setup();
     let opened = 0;
-    const el = shown(
-      pluginSettings({ hub, preferences, language: "en", openPlugins: () => opened++ }),
-    );
-    const open = el.querySelector<HTMLButtonElement>('[data-key="settings-open-plugins"]');
+    const el = shown(appSettings({ hub, preferences, language: "en", openApps: () => opened++ }));
+    const open = el.querySelector<HTMLButtonElement>('[data-key="settings-open-apps"]');
     expect(open?.closest(".settings-row")?.textContent).toContain("Turn apps on or off");
     open?.click();
     expect(opened).toBe(1);
-    const without = shown(pluginSettings({ hub, preferences, language: "en" }));
-    expect(without.querySelector('[data-key="settings-open-plugins"]')).toBeNull();
+    const without = shown(appSettings({ hub, preferences, language: "en" }));
+    expect(without.querySelector('[data-key="settings-open-apps"]')).toBeNull();
   });
 
   it("an edit applies at once and survives a reload of the preferences", async () => {
     const init = { "desk.notify.history": 50 };
     const { hub, preferences, data } = await setup({}, init);
-    const el = shown(pluginSettings({ hub, preferences, language: "en" }));
+    const el = shown(appSettings({ hub, preferences, language: "en" }));
     change(control(el, "endue.sample.week-start"), "monday");
     expect(hub.settings.get("endue.sample.week-start")).toBe("monday");
     control<HTMLInputElement>(el, "endue.sample.reminders").click();
@@ -215,7 +213,7 @@ describe("Settings, Apps", () => {
     expect(reopened.hub.settings.get("endue.sample.reminders")).toBe(false);
     expect(reopened.hub.settings.get("desk.notify.history")).toBe(75);
     expect(reopened.hub.settings.get("desk.theme.scheme")).toBe("light");
-    const again = shown(pluginSettings({ ...reopened, language: "en" }));
+    const again = shown(appSettings({ ...reopened, language: "en" }));
     expect(control<HTMLSelectElement>(again, "endue.sample.week-start").value).toBe("monday");
     const history = again.querySelector('[data-setting="desk.notify.history"]');
     const reset = history?.querySelector<HTMLButtonElement>("button");
@@ -233,7 +231,7 @@ describe("Settings, Apps", () => {
 
   it("refuses values the declaration does not allow", async () => {
     const { hub, preferences, data } = await setup();
-    const el = shown(pluginSettings({ hub, preferences, language: "en" }));
+    const el = shown(appSettings({ hub, preferences, language: "en" }));
     const page = control<HTMLInputElement>(el, "endue.sample.page");
     for (const [key, value] of [
       ["endue.sample.page", "600"],
@@ -255,17 +253,17 @@ describe("Settings, Apps", () => {
     expect(hub.settings.get("endue.sample.page")).toBe(100);
   });
 
-  it("the window's search finds a plugin setting", async () => {
+  it("the window's search finds an app setting", async () => {
     const { hub, preferences } = await setup();
     const extra = declaredSearch(hub);
     for (const query of ["week start", "endue.sample.page", "reminder is due", "Sample"])
-      expect(findSections(query, extra)).toContain("plugins");
-    expect(findSections("week start")).not.toContain("plugins");
-    const el = pluginSettings({ hub, preferences, language: "en", query: "week start" });
+      expect(findSections(query, extra)).toContain("apps");
+    expect(findSections("week start")).not.toContain("apps");
+    const el = appSettings({ hub, preferences, language: "en", query: "week start" });
     expect(rows(el)).toEqual(["endue.sample.week-start"]);
-    expect(
-      rows(pluginSettings({ hub, preferences, language: "en", query: "sample" })),
-    ).toHaveLength(5);
+    expect(rows(appSettings({ hub, preferences, language: "en", query: "sample" }))).toHaveLength(
+      5,
+    );
   });
 });
 

@@ -1,6 +1,6 @@
 // Scope transfers for a drop committed by the runtime's own pointer layer.
 import type { BridgeClient } from "@endue-ai/bridge";
-import { pluginOf } from "../instances";
+import { appOf } from "../instances";
 import { literalFile } from "../policies/files-choices";
 import { globMatch } from "../policy";
 import type { BrokerDeps } from "./broker";
@@ -20,8 +20,8 @@ export function dropGrants(
     );
   };
   return async (from, to, paths, rawDestination) => {
-    const target = pluginOf(to);
-    const source = from === "os" ? undefined : await readGrants(pluginOf(from));
+    const target = appOf(to);
+    const source = from === "os" ? undefined : await readGrants(appOf(from));
     const granted = [
       ...new Set(
         paths.flatMap((path) => {

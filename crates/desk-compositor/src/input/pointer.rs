@@ -3,7 +3,7 @@
 //! last button goes up, moves and the release go to the surface that took the press, wherever the
 //! pointer is. A surface the pointer leaves hears `pointer.leave`. Quick presses in one place count
 //! as clicks (2 is a double click). An underlay (the shell page that still draws the windows' frames
-//! around the plugin surfaces, until #53) hears moves and presses over the surfaces above it too, at
+//! around the app surfaces, until #53) hears moves and presses over the surfaces above it too, at
 //! its own coordinates, so its window manager sees a press on a window it holds; never wheels.
 
 use std::time::{Duration, Instant};

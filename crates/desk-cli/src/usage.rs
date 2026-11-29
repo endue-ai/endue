@@ -2,27 +2,27 @@
 //! it, then only the usage lines of the command it was about (#163).
 
 pub const USAGE: &str = "usage: desk [--json] <command>
-  plugin validate <dir>                 check a plugin folder against specs/plugin v0
-  plugin test <dir>                     run a plugin folder's tests on the host for its kind
+  app validate <dir>                 check an app folder against specs/app v0
+  app test <dir>                     run an app folder's tests on the host for its kind
   ping                                  a round trip to the running desk
   cmd list                              the commands the desk has: id, provider, title
   cmd run <id> [--args <json object>] [--timeout <seconds>]
                                         run a command and print its result; with --timeout, stop
                                         waiting for it after that many seconds and exit 1
   cmd tools [<words>]                   the commands agents get as tools: id, provider, reads or acts
-  plugin list                           the installed plugins: id, status, enabled
-  plugin list --lock                    ~/.desk/plugins.lock as it is (no desk needed)
-  plugin sync                           turn plugins on and off as plugins.lock says; report the
+  app list                           the installed apps: id, status, enabled
+  app list --lock                    ~/.desk/apps.lock as it is (no desk needed)
+  app sync                           turn apps on and off as apps.lock says; report the
                                         ones it names that are not installed
   market list                           what the markets offer: kind, id, version, state, verified
   market install <id> [--accept]        install from a market; --accept takes the permissions it asks
-  plugin enable <id> | disable <id>     turn a plugin on or off
+  app enable <id> | disable <id>     turn an app on or off
   perm list                             every grant: grantId, caller, permission
   perm revoke <grantId>                 take a grant back
   perm log [--agent <id>]               grants, refusals and agents' calls; one agent's only
-  describe key|command|setting|plugin|grant <x>
+  describe key|command|setting|app|grant <x>
                                         what it is, where it comes from and who may call it
-  inspect [tree|surfaces|commands|grants|settings|plugins|calls]
+  inspect [tree|surfaces|commands|grants|settings|apps|calls]
                                         what the desk holds now, as the inspector's Export JSON
   update                                the desk's updates: state, running build, channel, chosen build
   update check                          read the channel index now and print what came of it
@@ -35,7 +35,7 @@ pub const USAGE: &str = "usage: desk [--json] <command>
   theme import <file>                   install a .desk-theme file as a user theme; prints its id
   theme export <id> [file]              write a theme as a .desk-theme file (default: in Downloads)
   theme remove <id>                     delete a user theme
-  doctor [--data <dir>]                 offline: quarantined plugins, .broken state files, crash
+  doctor [--data <dir>]                 offline: quarantined apps, .broken state files, crash
                                         reports, and every desk and data file with its owner, size, state
   doctor --last-crash [--data <dir>]    the newest crash report (--json: the file as it is)
   export <dir|file.zip> [--with-data]   copy the desk folder (and the safe data files) with desk.json
@@ -48,9 +48,9 @@ pub const USAGE: &str = "usage: desk [--json] <command>
                                         the five longest
   open <path|link>                      hand a file or an endue://v1/ link to the running desk, or
                                         start the desk with it (DESK_APP names its executable)
-  mcp [--agent <id>] [--plugin <id>]... serve the running desk to another app over MCP on stdin and
-                                        stdout, as the agent <id> (mcp); each --plugin (or *) gives
-                                        that plugin's commands tools of their own
+  mcp [--agent <id>] [--app <id>]... serve the running desk to another app over MCP on stdin and
+                                        stdout, as the agent <id> (mcp); each --app (or *) gives
+                                        that app's commands tools of their own
 --json prints the desk's answer line as it is; when none came, {\"ok\":false,\"error\":{code,message}}.
 Exit codes: 0 ok, 1 failed, 2 usage.";
 
@@ -60,7 +60,7 @@ pub fn help() -> std::borrow::Cow<'static, str> {
         return USAGE.into();
     }
     format!(
-        "{}\n\nOn a server: endue run \"prompt\" (set ENDUE_BRAIN_URL).\nOn local files: endue plugin validate <dir>.\nWith the running app: endue cmd list.\nRelease version: endue --version.",
+        "{}\n\nOn a server: endue run \"prompt\" (set ENDUE_BRAIN_URL).\nOn local files: endue app validate <dir>.\nWith the running app: endue cmd list.\nRelease version: endue --version.",
         USAGE.replacen("usage: desk ", "usage: endue ", 1)
     )
     .into()

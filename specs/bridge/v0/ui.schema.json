@@ -24,9 +24,9 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$"
         },
-        "placement": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/SurfacePlacement" },
+        "placement": { "$ref": "../../app/v0/app.schema.json#/$defs/SurfacePlacement" },
         "title": { "type": "string" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/UiSurfacePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/UiSurfacePermission" }
       },
       "required": ["surface", "scope"],
       "additionalProperties": false
@@ -56,7 +56,7 @@
       "type": "object",
       "properties": {
         "handle": { "type": "string", "minLength": 1 },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/UiSurfacePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/UiSurfacePermission" }
       },
       "required": ["handle", "scope"],
       "additionalProperties": false
@@ -68,7 +68,7 @@
       "additionalProperties": false
     },
     "UiSurfaceStateRequest": {
-      "description": "The runtime asks a plugin's frame for the state to keep before it unloads a surface that is not visible (ADR 0070). Sent to the frame as a desk request, not to the core: it is not a BridgeRequest. Answering is optional; a frame that does not answer comes back cold.",
+      "description": "The runtime asks an app's frame for the state to keep before it unloads a surface that is not visible (ADR 0070). Sent to the frame as a desk request, not to the core: it is not a BridgeRequest. Answering is optional; a frame that does not answer comes back cold.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
@@ -83,7 +83,7 @@
       "type": "object",
       "properties": {
         "surface": {
-          "description": "The surface id from the plugin's manifest whose frame is about to be unloaded.",
+          "description": "The surface id from the app's manifest whose frame is about to be unloaded.",
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$"
         }
@@ -92,17 +92,17 @@
       "additionalProperties": false
     },
     "UiSurfaceStateResult": {
-      "description": "A plugin's answer to ui.surface.state. The runtime keeps state in memory for the session, at most 64 KiB as UTF-8 JSON (a bigger one is dropped), and hands it back as restored when the frame loads again.",
+      "description": "An app's answer to ui.surface.state. The runtime keeps state in memory for the session, at most 64 KiB as UTF-8 JSON (a bigger one is dropped), and hands it back as restored when the frame loads again.",
       "type": "object",
       "properties": {
         "state": {
-          "description": "Any JSON value the plugin needs to come back as it was: what is open, the caret, the scroll. Absent: nothing to keep, the surface comes back cold."
+          "description": "Any JSON value the app needs to come back as it was: what is open, the caret, the scroll. Absent: nothing to keep, the surface comes back cold."
         }
       },
       "additionalProperties": false
     },
     "UiSurfaceSnapshotRequest": {
-      "description": "A PNG of a surface's last frame as the compositor holds it, for Eris, agents and tests. A plugin snapshots only its own surfaces; a caller without a manifest (the desk, an agent, the CLI) any surface.",
+      "description": "A PNG of a surface's last frame as the compositor holds it, for Eris, agents and tests. An app snapshots only its own surfaces; a caller without a manifest (the desk, an agent, the CLI) any surface.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
@@ -113,20 +113,20 @@
       "additionalProperties": false
     },
     "UiSurfaceSnapshotParams": {
-      "description": "Parameters of ui.surface.snapshot: the plugin whose surface it is and the surface id from its manifest (main when absent). maxWidth and maxHeight bound the image in pixels, keeping its aspect ratio; it is never enlarged.",
+      "description": "Parameters of ui.surface.snapshot: the app whose surface it is and the surface id from its manifest (main when absent). maxWidth and maxHeight bound the image in pixels, keeping its aspect ratio; it is never enlarged.",
       "type": "object",
       "properties": {
-        "plugin": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" },
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
         "surface": {
-          "description": "A surface id from the plugin's manifest.",
+          "description": "A surface id from the app's manifest.",
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$"
         },
         "maxWidth": { "type": "integer", "minimum": 1, "maximum": 8192 },
         "maxHeight": { "type": "integer", "minimum": 1, "maximum": 8192 },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/UiSurfacePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/UiSurfacePermission" }
       },
-      "required": ["plugin", "scope"],
+      "required": ["app", "scope"],
       "additionalProperties": false
     },
     "UiSurfaceSnapshotResult": {
@@ -161,7 +161,7 @@
         "title": { "type": "string", "minLength": 1 },
         "body": { "type": "string" },
         "level": { "$ref": "#/$defs/NotifyLevel" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/UiNotifyPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/UiNotifyPermission" }
       },
       "required": ["title", "scope"],
       "additionalProperties": false
@@ -195,7 +195,7 @@
       "type": "object",
       "properties": {
         "notificationId": { "type": "string", "minLength": 1 },
-        "caller": { "description": "The plugin that asked.", "type": "string", "minLength": 1 },
+        "caller": { "description": "The app that asked.", "type": "string", "minLength": 1 },
         "title": { "type": "string", "minLength": 1 },
         "body": { "type": "string" },
         "level": { "$ref": "#/$defs/NotifyLevel" }
@@ -218,13 +218,13 @@
       "type": "object",
       "properties": {
         "handle": { "description": "Names the open surface.", "type": "string", "minLength": 1 },
-        "caller": { "description": "The plugin that opened it.", "type": "string", "minLength": 1 },
+        "caller": { "description": "The app that opened it.", "type": "string", "minLength": 1 },
         "surface": {
           "description": "The surface id from the caller's manifest.",
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$"
         },
-        "placement": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/SurfacePlacement" },
+        "placement": { "$ref": "../../app/v0/app.schema.json#/$defs/SurfacePlacement" },
         "title": { "type": "string" }
       },
       "required": ["handle", "caller", "surface", "placement"],
@@ -245,7 +245,7 @@
       "type": "object",
       "properties": {
         "handle": { "type": "string", "minLength": 1 },
-        "caller": { "description": "The plugin that opened it.", "type": "string", "minLength": 1 },
+        "caller": { "description": "The app that opened it.", "type": "string", "minLength": 1 },
         "surface": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
       },
       "required": ["handle", "caller", "surface"],

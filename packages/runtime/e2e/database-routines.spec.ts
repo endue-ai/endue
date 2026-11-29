@@ -1,7 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// The routine forms of endue.database (plugins/database/ui/features/routines/) on the fixture's
-// scripted PostgreSQL connection `warehouse` (plugins/database/tests/routine-fixture.ts): a field
+// The routine forms of endue.database (apps/database/ui/features/routines/) on the fixture's
+// scripted PostgreSQL connection `warehouse` (apps/database/tests/routine-fixture.ts): a field
 // per argument inside the page at two sizes, the call drawn again as a value is typed, run with
 // Mod+Enter into the console's result grid, and a VOLATILE function run rolled back with its
 // notice in Messages.
@@ -26,9 +26,9 @@ const resize = (page: Page, { width, height }: Size) =>
 async function open(page: Page, size: Size) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   await expect(iframe(page)).toBeVisible();
   await resize(page, size);

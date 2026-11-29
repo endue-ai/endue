@@ -15,7 +15,7 @@
       "pattern": "^(fact|ep)_[0-9a-z]{8,40}$"
     },
     "MemoryWriter": {
-      "description": "Who wrote an entry: person (through the desk's own screens), eris, a plugin id, or agent:<id> for an agent of the brain (ADR 0072).",
+      "description": "Who wrote an entry: person (through the desk's own screens), eris, an app id, or agent:<id> for an agent of the brain (ADR 0072).",
       "type": "string",
       "minLength": 1,
       "maxLength": 128,

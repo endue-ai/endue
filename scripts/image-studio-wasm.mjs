@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Build the wasm shipped in the plugin folder so the installed plugin works from its own assets.
+// Build the wasm shipped in the app folder so the installed app works from its own assets.
 import { spawnSync } from "node:child_process";
 import { chmodSync, copyFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const root = realpathSync(fileURLToPath(new URL("..", import.meta.url)));
 const target = resolve(root, process.env.CARGO_TARGET_DIR ?? "target");
 const actual = join(target, "wasm32-unknown-unknown", "release", "desk_image_studio.wasm");
-const asset = join(root, "plugins", "image-studio", "ui", "image-studio.wasm");
+const asset = join(root, "apps", "image-studio", "ui", "image-studio.wasm");
 const cargoHome = process.env.CARGO_HOME ?? join(homedir(), ".cargo");
 const flags = [
   `--remap-path-prefix=${homedir()}=/build-home`,

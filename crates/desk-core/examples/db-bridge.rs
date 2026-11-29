@@ -1,9 +1,9 @@
-//! The core's db.* for tests outside Rust: the database plugin's live tests
-//! (`plugins/database/tests/core-bridge.ts`) run their PostgreSQL through it instead of a client
-//! program. One bridge request a line on standard input, served by `Core::handle` as one plugin
+//! The core's db.* for tests outside Rust: the database app's live tests
+//! (`apps/database/tests/core-bridge.ts`) run their PostgreSQL through it instead of a client
+//! program. One bridge request a line on standard input, served by `Core::handle` as one app
 //! (`endue.database`, or the first argument); each answer, and every event addressed to that
-//! plugin, a line on standard output. A `db.open`, `fs.read` or `fs.write` is granted its own scope
-//! first, as the person who says yes to the plugin's ask or picks the file in a dialog, so the core's grant check still runs on every call. Requests
+//! app, a line on standard output. A `db.open`, `fs.read` or `fs.write` is granted its own scope
+//! first, as the person who says yes to the app's ask or picks the file in a dialog, so the core's grant check still runs on every call. Requests
 //! are served on threads of their own, so a `db.cancel` reaches a statement that runs. The core's
 //! home is the second argument (its `.pgpass` is the password file), else a fresh folder under the
 //! temp folder, removed at the end. Passwords kept with `db.passwords.*` (ADR 0311) live in an

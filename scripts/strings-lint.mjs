@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// strings-lint: a plugin whose words live in one catalog (the database plugin's ui/strings/, PG-108)
+// strings-lint: an app whose words live in one catalog (the database app's ui/strings/, PG-108)
 // keeps them there. Modules and markup name catalog keys for what a person reads
 // (`t("grid.rows", { count })`). No baseline: a target is either clean or fails.
 //
@@ -26,7 +26,7 @@ import { javascriptCopy } from "./strings-lint/javascript.mjs";
 
 export const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The folders whose modules read their words from a catalog. */
-export const TARGETS = ["plugins/database/ui"];
+export const TARGETS = ["apps/database/ui"];
 export const VIEW = /(^|\/)(view\.js|view-[^/]*\.js|[^/]*-view\.js)$/;
 
 const KEYS = new Set(

@@ -1,5 +1,5 @@
 //! fs.url: a short-lived URL for one file the caller may read, which its frame loads from the
-//! app's `desk-plugin` scheme instead of passing the bytes through the bridge (ADR 0041). The
+//! app's `desk-app-surface` scheme instead of passing the bytes through the bridge (ADR 0041). The
 //! token is 128 random bits and lives in memory only. `Core::file_url` resolves it on every request
 //! the scheme gets, and only while the caller runs and still holds an `fs:read` grant that covers
 //! the path; a token ends for good with its caller (unloaded), with the last such grant (revoked,
@@ -19,7 +19,7 @@ use crate::perm::Target;
 /// How many URLs one caller keeps; making one more forgets its oldest.
 const MAX_PER_CALLER: usize = 1024;
 
-/// The file a URL token names, for the app's `desk-plugin` scheme.
+/// The file a URL token names, for the app's `desk-app-surface` scheme.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileUrl {
     pub path: PathBuf,

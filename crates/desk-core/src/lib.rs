@@ -1,4 +1,4 @@
-//! Kernel of endue: permission engine, event bus, plugin registry, session store, settings and
+//! Kernel of endue: permission engine, event bus, app registry, session store, settings and
 //! the log, the session lease client, init.yaml with its sync, the bridge handler with the file URLs
 //! it hands frames (ADR 0041), links handed to the system (ADR 0047), and the integration layer (the
 //! item index, connectors and views; ADR 0036), the desk's own updates (ADR 0054), the person's
@@ -15,6 +15,7 @@ mod agent_registry;
 mod agent_runs;
 mod agent_tools;
 mod agents;
+pub mod app_upgrade;
 mod approval_action;
 mod approval_log;
 mod approval_preview;
@@ -36,6 +37,10 @@ mod core_agents;
 mod desk_context;
 pub mod lock;
 
+mod app_landing;
+mod apps;
+mod core_app_views;
+mod core_apps;
 mod core_ask;
 mod core_audio;
 mod core_brain;
@@ -76,8 +81,6 @@ mod core_memory;
 mod core_net;
 mod core_packs;
 mod core_perm;
-mod core_plugin_views;
-mod core_plugins;
 mod core_proc;
 mod core_prompts;
 mod core_recent;
@@ -130,8 +133,6 @@ mod paths;
 mod perm;
 mod perm_log;
 mod perm_pending;
-mod plugin_landing;
-mod plugins;
 mod prompt_policy;
 mod secrets;
 mod sessions;
@@ -149,6 +150,7 @@ mod views_watch;
 mod watch;
 
 pub use agents::agent_caller;
+pub use apps::AppRegistry;
 pub use brain_choice::{Brains, DEFAULT_LOCAL_MODEL, LocalBrains};
 pub use brain_options::{BrainMode, BrainOptions};
 pub use core_dialog::{Asker, DialogError, Dialogs};
@@ -170,7 +172,7 @@ pub use eris_lines::{
 };
 pub use events::{Delivery, EventBus};
 pub use handler::{Core, Roots};
-pub use init::{INIT_TEMPLATE, INIT_VERSION, Init, PluginSetup, SyncSetup};
+pub use init::{AppSetup, INIT_TEMPLATE, INIT_VERSION, Init, SyncSetup};
 pub use last_start::{Begun, CRASH_LOOP, LastStart, READY_WITHIN, Unclean};
 pub use lease::{LeaseClient, LeaseError};
 pub use local_agents::{LocalAgents, LocalAgentsOptions};
@@ -179,7 +181,6 @@ pub use manifest::validate_dir;
 pub use marketplace::ENDUE_MARKET;
 pub use media_types::media_type;
 pub use perm::{Denied, PermissionEngine, Target};
-pub use plugins::PluginRegistry;
 pub use sessions::{Said, SessionStore, Speaker};
 pub use settings_report::{Layer, ProblemKind, SettingProblem};
 pub use state_file::{BrokenFile, broken_in, keep_broken};
@@ -189,4 +190,4 @@ pub use sync_mock::MockRemote;
 pub use theme::TokenTable;
 pub use time::rfc3339_now;
 pub use views_watch::ViewWatcher;
-pub use watch::PluginWatcher;
+pub use watch::AppWatcher;

@@ -31,7 +31,7 @@ function ctx(wm: LocalWindowManager = testWindowManager()) {
       shortcuts: { focused: null },
       focusSurface() {},
       followSurface() {},
-      plugins: {},
+      apps: {},
     } as never,
     bridge: undefined as never,
     now: () => 1000,

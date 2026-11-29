@@ -11,7 +11,7 @@ publish.workspace = true
 [dependencies]
 base64.workspace = true
 getrandom = "0.4"
-# The verifier the Tauri updater plugin uses, so both read the same signatures.
+# The verifier the Tauri updater uses, so both read the same signatures.
 minisign-verify = "0.3"
 semver = "1"
 serde.workspace = true
@@ -20,7 +20,7 @@ sha2 = "0.11"
 # The release origin over HTTPS (`https`): the client desk-sys's `net` already uses.
 ureq = { version = "3.1", optional = true, default-features = false, features = ["rustls", "platform-verifier"] }
 # Installing a build without Tauri (`install`): the .app.tar.gz and the app's Info.plist, as
-# tauri-plugin-updater reads them.
+# the Tauri updater reads them.
 flate2 = { version = "1", optional = true }
 plist = { version = "1", optional = true }
 tar = { version = "0.4", optional = true }

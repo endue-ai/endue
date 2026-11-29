@@ -1,7 +1,7 @@
 # market/themes
 
 The desk's first theme market (ADR 0060): `index.json`, a `ThemeIndex`
-(`specs/plugin/v0/theme-index.schema.json`), and the `.desk-theme` bundles it lists. Desks read it from
+(`specs/app/v0/theme-index.schema.json`), and the `.desk-theme` bundles it lists. Desks read it from
 `https://raw.githubusercontent.com/endue-ai/endue/main/market/themes/index.json`, the default of the
 setting `desk.theme.markets`, and the theme studio's Market tab shows its themes as cards: Preview
 downloads one and shows it on the whole desk, Install brings it in with its sha256 checked.
@@ -11,7 +11,7 @@ downloads one and shows it on the whole desk, Install brings it in with its sha2
 A theme is published by a pull request that adds its bundle and its index entry.
 
 1. Make the theme in the studio (tune a copy, start from an image, or describe it) and export it, or
-   write a theme plugin folder and run `desk theme export <id> <file>`. It passes the contrast gate in
+   write a theme app folder and run `desk theme export <id> <file>`. It passes the contrast gate in
    both schemes: the studio's editor shows its fixes, and
    `packages/runtime/src/theme-studio/market.test.ts` checks every theme here.
 2. Give it an id inside `market.` (`market.<name>`), a version, `theme.author` and `theme.license`: an

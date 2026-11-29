@@ -5,7 +5,7 @@ const echo = (page: Page) => page.frameLocator('[data-surface="test.echo"] ifram
 async function open(page: Page, query = "") {
   await page.goto(`/desk.html${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await expect(echo(page).getByTestId("scheme")).not.toHaveText("none");
 }
 
@@ -29,7 +29,7 @@ test.describe("desk.session", () => {
       .poll(() => saved(page))
       .toMatchObject({
         version: 1,
-        files: [{ path: "~/notes/a.txt", plugin: "test.echo" }],
+        files: [{ path: "~/notes/a.txt", app: "test.echo" }],
         focused: "test.counter",
       });
     const session = await saved(page);
@@ -63,7 +63,7 @@ test.describe("desk.session", () => {
     expect(await saved(page)).toBeNull();
     const session = {
       version: 1,
-      files: [{ path: "~/notes/a.txt", plugin: "test.echo" }],
+      files: [{ path: "~/notes/a.txt", app: "test.echo" }],
       focused: null,
       notices: [],
     };

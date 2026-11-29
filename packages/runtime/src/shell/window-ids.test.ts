@@ -28,7 +28,7 @@ function ctx() {
       shortcuts: { focused: null },
       focusSurface() {},
       followSurface() {},
-      plugins: { unmount },
+      apps: { unmount },
       buffers: new Buffers(),
     } as never,
     bridge: undefined as never,

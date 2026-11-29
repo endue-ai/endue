@@ -1,7 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
 // Eris in a console of endue.database (PG-90, ADR 0345) on the fixture's scripted PostgreSQL
-// connection `fixture-pg`, with the fixture page's scripted brain (plugins/database/tests/
+// connection `fixture-pg`, with the fixture page's scripted brain (apps/database/tests/
 // assist-fixture.ts): Mod+I asks for a sentence (a desk command stands in for the palette), the
 // first ask shows what is sent, the proposal marks a write and the server's check, and "Put in the
 // console" puts the statement in the editor without running it; Mod+E explains the statement, put
@@ -15,7 +15,7 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate((sentence) => {
     window.__desk.runtime.commands.define("desk.palette.pick", {
       title: "Pick",
@@ -28,7 +28,7 @@ async function open(page: Page) {
     });
   }, SENTENCE);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

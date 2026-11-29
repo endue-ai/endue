@@ -1,7 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
 // A lost connection loses no work (PG-105, ADR 0355), on the browser stub: the fixture's connection
-// `fixture-pg` (plugins/database/tests/fixtures-pg.ts). A manual console holds a transaction of two
+// `fixture-pg` (apps/database/tests/fixtures-pg.ts). A manual console holds a transaction of two
 // statements; a second console ends its session with pg_terminate_backend, as the server would. The
 // first console's header says Session lost and offers Reconnect, the status line names the two
 // statements rolled back and not run again, the console's text stays, and Reconnect brings it back.
@@ -13,9 +13,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

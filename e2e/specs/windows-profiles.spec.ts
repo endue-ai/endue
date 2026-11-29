@@ -1,9 +1,9 @@
 // Profiles and the window manager (#82), the twin of packages/runtime/e2e/shell-profiles.spec.ts on
 // the CEF desk where it touches windows: a profile switch lays out the windows the next profile
-// places, on the desktops it names, in front of the plugin windows already there; it puts away in
+// places, on the desktops it names, in front of the app windows already there; it puts away in
 // the drawer what the session opened and the next one places nowhere (ADR 0117), while the profile
-// left takes its own windows with it and gives each plugin its own window back (#158). The first
-// cases run on the desk as it starts, its plugins' windows in their slots; the others on an empty
+// left takes its own windows with it and gives each app its own window back (#158). The first
+// cases run on the desk as it starts, its apps' windows in their slots; the others on an empty
 // canvas. The switches go through desk.profiles.switch and every
 // window is read through desk.windows.list. The rest of that file is the profile switcher's own
 // chrome (the canvas hint, the row of many chips, the chips' menus and dialogs), which stays with
@@ -25,7 +25,7 @@ import {
   until,
 } from "../support/windows";
 
-/** plugins/shell's sample profile Review places Calendar and Tomorrow on desktop 1. */
+/** apps/shell's sample profile Review places Calendar and Tomorrow on desktop 1. */
 const REVIEW = {
   id: "review",
   calendar: { x: 120, y: 260, w: 520, h: 380 },
@@ -44,7 +44,7 @@ const TOUR = ["night", "review", "morning", "deep-work", "studio", "builder-morn
 
 /**
  * desk.windows.list by window, but the ranks and the focus: where each is, on which desktop,
- * whether it waits in the drawer, what it shows. A plugin turned off and on again by the samples
+ * whether it waits in the drawer, what it shows. An app turned off and on again by the samples
  * comes back last in mount order, which moves the ranks.
  */
 const listed = (desk: Desk) =>
@@ -55,11 +55,11 @@ const listed = (desk: Desk) =>
     })
     .sort();
 
-describe("profiles over the desk as it starts: the plugin windows in their slots (#158)", () => {
+describe("profiles over the desk as it starts: the app windows in their slots (#158)", () => {
   before(async () => {
     await shellReady();
     await run("desk.shell.desktop-1");
-    await until((d) => front(d).id === "1" && onScreen(d).length > 0, "the plugins' windows in");
+    await until((d) => front(d).id === "1" && onScreen(d).length > 0, "the apps' windows in");
   });
   after(async () => {
     await run("desk.profiles.switch", { id: "default" });
@@ -68,7 +68,7 @@ describe("profiles over the desk as it starts: the plugin windows in their slots
   });
 
   it("a tour of the sample profiles ends on the desk it started from", async () => {
-    // Settled: every plugin window of the start is in its slot.
+    // Settled: every app window of the start is in its slot.
     let start = listed(await deskNow());
     await browser.waitUntil(
       async () => {

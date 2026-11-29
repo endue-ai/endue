@@ -216,7 +216,7 @@ const shapeOf = (s: DeskState, id: string) => {
  * Run window command `op` on window `id` and wait for the desk it made (#83). A host runs a command
  * after the edits asked before it, so the desk it made is usually in once an empty batch asked next
  * settles; the app's shell takes each page call on a thread of its own, though, so that batch can
- * overtake it (`apps/desk/src/compositor-wm.ts`). Until the window changes, then, it waits a little
+ * overtake it (`desktop/desk/src/compositor-wm.ts`). Until the window changes, then, it waits a little
  * longer: a command that changed nothing (the window held by a gesture, already at its edge) answers
  * after LATE_MS.
  */

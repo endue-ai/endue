@@ -1,9 +1,9 @@
 {
-  "target": "PluginsLock",
+  "target": "AppsLock",
   "description": "a source that is neither builtin, folder: nor url:",
   "instance": {
     "version": 0,
-    "plugins": [
+    "apps": [
       {
         "id": "desk.keys",
         "version": "0.1.0",

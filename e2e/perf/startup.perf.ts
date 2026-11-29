@@ -17,7 +17,7 @@ import { keep, measured } from "./support/out";
 import { DeskSocket, keepAnswering, socketPath } from "./support/socket";
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "fixtures/session");
-/** The files and the plugin whose surface each one brings back. */
+/** The files and the app whose surface each one brings back. */
 const FILES: Record<string, string> = {
   "notes.md": "endue.notes",
   "table.csv": "endue.sheets",
@@ -27,7 +27,7 @@ const FILES: Record<string, string> = {
   "letter.rtf": "endue.docs",
 };
 const RUNS = 3;
-/** How long one open may take on the first start, its plugin's first load and prompt included. */
+/** How long one open may take on the first start, its app's first load and prompt included. */
 const OPEN_MS = 60_000;
 
 type Store = { desk?: { session?: { files?: Array<{ path: string }> } } };
@@ -57,7 +57,7 @@ describe("start-up: a second start with a saved session of six surfaces", () => 
     if (!home) throw new Error(`${HOME_VAR} is not set: run through just perf-app`);
     await shellReady();
 
-    // The first start: open the six files, granting what their plugins ask for.
+    // The first start: open the six files, granting what their apps ask for.
     const folder = join(home, "perf");
     cpSync(FIXTURES, folder, { recursive: true });
     const desk = await DeskSocket.connect(socketPath(home));
@@ -84,9 +84,9 @@ describe("start-up: a second start with a saved session of six surfaces", () => 
         await shellReady();
         const trace = await traceSince(launched);
         keep(`startup-${run}.trace.json`, trace);
-        const mounts = Object.values(FILES).map((plugin) => `mount ${plugin}`);
+        const mounts = Object.values(FILES).map((app) => `mount ${app}`);
         expect(phaseNames(trace)).toEqual(
-          expect.arrayContaining(["core init", "plugin registry", "session restore", ...mounts]),
+          expect.arrayContaining(["core init", "app registry", "session restore", ...mounts]),
         );
         runs.push(startupTimes(trace));
       } finally {

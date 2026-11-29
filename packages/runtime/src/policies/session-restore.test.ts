@@ -1,4 +1,4 @@
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { browserCore, memoryStore } from "../bridge/core";
 import { PolicyHub } from "../hub";
@@ -12,20 +12,20 @@ const SHEETS = "example.sheets";
 const DATA = "example.data";
 /** Saved least recently used first: c.json was in use last. */
 const FILES = [
-  { path: "~/a.md", plugin: NOTES },
-  { path: "~/b.csv", plugin: SHEETS },
-  { path: "~/c.json", plugin: DATA },
+  { path: "~/a.md", app: NOTES },
+  { path: "~/b.csv", app: SHEETS },
+  { path: "~/c.json", app: DATA },
 ];
 const [A, B, C] = FILES.map((file) => `file:${file.path}`) as [string, string, string];
 
-const policy = (id: string): PluginManifest => ({ id, version: "0.1.0", kind: "policy" });
-const viewer = (id: string, pattern: string): PluginManifest => ({
+const policy = (id: string): AppManifest => ({ id, version: "0.1.0", kind: "policy" });
+const viewer = (id: string, pattern: string): AppManifest => ({
   id,
   version: "0.1.0",
   kind: "ui",
   entry: "ui/index.html",
   surfaces: [{ id: "main", title: id, placement: "center" }],
-  contributes: { files: [{ pattern, plugin: id }] },
+  contributes: { files: [{ pattern, app: id }] },
 });
 
 /** Settle a held promise: true answers it, false refuses it. */
@@ -51,7 +51,7 @@ async function desk() {
   const hub = new PolicyHub(core.client);
   /** What the viewers were asked and where the focus went, in order. */
   const log: string[] = [];
-  /** Readiness held by plugin, visits held by path. */
+  /** Readiness held by app, visits held by path. */
   const ready = new Map<string, Promise<void>>();
   const visits = new Map<string, Promise<void>>();
   const hold = (gates: Map<string, Promise<void>>, key: string): Release => {
@@ -62,7 +62,7 @@ async function desk() {
     gates.set(key, gate);
     return release;
   };
-  const request = async (_plugin: string, command: string, args?: { buffer?: string }) => {
+  const request = async (_app: string, command: string, args?: { buffer?: string }) => {
     log.push(`${command} ${args?.buffer ?? ""}`);
     const path = (args as { path?: string } | undefined)?.path ?? "";
     if (command === "desk.files.visit") await visits.get(path);
@@ -82,7 +82,7 @@ async function desk() {
     request,
     mounted: () => true,
     launch: async () => {},
-    whenReady: (plugin: string) => ready.get(plugin) ?? Promise.resolve(),
+    whenReady: (app: string) => ready.get(app) ?? Promise.resolve(),
     unmount: () => {},
   } as unknown as DeskContext;
   let focused: string | null = null;
@@ -98,7 +98,7 @@ async function desk() {
     notices: () => [],
     restoreNotices: () => {},
   });
-  hub.apply(core.plugins);
+  hub.apply(core.apps);
   await hub.commands.settled();
   const shows = () => log.filter((line) => line.startsWith("desk.buffers.show"));
   const visited = (...ids: string[]) =>

@@ -1,5 +1,5 @@
-// Copies the Screen Sharing plugin's VNC client, noVNC's core library and the pako files it imports,
-// from the npm package the lockfile pins into plugins/screens/ui/vendor/novnc, keeping the package's
+// Copies the Screen Sharing app's VNC client, noVNC's core library and the pako files it imports,
+// from the npm package the lockfile pins into apps/screens/ui/vendor/novnc, keeping the package's
 // own layout so its relative imports still resolve, with its licences and a VERSIONS file (ADR 0133).
 // `just vendor-novnc` runs it; its test checks the committed copy matches, like vendor-xterm.
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -8,15 +8,15 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const PLUGIN = join(ROOT, "plugins/screens");
-export const VENDOR = join(PLUGIN, "ui/vendor/novnc");
+export const APP = join(ROOT, "apps/screens");
+export const VENDOR = join(APP, "ui/vendor/novnc");
 export const PACKAGE = "@novnc/novnc";
 
 /** The folders copied whole (their .js files), and the single files beside them. */
 export const FOLDERS = ["core", "vendor/pako/lib"];
 export const FILES = ["LICENSE.txt", "AUTHORS", "docs/LICENSE.MPL-2.0", "vendor/pako/LICENSE"];
 
-const require = createRequire(join(PLUGIN, "package.json"));
+const require = createRequire(join(APP, "package.json"));
 
 /** The package's folder: its one export is core/rfb.js, so package.json is found from there. */
 export function packageDir() {

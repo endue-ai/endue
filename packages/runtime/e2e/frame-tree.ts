@@ -1,7 +1,7 @@
 import type { Frame } from "@playwright/test";
 
 /**
- * Serialise a plugin frame's `#root` as a render tree without layout boxes: glyph positions depend on
+ * Serialise an app frame's `#root` as a render tree without layout boxes: glyph positions depend on
  * fonts, but their opacity, transform, filter and visibility depend only on the clock, so this tree
  * is the same on every OS (ADR 0011). Numbers in those values are kept to three decimals: engines
  * print them to different precisions (WebKit to six places, Chromium to six significant digits), and
@@ -37,7 +37,7 @@ export async function frameTree(frame: Frame): Promise<string> {
       return node;
     };
     const root = document.querySelector("#root");
-    if (!root) throw new Error("no #root in the plugin frame");
+    if (!root) throw new Error("no #root in the app frame");
     return walk(root);
   });
   return `${JSON.stringify(tree, null, 2)}\n`;

@@ -5,13 +5,13 @@
     "id": 2,
     "method": "fs.write",
     "params": {
-      "path": "${plugin}/data/cache.bin",
+      "path": "${app}/data/cache.bin",
       "content": "AAEC",
       "encoding": "base64",
       "createDirs": true,
       "scope": {
         "permission": "fs:write",
-        "paths": ["${plugin}/data/**"]
+        "paths": ["${app}/data/**"]
       }
     }
   }

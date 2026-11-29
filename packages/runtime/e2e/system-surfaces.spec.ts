@@ -1,4 +1,4 @@
-// The runtime as the desk's system surface (ADR 0160), the way the app runs it: no plugin's page is a
+// The runtime as the desk's system surface (ADR 0160), the way the app runs it: no app's page is a
 // frame of the runtime's page, which keeps only each surface's place; the fixture (system.html) plays
 // the shell and the compositor, so this is the runtime's half of what e2e/specs/system-surfaces
 // checks on the CEF desk.
@@ -10,7 +10,7 @@ const COUNTER = "main.test-counter";
 async function open(page: Page) {
   await page.goto("/system.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
 }
 
 /** A surface's page, in the fixture's compositor layer. */
@@ -24,7 +24,7 @@ const carried = (page: Page, host: string, to: "page" | "desk") =>
     [host, to] as const,
   );
 
-test("the runtime keeps no frame in its page: each plugin surface's page is the shell's, over its place", async ({
+test("the runtime keeps no frame in its page: each app surface's page is the shell's, over its place", async ({
   page,
 }) => {
   await open(page);
@@ -37,7 +37,7 @@ test("the runtime keeps no frame in its page: each plugin surface's page is the 
   expect(frame).toEqual(place);
 });
 
-test("the plugin host greets each page through the shell, by its host, and hears it back", async ({
+test("the app host greets each page through the shell, by its host, and hears it back", async ({
   page,
 }) => {
   await open(page);
@@ -59,8 +59,8 @@ test("an update loads a surface's page again, which says hello once more and not
   const before = (await inits()).length;
   await page.evaluate(() =>
     window.__desk.stub.emit({
-      event: "plugin.changed",
-      data: { plugin: "test.echo", change: "updated", revision: 2 },
+      event: "app.changed",
+      data: { app: "test.echo", change: "updated", revision: 2 },
     }),
   );
   await expect

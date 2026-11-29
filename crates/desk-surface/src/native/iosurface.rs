@@ -1,6 +1,6 @@
-//! macOS: a native plugin's frame as an IOSurface it renders into with wgpu. The IOSurface is the
+//! macOS: a native app's frame as an IOSurface it renders into with wgpu. The IOSurface is the
 //! process's own; its Mach send right goes to the desk with the first frame that names it
-//! (`Plugin::attach`), and the desk's compositor reads the same memory: frames never leave the GPU.
+//! (`App::attach`), and the desk's compositor reads the same memory: frames never leave the GPU.
 #![allow(unsafe_code)]
 
 use objc2_core_foundation::CFRetained;

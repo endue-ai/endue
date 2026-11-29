@@ -22,14 +22,14 @@
         "text": { "type": "string", "minLength": 1, "maxLength": 8000 },
         "desk": { "$ref": "#/$defs/BrainDesk" },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/BrainConversePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
         }
       },
       "required": ["text", "scope"],
       "additionalProperties": false
     },
     "BrainDesk": {
-      "description": "What the person sees as they say the line, as the runtime's window manager holds it (ADR 0109, ADR 0124): the screen and every window, those of the desktop in front first (front to back), then those out of the canvas in OS windows of their own (#235), then those put away in the drawer, then those of the other desktops in their order; the desktops, the current one marked; the windows closed recently; and a summary of what the person can do. The core puts it before the line, with each plugin's tools, so the brain knows which plugin a request is for, and keeps those words within a fixed size. The desk command desk.windows.list answers the same snapshot, to an agent in the middle of a turn and to the app's tests, which read windows through it rather than through the page (#82).",
+      "description": "What the person sees as they say the line, as the runtime's window manager holds it (ADR 0109, ADR 0124): the screen and every window, those of the desktop in front first (front to back), then those out of the canvas in OS windows of their own (#235), then those put away in the drawer, then those of the other desktops in their order; the desktops, the current one marked; the windows closed recently; and a summary of what the person can do. The core puts it before the line, with each app's tools, so the brain knows which app a request is for, and keeps those words within a fixed size. The desk command desk.windows.list answers the same snapshot, to an agent in the middle of a turn and to the app's tests, which read windows through it rather than through the page (#82).",
       "type": "object",
       "properties": {
         "screen": { "$ref": "#/$defs/BrainDeskSize" },
@@ -57,7 +57,7 @@
       "additionalProperties": false
     },
     "BrainDeskAbout": {
-      "description": "What the line is about (FT-04, ADR 0407): the windows the talk line names, by id, each one of this snapshot's windows. \"This\" in the line means them, and their plugins' tools come first. It grants nothing: a line about a window still asks every question it would ask without. Absent: the line is about nothing in particular.",
+      "description": "What the line is about (FT-04, ADR 0407): the windows the talk line names, by id, each one of this snapshot's windows. \"This\" in the line means them, and their apps' tools come first. It grants nothing: a line about a window still asks every question it would ask without. Absent: the line is about nothing in particular.",
       "type": "object",
       "properties": {
         "windows": {
@@ -181,7 +181,7 @@
       ]
     },
     "BrainDeskPane": {
-      "description": "A pane of a window: its id in the window, the view it shows (plugin:<id>, launcher, an item view), the plugin that draws it, its title for people, whether it is the pane in use, whether that plugin's frame sleeps, and whether it stopped answering the desk.",
+      "description": "A pane of a window: its id in the window, the view it shows (app:<id>, launcher, an item view), the app that draws it, its title for people, whether it is the pane in use, whether that app's frame sleeps, and whether it stopped answering the desk.",
       "type": "object",
       "properties": {
         "id": {
@@ -191,11 +191,11 @@
           "maxLength": 64
         },
         "view": { "type": "string", "minLength": 1, "maxLength": 256 },
-        "plugin": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" },
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
         "title": { "type": "string", "maxLength": 200 },
         "focused": { "type": "boolean" },
         "asleep": {
-          "description": "Its plugin's frame sleeps (the live budget, ADR 0070, ADR 0134): the window shows a placeholder and the plugin's last desk:state waits for it until it is in sight or in use again. Absent while the frame is live, and for a frame that was stopped (responsiveness).",
+          "description": "Its app's frame sleeps (the live budget, ADR 0070, ADR 0134): the window shows a placeholder and the app's last desk:state waits for it until it is in sight or in use again. Absent while the frame is live, and for a frame that was stopped (responsiveness).",
           "type": "boolean"
         },
         "responsiveness": { "$ref": "#/$defs/BrainDeskResponsiveness" }
@@ -204,16 +204,16 @@
       "additionalProperties": false
     },
     "BrainDeskResponsiveness": {
-      "description": "How a pane's plugin frame answers the desk (#39), absent while it answers: late, it has not answered for 5 seconds and its window shows Not responding with Wait and Stop (desk.frames.wait, desk.frames.stop); stopped, it was stopped and its window offers Reload (desk.frames.reload).",
+      "description": "How a pane's app frame answers the desk (#39), absent while it answers: late, it has not answered for 5 seconds and its window shows Not responding with Wait and Stop (desk.frames.wait, desk.frames.stop); stopped, it was stopped and its window offers Reload (desk.frames.reload).",
       "type": "string",
       "enum": ["late", "stopped"]
     },
     "BrainDeskClosed": {
-      "description": "A window closed recently (ADR 0124): its id, the plugin and title of what it showed, where it was in CSS pixels as for a window on its desktop, whether it floated, the desktop it was on (absent: it was in the drawer, or that desktop is gone) and when it closed.",
+      "description": "A window closed recently (ADR 0124): its id, the app and title of what it showed, where it was in CSS pixels as for a window on its desktop, whether it floated, the desktop it was on (absent: it was in the drawer, or that desktop is gone) and when it closed.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "plugin": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" },
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
         "title": { "type": "string", "maxLength": 200 },
         "x": { "type": "integer" },
         "y": { "type": "integer" },
@@ -231,26 +231,26 @@
       "additionalProperties": false
     },
     "BrainDeskCapabilities": {
-      "description": "What the person can do, in short (ADR 0124): how many commands the desk knows (registered, contributed by a plugin that is on, or bound to a key), how many of them can run now and how many have a key, and the plugins that are on. desk.capabilities lists every command with its title, owner, keys and whether it is available.",
+      "description": "What the person can do, in short (ADR 0124): how many commands the desk knows (registered, contributed by an app that is on, or bound to a key), how many of them can run now and how many have a key, and the apps that are on. desk.capabilities lists every command with its title, owner, keys and whether it is available.",
       "type": "object",
       "properties": {
         "commands": { "type": "integer", "minimum": 0 },
         "available": { "type": "integer", "minimum": 0 },
         "keyed": { "type": "integer", "minimum": 0 },
-        "plugins": {
+        "apps": {
           "type": "array",
-          "items": { "$ref": "#/$defs/BrainDeskPlugin" },
+          "items": { "$ref": "#/$defs/BrainDeskApp" },
           "maxItems": 128
         }
       },
-      "required": ["commands", "available", "plugins"],
+      "required": ["commands", "available", "apps"],
       "additionalProperties": false
     },
-    "BrainDeskPlugin": {
-      "description": "A plugin that is on: its title for people, how many of the desk's commands it provides and how many of those can run now, whether its window is on the desk, and the views it opens.",
+    "BrainDeskApp": {
+      "description": "An app that is on: its title for people, how many of the desk's commands it provides and how many of those can run now, whether its window is on the desk, and the views it opens.",
       "type": "object",
       "properties": {
-        "id": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" },
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
         "title": { "type": "string", "maxLength": 200 },
         "commands": { "type": "integer", "minimum": 0 },
         "available": { "type": "integer", "minimum": 0 },
@@ -290,7 +290,7 @@
       "properties": {
         "turnId": { "type": "string", "minLength": 1, "maxLength": 64 },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/BrainConversePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
         }
       },
       "required": ["turnId", "scope"],
@@ -328,7 +328,7 @@
         },
         "tool": { "$ref": "#/$defs/BrainAskTool" },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/BrainAskPermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainAskPermission"
         }
       },
       "required": ["prompt", "tool", "scope"],
@@ -403,7 +403,7 @@
           "maximum": 100
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/BrainConversePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
         }
       },
       "required": ["scope"],
@@ -434,7 +434,7 @@
           "minLength": 1
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/BrainConversePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
         }
       },
       "required": ["agentId", "scope"],
@@ -460,7 +460,7 @@
       "type": "object",
       "properties": {
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/BrainConversePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
         }
       },
       "required": ["scope"],
@@ -507,7 +507,7 @@
           "maximum": 100
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/BrainConversePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
         }
       },
       "required": ["scope"],
@@ -533,7 +533,7 @@
       "type": "object",
       "properties": {
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/BrainConversePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
         }
       },
       "required": ["scope"],
@@ -609,7 +609,7 @@
       "additionalProperties": false
     },
     "BrainTurnData": {
-      "description": "Payload of brain.turn. delta carries answer text; error and offline carry a sentence for people. A brain.ask turn's completed carries structured when the brain called the tool. tool and tool-result carry tool: a brain.say turn's hand-off to a plugin command and its return (ADR 0089).",
+      "description": "Payload of brain.turn. delta carries answer text; error and offline carry a sentence for people. A brain.ask turn's completed carries structured when the brain called the tool. tool and tool-result carry tool: a brain.say turn's hand-off to an app command and its return (ADR 0089).",
       "type": "object",
       "properties": {
         "turnId": { "type": "string", "minLength": 1 },
@@ -631,12 +631,12 @@
       "enum": ["no_brain", "signed_out", "read_only", "too_many_steps", "stopped", "failed"]
     },
     "BrainTurnKind": {
-      "description": "started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to a plugin command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain).",
+      "description": "started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to an app command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain).",
       "type": "string",
       "enum": ["started", "delta", "completed", "error", "offline", "online", "tool", "tool-result"]
     },
     "BrainTurnTool": {
-      "description": "tool and tool-result only: the command a brain.say turn's tool call runs, so the desk can show Eris going to its plugin and coming back (ADR 0089).",
+      "description": "tool and tool-result only: the command a brain.say turn's tool call runs, so the desk can show Eris going to its app and coming back (ADR 0089).",
       "type": "object",
       "properties": {
         "callId": {
@@ -644,9 +644,9 @@
           "type": "string",
           "minLength": 1
         },
-        "command": { "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId" },
+        "command": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId" },
         "provider": {
-          "description": "Who provides the command: a plugin id, or desk for the runtime's own.",
+          "description": "Who provides the command: an app id, or desk for the runtime's own.",
           "$ref": "bridge.schema.json#/$defs/CallerId"
         },
         "title": { "description": "The command's title, for people.", "type": "string" },

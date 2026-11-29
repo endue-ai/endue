@@ -1,7 +1,7 @@
 //! db.open through an SSH tunnel (ADR 0359), against an SSH server in the test process and a
 //! PostgreSQL stand-in behind it that signs anyone in: db:connect is checked for every hop before
 //! anything connects, a host key not trusted yet answers its fingerprint, an accepted one is kept
-//! per plugin in `db-ssh-hosts.json` and a changed one is refused until db.hostKeys.delete, a kept
+//! per app in `db-ssh-hosts.json` and a changed one is refused until db.hostKeys.delete, a kept
 //! SSH password is used by `passwordRef`, failures name their hop, agents are refused, and the
 //! tunnel closes with the session.
 
@@ -152,7 +152,7 @@ fn a_host_key_is_trusted_on_first_use_and_a_changed_one_is_refused() {
     call(&core, DATABASE, "db.close", json!({ "sessionId": session })).unwrap();
     assert!(server.wait_live(0), "the tunnel outlived its session");
 
-    // Trusted now: no hostKey needed. Another plugin trusts nothing yet.
+    // Trusted now: no hostKey needed. Another app trusts nothing yet.
     let again = open(&core, DATABASE, pg, by_password(&server)).unwrap();
     assert!(again["sessionId"].is_string(), "{again}");
     grant(

@@ -1,4 +1,4 @@
-import type { BridgeClient, BrowserStub, Item, ItemSource, PluginInfo } from "@endue-ai/bridge";
+import type { AppInfo, BridgeClient, BrowserStub, Item, ItemSource } from "@endue-ai/bridge";
 import type { BrowserBridge, Envelope } from "../../src/bridge/browser";
 import type { StubFolder } from "../../src/bridge/folder";
 import type { ManualClock, RemotePages, Runtime } from "../../src/index";
@@ -33,7 +33,7 @@ declare global {
       wm: FixtureWm;
       clock: ManualClock;
       bridge: BrowserBridge;
-      /** The core's stub, to emit plugin.changed and the like. */
+      /** The core's stub, to emit app.changed and the like. */
       stub: BrowserStub;
       /** The files on the fixture's disk (?files=1), by path, as data URLs (file-viewers.ts). */
       files: Record<string, string>;
@@ -49,8 +49,8 @@ declare global {
     __deskFolder: StubFolder;
     /** The desk fixture's fs.write calls, in order. */
     __deskWritten: Array<{ path: string; content: string }>;
-    /** The edges fixture's plugin.list, to change before emitting plugin.changed. */
-    __deskPlugins: PluginInfo[];
+    /** The edges fixture's app.list, to change before emitting app.changed. */
+    __deskApps: AppInfo[];
     /** The views fixture (views.html): its views saved, the test callers' runs, the index changed. */
     __views: {
       ready: Promise<void>;

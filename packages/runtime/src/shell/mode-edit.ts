@@ -1,20 +1,20 @@
 /**
  * Renaming and deleting profiles from the switcher, through desk.profiles. Who made a profile decides
- * what may happen to it: a file the person saved shadows a plugin's profile of its id (ADR 0079), so
- * deleting that file restores the plugin's profile, and only the person's own profiles go for good.
+ * what may happen to it: a file the person saved shadows an app's profile of its id (ADR 0079), so
+ * deleting that file restores the app's profile, and only the person's own profiles go for good.
  */
 import { runGesture } from "../gesture";
 import type { Mode } from "../modes/types";
 import type { ShellCtx } from "./context";
 
-/** A plugin's profile as it came, one the person saved over, or the person's own. */
-export type ModeOrigin = "plugin" | "changed" | "own";
+/** An app's profile as it came, one the person saved over, or the person's own. */
+export type ModeOrigin = "app" | "changed" | "own";
 
 /** The longest profile name the switcher asks for, as for a desktop's name. */
 export const MODE_NAME_LIMIT = 40;
 
 export function originOf(ctx: ShellCtx, id: string): ModeOrigin {
-  if (!ctx.runtime.profiles.saved().includes(id)) return "plugin";
+  if (!ctx.runtime.profiles.saved().includes(id)) return "app";
   return ctx.runtime.policy().profiles.some((p) => p.id === id) ? "changed" : "own";
 }
 
@@ -30,7 +30,7 @@ export function homeFor(modes: readonly Mode[], leaving: string): Mode | undefin
 }
 
 /**
- * Save the profile under a new name as it is (its plugins and settings, not this setup), so the
+ * Save the profile under a new name as it is (its apps and settings, not this setup), so the
  * profile in force and the layout moved under it stay as they are.
  */
 export async function renameMode(ctx: ShellCtx, id: string, name: string): Promise<boolean> {
@@ -40,21 +40,21 @@ export async function renameMode(ctx: ShellCtx, id: string, name: string): Promi
   return runGesture(ctx.runtime, "desk.profiles.save", {
     ...profile,
     name: next,
-    plugins: profile.plugins ?? {},
+    apps: profile.apps ?? {},
     settings: profile.settings ?? {},
   });
 }
 
 /**
- * Delete the person's own profile, or restore a plugin's profile they saved over. desk.profiles keeps
+ * Delete the person's own profile, or restore an app's profile they saved over. desk.profiles keeps
  * the person's profile in force, so the desk goes home first (windows the next profile does not place
  * go to the drawer, as on any switch).
  */
 export async function removeMode(ctx: ShellCtx, id: string): Promise<boolean> {
   const origin = originOf(ctx, id);
-  if (origin === "plugin") return false;
+  if (origin === "app") return false;
   const s = ctx.store.get();
-  // A restored profile is named as its plugin names it.
+  // A restored profile is named as its app names it.
   const name =
     (origin === "changed"
       ? ctx.runtime.policy().profiles.find((p) => p.id === id)?.name

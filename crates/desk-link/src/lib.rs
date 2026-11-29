@@ -3,11 +3,11 @@
 //!
 //! ```text
 //! endue://v1/open?path=<percent-encoded absolute path>   open a file or folder, as a double-click does
-//! endue://v1/plugin/<plugin-id>[?surface=<surface-id>]   bring a plugin up
+//! endue://v1/app/<app-id>[?surface=<surface-id>]   bring an app up
 //! endue://v1/command/<command-id>                         run a command, once the person says yes
 //! ```
 //!
-//! The scheme, version and verb are case-insensitive; ids are as the plugin spec writes them. `auth`
+//! The scheme, version and verb are case-insensitive; ids are as the app spec writes them. `auth`
 //! and `install` are reserved for the login callback and install links and refused until they exist.
 //! An unknown version, verb or query key, a repeated key, a fragment, a user or port, a relative or
 //! `..` path, a NUL and a link over 8 KiB are refused, each with a sentence the desk's notice shows.
@@ -33,8 +33,8 @@ const RESERVED: [&str; 2] = ["auth", "install"];
 pub enum Link {
     /// Open a file or folder: an absolute path with forward slashes.
     Open { path: String },
-    /// Bring a plugin up, at one of its surfaces if named.
-    Plugin { id: String, surface: Option<String> },
+    /// Bring an app up, at one of its surfaces if named.
+    App { id: String, surface: Option<String> },
     /// Run a command, without arguments.
     Command { id: String },
 }
@@ -61,7 +61,7 @@ pub fn is_link(arg: &str) -> bool {
         .is_some_and(|head| head.eq_ignore_ascii_case("endue:"))
 }
 
-/// A plugin or command id: lowercase dotted segments (`endue.notes`, `endue.notes.new`).
+/// An app or command id: lowercase dotted segments (`endue.notes`, `endue.notes.new`).
 fn id_holds(id: &str) -> bool {
     let segment = |s: &str| {
         let mut chars = s.chars();
@@ -176,16 +176,16 @@ pub fn parse(text: &str) -> Result<Link, Refused> {
             }),
             _ => refuse("A file link names its path (endue://v1/open?path=…)."),
         },
-        ("plugin", [id]) => {
+        ("app", [id]) => {
             let id = decode(id)?;
             if !id_holds(&id) {
-                return refuse("This link does not name a plugin.");
+                return refuse("This link does not name an app.");
             }
             let surface = only(&pairs, &["surface"])?[0];
             if surface.is_some_and(|s| !surface_holds(s)) {
-                return refuse("This link does not name a surface of a plugin.");
+                return refuse("This link does not name a surface of an app.");
             }
-            Ok(Link::Plugin {
+            Ok(Link::App {
                 id,
                 surface: surface.map(str::to_owned),
             })
@@ -201,9 +201,7 @@ pub fn parse(text: &str) -> Result<Link, Refused> {
         (verb, _) if RESERVED.contains(&verb) => refuse(format!(
             "endue://v1/{verb} links are not opened by this version of endue."
         )),
-        ("open" | "plugin" | "command", _) => {
-            refuse("This link's parts are not in the right order.")
-        }
+        ("open" | "app" | "command", _) => refuse("This link's parts are not in the right order."),
         _ => refuse("This link asks for something the desk does not do."),
     }
 }
@@ -213,12 +211,12 @@ impl fmt::Display for Link {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Link::Open { path } => write!(f, "{SCHEME}://{VERSION}/open?path={}", encode(path)),
-            Link::Plugin { id, surface: None } => write!(f, "{SCHEME}://{VERSION}/plugin/{id}"),
-            Link::Plugin {
+            Link::App { id, surface: None } => write!(f, "{SCHEME}://{VERSION}/app/{id}"),
+            Link::App {
                 id,
                 surface: Some(s),
             } => {
-                write!(f, "{SCHEME}://{VERSION}/plugin/{id}?surface={s}")
+                write!(f, "{SCHEME}://{VERSION}/app/{id}?surface={s}")
             }
             Link::Command { id } => write!(f, "{SCHEME}://{VERSION}/command/{id}"),
         }

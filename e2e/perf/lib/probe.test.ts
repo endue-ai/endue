@@ -32,10 +32,10 @@ function key(name: string, timeStamp?: number) {
   document.body.dispatchEvent(event);
 }
 
-/** A key a plugin surface forwarded to the desk (plugin-sdk's desk:key), from its host. */
+/** A key an app surface forwarded to the desk (app-sdk's desk:key), from its host. */
 function forwarded(host: string, name: string) {
   const data = { type: "desk:key", key: { key: name, ctrlKey: true } };
-  window.dispatchEvent(new MessageEvent("message", { data, origin: `desk-plugin://${host}` }));
+  window.dispatchEvent(new MessageEvent("message", { data, origin: `desk-app-surface://${host}` }));
 }
 
 const NOTES = "main.desk-notes";
@@ -61,7 +61,7 @@ afterEach(() => {
 });
 
 describe("the input-latency probe in the shell page", () => {
-  it("takes the keyboard from a plugin surface's place onto the shell page's body", () => {
+  it("takes the keyboard from an app surface's place onto the shell page's body", () => {
     notesFrame().focus();
     expect(document.activeElement).toBe(notesFrame());
     expect(inPage(takeKeyboard)()).toBeNull();

@@ -1,6 +1,6 @@
 {
   "target": "ViewListResult",
-  "description": "view.list answered: the person's file and a view of the plugin desk.today",
+  "description": "view.list answered: the person's file and a view of the app desk.today",
   "instance": {
     "views": [
       {
@@ -8,8 +8,8 @@
         "version": "0.1.0",
         "title": "Today",
         "description": "Today's events, the tasks due by tonight, unread messages and the notes touched last.",
-        "source": "plugin",
-        "plugin": "desk.today"
+        "source": "app",
+        "app": "desk.today"
       },
       {
         "id": "example.notes",

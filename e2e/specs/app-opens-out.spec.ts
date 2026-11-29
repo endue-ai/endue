@@ -1,5 +1,5 @@
 // An app opens out of the canvas as its manifest says (#239, ADR 0226), on the CEF desk:
-// examples/plugin-hello-window asks for `opens: "out"` and a page of 480 × 360. Its window is out
+// examples/app-hello-window asks for `opens: "out"` and a page of 480 × 360. Its window is out
 // from the start with a page of that size, the same page counts and calls the bridge there, it
 // docks to the canvas at the same page size with its count, and showing it while it is out puts
 // its OS window in use instead of opening another on the canvas. The windows are read through
@@ -17,7 +17,7 @@ describe("an app that opens out of the canvas", () => {
     await pageIs(PAGE);
   });
 
-  it("runs the same page there: it counts into plugin state and calls the bridge", async () => {
+  it("runs the same page there: it counts into app state and calls the bridge", async () => {
     await countTo(2);
     const bridge = () => inFrame(APP, () => $("[data-testid=bridge]").getText());
     await browser.waitUntil(async () => (await bridge()).startsWith("bridge: ok"), {
@@ -29,7 +29,7 @@ describe("an app that opens out of the canvas", () => {
     const other = await openWindow();
     const before = (await deskNow()).windows.map((w) => w.id).sort();
     expect(before).toContain(other);
-    await run("desk.display.show", { plugin: APP });
+    await run("desk.display.show", { app: APP });
     const shown = await appWindow((w) => w.focused === true, "not in use after desk.display.show");
     expect(shown.out).toBeDefined();
     expect((await deskNow()).windows.map((w) => w.id).sort()).toEqual(before);

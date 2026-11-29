@@ -1,7 +1,7 @@
 /**
  * desk.display: where a new surface goes (its area or edge size, and whether it takes the
  * focus), the commands that move the focus between surfaces and bring one back, and bringing back
- * the surface of a plugin that opens one (ui.surface.opened).
+ * the surface of an app that opens one (ui.surface.opened).
  */
 import type { SurfacePlacement } from "@endue-ai/bridge";
 import { type DisplayDecision, decide } from "../display";
@@ -40,17 +40,17 @@ export function installDisplay(ctx: DeskContext, actions: DisplayActions): Displ
   };
   const define = (id: string, title: string, run: (args: unknown) => unknown, keywords: string[]) =>
     offs.add(commands.define(id, { title, keywords, owner: "desk.display", run }));
-  /** Show a running plugin's surface and give it the focus, which raises its window; false: none. */
-  const bring = async (plugin: string) => {
-    if (!surfaces.get(plugin)) return false;
-    surfaces.show(plugin, true);
-    await actions.focus(plugin);
+  /** Show a running app's surface and give it the focus, which raises its window; false: none. */
+  const bring = async (app: string) => {
+    if (!surfaces.get(app)) return false;
+    surfaces.show(app, true);
+    await actions.focus(app);
     return true;
   };
 
-  // A plugin opened one of its manifest's surfaces (ui.surface.opened). Its one frame draws every
+  // An app opened one of its manifest's surfaces (ui.surface.opened). Its one frame draws every
   // surface it has, so that frame comes into view, from behind other windows, the drawer or another
-  // desktop. The permissions plugin's prompt is a dialog in its frame: unseen, it kept the plugin
+  // desktop. The permissions app's prompt is a dialog in its frame: unseen, it kept the app
   // that asked waiting (#17).
   offs.add(
     bridge.onEvent((event) => {
@@ -62,16 +62,16 @@ export function installDisplay(ctx: DeskContext, actions: DisplayActions): Displ
   define("desk.display.focus-previous", "Focus the previous surface", () => cycle(-1), ["window"]);
   define(
     "desk.display.show",
-    "Show a plugin's surface",
+    "Show an app's surface",
     async (args) => {
-      const plugin = (args as { plugin?: string } | undefined)?.plugin;
-      if (!plugin) throw new Error("say which plugin: { plugin }");
-      if (await bring(plugin)) return "shown";
+      const app = (args as { app?: string } | undefined)?.app;
+      if (!app) throw new Error("say which app: { app }");
+      if (await bring(app)) return "shown";
       // Not running: turning it on mounts it where the rules say.
-      await bridge.call("plugin.setEnabled", {
-        plugin,
+      await bridge.call("app.setEnabled", {
+        app,
         enabled: true,
-        scope: { permission: "plugin:manage" },
+        scope: { permission: "app:manage" },
       });
       return "opening";
     },
@@ -81,7 +81,7 @@ export function installDisplay(ctx: DeskContext, actions: DisplayActions): Displ
   return {
     decide: (spec) =>
       decide(hub.policy.display, {
-        plugin: spec.id,
+        app: spec.id,
         surface: spec.surface ?? "main",
         placement: spec.placement as SurfacePlacement | undefined,
       }),

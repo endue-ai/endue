@@ -1,6 +1,6 @@
 {
   "target": "CompositorMessage",
-  "description": "the desk pings a native plugin's surface as it pings a web plugin's frame",
+  "description": "the desk pings a native app's surface as it pings a web app's frame",
   "instance": {
     "type": "desk.message",
     "surface": "main.example-native--wgpu",

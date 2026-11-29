@@ -214,12 +214,12 @@ mod what_the_spread_shows {
         let mut desk = layout();
         desk.extend(slot_windows(&adopted, |_| false));
         let before = desk.clone();
-        let covered = |plugin: &str| plugin == "p.one";
+        let covered = |app: &str| app == "p.one";
         let unloaded = |id: &str| id == "a";
         let mut spread_windows = windows(&desk);
         for (w, p) in spread_windows.iter_mut().zip(&desk) {
-            let plugins = desk_wm::shown_plugins(p, |id| adopted.iter().any(|a| a.id == id));
-            w.asleep = asleep(unloaded(&p.id), &plugins, covered);
+            let apps = desk_wm::shown_apps(p, |id| adopted.iter().any(|a| a.id == id));
+            w.asleep = asleep(unloaded(&p.id), &apps, covered);
         }
         let spread = SpreadModel::new(spread_windows, VIEW.0, VIEW.1, false, Some("b"));
         let mut sleeping: Vec<&str> = spread

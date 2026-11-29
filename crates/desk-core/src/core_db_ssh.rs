@@ -298,7 +298,7 @@ impl Core {
         params: DbHostKeysDeleteParams,
     ) -> Answer {
         if crate::agents::agent_of(caller).is_some() {
-            let why = "agents reach databases through the plugin's commands".to_owned();
+            let why = "agents reach databases through the app's commands".to_owned();
             return Err(error(ErrorCode::PermissionDenied, why));
         }
         let port = u16::try_from(params.port.unwrap_or(22).max(1)).map_err(|_| {
@@ -311,9 +311,9 @@ impl Core {
         json(DbHostKeysDeleteResult {})
     }
 
-    /// The plugin was removed: every host key it trusted goes.
-    pub(crate) fn forget_db_ssh_hosts(&self, plugin: &str) {
-        lock(&self.db_ssh_hosts).forget_plugin(plugin);
+    /// The app was removed: every host key it trusted goes.
+    pub(crate) fn forget_db_ssh_hosts(&self, app: &str) {
+        lock(&self.db_ssh_hosts).forget_app(app);
     }
 }
 

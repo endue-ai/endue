@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
-// A plugin page the CEF shell loaded again by itself (#378): it stopped painting, and the shell's
+// An app page the CEF shell loaded again by itself (#378): it stopped painting, and the shell's
 // stall revive loaded it in its browser (`web_host/revive.rs`, #157) without the runtime, so the
 // shell says so (`desk://frame-reloaded`) and what the old page started ends: every capture of its
-// plugin stops (ADR 0245) as on the runtime's own reload, and nobody else's. The frame the shell
+// app stops (ADR 0245) as on the runtime's own reload, and nobody else's. The frame the shell
 // loaded is left as it is.
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { browserCore } from "../bridge/core";
 import { createRuntime } from "../runtime";
 
-const centre = (id: string): PluginManifest => ({
+const centre = (id: string): AppManifest => ({
   id,
   version: "0.1.0",
   kind: "ui",
@@ -45,10 +45,10 @@ async function desk() {
     root,
     bridge: core.client,
     language: "en",
-    plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+    apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
   });
   let started = false;
-  void runtime.plugins?.ready.then(() => {
+  void runtime.apps?.ready.then(() => {
     started = true;
   });
   for (let i = 0; i < 50 && !started; i++) await flush(10);
@@ -72,8 +72,8 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-describe("a plugin page the shell loaded again by itself", () => {
-  it("stops every capture of that plugin and nobody else's, with the stop a reload of its own makes", async () => {
+describe("an app page the shell loaded again by itself", () => {
+  it("stops every capture of that app and nobody else's, with the stop a reload of its own makes", async () => {
     const { runtime, stops, frame } = await desk();
     stops();
     const before = frame("a.one");

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/market/v0/market.schema.json",
   "title": "endue market v0",
-  "description": "One market format for every kind a desk installs (ADR 0107): an index of entries, each a theme, design system, view, pack or plugin with its version, bundle, sha256, size, permissions, engines, publisher and licence, and the .desk-plugin bundle an entry points at. It generalises the theme market (ADR 0060).",
+  "description": "One market format for every kind a desk installs (ADR 0107): an index of entries, each a theme, design system, view, pack or app with its version, bundle, sha256, size, permissions, engines, publisher and licence, and the .desk-app bundle an entry points at. It generalises the theme market (ADR 0060).",
   "$defs": {
     "MarketIndex": {
       "description": "One market's index, as JSON.",
@@ -23,18 +23,18 @@
       "additionalProperties": false
     },
     "MarketKind": {
-      "description": "What an entry's bundle holds: a theme or a design system (their own bundles, ADR 0060 and 0091), a view plugin, a pack, or any other plugin (code: ui, logic, tool, connector, policy, library).",
+      "description": "What an entry's bundle holds: a theme or a design system (their own bundles, ADR 0060 and 0091), a view app, a pack, or any other app (code: ui, logic, tool, connector, policy, library).",
       "type": "string",
-      "enum": ["theme", "design-system", "view", "pack", "plugin"]
+      "enum": ["theme", "design-system", "view", "pack", "app"]
     },
     "MarketEntry": {
       "description": "One thing a market offers: its card, its bundle and what it asks.",
       "type": "object",
       "properties": {
-        "id": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" },
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
         "kind": { "$ref": "#/$defs/MarketKind" },
         "name": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "version": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/Version" },
+        "version": { "$ref": "../../app/v0/app.schema.json#/$defs/Version" },
         "description": { "type": "string", "minLength": 1, "maxLength": 300 },
         "publisher": {
           "description": "Who publishes it.",
@@ -68,9 +68,9 @@
           "maximum": 16777216
         },
         "permissions": {
-          "description": "What the plugin asks, as its manifest does: shown before an install, asked again when an update adds one.",
+          "description": "What the app asks, as its manifest does: shown before an install, asked again when an update adds one.",
           "type": "array",
-          "items": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/Permission" },
+          "items": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" },
           "maxItems": 64
         },
         "engines": { "$ref": "#/$defs/MarketEngines" }
@@ -101,20 +101,20 @@
       "additionalProperties": false
     },
     "MarketUrl": {
-      "description": "Where the bundle is: a path relative to the index (views/today-plus.desk-plugin) or an https URL.",
+      "description": "Where the bundle is: a path relative to the index (views/today-plus.desk-app) or an https URL.",
       "type": "string",
       "minLength": 1,
       "maxLength": 2048,
       "pattern": "^(https://[^\\s]+|[A-Za-z0-9][A-Za-z0-9._/-]*)$"
     },
-    "PluginBundle": {
-      "description": "A plugin as one file, a .desk-plugin: JSON, 16 MiB at most, holding its plugin.json and every file of its folder, base64. Themes and design systems travel as .desk-theme and .desk-design (ThemeBundle).",
+    "AppBundle": {
+      "description": "An app as one file, a .desk-app: JSON, 16 MiB at most, holding its app.json and every file of its folder, base64. Themes and design systems travel as .desk-theme and .desk-design (ThemeBundle).",
       "type": "object",
       "properties": {
-        "format": { "description": "The bundle format and its version.", "const": "desk-plugin/1" },
-        "manifest": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginManifest" },
+        "format": { "description": "The bundle format and its version.", "const": "desk-app/1" },
+        "manifest": { "$ref": "../../app/v0/app.schema.json#/$defs/AppManifest" },
         "files": {
-          "description": "The plugin's files by their path in its folder (forward slashes, no .. and no dot files), each base64; plugin.json is the manifest.",
+          "description": "The app's files by their path in its folder (forward slashes, no .. and no dot files), each base64; app.json is the manifest.",
           "type": "object",
           "propertyNames": { "$ref": "#/$defs/BundlePath" },
           "additionalProperties": { "$ref": "#/$defs/BundleData" },
@@ -125,9 +125,9 @@
       "additionalProperties": false
     },
     "BundlePath": {
-      "description": "A file's path in the plugin folder.",
+      "description": "A file's path in the app folder.",
       "type": "string",
-      "pattern": "^(?!.*(^|/)\\.)(?!plugin\\.json$)[A-Za-z0-9_][A-Za-z0-9._ -]*(/[A-Za-z0-9_][A-Za-z0-9._ -]*)*$",
+      "pattern": "^(?!.*(^|/)\\.)(?!app\\.json$)[A-Za-z0-9_][A-Za-z0-9._ -]*(/[A-Za-z0-9_][A-Za-z0-9._ -]*)*$",
       "maxLength": 512
     },
     "BundleData": {

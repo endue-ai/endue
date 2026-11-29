@@ -1,6 +1,6 @@
 //! db.* through `Core::handle` against a real server: `ENDUE_DB_TEST_POSTGRES` names it (a
 //! `postgresql://user:password@host:port/database` URI); every test skips when it is unset. Pages,
-//! fetch, list, cancel, COPY, events to the opener alone, the session's end when its plugin stops or
+//! fetch, list, cancel, COPY, events to the opener alone, the session's end when its app stops or
 //! its grant goes, the sixteen-session limit, and the password file under the desk's home.
 
 mod support;
@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use desk_bridge::ErrorCode;
 use desk_core::{Core, Delivery};
 use serde_json::{Value, json};
-use support::{call, grant, home, install_hello_declaring, plugin_manage, roots, set_enabled};
+use support::{app_manage, call, grant, home, install_hello_declaring, roots, set_enabled};
 
 const DATABASE: &str = "example.database";
 
@@ -286,7 +286,7 @@ fn copy_in_and_out_cross_the_bridge() {
 }
 
 #[test]
-fn sessions_end_when_the_grant_goes_or_the_plugin_stops() {
+fn sessions_end_when_the_grant_goes_or_the_app_stops() {
     let server = live!();
     let home = home("db-live");
     let core = Core::new(roots(&home));
@@ -306,7 +306,7 @@ fn sessions_end_when_the_grant_goes_or_the_plugin_stops() {
 
     let declared = json!([{ "permission": "db:connect", "hosts": ["*"] }]);
     install_hello_declaring(&core, &home, declared);
-    grant(&core, "desk", plugin_manage());
+    grant(&core, "desk", app_manage());
     let theirs = server.open(&core, "example.hello");
     set_enabled(&core, "example.hello", false);
     assert_eq!(event(&events, "db.closed", &theirs).0["reason"], "unloaded");

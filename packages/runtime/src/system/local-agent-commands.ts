@@ -3,7 +3,7 @@
  * 0089): she lists the agents and their sessions, reads one, imports them, hands one agent a piece
  * of work, or several at once (dispatch), and reads how the work went. Work she hands over always
  * runs read-only; letting an agent change files stays the person's, on the agent's screen. The
- * commands are the runtime's own (`desk`), so they are there whatever plugins are on.
+ * commands are the runtime's own (`desk`), so they are there whatever apps are on.
  */
 import type {
   LocalAgentId,
@@ -40,7 +40,7 @@ export interface LocalCommandOptions {
 const cut = (text: string) => (text.length > TOOL_TEXT ? `${text.slice(0, TOOL_TEXT)}…` : text);
 
 /** A run as a command answers it: short, with what Eris needs to go on, and its program's process
- * id while it runs, so a plugin can tell which processes are the run's (ADR 0412). */
+ * id while it runs, so an app can tell which processes are the run's (ADR 0412). */
 function runAnswer(run: LocalAgentRun) {
   return {
     runId: run.runId,

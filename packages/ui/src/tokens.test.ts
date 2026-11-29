@@ -54,7 +54,7 @@ describe("design tokens", () => {
     });
     // Selection is a surface, never the fill: the soft brand surface is the hover surface.
     expect(colors.primarySoft).toBe(colors.hover);
-    // The old name of the brand fill stays an alias until plugins have moved (docs/design-system.md).
+    // The old name of the brand fill stays an alias until apps have moved (docs/design-system.md).
     expect(colors.accent).toBe(colors.primary);
   });
 
@@ -96,7 +96,7 @@ describe("design tokens", () => {
     expect(cssVariables({ paper: "#fdfcf8" })).toEqual({ "--desk-paper": "#fdfcf8" });
   });
 
-  it("preserves numeric token names existing plugins already read", () => {
+  it("preserves numeric token names existing apps already read", () => {
     expect(cssVariables({ lane1: "#abcdef" })).toEqual({
       "--desk-lane-1": "#abcdef",
       "--desk-lane1": "#abcdef",

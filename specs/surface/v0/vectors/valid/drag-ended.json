@@ -1,6 +1,6 @@
 {
   "target": "CompositorMessage",
-  "description": "the source hears its files were moved into the notes plugin",
+  "description": "the source hears its files were moved into the notes app",
   "instance": {
     "type": "drag.ended",
     "surface": "s-7",

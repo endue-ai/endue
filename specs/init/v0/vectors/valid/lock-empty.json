@@ -1,5 +1,5 @@
 {
-  "target": "PluginsLock",
-  "description": "a desk with no plugins",
-  "instance": { "version": 0, "plugins": [] }
+  "target": "AppsLock",
+  "description": "a desk with no apps",
+  "instance": { "version": 0, "apps": [] }
 }

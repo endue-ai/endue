@@ -166,7 +166,7 @@ impl Tools for Core {
         } else {
             call.name.as_str()
         };
-        // A bridge method of the same name wins (ADR 0088): it is no hand-off to a plugin.
+        // A bridge method of the same name wins (ADR 0088): it is no hand-off to an app.
         if call.name != DESK_RUN && self.tool_request(call).is_ok_and(|r| !is_invoke(&r)) {
             return None;
         }
@@ -263,7 +263,7 @@ impl Tools for Core {
     }
 
     fn describe(&self, desk: &BrainDesk) -> String {
-        crate::desk_context::render(desk, &|plugin| self.tool_names(plugin))
+        crate::desk_context::render(desk, &|app| self.tool_names(app))
     }
 
     fn context(&self, line: &str) -> Option<TurnContext> {

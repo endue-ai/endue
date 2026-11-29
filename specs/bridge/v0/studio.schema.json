@@ -203,7 +203,7 @@
       "type": "object",
       "properties": {
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["scope"],
@@ -217,7 +217,7 @@
           "$ref": "#/$defs/StudioAgentId"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["agentId", "scope"],
@@ -336,7 +336,7 @@
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["name", "role", "scope"],
@@ -423,7 +423,7 @@
           "$ref": "#/$defs/StudioVisibility"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["agentId", "scope"],
@@ -518,7 +518,7 @@
           "$ref": "#/$defs/StudioSwitch"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["agentId", "status", "scope"],
@@ -1195,7 +1195,7 @@
           "minimum": 1
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["agentId", "scope"],
@@ -1469,7 +1469,7 @@
           "maximum": 100
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["scope"],
@@ -1520,7 +1520,7 @@
           "$ref": "#/$defs/StudioLocale"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["query", "scope"],
@@ -1591,7 +1591,7 @@
           "$ref": "#/$defs/StudioLocale"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["slug", "scope"],
@@ -1822,7 +1822,7 @@
           "maximum": 100
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         },
         "topicId": {
           "$ref": "#/$defs/StudioTopicId"
@@ -1909,7 +1909,7 @@
           "$ref": "#/$defs/StudioAgentId"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["agentId", "scope"],
@@ -2009,7 +2009,7 @@
           "maximum": 100
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
       "required": ["agentId", "scope"],

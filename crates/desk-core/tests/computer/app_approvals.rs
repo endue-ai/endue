@@ -65,7 +65,7 @@ fn motion_is_free_and_an_app_allowance_survives_only_until_stop_or_a_new_convers
     grant(&core, "desk", control(None));
     grant(&core, MIRA, control(None));
     grant(&core, MIRA, see(None));
-    grant(&core, PLUGIN, see(None));
+    grant(&core, APP, see(None));
     let deliveries = core.events().subscribe_addressed();
 
     let first = say(
@@ -91,7 +91,7 @@ fn motion_is_free_and_an_app_allowance_survives_only_until_stop_or_a_new_convers
     assert_eq!(now["stopped"], false);
     assert!(now["accessibility"].is_boolean());
     assert!(now["screenRecording"].is_boolean());
-    assert!(status(&core, PLUGIN).get("allowedApps").is_none());
+    assert!(status(&core, APP).get("allowedApps").is_none());
 
     let second = say(
         &core,
@@ -171,11 +171,11 @@ fn motion_is_free_and_an_app_allowance_survives_only_until_stop_or_a_new_convers
 fn a_scroll_with_no_point_checks_the_real_pointer_app() {
     let (home, fake) = (home("computer-scroll-target"), fake());
     let core = core(&home, &fake);
-    grant(&core, PLUGIN, control(None));
+    grant(&core, APP, control(None));
     grant(&core, MIRA, control(Some(&[SAFARI])));
     call(
         &core,
-        PLUGIN,
+        APP,
         "computer.input.move",
         json!({
             "x": 900.0, "y": 100.0, "scope": control(None),

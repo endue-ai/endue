@@ -29,7 +29,7 @@ fn renamed(tag: &str, settings: &str) -> Core {
 }
 
 fn install_theme(core: &Core, home: &Path) {
-    let dir = home.join("plugins/theme");
+    let dir = home.join("apps/theme");
     fs::create_dir_all(&dir).unwrap();
     let manifest = json!({ "id": THEME, "version": "0.1.0", "kind": "policy",
         "contributes": { "settings": {
@@ -37,8 +37,8 @@ fn install_theme(core: &Core, home: &Path) {
                 "choices": ["system", "light", "dark"],
                 "renamed": ["desk.theme.mode", "desk.scheme"] },
             "desk.theme.contrast": { "kind": "string", "default": "system" } } } });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    assert_eq!(core.install_plugin(&dir, false).error, None);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    assert_eq!(core.install_app(&dir, false).error, None);
 }
 
 fn get(core: &Core, key: &str) -> Value {
@@ -164,7 +164,7 @@ fn a_key_under_an_unknown_owner_is_kept_silently() {
                 && (message.contains("someone.later") || message.contains("desk.something"))
         })
         .collect();
-    assert_eq!(noisy, vec![], "a plugin may be installed later");
+    assert_eq!(noisy, vec![], "an app may be installed later");
     let init = call(&core, "someone.later", "init.get", json!({})).unwrap();
     assert_eq!(init["settings"], json!({ "someone.later.key": 1 }));
     let desk = call(&core, "desk", "init.get", json!({})).unwrap();

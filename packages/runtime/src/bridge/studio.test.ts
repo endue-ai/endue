@@ -11,7 +11,7 @@ import { studioHandlers } from "./studio";
 const specs = join(import.meta.dirname, "../../../../specs");
 const ajv = new Ajv2020({ strict: true, validateFormats: false });
 for (const folder of [
-  "plugin/v0",
+  "app/v0",
   "item/v0",
   "view/v0",
   "connector/v0",
@@ -32,13 +32,13 @@ const shaped = (target: string, value: unknown) => {
 };
 
 const scope = { permission: "studio:manage" } as const;
-const PLUGIN = "endue.agents";
+const APP = "endue.agents";
 
 function desk(options: Parameters<typeof studioHandlers>[0] = {}) {
   const studio = studioHandlers({ epoch: Date.parse("2026-11-07T09:00:00Z"), ...options });
   const core = browserCore({ manifests: [], handlers: studio.handlers });
   const call = <M extends BridgeMethod>(method: M, params: Omit<ParamsOf<M>, "scope">) =>
-    core.client.call(method, { ...params, scope } as ParamsOf<M>, { caller: PLUGIN });
+    core.client.call(method, { ...params, scope } as ParamsOf<M>, { caller: APP });
   return { studio, core, call };
 }
 

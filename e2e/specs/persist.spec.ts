@@ -3,7 +3,7 @@
 // launches it again with the same HOME (support/driver.ts); the spec polls the data files before
 // relaunching.
 //
-// The grant: e2e.ask (a dev plugin for this spec only, wdio.conf.ts) asks for ~/Pictures/2024 and the
+// The grant: e2e.ask (a dev app for this spec only, wdio.conf.ts) asks for ~/Pictures/2024 and the
 // person answers "Always allow" in endue.permissions' prompt; after the relaunch the same request is
 // granted without a prompt. The setting: the brain the person picks in the rail's brain popover is the
 // runtime's own setting brain.use (ADR 0094); after the relaunch it is still the one picked. The logs

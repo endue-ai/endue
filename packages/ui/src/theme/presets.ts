@@ -57,7 +57,7 @@ export const SHADOW: Record<ThemeShadow, Record<string, string>> = {
   },
 };
 
-/** The bounds of a theme's numbers (specs/plugin/v0/theme.schema.json), for values that skipped the schema. */
+/** The bounds of a theme's numbers (specs/app/v0/theme.schema.json), for values that skipped the schema. */
 export const RANGES = {
   opacity: [0.6, 1],
   blur: [0, 24],

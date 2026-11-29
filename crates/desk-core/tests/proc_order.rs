@@ -1,5 +1,5 @@
 //! proc.write is applied by the time it answers: calls made one after another, each on a thread of
-//! its own as the CEF shell answers a caller's calls (`apps/desk/shell/src/host/lanes.rs`), reach
+//! its own as the CEF shell answers a caller's calls (`desktop/desk/shell/src/host/lanes.rs`), reach
 //! the program in the order they were made, whatever each carries.
 //!
 //! The child program is this test binary again (`DESK_CORE_TEST_CHILD` names its role).

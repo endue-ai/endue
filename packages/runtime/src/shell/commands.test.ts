@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { describe, expect, test } from "vitest";
 import type { CommandCaller, CommandInfo, CommandSpec } from "../commands";
 import { DEFAULT_KEYS } from "../core/keys";
@@ -40,8 +40,8 @@ test("profile ids and agent slugs make valid command ids", () => {
 
 describe("desktops' commands and keys (ADR 0117)", () => {
   const manifest = JSON.parse(
-    readFileSync(new URL("../../../../plugins/shell/plugin.json", import.meta.url), "utf8"),
-  ) as PluginManifest;
+    readFileSync(new URL("../../../../apps/shell/app.json", import.meta.url), "utf8"),
+  ) as AppManifest;
   const shellKeys = (manifest.contributes?.keys ?? []).map((key) => ({
     ...key,
     owner: "desk.shell",
@@ -143,7 +143,7 @@ describe("desktops' commands and keys (ADR 0117)", () => {
   });
 });
 
-const notes = { id: "notes", plugin: "endue.notes", x: 100, y: 100, w: 300, h: 200, pinned: false };
+const notes = { id: "notes", app: "endue.notes", x: 100, y: 100, w: 300, h: 200, pinned: false };
 
 /**
  * The shell's commands over a store and desk-wm, with a registry that runs them at once and no

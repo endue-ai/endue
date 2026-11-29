@@ -5,13 +5,13 @@
   "description": "A surface's life: create, resize, show and hide, sleep and wake, destroy, from the compositor; ready, died and its title, from the surface. See lifecycle.md.",
   "$defs": {
     "SurfaceOwner": {
-      "description": "Whose content the surface draws: a plugin id, or desk for the desk's own system surfaces (palette, Eris, bars, settings).",
+      "description": "Whose content the surface draws: an app id, or desk for the desk's own system surfaces (palette, Eris, bars, settings).",
       "type": "string",
       "maxLength": 128,
       "pattern": "^(desk|[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+)$"
     },
     "SurfaceView": {
-      "description": "Which of the owner's surfaces to draw: the id of a surfaces entry of its plugin.json.",
+      "description": "Which of the owner's surfaces to draw: the id of a surfaces entry of its app.json.",
       "type": "string",
       "maxLength": 64,
       "pattern": "^[a-z][a-z0-9-]*$"
@@ -22,7 +22,7 @@
       "properties": {
         "type": { "const": "create" },
         "surface": { "$ref": "surface.schema.json#/$defs/SurfaceId" },
-        "plugin": { "$ref": "#/$defs/SurfaceOwner" },
+        "app": { "$ref": "#/$defs/SurfaceOwner" },
         "view": { "$ref": "#/$defs/SurfaceView" },
         "size": { "$ref": "surface.schema.json#/$defs/SurfaceSize" },
         "scale": { "$ref": "surface.schema.json#/$defs/SurfaceScale" },
@@ -32,7 +32,7 @@
           "type": "boolean"
         }
       },
-      "required": ["type", "surface", "plugin", "view", "size", "scale", "format"],
+      "required": ["type", "surface", "app", "view", "size", "scale", "format"],
       "additionalProperties": false
     },
     "SurfaceResize": {

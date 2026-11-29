@@ -77,13 +77,11 @@ describe("theme-textures", () => {
       ["theme-paper", "paper"],
       ["theme-amber", "scanlines"],
     ]) {
-      const manifest = JSON.parse(
-        readFileSync(join(ROOT, "plugins", folder, "plugin.json"), "utf8"),
-      );
+      const manifest = JSON.parse(readFileSync(join(ROOT, "apps", folder, "app.json"), "utf8"));
       for (const scheme of ["light", "dark"]) {
         const image = `images/${name}-${scheme}.png`;
         assert.ok(
-          TILES.some((t) => t.file === `plugins/${folder}/${image}`),
+          TILES.some((t) => t.file === `apps/${folder}/${image}`),
           `${folder} ${scheme}`,
         );
         assert.equal(manifest.theme[scheme].backdrop.image, image);

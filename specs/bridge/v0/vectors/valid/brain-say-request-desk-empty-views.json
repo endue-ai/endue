@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "a line said on an empty desktop, nothing closed yet, no plugin on",
+  "description": "a line said on an empty desktop, nothing closed yet, no app on",
   "instance": {
     "id": 33,
     "method": "brain.say",
@@ -11,7 +11,7 @@
         "windows": [],
         "desktops": [{ "id": "1", "name": "1", "current": true }],
         "closed": [],
-        "capabilities": { "commands": 0, "available": 0, "plugins": [] }
+        "capabilities": { "commands": 0, "available": 0, "apps": [] }
       },
       "scope": { "permission": "brain:converse" }
     }

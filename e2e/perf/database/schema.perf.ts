@@ -5,11 +5,11 @@
 // tables, after the model of 10,000 tables is handed to the worker. Live: skipped without
 // ENDUE_DB_TEST_POSTGRES; the tables are made once and dropped after.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Mounted } from "../../../plugins/database/tests/harness";
-import { loadRaw } from "../../../plugins/database/tests/problems-fixture";
-import { problemModel } from "../../../plugins/database/ui/diagnose/model.js";
-import type { Node } from "../../../plugins/database/ui/explorer.js";
-import { createService } from "../../../plugins/database/ui/sql/parse/worker.js";
+import type { Mounted } from "../../../apps/database/tests/harness";
+import { loadRaw } from "../../../apps/database/tests/problems-fixture";
+import { problemModel } from "../../../apps/database/ui/diagnose/model.js";
+import type { Node } from "../../../apps/database/ui/explorer.js";
+import { createService } from "../../../apps/database/ui/sql/parse/worker.js";
 import { cpuClock, fastest } from "../lib/calibrated";
 import { calibration, hold, until } from "./hold";
 import { live, liveConnection, PREFIX, server, URI } from "./live";

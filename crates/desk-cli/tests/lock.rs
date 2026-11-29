@@ -1,5 +1,5 @@
-//! `desk plugin list --lock` (the lock file as it is, no desk needed) and `desk plugin sync` (plugins
-//! turned on and off as `~/.desk/plugins.lock` says, through the desk socket), ADR 0079.
+//! `desk app list --lock` (the lock file as it is, no desk needed) and `desk app sync` (apps
+//! turned on and off as `~/.desk/apps.lock` says, through the desk socket), ADR 0079.
 #![cfg(unix)]
 
 use std::fs;
@@ -29,18 +29,18 @@ fn desk(home: &Path, socket: Option<&Path>, args: &[&str]) -> Output {
     command.output().expect("desk runs")
 }
 
-const LOCK: &str = "# plugins.lock\nversion: 0\nplugins:\n  - { id: example.a, version: 0.1.0, source: builtin, sha256: 0000000000000000000000000000000000000000000000000000000000000000, enabled: false }\n  - { id: example.b, version: 0.1.0, source: \"folder:~/plugins/b\", sha256: 0000000000000000000000000000000000000000000000000000000000000000, enabled: true }\n  - { id: example.c, version: 0.2.0, source: builtin, sha256: 0000000000000000000000000000000000000000000000000000000000000000, enabled: true }\n  - { id: example.gone, version: 1.0.0, source: builtin, sha256: 0000000000000000000000000000000000000000000000000000000000000000, enabled: true }\n";
+const LOCK: &str = "# apps.lock\nversion: 0\napps:\n  - { id: example.a, version: 0.1.0, source: builtin, sha256: 0000000000000000000000000000000000000000000000000000000000000000, enabled: false }\n  - { id: example.b, version: 0.1.0, source: \"folder:~/apps/b\", sha256: 0000000000000000000000000000000000000000000000000000000000000000, enabled: true }\n  - { id: example.c, version: 0.2.0, source: builtin, sha256: 0000000000000000000000000000000000000000000000000000000000000000, enabled: true }\n  - { id: example.gone, version: 1.0.0, source: builtin, sha256: 0000000000000000000000000000000000000000000000000000000000000000, enabled: true }\n";
 
 #[test]
-fn plugin_list_lock_prints_the_file() {
+fn app_list_lock_prints_the_file() {
     let home = temp("list");
-    let out = desk(&home, None, &["plugin", "list", "--lock"]);
+    let out = desk(&home, None, &["app", "list", "--lock"]);
     assert_eq!(out.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(stderr.contains("no plugins.lock"), "{stderr}");
+    assert!(stderr.contains("no apps.lock"), "{stderr}");
 
-    fs::write(home.join(".desk/plugins.lock"), LOCK).unwrap();
-    let out = desk(&home, None, &["plugin", "list", "--lock"]);
+    fs::write(home.join(".desk/apps.lock"), LOCK).unwrap();
+    let out = desk(&home, None, &["app", "list", "--lock"]);
     assert_eq!(
         out.status.code(),
         Some(0),
@@ -53,7 +53,7 @@ fn plugin_list_lock_prints_the_file() {
         "the file as it is"
     );
 
-    let out = desk(&home, None, &["--json", "plugin", "list", "--lock"]);
+    let out = desk(&home, None, &["--json", "app", "list", "--lock"]);
     assert_eq!(
         out.status.code(),
         Some(0),
@@ -62,21 +62,21 @@ fn plugin_list_lock_prints_the_file() {
     );
     let parsed: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(parsed["version"], 0);
-    assert_eq!(parsed["plugins"][1]["source"], "folder:~/plugins/b");
-    assert_eq!(parsed["plugins"].as_array().unwrap().len(), 4);
+    assert_eq!(parsed["apps"][1]["source"], "folder:~/apps/b");
+    assert_eq!(parsed["apps"].as_array().unwrap().len(), 4);
 }
 
-fn plugin(parent: &Path, id: &str, version: &str) -> PathBuf {
+fn app(parent: &Path, id: &str, version: &str) -> PathBuf {
     let dir = parent.join(id);
     fs::create_dir_all(dir.join("ui")).unwrap();
     let manifest = json!({ "id": id, "version": version, "kind": "ui", "entry": "ui/index.html" });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>x</p>").unwrap();
     dir
 }
 
 fn enabled(core: &Core, id: &str) -> bool {
-    core.plugins()
+    core.apps()
         .into_iter()
         .find(|p| p.id == id)
         .unwrap()
@@ -84,7 +84,7 @@ fn enabled(core: &Core, id: &str) -> bool {
 }
 
 #[test]
-fn plugin_sync_sends_set_enabled_and_reports_what_is_missing() {
+fn app_sync_sends_set_enabled_and_reports_what_is_missing() {
     let home = temp("sync");
     let core = Arc::new(Core::new(Roots { home: home.clone() }));
     for permission in desk_ipc::grants() {
@@ -95,23 +95,23 @@ fn plugin_sync_sends_set_enabled_and_reports_what_is_missing() {
         ("example.b", "0.1.0"),
         ("example.c", "0.3.0"),
     ] {
-        core.install_plugin(&plugin(&home.join("plugins"), id, version), false);
+        core.install_app(&app(&home.join("apps"), id, version), false);
     }
-    let off: BridgeRequest = serde_json::from_value(json!({ "id": 1, "method": "plugin.setEnabled",
-        "params": { "plugin": "example.b", "enabled": false, "scope": { "permission": "plugin:manage" } } }))
+    let off: BridgeRequest = serde_json::from_value(json!({ "id": 1, "method": "app.setEnabled",
+        "params": { "app": "example.b", "enabled": false, "scope": { "permission": "app:manage" } } }))
     .unwrap();
     core.grant(
         "desk",
-        serde_json::from_value(json!({ "permission": "plugin:manage" })).unwrap(),
+        serde_json::from_value(json!({ "permission": "app:manage" })).unwrap(),
     );
     core.handle("desk", off);
-    fs::write(home.join(".desk/plugins.lock"), LOCK).unwrap();
+    fs::write(home.join(".desk/apps.lock"), LOCK).unwrap();
     let socket = home.join("desk.sock");
     let _listener = Listener::bind(&socket, Arc::clone(&core)).expect("bind the desk socket");
 
-    let out = desk(&home, Some(&socket), &["plugin", "sync"]);
+    let out = desk(&home, Some(&socket), &["app", "sync"]);
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
-    assert_eq!(out.status.code(), Some(1), "a plugin is missing:\n{stdout}");
+    assert_eq!(out.status.code(), Some(1), "an app is missing:\n{stdout}");
     assert_eq!(
         stdout,
         "disabled\texample.a\nenabled\texample.b\nversion\texample.c\t0.2.0\t0.3.0\nmissing\texample.gone\n"
@@ -125,8 +125,8 @@ fn plugin_sync_sends_set_enabled_and_reports_what_is_missing() {
         .filter(|l| !l.contains("example.gone"))
         .map(|l| format!("{l}\n"))
         .collect();
-    fs::write(home.join(".desk/plugins.lock"), trimmed).unwrap();
-    let out = desk(&home, Some(&socket), &["plugin", "sync"]);
+    fs::write(home.join(".desk/apps.lock"), trimmed).unwrap();
+    let out = desk(&home, Some(&socket), &["app", "sync"]);
     assert_eq!(
         out.status.code(),
         Some(0),

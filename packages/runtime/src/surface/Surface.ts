@@ -1,6 +1,6 @@
 /**
  * Surfaces: windows on the desk, as the page lays them out for what it draws of them (the title
- * bar's icon and tools, the shell's own views, the strip of its tabs) and for the plugin surfaces'
+ * bar's icon and tools, the shell's own views, the strip of its tabs) and for the app surfaces'
  * places (ADR 0160); the compositor draws their chrome (ADR 0151). The title bar holds three tools
  * and the window's marks (`title-bar.ts`, ADR 0255). The title bar and the grips tell the window
  * manager what a press starts (`host-gestures.ts`): it moves and resizes the window (ADR 0153).
@@ -56,9 +56,9 @@ export function mountSurfaces(
   const layer = h("div", { class: "surfaces" });
   root.append(layer);
   const pages = ownPages?.(layer);
-  // A plugin's section stays in this page while its window lies in a page of its own (ADR 0201):
+  // An app's section stays in this page while its window lies in a page of its own (ADR 0201):
   // its place never paints, and its focus is this page's, which the keys' routing, Ctrl+Tab and Tab
-  // across plugins follow as before; only what the window draws moves (`anchors.ts`).
+  // across apps follow as before; only what the window draws moves (`anchors.ts`).
   const anchors = pages ? surfaceAnchors(layer) : undefined;
   // A window's own page hears the desk's keys as the page does: the same keymap decides them.
   const offPageKeys = pages?.watch((_, win) => listenForShortcuts(win, ctx.runtime.shortcuts));
@@ -175,7 +175,7 @@ export function mountSurfaces(
       const held = ctx.held.rect(p.id);
       const at = shown.get(p.id);
       const rect = held ?? at?.rect;
-      // Only the language rebuilds a window: a rebuild would reload a plugin's frame inside it.
+      // Only the language rebuilds a window: a rebuild would reload an app's frame inside it.
       const key = JSON.stringify([s.lang]);
       let entry = live.get(p.id);
       if (entry && entry.key !== key) {
@@ -192,7 +192,7 @@ export function mountSurfaces(
       // Its own page once the window manager placed it (ADR 0201).
       const own = !entry.own && rect ? pages?.host(p.id, rect.w, rect.h) : null;
       if (own) {
-        // Its plugins' places stay in this page, with the focus one of them has, before the
+        // Its apps' places stay in this page, with the focus one of them has, before the
         // window goes to its own: moved there with it, a focused place lost its focus.
         anchors?.hold(p.id, entry.el, entry.body);
         own.append(entry.el);

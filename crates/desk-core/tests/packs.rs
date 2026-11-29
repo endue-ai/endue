@@ -1,6 +1,6 @@
-//! Packs (ADR 0108): a data-only plugin of kind `pack` brings the plugins nested in it (a connector,
-//! a view) and installs, lists and removes them with it; a plugin it only names must be on the desk;
-//! a pack installs from the market with what its nested plugins ask, and nested code follows the
+//! Packs (ADR 0108): a data-only app of kind `pack` brings the apps nested in it (a connector,
+//! a view) and installs, lists and removes them with it; an app it only names must be on the desk;
+//! a pack installs from the market with what its nested apps ask, and nested code follows the
 //! endue-index rule (ADR 0107). The network is a map the test gives.
 
 mod support;
@@ -11,11 +11,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use base64::Engine as _;
-use desk_bridge::{ErrorCode, PluginStatus};
+use desk_bridge::{AppStatus, ErrorCode};
 use desk_core::{Core, ThemeFetch};
 use desk_update::verify::sha256_hex;
 use serde_json::{Value, json};
-use support::{call, grant, home, plugin_manage, roots};
+use support::{app_manage, call, grant, home, roots};
 
 const RUNTIME: &str = "desk";
 const ACME: &str = "https://market.acme.test/index.json";
@@ -46,39 +46,39 @@ fn connector(id: &str) -> Value {
     })
 }
 
-fn pack(id: &str, plugins: &[&str]) -> Value {
+fn pack(id: &str, apps: &[&str]) -> Value {
     json!({
         "id": id, "name": "Acme", "version": "0.1.0", "kind": "pack",
-        "pack": { "services": ["acme"], "plugins": plugins },
+        "pack": { "services": ["acme"], "apps": apps },
         "view": view(&format!("{id}.home"))
     })
 }
 
-/// A pack folder at `parent/<folder>` with `nested` plugin manifests under `plugins/`.
+/// A pack folder at `parent/<folder>` with `nested` app manifests under `apps/`.
 fn pack_dir(parent: &Path, folder: &str, manifest: &Value, nested: &[Value]) -> PathBuf {
     let dir = parent.join(folder);
     fs::create_dir_all(&dir).unwrap();
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    for plugin in nested {
-        let id = plugin["id"].as_str().unwrap();
-        let sub = dir.join("plugins").join(id);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    for app in nested {
+        let id = app["id"].as_str().unwrap();
+        let sub = dir.join("apps").join(id);
         fs::create_dir_all(&sub).unwrap();
-        fs::write(sub.join("plugin.json"), plugin.to_string()).unwrap();
+        fs::write(sub.join("app.json"), app.to_string()).unwrap();
     }
     dir
 }
 
 fn desk(home: &Path) -> Core {
     let core = Core::new(roots(home))
-        .with_plugin_store(home.join("data/plugins.json"))
-        .with_lock_file(home.join(".desk/plugins.lock"));
-    grant(&core, RUNTIME, plugin_manage());
+        .with_app_store(home.join("data/apps.json"))
+        .with_lock_file(home.join(".desk/apps.lock"));
+    grant(&core, RUNTIME, app_manage());
     grant(&core, RUNTIME, json!({ "permission": "view:manage" }));
     core
 }
 
-fn status(core: &Core, id: &str) -> Option<PluginStatus> {
-    core.plugins()
+fn status(core: &Core, id: &str) -> Option<AppStatus> {
+    core.apps()
         .into_iter()
         .find(|p| p.id == id)
         .map(|p| p.status)
@@ -99,20 +99,20 @@ fn views(core: &Core) -> Vec<String> {
 }
 
 #[test]
-fn a_pack_installs_the_plugins_it_brings_and_its_views() {
+fn a_pack_installs_the_apps_it_brings_and_its_views() {
     let home = home("pack-install");
     let core = desk(&home);
     let dir = pack_dir(
-        &home.join("plugins"),
+        &home.join("apps"),
         "acme",
         &pack("acme.pack", &["acme.tickets"]),
         &[connector("acme.tickets")],
     );
-    let info = core.install_plugin(&dir, false);
-    assert_eq!(info.status, PluginStatus::Ready, "{:?}", info.error);
+    let info = core.install_app(&dir, false);
+    assert_eq!(info.status, AppStatus::Ready, "{:?}", info.error);
     assert_eq!(
         status(&core, "acme.tickets"),
-        Some(PluginStatus::Ready),
+        Some(AppStatus::Ready),
         "the nested connector comes with it"
     );
     assert!(
@@ -120,7 +120,7 @@ fn a_pack_installs_the_plugins_it_brings_and_its_views() {
         "{:?}",
         views(&core)
     );
-    let lock = fs::read_to_string(home.join(".desk/plugins.lock")).unwrap();
+    let lock = fs::read_to_string(home.join(".desk/apps.lock")).unwrap();
     assert!(
         lock.contains("id: acme.pack") && lock.contains("id: acme.tickets"),
         "{lock}"
@@ -131,22 +131,22 @@ fn a_pack_installs_the_plugins_it_brings_and_its_views() {
 fn removing_a_pack_removes_what_it_brought() {
     let home = home("pack-remove");
     let core = desk(&home);
-    let alone = home.join("plugins/board");
+    let alone = home.join("apps/board");
     fs::create_dir_all(&alone).unwrap();
     let board = json!({ "id": "acme.board", "version": "0.1.0", "kind": "view", "view": view("acme.board") });
-    fs::write(alone.join("plugin.json"), board.to_string()).unwrap();
-    core.install_plugin(&alone, false);
+    fs::write(alone.join("app.json"), board.to_string()).unwrap();
+    core.install_app(&alone, false);
     let manifest = pack("acme.pack", &["acme.tickets", "acme.board"]);
     let dir = pack_dir(
-        &home.join("plugins"),
+        &home.join("apps"),
         "acme",
         &manifest,
         &[connector("acme.tickets")],
     );
-    core.install_plugin(&dir, false);
-    assert_eq!(status(&core, "acme.pack"), Some(PluginStatus::Ready));
+    core.install_app(&dir, false);
+    assert_eq!(status(&core, "acme.pack"), Some(AppStatus::Ready));
 
-    assert!(core.remove_plugin("acme.pack"));
+    assert!(core.remove_app("acme.pack"));
     assert_eq!(status(&core, "acme.pack"), None);
     assert_eq!(
         status(&core, "acme.tickets"),
@@ -155,26 +155,26 @@ fn removing_a_pack_removes_what_it_brought() {
     );
     assert_eq!(
         status(&core, "acme.board"),
-        Some(PluginStatus::Ready),
+        Some(AppStatus::Ready),
         "what it only named stays"
     );
     assert!(!views(&core).contains(&"acme.pack.home".to_owned()));
-    let lock = fs::read_to_string(home.join(".desk/plugins.lock")).unwrap();
+    let lock = fs::read_to_string(home.join(".desk/apps.lock")).unwrap();
     assert!(!lock.contains("acme.tickets"), "{lock}");
 }
 
 #[test]
-fn a_pack_names_only_plugins_it_brings_or_the_desk_has() {
+fn a_pack_names_only_apps_it_brings_or_the_desk_has() {
     let home = home("pack-missing");
     let core = desk(&home);
     let dir = pack_dir(
-        &home.join("plugins"),
+        &home.join("apps"),
         "acme",
         &pack("acme.pack", &["acme.tickets", "acme.gone"]),
         &[connector("acme.tickets")],
     );
-    let info = core.install_plugin(&dir, false);
-    assert_eq!(info.status, PluginStatus::Failed);
+    let info = core.install_app(&dir, false);
+    assert_eq!(info.status, AppStatus::Failed);
     assert!(info.error.unwrap_or_default().contains("acme.gone"));
 }
 
@@ -195,22 +195,22 @@ impl Web {
     }
 }
 
-/// A .desk-plugin of a pack with `nested` plugins as files under plugins/<id>/.
+/// A .desk-app of a pack with `nested` apps as files under apps/<id>/.
 fn pack_bundle(manifest: &Value, nested: &[Value]) -> Vec<u8> {
     let mut files = serde_json::Map::new();
-    for plugin in nested {
-        let path = format!("plugins/{}/plugin.json", plugin["id"].as_str().unwrap());
+    for app in nested {
+        let path = format!("apps/{}/app.json", app["id"].as_str().unwrap());
         files.insert(
             path,
-            json!(base64::engine::general_purpose::STANDARD.encode(plugin.to_string())),
+            json!(base64::engine::general_purpose::STANDARD.encode(app.to_string())),
         );
     }
-    serde_json::to_vec(&json!({ "format": "desk-plugin/1", "manifest": manifest, "files": files }))
+    serde_json::to_vec(&json!({ "format": "desk-app/1", "manifest": manifest, "files": files }))
         .unwrap()
 }
 
 fn market_desk(home: &Path, web: &Web, bundle: &[u8], permissions: &Value) -> Core {
-    let url = "https://market.acme.test/acme.desk-plugin";
+    let url = "https://market.acme.test/acme.desk-app";
     let entry = json!({
         "id": "acme.pack", "kind": "pack", "name": "Acme", "version": "0.1.0", "publisher": "Acme",
         "license": "CC0-1.0", "url": url, "sha256": sha256_hex(bundle), "size": bundle.len(),
@@ -223,7 +223,7 @@ fn market_desk(home: &Path, web: &Web, bundle: &[u8], permissions: &Value) -> Co
         .unwrap()
         .insert(ACME.into(), serde_json::to_vec(&index).unwrap());
     let core = desk(home)
-        .with_market_dir(home.join("data/plugins"))
+        .with_market_dir(home.join("data/apps"))
         .with_endue_market(ENDUE)
         .with_theme_fetch(web.fetch());
     for (key, value) in [
@@ -256,8 +256,8 @@ fn a_pack_installs_from_the_market() {
         call(
             &core,
             RUNTIME,
-            "plugin.install",
-            json!({ "id": "acme.pack", "accept": accept, "scope": plugin_manage() }),
+            "app.install",
+            json!({ "id": "acme.pack", "accept": accept, "scope": app_manage() }),
         )
     };
     assert_eq!(
@@ -266,8 +266,8 @@ fn a_pack_installs_from_the_market() {
         "its connector reaches a host"
     );
     let installed = install(asked.clone()).unwrap();
-    assert_eq!(installed["plugin"]["id"], "acme.pack");
-    assert_eq!(status(&core, "acme.tickets"), Some(PluginStatus::Ready));
+    assert_eq!(installed["app"]["id"], "acme.pack");
+    assert_eq!(status(&core, "acme.tickets"), Some(AppStatus::Ready));
 
     let ui =
         json!({ "id": "acme.panel", "version": "0.1.0", "kind": "ui", "entry": "ui/index.html" });
@@ -277,8 +277,8 @@ fn a_pack_installs_from_the_market() {
     let refused = call(
         &core,
         RUNTIME,
-        "plugin.install",
-        json!({ "id": "acme.pack", "accept": [], "scope": plugin_manage() }),
+        "app.install",
+        json!({ "id": "acme.pack", "accept": [], "scope": app_manage() }),
     )
     .unwrap_err();
     assert_eq!(refused.code, ErrorCode::PermissionDenied);

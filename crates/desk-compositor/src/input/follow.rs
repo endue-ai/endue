@@ -3,7 +3,7 @@
 //! the window in use shows (none for a pane the page draws, or with no window in use). It decides
 //! that on a press before the press is routed, and for a key, a command or an agent's call when it
 //! applies them; the keys go there at once ([`InputRouter::decided`]), and nothing waits for the
-//! page to agree. The page says only what its own fields hold (`apps/desk/src/compositor-focus.ts`):
+//! page to agree. The page says only what its own fields hold (`desktop/desk/src/compositor-focus.ts`):
 //! an element of its own (a field, a button) keeps the keys on the page, and a surface it shows
 //! outside every window (the palette, a question, an edge bar) has them while its place has the
 //! page's focus. Its focus on a window's surface says nothing: that is the window manager's word.
@@ -20,12 +20,12 @@ pub enum PageFocus {
     Rest,
     /// On an element of its own: a field, a button, a list.
     Own,
-    /// On plugin surface `0`'s place.
+    /// On app surface `0`'s place.
     Place(String),
 }
 
 impl InputRouter {
-    /// The page's focus moved: the keys go where it rests. Its focus on the place of a plugin
+    /// The page's focus moved: the keys go where it rests. Its focus on the place of an app
     /// surface a window shows is no claim: which window is in use is the window manager's to say.
     /// A window's own page with a field of its own focused is one, as the page's own is.
     pub fn page_focus(&mut self, said: PageFocus) -> Vec<Out> {

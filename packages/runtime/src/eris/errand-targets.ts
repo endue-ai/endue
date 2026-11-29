@@ -1,8 +1,8 @@
 /**
- * Where Eris's errands go (ADR 0089, ADR 0271, ADR 0275): every window that shows the plugin a
+ * Where Eris's errands go (ADR 0089, ADR 0271, ADR 0275): every window that shows the app a
  * command belongs to, found in the desk's page and in the windows' own pages (ADR 0201), each with
  * the window it lies in, whose frame glows meanwhile, and every other window the window manager
- * places with that plugin in it, whose page this one cannot read (the app's compositor draws each
+ * places with that app in it, whose page this one cannot read (the app's compositor draws each
  * window from a page of its own); for the desk's local agent tools a local agent's screen, else
  * their group in the agent bar.
  */
@@ -10,7 +10,7 @@ import type { BrainStep } from "../bridge/types";
 import { windowsOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import type { DeskState } from "../shell/state";
-import { windowPlugins } from "../surface/placed";
+import { windowApps } from "../surface/placed";
 import type { WindowDocs } from "../surface/window-docs";
 import type { Point } from "./errand-thread";
 
@@ -38,7 +38,7 @@ export function centre(el: Element, host: HTMLElement, docs?: WindowDocs): Point
 }
 
 /**
- * The plugin's surfaces on screen, its main one and its others; in `host`, then in the windows' own
+ * The app's surfaces on screen, its main one and its others; in `host`, then in the windows' own
  * pages (ADR 0201).
  */
 export function surfacesOf(host: ParentNode, provider: string, docs?: WindowDocs): HTMLElement[] {
@@ -54,7 +54,7 @@ export function surfacesOf(host: ParentNode, provider: string, docs?: WindowDocs
   return found;
 }
 
-/** The plugin's window on screen: the first of its surfaces there. */
+/** The app's window on screen: the first of its surfaces there. */
 export function windowOf(
   host: ParentNode,
   provider: string,
@@ -67,7 +67,7 @@ export function windowOf(
 const LOCAL_AGENTS = "desk.agents.";
 
 /**
- * Where a step's errand goes first: the plugin's window, or for the desk's local agent tools a
+ * Where a step's errand goes first: the app's window, or for the desk's local agent tools a
  * local agent's screen, else their group in the agent bar.
  */
 export function targetOf(
@@ -84,9 +84,9 @@ export function targetOf(
 
 /**
  * The window `el` lies in: the one whose own page it is in, the section around it, the window its
- * place is kept for (a plugin's section stays in the desk's page, in its window's group, while the
+ * place is kept for (an app's section stays in the desk's page, in its window's group, while the
  * window lies in a page of its own, `surface/anchors.ts`), or the window of the desktop in front
- * that shows the plugin surface it is.
+ * that shows the app surface it is.
  */
 export function windowIdOf(el: HTMLElement, ctx: Seen): string | undefined {
   const paged = ctx.pages?.windowOf(el.ownerDocument);
@@ -97,11 +97,11 @@ export function windowIdOf(el: HTMLElement, ctx: Seen): string | undefined {
   if (kept?.dataset.window) return kept.dataset.window;
   const s = ctx.store.get();
   const surface = el.dataset.surface ?? "";
-  return windowsOf(s).find((w) => windowPlugins(s, w.id).includes(surface))?.id;
+  return windowsOf(s).find((w) => windowApps(s, w.id).includes(surface))?.id;
 }
 
 /**
- * Everywhere a step's errand goes: each window that shows the plugin once (several of its surfaces
+ * Everywhere a step's errand goes: each window that shows the app once (several of its surfaces
  * may lie in one), or the one place `targetOf` names for the local agent tools.
  */
 export function targetsOf(
@@ -130,7 +130,7 @@ export function windowsShowing(s: DeskState, provider: string): string[] {
   const own = (id: string) =>
     id === provider || id.startsWith(`${provider}/`) || id.startsWith(`${provider}:`);
   return windowsOf(s)
-    .filter((w) => windowPlugins(s, w.id).some(own))
+    .filter((w) => windowApps(s, w.id).some(own))
     .map((w) => w.id);
 }
 
@@ -232,7 +232,7 @@ export function labelOf(step: Pick<BrainStep, "provider" | "command">): string {
   return step.command.startsWith(LOCAL_AGENTS) ? "Agents" : nameOf(step.provider);
 }
 
-/** The plugin's name as people read it: `endue.mail` is Mail, `desk` is Desk. */
+/** The app's name as people read it: `endue.mail` is Mail, `desk` is Desk. */
 export function nameOf(provider: string): string {
   const last = provider.split(".").pop() ?? provider;
   return last

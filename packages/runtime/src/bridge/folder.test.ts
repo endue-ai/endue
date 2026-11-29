@@ -55,7 +55,7 @@ describe("the stub's desk folder writes as desk-core does (#102)", () => {
     });
     const g = folder({ "~/.desk/profiles/other.yaml": "name: Other\n" });
     expect(await g.write({ path: PROFILE, scope: scope(PROFILE) })).toMatchObject({ ok: true });
-    // The desk folder itself is always there (the core makes it for plugins.lock).
+    // The desk folder itself is always there (the core makes it for apps.lock).
     expect(
       await g.write({ path: "~/.desk/keys.yaml", scope: scope("~/.desk/keys.yaml") }),
     ).toMatchObject({ ok: true });

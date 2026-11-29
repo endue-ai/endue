@@ -1,6 +1,6 @@
 /**
  * Settings › Keyboard's conflicts in a person's words (#158 finding 16): which shortcut does not run
- * as it is set, why, and who set it (you, the desk, or a plugin by its name), never a file path or a
+ * as it is set, why, and who set it (you, the desk, or an app by its name), never a file path or a
  * command's id. `desk.keys.conflicts` and `desk settings lint` keep the developer's lines with their
  * sources (`sequences/report.ts`).
  */
@@ -19,8 +19,8 @@ export interface ConflictWords {
   language: SettingsLanguage;
   /** A command's title; undefined when no such command is there now. */
   title(command: string): string | undefined;
-  /** A plugin's name, by its id. */
-  plugin(id: string): string;
+  /** An app's name, by its id. */
+  app(id: string): string;
 }
 
 const text = moduleText("settingsUi", { en, ko });
@@ -87,11 +87,11 @@ function name(command: string, words: ConflictWords): string {
   return words.title(command) ?? say(words, "absent");
 }
 
-/** Who set a binding: you, the desk itself, or a plugin by its name. */
+/** Who set a binding: you, the desk itself, or an app by its name. */
 export function who(binding: Resolved, words: ConflictWords): string {
   if (binding.layer === "personal") return say(words, "you");
   if (binding.layer === "default") return say(words, "desk");
-  return say(words, "plugin", { plugin: words.plugin(binding.owner) });
+  return say(words, "app", { app: words.app(binding.owner) });
 }
 
 /** Every conflict a person should know of; the keys a later layer took over under a disclosure. */

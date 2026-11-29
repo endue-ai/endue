@@ -1,23 +1,23 @@
 import { readdirSync, readFileSync } from "node:fs";
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { describe, expect, test } from "vitest";
 import { DEFAULT_KEYS } from "../core/keys";
 import { type KeyEntry, resolveBindings } from "../sequences/conflicts";
 import { shownConflicts } from "./key-conflicts";
 
 // Settings › Keyboard on a fresh desk (#158 finding 16): the desk's own keys and every built-in
-// plugin's, as they ship, hold no conflict a person is shown, on any platform. (Elsewhere Mod+1 is
+// app's, as they ship, hold no conflict a person is shown, on any platform. (Elsewhere Mod+1 is
 // the core's Control+1 again, for the same command: nothing is lost, so nothing is shown.)
-const plugins = new URL("../../../../plugins/", import.meta.url);
+const apps = new URL("../../../../apps/", import.meta.url);
 const builtIn = (): KeyEntry[] =>
-  readdirSync(plugins, { withFileTypes: true })
+  readdirSync(apps, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .flatMap((entry) => {
-      let manifest: PluginManifest;
+      let manifest: AppManifest;
       try {
         manifest = JSON.parse(
-          readFileSync(new URL(`${entry.name}/plugin.json`, plugins), "utf8"),
-        ) as PluginManifest;
+          readFileSync(new URL(`${entry.name}/app.json`, apps), "utf8"),
+        ) as AppManifest;
       } catch {
         return [];
       }

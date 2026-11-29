@@ -1,5 +1,5 @@
 /**
- * How this start went (ADR 0061): safe mode, the state files kept broken, and the UI plugins whose
+ * How this start went (ADR 0061): safe mode, the state files kept broken, and the UI apps whose
  * frames keep failing to start. The host (the app) says what it found at start; the desk tells the
  * person with notices whose actions fix it: "Start normally", "Show in file manager", "Turn on again".
  */
@@ -37,7 +37,7 @@ export function startNotices(info: StartInfo): NoticeInput[] {
     notices.push({
       caller: "desk",
       title: "The desk started in safe mode",
-      body: `The last two starts did not finish. Off for this start: ${held.join(", ") || "no plugins"}.`,
+      body: `The last two starts did not finish. Off for this start: ${held.join(", ") || "no apps"}.`,
       level: "warning",
       actions: [{ label: "Start normally", command: "desk.start.normally" }],
     });
@@ -77,8 +77,8 @@ export interface StartDeps {
 
 export interface StartPolicy {
   /** A mounted frame reported its start: ready, or failed with why. */
-  outcome(plugin: string, ok: boolean): void;
-  /** A start step failed (listing plugins, the profile, the session): one error notice says why. */
+  outcome(app: string, ok: boolean): void;
+  /** A start step failed (listing apps, the profile, the session): one error notice says why. */
   failed(error: unknown): void;
   dispose(): void;
 }
@@ -108,53 +108,53 @@ export function installStart(ctx: DeskContext, deps: StartDeps): StartPolicy {
     await deps.save();
     await deps.relaunch();
   });
-  define("desk.plugins.turn-on-again", "Turn a quarantined plugin on again", async (args) => {
-    const plugin = (args as { plugin?: unknown } | undefined)?.plugin;
-    if (typeof plugin !== "string") throw new Error("Choose a plugin to turn on");
-    await quarantine.release(plugin);
-    await commands.run("desk.plugins.open", { plugin });
+  define("desk.apps.turn-on-again", "Turn a quarantined app on again", async (args) => {
+    const app = (args as { app?: unknown } | undefined)?.app;
+    if (typeof app !== "string") throw new Error("Choose an app to turn on");
+    await quarantine.release(app);
+    await commands.run("desk.apps.open", { app });
   });
 
   for (const notice of startNotices(deps.info ?? { broken: [] })) deps.notify(notice);
 
-  // Once the plugins are listed: a new version lets its quarantine go.
+  // Once the apps are listed: a new version lets its quarantine go.
   let pruned = false;
   offs.push(
     hub.onPolicy(() => {
-      if (pruned || hub.plugins.length === 0) return;
+      if (pruned || hub.apps.length === 0) return;
       pruned = true;
-      const installed = hub.plugins.map((p) => ({ id: p.id, version: p.manifest?.version }));
+      const installed = hub.apps.map((p) => ({ id: p.id, version: p.manifest?.version }));
       void quarantine.prune(installed).catch(() => {});
     }),
   );
-  // The person turned it on (here, in the Plugins list or with `desk plugin enable`).
+  // The person turned it on (here, in the Apps list or with `desk app enable`).
   offs.push(
     bridge.onEvent((event) => {
-      if (event.event === "plugin.changed" && event.data.change === "enabled")
-        void quarantine.release(event.data.plugin).catch(() => {});
+      if (event.event === "app.changed" && event.data.change === "enabled")
+        void quarantine.release(event.data.app).catch(() => {});
     }),
   );
 
   return {
     failed: (error) => reportFailure(deps.notify, "The desk did not finish starting", error),
-    outcome(plugin, ok) {
+    outcome(app, ok) {
       if (ok) {
-        void quarantine.ready(plugin).catch(() => {});
+        void quarantine.ready(app).catch(() => {});
         return;
       }
-      const info = hub.plugins.find((p) => p.id === plugin);
+      const info = hub.apps.find((p) => p.id === app);
       const version = info?.manifest?.version ?? "0.0.0";
-      void quarantine.failed(plugin, version).then(
+      void quarantine.failed(app, version).then(
         (quarantined) => {
           if (!quarantined) return;
-          ctx.unmount(plugin);
+          ctx.unmount(app);
           deps.notify({
             caller: "desk",
-            title: `${info?.manifest?.name ?? plugin} is off: it failed to start three times`,
-            body: `${plugin} ${version} stays off until you turn it on or it is updated.`,
+            title: `${info?.manifest?.name ?? app} is off: it failed to start three times`,
+            body: `${app} ${version} stays off until you turn it on or it is updated.`,
             level: "warning",
             actions: [
-              { label: "Turn on again", command: "desk.plugins.turn-on-again", args: { plugin } },
+              { label: "Turn on again", command: "desk.apps.turn-on-again", args: { app } },
             ],
           });
         },

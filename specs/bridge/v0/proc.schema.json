@@ -19,7 +19,7 @@
       "description": "Parameters of proc.spawn.",
       "type": "object",
       "properties": {
-        "command": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/Command" },
+        "command": { "$ref": "../../app/v0/permission.schema.json#/$defs/Command" },
         "args": {
           "description": "Arguments, passed without a shell.",
           "type": "array",
@@ -37,7 +37,7 @@
           "type": "string",
           "minLength": 1
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ProcSpawnPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ProcSpawnPermission" }
       },
       "required": ["command", "scope"],
       "additionalProperties": false
@@ -88,7 +88,7 @@
           "description": "Close stdin after data is written, so the program sees the end of its input.",
           "type": "boolean"
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ProcSpawnPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ProcSpawnPermission" }
       },
       "required": ["procId", "data", "scope"],
       "additionalProperties": false
@@ -116,7 +116,7 @@
       "properties": {
         "procId": { "type": "string", "minLength": 1 },
         "size": { "$ref": "#/$defs/PtySize" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ProcSpawnPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ProcSpawnPermission" }
       },
       "required": ["procId", "size", "scope"],
       "additionalProperties": false
@@ -144,7 +144,7 @@
       "properties": {
         "procId": { "type": "string", "minLength": 1 },
         "signal": { "$ref": "#/$defs/Signal" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ProcSpawnPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ProcSpawnPermission" }
       },
       "required": ["procId", "scope"],
       "additionalProperties": false

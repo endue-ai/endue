@@ -3,7 +3,7 @@
 //! server's id for each post; `ActionInvoked` with the `default` action on one of those ids is a
 //! click (with `desk-action`, a click on its button), and `NotificationClosed` forgets the id. One thread per notifier hears both signals.
 //!
-//! zbus runs on Tokio, as for the vendored single-instance plugin: `zbus::block_on` drives zbus's own
+//! zbus runs on Tokio, as for the vendored single-instance app: `zbus::block_on` drives zbus's own
 //! Tokio runtime, and it panics on a thread that already drives one, as a caller's may. So every
 //! blocking D-Bus call runs on a short thread of its own, never the caller's.
 

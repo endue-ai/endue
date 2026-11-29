@@ -49,7 +49,7 @@ test.describe("the profile switcher", () => {
         await runtime.commands.run("desk.profiles.save", {
           id,
           name,
-          plugins: {},
+          apps: {},
           settings: night?.settings,
         });
       }
@@ -118,7 +118,7 @@ test.describe("the profile switcher", () => {
     await expect(page.locator('[data-mode="scratch"]')).toHaveCount(0);
   });
 
-  test("right-click opens the menu of the profile in force; a plugin's profile renamed restores", async ({
+  test("right-click opens the menu of the profile in force; an app's profile renamed restores", async ({
     page,
   }) => {
     const chip = page.locator(".mode-chip.is-current");

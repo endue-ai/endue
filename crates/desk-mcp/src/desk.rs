@@ -1,5 +1,5 @@
 //! The running desk, over its socket (ADR 0030). Every call opens a connection of its own, so a call
-//! that waits for the person (a prompt, an approval) never holds up another. The catalog of plugins
+//! that waits for the person (a prompt, an approval) never holds up another. The catalog of apps
 //! and commands is read as `cli`; every call the MCP client asks for runs as the agent (ADR 0086).
 
 use std::io;

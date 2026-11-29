@@ -1,6 +1,6 @@
 [package]
 name = "desk-image-studio"
-description = "Raster editing and PNG export for the Image Studio plugin."
+description = "Raster editing and PNG export for the Image Studio app."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

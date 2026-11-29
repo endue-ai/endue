@@ -1,7 +1,7 @@
 //! Eris sees the desk (ADR 0109): a brain.say that carries the runtime's snapshot sends the brain
-//! the desk in words before the line, each plugin on screen with its tools; a line without one
+//! the desk in words before the line, each app on screen with its tools; a line without one
 //! goes alone, as before. When the agent commands do not all fit in a turn, the commands of the
-//! plugins on screen are offered by name first. ADR 0124: the words also name the other desktops'
+//! apps on screen are offered by name first. ADR 0124: the words also name the other desktops'
 //! windows, the windows closed recently and what the person can do, within a fixed size.
 
 mod common;
@@ -88,11 +88,11 @@ fn core(echo: &Echo, home: &Path) -> (Arc<Core>, Arc<Recording>, Receiver<Delive
     (core, brain, deliveries)
 }
 
-/// A plugin `id` with `count` read-only agent commands, `<id>.c0` on, all registered.
-fn plugin(core: &Core, home: &Path, id: &str, count: usize) {
-    let dir = home.join("plugins").join(id);
+/// An app `id` with `count` read-only agent commands, `<id>.c0` on, all registered.
+fn app(core: &Core, home: &Path, id: &str, count: usize) {
+    let dir = home.join("apps").join(id);
     fs::create_dir_all(dir.join("ui")).unwrap();
-    fs::write(dir.join("ui/index.html"), "<p>plugin</p>").unwrap();
+    fs::write(dir.join("ui/index.html"), "<p>app</p>").unwrap();
     let commands: Vec<Value> = (0..count)
         .map(|n| {
             json!({ "id": format!("{id}.c{n}"), "title": format!("C{n}"),
@@ -101,8 +101,8 @@ fn plugin(core: &Core, home: &Path, id: &str, count: usize) {
         .collect();
     let manifest = json!({ "id": id, "version": "0.1.0", "kind": "ui", "entry": "ui/index.html",
         "contributes": { "commands": commands } });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    core.install_plugin(&dir, false);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    core.install_app(&dir, false);
     for n in 0..count {
         let registered = json!({ "id": format!("{id}.c{n}"), "title": format!("C{n}") });
         call(core, id, "cmd.register", registered).unwrap();
@@ -111,7 +111,7 @@ fn plugin(core: &Core, home: &Path, id: &str, count: usize) {
 
 /// The desk the runtime sees: `focused` in front, `other` floating behind it.
 fn desk(focused: &str, other: &str) -> Value {
-    let pane = |id: &str| json!({ "view": format!("plugin:{id}"), "plugin": id, "title": id });
+    let pane = |id: &str| json!({ "view": format!("app:{id}"), "app": id, "title": id });
     json!({
         "screen": { "w": 1440, "h": 900 },
         "windows": [
@@ -162,12 +162,12 @@ fn names(request: &TurnRequest) -> Vec<String> {
 }
 
 #[test]
-fn a_line_with_the_desk_goes_after_the_desk_in_words_with_each_plugins_tools() {
+fn a_line_with_the_desk_goes_after_the_desk_in_words_with_each_apps_tools() {
     let echo = Echo::start();
     let home = home("desk-context-words");
     let (core, brain, deliveries) = core(&echo, &home);
-    plugin(&core, &home, "example.git", 2);
-    plugin(&core, &home, "example.notes", 1);
+    app(&core, &home, "example.git", 2);
+    app(&core, &home, "example.notes", 1);
     say(
         &core,
         &deliveries,
@@ -205,13 +205,13 @@ fn a_line_with_the_desk_goes_after_the_desk_in_words_with_each_plugins_tools() {
 }
 
 #[test]
-fn past_a_turns_tools_the_plugins_on_screen_are_offered_by_name_first() {
+fn past_a_turns_tools_the_apps_on_screen_are_offered_by_name_first() {
     let echo = Echo::start();
     let home = home("desk-context-offer");
     let (core, brain, deliveries) = core(&echo, &home);
-    plugin(&core, &home, "example.many", 28);
-    plugin(&core, &home, "example.git", 2);
-    plugin(&core, &home, "example.notes", 2);
+    app(&core, &home, "example.many", 28);
+    app(&core, &home, "example.git", 2);
+    app(&core, &home, "example.notes", 2);
     say(
         &core,
         &deliveries,
@@ -242,7 +242,7 @@ fn past_a_turns_tools_the_plugins_on_screen_are_offered_by_name_first() {
     assert_eq!(
         names(&turns[1]),
         ["desk-tools", "desk-run"],
-        "no desk, no plugin first"
+        "no desk, no app first"
     );
     let crowded = names(&turns[2]);
     assert_eq!(crowded.len(), 32, "as many as fit");
@@ -252,7 +252,7 @@ fn past_a_turns_tools_the_plugins_on_screen_are_offered_by_name_first() {
 }
 
 fn pane(id: &str, title: &str) -> Value {
-    json!({ "view": format!("plugin:{id}"), "plugin": id, "title": title })
+    json!({ "view": format!("app:{id}"), "app": id, "title": title })
 }
 
 /// The second of three desktops in front: Git on it, Mail in the drawer, Notes on the first
@@ -274,14 +274,14 @@ fn views() -> Value {
             { "id": "5", "name": "3" }
         ],
         "closed": [
-            { "id": "term", "plugin": "example.terminal", "title": "Terminal", "x": 80, "y": 480,
+            { "id": "term", "app": "example.terminal", "title": "Terminal", "x": 80, "y": 480,
               "w": 720, "h": 360, "desktop": "2", "closedAt": "2026-11-08T09:12:30.000Z" }
         ],
         "capabilities": {
             "commands": 142, "available": 118, "keyed": 40,
-            "plugins": [
+            "apps": [
                 { "id": "example.git", "title": "Git", "commands": 2, "available": 2,
-                  "open": true, "views": ["plugin:example.git"] },
+                  "open": true, "views": ["app:example.git"] },
                 { "id": "example.terminal", "title": "Terminal", "commands": 6, "available": 0 }
             ]
         }
@@ -293,9 +293,9 @@ fn the_words_name_the_other_desktops_the_closed_windows_and_what_the_person_can_
     let echo = Echo::start();
     let home = home("desk-context-views");
     let (core, brain, deliveries) = core(&echo, &home);
-    plugin(&core, &home, "example.many", 28);
-    plugin(&core, &home, "example.git", 2);
-    plugin(&core, &home, "example.notes", 1);
+    app(&core, &home, "example.many", 28);
+    app(&core, &home, "example.git", 2);
+    app(&core, &home, "example.notes", 1);
     say(&core, &deliveries, "what can I do here?", Some(views()));
 
     let turns = brain.turns.lock().unwrap().clone();
@@ -316,7 +316,7 @@ fn the_words_name_the_other_desktops_the_closed_windows_and_what_the_person_can_
              2026-11-08T09:12:30.000Z",
             "What the person can do: 142 commands, 118 available now, 40 with keys \
              (desk.capabilities lists each with its title, owner, keys and whether it is \
-             available now). Plugins that are on:",
+             available now). Apps that are on:",
             "- Git (example.git): 2 commands, window open",
             "- Terminal (example.terminal): 6 commands, none available now",
             "[The person says:]",
@@ -361,12 +361,12 @@ fn a_crowded_desk_is_cut_in_order_to_stay_within_the_budget() {
                          "desktop": "d1", "closedAt": "2026-11-08T09:00:00Z" })
         })
         .collect();
-    let plugins: Vec<Value> = (0..128)
+    let apps: Vec<Value> = (0..128)
         .map(|n| json!({ "id": format!("example.p{n}"), "title": long, "commands": 3, "available": 3 }))
         .collect();
     let desk = json!({ "screen": { "w": 1440, "h": 900 }, "windows": windows, "desktops": desktops,
         "closed": closed,
-        "capabilities": { "commands": 384, "available": 384, "keyed": 0, "plugins": plugins } });
+        "capabilities": { "commands": 384, "available": 384, "keyed": 0, "apps": apps } });
     say(&core, &deliveries, "hello", Some(desk.clone()));
     say(&core, &deliveries, "hello", Some(desk));
 

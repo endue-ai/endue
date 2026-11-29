@@ -1,6 +1,6 @@
 // Unsaved changes are asked about wherever they would go, as ⌘W asks (#160, #162, #163): closing the
 // window that shows them by its × and quitting the desk (desk.buffers' guard, `shell/windows.ts`,
-// `apps/desk/src/quit.ts`, `apps/desk/shell/src/quit.rs`). The case the person met: text typed into
+// `desktop/desk/src/quit.ts`, `desktop/desk/shell/src/quit.rs`). The case the person met: text typed into
 // a note. The question is the palette's pick, read and answered in its page. The quit is DevTools'
 // Browser.close, which reaches the shell's own Quit through `terminate:` on macOS (`run_event.rs`).
 // Chromium ends the renderers it may end before that (pages without an unload, pagehide or

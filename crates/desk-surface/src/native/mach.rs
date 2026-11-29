@@ -1,7 +1,7 @@
-//! macOS: IOSurfaces between a native plugin's process and the desk, as Mach send rights
+//! macOS: IOSurfaces between a native app's process and the desk, as Mach send rights
 //! (`IOSurfaceCreateMachPort`, `IOSurfaceLookupFromMachPort`). An IOSurface is not global, so its id
 //! means nothing in another process; its right does. The desk checks in a port of its own for each
-//! process under a bootstrap name it hands the process ([`crate::env::MACH_SERVICE`]); the plugin
+//! process under a bootstrap name it hands the process ([`crate::env::MACH_SERVICE`]); the app
 //! looks the name up and sends one Mach message per right, with the IOSurfaceID inline, just before
 //! the line that names it. The desk takes the message when it reads that line, and keeps it only if
 //! the kernel's audit token says the process it started sent it, and the right's IOSurface has the
@@ -165,7 +165,7 @@ impl Drop for PortService {
     }
 }
 
-/// A plugin's end: the desk's port, looked up by the name in its environment.
+/// An app's end: the desk's port, looked up by the name in its environment.
 pub struct PortSender {
     port: mach_port_t,
 }

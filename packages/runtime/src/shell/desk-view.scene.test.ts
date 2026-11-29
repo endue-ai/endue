@@ -22,7 +22,7 @@ const VECTOR = join(
   "../../../../specs/bridge/v0/vectors/valid/desk-windows-list-scene.json",
 );
 
-/** How each plugin's frame is doing in the scene: Notes late, Mail asleep, Git stopped. */
+/** How each app's frame is doing in the scene: Notes late, Mail asleep, Git stopped. */
 const STATES: Record<string, "late" | "stopped"> = {
   "endue.notes": "late",
   "endue.git": "stopped",
@@ -44,7 +44,7 @@ async function scene() {
       shortcuts: { focused: null },
       focusSurface() {},
       followSurface() {},
-      plugins: { unmount() {} },
+      apps: { unmount() {} },
       frames,
     } as never,
     bridge: undefined as never,
@@ -52,14 +52,14 @@ async function scene() {
     wall: () => epoch + 1000,
     tr: (key: string) => key,
   };
-  // Four plugin windows handed over, in slots 0 to 3.
-  const plugins = [
+  // Four app windows handed over, in slots 0 to 3.
+  const apps = [
     ["endue.git", "Git"],
     ["endue.notes", "Notes"],
     ["endue.mail", "Mail"],
     ["e2e.hello", "Hello"],
   ];
-  await edit(c, ...plugins.map(([id = "", title = ""]) => ({ op: "adopt" as const, id, title })));
+  await edit(c, ...apps.map(([id = "", title = ""]) => ({ op: "adopt" as const, id, title })));
   await edit(
     c,
     { op: "set-geometry", geometry: { id: "endue.notes", x: 40, y: 60, w: 600, h: 400 } },

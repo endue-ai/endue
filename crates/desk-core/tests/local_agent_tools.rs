@@ -1,8 +1,8 @@
-//! Eris hands work to the local agents (ADR 0088, 0099), with the real `plugins/local-agents`
+//! Eris hands work to the local agents (ADR 0088, 0099), with the real `apps/local-agents`
 //! manifest: `endue.local-agents.ask` is read-only, so `agent:eris` runs it without approval;
 //! `endue.local-agents.work` is irreversible, so her call waits for the person and, refused, never
-//! reaches the plugin. On brain-echo, a line that names a local agent goes to it through Eris's loop
-//! (ADR 0089) and comes back as an errand. The plugin's side is played here: it registers the
+//! reaches the app. On brain-echo, a line that names a local agent goes to it through Eris's loop
+//! (ADR 0089) and comes back as an errand. The app's side is played here: it registers the
 //! commands by id and title (the manifest gives the rest) and answers what it is asked.
 
 mod common;
@@ -19,16 +19,16 @@ use desk_core::{BrainOptions, Core, Delivery};
 use serde_json::{Value, json};
 use support::*;
 
-const PLUGIN: &str = "endue.local-agents";
+const APP: &str = "endue.local-agents";
 const ERIS: &str = "agent:eris";
 const ASK: &str = "endue.local-agents.ask";
 const WORK: &str = "endue.local-agents.work";
 
-fn plugin_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/local-agents")
+fn app_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/local-agents")
 }
 
-/// The plugin's two commands, registered by id and title as the plugin does.
+/// The app's two commands, registered by id and title as the app does.
 fn register(core: &Core) {
     let titles = [
         (ASK, "Local agents: ask an agent"),
@@ -36,16 +36,16 @@ fn register(core: &Core) {
     ];
     for (id, title) in titles {
         let params = json!({ "id": id, "title": title });
-        call(core, PLUGIN, "cmd.register", params).unwrap();
+        call(core, APP, "cmd.register", params).unwrap();
     }
 }
 
-/// A core with the plugin installed and its two commands registered, `desk` holding perm:manage,
+/// A core with the app installed and its two commands registered, `desk` holding perm:manage,
 /// Eris granted both commands (so only approvals stop her), and a router listening.
 fn core(tag: &str) -> (Core, Receiver<Delivery>) {
     let home = home(tag);
     let core = Core::new(roots(&home)).with_prompter(NeverAsk);
-    core.install_plugin(&plugin_dir(), true);
+    core.install_app(&app_dir(), true);
     register(&core);
     grant(&core, "desk", manage());
     grant(
@@ -63,13 +63,13 @@ fn invoke(core: &Core, id: &str, args: Value) -> Result<Value, desk_bridge::Brid
     call(core, ERIS, "cmd.invoke", params)
 }
 
-/// Answer the plugin's next `cmd.invoked` with `reply`, then wait for `cmd.answered`.
-fn plugin_answers(core: &Core, deliveries: &Receiver<Delivery>, reply: Value) -> (Value, Value) {
+/// Answer the app's next `cmd.invoked` with `reply`, then wait for `cmd.answered`.
+fn app_answers(core: &Core, deliveries: &Receiver<Delivery>, reply: Value) -> (Value, Value) {
     let invoked = wait_for(deliveries, "cmd.invoked");
-    assert_eq!(invoked.to, strings(&[PLUGIN]));
+    assert_eq!(invoked.to, strings(&[APP]));
     let data = invoked.data().clone();
     let answer = json!({ "invocationId": data["invocationId"], "result": reply });
-    call(core, PLUGIN, "cmd.answer", answer).unwrap();
+    call(core, APP, "cmd.answer", answer).unwrap();
     let answered = wait_for(deliveries, "cmd.answered");
     (data, answered.data().clone())
 }
@@ -92,7 +92,7 @@ fn eris_asks_a_local_agent_without_approval() {
     let args = json!({ "agent": "claude", "prompt": "Which tests fail?", "folder": "desk" });
     invoke(&core, ASK, args.clone()).unwrap();
     let reply = json!({ "agent": "claude", "answer": "Two tests fail.", "ending": "done" });
-    let (invoked, answered) = plugin_answers(&core, &deliveries, reply.clone());
+    let (invoked, answered) = app_answers(&core, &deliveries, reply.clone());
     assert_eq!(invoked["caller"], ERIS);
     assert_eq!(invoked["args"], args);
     assert_eq!(answered["ok"], true);
@@ -112,7 +112,7 @@ fn eris_waits_for_approval_before_a_local_agent_works() {
     assert_eq!(data["target"], WORK);
     started.unwrap();
     let reply = json!({ "agent": "codex", "answer": "Fixed two tests.", "ending": "done" });
-    let (invoked, answered) = plugin_answers(&core, &deliveries, reply);
+    let (invoked, answered) = app_answers(&core, &deliveries, reply);
     assert_eq!(invoked["args"], args);
     assert_eq!(answered["result"]["answer"], "Fixed two tests.");
 
@@ -121,7 +121,7 @@ fn eris_waits_for_approval_before_a_local_agent_works() {
     std::thread::sleep(Duration::from_millis(50));
     assert!(
         named(&deliveries, "cmd.invoked").is_empty(),
-        "the plugin never hears it"
+        "the app never hears it"
     );
 }
 
@@ -137,7 +137,7 @@ fn brain_echo_asks_the_local_agent_a_line_names() {
     let core = Core::new(roots(&home))
         .with_prompter(SayYes)
         .with_brain(brain, options);
-    core.install_plugin(&plugin_dir(), true);
+    core.install_app(&app_dir(), true);
     let core = Arc::new(core);
     core.route_tools();
     register(&core);
@@ -159,7 +159,7 @@ fn brain_echo_asks_the_local_agent_a_line_names() {
             assert_eq!(data["args"], json!({ "agent": "claude", "prompt": line }));
             let reply = json!({ "agent": "claude", "answer": "All 12 tests pass." });
             let answered = json!({ "invocationId": data["invocationId"], "result": reply });
-            call(&core, PLUGIN, "cmd.answer", answered).unwrap();
+            call(&core, APP, "cmd.answer", answered).unwrap();
         } else if seen["event"] == "brain.turn" && data["turnId"] == turn {
             let kind = data["kind"].as_str().unwrap_or("").to_owned();
             assert_ne!(kind, "error", "{data}");

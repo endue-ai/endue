@@ -15,7 +15,7 @@ use super::Desk;
 pub enum OnRemove {
     /// They move to its neighbour, at the same place on screen.
     Move,
-    /// They close: the caller unmounts the plugins they show.
+    /// They close: the caller unmounts the apps they show.
     Close,
 }
 

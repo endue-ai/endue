@@ -32,7 +32,7 @@ export const MOD = process.platform === "darwin" ? KEY.meta : KEY.control;
  * Where the shell draws a window's chrome today (`surface/title-bar.ts`, `surface.css`, ADR 0255): a
  * 36 px title bar, its tools 24 px wide every 26 px from 21 px inside the right edge, and the
  * resize grips along the edges (6 px) and in the corners (16 px). The compositor's chrome keeps them
- * (#81). A window that shows one plugin has three tools: the window menu, Pop out and Close; a
+ * (#81). A window that shows one app has three tools: the window menu, Pop out and Close; a
  * window of several tabs and one of the desk's own views have no pop-out (#235), so their window
  * menu sits one place nearer the edge (`toolAt`'s `popOut`). New tab, Floating mode, Pin and Put
  * in drawer are rows of the window menu (`fromMenu`); `putAway` runs the drawer's command (#280).
@@ -253,8 +253,8 @@ const codeOf = (ch: string) =>
 
 /**
  * Press keys together, as a chord (`chord(MOD, "n")`), without letting go of a held button: through
- * the compositor, which hands them to what has the keys (a window's own page, ADR 0201, or a
- * plugin) and runs the desk's own; Escape cancels desk-wm's drag first.
+ * the compositor, which hands them to what has the keys (a window's own page, ADR 0201, or an
+ * app) and runs the desk's own; Escape cancels desk-wm's drag first.
  */
 export async function chord(...keys: string[]): Promise<void> {
   const mods = { shift: false, ctrl: false, alt: false, meta: false };

@@ -5,7 +5,7 @@ const echo = '[data-surface="test.echo"] iframe';
 async function open(page: Page, query = "") {
   await page.goto(`/desk.html${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await expect(page.frameLocator(echo).getByTestId("scheme")).not.toHaveText("none");
 }
 
@@ -21,7 +21,7 @@ const desk = (page: Page) =>
   });
 
 test.describe("desk.theme", () => {
-  test("the dark theme applies by default, in the desk and in plugin frames", async ({ page }) => {
+  test("the dark theme applies by default, in the desk and in app frames", async ({ page }) => {
     await open(page);
     expect(await desk(page)).toMatchObject({ scheme: "dark", background: "#141311" });
     await expect(page.frameLocator(echo).getByTestId("scheme")).toHaveText("dark");
@@ -39,7 +39,7 @@ test.describe("desk.theme", () => {
     });
   });
 
-  test("a plugin toggles the theme with a command, and every frame follows", async ({ page }) => {
+  test("an app toggles the theme with a command, and every frame follows", async ({ page }) => {
     await open(page);
     const frame = page.frameLocator(echo);
     await frame.getByTestId("toggle").click();
@@ -50,7 +50,7 @@ test.describe("desk.theme", () => {
 });
 
 test.describe("desk.keys", () => {
-  test("a key runs its command on the desk and inside a plugin's frame", async ({ page }) => {
+  test("a key runs its command on the desk and inside an app's frame", async ({ page }) => {
     await open(page);
     await page.keyboard.press("Control+Shift+L");
     expect((await desk(page)).scheme).toBe("light");
@@ -68,7 +68,7 @@ test.describe("desk.keys", () => {
     expect((await desk(page)).scheme).toBe("light");
   });
 
-  test("turning a policy plugin off takes its commands and their keys away", async ({ page }) => {
+  test("turning a policy app off takes its commands and their keys away", async ({ page }) => {
     await open(page, "?off=desk.theme");
     await page.keyboard.press("Control+Shift+L");
     expect((await desk(page)).scheme).toBe("dark");
@@ -77,7 +77,7 @@ test.describe("desk.keys", () => {
     expect(ids).toContain("desk.keys.quit");
   });
 
-  test("one registry: the desk's built-ins and plugins' commands, with their keys", async ({
+  test("one registry: the desk's built-ins and apps' commands, with their keys", async ({
     page,
   }) => {
     await open(page);
@@ -99,7 +99,7 @@ test.describe("desk.keys", () => {
 });
 
 test.describe("desk.notify", () => {
-  test("a plugin's ui.notify shows in the status line for its level's time", async ({ page }) => {
+  test("an app's ui.notify shows in the status line for its level's time", async ({ page }) => {
     await open(page);
     const base = await page.evaluate(() => window.__desk.runtime.status());
     await page.frameLocator(echo).getByTestId("notify").click();
@@ -137,8 +137,8 @@ test.describe("desk.display: overlays", () => {
   test("a modal overlay keeps the focus when a later surface asks for it", async ({ page }) => {
     // test.echo mounts first as an overlay; test.counter mounts after it and asks for the focus.
     const rules = [
-      { match: { plugin: "test.echo" }, area: "overlay", focus: true },
-      { match: { plugin: "test.counter" }, area: "center", focus: true },
+      { match: { app: "test.echo" }, area: "overlay", focus: true },
+      { match: { app: "test.counter" }, area: "center", focus: true },
     ];
     await open(page, `?rules=${encodeURIComponent(JSON.stringify(rules))}`);
     await expect(page.locator('[data-surface="test.echo"].desk-surface--overlay')).toBeVisible();

@@ -43,7 +43,7 @@ describe("document openers: a document that slept comes back where it was (#162)
   it("Docs: a document comes back on its page, at the zoom the person chose, and can be switched to", async function () {
     this.timeout(120_000);
     const rich = join(files, "rich.docx");
-    copyFileSync(join(root, "plugins/docs/tests/fixtures/rich.docx"), rich);
+    copyFileSync(join(root, "apps/docs/tests/fixtures/rich.docx"), rich);
     const own = await desktopsOfItsOwn();
     const id = await run("desk.files.open", { path: rich });
     await show(DOCS);
@@ -98,7 +98,7 @@ describe("document openers: a document that slept comes back where it was (#162)
   it("Slides: a presentation comes back on the slide the person was on, and can be switched to", async function () {
     this.timeout(120_000);
     const deck = join(files, "sample.pptx");
-    copyFileSync(join(root, "plugins/slides/tests/fixtures/sample.pptx"), deck);
+    copyFileSync(join(root, "apps/slides/tests/fixtures/sample.pptx"), deck);
     const own = await desktopsOfItsOwn();
     const id = await run("desk.files.open", { path: deck });
     await show(SLIDES);
@@ -187,7 +187,7 @@ describe("document openers: a document that slept comes back where it was (#162)
     this.timeout(120_000);
     const ARCHIVES = "endue.archives";
     const zip = join(files, "tree.zip");
-    copyFileSync(join(root, "plugins/archives/tests/fixtures/tree.zip"), zip);
+    copyFileSync(join(root, "apps/archives/tests/fixtures/tree.zip"), zip);
     const own = await desktopsOfItsOwn();
     const id = await run("desk.files.open", { path: zip });
     await show(ARCHIVES);

@@ -5,7 +5,7 @@
  * Each runs what the person's button, key or drag runs (`shell/actions.ts`, `shell/windows.ts`,
  * `desktops/actions.ts`); the window manager does the rest (crates/desk-wm, #83). A window popped
  * out into an OS window of its own is pinned above other OS windows, takes a new tab as a further
- * OS window of its plugin and closes its one tab as it closes (ADR 0294).
+ * OS window of its app and closes its one tab as it closes (ADR 0294).
  */
 
 import { moveToNew, moveWindowTo } from "../desktops/actions";
@@ -196,7 +196,7 @@ export function defineControlCommands(ctx: ShellCtx): () => void {
       },
       agent: {
         description:
-          "Open a new window on the current desktop with one launcher tab, cascading from the middle of what is in sight, and give it the focus, as Mod+N does. To show a plugin, desk.plugins.open is the way.",
+          "Open a new window on the current desktop with one launcher tab, cascading from the middle of what is in sight, and give it the focus, as Mod+N does. To show an app, desk.apps.open is the way.",
         args: { type: "object", properties: {}, additionalProperties: false },
         result: FRAME,
       },
@@ -216,7 +216,7 @@ export function defineControlCommands(ctx: ShellCtx): () => void {
       },
       agent: {
         description:
-          "Open a new tab in a window of the current desktop (the one in use unless named), as its window menu's New tab and Mod+D do: another window of the plugin the window shows, which takes the focus, and its id is answered (desk.windows.list lists a window's tabs as its panes). A window takes only tabs of its own plugin (ADR 0270); a window of the launcher or an agent takes none. A window popped out into an OS window of its own has no tab strip: there the plugin's next window opens in an OS window of its own (out: true), and window and tab name it.",
+          "Open a new tab in a window of the current desktop (the one in use unless named), as its window menu's New tab and Mod+D do: another window of the app the window shows, which takes the focus, and its id is answered (desk.windows.list lists a window's tabs as its panes). A window takes only tabs of its own app (ADR 0270); a window of the launcher or an agent takes none. A window popped out into an OS window of its own has no tab strip: there the app's next window opens in an OS window of its own (out: true), and window and tab name it.",
         args: {
           type: "object",
           properties: { window: WINDOW_ARG },

@@ -1,5 +1,5 @@
 // A window glows only while Eris uses it (ADR 0271, ADR 0275): a line that runs nothing leaves every
-// window as it was, and one whose command runs in a plugin lights that plugin's window, the
+// window as it was, and one whose command runs in an app lights that app's window, the
 // compositor drawing a glow in the star's colour just outside the window's frame from the moment
 // her errand's spark lands on it until the command has answered and the spark is home. The page only says which windows are lit
 // (`lit` in its report); what shows is read back from the compositor's own frame. The specs' desk
@@ -50,7 +50,7 @@ const brainSays = () =>
 const erisIs = () =>
   browser.execute(() => document.querySelector<HTMLElement>(".eris")?.dataset.state ?? "");
 
-/** The plugin whose window her errand goes to. */
+/** The app whose window her errand goes to. */
 const MAIL = "endue.mail";
 
 /** The star's colour in the endue look (`packages/ui/src/tokens.ts`). */
@@ -182,12 +182,12 @@ describe("eris: a window glows around its frame only while she uses it", () => {
     await darkOnceAnswered(at);
   });
 
-  it("lights the window of the plugin her command runs in while it runs, and no longer after", async () => {
+  it("lights the window of the app her command runs in while it runs, and no longer after", async () => {
     // Mail's window, in use: brain-echo calls an offered command the line names by the words of
-    // its tool name, endue_mail_latest for "check my latest mail", and the window in use's plugin's
+    // its tool name, endue_mail_latest for "check my latest mail", and the window in use's app's
     // commands are offered first (ADR 0109).
-    await run("desk.plugins.open", { plugin: MAIL });
-    const mail = (w: Window | undefined) => w?.panes.some((p) => p.plugin === MAIL) === true;
+    await run("desk.apps.open", { app: MAIL });
+    const mail = (w: Window | undefined) => w?.panes.some((p) => p.app === MAIL) === true;
     await until((d) => mail(inUse(d)), "Mail's window never came into use");
     const at = await rimOfInUse();
     expect(await tell("check my latest mail")).toBe(true);

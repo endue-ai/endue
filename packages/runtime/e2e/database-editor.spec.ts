@@ -14,9 +14,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();
@@ -280,7 +280,7 @@ test("a 5 MB script scrolls and takes typing without a long task in the frame", 
     timing.on = false;
     return timing.gaps;
   });
-  // The lines on screen are drawn from the plugin's lexer, even this far down.
+  // The lines on screen are drawn from the app's lexer, even this far down.
   await expect(frame.locator(".cm-line .tok-keyword").first()).toBeVisible();
   const sorted = [...gaps].sort((a, b) => a - b);
   const longest = Math.round(sorted.at(-1) ?? 0);

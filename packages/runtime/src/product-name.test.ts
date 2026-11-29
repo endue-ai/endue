@@ -28,7 +28,7 @@ describe("endue product copy", () => {
   it.each(["eris", "github", "item", "profiles", "terminal"])(
     "uses the current product name in the %s catalog entry",
     (id) => {
-      const url = new URL(`../../../plugins/${id}/plugin.json`, import.meta.url);
+      const url = new URL(`../../../apps/${id}/app.json`, import.meta.url);
       const manifest = readFileSync(url, "utf8");
       expect(manifest).not.toMatch(/\bDesk\b/);
     },

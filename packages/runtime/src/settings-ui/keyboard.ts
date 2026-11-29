@@ -44,8 +44,8 @@ export interface KeyboardOptions {
   keymap: KeysPolicy["keymap"];
   platform: Platform;
   language: SettingsLanguage;
-  /** A plugin's name, by its id: the list's groups and who set a conflicting key. */
-  plugin?: (id: string) => string;
+  /** An app's name, by its id: the list's groups and who set a conflicting key. */
+  app?: (id: string) => string;
   /** The core, where the key that opens Search Desk from any app is kept (`global-key.ts`). */
   bridge?: GlobalKeyOptions["bridge"];
 }
@@ -67,8 +67,8 @@ export function mountKeyboard(options: KeyboardOptions): KeyboardPane {
     platform,
   });
   const titled = (id: string) => commands.list().find((c) => c.id === id)?.title;
-  const plugin = options.plugin ?? ((id: string) => id);
-  const words: ConflictWords = { platform, language: options.language, title: titled, plugin };
+  const app = options.app ?? ((id: string) => id);
+  const words: ConflictWords = { platform, language: options.language, title: titled, app };
   const parts = {
     platform,
     language: options.language,
@@ -267,7 +267,7 @@ export function mountKeyboard(options: KeyboardOptions): KeyboardPane {
     render(views, () => [
       viewSwitch(view, { shortcuts: keyed.length, all: all.length }, options.language, choose),
     ]);
-    const groups = keyGroups(shown, plugin, tr("deskCommands"));
+    const groups = keyGroups(shown, app, tr("deskCommands"));
     render(index, () => [jumpIndex(tr("jumpTo"), groups, () => list)]);
     const row = (c: (typeof all)[number]) =>
       keyRow(c, {

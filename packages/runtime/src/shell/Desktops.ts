@@ -22,7 +22,7 @@ import { draggable } from "./drag";
 import { icon } from "./icons";
 import type { DeskState } from "./state";
 
-/** Where a desktop's windows sit, its plugin windows in their slots included: what it shows. */
+/** Where a desktop's windows sit, its app windows in their slots included: what it shows. */
 function quadrants(s: DeskState, d: string): boolean[] {
   const filled = [false, false, false, false];
   for (const p of windowsOf(s, d)) {
@@ -174,7 +174,7 @@ export function mountDesktops(root: HTMLElement, ctx: ShellCtx): () => void {
   draw();
   const offs = [
     ctx.store.watch(
-      // What the buttons show: the plugin windows in their slots come and go with no layout's change.
+      // What the buttons show: the app windows in their slots come and go with no layout's change.
       (s) => [
         s.desktop,
         s.wm.desktops,

@@ -1,5 +1,5 @@
-//! What the desk has: its installed plugins and the commands registered now, read as `cli` with
-//! `plugin.list` and `cmd.list`. Reading is not acting: the MCP client sees every plugin and command
+//! What the desk has: its installed apps and the commands registered now, read as `cli` with
+//! `app.list` and `cmd.list`. Reading is not acting: the MCP client sees every app and command
 //! the desk has, and running one is the agent's call (ADR 0086).
 
 use serde_json::{Map, Value, json};
@@ -7,20 +7,20 @@ use serde_json::{Map, Value, json};
 use crate::desk::{Desk, Failure};
 use crate::tools::Selection;
 
-/// The provider of the commands no plugin provides: the web runtime.
+/// The provider of the commands no app provides: the web runtime.
 pub(crate) const RUNTIME: &str = "desk";
 
 pub(crate) struct Catalog {
-    plugins: Vec<Value>,
+    apps: Vec<Value>,
     commands: Vec<Value>,
 }
 
 impl Catalog {
     pub(crate) fn read(desk: &Desk) -> Result<Self, Failure> {
         let mut conn = desk.cli()?;
-        let plugins = conn.call(
-            "plugin.list",
-            json!({ "scope": { "permission": "plugin:manage" } }),
+        let apps = conn.call(
+            "app.list",
+            json!({ "scope": { "permission": "app:manage" } }),
         )?;
         let commands = conn.call(
             "cmd.list",
@@ -28,14 +28,14 @@ impl Catalog {
         )?;
         let list = |value: &Value, key: &str| value[key].as_array().cloned().unwrap_or_default();
         Ok(Self {
-            plugins: list(&plugins, "plugins"),
+            apps: list(&apps, "apps"),
             commands: list(&commands, "commands"),
         })
     }
 
-    /// The installed plugins, as `plugin.list` answers them.
-    pub(crate) fn plugins(&self) -> &[Value] {
-        &self.plugins
+    /// The installed apps, as `app.list` answers them.
+    pub(crate) fn apps(&self) -> &[Value] {
+        &self.apps
     }
 
     /// The registered commands, in registration order.
@@ -43,14 +43,14 @@ impl Catalog {
         &self.commands
     }
 
-    /// The installed plugin `id`.
-    pub(crate) fn plugin(&self, id: &str) -> Option<&Value> {
-        self.plugins.iter().find(|plugin| plugin["id"] == id)
+    /// The installed app `id`.
+    pub(crate) fn app(&self, id: &str) -> Option<&Value> {
+        self.apps.iter().find(|app| app["id"] == id)
     }
 
     /// Whether the provider's manifest marks the command `irreversible` (ADR 0078).
     pub(crate) fn irreversible(&self, command: &Value) -> bool {
-        let Some(provider) = command["provider"].as_str().and_then(|p| self.plugin(p)) else {
+        let Some(provider) = command["provider"].as_str().and_then(|p| self.app(p)) else {
             return false;
         };
         let declared = provider["manifest"]["contributes"]["commands"].as_array();
@@ -60,41 +60,41 @@ impl Catalog {
             .any(|c| c["id"] == command["id"] && c["irreversible"] == true)
     }
 
-    /// `list-plugins`: every plugin (or only `only`) with the commands it provides now, and the
+    /// `list-apps`: every app (or only `only`) with the commands it provides now, and the
     /// runtime's own commands under `desk`. `None` when `only` is not installed.
-    pub(crate) fn plugins_json(&self, only: Option<&str>, tools: &Selection) -> Option<Value> {
+    pub(crate) fn apps_json(&self, only: Option<&str>, tools: &Selection) -> Option<Value> {
         let picked: Vec<&Value> = self
-            .plugins
+            .apps
             .iter()
             .filter(|p| only.is_none_or(|id| p["id"] == id))
             .collect();
         if only.is_some() && picked.is_empty() && only != Some(RUNTIME) {
             return None;
         }
-        let plugins: Vec<Value> = picked
+        let apps: Vec<Value> = picked
             .into_iter()
-            .map(|plugin| self.summary(plugin, tools))
+            .map(|app| self.summary(app, tools))
             .collect();
-        let mut answer = json!({ "plugins": plugins });
+        let mut answer = json!({ "apps": apps });
         if only.is_none_or(|id| id == RUNTIME) {
             answer[RUNTIME] = json!({ "commands": self.brief(RUNTIME, tools) });
         }
         Some(answer)
     }
 
-    /// One plugin as its resource reads: the summary and its whole manifest.
-    pub(crate) fn plugin_json(&self, id: &str, tools: &Selection) -> Option<Value> {
-        let plugin = self.plugin(id)?;
-        let mut answer = self.summary(plugin, tools);
-        answer["manifest"] = plugin["manifest"].clone();
+    /// One app as its resource reads: the summary and its whole manifest.
+    pub(crate) fn app_json(&self, id: &str, tools: &Selection) -> Option<Value> {
+        let app = self.app(id)?;
+        let mut answer = self.summary(app, tools);
+        answer["manifest"] = app["manifest"].clone();
         Some(answer)
     }
 
-    /// `list-commands`: the commands `plugin` provides (all without it) whose id, title,
+    /// `list-commands`: the commands `app` provides (all without it) whose id, title,
     /// description or keywords hold every word of `query`, with their args schema.
     pub(crate) fn commands_json(
         &self,
-        plugin: Option<&str>,
+        app: Option<&str>,
         query: Option<&str>,
         tools: &Selection,
     ) -> Value {
@@ -106,7 +106,7 @@ impl Catalog {
         let commands: Vec<Value> = self
             .commands
             .iter()
-            .filter(|c| plugin.is_none_or(|p| c["provider"] == p))
+            .filter(|c| app.is_none_or(|p| c["provider"] == p))
             .filter(|c| {
                 let text = searchable(c);
                 words.iter().all(|word| text.contains(word))
@@ -139,22 +139,22 @@ impl Catalog {
         Value::Object(out)
     }
 
-    fn summary(&self, plugin: &Value, tools: &Selection) -> Value {
-        let manifest = &plugin["manifest"];
-        let id = plugin["id"].as_str().unwrap_or_default();
+    fn summary(&self, app: &Value, tools: &Selection) -> Value {
+        let manifest = &app["manifest"];
+        let id = app["id"].as_str().unwrap_or_default();
         let mut out = json!({
             "id": id,
-            "name": manifest.get("name").unwrap_or(&plugin["id"]),
+            "name": manifest.get("name").unwrap_or(&app["id"]),
             "kind": manifest["kind"],
-            "enabled": plugin["enabled"],
-            "status": plugin["status"],
-            "builtIn": plugin["builtIn"],
+            "enabled": app["enabled"],
+            "status": app["status"],
+            "builtIn": app["builtIn"],
             "commands": self.brief(id, tools),
         });
         if let Some(description) = manifest.get("description") {
             out["description"] = description.clone();
         }
-        if let Some(error) = plugin.get("error") {
+        if let Some(error) = app.get("error") {
             out["error"] = error.clone();
         }
         out

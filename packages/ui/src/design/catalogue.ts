@@ -2,7 +2,7 @@
  * The design system's catalogue (ADR 0090, docs/ko/design-system-requirements.md DH-03): every component
  * a design system shapes, its properties, their named options and the endue design system's choice
  * (today's look). Properties share a vocabulary (`shape` is always none to full, `size` always xs to
- * lg), each list a named enum of `specs/plugin/v0/design-system.schema.json`; a test keeps the two
+ * lg), each list a named enum of `specs/app/v0/design-system.schema.json`; a test keeps the two
  * equal. A recipe names options only: values stay the theme's. The defaults follow endue.ai/design
  * (ADR 0265): cards at radius-lg, segmented tabs, tooltips at shadow-md, dialogs at 16px.
  */

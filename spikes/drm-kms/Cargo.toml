@@ -19,7 +19,7 @@ default = []
 udev = ["input/udev"]
 # The seat through libseat (seatd, logind or builtin) instead of logind over D-Bus.
 libseat = ["dep:libseat"]
-# One CEF windowless browser as a plugin window (downloads and builds CEF's Linux distribution).
+# One CEF windowless browser as an app window (downloads and builds CEF's Linux distribution).
 cef = ["dep:cef"]
 # Type-check only: skip libseat's pkg-config probe and CEF's download, so
 # `cargo check --target x86_64-unknown-linux-gnu --all-features` runs on any host. Never run.

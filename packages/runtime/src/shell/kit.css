@@ -1,7 +1,7 @@
 /*
  * The shell's component kit: its buttons, fields, rows, segmented controls, tooltips and dialogs, drawn
  * from the design system's component tokens (ADR 0090), as @endue-ai/ui's elements and base.css's
- * kit classes are, so the design system in force restyles the shell and every plugin page alike.
+ * kit classes are, so the design system in force restyles the shell and every app page alike.
  */
 
 /* Buttons: the design system's button and icon button (ADR 0090). */

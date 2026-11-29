@@ -1,12 +1,14 @@
 /**
- * desk.describe for a plugin (what it is, its folder, what it contributes and the grants it holds)
+ * desk.describe for an app (what it is, its folder, what it contributes and the grants it holds)
  * and for a grant: by its id, or every grant of a caller or of a permission. Grants come only when
  * the asker may list them itself (`Facts.grants`).
  */
 import type { CallerGrant } from "@endue-ai/bridge";
 import {
+  app,
+  appLabel,
   callerLabel,
-  commandPlugin,
+  commandApp,
   type Description,
   described,
   durationWords,
@@ -14,31 +16,29 @@ import {
   type Facts,
   manifestFile,
   permissionWords,
-  plugin,
-  pluginLabel,
   scopeText,
 } from "./words";
 
 const KIND_WORDS: Record<string, string> = {
-  ui: "UI plugin",
-  logic: "logic plugin",
-  tool: "tool plugin",
-  policy: "policy plugin",
-  library: "library plugin",
-  connector: "connector plugin",
-  view: "view plugin",
-  theme: "theme plugin",
+  ui: "UI app",
+  logic: "logic app",
+  tool: "tool app",
+  policy: "policy app",
+  library: "library app",
+  connector: "connector app",
+  view: "view app",
+  theme: "theme app",
 };
 
 const hidden = (f: Facts) => `not shown to ${f.asker ?? "the desk"}`;
 const grantWords = (g: CallerGrant) =>
   `${permissionWords(g.grant.permission)}, ${durationWords(g.grant)}`;
 
-export function explainPlugin(id: string, f: Facts): Description {
-  const info = plugin(id, f);
-  if (!info) throw new Error(`No plugin ${id} is installed.`);
+export function explainApp(id: string, f: Facts): Description {
+  const info = app(id, f);
+  if (!info) throw new Error(`No app ${id} is installed.`);
   const manifest = info.manifest;
-  const kind = KIND_WORDS[manifest?.kind ?? ""] ?? "plugin";
+  const kind = KIND_WORDS[manifest?.kind ?? ""] ?? "app";
   const state = info.status === "failed" ? "failed" : info.enabled ? "on" : "off";
   const facts: string[] = [`version ${manifest?.version ?? "?"}`];
   if (info.builtIn) facts.push("built in");
@@ -48,7 +48,7 @@ export function explainPlugin(id: string, f: Facts): Description {
   if (manifest?.description) lines.push({ label: "What it does", value: manifest.description });
   if (info.folder) lines.push({ label: "Folder", value: info.folder });
   const commands = f.commands
-    .filter((c) => commandPlugin(c.id, c.provider, f) === id)
+    .filter((c) => commandApp(c.id, c.provider, f) === id)
     .map((c) => c.id)
     .sort();
   if (commands.length) lines.push({ label: "Commands", value: commands.join(", ") });
@@ -72,7 +72,7 @@ export function explainPlugin(id: string, f: Facts): Description {
   lines.push({ label: "Grants", value: grants });
   const file = manifestFile(id, f);
   if (file) lines.push({ label: "File", value: file });
-  return described("plugin", id, `${pluginLabel(id, f)} is a ${kind}, ${state}.`, lines, file);
+  return described("app", id, `${appLabel(id, f)} is a ${kind}, ${state}.`, lines, file);
 }
 
 /** "always, kept in the desk's grant file; granted …". */

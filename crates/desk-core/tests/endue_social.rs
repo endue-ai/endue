@@ -1,4 +1,4 @@
-//! `endue.social` (plugins/social) over the endue binding (ADR 0409): two account connectors of
+//! `endue.social` (apps/social) over the endue binding (ADR 0409): two account connectors of
 //! different networks answer the social tool shape, and their posts, replies and mentions become
 //! `entry` items with the social profile in `raw`, the account a `record`, its numbers `metric`
 //! items, all as the item vectors in specs/item/v0 say; publishing, replying and deleting are three
@@ -38,7 +38,7 @@ fn vector(name: &str) -> Value {
 }
 
 fn desk(tag: &str, fake: &FakePlatform) -> Desk {
-    let desk = desk_with(tag, fake, "social", &json_at("plugins/social/plugin.json"));
+    let desk = desk_with(tag, fake, "social", &json_at("apps/social/app.json"));
     turn_on(&desk);
     desk
 }
@@ -299,7 +299,7 @@ fn publish_reply_and_delete_are_irreversible_commands() {
         assert_eq!(command["provider"], SOCIAL);
         assert_eq!(command["irreversible"], true, "{command}");
     }
-    let manifest = json_at("plugins/social/plugin.json");
+    let manifest = json_at("apps/social/app.json");
     for command in manifest["contributes"]["commands"].as_array().unwrap() {
         assert_eq!(
             command["agent"], true,

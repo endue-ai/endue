@@ -1,4 +1,4 @@
-//! The http connector binding (ADR 0106) over desk.github (plugins/github): its three searches against
+//! The http connector binding (ADR 0106) over desk.github (apps/github): its three searches against
 //! a fixture GitHub on 127.0.0.1, the token read from the secrets file by the core alone and sent only
 //! there, pages followed, records mapped into task items, a second sync dropping what left, disconnect,
 //! the net:fetch grant and a restart. Syncs run on an explicit tick and a fake clock; nothing here
@@ -8,7 +8,7 @@ mod github;
 mod layer;
 
 use desk_bridge::ErrorCode;
-use github::{Server, plugin_copy, serve};
+use github::{Server, app_copy, serve};
 use layer::fixtures::{by_id, state};
 use layer::{Desk, connector_manage, ids, source};
 use serde_json::{Value, json};
@@ -16,13 +16,13 @@ use serde_json::{Value, json};
 const GITHUB: &str = "desk.github";
 const TOKEN: &str = "ghp_fixtureToken0123456789abcdef";
 
-/// A desk with the copy of plugins/github installed as a built-in (its net:fetch grant from the
+/// A desk with the copy of apps/github installed as a built-in (its net:fetch grant from the
 /// manifest), and the fixture GitHub it reads.
 fn github_desk(tag: &str) -> (Desk, Server) {
     let server = serve(TOKEN);
     let desk = Desk::new(tag, None);
-    let dir = plugin_copy(&desk.home.join("plugins"), &server, |_| {});
-    desk.core.install_plugin(&dir, true);
+    let dir = app_copy(&desk.home.join("apps"), &server, |_| {});
+    desk.core.install_app(&dir, true);
     (desk, server)
 }
 
@@ -198,11 +198,11 @@ fn a_sync_drops_work_that_left_the_results_and_disconnect_drops_the_rest() {
 fn an_http_connector_needs_net_fetch_for_its_host() {
     let server = serve(TOKEN);
     let desk = Desk::new("http-grant", None);
-    let dir = plugin_copy(&desk.home.join("plugins"), &server, |m| {
+    let dir = app_copy(&desk.home.join("apps"), &server, |m| {
         m["id"] = json!("example.tracker");
         m.as_object_mut().unwrap().remove("contributes");
     });
-    desk.core.install_plugin(&dir, false);
+    desk.core.install_app(&dir, false);
     let settings = json!({ "token": TOKEN });
     desk.connect(
         json!({ "connector": "example.tracker", "instance": "work", "settings": settings }),
@@ -251,8 +251,8 @@ fn instances_come_back_after_a_restart() {
     connect(&desk);
     desk.tick();
     let desk = desk.restart(None);
-    let dir = plugin_copy(&desk.home.join("plugins"), &server, |_| {});
-    desk.core.install_plugin(&dir, true);
+    let dir = app_copy(&desk.home.join("apps"), &server, |_| {});
+    desk.core.install_app(&dir, true);
     let listed = desk.instances(GITHUB);
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0]["title"], "Work");

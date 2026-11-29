@@ -1,21 +1,21 @@
 //! The start side of `Core` (ADR 0061): which state files were unreadable at start and are kept
-//! broken, safe mode, and the plugins held off for this run because the runtime quarantined them.
-//! Safe mode runs only the desk's own policy plugins (kind `policy`, id `desk.*`); every other
-//! plugin, libraries included, is held off without touching plugins.json. A quarantined plugin is
+//! broken, safe mode, and the apps held off for this run because the runtime quarantined them.
+//! Safe mode runs only the desk's own policy apps (kind `policy`, id `desk.*`); every other
+//! app, libraries included, is held off without touching apps.json. A quarantined app is
 //! held off while its installed version is the one listed in `desk`'s store key
-//! `plugins.quarantined`. `plugin.setEnabled` ends either hold.
+//! `apps.quarantined`. `app.setEnabled` ends either hold.
 
 use std::path::Path;
 use std::sync::MutexGuard;
 
-use desk_bridge::{PluginHold, PluginInfo, PluginKind};
+use desk_bridge::{AppHold, AppInfo, AppKind};
 use serde_json::Value;
 
 use crate::handler::Core;
 use crate::state_file::{BrokenFile, keep_broken, screen};
 
-/// The store key, in the runtime's (`desk`'s) namespace, where quarantined plugins are listed.
-pub const QUARANTINED_KEY: &str = "plugins.quarantined";
+/// The store key, in the runtime's (`desk`'s) namespace, where quarantined apps are listed.
+pub const QUARANTINED_KEY: &str = "apps.quarantined";
 
 /// Why this start is in safe mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,7 +30,7 @@ pub enum SafeReason {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SafeMode {
     pub reason: SafeReason,
-    /// The plugins that would have been on and are held off, in install order.
+    /// The apps that would have been on and are held off, in install order.
     pub held_off: Vec<String>,
 }
 
@@ -43,7 +43,7 @@ pub(crate) struct StartState {
 }
 
 impl Core {
-    /// Start in safe mode. Call it before installing plugins: they are held as they install.
+    /// Start in safe mode. Call it before installing apps: they are held as they install.
     pub fn with_safe_mode(self, reason: SafeReason) -> Self {
         self.start_state().safe = Some(reason);
         self
@@ -131,9 +131,9 @@ impl Core {
         }
     }
 
-    /// Hold a plugin that just installed off for this run: every plugin but the desk's own policies
-    /// in safe mode, and a quarantined plugin while its version is the one that failed.
-    pub(crate) fn hold_for_start(&self, info: PluginInfo) -> PluginInfo {
+    /// Hold an app that just installed off for this run: every app but the desk's own policies
+    /// in safe mode, and a quarantined app while its version is the one that failed.
+    pub(crate) fn hold_for_start(&self, info: AppInfo) -> AppInfo {
         let safe = self.start_state().safe.is_some();
         if safe && !desk_policy(&info) {
             let held = self
@@ -147,14 +147,14 @@ impl Core {
             return held;
         }
         if self.quarantined(&info) {
-            let held = self.registry().hold_off(&info.id, PluginHold::Quarantine);
+            let held = self.registry().hold_off(&info.id, AppHold::Quarantine);
             return held.unwrap_or(info);
         }
         info
     }
 
-    /// Whether the runtime listed this plugin, at its installed version, as quarantined.
-    fn quarantined(&self, info: &PluginInfo) -> bool {
+    /// Whether the runtime listed this app, at its installed version, as quarantined.
+    fn quarantined(&self, info: &AppInfo) -> bool {
         let Some(version) = info.manifest.as_ref().map(|m| m.version.as_str()) else {
             return false;
         };
@@ -173,13 +173,13 @@ impl Core {
     }
 }
 
-/// The desk's own policy plugins: kind `policy` with an id starting `desk.`.
-fn desk_policy(info: &PluginInfo) -> bool {
+/// The desk's own policy apps: kind `policy` with an id starting `desk.`.
+fn desk_policy(info: &AppInfo) -> bool {
     info.id.starts_with("desk.")
         && info
             .manifest
             .as_ref()
-            .is_some_and(|manifest| manifest.kind == PluginKind::Policy)
+            .is_some_and(|manifest| manifest.kind == AppKind::Policy)
 }
 
 fn parses_as_yaml(bytes: &[u8]) -> bool {

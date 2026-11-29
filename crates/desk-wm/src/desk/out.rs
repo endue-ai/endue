@@ -29,7 +29,7 @@ impl Desk {
         self.out_windows().into_iter().find(|(_, p)| p.id == id)
     }
 
-    /// Window `id` of the desktop in front leaves the canvas for an OS window at `frame`; a plugin
+    /// Window `id` of the desktop in front leaves the canvas for an OS window at `frame`; an app
     /// window in its slot is placed on that desktop first. A window of tabs (ADR 0270) leaves with
     /// the tab it shows: an OS window shows one page (`leave_tabs`). Whether it did.
     pub fn pop_out(&mut self, id: &str, frame: Rect) -> bool {
@@ -45,8 +45,8 @@ impl Desk {
 
     /// Window `id` keeps only the tab it shows; its other tabs stay on the canvas where it is, in
     /// a window of their own (`window-<n>`, as ⌘N names one) at its place and size, showing the
-    /// tab beside the one that left. Each tab names its view outright (`plugin:<key>`), as a tab
-    /// named after its window shows that window's plugin only in it.
+    /// tab beside the one that left. Each tab names its view outright (`app:<key>`), as a tab
+    /// named after its window shows that window's app only in it.
     fn leave_tabs(&mut self, id: &str) {
         self.ensure_placed(id);
         let Some(p) = self.layout().surfaces.into_iter().find(|p| p.id == id) else {
@@ -104,18 +104,18 @@ impl Desk {
         true
     }
 
-    /// Close out window `id`: the plugins it showed, to unmount.
+    /// Close out window `id`: the apps it showed, to unmount.
     pub(super) fn close_out(&mut self, id: &str) -> Vec<String> {
         let Some((desktop, p)) = self.out_window(id) else {
             return Vec::new();
         };
-        let plugins = self.plugins_of(&p);
+        let apps = self.apps_of(&p);
         self.edit_at(desktop.as_str(), |l| l.surfaces.retain(|p| p.id != id));
         if self.focused.as_deref() == Some(id) {
             self.focused = None;
             self.tab = None;
         }
-        plugins
+        apps
     }
 
     pub(super) fn change_out(&mut self, id: &str, change: impl FnOnce(&mut Placement)) -> bool {

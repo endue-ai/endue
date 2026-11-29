@@ -1,7 +1,7 @@
 // A file no rule names opens in the desk's fallbacks, and one file is one buffer (#162 findings 10
 // and 12): a name without an extension as text first, then desk.files.fallback, which shows the
 // file's details when it cannot show the file; every spelling of a path names the same buffer.
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { browserCore } from "../bridge/core";
 import { PolicyHub } from "../hub";
@@ -16,12 +16,12 @@ const SHEETS = "test.sheets";
 // biome-ignore lint/suspicious/noTemplateCurlyInString: a bridge path root, not a placeholder
 const HOME = "${home}";
 
-const ui = (id: string, pattern: string): PluginManifest => ({
+const ui = (id: string, pattern: string): AppManifest => ({
   id,
   kind: "ui",
   version: "0.1.0",
   entry: "ui/index.html",
-  contributes: { files: [{ pattern, plugin: id }] },
+  contributes: { files: [{ pattern, app: id }] },
 });
 
 interface Options {
@@ -33,7 +33,7 @@ interface Options {
 }
 
 async function desk({ fallback = DATA, binary = [], realPath }: Options = {}) {
-  const manifests: PluginManifest[] = [
+  const manifests: AppManifest[] = [
     { id: "desk.files", kind: "policy", version: "0.1.0" },
     { id: "desk.buffers", kind: "policy", version: "0.1.0" },
     ui(NOTES, "*.txt"),
@@ -43,10 +43,10 @@ async function desk({ fallback = DATA, binary = [], realPath }: Options = {}) {
   const core = browserCore({ manifests });
   const hub = new PolicyHub(core.client);
   const visits: string[] = [];
-  const request = vi.fn(async (plugin: string, command: string, args?: { path?: string }) => {
+  const request = vi.fn(async (app: string, command: string, args?: { path?: string }) => {
     if (command !== "desk.files.visit") return null;
-    visits.push(`${plugin} ${args?.path}`);
-    if (plugin === NOTES && binary.includes(args?.path ?? ""))
+    visits.push(`${app} ${args?.path}`);
+    if (app === NOTES && binary.includes(args?.path ?? ""))
       throw new Error(`${args?.path} is not UTF-8 text`);
     return null;
   });
@@ -63,15 +63,15 @@ async function desk({ fallback = DATA, binary = [], realPath }: Options = {}) {
   const buffers = installBuffers(ctx, { focus: vi.fn() });
   const notify = vi.fn();
   installFiles(ctx, buffers, notify, undefined, undefined, realPath);
-  hub.apply(core.plugins);
+  hub.apply(core.apps);
   await hub.commands.settled();
   hub.settings.set("desk.files.fallback", fallback);
   const open = (path: string) => hub.commands.run("desk.files.open", { path });
-  const files = () => buffers.buffers.list().map((b) => `${b.id} ${b.plugin}`);
+  const files = () => buffers.buffers.list().map((b) => `${b.id} ${b.app}`);
   return { open, visits, notify, files };
 }
 
-describe("a file no plugin's rule names", () => {
+describe("a file no app's rule names", () => {
   it("opens in desk.files.fallback, which shows its details, and answers its buffer", async () => {
     const d = await desk();
     await expect(d.open("~/files/blob.bin")).resolves.toBe("file:~/files/blob.bin");
@@ -102,9 +102,9 @@ describe("a file no plugin's rule names", () => {
   it("is refused with a warning when the fallback is off or not installed", async () => {
     for (const fallback of ["", "example.missing"]) {
       const d = await desk({ fallback });
-      await expect(d.open("~/files/blob.bin")).rejects.toThrow("no plugin opens ~/files/blob.bin");
+      await expect(d.open("~/files/blob.bin")).rejects.toThrow("no app opens ~/files/blob.bin");
       expect(d.notify).toHaveBeenCalledWith(
-        expect.objectContaining({ title: "No plugin opens blob.bin", level: "warning" }),
+        expect.objectContaining({ title: "No app opens blob.bin", level: "warning" }),
       );
       expect(d.files()).toEqual([]);
     }

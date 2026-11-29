@@ -1,6 +1,6 @@
 {
   "target": "Item",
-  "description": "Eris's errand to the mail plugin, done, with a short result",
+  "description": "Eris's errand to the mail app, done, with a short result",
   "instance": {
     "id": "run-3",
     "source": { "connector": "desk.agents", "instance": "default" },

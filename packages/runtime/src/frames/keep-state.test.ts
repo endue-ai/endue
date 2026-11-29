@@ -1,5 +1,5 @@
 // keepState (issue 235, ADR 0205): before a window moves into or out of an OS window, which loads its
-// plugin's page again, the plugin is asked for its surface's state as an unload asks, and what it
+// app's page again, the app is asked for its surface's state as an unload asks, and what it
 // answers goes to its next init; one that never said hello is not asked and keeps nothing.
 import { describe, expect, it } from "vitest";
 import { keepState } from "./state";
@@ -22,14 +22,14 @@ function host(greeted: boolean, answer: unknown) {
 }
 
 describe("keepState", () => {
-  it("asks a greeted plugin for its surface's state and keeps the answer for its next init", async () => {
+  it("asks a greeted app for its surface's state and keeps the answer for its next init", async () => {
     const h = host(true, { state: { scroll: 12 } });
     await keepState(h, "endue.terminal", "main", timers);
     expect(h.asked).toEqual([["endue.terminal", "ui.surface.state", { surface: "main" }]]);
     expect(h.gone).toEqual([["endue.terminal", { scroll: 12 }]]);
   });
 
-  it("asks nothing of a plugin whose page never said hello, and keeps nothing", async () => {
+  it("asks nothing of an app whose page never said hello, and keeps nothing", async () => {
     const h = host(false, { state: { scroll: 12 } });
     await keepState(h, "endue.notes", "main", timers);
     expect(h.asked).toEqual([]);

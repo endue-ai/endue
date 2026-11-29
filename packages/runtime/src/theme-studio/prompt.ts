@@ -15,7 +15,7 @@ import {
   SHADOW,
   TEXT_PAIRS,
 } from "@endue-ai/ui/theme";
-import themeSchema from "../../../../specs/plugin/v0/theme.schema.json";
+import themeSchema from "../../../../specs/app/v0/theme.schema.json";
 import type { Proposal } from "./proposal";
 
 /** The tool the brain answers with: a theme block (ThemePackage), a name and a line about it. */
@@ -28,7 +28,7 @@ export const PROPOSE_THEME: BrainAskTool = {
     properties: {
       name: { type: "string", minLength: 1, maxLength: 80 },
       description: { type: "string", maxLength: 400 },
-      theme: { $ref: "https://endue.ai/specs/plugin/v0/theme.schema.json#/$defs/ThemePackage" },
+      theme: { $ref: "https://endue.ai/specs/app/v0/theme.schema.json#/$defs/ThemePackage" },
     },
     required: ["name", "description", "theme"],
     additionalProperties: false,
@@ -95,7 +95,7 @@ const RULES = [
   "- No files: leave out type.fonts and backdrop.image; font stacks name fonts the system has.",
 ].join("\n");
 
-/** The theme block's definitions (specs/plugin/v0/theme.schema.json), without the bundle format. */
+/** The theme block's definitions (specs/app/v0/theme.schema.json), without the bundle format. */
 const SCHEMA = JSON.stringify(
   Object.fromEntries(
     Object.entries(themeSchema.$defs).filter(([name]) => !/^Theme(Bundle|AssetData)$/.test(name)),

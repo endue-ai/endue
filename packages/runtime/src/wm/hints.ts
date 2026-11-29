@@ -1,5 +1,5 @@
 /**
- * What a plugin's manifest asks of its window (`SurfaceWindow` in specs/plugin v0, ADR 0226), as
+ * What an app's manifest asks of its window (`SurfaceWindow` in specs/app v0, ADR 0226), as
  * the window manager reads it (`WindowHints` in crates/desk-wm): the page's first size, its
  * smallest, and whether the person can resize the window. `opens` is the shell's to read: only a
  * desk with a compositor has OS windows.

@@ -1,5 +1,5 @@
 //! The cursor of what the window manager runs (#159 finding 13): each grip's resize cursor, also
-//! where it lies over a plugin's surface, a grab hand over a title bar, a grabbing one while a move
+//! where it lies over an app's surface, a grab hand over a title bar, a grabbing one while a move
 //! or a pan is dragged, and nothing of its own over the system layer, the tools or a body.
 
 use desk_wm::Rect;

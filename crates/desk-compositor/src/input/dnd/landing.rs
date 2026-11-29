@@ -1,6 +1,6 @@
 //! How a drag ends (ADR 0119): the release waits up to [`ANSWER_WAIT`] for the target's answer to
 //! the last hover; an effect drops the items of the types the target accepts on it alone, which
-//! answers `drag.done`; then the source hears `drag.ended` with the effect and the plugin that took
+//! answers `drag.done`; then the source hears `drag.ended` with the effect and the app that took
 //! it. Escape and an OS drag leaving the window cancel; a surface that goes away takes no part any
 //! more. A drop from the OS that nobody took opens its files.
 

@@ -1,5 +1,5 @@
 {
-  "target": "PluginsLock",
+  "target": "AppsLock",
   "description": "a version newer than v0",
-  "instance": { "version": 1, "plugins": [] }
+  "instance": { "version": 1, "apps": [] }
 }

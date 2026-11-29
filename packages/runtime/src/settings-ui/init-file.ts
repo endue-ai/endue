@@ -6,7 +6,7 @@ import type { BridgeClient } from "@endue-ai/bridge";
 import { h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
 
-/** Where the app reads init.yaml when init.get names no file (apps/desk's INIT_FILE under ~). */
+/** Where the app reads init.yaml when init.get names no file (desktop/desk's INIT_FILE under ~). */
 export const INIT_FILE = "~/.desk/init.yaml";
 
 /** Show init.yaml in the file manager; resolves with the path shown. */

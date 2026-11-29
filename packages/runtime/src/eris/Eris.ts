@@ -304,7 +304,7 @@ export function mountEris(
     watchCard(said.el, wake),
     defineSummon(ctx),
     defineModelCommands(ctx),
-    // Every theme applied: a desk.theme.* setting, a preview, a theme plugin installed or edited, the
+    // Every theme applied: a desk.theme.* setting, a preview, a theme app installed or edited, the
     // OS's scheme. The theme system calls this after it has set the new tokens.
     ctx.runtime.themes.onChange(() => {
       scene.restyle();

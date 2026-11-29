@@ -14,14 +14,14 @@ const packages = [
   "crates/desk-update",
   "packages/bridge",
   "packages/ui",
-  "plugins/eris",
-  "plugins/item",
-  "plugins/notify",
-  "plugins/palette",
-  "plugins/profiles",
-  "plugins/session",
-  "plugins/slides",
-  "plugins/theme",
+  "apps/eris",
+  "apps/item",
+  "apps/notify",
+  "apps/palette",
+  "apps/profiles",
+  "apps/session",
+  "apps/slides",
+  "apps/theme",
 ];
 
 test("package guides identify the endue app in reader-facing text", () => {
@@ -33,12 +33,12 @@ test("package guides identify the endue app in reader-facing text", () => {
 });
 
 test("the item and palette guides use the labels in the endue interface", () => {
-  const item = guide("plugins/item");
+  const item = guide("apps/item");
   assert.ok(item.includes("Open in endue"), "the item guide must name the action");
   assert.ok(
     item.includes("This item is not in endue any more."),
     "the item guide must name the empty state",
   );
-  const palette = guide("plugins/palette");
+  const palette = guide("apps/palette");
   assert.match(palette, /\*\*In endue:\*\* `Mod\+K`/u);
 });

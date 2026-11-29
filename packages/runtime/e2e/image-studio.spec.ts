@@ -11,7 +11,7 @@ test("the studio edits a file in its sandboxed worker and adapts to themes at 36
   page,
 }) => {
   await openShell(page, "?files=1&imageStudio=1&lang=en");
-  await run(page, "desk.plugins.open", { plugin: ID });
+  await run(page, "desk.apps.open", { app: ID });
   const iframe = page.locator(`.desk-surface[data-surface="${ID}"] iframe`);
   const studio = iframe.contentFrame();
   const preview = studio.getByRole("img", { name: "Edited image preview" });
@@ -52,7 +52,7 @@ test("layer tools and pointer strokes share the preview and survive a frame relo
   page,
 }) => {
   await openShell(page, "?files=1&imageStudio=1&lang=en");
-  await run(page, "desk.plugins.open", { plugin: ID });
+  await run(page, "desk.apps.open", { app: ID });
   const iframe = page.locator(`.desk-surface[data-surface="${ID}"] iframe`);
   const studio = iframe.contentFrame();
   const preview = studio.locator("#preview");

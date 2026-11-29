@@ -2,8 +2,8 @@
 //! surfaces' lifecycle steps. Ported from what the runtime's host does today and its checks:
 //! `surface/host.ts` with `layout.ts` and `edges.ts` (where windows go and the bars float),
 //! `frames/live-budget.test.ts` and `policy.test.ts` (the budget), and
-//! `packages/runtime/e2e/shell-plugins.spec.ts`'s twenty windows with `desk.surfaces.live` at 8
-//! (ADR 0134). The surfaces' steps follow `apps/desk/shell/src/compositor_window/layout.rs`
+//! `packages/runtime/e2e/shell-apps.spec.ts`'s twenty windows with `desk.surfaces.live` at 8
+//! (ADR 0134). The surfaces' steps follow `desktop/desk/shell/src/compositor_window/layout.rs`
 //! (#52), which they replace, except that a frame moved in the page loads nothing again.
 
 mod common;
@@ -101,7 +101,7 @@ mod windows_at_their_rectangles {
         );
         assert_eq!(notes.panes.len(), 1);
         let pane = &notes.panes[0];
-        assert_eq!(pane.plugin.as_deref(), Some("endue.notes"));
+        assert_eq!(pane.app.as_deref(), Some("endue.notes"));
         assert_eq!(
             pane.rect,
             Rect::new(
@@ -111,7 +111,7 @@ mod windows_at_their_rectangles {
                 400.0 - 2.0 * BORDER - TITLE
             )
         );
-        assert_eq!(p.focused_plugin.as_deref(), Some("endue.notes"));
+        assert_eq!(p.focused_app.as_deref(), Some("endue.notes"));
         assert_eq!(p.seat("endue.notes").size, Some((598.0, 362.0)));
     }
 
@@ -122,7 +122,7 @@ mod windows_at_their_rectangles {
         let p = plan(&desk);
         let w = p.window(&id).unwrap();
         assert_eq!((w.panes.len(), w.dividers.len()), (1, 0));
-        assert!(w.panes[0].plugin.is_none() && w.panes[0].focused);
+        assert!(w.panes[0].app.is_none() && w.panes[0].focused);
         // The launcher and the title bar's icon and tools are the page's; with no window over
         // them, the system layer drawn above the windows is the whole page but the title's text,
         // which the compositor draws.
@@ -148,12 +148,12 @@ mod windows_at_their_rectangles {
         );
         desk.focus("e2e.hello");
         desk.adopt("e2e.hello@2", "Hello", FREE);
-        desk.add_tab("e2e.hello", "plugin:e2e.hello@2").unwrap();
+        desk.add_tab("e2e.hello", "app:e2e.hello@2").unwrap();
         let p = plan(&desk);
         let w = p.window("e2e.hello").unwrap();
         assert_eq!(w.panes.len(), 1, "the tab it shows");
         let shown = &w.panes[0];
-        assert_eq!(shown.plugin.as_deref(), Some("e2e.hello@2"));
+        assert_eq!(shown.app.as_deref(), Some("e2e.hello@2"));
         let head = shown.head.unwrap();
         assert_eq!((head.y, head.h), (shown.rect.y, TAB_STRIP));
         assert_eq!(shown.body.y, shown.rect.y + TAB_STRIP);
@@ -161,7 +161,7 @@ mod windows_at_their_rectangles {
             p.seat("e2e.hello@2").size,
             Some((shown.body.w, shown.body.h))
         );
-        assert_eq!(p.focused_plugin.as_deref(), Some("e2e.hello@2"));
+        assert_eq!(p.focused_app.as_deref(), Some("e2e.hello@2"));
         // The tab out of sight has no seat and is not shown; no window of its own opens for it.
         assert_eq!(p.seat("e2e.hello").size, None);
         assert!(!p.shown.contains("e2e.hello") && p.shown.contains("e2e.hello@2"));
@@ -244,7 +244,7 @@ mod never_a_reload {
         // its holder counts no new page (ADR 0160).
         desk.focus("e2e.hello");
         desk.adopt("e2e.hello@2", "Hello", FREE);
-        desk.add_tab("e2e.hello", "plugin:e2e.hello@2").unwrap();
+        desk.add_tab("e2e.hello", "app:e2e.hello@2").unwrap();
         seen.extend(look(&mut surfaces, &desk, &frames));
         desk.step_tab(1);
         seen.extend(look(&mut surfaces, &desk, &frames));

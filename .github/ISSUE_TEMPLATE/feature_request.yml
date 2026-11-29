@@ -1,5 +1,5 @@
 name: Feature request
-description: Propose something Desk or its plugin API should do.
+description: Propose something Desk or its app API should do.
 title: "feat: "
 labels: ["kind:feature"]
 body:
@@ -15,7 +15,7 @@ body:
     id: proposal
     attributes:
       label: Proposal
-      description: What you would like to happen. Could it be a plugin instead of a core change?
+      description: What you would like to happen. Could it be an app instead of a core change?
     validations:
       required: true
 

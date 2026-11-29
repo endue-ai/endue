@@ -248,7 +248,7 @@ pub fn covers(grant: &Permission, scope: &Permission) -> bool {
         }
         (Permission::UiSurface(_), Permission::UiSurface(_)) => true,
         (Permission::UiNotify(_), Permission::UiNotify(_)) => true,
-        (Permission::PluginManage(_), Permission::PluginManage(_)) => true,
+        (Permission::AppManage(_), Permission::AppManage(_)) => true,
         (Permission::SearchRead(_), Permission::SearchRead(_)) => true,
         (Permission::SearchSystem(_), Permission::SearchSystem(_)) => true,
         (Permission::BrainConverse(_), Permission::BrainConverse(_)) => true,
@@ -340,7 +340,7 @@ pub(crate) fn scope_allows(scope: &Permission, target: &Target<'_>) -> bool {
             Permission::AudioCapture(_)
             | Permission::UiSurface(_)
             | Permission::UiNotify(_)
-            | Permission::PluginManage(_)
+            | Permission::AppManage(_)
             | Permission::SearchRead(_)
             | Permission::SearchSystem(_)
             | Permission::BrainConverse(_)

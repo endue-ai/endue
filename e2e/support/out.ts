@@ -1,6 +1,6 @@
 // The windows out of the canvas as the windows-out spec reads them (#235, ADR 0205): the OS windows
 // the shell holds, through its development command `compositor_window { app }`
-// (`apps/desk/shell/src/app_windows/check.rs`). The machine running the specs may have its screen
+// (`desktop/desk/shell/src/app_windows/check.rs`). The machine running the specs may have its screen
 // locked, where no pointer reaches an OS window: the command hands one the OS's close request, as
 // its red button does, and moves it as a drag of its title bar and a resize would.
 import { browser } from "@wdio/globals";
@@ -13,7 +13,7 @@ export type Frame = { x: number; y: number; width: number; height: number };
 /** One OS window the shell holds for a window out of the canvas. */
 export interface AppWindow {
   window: string;
-  plugin: string;
+  app: string;
   surface: string;
   title: string;
   /** Absent while it is minimized, hidden or in full screen. */

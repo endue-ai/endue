@@ -16,7 +16,7 @@
 一个开源桌面：所有应用都在同一块画布上，AI 只隔一句话，没有哪个界面是固定的。
 
 [官网](https://endue.ai) · [下载](#install) · [最初的五分钟](#your-first-five-minutes) ·
-[制作插件](plugins/authoring.md) · [路线图](../../../docs/roadmap.md)
+[制作应用](apps/authoring.md) · [路线图](../../../docs/roadmap.md)
 
 [![发布版](https://img.shields.io/github/v/release/endue-ai/endue?label=release)](https://github.com/endue-ai/endue/releases/latest)
 [![许可证：Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](../../../LICENSE)
@@ -27,7 +27,7 @@
 </div>
 
 endue 是一个桌面应用，它本身就是一个操作系统：终端、浏览器、Git、数据库、文档和你的智能体都作为窗口
-打开在同一块画布上，常驻其中的秘书 Eris 会跨越所有这些窗口完成你交代的事。每个界面都是插件，
+打开在同一块画布上，常驻其中的秘书 Eris 会跨越所有这些窗口完成你交代的事。每个界面都是应用，
 应用运行时就可以换样式、重写或移除，直到只剩下你需要的东西。代码采用 Apache-2.0 许可，不收集遥测数据，
 不需要账户也能使用。
 
@@ -60,9 +60,9 @@ endue 是一个桌面应用，它本身就是一个操作系统：终端、浏�
 
 ### 塑造每个视图和应用，直到界面消失
 
-屏幕上没有什么是固定的。切换主题和设计系统，重新绑定按键，或者给任意插件的页面加上你自己的样式和脚本；
+屏幕上没有什么是固定的。切换主题和设计系统，重新绑定按键，或者给任意应用的页面加上你自己的样式和脚本；
 可以自己动手，也可以告诉 Eris（“把笔记的文字调大”）。视图是数据，主题是不含代码的取值，
-内置功能也是与你的插件采用相同文件夹格式的插件：可以替换，也可以关掉。配置档保存一组插件、设置和布局，
+内置功能也是与你的应用采用相同文件夹格式的应用：可以替换，也可以关掉。配置档保存一组应用、设置和布局，
 一步即可切换。
 
 <img src="../../../docs/media/readme/customize.gif" alt="从对话输入栏打开主题工作室，方向键在整个桌面上预览每个内置主题，按下 Enter 后桌面停留在琥珀色终端主题" width="100%">
@@ -71,9 +71,9 @@ endue 是一个桌面应用，它本身就是一个操作系统：终端、浏�
 
 终端、浏览器、文件管理器和笔记；Git Studio、Docker Studio、API Studio、数据库客户端和 Image Studio；
 电子表格、文档、幻灯片、PDF、电子书、图片、视频、压缩包和结构化数据的查看器；日历、邮件，以及汇集在同一个界面里的所有聊天服务；
-以及在这台电脑上运行的语言模型的客户端。每一个都是 [`plugins/`](../../../plugins/README.md) 中的插件。
-想写自己的插件，就从 [`examples/`](../../../examples/README.md) 复制最小的那个，然后运行 `just dev`：
-保存文件只会重新加载那一个插件。
+以及在这台电脑上运行的语言模型的客户端。每一个都是 [`apps/`](../../../apps/README.md) 中的应用。
+想写自己的应用，就从 [`examples/`](../../../examples/README.md) 复制最小的那个，然后运行 `just dev`：
+保存文件只会重新加载那一个应用。
 
 <a id="your-first-five-minutes"></a>
 
@@ -84,12 +84,12 @@ endue 是一个桌面应用，它本身就是一个操作系统：终端、浏�
 2. **认识 Eris。** 首次运行会介绍她，并请求使用麦克风（选 **Not now** 也行）和 endue ID
    （选 **Skip for now** 也行：没有任何功能需要账户）。
 3. **打开点什么。** 按 `Mod+Alt+L`（在 macOS 上 `Mod` 就是 `Cmd`），输入 `term` 后按 Enter。
-   再用同样的方法打开 `notes`。`Mod+K` 在一个列表里搜索插件、命令、文档和文件。
+   再用同样的方法打开 `notes`。`Mod+K` 在一个列表里搜索应用、命令、文档和文件。
 4. **四处走走。** 滚动，或按住 Shift 拖动，即可平移画布。把窗口的标题栏拖到左边缘，它就占据半个屏幕。
 5. **吩咐一句。** 按 `Alt+Space`，输入 `tile` 后按 Enter，或者用一句话说出你想要什么。
 6. **变成你自己的。** 在对话输入栏中输入 `theme studio`，然后用方向键和 Enter 选一个主题。
 
-你塑造的一切都在 `~/.desk` 里：`init.yaml`、你的配置档、`keys.yaml`、你的视图和 `plugins.lock`，都是可以
+你塑造的一切都在 `~/.desk` 里：`init.yaml`、你的配置档、`keys.yaml`、你的视图和 `apps.lock`，都是可以
 阅读、编辑并放进 git 的普通文件。`endue export <folder|file.zip>` 把它们带到另一台电脑（`--with-data` 还带上
 桌面自身的状态，但从不包含机密），`endue import` 把它们带回且不覆盖你的 `init.yaml`，`endue doctor` 列出每个
 文件以及它是否符合规范。
@@ -129,8 +129,10 @@ endue 是原名 Desk 的图形界面应用。0.5.0 将应用的标识符改为 `
   尚未使用的路径。
 - 在 Windows 或 Linux 上，如果发布页提供与原安装包相同的格式，请选择该格式。Windows 会沿用安装目录，
   Debian 的软件包名仍为 `endue-desk`。
-- 重新打开应用即可沿用 `~/.desk` 中的配置档和 `plugins.lock`，以及原来的设置、授权和凭据引用。
+- 重新打开应用即可沿用 `~/.desk` 中的配置档和 `apps.lock`，以及原来的设置、授权和凭据引用。
   像 v0.3.0 这样只提供安装包的 Desk 版本需要运行新安装程序手动升级。v0.3.0 磁盘映像未附带 CLI。
+
+首次启动支持应用格式的版本时，endue 会转换已保存的应用列表、配置档和授权。修改配置文件前，系统会在同一目录保留以 `.pre-app` 结尾的备份。包含可执行代码的社区应用需要由作者使用当前 SDK 重新构建并发布。
 
 </details>
 
@@ -181,8 +183,8 @@ cmake 和 ninja，CEF 在首次构建时下载；在 Linux 上还需要 GTK 3、
 
 | 我想…… | 从这里开始 |
 | --- | --- |
-| 编写插件、视图或主题 | [`docs/plugins/authoring.md`](plugins/authoring.md)、[`examples/`](../../../examples/README.md) |
-| 看看内置了什么 | [`plugins/`](../../../plugins/README.md) |
+| 编写应用、视图或主题 | [`docs/apps/authoring.md`](apps/authoring.md)、[`examples/`](../../../examples/README.md) |
+| 看看内置了什么 | [`apps/`](../../../apps/README.md) |
 | 了解各层如何协同工作 | [`docs/architecture.md`](architecture.md) |
 | 了解某个决策的原因 | [`docs/adr/`](../../../docs/adr) |
 | 看看 endue 要去哪里 | [`docs/roadmap.md`](../../../docs/roadmap.md) |

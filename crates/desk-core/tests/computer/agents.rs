@@ -1,4 +1,4 @@
-//! An agent's act and a plugin's act on an agent's invocation wait for the person's approval
+//! An agent's act and an app's act on an agent's invocation wait for the person's approval
 //! (ADR 0078) and are runs with a screenshot after them (ADR 0100); "Allow for this task" lets the
 //! same app through until the turn ends, against examples/brain-echo.
 
@@ -64,10 +64,10 @@ fn an_agents_input_waits_for_approval_and_is_a_run_with_its_screenshot() {
 }
 
 #[test]
-fn a_plugins_act_on_an_agents_invocation_is_the_agents_and_waits_for_approval() {
+fn a_apps_act_on_an_agents_invocation_is_the_agents_and_waits_for_approval() {
     let (home, fake) = (home("computer-invoked"), fake());
     let core = core(&home, &fake);
-    computer_plugin(&core, &home);
+    computer_app(&core, &home);
     let ids = json!({ "permission": "cmd:invoke", "ids": ["example.computer.click"] });
     grant(&core, MIRA, ids.clone());
     let deliveries = core.events().subscribe_addressed();
@@ -78,12 +78,12 @@ fn a_plugins_act_on_an_agents_invocation_is_the_agents_and_waits_for_approval() 
     let params =
         json!({ "x": 100.0, "y": 100.0, "invocationId": invocation, "scope": control(None) });
     let (approval, done) = held(&core, &deliveries, "once", || {
-        call(&core, PLUGIN, "computer.input.click", params)
+        call(&core, APP, "computer.input.click", params)
     });
     assert_eq!(
         approval.data()["caller"],
         MIRA,
-        "the card names the agent, not the plugin"
+        "the card names the agent, not the app"
     );
     let done = done.unwrap();
     let run = runs(&core)
@@ -94,7 +94,7 @@ fn a_plugins_act_on_an_agents_invocation_is_the_agents_and_waits_for_approval() 
         run["command"], "example.computer.click",
         "the invocation's own run"
     );
-    assert_eq!(run["state"], "running", "it ends with the plugin's answer");
+    assert_eq!(run["state"], "running", "it ends with the app's answer");
     assert_eq!(
         run["raw"]["computer"]["steps"][0]["action"],
         "click left at (100, 100) in Safari"
@@ -106,7 +106,7 @@ fn a_plugins_act_on_an_agents_invocation_is_the_agents_and_waits_for_approval() 
     assert_eq!(
         refused.code,
         ErrorCode::InvalidParams,
-        "another plugin's invocation"
+        "another app's invocation"
     );
 }
 
@@ -216,7 +216,7 @@ fn an_act_on_no_app_is_not_offered_for_the_task_and_lets_nothing_else_through() 
 }
 
 #[test]
-fn a_plugins_acts_for_an_agent_in_one_turn_share_its_allow_for_this_task() {
+fn a_apps_acts_for_an_agent_in_one_turn_share_its_allow_for_this_task() {
     let echo = Echo::start();
     let (home, fake) = (home("computer-turn"), fake());
     let options = BrainOptions {
@@ -227,7 +227,7 @@ fn a_plugins_acts_for_an_agent_in_one_turn_share_its_allow_for_this_task() {
     let core = Arc::new(core(&home, &fake).with_brain(brain, options));
     core.route_tools();
     grant(&core, "desk", json!({ "permission": "brain:converse" }));
-    computer_plugin(&core, &home);
+    computer_app(&core, &home);
     let ids = json!({ "permission": "cmd:invoke", "ids": ["example.computer.click"] });
     grant(&core, MIRA, ids);
     let deliveries = core.events().subscribe_addressed();
@@ -239,16 +239,16 @@ fn a_plugins_acts_for_an_agent_in_one_turn_share_its_allow_for_this_task() {
         loop {
             let seen = wait_for_any(&deliveries);
             match seen.name() {
-                // The plugin clicks for each invocation and answers once the click is done.
+                // The app clicks for each invocation and answers once the click is done.
                 "cmd.invoked" => {
                     let invocation = seen.data()["invocationId"].clone();
                     let core = &core;
                     s.spawn(move || {
                         let act = json!({ "x": 100.0, "y": 100.0, "invocationId": invocation,
                             "scope": control(None) });
-                        let done = call(core, PLUGIN, "computer.input.click", act).unwrap();
+                        let done = call(core, APP, "computer.input.click", act).unwrap();
                         let answer = json!({ "invocationId": invocation, "result": done });
-                        call(core, PLUGIN, "cmd.answer", answer).unwrap();
+                        call(core, APP, "cmd.answer", answer).unwrap();
                     });
                 }
                 "perm.approval" => {
@@ -302,6 +302,6 @@ fn no_agent_operates_the_desk_itself() {
     );
     assert!(fake.posted().is_empty(), "nothing reached the desk's cards");
     assert_eq!(runs(&core)[0]["state"], "failed");
-    grant(&core, PLUGIN, control(None));
-    call(&core, PLUGIN, "computer.input.type", text).unwrap();
+    grant(&core, APP, control(None));
+    call(&core, APP, "computer.input.type", text).unwrap();
 }

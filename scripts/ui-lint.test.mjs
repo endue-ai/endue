@@ -7,10 +7,10 @@ import {
   checkDeclaration,
   compare,
   count,
+  lintApp,
   lintCss,
   lintHtml,
   lintJs,
-  lintPlugin,
   targets,
 } from "./ui-lint.mjs";
 
@@ -201,18 +201,18 @@ test("the ratchet fails above the baseline and only notes what is below it", () 
   assert.equal(compare("x", { color: 1 }, {}).problems.length, 1);
 });
 
-test("plugins are linted by their ui folder, vendored code left out", () => {
+test("apps are linted by their ui folder, vendored code left out", () => {
   const root = mkdtempSync(join(tmpdir(), "ui-lint-"));
-  mkdirSync(join(root, "plugins/demo/ui/vendor"), { recursive: true });
-  writeFileSync(join(root, "plugins/demo/ui/style.css"), ".a { color: #abc; }\n");
-  writeFileSync(join(root, "plugins/demo/ui/vendor/lib.css"), ".b { color: #def; }\n");
-  writeFileSync(join(root, "plugins/demo/ui/main.js"), 'const c = "#fff";\n');
-  const findings = lintPlugin("demo", root);
+  mkdirSync(join(root, "apps/demo/ui/vendor"), { recursive: true });
+  writeFileSync(join(root, "apps/demo/ui/style.css"), ".a { color: #abc; }\n");
+  writeFileSync(join(root, "apps/demo/ui/vendor/lib.css"), ".b { color: #def; }\n");
+  writeFileSync(join(root, "apps/demo/ui/main.js"), 'const c = "#fff";\n');
+  const findings = lintApp("demo", root);
   assert.deepEqual(
     findings.map(({ file, rule }) => [file, rule]),
     [
-      ["plugins/demo/ui/main.js", "color"],
-      ["plugins/demo/ui/style.css", "color"],
+      ["apps/demo/ui/main.js", "color"],
+      ["apps/demo/ui/style.css", "color"],
     ],
   );
   assert.deepEqual(

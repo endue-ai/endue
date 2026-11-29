@@ -12,7 +12,7 @@ use desk_bridge::ErrorCode;
 use desk_core::{BrainOptions, Core};
 use serde_json::{Value, json};
 use support::{
-    NeverAsk, approve_as_desk, call, grant, home, manage, notes_read, plugin_manage, roots,
+    NeverAsk, app_manage, approve_as_desk, call, grant, home, manage, notes_read, roots,
     set_enabled, wait_for,
 };
 
@@ -36,9 +36,9 @@ fn installed(root: &Path) -> Core {
     let core = Core::new(roots(root))
         .with_history_dir(root.join("history"))
         .with_prompter(NeverAsk);
-    let plugin = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/sheets");
-    assert!(core.install_plugin(&plugin, true).built_in);
-    grant(&core, "desk", plugin_manage());
+    let app = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/sheets");
+    assert!(core.install_app(&app, true).built_in);
+    grant(&core, "desk", app_manage());
     grant(&core, "desk", manage());
     grant(&core, "desk", notes_read());
     set_enabled(&core, SHEETS, true);
@@ -71,7 +71,7 @@ fn request(core: &Core) -> String {
 }
 
 #[test]
-fn a_fabricated_save_invocation_cannot_fall_back_to_a_plugin_grant() {
+fn a_fabricated_save_invocation_cannot_fall_back_to_a_app_grant() {
     let root = home("sheets-forged-save");
     let path = root.join("Documents/fixture.csv");
     fs::write(&path, ORIGINAL).unwrap();

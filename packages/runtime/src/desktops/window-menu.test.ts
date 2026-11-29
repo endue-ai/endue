@@ -27,7 +27,7 @@ const MENU = { w: 220, h: 300 };
 
 const at = (id: string, x: number, more: Partial<SurfacePlacement> = {}): SurfacePlacement => ({
   id,
-  plugin: `endue.${id}`,
+  app: `endue.${id}`,
   x,
   y: 200,
   w: 400,
@@ -52,7 +52,7 @@ async function desk() {
     "desk.display.new-tab": "⌘D",
     "desk.display.maximize": "⌃⌘F",
   };
-  const another = vi.fn((_plugin: string, _opening: (id: string) => void) => "mail-2");
+  const another = vi.fn((_app: string, _opening: (id: string) => void) => "mail-2");
   const pages = windowDocs((id) =>
     id === "notes" ? { x: 300, y: 120, w: 400, h: 300 } : undefined,
   );
@@ -64,7 +64,7 @@ async function desk() {
       commands,
       notify: vi.fn(),
       shortcuts: { focused: null },
-      plugins: { another, unmount: vi.fn() },
+      apps: { another, unmount: vi.fn() },
     },
     wall: () => epoch + 1000,
     tr: (key: CopyKey, vars?: Record<string, string | number>) => t(store.get().lang, key, vars),
@@ -72,8 +72,8 @@ async function desk() {
   } as unknown as ShellCtx;
   await edit(ctx, { op: "adopt", id: "endue.mail", title: "Mail" });
   await wm.edit([
-    place(at("endue.mail", 300, { plugin: "endue.mail" })),
-    place(at("window-2", 800, { plugin: "endue.window", tabs: [{ id: "p1", view: "notes" }] })),
+    place(at("endue.mail", 300, { app: "endue.mail" })),
+    place(at("window-2", 800, { app: "endue.window", tabs: [{ id: "p1", view: "notes" }] })),
     { op: "focus", window: "endue.mail" },
   ]);
   defineAwayCommand(ctx);

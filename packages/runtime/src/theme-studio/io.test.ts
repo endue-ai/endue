@@ -1,6 +1,6 @@
-import { BridgeClient, type BridgeEvent, browserStub, type PluginInfo } from "@endue-ai/bridge";
+import { type AppInfo, BridgeClient, type BridgeEvent, browserStub } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
-import themeManifest from "../../../../plugins/theme/plugin.json";
+import themeManifest from "../../../../apps/theme/app.json";
 import { themeHandlers } from "../bridge/core-themes";
 import type { Clock } from "../clock";
 import { PolicyHub } from "../hub";
@@ -14,8 +14,8 @@ const deskTheme = {
   builtIn: true,
   revision: 1,
   manifest: themeManifest,
-} as PluginInfo;
-const amber: PluginInfo = {
+} as AppInfo;
+const amber: AppInfo = {
   id: "endue.theme-amber",
   status: "ready",
   enabled: true,
@@ -31,10 +31,10 @@ const amber: PluginInfo = {
 };
 
 function setup() {
-  const plugins: PluginInfo[] = [deskTheme, amber];
+  const apps: AppInfo[] = [deskTheme, amber];
   const events: BridgeEvent[] = [];
   const calls: Array<{ method: string; params: unknown }> = [];
-  const handlers = themeHandlers(plugins, (event) => events.push(event));
+  const handlers = themeHandlers(apps, (event) => events.push(event));
   const recorded = Object.fromEntries(
     Object.entries(handlers).map(([method, handler]) => [
       method,
@@ -47,7 +47,7 @@ function setup() {
   );
   const bridge = new BridgeClient(browserStub(recorded));
   const hub = new PolicyHub(bridge);
-  hub.apply(plugins);
+  hub.apply(apps);
   const root = {
     dataset: {},
     ownerDocument: { fonts: undefined, defaultView: null },
@@ -61,12 +61,12 @@ function setup() {
     bridge,
     share: () => {},
   } as unknown as DeskContext;
-  return { theme: installTheme(ctx, root), plugins, events, calls, hub };
+  return { theme: installTheme(ctx, root), apps, events, calls, hub };
 }
 
 describe("the studio's theme.* (save, export, import, remove)", () => {
   it("saves a draft as a kind theme manifest under its local id, with new files and copyFrom", async () => {
-    const { theme, calls, plugins } = setup();
+    const { theme, calls, apps } = setup();
     await theme.io().save(
       {
         id: "local.my-amber",
@@ -93,11 +93,11 @@ describe("the studio's theme.* (save, export, import, remove)", () => {
         scope: { permission: "theme:manage" },
       },
     });
-    expect(plugins.some((p) => p.id === "local.my-amber")).toBe(true);
+    expect(apps.some((p) => p.id === "local.my-amber")).toBe(true);
   });
 
   it("exports a theme to a file, imports a bundle under a local id, and removes a user theme", async () => {
-    const { theme, calls, plugins } = setup();
+    const { theme, calls, apps } = setup();
     expect(await theme.io().exportTheme("endue.theme-amber")).toBe(
       "~/Downloads/endue.theme-amber.desk-theme",
     );
@@ -108,12 +108,12 @@ describe("the studio's theme.* (save, export, import, remove)", () => {
     });
     expect(id).toBe("local.their-amber");
     await theme.io().remove(id);
-    expect(plugins.some((p) => p.id === id)).toBe(false);
+    expect(apps.some((p) => p.id === id)).toBe(false);
     expect(calls.map((c) => c.method)).toEqual(["theme.export", "theme.import", "theme.remove"]);
     await expect(theme.io().remove("endue.theme-amber")).rejects.toThrow();
   });
 
-  it("chooses a theme just saved before plugin.list lists it", () => {
+  it("chooses a theme just saved before app.list lists it", () => {
     const { theme, hub } = setup();
     theme.apply("local.not-listed-yet");
     expect(hub.settings.get("desk.theme.active", "")).toBe("local.not-listed-yet");

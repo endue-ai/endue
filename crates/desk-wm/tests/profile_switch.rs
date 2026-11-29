@@ -1,11 +1,11 @@
-//! A profile switch and the plugin windows in their slots (#158, findings 2 and 6): a tour of the
+//! A profile switch and the app windows in their slots (#158, findings 2 and 6): a tour of the
 //! sample profiles ends on the desk it started from, a profile's windows leave with it (from the
-//! desktops and from the drawer) instead of waiting in the drawer while their plugins' own windows
-//! stay hidden, a plugin's own window moved in the session goes back to its slot, and the next
+//! desktops and from the drawer) instead of waiting in the drawer while their apps' own windows
+//! stay hidden, an app's own window moved in the session goes back to its slot, and the next
 //! profile's windows open in front of the windows already there, the last one in use. What the
 //! session opened and no profile places still waits in the drawer.
 //!
-//! The profiles are `plugins/shell`'s and `plugins/pack-github`'s samples as the runtime lays them
+//! The profiles are `apps/shell`'s and `apps/pack-github`'s samples as the runtime lays them
 //! out for the window manager (`savedOf`): only their windows, by desktop.
 
 mod common;
@@ -16,8 +16,8 @@ use common::*;
 use desk_bridge::BrainDeskWindow;
 use desk_wm::{Desk, DesktopLayout, FREE, Placement, Saved, Visible, default_placement};
 
-/// The plugins with a window at a fresh start, in mount order (a part of the desk's fourteen).
-const PLUGINS: [&str; 7] = [
+/// The apps with a window at a fresh start, in mount order (a part of the desk's fourteen).
+const APPS: [&str; 7] = [
     "endue.calendar",
     "endue.chat",
     "endue.eris",
@@ -27,7 +27,7 @@ const PLUGINS: [&str; 7] = [
     "endue.terminal",
 ];
 
-/// The sample profiles turn the Plugins window's plugin off; Default leaves it on again.
+/// The sample profiles turn the Apps window's app off; Default leaves it on again.
 const TURNED_OFF: &str = "endue.sidebar";
 
 /// A profile that lays out `desktops`, each with its windows.
@@ -95,11 +95,11 @@ fn night() -> Saved {
     }
 }
 
-/// The desk at a fresh start: Default (the base) in force, the plugins' windows in their slots, the
+/// The desk at a fresh start: Default (the base) in force, the apps' windows in their slots, the
 /// last one in use.
 fn fresh() -> Desk {
     let mut desk = sample(EPOCH);
-    adopt(&mut desk, &PLUGINS);
+    adopt(&mut desk, &APPS);
     desk.focus_tab("endue.terminal", None);
     desk
 }
@@ -108,7 +108,7 @@ fn title(id: &str) -> String {
     id.to_string()
 }
 
-/// Switch as the runtime does: the profile's plugins on and off around the window manager's switch.
+/// Switch as the runtime does: the profile's apps on and off around the window manager's switch.
 fn switch(desk: &mut Desk, next: Saved, sample: bool, now: i64) {
     if sample {
         desk.release(TURNED_OFF);
@@ -121,7 +121,7 @@ fn switch(desk: &mut Desk, next: Saved, sample: bool, now: i64) {
 
 /// What `desk.windows.list` says of each window, by id, but its rank: where it is, on which
 /// desktop, whether it waits in the drawer, what it shows. The ranks follow the focus and the mount
-/// order, which a plugin turned off and on again changes.
+/// order, which an app turned off and on again changes.
 fn listed(desk: &Desk) -> Vec<String> {
     let place = |w: &BrainDeskWindow| {
         let panes: Vec<&str> = w.panes.iter().map(|p| p.view.as_str()).collect();
@@ -173,13 +173,13 @@ mod leaving_a_profile {
     }
 
     #[test]
-    fn gives_each_plugin_its_own_window_back_in_its_slot() {
+    fn gives_each_app_its_own_window_back_in_its_slot() {
         let mut desk = fresh();
-        let slots: Vec<_> = PLUGINS.iter().map(|id| rect_of(&desk, id)).collect();
+        let slots: Vec<_> = APPS.iter().map(|id| rect_of(&desk, id)).collect();
         switch(&mut desk, review(), true, EPOCH);
         assert!(desk.window("endue.calendar").is_none());
         switch(&mut desk, Saved::default(), false, EPOCH + 1);
-        let back: Vec<_> = PLUGINS.iter().map(|id| rect_of(&desk, id)).collect();
+        let back: Vec<_> = APPS.iter().map(|id| rect_of(&desk, id)).collect();
         assert_eq!(back, slots);
         assert!(!drawer_ids(&desk).contains(&"calendar".into()));
     }
@@ -197,7 +197,7 @@ mod leaving_a_profile {
     }
 
     #[test]
-    fn hands_a_plugin_window_moved_in_the_session_back_to_its_slot() {
+    fn hands_a_app_window_moved_in_the_session_back_to_its_slot() {
         let mut desk = fresh();
         let slot = rect_of(&desk, "endue.terminal");
         desk.move_surface("endue.terminal", desk_wm::Offset::new(700.0, 400.0));

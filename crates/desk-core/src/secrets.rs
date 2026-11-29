@@ -80,7 +80,7 @@ impl Secrets {
         self.save()
     }
 
-    /// Forget the secrets of every instance of `connector`, in one write: its plugin was removed.
+    /// Forget the secrets of every instance of `connector`, in one write: its app was removed.
     pub(crate) fn remove_connector(&mut self, connector: &str) -> io::Result<()> {
         let prefix = format!("{connector}/");
         let before = self.secrets.len();

@@ -1,6 +1,6 @@
 {
   "target": "UniversalView",
-  "description": "an agent's run, served by another plugin's command and loaded again every ten seconds, with a composer that instructs the agent",
+  "description": "an agent's run, served by another app's command and loaded again every ten seconds, with a composer that instructs the agent",
   "instance": {
     "id": "example.research-run",
     "title": "Research agent",

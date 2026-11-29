@@ -31,7 +31,7 @@ pub fn asked(mut args: impl Iterator<Item = OsString>, env: Option<OsString>) ->
 }
 
 /// Write this start to last-start.json and decide whether it runs in safe mode, before the core
-/// installs any plugin. A broken last-start.json is reported to the core like its own files; a run
+/// installs any app. A broken last-start.json is reported to the core like its own files; a run
 /// before this one that ended without quitting gets its report.
 pub fn begin(data: &Path, core: Core, crash: &Crash) -> (Core, LastStart) {
     let (last, begun) = LastStart::begin(
@@ -54,7 +54,7 @@ pub fn begin(data: &Path, core: Core, crash: &Crash) -> (Core, LastStart) {
     }
     match reason {
         Some(reason) => {
-            eprintln!("endue: safe mode ({reason:?}): only the desk.* policy plugins run");
+            eprintln!("endue: safe mode ({reason:?}): only the desk.* policy apps run");
             (core.with_safe_mode(reason), last)
         }
         None => (core, last),
@@ -62,7 +62,7 @@ pub fn begin(data: &Path, core: Core, crash: &Crash) -> (Core, LastStart) {
 }
 
 impl Start {
-    /// What the runtime is told, once the plugins are installed (so safe mode knows what it held).
+    /// What the runtime is told, once the apps are installed (so safe mode knows what it held).
     pub fn new(core: &Core, data: &Path, last: LastStart) -> Self {
         let broken: Vec<Value> = core
             .broken_files()

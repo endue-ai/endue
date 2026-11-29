@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 // Development page: the shell on the browser bridge stubs (the core's, kept in localStorage, and the
 // shell's) and the real clock. `pnpm dev`.
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import "../src/desk.css";
 import "../src/shell/styles";
 import { pageWindowManager } from "../e2e/fixture/wm-host";
@@ -18,7 +18,7 @@ if (!root) throw new Error("no #desk element");
 const clock = realClock();
 const bridge = browserBridge({ now: () => clock.now(), localAgents: {} });
 const params = new URLSearchParams(location.search);
-const manifests = import.meta.glob<PluginManifest>("../../../plugins/*/plugin.json", {
+const manifests = import.meta.glob<AppManifest>("../../../apps/*/app.json", {
   eager: true,
   import: "default",
 });
@@ -34,7 +34,7 @@ const desk = mountDesk({
   root,
   bridge,
   core: core.client,
-  plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+  apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
   clock,
   lang,
   seed: sampleState(lang),

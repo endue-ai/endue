@@ -12,13 +12,13 @@ describe("CrashRecovery", () => {
     // Held for the run: a later death keeps it held.
     now += AGAIN_MS * 5;
     expect(recovery.crashed("a.one")).toBe("hold");
-    // Another plugin is its own.
+    // Another app is its own.
     expect(recovery.crashed("b.two")).toBe("reload");
     now += AGAIN_MS;
     expect(recovery.crashed("b.two")).toBe("reload");
   });
 
-  it("a reload by the person gives the plugin its automatic reload back", () => {
+  it("a reload by the person gives the app its automatic reload back", () => {
     let now = 0;
     const recovery = new CrashRecovery(() => now);
     recovery.crashed("a.one");

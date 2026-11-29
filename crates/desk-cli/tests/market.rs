@@ -15,7 +15,7 @@ use desk_update::verify::sha256_hex;
 use serde_json::{Value, json};
 
 const ACME: &str = "https://market.acme.test/index.json";
-const BOARD: &str = "https://market.acme.test/board.desk-plugin";
+const BOARD: &str = "https://market.acme.test/board.desk-app";
 
 fn desk(socket: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_desk"))
@@ -35,7 +35,7 @@ fn board() -> Vec<u8> {
             "layout": { "type": "list", "binding": { "kinds": ["task"], "sources": ["$tasks"] } }
         }
     });
-    let bundle = json!({ "format": "desk-plugin/1", "manifest": manifest, "files": {} });
+    let bundle = json!({ "format": "desk-app/1", "manifest": manifest, "files": {} });
     serde_json::to_vec(&bundle).unwrap()
 }
 
@@ -58,7 +58,7 @@ fn market_list_and_install_through_the_socket() {
     .into();
     let pages = Arc::new(Mutex::new(pages));
     let core = Core::new(Roots { home: home.clone() })
-        .with_market_dir(home.join("data/plugins"))
+        .with_market_dir(home.join("data/apps"))
         .with_theme_fetch(Box::new(move |url: &str| {
             let page = pages.lock().unwrap().get(url).cloned();
             page.ok_or_else(|| format!("{url} answered 404"))
@@ -67,8 +67,7 @@ fn market_list_and_install_through_the_socket() {
     for permission in desk_ipc::grants() {
         core.grant(CALLER, permission);
     }
-    let manage: Permission =
-        serde_json::from_value(json!({ "permission": "plugin:manage" })).unwrap();
+    let manage: Permission = serde_json::from_value(json!({ "permission": "app:manage" })).unwrap();
     core.grant("desk", manage);
     for (key, value) in [
         ("market.indexes", json!([ACME])),
@@ -104,7 +103,7 @@ fn market_list_and_install_through_the_socket() {
         "{stdout}"
     );
     assert!(stdout.contains("--accept"), "{stdout}");
-    assert!(core.plugins().iter().all(|p| p.id != "acme.board"));
+    assert!(core.apps().iter().all(|p| p.id != "acme.board"));
 
     let out = desk(&socket, &["market", "install", "acme.board", "--accept"]);
     assert_eq!(
@@ -117,7 +116,7 @@ fn market_list_and_install_through_the_socket() {
         String::from_utf8_lossy(&out.stdout),
         "installed\tacme.board\t1.0.0\n"
     );
-    let installed = core.plugins().into_iter().find(|p| p.id == "acme.board");
+    let installed = core.apps().into_iter().find(|p| p.id == "acme.board");
     assert_eq!(
         installed
             .and_then(|p| p.manifest)

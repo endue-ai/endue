@@ -72,7 +72,7 @@ describe("file openers: an edited file that slept comes back with its unsaved ed
       timeoutMsg: "the small note did not come back with its unsaved text",
     });
     const listed = (await run("desk.buffers.list")) as Buffers;
-    expect(listed.filter((b) => b.plugin === NOTES && b.modified).map((b) => b.id)).toEqual(
+    expect(listed.filter((b) => b.app === NOTES && b.modified).map((b) => b.id)).toEqual(
       expect.arrayContaining([longId, smallId]),
     );
     // Nothing reached the disk.
@@ -116,7 +116,7 @@ describe("file openers: an edited file that slept comes back with its unsaved ed
     // A new page, not the old one kept: the file, the cell and the edit came back from the sleep.
     expect(await marked(SHEETS)).toBe(false);
     const listed = (await run("desk.buffers.list")) as Buffers;
-    expect(listed.find((b) => b.id === id)).toMatchObject({ plugin: SHEETS, modified: true });
+    expect(listed.find((b) => b.id === id)).toMatchObject({ app: SHEETS, modified: true });
     // Nothing reached the disk.
     expect(readFileSync(csv, "utf8")).toBe(PEOPLE);
   });
@@ -154,7 +154,7 @@ describe("file openers: an edited file that slept comes back with its unsaved ed
     // A new page, not the old one kept: the file, the node and the value came back from the sleep.
     expect(await marked(DATA)).toBe(false);
     const listed = (await run("desk.buffers.list")) as Buffers;
-    expect(listed.find((b) => b.id === id)).toMatchObject({ plugin: DATA, modified: true });
+    expect(listed.find((b) => b.id === id)).toMatchObject({ app: DATA, modified: true });
     // Nothing reached the disk.
     expect(readFileSync(json, "utf8")).toBe(CONFIG);
   });

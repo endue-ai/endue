@@ -3,7 +3,7 @@
  * their faces in one place; New agent at the end of the agents and New space at the end of the
  * spaces. Folded, each is a face with its name under it, so the bar says what they do without a
  * hover; unfolded (bar-unfold.ts), each is a row of the list (bar-list.ts), the rest's the list's own.
- * New agent opens the Agents plugin on its New agent page (`endue.agents.new`), or endue.ai's when
+ * New agent opens the Agents app on its New agent page (`endue.agents.new`), or endue.ai's when
  * the desk has no Agents; New space opens endue.ai's own page for it in a desk window (ADR 0223),
  * as the desk makes no space of its own.
  */
@@ -25,13 +25,13 @@ export function barWord(lang: Lang, key: BarWord, n = 0): string {
 }
 type BarWord = "more" | "moreEndue" | "newAgent" | "newAgentLabel" | "newSpace" | "newSpaceLabel";
 
-/** The Agents plugin, and its command that opens its New agent page. */
+/** The Agents app, and its command that opens its New agent page. */
 export const AGENTS = "endue.agents";
 export const NEW_AGENT = "endue.agents.new";
 /** endue.ai's own pages for a new agent and a new space. */
 export const NEW_AGENT_PAGE = `${WEB}/agents/new`;
 export const NEW_SPACE_PAGE = `${WEB}/spaces/new`;
-/** How often, and how far apart, the Agents plugin is asked while it is still starting. */
+/** How often, and how far apart, the Agents app is asked while it is still starting. */
 const TRIES = 20;
 const APART_MS = 150;
 /** The faces the "more" place shows at most; its name says how many there are. */
@@ -130,14 +130,14 @@ function newControl(
 const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
- * Open the Agents plugin on its New agent page: its window first, then its command, asked again
- * while the plugin is still registering it. endue.ai's page when the desk has no Agents.
+ * Open the Agents app on its New agent page: its window first, then its command, asked again
+ * while the app is still registering it. endue.ai's page when the desk has no Agents.
  */
 export async function openNewAgent(ctx: ShellCtx): Promise<void> {
   const commands = ctx.runtime?.commands;
   if (commands) {
     try {
-      await commands.run("desk.plugins.open", { plugin: AGENTS });
+      await commands.run("desk.apps.open", { app: AGENTS });
       for (let tried = 1; ; tried++) {
         try {
           await commands.run(NEW_AGENT);

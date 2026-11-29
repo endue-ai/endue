@@ -1,5 +1,5 @@
-//! Resources and changes: each plugin is a resource with its manifest, and the client hears that its
-//! lists changed when a plugin registers a command, once it is initialized.
+//! Resources and changes: each app is a resource with its manifest, and the client hears that its
+//! lists changed when an app registers a command, once it is initialized.
 #![cfg(unix)]
 
 mod support;
@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use support::{Desk, Mcp, call};
 
 #[test]
-fn every_plugin_is_a_resource_that_reads_as_its_manifest_and_commands() {
+fn every_app_is_a_resource_that_reads_as_its_manifest_and_commands() {
     let desk = Desk::start();
     let (mut mcp, _) = Mcp::initialized(desk.options(&[]), PROTOCOL_VERSIONS[0]);
     let listed = mcp.request("resources/list", json!({}));
@@ -23,9 +23,9 @@ fn every_plugin_is_a_resource_that_reads_as_its_manifest_and_commands() {
     assert_eq!(
         uris,
         [
-            "desk://plugins",
-            "desk://plugins/example.git",
-            "desk://plugins/example.notes"
+            "desk://apps",
+            "desk://apps/example.git",
+            "desk://apps/example.notes"
         ]
     );
     assert_eq!(resources[1]["mimeType"], "application/json");
@@ -33,22 +33,22 @@ fn every_plugin_is_a_resource_that_reads_as_its_manifest_and_commands() {
 
     let read = mcp.request(
         "resources/read",
-        json!({ "uri": "desk://plugins/example.git" }),
+        json!({ "uri": "desk://apps/example.git" }),
     );
     let contents = &read["result"]["contents"][0];
-    assert_eq!(contents["uri"], "desk://plugins/example.git");
-    let plugin: Value = serde_json::from_str(contents["text"].as_str().unwrap()).unwrap();
-    assert_eq!(plugin["manifest"]["version"], "0.1.0");
-    assert_eq!(plugin["commands"][1]["id"], "example.git.push");
+    assert_eq!(contents["uri"], "desk://apps/example.git");
+    let app: Value = serde_json::from_str(contents["text"].as_str().unwrap()).unwrap();
+    assert_eq!(app["manifest"]["version"], "0.1.0");
+    assert_eq!(app["commands"][1]["id"], "example.git.push");
 
-    let index = mcp.request("resources/read", json!({ "uri": "desk://plugins" }));
+    let index = mcp.request("resources/read", json!({ "uri": "desk://apps" }));
     let text = index["result"]["contents"][0]["text"].as_str().unwrap();
     let all: Value = serde_json::from_str(text).unwrap();
-    assert_eq!(all["plugins"].as_array().unwrap().len(), 2);
+    assert_eq!(all["apps"].as_array().unwrap().len(), 2);
 
     for uri in [
-        "desk://plugins/example.none",
-        "desk://plugins/",
+        "desk://apps/example.none",
+        "desk://apps/",
         "file:///etc/passwd",
     ] {
         let missing = mcp.request("resources/read", json!({ "uri": uri }));

@@ -1,4 +1,4 @@
-//! A desk and an MCP client for the tests: a real `Core` behind a real desk socket, with two plugins
+//! A desk and an MCP client for the tests: a real `Core` behind a real desk socket, with two apps
 //! (`example.git`, whose `push` its manifest marks irreversible, and `example.notes`, whose `open`
 //! takes a path) and the runtime's `desk.theme.toggle`, every invocation answered with what it was
 //! and who called it; and `desk_mcp::serve` on pipes, spoken to as an MCP client would.
@@ -58,13 +58,13 @@ impl Desk {
         for grant in desk_ipc::grants() {
             core.grant(CALLER, grant);
         }
-        plugin(
+        app(
             &core,
             &home,
             "example.git",
             &[("status", false), ("push", true)],
         );
-        plugin(&core, &home, "example.notes", &[("open", false)]);
+        app(&core, &home, "example.notes", &[("open", false)]);
         let open = json!({ "id": "example.notes.open", "title": "Notes: open", "description":
             "Open a note.", "agent": true, "argsSchema": { "type": "object", "properties": {
             "path": { "type": "string" } }, "required": ["path"] } });
@@ -88,18 +88,18 @@ impl Desk {
         self.core.grant(&format!("agent:{AGENT}"), scope);
     }
 
-    pub fn options(&self, plugins: &[&str]) -> Options {
+    pub fn options(&self, apps: &[&str]) -> Options {
         Options {
             agent: AGENT.to_owned(),
-            plugins: plugins.iter().map(|p| (*p).to_owned()).collect(),
+            apps: apps.iter().map(|p| (*p).to_owned()).collect(),
             socket: Some(self.path.clone()),
         }
     }
 }
 
-/// Install plugin `id` with `commands` (name, irreversible) in its manifest and register them.
-fn plugin(core: &Core, home: &Path, id: &str, commands: &[(&str, bool)]) {
-    let dir = home.join("plugins").join(id);
+/// Install app `id` with `commands` (name, irreversible) in its manifest and register them.
+fn app(core: &Core, home: &Path, id: &str, commands: &[(&str, bool)]) {
+    let dir = home.join("apps").join(id);
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>example</p>").unwrap();
     let declared: Vec<Value> = commands
@@ -111,8 +111,8 @@ fn plugin(core: &Core, home: &Path, id: &str, commands: &[(&str, bool)]) {
     let manifest = json!({ "id": id, "name": id, "version": "0.1.0", "kind": "ui",
         "entry": "ui/index.html", "description": format!("The {id} example"),
         "contributes": { "commands": declared } });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    core.install_plugin(&dir, false);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    core.install_app(&dir, false);
     for (name, _) in commands {
         let keywords = if *name == "status" {
             json!(["repository"])

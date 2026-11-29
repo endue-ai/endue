@@ -174,14 +174,14 @@ fn a_terminal_approval_authorizes_only_one_matching_spawn_by_its_provider() {
     let dir = home.join("terminal");
     std::fs::create_dir_all(dir.join("ui")).unwrap();
     std::fs::write(dir.join("ui/index.html"), "<p>Terminal</p>").unwrap();
-    std::fs::write(dir.join("plugin.json"), json!({
+    std::fs::write(dir.join("app.json"), json!({
         "id": terminal, "version": "0.1.0", "kind": "ui", "entry": "ui/index.html",
         "permissions": [{ "permission": "proc:spawn", "commands": ["*"], "pty": true }],
         "contributes": { "commands": [{ "id": id, "title": "Run", "description": "Run a program.",
             "agent": true, "irreversible": true }] }
     }).to_string()).unwrap();
     let core = Core::new(roots(&home)).with_prompter(NeverAsk);
-    core.install_plugin(&dir, true);
+    core.install_app(&dir, true);
     call(
         &core,
         terminal,

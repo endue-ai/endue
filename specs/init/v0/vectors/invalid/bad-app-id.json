@@ -1,0 +1,9 @@
+{
+  "target": "InitDocument",
+  "description": "apps.disabled holds app ids",
+  "instance": {
+    "apps": {
+      "disabled": ["Sidebar"]
+    }
+  }
+}

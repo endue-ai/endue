@@ -4,7 +4,7 @@ import { expect, type Frame, type Locator, type Page } from "@playwright/test";
 // replaces it in every frame. The clock is paused at 1 s before the page loads, so the first-run
 // timeline starts at a known time.
 //
-// The plugin frame's animation frames fall on a 16 ms grid of its own performance.now(), whose zero
+// The app frame's animation frames fall on a 16 ms grid of its own performance.now(), whose zero
 // lies a few real milliseconds before the pause: Playwright replays its clock calls in every document
 // a page loads later, and counts the real time between `install` and `pauseAt` in. That is 0-2 ms
 // here and up to 60 ms under four workers. A runFor that ends between two grid points therefore takes
@@ -64,7 +64,7 @@ export async function untilSaid(page: Page, frame: Frame, text: string, step = 2
 }
 
 /**
- * Type `text` into the field labelled `label` and press Enter. The plugin SDK fires the form's submit
+ * Type `text` into the field labelled `label` and press Enter. The app SDK fires the form's submit
  * a timer of 0 ms later (forms.ts: the frame's sandbox has no allow-forms), on the paused page clock:
  * a run of 0 ms fires it now, at the time the answer was given.
  */

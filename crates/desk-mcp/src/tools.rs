@@ -1,5 +1,5 @@
-//! The tools: four that work with every plugin (list the plugins, list the commands, run a command,
-//! call a bridge method), and a tool of its own for each command of the plugins `--plugin` names.
+//! The tools: four that work with every app (list the apps, list the commands, run a command,
+//! call a bridge method), and a tool of its own for each command of the apps `--app` names.
 //! A command's tool is its id with dots as underscores (`endue.git.status` is `endue_git_status`):
 //! command ids have no underscores, so the name maps back, and the four have none, so no command's
 //! tool can take their names.
@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::catalog::Catalog;
 
-pub const LIST_PLUGINS: &str = "list-plugins";
+pub const LIST_APPS: &str = "list-apps";
 pub const LIST_COMMANDS: &str = "list-commands";
 pub const RUN_COMMAND: &str = "run-command";
 pub const CALL_BRIDGE: &str = "call-bridge";
@@ -16,14 +16,14 @@ pub const CALL_BRIDGE: &str = "call-bridge";
 /// The longest tool name MCP clients take (the Anthropic API's limit).
 const MAX_NAME: usize = 64;
 
-/// Which plugins' commands get a tool of their own: those `--plugin` named, every one for `*`, `desk`
+/// Which apps' commands get a tool of their own: those `--app` named, every one for `*`, `desk`
 /// for the runtime's own.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Selection(Vec<String>);
 
 impl Selection {
-    pub(crate) fn new(plugins: Vec<String>) -> Self {
-        Self(plugins)
+    pub(crate) fn new(apps: Vec<String>) -> Self {
+        Self(apps)
     }
 
     /// Whether any command can get a tool of its own, so the list of tools can change.
@@ -73,41 +73,41 @@ pub(crate) fn list(selection: &Selection, catalog: Option<&Catalog>) -> Value {
 }
 
 fn agent_note() -> String {
-    "It runs as this server's agent: a command an installed plugin offers agents runs at once, any \
+    "It runs as this server's agent: a command an installed app offers agents runs at once, any \
      other command (the desk's own included) asks the person the first time, and a command its \
-     plugin marks irreversible waits for the person's approval."
+     app marks irreversible waits for the person's approval."
         .to_owned()
 }
 
 fn fixed(note: &str) -> Vec<Value> {
-    let plugin = json!({ "type": "string", "description": "A plugin id, such as endue.git" });
+    let app = json!({ "type": "string", "description": "An app id, such as endue.git" });
     vec![
         json!({
-            "name": LIST_PLUGINS,
-            "title": "List endue plugins",
-            "description": "List the plugins installed in the running endue app (id, name, kind, \
+            "name": LIST_APPS,
+            "title": "List endue apps",
+            "description": "List the apps installed in the running endue app (id, name, kind, \
                 description, whether it is enabled and ready) with the commands each one provides \
                 now, and endue's own commands under desk. Start here to see what endue can do.",
             "inputSchema": {
                 "type": "object",
-                "properties": { "plugin": plugin },
+                "properties": { "app": app },
                 "additionalProperties": false
             },
-            "annotations": { "title": "List endue plugins", "readOnlyHint": true, "openWorldHint": false }
+            "annotations": { "title": "List endue apps", "readOnlyHint": true, "openWorldHint": false }
         }),
         json!({
             "name": LIST_COMMANDS,
             "title": "List endue commands",
-            "description": "List the commands the running endue app can run, from every plugin and from \
+            "description": "List the commands the running endue app can run, from every app and from \
                 endue itself (provider desk): id, title, description, provider, keywords, the JSON \
-                Schema of their args, and irreversible when the plugin says so. Filter by plugin \
+                Schema of their args, and irreversible when the app says so. Filter by app \
                 and by words.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "plugin": {
+                    "app": {
                         "type": "string",
-                        "description": "Only the commands this plugin provides; desk for endue's own"
+                        "description": "Only the commands this app provides; desk for endue's own"
                     },
                     "query": {
                         "type": "string",
@@ -122,7 +122,7 @@ fn fixed(note: &str) -> Vec<Value> {
             "name": RUN_COMMAND,
             "title": "Run an endue command",
             "description": format!(
-                "Run one endue command by id, whichever plugin provides it, and return its result. \
+                "Run one endue command by id, whichever app provides it, and return its result. \
                  Find commands with list-commands; args must match the command's argsSchema. {note}"
             ),
             "inputSchema": {
@@ -145,7 +145,7 @@ fn fixed(note: &str) -> Vec<Value> {
             "title": "Call an endue bridge method",
             "description": format!(
                 "Call one method of the endue bridge (specs/bridge/v0) by name with its params and \
-                 return its result: data.query and data.get for the items connector plugins bring \
+                 return its result: data.query and data.get for the items connector apps bring \
                  in (mail, events, tasks), catalog.get, fs.read, view.list and the rest. A call that \
                  reaches beyond the agent's own data carries its permission scope in params.scope. \
                  cmd.invoke waits for the command's answer. {note}"

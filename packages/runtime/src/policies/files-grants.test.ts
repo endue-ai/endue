@@ -1,7 +1,7 @@
 // Opening a file the person chose never asks (ADR 0131): before its visit, desk.files gives the
 // opener read access to the file's folder (perm.grant), the scope the openers ask for. An agent's open,
-// or a plugin naming the plugin to open with, gets nothing, so the opener asks as before.
-import type { PluginManifest } from "@endue-ai/bridge";
+// or an app naming the app to open with, gets nothing, so the opener asks as before.
+import type { AppManifest } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { browserCore } from "../bridge/core";
 import { PolicyHub } from "../hub";
@@ -16,12 +16,12 @@ const PLAYER = "endue.player";
 const PATH = "~/Pictures/trip 2026/beach.png";
 const FOLDER = { permission: "fs:read", paths: ["~/Pictures/trip 2026/**"] };
 
-const viewer = (id: string, pattern: string): PluginManifest => ({
+const viewer = (id: string, pattern: string): AppManifest => ({
   id,
   kind: "ui",
   version: "0.1.0",
   entry: "ui/index.html",
-  contributes: { files: [{ pattern, plugin: id }] },
+  contributes: { files: [{ pattern, app: id }] },
 });
 
 async function desk() {
@@ -38,15 +38,15 @@ async function desk() {
   const bridge = core.client;
   const hub = new PolicyHub(bridge);
   /** A caller's grants, as the person's permissions view lists them (the stub's perm.query is empty). */
-  const held = async (plugin: string) =>
+  const held = async (app: string) =>
     (
-      await bridge.call("perm.list", { caller: plugin, scope: { permission: "perm:manage" } })
+      await bridge.call("perm.list", { caller: app, scope: { permission: "perm:manage" } })
     ).grants.map((g) => g.grant.permission);
   /** What the opener held when it was asked to visit: its grants, as it would read them. */
   const heldAtVisit: unknown[] = [];
-  const request = vi.fn(async (plugin: string, command: string) => {
+  const request = vi.fn(async (app: string, command: string) => {
     if (command === "desk.files.visit") {
-      heldAtVisit.push(await held(plugin));
+      heldAtVisit.push(await held(app));
     }
     return null;
   });
@@ -61,9 +61,9 @@ async function desk() {
     unmount: vi.fn(),
   } as unknown as DeskContext;
   installFiles(ctx, installBuffers(ctx, { focus: vi.fn() }), vi.fn());
-  hub.apply(core.plugins);
+  hub.apply(core.apps);
   await hub.commands.settled();
-  /** desk.files.open as `caller` (a plugin, an agent), through the registry as the core runs it. */
+  /** desk.files.open as `caller` (an app, an agent), through the registry as the core runs it. */
   const runAs = (caller: string, id: string, args: Record<string, unknown>) =>
     new Promise<unknown>((resolve) => {
       const off = bridge.onEvent((event) => {
@@ -115,13 +115,13 @@ describe("opening a file the person chose", () => {
     },
   );
 
-  it("gives nothing for an agent's open, or for a plugin that names the plugin to open with", async () => {
+  it("gives nothing for an agent's open, or for an app that names the app to open with", async () => {
     const d = await desk();
     await expect(d.openAs("agent:mira", { path: PATH })).resolves.toBe(true);
     expect(await d.held(IMAGES)).toEqual([]);
-    await expect(
-      d.openAs("example.sneaky", { path: "~/.ssh/id.dat", plugin: OTHER }),
-    ).resolves.toBe(true);
+    await expect(d.openAs("example.sneaky", { path: "~/.ssh/id.dat", app: OTHER })).resolves.toBe(
+      true,
+    );
     expect(await d.held(OTHER)).toEqual([]);
   });
 });
@@ -138,7 +138,7 @@ describe("an open that grants nothing", () => {
     expect(own.heldAtVisit).toEqual([[FOLDER]]);
   });
 
-  it("cannot pass a path by invoking the open command from an unrelated plugin", async () => {
+  it("cannot pass a path by invoking the open command from an unrelated app", async () => {
     const d = await desk();
     await expect(d.openAs("example.sneaky", { path: PATH })).resolves.toBe(true);
     expect(d.heldAtVisit).toEqual([[]]);
@@ -167,7 +167,7 @@ describe("file choices made inside the desk", () => {
     const d = await desk();
     const path = "~/Notes/entry.txt";
     // This fixture has a different opener so Eris holds no folder grant before attaching the file.
-    const buffer = await d.hub.commands.run("desk.files.open", { path, plugin: OTHER });
+    const buffer = await d.hub.commands.run("desk.files.open", { path, app: OTHER });
     d.hub.commands.define("desk.palette.pick", {
       title: "Choose",
       owner: "desk",
@@ -204,7 +204,7 @@ describe("file choices made inside the desk", () => {
 });
 
 describe("who chose", () => {
-  it("is the person for the desk's own opens and a plugin's with the desk's opener", () => {
+  it("is the person for the desk's own opens and an app's with the desk's opener", () => {
     expect(personChose({}, undefined)).toBe(true);
     expect(personChose({}, IMAGES)).toBe(true);
     expect(personChose({ caller: "endue.explorer" }, undefined)).toBe(false);

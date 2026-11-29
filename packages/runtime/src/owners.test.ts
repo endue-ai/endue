@@ -65,7 +65,7 @@ describe("Owners", () => {
     expect(claimKey(brainSay, ok(3, { turnId: "t1" }))).toBe("turn:t1");
   });
 
-  it("sends a brain.ask's turn to the plugin that asked, and to no other", () => {
+  it("sends a brain.ask's turn to the app that asked, and to no other", () => {
     const brainAsk: BridgeRequest = {
       id: 5,
       method: "brain.ask",
@@ -96,7 +96,7 @@ describe("Owners", () => {
     expect(route(owners, dataChanged("s1"))).toBeUndefined();
   });
 
-  it("sends a watch's changes only to the plugin that started it", () => {
+  it("sends a watch's changes only to the app that started it", () => {
     const owners = new Owners();
     owners.claim(fsWatch, ok(1, { watchId: "w1" }), "endue.notes");
     expect(route(owners, changed("w1"))).toBe("endue.notes");
@@ -160,7 +160,7 @@ describe("Owners", () => {
     ]);
   });
 
-  it("routes a socket's bytes to the plugin that connected it, and forgets it once it closes", () => {
+  it("routes a socket's bytes to the app that connected it, and forgets it once it closes", () => {
     const connect: BridgeRequest = {
       id: 5,
       method: "net.connect",
@@ -182,7 +182,7 @@ describe("Owners", () => {
     expect(route(owners, bytes)).toBeUndefined();
   });
 
-  it("routes a database session's events to the plugin that opened it, until it closes (ADR 0281)", () => {
+  it("routes a database session's events to the app that opened it, until it closes (ADR 0281)", () => {
     const open: BridgeRequest = {
       id: 6,
       method: "db.open",

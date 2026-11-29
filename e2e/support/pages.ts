@@ -1,7 +1,7 @@
 // The pages the specs look into besides the desk's (ADR 0201): each window lies in a page of its own,
 // a same-origin popup of the desk's page titled `desk-window:<window id>`, which chromedriver lists
-// as a window of its own; each plugin's page is a browser of its own whose URL names the plugin
-// (`desk-plugin://<host>/<plugin>/…`). The compositor names each surface's host and plugin.
+// as a window of its own; each app's page is a browser of its own whose URL names the app
+// (`desk-app-surface://<host>/<app>/…`). The compositor names each surface's host and app.
 import { browser } from "@wdio/globals";
 import { shellCommand } from "./compositor";
 
@@ -47,14 +47,14 @@ export function inWindowPage<T>(id: string, body: () => Promise<T>): Promise<T |
   return inPages(pageTitle(id), (_, title) => title === pageTitle(id), body);
 }
 
-/** Whether `url` is a page of plugin `plugin` (`desk-plugin://<host>/<plugin>/…`). */
-export function pluginPage(url: string, plugin: string): boolean {
-  return url.startsWith("desk-plugin://") && new URL(url).pathname.startsWith(`/${plugin}/`);
+/** Whether `url` is a page of app `app` (`desk-app-surface://<host>/<app>/…`). */
+export function appPage(url: string, app: string): boolean {
+  return url.startsWith("desk-app-surface://") && new URL(url).pathname.startsWith(`/${app}/`);
 }
 
-/** Run `body` in the plugin's page. For per-file surfaces, `matches` selects the open instance. */
-export async function inPluginPage<T>(
-  plugin: string,
+/** Run `body` in the app's page. For per-file surfaces, `matches` selects the open instance. */
+export async function inAppPage<T>(
+  app: string,
   body: () => Promise<T>,
   matches?: () => Promise<boolean>,
 ): Promise<T> {
@@ -62,8 +62,8 @@ export async function inPluginPage<T>(
   await browser.waitUntil(
     async () => {
       const ran = await inPages(
-        `plugin:${plugin}`,
-        (url) => pluginPage(url, plugin),
+        `app:${app}`,
+        (url) => appPage(url, app),
         async () => {
           if (matches && !(await matches())) return undefined;
           done.value = await body();
@@ -72,16 +72,16 @@ export async function inPluginPage<T>(
       );
       return ran === true;
     },
-    { timeout: 15_000, timeoutMsg: `${plugin} has no matching page` },
+    { timeout: 15_000, timeoutMsg: `${app} has no matching page` },
   );
   return done.value as T;
 }
 
-/** The surfaces the compositor drew, by host: the plugin each shows. */
-type Surfaces = Record<string, { plugin?: string }>;
+/** The surfaces the compositor drew, by host: the app each shows. */
+type Surfaces = Record<string, { app?: string }>;
 
-/** The host plugin `plugin`'s page is served from, as the compositor names its surface. */
-export async function hostOf(plugin: string): Promise<string> {
+/** The host app `app`'s page is served from, as the compositor names its surface. */
+export async function hostOf(app: string): Promise<string> {
   const { surfaces } = await shellCommand<{ surfaces: Surfaces }>("compositor_stats");
-  return Object.entries(surfaces).find(([, s]) => s.plugin === plugin)?.[0] ?? "";
+  return Object.entries(surfaces).find(([, s]) => s.app === app)?.[0] ?? "";
 }

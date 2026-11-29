@@ -1,8 +1,8 @@
-// Keep the desk drawing while a gesture runs (#82), or while a spec waits on what a plugin shows
+// Keep the desk drawing while a gesture runs (#82), or while a spec waits on what an app shows
 // on its animation frames (#103: the first run's timeline). A desk whose window the OS does not
 // show (a sleeping display, a locked screen, a covered window) draws no frames: Chromium hands a
 // pointer move to the page at the next frame, so chromedriver waits seconds for each move it
-// sends, and requestAnimationFrame never calls back, in the page or in its plugins' frames. While
+// sends, and requestAnimationFrame never calls back, in the page or in its apps' frames. While
 // the work runs, this asks the desk's main page for a coarse screenshot again and again over its
 // own DevTools connection (the address chromedriver attached to), and each one draws a frame of
 // the page and the frames in it. It reads nothing of the page's DOM: the specs learn the windows

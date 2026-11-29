@@ -1,5 +1,5 @@
 //! The desk the input tests share (#56): at scale 2 (2560 x 1600 device pixels), the shell page
-//! under everything (`desk`, the underlay), plugin surface `a.one` at logical (100, 50) and `b.two`
+//! under everything (`desk`, the underlay), app surface `a.one` at logical (100, 50) and `b.two`
 //! at (600, 50), each 400 x 300. Pure CPU.
 #![allow(dead_code)]
 

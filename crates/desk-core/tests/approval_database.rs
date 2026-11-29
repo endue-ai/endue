@@ -22,8 +22,8 @@ fn only_the_reviewed_builtin_database_call_with_a_complete_target_carries_approv
     ] {
         let home = home("database-operation-review");
         let core = Core::new(roots(&home)).with_prompter(NeverAsk);
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/database");
-        assert_eq!(core.install_plugin(&dir, built_in).id, DATABASE);
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/database");
+        assert_eq!(core.install_app(&dir, built_in).id, DATABASE);
         call(
             &core,
             DATABASE,

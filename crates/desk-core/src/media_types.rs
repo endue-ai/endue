@@ -1,5 +1,5 @@
 //! The media type a file is served with, from its extension: what fs.url answers as `type` and the
-//! app's `desk-plugin` scheme sends as `Content-Type` (ADR 0041). Common audio, video, image and
+//! app's `desk-app-surface` scheme sends as `Content-Type` (ADR 0041). Common audio, video, image and
 //! document types; anything else is `application/octet-stream`, which no frame renders as a page.
 
 /// The media type for a file name or path, by its extension in any case.

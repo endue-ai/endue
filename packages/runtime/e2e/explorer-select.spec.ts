@@ -2,7 +2,7 @@
 // Shift-click select a range, Mod+A every row, the count is said in the status region, the filter
 // narrows the folder as the person types, and a search below lists a file with its folder, which
 // Enter opens and reveal shows in the tree. Paste and nested folders need a disk with folders and
-// fs.copy, which the fixture's three images do not have; the plugin's tests run them over the
+// fs.copy, which the fixture's three images do not have; the app's tests run them over the
 // runtime's file tree stub.
 import { expect, type Page, test } from "@playwright/test";
 import { DESK, openShell } from "./shell-helpers";
@@ -16,9 +16,9 @@ const selected = (page: Page) => frame(page).locator("[role=treeitem][aria-selec
 
 test.beforeEach(async ({ page }) => {
   await openShell(page, "?files=1&lang=en");
-  await page.evaluate(() => window.__shell.desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
   await page.evaluate(
-    (id) => window.__shell.desk.runtime.commands.run("desk.plugins.open", { plugin: id }),
+    (id) => window.__shell.desk.runtime.commands.run("desk.apps.open", { app: id }),
     ID,
   );
   await expect(row(page, /picture\.png/)).toBeVisible();

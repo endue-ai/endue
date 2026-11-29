@@ -43,7 +43,7 @@ fn setting(owner: &str, key: &str, value: Value) -> Value {
     json!({ "owner": owner, "key": key, "value": value })
 }
 
-/// example.hello installed from a folder whose plugin.json contributes `greeting` ("hi") and
+/// example.hello installed from a folder whose app.json contributes `greeting` ("hi") and
 /// `volume` (3), and one name outside its id; init.yaml sets `example.hello.greeting` to "hello".
 fn layered(tag: &str) -> Core {
     let home = home(tag);
@@ -51,15 +51,15 @@ fn layered(tag: &str) -> Core {
     fs::create_dir_all(init.parent().unwrap()).unwrap();
     fs::write(&init, "settings:\n  example.hello.greeting: hello\n").unwrap();
     let core = Core::new(roots(&home)).with_init_file(init);
-    let dir = home.join("plugins/hello");
+    let dir = home.join("apps/hello");
     fs::create_dir_all(&dir).unwrap();
     let manifest = json!({ "id": HELLO, "version": "0.1.0", "kind": "policy",
         "contributes": { "settings": {
             "example.hello.greeting": { "kind": "string", "default": "hi" },
             "example.hello.volume": { "kind": "integer", "default": 3 },
             "example.other.stolen": { "kind": "string", "default": "not hello's" } } } });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    let info = core.install_plugin(&dir, false);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    let info = core.install_app(&dir, false);
     assert_eq!(info.error, None);
     core
 }
@@ -112,7 +112,7 @@ fn reading_resolves_the_manifest_default_then_init_yaml_then_the_set_value() {
     assert_eq!(
         get(&core, OTHER, json!({ "key": "stolen" })).unwrap(),
         json!({}),
-        "a plugin's names outside its own id are ignored"
+        "an app's names outside its own id are ignored"
     );
 }
 

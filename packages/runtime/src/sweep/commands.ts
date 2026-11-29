@@ -49,11 +49,11 @@ export function defineSweepCommands(root: HTMLElement, ctx: ShellCtx): () => voi
       title: () => "Sweep: the selected windows",
       owner: "desk",
       run: () => ({
-        windows: selected().map(({ id, title, plugin }) => ({ window: id, title, plugin })),
+        windows: selected().map(({ id, title, app }) => ({ window: id, title, app })),
       }),
       agent: {
         description:
-          'The windows the person selected with a sweep (Cmd+drag), by id, title and plugin. When they say "these windows" or "the selected ones", these are the ones; window commands such as desk.windows.close take the id.',
+          'The windows the person selected with a sweep (Cmd+drag), by id, title and app. When they say "these windows" or "the selected ones", these are the ones; window commands such as desk.windows.close take the id.',
         readOnly: true,
       },
     }),

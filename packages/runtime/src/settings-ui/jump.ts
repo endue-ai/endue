@@ -1,6 +1,6 @@
 /**
  * A row of links to a long list's groups (#158 finding 19): Settings › Keyboard's commands by who
- * provides them and Settings › Plugins by plugin. A link scrolls its group's heading to the top of
+ * provides them and Settings › Apps by app. A link scrolls its group's heading to the top of
  * the pane and gives it the focus, so the keys go on from there.
  */
 import { h } from "../shell/dom";

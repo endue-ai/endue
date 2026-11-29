@@ -1,11 +1,11 @@
 /**
  * What the desk knows about a proposed profile beyond its schema: the problems a schema cannot see
- * (plugins that are not installed, settings nobody declares or of the wrong kind, the shell's layout
+ * (apps that are not installed, settings nobody declares or of the wrong kind, the shell's layout
  * out of shape), and what switching to it would change, for the ghost. The changes mirror
- * desk.profiles' switch: autoload plugins and the three it never turns off stay as they are, and what
+ * desk.profiles' switch: autoload apps and the three it never turns off stay as they are, and what
  * an earlier switch turned off comes back unless this profile turns it off too.
  */
-import type { PluginInfo, ProfileContribution, SettingContribution } from "@endue-ai/bridge";
+import type { AppInfo, ProfileContribution, SettingContribution } from "@endue-ai/bridge";
 import { readRecipe } from "../desktops/migrate";
 import { defaultDesktops, MAX_DESKTOPS, NAME_LIMIT } from "../desktops/model";
 import { LAYOUTS, MODE } from "../modes/profiles";
@@ -20,27 +20,27 @@ const isNode = (value: unknown): value is Node =>
 const NUMBERED = ["1", "2", "3", "4"];
 const article = (word: string) => (/^[aeiou]/.test(word) ? `an ${word}` : `a ${word}`);
 
-export const nameOf = (plugin: PluginInfo) => plugin.manifest?.name ?? plugin.id;
+export const nameOf = (app: AppInfo) => app.manifest?.name ?? app.id;
 
 /** Each problem as `<pointer>: <what>`; none when the desk can switch to it as it is. */
 export function profileProblems(
   profile: ProfileContribution,
-  installed: PluginInfo[],
+  installed: AppInfo[],
   declared: Record<string, SettingContribution>,
 ): string[] {
   const ids = new Set(installed.map((p) => p.id));
   const out: string[] = [];
-  const enabled = profile.plugins?.enabled ?? [];
+  const enabled = profile.apps?.enabled ?? [];
   for (const list of ["enabled", "disabled"] as const)
-    (profile.plugins?.[list] ?? []).forEach((id, i) => {
-      if (!ids.has(id)) out.push(`/plugins/${list}/${i}: ${id} is not installed`);
+    (profile.apps?.[list] ?? []).forEach((id, i) => {
+      if (!ids.has(id)) out.push(`/apps/${list}/${i}: ${id} is not installed`);
       else if (list === "disabled" && enabled.includes(id))
-        out.push(`/plugins/disabled/${i}: ${id} is turned on too`);
+        out.push(`/apps/disabled/${i}: ${id} is turned on too`);
     });
   for (const [name, value] of Object.entries(profile.settings ?? {})) {
     const at = `/settings/${name}`;
     const setting = declared[name];
-    if (!setting) out.push(`${at}: no plugin declares this setting`);
+    if (!setting) out.push(`${at}: no app declares this setting`);
     else if (!fits(setting, value))
       out.push(
         `${at}: must be ${setting.choices ? `one of ${setting.choices.join(", ")}` : article(setting.kind)}`,
@@ -52,7 +52,7 @@ export function profileProblems(
 
 /**
  * The shell's recipe (`desk.shell.mode`): its desktops as a list (ADR 0117), each with an id, a name
- * and a layout whose surfaces are plugins in the 1440x900 frame; or, as before, layouts by number.
+ * and a layout whose surfaces are apps in the 1440x900 frame; or, as before, layouts by number.
  */
 function recipeProblems(recipe: Node, ids: Set<string>, at: string): string[] {
   const out: string[] = [];
@@ -100,8 +100,8 @@ function layoutProblems(layout: unknown, ids: Set<string>, here: string): string
     if (!isNode(surface)) return [`${at}: must be an object`];
     const out: string[] = [];
     if (typeof surface.id !== "string" || !surface.id) out.push(`${at}/id: must be a string`);
-    if (typeof surface.plugin !== "string") out.push(`${at}/plugin: must be a string`);
-    else if (!ids.has(surface.plugin)) out.push(`${at}/plugin: ${surface.plugin} is not installed`);
+    if (typeof surface.app !== "string") out.push(`${at}/app: must be a string`);
+    else if (!ids.has(surface.app)) out.push(`${at}/app: ${surface.app} is not installed`);
     for (const key of ["x", "y", "w", "h"]) {
       const n = surface[key];
       if (typeof n !== "number" || !Number.isFinite(n)) out.push(`${at}/${key}: must be a number`);
@@ -113,8 +113,8 @@ function layoutProblems(layout: unknown, ids: Set<string>, here: string): string
 }
 
 export interface ModelInputs {
-  /** Installed plugins that are ready and not autoload, in layer order. */
-  installed: PluginInfo[];
+  /** Installed apps that are ready and not autoload, in layer order. */
+  installed: AppInfo[];
   /** What earlier switches turned off (desk.profiles' `profiles.off`). */
   turnedOff: string[];
   settings: Pick<Settings, "get" | "layer">;
@@ -125,10 +125,10 @@ export interface ModelInputs {
 export function profileModel(profile: ProfileContribution, inputs: ModelInputs): ProfileModel {
   const { installed, settings } = inputs;
   const state = new Map(installed.map((p) => [p.id, p.enabled]));
-  const disabled = new Set(profile.plugins?.disabled ?? []);
+  const disabled = new Set(profile.apps?.disabled ?? []);
   const on = new Set<string>();
   for (const id of inputs.turnedOff) if (!disabled.has(id) && state.get(id) === false) on.add(id);
-  for (const id of profile.plugins?.enabled ?? []) if (state.get(id) === false) on.add(id);
+  for (const id of profile.apps?.enabled ?? []) if (state.get(id) === false) on.add(id);
   const off = new Set(
     [...disabled].filter((id) => state.get(id) === true && !KEEP_ON.has(id) && !on.has(id)),
   );
@@ -144,8 +144,8 @@ export function profileModel(profile: ProfileContribution, inputs: ModelInputs):
     const surfaces = Array.isArray(layout.surfaces) ? (layout.surfaces as Node[]) : [];
     const windows: GhostWindow[] = surfaces.map((s) => ({
       id: String(s.id),
-      plugin: String(s.plugin),
-      title: names.get(String(s.plugin)) ?? String(s.plugin),
+      app: String(s.app),
+      title: names.get(String(s.app)) ?? String(s.app),
       x: Number(s.x),
       y: Number(s.y),
       w: Number(s.w),

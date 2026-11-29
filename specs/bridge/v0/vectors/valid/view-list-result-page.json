@@ -7,8 +7,8 @@
         "id": "desk.today",
         "title": "Today",
         "sections": 4,
-        "source": "plugin",
-        "plugin": "desk.today"
+        "source": "app",
+        "app": "desk.today"
       }
     ]
   }

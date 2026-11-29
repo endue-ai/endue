@@ -1,13 +1,13 @@
-// Test page: endue.social-studio (plugins/social-studio) over the desk.* policies on the browser
+// Test page: endue.social-studio (apps/social-studio) over the desk.* policies on the browser
 // stub, with an index holding the social profile (specs/connector/v0 README, Social profile) for
 // three accounts of endue.social: Instagram and Threads connected, Reddit signed out. Never shipped.
-import type { ConnectorInstance, Item, PluginManifest } from "@endue-ai/bridge";
-import studioManifest from "../../../../plugins/social-studio/plugin.json";
+import type { AppManifest, ConnectorInstance, Item } from "@endue-ai/bridge";
+import studioManifest from "../../../../apps/social-studio/app.json";
 import "../../src/desk.css";
 import { browserCore } from "../../src/bridge/core";
 import { createRuntime, ManualClock } from "../../src/index";
 
-const manifests = import.meta.glob<PluginManifest>("../../../../plugins/*/plugin.json", {
+const manifests = import.meta.glob<AppManifest>("../../../../apps/*/app.json", {
   eager: true,
   import: "default",
 });
@@ -188,7 +188,7 @@ const instances: ConnectorInstance[] = ACCOUNTS.map((a) => ({
 
 const clock = new ManualClock();
 const core = browserCore({
-  manifests: [...policies, studioManifest as PluginManifest],
+  manifests: [...policies, studioManifest as AppManifest],
   open: () => {},
   handlers: {
     "connector.list": () => ({
@@ -213,7 +213,7 @@ const runtime = createRuntime({
   bridge: core.client,
   clock,
   platform: "other",
-  plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+  apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 
 window.__desk = { clock, runtime, stub: core.stub, commands: [] };

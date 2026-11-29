@@ -1,6 +1,6 @@
 {
   "target": "InitDocument",
-  "description": "an allowlist holds permissions the plugin spec names",
+  "description": "an allowlist holds permissions the app spec names",
   "instance": {
     "agents": {
       "mira": {

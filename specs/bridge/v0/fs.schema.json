@@ -31,7 +31,7 @@
           "type": "integer",
           "minimum": 0
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/FsReadPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/FsReadPermission" }
       },
       "required": ["path", "scope"],
       "additionalProperties": false
@@ -70,7 +70,7 @@
       "type": "object",
       "properties": {
         "path": { "$ref": "bridge.schema.json#/$defs/Path" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/FsReadPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/FsReadPermission" }
       },
       "required": ["path", "scope"],
       "additionalProperties": false
@@ -80,7 +80,7 @@
       "type": "object",
       "properties": {
         "url": {
-          "description": "/_desk/file/<token>/<file name>: a path the frame resolves against its own desk-plugin location. It works while the caller runs and holds an fs:read grant that covers the file.",
+          "description": "/_desk/file/<token>/<file name>: a path the frame resolves against its own desk-app-surface location. It works while the caller runs and holds an fs:read grant that covers the file.",
           "type": "string",
           "pattern": "^/_desk/file/[0-9a-f]{32}/[^/?#]+$"
         },
@@ -126,7 +126,7 @@
           "type": "string",
           "minLength": 1
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/FsWritePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/FsWritePermission" }
       },
       "required": ["path", "content", "scope"],
       "additionalProperties": false
@@ -169,7 +169,7 @@
           "type": "integer",
           "minimum": 1
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/FsReadPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/FsReadPermission" }
       },
       "required": ["path", "scope"],
       "additionalProperties": false
@@ -229,7 +229,7 @@
       "properties": {
         "path": { "$ref": "bridge.schema.json#/$defs/Path" },
         "version": { "$ref": "#/$defs/FsVersionId" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/FsWritePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/FsWritePermission" }
       },
       "required": ["path", "version", "scope"],
       "additionalProperties": false
@@ -267,7 +267,7 @@
       "type": "object",
       "properties": {
         "path": { "$ref": "bridge.schema.json#/$defs/Path" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/FsReadPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/FsReadPermission" }
       },
       "required": ["path", "scope"],
       "additionalProperties": false
@@ -321,7 +321,7 @@
       "type": "object",
       "properties": {
         "path": { "$ref": "bridge.schema.json#/$defs/Path" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/FsReadPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/FsReadPermission" }
       },
       "required": ["path", "scope"],
       "additionalProperties": false
@@ -364,7 +364,7 @@
           "description": "Create missing parent folders too, each inside the scope; without it a missing parent is not_found.",
           "type": "boolean"
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/FsWritePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/FsWritePermission" }
       },
       "required": ["path", "scope"],
       "additionalProperties": false
@@ -408,11 +408,11 @@
         },
         "scope": {
           "description": "Covers to, and from too unless fromScope is given.",
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/FsWritePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/FsWritePermission"
         },
         "fromScope": {
           "description": "Covers from, when the grant that covers it is not the one that covers to.",
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/FsWritePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/FsWritePermission"
         },
         "group": {
           "description": "Joins this change to the caller's others with the same group: cmd.undo and cmd.redo take them as one step.",
@@ -459,11 +459,11 @@
         },
         "scope": {
           "description": "Covers to: the copy is a write.",
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/FsWritePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/FsWritePermission"
         },
         "fromScope": {
           "description": "Covers from: the copy reads it.",
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/FsReadPermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/FsReadPermission"
         },
         "group": {
           "description": "Joins this change to the caller's others with the same group: cmd.undo and cmd.redo take them as one step.",
@@ -502,7 +502,7 @@
       "type": "object",
       "properties": {
         "path": { "$ref": "bridge.schema.json#/$defs/Path" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/FsWritePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/FsWritePermission" }
       },
       "required": ["path", "scope"],
       "additionalProperties": false
@@ -530,7 +530,7 @@
       "properties": {
         "path": { "$ref": "bridge.schema.json#/$defs/Path" },
         "recursive": { "description": "Watch sub-folders too.", "type": "boolean" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/FsReadPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/FsReadPermission" }
       },
       "required": ["path", "scope"],
       "additionalProperties": false

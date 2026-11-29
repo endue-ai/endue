@@ -4,7 +4,7 @@
 // and the host makes room for its first frame among the desk's other browsers
 // (`web_host/popup_room.rs`): the desk shows more browsers than Chromium keeps frames for, which
 // left every popup unpainted. Each case opens one by pointer on the popup fixture
-// (e2e/fixtures/plugin-e2e-popup), finds it in the composed frame and picks by pointer. Whatever the
+// (e2e/fixtures/app-e2e-popup), finds it in the composed frame and picks by pointer. Whatever the
 // first layout gives the fixture's window, it takes the app's left half here, so the windows on the
 // right half stay in sight with their browsers shown, and its fields move clear of the desk's bars;
 // every point is taken from a field's box or the popup's, and pressed once the fixture hears the
@@ -129,14 +129,14 @@ describe("popups: select lists and the date, time and colour pickers are drawn a
           POPUP,
           "document.querySelector('[data-testid=ready]').textContent",
         )) === "ready",
-      { timeout: 20_000, timeoutMsg: "the popup plugin never mounted" },
+      { timeout: 20_000, timeoutMsg: "the popup app never mounted" },
     );
     await feed([{ type: "windowFocused", focused: true }]);
     // The window in use takes the app's left half, so no first layout decides what of it shows,
     // and the windows on the right half stay in sight (a fill would hide every one of them).
     await browser.waitUntil(
       async () => {
-        await run("desk.display.show", { plugin: WINDOW });
+        await run("desk.display.show", { app: WINDOW });
         return byId(await deskNow(), WINDOW)?.focused === true;
       },
       { timeout: 15_000, interval: 300, timeoutMsg: `${WINDOW} is not shown and in use` },

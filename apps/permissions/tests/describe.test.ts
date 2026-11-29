@@ -1,0 +1,207 @@
+import { describe, expect, it } from "vitest";
+import type { Permission } from "../../../packages/bridge/src/index";
+import {
+  broadWarning,
+  describeCaller,
+  describePermission,
+  durationLabel,
+  fileManagerOf,
+} from "../ui/describe.js";
+import { appInfo } from "./harness";
+
+describe("permissions in words", () => {
+  it("puts every permission and its scope in words", () => {
+    const cases: Array<[Permission, string, string]> = [
+      [
+        { permission: "fs:read", paths: ["~/Notes/**", "/srv/shared"] },
+        "Read files",
+        "~/Notes/**, /srv/shared",
+      ],
+      [{ permission: "fs:write", paths: ["~/Notes/**"] }, "Write files", "~/Notes/**"],
+      [{ permission: "proc:spawn", commands: ["git"] }, "Run programs", "git"],
+      [
+        { permission: "proc:spawn", commands: ["git", "npm"], pty: true },
+        "Run programs",
+        "git, npm, in a terminal",
+      ],
+      [
+        { permission: "net:fetch", hosts: ["api.example.com"] },
+        "Use the network",
+        "api.example.com",
+      ],
+      [{ permission: "audio:capture" }, "Use the microphone", ""],
+      [{ permission: "audio:capture", wakeWord: true }, "Use the microphone", "with the wake word"],
+      [{ permission: "ui:surface" }, "Open its surfaces", ""],
+      [{ permission: "ui:notify" }, "Show notifications", ""],
+      [{ permission: "app:manage" }, "Manage apps", ""],
+      [{ permission: "brain:converse" }, "Talk to the brain", ""],
+      [{ permission: "cmd:invoke", ids: ["eris.*"] }, "Run commands", "eris.*"],
+      [{ permission: "cmd:advise" }, "Hook into commands", ""],
+      [
+        { permission: "settings:read", keys: ["endue.eris/voice"] },
+        "Read settings",
+        "endue.eris/voice",
+      ],
+      [{ permission: "log:read" }, "Read the logs", ""],
+      [
+        { permission: "events:subscribe", names: ["perm.changed"] },
+        "Watch desk events",
+        "perm.changed",
+      ],
+      [{ permission: "perm:manage" }, "Manage permissions", ""],
+    ];
+    for (const [permission, label, scope] of cases) {
+      expect(describePermission(permission), permission.permission).toEqual({ label, scope });
+    }
+    const unknown = { permission: "camera:capture" } as unknown as Permission;
+    expect(describePermission(unknown)).toEqual({ label: "camera:capture", scope: "" });
+  });
+
+  it("puts shell:open in words: links in the browser, files in the platform's file manager", () => {
+    const links: Permission = { permission: "shell:open", schemes: ["https", "mailto"] };
+    const files: Permission = { permission: "shell:open", paths: ["~/Downloads/**"] };
+    const both: Permission = { permission: "shell:open", schemes: ["https"], paths: ["~/Desk/**"] };
+    expect(describePermission(links, "Finder")).toEqual({
+      label: "Open links (https, mailto) in your browser",
+      scope: "",
+    });
+    expect(describePermission(files, "Finder")).toEqual({
+      label: "Show files in Finder",
+      scope: "~/Downloads/**",
+    });
+    expect(describePermission(files, "Explorer").label).toBe("Show files in Explorer");
+    expect(describePermission(both, "the file manager")).toEqual({
+      label: "Open links (https) in your browser and show files in the file manager",
+      scope: "~/Desk/**",
+    });
+    expect(fileManagerOf("MacIntel")).toBe("Finder");
+    expect(fileManagerOf("Win32")).toBe("Explorer");
+    expect(fileManagerOf("Linux x86_64")).toBe("the file manager");
+    expect(describePermission(files).label).toBe(
+      `Show files in ${fileManagerOf(globalThis.navigator?.platform ?? "")}`,
+    );
+  });
+
+  it("names the three durations", () => {
+    expect(durationLabel("once")).toBe("Once");
+    expect(durationLabel("session")).toBe("This session");
+    expect(durationLabel("always")).toBe("Always");
+  });
+});
+
+describe("broad requests", () => {
+  it("warns about broad scopes", () => {
+    const broad: Permission[] = [
+      { permission: "proc:spawn", commands: ["git", "bash"] },
+      { permission: "proc:spawn", commands: ["/usr/bin/python3"] },
+      { permission: "proc:spawn", commands: ["C:/Windows/System32/cmd.exe"] },
+      { permission: "net:fetch", hosts: ["api.example.com", "*.com"] },
+      { permission: "fs:read", paths: ["/**"] },
+      { permission: "fs:read", paths: ["~/**"] },
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: ${home} is a literal path root
+      { permission: "fs:write", paths: ["${home}"] },
+      { permission: "fs:write", paths: ["C:/"] },
+      { permission: "cmd:invoke", ids: ["*"] },
+      { permission: "settings:read", keys: ["*/*"] },
+      { permission: "perm:manage" },
+    ];
+    for (const permission of broad) {
+      expect(broadWarning(permission), JSON.stringify(permission)).toMatch(/^It can .+\.$/);
+    }
+    expect(broadWarning({ permission: "proc:spawn", commands: ["bash"] })).toBe(
+      "It can run any program through bash.",
+    );
+    expect(broadWarning({ permission: "net:fetch", hosts: ["*.com"] })).toBe(
+      "It can reach every site under .com.",
+    );
+    expect(broadWarning({ permission: "fs:read", paths: ["~/**"] })).toBe(
+      "It can read every file in your home folder.",
+    );
+    expect(broadWarning({ permission: "fs:write", paths: ["/"] })).toBe(
+      "It can change every file on the disk.",
+    );
+  });
+
+  it("net:connect: one port of one computer is narrow; every port, or a whole domain, is not", () => {
+    expect(describePermission({ permission: "net:connect", hosts: ["studio.local:5900"] })).toEqual(
+      {
+        label: "Connect to other computers",
+        scope: "studio.local:5900",
+      },
+    );
+    expect(broadWarning({ permission: "net:connect", hosts: ["studio.local:5900"] })).toBeNull();
+    expect(broadWarning({ permission: "net:connect", hosts: ["192.0.2.10"] })).toBe(
+      "It can connect to every port of 192.0.2.10.",
+    );
+    expect(broadWarning({ permission: "net:connect", hosts: ["*.example.com:5900"] })).toBe(
+      "It can connect to every computer under .example.com.",
+    );
+  });
+
+  it("db:connect: one database server's port is narrow; every port or any computer is not", () => {
+    const one = { permission: "db:connect" as const, hosts: ["db.example.test:5432"] };
+    expect(describePermission(one)).toEqual({
+      label: "Sign in to databases",
+      scope: "db.example.test:5432",
+    });
+    expect(broadWarning(one)).toBeNull();
+    expect(broadWarning({ permission: "db:connect", hosts: ["db.example.test"] })).toBe(
+      "It can sign in to databases on every port of db.example.test.",
+    );
+    expect(broadWarning({ permission: "db:connect", hosts: ["*.example.test:5432"] })).toBe(
+      "It can sign in to databases on every computer under .example.test.",
+    );
+    expect(broadWarning({ permission: "db:connect", hosts: ["*"] })).toBe(
+      "It can sign in to databases on any computer.",
+    );
+  });
+
+  it("keeps narrow scopes calm", () => {
+    const narrow: Permission[] = [
+      { permission: "fs:read", paths: ["~/Notes/**"] },
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: ${app} is a literal path root
+      { permission: "fs:write", paths: ["${app}/cache/**"] },
+      { permission: "proc:spawn", commands: ["git"], pty: true },
+      { permission: "net:fetch", hosts: ["api.example.com", "*.example.com"] },
+      { permission: "cmd:invoke", ids: ["eris.*"] },
+      { permission: "settings:read", keys: ["endue.eris/*"] },
+      { permission: "ui:notify" },
+    ];
+    for (const permission of narrow) {
+      expect(broadWarning(permission), JSON.stringify(permission)).toBeNull();
+    }
+  });
+});
+
+describe("callers", () => {
+  it("names callers and their kind", () => {
+    const apps = [
+      appInfo("example.notes", "Notes", "ui"),
+      appInfo("example.indexer", "Indexer", "logic"),
+      appInfo("example.git", "Git tools", "tool"),
+    ];
+    expect(describeCaller("example.notes", apps)).toEqual({
+      id: "example.notes",
+      name: "Notes",
+      kind: "UI app",
+    });
+    expect(describeCaller("example.indexer", apps).kind).toBe("Logic app");
+    expect(describeCaller("example.git", apps).kind).toBe("Tool app");
+    expect(describeCaller("desk", apps)).toEqual({ id: "desk", name: "endue", kind: "Runtime" });
+    expect(describeCaller("core", apps)).toEqual({ id: "core", name: "endue", kind: "Core" });
+    expect(describeCaller("example.gone", apps)).toEqual({
+      id: "example.gone",
+      name: "example.gone",
+      kind: "App",
+    });
+    expect(describeCaller("cli", [])).toEqual({ id: "cli", name: "cli", kind: "endue" });
+  });
+
+  it("names an MCP server caller", () => {
+    expect(describeCaller("mcp:github", [])).toEqual({
+      id: "mcp:github",
+      name: "MCP server github",
+      kind: "MCP server",
+    });
+  });
+});

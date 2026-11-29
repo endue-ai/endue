@@ -1,6 +1,6 @@
-import type { BridgeEvent, PluginManifest } from "@endue-ai/bridge";
-import manifest from "../../../../plugins/android-emulator/plugin.json";
-import theme from "../../../../plugins/theme/plugin.json";
+import type { AppManifest, BridgeEvent } from "@endue-ai/bridge";
+import manifest from "../../../../apps/android-emulator/app.json";
+import theme from "../../../../apps/theme/app.json";
 import "../../src/desk.css";
 import { browserCore, memoryStore } from "../../src/bridge/core";
 import { createRuntime, ManualClock } from "../../src/index";
@@ -15,7 +15,7 @@ const clock = new ManualClock();
 let sequence = 0;
 let emit: (event: BridgeEvent) => void = () => {};
 const core = browserCore({
-  manifests: [theme, manifest] as PluginManifest[],
+  manifests: [theme, manifest] as AppManifest[],
   store: memoryStore(),
   handlers: {
     "proc.spawn": ({ command, args = [] }) => {
@@ -56,6 +56,6 @@ const runtime = createRuntime({
   bridge: core.client,
   clock,
   platform: "other",
-  plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+  apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 window.__desk = { clock, runtime, stub: core.stub, commands };

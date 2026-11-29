@@ -1,6 +1,6 @@
 //! Reporting setting values that fail (ADR 0080). The core reads every place a value is written:
-//! init.yaml, the saved profiles in `~/.desk/profiles`, the profiles plugins contribute in their
-//! plugin.json, and the set values. It logs each problem once per run, with its file and line, and
+//! init.yaml, the saved profiles in `~/.desk/profiles`, the profiles apps contribute in their
+//! app.json, and the set values. It logs each problem once per run, with its file and line, and
 //! sends `settings.invalid` for a value that fell back to the setting's owner and to desk; init.get
 //! from desk sends every one in force again, so a runtime that starts after the core hears them all.
 
@@ -24,7 +24,7 @@ const DESK: &str = "desk";
 /// A setting value that fails its declaration, or a name that does not resolve, and where it is.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SettingProblem {
-    /// The setting's owner and key; for an unknown name, the plugin it falls under and the rest.
+    /// The setting's owner and key; for an unknown name, the app it falls under and the rest.
     pub owner: String,
     pub key: String,
     /// The name as written.
@@ -133,8 +133,8 @@ impl Core {
     }
 
     fn find_problems(&self) -> Vec<SettingProblem> {
-        let plugins = self.plugins();
-        let schemas = Schemas::new(&plugins);
+        let apps = self.apps();
+        let schemas = Schemas::new(&apps);
         let home = self.home().to_path_buf();
         let place = |path: &Path| Some(bridge_path(path, &home));
         let mut found = Vec::new();
@@ -174,8 +174,8 @@ impl Core {
             saved.check(&settings, None, &mut found);
         }
 
-        for (id, dir) in self.plugin_folders() {
-            let manifest = plugins
+        for (id, dir) in self.app_folders() {
+            let manifest = apps
                 .iter()
                 .find(|p| p.id == id)
                 .and_then(|p| p.manifest.as_ref());
@@ -183,7 +183,7 @@ impl Core {
             let Some(profiles) = profiles.filter(|p| p.iter().any(|p| p.settings.is_some())) else {
                 continue;
             };
-            let path = dir.join("plugin.json");
+            let path = dir.join("app.json");
             let text = fs::read_to_string(&path).unwrap_or_default();
             let file = place(&path);
             let contributed = Place {
@@ -198,7 +198,7 @@ impl Core {
             }
         }
 
-        // A set value is its owner's: a name another plugin declares is not checked against that.
+        // A set value is its owner's: a name another app declares is not checked against that.
         let set: BTreeMap<String, Value> = self
             .set_values()
             .all()

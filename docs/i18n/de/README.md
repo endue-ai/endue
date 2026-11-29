@@ -17,7 +17,7 @@ Der Open-Source-Desktop, in dem jede App auf einem einzigen Canvas lebt, die KI 
 ist und kein Bildschirm fest vorgegeben ist.
 
 [Website](https://endue.ai) · [Download](#install) · [Die ersten fünf Minuten](#your-first-five-minutes) ·
-[Ein Plugin bauen](plugins/authoring.md) · [Roadmap](../../../docs/roadmap.md)
+[Eine App bauen](apps/authoring.md) · [Roadmap](../../../docs/roadmap.md)
 
 [![Release](https://img.shields.io/github/v/release/endue-ai/endue?label=release)](https://github.com/endue-ai/endue/releases/latest)
 [![Lizenz: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](../../../LICENSE)
@@ -29,7 +29,7 @@ ist und kein Bildschirm fest vorgegeben ist.
 
 endue ist eine Desktop-App, die ein OS ist: Ein Terminal, ein Browser, Git, Datenbanken, Dokumente und Ihre
 Agenten öffnen sich als Fenster auf einem Canvas, und Eris, die Sekretärin, die dort lebt, erledigt über sie
-alle hinweg, worum Sie bitten. Jeder Bildschirm ist ein Plugin, das Sie im laufenden Betrieb neu gestalten,
+alle hinweg, worum Sie bitten. Jeder Bildschirm ist eine App, die Sie im laufenden Betrieb neu gestalten,
 umschreiben oder entfernen können, bis nur noch übrig ist, was Sie brauchen. Der Code steht unter
 Apache-2.0, es gibt keine Telemetrie, und endue funktioniert ohne Konto.
 
@@ -70,10 +70,10 @@ Sie es danach wieder an.
 ### Gestalten Sie jede Ansicht und jede App, bis die UI verschwindet
 
 Nichts auf dem Bildschirm ist fest vorgegeben. Wechseln Sie das Theme und das Designsystem, belegen Sie
-Tasten neu oder legen Sie Ihren eigenen Stil und Ihr eigenes Skript auf die Seite jedes Plugins, selbst oder
+Tasten neu oder legen Sie Ihren eigenen Stil und Ihr eigenes Skript auf die Seite jeder App, selbst oder
 indem Sie es Eris sagen („mach den Text der Notizen größer“). Ansichten sind Daten, Themes sind Werte ohne
-Code, und eine eingebaute Funktion ist ein Plugin im selben Ordnerformat wie Ihre eigenen: Ersetzen Sie sie
-oder schalten Sie sie ab. Profile speichern eine Zusammenstellung aus Plugins, Einstellungen und einer
+Code, und eine eingebaute Funktion ist eine App im selben Ordnerformat wie Ihre eigenen: Ersetzen Sie sie
+oder schalten Sie sie ab. Profile speichern eine Zusammenstellung aus Apps, Einstellungen und einer
 Anordnung und lassen sich in einem Schritt wechseln.
 
 <img src="../../../docs/media/readme/customize.gif" alt="Das Theme-Studio öffnet sich aus dem Eingabefeld für Eris, die Pfeiltasten zeigen jedes eingebaute Theme als Vorschau auf dem ganzen Desktop, und Enter belässt den Desktop im bernsteinfarbenen Terminal-Theme" width="100%">
@@ -83,10 +83,10 @@ Anordnung und lassen sich in einem Schritt wechseln.
 Ein Terminal, ein Browser, ein Dateimanager und Notizen; Git Studio, Docker Studio, API Studio, ein
 Datenbank-Client und Image Studio; Betrachter für Tabellenkalkulationen, Dokumente, Folien, PDFs, E-Books,
 Bilder, Videos, Archive und strukturierte Daten; ein Kalender, Mail und eine gemeinsame Oberfläche für alle
-Chat-Dienste; ein Client für Sprachmodelle, die auf diesem Rechner laufen. Jedes davon ist ein Plugin in
-[`plugins/`](../../../plugins/README.md). Um ein eigenes zu schreiben, kopieren Sie das kleinste aus
+Chat-Dienste; ein Client für Sprachmodelle, die auf diesem Rechner laufen. Jedes davon ist eine App in
+[`apps/`](../../../apps/README.md). Um ein eigenes zu schreiben, kopieren Sie das kleinste aus
 [`examples/`](../../../examples/README.md) und führen Sie `just dev` aus: Das Speichern einer Datei lädt
-nur dieses Plugin neu.
+nur diese App neu.
 
 <a id="your-first-five-minutes"></a>
 
@@ -97,7 +97,7 @@ nur dieses Plugin neu.
 2. **Lernen Sie Eris kennen.** Der erste Start stellt sie vor und fragt nach dem Mikrofon (**Not now** ist
    in Ordnung) und nach einer endue ID (**Skip for now** ist in Ordnung: Nichts braucht ein Konto).
 3. **Öffnen Sie etwas.** Drücken Sie `Mod+Alt+L` (`Mod` ist unter macOS `Cmd`), tippen Sie `term` und
-   drücken Sie Enter. Machen Sie dasselbe mit `notes`. `Mod+K` durchsucht Plugins, Befehle, Dokumente und
+   drücken Sie Enter. Machen Sie dasselbe mit `notes`. `Mod+K` durchsucht Apps, Befehle, Dokumente und
    Dateien in einer Liste.
 4. **Bewegen Sie sich.** Scrollen Sie, oder halten Sie Shift gedrückt und ziehen Sie, um den Canvas zu
    schwenken. Ziehen Sie den Titel eines Fensters an den linken Rand, um ihm den halben Bildschirm zu geben.
@@ -107,7 +107,7 @@ nur dieses Plugin neu.
    dann mit den Pfeiltasten und Enter ein Theme.
 
 Alles, was Sie gestalten, liegt in `~/.desk`: `init.yaml`, Ihre Profile, `keys.yaml`, Ihre Ansichten und
-`plugins.lock`, einfache Dateien zum Lesen, Bearbeiten und Versionieren mit git.
+`apps.lock`, einfache Dateien zum Lesen, Bearbeiten und Versionieren mit git.
 `endue export <folder|file.zip>` nimmt sie auf einen anderen Computer mit (`--with-data` auch den eigenen
 Zustand des Desktops, nie Geheimnisse), `endue import` holt sie zurück, ohne Ihre `init.yaml` zu
 überschreiben, und `endue doctor` listet jede Datei und ob sie sich so liest, wie ihre Spezifikation es sagt.
@@ -153,10 +153,14 @@ Blockiert macOS den ersten Start der geprüften App, wählen Sie in den Systemei
   Pfad zur bestehenden Desk-App oder einen freien Namen.
 - Verwenden Sie unter Windows und Linux das bisherige Paketformat, sofern die Version es anbietet. Windows
   behält das Installationsverzeichnis bei. Das Debian-Paket heißt weiterhin `endue-desk`.
-- Beim nächsten Start verwendet die App Ihre Profile und `plugins.lock` in `~/.desk` sowie die bisherigen
+- Beim nächsten Start verwendet die App Ihre Profile und `apps.lock` in `~/.desk` sowie die bisherigen
   Einstellungen, Berechtigungen und Verweise auf Anmeldedaten. Ältere Desk-Versionen wie v0.3.0, die nur als
   Installationspaket ausgeliefert wurden, aktualisieren Sie manuell mit dem neuen Paket. Die Disk-Images von
   v0.3.0 enthalten die CLI noch nicht.
+
+Beim ersten Start einer Version mit dem neuen App-Format konvertiert endue die gespeicherte App-Liste, Profile und Berechtigungen.
+Geänderte Konfigurationsdateien erhalten im selben Ordner eine Sicherung mit der Endung `.pre-app`.
+Community-Apps mit ausführbarem Code benötigen eine vom Autor mit dem aktuellen SDK erstellte Version.
 
 </details>
 
@@ -214,8 +218,8 @@ Version der App, das `just test-e2e` einmalig nach `~/.cache/desk` holt. Die Tes
 
 | Ich möchte | Hier beginnen |
 | --- | --- |
-| Ein Plugin, eine Ansicht oder ein Theme schreiben | [`docs/plugins/authoring.md`](plugins/authoring.md), [`examples/`](../../../examples/README.md) |
-| Sehen, was eingebaut ist | [`plugins/`](../../../plugins/README.md) |
+| Eine App, eine Ansicht oder ein Theme schreiben | [`docs/apps/authoring.md`](apps/authoring.md), [`examples/`](../../../examples/README.md) |
+| Sehen, was eingebaut ist | [`apps/`](../../../apps/README.md) |
 | Verstehen, wie die Schichten zusammenspielen | [`docs/architecture.md`](architecture.md) |
 | Wissen, warum eine Entscheidung getroffen wurde | [`docs/adr/`](../../../docs/adr) |
 | Sehen, wohin endue geht | [`docs/roadmap.md`](../../../docs/roadmap.md) |

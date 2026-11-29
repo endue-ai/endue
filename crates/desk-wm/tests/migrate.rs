@@ -23,16 +23,16 @@ mod four_desktop_data_loads_as_four_named_desktops {
     use super::*;
 
     fn notes() -> serde_json::Value {
-        json!({ "id": "notes", "plugin": "endue.notes", "x": 140, "y": 260, "w": 380, "h": 300, "pinned": false })
+        json!({ "id": "notes", "app": "endue.notes", "x": 140, "y": 260, "w": 380, "h": 300, "pinned": false })
     }
 
     fn calendar() -> serde_json::Value {
-        json!({ "id": "calendar", "plugin": "endue.calendar", "x": 120, "y": 240, "w": 380, "h": 300, "pinned": false })
+        json!({ "id": "calendar", "app": "endue.calendar", "x": 120, "y": 240, "w": 380, "h": 300, "pinned": false })
     }
 
     fn moved_layout() -> serde_json::Value {
         json!({
-            "surfaces": [{ "id": "notes", "plugin": "endue.notes", "x": 600, "y": 260, "w": 380, "h": 300, "pinned": false }],
+            "surfaces": [{ "id": "notes", "app": "endue.notes", "x": 600, "y": 260, "w": 380, "h": 300, "pinned": false }],
             "eris": { "x": 10, "y": 20 },
             "rail": { "visible": true },
             "drawer": { "visible": false }
@@ -67,7 +67,7 @@ mod four_desktop_data_loads_as_four_named_desktops {
     #[test]
     fn the_sample_profiles_kept_by_number_load_unchanged() {
         let shell: serde_json::Value =
-            serde_json::from_str(include_str!("../../../plugins/shell/plugin.json")).unwrap();
+            serde_json::from_str(include_str!("../../../apps/shell/app.json")).unwrap();
         let morning = shell["contributes"]["profiles"]
             .as_array()
             .unwrap()

@@ -1,4 +1,4 @@
-//! The order the windows stack in, and which plugin surfaces the windows hide
+//! The order the windows stack in, and which app surfaces the windows hide
 //! (`packages/runtime/src/surface/cover.ts`, ADR 0070).
 //!
 //! The windows stack in the order of use (ADR 0168), the ones floating by choice above the ones on
@@ -6,7 +6,7 @@
 //! kind the window in use on top, then the others in the order they were last in use; those never
 //! in use since the desk started stack under the others as they did before it kept that order,
 //! floating and filled ones above the rest, in desk order.
-//! A plugin shown only in windows that are wholly covered by windows drawn above them, or off the
+//! An app shown only in windows that are wholly covered by windows drawn above them, or off the
 //! screen, is out of sight, and the live budget may put its process to sleep. Pure, from the
 //! windows in desk order, the order of use and the screen's size.
 
@@ -125,13 +125,13 @@ pub fn z_of(p: &Placement, rank: usize, focused: Option<&str>) -> usize {
     }
 }
 
-/// The plugin ids out of sight among those the `windows` of a desktop show (in desk order, at
-/// their stacking `levels`), with the canvas at `pan` on a `vw`×`vh` app. `plugins_of` names what a
-/// window shows (`placed::shown_plugins`).
-pub fn covered_plugins(
+/// The app ids out of sight among those the `windows` of a desktop show (in desk order, at
+/// their stacking `levels`), with the canvas at `pan` on a `vw`×`vh` app. `apps_of` names what a
+/// window shows (`placed::shown_apps`).
+pub fn covered_apps(
     windows: &[Placement],
     levels: &[usize],
-    plugins_of: impl Fn(&Placement) -> Vec<String>,
+    apps_of: impl Fn(&Placement) -> Vec<String>,
     pan: Offset,
     vw: f64,
     vh: f64,
@@ -142,12 +142,12 @@ pub fn covered_plugins(
         .zip(levels)
         .map(|(p, z)| {
             let rect = clip(screen_rect(p, pan, vw, vh), screen);
-            (rect, *z, plugins_of(p))
+            (rect, *z, apps_of(p))
         })
         .collect();
     let mut hidden = BTreeSet::new();
     let mut seen = BTreeSet::new();
-    for (rect, z, plugins) in &drawn {
+    for (rect, z, apps) in &drawn {
         let out = match rect {
             None => true,
             Some(target) => {
@@ -159,7 +159,7 @@ pub fn covered_plugins(
                 covers(&above, *target)
             }
         };
-        for id in plugins {
+        for id in apps {
             if !out {
                 seen.insert(id.clone());
             } else if !seen.contains(id) {

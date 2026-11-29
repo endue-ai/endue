@@ -17,12 +17,12 @@ fn data(tag: &str) -> PathBuf {
 
 fn context(home: &str) -> Context {
     let context = Context::new("0.1.0", Some("abc1234"), Some(std::path::Path::new(home)));
-    context.set_plugins(vec!["endue.notes".into(), "endue.mail".into()]);
+    context.set_apps(vec!["endue.notes".into(), "endue.mail".into()]);
     context
 }
 
 #[test]
-fn a_report_names_the_version_os_message_and_plugins() {
+fn a_report_names_the_version_os_message_and_apps() {
     let data = data("fields");
     let crashes = Crashes::in_data(&data);
     let report = Report::webview(
@@ -48,7 +48,7 @@ fn a_report_names_the_version_os_message_and_plugins() {
         "arch",
         "message",
         "backtrace",
-        "plugins",
+        "apps",
     ] {
         assert!(written.get(field).is_some(), "{field} in {written}");
     }
@@ -58,7 +58,7 @@ fn a_report_names_the_version_os_message_and_plugins() {
     assert_eq!(written["commit"], "abc1234");
     assert_eq!(written["os"], std::env::consts::OS);
     assert_eq!(
-        written["plugins"],
+        written["apps"],
         serde_json::json!(["endue.notes", "endue.mail"])
     );
     assert_eq!(

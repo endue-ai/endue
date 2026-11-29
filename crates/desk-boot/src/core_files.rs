@@ -1,5 +1,5 @@
-//! The core's files in the app's data folder: what outlives a quit. Plugins on or off
-//! (`plugins.json`), the plugins' store (`store.json`), connector secrets (`secrets.json`), the
+//! The core's files in the app's data folder: what outlives a quit. Apps on or off
+//! (`apps.json`), the apps' store (`store.json`), connector secrets (`secrets.json`), the
 //! person's lasting grants (`grants.json`, ADR 0029), set values (`settings.json`, ADR 0031), the log
 //! (`logs/desk.log` and `desk.log.1`, ADR 0031), what each fs.write replaced (`history/`, ADR 0076)
 //! and Eris's memory (`memory/`, ADR 0095).
@@ -10,7 +10,7 @@ use desk_core::Core;
 
 /// `core` keeping its files in `data`.
 pub fn open(core: Core, data: &Path) -> Core {
-    core.with_plugin_store(data.join("plugins.json"))
+    core.with_app_store(data.join("apps.json"))
         .with_store_file(data.join("store.json"))
         .with_secrets_file(data.join("secrets.json"))
         .with_grant_file(data.join("grants.json"))

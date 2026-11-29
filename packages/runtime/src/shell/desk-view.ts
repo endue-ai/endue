@@ -3,8 +3,8 @@
  * and every window, those of the desktop in front first (front to back), then those out of the canvas
  * in OS windows of their own (issue 235), then the drawer's, then the other desktops' in their order, each where it is on screen (when its desktop is in front) in whole
  * CSS pixels, its place in its desktop's stacking order, how it is placed, whether it is pinned, has
- * the focus or waits in the drawer, the desktop it is on and the panes it shows with the plugin that
- * draws each, whether that plugin's frame sleeps (ADR 0134) and whether it stopped answering (#39);
+ * the focus or waits in the drawer, the desktop it is on and the panes it shows with the app that
+ * draws each, whether that app's frame sleeps (ADR 0134) and whether it stopped answering (#39);
  * the desktops with their pans, the current one marked; the windows closed recently; and what the
  * person can do, in short. The window manager answers the windows and desktops (crates/desk-wm
  * `Desk::snapshot_seen`, #83) with the titles of the shell's own views and the frames' states the
@@ -29,7 +29,7 @@ type Seen = Titled & {
   runtime?: { frames?: Pick<FrameResponses, "state"> & Partial<Pick<FrameResponses, "asleep">> };
 };
 
-/** The titles of every pane of the shell's own on the desk, and how each plugin's frame is doing. */
+/** The titles of every pane of the shell's own on the desk, and how each app's frame is doing. */
 export function toldOf(ctx: Seen): Told {
   const s = ctx.store.get();
   const titles: Told["titles"] = {};
@@ -39,7 +39,7 @@ export function toldOf(ctx: Seen): Told {
   ];
   for (const p of windows) {
     for (const leaf of tabsOf(p)) {
-      if (!leaf.view.startsWith("plugin:") && !(leaf.view in titles))
+      if (!leaf.view.startsWith("app:") && !(leaf.view in titles))
         titles[leaf.view] = surfaceTitle(ctx, leaf.view);
     }
   }
@@ -73,12 +73,12 @@ export function defineDeskView(ctx: ShellCtx): () => void {
   const offs = [
     ctx.runtime.commands.define("desk.windows.list", {
       title: () => ctx.tr("cmdWindowsList"),
-      keywords: ["windows", "plugins", "open", "창", "목록"],
+      keywords: ["windows", "apps", "open", "창", "목록"],
       owner: "desk.display",
       run: () => deskSnapshot(ctx),
       agent: {
         description:
-          "What the person sees on the desk now: the screen size and every window, those of the desktop in front first (the focused one first), then those popped out of the canvas into OS windows (out: the OS window's frame in points; x, y, w, h where it docks back; desk.windows.dock brings it back), then those put away in the drawer, then those of the other desktops with the desktop each is on; each with where it is in whole CSS pixels, its place in its desktop's stacking (z, higher in front), how it is placed (state: normal, floating, snapped to a half or quarter, filled; fill names the part), whether it is pinned, and the panes it shows with the plugin that draws each, whether its frame sleeps (asleep) and whether it stopped answering (responsiveness: late or stopped, as desk.frames.wait, stop and reload act on). Also the desktops (the current one marked, each with its canvas pan), the windows closed lately and a summary of what the person can do. Look again after opening or moving something.",
+          "What the person sees on the desk now: the screen size and every window, those of the desktop in front first (the focused one first), then those popped out of the canvas into OS windows (out: the OS window's frame in points; x, y, w, h where it docks back; desk.windows.dock brings it back), then those put away in the drawer, then those of the other desktops with the desktop each is on; each with where it is in whole CSS pixels, its place in its desktop's stacking (z, higher in front), how it is placed (state: normal, floating, snapped to a half or quarter, filled; fill names the part), whether it is pinned, and the panes it shows with the app that draws each, whether its frame sleeps (asleep) and whether it stopped answering (responsiveness: late or stopped, as desk.frames.wait, stop and reload act on). Also the desktops (the current one marked, each with its canvas pan), the windows closed lately and a summary of what the person can do. Look again after opening or moving something.",
         readOnly: true,
       },
     }),

@@ -1,5 +1,5 @@
 //! A Wasm connector's `net.fetch`, `settings.*` and `log.*` reach the core's bridge handlers as the
-//! plugin, under its own grants (#589): a fetch goes out inside the person's `net:fetch` grant and is
+//! app, under its own grants (#589): a fetch goes out inside the person's `net:fetch` grant and is
 //! refused outside it, its settings round-trip, and its log lines land in its own channel. Each
 //! connector is component WAT (`connectors_wasm_imports/component.rs`) synced on an explicit tick;
 //! every server is an in-process listener on 127.0.0.1, never the network.
@@ -21,9 +21,9 @@ use serde_json::{Value, json};
 const CONNECTOR: &str = "example.imports-connector";
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Install a connector plugin whose `sync` runs `steps`, declaring `permissions` in its manifest.
+/// Install a connector app whose `sync` runs `steps`, declaring `permissions` in its manifest.
 fn install(desk: &Desk, steps: &[Step], permissions: Value) {
-    let dir = desk.home.join("plugins/imports-connector");
+    let dir = desk.home.join("apps/imports-connector");
     fs::create_dir_all(&dir).unwrap();
     fs::write(dir.join("connector.wasm"), component::connector(steps)).unwrap();
     let manifest = json!({
@@ -40,8 +40,8 @@ fn install(desk: &Desk, steps: &[Step], permissions: Value) {
             "sync": { "mode": "pull", "intervalSeconds": 300 }
         }
     });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    desk.core.install_plugin(&dir, false);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    desk.core.install_app(&dir, false);
 }
 
 /// Connect the connector's default instance and run its first sync: its status after it.

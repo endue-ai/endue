@@ -10,14 +10,14 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 
-use desk_bridge::{BridgeError, ErrorCode, PluginStatus};
+use desk_bridge::{AppStatus, BridgeError, ErrorCode};
 use desk_core::{Core, Delivery};
 use desk_sys::audio::fake::FakeInput;
 use desk_sys::audio::{Authorization, InputDevice};
 use desk_sys::speech::fake::FakeRecogniser;
 use desk_sys::{Error, ErrorCode as SysCode};
 use serde_json::{Value, json};
-use support::{Seen, call, drain, grant, home, plugin_manage, roots, set_enabled, wait_for};
+use support::{Seen, app_manage, call, drain, grant, home, roots, set_enabled, wait_for};
 
 const MIC: &str = "fake:mic";
 const HELLO: &str = "example.hello";
@@ -40,7 +40,7 @@ fn fake_mic() -> FakeInput {
 }
 
 fn install(core: &Core, home: &Path, id: &str) {
-    let dir = home.join("plugins").join(id);
+    let dir = home.join("apps").join(id);
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>hello</p>").unwrap();
     let manifest = json!({
@@ -48,9 +48,9 @@ fn install(core: &Core, home: &Path, id: &str) {
         "surfaces": [{ "id": "main", "placement": "center" }],
         "permissions": [{ "permission": "audio:capture" }, { "permission": "ui:surface" }],
     });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    let info = core.install_plugin(&dir, false);
-    assert_eq!(info.status, PluginStatus::Ready, "{:?}", info.error);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    let info = core.install_app(&dir, false);
+    assert_eq!(info.status, AppStatus::Ready, "{:?}", info.error);
 }
 
 fn core_with(input: &Arc<FakeInput>, words: Option<&Arc<FakeRecogniser>>) -> Core {
@@ -189,14 +189,14 @@ fn stopping_a_capture_ends_its_recogniser() {
         check(&core, &deliveries, &capture, reason);
     }
 
-    // The plugin stops.
+    // The app stops.
     let input = Arc::new(fake_mic());
     let core = core_with(&input, Some(&words));
-    grant(&core, "desk", plugin_manage());
+    grant(&core, "desk", app_manage());
     let deliveries = core.events().subscribe_addressed();
     let capture = start(&core, "en").unwrap();
     set_enabled(&core, HELLO, false);
-    check(&core, &deliveries, &capture, "plugin_stopped");
+    check(&core, &deliveries, &capture, "app_stopped");
 
     // Its grant goes.
     let input = Arc::new(fake_mic());
@@ -217,7 +217,7 @@ fn stopping_a_capture_ends_its_recogniser() {
     let deliveries = core.events().subscribe_addressed();
     let capture = start(&core, "en").unwrap();
     core.caller_left(HELLO);
-    check(&core, &deliveries, &capture, "plugin_stopped");
+    check(&core, &deliveries, &capture, "app_stopped");
 
     // The device fails.
     let input = Arc::new(fake_mic());

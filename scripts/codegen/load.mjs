@@ -48,11 +48,11 @@ export function brainBundle(openapi) {
 }
 
 /**
- * The plugin manifest and the integration specs it references (permissions name item kinds, view
- * plugins carry views, connector plugins their connector block), which reference it back: one set.
+ * The app manifest and the integration specs it references (permissions name item kinds, view
+ * apps carry views, connector apps their connector block), which reference it back: one set.
  */
-export const PLUGIN_FOLDERS = [
-  "plugin/v0",
+export const APP_FOLDERS = [
+  "app/v0",
   "item/v0",
   "view/v0",
   "connector/v0",
@@ -63,16 +63,16 @@ export const PLUGIN_FOLDERS = [
 
 /** Every spec document, keyed by spec name: each set holds what its vectors need to resolve. */
 export function loadAll(root = ROOT) {
-  const plugin = PLUGIN_FOLDERS.flatMap((folder) => loadSchemas(root, folder));
-  const init = [...plugin, ...loadSchemas(root, "init/v0")];
+  const app = APP_FOLDERS.flatMap((folder) => loadSchemas(root, folder));
+  const init = [...app, ...loadSchemas(root, "init/v0")];
   return {
     bridge: [...init, ...loadSchemas(root, "bridge/v0")],
-    plugin,
-    item: plugin,
-    view: plugin,
-    connector: plugin,
-    memory: plugin,
-    market: plugin,
+    app,
+    item: app,
+    view: app,
+    connector: app,
+    memory: app,
+    market: app,
     init,
     update: loadSchemas(root, "update/v0"),
     surface: loadSchemas(root, "surface/v0"),

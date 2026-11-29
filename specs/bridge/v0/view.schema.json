@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/view.schema.json",
   "title": "endue bridge v0: view",
-  "description": "The views on this desk: the person's, the YAML files in ~/.desk/views, which can be listed, read, saved and removed, and the enabled view plugins', which can be listed and read but neither saved nor removed. A person's file holds an item view (ADR 0032) or a universal view (ADR 0087, ADR 0102). A person's file shadows a plugin's view of its id. A saved view is checked like one installed from a plugin. Every call needs view:manage.",
+  "description": "The views on this desk: the person's, the YAML files in ~/.desk/views, which can be listed, read, saved and removed, and the enabled view apps', which can be listed and read but neither saved nor removed. A person's file holds an item view (ADR 0032) or a universal view (ADR 0087, ADR 0102). A person's file shadows an app's view of its id. A saved view is checked like one installed from an app. Every call needs view:manage.",
   "$defs": {
     "ViewSource": {
-      "description": "Where a view comes from: plugin, an enabled view plugin's inline view or one of its view files, read-only; file, the person's file in ~/.desk/views.",
+      "description": "Where a view comes from: app, an enabled view app's inline view or one of its view files, read-only; file, the person's file in ~/.desk/views.",
       "type": "string",
-      "enum": ["plugin", "file"]
+      "enum": ["app", "file"]
     },
     "AnyView": {
       "description": "A view in either language: an item view of specs/view/v0 (layouts of components over the desk's items, ADR 0032; deprecated, ADR 0103), a universal view (one presentation of entries from any source, ADR 0087) or a page of universal views. One saved in ~/.desk/views must have its id.",
@@ -18,11 +18,11 @@
       ]
     },
     "ViewSummary": {
-      "description": "A view as view.list returns it: where it comes from and, for a plugin's view, the plugin. An item view has a version; a universal view has its type instead and a page its number of sections, and either's title is its id when it has none.",
+      "description": "A view as view.list returns it: where it comes from and, for an app's view, the app. An item view has a version; a universal view has its type instead and a page its number of sections, and either's title is its id when it has none.",
       "type": "object",
       "properties": {
         "id": { "$ref": "../../view/v0/view.schema.json#/$defs/ViewId" },
-        "version": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/Version" },
+        "version": { "$ref": "../../app/v0/app.schema.json#/$defs/Version" },
         "title": { "$ref": "../../view/v0/view.schema.json#/$defs/Template" },
         "description": { "type": "string" },
         "type": {
@@ -35,15 +35,15 @@
           "minimum": 1
         },
         "source": { "$ref": "#/$defs/ViewSource" },
-        "plugin": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" }
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" }
       },
       "required": ["id", "title", "source"],
       "additionalProperties": false,
       "allOf": [
         {
-          "if": { "properties": { "source": { "const": "plugin" } } },
-          "then": { "properties": { "plugin": true }, "required": ["plugin"] },
-          "else": { "properties": { "plugin": false } }
+          "if": { "properties": { "source": { "const": "app" } } },
+          "then": { "properties": { "app": true }, "required": ["app"] },
+          "else": { "properties": { "app": false } }
         },
         {
           "if": {
@@ -64,7 +64,7 @@
       ]
     },
     "ViewListRequest": {
-      "description": "List the views: the person's and the enabled view plugins', one per id.",
+      "description": "List the views: the person's and the enabled view apps', one per id.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
@@ -78,7 +78,7 @@
       "description": "Parameters of view.list.",
       "type": "object",
       "properties": {
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ViewManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ViewManagePermission" }
       },
       "required": ["scope"],
       "additionalProperties": false
@@ -93,7 +93,7 @@
       "additionalProperties": false
     },
     "ViewGetRequest": {
-      "description": "Read one view whole, the person's or a plugin's.",
+      "description": "Read one view whole, the person's or an app's.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
@@ -108,31 +108,31 @@
       "type": "object",
       "properties": {
         "id": { "$ref": "../../view/v0/view.schema.json#/$defs/ViewId" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ViewManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ViewManagePermission" }
       },
       "required": ["id", "scope"],
       "additionalProperties": false
     },
     "ViewGetResult": {
-      "description": "Result of view.get: the view, where it comes from and, for a plugin's view, the plugin.",
+      "description": "Result of view.get: the view, where it comes from and, for an app's view, the app.",
       "type": "object",
       "properties": {
         "view": { "$ref": "#/$defs/AnyView" },
         "source": { "$ref": "#/$defs/ViewSource" },
-        "plugin": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" }
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" }
       },
       "required": ["view", "source"],
       "additionalProperties": false,
       "allOf": [
         {
-          "if": { "properties": { "source": { "const": "plugin" } } },
-          "then": { "properties": { "plugin": true }, "required": ["plugin"] },
-          "else": { "properties": { "plugin": false } }
+          "if": { "properties": { "source": { "const": "app" } } },
+          "then": { "properties": { "app": true }, "required": ["app"] },
+          "else": { "properties": { "app": false } }
         }
       ]
     },
     "ViewSaveRequest": {
-      "description": "Save one of the person's views, new or replacing the one with its id. A plugin's view is not saved: an id an enabled view plugin provides is saved only over the person's file of that id.",
+      "description": "Save one of the person's views, new or replacing the one with its id. An app's view is not saved: an id an enabled view app provides is saved only over the person's file of that id.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
@@ -147,7 +147,7 @@
       "type": "object",
       "properties": {
         "view": { "$ref": "#/$defs/AnyView" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ViewManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ViewManagePermission" }
       },
       "required": ["view", "scope"],
       "additionalProperties": false
@@ -159,7 +159,7 @@
       "additionalProperties": false
     },
     "ViewRemoveRequest": {
-      "description": "Remove one of the person's views. A plugin's view is not removed.",
+      "description": "Remove one of the person's views. An app's view is not removed.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
@@ -174,7 +174,7 @@
       "type": "object",
       "properties": {
         "id": { "$ref": "../../view/v0/view.schema.json#/$defs/ViewId" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ViewManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ViewManagePermission" }
       },
       "required": ["id", "scope"],
       "additionalProperties": false

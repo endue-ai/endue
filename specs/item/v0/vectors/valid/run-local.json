@@ -1,6 +1,6 @@
 {
   "target": "Item",
-  "description": "a run the local-agents plugin reports for Claude Code",
+  "description": "a run the local-agents app reports for Claude Code",
   "instance": {
     "id": "r12",
     "source": { "connector": "endue.local-agents", "instance": "default" },

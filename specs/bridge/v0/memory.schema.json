@@ -39,7 +39,7 @@
           "maxLength": 200
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/MemoryReadPermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/MemoryReadPermission"
         }
       },
       "required": ["scope"],
@@ -89,7 +89,7 @@
           "$ref": "../../memory/v0/memory.schema.json#/$defs/MemoryId"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/MemoryReadPermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/MemoryReadPermission"
         }
       },
       "required": ["id", "scope"],
@@ -144,7 +144,7 @@
           "uniqueItems": true
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/MemoryWritePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/MemoryWritePermission"
         }
       },
       "required": ["text", "scope"],
@@ -196,7 +196,7 @@
           "$ref": "../../memory/v0/memory.schema.json#/$defs/MemoryId"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/MemoryWritePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/MemoryWritePermission"
         }
       },
       "required": ["id", "scope"],
@@ -213,7 +213,7 @@
           "$ref": "../../memory/v0/memory.schema.json#/$defs/MemoryKind"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/MemoryWritePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/MemoryWritePermission"
         }
       },
       "required": ["all", "scope"],
@@ -267,7 +267,7 @@
           "maximum": 100
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/MemoryReadPermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/MemoryReadPermission"
         }
       },
       "required": ["query", "scope"],

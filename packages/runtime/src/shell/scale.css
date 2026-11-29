@@ -1,7 +1,7 @@
 /*
  * The shell's scale, read from the design tokens (@endue-ai/ui tokens.css, --desk-*) under the names
- * the shell's sheets use, so the shell and every plugin page measure alike. Colours are theme tokens
- * too (desk.theme, with the shell's own from plugins/shell). Only the layers, the heading metrics
+ * the shell's sheets use, so the shell and every app page measure alike. Colours are theme tokens
+ * too (desk.theme, with the shell's own from apps/shell). Only the layers, the heading metrics
  * and the floating bars' shape are the shell's alone, the shape worked out from the tokens.
  */
 
@@ -106,7 +106,7 @@
 }
 
 /* desk.theme sets data-motion from desk.theme.motion (or the OS when it says "system"); the runtime
-   also zeroes the --desk-motion-* tokens then, so plugin frames stop too. */
+   also zeroes the --desk-motion-* tokens then, so app frames stop too. */
 [data-motion="reduce"] {
   --motion-fast: 0ms;
   --motion-base: 0ms;

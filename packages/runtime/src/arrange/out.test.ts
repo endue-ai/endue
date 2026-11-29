@@ -1,5 +1,5 @@
 // desk.windows.pop-out and desk.windows.dock (issue 235) on the bridge stub's core over desk-wm as
-// WebAssembly: a window of one plugin leaves the canvas and comes back to its place, the window in
+// WebAssembly: a window of one app leaves the canvas and comes back to its place, the window in
 // use when none is named; a split window, one on another desktop and a dock of a window not out
 // are refused with the desk's words.
 import { BridgeClient, browserStub, stubCommands } from "@endue-ai/bridge";
@@ -18,7 +18,7 @@ const epoch = Date.parse("2026-11-14T09:00:00.000Z");
 
 const at = (id: string, x: number, y: number, more: Partial<SurfacePlacement> = {}) => ({
   id,
-  plugin: `endue.${id}`,
+  app: `endue.${id}`,
   x,
   y,
   w: 400,
@@ -45,7 +45,7 @@ async function desk() {
     dir: "row" as const,
     ratio: 0.5,
     a: { kind: "view" as const, id: "p1", view: "notes" },
-    b: { kind: "view" as const, id: "p2", view: "plugin:endue.mail" },
+    b: { kind: "view" as const, id: "p2", view: "app:endue.mail" },
   };
   await wm.edit([
     place("1", at("notes", 300, 200)),
@@ -54,18 +54,18 @@ async function desk() {
     { op: "focus", window: "notes" },
   ]);
   const asked: string[] = [];
-  const mayGo = (why: string, what: { plugins: string[] }) => {
-    asked.push(`${why} ${what.plugins.join(",")}`);
+  const mayGo = (why: string, what: { apps: string[] }) => {
+    asked.push(`${why} ${what.apps.join(",")}`);
     return Promise.resolve(true);
   };
-  // What each plugin kept before its window moved, and whether the window was out by then.
+  // What each app kept before its window moved, and whether the window was out by then.
   const kept: string[] = [];
-  const keep = (plugin: string) => {
+  const keep = (app: string) => {
     const out = [...outIds(store.get())].length > 0;
-    kept.push(`${plugin} ${out ? "out" : "on the canvas"}`);
+    kept.push(`${app} ${out ? "out" : "on the canvas"}`);
     return Promise.resolve();
   };
-  const runtime = { commands, buffers: { mayGo }, shortcuts: { focused: null }, plugins: { keep } };
+  const runtime = { commands, buffers: { mayGo }, shortcuts: { focused: null }, apps: { keep } };
   const ctx = { store, wm, runtime } as unknown as Ctx;
   defineOutCommands(ctx);
   defineArrangeCommands(ctx);
@@ -76,7 +76,7 @@ async function desk() {
 const here = (store: Store) => windowsOf(store.get()).map((p) => p.id);
 
 describe("desk.windows.pop-out and desk.windows.dock", () => {
-  it("take a window of one plugin off the canvas and back to its place", async () => {
+  it("take a window of one app off the canvas and back to its place", async () => {
     const { commands, store, kept } = await desk();
     expect(poppable(store.get(), "notes")).toBe(true);
     expect(await commands.run(POP_OUT, {})).toEqual({ window: "notes" });
@@ -89,39 +89,39 @@ describe("desk.windows.pop-out and desk.windows.dock", () => {
     const back = windowsOf(store.get()).find((p) => p.id === "notes");
     expect([back?.x, back?.y, back?.out]).toEqual([300, 200, undefined]);
     expect(store.get().focused).toBe("notes");
-    // Its page loads again each time: the plugin kept its state first, before the window moved.
+    // Its page loads again each time: the app kept its state first, before the window moved.
     expect(kept).toEqual(["endue.notes on the canvas", "endue.notes out"]);
   });
 
-  it("take a window of tabs out with the tab it shows, whatever its plugin", async () => {
+  it("take a window of tabs out with the tab it shows, whatever its app", async () => {
     const { commands, store, kept, wm } = await desk();
     const tabs = [
-      { id: "p1", view: "plugin:endue.terminal" },
-      { id: "p2", view: "plugin:endue.terminal@2" },
+      { id: "p1", view: "app:endue.terminal" },
+      { id: "p2", view: "app:endue.terminal@2" },
     ];
     await wm.edit([
       { op: "adopt", id: "endue.terminal", title: "Terminal" },
       { op: "adopt", id: "endue.terminal@2", title: "Terminal" },
-      place("1", at("terminal", 100, 500, { plugin: "endue.terminal", tabs, tab: "p2" })),
+      place("1", at("terminal", 100, 500, { app: "endue.terminal", tabs, tab: "p2" })),
       { op: "focus", window: "terminal", tab: "p2" },
     ]);
     expect(poppable(store.get(), "terminal")).toBe(true);
     expect(await commands.run(POP_OUT, { window: "terminal" })).toEqual({ window: "terminal" });
     const out = store.get().wm.layouts["1"]?.surfaces.find((p) => p.id === "terminal");
-    expect(out?.tabs?.map((t) => t.view)).toEqual(["plugin:endue.terminal@2"]);
+    expect(out?.tabs?.map((t) => t.view)).toEqual(["app:endue.terminal@2"]);
     // Its other tab stays where the window was, in a window of its own.
     const left = windowsOf(store.get()).filter((p) => p.id !== "notes" && p.id !== "split");
     expect(left.map((p) => [p.tabs?.map((t) => t.view), p.x, p.y])).toEqual([
-      [["plugin:endue.terminal"], 100, 500],
+      [["app:endue.terminal"], 100, 500],
     ]);
-    // The page that moves is the tab's: its plugin kept its state first.
+    // The page that moves is the tab's: its app kept its state first.
     expect(kept).toEqual(["endue.terminal@2 on the canvas"]);
   });
 
   it("refuse a window of the desk's own view, one on another desktop and a dock of one not out", async () => {
     const { commands, store } = await desk();
     expect(poppable(store.get(), "split")).toBe(false);
-    await expect(commands.run(POP_OUT, { window: "split" })).rejects.toThrow(/shows a plugin/);
+    await expect(commands.run(POP_OUT, { window: "split" })).rejects.toThrow(/shows an app/);
     await expect(commands.run(POP_OUT, { window: "tomorrow" })).rejects.toThrow(
       /not on this desktop/,
     );
@@ -153,15 +153,15 @@ describe("desk.windows.pop-out and desk.windows.dock", () => {
     expect(here(store)).not.toContain("notes");
   });
 
-  it("shows a plugin whose window is out where it is, and opens no window for it (issue 239)", async () => {
-    // What desk.display.show, desk.plugins.open, desk.files.* and desk.buffers.show ask of the
-    // window manager for a plugin's window (`showPlugin`, shell/windows.ts).
+  it("shows an app whose window is out where it is, and opens no window for it (issue 239)", async () => {
+    // What desk.display.show, desk.apps.open, desk.files.* and desk.buffers.show ask of the
+    // window manager for an app's window (`showApp`, shell/windows.ts).
     const { commands, store, wm } = await desk();
     await wm.edit([{ op: "adopt", id: "endue.notes", title: "Notes" }]);
     await commands.run(POP_OUT, { window: "notes" });
     await commands.run(FOCUS, { window: "split" });
     const before = here(store);
-    await wm.edit([{ op: "show-plugin", id: "endue.notes" }]);
+    await wm.edit([{ op: "show-app", id: "endue.notes" }]);
     expect(store.get().focused).toBe("notes");
     expect(here(store)).toEqual(before);
     expect([...outIds(store.get())]).toEqual(["notes"]);

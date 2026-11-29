@@ -33,11 +33,11 @@ fn x(name: &str, cat: &str, ts: u64, dur: u64) -> Value {
 fn trace() -> PathBuf {
     let events = json!({ "traceEvents": [
         x("core init", "core", 5_000, 20_000),
-        x("plugin registry", "core", 25_000, 70_000),
-        x("mount endue.notes", "plugin", 300_000, 180_000),
-        x("mount endue.sheets", "plugin", 310_000, 140_000),
+        x("app registry", "core", 25_000, 70_000),
+        x("mount endue.notes", "app", 300_000, 180_000),
+        x("mount endue.sheets", "app", 310_000, 140_000),
         x("session restore", "runtime", 500_000, 90_000),
-        x("plugin list", "runtime", 280_000, 10_000),
+        x("app list", "runtime", 280_000, 10_000),
         x("first interactive frame", "runtime", 610_000, 30_000),
         { "name": "ready line", "ph": "i", "s": "p", "ts": 612_000, "pid": 1, "tid": 1 },
     ]});
@@ -71,10 +71,10 @@ fn doctor_trace_prints_phases_totals_and_the_five_longest() {
     ] {
         assert!(text.contains(part), "{part:?} in:\n{text}");
     }
-    // Longest first: the notes mount leads; plugin list (10 ms) is not among the five.
+    // Longest first: the notes mount leads; app list (10 ms) is not among the five.
     let longest = &text[text.find("five longest").unwrap()..];
     assert!(longest.find("mount endue.notes") < longest.find("mount endue.sheets"));
-    assert!(!longest.contains("plugin list"), "{longest}");
+    assert!(!longest.contains("app list"), "{longest}");
     let _ = std::fs::remove_file(path);
 }
 
@@ -132,7 +132,7 @@ fn desk_home(tag: &str) -> (PathBuf, PathBuf) {
     std::fs::create_dir_all(&data).unwrap();
     std::fs::write(home.join(".desk/init.yaml"), "profile: morning\n").unwrap();
     std::fs::write(home.join(".desk/profiles/quiet.yaml"), "name: Quiet\n").unwrap();
-    std::fs::write(home.join(".desk/plugins.lock"), "version: 0\nplugins: []\n").unwrap();
+    std::fs::write(home.join(".desk/apps.lock"), "version: 0\napps: []\n").unwrap();
     std::fs::write(data.join("store.json"), "{}").unwrap();
     (home, data)
 }
@@ -179,7 +179,7 @@ fn doctor_lists_every_desk_and_data_file() {
         rows,
         [
             ("init.yaml".to_owned(), "person", "17", "valid"),
-            ("plugins.lock".to_owned(), "desk", "23", "valid"),
+            ("apps.lock".to_owned(), "desk", "23", "valid"),
             ("profiles/quiet.yaml".to_owned(), "person", "12", "valid"),
             ("store.json".to_owned(), "desk", "2", "valid"),
         ]

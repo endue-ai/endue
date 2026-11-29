@@ -1,7 +1,7 @@
 //! Changes: a `cli` connection subscribes to `cmd.changed` (the core addresses it to a command's
 //! provider, and the socket gives an event only to whom it is for, ADR 0262) and hears
-//! `plugin.changed` as a plugin:manage holder; a command registered, updated or removed
-//! or a plugin installed, changed or removed tells the client its lists changed, once per burst:
+//! `app.changed` as an app:manage holder; a command registered, updated or removed
+//! or an app installed, changed or removed tells the client its lists changed, once per burst:
 //! `notifications/tools/list_changed` when commands have tools of their own, and
 //! `notifications/resources/list_changed`. The desk starting or stopping is a change too; while it is
 //! down the watch tries again every two seconds. Nothing is sent before the client is initialized.
@@ -19,7 +19,7 @@ use crate::desk::Desk;
 use crate::rpc::{Out, notification};
 
 const RETRY: Duration = Duration::from_secs(2);
-/// How long a burst of changes (a plugin registering its commands) may pause and still be one.
+/// How long a burst of changes (an app registering its commands) may pause and still be one.
 const BURST: Duration = Duration::from_millis(150);
 
 #[derive(Clone, Copy, Default)]
@@ -79,7 +79,7 @@ fn listen(desk: &Desk, changes: &Sender<Change>, stop: &AtomicBool) {
                     tools: true,
                     resources: false,
                 },
-                BridgeEvent::PluginChanged(_) => EVERYTHING,
+                BridgeEvent::AppChanged(_) => EVERYTHING,
                 _ => continue,
             };
             if stop.load(Ordering::SeqCst) || changes.send(change).is_err() {

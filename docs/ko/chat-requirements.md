@@ -2,29 +2,29 @@
 
 2026-11-04 · Team endue
 
-> Slack · Discord · Microsoft Teams · Telegram · Matrix · IRC 같은 여러 채팅 서비스를 *하나의 인터페이스* 에서 읽고, 답하고, 정리하기 위한 문서입니다. 채팅 표면은 UI 플러그인 **`endue.chat`**(`plugins/chat`)이 맡고, 채팅을 *가져오는* 일은 서비스마다의 커넥터 플러그인(ADR 0032, `specs/connector/v0`)이 맡습니다. 한눈에 보는 대시보드는 데이터만 있는 뷰 플러그인 **`endue.chat-digest`**(`plugins/chat-digest`)를 `desk.views` 가 그립니다. 요구사항 한 줄이 Task 이슈 하나의 요구사항 칸이 됩니다. 코드와 어긋나면 이 문서를 고치고, 되돌리기 어려운 갈림길은 ADR 로 남깁니다.
+> Slack · Discord · Microsoft Teams · Telegram · Matrix · IRC 같은 여러 채팅 서비스를 *하나의 인터페이스* 에서 읽고, 답하고, 정리하기 위한 문서입니다. 채팅 표면은 UI 앱 **`endue.chat`**(`apps/chat`)이 맡고, 채팅을 *가져오는* 일은 서비스마다의 커넥터 앱(ADR 0032, `specs/connector/v0`)이 맡습니다. 한눈에 보는 대시보드는 데이터만 있는 뷰 앱 **`endue.chat-digest`**(`apps/chat-digest`)를 `desk.views` 가 그립니다. 요구사항 한 줄이 Task 이슈 하나의 요구사항 칸이 됩니다. 코드와 어긋나면 이 문서를 고치고, 되돌리기 어려운 갈림길은 ADR 로 남깁니다.
 
-채팅 플러그인은 메일 플러그인(`docs/ko/mail-requirements.md`)과 같은 길을 갑니다. 색인의 `message` 항목을 `data.query` · `data.subscribe` 로 *읽기만* 하고(권한 `data:read`), 보내기 · 반응 · 읽음 · 고치기 · 지우기는 커넥터가 제공하는 커맨드(`<커넥터>.chat.send` · `.chat.react` · `.chat.read` · `.chat.edit` · `.chat.delete`)를 `cmd.invoke` 로 부릅니다. 그래서 어떤 서비스의 커넥터를 꽂아도 채팅 화면은 같고, 서비스가 늘어도 화면을 고치지 않습니다.
+채팅 앱은 메일 앱(`docs/ko/mail-requirements.md`)과 같은 길을 갑니다. 색인의 `message` 항목을 `data.query` · `data.subscribe` 로 *읽기만* 하고(권한 `data:read`), 보내기 · 반응 · 읽음 · 고치기 · 지우기는 커넥터가 제공하는 커맨드(`<커넥터>.chat.send` · `.chat.react` · `.chat.read` · `.chat.edit` · `.chat.delete`)를 `cmd.invoke` 로 부릅니다. 그래서 어떤 서비스의 커넥터를 꽂아도 채팅 화면은 같고, 서비스가 늘어도 화면을 고치지 않습니다.
 
 ## 목표를 이루는 데 필요한 것 (리스트업)
 
 | # | 필요한 것 | 어디서 | 이번 PR |
 | --- | --- | --- | --- |
-| 1 | 여러 서비스의 메시지를 담는 *한 모델*: `message` 항목 + 채팅 프로필(`raw.channel` 등, 아래 §채팅 프로필) | 이 문서, `plugins/chat/README.md` | 있음 |
-| 2 | 서비스와 상관없는 *한 행동 규약*: `<커넥터>.chat.{send,react,read,edit,delete}` | 이 문서, `plugins/chat/ui/actions.js` | 있음 |
-| 3 | 통합 채팅 UI 플러그인 `endue.chat`: 서비스 · 워크스페이스 · 대화 탐색, 읽기, 쓰기, 스레드, 반응 | `plugins/chat` | 있음 |
-| 4 | 다양한 뷰: 대화(Conversation) · 받은 메시지(Inbox) · 타임라인(Timeline) · 칼럼(Columns), 스마트 필터 5개, 밀도 2개 | `plugins/chat` | 있음 |
-| 5 | 한눈에 보는 대시보드 뷰(데이터만): 안 읽은 수 · 멘션 · DM · 최근 대화 | `plugins/chat-digest` | 있음 |
-| 6 | 메일과 채팅의 분리: 메일함은 `raw.channel` 이 있는 항목을 보이지 않는다 | `plugins/mail/ui/model.js` | 있음 |
-| 7 | 키보드 · 팔레트 · Eris · 에이전트가 같은 커맨드 19개로 움직이고, 팔레트에서 대화를 바로 찾는다(팔레트 제공자) | `plugins/chat/plugin.json` | 있음 |
-| 8 | 서비스별 커넥터(Slack Web API, Discord REST, ...) | 커넥터 플러그인 | 없음 — §명세에 필요한 것의 비밀 주입이 먼저 |
+| 1 | 여러 서비스의 메시지를 담는 *한 모델*: `message` 항목 + 채팅 프로필(`raw.channel` 등, 아래 §채팅 프로필) | 이 문서, `apps/chat/README.md` | 있음 |
+| 2 | 서비스와 상관없는 *한 행동 규약*: `<커넥터>.chat.{send,react,read,edit,delete}` | 이 문서, `apps/chat/ui/actions.js` | 있음 |
+| 3 | 통합 채팅 UI 앱 `endue.chat`: 서비스 · 워크스페이스 · 대화 탐색, 읽기, 쓰기, 스레드, 반응 | `apps/chat` | 있음 |
+| 4 | 다양한 뷰: 대화(Conversation) · 받은 메시지(Inbox) · 타임라인(Timeline) · 칼럼(Columns), 스마트 필터 5개, 밀도 2개 | `apps/chat` | 있음 |
+| 5 | 한눈에 보는 대시보드 뷰(데이터만): 안 읽은 수 · 멘션 · DM · 최근 대화 | `apps/chat-digest` | 있음 |
+| 6 | 메일과 채팅의 분리: 메일함은 `raw.channel` 이 있는 항목을 보이지 않는다 | `apps/mail/ui/model.js` | 있음 |
+| 7 | 키보드 · 팔레트 · Eris · 에이전트가 같은 커맨드 19개로 움직이고, 팔레트에서 대화를 바로 찾는다(팔레트 제공자) | `apps/chat/app.json` | 있음 |
+| 8 | 서비스별 커넥터(Slack Web API, Discord REST, ...) | 커넥터 앱 | 없음 — §명세에 필요한 것의 비밀 주입이 먼저 |
 | 9 | 실시간 푸시(Slack Events · Socket Mode, Discord Gateway) | 커넥터 + 호스트 | 없음 — `net.fetch` 는 HTTP 만, 웹소켓 없음 |
 
 ## 결정
 
 | 갈림길 | 결정 | 이유 |
 | --- | --- | --- |
-| 채팅을 누가 가져오는가 | 커넥터 플러그인. 채팅 플러그인은 색인의 `message` 항목만 읽는다 | ADR 0032 의 한 모델 · 한 색인. 서비스 토큰은 코어만 쥔다(`instanceSettings.secret`) |
+| 채팅을 누가 가져오는가 | 커넥터 앱. 채팅 앱은 색인의 `message` 항목만 읽는다 | ADR 0032 의 한 모델 · 한 색인. 서비스 토큰은 코어만 쥔다(`instanceSettings.secret`) |
 | 채팅 메시지는 어떤 종류인가 | 새 종류를 만들지 않고 `message`. 채팅임은 `raw.channel` 이 있음으로 안다 | ADR 0032 는 다섯 커넥터 전까지 종류 수를 늘리지 않는다. `message` 의 `from` · `receivedAt` · `unread` · `thread` 가 채팅에도 맞다 |
 | 메일과 섞이지 않게 | 메일함 질의마다 `raw.channel exists false`, 채팅 질의마다 `raw.channel exists` | `exists` 는 색인(SQLite)과 스텁이 같은 뜻으로 답한다. 한 조건으로 둘이 깔끔히 갈린다 |
 | 서비스를 어떻게 아는가 | `raw.platform`, 없으면 커넥터 id 의 마디(`acme.slack` → slack), 그것도 없으면 "Chat" | 커넥터 id 만으로도 대부분 맞고, 사내 커넥터는 `raw.platform` 으로 말한다 |
@@ -37,7 +37,7 @@
 | 지우기 | 사람이 누를 땐 팔레트로 한 번 확인. 에이전트가 부르면 ADR 0078 의 승인 대기를 따른다 | 되돌릴 수 없는 행동 |
 | 자리 | 표면 `center` 하나. 스레드 창 · 작성 칸은 같은 표면 안 | 메일과 같은 배치 원칙. `ui:surface` 를 넓히지 않는다 |
 | 상태 | 설정 6개는 settings, 보던 뷰 · 필터 · 대화 · 고정 칼럼 · 임시 글 · 저장한 메시지는 store | 설정은 사람이 바꾸는 값, store 는 작업 상태 |
-| 공개 SDK 만 | 커뮤니티 플러그인과 같은 형식 | 규칙 9 |
+| 공개 SDK 만 | 커뮤니티 앱과 같은 형식 | 규칙 9 |
 
 ## 채팅 프로필 (`message` 항목의 `raw`)
 
@@ -73,7 +73,7 @@
 
 `cmd.list`(자기 패턴 scope)로 커넥터가 제공하는 것만 버튼을 켭니다. 없는 행동은 "acme.slack cannot react: it provides no acme.slack.chat.react." 처럼 문장으로 말합니다.
 
-## 필수 기능 (1단계, `plugins/chat`)
+## 필수 기능 (1단계, `apps/chat`)
 
 1. **탐색**: 서비스 칩(전체 · 서비스별, 안 읽은 수), 스마트 필터 5개(All · Unread · Mentions · Direct · Saved), 워크스페이스별로 묶은 대화 목록(DM 은 따로), 대화마다 안 읽은 수 · 멘션 뱃지 · 고정 표시.
 2. **뷰 4개**: *Conversation*(목록 · 타임라인 · 스레드 창), *Inbox*(안 읽은 대화를 카드로, 멘션 · DM 먼저, 카드에서 바로 답장 · 읽음), *Timeline*(모든 서비스의 메시지를 한 줄기로, 필터 · 검색 적용), *Columns*(고정한 대화를 나란히, 없으면 최근 대화 3개, 칼럼마다 작성 칸). `1` `2` `3` `4` · 도구 막대 · `endue.chat.layout`.
@@ -173,7 +173,7 @@
 | ID | 요구사항 | 현재 | 단계 |
 | --- | --- | --- | --- |
 | CHAT-90 | 모델 · 서식 · 묶기는 순수 함수와 Node 테스트, 흐름은 SDK 테스트 호스트, DOM 은 jsdom | 있음 | 1 |
-| CHAT-91 | `plugin.json` 이 스키마를 통과하고, `cmd:invoke` 패턴이 코드가 부르는 커맨드를 정확히 덮는다 | 있음 | 1 |
+| CHAT-91 | `app.json` 이 스키마를 통과하고, `cmd:invoke` 패턴이 코드가 부르는 커맨드를 정확히 덮는다 | 있음 | 1 |
 | CHAT-92 | 파일 400줄 · README 40줄 이하 | 있음 | 1 |
 | CHAT-93 | 실제 커넥터와의 e2e(Slack · Discord 샌드박스) | 없음 | 2 |
 

@@ -1,4 +1,4 @@
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { browserCore } from "../bridge/core";
 import { PolicyHub } from "../hub";
@@ -11,18 +11,18 @@ const IMAGES = "test.images";
 const NOTES = "test.notes";
 const file = (name: string) => `~/Pictures/${name}`;
 
-const opener = (id: string, pattern: string, instances?: "per-file"): PluginManifest => ({
+const opener = (id: string, pattern: string, instances?: "per-file"): AppManifest => ({
   id,
   kind: "ui",
   version: "0.1.0",
   entry: "ui/index.html",
   surfaces: [{ id: "main", placement: "center", ...(instances ? { instances } : {}) }],
-  contributes: { files: [{ pattern, plugin: id }] },
+  contributes: { files: [{ pattern, app: id }] },
 });
 
 /**
- * desk.files over a per-file image opener and a one-window notes opener, with a plugin host that
- * opens windows as the runtime's does: the first under the plugin id, then `<plugin>@<n>`.
+ * desk.files over a per-file image opener and a one-window notes opener, with an app host that
+ * opens windows as the runtime's does: the first under the app id, then `<app>@<n>`.
  */
 async function desk() {
   const core = browserCore({
@@ -43,10 +43,10 @@ async function desk() {
     return null;
   });
   const unmount = vi.fn((key: string) => {
-    for (const [plugin, keys] of windows) {
+    for (const [app, keys] of windows) {
       const left = keys.filter((k) => k !== key);
-      if (left.length > 0) windows.set(plugin, left);
-      else windows.delete(plugin);
+      if (left.length > 0) windows.set(app, left);
+      else windows.delete(app);
     }
   });
   const surfaces = { show: vi.fn() };
@@ -55,28 +55,28 @@ async function desk() {
     bridge: core.client,
     surfaces,
     request,
-    mounted: (plugin: string) => windows.has(plugin),
-    launch: async (plugin: string) => {
-      if (!windows.has(plugin)) windows.set(plugin, [plugin]);
+    mounted: (app: string) => windows.has(app),
+    launch: async (app: string) => {
+      if (!windows.has(app)) windows.set(app, [app]);
     },
     whenReady: async () => {},
     unmount,
-    instances: (plugin: string) => windows.get(plugin) ?? [],
-    another: (plugin: string) => {
-      const key = `${plugin}@${++used}`;
-      windows.set(plugin, [...(windows.get(plugin) ?? []), key]);
+    instances: (app: string) => windows.get(app) ?? [],
+    another: (app: string) => {
+      const key = `${app}@${++used}`;
+      windows.set(app, [...(windows.get(app) ?? []), key]);
       return key;
     },
-    inUse: (plugin: string) => windows.get(plugin)?.at(-1),
+    inUse: (app: string) => windows.get(app)?.at(-1),
   } as unknown as DeskContext;
   const buffers = installBuffers(ctx, { focus: vi.fn() });
   installFiles(ctx, buffers, vi.fn());
-  hub.apply(core.plugins);
+  hub.apply(core.apps);
   await hub.commands.settled();
   const open = (path: string) => hub.commands.run("desk.files.open", { path });
   const windowOf = (path: string) => {
     const buffer = buffers.buffers.byPath(path);
-    return buffer?.instance ?? buffer?.plugin;
+    return buffer?.instance ?? buffer?.app;
   };
   /** desk.files.open as the opener itself, as Images walking its folder. */
   const openAs = (caller: string, path: string) =>
@@ -140,7 +140,7 @@ describe("a per-file opener (ADR 0212)", () => {
     expect(d.asked).toEqual([`${IMAGES}@2 desk.files.revert file:${file("b.png")}`]);
   });
 
-  it("closes a file's window with the file, and leaves the plugin's last window", async () => {
+  it("closes a file's window with the file, and leaves the app's last window", async () => {
     const d = await desk();
     for (const name of ["a.png", "b.png"]) await d.open(file(name));
     await d.hub.commands.run("desk.buffers.close", { id: `file:${file("b.png")}` });
