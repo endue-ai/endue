@@ -24,11 +24,16 @@ describe("projects", () => {
     expect(found.get(703)).not.toHaveProperty("project");
 
     const { parse } = READERS.linux.project;
-    expect(parse("/work/app\n/work/app/.git\nHEAD\n")).toEqual({
+    expect(parse("/work/app\n/work/app/.git\n/work/app/.git\nHEAD\n")).toEqual({
       ...{ root: "/work/app", repository: "/work/app", branch: null, linked: false },
     });
-    expect(parse("/trees/fix\n/srv/app.git\nfix\n")).toEqual({
+    expect(parse("/trees/fix\n/srv/app.git/worktrees/fix\n/srv/app.git\nfix\n")).toEqual({
       ...{ root: "/trees/fix", repository: "/srv/app.git", branch: "fix", linked: true },
+    });
+    // A submodule keeps its folder elsewhere and is no linked worktree.
+    const inner = "/work/app/.git/modules/lib";
+    expect(parse(`/work/app/lib\n${inner}\n${inner}\nmain\n`)).toEqual({
+      ...{ root: "/work/app/lib", repository: "/work/app/lib", branch: "main", linked: false },
     });
     expect(parse("")).toBeNull();
     expect(parse("fatal: not a git repository\n")).toBeNull();
@@ -47,6 +52,11 @@ describe("projects", () => {
     // Folders that were never asked for are not folders that cannot be read.
     const { folders: _, ...without } = input(macos);
     expect(rows(without).get(820)).not.toHaveProperty("folder");
+    const some = rows({ ...input(macos), foldersOf: [604, 820] });
+    expect([some.get(604)?.folder, some.get(820)?.folder]).toEqual([
+      ...["/Users/person/work/app/packages/web", null],
+    ]);
+    expect(some.get(712)).not.toHaveProperty("folder");
     const { parse } = READERS.linux.folders;
     expect(parse("7: /srv/a: b\n8: Permission denied\n")).toEqual([
       { pid: 7, folder: "/srv/a: b" },

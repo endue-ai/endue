@@ -46,10 +46,20 @@ describe("masking", () => {
     expect(maskCommand("a ftp://me@one http://u:p@two")).toEqual({
       ...{ command: "a ftp://•••@one http://•••@two", masked: 2 },
     });
+    // A value that looks like such an option may be one: neither value is shown.
+    for (const command of ["run --auth --password hunter2", "run --token -key1 hunter2"])
+      expect(maskCommand(command)).toEqual({
+        ...{ command: command.replace(/(--\w+) .*$/, "$1 ••• •••"), masked: 2 },
+      });
+    // One value is counted once, whatever is inside it; what stands before it is masked too.
+    expect(maskCommand("run DB_PASSWORD=x://a:b@c?d=e --to=x://a:b@c?token=v&n=1")).toEqual({
+      ...{ command: "run DB_PASSWORD=••• --to=x://•••@c?token=•••", masked: 3 },
+    });
     for (const plain of [
       "node server.js --port 3000",
       "git -c user.name=me log",
       "a http://host/@x",
+      "run --token= key= TOKEN",
     ])
       expect(maskCommand(plain)).toEqual({ command: plain, masked: 0 });
   });

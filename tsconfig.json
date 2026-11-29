@@ -5,6 +5,7 @@
     "checkJs": false,
     "paths": {
       "@endue-ai/formats/*": ["./plugins/formats/lib/*"],
+      "@endue-ai/owners/*": ["./plugins/owners/lib/*"],
       "@endue-ai/plugin-sdk/testing/theme": ["./packages/plugin-sdk/src/testing/theme.ts"]
     }
   },

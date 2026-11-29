@@ -40,13 +40,59 @@ describe("left behind", () => {
     expect(second?.row(102)?.left).toEqual(left);
     expect(first?.row(20)).not.toHaveProperty("left");
 
-    for (const [source, was] of [
+    const held: Array<[Partial<Input>, string]> = [
       [{ terminals: [{ session: "t-1", title: "zsh", pid: 100 }] }, "terminal"],
       [{ processes: tree.with(2, proc(100, 20, { command: "claude" })) }, "agent"],
-    ] as const) {
+    ];
+    for (const [source, was] of held) {
       const [, gone] = over({ processes: tree, ...source }, { processes: orphan });
       expect(gone?.row(102)?.left).toMatchObject({ rule: "owner-ended", was: { kind: was } });
     }
+  });
+
+  it("an agent program that outlives what held it is left, and one that was never held is not", () => {
+    const agent = { command: "codex" };
+    const holders: Array<[Partial<Input>, string]> = [
+      [{ runs: [{ ...RUN, pid: 102 }] }, "run"],
+      [{ terminals: [{ session: "t-1", title: "zsh", pid: 100 }] }, "terminal"],
+    ];
+    for (const [source, was] of holders) {
+      const processes = [init, proc(20, 1), proc(100, 20), proc(102, 100, agent)];
+      const alone = { processes: [init, proc(102, 1, agent)] };
+      const [held, gone] = over({ processes, ...source }, alone);
+      expect(held?.row(102)).not.toHaveProperty("left");
+      expect(gone?.row(102)).toMatchObject({
+        ...{
+          owner: { kind: "agent", pid: 102 },
+          left: { rule: "owner-ended", was: { kind: was } },
+        },
+      });
+    }
+    // Its own earlier row does not hold it, nor does a run that still runs let it go.
+    const alone = { processes: [init, proc(102, 1, agent)] };
+    const [, again] = over(alone, alone);
+    expect(again?.row(102)).not.toHaveProperty("left");
+    const run = { ...alone, runs: [{ ...RUN, pid: 102 }] };
+    const [, running] = over(run, run);
+    expect(running?.row(102)).not.toHaveProperty("left");
+  });
+
+  it("on Linux the person's service manager is an init process too", () => {
+    const manager = (more = {}) =>
+      proc(20, 1, { command: "/usr/lib/systemd/systemd --user", ...more });
+    const runs = [{ ...RUN, pid: 100 }];
+    const left = (platform: string, parent = manager()) => {
+      const tree = [init, parent, proc(90, 20), proc(100, 90), proc(102, 100)];
+      const samples = [
+        { platform, processes: tree, runs },
+        { platform, processes: [init, parent, proc(102, 20)] },
+      ];
+      return over(...samples)[1]?.row(102)?.left?.rule;
+    };
+    expect(left("linux")).toBe("owner-ended");
+    expect(left("macos")).toBeUndefined();
+    expect(left("linux", manager({ command: "/usr/bin/worker --user" }))).toBeUndefined();
+    expect(left("linux", manager({ ppid: 5 }))).toBeUndefined();
   });
 
   it("a process id reused with another start time is a different process", () => {

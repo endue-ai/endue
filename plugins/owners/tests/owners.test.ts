@@ -32,6 +32,58 @@ describe("owners", () => {
     expect(rows.get(1400)?.listens).toEqual([{ address: "*", port: 8080 }]);
   });
 
+  it("a listener no process holds is answered beside them, with its container when it is one's", () => {
+    const { containers, ...sample } = input(linux);
+    const listeners = [{ pid: null, address: "*", port: 8080 }];
+    expect(join(input(linux)).unheld).toEqual([
+      { address: "127.0.0.53", port: 53, owner: { kind: "unknown" } },
+      { address: "*", port: 22, owner: { kind: "unknown" } },
+    ]);
+    expect(join({ ...sample, containers, listeners }).unheld).toEqual([
+      {
+        ...{ address: "*", port: 8080 },
+        owner: {
+          ...{ kind: "container", container: "shop-web-1" },
+          ...{ image: "example/web:1.0", stack: "shop" },
+        },
+      },
+    ]);
+    expect(join({ ...sample, listeners: undefined }).unheld).toEqual([]);
+  });
+
+  it("an application is the program's own bundle, never an argument's", () => {
+    const owner = (platform: string, command: string) =>
+      join({
+        ...{ platform, user: "person", at: "2026-11-29T09:00:00Z" },
+        processes: [proc(5, 1, { command })],
+      }).processes[0]?.owner;
+    const helper = "Contents/Frameworks/My App Helper.app/Contents/MacOS/My App Helper --type=gpu";
+    expect(owner("macos", `/Users/person/My Apps/My App.app/${helper}`)).toEqual({
+      ...{ kind: "app", name: "My App" },
+    });
+    for (const command of [
+      "/usr/bin/open My.app/Contents/MacOS/My",
+      "/opt/tools/open /Applications/My.app/Contents/MacOS/My",
+      "/opt/tools/open --at=/Applications/My.app/Contents/MacOS/My",
+      "/opt/tools/open ../My.app/Contents/MacOS/My",
+      "open /Applications/My.app/Contents/MacOS/My",
+    ])
+      expect(owner("macos", command), command).toEqual({ kind: "unknown" });
+    expect(owner("linux", "/tmp/.mount_BoardsAb12Cd/usr/bin/boards")).toEqual({
+      ...{ kind: "app", name: "Boards" },
+    });
+    expect(owner("linux", "/opt/tools/open /snap/boards/1/boards")).toEqual({ kind: "unknown" });
+  });
+
+  it("a table whose parents run in a circle still ends", () => {
+    const processes = [proc(5, 6), proc(6, 7, { command: "claude" }), proc(7, 5), proc(8, 8)];
+    const answer = join({
+      ...{ platform: "macos", user: "person", at: "2026-11-29T09:00:00Z", processes },
+    });
+    expect(answer.processes.map((row) => row.pid)).toEqual([5, 6, 7, 8]);
+    expect(answer.processes[1]?.owner).toEqual({ kind: "agent", program: "claude", pid: 6 });
+  });
+
   it("a process three levels below a desk run's pid is owned by that run", () => {
     const processes = [
       ...[proc(1, 0, { user: "root" }), proc(10, 1), proc(100, 10, { command: "codex exec" })],

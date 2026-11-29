@@ -75,7 +75,7 @@ describe("readers", () => {
   it("each reader names its program by full path and its exact arguments", () => {
     const git = (folder: string) => [
       ...["-C", folder, "-c", "core.fsmonitor=false", "rev-parse", "--path-format=absolute"],
-      ...["--show-toplevel", "--git-common-dir", "--abbrev-ref", "HEAD"],
+      ...["--show-toplevel", "--git-dir", "--git-common-dir", "--abbrev-ref", "HEAD"],
     ];
     const mac = "pid=,ppid=,pgid=,sess=,tty=,user=,lstart=,pcpu=,rss=,command=";
     const gnu = "pid=,ppid=,pgid=,sid=,tty=,user:64=,lstart=,pcpu=,rss=,args=";
@@ -113,7 +113,43 @@ describe("readers", () => {
       const named = new Set(Object.values(readers).map((reader) => reader.program));
       expect([...named], platform).toEqual(PROGRAMS[platform as "macos" | "linux"]);
       for (const program of named) expect(program).not.toMatch(/\/(?:env|\w*sh)$/);
+      // The locale the answers are parsed in: elsewhere ps writes other dates, and in C it and lsof
+      // escape every name that is not ASCII.
+      for (const reader of Object.values(readers))
+        expect(reader.env).toEqual({
+          LC_ALL: platform === "macos" ? "en_US.UTF-8" : "C.UTF-8",
+        });
     }
+  });
+
+  it("reads a busy process's CPU without a decimal, and keeps a row dated in another language", () => {
+    const line = (start: string, cpu: string) =>
+      `  7  1  7  0 ?  person  ${start}  ${cpu} 2048 worker 2026  150 4096\n`;
+    const [busy] = READERS.linux.processes.parse(line("Sun Nov  9 08:00:02 2026", "150"));
+    expect(busy).toMatchObject({ started: "2026-11-09T08:00:02", cpu: 150, rss: 2048 });
+    expect(busy?.command).toBe("worker 2026  150 4096");
+    for (const start of ["2026년 11월 29일 일요일 08시 00분 02초", "So. 29 Nov. 08:00:02 2026"]) {
+      const [row] = READERS.macos.processes.parse(line(start, "0,4"));
+      expect(row).toMatchObject({ pid: 7, started: start, cpu: 0.4, rss: 2048 });
+    }
+    expect(READERS.macos.processes.parse("ps: illegal option -- z\n\n")).toEqual([]);
+  });
+
+  it("merges one IPv4 and one IPv6 bind only, and lists every process that holds a socket", () => {
+    const { parse } = READERS.macos.listeners;
+    const two = ["p5", "f1", "tIPv4", "n127.0.0.1:80", "f2", "tIPv4", "n10.0.0.2:80"];
+    expect(parse([...two, "f3", "tIPv4", "n10.0.0.2:80", ""].join("\n"))).toEqual([
+      { pid: 5, address: "127.0.0.1", port: 80 },
+      { pid: 5, address: "10.0.0.2", port: 80 },
+    ]);
+    expect(parse(["p5", "f1", "tIPv6", "n[::1]:80", "f2", "tIPv4", "n*:80"].join("\n"))).toEqual([
+      { pid: 5, address: "*", port: 80 },
+    ]);
+    const held = 'users:(("main worker",pid=9,fd=3),("main worker",pid=10,fd=3))';
+    expect(READERS.linux.listeners.parse(`LISTEN 0 128 [fe80::1%eth0]:80 [::]:* ${held}`)).toEqual([
+      { pid: 9, address: "fe80::1", port: 80 },
+      { pid: 10, address: "fe80::1", port: 80 },
+    ]);
   });
 
   it("a platform without a reader answers unsupported", () => {

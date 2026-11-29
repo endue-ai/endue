@@ -2,11 +2,13 @@
 // each process is expected to have. PT-02 to PT-04 and Traffic import them from here.
 import { readFileSync } from "node:fs";
 import { join as path } from "node:path";
-import { readersFor } from "../lib/index.js";
+import { type join as joined, readersFor } from "../lib/index.js";
 
 const read = (platform: string, name: string) =>
   readFileSync(path(import.meta.dirname, "fixtures", platform, name), "utf8");
 const json = (platform: string, name: string) => JSON.parse(read(platform, name));
+
+type Feeds = "user" | "at" | "runs" | "terminals" | "containers" | "sessions";
 
 export interface Expected {
   pid: number;
@@ -22,7 +24,7 @@ function fixture(platform: "macos" | "linux") {
     folders: read(platform, "cwd.txt"),
     listeners: read(platform, "listen.txt"),
     git: json(platform, "git.json") as Record<string, string>,
-    feeds: json(platform, "feeds.json"),
+    feeds: json(platform, "feeds.json") as Pick<Parameters<typeof joined>[0], Feeds>,
     expected: json(platform, "expected.json") as Expected[],
   };
 }
