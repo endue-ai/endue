@@ -15,24 +15,24 @@ endue는 Chromium(CEF) 위의 Rust 셸과 작은 Rust 코어 위에 웹 런타�
  ┆  endue AI (클라우드 두뇌: 에이전틱 루프 · 모델 · 크레딧)            서버에서 바꿈 ┆
  ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄│ specs/brain ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
  사용자 컴퓨터                     │                                 바꾸는 비용
- ┌────────────────────────────────┴──────────────────────────────┐
- │ 앱   UI(iframe) · 로직(Wasm) · 도구(MCP, 가벼운 VM 안)     │  즉시
+ ┌────────────────────────────────┴─────────────────────────────────┐
+ │ 앱         UI(iframe) · 로직(Wasm) · 도구(MCP, 가벼운 VM 안)     │  즉시
  │            · 커넥터(Wasm · MCP) · 뷰(데이터)                     │
- ├───────────────────────────────────────────────────────────────┤
+ ├──────────────────────────────────────────────────────────────────┤
  │ 웹 런타임  compositor(3D/2D) · surfaces · input · layout · theme │  재시작
- │            · UI 앱 호스트 · 데스크 셸 (ADR 0026 까지)      │
- ├───────────────────────────────────────────────────────────────┤
- │ endue 브리지  specs/bridge · specs/app · specs/item           │  재빌드
+ │            · UI 앱 호스트 · 데스크 셸 (ADR 0026 까지)            │
+ ├──────────────────────────────────────────────────────────────────┤
+ │ endue 브리지  specs/bridge · specs/app · specs/item              │  재빌드
  │              · specs/view · specs/connector 에서 생성된 타입     │
  │              (TS 클라이언트 · Rust 타입)                         │
- ├───────────────────────────────────────────────────────────────┤
+ ├──────────────────────────────────────────────────────────────────┤
  │ Rust 코어  권한 · 이벤트 버스 · 저장소 · 항목 색인 · VM · 두뇌   │  재빌드
- │            · 로직(Wasm) 앱과 커넥터 호스트 · 내장 커넥터   │
- ├───────────────────────────────────────────────────────────────┤
+ │            · 로직(Wasm) 앱과 커넥터 호스트 · 내장 커넥터         │
+ ├──────────────────────────────────────────────────────────────────┤
  │ 셸 (CEF)   창 · 브라우저 · 원시 기능(fs · proc · net · audio)    │  재빌드
- ├───────────────────────────────────────────────────────────────┤
- │ 운영체제   macOS · Windows · Linux (서명 · 공증 · OS 권한)        │  —
- └───────────────────────────────────────────────────────────────┘
+ ├──────────────────────────────────────────────────────────────────┤
+ │ 운영체제   macOS · Windows · Linux (서명 · 공증 · OS 권한)       │  —
+ └──────────────────────────────────────────────────────────────────┘
 ```
 
 위로 갈수록 실행 중에 바뀌고, 아래로 갈수록 앱 업데이트가 필요합니다. endue AI 만 기기 밖(점선)에 있고, 나머지는 모두 사용자 컴퓨터에서 돕니다.
@@ -143,7 +143,7 @@ Eris에게 말하기는 데스크를 앞으로 가져오고 말하기 줄을 엽
 
 ## 파일 트리
 
-하나의 모노레포에 Rust 워크스페이스(`crates/`)와 pnpm 워크스페이스(`packages/` · `apps/` · `apps/`)를 같이 둡니다. 열림과 닫힘의 경계는 `specs/` 가 긋고, 브리지·두뇌·앱과 통합 계층(항목·뷰·커넥터)의 타입은 모두 거기서 생성됩니다. 깊이는 4단계를 넘지 않습니다.
+하나의 모노레포에 Rust 워크스페이스(`crates/`)와 pnpm 워크스페이스(`packages/` · `desktop/` · `apps/` · `examples/`)를 같이 둡니다. 열림과 닫힘의 경계는 `specs/` 가 긋고, 브리지·두뇌·앱과 통합 계층(항목·뷰·커넥터)의 타입은 모두 거기서 생성됩니다. 깊이는 4단계를 넘지 않습니다.
 
 ```text
 desk/
@@ -184,7 +184,7 @@ desk/
 │   ├── desk-bridge/          # 브리지 Rust 측: specs/bridge · specs/app 에서 생성된 타입만 (src/generated.rs)
 │   ├── desk-index/           # 항목 색인: 데이터 폴더의 SQLite 파일 하나(index.sqlite, FTS5). data:read 범위는 SQL 안에서 걸고, 코어는 ItemIndex 트레이트로만 앎 (ADR 0033)
 │   ├── desk-pg/              # PostgreSQL 세션: 프로토콜 3.0 · SCRAM(-PLUS) · TLS · 확장 프로토콜의 정확한 페이지 · COPY · 취소. 자기 tokio 스레드 하나, 코어가 db.* 로 제공 (ADR 0281)
-│   ├── desk-app-host/     # Wasmtime 호스트 둘: 로직 앱의 LogicHost (설치 · 시작 · 리로드, ADR 0019, #68)와 Wasm 커넥터의 ConnectorHost (desk:connector · 인스턴스 · 동기화 일정 · 항목마다 출처 도장, ADR 0034 제안). 앱 · 커넥터마다 store 하나와 메모리 · 시간 상한. MCP 감독은 아직 없음
+│   ├── desk-app-host/        # Wasmtime 호스트 둘: 로직 앱의 LogicHost (설치 · 시작 · 리로드, ADR 0019, #68)와 Wasm 커넥터의 ConnectorHost (desk:connector · 인스턴스 · 동기화 일정 · 항목마다 출처 도장, ADR 0034 제안). 앱 · 커넥터마다 store 하나와 메모리 · 시간 상한. MCP 감독은 아직 없음
 │   ├── desk-vm/              # 가벼운 Linux VM: 부팅 · vsock · 허락한 폴더만 virtiofs (macOS Virtualization.framework · Windows WSL2 · Linux KVM). 빈 crate, 계획
 │   ├── desk-brain/           # 두뇌 트레이트 + 생성된 클라이언트 타입
 │   ├── desk-brain-local/     # 로컬 두뇌 어댑터: Ollama (#42). llama.cpp 는 계획
@@ -197,9 +197,9 @@ desk/
 │   │                         # 데스크 셸 mountDesk (src/shell · surface · system · modes · eris, ADR 0025): ADR 0026 이 정할 때까지 여기.
 │   │                         # Eris 는 apps/eris 와 두 번 (ADR 0027), 가장자리도 두 번 (ADR 0028)
 │   ├── bridge/               # 브리지 TS 클라이언트 + 생성된 타입 + 어댑터 (cef · browser 스텁)
-│   ├── app-sdk/           # 앱 저자가 import 하는 전부
+│   ├── app-sdk/              # 앱 저자가 import 하는 전부
 │   ├── ui/                   # 디자인 토큰 · tokens.css · 프레임워크 없는 custom element 여섯 (ADR 0022, #72)
-│   └── create-app/        # `pnpm create @endue-ai/app` 스캐폴더 (UI 템플릿, #34)
+│   └── create-app/           # `pnpm create @endue-ai/app` 스캐폴더 (UI 템플릿, #34)
 │
 ├── desktop/
 │   └── desk/                 # 앱. 웹 프런트엔드(src/)와 그것을 서빙하는 셸(shell/)
@@ -207,7 +207,7 @@ desk/
 │       ├── src/              # 부트스트랩: 셸(mountDesk)과 runtime 마운트 · bridge(cef) 연결 · 앱 로드 · 검색 창의 ?view=palette
 │       └── index.html
 │
-├── apps/                  # endue 기본 기능. 커뮤니티 앱과 같은 형식
+├── apps/                     # endue 기본 기능. 커뮤니티 앱과 같은 형식
 │   ├── eris/                 # 비서: 자세 · 구체 · 대화 · 소울 텍스트 (assets 는 brand/ 라이선스). 셸에도 따로 하나 (ADR 0027)
 │   ├── sidebar/              # 왼쪽 가장자리: 설치한 앱 켜고 끄기. 셸의 에이전트 바와 같은 자리 (ADR 0028)
 │   ├── toolbar/              # 오른쪽 상태 패널 (서랍 목록). 셸의 레일과 같은 자리 (ADR 0028)
@@ -243,7 +243,7 @@ desk/
 │   ├── adr/                  # 0001-tauri-over-electron.md … 되돌리기 어려운 결정마다 하나
 │   ├── ko/                   # 한국어 설계 원본: 이 문서 · desk-requirements.md · terminal-requirements.md · first-run-scenario.md
 │   ├── i18n/                 # 사용자용 문서의 ja · zh · fr · de · ko 번역
-│   ├── apps/              # 앱 저자 가이드
+│   ├── apps/                 # 앱 저자 가이드
 │   ├── brain/                # 두뇌 어댑터 작성 가이드
 │   ├── qa/                   # TESTING.md: 어떤 변경에 어떤 테스트
 │   ├── reference/            # 원천 자료 (Eris opening 프로토타입)

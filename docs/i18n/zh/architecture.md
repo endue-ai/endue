@@ -19,17 +19,17 @@ endue 是以一个应用构建的一个操作系统：基于 Chromium（CEF）�
  ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄│ specs/brain ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
  the user's computer               │                           cost of change
  ┌─────────────────────────────────┴──────────────────────────────┐
- │ Apps      UI (iframe) · logic (Wasm) · tools (MCP, in a VM) │  instant
+ │ Apps         UI (iframe) · logic (Wasm) · tools (MCP, in a VM) │  instant
  │              · connectors (Wasm · MCP · http) · views (data)   │
  ├────────────────────────────────────────────────────────────────┤
  │ Web runtime  compositor (3D/2D) · surfaces · input · layout    │  restart
- │              · UI app host · desk shell (until ADR 0026)    │
+ │              · UI app host · desk shell (until ADR 0026)       │
  ├────────────────────────────────────────────────────────────────┤
  │ endue bridge specs/bridge · specs/item · specs/view            │  rebuild
  │              · specs/connector → TS client · Rust types        │
  ├────────────────────────────────────────────────────────────────┤
  │ Rust core    permissions · event bus · storage · item index    │  rebuild
- │              · logic app and connector host (Wasm) · VM     │
+ │              · logic app and connector host (Wasm) · VM        │
  │              · built-in connectors · brain clients             │
  ├────────────────────────────────────────────────────────────────┤
  │ Shell (CEF)  windows · browsers · primitives (fs, proc, net,   │  rebuild
@@ -41,6 +41,8 @@ endue 是以一个应用构建的一个操作系统：基于 Chromium（CEF）�
 ```
 
 上层在应用运行时即可修改；下层则需要更新应用。只有 endue AI 位于设备之外。其余一切都在用户的计算机上运行。
+
+每个可安装的应用都有一份 `app.json` 清单。`apps/<id>/` 中的内置应用和社区应用使用相同的清单格式和 SDK。桌面前端与 CEF 宿主位于 `desktop/desk/`。
 
 | 层 | 目录 |
 | --- | --- |

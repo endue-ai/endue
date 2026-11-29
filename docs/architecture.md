@@ -24,17 +24,17 @@ below the layer table, has the stages.
  ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄│ specs/brain ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
  the user's computer               │                           cost of change
  ┌─────────────────────────────────┴──────────────────────────────┐
- │ Apps      UI (iframe) · logic (Wasm) · tools (MCP, in a VM) │  instant
+ │ Apps         UI (iframe) · logic (Wasm) · tools (MCP, in a VM) │  instant
  │              · connectors (Wasm · MCP · http) · views (data)   │
  ├────────────────────────────────────────────────────────────────┤
  │ Web runtime  compositor (3D/2D) · surfaces · input · layout    │  restart
- │              · UI app host · desk shell (until ADR 0026)    │
+ │              · UI app host · desk shell (until ADR 0026)       │
  ├────────────────────────────────────────────────────────────────┤
  │ endue bridge specs/bridge · specs/item · specs/view            │  rebuild
  │              · specs/connector → TS client · Rust types        │
  ├────────────────────────────────────────────────────────────────┤
  │ Rust core    permissions · event bus · storage · item index    │  rebuild
- │              · logic app and connector host (Wasm) · VM     │
+ │              · logic app and connector host (Wasm) · VM        │
  │              · built-in connectors · brain clients             │
  ├────────────────────────────────────────────────────────────────┤
  │ Shell (CEF)  windows · browsers · primitives (fs, proc, net,   │  rebuild
@@ -47,6 +47,9 @@ below the layer table, has the stages.
 
 Higher layers change while the app runs; lower layers need an app update. Only endue AI lives off the
 device. Everything else runs on the user's computer.
+
+Every installable app has an `app.json` manifest. Built-ins in `apps/<id>/` and community apps share
+the same manifest format and SDK. The desktop frontend and CEF host live in `desktop/desk/`.
 
 | Layer | Folders |
 | --- | --- |

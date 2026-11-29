@@ -23,17 +23,17 @@ endue는 하나의 앱으로 만든 하나의 OS입니다. Chromium(CEF) 위의 
  ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄│ specs/brain ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
  the user's computer               │                           cost of change
  ┌─────────────────────────────────┴──────────────────────────────┐
- │ Apps      UI (iframe) · logic (Wasm) · tools (MCP, in a VM) │  instant
+ │ Apps         UI (iframe) · logic (Wasm) · tools (MCP, in a VM) │  instant
  │              · connectors (Wasm · MCP · http) · views (data)   │
  ├────────────────────────────────────────────────────────────────┤
  │ Web runtime  compositor (3D/2D) · surfaces · input · layout    │  restart
- │              · UI app host · desk shell (until ADR 0026)    │
+ │              · UI app host · desk shell (until ADR 0026)       │
  ├────────────────────────────────────────────────────────────────┤
  │ endue bridge specs/bridge · specs/item · specs/view            │  rebuild
  │              · specs/connector → TS client · Rust types        │
  ├────────────────────────────────────────────────────────────────┤
  │ Rust core    permissions · event bus · storage · item index    │  rebuild
- │              · logic app and connector host (Wasm) · VM     │
+ │              · logic app and connector host (Wasm) · VM        │
  │              · built-in connectors · brain clients             │
  ├────────────────────────────────────────────────────────────────┤
  │ Shell (CEF)  windows · browsers · primitives (fs, proc, net,   │  rebuild
@@ -46,6 +46,9 @@ endue는 하나의 앱으로 만든 하나의 OS입니다. Chromium(CEF) 위의 
 
 위쪽 계층은 앱이 실행되는 동안 바뀌고, 아래쪽 계층은 앱 업데이트가 필요합니다. 기기 밖에 있는 것은 endue AI뿐입니다.
 나머지는 모두 사용자의 컴퓨터에서 실행됩니다.
+
+설치할 수 있는 앱은 `app.json` 매니페스트를 갖습니다. `apps/<id>/`의 내장 앱과 커뮤니티 앱은 같은 매니페스트 형식과
+SDK를 사용합니다. 데스크톱 프런트엔드와 CEF 호스트는 `desktop/desk/`에 있습니다.
 
 | 계층 | 폴더 |
 | --- | --- |

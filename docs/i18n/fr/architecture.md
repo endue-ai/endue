@@ -25,17 +25,17 @@ tableau des couches, détaille les étapes.
  ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄│ specs/brain ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
  the user's computer               │                           cost of change
  ┌─────────────────────────────────┴──────────────────────────────┐
- │ Apps      UI (iframe) · logic (Wasm) · tools (MCP, in a VM) │  instant
+ │ Apps         UI (iframe) · logic (Wasm) · tools (MCP, in a VM) │  instant
  │              · connectors (Wasm · MCP · http) · views (data)   │
  ├────────────────────────────────────────────────────────────────┤
  │ Web runtime  compositor (3D/2D) · surfaces · input · layout    │  restart
- │              · UI app host · desk shell (until ADR 0026)    │
+ │              · UI app host · desk shell (until ADR 0026)       │
  ├────────────────────────────────────────────────────────────────┤
  │ endue bridge specs/bridge · specs/item · specs/view            │  rebuild
  │              · specs/connector → TS client · Rust types        │
  ├────────────────────────────────────────────────────────────────┤
  │ Rust core    permissions · event bus · storage · item index    │  rebuild
- │              · logic app and connector host (Wasm) · VM     │
+ │              · logic app and connector host (Wasm) · VM        │
  │              · built-in connectors · brain clients             │
  ├────────────────────────────────────────────────────────────────┤
  │ Shell (CEF)  windows · browsers · primitives (fs, proc, net,   │  rebuild
@@ -48,6 +48,9 @@ tableau des couches, détaille les étapes.
 
 Les couches supérieures changent pendant que l'app tourne ; les couches inférieures nécessitent une mise à
 jour de l'app. Seul endue AI vit hors de l'appareil. Tout le reste s'exécute sur l'ordinateur de l'utilisateur.
+
+Chaque app installable possède un manifeste `app.json`. Les apps intégrées dans `apps/<id>/` et les
+apps communautaires utilisent le même format et le même SDK. L’interface du bureau et l’hôte CEF se trouvent dans `desktop/desk/`.
 
 | Couche | Dossiers |
 | --- | --- |

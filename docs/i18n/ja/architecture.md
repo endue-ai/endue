@@ -18,17 +18,17 @@ endue はひとつのアプリとして作られたひとつの OS です。Chro
  ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄│ specs/brain ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
  the user's computer               │                           cost of change
  ┌─────────────────────────────────┴──────────────────────────────┐
- │ Apps      UI (iframe) · logic (Wasm) · tools (MCP, in a VM) │  instant
+ │ Apps         UI (iframe) · logic (Wasm) · tools (MCP, in a VM) │  instant
  │              · connectors (Wasm · MCP · http) · views (data)   │
  ├────────────────────────────────────────────────────────────────┤
  │ Web runtime  compositor (3D/2D) · surfaces · input · layout    │  restart
- │              · UI app host · desk shell (until ADR 0026)    │
+ │              · UI app host · desk shell (until ADR 0026)       │
  ├────────────────────────────────────────────────────────────────┤
  │ endue bridge specs/bridge · specs/item · specs/view            │  rebuild
  │              · specs/connector → TS client · Rust types        │
  ├────────────────────────────────────────────────────────────────┤
  │ Rust core    permissions · event bus · storage · item index    │  rebuild
- │              · logic app and connector host (Wasm) · VM     │
+ │              · logic app and connector host (Wasm) · VM        │
  │              · built-in connectors · brain clients             │
  ├────────────────────────────────────────────────────────────────┤
  │ Shell (CEF)  windows · browsers · primitives (fs, proc, net,   │  rebuild
@@ -40,6 +40,9 @@ endue はひとつのアプリとして作られたひとつの OS です。Chro
 ```
 
 上位のレイヤーはアプリの実行中に変更でき、下位のレイヤーはアプリのアップデートが必要です。デバイスの外にあるのは endue AI だけで、それ以外はすべてユーザーのコンピューター上で動作します。
+
+インストール可能なアプリには `app.json` マニフェストがあります。`apps/<id>/` にある組み込みアプリとコミュニティのアプリは、
+同じマニフェスト形式と SDK を使います。デスクトップのフロントエンドと CEF ホストは `desktop/desk/` にあります。
 
 | レイヤー | フォルダー |
 | --- | --- |

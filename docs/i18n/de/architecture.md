@@ -25,17 +25,17 @@ unter der Tabelle der Schichten nennt die Stufen.
  ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄│ specs/brain ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
  the user's computer               │                           cost of change
  ┌─────────────────────────────────┴──────────────────────────────┐
- │ Apps      UI (iframe) · logic (Wasm) · tools (MCP, in a VM) │  instant
+ │ Apps         UI (iframe) · logic (Wasm) · tools (MCP, in a VM) │  instant
  │              · connectors (Wasm · MCP · http) · views (data)   │
  ├────────────────────────────────────────────────────────────────┤
  │ Web runtime  compositor (3D/2D) · surfaces · input · layout    │  restart
- │              · UI app host · desk shell (until ADR 0026)    │
+ │              · UI app host · desk shell (until ADR 0026)       │
  ├────────────────────────────────────────────────────────────────┤
  │ endue bridge specs/bridge · specs/item · specs/view            │  rebuild
  │              · specs/connector → TS client · Rust types        │
  ├────────────────────────────────────────────────────────────────┤
  │ Rust core    permissions · event bus · storage · item index    │  rebuild
- │              · logic app and connector host (Wasm) · VM     │
+ │              · logic app and connector host (Wasm) · VM        │
  │              · built-in connectors · brain clients             │
  ├────────────────────────────────────────────────────────────────┤
  │ Shell (CEF)  windows · browsers · primitives (fs, proc, net,   │  rebuild
@@ -48,6 +48,9 @@ unter der Tabelle der Schichten nennt die Stufen.
 
 Höhere Schichten ändern sich, während die App läuft; untere Schichten erfordern ein App-Update. Nur
 endue AI liegt außerhalb des Geräts. Alles andere läuft auf dem Computer des Nutzers.
+
+Jede installierbare App hat ein Manifest namens `app.json`. Die mitgelieferten Apps unter `apps/<id>/`
+und die Community-Apps verwenden dasselbe Manifestformat und SDK. Das Desktop-Frontend und der CEF-Host liegen unter `desktop/desk/`.
 
 | Schicht | Ordner |
 | --- | --- |
