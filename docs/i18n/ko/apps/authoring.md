@@ -14,7 +14,8 @@ UI의 import는 `@endue-ai/app-sdk`를, import map은 `/_desk/app-sdk.js`를 가
 브리지 호출과 권한 선언은 `specs/bridge`에 맞춥니다.
 Wasm 컴포넌트는 `specs/wit`의 월드로 다시 빌드한 후 `endue app test <folder>`를 실행하고 새 버전을 배포합니다.
 데스크가 관리하는 기록은 첫 실행 때 변환됩니다.
-브라우저에서 화면 출처에 직접 저장한 데이터는 해당 출처에 속합니다.
+앱이 사용자 데이터를 `localStorage`나 IndexedDB에 직접 저장한다면 이전 버전에서 내보내기를, 새 버전에서
+가져오기를 제공하세요. 전환 후 각 서피스의 브라우저 출처(origin)가 달라집니다.
 
 ## 템플릿에서 시작하기
 

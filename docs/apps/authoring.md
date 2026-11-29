@@ -16,7 +16,8 @@ Update UI imports to `@endue-ai/app-sdk` and the import map to `/_desk/app-sdk.j
 Check bridge calls and permission declarations against `specs/bridge`.
 Rebuild Wasm components against the worlds in `specs/wit`, then run `endue app test <folder>` and publish a new version.
 The desktop converts its own saved records on first launch.
-Browser data kept directly under a surface origin belongs to that origin.
+If the app keeps user data directly in `localStorage` or IndexedDB, provide an export in the previous
+version and an import in the new one. Each surface now loads under a new browser origin.
 
 ## Start from a template
 

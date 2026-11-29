@@ -15,7 +15,8 @@ Importez `@endue-ai/app-sdk` dans l’interface et faites pointer la table des i
 Vérifiez les appels au pont et les autorisations dans `specs/bridge`.
 Recompilez les composants Wasm avec les mondes de `specs/wit`, lancez `endue app test <folder>`, puis publiez une nouvelle version.
 Le bureau convertit ses propres données au premier lancement.
-Les données enregistrées directement dans le navigateur restent attachées à l’origine de la surface.
+Chaque surface change d’origine dans le navigateur. Si votre app conserve des données dans
+`localStorage` ou IndexedDB, prévoyez un export dans la version précédente et un import dans la nouvelle.
 
 ## Partir d'un modèle
 

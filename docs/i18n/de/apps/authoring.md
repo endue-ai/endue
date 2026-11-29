@@ -15,7 +15,8 @@ Verwenden Sie in der Oberfläche `@endue-ai/app-sdk` und in der Import Map `/_de
 Gleichen Sie Bridge-Aufrufe und Berechtigungen mit `specs/bridge` ab.
 Bauen Sie Wasm-Komponenten mit den Worlds aus `specs/wit` neu, führen Sie `endue app test <folder>` aus und veröffentlichen Sie eine neue Version.
 Der Desktop konvertiert seine eigenen Daten beim ersten Start.
-Direkt im Browser gespeicherte Daten bleiben an den Ursprung der Oberfläche gebunden.
+Jede Oberfläche erhält einen neuen Browser-Ursprung. Speichert Ihre App Nutzerdaten direkt in
+`localStorage` oder IndexedDB, bieten Sie in der bisherigen Version einen Export und in der neuen Version einen Import an.
 
 ## Mit einer Vorlage beginnen
 

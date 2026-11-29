@@ -6,7 +6,7 @@ endue 应用就是一个目录。内置功能使用完全相同的格式，因�
 
 ## 更新社区应用
 
-保留清单中的 ID，以便沿用原有设置、授权和已保存的项目。将清单命名为 `app.json`，用 `endue app validate <folder>` 验证。将 UI 的导入改为 `@endue-ai/app-sdk`，并让导入映射指向 `/_desk/app-sdk.js`。对照 `specs/bridge` 检查桥接调用和权限声明。使用 `specs/wit` 中的 world 重新构建 Wasm 组件，运行 `endue app test <folder>`，然后发布新版本。桌面会在首次启动时转换自身管理的记录。直接保存在浏览器中的数据仍属于原来的界面源。
+保留清单中的 ID，以便沿用原有设置、授权和已保存的项目。将清单命名为 `app.json`，用 `endue app validate <folder>` 验证。将 UI 的导入改为 `@endue-ai/app-sdk`，并让导入映射指向 `/_desk/app-sdk.js`。对照 `specs/bridge` 检查桥接调用和权限声明。使用 `specs/wit` 中的 world 重新构建 Wasm 组件，运行 `endue app test <folder>`，然后发布新版本。桌面会在首次启动时转换自身管理的记录。由于各界面的浏览器源会改变，如果应用将用户数据直接保存在 `localStorage` 或 IndexedDB 中，请在旧版提供导出功能，并在新版提供导入功能。
 
 ## 从模板开始
 
