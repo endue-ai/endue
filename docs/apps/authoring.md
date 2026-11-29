@@ -177,9 +177,9 @@ in. The format is `specs/app/v0/messages.schema.json`.
 
 ## How an app's window opens
 
-An app whose surface is placed `center` or `floating` is an app: its window opens on the desk's
-canvas or in an OS window of its own (ADR 0205). Your page and its calls are the same in both. The
-surface's `window` block says how the window opens (ADR 0226):
+A surface with `center` or `floating` placement opens in a window on the desk canvas or in its own
+OS window (ADR 0205). The same page and API calls work in both places. Use the surface's `window`
+block to set how it opens (ADR 0226).
 
 ```json
 "surfaces": [{

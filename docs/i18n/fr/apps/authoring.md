@@ -181,10 +181,9 @@ format est `specs/app/v0/messages.schema.json`.
 
 ## Comment s'ouvre la fenêtre d'une application
 
-Une app dont la surface est placée `center` ou `floating` est une application : sa fenêtre s'ouvre
-sur le canevas du bureau ou dans une fenêtre du système à elle (ADR 0205). Votre page et ses appels
-sont les mêmes dans les deux cas. Le bloc `window` de la surface dit comment la fenêtre s'ouvre
-(ADR 0226) :
+Une surface placée en `center` ou `floating` s’ouvre dans une fenêtre sur le canevas du bureau
+ou dans sa propre fenêtre du système (ADR 0205). La page et les appels d’API fonctionnent de la même
+façon dans les deux cas. Le bloc `window` de la surface configure l’ouverture (ADR 0226).
 
 ```json
 "surfaces": [{

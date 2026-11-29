@@ -3,9 +3,8 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
-    // The library apps as apps import them: the desk serves apps/formats/lib/ at
-    // /endue.formats/lib/, and each consumer's page maps @endue-ai/formats/ there (#181);
-    // endue.owners the same way (#848).
+    // Match the import maps used by app pages. The desk serves apps/formats/lib/ under
+    // /endue.formats/lib/ for @endue-ai/formats/ (#181), and serves endue.owners the same way (#848).
     alias: [
       {
         find: "@endue-ai/app-sdk/testing/theme",

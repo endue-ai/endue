@@ -183,10 +183,10 @@ Format ist `specs/app/v0/messages.schema.json`.
 
 ## Wie sich das Fenster einer App öffnet
 
-Eine App, deren Oberfläche bei `center` oder `floating` liegt, ist eine App: Ihr Fenster öffnet sich
-auf dem Canvas des Desktops oder in einem eigenen Fenster des Betriebssystems (ADR 0205). Ihre Seite und
-ihre Aufrufe sind in beiden gleich. Der Block `window` der Oberfläche sagt, wie sich das Fenster öffnet
-(ADR 0226):
+Eine Oberfläche mit der Platzierung `center` oder `floating` öffnet sich in einem Fenster auf dem
+Desktop-Canvas oder in einem eigenen Betriebssystemfenster (ADR 0205). Die Seite und ihre API-Aufrufe
+funktionieren in beiden Fällen gleich. Im Block `window` der Oberfläche legen Sie fest, wie sich das
+Fenster öffnet (ADR 0226).
 
 ```json
 "surfaces": [{
