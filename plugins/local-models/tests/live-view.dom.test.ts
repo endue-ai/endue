@@ -158,7 +158,8 @@ describe("the readings on screen", () => {
     expect(text()).toBe("2 GB");
     expect(frames).toEqual([]);
 
-    // Motion turned off while a number is on its way: the next frame is its last.
+    // The same value read again leaves a number on its way alone. Motion turned off meanwhile: the
+    // next frame is its last.
     process.rss = 4 * GIB;
     await pass(780);
     await pass(1000);

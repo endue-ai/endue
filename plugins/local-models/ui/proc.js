@@ -60,43 +60,44 @@ export function createProcs(bridge) {
 
   /**
    * Start one program. A program the manifest names runs under its scope; another (an engine at a
-   * path the person chose) is asked for once.
-   * @param {string} command @param {string[]} args @param {Record<string, string>} [env] @param {string} [cwd]
+   * path the person chose) is asked for once, unless `ask` is false.
+   * @param {string} command @param {string[]} args
+   * @param {{ env?: Record<string, string>, cwd?: string, ask?: boolean }} o
+   * @returns {Promise<{ procId: string, pid?: number }>}
    */
-  async function spawn(command, args, env, cwd) {
+  async function spawn(command, args, { env, cwd, ask = true }) {
     const named = PROGRAMS.includes(command);
     const scope = named ? PROC_SCOPE : { permission: "proc:spawn", commands: [command] };
     const params = { command, args, scope, ...(env ? { env } : {}), ...(cwd ? { cwd } : {}) };
     const codeOf = (/** @type {unknown} */ e) => /** @type {{ code?: string }} */ (e)?.code;
     try {
-      return /** @type {{ procId: string }} */ (await bridge.call("proc.spawn", params));
+      return await bridge.call("proc.spawn", params);
     } catch (error) {
-      if (codeOf(error) === "permission_denied" && !named) {
+      if (codeOf(error) === "permission_denied" && !named && ask) {
         const asked = await bridge
           .call("perm.request", { permission: scope, reason: `To run ${command}` })
           .catch(() => ({ granted: false }));
         if (!asked?.granted) throw error;
-        return /** @type {{ procId: string }} */ (await bridge.call("proc.spawn", params));
+        return bridge.call("proc.spawn", params);
       }
       if (codeOf(error) !== "not_found" || env?.PATH || !named) throw error;
-      return /** @type {{ procId: string }} */ (
-        await bridge.call("proc.spawn", { ...params, env: { ...env, PATH: FALLBACK_PATH } })
-      );
+      return bridge.call("proc.spawn", { ...params, env: { ...env, PATH: FALLBACK_PATH } });
     }
   }
 
   /**
-   * Start a program and follow it.
+   * Start a program and follow it, its process's pid with it.
    * @param {string} command @param {string[]} args
-   * @param {{ env?: Record<string, string>, cwd?: string, onLine?: (stream: string, text: string) => void, onExit?: (code: number | undefined, signal?: string) => void }} [o]
+   * @param {{ env?: Record<string, string>, cwd?: string, ask?: boolean, onLine?: (stream: string, text: string) => void, onExit?: (code: number | undefined, signal?: string) => void }} [o]
    */
   async function start(command, args, o = {}) {
-    const { procId } = await spawn(command, args, o.env, o.cwd);
+    const { procId, pid } = await spawn(command, args, o);
     live.set(procId, { line: o.onLine ?? (() => {}), exit: o.onExit ?? (() => {}), rest: {} });
     for (const event of early.get(procId) ?? []) deliver(event);
     early.delete(procId);
     return {
       procId,
+      pid,
       /** @param {"term" | "kill" | "int"} [signal] */
       kill: (signal = "term") => bridge.call("proc.kill", { procId, signal }).catch(() => {}),
     };

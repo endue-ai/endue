@@ -85,6 +85,8 @@ export function wireAgent(app, on, ready) {
       })),
   }));
 
+  tool("status", () => app.live.status());
+
   tool("library", () => ({
     models: state()
       .local.slice(0, MAX_ROWS)

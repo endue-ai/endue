@@ -68,7 +68,7 @@ describe("the OS programs", () => {
       READERS[name].args(subject),
     ];
     const expected = [
-      ["/bin/ps", ["-o", "pid=,uid=,rss=", "-p", "4242"]],
+      ["/bin/ps", ["-o", "pid=,rss=", "-p", "4242"]],
       ["/usr/sbin/lsof", ["-nP", "-iTCP:8080", "-sTCP:LISTEN", "-Fpn"]],
       [
         "/usr/sbin/sysctl",

@@ -42,7 +42,7 @@ export function osAnswer(command, args, machine) {
     const pid = Number(args[args.indexOf("-p") + 1]);
     const found = machine.processes.find((p) => p.pid === pid);
     return found
-      ? { code: 0, stdout: ` ${found.pid}   ${found.uid} ${found.rss}\n` }
+      ? { code: 0, stdout: ` ${found.pid} ${found.rss}\n` }
       : { code: 1, stdout: "" };
   }
   if (command === "/usr/sbin/lsof") {

@@ -146,6 +146,10 @@ export async function request(sockets, url, options = {}) {
   if (options.signal?.aborted) throw new HttpError("Stopped", { code: "aborted" });
   const socket = await sockets.connect({ host, port, timeoutMs: options.timeoutMs ?? 4000 });
   const onAbort = () => socket.close();
+  if (options.signal?.aborted) {
+    onAbort();
+    throw new HttpError("Stopped", { code: "aborted" });
+  }
   options.signal?.addEventListener("abort", onAbort, { once: true });
   const done = () => {
     options.signal?.removeEventListener("abort", onAbort);

@@ -1,7 +1,7 @@
 // Models on this computer: this computer's memory, the models the built-in engine has loaded (their
 // progress, port, settings, log, eject), the models folders, and every .gguf file in them with what it
 // is and whether it fits. A file chosen opens its details and load settings beside the list.
-import { fill, h, icon, iconButton } from "./dom.js";
+import { fill, h, icon, iconButton, keepFocus } from "./dom.js";
 import { FIT_WORDS, fitOf, needBytes } from "./memory.js";
 import { formatBytes, formatContext } from "./models.js";
 import { loadPanel } from "./view-load.js";
@@ -88,6 +88,7 @@ export function libraryView(app) {
           )
         : null,
       e.error ? h("div.lm-msg-error", null, icon("x"), h("span", null, e.error)) : null,
+      e.state === "ready" ? app.panels?.of("engine", `${e.id}|${e.alias}`) : null,
       log.length ? h("pre.lm-log", null, log.join("\n")) : null,
     );
   }
@@ -312,7 +313,7 @@ export function libraryView(app) {
       ),
       local.length
         ? h(
-            "div.desk-card.lm-server-card",
+            "div.desk-card.lm-server-card.lm-table-scroll",
             null,
             h(
               "table.desk-table.lm-model-table.lm-lib-table",
@@ -353,7 +354,7 @@ export function libraryView(app) {
     else detail.replaceChildren();
   }
 
-  S.on(["local", "engines", "memory", "folders", "libraryScanning"], draw);
+  S.on(["local", "engines", "memory", "folders", "libraryScanning"], () => keepFocus(draw));
   draw();
   return { el };
 }

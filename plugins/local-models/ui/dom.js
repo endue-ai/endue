@@ -52,6 +52,17 @@ export function append(el, children) {
   }
 }
 
+/**
+ * Draw again and keep the focus on the element that has it, when it is still there after.
+ * @param {() => void} draw
+ */
+export function keepFocus(draw) {
+  const focused = document.activeElement;
+  draw();
+  if (focused instanceof HTMLElement && focused.isConnected && focused !== document.activeElement)
+    focused.focus({ preventScroll: true });
+}
+
 /** Replace an element's children. @param {Element} el @param {...(Child | Child[])} children */
 export function fill(el, ...children) {
   el.replaceChildren();

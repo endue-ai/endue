@@ -28,6 +28,7 @@ import { fetchJson } from "./http.js";
  *   error?: string,
  *   progress?: number,
  *   log: string[],
+ *   pid?: number,
  *   kill: () => Promise<unknown>,
  * }} Instance
  */
@@ -205,6 +206,7 @@ export function createEngine({ procs, sockets, program, onChange, readyTimeoutMs
         },
       );
       inst.kill = handle.kill;
+      inst.pid = handle.pid;
     } catch (error) {
       inst.state = "failed";
       const code = /** @type {{ code?: string }} */ (error)?.code;
