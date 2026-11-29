@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/_desk/tokens.css">
     <link rel="stylesheet" href="/_desk/base.css">
     <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./portraits.css">
     <script type="importmap">
     {
       "imports": { "@endue-ai/plugin-sdk": "/_desk/plugin-sdk.js", "@endue-ai/ui": "/_desk/ui.js" }
@@ -147,6 +148,13 @@
             <span id="kind"></span>
             <h2 id="body-name"></h2>
           </div>
+          <figure id="portrait" hidden>
+            <button id="portrait-open" class="desk-btn" aria-haspopup="dialog">
+              <img id="portrait-preview" alt="">
+              <span data-word="enlarge"></span>
+            </button>
+            <figcaption class="caption" id="portrait-caption"></figcaption>
+          </figure>
           <p id="body-note"></p>
           <dl class="facts" id="body-facts"></dl>
           <button class="desk-btn" id="explore"></button>
@@ -204,6 +212,22 @@
         <div id="term-list"></div>
       </section>
     </main>
+    <dialog id="portrait-viewer" aria-labelledby="portrait-title" aria-describedby="portrait-description">
+      <header class="portrait-bar">
+        <div><h2 id="portrait-title" aria-live="polite"></h2><p id="portrait-observation" class="caption"></p></div>
+        <button class="desk-btn" id="portrait-close" data-word="closePortrait" autofocus></button>
+      </header>
+      <div id="portrait-viewport" tabindex="0" role="region" data-label="observationImage">
+        <img id="portrait-photo" alt="">
+      </div>
+      <div class="portrait-tools">
+        <button class="desk-btn" id="portrait-previous" data-word="previousBody"></button>
+        <button class="desk-btn" id="portrait-next" data-word="nextBody"></button>
+        <button class="desk-btn" id="portrait-zoom" aria-pressed="false" data-word="actualPixels"></button>
+      </div>
+      <p id="portrait-description"></p>
+      <p class="caption" id="portrait-credit"></p>
+    </dialog>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

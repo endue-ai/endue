@@ -4,6 +4,7 @@
 The `endue.astronomy.open` command opens the same window. English and Korean are included.
 
 - Start at real time, pause, reverse, or play from ¼× to one Julian year per second. Jump to a Gregorian UTC time, a Korean lunar date (including leap months), or a solar term in 1800–2050.
+- Enlarge a solar or planetary observation, browse all nine portraits and inspect the image at its native pixel size. [Image sources and credits](OBSERVATIONS.md) document the observing dates, filters and color processing.
 - Select an orbit, browse a host's moons, or search English/Korean names and provisional designations. Open a single-object JPL SBDB JSON file to add another elliptical orbit for the life of the window.
 - Compare all calendars supported by the installed ICU, including Korean Dangi, with Julian, ISO week dates and the Maya Long Count (GMT 584283). Dates use the chosen IANA zone. A Korean lunar jump opens at noon in Seoul. ICU supplies its historical conversion conventions.
 - Compare civil time, UTC, approximate GMST, Unix seconds, JD, MJD, GPS, TAI and TT. The last three require a covered instant in the [IERS leap-second table](https://hpiers.obspm.fr/iers/bul/bulc/Leap_Second.dat) and GPS starts in 1980. The POSIX clock omits leap-second labels.

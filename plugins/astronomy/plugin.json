@@ -1,7 +1,7 @@
 {
   "id": "endue.astronomy",
   "name": "Solar system",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "ui",
   "autoload": true,
   "description": "Explore planetary systems, world calendars and the 24 solar terms on one clock.",

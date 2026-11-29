@@ -140,33 +140,6 @@ select {
 }
 /* theme: content — a sky chart has its own sky, stars and chart ink. */
 #chart {
-  --sun-lit: #fff6b4;
-  --sun-mid: #ffc65a;
-  --sun-shade: #e79436;
-  --mercury-lit: #e0d5c8;
-  --mercury-mid: #ada39a;
-  --mercury-shade: #534c49;
-  --venus-lit: #faedc5;
-  --venus-mid: #ddbf8e;
-  --venus-shade: #715440;
-  --earth-lit: #a8eff1;
-  --earth-mid: #519edb;
-  --earth-shade: #254f83;
-  --mars-lit: #ffd2a3;
-  --mars-mid: #d37b57;
-  --mars-shade: #713f35;
-  --jupiter-lit: #f6d8b6;
-  --jupiter-mid: #c99c7e;
-  --jupiter-shade: #795342;
-  --saturn-lit: #fcf1c5;
-  --saturn-mid: #d0b484;
-  --saturn-shade: #796750;
-  --uranus-lit: #dbfaf4;
-  --uranus-mid: #80c6c9;
-  --uranus-shade: #416778;
-  --neptune-lit: #aacdff;
-  --neptune-mid: #638bd9;
-  --neptune-shade: #374690;
   --other-lit: #e7e5e6;
   --other-mid: #aaa7b0;
   --other-shade: #666676;

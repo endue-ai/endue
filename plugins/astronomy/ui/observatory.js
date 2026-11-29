@@ -3,6 +3,7 @@ import { orbitChart } from "./chart.js";
 import { jd } from "./clock.js";
 import { readSmallBody } from "./import-body.js";
 import { orbitAt, position } from "./orbits.js";
+import { portraitViewer } from "./portraits.js";
 
 export function facts(container, rows) {
   container.replaceChildren(
@@ -27,6 +28,7 @@ export function observatory(get, t, language, now) {
     chips = get("family-picks");
   const name = (b) => bodyName(b, t);
   const chart = orbitChart(get("chart"), (id) => choose(id));
+  const portrait = portraitViewer(get, t);
   const ranked = [
     "m-301",
     "m-401",
@@ -111,6 +113,7 @@ export function observatory(get, t, language, now) {
     get("system-title").textContent =
       host === "sun" ? t("mapHeading") : t("moonSystem", { name: name(primary) });
     get("body-name").textContent = name(subject);
+    portrait(selected);
     get("kind").textContent = t(`kind.${subject.kind}`);
     const noteKey = `note.${subject.id.replaceAll("-", "")}`;
     const note = t(noteKey);

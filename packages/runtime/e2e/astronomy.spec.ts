@@ -33,6 +33,34 @@ test("opens the solar system, explores a moon and carries one clock through Kore
   await frame.locator("#reverse").click();
   await expect(frame.locator("#current-time")).toHaveAttribute("datetime", paused ?? "");
   await frame.locator("main").screenshot({ path: info.outputPath("solar-system.png") });
+  const openPortrait = frame.getByRole("button", { name: "지구 관측 사진 확대" });
+  await expect(frame.locator("#chart image")).toHaveCount(9);
+  await openPortrait.click();
+  const viewer = frame.getByRole("dialog");
+  const photo = viewer.locator("#portrait-photo");
+  for (const body of ["지구", "화성", "목성", "토성", "천왕성", "해왕성", "태양", "수성", "금성"]) {
+    await expect(viewer.getByRole("heading")).toHaveText(body);
+    await photo.evaluate(async (image: HTMLImageElement) => image.decode());
+    expect(await photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(
+      500,
+    );
+    if (body === "토성") {
+      await viewer.screenshot({ path: info.outputPath("saturn-observation.png") });
+      await viewer.getByRole("button", { name: "원본 크기로 보기" }).click();
+      expect(
+        await viewer
+          .locator("#portrait-viewport")
+          .evaluate((el) => el.scrollWidth > el.clientWidth),
+      ).toBe(true);
+    }
+    await viewer.getByRole("button", { name: "다음 천체" }).click();
+  }
+  await expect(viewer.getByRole("heading")).toHaveText("지구");
+  await page.keyboard.press("ArrowLeft");
+  await expect(viewer.getByRole("heading")).toHaveText("금성");
+  await page.keyboard.press("Escape");
+  await expect(viewer).toBeHidden();
+  await expect(openPortrait).toBeFocused();
   await frame.locator("#play").click();
   await expect
     .poll(async () =>
@@ -43,6 +71,7 @@ test("opens the solar system, explores a moon and carries one clock through Kore
   await frame.locator("#search").fill("유로파");
   await frame.locator("#body").selectOption("m-502");
   await expect(frame.locator("#system-title")).toHaveText("목성 주위");
+  await expect(frame.locator("#portrait")).toBeHidden();
   await expect(frame.locator("#body-facts")).toContainText("목성");
   await frame.locator("#home").click();
   await frame.locator("#explore").click();

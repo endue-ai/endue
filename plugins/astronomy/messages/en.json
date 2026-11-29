@@ -174,5 +174,21 @@
   "body.c1361991": "Dysnomia",
   "calendar.chinese": "Chinese lunisolar",
   "calendar.islamicRgsa": "Islamic (Saudi sighting)",
-  "calendar.islamicTbla": "Islamic tabular (Thursday epoch)"
+  "calendar.islamicTbla": "Islamic tabular (Thursday epoch)",
+  "enlarge": "Enlarge observation",
+  "openPortrait": "Enlarge the observation of {name}",
+  "observationImage": "Observation image",
+  "closePortrait": "Close",
+  "previousBody": "Previous body",
+  "nextBody": "Next body",
+  "actualPixels": "View at actual pixels",
+  "portrait.sun": "Dark sunspots cross the bright photosphere. HMI measured visible-light intensity in a narrow band. The orange is the instrument display palette.",
+  "portrait.mercury": "Bright crater rays cross the gray-brown surface. MESSENGER recorded three visible bands, shown with the same brightness and contrast stretch.",
+  "portrait.venus": "Pale clouds obscure the surface. Mariner 10 recorded orange and ultraviolet bands, combined here with a synthesized green channel.",
+  "portrait.earth": "Africa, Antarctica and swirling clouds share the sunlit disk. The Apollo 17 crew took this color photograph on the way to the Moon.",
+  "portrait.mars": "Bluish-white water-ice clouds hang over the Tharsis volcanoes. This globe combines a day of Mars Global Surveyor weather mapping.",
+  "portrait.jupiter": "Cloud bands surround the Great Red Spot. The dark dot is Europa’s shadow. Cassini images were mapped onto a globe in natural color.",
+  "portrait.saturn": "The bright rings cross Saturn’s disk and cast a shadow on its cloud tops. Cassini combined three visible filters for this natural-color view.",
+  "portrait.uranus": "Uranus appears pale blue-green. These Voyager 2 observations were recalibrated against spectra to estimate the color a human observer would see.",
+  "portrait.neptune": "Pale cloud bands cross a blue-green disk. Recalibrated Voyager 2 data show Neptune only slightly bluer than Uranus."
 }
