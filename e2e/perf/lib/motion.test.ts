@@ -77,6 +77,23 @@ describe("the frame trace", () => {
     expect(timing(shakes(trace(gaps))[0] as never, 25, true).frames).toBe(0);
   });
 
+  it("says how long a paint held the compositor, and how long it waited for its copy", () => {
+    const lines = trace([16.7]);
+    const swing = lines.findIndex((l) => l.f.phase === "swing");
+    const copied = { surface: "desk", lockMs: 0.4, waitMs: 3.1, damage: 1, ok: true };
+    lines.splice(swing + 1, 0, line(101, "attach", copied));
+    expect(timing(shakes(lines)[0] as never, 25, false)).toMatchObject({
+      attaches: 1,
+      lockP95: 0.4,
+      waitP95: 3.1,
+    });
+    expect(timing(shakes(trace([16.7]))[0] as never, 25, false)).toMatchObject({
+      attaches: 0,
+      lockP95: 0,
+      waitP95: 0,
+    });
+  });
+
   it("says where the window was drawn in each frame read back: the scene laid out before it", () => {
     const frames = captured(shakes(trace([16.7]))[0] as never, "w");
     expect(frames.map((f) => [f.tag, f.rect.x])).toEqual([

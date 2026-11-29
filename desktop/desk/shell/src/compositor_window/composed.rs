@@ -296,5 +296,8 @@ mod retired;
 pub mod window;
 
 #[cfg(test)]
+#[path = "composed_attach_tests.rs"]
+mod attach_tests;
+#[cfg(test)]
 #[path = "composed_tests.rs"]
 mod tests;

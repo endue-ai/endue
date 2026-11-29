@@ -1,12 +1,13 @@
 //! A window that cannot present (#155; QA 06 #4, where the desk ended with wgpu's "Cannot get
 //! non-existent resource SurfaceId"): it stops presenting in the middle of a resize, a frame of its
 //! surface in hand, and goes on composing off screen. One whose device is lost hands out no image
-//! and ends nothing, and presents again on the device made after it (#896). The surface is on a
-//! `CAMetalLayer` of the test's own, in no window, so the test needs a Metal device and no window
-//! server.
+//! and ends nothing, and presents again on the device made after it (#896). One presents while
+//! another thread waits for the GPU (#897). The surface is on a `CAMetalLayer` of the test's own,
+//! in no window, so the test needs a Metal device and no window server.
 
 use std::ffi::c_void;
-use std::time::Instant;
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 use desk_compositor::headless::Target;
 use desk_compositor::{Compositor, Scene, faults};
@@ -156,4 +157,80 @@ fn a_window_presents_again_on_the_device_made_after_one_is_lost() {
         gpu.queue.present(frame);
     }
     assert_eq!((gpu.health.faults(), gpu.health.lost()), (0, None));
+}
+
+/// Have the GPU copy for a while (a tenth of a second on an M4 Max), in parts, so that what else it
+/// draws comes between them: the last part, to wait for.
+fn busy(gpu: &Gpu) -> wgpu::SubmissionIndex {
+    let size = wgpu::Extent3d {
+        width: 4096,
+        height: 4096,
+        depth_or_array_layers: 1,
+    };
+    let texture = || {
+        gpu.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("busy"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        })
+    };
+    let (a, b) = (texture(), texture());
+    let part = || {
+        let mut encoder = gpu.device.create_command_encoder(&Default::default());
+        for (from, to) in [(&a, &b), (&b, &a)].into_iter().cycle().take(20) {
+            encoder.copy_texture_to_texture(from.as_image_copy(), to.as_image_copy(), size);
+        }
+        gpu.queue.submit([encoder.finish()])
+    };
+    let last = part();
+    (1..20).fold(last, |_, _| part())
+}
+
+/// wgpu keeps a lock for as long as it waits, and a present needs that lock to itself.
+#[test]
+fn a_frame_is_presented_while_another_thread_waits_for_the_gpu() {
+    let test = "a_frame_is_presented_while_another_thread_waits_for_the_gpu";
+    let (layer, size) = (layer(), (320, 200));
+    let Some(mut gpu) = on(test, &instance(), &layer, size) else {
+        return;
+    };
+    let mut compositor = Compositor::new(&gpu.device, &gpu.queue, gpu.format);
+    let mut chain = gpu.swapchain.take().expect("a layer's swapchain");
+    // When the frame was presented, and when the wait ended.
+    let mut turn = || {
+        let (last, device) = (busy(&gpu), gpu.device.clone());
+        let started = Instant::now();
+        let (begins, began) = mpsc::channel();
+        let waiting = std::thread::spawn(move || {
+            let _ = begins.send(());
+            let waited = faults::wait(&device, Some(last));
+            (waited, started.elapsed())
+        });
+        began.recv().expect("the thread runs");
+        std::thread::sleep(Duration::from_millis(5));
+        let frame = chain.frame().expect("an image");
+        let view = frame.texture.create_view(&Default::default());
+        compositor.invalidate();
+        compositor.render(&Scene::new(size.0, size.1), &view, size);
+        gpu.queue.present(frame);
+        let presented = started.elapsed();
+        let (waited, ended) = waiting.join().expect("the wait ends");
+        assert_eq!(waited, Ok(()));
+        (presented, ended)
+    };
+    // A busy machine may keep this thread from presenting for that long once, not every time.
+    let mut turns = Vec::new();
+    for _ in 0..3 {
+        let (presented, ended) = turn();
+        if presented * 2 < ended {
+            return;
+        }
+        turns.push((presented, ended));
+    }
+    panic!("each frame was presented only as the wait ended: {turns:?}");
 }
