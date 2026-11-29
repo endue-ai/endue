@@ -1,19 +1,33 @@
 # System map
 
-Open **System map** from the launcher, then choose **Read system**. On macOS the app takes a
-local snapshot of hardware, battery and thermal readings, interfaces and VPN services, Wi-Fi,
-Bluetooth, USB device trees, published hardware sensors, neighbor caches, sockets and running applications. Select a row for its fields.
-Select a branch to expand or collapse it. Refresh takes a new snapshot and keeps the selection
-while its item is present. English and Korean catalogs follow the Desk language.
+Open **System map** from the launcher. On macOS it shows what is in this Mac, how its parts connect
+and which paths leave it. Choose **Read system** the first time; with a lasting grant it reads when
+it opens. The Wi-Fi report scans for networks, so the map comes first and its networks later.
 
-The Network branch shows TCP listeners, peer connections and bound UDP sockets. The Applications
-branch groups processes by their enclosing application bundle and shows their observed sockets by
-PID. Other executables have a separate branch. Reports reflect the current user's OS visibility.
-Interfaces include tunnel adapters even when their provider is absent from the VPN service list.
-Neighbor caches can contain stale entries. Bind scope describes local addresses. Firewall, NAT and
-routing determine external reachability. Sensors vary with hardware, driver and OS permissions.
+**Map.** This Mac stands in the middle of a board whose edge is the edge of the Mac, with six
+branches. The router, servers, drives and devices stand outside. Thin lines say what belongs where.
+An arrow is a use a report shows: an open connection, a file open on a USB drive, the Bluetooth
+device sound goes to, or a reading. A dashed line is a device with no use seen. Choose a path to
+see it alone, or an item for its fields and uses. Escape goes back to the paths. Where a branch has
+more than it has room for, its last cell stands for the rest. Small windows open with the list.
 
-Collection uses the scoped process bridge with fixed argument arrays. The page holds observations
-in memory until the next refresh or close. The launcher command is `endue.system-map.open`.
+**List.** Every item in a hierarchy, with its fields. Applications group processes by bundle with
+their sockets by PID. Both views share the selection, which a refresh keeps.
+
+What the reports cannot show:
+
+- Connections carry no route. Traffic beyond the local network goes through the router that macOS
+  lists for its interface; nothing past that router is observed. Tunnels lead to the servers.
+- File use covers USB drives and the processes the current user can see. It reads no file names.
+  Drives on other buses and disk images are not on the map.
+- Neighbor caches can hold stale entries. A bind scope describes local addresses; firewall, NAT and
+  routing determine external reachability. Sensors vary with hardware, driver and OS permissions.
+
+Collection uses the scoped process bridge with fixed programs, at most three at once; a drive's
+mount point is the only argument that varies. Observations stay in memory until the next refresh or
+close. The launcher command is `endue.system-map.open`. English and Korean follow the Desk language.
+
+In `ui/`, `topology.js` builds the snapshot, `relations.js` the map's items and uses, `layout.js`
+their places on the board, `frame.js` the scale and `tags.js` the place of each line's name.
 
 Run `pnpm exec vitest run apps/system-map` and `just test-e2e e2e/system-map.spec.ts`.

@@ -6,7 +6,7 @@
   "entry": "ui/index.html",
   "autoload": true,
   "messages": "messages",
-  "description": "Inspect local sensors, running applications, network connections and nearby devices in a selectable hierarchy.",
+  "description": "See what is in this Mac, how its parts connect and which paths leave it, on a map or in a list.",
   "permissions": [
     {
       "permission": "proc:spawn",
@@ -29,7 +29,7 @@
       "title": "System map",
       "titleMessage": "title",
       "placement": "center",
-      "window": { "size": { "width": 940, "height": 660 } }
+      "window": { "size": { "width": 1280, "height": 860 } }
     }
   ],
   "contributes": {

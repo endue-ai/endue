@@ -54,6 +54,14 @@ export function wifi(text) {
     });
 }
 
+/** The Bluetooth device sound goes to, when the default output is one. */
+export function bluetoothOutput(text) {
+  const output = profile(text, "SPAudioDataType")
+    .flatMap((r) => r._items ?? [])
+    .find((d) => d.coreaudio_default_audio_output_device === "spaudio_yes");
+  return /bluetooth/i.test(output?.coreaudio_device_transport ?? "") ? output._name : undefined;
+}
+
 export function bluetooth(text) {
   return profile(text, "SPBluetoothDataType").flatMap((report, index) => {
     const controller = report.controller_properties ?? {};
@@ -68,7 +76,7 @@ export function bluetooth(text) {
             node(idFor("bluetooth", index, device.device_address ?? name, name), name, {
               status: msg(status),
               address: device.device_address,
-              kind: device.device_minorType_string,
+              kind: device.device_minorType ?? device.device_minorType_string,
               signal: device.device_rssi,
               firmware: device.device_firmwareVersion,
               battery: device.device_batteryLevelMain,

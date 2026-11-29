@@ -1,4 +1,7 @@
-import { idFor, msg, node } from "./model.js";
+import { idFor, msg, node, profile } from "./model.js";
+
+// 0xffffff00, as ifconfig prints a mask, is /24.
+const prefix = (mask) => [...Number.parseInt(mask, 16).toString(2)].filter((b) => b === "1").length;
 
 export function interfaces(text) {
   const adapters = [];
@@ -14,7 +17,9 @@ export function interfaces(text) {
       const field = /^\s*(inet6?|ether|status:)\s+(\S+)/.exec(line);
       if (!field) continue;
       const key = { inet: "ipv4", inet6: "ipv6", ether: "mac", "status:": "status" }[field[1]];
-      current.fields[key] = [current.fields[key], field[2]].filter(Boolean).join(", ");
+      const mask = key === "ipv4" && /netmask 0x([\da-f]{8})/i.exec(line)?.[1];
+      const value = mask ? `${field[2]}/${prefix(mask)}` : field[2];
+      current.fields[key] = [current.fields[key], value].filter(Boolean).join(", ");
     }
   }
   return adapters;
@@ -25,6 +30,34 @@ export function vpn(text) {
     const m = /^\s*\*?\s*\(([^)]+)\)\s+([\w-]+)\s+(.+?)\s+"(.+)"\s*(?:\[(.*)\])?\s*$/.exec(line);
     return m ? [node(idFor("vpn", m[2]), m[4], { status: m[1], kind: m[3], service: m[5] })] : [];
   });
+}
+
+/** The network services that hold an address, in the order macOS prefers them. */
+export function services(text) {
+  return profile(text, "SPNetworkDataType")
+    .filter((r) => r.interface && r.IPv4?.Addresses?.length)
+    .sort((a, b) => (a.spnetwork_service_order ?? 0) - (b.spnetwork_service_order ?? 0))
+    .map((r) => ({
+      name: r._name ?? r.interface,
+      interface: r.interface,
+      wireless: r.type === "AirPort",
+      router: r.IPv4.Router,
+    }));
+}
+
+/** The router of each service, once per address. */
+export function routers(text) {
+  const found = new Map();
+  for (const service of services(text)) {
+    const { router } = service;
+    if (!router) continue;
+    if (!found.has(router))
+      found.set(router, node(idFor("router", router), router, { address: router }));
+    const { fields } = found.get(router);
+    fields.interface = [fields.interface, service.interface].filter(Boolean).join(", ");
+    fields.service = [fields.service, service.name].filter(Boolean).join(", ");
+  }
+  return [...found.values()];
 }
 
 export function peers(text) {

@@ -1,4 +1,5 @@
 import { snapshot } from "./topology.js";
+import { usbVolumes } from "./volumes.js";
 
 const profiler = (type) => ["/usr/sbin/system_profiler", "-json", type];
 export const reports = {
@@ -11,12 +12,19 @@ export const reports = {
   interfaces: ["/sbin/ifconfig", "-a"],
   peers: ["/usr/sbin/arp", "-an"],
   neighbors6: ["/usr/sbin/ndp", "-an"],
+  services: profiler("SPNetworkDataType"),
+  storage: profiler("SPStorageDataType"),
+  audio: profiler("SPAudioDataType"),
   vpn: ["/usr/sbin/scutil", "--nc", "list"],
   wifi: profiler("SPAirPortDataType"),
   bluetooth: profiler("SPBluetoothDataType"),
   processes: ["/bin/ps", "-ww", "-axo", "pid=,pcpu=,rss=,comm="],
   sockets: ["/usr/sbin/lsof", "-nP", "-i", "-FpcfPnT"],
 };
+
+// Open files on one volume: the process, the descriptor and how it is open, never the file's name.
+// The mount point is the one macOS reports, after "--", so it is a path whatever it holds.
+export const openFiles = (mount) => ["/usr/sbin/lsof", "-nP", "-Fpcfat", "--", mount];
 
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -101,26 +109,58 @@ export async function readReport(bridge, argv, signal) {
   }
 }
 
-export async function collect(ctx, signal, askAgain = false) {
-  const scope = {
-    permission: "proc:spawn",
-    commands: [...new Set(Object.values(reports).map(([program]) => program))],
-  };
+const readScope = () => ({
+  permission: "proc:spawn",
+  commands: [...new Set(Object.values(reports).map(([program]) => program))],
+});
+
+/** Whether the reports may be read without asking. Asking for a grant is the person's choice. */
+export async function allowed(ctx) {
+  const { grants } = await ctx.bridge.call("perm.query", { permission: readScope() });
+  return grants.some((grant) => grant.duration !== "once");
+}
+
+function mounted(storage) {
+  try {
+    return usbVolumes(storage ?? "");
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Wi-Fi's report scans for networks, which takes many seconds. It runs beside the others, and
+ * `early` gets a snapshot without it as soon as they are done.
+ */
+export async function collect(ctx, signal, askAgain = false, early = () => {}) {
+  const scope = readScope();
   const reason = ctx.messages.t("grant");
   const grant = askAgain
     ? await ctx.bridge.call("perm.request", { permission: scope, reason, again: true })
     : await ctx.perm.request(scope, reason);
   if (!grant.granted) throw Error("denied");
-  const queue = Object.entries(reports);
+  const read = (argv) => readReport(ctx.bridge, argv, signal).catch(() => null);
+  const { wifi, ...rest } = reports;
+  const scan = read(wifi);
+  const queue = Object.entries(rest);
   const values = {};
   async function worker() {
     while (queue.length && !signal.aborted) {
       const [key, argv] = queue.shift();
-      values[key] = await readReport(ctx.bridge, argv, signal).catch(() => null);
+      values[key] = await read(argv);
     }
   }
-  await Promise.all([worker(), worker(), worker()]);
+  await Promise.all([worker(), worker()]);
+  values.files = {};
+  for (const { id, mount } of mounted(values.storage)) {
+    signal.throwIfAborted();
+    values.files[id] = await read(openFiles(mount));
+  }
   signal.throwIfAborted();
-  if (Object.values(values).every((value) => value === null)) throw Error("failed");
+  if (Object.values(values).some((value) => typeof value === "string"))
+    early(snapshot(values, ["wifi"]));
+  values.wifi = await scan;
+  signal.throwIfAborted();
+  if (!Object.values(values).some((value) => typeof value === "string")) throw Error("failed");
   return snapshot(values);
 }
