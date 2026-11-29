@@ -95,7 +95,7 @@ Decoders that several plugins need live once, in a library plugin (kind `library
 nothing itself, is never turned off, and its modules run in the importing plugin's frame under that
 plugin's grants. Plugins import it as `@endue-ai/formats/<folder>/<file>.js` through an import map entry
 `"@endue-ai/formats/": "/endue.formats/lib/"`; workers, which import maps do not reach, import it by URL.
-`endue.owners` (ADR 0412) is a library too: it reads no files but the answers of the system's programs.
+`endue.owners` (ADR 0412) is a library too; it parses what the system's own programs answer.
 
 | Plugin | Role |
 | --- | --- |
