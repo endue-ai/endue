@@ -270,7 +270,7 @@ describe("read-only commands (ADR 0412)", () => {
     }
     expect(opened.has(READER)).toBe(false);
     const id = `${READER}.${command}`;
-    const scope = { permission: "cmd:invoke", ids: [id] } as const;
+    const scope = { permission: "cmd:invoke" as const, ids: [id] };
     const { invocationId } = await bridge.call("cmd.invoke", { id, scope }, { caller });
     await vi.waitFor(() => expect(opened.has(READER)).toBe(true));
     say(READER, { type: "desk:hello" });
