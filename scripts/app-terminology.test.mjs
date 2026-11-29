@@ -56,12 +56,6 @@ function external(path, line) {
       line,
     );
   }
-  if (path.startsWith("docs/adr/0052-")) {
-    return (
-      (line.includes("https://github.com/tauri-apps/") && line.includes("/pull/3722)")) ||
-      (line.includes("https://v2.tauri.app/") && line.includes("/single-instance/)"))
-    );
-  }
   return false;
 }
 
