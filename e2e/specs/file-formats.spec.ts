@@ -3,30 +3,39 @@
 // the Player's card naming the decoder this build lacks; a HEIC shows, or opens as Images' card
 // naming this build's limit; an uncompressed 8-bit RGB TIFF (as `sips` writes) is drawn by Images
 // itself. Each card offers Show in Finder; it is not pressed, since that opens the system's file
-// manager. The files are opened with `desk cmd run desk.files.open`, which gives the opener the
-// file's folder (ADR 0131).
+// manager. A second launch hands each file to the test desk as a file opened from the OS. That
+// choice grants the app access to the folder (ADR 0131).
+import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { $, browser, expect } from "@wdio/globals";
-import { deskOk } from "../support/cli";
+import { cefBinary } from "../support/cef";
 import { inFrame, press, shellReady } from "../support/desk";
-import { HOME_VAR } from "../support/driver";
+import { appEnv, HOME_VAR } from "../support/driver";
 import { inAppPage } from "../support/pages";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 
-/** A folder of the spec's person for the sample files. */
-function media(): string {
+function testHome(): string {
   const home = process.env[HOME_VAR];
   if (!home) throw new Error(`${HOME_VAR} is not set: run the specs through just test-app-e2e`);
-  const dir = join(home, "Media");
+  return home;
+}
+
+/** A folder of the spec's person for the sample files. */
+function media(): string {
+  const dir = join(testHome(), "Media");
   mkdirSync(dir, { recursive: true });
   return dir;
 }
 
-const open = (path: string) =>
-  deskOk(["cmd", "run", "desk.files.open", "--args", JSON.stringify({ path })]);
+function open(path: string): void {
+  execFileSync(cefBinary(root), [path], {
+    env: appEnv(root, testHome(), "init-no-first-run.yaml"),
+    timeout: 10_000,
+  });
+}
 
 /** Images keeps one page per file, including the previously opened picture. */
 function inImage(name: string, check: () => Promise<void>): Promise<void> {
