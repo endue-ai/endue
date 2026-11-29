@@ -90,8 +90,15 @@ fn the_slots_keep_to_the_refreshes_however_long_a_run_lasts() {
         timer = Due::beat(timer, timer + interval(60), interval(60));
     }
     let off = (shown.every - shown.into(slot)).abs_diff(shown.every / 4);
-    assert!(off < Duration::from_micros(1), "{off:?} off after ten minutes");
-    assert_eq!(shown.refresh(slot), u128::from(frames) - 1, "a slot a refresh");
+    assert!(
+        off < Duration::from_micros(1),
+        "{off:?} off after ten minutes"
+    );
+    assert_eq!(
+        shown.refresh(slot),
+        u128::from(frames) - 1,
+        "a slot a refresh"
+    );
     let drifted = timer - (shown.first + shown.every * frames);
     assert!(
         drifted > Duration::from_millis(15),
@@ -114,7 +121,10 @@ fn the_slots_follow_a_display_that_goes_from_60_to_120() {
     // The display now refreshes every 8.333 ms, from a time of its own.
     let fast = display(slot + Duration::from_micros(3_100), 120.0);
     fast.tell(&mut told, fast.first);
-    assert!(told.changed(), "another interval: its display is read again");
+    assert!(
+        told.changed(),
+        "another interval: its display is read again"
+    );
     let mut steps = Vec::new();
     for _ in 0..10 {
         let beat = fast.beat(&mut told, slot.max(fast.first), 120);
@@ -212,7 +222,11 @@ fn a_frame_before_its_slot_keeps_the_one_before() {
     for early in [1, 5, 12] {
         let now = slot + Duration::from_millis(early);
         let next = beat.slot(slot, now);
-        assert!(next >= slot && next <= now, "{early} ms on: {:?}", next - slot);
+        assert!(
+            next >= slot && next <= now,
+            "{early} ms on: {:?}",
+            next - slot
+        );
     }
 }
 

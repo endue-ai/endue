@@ -8,9 +8,9 @@
 //! size of each picture, of the window and of the scene the desk's page laid out, and where the
 //! system layer covers the windows), `frame` (a frame composed and shown or rendered unseen, its
 //! parts timed, and the beat it was laid out on, `slot`), `gpu` (what frame `n` took the GPU,
-//! `gpuMs`: some frames after it, where the adapter can time it; ADR 0417), `shown` and `refresh`
-//! (when the display showed frame `n`, and when it refreshed, on a macOS screen alone:
-//! `compositor_window/shown.rs`; ADR 0417 and 0418), `capture` (a frame read back to a file),
+//! `gpuMs`: some frames after it, where the adapter can time it; ADR 0417), `shown` (when the
+//! display showed frame `n`: `compositor_window/shown.rs`, ADR 0417) and `refresh` (when it
+//! refreshed: `compositor_window/link.rs`, ADR 0418), on a macOS screen alone, `capture` (a frame read back to a file),
 //! `stall` (a page that stopped painting), `faults` (how many errors the GPU has reported since the
 //! start that were no one's answer, written when that changes), `device` (a lost device made again:
 //! how many the desk has made, and how long this one took; ADR 0415), `shake` (the shake's phases,
@@ -70,12 +70,7 @@ pub fn on() -> bool {
     trace().is_some()
 }
 
-/// Now, as the trace counts it: milliseconds since it opened.
-pub fn now() -> Option<f64> {
-    at(Instant::now())
-}
-
-/// `when`, as the trace counts it; before it opened, 0.
+/// `when`, as the trace counts it: milliseconds since it opened, and 0 before.
 pub fn at(when: Instant) -> Option<f64> {
     let trace = trace()?.lock().ok()?;
     Some((when.saturating_duration_since(trace.origin)).as_secs_f64() * 1000.0)

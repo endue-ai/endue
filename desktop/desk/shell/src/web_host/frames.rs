@@ -265,6 +265,24 @@ impl Clock {
         Some(k)
     }
 
+    /// The compositor's beat, due at `due` by the display's rate, is at `slot` by its refreshes
+    /// (#899, ADR 0418): these frames move with it, so a page's paints keep their place between the
+    /// slots. Only as far as a rate and a display's refreshes are apart: a beat that started again,
+    /// or went to another display's, moves nothing.
+    pub fn keep(&mut self, due: Instant, slot: Instant) {
+        let most = self.interval() / 16;
+        self.epoch = self.epoch.map(|epoch| {
+            if let Some(later) = slot.checked_duration_since(due) {
+                epoch + if later <= most { later } else { Duration::ZERO }
+            } else {
+                let sooner = Some(due - slot).filter(|by| *by <= most);
+                epoch
+                    .checked_sub(sooner.unwrap_or_default())
+                    .unwrap_or(epoch)
+            }
+        });
+    }
+
     /// No surface is on the clock: it stops until one is.
     pub fn stop(&mut self) {
         self.epoch = None;

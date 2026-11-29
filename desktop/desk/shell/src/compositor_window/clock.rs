@@ -5,9 +5,10 @@
 //! of sight, #155), the live budget's next look or the clock's, which wants none while every surface
 //! on it rests (#134); CEF's poll rides those wake-ups (#129, `pump.rs`). While CEF's work runs long
 //! the pump's stand-in looks at the clock from its own thread (`pump/stand_in.rs`). A frame is a
-//! display interval after the last (16.667 ms at 60 Hz, 8.333 at 120: `display.rs`, #249), and the
-//! begin frames count the display's frames too; the render thread draws each frame a little behind
-//! the beat it was laid out on (`Behind`, `render_thread.rs`).
+//! display interval after the last (16.667 ms at 60 Hz, 8.333 at 120: `display.rs`, #249), on the
+//! display's own refreshes where they are told (`beat.rs`, #899), and the begin frames count the
+//! display's frames too; the render thread draws each frame a little behind the beat it was laid
+//! out on (`Behind`, `render_thread.rs`).
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -15,6 +16,7 @@ use std::time::{Duration, Instant};
 use serde_json::json;
 
 use super::CompositorWindow;
+use super::beat::Beat;
 use crate::web_host::frames;
 use crate::web_host::view::catch_up::catch_up_page;
 
@@ -65,6 +67,7 @@ impl CompositorWindow {
             occluded: self.occluded,
             last_frame: self.last_frame,
             interval: frames::interval(self.rate),
+            beat: self.link.beat(frames::interval(self.rate)),
             hosted: self.hosted.due(),
             clock: self.begin_due,
             withheld: self.render.state().withheld,
@@ -94,6 +97,8 @@ pub(super) struct Due {
     pub last_frame: Instant,
     /// One frame of the window's display.
     pub interval: Duration,
+    /// The slots on the display's refreshes, where they are told (`beat.rs`, #899).
+    pub beat: Option<Beat>,
     /// The live budget's next look, or when the page's picture counts as painted (`Hosted::due`).
     pub hosted: Option<Instant>,
     /// The frame clock's next look.
@@ -109,7 +114,9 @@ pub(super) struct Due {
 impl Due {
     /// When the next frame is due: none while nothing changed or nothing can be seen.
     pub fn frame(&self) -> Option<Instant> {
-        (self.dirty && !self.occluded).then_some(self.last_frame + self.interval)
+        let own = self.last_frame + self.interval;
+        let next = self.beat.map_or(own, |beat| beat.after(self.last_frame));
+        (self.dirty && !self.occluded).then_some(next)
     }
 
     /// When to look again for a frame the OS withheld: not while the OS says the window is out of
@@ -118,8 +125,8 @@ impl Due {
         self.withheld.filter(|_| !self.occluded)
     }
 
-    /// The frame just composed at `now`, as the next one counts from it: the clock's own beat, one
-    /// display `interval` after the last, when this one came within a frame of when it was due, so
+    /// The frame just composed at `now`, as the next one counts from it where no refresh is told:
+    /// the clock's own beat, one display `interval` after the last, when this one came within a frame of when it was due, so
     /// a late wake-up does not push every frame after it later (the beat drifted by each frame's
     /// lateness, slightly under 60 a second against the display's); `now` when the desk had
     /// nothing to draw a while or a frame was missed, so the beat starts again there.
@@ -252,7 +259,10 @@ mod tests {
         assert_eq!(shown.beat.map(|b| b.after(shown.last_frame)), Some(next));
         assert_ne!(next, shown.last_frame + FRAME, "not the desk's own beat");
         let before = (refresh + Duration::from_nanos(16_666_667)) - next;
-        assert!(before.abs_diff(FRAME / 4) < Duration::from_micros(1), "{before:?}");
+        assert!(
+            before.abs_diff(FRAME / 4) < Duration::from_micros(1),
+            "{before:?}"
+        );
         shown.occluded = true;
         assert_eq!(shown.frame(), None, "out of sight: none");
     }

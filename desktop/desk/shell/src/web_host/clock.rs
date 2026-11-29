@@ -71,6 +71,12 @@ impl WebHost {
         self.inner().clock.set_rate(rate);
     }
 
+    /// The desk's slot due at `due` by the display's rate is at `slot` by its refreshes: the desk
+    /// frames keep their place in the beat (`Clock::keep`).
+    pub fn keep_beat(&self, due: Instant, slot: Instant) {
+        self.inner().clock.keep(due, slot);
+    }
+
     /// A look of the clock at `now`: a begin frame to each browser due. When it wants its next look
     /// (`None`: nothing is on the clock, so it sleeps until a surface is shown or woken).
     pub fn begin_frames(&self, now: Instant) -> Option<Instant> {

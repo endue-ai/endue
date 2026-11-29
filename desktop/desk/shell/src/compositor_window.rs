@@ -112,6 +112,8 @@ pub struct CompositorWindow {
     occluded: bool,
     /// The display's frames a second (`display.rs`, #249).
     rate: u32,
+    /// The display's refreshes, which the frames keep to (`beat.rs`, #899).
+    link: link::Link,
     last_frame: Instant,
     /// When the frame clock looks next (`clock.rs`).
     begin_due: Option<Instant>,
@@ -203,6 +205,7 @@ impl CompositorWindow {
             desk,
             occluded: false,
             rate,
+            link: link::Link::none(),
             last_frame: Instant::now() - frames::FRAME,
             begin_due: None,
             composed: 0,
@@ -230,7 +233,7 @@ impl CompositorWindow {
         crate::os_dnd::listen(&opened.window, &opened.desk.pump); // OS text and links (#309)
         opened.window.set_visible(!crate::resident::background());
         if !opened.gpu.headless {
-            shown::refreshes(&opened.window);
+            opened.link = link::Link::start(&opened.window);
         }
         Ok(opened)
     }
