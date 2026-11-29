@@ -1,8 +1,10 @@
 // The made-up OpenAI-compatible server, the way llama.cpp's server answers: /health, /props,
-// /v1/models with the model's metadata, /v1/embeddings, and /v1/chat/completions streamed as
-// server-sent events with the usage and timings at the end.
+// /slots and /metrics over every request (fake-counters.mjs), /v1/models with the model's metadata,
+// /v1/embeddings, and /v1/chat/completions streamed as server-sent events with the usage and timings
+// at the end.
 import { answerFor, tokens } from "./answers.mjs";
 import { json, jsonAnswer, listen, readBody, sleep } from "./fake-common.mjs";
+import { createCounters } from "./fake-counters.mjs";
 import { fakeEmbedding } from "./fake-embed.mjs";
 
 export const OPENAI_MODEL = {
@@ -12,9 +14,13 @@ export const OPENAI_MODEL = {
   n_ctx_train: 131072,
 };
 
-/** @param {{ tokenMs: number, requests: { path: string, body: any }[], model?: typeof OPENAI_MODEL, ready?: () => boolean }} o */
+/**
+ * `gate.wait`, when set, holds the status answers back until it resolves.
+ * @param {{ tokenMs: number, requests: { path: string, body: any }[], model?: typeof OPENAI_MODEL, ready?: () => boolean, gate?: { wait?: Promise<unknown> } }} o
+ */
 export function openaiHandler(o) {
   const M = o.model ?? OPENAI_MODEL;
+  const counters = createCounters();
   return async (
     /** @type {import("node:http").IncomingMessage} */ req,
     /** @type {import("node:http").ServerResponse} */ res,
@@ -35,6 +41,15 @@ export function openaiHandler(o) {
         model_path: `/models/${M.id}`,
         build_info: "b6904-3f1a2c8",
       });
+    if (url.pathname === "/slots") {
+      await o.gate?.wait;
+      return json(res, 200, counters.slots());
+    }
+    if (url.pathname === "/metrics") {
+      await o.gate?.wait;
+      res.writeHead(200, { "content-type": "text/plain; version=0.0.4" });
+      return res.end(counters.metrics());
+    }
     if (url.pathname === "/v1/models")
       return json(res, 200, {
         object: "list",
@@ -77,9 +92,11 @@ export function openaiHandler(o) {
         "cache-control": "no-cache",
         "transfer-encoding": "chunked",
       });
+      const counted = counters.begin(31, 88.2);
       let closed = false;
       res.on("close", () => {
         closed = true;
+        counted.end();
       });
       const id = `chatcmpl-${Date.now().toString(36)}`;
       const send = (/** @type {object} */ x) => res.write(`data: ${JSON.stringify(x)}\n\n`);
@@ -98,7 +115,9 @@ export function openaiHandler(o) {
           choices: [{ index: 0, delta: { content: t }, finish_reason: null }],
         });
         count++;
+        counted.token();
       }
+      counted.end();
       if (closed) return;
       const finish = count >= limit ? "length" : "stop";
       send({

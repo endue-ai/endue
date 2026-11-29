@@ -1,6 +1,8 @@
 // A bridge on real things for the tests: net.* opens node:net sockets (the usual model-server ports
 // sent to the made-up servers when a remap is given), fs.* works under a temporary folder, store.*
-// keeps values in memory, and perm.request answers as told.
+// keeps values in memory, perm.request answers as told, and proc.spawn runs the made-up programs of
+// dev/, answering a process id as the desk does. With `asks`, a program by its full path is refused
+// until it was asked for, as one only the manifest's `*` covers is.
 import {
   closeSync,
   mkdirSync,
@@ -20,6 +22,7 @@ import { dirname, join, resolve } from "node:path";
 import { startFakeCurl } from "../dev/fake-curl.mjs";
 import { startFakeEngine } from "../dev/fake-engine.mjs";
 import { hubAnswer } from "../dev/fake-hub.mjs";
+import { fakeMachine, type Machine, osAnswer } from "../dev/fake-os.mjs";
 
 // biome-ignore lint/suspicious/noExplicitAny: bridge parameters and results take any JSON shape
 type Json = any;
@@ -31,6 +34,7 @@ export type NodeBridge = {
   calls: { method: string; params: Json }[];
   root: string;
   store: Map<string, unknown>;
+  machine: Machine;
   close(): void;
 };
 
@@ -44,8 +48,11 @@ export function nodeBridge(
     memory?: number;
     pick?: string;
     offline?: boolean;
+    machine?: Partial<Machine>;
+    asks?: boolean;
   } = {},
 ): NodeBridge {
+  const machine = fakeMachine(options.machine);
   const root = mkdtempSync(join(process.env.LM_TMP ?? tmpdir(), "lm-test-"));
   const listeners = new Set<Listener>();
   const sockets = new Map<string, Socket>();
@@ -109,8 +116,8 @@ export function nodeBridge(
         sockets.get(params.socketId)?.destroy();
         return {};
       case "perm.request": {
-        const hosts: string[] = params.permission?.hosts ?? [];
-        if (options.grant !== false) for (const h of hosts) granted.add(h);
+        const asked: string[] = params.permission?.hosts ?? params.permission?.commands ?? [];
+        if (options.grant !== false) for (const a of asked) granted.add(a);
         return { granted: options.grant !== false };
       }
       case "fs.read": {
@@ -191,7 +198,11 @@ export function nodeBridge(
         return {};
       case "proc.spawn": {
         const name = String(params.command).split("/").pop();
+        if (options.asks && params.command.startsWith("/") && !granted.has(params.command))
+          throw fail("permission_denied", params.command);
         const id = `p${++next}`;
+        const pid = 4000 + next;
+        const system = options.machine && osAnswer(params.command, params.args, machine);
         const out = (stream: string, text: string) =>
           emit("proc.output", {
             procId: id,
@@ -212,7 +223,13 @@ export function nodeBridge(
             loadMs: 150,
             tokenMs: 0,
           });
-          procs.set(id, () => engine.kill());
+          const port = params.args[params.args.indexOf("--port") + 1];
+          const { uid } = machine;
+          machine.processes.push({ pid, uid, rss: 3_145_728, listens: `127.0.0.1:${port}` });
+          procs.set(id, () => {
+            machine.processes = machine.processes.filter((p) => p.pid !== pid);
+            engine.kill();
+          });
         } else if (name === "curl") {
           const cwd = params.cwd ? inside(params.cwd) : root;
           const curl = startFakeCurl(params.args, cwd, {
@@ -222,13 +239,18 @@ export function nodeBridge(
             stepMs: 20,
           });
           procs.set(id, () => curl.kill());
-        } else if (name === "sysctl" && options.memory) {
+        } else if (system) {
+          setImmediate(() => {
+            if (system.stdout) out("stdout", system.stdout.replace(/\n$/, ""));
+            exit(system.code);
+          });
+        } else if (params.command === "sysctl" && options.memory) {
           setTimeout(() => {
             out("stdout", `${options.memory}\n1`);
             exit(0);
           }, 5);
         } else throw fail("not_found", `${params.command} is not installed`);
-        return { procId: id };
+        return { procId: id, pid };
       }
       case "proc.kill":
         procs.get(params.procId)?.();
@@ -262,6 +284,7 @@ export function nodeBridge(
     calls,
     root,
     store,
+    machine,
     close() {
       for (const s of sockets.values()) s.destroy();
       rmSync(root, { recursive: true, force: true });

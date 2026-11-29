@@ -73,7 +73,7 @@ export const OLLAMA_MODELS = [
   },
 ];
 
-/** @param {{ tokenMs: number, requests: { path: string, body: any }[] }} o */
+/** @param {{ tokenMs: number, requests: { path: string, body: any }[], gate: { wait?: Promise<unknown> } }} o */
 function ollamaHandler(o) {
   /** @type {Set<string>} */
   const loaded = new Set(OLLAMA_MODELS.filter((m) => m.loaded).map((m) => m.name));
@@ -102,7 +102,8 @@ function ollamaHandler(o) {
           capabilities: m.caps,
         })),
       });
-    if (url.pathname === "/api/ps")
+    if (url.pathname === "/api/ps") {
+      await o.gate.wait;
       return json(res, 200, {
         models: OLLAMA_MODELS.filter((m) => loaded.has(m.name)).map((m) => ({
           name: m.name,
@@ -113,6 +114,7 @@ function ollamaHandler(o) {
           context_length: 8192,
         })),
       });
+    }
     if (url.pathname === "/api/show") {
       const m = OLLAMA_MODELS.find((x) => x.name === body.model || x.name === body.name);
       if (!m) return json(res, 404, { error: `model '${body.model}' not found` });
@@ -241,18 +243,21 @@ function ollamaHandler(o) {
 /** @param {{ ollamaPort?: number, openaiPort?: number, tokenMs?: number }} [options] */
 export async function startFakeLlm(options = {}) {
   const tokenMs = options.tokenMs ?? 14;
+  /** Set `wait` to hold the status answers (/api/ps, /slots, /metrics) back. @type {{ wait?: Promise<unknown> }} */
+  const gate = {};
   /** @type {{ path: string, body: any }[]} */
   const requests = [];
   const ollama = /** @type {import("node:http").Server} */ (
-    await listen(options.ollamaPort ?? 0, ollamaHandler({ tokenMs, requests }))
+    await listen(options.ollamaPort ?? 0, ollamaHandler({ tokenMs, requests, gate }))
   );
   const openai = /** @type {import("node:http").Server} */ (
-    await listen(options.openaiPort ?? 0, openaiHandler({ tokenMs, requests }))
+    await listen(options.openaiPort ?? 0, openaiHandler({ tokenMs, requests, gate }))
   );
   const portOf = (/** @type {import("node:http").Server} */ s) =>
     /** @type {import("node:net").AddressInfo} */ (s.address()).port;
   return {
     requests,
+    gate,
     ollamaPort: portOf(ollama),
     openaiPort: portOf(openai),
     async close() {

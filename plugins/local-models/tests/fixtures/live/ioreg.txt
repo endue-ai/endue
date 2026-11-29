@@ -1,0 +1,5 @@
++-o SampleAccelerator  <class SampleAccelerator, id 0x100000abc, registered, matched, active, busy 0 (0 ms), retain 12>
+    {
+      "model" = "Sample GPU"
+      "PerformanceStatistics" = {"In use system memory (driver)"=1048576,"Alloc system memory"=8589934592,"Tiler Utilization %"=31,"recoveryCount"=0,"Renderer Utilization %"=40,"Device Utilization %"=42,"In use system memory"=3221225472}
+    }
