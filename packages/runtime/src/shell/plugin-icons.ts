@@ -13,6 +13,7 @@ const PLUGIN_ICONS: Record<string, IconName> = {
   "endue.android-emulator": "monitor",
   "endue.api-studio": "braces",
   "endue.archives": "archive",
+  "endue.astronomy": "moon",
   "endue.browser": "globe",
   "endue.calendar": "calendar",
   "endue.chat": "chat",
