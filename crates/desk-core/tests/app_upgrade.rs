@@ -221,6 +221,29 @@ fn offline_reads_use_the_previous_lock_only_until_the_upgrade_finishes() {
     assert!(tree.is_empty());
 }
 
+#[test]
+fn offline_tools_preserve_conflicting_files_before_the_first_completed_start() {
+    let root = tempfile::tempdir().unwrap();
+    let data = root.path().join("data");
+    fs::create_dir(&data).unwrap();
+    let names = earlier();
+    let before = root.path().join(names["lock"].as_str().unwrap());
+    let current = root.path().join("apps.lock");
+    let original = format!("version: 0\n{}: []\n", names["many"].as_str().unwrap());
+    fs::write(&before, &original).unwrap();
+    let converted = read_lock(&current, Some(&data)).unwrap();
+    fs::write(&current, &converted).unwrap();
+    assert_eq!(read_lock(&current, Some(&data)).unwrap(), converted);
+    let other = b"version: 0\napps: [{id: third.notes}]\n".to_vec();
+    fs::write(&current, &other).unwrap();
+    let mut tree = BTreeMap::from([("apps.lock".into(), other.clone())]);
+    assert!(read_lock(&current, Some(&data)).is_err());
+    assert!(complete_export(&mut tree, root.path(), &data, true).is_err());
+    assert_eq!(fs::read(before).unwrap(), original.as_bytes());
+    assert_eq!(fs::read(current).unwrap(), other);
+    assert_eq!(tree["apps.lock"], other);
+}
+
 #[cfg(unix)]
 #[test]
 fn a_linked_user_config_keeps_its_target_and_backup() {

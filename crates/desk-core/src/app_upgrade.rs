@@ -199,21 +199,55 @@ pub fn archive(files: &mut BTreeMap<String, Vec<u8>>, with_data: bool) -> io::Re
     Ok(())
 }
 
+/// Compare both names during an interrupted upgrade. The desktop may already have published
+/// the converted copy; different contents need the person's attention before either is used.
+fn previous_file(
+    path: &Path,
+    current: Option<&[u8]>,
+    doc: Option<Document>,
+) -> io::Result<Option<Vec<u8>>> {
+    let original = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    let bytes = match doc {
+        Some(doc) => doc.convert(&original)?.unwrap_or(original),
+        None => original,
+    };
+    if let Some(current) = current {
+        if current != bytes {
+            return Err(invalid(format!(
+                "the current file differs from {}",
+                path.display()
+            )));
+        }
+        return Ok(None);
+    }
+    Ok(Some(bytes))
+}
+
 /// Read the lock offline. After a successful upgrade the current folder is authoritative.
 pub fn read_lock(path: &Path, data: Option<&Path>) -> io::Result<String> {
-    match std::fs::read_to_string(path) {
-        Err(e) if e.kind() == io::ErrorKind::NotFound => {
-            if let Some(data) = data
-                && files::marked(data)?
-            {
-                return Err(e);
-            }
-            let bytes = std::fs::read(path.with_file_name(&EARLIER.lock))?;
-            String::from_utf8(Document::Lock.convert(&bytes)?.unwrap_or(bytes))
-                .map_err(|e| invalid(e.to_string()))
-        }
-        result => result,
-    }
+    let current = match std::fs::read(path) {
+        Ok(bytes) => Some(Document::Lock.convert(&bytes)?.unwrap_or(bytes)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e),
+    };
+    let finished = data.map(files::marked).transpose()?.unwrap_or(false);
+    let previous = if finished {
+        None
+    } else {
+        previous_file(
+            &path.with_file_name(&EARLIER.lock),
+            current.as_deref(),
+            Some(Document::Lock),
+        )?
+    };
+    let bytes = current
+        .or(previous)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, path.display().to_string()))?;
+    String::from_utf8(bytes).map_err(|e| invalid(e.to_string()))
 }
 
 /// Build a current export even when the CLI runs before the first desktop start after updating.
@@ -223,25 +257,37 @@ pub fn complete_export(
     data: &Path,
     with_data: bool,
 ) -> io::Result<()> {
-    if files::marked(data)? {
-        return archive(files, with_data);
-    }
-    for (dir, old, path) in [
-        (desk, EARLIER.lock.as_str(), "apps.lock"),
-        (data, EARLIER.registry.as_str(), "data/apps.json"),
-    ] {
-        if (!with_data && path.starts_with("data/")) || files.contains_key(path) {
-            continue;
-        }
-        match std::fs::read(dir.join(old)) {
-            Ok(bytes) => {
-                files.insert(path.to_owned(), bytes);
+    let mut missing = Vec::new();
+    if !files::marked(data)? {
+        for (dir, old, path, doc) in [
+            (
+                desk,
+                EARLIER.lock.as_str(),
+                "apps.lock",
+                Some(Document::Lock),
+            ),
+            (data, EARLIER.registry.as_str(), "data/apps.json", None),
+        ] {
+            if !with_data && path.starts_with("data/") {
+                continue;
             }
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e),
+            let current = files.get(path).map(Vec::as_slice);
+            let converted = match (doc, current) {
+                (Some(doc), Some(bytes)) => doc.convert(bytes)?,
+                _ => None,
+            };
+            if let Some(bytes) =
+                previous_file(&dir.join(old), converted.as_deref().or(current), doc)?
+            {
+                missing.push((path.to_owned(), bytes));
+            }
         }
     }
-    archive(files, with_data)
+    archive(files, with_data)?;
+    for (path, bytes) in missing {
+        files.entry(path).or_insert(bytes);
+    }
+    Ok(())
 }
 
 #[cfg(test)]
