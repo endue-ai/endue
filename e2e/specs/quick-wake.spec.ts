@@ -5,11 +5,13 @@
 // 300 ms. Right after the move the app may hear the sleep before the wake, or not; a window moved
 // away again just after it woke sleeps once its grace after loading ends (`frames/install.ts`), on no
 // change of the desk's, and the app hears only that its frame is back.
+
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { $, browser, expect } from "@wdio/globals";
 import { inFrame, shellReady } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
+import { openFile } from "../support/files";
 import { byId, clearDesk, deskNow, freshDesktop, openWindow, run, until } from "../support/windows";
 
 const NOTES = "endue.notes";
@@ -132,7 +134,7 @@ describe("a window woken right after it slept has one page, the new one (W1)", (
     await run("desk.profiles.switch", { id: "e2e-live" });
     await clearDesk([NOTES]);
     await freshDesktop();
-    await run("desk.files.open", { path: join(files, "quick.md") });
+    await openFile(join(files, "quick.md"));
     await show(NOTES);
     await inFrame(NOTES, () => browser.keys(" UNSAVED-QUICK".split("")));
     await browser.waitUntil(async () => (await text()).includes("UNSAVED-QUICK"), {
@@ -162,7 +164,7 @@ describe("a window woken right after it slept has one page, the new one (W1)", (
     await mark(NOTES);
     expect(await sleepAndWake(2)).toBeLessThan(300);
     // At once, on the desktop Notes woke on: Web opens its window there, while Notes' page loads.
-    await within(20_000, "desk.files.open", run("desk.files.open", { path: html }));
+    await within(20_000, "desk.files.open", openFile(html));
     await show(WEB);
     await browser.waitUntil(
       () =>

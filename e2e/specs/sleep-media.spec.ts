@@ -3,11 +3,13 @@
 // desktop, sleeps there, and wakes when the person goes there (support/sleep.ts). Images at its zoom
 // and pan, the Player at its place, paused. The editors are in sleep-openers.spec.ts, the documents
 // in sleep-documents.spec.ts.
+
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { $, browser, expect } from "@wdio/globals";
 import { inFrame } from "../support/desk";
+import { openFile } from "../support/files";
 import {
   asleep,
   filesFolder,
@@ -37,7 +39,7 @@ describe("media openers: an image or a video that slept comes back as it was (#1
     const photo = join(files, "photo.png");
     const fixture = new URL("../../apps/images/tests/fixtures/exif.png", import.meta.url);
     writeFileSync(photo, readFileSync(fixture));
-    await run("desk.files.open", { path: photo });
+    await openFile(photo);
     await show(IMAGES);
     /** The zoom and the image's transform, once the image is drawn. */
     const view = () =>
@@ -82,7 +84,7 @@ describe("media openers: an image or a video that slept comes back as it was (#1
     this.timeout(120_000);
     const clip = join(files, "clip.webm");
     copyFileSync(join(root, "apps/player/tests/fixtures/clip.webm"), clip);
-    await run("desk.files.open", { path: clip });
+    await openFile(clip);
     await show(PLAYER);
     type At = { time: number; paused: boolean; src: string };
     const at = () =>

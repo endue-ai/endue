@@ -6,6 +6,7 @@
 // Chromium ends the renderers it may end before that (pages without an unload, pagehide or
 // visibilitychange handler), and a dead page's target holds chromedriver's calls: after the quit
 // the spec reads the desk's main page only and types through the compositor, as the keyboard does.
+
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { $, $$, browser, expect } from "@wdio/globals";
@@ -13,6 +14,7 @@ import { closeBrowser } from "../support/cef";
 import { feed, keyPress } from "../support/compositor";
 import { inFrame, shellReady } from "../support/desk";
 import { APP_VAR, HOME_VAR } from "../support/driver";
+import { openFile } from "../support/files";
 import { click, toolAt } from "../support/gestures";
 import { byId, clearDesk, deskNow, rectOf, run, windowNow } from "../support/windows";
 
@@ -72,7 +74,7 @@ describe("unsaved changes: the window's × and the quit ask as ⌘W does", () =>
     await clearDesk([NOTES]);
     mkdirSync(join(home(), "Notes"), { recursive: true });
     writeFileSync(notePath(), SAVED);
-    await run("desk.files.open", { path: notePath() });
+    await openFile(notePath());
     await browser.waitUntil(async () => (await noteText()) === SAVED, {
       timeout: 15_000,
       timeoutMsg: "the note never opened in Notes",

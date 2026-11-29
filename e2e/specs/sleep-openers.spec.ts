@@ -7,10 +7,12 @@
 // keepFiles.
 // Reader's case is in its unit tests for now: on the machine this was written on, a woken Reader
 // page stopped answering chromedriver.
+
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { $, browser, expect } from "@wdio/globals";
 import { inFrame } from "../support/desk";
+import { openFile } from "../support/files";
 import {
   asleep,
   type Buffers,
@@ -45,8 +47,8 @@ describe("file openers: an edited file that slept comes back with its unsaved ed
     const long = join(files, "long.md");
     const small = join(files, "small.md");
     // The desk names each buffer as the OS names its file (`~/files/long.md` under the home folder).
-    const longId = await run("desk.files.open", { path: long });
-    const smallId = await run("desk.files.open", { path: small });
+    const longId = await openFile(long);
+    const smallId = await openFile(small);
     await show(NOTES);
     await inFrame(NOTES, () => browser.keys(" KEEP-SMALL".split("")));
     await run("desk.buffers.switch", { id: longId });
@@ -86,7 +88,7 @@ describe("file openers: an edited file that slept comes back with its unsaved ed
     const csv = join(files, "people.csv");
     writeFileSync(csv, PEOPLE);
     const own = await desktopsOfItsOwn();
-    const id = await run("desk.files.open", { path: csv });
+    const id = await openFile(csv);
     await show(SHEETS);
     /** The cell in use, B2's text and the unsaved mark, read from the page's words. */
     const now = () =>
@@ -128,7 +130,7 @@ describe("file openers: an edited file that slept comes back with its unsaved ed
     const json = join(files, "config.json");
     writeFileSync(json, CONFIG);
     const own = await desktopsOfItsOwn();
-    const id = await run("desk.files.open", { path: json });
+    const id = await openFile(json);
     await show(DATA);
     /** The selected row's words, whatever a narrow window cuts from view. */
     const row = () =>

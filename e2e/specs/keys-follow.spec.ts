@@ -7,12 +7,14 @@
 // typed without a click makes its file there. The pointer and the keys are winit's, fed to the
 // compositor window (support/compositor.ts): the screen may be locked. e2e.ask (wdio.conf.ts) asks
 // for a folder, which brings up the permission question.
+
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { browser, expect } from "@wdio/globals";
 import { click, feed, inputState, keyPress, shellCommand } from "../support/compositor";
 import { inFrame, press, shellReady } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
+import { openFile } from "../support/files";
 import { bodyAt, drag, drawerButtonAt, release, titleAt } from "../support/gestures";
 import { inWindowPage } from "../support/pages";
 import { deskNow, inUse, rectOf, run, windowNow, windowUntil } from "../support/windows";
@@ -187,7 +189,7 @@ describe("keys follow the window in use", () => {
     const pics = join(home(), "pics");
     mkdirSync(pics, { recursive: true });
     for (const name of ["a", "b", "c"]) writeFileSync(join(pics, `${name}.png`), PNG, "base64");
-    await run("desk.files.open", { path: join(pics, "a.png") });
+    await openFile(join(pics, "a.png"));
     await holds(async () => (await focused()) === "main.endue-images", "the image has no keys");
     const shown = async () =>
       ((await run("desk.buffers.list")) as Array<{ path?: string; app?: string }>)

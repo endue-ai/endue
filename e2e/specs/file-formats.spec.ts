@@ -5,36 +5,24 @@
 // itself. Each card offers Show in Finder; it is not pressed, since that opens the system's file
 // manager. A second launch hands each file to the test desk as a file opened from the OS. That
 // choice grants the app access to the folder (ADR 0131).
-import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { $, browser, expect } from "@wdio/globals";
-import { cefBinary } from "../support/cef";
 import { inFrame, press, shellReady } from "../support/desk";
-import { appEnv, HOME_VAR } from "../support/driver";
+import { HOME_VAR } from "../support/driver";
+import { openFile } from "../support/files";
 import { inAppPage } from "../support/pages";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 
-function testHome(): string {
-  const home = process.env[HOME_VAR];
-  if (!home) throw new Error(`${HOME_VAR} is not set: run the specs through just test-app-e2e`);
-  return home;
-}
-
 /** A folder of the spec's person for the sample files. */
 function media(): string {
-  const dir = join(testHome(), "Media");
+  const home = process.env[HOME_VAR];
+  if (!home) throw new Error(`${HOME_VAR} is not set: run the specs through just test-app-e2e`);
+  const dir = join(home, "Media");
   mkdirSync(dir, { recursive: true });
   return dir;
-}
-
-function open(path: string): void {
-  execFileSync(cefBinary(root), [path], {
-    env: appEnv(root, testHome(), "init-no-first-run.yaml"),
-    timeout: 10_000,
-  });
 }
 
 /** Images keeps one page per file, including the previously opened picture. */
@@ -82,7 +70,7 @@ describe("file formats: what this build plays and shows, or says it does not", (
     await shellReady();
     const clip = join(media(), "clip.mp4");
     copyFileSync(join(root, "apps/player/tests/fixtures/clip.mp4"), clip);
-    open(clip);
+    await openFile(clip);
     await inFrame("endue.player", async () => {
       await expect($("#title")).toHaveText("clip.mp4", { wait: 15_000 });
       const h264 = await browser.execute(() =>
@@ -111,7 +99,7 @@ describe("file formats: what this build plays and shows, or says it does not", (
     await shellReady();
     const photo = join(media(), "photo.heic");
     copyFileSync(join(root, "apps/images/tests/fixtures/exif.heic"), photo);
-    open(photo);
+    await openFile(photo);
     await inImage("photo.heic", async () => {
       await expect($("#name")).toHaveText("photo.heic", { wait: 15_000 });
       // The webview's <img> is tried first: decoded, or its error turns it into the card.
@@ -137,7 +125,7 @@ describe("file formats: what this build plays and shows, or says it does not", (
     await shellReady();
     const scan = join(media(), "scan.tif");
     writeFileSync(scan, plainTiff());
-    open(scan);
+    await openFile(scan);
     await inImage("scan.tif", async () => {
       await expect($("#name")).toHaveText("scan.tif", { wait: 15_000 });
       await expect($("#format")).toHaveText("TIFF · 4 × 2");
