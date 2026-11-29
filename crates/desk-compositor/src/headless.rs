@@ -129,9 +129,7 @@ impl Target {
         queue.submit([encoder.finish()]);
         let slice = buffer.slice(..);
         slice.map_async(wgpu::MapMode::Read, |_| {});
-        device
-            .poll(wgpu::PollType::wait_indefinitely())
-            .map_err(|e| HeadlessError::Readback(e.to_string()))?;
+        crate::faults::wait(device, None).map_err(HeadlessError::Readback)?;
         let data = slice
             .get_mapped_range()
             .map_err(|e| HeadlessError::Readback(format!("{e:?}")))?;

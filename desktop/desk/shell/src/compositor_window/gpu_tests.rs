@@ -28,7 +28,10 @@ fn the_format_is_eight_bits_a_channel_and_never_srgb_where_one_is_listed() {
 
 #[test]
 fn the_window_is_opaque_where_it_can_be() {
-    assert_eq!(alpha(&[Alpha::PostMultiplied, Alpha::Opaque]), Alpha::Opaque);
+    assert_eq!(
+        alpha(&[Alpha::PostMultiplied, Alpha::Opaque]),
+        Alpha::Opaque
+    );
     assert_eq!(
         alpha(&[Alpha::PostMultiplied, Alpha::PreMultiplied]),
         Alpha::PreMultiplied,

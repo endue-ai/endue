@@ -26,6 +26,7 @@ pub mod lifecycle;
 pub mod paint;
 pub mod relay;
 pub mod render;
+pub mod repaint;
 mod revive;
 pub mod routes;
 pub mod shim;

@@ -46,6 +46,7 @@ mod os_pointer;
 pub mod overlay;
 mod page;
 pub mod pan;
+mod recover;
 mod render_thread;
 pub mod report;
 mod snapshots;
@@ -89,6 +90,8 @@ pub const LIVE: &str = "desk://compositor-live";
 pub struct CompositorWindow {
     pub window: Arc<Window>,
     gpu: gpu::Gpu,
+    /// What it keeps of the devices it had (`recover.rs`).
+    recovery: recover::Recovery,
     /// The thread that draws each frame (#249).
     render: render_thread::RenderThread,
     shared: Shared,
@@ -142,11 +145,9 @@ impl CompositorWindow {
         window: Arc<Window>,
         desk: Arc<Desk>,
     ) -> Result<CompositorWindow, String> {
-        let mut gpu = gpu::Gpu::new(Arc::clone(&window), headless())?;
-        eprintln!(
-            "endue: compositor mode on {} ({:?})",
-            gpu.adapter.name, gpu.adapter.backend
-        );
+        let tell = recover::tell(&desk.pump);
+        let first = gpu::Adapter::Any;
+        let mut gpu = gpu::Gpu::new(None, Arc::clone(&window), headless(), first, tell)?;
         let shared = Shared::new(Compositor::new(&gpu.device, &gpu.queue, gpu.format));
         // The render thread draws each scene after its layout: a new size takes a new texture (#249).
         shared.lock().render_thread_draws();
@@ -185,6 +186,7 @@ impl CompositorWindow {
             hosted,
             window,
             gpu,
+            recovery: recover::Recovery::default(),
             render,
             shared,
             host,
@@ -284,9 +286,10 @@ impl CompositorWindow {
         self.carry(outcome);
     }
 
-    /// After CEF's work: act on what the surfaces said, on a new look and on the budget's time,
+    /// After CEF's work: make a lost GPU device again, act on what the surfaces said, on a new look and on the budget's time,
     /// send the frame clock's begin frames and draw a frame if one is due.
     pub fn tick(&mut self, now: Instant, event_loop: &ActiveEventLoop) {
+        self.recover(now);
         self.page_painted(now);
         let messages = std::mem::take(&mut self.shared.lock().messages);
         for message in messages {

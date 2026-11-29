@@ -10,7 +10,8 @@
 //! `compositor_capture { path }` (the composed frame as a PNG), `compositor_stats` (what every surface
 //! painted), `compositor_input { events, logical? }` (events fed to the window's own input entry,
 //! `harness.rs`; `{ shake }` the motion gate's shake, `motion.rs`; `{ busy: ms }` a busy loop on the
-//! main thread after the next frame is handed, `frame.rs`), `compositor_input_state` (where input goes), `compositor_a11y` (the
+//! main thread after the next frame is handed, `frame.rs`; `{ lose: true }` the GPU's device lost,
+//! `recover.rs`), `compositor_input_state` (where input goes), `compositor_a11y` (the
 //! accessibility tree the adapter has, and a screen reader's request, `a11y_check.rs`) and
 //! `compositor_clock { hold?, at? }` (the window manager's clock held, so a check sees a motion at a
 //! time it chooses, ADR 0013) and `compositor_window { to } | { occluded } | { frame } | { sway } | { shortcut } | { seen }`
@@ -162,6 +163,15 @@ pub fn answer(desk: &Desk, cmd: &str, args: &Value) -> Result<Value, String> {
             desk.pump.run(move |shell, _| {
                 if let Some(compositor) = shell.compositor.as_mut() {
                     compositor.busy(ms);
+                }
+            });
+            Ok(Value::Null)
+        }
+        // The GPU's device lost on purpose (#896), answered at once: the window makes another.
+        "compositor_input" if cfg!(debug_assertions) && args.get("lose").is_some() => {
+            desk.pump.run(|shell, _| {
+                if let Some(compositor) = shell.compositor.as_ref() {
+                    compositor.lose();
                 }
             });
             Ok(Value::Null)

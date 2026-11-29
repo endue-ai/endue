@@ -69,11 +69,12 @@ impl CompositorWindow {
             clock: self.begin_due,
             withheld: self.render.state().withheld,
             tips: self.tips.due(),
+            gpu: self.recovery.losses.due(),
         }
     }
 
     /// When the window should wake next: a frame to draw, the budget's look, the clock's, a look
-    /// for a frame the OS withheld, or a hover title's rest ending (#156).
+    /// for a frame the OS withheld, a hover title's rest ending (#156), or a look for a GPU (#896).
     pub fn next_frame(&self) -> Option<Instant> {
         self.due().next()
     }
@@ -101,6 +102,8 @@ pub(super) struct Due {
     pub withheld: Option<Instant>,
     /// When a hover title's rest ends (`tooltip.rs`); `tip_tick` shows it at that wake-up, seen or not.
     pub tips: Option<Instant>,
+    /// When a window whose GPU was lost again and again tries for a device (`recover.rs`).
+    pub gpu: Option<Instant>,
 }
 
 impl Due {
@@ -136,6 +139,7 @@ impl Due {
             self.clock,
             self.withheld(),
             self.tips,
+            self.gpu,
         ]
         .into_iter()
         .flatten()
@@ -192,6 +196,7 @@ mod tests {
             clock: None,
             withheld: None,
             tips: None,
+            gpu: None,
         }
     }
 

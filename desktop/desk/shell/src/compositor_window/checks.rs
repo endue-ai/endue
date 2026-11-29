@@ -191,6 +191,7 @@ impl CompositorWindow {
             "occluded": self.occluded,
             "presenting": drawn.presenting,
             "adapter": format!("{} ({:?})", self.gpu.adapter.name, self.gpu.adapter.backend),
+            "gpu": self.gpu_stats(),
             "wm": self.wm_state(),
         })
     }

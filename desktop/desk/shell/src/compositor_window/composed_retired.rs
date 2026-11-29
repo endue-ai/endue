@@ -25,6 +25,13 @@ pub struct Retired {
     handed: u64,
 }
 
+impl Retired {
+    /// The textures retired went with their device (`lost.rs`).
+    pub(super) fn forget(&mut self) -> Vec<TextureId> {
+        self.retired.drain(..).map(|(id, _)| id).collect()
+    }
+}
+
 impl Composed {
     /// The texture a paint of `size` pixels shown as `id`'s picture goes to: `id` when of its size,
     /// else a new one (`resized` makes it the picture once the paint is in it).

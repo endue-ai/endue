@@ -41,8 +41,9 @@ fn watched(gpu: &Headless) -> (Health, Arc<Mutex<Vec<Fault>>>) {
     (health, told)
 }
 
-/// Something no device allows: a copy past a buffer's end, `label` on its encoder.
-fn wrong(gpu: &Headless, label: &str) {
+/// Something no device allows: a copy past a buffer's end, `label` on its encoder. One error; the
+/// commands that came of it are refused too when they are submitted, which is another.
+fn wrong(gpu: &Headless, label: &str) -> wgpu::CommandBuffer {
     let buffer = |usage| {
         gpu.device.create_buffer(&wgpu::BufferDescriptor {
             label: None,
@@ -59,7 +60,7 @@ fn wrong(gpu: &Headless, label: &str) {
         .device
         .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some(label) });
     encoder.copy_buffer_to_buffer(&from, 0, &to, 0, 64);
-    gpu.queue.submit([encoder.finish()]);
+    encoder.finish()
 }
 
 /// A texture of `size` a producer would attach, of `usage`.
@@ -155,7 +156,7 @@ fn a_validation_error_is_told_and_the_next_frame_draws() {
     };
     let (health, told) = watched(&gpu);
     let mut compositor = support::compositor(&gpu);
-    wrong(&gpu, "a copy past the end");
+    let commands = wrong(&gpu, "a copy past the end");
     {
         let told = told.lock().unwrap();
         assert_eq!(told.len(), 1, "{told:?}");
@@ -172,6 +173,12 @@ fn a_validation_error_is_told_and_the_next_frame_draws() {
         (told.lock().unwrap().len(), health.faults()),
         (1, 2),
         "a repeat is counted, not told again"
+    );
+    gpu.queue.submit([commands]);
+    assert_eq!(
+        (told.lock().unwrap().len(), health.faults()),
+        (2, 3),
+        "what it led to is an error of its own"
     );
     wrong(&gpu, &"long ".repeat(2_000));
     let longest = told.lock().unwrap().iter().map(|f| f.message.len()).max();

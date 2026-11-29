@@ -16,6 +16,9 @@
 //! - The look comes from the flat token table `theme.tokens` carries ([`Tokens`]): [`ChromeTheme`]
 //!   reads it, and [`Chrome`] builds window frames, title bars, bars, snap previews, toasts and
 //!   placeholders, and restyles them all in one pass when the look changes.
+//! - What goes wrong on the GPU ends nothing: [`faults`] tells it, or makes it the answer to what
+//!   caused it, and a compositor whose device is lost goes on on another
+//!   ([`Compositor::remake`], ADR 0415).
 //! - [`a11y`] keeps the desk's one accessibility tree in AccessKit's shape: the chrome's nodes and
 //!   every surface's tree grafted where it is drawn (#57).
 //!
@@ -41,6 +44,7 @@ mod chrome;
 mod compositor;
 mod damage;
 mod draw_list;
+pub mod faults;
 pub mod headless;
 mod hit;
 pub mod icons;

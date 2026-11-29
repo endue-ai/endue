@@ -24,16 +24,20 @@ fn layer() -> Retained<AnyObject> {
     unsafe { msg_send![class!(CAMetalLayer), new] }
 }
 
-/// A GPU presenting to `layer`, kept for as long by the caller, or `None` with the reason where
-/// Metal has no device or the layer no surface.
+/// A GPU on `instance` presenting to `layer`, kept for as long by the caller, or `None` with the
+/// reason where Metal has no device or the layer no surface.
 #[allow(unsafe_code)]
-fn on(test: &str, layer: &Retained<AnyObject>, size: (u32, u32)) -> Option<Gpu> {
-    let instance = instance();
+fn on(
+    test: &str,
+    instance: &wgpu::Instance,
+    layer: &Retained<AnyObject>,
+    size: (u32, u32),
+) -> Option<Gpu> {
     let raw = Retained::as_ptr(layer).cast_mut().cast::<c_void>();
     // SAFETY: `raw` is a live CAMetalLayer, kept for as long as the surface by the caller.
     let target = wgpu::SurfaceTargetUnsafe::CoreAnimationLayer(raw);
     let made = unsafe { instance.create_surface_unsafe(target) }.map_err(|e| e.to_string());
-    let gpu = |surface| Gpu::on(&instance, Some(surface), size, Adapter::Any, |_| {});
+    let gpu = |surface| Gpu::on(instance, Some(surface), size, Adapter::Any, |_| {});
     made.and_then(gpu)
         .map_err(|e| eprintln!("{test}: skipped, {e}"))
         .ok()
@@ -51,7 +55,7 @@ fn compose(gpu: &Gpu, compositor: &mut Compositor, view: &wgpu::TextureView, siz
 fn a_window_that_stops_presenting_mid_resize_goes_on_composing() {
     let test = "a_window_that_stops_presenting_mid_resize_goes_on_composing";
     let layer = layer();
-    let Some(mut gpu) = on(test, &layer, (320, 200)) else {
+    let Some(mut gpu) = on(test, &instance(), &layer, (320, 200)) else {
         return;
     };
     let mut compositor = Compositor::new(&gpu.device, &gpu.queue, gpu.format);
@@ -118,7 +122,7 @@ fn a_window_without_a_surface_has_nothing_to_stop() {
 fn a_window_presents_again_on_the_device_made_after_one_is_lost() {
     let test = "a_window_presents_again_on_the_device_made_after_one_is_lost";
     let (layer, size) = (layer(), (320, 200));
-    let Some(mut gpu) = on(test, &layer, size) else {
+    let Some(mut gpu) = on(test, &instance(), &layer, size) else {
         return;
     };
     let mut compositor = Compositor::new(&gpu.device, &gpu.queue, gpu.format);
@@ -134,11 +138,13 @@ fn a_window_presents_again_on_the_device_made_after_one_is_lost() {
     for _ in 0..2 {
         assert!(chain.frame().is_none(), "a lost device hands out no image");
     }
-    // As the window does (`recover.rs`): the swapchain goes before another is made.
+    // As the window does (`recover.rs`): the swapchain goes before another is made, on the instance
+    // of the device that was lost.
+    let instance = gpu.instance.clone();
     drop(chain);
     drop(gpu);
 
-    let Some(mut gpu) = on(test, &layer, size) else {
+    let Some(mut gpu) = on(test, &instance, &layer, size) else {
         return;
     };
     compositor.remake(&gpu.device, &gpu.queue, gpu.format);

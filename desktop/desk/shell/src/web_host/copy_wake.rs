@@ -56,9 +56,27 @@ pub fn input() {
     }
 }
 
-/// The thread: a copy between its two textures at each wake-up, for the process's life.
+/// The thread: a copy between its two textures at each wake-up, for the process's life. Once the
+/// compositor goes on on another device (ADR 0415), so does it.
 fn run(sink: &dyn SurfaceSink, wakes: &Receiver<()>) {
-    let (device, queue) = sink.device();
+    let (mut device, mut queue) = sink.device();
+    let (mut from, mut to) = textures(&device);
+    while wakes.recv().is_ok() {
+        let (now, its) = sink.device();
+        if now != device {
+            (device, queue) = (now, its);
+            (from, to) = textures(&device);
+        }
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("desk-shell copy wake-up"),
+        });
+        encoder.copy_texture_to_texture(from.as_image_copy(), to.as_image_copy(), from.size());
+        queue.submit([encoder.finish()]);
+    }
+}
+
+/// The two textures it copies between.
+fn textures(device: &wgpu::Device) -> (wgpu::Texture, wgpu::Texture) {
     let texture = || {
         device.create_texture(&wgpu::TextureDescriptor {
             label: Some("desk-shell copy wake-up"),
@@ -75,12 +93,5 @@ fn run(sink: &dyn SurfaceSink, wakes: &Receiver<()>) {
             view_formats: &[],
         })
     };
-    let (from, to) = (texture(), texture());
-    while wakes.recv().is_ok() {
-        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("desk-shell copy wake-up"),
-        });
-        encoder.copy_texture_to_texture(from.as_image_copy(), to.as_image_copy(), from.size());
-        queue.submit([encoder.finish()]);
-    }
+    (texture(), texture())
 }

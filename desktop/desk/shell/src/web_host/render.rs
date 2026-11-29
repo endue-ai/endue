@@ -20,7 +20,7 @@ pub mod popup_screen;
 use std::sync::Arc;
 
 use cef::*;
-use desk_compositor::Source;
+use desk_compositor::{Source, faults};
 use desk_surface::generated::{SurfaceFormat, SurfaceReleaseWhen};
 
 use super::SurfaceSink;
@@ -194,7 +194,10 @@ wrap_render_handler! {
                 }
             }
             let (device, queue) = self.sink.device();
-            let texture = upload(&device, &queue, size, pixels);
+            let texture = match faults::scoped(&device, || upload(&device, &queue, size, pixels)) {
+                Ok(texture) => texture,
+                Err(fault) => return self.failed(fault.to_string()),
+            };
             let painted = Painted {
                 id: 0,
                 size,
@@ -274,7 +277,9 @@ fn import(
     let (device, queue) = sink.device();
     let handle = cef::osr_texture_import::SharedTextureHandle::new(info);
     // SAFETY: inside CEF's paint callback, on a device of the GPU CEF renders with.
-    let texture = unsafe { handle.import_texture(&device, &queue) }.map_err(|e| e.to_string())?;
+    let import = || unsafe { handle.import_texture(&device, &queue) };
+    let texture = (faults::scoped(&device, import).map_err(|fault| fault.to_string())?)
+        .map_err(|e| e.to_string())?;
     sink.attach(attach, Source::Imported(&texture))
         .map(|_| ())
         .map_err(|e| e.to_string())

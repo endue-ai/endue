@@ -22,7 +22,7 @@ const MOST_BUSY: Duration = Duration::from_millis(500);
 /// `shared`'s compositor, at `rate` frames a second.
 pub(super) fn start(gpu: &mut Gpu, shared: &Shared, rate: u32) -> RenderThread {
     let target = match gpu.swapchain.take() {
-        Some(chain) => Target::Window(chain),
+        Some(chain) => Target::Window(Box::new(chain)),
         None => Target::Unseen {
             render: frame_trace::on(),
         },

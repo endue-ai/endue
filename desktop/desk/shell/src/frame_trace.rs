@@ -7,10 +7,12 @@
 //! size of each picture, of the window and of the scene the desk's page laid out, and where the
 //! system layer covers the windows), `frame` (a frame composed and shown or rendered unseen, its
 //! parts timed), `capture` (a frame read back to a file), `stall` (a page that stopped painting),
-//! `shake` (the shake's phases, `compositor_window/motion.rs`) and `sway` (the app window grown and
-//! shrunk on a sine, the same file). Without the variable every call does nothing. The file is
-//! appended to, so a desk that starts again (ADR 0202) writes on in the same file after a second
-//! `start`.
+//! `faults` (how many errors the GPU has reported since the start that were no one's answer,
+//! written when that changes), `device` (a lost device made again: how many the desk has made, and
+//! how long this one took; ADR 0415), `shake` (the shake's phases, `compositor_window/motion.rs`)
+//! and `sway` (the app window grown and shrunk on a sine, the same file). Without the variable
+//! every call does nothing. The file is appended to, so a desk that starts again (ADR 0202) writes
+//! on in the same file after a second `start`.
 
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};

@@ -9,16 +9,27 @@
 //! for `PAUSED`, or until it shows again (#155). Its surface stays all the while: a frame taken from
 //! it may still be in hand, and wgpu panics on one whose surface is gone ("Cannot get non-existent
 //! resource SurfaceId", the desk ending in the middle of a resize).
+//!
+//! Its device is watched (`desk_compositor::faults`), so an error on it is told and ends nothing,
+//! and one that is lost is made again (`recover.rs`, ADR 0415) on the instance of the first: what is
+//! made on an instance is a number in that instance's own lists, and means nothing, or another
+//! thing, in another's.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use desk_compositor::faults::{Fault, Health};
+use wgpu::{CompositeAlphaMode, TextureFormat};
 use winit::window::Window;
 
 pub struct Gpu {
+    /// What the next device is made on, once this one is lost.
+    pub instance: wgpu::Instance,
     pub device: wgpu::Device,
+    /// What went wrong on `device`.
+    pub health: Health,
     pub queue: wgpu::Queue,
-    pub format: wgpu::TextureFormat,
+    pub format: TextureFormat,
     pub adapter: wgpu::AdapterInfo,
     /// The window's swapchain until the render thread takes it; none headless.
     pub swapchain: Option<Swapchain>,
@@ -35,6 +46,29 @@ pub struct Swapchain {
     withheld: Option<Instant>,
     /// Presenting stopped until `withheld` (`stop_presenting`), or the window shows again.
     paused: bool,
+    /// Why it handed out no image, the last it was asked.
+    refused: Refused,
+}
+
+/// Which adapters a device may be made on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Adapter {
+    /// A GPU's, or the backend's software one on a machine without a GPU.
+    Any,
+    /// The backend's software one (WARP, lavapipe).
+    Software,
+}
+
+/// Why a window hands out no image: told once for as long as it stays the same.
+#[derive(Default)]
+struct Refused(Option<&'static str>);
+
+impl Refused {
+    /// The window's answer: why there is no image, or `None` when that is nothing to tell (one
+    /// came, or the OS withholds it). Whether it is the first such answer.
+    fn first(&mut self, why: Option<&'static str>) -> bool {
+        std::mem::replace(&mut self.0, why) != why && why.is_some()
+    }
 }
 
 /// How long the window waits before it asks again for a frame the OS withheld.
@@ -65,10 +99,40 @@ fn instance() -> wgpu::Instance {
     })
 }
 
+/// The swapchain's format of those a window lists: eight bits a channel as CEF paints them, else
+/// any that is not sRGB (the compositor blends what the colours say, as a browser does).
+fn format(listed: &[TextureFormat]) -> Option<TextureFormat> {
+    [TextureFormat::Bgra8Unorm, TextureFormat::Rgba8Unorm]
+        .into_iter()
+        .find(|f| listed.contains(f))
+        .or_else(|| listed.iter().copied().find(|f| !f.is_srgb()))
+        .or_else(|| listed.first().copied())
+}
+
+/// How the window's pixels meet what is behind it, of the modes it lists: not at all, the desk's
+/// windows being opaque, else as the compositor draws them.
+fn alpha(listed: &[CompositeAlphaMode]) -> CompositeAlphaMode {
+    [
+        CompositeAlphaMode::Opaque,
+        CompositeAlphaMode::PreMultiplied,
+    ]
+    .into_iter()
+    .find(|mode| listed.contains(mode))
+    .or_else(|| listed.first().copied())
+    .unwrap_or(CompositeAlphaMode::Auto)
+}
+
 impl Gpu {
-    /// A device for `window`, presenting to it unless `headless`.
-    pub fn new(window: Arc<Window>, headless: bool) -> Result<Gpu, String> {
-        let instance = instance();
+    /// A device for `window`, presenting to it unless `headless`, and on `instance`, the last
+    /// device's, when there was one. `tell` hears what goes wrong on it (`Health::watch`).
+    pub fn new(
+        instance: Option<wgpu::Instance>,
+        window: Arc<Window>,
+        headless: bool,
+        adapter: Adapter,
+        tell: impl Fn(&Fault) + Clone + Send + Sync + 'static,
+    ) -> Result<Gpu, String> {
+        let instance = instance.unwrap_or_else(self::instance);
         let surface = if headless {
             None
         } else {
@@ -79,7 +143,7 @@ impl Gpu {
             )
         };
         let size = window.inner_size();
-        Gpu::on(&instance, surface, (size.width, size.height))
+        Gpu::on(&instance, surface, (size.width, size.height), adapter, tell)
     }
 
     /// A device on `instance` that presents to `surface` (none: headless), `size` its pixels.
@@ -87,6 +151,8 @@ impl Gpu {
         instance: &wgpu::Instance,
         surface: Option<wgpu::Surface<'static>>,
         size: (u32, u32),
+        adapter: Adapter,
+        tell: impl Fn(&Fault) + Clone + Send + Sync + 'static,
     ) -> Result<Gpu, String> {
         let request = |force_fallback_adapter| {
             pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
@@ -98,12 +164,14 @@ impl Gpu {
         };
         // The compositor is the only desk (#83): without a GPU adapter it takes the backend's
         // software one (WARP, lavapipe) rather than open no desk at all.
-        let adapter = request(false)
-            .or_else(|first| {
+        let adapter = match adapter {
+            Adapter::Software => request(true),
+            Adapter::Any => request(false).or_else(|first| {
                 eprintln!("endue: no GPU adapter ({first}); trying a software one");
                 request(true)
-            })
-            .map_err(|e| e.to_string())?;
+            }),
+        }
+        .map_err(|e| e.to_string())?;
         // Windows and Linux import CEF's shared textures through these when the backend is Vulkan.
         let wanted = wgpu::Features::VULKAN_EXTERNAL_MEMORY_DMA_BUF
             | wgpu::Features::VULKAN_EXTERNAL_MEMORY_WIN32;
@@ -115,15 +183,15 @@ impl Gpu {
             ..Default::default()
         }))
         .map_err(|e| e.to_string())?;
+        let health = Health::watch(&device, tell);
+        let info = adapter.get_info();
+        let on = format!("{} ({:?})", info.name, info.backend);
         let (swapchain, format) = match surface {
             Some(surface) => {
                 let caps = surface.get_capabilities(&adapter);
-                let format = caps
-                    .formats
-                    .iter()
-                    .copied()
-                    .find(|f| !f.is_srgb())
-                    .unwrap_or(caps.formats[0]);
+                let format = format(&caps.formats).ok_or(format!("{on} cannot present here"))?;
+                let alpha_mode = alpha(&caps.alpha_modes);
+                eprintln!("endue: compositor mode on {on}: {format:?}, {alpha_mode:?}");
                 let config = wgpu::SurfaceConfiguration {
                     usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
                     format,
@@ -131,7 +199,7 @@ impl Gpu {
                     height: size.1.max(1),
                     present_mode: wgpu::PresentMode::AutoVsync,
                     desired_maximum_frame_latency: 2,
-                    alpha_mode: caps.alpha_modes[0],
+                    alpha_mode,
                     view_formats: vec![],
                     color_space: wgpu::SurfaceColorSpace::Auto,
                 };
@@ -142,16 +210,22 @@ impl Gpu {
                     config,
                     withheld: None,
                     paused: false,
+                    refused: Refused::default(),
                 };
                 (Some(swapchain), format)
             }
-            None => (None, wgpu::TextureFormat::Bgra8Unorm),
+            None => {
+                eprintln!("endue: compositor mode on {on}, off screen");
+                (None, TextureFormat::Bgra8Unorm)
+            }
         };
         Ok(Gpu {
+            instance: instance.clone(),
             device,
+            health,
             queue,
             format,
-            adapter: adapter.get_info(),
+            adapter: info,
             headless: swapchain.is_none(),
             swapchain,
         })
@@ -175,21 +249,31 @@ impl Swapchain {
 
     /// The next swapchain image, when the window can present one. Asked for, it presents again.
     pub fn frame(&mut self) -> Option<wgpu::SurfaceTexture> {
+        use wgpu::CurrentSurfaceTexture as Answer;
         self.withheld = None;
         self.paused = false;
-        match self.surface.get_current_texture() {
-            wgpu::CurrentSurfaceTexture::Success(frame)
-            | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => Some(frame),
-            wgpu::CurrentSurfaceTexture::Occluded => {
+        let refused = match self.surface.get_current_texture() {
+            Answer::Success(frame) | Answer::Suboptimal(frame) => {
+                self.refused.first(None);
+                return Some(frame);
+            }
+            Answer::Occluded => {
+                self.refused.first(None);
                 self.withheld = Some(Instant::now() + WITHHELD);
-                None
+                return None;
             }
-            wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
-                self.surface.configure(&self.device, &self.config);
-                None
-            }
-            _ => None,
+            // Of a size or a display it was on before: the window's own doing.
+            Answer::Outdated => None,
+            Answer::Lost => Some("its surface was lost"),
+            Answer::Timeout => Some("none came in time"),
+            Answer::Validation => Some("the GPU refused, as the log says"),
+        };
+        if self.refused.first(refused) {
+            let why = refused.unwrap_or_default();
+            eprintln!("endue: the window handed out no image: {why}");
         }
+        self.surface.configure(&self.device, &self.config);
+        None
     }
 
     /// Whether a composed frame goes to the window: not stopped.
@@ -217,6 +301,10 @@ impl Swapchain {
     }
 }
 
-#[cfg(all(test, target_os = "macos"))]
+#[cfg(test)]
 #[path = "gpu_tests.rs"]
 mod tests;
+
+#[cfg(all(test, target_os = "macos"))]
+#[path = "gpu_layer_tests.rs"]
+mod layer_tests;

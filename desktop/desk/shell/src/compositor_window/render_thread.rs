@@ -21,8 +21,8 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use desk_compositor::Scene;
 use desk_compositor::headless::Target as Offscreen;
+use desk_compositor::{Scene, faults};
 
 use super::clock::Behind;
 use super::composed::Shared;
@@ -51,7 +51,7 @@ pub struct Handed {
 /// Where the render thread draws.
 pub enum Target {
     /// The window's swapchain.
-    Window(Swapchain),
+    Window(Box<Swapchain>),
     /// Nowhere (`DESK_COMPOSITOR_HEADLESS`): off screen when `render` (a frame trace runs).
     Unseen { render: bool },
 }
@@ -87,6 +87,21 @@ fn lock(mail: &Mutex<Mail>) -> MutexGuard<'_, Mail> {
     mail.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+fn mail(every: Duration, presenting: bool) -> Arc<Shared2> {
+    let state = State {
+        presenting,
+        ..State::default()
+    };
+    let mail = Mail {
+        pending: VecDeque::new(),
+        every,
+        resume: false,
+        stop: false,
+        state,
+    };
+    Arc::new((Mutex::new(mail), Condvar::new()))
+}
+
 /// The render thread, and what it shares with the main thread.
 pub struct RenderThread {
     mail: Arc<Shared2>,
@@ -99,20 +114,7 @@ impl RenderThread {
     /// Start the thread drawing to `target` with `shared`'s compositor, the display's frames
     /// `every` apart.
     pub fn start(target: Target, shared: Shared, every: Duration) -> RenderThread {
-        let state = State {
-            presenting: matches!(target, Target::Window(_)),
-            ..State::default()
-        };
-        let mail = Arc::new((
-            Mutex::new(Mail {
-                pending: VecDeque::new(),
-                every,
-                resume: false,
-                stop: false,
-                state,
-            }),
-            Condvar::new(),
-        ));
+        let mail = mail(every, matches!(target, Target::Window(_)));
         let theirs = Arc::clone(&mail);
         let spawned = std::thread::Builder::new()
             .name("desk-render".to_owned())
@@ -124,6 +126,14 @@ impl RenderThread {
             .map_err(|why| eprintln!("endue: no render thread ({why}): nothing is drawn"))
             .ok();
         RenderThread { mail, thread }
+    }
+
+    /// No thread: nothing is drawn, until one takes its place (`recover.rs`).
+    pub fn stopped() -> RenderThread {
+        RenderThread {
+            mail: mail(Duration::ZERO, false),
+            thread: None,
+        }
     }
 
     fn lock(&self) -> MutexGuard<'_, Mail> {
@@ -310,7 +320,7 @@ impl Drawer {
         }
         timed.mark();
         let size = scene.viewport();
-        let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
+        let _ = faults::wait(&self.device, None);
         let mut composed = self.shared.lock();
         if self.offscreen.as_ref().is_none_or(|t| t.size != size) {
             let format = composed.compositor.format();

@@ -33,7 +33,8 @@ pub struct FrameStats {
     pub animating: bool,
 }
 
-struct Registered {
+/// A texture ready to be drawn.
+pub(crate) struct Registered {
     texture: wgpu::Texture,
     group: wgpu::BindGroup,
 }
@@ -101,25 +102,55 @@ impl Compositor {
         &self.queue
     }
 
+    /// Go on drawing on another device, the one before being lost, into targets of `format`. The
+    /// fonts and the laid-out text stay; no texture is registered, and nothing was drawn yet.
+    pub fn remake(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        format: wgpu::TextureFormat,
+    ) {
+        let mut text = std::mem::take(&mut self.text);
+        text.leave_device();
+        *self = Compositor {
+            text,
+            ..Compositor::new(device, queue, format)
+        };
+    }
+
     /// Make `texture` drawable as `id` (replacing an earlier one). It needs `TEXTURE_BINDING` usage
     /// and a filterable float format (BGRA8 or RGBA8, premultiplied alpha).
     pub fn register_texture(&mut self, id: TextureId, texture: &wgpu::Texture) {
-        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let group = self.pipelines.texture_group(&self.device, &view);
-        let registered = Registered {
-            texture: texture.clone(),
-            group,
-        };
-        self.textures.insert(id, registered);
-        self.mark_dirty(id);
+        let registered = self.drawable(texture);
+        self.register(id, registered);
     }
 
     /// Say `id` has new pixels: in the same texture (cheap, call it on every paint) or in a new one.
     pub fn update_texture(&mut self, id: TextureId, texture: &wgpu::Texture) {
-        match self.textures.get(&id) {
-            Some(known) if known.texture == *texture => self.mark_dirty(id),
-            _ => self.register_texture(id, texture),
+        if self.draws(id, texture) {
+            self.mark_dirty(id);
+        } else {
+            self.register_texture(id, texture);
         }
+    }
+
+    /// Whether `id` is drawn from `texture`.
+    pub(crate) fn draws(&self, id: TextureId, texture: &wgpu::Texture) -> bool {
+        (self.textures.get(&id)).is_some_and(|known| known.texture == *texture)
+    }
+
+    /// `texture` made drawable, for [`register`](Self::register): nothing is replaced yet.
+    pub(crate) fn drawable(&self, texture: &wgpu::Texture) -> Registered {
+        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        Registered {
+            texture: texture.clone(),
+            group: self.pipelines.texture_group(&self.device, &view),
+        }
+    }
+
+    pub(crate) fn register(&mut self, id: TextureId, registered: Registered) {
+        self.textures.insert(id, registered);
+        self.mark_dirty(id);
     }
 
     /// Forget `id`; surfaces showing it stop drawing until it is registered again.
@@ -129,7 +160,7 @@ impl Compositor {
         }
     }
 
-    fn mark_dirty(&mut self, id: TextureId) {
+    pub(crate) fn mark_dirty(&mut self, id: TextureId) {
         for seen in self.seen.values_mut() {
             seen.dirty.insert(id);
         }

@@ -170,7 +170,7 @@ impl Probe {
         let stats = composed.compositor.render(&scene, &desk.target.view, SIZE);
         let device = composed.compositor.device().clone();
         drop(composed);
-        let _ = device.poll(wgpu::PollType::wait_indefinitely());
+        let _ = desk_compositor::faults::wait(&device, None);
         stats.drawn && stats.nodes_drawn > stats.missing_textures && !ids.is_empty()
     }
 }

@@ -14,7 +14,8 @@ input too. No windowing, no CEF: it runs inside any shell and headless.
 - `Compositor::new(&device, &queue, format)`; `register_texture` / `update_texture` / `remove_texture`;
   `set_fonts(Fonts::system() | Fonts::from_data(..))`; `render(&scene, &view, size) -> FrameStats` draws
   only when something was damaged or animates. One compositor can draw several scenes (one per display).
-- `Frames::attach(&mut compositor, id, &SurfaceAttach, Source)`: a `specs/surface` frame into its texture.
+- `Frames::attach(&mut compositor, id, &SurfaceAttach, Source)`: a `specs/surface` frame into its texture. `faults`
+  (ADR 0415): a device's errors told, or an answer, and waits; `Compositor::remake`, `Frames::clear` after a lost one.
 - Text and look (ADR 0146): cosmic-text with Latin, Hangul, CJK and emoji fallback, glyphs in an atlas;
   `Tokens` is `theme.tokens`' flat table (follows `var()`), `ChromeTheme::from_tokens` maps it to parts;
   `Chrome` builds windows, bars, previews, toasts, cards, the spread's and the map's parts; `set_theme` restyles.
@@ -24,13 +25,12 @@ input too. No windowing, no CEF: it runs inside any shell and headless.
   surfaces in their own pixels, the keymap (ADR 0118) first; `surface_message`; ADR 0119's broker; `decided`: the keys read the window manager's window in use (ADR 0230).
 - `a11y` (ADR 0155): `DeskA11y`, the chrome and each surface's `a11y.update` grafted where drawn; `flush`, `request`.
 
-Straight alpha, premultiplied textures. Not yet: D3D11/DMA-BUF import (#61), shadow knockout, group opacity as a
-layer, blur, a theme's fonts and backdrops in chrome.
+Straight alpha, premultiplied textures. Not yet: D3D11/DMA-BUF import (#61), shadow knockout, layers, blur, a theme's fonts.
 
 ## Test
 
 ```bash
-cargo test -p desk-compositor   # unit, hit, snapshots (the spread's at 3.0, 8.8, 19.3 s), text, looks, input, a11y
+cargo test -p desk-compositor   # unit, hit, snapshots (the spread's at 3.0, 8.8, 19.3 s), text, input, a11y, faults
 cargo run -p desk-compositor --release --example demo  # 15 titled windows, endue → amber live
 just perf-compositor            # 15 surfaces at 1440p within 4 ms, the starts (cargo bench --bench compose)
 ```

@@ -284,6 +284,8 @@ impl SurfaceSink for Shared {
     }
 }
 
+#[path = "composed_lost.rs"]
+mod lost;
 #[path = "composed_page.rs"]
 mod page;
 #[path = "composed_pane.rs"]
