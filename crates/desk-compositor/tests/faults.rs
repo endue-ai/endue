@@ -4,7 +4,8 @@
 
 mod support;
 
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Barrier, Mutex, MutexGuard};
+use std::time::Duration;
 
 use desk_compositor::faults::{self, Fault, FaultKind, Health};
 use desk_compositor::headless::{Headless, Target, upload_rgba};
@@ -389,4 +390,39 @@ fn waiting_on_a_lost_device_answers() {
         faults::wait(&gpu.device, Some(refused)).is_err(),
         "what the lost device never took is never done"
     );
+}
+
+/// A desk waits on several threads: the engine's paint callbacks, native apps and captures. A poll
+/// of wgpu's that waits for so long only looks how far the GPU is, then what is left to do. It
+/// panics should another thread's poll find the GPU done between the two, and the copy was made.
+#[test]
+fn waits_on_several_threads_at_once_all_end() {
+    let _turn = turn();
+    let Some(gpu) = own_gpu("at once") else {
+        return;
+    };
+    let (health, _) = watched(&gpu);
+    // Copied whole each time, none being the frame after the one before it.
+    let size = (2800, 2800);
+    let painted = texture(&gpu, size, wgpu::TextureUsages::COPY_SRC);
+    let frame = attach(1, size, SurfaceReleaseWhen::AfterCopy);
+    let desk = Mutex::new((support::compositor(&gpu), Frames::new()));
+    // Most often seen where the copies begin together on a GPU that had nothing to do.
+    let together = Barrier::new(4);
+    let turn = |id| {
+        std::thread::sleep(Duration::from_millis(1));
+        together.wait();
+        let mut held = desk.lock().unwrap();
+        let (compositor, frames) = &mut *held;
+        let copying = frames.submit(compositor, id, &frame, Source::Imported(&painted));
+        drop(held);
+        copying.and_then(Submitted::wait).err()
+    };
+    let turns = |id| (0..1_000).filter_map(|_| turn(id)).collect::<Vec<_>>();
+    let failed = std::thread::scope(|threads| {
+        let threads = [1, 2, 3, 4].map(|id| threads.spawn(move || turns(TextureId(id))));
+        threads.map(|thread| thread.join().unwrap()).concat()
+    });
+    assert!(failed.is_empty(), "{failed:?}");
+    assert_eq!((health.faults(), health.lost()), (0, None));
 }
