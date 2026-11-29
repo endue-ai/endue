@@ -94,6 +94,18 @@ describe("the frame trace", () => {
     });
   });
 
+  it("says what the swing's frames took the GPU when the trace does, however late it does", () => {
+    let n = 0;
+    const lines = trace([16.7, 16.7]).map((l) =>
+      l.e === "frame" ? { ...l, f: { ...(l.f as object), n: ++n } } : l,
+    );
+    const took = (frame: number, gpuMs: number) => line(1250, "gpu", { n: frame, gpuMs });
+    const timed = [...lines.slice(0, -1), took(1, 2.4), took(2, 2.4), took(900, 80)];
+    const last = lines.at(-1) as Line;
+    expect(timing(shakes([...timed, last])[0] as never, 25, false).gpuP95).toBe(2.4);
+    expect(timing(shakes(lines)[0] as never, 25, false)).not.toHaveProperty("gpuP95");
+  });
+
   it("says where the window was drawn in each frame read back: the scene laid out before it", () => {
     const frames = captured(shakes(trace([16.7]))[0] as never, "w");
     expect(frames.map((f) => [f.tag, f.rect.x])).toEqual([
