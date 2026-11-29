@@ -41,6 +41,21 @@ pub fn gpu(test: &str) -> Option<Headless> {
     }
 }
 
+/// A device of the test's own, or `None` as [`gpu`] says: for a test that watches its device or
+/// loses it. A binary whose tests make their own takes turns (one lock): see [`gpu`] on lavapipe.
+pub fn own_gpu(test: &str) -> Option<Headless> {
+    match device() {
+        Ok(gpu) => Some(gpu),
+        Err(e) if std::env::var_os("DESK_COMPOSITOR_REQUIRE_GPU").is_some() => {
+            panic!("{test}: {e} (DESK_COMPOSITOR_REQUIRE_GPU is set)")
+        }
+        Err(e) => {
+            eprintln!("{test}: skipped, {e}");
+            None
+        }
+    }
+}
+
 fn device() -> Result<Headless, String> {
     if std::env::var("DESK_COMPOSITOR_ADAPTER").is_ok_and(|v| v == "software") {
         software_device()
