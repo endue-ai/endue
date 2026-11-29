@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::sync::mpsc::channel;
 use std::time::{Duration, Instant};
 
-use super::{AWAKE, Heard, Link};
+use super::{AWAKE, Heard, Link, RUN};
 use crate::compositor_window::beat::Refresh;
 use crate::web_host::frames::FRAME;
 
@@ -48,9 +48,30 @@ fn its_thread_sleeps_until_a_frame_is_drawn_and_ends_with_its_window() {
 }
 
 #[test]
+fn a_run_of_frames_wakes_the_link_and_a_carets_blink_does_not() {
+    let heard = Arc::new(Heard::default());
+    let link = Link::of(Arc::clone(&heard));
+    let blink = Duration::from_millis(500);
+    let mut now = Instant::now();
+    for _ in 0..4 {
+        link.frame(now, now + blink, FRAME);
+        now += blink;
+        assert!(!heard.wanted(now), "a blink wakes nothing");
+    }
+    link.frame(now, now + FRAME, FRAME);
+    assert!(heard.wanted(now + FRAME), "two frames in a row do");
+    let gap = FRAME * RUN;
+    link.frame(now + FRAME, now + FRAME + gap, FRAME);
+    assert!(
+        !heard.wanted(now + FRAME + AWAKE),
+        "a frame after a gap is not of the run"
+    );
+}
+
+#[test]
 fn a_window_with_no_link_is_told_nothing() {
     let link = Link::none();
-    link.drawing(Instant::now());
+    link.frame(Instant::now(), Instant::now(), FRAME);
     assert!(link.beat(FRAME).is_none());
     assert!(!link.changed());
 }

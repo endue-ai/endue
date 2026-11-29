@@ -92,20 +92,18 @@ impl Beat {
         moved(first, n * refresh)
     }
 
-    /// The slot of the frame laid out at `now`, the one before on `last`: the one it was due on,
-    /// when it came within a frame of it. A frame from rest, or after one was missed, starts again
-    /// on the slot of the refresh it is handed over in, about an eighth of a frame on, and never on
-    /// one before `last`.
+    /// The slot of the frame laid out at `now`, the one before on `last`: the one it is due on,
+    /// when it comes within a frame of it, or a moment before (another refresh was told since it
+    /// was due). A frame from rest, or after one was missed, starts again on the slot of the refresh
+    /// it is handed over in, about an eighth of a frame on, and never on one before `last`.
     pub fn slot(&self, last: Instant, now: Instant) -> Instant {
-        let due = self.after(last);
-        match now.checked_duration_since(due) {
-            Some(late) if late < self.frame => due,
-            _ => {
-                let refresh = nanos(self.refresh);
-                let n = apart(self.at, now + self.frame / 8).div_euclid(refresh);
-                before(moved(self.at, n * refresh), self.frame / 4).max(last)
-            }
+        let (due, moment) = (self.after(last), self.frame / 8);
+        if (before(due, moment)..due + self.frame).contains(&now) {
+            return due;
         }
+        let refresh = nanos(self.refresh);
+        let n = apart(self.at, now + moment).div_euclid(refresh);
+        before(moved(self.at, n * refresh), self.frame / 4).max(last)
     }
 }
 

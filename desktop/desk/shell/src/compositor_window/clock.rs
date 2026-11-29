@@ -125,11 +125,12 @@ impl Due {
         self.withheld.filter(|_| !self.occluded)
     }
 
-    /// The frame just composed at `now`, as the next one counts from it where no refresh is told:
-    /// the clock's own beat, one display `interval` after the last, when this one came within a frame of when it was due, so
-    /// a late wake-up does not push every frame after it later (the beat drifted by each frame's
-    /// lateness, slightly under 60 a second against the display's); `now` when the desk had
-    /// nothing to draw a while or a frame was missed, so the beat starts again there.
+    /// The frame just composed at `now`, as the next one counts from it where no refresh is told
+    /// (`Beat::slot` where one is): the clock's own beat, one display `interval` after the last,
+    /// when this one came within a frame of when it was due, so a late wake-up does not push every
+    /// frame after it later (the beat drifted by each frame's lateness, slightly under 60 a second
+    /// against the display's); `now` when the desk had nothing to draw a while or a frame was
+    /// missed, so the beat starts again there.
     pub fn beat(last_frame: Instant, now: Instant, interval: Duration) -> Instant {
         let due = last_frame + interval;
         match now.checked_duration_since(due) {

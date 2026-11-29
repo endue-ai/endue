@@ -231,6 +231,25 @@ fn a_frame_before_its_slot_keeps_the_one_before() {
 }
 
 #[test]
+fn a_frame_a_moment_before_its_slot_is_on_it() {
+    // The frame was due by one refresh told, and another was told before it was laid out.
+    let shown = display(Instant::now(), 60.0);
+    let mut told = Told::default();
+    let beat = shown.beat(&mut told, shown.first, 60);
+    let last = beat.after(shown.first + shown.every * 3);
+    let due = beat.after(last);
+    for by in [Duration::from_nanos(40), Duration::from_millis(1)] {
+        let later = Display {
+            first: shown.first + by,
+            ..shown
+        };
+        let beat = later.beat(&mut told, last, 60);
+        assert_eq!(beat.slot(last, due), beat.after(last), "{by:?} later");
+        assert!(beat.after(last) > due);
+    }
+}
+
+#[test]
 fn a_frame_missed_starts_again_on_the_refreshes() {
     let shown = display(Instant::now(), 60.0);
     let mut told = Told::default();

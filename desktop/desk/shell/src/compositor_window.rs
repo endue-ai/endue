@@ -91,6 +91,9 @@ pub const LIVE: &str = "desk://compositor-live";
 
 /// The compositor window and everything it draws.
 pub struct CompositorWindow {
+    /// The display's refreshes, which the frames keep to (`beat.rs`, #899); it goes before the
+    /// window, whose view it is of.
+    link: link::Link,
     pub window: Arc<Window>,
     gpu: gpu::Gpu,
     /// What it keeps of the devices it had (`recover.rs`).
@@ -112,8 +115,6 @@ pub struct CompositorWindow {
     occluded: bool,
     /// The display's frames a second (`display.rs`, #249).
     rate: u32,
-    /// The display's refreshes, which the frames keep to (`beat.rs`, #899).
-    link: link::Link,
     last_frame: Instant,
     /// When the frame clock looks next (`clock.rs`).
     begin_due: Option<Instant>,

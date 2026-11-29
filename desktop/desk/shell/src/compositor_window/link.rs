@@ -4,20 +4,23 @@
 //! (ADR 0235). While a frame trace runs, each refresh is in it too (`refresh { at, next }`: the
 //! display refreshed at `at`, and next at `next`).
 //!
-//! It runs on a thread of its own, so the main thread wakes no more for it, and only while frames
-//! are drawn: `AWAKE` after the last one the link pauses and its thread sleeps until the next, so a
-//! desk at rest has nothing more that wakes. macOS alone has one, from 14 on. Off screen and
-//! elsewhere nothing is told.
+//! It runs on a thread of its own, so the main thread wakes no more for it, and only in a run of
+//! frames: `AWAKE` after the last one the link pauses and its thread sleeps until the next run, so a
+//! desk at rest has nothing more that wakes, and a caret's blink wakes nothing (`RUN`). macOS alone
+//! has one, from 14 on. Off screen and elsewhere nothing is told.
 
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use winit::window::Window;
 
 use super::beat::{Beat, Refresh, Told};
 
-/// How long after a frame the link still tells.
-const AWAKE: Duration = Duration::from_millis(500);
+/// A frame less than this many frames after the last one is of the same run.
+const RUN: u32 = 3;
+/// How long after a run's last frame the link still tells.
+const AWAKE: Duration = Duration::from_millis(100);
 
 /// What the window and the link's thread share.
 #[derive(Default)]
@@ -31,7 +34,7 @@ struct State {
     told: Told,
     /// When the link may pause.
     until: Option<Instant>,
-    /// The window is gone.
+    /// The window goes.
     stop: bool,
 }
 
@@ -45,7 +48,7 @@ impl Heard {
         self.lock().told.tell(refresh);
     }
 
-    /// A frame is drawn at `now`: the link tells for a while.
+    /// A run of frames goes on at `now`: the link tells for a while.
     fn drawing(&self, now: Instant) {
         self.lock().until = Some(now + AWAKE);
         self.wake.notify_all();
@@ -57,7 +60,7 @@ impl Heard {
         !state.stop && state.until.is_some_and(|until| now < until)
     }
 
-    /// Sleep until a frame is drawn; `false` once the window is gone.
+    /// Sleep until a run of frames is drawn; `false` once the window goes.
     fn wait(&self) -> bool {
         let mut state = self.lock();
         while !state.stop && state.until.is_none_or(|until| Instant::now() >= until) {
@@ -72,51 +75,67 @@ impl Heard {
     }
 }
 
-/// The window's side of its display link, if it has one; the link goes with it.
-pub(super) struct Link(Option<Arc<Heard>>);
+/// The window's side of its display link, if it has one. The link's thread ends with it, so the
+/// link, which is of the window's view, is gone before the window goes.
+pub(super) struct Link {
+    heard: Option<Arc<Heard>>,
+    thread: Option<JoinHandle<()>>,
+}
 
 impl Link {
     /// No link: nothing is told.
     pub fn none() -> Link {
-        Link(None)
+        let (heard, thread) = (None, None);
+        Link { heard, thread }
     }
 
+    /// A link with no thread, which tells what `heard` is told.
+    #[cfg(test)]
     fn of(heard: Arc<Heard>) -> Link {
-        Link(Some(heard))
+        Link {
+            heard: Some(heard),
+            thread: None,
+        }
     }
 
     /// The link of the display `window` is on, where the platform has one.
     pub fn start(window: &Window) -> Link {
         let heard = Arc::new(Heard::default());
-        if start(window, Arc::clone(&heard)) {
-            Link::of(heard)
-        } else {
-            Link::none()
+        let thread = start(window, Arc::clone(&heard));
+        Link {
+            heard: thread.is_some().then_some(heard),
+            thread,
         }
     }
 
-    /// A frame is drawn at `now`: the link tells the refreshes for a while.
-    pub fn drawing(&self, now: Instant) {
-        if let Some(heard) = &self.0 {
+    /// A frame is drawn at `now`, frames being about `every` apart, and the one before was on
+    /// `last`: in a run of them the link tells the refreshes.
+    pub fn frame(&self, last: Instant, now: Instant, every: Duration) {
+        let run = now.saturating_duration_since(last) < every * RUN;
+        if let Some(heard) = self.heard.as_ref().filter(|_| run) {
             heard.drawing(now);
         }
     }
 
     /// The beat of frames about `every` apart on the refreshes told, if any.
     pub fn beat(&self, every: Duration) -> Option<Beat> {
-        self.0.as_ref()?.lock().told.beat(every)
+        self.heard.as_ref()?.lock().told.beat(every)
     }
 
     /// Whether the refreshes came at another interval since this was last asked.
     pub fn changed(&self) -> bool {
-        self.0.as_ref().is_some_and(|h| h.lock().told.changed())
+        let heard = self.heard.as_ref();
+        heard.is_some_and(|heard| heard.lock().told.changed())
     }
 }
 
 impl Drop for Link {
     fn drop(&mut self) {
-        if let Some(heard) = &self.0 {
+        if let Some(heard) = &self.heard {
             heard.stop();
+        }
+        if let Some(thread) = self.thread.take() {
+            drop(thread.join());
         }
     }
 }
@@ -127,14 +146,15 @@ pub(super) use mac::instant;
 use mac::start;
 
 #[cfg(not(target_os = "macos"))]
-fn start(_window: &Window, _heard: Arc<Heard>) -> bool {
-    false
+fn start(_window: &Window, _heard: Arc<Heard>) -> Option<JoinHandle<()>> {
+    None
 }
 
 #[cfg(target_os = "macos")]
 #[allow(unsafe_code)]
 mod mac {
     use std::sync::{Arc, OnceLock};
+    use std::thread::JoinHandle;
     use std::time::{Duration, Instant};
 
     use objc2::rc::{Allocated, Retained, autoreleasepool};
@@ -219,26 +239,25 @@ mod mac {
     // SAFETY: the link is made on the main thread and then used by one other, which alone has it.
     unsafe impl Send for Made {}
 
-    /// Start `window`'s display link on a thread of its own, telling `heard`; whether there is one.
+    /// Start `window`'s display link, telling `heard`: the thread it runs on, if there is one.
     /// macOS 13 has no display link for a view.
-    pub fn start(window: &Window, heard: Arc<Heard>) -> bool {
-        let view = crate::float::mac::ns_window(window).and_then(|ns| ns.contentView());
+    pub fn start(window: &Window, heard: Arc<Heard>) -> Option<JoinHandle<()>> {
+        let view = crate::float::mac::ns_window(window)?.contentView()?;
         let made = sel!(displayLinkWithTarget:selector:);
-        let Some(view) = view.filter(|view| view.respondsToSelector(made)) else {
-            return false;
-        };
+        if !view.respondsToSelector(made) {
+            return None;
+        }
         let target = Refreshes::new(Arc::clone(&heard));
         // SAFETY: `refresh:` is a method of `Refreshes` that takes the link.
         let link = Made(unsafe { view.displayLinkWithTarget_selector(&target, sel!(refresh:)) });
         let named = std::thread::Builder::new().name("desk-refreshes".to_owned());
-        let spawned = named.spawn(move || run(link, &heard));
-        if let Err(why) = &spawned {
-            eprintln!("endue: no display link ({why}): the desk keeps a beat of its own");
-        }
-        spawned.is_ok()
+        named
+            .spawn(move || run(link, &heard))
+            .map_err(|why| eprintln!("endue: no display link ({why}): the desk keeps its own beat"))
+            .ok()
     }
 
-    /// Run `link` while frames are drawn, until the window is gone.
+    /// Run `link` in runs of frames, until the window goes.
     fn run(link: Made, heard: &Heard) {
         let Made(link) = link;
         let here = NSRunLoop::currentRunLoop();

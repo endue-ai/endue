@@ -10,13 +10,14 @@
 //! parts timed, and the beat it was laid out on, `slot`), `gpu` (what frame `n` took the GPU,
 //! `gpuMs`: some frames after it, where the adapter can time it; ADR 0417), `shown` (when the
 //! display showed frame `n`: `compositor_window/shown.rs`, ADR 0417) and `refresh` (when it
-//! refreshed: `compositor_window/link.rs`, ADR 0418), on a macOS screen alone, `capture` (a frame read back to a file),
-//! `stall` (a page that stopped painting), `faults` (how many errors the GPU has reported since the
-//! start that were no one's answer, written when that changes), `device` (a lost device made again:
-//! how many the desk has made, and how long this one took; ADR 0415), `shake` (the shake's phases,
-//! `compositor_window/motion.rs`) and `sway` (the app window grown and shrunk on a sine, the same
-//! file). Without the variable every call does nothing. The file is appended to, so a desk that
-//! starts again (ADR 0202) writes on in the same file after a second `start`.
+//! refreshed, in a run of frames: `compositor_window/link.rs`, ADR 0418), on a macOS screen alone,
+//! `capture` (a frame read back to a file), `stall` (a page that stopped painting), `faults` (how
+//! many errors the GPU has reported since the start that were no one's answer, written when that
+//! changes), `device` (a lost device made again: how many the desk has made, and how long this one
+//! took; ADR 0415), `shake` (the shake's phases, `compositor_window/motion.rs`) and `sway` (the app
+//! window grown and shrunk on a sine, the same file). Without the variable every call does nothing.
+//! The file is appended to, so a desk that starts again (ADR 0202) writes on in the same file after
+//! a second `start`.
 
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};

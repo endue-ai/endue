@@ -34,7 +34,6 @@ impl CompositorWindow {
     /// The frame due at `now`: its scene, laid out again when the desk changed, to the render thread.
     pub(super) fn frame(&mut self, now: Instant) {
         let laid = self.shared.lock().dirty;
-        self.link.drawing(now);
         if self.link.changed() {
             self.follow_display();
         }
@@ -45,6 +44,7 @@ impl CompositorWindow {
         self.composed += 1;
         let every = frames::interval(self.rate);
         let (last, beat) = (self.last_frame, self.link.beat(every));
+        self.link.frame(last, now, every);
         self.last_frame = beat.map_or_else(
             || clock::Due::beat(last, now, every),
             |beat| beat.slot(last, now),
