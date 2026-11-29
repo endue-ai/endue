@@ -1,6 +1,6 @@
 // My models: every server answering and every model it has, with what each is and can do, and a
 // way to add a server the window does not find by itself (another port, a computer on the network).
-import { fill, h, icon, iconButton } from "./dom.js";
+import { fill, h, icon, iconButton, keepFocus } from "./dom.js";
 import { formatBytes, formatContext, modelKey } from "./models.js";
 import { libraryView } from "./view-library.js";
 import { capBadges } from "./view-picker.js";
@@ -152,68 +152,85 @@ export function modelsView(app) {
                 ? h("p.lm-muted.lm-server-note", null, "Not answering. Start it, then look again.")
                 : mine.length
                   ? h(
-                      "table.desk-table.lm-model-table",
+                      "div.lm-table-scroll",
                       null,
                       h(
-                        "thead",
+                        "table.desk-table.lm-model-table",
                         null,
                         h(
-                          "tr",
+                          "thead",
                           null,
-                          ["Model", "Parameters", "Quantization", "Size", "Context", "Can", ""].map(
-                            (t) => h("th", null, t),
-                          ),
-                        ),
-                      ),
-                      h(
-                        "tbody",
-                        null,
-                        mine.map((m) =>
                           h(
                             "tr",
-                            { dataset: { current: modelKey(m) === selected ? "1" : undefined } },
+                            null,
+                            [
+                              "Model",
+                              "Parameters",
+                              "Quantization",
+                              "Size",
+                              "Context",
+                              "Can",
+                              "",
+                            ].map((t) => h("th", null, t)),
+                          ),
+                        ),
+                        h(
+                          "tbody",
+                          null,
+                          mine.flatMap((m) => [
                             h(
-                              "td",
-                              null,
+                              "tr",
+                              { dataset: { current: modelKey(m) === selected ? "1" : undefined } },
                               h(
-                                "div.lm-model-cell",
+                                "td",
                                 null,
-                                h("span.lm-pill-dot", {
-                                  dataset: { state: m.loaded ? "loaded" : "ready" },
-                                  title: m.loaded ? "In memory" : "On disk",
-                                }),
                                 h(
-                                  "div",
+                                  "div.lm-model-cell",
                                   null,
-                                  h("div.lm-model-name", null, m.name),
-                                  h("div.lm-picker-id", null, m.id),
+                                  h("span.lm-pill-dot", {
+                                    dataset: { state: m.loaded ? "loaded" : "ready" },
+                                    title: m.loaded ? "In memory" : "On disk",
+                                  }),
+                                  h(
+                                    "div",
+                                    null,
+                                    h("div.lm-model-name", null, m.name),
+                                    h("div.lm-picker-id", null, m.id),
+                                  ),
                                 ),
                               ),
-                            ),
-                            h("td", null, m.params ?? "—"),
-                            h("td", null, m.quant ? h("span.desk-badge", null, m.quant) : "—"),
-                            h("td", null, formatBytes(m.size) || "—"),
-                            h("td", null, formatContext(m.ctx) || "—"),
-                            h("td", null, h("span.lm-picker-caps", null, capBadges(m))),
-                            h(
-                              "td.lm-row-actions",
-                              null,
-                              m.caps.includes("embedding")
-                                ? null
-                                : h(
-                                    "button.desk-btn.desk-btn-quiet",
-                                    {
-                                      type: "button",
-                                      onClick: () => {
-                                        app.choose(modelKey(m));
-                                        app.newChat(modelKey(m));
+                              h("td", null, m.params ?? "—"),
+                              h("td", null, m.quant ? h("span.desk-badge", null, m.quant) : "—"),
+                              h("td", null, formatBytes(m.size) || "—"),
+                              h("td", null, formatContext(m.ctx) || "—"),
+                              h("td", null, h("span.lm-picker-caps", null, capBadges(m))),
+                              h(
+                                "td.lm-row-actions",
+                                null,
+                                m.caps.includes("embedding")
+                                  ? null
+                                  : h(
+                                      "button.desk-btn.desk-btn-quiet",
+                                      {
+                                        type: "button",
+                                        onClick: () => {
+                                          app.choose(modelKey(m));
+                                          app.newChat(modelKey(m));
+                                        },
                                       },
-                                    },
-                                    icon("chat"),
-                                    "Chat",
-                                  ),
+                                      icon("chat"),
+                                      "Chat",
+                                    ),
+                              ),
                             ),
-                          ),
+                            m.loaded && app.panels
+                              ? h(
+                                  "tr.lm-live-row",
+                                  null,
+                                  h("td", { colspan: 7 }, app.panels.of("server", modelKey(m))),
+                                )
+                              : null,
+                          ]),
                         ),
                       ),
                     )
@@ -235,7 +252,7 @@ export function modelsView(app) {
     );
   }
 
-  S.on(["servers", "models", "scanning", "selected"], draw);
+  S.on(["servers", "models", "scanning", "selected"], () => keepFocus(draw));
   draw();
   return { el };
 }

@@ -1,8 +1,8 @@
 // The preview's stand-in for /_desk/plugin-sdk.js: defineUiPlugin and the parts of the context the
 // window uses. net.* opens real sockets through dev/serve.mjs (to this computer only), fs.* reaches a
 // folder of the preview's own, store.* and the state live in localStorage, and everything the desk
-// would ask the person is granted. `?scheme=light` picks the light theme, `?fresh` starts with no
-// saved state.
+// would ask the person is granted. `?scheme=light` picks the light theme, `?lang=ko` the words' language
+// and `?fresh` starts with no saved state.
 
 const query = new URLSearchParams(location.search);
 document.documentElement.dataset.scheme = query.get("scheme") ?? "dark";
@@ -122,6 +122,27 @@ async function call(method, params) {
   throw fail("unsupported", `${method} is not in the preview`);
 }
 
+/** ctx.messages over the plugin's own catalogs. */
+async function messages() {
+  const load = async (/** @type {string} */ l) => (await fetch(`/messages/${l}.json`)).json();
+  const language = query.get("lang") === "ko" ? "ko" : "en";
+  const words = { ...(await load("en")), ...(await load(language)) };
+  const plurals = new Intl.PluralRules(language);
+  return {
+    ready: Promise.resolve(),
+    language: () => language,
+    onChange: () => () => {},
+    t(/** @type {string} */ id, /** @type {Record<string, string | number>} */ params = {}) {
+      const entry = words[id] ?? id;
+      const text =
+        typeof entry === "string"
+          ? entry
+          : (entry[plurals.select(Number(params.count))] ?? entry.other);
+      return text.replace(/\{(\w+)\}/g, (_, /** @type {string} */ name) => params[name] ?? "");
+    },
+  };
+}
+
 /** @type {Map<string, (args: unknown) => unknown>} */
 const handlers = new Map();
 
@@ -136,6 +157,7 @@ export async function defineUiPlugin(plugin) {
   plugin.mount({
     pluginId: "endue.local-models",
     instance: "endue.local-models",
+    messages: await messages(),
     bridge: {
       call,
       onEvent: (/** @type {any} */ l) => {

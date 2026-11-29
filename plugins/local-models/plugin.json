@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "description": "A client for language models that run on this computer: it finds the model servers already running here (Ollama, llama.cpp and any OpenAI-compatible server), runs .gguf model files itself with llama.cpp's llama-server, finds and downloads models from Hugging Face, lists every model with what it is, can do and needs in memory, and chats with them in threads kept as files, the answers streaming in with their speed. Chats never leave the computer: only a search or a download reaches Hugging Face.",
   "permissions": [
     {
@@ -87,6 +88,18 @@
         "id": "endue.local-models.models",
         "title": "Local models: Read answering servers and models",
         "description": "List known model servers and the models they answer.",
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.local-models.status",
+        "title": "Local models: Read live readings of loaded models",
+        "description": "Read each loaded model's speed, context use, queue and server memory, and the computer's memory, GPU, power and thermal state, each with its source and time, or why it is missing.",
         "args": {
           "type": "object",
           "properties": {},
@@ -273,6 +286,15 @@
         "key": "Mod+Alt+M",
         "command": "endue.local-models.open"
       }
-    ]
+    ],
+    "settings": {
+      "endue.local-models.sample": {
+        "kind": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 10,
+        "description": "Seconds between the live readings of a loaded model while the window is in sight."
+      }
+    }
   }
 }
