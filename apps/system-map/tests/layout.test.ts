@@ -2,13 +2,21 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { frame, frameUnder, outsideBox, SCALE } from "../ui/frame.js";
-import { camera, distance, enters, hexagon, meets, sharedArea } from "../ui/geometry.js";
+import { camera, distance, enters, hexagon, meets, middle, sharedArea } from "../ui/geometry.js";
 import { deck, layout } from "../ui/layout.js";
 import { placeTags } from "../ui/tags.js";
 import { snapshot } from "../ui/topology.js";
-import { desktop, notebook } from "./reports.js";
+import { busy, desktop, notebook } from "./reports.js";
 
 const cases = { notebook, desktop };
+
+/** Points of a line, 4 units apart. */
+const steps = (line: number[][]) =>
+  line.slice(1).flatMap((to, i) => {
+    const from = line[i] ?? to;
+    const count = Math.max(1, Math.ceil(distance(from, to) / 4));
+    return Array.from({ length: count }, (_, j) => middle(from, to, j / count));
+  });
 const places = ["router", "servers", "nearby", "drives", "usbDevices", "audio", "radios"];
 
 /** The most the map can hold: every cell of every branch, and every thing outside. */
@@ -40,6 +48,85 @@ it.each(Object.entries(cases))("keeps every line of the %s off all cells", (_, r
         expect(enters(points[i], point, shape), `${points[0]} over ${cell.id}`).toBe(false);
   }
 });
+
+/** Every relation the map can have, with all its cells and everything outside there. */
+function everyRelation() {
+  const map = full();
+  const ids = (id: string) =>
+    (map.branches.find((branch) => branch.id === id)?.cells ?? []).map((cell) => cell.id);
+  const pairs = (from: string[], to: string[]) => from.flatMap((a) => to.map((b) => [a, b]));
+  return {
+    ...map,
+    uses: [
+      ...pairs(ids("apps"), [...ids("network"), ...ids("usb").slice(0, 1)]),
+      ...pairs(ids("network"), ["router", "servers", "nearby"]),
+      ...pairs(ids("usb").slice(0, 1), ["drives", "usbDevices"]),
+      ...pairs(ids("bluetooth"), ["audio", "radios"]),
+      ...pairs(ids("sensors"), ids("hardware").slice(0, 1)),
+    ].map(([from = "", to = ""]) => ({ path: "internet", from, to, label: "" })),
+  };
+}
+
+it("finds every line there can be a way that touches no other cell", () => {
+  const { uses } = everyRelation();
+  for (const use of uses) {
+    const { nodes, lines } = layout({ ...everyRelation(), uses: [use] });
+    const points = lines[0]?.deck.map(([x = 0, , z = 0]) => [x, z]) ?? [];
+    expect(points.length, `${use.from} to ${use.to}`).toBeGreaterThan(1);
+    for (const cell of nodes.filter((node) => node.kind !== "outside")) {
+      const shape = hexagon(cell.x, cell.z, cell.radius + 4);
+      if (cell.id === use.from || cell.id === use.to) continue;
+      for (const [i, point] of points.slice(1).entries())
+        expect(enters(points[i], point, shape), `${use.from} to ${use.to}: ${cell.id}`).toBe(false);
+    }
+  }
+});
+
+it.each(Object.entries({ ...cases, busy }))(
+  "keeps lines of the %s that lead to different places apart",
+  (_, reports) => {
+    const { nodes, lines } = layout(snapshot(reports).map);
+    const at = new Map(nodes.map((node) => [node.id, [node.x, node.z]]));
+    const drawn = lines
+      .map(({ from, to, deck: line }) => ({
+        from,
+        to,
+        points: line.map(([x = 0, , z = 0]) => [x, z]),
+      }))
+      .filter(({ points }) => points.length > 1);
+    for (const [i, a] of drawn.entries())
+      for (const b of drawn.slice(i + 1)) {
+        if (a.to === b.to) continue;
+        // Lines meet at a cell they share, and may cross. They never run on one another.
+        const shared = [a.from, a.to].filter((id) => id === b.from || id === b.to);
+        const free = steps(a.points).filter((point) =>
+          shared.every((id) => distance(point, at.get(id)) > 100),
+        );
+        const close = free.filter((point) => steps(b.points).some((p) => distance(point, p) < 6));
+        expect(close.length * 4, `${a.from} > ${a.to} on ${b.from} > ${b.to}`).toBeLessThan(40);
+      }
+  },
+);
+
+it.each(Object.entries({ ...cases, busy }))(
+  "starts and points no line of the %s on a line that leads elsewhere",
+  (_, reports) => {
+    const { lines } = layout(snapshot(reports).map);
+    const drawn = lines.filter(({ deck: points }) => points.length > 1);
+    for (const a of drawn) {
+      const [first, last] = [a.deck[0], a.deck.at(-1)].map((p) => [p?.[0] ?? 0, p?.[2] ?? 0]);
+      // At a gate a line goes on.
+      const ends = a.over.length ? [first] : [first, last];
+      for (const b of drawn.filter((line) => line.to !== a.to)) {
+        const points = steps(b.deck.map(([x = 0, , z = 0]) => [x, z]));
+        for (const end of ends) {
+          const apart = Math.min(...points.map((point) => distance(point, end ?? [])));
+          expect(apart, `${a.from} > ${a.to} on ${b.from} > ${b.to}`).toBeGreaterThan(12);
+        }
+      }
+    }
+  },
+);
 
 it("keeps this Mac's cells apart on the deck and everything else off it", () => {
   const { nodes } = layout(full());
@@ -76,12 +163,12 @@ it("takes each line that leaves through one gate on the deck's edge", () => {
   const { lines, gates } = layout(snapshot(notebook).map);
   expect(gates.map((gate) => gate.id)).toEqual(["router", "drives", "audio"]);
   for (const { id, x, z } of gates) {
-    const line = lines.find(({ use }) => use?.to === id);
+    const line = lines.find((it) => it.to === id);
     expect(line?.deck.at(-1)).toEqual([x, 0, z]);
     expect(line?.over[0]).toEqual([x, 0, z]);
   }
   // From the router to the servers nothing touches the deck.
-  expect(lines.find(({ use }) => use?.to === "servers")?.deck).toEqual([]);
+  expect(lines.find((it) => it.to === "servers")?.deck).toEqual([]);
 });
 
 it("shows the largest map whole in the smallest window that opens with the map", () => {
@@ -125,17 +212,59 @@ it("opens at a size where the paths stand clear of the map", () => {
   expect(frameUnder(nodes, { width: 800, height: 400 }, panel)).toBeUndefined();
 });
 
+it("puts a line's name nearer its own lines than any other", () => {
+  const row = (y: number, end = 300) => [
+    [0, y],
+    [end, y],
+  ];
+  // Beside the first line there is room, but as near to one of these.
+  const others = [row(66, 170), row(134, 170)];
+  const place = (...lines: number[][][]) => {
+    const scene = { cells: [], boxes: [], thin: [], width: 400, height: 320 };
+    const [box] = placeTags([{ width: 60, height: 20, short: 20, lines }], {
+      ...scene,
+      lines: [...others, ...lines],
+    });
+    if (!box) throw Error("no place");
+    return box;
+  };
+  // Past the ends of the others, or beside another line with the same name.
+  expect(place(row(100)).left).toBeGreaterThan(170);
+  expect(place(row(100, 170), row(250)).top).toBeGreaterThan(220);
+});
+
+it("covers the middle of a line before an end, where its start or its arrowhead is", () => {
+  const row = (y: number, from: number, to: number) => [
+    [from, y],
+    [to, y],
+  ];
+  // Above its line another passes, and below it one ends between two more. There is no other room.
+  const own = row(23, 10, 390);
+  const tip = [200, 40];
+  const others = [row(8, 0, 400), [[200, 60], tip], row(38, 0, 130), row(38, 270, 400)];
+  const [box] = placeTags([{ width: 120, height: 16, short: 120, lines: [own] }], {
+    cells: [],
+    boxes: [],
+    thin: [],
+    lines: [own, ...others],
+    width: 400,
+    height: 46,
+  });
+  expect(box?.bottom).toBeLessThan(tip[1] ?? 0);
+});
+
 it("puts a line's name beside its line, over no cell, line or other name", () => {
   const cell = hexagon(200, 100, 40);
   const row = (y: number) => [
     [0, y],
     [140, y],
   ];
-  const tag = { width: 60, height: 20, line: row(100) };
+  const own = row(100);
+  const tag = { width: 60, height: 20, short: 20, lines: [own] };
   const boxes = placeTags([tag, { ...tag }], {
     cells: [cell],
     boxes: [],
-    lines: [row(100), row(80)],
+    lines: [own, row(80)],
     thin: [],
     width: 400,
     height: 300,

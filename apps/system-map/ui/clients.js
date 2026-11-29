@@ -31,6 +31,10 @@ export function order(a, b) {
   return at < 0 ? 0 : Number(Boolean(y[at])) - Number(Boolean(x[at]));
 }
 
+/** The programs with a use of one kind, in the order a path names them. */
+export const users = (clients, kind) =>
+  clients.filter((c) => c[kind]).sort((a, b) => order(a, b) || b[kind] - a[kind]);
+
 /** Network: who is connected to what, through which interface and which router. */
 export function connections(board, clients, network, entries, services) {
   const group = (id) => network.children.find((n) => n.id === id);
@@ -115,11 +119,7 @@ export function connections(board, clients, network, entries, services) {
     else if (service?.router) board.links.push({ from: adapter.id, to: "router" });
   }
 
-  const names = (kind) =>
-    clients
-      .filter((c) => c[kind])
-      .sort((a, b) => order(a, b) || b[kind] - a[kind])
-      .map((c) => c.item.label);
+  const names = (kind) => users(clients, kind).map((c) => c.item.label);
   const passed = (kind) =>
     board.cells.network.filter((c) => traffic.get(c.id)?.[kind].size).map((c) => c.label);
   if (far.size)

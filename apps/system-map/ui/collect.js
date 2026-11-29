@@ -27,10 +27,13 @@ export const reports = {
 export const openFiles = (mount) => ["/usr/sbin/lsof", "-nP", "-Fpcfat", "--", mount];
 
 const MAX_BYTES = 4 * 1024 * 1024;
+/** How long a report may take, in milliseconds. A Wi-Fi scan takes about 20 seconds on its own. */
+const LIMIT = 30_000;
+const SCAN_LIMIT = 90_000;
 
 // Register before spawning: short jobs can emit output or exit before their spawn reply arrives.
 /** @param {any} bridge @param {string[]} argv @param {AbortSignal} signal */
-export async function readReport(bridge, argv, signal) {
+export async function readReport(bridge, argv, signal, limit = LIMIT) {
   const [command, ...args] = argv;
   signal.throwIfAborted();
   const scope = { permission: "proc:spawn", commands: [command] };
@@ -98,7 +101,7 @@ export async function readReport(bridge, argv, signal) {
       return null;
     }
     signal.addEventListener("abort", stop, { once: true });
-    timer = setTimeout(stop, 30000);
+    timer = setTimeout(stop, limit);
     for (const event of early) if (event.data.procId === procId) feed(event);
     early = [];
     return await completed;
@@ -139,9 +142,9 @@ export async function collect(ctx, signal, askAgain = false, early = () => {}) {
     ? await ctx.bridge.call("perm.request", { permission: scope, reason, again: true })
     : await ctx.perm.request(scope, reason);
   if (!grant.granted) throw Error("denied");
-  const read = (argv) => readReport(ctx.bridge, argv, signal).catch(() => null);
+  const read = (argv, limit) => readReport(ctx.bridge, argv, signal, limit).catch(() => null);
   const { wifi, ...rest } = reports;
-  const scan = read(wifi);
+  const scan = read(wifi, SCAN_LIMIT);
   const queue = Object.entries(rest);
   const values = {};
   async function worker() {

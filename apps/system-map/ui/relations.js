@@ -1,7 +1,7 @@
 // What the map shows: the parts of this Mac, the things outside it, and how they are related. A use
 // is drawn only where a report shows one: an open connection, an open file, the chosen sound output
 // or a reading. A device that is only attached gets a link. Pure: topology.js calls it.
-import { clientsOf, connections, order } from "./clients.js";
+import { clientsOf, connections, order, users } from "./clients.js";
 import { measures, radios, usbDevices } from "./devices.js";
 import { msg } from "./model.js";
 
@@ -86,8 +86,15 @@ export function systemMap(tree, { entries, services }) {
   radios(board, branch("bluetooth"));
   measures(board, branch("hardware"), branch("sensors"));
 
+  // The program a path names first has to be there for the path to be followed.
+  const first = new Set(["far", "near", "files"].map((kind) => users(clients, kind)[0]));
   const shown = clients.filter((c) => c.app || c.files || c.far || c.near);
-  shown.sort((a, b) => order(a, b) || b.far + b.near - (a.far + a.near));
+  shown.sort(
+    (a, b) =>
+      Number(first.has(b)) - Number(first.has(a)) ||
+      order(a, b) ||
+      b.far + b.near - (a.far + a.near),
+  );
   board.cells.apps = shown.map(({ item, files, far, near }) => ({
     id: item.id,
     node: item.id,

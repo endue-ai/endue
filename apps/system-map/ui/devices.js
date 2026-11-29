@@ -1,5 +1,6 @@
 // What the parts of this Mac are attached to, use and measure. Each function adds its cells, the
 // things outside and the relations between them to the board.
+import { users } from "./clients.js";
 import { msg, several } from "./model.js";
 
 const USB = "usb.controllers";
@@ -20,13 +21,11 @@ export function usbDevices(board, clients, usb) {
     },
   ];
   const byPid = new Map(clients.flatMap((c) => c.pids.map((pid) => [pid, c])));
-  const readers = new Set();
   for (const user of drives.flatMap((drive) => drive.children)) {
     const client = byPid.get(user.fields.pid);
     if (!client) continue;
     const how = user.fields.access.message;
     client.files += user.fields.openFiles;
-    readers.add(client);
     board.uses.add("files", client.item.id, USB, "files", {
       read: Number(how !== "access.write"),
       write: Number(how !== "access.read"),
@@ -42,9 +41,9 @@ export function usbDevices(board, clients, usb) {
       label: one ? drives[0].label : msg("map.drives"),
       sub: one ? drives[0].fields.size : msg("map.volumes", { count: drives.length }),
     });
-    if (readers.size) {
+    const names = users(clients, "files").map((c) => c.item.label);
+    if (names.length) {
       board.uses.add("files", USB, "drives", "usb");
-      const names = [...readers].sort((a, b) => b.files - a.files).map((c) => c.item.label);
       const target = one ? drives[0].label : msg("map.drives");
       const steps = [several(names), msg("map.usbController"), target];
       board.paths.push({ id: "files", leaves: true, steps });

@@ -2,9 +2,9 @@
 // size the stage has. Choosing an item or a path only marks what is drawn.
 import { h, join, s, shapes } from "./dom.js";
 import { frame, frameUnder, NAME, nameAbove, outsideBox, outsideParts } from "./frame.js";
-import { camera, distance, hexagon, hull, RISE, rounded } from "./geometry.js";
+import { camera, distance, hexagon, hull, LATTICE, RISE, rounded } from "./geometry.js";
 import { glyph } from "./glyphs.js";
-import { DECK, deck, LATTICE, layout, SIZE } from "./layout.js";
+import { DECK, deck, layout, SIZE } from "./layout.js";
 import { msg } from "./model.js";
 import { block, object, shadow, tile } from "./objects.js";
 import { placeTags } from "./tags.js";
@@ -59,6 +59,7 @@ export function mountMap(doc, stage, { say, choose, panelSize }) {
   stage.replaceChildren(scene);
   let map;
   let laid;
+  let drawn;
   let chosen = {};
   let widths;
 
@@ -128,28 +129,59 @@ export function mountMap(doc, stage, { say, choose, panelSize }) {
     return button;
   }
 
-  /** Each line's name, once for uses of one kind and path that end at the same place. */
+  /** The lines' names: one for uses of a kind and path that start or end at the same place. */
   function names(lines) {
-    const found = new Map();
-    for (const { use, points } of lines) {
-      if (!use) continue;
-      const [kind] = SHARED.find((labels) => labels.includes(use.label.message)) ?? [];
-      const key = JSON.stringify([use.path, use.to, kind ?? use.label.message]);
-      const group = found.get(key) ?? { use, line: points, label: use.label };
-      if (group.label.message !== use.label.message) group.label = msg(kind);
-      found.set(key, group);
-    }
-    return [...found.values()].map(({ use, line, label }) => {
-      const number = map.paths.findIndex((path) => path.id === use.path) + 1;
+    const groups = [];
+    for (const { uses, points } of lines)
+      for (const { path, from, to, label } of uses) {
+        const [kind = label.message] = SHARED.find((all) => all.includes(label.message)) ?? [];
+        const own = { path, kind, label, ends: [`from ${from}`, `to ${to}`], lines: [points] };
+        const same = groups.filter(
+          (it) => it.path === path && it.kind === kind && it.ends.some((e) => own.ends.includes(e)),
+        );
+        const [first, ...rest] = [...same, own];
+        for (const { label, ends, lines } of rest) {
+          if (first.label.message !== label.message) first.label = msg(kind);
+          first.ends.push(...ends);
+          first.lines.push(...lines);
+        }
+        if (first === own) groups.push(own);
+        for (const it of same.slice(1)) groups.splice(groups.indexOf(it), 1);
+      }
+    return groups.map(({ path, label, lines }) => {
+      const number = map.paths.findIndex((it) => it.id === path) + 1;
       const el = h(
         doc,
         "span",
-        { class: "tag", "data-path": use.path, "aria-hidden": "true" },
+        { class: "tag", "data-path": path, "aria-hidden": "true" },
         h(doc, "span", { class: "number" }, String(number)),
-        say(label),
+        h(doc, "span", { class: "words" }, say(label)),
       );
-      return { el, line };
+      return { el, lines };
     });
+  }
+
+  /** Put the names that are shown beside their lines, whatever else is hidden. */
+  function placeNames() {
+    const { tags, lines, scene: around } = drawn;
+    const shown = tags.filter(({ el }) => !el.hasAttribute("data-off"));
+    const on = ({ uses }) => !chosen.path || uses.some((use) => use.path === chosen.path);
+    for (const { el } of shown) el.removeAttribute("data-short");
+    const boxes = placeTags(
+      shown.map(({ el, lines }) => {
+        const height = el.offsetHeight || 22;
+        // The number is in a circle.
+        const width = el.offsetWidth || 34 + el.textContent.length * 9;
+        return { lines, width, height, short: height };
+      }),
+      { ...around, lines: lines.filter(on).map(({ points }) => points) },
+    );
+    for (const [i, { el }] of shown.entries()) {
+      const { left, top, short } = boxes[i];
+      el.setAttribute("style", `left:${px(left)};top:${px(top)}`);
+      el.toggleAttribute("data-short", short);
+    }
+    drawn.path = chosen.path;
   }
 
   function screenShapes(at, view) {
@@ -210,21 +242,19 @@ export function mountMap(doc, stage, { say, choose, panelSize }) {
 
     const onDeck = [];
     const over = [];
-    const lines = laid.lines.map(({ use, link, deck: low, over: high }) => {
+    const pathsOf = (uses) => [...new Set(uses.map((use) => use.path))].join(" ");
+    const lines = laid.lines.map(({ from, to, uses, deck: low, over: high }) => {
       const [first, last] = [low, high].map((part) => part.map((point) => at(...point)));
-      const name = use
-        ? { class: "use", "data-path": use.path }
-        : { class: "link", "data-path": "" };
-      const head = Boolean(use);
+      const head = uses.length > 0;
+      const name = { class: head ? "use" : "link", "data-path": pathsOf(uses) };
       if (first.length)
         onDeck.push(stroke(doc, name, first, { start: true, head: head && !last.length }));
       if (last.length) over.push(stroke(doc, name, last, { start: !first.length, head }));
-      return { use, link, points: [...first, ...last] };
+      return { from, to, uses, points: [...first, ...last] };
     });
     for (const { id, x, z } of laid.gates) {
       const [cx, cy] = at(x, 0, z).map((value) => value.toFixed(1));
-      const through = laid.lines.filter(({ use, link }) => (use ?? link).to === id);
-      const paths = through.map(({ use }) => use?.path ?? "").join(" ");
+      const paths = pathsOf(lines.flatMap(({ to, uses }) => (to === id ? uses : [])));
       over.push(s(doc, "ellipse", { class: "gate", cx, cy, rx: 6, ry: 3.8, "data-path": paths }));
     }
 
@@ -264,23 +294,9 @@ export function mountMap(doc, stage, { say, choose, panelSize }) {
       ),
       ...tags.map(({ el }) => el),
     );
-    const blocked = screenShapes(at, view);
-    if (panel) blocked.boxes.push(panel);
-    const boxes = placeTags(
-      tags.map(({ el, line }) => ({
-        line,
-        width: el.offsetWidth || 34 + el.textContent.length * 9,
-        height: el.offsetHeight || 22,
-      })),
-      {
-        ...blocked,
-        lines: lines.map(({ points }) => points),
-        width: view.width,
-        height: view.height,
-      },
-    );
-    for (const [i, { el }] of tags.entries())
-      el.setAttribute("style", `left:${px(boxes[i].left)};top:${px(boxes[i].top)}`);
+    const around = { ...screenShapes(at, view), width: view.width, height: view.height };
+    if (panel) around.boxes.push(panel);
+    drawn = { tags, lines, scene: around, path: null };
     mark(chosen);
     if (held) find(held)?.focus({ preventScroll: true });
     // A map wider than the window starts at this Mac, and stays where the reader moved it.
@@ -295,12 +311,22 @@ export function mountMap(doc, stage, { say, choose, panelSize }) {
   /** Show what is chosen: one item, and all the paths or one of them. */
   function mark({ spot: id, path }) {
     chosen = { spot: id, path };
-    for (const button of scene.querySelectorAll("[data-spot]"))
+    if (!drawn) return;
+    const steps = new Set(
+      drawn.lines
+        .filter(({ uses }) => path && uses.some((use) => use.path === path))
+        .flatMap(({ from, to }) => [from, to]),
+    );
+    for (const button of scene.querySelectorAll("[data-spot]")) {
       button.setAttribute("aria-pressed", String(button.dataset.spot === id));
+      button.toggleAttribute("data-step", steps.has(button.dataset.spot));
+    }
     for (const el of scene.querySelectorAll("[data-path]")) {
       const seen = !path || el.getAttribute("data-path").split(" ").includes(path);
       el.toggleAttribute("data-off", !seen);
     }
+    // Always after a redraw, when no path is the one the names were placed for.
+    if (drawn.path !== path) placeNames();
   }
 
   return {

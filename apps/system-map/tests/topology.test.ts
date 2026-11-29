@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { interfaces } from "../ui/network.js";
 import { snapshot } from "../ui/topology.js";
 
 const reports = {
@@ -69,6 +70,33 @@ it("joins observed endpoints to their app and keeps idle apps, radios and sensor
   );
   expect(listeners).toContain("scope.loopback");
   expect(listeners).toContain("scope.wildcard");
+});
+
+it("reads how long the network part of each address is", () => {
+  const [en0] = interfaces(
+    [
+      "en0: flags=8863<UP,BROADCAST,RUNNING> mtu 1500",
+      "\tinet6 fe80::1%en0 prefixlen 64 secured scopeid 0xe",
+      "\tinet6 2001:db8::5 prefixlen 56 autoconf secured",
+      "\tinet 192.0.2.5 netmask 0xfffffe00 broadcast 192.0.3.255",
+    ].join("\n"),
+  );
+  expect(en0?.fields).toMatchObject({
+    ipv6: "fe80::1%en0/64, 2001:db8::5/56",
+    ipv4: "192.0.2.5/23",
+  });
+});
+
+it("names the power source in the page's language, and one it does not know as macOS does", () => {
+  const source = (name: string) => {
+    const root = snapshot({ ...reports, battery: `Now drawing from '${name}'\n` });
+    const cells = root.map.branches.find((branch) => branch.id === "sensors")?.cells;
+    return cells?.find((cell) => cell.node === "power")?.sub;
+  };
+  expect(source("AC Power")).toEqual({ message: "power.ac" });
+  expect(source("Battery Power")).toEqual({ message: "power.battery" });
+  expect(source("UPS Power")).toEqual({ message: "power.ups" });
+  expect(source("constructor")).toBe("constructor");
 });
 
 it("distinguishes unavailable observations from a successful empty result", () => {

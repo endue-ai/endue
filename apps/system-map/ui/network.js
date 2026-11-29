@@ -18,7 +18,8 @@ export function interfaces(text) {
       if (!field) continue;
       const key = { inet: "ipv4", inet6: "ipv6", ether: "mac", "status:": "status" }[field[1]];
       const mask = key === "ipv4" && /netmask 0x([\da-f]{8})/i.exec(line)?.[1];
-      const value = mask ? `${field[2]}/${prefix(mask)}` : field[2];
+      const length = mask ? prefix(mask) : key === "ipv6" && /prefixlen (\d+)/.exec(line)?.[1];
+      const value = length ? `${field[2]}/${length}` : field[2];
       current.fields[key] = [current.fields[key], value].filter(Boolean).join(", ");
     }
   }

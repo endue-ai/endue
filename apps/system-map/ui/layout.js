@@ -1,19 +1,8 @@
 // Where everything on the map stands, in floor units: the cells on the lattice, the things outside
-// around the deck, and the lines between them. Lines on the deck run in the channels between cells,
-// so none covers an icon or a name. Pure, and the same for the same map whatever the window's size.
-import {
-  bend,
-  D,
-  distance,
-  enters,
-  hexagon,
-  hexEdge,
-  hull,
-  meets,
-  middle,
-  RISE,
-  slot,
-} from "./geometry.js";
+// around the deck, and the lines between them (routes.js finds their ways). Pure, and the same for
+// the same map whatever the window's size.
+import { bend, distance, hexagon, hexEdge, meets, middle, slot } from "./geometry.js";
+import { findWays, hidden } from "./routes.js";
 
 /**
  * @typedef {import("./geometry.js").Point} Point
@@ -65,24 +54,7 @@ const PLACES = {
   radios: pairs("530,516 735,640"),
 };
 
-// Corners of the lattice, where three channels meet.
-const CORNERS = (() => {
-  const found = new Map();
-  for (let q = -3; q <= 3; q++)
-    for (let r = -3; r <= 3; r++) {
-      if (Math.abs(q + r) > 3) continue;
-      for (const point of hexagon(...slot(q, r), D / Math.sqrt(3)))
-        found.set(point.map((v) => Math.round(v)).join(), point);
-    }
-  return [...found.values()];
-})();
-
 const angleTo = (from, to) => Math.atan2(to.z - from.z, to.x - from.x);
-
-/** Every empty cell of the lattice too: the pattern the deck carries. */
-export const LATTICE = Array.from({ length: 49 }, (_, i) => [Math.floor(i / 7) - 3, (i % 7) - 3])
-  .filter(([q, r]) => Math.abs(q + r) <= 3)
-  .map(([q, r]) => slot(q, r));
 
 function place(map) {
   const nodes = new Map();
@@ -123,61 +95,6 @@ function place(map) {
   return nodes;
 }
 
-/** What a line on the deck must go around: each cell with its side, the Mac with what it holds. */
-function obstacles(nodes) {
-  return [...nodes.values()]
-    .filter((n) => n.kind !== "outside")
-    .map((n) => {
-      const base = hexagon(n.x, n.z, n.radius + 2);
-      const up = n.kind === "mac" ? 150 : hidden(n.height);
-      return { id: n.id, polygon: hull([...base, ...base.map(([x, z]) => [x, z + up])]) };
-    });
-}
-
-/** The shortest way across the deck that enters no cell, with few bends and few crossings. */
-function wayAcross(from, to, around, members) {
-  const blocks = around.filter((o) => o.id !== from.id && o.id !== to.id);
-  const clear = (a, b) => !blocks.some((o) => enters(a, b, o.polygon));
-  const [start, end] = [
-    [from.x, from.z],
-    [to.x, to.z],
-  ];
-  if (clear(start, end)) return [start, end];
-  const own = around.filter((o) => o.id === from.id || o.id === to.id);
-  const points = [start, ...CORNERS, end];
-  const cost = points.map(() => Number.POSITIVE_INFINITY);
-  const before = points.map(() => -1);
-  const left = new Set(points.keys());
-  cost[0] = 0;
-  while (left.size) {
-    let at = -1;
-    for (const i of left) if (at < 0 || cost[i] < cost[at]) at = i;
-    left.delete(at);
-    if (at === points.length - 1 || cost[at] === Number.POSITIVE_INFINITY) break;
-    for (const i of left) {
-      const next = cost[at] + distance(points[at], points[i]) + 40;
-      if (next >= cost[i] || !clear(points[at], points[i])) continue;
-      const ends = at === 0 || i === points.length - 1;
-      if (!ends && own.some((o) => enters(points[at], points[i], o.polygon))) continue;
-      const crossed = members.filter((m) => crosses(points[at], points[i], m)).length;
-      if (next + crossed * 90 >= cost[i]) continue;
-      cost[i] = next + crossed * 90;
-      before[i] = at;
-    }
-  }
-  const way = [];
-  for (let i = points.length - 1; i >= 0; i = before[i]) way.unshift(points[i]);
-  return way;
-}
-
-function crosses(a, b, [c, d]) {
-  const side = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
-  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
-}
-
-/** How far back on the floor the side of a block hides it. */
-const hidden = (height) => (height * RISE) / 0.62;
-
 /** Move an end of a line from a cell's middle to outside its edge, clear of its block. */
 function leave(way, node, gap, last = false) {
   const line = last ? [...way].reverse() : [...way];
@@ -212,16 +129,30 @@ function reach([x, z], thing) {
 
 const floor = (points) => points.map(([x, z]) => [x, 0, z]);
 
+/** One line for each pair of ends, with all its uses. A link between the same ends adds nothing. */
+function relations(map, nodes) {
+  const found = new Map();
+  const add = ({ from, to }, uses) => {
+    if (!nodes.has(from) || !nodes.has(to)) return;
+    const key = JSON.stringify([from, to]);
+    if (!found.has(key)) found.set(key, { from, to, uses: [] });
+    found.get(key).uses.push(...uses);
+  };
+  for (const link of map.links) add(link, []);
+  for (const use of map.uses) add(use, [use]);
+  return [...found.values()];
+}
+
 /**
  * @param {ReturnType<typeof import("./relations.js").systemMap>} map
  * @returns {{nodes: Placed[], members: Point[][], gates: {id: string, x: number, z: number}[],
- *   lines: {use?: import("./relations.js").Use, link?: {from: string, to: string},
+ *   lines: {from: string, to: string, uses: import("./relations.js").Use[],
  *   deck: number[][], over: number[][]}[]}}
- *   `deck` is the part of a line on the deck and `over` the part outside it, as [x, y, z].
+ *   A line without a use is a link. `deck` is the part of a line on the deck and `over` the part
+ *   outside it, as [x, y, z].
  */
 export function layout(map) {
   const nodes = place(map);
-  const around = obstacles(nodes);
   const members = [...nodes.values()]
     .filter((n) => n.parent)
     .map((n) => {
@@ -245,32 +176,35 @@ export function layout(map) {
   }
 
   const used = new Set();
-  function line(from, to, arrow) {
-    if (from.kind === "outside") {
-      // Beside the first thing, not over what stands on it.
-      const side = Math.sign(to.x - from.x) || 1;
-      const start = [from.x + side * (hexEdge(from.radius, 0) + 8), from.z];
-      return { deck: [], over: arc(start, reach(start, to)) };
-    }
-    if (to.kind !== "outside") {
-      const way = wayAcross(from, to, around, members);
-      const ends = leave(leave(way, from, 12), to, arrow ? 6 : 12, true);
-      return { deck: floor(bend(ends, 26)), over: [] };
-    }
-    const gate = gates.get(to.id);
-    used.add(gate);
-    const way = leave(wayAcross(from, gate, around, members), from, 12);
-    const start = [gate.x, gate.z];
-    return { deck: floor(bend(way, 26)), over: arc(start, reach(start, to)) };
+  function wanted({ from, to, uses }) {
+    const [start, end, gate] = [nodes.get(from), nodes.get(to), gates.get(to)];
+    if (start.kind === "outside") return undefined;
+    if (gate) used.add(gate);
+    const draw = (way) => {
+      const line = leave(way, start, 12);
+      return gate ? line : leave(line, end, uses.length ? 6 : 12, true);
+    };
+    return { from: start, to: gate ?? end, target: to, leaves: Boolean(gate), draw };
   }
+  const all = relations(map, nodes).map((it) => ({ it, want: wanted(it) }));
+  // The lines that leave have the fewest ways to go, then the shortest, so they choose first.
+  const far = ({ from, to, leaves }) =>
+    (leaves ? 0 : 1e4) + distance([from.x, from.z], [to.x, to.z]);
+  const order = all.flatMap(({ want }) => want ?? []).sort((a, b) => far(a) - far(b));
+  const ways = findWays([...nodes.values()], members, order);
 
-  const known = ({ from, to }) => nodes.has(from) && nodes.has(to);
-  const lines = [
-    ...map.links.filter(known).map((link) => ({ link })),
-    ...map.uses.filter(known).map((use) => ({ use })),
-  ].map((it) => {
-    const { from, to } = it.use ?? it.link;
-    return { ...it, ...line(nodes.get(from), nodes.get(to), Boolean(it.use)) };
+  const lines = all.map(({ it, want }) => {
+    const [start, end] = [nodes.get(it.from), nodes.get(it.to)];
+    if (!want) {
+      // Beside the first thing, not over what stands on it.
+      const side = Math.sign(end.x - start.x) || 1;
+      const from = [start.x + side * (hexEdge(start.radius, 0) + 8), start.z];
+      return { ...it, deck: [], over: arc(from, reach(from, end)) };
+    }
+    const way = ways.get(want);
+    const over = want.leaves ? arc(way.at(-1), reach(way.at(-1), end)) : [];
+    return { ...it, deck: floor(bend(way, 26)), over };
   });
-  return { nodes: [...nodes.values()], members, gates: [...used], lines };
+  const open = [...gates.values()].filter((gate) => used.has(gate));
+  return { nodes: [...nodes.values()], members, gates: open, lines };
 }

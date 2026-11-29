@@ -91,6 +91,8 @@
 .art { position: absolute; width: 1px; height: 1px; overflow: visible; }
 .tile { pointer-events: auto; }
 [data-kind="outside"] .tile :is(.edge, .top) { stroke-width: 1.5; }
+/* The cells a chosen path goes through. What is outside keeps the colour that says so. */
+[data-step]:not([data-kind="outside"]) .tile :is(.edge, .top) { stroke: var(--use); stroke-width: 1.5; }
 .spot:hover .tile .top { fill: color-mix(in srgb, var(--face) 92%, var(--desk-text)); }
 .spot[aria-pressed="true"] .tile :is(.edge, .top) { stroke: var(--desk-text); stroke-width: 1.5; }
 .spot:focus-visible .tile :is(.edge, .top) { stroke: var(--desk-ring); stroke-width: var(--desk-focus-width); }
@@ -175,6 +177,14 @@
   line-height: 1.3;
   white-space: nowrap;
   pointer-events: none;
+}
+
+.tag[data-short] {
+  padding: 2px;
+}
+
+.tag[data-short] .words {
+  display: none;
 }
 .number {
   display: grid;
@@ -262,6 +272,7 @@
   .link .line, .link .start { stroke: CanvasText; }
   .use .line, .start, .number { stroke: Highlight; border-color: Highlight; }
   .use .head { fill: Highlight; }
+  [data-step] .tile :is(.edge, .top) { stroke: Highlight; }
   .spot:is(:focus-visible, [aria-pressed="true"]) .tile :is(.edge, .top) { stroke: Highlight; stroke-width: 3; }
   #panel .desk-list-row > [aria-pressed="true"] { border-color: Highlight; }
 }

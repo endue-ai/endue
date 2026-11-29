@@ -1,8 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { allowed, collect, openFiles, readReport, reports } from "../ui/collect.js";
 import { notebook } from "./reports.js";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 it("requests only declared commands and never spawns after denial", async () => {
   const manifest = JSON.parse(readFileSync(join(import.meta.dirname, "../app.json"), "utf8"));
@@ -72,6 +76,7 @@ function host(values: Record<string, unknown>, wait: (argv: string[]) => Promise
   type Event = { event: string; data: Record<string, unknown> };
   const listeners = new Set<(event: Event) => void>();
   const spawned: string[][] = [];
+  const killed: string[][] = [];
   let running = 0;
   let most = 0;
   const bridge = {
@@ -79,8 +84,9 @@ function host(values: Record<string, unknown>, wait: (argv: string[]) => Promise
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    async call(_method: string, { command, args }: { command: string; args: string[] }) {
-      const argv = [command, ...args];
+    async call(method: string, params: { command: string; args: string[]; procId?: string }) {
+      if (method === "proc.kill") return killed.push(spawned[Number(params.procId) - 1] ?? []);
+      const argv = [params.command, ...params.args];
       const procId = String(spawned.push(argv));
       most = Math.max(most, ++running);
       const key = Object.entries(reports).find(([, it]) => it.join() === argv.join())?.[0];
@@ -96,7 +102,7 @@ function host(values: Record<string, unknown>, wait: (argv: string[]) => Promise
       return { procId };
     },
   };
-  return { bridge, spawned, most: () => most };
+  return { bridge, spawned, killed, most: () => most };
 }
 
 const granted = {
@@ -136,4 +142,19 @@ it("asks for open files on USB drives only, and never for their names", async ()
   const options = others[0]?.slice(0, -2) ?? [];
   expect(others[0]?.slice(-2)).toEqual(["--", "/Volumes/Field notes"]);
   expect(options.find((option) => option.startsWith("-F"))).not.toContain("n");
+});
+
+it("gives the Wi-Fi scan more time than a report that hangs", async () => {
+  vi.useFakeTimers();
+  const hang = ["SPAirPortDataType", "SPHardwareDataType"];
+  const { bridge, killed } = host(notebook, (argv) =>
+    hang.includes(argv.at(-1) ?? "") ? new Promise(() => {}) : Promise.resolve(),
+  );
+  const done = collect({ ...granted, bridge }, new AbortController().signal);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(killed).toEqual([reports.hardware]);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(killed).toEqual([reports.hardware, reports.wifi]);
+  // The rest of the map does not depend on either.
+  expect((await done).map.paths.map((path) => path.id)).toContain("internet");
 });

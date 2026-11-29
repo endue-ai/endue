@@ -21,10 +21,18 @@ export function hardware(text) {
   });
 }
 
+/** What macOS calls each power source. Any other keeps the name macOS gives it. */
+const SOURCES = {
+  "AC Power": "power.ac",
+  "Battery Power": "power.battery",
+  "UPS Power": "power.ups",
+};
+
 export function power(text) {
   const source = /drawing from '([^']+)'/.exec(text)?.[1];
   if (!source) throw Error();
-  const values = [node("power.source", msg("field.powerSource"), { powerSource: source })];
+  const powerSource = Object.hasOwn(SOURCES, source) ? msg(SOURCES[source]) : source;
+  const values = [node("power.source", msg("field.powerSource"), { powerSource })];
   for (const line of text.split("\n")) {
     const match = /^\s*-([^\s]+).*?(\d+%);\s*([^;]+);?\s*([^;]*)/.exec(line);
     if (match)

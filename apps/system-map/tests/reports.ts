@@ -167,3 +167,14 @@ export const desktop = {
   ].join(""),
   files: { "field-notes": "" },
 };
+
+/** The same with a wired and a wireless interface in use, and one program that uses both. */
+export const busy = {
+  ...desktop,
+  interfaces: desktop.interfaces.split("\nutun4")[0],
+  sockets: [
+    socketsOf(410, "Safari", "192.0.2.5 203.0.113.10:443", "192.0.2.5 203.0.113.11:80"),
+    ...apps.map((app, i) => socketsOf(600 + i, app, `192.0.2.5 203.0.113.${20 + i}:443`)),
+    socketsOf(900, "ssh", "192.0.2.5 192.0.2.40:22", "198.51.100.5 198.51.100.40:22"),
+  ].join(""),
+};

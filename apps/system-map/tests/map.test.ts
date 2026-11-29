@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { snapshot } from "../ui/topology.js";
 import { all, find, render, spot } from "./render.js";
-import { desktop, notebook } from "./reports.js";
+import { desktop, notebook, socketsOf } from "./reports.js";
 
 let page: Awaited<ReturnType<typeof render>> | undefined;
 afterEach(() => page?.dispose());
@@ -64,6 +64,34 @@ it("shows one path's lines and names, from a chip or from its row", async () => 
   expect(document.activeElement).toBe(find('#panel [data-path-id="audio"]'));
 });
 
+it("outlines what the chosen path goes through, and nothing while all paths are shown", async () => {
+  page = await render(notebook);
+  const steps = () =>
+    all("#scene [data-step]").map(
+      (el) => `${el.dataset.kind} ${el.querySelector(".name")?.textContent}`,
+    );
+  expect(steps()).toEqual([]);
+  find('#paths [data-path-id="files"]').click();
+  expect(steps().sort()).toEqual(["cell Finder", "cell branch.usb", "outside Field notes"]);
+  find('#paths [data-path-id="files"]').click();
+  find('#paths [data-path-id=""]').click();
+  expect(steps()).toEqual([]);
+});
+
+it("places the names again after a redraw, whichever path is chosen", async () => {
+  page = await render(notebook);
+  const placed = () => seen(".tag").map((tag) => tag.style.left);
+  expect(placed()).not.toContain("");
+  find('#paths [data-path-id="files"]').click();
+  expect(placed()).not.toContain("");
+  const height = find("#scene").style.height;
+  Object.defineProperty(find("#stage"), "clientHeight", { value: 900, configurable: true });
+  window.dispatchEvent(new Event("resize"));
+  await vi.waitFor(() => expect(find("#scene").style.height).not.toBe(height));
+  expect(placed()).toHaveLength(2);
+  expect(placed()).not.toContain("");
+});
+
 it("says in words how the chosen item is used, and Escape goes back to it", async () => {
   const t = (key: string, params: Record<string, unknown> = {}) =>
     [key, ...Object.values(params)].join(" ");
@@ -107,6 +135,50 @@ it("draws a name from a report as text", async () => {
   page = await render({ ...notebook, hardware });
   expect(find('[data-kind="mac"] .note').textContent).toBe(name);
   expect(all("img")).toEqual([]);
+});
+
+it("keeps a Wi-Fi network chosen while a refresh looks for them again", async () => {
+  let scan = Promise.resolve();
+  const collect = vi.fn(async (_signal, _again, early) => {
+    early(snapshot({ ...notebook, wifi: undefined }, ["wifi"]));
+    await scan;
+    return snapshot(notebook);
+  });
+  page = await render(notebook, { collect });
+  await vi.waitFor(() => expect(find("#status").textContent).toContain("status.updated"));
+  find('[data-view="list"]').click();
+  find('[data-id="network"]').click();
+  find('[data-id="wifi"]').click();
+  const wifi = () => find('[data-id="wifi"]').parentElement as HTMLElement;
+  wifi().querySelector<HTMLElement>(":scope > ul button")?.click();
+  wifi().querySelector<HTMLElement>(":scope > ul ul button")?.click();
+  const chosen = find("#detail-title").textContent;
+  expect(chosen).toBe("Studio");
+
+  let finish = () => {};
+  scan = new Promise((done) => {
+    finish = done;
+  });
+  find("#refresh").click();
+  await vi.waitFor(() => expect(find("#status").textContent).toContain("status.scanning"));
+  expect(find("#detail-title").textContent).toBe(chosen);
+  finish();
+  await vi.waitFor(() => expect(find("#status").textContent).toContain("status.updated"));
+  expect(find("#detail-title").textContent).toBe(chosen);
+  expect(wifi().querySelector('[aria-current="true"]')?.textContent).toContain(chosen);
+});
+
+it("draws one line for two paths, and shows it with either", async () => {
+  const remotes = ["192.0.2.5 203.0.113.10:443", "192.0.2.5 192.0.2.40:22"];
+  page = await render({ ...notebook, sockets: socketsOf(410, "Safari", ...remotes) });
+  const shared = all('#scene .use[data-path="internet nearby"]');
+  expect(shared).toHaveLength(1);
+  for (const id of ["internet", "nearby"]) {
+    find(`#paths [data-path-id="${id}"]`).click();
+    expect(shared[0]?.hasAttribute("data-off")).toBe(false);
+  }
+  find('#paths [data-path-id="files"]').click();
+  expect(shared[0]?.hasAttribute("data-off")).toBe(true);
 });
 
 it("reads when it opens only if it may, and draws the map while Wi-Fi is still scanned", async () => {

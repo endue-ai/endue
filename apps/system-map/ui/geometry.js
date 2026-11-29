@@ -12,6 +12,11 @@ const RAD = Math.PI / 180;
 /** The middle of a cell of the hexagonal lattice. @returns {Point} */
 export const slot = (q, r) => [D * (q + r / 2), -D * (Math.sqrt(3) / 2) * r];
 
+/** Every cell of the lattice, the empty ones too: the pattern the deck carries. */
+export const LATTICE = Array.from({ length: 49 }, (_, i) => [Math.floor(i / 7) - 3, (i % 7) - 3])
+  .filter(([q, r]) => Math.abs(q + r) <= 3)
+  .map(([q, r]) => slot(q, r));
+
 /** The corners of a hexagon, counter-clockwise. `flat` turns a corner to the right. */
 export function hexagon(x, z, radius, flat = false) {
   return Array.from({ length: 6 }, (_, i) => {
@@ -33,6 +38,29 @@ export function camera({ x: cx, y: cy, scale, tilt }) {
 
 export const middle = (a, b, t = 0.5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 export const distance = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+
+/** How far a point is from the segment from a to b. */
+export function toSegment(point, a, b) {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const along = ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / (dx * dx + dy * dy || 1);
+  return distance(point, middle(a, b, Math.max(0, Math.min(1, along))));
+}
+
+/** Points with the box around them, to leave out at once what is nowhere near. */
+export function bounded(points, margin = 0) {
+  const [xs, ys] = [0, 1].map((axis) => points.map((point) => point[axis]));
+  return {
+    points,
+    left: Math.min(...xs) - margin,
+    top: Math.min(...ys) - margin,
+    right: Math.max(...xs) + margin,
+    bottom: Math.max(...ys) + margin,
+  };
+}
+
+/** Whether two boxes have any part in common. */
+export const overlap = (a, b) =>
+  a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom;
 
 const curve = (a, corner, b, t) => middle(middle(a, corner, t), middle(corner, b, t), t);
 

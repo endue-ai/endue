@@ -20,8 +20,20 @@ function ipv4(host) {
     : undefined;
 }
 
+/** The 128 bits of an IPv6 address. "::" stands for as many zeros as are missing. */
+function ipv6(host) {
+  if (!host.includes(":")) return;
+  const [head, tail] = host.split("::").map((part) => (part ? part.split(":") : []));
+  const zeros = tail ? Math.max(0, 8 - head.length - tail.length) : 0;
+  const groups = [...head, ...Array(zeros).fill("0"), ...(tail ?? [])];
+  return groups.map((group) => Number.parseInt(group, 16).toString(2).padStart(16, "0")).join("");
+}
+
 function isNear(remote, local, prefix) {
   if (/^fe[89ab]|^ff/.test(remote)) return true;
+  const [own, other] = [ipv6(local), ipv6(remote)];
+  if (own && other && prefix > 0 && prefix < 128)
+    return own.slice(0, prefix) === other.slice(0, prefix);
   const [from, to] = [ipv4(local), ipv4(remote)];
   if (from === undefined || to === undefined) return false;
   if (to >= ipv4("224.0.0.0")) return true;

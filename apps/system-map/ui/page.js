@@ -202,6 +202,10 @@ export function mountPage(doc, { collect, supported, t, allowed = async () => fa
     const early = (next) => {
       if (controller.signal.aborted) return;
       state = "scanning";
+      // The last scan's networks stay until this one is done, and so does the one that is chosen.
+      const { children = [] } = index.get("wifi")?.item ?? {};
+      const network = next.children.find((item) => item.id === "network");
+      network?.children.find((item) => item.id === "wifi")?.children.push(...children);
       take(next);
       redraw();
     };

@@ -7,12 +7,16 @@ import { snapshot } from "../ui/topology.js";
 type Page = Partial<Parameters<typeof mountPage>[1]>;
 
 /** The page with the map of a reading. jsdom has no layout, so the stage is told its size. */
-export async function render(reports: Record<string, unknown>, page: Page = {}) {
+export async function render(
+  reports: Record<string, unknown>,
+  page: Page = {},
+  { width, height } = { width: 1280, height: 700 },
+) {
   const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
   document.body.innerHTML = new DOMParser().parseFromString(html, "text/html").body.innerHTML;
   const stage = find("#stage");
-  Object.defineProperty(stage, "clientWidth", { value: 1280, configurable: true });
-  Object.defineProperty(stage, "clientHeight", { value: 700, configurable: true });
+  Object.defineProperty(stage, "clientWidth", { value: width, configurable: true });
+  Object.defineProperty(stage, "clientHeight", { value: height, configurable: true });
   const mounted = mountPage(document, {
     collect: async () => snapshot(reports),
     allowed: async () => true,

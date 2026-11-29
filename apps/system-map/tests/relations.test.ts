@@ -76,9 +76,21 @@ it("joins what there is no room for in one cell, with its uses", () => {
   const { cells, uses } = read(desktop);
   expect(cells("apps")).toHaveLength(5);
   expect(cells("apps").at(-1)).toMatchObject({ kind: "more", label: { params: { count: 5 } } });
-  expect(uses).toContain("internet: map.more > utun4: use.network");
+  expect(uses).toContain("internet: ssh > utun4: use.network");
   expect(uses.filter((use) => use.startsWith("internet: map.more > Ethernet"))).toHaveLength(1);
   expect(uses.join()).not.toContain("undefined");
+});
+
+it("has the program each path names first on the map", () => {
+  for (const reports of [notebook, desktop]) {
+    const { map, cells } = read(reports);
+    const shown = cells("apps").map((cell) => say(cell.label));
+    for (const id of ["internet", "nearby", "files"]) {
+      const step = map.paths.find((path) => path.id === id)?.steps[0];
+      const first = typeof step === "object" ? (step.params?.name ?? step.message) : step;
+      if (first) expect(shown, id).toContain(first);
+    }
+  }
 });
 
 it("keeps the branches when every report is missing, and invents nothing outside", () => {
@@ -108,6 +120,7 @@ it("counts open connections to other computers only", () => {
   ]);
   expect(open("192.0.2.5:50000", "192.0.2.40:22")).toMatchObject([{ near: true, https: false }]);
   expect(open("[2001:db8::5]:50000", "[2001:db8:1::1]:443")).toMatchObject([{ near: false }]);
+  expect(open("[2001:db8::5]:50000", "[2001:db8:0:0:1::9]:22")).toMatchObject([{ near: true }]);
   expect(open("192.0.2.5:5353", "224.0.0.251:5353", undefined, "UDP")).toMatchObject([
     { near: true },
   ]);
