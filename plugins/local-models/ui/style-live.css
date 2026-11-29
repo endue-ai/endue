@@ -13,6 +13,10 @@
   display: none;
 }
 
+.lm-engine > .lm-live {
+  margin-top: var(--desk-space-2);
+}
+
 .lm-live-group {
   width: 100%;
 }
@@ -127,6 +131,10 @@
   .lm-server-head,
   .lm-server-name {
     flex-wrap: wrap;
+  }
+
+  .lm-engine-head > .lm-head-spacer {
+    display: none;
   }
 
   .lm-folder-chip {

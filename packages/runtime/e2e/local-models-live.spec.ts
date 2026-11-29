@@ -2,10 +2,22 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { ggufBytes, modelMeta } from "../../../plugins/local-models/dev/gguf-write.mjs";
+import { DEFAULT_THEME_SETTINGS, resolveTheme } from "../src/theme";
 
 const plugin = join(import.meta.dirname, "../../../plugins/local-models");
 const fixture = (name: string) => readFileSync(join(plugin, "tests/fixtures/live", name), "utf8");
 const catalog = JSON.parse(readFileSync(join(plugin, "messages/en.json"), "utf8"));
+const { themes } = JSON.parse(
+  readFileSync(join(plugin, "../theme/plugin.json"), "utf8"),
+).contributes;
+
+/** A scheme as the desk resolves it for a plugin's page, with reduced motion. */
+const themeOf = (scheme: "dark" | "light") =>
+  resolveTheme(
+    themes,
+    { ...DEFAULT_THEME_SETTINGS, scheme },
+    { dark: scheme === "dark", highContrast: false, reducedMotion: true },
+  );
 
 const ALIAS = "Sample-Coder-7B-Q4_K_M";
 const LLAMA_MODEL = {
@@ -35,6 +47,7 @@ const answers = {
     39281: llama(ALIAS),
   },
   programs: {
+    sysctl: "25769803776\n1\n",
     "/bin/ps": fixture("ps.txt"),
     "/usr/sbin/lsof": fixture("lsof.txt"),
     "/usr/sbin/sysctl": fixture("sysctl.txt"),
@@ -58,6 +71,7 @@ const answers = {
   ).toString("base64"),
   file: `${ALIAS}.gguf`,
   words: catalog,
+  themes: { dark: themeOf("dark"), light: themeOf("light") },
 };
 
 /** The desk the page talks to: one bridge whose sockets, programs and files answer the above. */
@@ -70,10 +84,26 @@ const host = `
   const running = new Set();
   let next = 0;
 
+  // A server's answer goes on while it is looked at: each look finds its busy slot 40 tokens further.
+  const looks = {};
+  const slots = (text, port) => JSON.parse(text).map((slot) => {
+    if (!slot.is_processing) return slot;
+    looks[port] = (looks[port] ?? 0) + 1;
+    const written = 40 * looks[port];
+    const [token] = slot.next_token;
+    const decoded = token.n_decoded + written;
+    return {
+      ...slot,
+      n_prompt_tokens: slot.n_prompt_tokens + written,
+      next_token: [{ ...token, n_decoded: decoded }],
+    };
+  });
+
   function respond(socketId, text) {
     const { port } = sockets.get(socketId);
     const path = new URL(text.split(" ")[1], "http://server").pathname;
-    const found = answers.servers[port][path];
+    const answer = answers.servers[port][path];
+    const found = path === "/slots" ? slots(answer, port) : answer;
     const body = typeof found === "string" ? found : JSON.stringify(found ?? {});
     const head = "HTTP/1.1 " + (found ? "200 OK" : "404 Not Found") +
       "\\r\\ncontent-length: " + new TextEncoder().encode(body).length + "\\r\\n\\r\\n";
@@ -124,17 +154,22 @@ const host = `
   };
 
   export function defineUiPlugin(plugin) {
+    const root = document.documentElement;
+    const light = matchMedia("(prefers-color-scheme: light)").matches;
+    const theme = answers.themes[light ? "light" : "dark"];
+    for (const [name, value] of Object.entries(theme.variables)) root.style.setProperty(name, value);
+    root.dataset.scheme = theme.scheme;
+    root.dataset.motion = theme.reducedMotion ? "reduce" : "full";
     plugin.mount({
       messages: {
         ready: Promise.resolve(),
         t: (id, params = {}) =>
-          String(answers.words[id]).replace(/\\{(\\w+)\\}/g, (_, name) => params[name] ?? ""),
+          (answers.words[id]?.other ?? answers.words[id] ?? id).replace(/\\{(\\w+)\\}/g, (_, name) => params[name] ?? ""),
         language: () => "en",
         onChange: () => () => {},
       },
       settings: { get: async () => undefined, onChange: () => () => {} },
       commands: { on() {} },
-      dnd: {},
       bridge: {
         onEvent: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
         call: async (method, params = {}) => (methods[method] ?? (() => fail("unsupported")))(params),
@@ -143,7 +178,8 @@ const host = `
   }
 `;
 
-async function open(page: Page) {
+/** Serve the page and its desk, on macOS whatever this runs on. */
+async function serve(page: Page) {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "userAgentData", { value: { platform: "macOS" } });
   });
@@ -155,8 +191,6 @@ async function open(page: Page) {
     const name = pathname.slice(pathname.indexOf("/local-models-fixture/") + 22);
     return route.fulfill({ path: join(plugin, "ui", name) });
   });
-  await page.goto("/local-models-fixture/index.html");
-  await page.getByRole("button", { name: "My models" }).click();
 }
 
 /** Nothing scrolls sideways: not the document, and not the page inside it, which scrolls on its own. */
@@ -175,13 +209,25 @@ async function inSight(part: Locator) {
   await expect(part).toBeInViewport({ ratio: 1 });
 }
 
+/** A sparkline is on the screen, and joins two samples at least. */
+async function lineInSight(panel: Locator) {
+  const spark = panel.locator("[data-reading='context'] svg.lm-spark");
+  await inSight(spark);
+  await expect(spark.locator("path")).toHaveAttribute("d", /L/);
+}
+
 // The plugin's own page on a stubbed SDK, its bridge answering the committed fixtures: the built-in
 // engine's card and the rows under Servers at 360 px, with reduced motion.
 test("the readings hold at 360px in light and dark", async ({ page }, info) => {
   await page.setViewportSize({ width: 360, height: 740 });
+  await serve(page);
+  const grounds = new Set<string>();
   for (const scheme of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-    await open(page);
+    await page.goto("/local-models-fixture/index.html");
+    await expect(page.locator("html")).toHaveAttribute("data-scheme", scheme);
+    grounds.add(await page.evaluate(() => getComputedStyle(document.body).backgroundColor));
+    await page.getByRole("button", { name: "My models" }).click();
 
     // The built-in engine's card, its memory followed by the pid the plugin was answered.
     await page.getByRole("button", { name: "Load", exact: true }).click();
@@ -189,7 +235,7 @@ test("the readings hold at 360px in light and dark", async ({ page }, info) => {
     await expect(card.locator("[data-reading='memory']")).toContainText("6 GB");
     await fits(page);
     await inSight(card.locator("[data-reading='generation'] [data-source]"));
-    await inSight(card.locator("svg.lm-spark").first());
+    await lineInSight(card);
     await page.screenshot({ path: info.outputPath(`card-${scheme}.png`) });
 
     // A value says what gave it when it is focused, inside the page's width.
@@ -212,7 +258,9 @@ test("the readings hold at 360px in light and dark", async ({ page }, info) => {
     await page.screenshot({ path: info.outputPath(`servers-${scheme}.png`) });
     const llama = rows.filter({ has: page.locator("[data-source*='llama.cpp']") }).first();
     await inSight(llama.locator("[data-reading='generation'] [data-source]"));
-    await inSight(llama.locator("svg.lm-spark").first());
+    await lineInSight(llama);
     await fits(page);
   }
+  // Each scheme was drawn: its page has a ground of its own.
+  expect(grounds.size).toBe(2);
 });

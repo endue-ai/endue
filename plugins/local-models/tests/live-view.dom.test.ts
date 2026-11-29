@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { OPENAI_MODEL } from "../dev/fake-llm.mjs";
 import { createMotion } from "../ui/live/motion.js";
 import { createPanels } from "../ui/live/panel.js";
+import type { Sample } from "../ui/live/reading.js";
 import { catalog, type Mounted, mountLive, words } from "./live-harness.js";
 
 const GIB = 1024 ** 2; // in ps' KiB
@@ -168,5 +169,40 @@ describe("the readings on screen", () => {
     draw();
     expect(text()).toBe("4 GB");
     expect(frames).toEqual([]);
+  });
+
+  it("a panel up before its model's first reading shows with it", async () => {
+    const sampleOf = (key: string): Sample => ({
+      at: Date.UTC(2026, 10, 29, 9),
+      answering: false,
+      models: [{ key, name: key, server: "made up", readings: {} }],
+    });
+    let latest = sampleOf("other");
+    let heard = () => {};
+    const live = {
+      latest: () => latest,
+      points: () => [],
+      on(listener: () => void) {
+        heard = listener;
+        return () => true;
+      },
+      allow: async () => true,
+    };
+    const panels = createPanels({ live, messages: await words() });
+    const panel = panels.of("engine", "new");
+    document.body.append(panel);
+    heard();
+    expect(panel.hidden).toBe(true);
+    latest = sampleOf("new");
+    heard();
+    expect(panel.hidden).toBe(false);
+    expect(panels.of("engine", "new")).toBe(panel);
+
+    // Off the page with its model gone, it is let go.
+    panel.remove();
+    latest = sampleOf("other");
+    heard();
+    expect(panels.of("engine", "new")).not.toBe(panel);
+    panels.close();
   });
 });

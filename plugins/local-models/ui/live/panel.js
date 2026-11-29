@@ -164,7 +164,8 @@ export function createPanels({ live, messages, motion = createMotion(), spanMs =
     const keys = new Set(live.latest()?.models.map((model) => model.key));
     for (const [id, panel] of panels) {
       panel.draw();
-      if (!keys.has(panel.key)) panels.delete(id);
+      // One still on the page may be there for a model whose first reading has yet to come.
+      if (!keys.has(panel.key) && !panel.el.isConnected) panels.delete(id);
     }
     tip.refresh();
   }
@@ -183,6 +184,7 @@ export function createPanels({ live, messages, motion = createMotion(), spanMs =
     },
     close() {
       for (const off of offs) off();
+      tip.close();
       panels.clear();
     },
   };

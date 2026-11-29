@@ -8,6 +8,7 @@ export function createTip() {
   const el = h("div.desk-tooltip.lm-live-tip", { role: "tooltip", hidden: true });
   /** @type {{ target: HTMLElement, text: () => string } | undefined} */
   let shown;
+  const open = new AbortController();
 
   function draw() {
     if (!shown) return;
@@ -35,10 +36,9 @@ export function createTip() {
   }
 
   el.addEventListener("mouseleave", leave);
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") hide();
-  });
-  document.addEventListener("scroll", hide, true);
+  const { signal } = open;
+  document.addEventListener("keydown", (event) => event.key === "Escape" && hide(), { signal });
+  document.addEventListener("scroll", hide, { capture: true, signal });
 
   return {
     /** Show `text` for a value on hover and focus. @param {HTMLElement} target @param {() => string} text */
@@ -58,6 +58,11 @@ export function createTip() {
     refresh() {
       if (shown && !shown.target.isConnected) hide();
       else draw();
+    },
+    close() {
+      open.abort();
+      hide();
+      el.remove();
     },
   };
 }
