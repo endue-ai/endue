@@ -6,7 +6,7 @@
     "method": "search.replace",
     "params": {
       "documents": [],
-      "plugin": "other.plugin"
+      "app": "other.app"
     }
   }
 }

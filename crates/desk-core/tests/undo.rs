@@ -211,7 +211,7 @@ fn an_entry_whose_inverse_cannot_run_leaves_the_stack_and_the_one_before_is_next
         "example.notes.untile",
         Some(none),
     );
-    // An inverse that is gone by the time of the undo (its plugin turned off).
+    // An inverse that is gone by the time of the undo (its app turned off).
     register_pair(&core, "example.notes.pin", "example.notes.unpin", None);
     let ok = |id: &str, n: i64| run(&core, "desk", id, json!({ "n": n }), Ok(json!(n)));
     ok(DELETE, 1);

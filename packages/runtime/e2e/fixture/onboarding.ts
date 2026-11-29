@@ -1,5 +1,5 @@
-// Test page: the built-in Eris and onboarding plugins on the browser bridge stub. Never shipped.
-//   ?plugins=onboarding (default) | eris | both    which plugins plugin.list returns
+// Test page: the built-in Eris and onboarding apps on the browser bridge stub. Never shipped.
+//   ?apps=onboarding (default) | eris | both    which apps app.list returns
 //   ?mic=grant (default) | deny | ask              how perm.request answers (ask: when the test
 //                                                  calls window.__deskMic, as a person would)
 //   ?name=<name>                                   a finished first run, as the core would remember it
@@ -9,12 +9,12 @@
 // The account follows the account.changed events the tests emit, as the core's would.
 import {
   type AccountStatus,
+  type AppInfo,
+  type AppManifest,
   type BrainTurnKind,
   BridgeClient,
   type BridgeEvent,
   browserStub,
-  type PluginInfo,
-  type PluginManifest,
   type StubHandlers,
 } from "@endue-ai/bridge";
 import "../../src/desk.css";
@@ -24,7 +24,7 @@ const root = document.getElementById("desk");
 if (!root) throw new Error("no #desk element");
 const query = new URLSearchParams(window.location.search);
 
-const plugin = (manifest: PluginManifest): PluginInfo => ({
+const app = (manifest: AppManifest): AppInfo => ({
   id: manifest.id,
   status: "ready",
   enabled: true,
@@ -32,7 +32,7 @@ const plugin = (manifest: PluginManifest): PluginInfo => ({
   revision: 1,
   manifest,
 });
-const eris = plugin({
+const eris = app({
   id: "endue.eris",
   version: "0.1.0",
   kind: "ui",
@@ -40,7 +40,7 @@ const eris = plugin({
   permissions: [{ permission: "brain:converse" }],
   surfaces: [{ id: "main", title: "Eris", placement: "right" }],
 });
-const onboarding = plugin({
+const onboarding = app({
   id: "endue.onboarding",
   version: "0.2.0",
   kind: "ui",
@@ -52,8 +52,8 @@ const onboarding = plugin({
   ],
   surfaces: [{ id: "main", title: "Welcome", placement: "overlay" }],
 });
-const which = query.get("plugins") ?? "onboarding";
-const plugins = which === "eris" ? [eris] : which === "both" ? [eris, onboarding] : [onboarding];
+const which = query.get("apps") ?? "onboarding";
+const apps = which === "eris" ? [eris] : which === "both" ? [eris, onboarding] : [onboarding];
 
 const store: Record<string, unknown> = {};
 const name = query.get("name");
@@ -142,7 +142,7 @@ const clock = new ManualClock();
 const stub = browserStub({
   ...(query.get("account") === "none" ? {} : accountHandlers),
   "perm.query": () => ({ grants: [] }),
-  "plugin.list": () => ({ plugins }),
+  "app.list": () => ({ apps }),
   "perm.request": () => {
     if (query.get("mic") !== "ask") return { granted: query.get("mic") !== "deny" };
     return new Promise((answer) => {
@@ -164,7 +164,7 @@ const runtime = createRuntime({
   bridge: new BridgeClient(stub),
   clock,
   platform: "other",
-  plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+  apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 
 window.__desk = { clock, runtime, stub, commands: [] };

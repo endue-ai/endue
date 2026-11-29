@@ -1,7 +1,7 @@
 //! desk-kms: spike for #60. desk-compositor owns a Linux display directly, with no X11 or Wayland
 //! underneath: a KMS output (wgpu's Vulkan DRM surface, or our own dumb-buffer page flips), the
 //! seat from logind or libseat (VT switching), libinput and xkbcommon for input routed through the
-//! compositor's own `InputRouter`, and optionally one CEF windowless browser as a plugin window.
+//! compositor's own `InputRouter`, and optionally one CEF windowless browser as an app window.
 //! Throwaway code: README.md says what it shows, what was verified, and how to run it.
 #![cfg_attr(not(target_os = "linux"), allow(dead_code))]
 

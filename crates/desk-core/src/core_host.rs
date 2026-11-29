@@ -1,5 +1,5 @@
-//! The core as the connector host sees it: `desk_plugin_host::Host` (every `desk:host` import)
-//! and `IndexSink` (where syncs land). Each import is `Core::handle` as the plugin, with the
+//! The core as the connector host sees it: `desk_app_host::Host` (every `desk:host` import)
+//! and `IndexSink` (where syncs land). Each import is `Core::handle` as the app, with the
 //! narrowest scope (the path, the URL's host, the command id, the event names), so the person's
 //! grants decide; `net.fetch`, `settings.*` and `log.*` are in `calls`. Store calls reach the core
 //! store directly, the host's own `desk.` keys included. It holds the core weakly: the core holds
@@ -10,12 +10,12 @@ mod calls;
 use std::sync::{Arc, Weak};
 
 use base64::Engine as _;
-use desk_bridge::{BridgeError, BridgeRequest, BridgeResponse, Item, ItemSource};
-use desk_plugin_host::{
+use desk_app_host::{
     Command, CommandInfo, Decision, DirEntry, Duration, EntryKind, Error, ErrorCode, Failure,
     FailureCode, FsVersion, Grant, Host, IndexSink, LogEntry, LogLevel, NotifyLevel, Request,
     Response, Setting,
 };
+use desk_bridge::{BridgeError, BridgeRequest, BridgeResponse, Item, ItemSource};
 use serde_json::{Value, json};
 
 use crate::handler::Core;
@@ -35,15 +35,15 @@ impl CoreHost {
         })
     }
 
-    /// One bridge call as `plugin`.
-    fn ask(&self, plugin: &str, method: &str, params: Value) -> Result<Value, Error> {
+    /// One bridge call as `app`.
+    fn ask(&self, app: &str, method: &str, params: Value) -> Result<Value, Error> {
         let core = self.core()?;
         let request = json!({ "id": 0, "method": method, "params": params });
         let request: BridgeRequest = serde_json::from_value(request).map_err(|e| Error {
             code: ErrorCode::InvalidParams,
             message: format!("{method}: {e}"),
         })?;
-        match core.handle(plugin, request) {
+        match core.handle(app, request) {
             BridgeResponse::BridgeSuccess(ok) => Ok(ok.result),
             BridgeResponse::BridgeFailure(failure) => Err(wit_error(failure.error)),
         }
@@ -51,19 +51,19 @@ impl CoreHost {
 }
 
 impl Host for CoreHost {
-    fn fs_read(&self, plugin: &str, path: &str) -> Result<Vec<u8>, Error> {
+    fn fs_read(&self, app: &str, path: &str) -> Result<Vec<u8>, Error> {
         let scope = json!({ "permission": "fs:read", "paths": [path] });
         let params = json!({ "path": path, "encoding": "base64", "scope": scope });
-        let read = self.ask(plugin, "fs.read", params)?;
+        let read = self.ask(app, "fs.read", params)?;
         let content = read["content"].as_str().unwrap_or_default();
         base64::engine::general_purpose::STANDARD
             .decode(content)
             .map_err(|e| internal(e.to_string()))
     }
 
-    fn fs_list(&self, plugin: &str, path: &str) -> Result<Vec<DirEntry>, Error> {
+    fn fs_list(&self, app: &str, path: &str) -> Result<Vec<DirEntry>, Error> {
         let scope = json!({ "permission": "fs:read", "paths": [path] });
-        let listed = self.ask(plugin, "fs.list", json!({ "path": path, "scope": scope }))?;
+        let listed = self.ask(app, "fs.list", json!({ "path": path, "scope": scope }))?;
         let entries: Vec<desk_bridge::DirEntry> = serde_json::from_value(listed["entries"].clone())
             .map_err(|e| internal(e.to_string()))?;
         Ok(entries
@@ -83,7 +83,7 @@ impl Host for CoreHost {
 
     fn fs_write(
         &self,
-        plugin: &str,
+        app: &str,
         path: &str,
         contents: &[u8],
         create_dirs: bool,
@@ -94,13 +94,13 @@ impl Host for CoreHost {
             "path": path, "content": content, "encoding": "base64", "createDirs": create_dirs,
             "scope": scope,
         });
-        let written = self.ask(plugin, "fs.write", params)?;
+        let written = self.ask(app, "fs.write", params)?;
         Ok(written["bytesWritten"].as_u64().unwrap_or_default())
     }
 
     fn fs_history(
         &self,
-        plugin: &str,
+        app: &str,
         path: &str,
         limit: Option<u32>,
     ) -> Result<Vec<FsVersion>, Error> {
@@ -109,7 +109,7 @@ impl Host for CoreHost {
         if let Some(limit) = limit {
             params["limit"] = json!(limit);
         }
-        let listed = self.ask(plugin, "fs.history", params)?;
+        let listed = self.ask(app, "fs.history", params)?;
         let versions: Vec<desk_bridge::FsVersion> =
             serde_json::from_value(listed["versions"].clone()).unwrap_or_default();
         Ok(versions
@@ -124,20 +124,20 @@ impl Host for CoreHost {
             .collect())
     }
 
-    fn fs_restore(&self, plugin: &str, path: &str, version_id: &str) -> Result<u64, Error> {
+    fn fs_restore(&self, app: &str, path: &str, version_id: &str) -> Result<u64, Error> {
         let scope = json!({ "permission": "fs:write", "paths": [path] });
         let params = json!({ "path": path, "version": version_id, "scope": scope });
-        let restored = self.ask(plugin, "fs.restore", params)?;
+        let restored = self.ask(app, "fs.restore", params)?;
         Ok(restored["bytesWritten"].as_u64().unwrap_or_default())
     }
 
-    fn net_fetch(&self, plugin: &str, request: Request) -> Result<Response, Error> {
-        self.fetch(plugin, request)
+    fn net_fetch(&self, app: &str, request: Request) -> Result<Response, Error> {
+        self.fetch(app, request)
     }
 
     fn ui_notify(
         &self,
-        plugin: &str,
+        app: &str,
         title: &str,
         body: Option<&str>,
         level: NotifyLevel,
@@ -153,20 +153,18 @@ impl Host for CoreHost {
         if let Some(body) = body {
             params["body"] = json!(body);
         }
-        self.ask(plugin, "ui.notify", params).map(drop)
+        self.ask(app, "ui.notify", params).map(drop)
     }
 
-    fn perm_query(&self, plugin: &str) -> Vec<Grant> {
-        let grants = self
-            .ask(plugin, "perm.query", json!({}))
-            .unwrap_or_default();
+    fn perm_query(&self, app: &str) -> Vec<Grant> {
+        let grants = self.ask(app, "perm.query", json!({})).unwrap_or_default();
         let grants = grants["grants"].as_array().cloned().unwrap_or_default();
         grants.iter().map(grant).collect()
     }
 
     fn perm_request(
         &self,
-        plugin: &str,
+        app: &str,
         permission: Value,
         reason: &str,
         duration: Option<Duration>,
@@ -179,26 +177,26 @@ impl Host for CoreHost {
                 Duration::Always => "always",
             });
         }
-        let decided = self.ask(plugin, "perm.request", params)?;
+        let decided = self.ask(app, "perm.request", params)?;
         Ok(Decision {
             granted: decided["granted"].as_bool().unwrap_or(false),
             grant: decided.get("grant").map(grant),
         })
     }
 
-    fn store_get(&self, plugin: &str, key: &str) -> Result<Option<Value>, Error> {
-        Ok(self.core()?.stored(plugin, key))
+    fn store_get(&self, app: &str, key: &str) -> Result<Option<Value>, Error> {
+        Ok(self.core()?.stored(app, key))
     }
 
-    fn store_set(&self, plugin: &str, key: &str, value: Value) -> Result<(), Error> {
+    fn store_set(&self, app: &str, key: &str, value: Value) -> Result<(), Error> {
         let core = self.core()?;
-        core.store_put(plugin, key, value).map_err(|message| Error {
+        core.store_put(app, key, value).map_err(|message| Error {
             code: ErrorCode::InvalidParams,
             message,
         })
     }
 
-    fn cmd_register(&self, plugin: &str, command: Command) -> Result<(), Error> {
+    fn cmd_register(&self, app: &str, command: Command) -> Result<(), Error> {
         let mut params = json!({ "id": command.id, "title": command.title });
         if let Some(description) = command.description {
             params["description"] = json!(description);
@@ -216,18 +214,18 @@ impl Host for CoreHost {
         if let Some(when) = command.when {
             params["when"] = json!(when);
         }
-        self.ask(plugin, "cmd.register", params).map(drop)
+        self.ask(app, "cmd.register", params).map(drop)
     }
 
-    fn cmd_unregister(&self, plugin: &str, id: &str) -> Result<(), Error> {
-        self.ask(plugin, "cmd.unregister", json!({ "id": id }))
+    fn cmd_unregister(&self, app: &str, id: &str) -> Result<(), Error> {
+        self.ask(app, "cmd.unregister", json!({ "id": id }))
             .map(drop)
     }
 
-    fn cmd_list(&self, plugin: &str) -> Result<Vec<CommandInfo>, Error> {
+    fn cmd_list(&self, app: &str) -> Result<Vec<CommandInfo>, Error> {
         let core = self.core()?;
         Ok(core
-            .commands_covered(plugin)
+            .commands_covered(app)
             .into_iter()
             .map(|info| CommandInfo {
                 command: Command {
@@ -243,13 +241,13 @@ impl Host for CoreHost {
             .collect())
     }
 
-    fn cmd_invoke(&self, plugin: &str, id: &str, args: Option<Value>) -> Result<String, Error> {
+    fn cmd_invoke(&self, app: &str, id: &str, args: Option<Value>) -> Result<String, Error> {
         let scope = json!({ "permission": "cmd:invoke", "ids": [id] });
         let mut params = json!({ "id": id, "scope": scope });
         if let Some(args) = args {
             params["args"] = args;
         }
-        let invoked = self.ask(plugin, "cmd.invoke", params)?;
+        let invoked = self.ask(app, "cmd.invoke", params)?;
         Ok(invoked["invocationId"]
             .as_str()
             .unwrap_or_default()
@@ -258,7 +256,7 @@ impl Host for CoreHost {
 
     fn cmd_answer(
         &self,
-        plugin: &str,
+        app: &str,
         invocation_id: &str,
         outcome: Result<Value, Failure>,
     ) -> Result<(), Error> {
@@ -273,56 +271,56 @@ impl Host for CoreHost {
                 params["error"] = json!({ "code": code, "message": failure.message });
             }
         }
-        self.ask(plugin, "cmd.answer", params).map(drop)
+        self.ask(app, "cmd.answer", params).map(drop)
     }
 
-    fn events_subscribe(&self, plugin: &str, names: &[String]) -> Result<String, Error> {
+    fn events_subscribe(&self, app: &str, names: &[String]) -> Result<String, Error> {
         let scope = json!({ "permission": "events:subscribe", "names": names });
         let params = json!({ "names": names, "scope": scope });
-        let subscribed = self.ask(plugin, "events.subscribe", params)?;
+        let subscribed = self.ask(app, "events.subscribe", params)?;
         let id = subscribed["subscriptionId"].as_str().unwrap_or_default();
         Ok(id.to_owned())
     }
 
-    fn events_unsubscribe(&self, plugin: &str, subscription_id: &str) -> Result<(), Error> {
+    fn events_unsubscribe(&self, app: &str, subscription_id: &str) -> Result<(), Error> {
         let params = json!({ "subscriptionId": subscription_id });
-        self.ask(plugin, "events.unsubscribe", params).map(drop)
+        self.ask(app, "events.unsubscribe", params).map(drop)
     }
 
     fn settings_get(
         &self,
-        plugin: &str,
+        app: &str,
         key: &str,
         owner: Option<&str>,
     ) -> Result<Option<Value>, Error> {
-        self.setting(plugin, key, owner)
+        self.setting(app, key, owner)
     }
 
-    fn settings_set(&self, plugin: &str, key: &str, value: Value) -> Result<(), Error> {
-        self.set_setting(plugin, key, value)
+    fn settings_set(&self, app: &str, key: &str, value: Value) -> Result<(), Error> {
+        self.set_setting(app, key, value)
     }
 
-    fn settings_list(&self, plugin: &str, others: bool) -> Result<Vec<Setting>, Error> {
-        self.settings(plugin, others)
+    fn settings_list(&self, app: &str, others: bool) -> Result<Vec<Setting>, Error> {
+        self.settings(app, others)
     }
 
     fn log_write(
         &self,
-        plugin: &str,
+        app: &str,
         level: LogLevel,
         message: &str,
         fields: Option<Value>,
     ) -> Result<(), Error> {
-        self.log(plugin, level, message, fields)
+        self.log(app, level, message, fields)
     }
 
     fn log_tail(
         &self,
-        plugin: &str,
+        app: &str,
         channel: Option<&str>,
         count: Option<u32>,
     ) -> Result<Vec<LogEntry>, Error> {
-        self.tail(plugin, channel, count)
+        self.tail(app, channel, count)
     }
 }
 

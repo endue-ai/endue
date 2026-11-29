@@ -3,11 +3,13 @@
 // goes to a desktop of the case's own, sleeps there, and wakes when the person goes there
 // (support/sleep.ts). Docs, Slides, Web and Archives. The editors are in sleep-openers.spec.ts,
 // images and video in sleep-media.spec.ts.
+
 import { copyFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { browser, expect } from "@wdio/globals";
 import { inFrame, press } from "../support/desk";
+import { openFile } from "../support/files";
 import {
   desktopsOfItsOwn,
   filesFolder,
@@ -43,9 +45,9 @@ describe("document openers: a document that slept comes back where it was (#162)
   it("Docs: a document comes back on its page, at the zoom the person chose, and can be switched to", async function () {
     this.timeout(120_000);
     const rich = join(files, "rich.docx");
-    copyFileSync(join(root, "plugins/docs/tests/fixtures/rich.docx"), rich);
+    copyFileSync(join(root, "apps/docs/tests/fixtures/rich.docx"), rich);
     const own = await desktopsOfItsOwn();
-    const id = await run("desk.files.open", { path: rich });
+    const id = await openFile(rich);
     await show(DOCS);
     const now = () =>
       inFrame(DOCS, () =>
@@ -98,9 +100,9 @@ describe("document openers: a document that slept comes back where it was (#162)
   it("Slides: a presentation comes back on the slide the person was on, and can be switched to", async function () {
     this.timeout(120_000);
     const deck = join(files, "sample.pptx");
-    copyFileSync(join(root, "plugins/slides/tests/fixtures/sample.pptx"), deck);
+    copyFileSync(join(root, "apps/slides/tests/fixtures/sample.pptx"), deck);
     const own = await desktopsOfItsOwn();
-    const id = await run("desk.files.open", { path: deck });
+    const id = await openFile(deck);
     await show(SLIDES);
     const slide = () =>
       inFrame(SLIDES, () =>
@@ -141,7 +143,7 @@ describe("document openers: a document that slept comes back where it was (#162)
     const html = join(files, "long.html");
     writeFileSync(html, LONG_PAGE);
     const own = await desktopsOfItsOwn();
-    const id = await run("desk.files.open", { path: html });
+    const id = await openFile(html);
     await show(WEB);
     const now = () =>
       inFrame(WEB, () =>
@@ -187,9 +189,9 @@ describe("document openers: a document that slept comes back where it was (#162)
     this.timeout(120_000);
     const ARCHIVES = "endue.archives";
     const zip = join(files, "tree.zip");
-    copyFileSync(join(root, "plugins/archives/tests/fixtures/tree.zip"), zip);
+    copyFileSync(join(root, "apps/archives/tests/fixtures/tree.zip"), zip);
     const own = await desktopsOfItsOwn();
-    const id = await run("desk.files.open", { path: zip });
+    const id = await openFile(zip);
     await show(ARCHIVES);
     /** The archive's name, the folders open in its tree and the selected entry, from the page. */
     const now = () =>

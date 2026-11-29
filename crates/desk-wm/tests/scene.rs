@@ -25,8 +25,8 @@ impl Seen for Runtime {
         }
     }
 
-    fn frame(&self, plugin: &str) -> Frame {
-        match plugin {
+    fn frame(&self, app: &str) -> Frame {
+        match app {
             "endue.notes" => Frame::Late,
             "endue.git" => Frame::Stopped,
             "endue.mail" => Frame::Asleep,
@@ -37,15 +37,15 @@ impl Seen for Runtime {
 
 fn scene() -> Desk {
     let mut desk = Desk::default();
-    // Four plugin windows handed over, in slots 0 to 3.
-    let plugins = [
+    // Four app windows handed over, in slots 0 to 3.
+    let apps = [
         ("endue.git", "Git"),
         ("endue.notes", "Notes"),
         ("endue.mail", "Mail"),
         ("e2e.hello", "Hello"),
     ];
     desk.set(|d| {
-        d.adopted = (plugins.iter().enumerate())
+        d.adopted = (apps.iter().enumerate())
             .map(|(slot, (id, title))| Adopted {
                 id: (*id).into(),
                 title: (*title).into(),

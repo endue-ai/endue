@@ -1,0 +1,16 @@
+{
+  "target": "AppListResult",
+  "description": "an app is held off only by init.yaml, safe mode or a quarantine",
+  "instance": {
+    "apps": [
+      {
+        "id": "endue.onboarding",
+        "status": "ready",
+        "enabled": false,
+        "builtIn": true,
+        "revision": 1,
+        "heldOff": "profile"
+      }
+    ]
+  }
+}

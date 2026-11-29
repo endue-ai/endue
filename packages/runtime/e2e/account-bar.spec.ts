@@ -29,10 +29,10 @@ for (const viewport of [
     await openShell(page);
     const bar = page.locator(".account-bar");
     const buttons = bar.getByRole("button");
-    // The launcher's button first (ADR 0217): the one place on screen that opens a plugin. Then
+    // The launcher's button first (ADR 0217): the one place on screen that opens an app. Then
     // the person, whose name says what the inbox holds; nothing else.
     await expect(buttons).toHaveCount(2);
-    await expect(buttons.nth(0)).toHaveAccessibleName("플러그인 열기");
+    await expect(buttons.nth(0)).toHaveAccessibleName("앱 열기");
     await expect(buttons.nth(1)).toHaveAccessibleName("사용자 정보 · 인박스 · 2");
     // 16 from the app's left and bottom edges, as every floating bar is from its edge (#292), and
     // as high as its two buttons: 36 and 36, 4 between, 8 above and below.

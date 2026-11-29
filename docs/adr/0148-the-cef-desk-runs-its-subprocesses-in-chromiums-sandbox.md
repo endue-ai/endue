@@ -8,16 +8,16 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-The CEF desk gives every plugin surface a renderer of its own (ADR 0140) and keeps a plugin to the
+The CEF desk gives every app surface a renderer of its own (ADR 0140) and keeps an app to the
 bridge, whose every call the core checks (ADR 0012). That boundary holds only if the renderer cannot
 reach the system itself, yet the shell set CEF's `no_sandbox: 1` until the helpers were packaged
 (#46, ADR 0145). Measured on that build: every renderer, the GPU process and the network and storage
-services ran unsandboxed, and the kernel let each of them read and write a file in `HOME`. A plugin
+services ran unsandboxed, and the kernel let each of them read and write a file in `HOME`. An app
 that broke out of V8 ran with the desk's rights. When and how does the sandbox go on, on each OS?
 
 ## Decision Drivers
 
-* A plugin's renderer reaches the person's files, the desk's data and the network only through the bridge
+* An app's renderer reaches the person's files, the desk's data and the network only through the bridge
 * Fail closed: a subprocess that cannot enter the sandbox does not run
 * Each OS's sandbox is proven on that OS before the desk runs with it there
 * The proof comes from outside the processes, as the kernel sees them, and fails with the sandbox off
@@ -34,7 +34,7 @@ Chosen option: "on for macOS now", because macOS is where it can be proven today
 untested would either break the desk on start or give a false sense of safety, and Stage 2 changes how
 surfaces draw, not what a renderer may touch.
 
-* **macOS.** `no_sandbox` is 0 (`apps/desk/shell/src/sandbox.rs`). The browser process starts every
+* **macOS.** `no_sandbox` is 0 (`desktop/desk/shell/src/sandbox.rs`). The browser process starts every
   helper with `--seatbelt-client`; the helper calls CEF's `cef_sandbox_initialize` in
   `libcef_sandbox.dylib` (through the `cef` crate's `cef::sandbox`) before it loads the framework, as
   CEF's own helpers do, and exits when it cannot. The library ships inside the framework's
@@ -66,7 +66,7 @@ surfaces draw, not what a renderer may touch.
   debugging; the shell opens DevTools only through `DESK_REMOTE_DEBUGGING_PORT`, there.
 * **Proof.** `e2e/specs/sandbox.spec.ts` asks the kernel, with `sandbox_check(3)`, whether each
   renderer, the GPU process and each sandboxed utility has a sandbox and may read or write a file in
-  `HOME` and the desk's data folder (no; the desk's own process may), and runs a plugin's bridge call,
+  `HOME` and the desk's data folder (no; the desk's own process may), and runs an app's bridge call,
   own files, WebAssembly, worker, WebGPU compute pass and `fs.url` Range read in its renderer.
 
 ### Consequences
@@ -83,6 +83,6 @@ surfaces draw, not what a renderer may touch.
 
 ## More Information
 
-Epic #32 §1, §9 and §12; ADR 0012 (plugins and the bridge), ADR 0140 (a renderer per surface), ADR
+Epic #32 §1, §9 and §12; ADR 0012 (apps and the bridge), ADR 0140 (a renderer per surface), ADR
 0143 (the shell), ADR 0145 (helpers and entitlements). CEF: `include/cef_sandbox_mac.h`. Linux and
 Windows procedure: `docs/releasing.md`, "The CEF desk".

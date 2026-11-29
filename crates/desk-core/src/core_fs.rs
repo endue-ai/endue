@@ -23,12 +23,12 @@ use std::path::Path;
 use std::sync::MutexGuard;
 
 use base64::Engine as _;
+use desk_app_host::rfc3339;
 use desk_bridge::{
     BridgeEvent, DirEntry, Encoding, EntryKind, ErrorCode, FsChange, FsChangedData, FsChangedEvent,
     FsListResult, FsReadResult, FsWatchParams, FsWatchResult, FsWriteParams, FsWriteResult,
     Permission,
 };
-use desk_plugin_host::rfc3339;
 use desk_sys::fs as sysfs;
 
 use crate::approval_versions::AgentChange;

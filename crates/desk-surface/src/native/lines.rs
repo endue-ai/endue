@@ -1,5 +1,5 @@
-//! Lines on a native plugin's surface connection: one JSON text per `\n`-terminated UTF-8 line, at
-//! most [`MOST_LINE`] bytes. A reader keeps a partial line across read timeouts, so a plugin can wait
+//! Lines on a native app's surface connection: one JSON text per `\n`-terminated UTF-8 line, at
+//! most [`MOST_LINE`] bytes. A reader keeps a partial line across read timeouts, so an app can wait
 //! for messages and draw between them.
 
 use std::io::{self, BufRead, BufReader, ErrorKind, Read};
@@ -93,7 +93,7 @@ pub fn compositor_message(line: &str) -> Option<CompositorMessage> {
     serde_json::from_str(line).ok()
 }
 
-/// A line from a plugin as its message; `None` when it is not one.
+/// A line from an app as its message; `None` when it is not one.
 pub fn surface_message(line: &str) -> Option<SurfaceMessage> {
     serde_json::from_str(line).ok()
 }

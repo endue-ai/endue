@@ -4,7 +4,7 @@
 //! goes through `perm.prompt` (`core_prompts`) or, with nobody to prompt, the `Prompter`, for
 //! perm.request and for the calls that ask by themselves (`check_or_ask`, shell.open), as the prompt
 //! policy allows (`prompt_policy`). An agent's calls take `agents`' check, capped by its allowlist;
-//! a plugin is asked for, granted and allowed only what its manifest declares (`declared`, ADR
+//! an app is asked for, granted and allowed only what its manifest declares (`declared`, ADR
 //! 0260); grants and refusals go to the `perm` log channel (`perm_log`, ADR 0072).
 
 use std::path::PathBuf;
@@ -44,7 +44,7 @@ impl Prompter for RefuseAll {
 }
 
 impl Core {
-    /// Keep `always` grants in `path` (a JSON file in the app's data folder, next to plugins.json)
+    /// Keep `always` grants in `path` (a JSON file in the app's data folder, next to apps.json)
     /// and start with the ones it holds. Call it before granting anything.
     pub fn with_grant_file(self, path: PathBuf) -> Self {
         self.screen_state(&path, crate::grants::readable);
@@ -83,7 +83,7 @@ impl Core {
 
     /// The permission check every call passes: a grant of the caller's must cover the scope and the
     /// scope the target. An agent's call is also capped by its allowlist and asks the person when no
-    /// grant covers it (`check_agent`); a plugin's is refused whatever it holds when its manifest
+    /// grant covers it (`check_agent`); an app's is refused whatever it holds when its manifest
     /// does not declare the scope (ADR 0260).
     pub(crate) fn check(
         &self,
@@ -122,7 +122,7 @@ impl Core {
         Ok(())
     }
 
-    /// The callers holding a grant that covers `scope`, leaving out plugins that are not running.
+    /// The callers holding a grant that covers `scope`, leaving out apps that are not running.
     pub(crate) fn holders(&self, scope: &Permission) -> Vec<String> {
         let mut holders = self.permissions().holders(scope);
         holders.retain(|caller| self.running(caller));
@@ -139,7 +139,7 @@ impl Core {
 
     /// Ask the person; the call waits for the answer. A refusal is a result, not an error. A request
     /// one of the caller's lasting grants covers is answered with that grant, without asking; one
-    /// outside an agent's allowlist, or a plugin's declarations, is refused at once. With `again` (the
+    /// outside an agent's allowlist, or an app's declarations, is refused at once. With `again` (the
     /// person pressed the caller's Allow, ADR 0335) a refusal earlier in the session is forgotten
     /// first, so the person is asked once more.
     pub(crate) fn perm_request(&self, caller: &str, params: PermRequestParams) -> Answer {
@@ -209,7 +209,7 @@ impl Core {
 
     /// Ask the person for `permission`, through perm.prompt or else the Prompter, as the prompt
     /// policy allows: the grant they made, or a refusal. `cancelled` when the caller stopped first.
-    /// Nobody is asked to grant an agent anything outside its allowlist, nor a plugin anything its
+    /// Nobody is asked to grant an agent anything outside its allowlist, nor an app anything its
     /// manifest does not declare.
     pub(crate) fn ask(
         &self,
@@ -258,9 +258,9 @@ impl Core {
     }
 
     /// Grant another caller a permission for the person, without a prompt, when an act of theirs
-    /// answers it (ADR 0131): the runtime gives the plugin that opens a file the person chose read
+    /// answers it (ADR 0131): the runtime gives the app that opens a file the person chose read
     /// access to its folder. Needs perm:manage. A lasting grant that already covers it is answered
-    /// as it is; an agent gets nothing outside its allowlist, a plugin nothing it does not declare.
+    /// as it is; an agent gets nothing outside its allowlist, an app nothing it does not declare.
     pub(crate) fn perm_grant(&self, caller: &str, params: PermGrantParams) -> Answer {
         self.check(caller, &Permission::PermManage(params.scope), &Target::None)?;
         let holder = params.caller.as_str();

@@ -70,12 +70,12 @@ endue의 역할은 조력자입니다. 안정된 작업 환경을 갖춰 주고,
 | # | 목표 | 지금 (2026-11-05, `main` 49a1d008) | 가장 큰 빈 곳 | 마일스톤 |
 | --- | --- | --- | --- | --- |
 | G1 | 빌더가 매일 쓰는 앱 | 파일 뷰어 9 · git · terminal · docker · database · explorer 는 단단함. 릴리스 0, 첫 실행의 로그인 · 폴더 · 커넥터는 스텁 | 하루를 이어 주는 데이터가 없다(커넥터 0). 설치본이 없다 | M1 |
-| G2 | 에이전트 네이티브, Eris 가 조율 | 에이전틱 루프가 코어에 들어오는 중(PR #457, ADR 0089). 명령은 도구가 됨(ADR 0088). 로컬 CLI 8종 플러그인(ADR 0084), 외부 앱은 MCP 로 들어옴(ADR 0086) | Eris 가 로컬 에이전트에게 *시킬 길* 이 없다(local-agents 의 `agent` 명령 0). endue는 MCP 서버일 뿐 클라이언트가 아님 | M2 · M4 |
+| G2 | 에이전트 네이티브, Eris 가 조율 | 에이전틱 루프가 코어에 들어오는 중(PR #457, ADR 0089). 명령은 도구가 됨(ADR 0088). 로컬 CLI 8종 앱(ADR 0084), 외부 앱은 MCP 로 들어옴(ADR 0086) | Eris 가 로컬 에이전트에게 *시킬 길* 이 없다(local-agents 의 `agent` 명령 0). endue는 MCP 서버일 뿐 클라이언트가 아님 | M2 · M4 |
 | G3 | Eris 의 로컬 기억 | 없음. `brain.json` 전사 200줄, 프레임 50개, 검색 기록 30개가 전부 | 기억 모델 · 저장 · 회수 · 동의가 명세 · ADR · 요구사항 어디에도 없다 | M2 |
-| G4 | 사용자가 만들고 마켓에서 받는 뷰 | 뷰 언어 셋(셸 pane · ADR 0032 항목 뷰 · ADR 0087 유니버설 뷰). 문장으로 만들기(`desk.propose`, ADR 0073). 테마 마켓(ADR 0060) | 빌더 UI 없음. 뷰 · 플러그인 마켓 없음(`plugin.install` 없음). propose 는 항목 뷰만 | M3 |
+| G4 | 사용자가 만들고 마켓에서 받는 뷰 | 뷰 언어 셋(셸 pane · ADR 0032 항목 뷰 · ADR 0087 유니버설 뷰). 문장으로 만들기(`desk.propose`, ADR 0073). 테마 마켓(ADR 0060) | 빌더 UI 없음. 뷰 · 앱 마켓 없음(`app.install` 없음). propose 는 항목 뷰만 | M3 |
 | G5 | 차고의 의의 | 이 문서와 ADR 0093 | — | — |
 | G6 | 에이전트 관제 센터 | local-agents 보드(최대 8장), 셸의 A2A 칩, 권한 로그, 승인 카드(ADR 0078) | 에이전트 레지스트리 · 실행(run) 모델 없음. 출처가 셋(두뇌 디렉터리 · 로컬 CLI · MCP)인데 한 화면이 없다 | M4 |
-| G7 | 내 디자인 시스템 · UI · 연동 | 테마 6층 + 스튜디오 + 마켓은 단단함. 디자인 시스템이 들어오는 중(PR #465). 모든 플러그인이 토큰 테스트를 가짐 | 셸 크롬(레일 · 바 · 아래 가장자리)은 런타임 하드코딩(ADR 0026 · 0028 제안). 커넥터 OAuth 흐름 없음. 연동 규약(`*.task.move` 등)이 명세가 아님 | M3 · M4 |
+| G7 | 내 디자인 시스템 · UI · 연동 | 테마 6층 + 스튜디오 + 마켓은 단단함. 디자인 시스템이 들어오는 중(PR #465). 모든 앱이 토큰 테스트를 가짐 | 셸 크롬(레일 · 바 · 아래 가장자리)은 런타임 하드코딩(ADR 0026 · 0028 제안). 커넥터 OAuth 흐름 없음. 연동 규약(`*.task.move` 등)이 명세가 아님 | M3 · M4 |
 | G8 | 안정된 최고 품질의 조력자 | 게이트 15분, 테스트 약 5,500개, 레드-온-베이스 · scope-check · AI 검토. 릴리스 라인 PR #462 | 서명 · 업데이터 비밀 미설정. Windows 미서명 NSIS, MSI 없음(#383). 격리 테스트 4. 호출자 신원이 JS 런타임에서 옴 | M1 + 상시 |
 
 ## 전수조사
@@ -86,10 +86,10 @@ endue의 역할은 조력자입니다. 안정된 작업 환경을 갖춰 주고,
 | --- | --- | --- |
 | 나이 | 10일 | 첫 커밋 2026-10-27, 210 커밋, 머지된 PR 214 |
 | Rust crate | 14 | 67.9k 줄(생성 포함). `desk-core` 29.7k = 54 %, 테스트 362. `desk-vm` 은 빈 껍데기 |
-| TS 패키지 | 5 | runtime 38.9k · ui 8.7k · plugin-sdk 5.6k · bridge 4.3k(+생성 5.1k) · create-plugin 2.4k |
-| 플러그인 | 46 | 워크벤치 20 · 시스템 · 정책 12 · 셸 크롬 5 · 뷰 4 · 테마 5 · 에이전트 2(eris · local-agents). 자체 코드 약 139k 줄 |
-| 명세 | 10 | bridge(메서드 약 80 · 권한 24) · brain · plugin(kind 8) · item(kind 9) · view · universal · connector · init · update · wit. 전부 v0 |
-| ADR | 77장 | 0001–0088, 빈 번호 11, **제안 상태 12**. 주제: 플러그인 21 · 코어 10 · 뷰 10 · 데이터 10 · 에이전트 8 |
+| TS 패키지 | 5 | runtime 38.9k · ui 8.7k · app-sdk 5.6k · bridge 4.3k(+생성 5.1k) · create-app 2.4k |
+| 앱 | 46 | 워크벤치 20 · 시스템 · 정책 12 · 셸 크롬 5 · 뷰 4 · 테마 5 · 에이전트 2(eris · local-agents). 자체 코드 약 139k 줄 |
+| 명세 | 10 | bridge(메서드 약 80 · 권한 24) · brain · app(kind 8) · item(kind 9) · view · universal · connector · init · update · wit. 전부 v0 |
+| ADR | 77장 | 0001–0088, 빈 번호 11, **제안 상태 12**. 주제: 앱 21 · 코어 10 · 뷰 10 · 데이터 10 · 에이전트 8 |
 | 테스트 | 약 5,500 | vitest 약 4,350 · cargo 약 710 · Playwright 약 270 · scripts 약 170. 격리(quarantine) 4 |
 | 릴리스 | 0 | 태그 없음, CHANGELOG 비어 있음. 비밀 미설정이라 모든 게시 워크플로가 멈춤 |
 | 열린 것 | 이슈 22 · PR 4 | #457 Eris 루프 · #462 릴리스 라인 · #463 Eris 음성 · #465 디자인 시스템 |
@@ -103,9 +103,9 @@ endue의 역할은 조력자입니다. 안정된 작업 환경을 갖춰 주고,
   소켓은 Unix 전용, 비밀은 0600 파일이고 읽는 곳이 없습니다.
 - **웹 런타임.** 컴포지터 · 창 · pane · 프로필 · 데스크톱 1–4 · 테마 엔진 · 테마 스튜디오 · 문장으로 만들기 ·
   Eris 의 몸(메쉬 · 소울 텍스트 · 소리 고리)이 있습니다. 셸 크롬(레일 · 에이전트 바 · 아래 가장자리)은
-  런타임 코드이고 dock · sidebar · toolbar 플러그인은 "나중에" 가 적힌 얇은 껍데기입니다. 레이아웃의
+  런타임 코드이고 dock · sidebar · toolbar 앱은 "나중에" 가 적힌 얇은 껍데기입니다. 레이아웃의
   기본 저장소는 메모리이고 실제 저장은 `desk.session` 이 합니다. 샘플 뷰(캘린더 · 노트 · 내일)는 하드코딩입니다.
-- **플러그인.** 파일 플러그인(docs · sheets · slides · reader · images · player · data · archives · web)과
+- **앱.** 파일 앱(docs · sheets · slides · reader · images · player · data · archives · web)과
   formats 라이브러리, git · terminal · docker · database · explorer · calendar 는 단단합니다. chat · mail ·
   projects · today · chat-digest 는 색인 클라이언트로 잘 만들어졌지만 **먹일 커넥터가 하나도 없습니다**
   (내장은 OS 캘린더 · 미리알림뿐). git 9 · terminal 7 · calendar · database · docker 는 에이전트 도구를
@@ -129,7 +129,7 @@ endue의 역할은 조력자입니다. 안정된 작업 환경을 갖춰 주고,
 | PR #462 (#460) | 릴리스 라인 · beta 후보 · 단계 stable. ADR 0090 | M1 의 첫 릴리스가 이 파이프라인으로 나감. 번호 충돌을 머지 때 정리 |
 | #321 · #322 · #351 | 업데이트 적용 · 패닉 훅 · 앱이 코어에 파일을 안 넘기는 버그 | M1 |
 | #272 · #273 · #383 | UI 프레임 감시와 브리지 속도 제한 · 야간 soak · chaos · Windows MSI | 상시 품질 트랙 |
-| #287 · #288 · #290 | plugins.lock · export · import · 설정 lint | M3(마켓과 pack 의 전제) |
+| #287 · #288 · #290 | apps.lock · export · import · 설정 lint | M3(마켓과 pack 의 전제) |
 | #279 · #430 · #404 · #410 | undo 키 · 포커스 · mail · Eris 타임라인 | M1 잔손질 |
 
 ## 로드맵
@@ -141,7 +141,7 @@ endue의 역할은 조력자입니다. 안정된 작업 환경을 갖춰 주고,
 | --- | --- | --- | --- |
 | M1 | Daily | 팀이 매일 endue를 열고, 첫 stable 설치본이 업데이터로 들어오고, 오프라인에서도 Eris 가 로컬 두뇌로 답한다 | 2026-11 |
 | M2 | Eris remembers | Eris 가 자기 기억을 갖고, 재시작 뒤에도 이어 가며, 로컬 에이전트에게 일을 시키고 결과를 가져온다 | 2026-12 |
-| M3 | Views you own | 어떤 출처든 문장 하나로 원하는 모양의 뷰가 되고, 뷰 · pack · 디자인 시스템을 마켓에서 받고, 셸의 모든 가장자리가 플러그인이다 | 2027-01 |
+| M3 | Views you own | 어떤 출처든 문장 하나로 원하는 모양의 뷰가 되고, 뷰 · pack · 디자인 시스템을 마켓에서 받고, 셸의 모든 가장자리가 앱이다 | 2027-01 |
 | M4 | Control center | 모든 에이전트(로컬 CLI · endue · MCP · Eris)가 한 레지스트리에 있고, 한 화면에서 상태 · 승인 · 결과를 본다 | 2027-02 |
 | M5 | Everywhere | 로그인하면 기억 · 뷰 · pack 이 다른 컴퓨터로 따라온다. MCP 도구는 VM 안에서 돈다 | 2027-Q2 |
 
@@ -184,8 +184,8 @@ G3 · G2. 차고의 비서는 기억합니다. 지금 Eris 는 세션이 끝나�
    "기억해 둘까요?" 하고 묻는 정책(ADR 0078 의 승인과 같은 틀).
 3. **턴마다 맥락 조립.** 코어가 `brain.turn` 앞에 기억 · 작업 맥락 · 열린 항목을 모읍니다. 로컬 두뇌와
    endue AI 가 같은 모양을 받습니다(`specs/brain` 의 세션 메타).
-4. **하나의 Eris.** ADR 0027 을 결정으로 올려 `plugins/eris` 와 셸의 Eris 를 합칩니다. 심부름(PR #457)이
-   플러그인 쪽으로 옵니다.
+4. **하나의 Eris.** ADR 0027 을 결정으로 올려 `apps/eris` 와 셸의 Eris 를 합칩니다. 심부름(PR #457)이
+   앱 쪽으로 옵니다.
 5. **로컬 에이전트에게 시키기.** local-agents 의 명령에 `agent` 를 달아 Eris 가 `desk-run` 으로 Claude ·
    Codex 에게 일을 넘기고, 결과가 심부름으로 돌아오고, 일화 기억에 남습니다. 승인 카드(ADR 0078 → 결정)
    가 되돌리기 어려운 호출을 막습니다.
@@ -212,12 +212,12 @@ G4 · G7. endue의 핵심 가치입니다. 데이터만 정리되면 모양은 �
    의 대상을 유니버설 뷰로, 미리보기 · 적용 · 되돌리기는 ADR 0073 그대로). 뷰는 YAML 이라 둘이 같은
    파일을 만듭니다.
 3. **`specs/market/v0`.** 테마 마켓의 `desk-theme-index/1` 을 kind 로 넓힙니다: theme · design-system ·
-   view · pack · plugin. `plugin.install` 브리지 메서드, sha256 과 서명(ADR 0005), `plugins.lock`(#287),
+   view · pack · app. `app.install` 브리지 메서드, sha256 과 서명(ADR 0005), `apps.lock`(#287),
    권한 차이 표시. 인덱스는 지금처럼 이 레포의 정적 파일이고 PR 이 심사입니다.
 4. **pack.** "지라" 라고 말하면 커넥터 + 뷰 + 배치가 한 묶음으로 생기는 데이터 전용 kind. 커넥터의 코어
    `http` 바인딩과 OAuth 흐름이 여기서 명세가 됩니다. 연동 규약(`*.task.move` · `*.chat.send` ·
    `*.mail.send`)을 `specs/connector` 에 올립니다.
-5. **디자인 시스템 끝까지.** ds-lint 286 → 0, 셸 크롬(레일 · 바 · 아래 가장자리)을 플러그인으로 옮겨
+5. **디자인 시스템 끝까지.** ds-lint 286 → 0, 셸 크롬(레일 · 바 · 아래 가장자리)을 앱으로 옮겨
    (ADR 0026 · 0028 → 결정) 가장자리마다 갈아끼울 수 있게, `provides` 역할 슬롯(BR-05)으로 팔레트 · 설정 UI
    제공자를 고릅니다. export · import(#288)로 내 데스크가 파일로 오갑니다.
 
@@ -255,7 +255,7 @@ G3 의 동기화와 G8 의 깊이. 지금은 범위 밖이지만 M2 의 파일 �
 
 - `specs/sync/v0` · `specs/account/v0`: 기억 · 뷰 · pack · 설정이 endue ID 를 따라옵니다. 파일 단위 3-way,
   충돌은 덮어쓰지 않습니다(ADR 0016). grant · 비밀 · 로그는 기기에 남습니다(SY-03).
-- `desk-vm` 으로 MCP 도구 격리, OS 키체인, Windows 서명과 MSI, 3D 컴포지터, 플러그인 API v1 동결(ADR 0004).
+- `desk-vm` 으로 MCP 도구 격리, OS 키체인, Windows 서명과 MSI, 3D 컴포지터, 앱 API v1 동결(ADR 0004).
 
 ### 상시 트랙
 
@@ -329,7 +329,7 @@ mindmap
       M3 Views you own
         유니버설 뷰 하나로
         뷰 빌더 + Eris 가 문장으로
-        specs market v0 — theme · design-system · view · pack · plugin
+        specs market v0 — theme · design-system · view · pack · app
         pack — 말하면 커넥터 + 뷰 + 배치
     G6 관제 센터
       지금 — 보드 8장 · A2A 칩 · 권한 로그
@@ -342,7 +342,7 @@ mindmap
     G7 내 것
       지금 — 테마 6층 · 스튜디오 · 디자인 시스템 PR 465
       빈 곳 — 셸 크롬 하드코딩 · OAuth 없음
-      M3 — ds-lint 0 · 가장자리를 플러그인으로 · 역할 슬롯
+      M3 — ds-lint 0 · 가장자리를 앱으로 · 역할 슬롯
     G8 품질
       지금 — 게이트 15분 · 테스트 5500
       빈 곳 — 서명 미설정 · Windows 약함 · 격리 4
@@ -356,6 +356,6 @@ mindmap
 
 - [ ] 기억의 사실 층을 사람이 고치는 YAML 로 둘 때, Eris 가 쓴 줄과 사람이 쓴 줄을 어떻게 구분하는가
 - [ ] 유니버설 뷰로 합칠 때 항목 뷰의 `requires`(커넥터 인스턴스 묶기)를 어디에 남기는가
-- [ ] 마켓 kind 에 `plugin`(코드)을 넣는 시점. 처음엔 데이터 전용(view · pack · theme · design-system)만인가
+- [ ] 마켓 kind 에 `app`(코드)을 넣는 시점. 처음엔 데이터 전용(view · pack · theme · design-system)만인가
 - [ ] 관제 센터의 run 을 색인 항목으로 둘 때 보존 기간과 크기 상한
 - [ ] 첫 stable 의 대상 OS 를 macOS 만으로 좁힐지 (Windows 서명 전)

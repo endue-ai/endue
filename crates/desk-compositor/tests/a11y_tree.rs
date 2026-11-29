@@ -1,8 +1,8 @@
 //! Acceptance (#57): the desk is one accessibility tree. The compositor's chrome (the window list,
 //! each window with its title bar, the cards with their buttons) and every surface's tree, grafted
 //! where the surface is drawn, reach a platform adapter (AccessKit's consumer, which panics on an
-//! update it cannot take) as one tree a screen reader walks: the window list, a title bar and a
-//! plugin's content with bounds in the window's device pixels, the focus where the keys are, a
+//! update it cannot take) as one tree a screen reader walks: the window list, a title bar and an
+//! app's content with bounds in the window's device pixels, the focus where the keys are, a
 //! surface's change as that node alone, a window that goes and comes back, and a surface's tree
 //! that lies about its children cut to what its root reaches. Pure CPU.
 
@@ -39,7 +39,7 @@ fn two_windows() -> (DeskA11y, Adapter) {
 }
 
 #[test]
-fn the_window_list_its_title_bars_and_a_plugins_content_are_one_tree() {
+fn the_window_list_its_title_bars_and_an_apps_content_are_one_tree() {
     let (mut a11y, adapter) = two_windows();
     let root_update = a11y
         .full()
@@ -77,9 +77,7 @@ fn the_window_list_its_title_bars_and_a_plugins_content_are_one_tree() {
 #[test]
 fn bounds_are_the_windows_device_pixels_through_where_each_surface_is_drawn() {
     let (a11y, adapter) = two_windows();
-    let (_, tree, add) = adapter
-        .find(Role::Button, "Add")
-        .expect("the plugin's button");
+    let (_, tree, add) = adapter.find(Role::Button, "Add").expect("the app's button");
     assert_eq!(tree, subtree(&a11y, "s-7"));
     // (700, 60) in the surface, drawn at (101, 100) in the window, at scale 2.
     assert_eq!(add.bounds, Some([1602.0, 320.0, 168.0, 56.0]));

@@ -3,9 +3,9 @@
  * show there as the notify settings say, and every one goes to the history (*Messages*). A notice's
  * actions are buttons beside its text: each runs its desk command and dismisses the notice, and one
  * that fails says why in a notice of its own (gesture.ts). A notice that stays until it is dismissed
- * (an error, one with actions) has a Dismiss button after them (#158). A running plugin's notice
+ * (an error, one with actions) has a Dismiss button after them (#158). A running app's notice
  * opens what it is about (ADR 0113): a click on its text, or picking it in the history, shows the
- * plugin (desk.display.show) and then hands it the notice (desk.notify.open). Hosts outside the
+ * app (desk.display.show) and then hands it the notice (desk.notify.open). Hosts outside the
  * page hear each notice that shows (`onShown`) and act on one as a click on it would (`activate`):
  * the OS's notifications while endue is out of sight (#306). The notification centre holds the
  * history (#307): a control right after the line opens it, as desk.notify.history does.
@@ -51,13 +51,13 @@ export function installNotify(ctx: DeskContext, statusLine: HTMLElement): Notify
   // A notice's button whose command fails says why, in a notice where that one was.
   const desk: GestureDesk = { commands, notify: (input) => notifications.push(input) };
 
-  /** Whether a notice has a plugin to open: one that sent it and is running. */
+  /** Whether a notice has an app to open: one that sent it and is running. */
   const opens = (notice: Notice) => notice.caller !== "desk" && ctx.mounted(notice.caller);
   const open = async (notice: Notice) => {
     if (!opens(notice)) return;
     if (commands.has("desk.display.show"))
-      await runGesture(desk, "desk.display.show", { plugin: notice.caller });
-    // The plugin's to answer, or not (a plugin that has no handler answers unknown_command).
+      await runGesture(desk, "desk.display.show", { app: notice.caller });
+    // The app's to answer, or not (an app that has no handler answers unknown_command).
     await ctx
       .request(notice.caller, "desk.notify.open", { notificationId: notice.id })
       .catch(() => {});
@@ -86,7 +86,7 @@ export function installNotify(ctx: DeskContext, statusLine: HTMLElement): Notify
     if (notice) statusLine.dataset.level = notice.level;
     else delete statusLine.dataset.level;
     const actions = notice?.actions ?? [];
-    // A running plugin's notice is itself a button that opens what it is about (ADR 0113).
+    // A running app's notice is itself a button that opens what it is about (ADR 0113).
     const opener = notice !== null && opens(notice);
     // One that stays until it is dismissed (an error, or one with actions) can be (#158).
     const stays = notice !== null && notifications.stays(notice);
@@ -133,7 +133,7 @@ export function installNotify(ctx: DeskContext, statusLine: HTMLElement): Notify
         notifications,
         language: () => ctx.language?.() ?? "en",
         now: () => Date.now(),
-        pluginName: (id) => hub.plugins.find((p) => p.id === id)?.manifest?.name ?? id,
+        appName: (id) => hub.apps.find((p) => p.id === id)?.manifest?.name ?? id,
         dnd,
         toggleDnd,
         opens,

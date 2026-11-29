@@ -4,7 +4,7 @@
  * holds fs:read on `~/.desk/**` and fs:write on its profiles and keys.yaml): a write or a trash is
  * refused as the core refuses it (`checkScope`), so a scope that fails there fails here too (#102).
  * Every write and trash is an fs.changed for
- * the watches that cover it, the runtime's own included, as the OS reports it. Calls a plugin makes,
+ * the watches that cover it, the runtime's own included, as the OS reports it. Calls an app makes,
  * and paths outside the folder, go to `fallback` (the page's own handlers).
  */
 import {

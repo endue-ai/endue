@@ -10,7 +10,7 @@ const world = (keys: Facts["keys"]): Facts => ({
     { id: "example.notes.save-all", title: "Save every note", provider: "example.notes" },
   ],
   keys,
-  plugins: [],
+  apps: [],
   declared: {},
   layers: { init: {}, profile: {}, session: {} },
   grants: [],

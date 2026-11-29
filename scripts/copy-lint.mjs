@@ -15,8 +15,8 @@ import { fileURLToPath } from "node:url";
 
 export const ROOT = fileURLToPath(new URL("..", import.meta.url));
 export const BASELINE = join(ROOT, "scripts/copy-lint-baseline.json");
-/** Where the desk's own sources live: the packages' src, the app's page, and the plugins. */
-const DIRS = ["packages", "apps/desk/src", "plugins"];
+/** Where the desk's own sources live: the packages' src, the app's page, and the apps. */
+const DIRS = ["packages", "desktop/desk/src", "apps"];
 const SKIP_DIRS = new Set(["node_modules", "dist", "vendor", "tests", "e2e", "dev", "target"]);
 const SOURCE = /\.(ts|tsx|js|mjs)$/;
 const TEST = /\.test\.(ts|tsx|js|mjs)$/;

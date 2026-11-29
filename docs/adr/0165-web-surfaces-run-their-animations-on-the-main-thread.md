@@ -9,7 +9,7 @@ own.
 
 Status: amended by ADR 0170: the stall left on a locked screen came from a resize that told the
 page's browser the screen as well, which a resize now does only for a new scale; and the shell
-watches for a page that stops painting, says so and loads a plugin's page again. Amended by ADR
+watches for a page that stops painting, says so and loads an app's page again. Amended by ADR
 0210: the full pipeline is off (its display deadlocked the desk's page on a resize); the animations
 stay on the main thread, and a press is held to the budgets ADR 0210 measured, RT-16's 16 ms the
 target.
@@ -22,7 +22,7 @@ target.
 a rail popover was closed, a local agent's window was opened, a window's Floating mode was pressed
 or the app window was resized: every click, wheel and resize after it changed the DOM and nothing
 on screen, and a window dragged afterwards showed the page's old picture cut at its new place (the
-trails, the stripes, another window's pixels). Plugin pages stopped the same way after a first
+trails, the stripes, another window's pixels). App pages stopped the same way after a first
 snap or maximize. `--run-all-compositor-stages-before-draw` (ADR 0157) makes the display wait for
 every surface's frame without a deadline, and CEF sends no begin frame while one is out; a begin
 frame that met an animation on the compositor's thread (the popover's fade, a window's transition)
@@ -54,7 +54,7 @@ alone ended every stall the QA pass found while the press's paint keeps its time
   the display waits for, so a begin frame never meets a compositor frame nobody asked for.
 * **What was measured** (macOS, M4 Max, a fresh desk 12 s after its ready line, the triggers of
   #157 through `compositor_input`): main stalled the desk's page at the first rail popover closed
-  with Escape (1/1), a plugin page at its first snap and the desk's page after ten app resizes
+  with Escape (1/1), an app page at its first snap and the desk's page after ten app resizes
   (3 stalls in one run); with the switch none stalled in three runs of the same steps (four rail
   popovers, the Inbox, a local agent's window, Floating mode there and back, Settings; maximize,
   restore, snap, unsnap, a corner resize, ten app resizes). `just perf-compositor`, the same hour,
@@ -73,13 +73,13 @@ alone ended every stall the QA pass found while the press's paint keeps its time
   window's transition where the compositor's thread ran it alone (ADR 0157's full pipeline had
   already tied each frame to a main frame).
 * Bad, because a stall of another cause still happens and goes unnoticed: with the Mac's screen
-  locked, a plugin window's first maximize stopped its page in two tries of three, on main and with
+  locked, an app window's first maximize stopped its page in two tries of three, on main and with
   the switch alike (Terminal and Status, 2026-11-12 01:20), while unlocked the switch's runs had
   none in ten resizes; the shell does not yet watch a page that takes begin frames and paints
   nothing (#157's watchdog is left for a follow-up).
 
 ## More Information
 
-Issue #157 (from the QA pass #154). Amends ADR 0157. Code: `apps/desk/shell/src/app.rs`. Tests:
+Issue #157 (from the QA pass #154). Amends ADR 0157. Code: `desktop/desk/shell/src/app.rs`. Tests:
 `e2e/specs/frames-keep-coming.spec.ts` (the triggers on a desk ready 15 s, the page's frames after
 each), `just perf-compositor`. No section of `docs/ko/desk-structure.md` changes.

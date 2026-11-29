@@ -3,7 +3,7 @@
 //! the page under everything. A press on it waits for the page's answer and leaves the keys where
 //! the page's focus rests until then; a key the desk binds goes to it, whose keymap runs it; and
 //! the keys follow the window in use away from it. The desk: the page under everything, window
-//! page `window:w` over logical (100, 50) 400 x 300, and plugin surface a.one in its pane below its
+//! page `window:w` over logical (100, 50) 400 x 300, and app surface a.one in its pane below its
 //! title bar.
 
 use std::time::Instant;
@@ -110,7 +110,7 @@ fn the_keys_follow_the_window_in_use_away_from_a_windows_own_page() {
 }
 
 #[test]
-fn a_press_on_a_plugin_in_a_window_reaches_the_windows_own_page_too_at_its_own_point() {
+fn a_press_on_an_app_in_a_window_reaches_the_windows_own_page_too_at_its_own_point() {
     let mut d = paged();
     d.to(300.0, 200.0);
     let out = d.press(true);
@@ -125,7 +125,7 @@ fn a_press_on_a_plugin_in_a_window_reaches_the_windows_own_page_too_at_its_own_p
         })
         .collect();
     let at = |s: &str| pressed.iter().find(|(p, _)| p == s).map(|(_, at)| *at);
-    // The plugin's pane: the plugin, its window's page (whose DOM finds the pane and focuses its
+    // The app's pane: the app, its window's page (whose DOM finds the pane and focuses its
     // window), and the page under everything, each at its own point.
     assert_eq!(at(A), Some((200.0, 110.0)));
     assert_eq!(
@@ -134,11 +134,11 @@ fn a_press_on_a_plugin_in_a_window_reaches_the_windows_own_page_too_at_its_own_p
         "the window's page from its top left"
     );
     assert_eq!(at(PAGE), Some((300.0, 200.0)));
-    assert_eq!(d.router.focused(), Some(A), "the plugin takes the keys");
+    assert_eq!(d.router.focused(), Some(A), "the app takes the keys");
 }
 
 #[test]
-fn a_right_press_on_a_plugin_in_a_window_is_the_plugins_and_never_its_windows_page() {
+fn a_right_press_on_an_app_in_a_window_is_the_apps_and_never_its_windows_page() {
     let mut d = paged();
     d.to(300.0, 200.0);
     let right = |pressed| Input::PointerButton {
@@ -151,7 +151,7 @@ fn a_right_press_on_a_plugin_in_a_window_is_the_plugins_and_never_its_windows_pa
         .into_iter()
         .filter(|k| k.starts_with("pointer.down") || k.starts_with("pointer.up"))
         .collect();
-    // Its context menu (a field's menu) is the plugin's alone: the window's page would open its own.
+    // Its context menu (a field's menu) is the app's alone: the window's page would open its own.
     assert_eq!(
         buttons,
         [

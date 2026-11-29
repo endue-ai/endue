@@ -1,5 +1,5 @@
-//! A window's hints (ADR 0226): what a plugin's manifest asks of its window (`SurfaceWindow` in
-//! `specs/plugin/v0`) on the canvas. The first size at the window's slot, the smallest the person
+//! A window's hints (ADR 0226): what an app's manifest asks of its window (`SurfaceWindow` in
+//! `specs/app/v0`) on the canvas. The first size at the window's slot, the smallest the person
 //! can make it, and a window that keeps its size; a window of several panes follows its panes.
 
 use desk_wm::edits::{Edit, Kept, apply};
@@ -25,7 +25,7 @@ fn desk_with(hints: serde_json::Value) -> Desk {
 }
 
 #[test]
-fn a_window_opens_as_large_as_its_plugins_page_asks_at_its_slot() {
+fn a_window_opens_as_large_as_its_apps_page_asks_at_its_slot() {
     let desk = desk_with(json!({ "size": { "w": 480.0, "h": 360.0 } }));
     let p = desk.window("p.app").expect("its window");
     assert_eq!(
@@ -72,7 +72,7 @@ fn a_first_size_under_the_minimum_asked_opens_at_the_minimum() {
 }
 
 #[test]
-fn a_resize_stops_at_the_smallest_page_the_plugin_asks() {
+fn a_resize_stops_at_the_smallest_page_the_app_asks() {
     let desk = desk_with(json!({ "min": { "w": 400.0, "h": 300.0 } }));
     let p = desk.window("p.app").expect("its window");
     assert_eq!(desk.least_of(&p), Size { w: 402.0, h: 338.0 });
@@ -114,10 +114,10 @@ fn a_window_that_keeps_its_size_is_not_resized_and_shows_no_grip() {
 fn a_window_of_several_tabs_follows_the_hints_of_the_tab_it_shows() {
     let mut desk = desk_with(json!({ "min": { "w": 400.0, "h": 300.0 }, "fixed": true }));
     desk.focus_tab("p.app", None);
-    // Another window of the plugin, which asks for nothing, as a tab: shown, the window resizes.
+    // Another window of the app, which asks for nothing, as a tab: shown, the window resizes.
     desk.adopt("p.app@2", "App", desk_wm::FREE);
     let added = desk
-        .add_tab("p.app", "plugin:p.app@2")
+        .add_tab("p.app", "app:p.app@2")
         .expect("a tab of its own kind");
     let p = desk.window("p.app").expect("its window");
     assert!(desk.resizable(&p));

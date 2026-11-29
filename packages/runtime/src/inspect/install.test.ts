@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it } from "vitest";
 import { renderTree as e2eRenderTree } from "../../e2e/render-tree";
 import { browserCore } from "../bridge/core";
@@ -12,21 +12,21 @@ import type { DeskContext } from "../policies/context";
 import { SurfaceHost } from "../surfaces";
 import { type InspectDeps, installInspect } from "./install";
 
-const policy = (id: string, settings: NonNullable<PluginManifest["contributes"]>["settings"]) => ({
+const policy = (id: string, settings: NonNullable<AppManifest["contributes"]>["settings"]) => ({
   id,
   name: id.split(".")[1],
   version: "0.1.0",
   kind: "policy" as const,
   contributes: { settings },
 });
-const ui = (id: string, name: string): PluginManifest => ({
+const ui = (id: string, name: string): AppManifest => ({
   id,
   name,
   version: "0.1.0",
   kind: "ui",
   entry: "ui/index.html",
 });
-const MANIFESTS: PluginManifest[] = [
+const MANIFESTS: AppManifest[] = [
   policy("desk.theme", {
     "desk.theme.scheme": { kind: "string", default: "dark", choices: ["system", "light", "dark"] },
     "desk.theme.contrast": { kind: "string", default: "normal" },
@@ -84,8 +84,8 @@ async function desk(frames?: InspectDeps["frames"]) {
   } as unknown as DeskContext;
   const buffers = new Buffers();
   const launched: unknown[] = [];
-  hub.commands.define("desk.plugins.open", {
-    title: "Open a plugin",
+  hub.commands.define("desk.apps.open", {
+    title: "Open an app",
     owner: "desk",
     run: (args) => void launched.push(args),
   });
@@ -95,7 +95,7 @@ async function desk(frames?: InspectDeps["frames"]) {
     ...(frames ? { frames } : {}),
   });
   await hub.readInit(bridge);
-  hub.apply((await bridge.call("plugin.list", { scope: { permission: "plugin:manage" } })).plugins);
+  hub.apply((await bridge.call("app.list", { scope: { permission: "app:manage" } })).apps);
   await hub.commands.settled();
   return { core, hub, root, surfaces, shortcuts, buffers, launched };
 }
@@ -140,7 +140,7 @@ describe("desk.inspect.open", () => {
     buffers.add({
       id: "endue.notes:~/a.md",
       name: "a.md",
-      plugin: "endue.notes",
+      app: "endue.notes",
       path: "~/a.md",
       modified: true,
       surface: false,
@@ -148,7 +148,7 @@ describe("desk.inspect.open", () => {
     buffers.add({
       id: "surface:desk.inspector",
       name: "Inspector",
-      plugin: "desk.inspector",
+      app: "desk.inspector",
       modified: false,
       surface: true,
     });
@@ -184,7 +184,7 @@ describe("desk.inspect.open", () => {
       surfaces: [
         {
           id: "desk.inspector",
-          plugin: "desk.inspector",
+          app: "desk.inspector",
           title: "Inspector",
           placement: "center",
           visible: true,
@@ -193,7 +193,7 @@ describe("desk.inspect.open", () => {
         },
         {
           id: "endue.notes",
-          plugin: "endue.notes",
+          app: "endue.notes",
           title: "Notes",
           placement: "left",
           visible: true,
@@ -202,7 +202,7 @@ describe("desk.inspect.open", () => {
         },
         {
           id: "desk.palette",
-          plugin: "desk.palette",
+          app: "desk.palette",
           title: "Palette",
           placement: "overlay",
           visible: false,
@@ -211,7 +211,7 @@ describe("desk.inspect.open", () => {
         },
         {
           id: "endue.terminal",
-          plugin: "endue.terminal",
+          app: "endue.terminal",
           title: "Terminal",
           placement: "window",
           visible: true,
@@ -233,7 +233,7 @@ describe("desk.inspect.open", () => {
         {
           id: "endue.notes:~/a.md",
           name: "a.md",
-          plugin: "endue.notes",
+          app: "endue.notes",
           path: "~/a.md",
           modified: true,
           surface: false,
@@ -241,7 +241,7 @@ describe("desk.inspect.open", () => {
         {
           id: "surface:desk.inspector",
           name: "Inspector",
-          plugin: "desk.inspector",
+          app: "desk.inspector",
           modified: false,
           surface: true,
         },
@@ -299,6 +299,6 @@ describe("desk.inspect.open", () => {
       owner: "desk.theme",
     });
     await hub.commands.run(INSPECT);
-    expect(launched).toEqual([{ plugin: "desk.inspector" }]);
+    expect(launched).toEqual([{ app: "desk.inspector" }]);
   });
 });

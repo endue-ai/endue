@@ -16,7 +16,7 @@
 모든 앱이 하나의 캔버스에 살고, AI는 문장 하나면 닿으며, 고정된 화면은 없는 오픈소스 데스크톱입니다.
 
 [웹사이트](https://endue.ai) · [다운로드](#install) · [첫 5분](#your-first-five-minutes) ·
-[플러그인 만들기](plugins/authoring.md) · [로드맵](../../../docs/roadmap.md)
+[앱 만들기](apps/authoring.md) · [로드맵](../../../docs/roadmap.md)
 
 [![릴리스](https://img.shields.io/github/v/release/endue-ai/endue?label=release)](https://github.com/endue-ai/endue/releases/latest)
 [![라이선스: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](../../../LICENSE)
@@ -29,7 +29,7 @@
 endue는 하나의 앱이 곧 하나의 OS인 데스크톱 앱입니다. 터미널, 브라우저, Git, 데이터베이스, 문서, 그리고
 여러분의 에이전트가 하나의 캔버스에 창으로 열리고, 그곳에 사는 비서 Eris가 그 모두를 넘나들며 여러분이
 부탁한 일을 합니다. 모든 화면은 필요한 것만 남을 때까지, 앱이 실행되는 동안 스타일을 바꾸고 다시 쓰고 없앨
-수 있는 플러그인입니다. 코드는 Apache-2.0이고, 텔레메트리가 없으며, 계정 없이도 동작합니다.
+수 있는 앱입니다. 코드는 Apache-2.0이고, 텔레메트리가 없으며, 계정 없이도 동작합니다.
 
 > [!NOTE]
 > endue는 아직 초기 단계이며 빠르게 바뀝니다. Apple silicon용 macOS 앱은 0.5.0부터 서명과 공증을 받고 스스로 업데이트합니다.
@@ -62,10 +62,10 @@ endue는 하나의 앱이 곧 하나의 OS인 데스크톱 앱입니다. 터미�
 
 ### UI가 사라질 때까지 모든 뷰와 앱을 다듬으세요
 
-화면에 고정된 것은 없습니다. 테마와 디자인 시스템을 바꾸고, 키를 다시 바인딩하고, 어떤 플러그인의 페이지에든
+화면에 고정된 것은 없습니다. 테마와 디자인 시스템을 바꾸고, 키를 다시 바인딩하고, 어떤 앱의 페이지에든
 자신만의 스타일과 스크립트를 얹을 수 있습니다. 직접 해도 되고 Eris에게 말해도
 됩니다("노트 글자를 더 크게 해 줘"). 뷰는 데이터이고, 테마는 코드 없는 값이며, 내장 기능도 여러분의
-플러그인과 같은 폴더 형식의 플러그인입니다. 그러니 다른 것으로 바꾸거나 끄면 됩니다. 프로필은 플러그인
+앱과 같은 폴더 형식의 앱입니다. 그러니 다른 것으로 바꾸거나 끄면 됩니다. 프로필은 앱
 묶음과 설정, 배치를 저장해 두고 한 번에 전환합니다.
 
 <img src="../../../docs/media/readme/customize.gif" alt="말하는 줄에서 테마 스튜디오가 열리고, 화살표 키로 내장 테마를 하나씩 데스크 전체에 미리 본 뒤, Enter를 누르면 데스크에 호박색 터미널 테마가 적용됩니다" width="100%">
@@ -75,9 +75,9 @@ endue는 하나의 앱이 곧 하나의 OS인 데스크톱 앱입니다. 터미�
 터미널, 브라우저, 파일 탐색기, 노트. Git Studio, Docker Studio, API Studio, 데이터베이스 클라이언트,
 Image Studio. 스프레드시트, 문서, 슬라이드, PDF, 전자책, 이미지, 동영상, 압축 파일, 구조화된 데이터를 여는
 뷰어. 캘린더와 메일, 그리고 한 인터페이스에 모은 모든 채팅 서비스. 이 컴퓨터에서 도는 언어 모델을 위한 클라이언트. 이
-하나하나가 [`plugins/`](../../../plugins/README.md)에 있는 플러그인입니다. 직접 만들려면
+하나하나가 [`apps/`](../../../apps/README.md)에 있는 앱입니다. 직접 만들려면
 [`examples/`](../../../examples/README.md)에서 가장 작은 예제를 복사하고 `just dev`를 실행하세요. 파일을
-저장하면 그 플러그인만 다시 로드됩니다.
+저장하면 그 앱만 다시 로드됩니다.
 
 <a id="your-first-five-minutes"></a>
 
@@ -88,13 +88,13 @@ Image Studio. 스프레드시트, 문서, 슬라이드, PDF, 전자책, 이미�
 2. **Eris를 만나세요.** 첫 실행은 Eris를 소개하고, 마이크(**Not now**를 골라도 괜찮습니다)와
    endue ID(**Skip for now**를 골라도 괜찮습니다. 계정이 필요한 것은 없습니다)를 요청합니다.
 3. **무언가를 여세요.** `Mod+Alt+L`을 누르고(`Mod`는 macOS에서 `Cmd`입니다) `term`을 입력한 뒤 Enter를
-   누르세요. `notes`도 같은 방법으로 여세요. `Mod+K`는 플러그인, 명령, 문서, 파일을 한 목록에서 검색합니다.
+   누르세요. `notes`도 같은 방법으로 여세요. `Mod+K`는 앱, 명령, 문서, 파일을 한 목록에서 검색합니다.
 4. **돌아다니세요.** 스크롤하거나 Shift를 누른 채 드래그해 캔버스를 팬(pan)하세요. 창의 제목을 왼쪽 가장자리로
    끌면 그 창이 화면의 절반을 차지합니다.
 5. **부탁하세요.** `Alt+Space`를 누르고 `tile`을 입력한 뒤 Enter를 누르거나, 원하는 것을 문장으로 말하세요.
 6. **내 것으로 만드세요.** 말하는 줄에 `theme studio`를 입력한 다음, 화살표 키와 Enter로 테마를 고르세요.
 
-여러분이 다듬은 모든 것은 `~/.desk`에 있습니다. `init.yaml`, 프로필, `keys.yaml`, 뷰와 `plugins.lock`은 읽고
+여러분이 다듬은 모든 것은 `~/.desk`에 있습니다. `init.yaml`, 프로필, `keys.yaml`, 뷰와 `apps.lock`은 읽고
 고치고 git으로 관리할 수 있는 평범한 파일입니다. `endue export <folder|file.zip>`으로 다른 컴퓨터에
 옮기고(`--with-data`는 데스크 자체의 상태도 함께 담되, 비밀은 담지 않습니다), `endue import`로 `init.yaml`을
 덮어쓰지 않고 다시 가져오며, `endue doctor`는 모든 파일과 각 파일이 스펙대로 읽히는지를 보여 줍니다.
@@ -137,9 +137,13 @@ Apple silicon용(`aarch64`)과 Intel용(`x86_64`) 디스크 이미지가 있습�
   경로나 비어 있는 새 경로를 지정하세요.
 - Windows와 Linux에서는 해당 릴리스에 기존 설치본과 같은 형식의 패키지가 있으면 그 파일을 사용하세요.
   Windows는 기존 설치 폴더를 사용하고 Debian의 패키지 이름은 계속 `endue-desk`입니다.
-- 앱을 다시 열면 `~/.desk`에 있던 프로필과 `plugins.lock`, 기존 설정, 권한, 자격 증명 참조를 그대로
+- 앱을 다시 열면 `~/.desk`에 있던 프로필과 `apps.lock`, 기존 설정, 권한, 자격 증명 참조를 그대로
   사용합니다. v0.3.0처럼 설치 파일만 제공한 Desk 버전은 새 설치 파일로 직접 업데이트하세요. v0.3.0 디스크
   이미지에는 CLI가 포함되어 있지 않습니다.
+
+앱 형식을 지원하는 버전을 처음 실행하면 endue가 기존 앱 목록, 프로필과 권한을 변환합니다.
+수정한 설정 파일 옆에는 이름이 `.pre-app`으로 끝나는 백업이 생깁니다.
+실행 코드를 포함한 커뮤니티 앱은 작성자가 새 SDK로 빌드한 버전을 배포해야 합니다.
 
 </details>
 
@@ -194,8 +198,8 @@ Rust(버전은 `rust-toolchain.toml`에 고정되어 있습니다), Node 22+, pn
 
 | 하고 싶은 일 | 시작할 곳 |
 | --- | --- |
-| 플러그인, 뷰, 테마 만들기 | [`docs/plugins/authoring.md`](plugins/authoring.md), [`examples/`](../../../examples/README.md) |
-| 무엇이 내장되어 있는지 보기 | [`plugins/`](../../../plugins/README.md) |
+| 앱, 뷰, 테마 만들기 | [`docs/apps/authoring.md`](apps/authoring.md), [`examples/`](../../../examples/README.md) |
+| 무엇이 내장되어 있는지 보기 | [`apps/`](../../../apps/README.md) |
 | 각 계층이 어떻게 맞물리는지 이해하기 | [`docs/architecture.md`](architecture.md) |
 | 어떤 결정을 왜 내렸는지 알기 | [`docs/adr/`](../../../docs/adr) |
 | endue가 어디로 가는지 보기 | [`docs/roadmap.md`](../../../docs/roadmap.md) |

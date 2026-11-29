@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use desk_plugin_host::rfc3339;
+use desk_app_host::rfc3339;
 use serde::{Deserialize, Serialize};
 
 use crate::state_file::{BrokenFile, json_as, screen};

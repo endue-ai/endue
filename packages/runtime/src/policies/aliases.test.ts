@@ -1,24 +1,24 @@
 import {
+  type AppContributes,
+  type AppInfo,
   BridgeClient,
   type BridgeEvent,
   browserStub,
-  type PluginContributes,
-  type PluginInfo,
   stubCommands,
 } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
+import { AppCommands } from "../app-commands";
 import { PolicyHub } from "../hub";
-import { PluginCommands } from "../plugin-commands";
 import { invokeAsEris } from "./agent-tool-test";
 import { installAliases } from "./aliases";
 
-/** An installed plugin of a kind, on, with what it contributes. */
-function plugin(
+/** An installed app of a kind, on, with what it contributes. */
+function app(
   id: string,
   kind: "ui" | "view",
-  contributes: PluginContributes,
+  contributes: AppContributes,
   enabled = true,
-): PluginInfo {
+): AppInfo {
   const view = { id, version: "0.1.0", title: id, layout: { type: "list" as const } };
   return {
     id,
@@ -62,7 +62,7 @@ async function setup() {
 }
 
 const today = (enabled = true) =>
-  plugin(
+  app(
     "desk.today",
     "view",
     {
@@ -79,7 +79,7 @@ const today = (enabled = true) =>
   );
 
 describe("aliases", () => {
-  it("a contributed command with runs is the desk's while its plugin is on, and runs its target with its args, the caller's merged over them", async () => {
+  it("a contributed command with runs is the desk's while its app is on, and runs its target with its args, the caller's merged over them", async () => {
     const { hub, registry, opened } = await setup();
     hub.apply([today()]);
     await hub.commands.settled();
@@ -102,7 +102,7 @@ describe("aliases", () => {
     ]);
   });
 
-  it("it goes when its plugin is turned off, and PluginCommands does not register it as a UI plugin's", async () => {
+  it("it goes when its app is turned off, and AppCommands does not register it as a UI app's", async () => {
     const { client, hub, registry, opened, aliases } = await setup();
     hub.apply([today()]);
     await hub.commands.settled();
@@ -112,8 +112,8 @@ describe("aliases", () => {
     expect(hub.commands.has("desk.today.open")).toBe(false);
     expect(registry.providerOf("desk.today.open")).toBeUndefined();
 
-    // A UI plugin's command with runs is the desk's too; its other commands are the plugin's.
-    const board = plugin("example.board", "ui", {
+    // A UI app's command with runs is the desk's too; its other commands are the app's.
+    const board = app("example.board", "ui", {
       commands: [
         {
           id: "example.board.open",
@@ -123,7 +123,7 @@ describe("aliases", () => {
         { id: "example.board.refresh", title: "Refresh the board" },
       ],
     });
-    new PluginCommands(client).mounted(board);
+    new AppCommands(client).mounted(board);
     hub.apply([board]);
     await hub.commands.settled();
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -142,7 +142,7 @@ describe("aliases", () => {
 it("keeps alias metadata and forwards the agent without replacing preset arguments", async () => {
   const { hub, client, opened } = await setup();
   hub.apply([
-    plugin("example.board", "view", {
+    app("example.board", "view", {
       commands: [
         {
           id: "example.board.open",
@@ -171,7 +171,7 @@ it("keeps alias metadata and forwards the agent without replacing preset argumen
 it("does not register an alias cycle", async () => {
   const { hub } = await setup();
   hub.apply([
-    plugin("example.board", "view", {
+    app("example.board", "view", {
       commands: [
         { id: "example.board.one", title: "One", runs: { command: "example.board.two" } },
         { id: "example.board.two", title: "Two", runs: { command: "example.board.one" } },
@@ -183,10 +183,10 @@ it("does not register an alias cycle", async () => {
   expect(hub.commands.has("example.board.two")).toBe(false);
 });
 
-it("keeps a built-in autoload alias available until the plugin is turned off", async () => {
+it("keeps a built-in autoload alias available until the app is turned off", async () => {
   const { hub, client } = await setup();
   const dormant = {
-    ...plugin(
+    ...app(
       "endue.agents",
       "ui",
       {
@@ -196,7 +196,7 @@ it("keeps a built-in autoload alias available until the plugin is turned off", a
             title: "Open Agents",
             description: "Open the Agents home",
             agent: true,
-            runs: { command: "desk.plugins.open", args: { plugin: "endue.agents" } },
+            runs: { command: "desk.apps.open", args: { app: "endue.agents" } },
           },
         ],
       },

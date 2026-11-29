@@ -2,7 +2,7 @@
  * desk.windows.find: the palette's Windows group (#304), a palette provider the desk defines
  * itself (`policies/palette.ts`). Every open window, those of the desktop in front first, then
  * those popped out of the canvas, then the other desktops' in order, found by its title, its
- * plugin's name or its desktop's name; each chooses desk.windows.focus, which brings its desktop
+ * app's name or its desktop's name; each chooses desk.windows.focus, which brings its desktop
  * to the front first when it has to.
  */
 
@@ -21,8 +21,8 @@ const LIMIT = 5;
 export interface WindowNames {
   /** What the window's title bar names. */
   title(p: SurfacePlacement): string;
-  /** A plugin's name, by its id. */
-  plugin(id: string): string;
+  /** An app's name, by its id. */
+  app(id: string): string;
 }
 
 interface Open {
@@ -54,7 +54,7 @@ function openWindows(ctx: Pick<Ctx, "store">): Open[] {
 function defaultNames(ctx: ShellCtx): WindowNames {
   return {
     title: (p) => windowTitle(ctx, ctx.store.get(), p),
-    plugin: (id) => ctx.store.get().adopted.find((a) => a.id === id)?.title ?? id,
+    app: (id) => ctx.store.get().adopted.find((a) => a.id === id)?.title ?? id,
   };
 }
 
@@ -73,12 +73,12 @@ export function defineFindWindows(ctx: Ctx, names?: WindowNames): () => void {
       const results = openWindows(ctx)
         .map(({ p, desktop }) => {
           const title = named.title(p);
-          const plugin = named.plugin(p.plugin);
+          const app = named.app(p.app);
           const detail =
             desktop === undefined
-              ? arrangeText(lang, "foundOut", { plugin })
-              : arrangeText(lang, "foundOn", { plugin, desktop });
-          const text = `${title} ${plugin} ${p.plugin} ${desktop ?? ""}`.toLowerCase();
+              ? arrangeText(lang, "foundOut", { app })
+              : arrangeText(lang, "foundOn", { app, desktop });
+          const text = `${title} ${app} ${p.app} ${desktop ?? ""}`.toLowerCase();
           return { p, title, detail, text };
         })
         .filter(({ text }) => words.every((word) => text.includes(word)))
@@ -94,7 +94,7 @@ export function defineFindWindows(ctx: Ctx, names?: WindowNames): () => void {
     },
     agent: {
       description:
-        "The palette's Windows group: the open windows whose title, plugin or desktop holds every word of query, at most limit (5), as palette results whose action is desk.windows.focus.",
+        "The palette's Windows group: the open windows whose title, app or desktop holds every word of query, at most limit (5), as palette results whose action is desk.windows.focus.",
       args: {
         type: "object",
         properties: { query: { type: "string" }, limit: { type: "integer", minimum: 1 } },

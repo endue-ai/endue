@@ -1,6 +1,6 @@
 [package]
 name = "desk-core"
-description = "Kernel of endue: permission engine, event bus, storage, plugin registry and session lease client."
+description = "Kernel of endue: permission engine, event bus, storage, app registry and session lease client."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -23,9 +23,9 @@ desk-ssh.workspace = true
 desk-sessions.workspace = true
 # studio.*: endue AI's platform API (ADR 0122).
 desk-platform = { path = "../desk-platform" }
-desk-plugin-host.workspace = true
+desk-app-host.workspace = true
 desk-sys = { workspace = true, features = ["fs", "calendar", "proc", "net", "shell", "keychain", "audio-api"] }
-# Native plugins (#59): the environment their processes start with (no features: serde only).
+# Native apps (#59): the environment their processes start with (no features: serde only).
 desk-surface.workspace = true
 desk-update.workspace = true
 # fs.url tokens (ADR 0041); jsonschema already brings it in.
@@ -37,9 +37,10 @@ serde.workspace = true
 serde_json.workspace = true
 # The history's content addresses (ADR 0076); already in the tree through the Wasm host.
 sha2 = "0.11"
+tempfile = "3"
 yaml_serde.workspace = true
 
-# Native plugins (#59): the child keeps its two connections across exec (`native/process.rs`).
+# Native apps (#59): the child keeps its two connections across exec (`native/process.rs`).
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
@@ -47,7 +48,7 @@ libc = "0.2"
 desk-brain-endue.workspace = true
 desk-brain-local.workspace = true
 desk-platform = { path = "../desk-platform", features = ["fake"] }
-# Test connectors in component WAT (tests/connectors_wasm_imports), as desk-plugin-host's tests.
+# Test connectors in component WAT (tests/connectors_wasm_imports), as desk-app-host's tests.
 wat = "1"
 # The SSH server db.open's tunnel tests sign in to (ADR 0359).
 desk-ssh = { workspace = true, features = ["testing"] }

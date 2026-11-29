@@ -23,7 +23,7 @@ desktop client later?
 * The same identity and the same hosted pages as the web: sign-in, sign-up with email verification and
   terms, Google
 * No client secret on the desk; no change to closed services from this repository
-* No token crosses the bridge or reaches a plugin
+* No token crosses the bridge or reaches an app
 * A session survives a restart, and every refresh rotates the cookie
 * Every failure says what happened and offers a way on
 
@@ -67,7 +67,7 @@ through) and no change to the realm. The person signs in or signs up on endue ID
 * **Bridge.** `AccountStatus` gains `profile` and `reason`, `AccountSignIn` gains `screen`, and
   account.signIn takes `screen`. No method is added. The runtime words each reason in
   `system/account-copy.ts`, after the web's lines.
-* **First run.** Scene 5 (`plugins/onboarding/ui/account.js`) offers the web's entry: Sign in with
+* **First run.** Scene 5 (`apps/onboarding/ui/account.js`) offers the web's entry: Sign in with
   endue ID, Create account, and Skip for now, which stays local and leaves endue's agents out. The
   built-in first run declares `account:manage`, so it calls account.* itself.
 

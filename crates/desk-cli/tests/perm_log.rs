@@ -49,8 +49,8 @@ fn sample() -> Value {
     json!([
         entry(
             "2026-11-02T09:00:00.000Z",
-            json!({ "caller": "desk", "permission": "plugin:manage",
-            "scope": { "permission": "plugin:manage" }, "decision": "granted",
+            json!({ "caller": "desk", "permission": "app:manage",
+            "scope": { "permission": "app:manage" }, "decision": "granted",
             "duration": "session", "grantId": "g1" })
         ),
         entry(
@@ -87,7 +87,7 @@ fn perm_log_prints_the_perm_channel_and_filters_by_agent() {
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
         concat!(
-            "2026-11-02T09:00:00.000Z\tdesk\tgranted\tplugin:manage\t{\"permission\":\"plugin:manage\"}\n",
+            "2026-11-02T09:00:00.000Z\tdesk\tgranted\tapp:manage\t{\"permission\":\"app:manage\"}\n",
             "2026-11-02T09:00:01.000Z\tagent:mira\trefused\tfs:write\t~/Desktop/x.txt\toutside-allowlist\n",
             "2026-11-02T09:00:02.000Z\tagent:theo\tallowed\tfs:read\t~/Notes/a.md\n",
         )

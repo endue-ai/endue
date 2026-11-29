@@ -7,10 +7,12 @@
 // keepFiles.
 // Reader's case is in its unit tests for now: on the machine this was written on, a woken Reader
 // page stopped answering chromedriver.
+
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { $, browser, expect } from "@wdio/globals";
 import { inFrame } from "../support/desk";
+import { openFile } from "../support/files";
 import {
   asleep,
   type Buffers,
@@ -45,8 +47,8 @@ describe("file openers: an edited file that slept comes back with its unsaved ed
     const long = join(files, "long.md");
     const small = join(files, "small.md");
     // The desk names each buffer as the OS names its file (`~/files/long.md` under the home folder).
-    const longId = await run("desk.files.open", { path: long });
-    const smallId = await run("desk.files.open", { path: small });
+    const longId = await openFile(long);
+    const smallId = await openFile(small);
     await show(NOTES);
     await inFrame(NOTES, () => browser.keys(" KEEP-SMALL".split("")));
     await run("desk.buffers.switch", { id: longId });
@@ -72,7 +74,7 @@ describe("file openers: an edited file that slept comes back with its unsaved ed
       timeoutMsg: "the small note did not come back with its unsaved text",
     });
     const listed = (await run("desk.buffers.list")) as Buffers;
-    expect(listed.filter((b) => b.plugin === NOTES && b.modified).map((b) => b.id)).toEqual(
+    expect(listed.filter((b) => b.app === NOTES && b.modified).map((b) => b.id)).toEqual(
       expect.arrayContaining([longId, smallId]),
     );
     // Nothing reached the disk.
@@ -86,7 +88,7 @@ describe("file openers: an edited file that slept comes back with its unsaved ed
     const csv = join(files, "people.csv");
     writeFileSync(csv, PEOPLE);
     const own = await desktopsOfItsOwn();
-    const id = await run("desk.files.open", { path: csv });
+    const id = await openFile(csv);
     await show(SHEETS);
     /** The cell in use, B2's text and the unsaved mark, read from the page's words. */
     const now = () =>
@@ -116,7 +118,7 @@ describe("file openers: an edited file that slept comes back with its unsaved ed
     // A new page, not the old one kept: the file, the cell and the edit came back from the sleep.
     expect(await marked(SHEETS)).toBe(false);
     const listed = (await run("desk.buffers.list")) as Buffers;
-    expect(listed.find((b) => b.id === id)).toMatchObject({ plugin: SHEETS, modified: true });
+    expect(listed.find((b) => b.id === id)).toMatchObject({ app: SHEETS, modified: true });
     // Nothing reached the disk.
     expect(readFileSync(csv, "utf8")).toBe(PEOPLE);
   });
@@ -128,7 +130,7 @@ describe("file openers: an edited file that slept comes back with its unsaved ed
     const json = join(files, "config.json");
     writeFileSync(json, CONFIG);
     const own = await desktopsOfItsOwn();
-    const id = await run("desk.files.open", { path: json });
+    const id = await openFile(json);
     await show(DATA);
     /** The selected row's words, whatever a narrow window cuts from view. */
     const row = () =>
@@ -154,7 +156,7 @@ describe("file openers: an edited file that slept comes back with its unsaved ed
     // A new page, not the old one kept: the file, the node and the value came back from the sleep.
     expect(await marked(DATA)).toBe(false);
     const listed = (await run("desk.buffers.list")) as Buffers;
-    expect(listed.find((b) => b.id === id)).toMatchObject({ plugin: DATA, modified: true });
+    expect(listed.find((b) => b.id === id)).toMatchObject({ app: DATA, modified: true });
     // Nothing reached the disk.
     expect(readFileSync(json, "utf8")).toBe(CONFIG);
   });

@@ -97,7 +97,7 @@ describe("Notifications", () => {
 
   it("shows a notice with actions again once the newer one ends, until it is dismissed", () => {
     const { clock, notifications } = center();
-    const action = { label: "Turn on again", command: "desk.plugins.turn-on-again" };
+    const action = { label: "Turn on again", command: "desk.apps.turn-on-again" };
     notifications.push({
       caller: "desk",
       title: "Quarantined",

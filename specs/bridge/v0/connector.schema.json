@@ -8,7 +8,7 @@
       "description": "An installed connector as connector.list returns it: its instances, the kinds of item it brings in, and what connecting one asks for (how it signs in and its settings, never their values).",
       "type": "object",
       "properties": {
-        "id": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" },
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
         "title": { "description": "The connector's name: GitHub.", "type": "string" },
         "auth": { "$ref": "../../connector/v0/connector.schema.json#/$defs/ConnectorAuth" },
         "instanceSettings": {
@@ -49,7 +49,7 @@
       "type": "object",
       "properties": {
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/ConnectorManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
       "required": ["scope"],
@@ -79,7 +79,7 @@
       "description": "Parameters of connector.connect. instance is default when absent; settings follow the connector's instanceSettings; the secret ones stay with the core and never come back out (ADR 0036).",
       "type": "object",
       "properties": {
-        "connector": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" },
+        "connector": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
         "instance": { "$ref": "../../item/v0/item.schema.json#/$defs/InstanceId" },
         "title": {
           "description": "The name the person gives it: Work calendar.",
@@ -92,7 +92,7 @@
           "type": "object"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/ConnectorManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
       "required": ["connector", "scope"],
@@ -122,10 +122,10 @@
       "description": "Parameters of connector.disconnect.",
       "type": "object",
       "properties": {
-        "connector": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" },
+        "connector": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
         "instance": { "$ref": "../../item/v0/item.schema.json#/$defs/InstanceId" },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/ConnectorManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
       "required": ["connector", "instance", "scope"],
@@ -152,10 +152,10 @@
       "description": "Parameters of connector.sync.",
       "type": "object",
       "properties": {
-        "connector": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" },
+        "connector": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
         "instance": { "$ref": "../../item/v0/item.schema.json#/$defs/InstanceId" },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/ConnectorManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
       "required": ["connector", "instance", "scope"],
@@ -184,7 +184,7 @@
       "description": "Payload of connector.changed. status is the instance's status after the change; a disconnected instance has none.",
       "type": "object",
       "properties": {
-        "connector": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" },
+        "connector": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
         "instance": { "$ref": "../../item/v0/item.schema.json#/$defs/InstanceId" },
         "change": { "$ref": "#/$defs/ConnectorChange" },
         "status": { "$ref": "../../connector/v0/connector.schema.json#/$defs/ConnectorStatus" }

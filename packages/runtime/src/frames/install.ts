@@ -1,18 +1,19 @@
 /**
  * Hidden surfaces are unloaded and their state kept (ADR 0070), over the runtime's surfaces and
- * plugin host: which surfaces count (centre and floating ones, the windows), which keep a live frame
+ * app host: which surfaces count (centre and floating ones, the windows), which keep a live frame
  * (the window manager's live budget decides, ADR 0134, ADR 0151, #83: the runtime only carries its
- * set out), asking the plugin for its state and the placeholder that stands in for the frame. On a
+ * set out), asking the app for its state and the placeholder that stands in for the frame. On a
  * desk without a window manager host that decides (the runtime's tests and fixture pages) every
  * window keeps its frame. Every surface's frame is also watched for answers (#39, `watch.ts`); one
- * the person stopped stays unloaded until they reload it. A plugin's reload waits for what its
+ * the person stopped stays unloaded until they reload it. An app's reload waits for what its
  * frame already sent, its last desk:state with it (`reload.ts`). In the app a hidden overlay (the
- * launcher, the palette's plugin, a permission prompt not asked yet) sleeps too while the desk's page
+ * launcher, the palette's app, a permission prompt not asked yet) sleeps too while the desk's page
  * is hidden, its window closed or out of sight, and loads again when the page shows or the overlay
  * does (#312, ADR 0246): nobody can see it, and each is a renderer of its own.
  */
+
+import { appMic } from "../app-mic";
 import { LIVE_SURFACES } from "../core/defaults";
-import { pluginMic } from "../plugin-mic";
 import type { DeskContext } from "../policies/context";
 import type { Lang } from "../shell/copy";
 import type { SurfaceSpec } from "../surfaces";
@@ -26,7 +27,7 @@ import { type FrameResponses, watchFrames } from "./watch";
 
 export { LIVE_SURFACES };
 /**
- * How long a frame loading again for a plugin that still sleeps (no hello yet) is not put back to
+ * How long a frame loading again for an app that still sleeps (no hello yet) is not put back to
  * sleep: what waits for its hello, and the state it is to be handed, would go with it.
  */
 export const LOADING_MS = 10_000;
@@ -42,15 +43,15 @@ export interface WindowVisibility {
   onChange?(listener: () => void): () => void;
 }
 
-/** What unloading needs from the plugin host. */
+/** What unloading needs from the app host. */
 export interface FrameHost {
   greeted(id: string): boolean;
   busy(id: string, except?: string): boolean;
   request(id: string, name: string, args?: unknown): Promise<unknown>;
   unloaded(id: string, state: unknown): void;
-  /** Whether the plugin has no live frame until its next hello: unloaded, or loading again. */
+  /** Whether the app has no live frame until its next hello: unloaded, or loading again. */
   asleep?(id: string): boolean;
-  /** The keys went to window `id`: it is its plugin's window in use (ADR 0212). */
+  /** The keys went to window `id`: it is its app's window in use (ADR 0212). */
   focused?(id: string): void;
 }
 
@@ -70,9 +71,9 @@ export interface Frames {
   changed(): void;
   /** The keys went to surface `id` (null: to none): it is the most recent now, and may wake. */
   focused(id: string | null): void;
-  /** Load an unloaded frame again (the plugin host's `wake`); true when its frame is live after. */
+  /** Load an unloaded frame again (the app host's `wake`); true when its frame is live after. */
   wake(id: string): boolean;
-  /** Load `src` in a plugin's frame (a hot reload) once what the frame already sent has arrived. */
+  /** Load `src` in an app's frame (a hot reload) once what the frame already sent has arrived. */
   reload(id: string, src: string): void;
   /** The windows' frames loaded in sight and out of it and asleep, and the budget in force. */
   counts(): FrameCounts & { budget: number };
@@ -88,9 +89,9 @@ export function installFrames(
   const { surfaces, win, shortcuts } = ctx;
   const { settings } = ctx.hub;
   const { windows } = deps;
-  // A plugin's captures end with its page: a window closed, a frame reloaded (by the runtime or by
+  // An app's captures end with its page: a window closed, a frame reloaded (by the runtime or by
   // the shell, `loadedAgain`), unloaded or stopped.
-  const mic = ctx.bridge ? pluginMic(ctx.bridge) : undefined;
+  const mic = ctx.bridge ? appMic(ctx.bridge) : undefined;
   const timers = deps.timers ?? realTimers;
   const specs = new Map<string, SurfaceSpec>();
   /** When each frame loaded again, for LOADING_MS. */

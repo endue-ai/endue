@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "app ids are reverse-domain",
+  "instance": {
+    "id": 10,
+    "method": "app.setEnabled",
+    "params": {
+      "app": "Hello UI",
+      "enabled": true,
+      "scope": {
+        "permission": "app:manage"
+      }
+    }
+  }
+}

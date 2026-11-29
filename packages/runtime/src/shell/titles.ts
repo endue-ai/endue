@@ -63,7 +63,7 @@ export function viewTitles(
   const { wm } = store.get();
   for (const p of wm.windows[wm.here] ?? []) {
     for (const leaf of tabsOf(p)) {
-      if (!leaf.view.startsWith("plugin:")) titles[leaf.view] = surfaceTitle(ctx, leaf.view);
+      if (!leaf.view.startsWith("app:")) titles[leaf.view] = surfaceTitle(ctx, leaf.view);
     }
   }
   return titles;

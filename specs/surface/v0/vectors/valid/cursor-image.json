@@ -1,6 +1,6 @@
 {
   "target": "SurfaceMessage",
-  "description": "a drawing plugin's own brush cursor, drawn for a 2x display",
+  "description": "a drawing app's own brush cursor, drawn for a 2x display",
   "instance": {
     "type": "cursor",
     "surface": "s-7",

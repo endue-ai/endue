@@ -1,6 +1,6 @@
 //! The desk's files (#288, ADR 0079): each file of `~/.desk` is judged by its spec (init.yaml,
 //! profiles, keys.yaml by specs/init/v0, views as the core reads them, in either language), problems
-//! naming the line; plugins.lock by its schema (#287); the data folder's JSON parses.
+//! naming the line; apps.lock by its schema (#287); the data folder's JSON parses.
 
 use std::fs;
 use std::path::PathBuf;
@@ -38,7 +38,7 @@ fn each_desk_file_is_checked_against_its_schema() {
     .unwrap();
     fs::write(
         desk.join("profiles/quiet.yaml"),
-        "name: Quiet\nplugins:\n  enabled: [endue.notes]\n",
+        "name: Quiet\napps:\n  enabled: [endue.notes]\n",
     )
     .unwrap();
     fs::write(
@@ -51,7 +51,7 @@ fn each_desk_file_is_checked_against_its_schema() {
     fs::write(desk.join("views/my.misnamed.yaml"), view).unwrap();
     let board = "id: my.launch\ntype: kanban\nsource:\n  file: ~/boards/launch.yaml\n";
     fs::write(desk.join("views/my.launch.yaml"), board).unwrap();
-    fs::write(desk.join("plugins.lock"), "version: 0\nplugins: []\n").unwrap();
+    fs::write(desk.join("apps.lock"), "version: 0\napps: []\n").unwrap();
     fs::write(data.join("store.json"), "{}").unwrap();
     fs::write(data.join("grants.json"), "{\n  \"grants\": [\n").unwrap();
     fs::create_dir_all(data.join("history")).unwrap();
@@ -78,7 +78,7 @@ fn each_desk_file_is_checked_against_its_schema() {
         panic!("odd.yaml is not invalid");
     };
     assert!(odd.starts_with("line "), "{odd}");
-    assert_eq!(state_of(&files, ".desk/plugins.lock"), FileState::Valid);
+    assert_eq!(state_of(&files, ".desk/apps.lock"), FileState::Valid);
     assert_eq!(state_of(&files, "data/store.json"), FileState::Valid);
     let FileState::Invalid(grants) = state_of(&files, "data/grants.json") else {
         panic!("grants.json is not invalid");
@@ -91,7 +91,7 @@ fn each_desk_file_is_checked_against_its_schema() {
     );
     let lock = files
         .iter()
-        .find(|f| f.path.ends_with("plugins.lock"))
+        .find(|f| f.path.ends_with("apps.lock"))
         .unwrap();
     assert_eq!(lock.owner, Owner::Desk);
     let init = files

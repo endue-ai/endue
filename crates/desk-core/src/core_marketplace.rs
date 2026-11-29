@@ -1,7 +1,7 @@
 //! The market for every kind on the core's side (ADR 0107): market.list over the indexes
-//! `desk.market.indexes` lists and the theme markets, plugin.install and plugin.remove under
-//! plugin:manage. A view or plugin bundle lands in the market folder with a record beside it (the
-//! market, the URL, the version, the sha256 and the permissions granted), which plugins.lock reads as
+//! `desk.market.indexes` lists and the theme markets, app.install and app.remove under
+//! app:manage. A view or app bundle lands in the market folder with a record beside it (the
+//! market, the URL, the version, the sha256 and the permissions granted), which apps.lock reads as
 //! `url:` and the next start grants again. Themes and design systems go through theme.import. Code
 //! installs only from the endue index.
 
@@ -9,13 +9,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use desk_bridge::{
+    AppInstallParams, AppInstallResult, AppManagePermission, AppRemoveParams, AppRemoveResult,
     BridgeError, ErrorCode, MarketEntry, MarketKind, MarketListParams, MarketListResult,
-    MarketListing, MarketProblem, MarketState, PluginInstallParams, PluginInstallResult,
-    PluginManagePermission, PluginRemoveParams, PluginRemoveResult, ThemeImportParams,
-    ThemeMarketState,
+    MarketListing, MarketProblem, MarketState, ThemeImportParams, ThemeMarketState,
 };
 use serde_json::Value;
 
+use crate::apps::{Landing, land_folder};
 use crate::core_market::{https_host, resolve};
 use crate::handler::{Answer, Core, error, io_error, json as answer};
 use crate::marketplace::{
@@ -23,7 +23,6 @@ use crate::marketplace::{
     theme_entry, verified,
 };
 use crate::perm::Target;
-use crate::plugins::{Landing, land_folder};
 
 /// Where market installs land, and the endue index's URL prefix.
 pub(crate) struct Market {
@@ -48,7 +47,7 @@ struct Found {
 }
 
 impl Core {
-    /// Land market installs in `dir` (`<data>/plugins` in the app).
+    /// Land market installs in `dir` (`<data>/apps` in the app).
     pub fn with_market_dir(mut self, dir: PathBuf) -> Self {
         self.market.dir = Some(dir);
         self
@@ -61,15 +60,15 @@ impl Core {
         self
     }
 
-    /// Install every plugin the market folder holds, granting each the permissions its record
-    /// says it was granted. The app calls it once at start, after the built-in plugins.
-    pub fn install_market_plugins(&self) {
+    /// Install every app the market folder holds, granting each the permissions its record
+    /// says it was granted. The app calls it once at start, after the built-in apps.
+    pub fn install_market_apps(&self) {
         let Some(dir) = self.market.dir.clone() else {
             return;
         };
         let _hold = self.hold_lock();
-        for folder in crate::plugins::plugin_dirs(&dir) {
-            let info = self.install_plugin(&folder, false);
+        for folder in crate::apps::app_dirs(&dir) {
+            let info = self.install_app(&folder, false);
             let granted = self.market_record(&info.id).map(|r| r.permissions);
             let granted = granted.unwrap_or_default();
             self.grant_pack(&info.id, &granted);
@@ -84,7 +83,7 @@ impl Core {
         answer(MarketListResult { entries, problems })
     }
 
-    pub(crate) fn plugin_install(&self, caller: &str, params: PluginInstallParams) -> Answer {
+    pub(crate) fn app_install(&self, caller: &str, params: AppInstallParams) -> Answer {
         self.check_market(caller, params.scope)?;
         let found = self.find(&params.id, params.market.as_deref())?;
         let (entry, market) = (&found.entry, found.market.clone());
@@ -100,11 +99,11 @@ impl Core {
                 },
             };
             let landed = self.import_theme(import)?;
-            return answer(PluginInstallResult {
-                plugin: serde_json::from_value(landed["plugin"].clone()).map_err(internal)?,
+            return answer(AppInstallResult {
+                app: serde_json::from_value(landed["app"].clone()).map_err(internal)?,
             });
         }
-        if entry.kind == MarketKind::Plugin && !found.verified {
+        if entry.kind == MarketKind::App && !found.verified {
             let why = format!(
                 "{} comes from {}, which is not verified: code installs only from the endue index",
                 entry.id, found.market
@@ -136,7 +135,7 @@ impl Core {
         let (bundle, files) =
             read_bundle(&bytes).map_err(|why| error(ErrorCode::InvalidParams, why))?;
         let manifest = &bundle.manifest;
-        if manifest.kind == desk_bridge::PluginKind::Pack {
+        if manifest.kind == desk_bridge::AppKind::Pack {
             let nested = crate::core_packs::nested_manifests(&files);
             crate::core_packs::check_nested_code(
                 &entry.id,
@@ -167,34 +166,34 @@ impl Core {
         };
         self.keep_record(&entry.id, &record)?;
         self.revoke_all(&entry.id);
-        let plugin = self.install_plugin(&target, false);
+        let app = self.install_app(&target, false);
         self.grant_pack(&entry.id, &asked);
         self.grant_installed(&entry.id, asked);
-        answer(PluginInstallResult { plugin })
+        answer(AppInstallResult { app })
     }
 
-    pub(crate) fn plugin_remove(&self, caller: &str, params: PluginRemoveParams) -> Answer {
+    pub(crate) fn app_remove(&self, caller: &str, params: AppRemoveParams) -> Answer {
         self.check_market(caller, params.scope)?;
-        let id = params.plugin;
+        let id = params.app;
         if self.market_record(&id).is_none() {
-            if self.plugins().iter().any(|p| p.id == id) {
+            if self.apps().iter().any(|p| p.id == id) {
                 let why = format!("{id} was not installed from a market");
                 return Err(error(ErrorCode::InvalidParams, why));
             }
-            return Err(error(ErrorCode::NotFound, format!("no plugin {id}")));
+            return Err(error(ErrorCode::NotFound, format!("no app {id}")));
         }
         let dir = self.market_dir()?;
         let _ = fs::remove_file(self.record_file(&dir, &id));
-        // Takes back its grants and its nested plugins' too.
-        self.remove_plugin(&id);
+        // Takes back its grants and its nested apps' too.
+        self.remove_app(&id);
         let folder = dir.join(&id);
         if folder.exists() {
             fs::remove_dir_all(&folder).map_err(io_error)?;
         }
-        answer(PluginRemoveResult {})
+        answer(AppRemoveResult {})
     }
 
-    /// `url:<bundle URL>` for plugins.lock when the market installed `id`.
+    /// `url:<bundle URL>` for apps.lock when the market installed `id`.
     pub(crate) fn market_source(&self, id: &str) -> Option<String> {
         self.market_record(id)
             .map(|record| format!("url:{}", record.url))
@@ -278,8 +277,8 @@ impl Core {
                 let theme = self.theme_state(&entry);
                 (theme.0, theme.1, Vec::new())
             } else {
-                let plugin = self.plugins().into_iter().find(|p| p.id == entry.id);
-                let version = plugin.and_then(|p| p.manifest).map(|m| m.version);
+                let app = self.apps().into_iter().find(|p| p.id == entry.id);
+                let version = app.and_then(|p| p.manifest).map(|m| m.version);
                 let record = self.market_record(&entry.id);
                 let state = match (&version, &record) {
                     (None, _) => MarketState::Available,
@@ -381,10 +380,10 @@ impl Core {
         }
     }
 
-    fn check_market(&self, caller: &str, scope: PluginManagePermission) -> Result<(), BridgeError> {
+    fn check_market(&self, caller: &str, scope: AppManagePermission) -> Result<(), BridgeError> {
         self.check(
             caller,
-            &desk_bridge::Permission::PluginManage(scope),
+            &desk_bridge::Permission::AppManage(scope),
             &Target::None,
         )
     }

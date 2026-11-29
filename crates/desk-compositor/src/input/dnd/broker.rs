@@ -55,7 +55,7 @@ pub struct DragOverlay {
 pub(super) struct Drag {
     /// The surface it started in; none for the OS.
     pub(super) source: Option<String>,
-    /// The plugin it started in, or `os`.
+    /// The app it started in, or `os`.
     pub(super) from: String,
     pub(super) items: Vec<SurfaceDragItem>,
     pub(super) types: Vec<String>,

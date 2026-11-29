@@ -16,8 +16,8 @@ const PID: u64 = 1;
 const CORE: u64 = 1;
 /// The runtime's track: its phases in the webview, one after another.
 const RUNTIME: u64 = 2;
-/// Plugin mounts overlap, so each takes a track of its own from here on.
-const PLUGINS: u64 = 3;
+/// App mounts overlap, so each takes a track of its own from here on.
+const APPS: u64 = 3;
 
 /// Process start: where the trace's clock reads 0, on the monotonic clock and on the wall clock.
 #[derive(Clone, Copy, Debug)]
@@ -85,8 +85,8 @@ struct Event {
 struct Recorded {
     core: Vec<Event>,
     runtime: Vec<Event>,
-    /// The plugins whose mounts the runtime reported, in track order.
-    plugins: Vec<String>,
+    /// The apps whose mounts the runtime reported, in track order.
+    apps: Vec<String>,
     /// The webview's time origin, in µs from process start, once the runtime reported.
     webview: Option<i64>,
 }
@@ -168,20 +168,20 @@ impl Trace {
     /// report holds every phase so far and replaces the one before.
     pub fn runtime(&self, time_origin_ms: f64, phases: &[RuntimePhase]) {
         let base = time_origin_ms - self.origin.wall_ms();
-        let mut plugins: Vec<String> = Vec::new();
+        let mut apps: Vec<String> = Vec::new();
         let events = phases
             .iter()
             .map(|phase| {
                 let (cat, tid) = match phase.name.strip_prefix(MOUNT) {
-                    Some(plugin) => {
-                        let track = match plugins.iter().position(|p| p == plugin) {
+                    Some(app) => {
+                        let track = match apps.iter().position(|p| p == app) {
                             Some(track) => track,
                             None => {
-                                plugins.push(plugin.to_owned());
-                                plugins.len() - 1
+                                apps.push(app.to_owned());
+                                apps.len() - 1
                             }
                         };
-                        ("plugin", PLUGINS + track as u64)
+                        ("app", APPS + track as u64)
                     }
                     None => ("runtime", RUNTIME),
                 };
@@ -196,7 +196,7 @@ impl Trace {
             .collect();
         let mut recorded = self.recorded();
         recorded.runtime = events;
-        recorded.plugins = plugins;
+        recorded.apps = apps;
         recorded.webview = Some(micros(base));
     }
 
@@ -227,8 +227,8 @@ impl Trace {
         if recorded.runtime.iter().any(|e| e.tid == RUNTIME) {
             tracks.push((RUNTIME, "runtime".to_owned()));
         }
-        for (track, plugin) in recorded.plugins.iter().enumerate() {
-            tracks.push((PLUGINS + track as u64, format!("plugin {plugin}")));
+        for (track, app) in recorded.apps.iter().enumerate() {
+            tracks.push((APPS + track as u64, format!("app {app}")));
         }
         let mut events = vec![json!({
             "name": "process_name", "ph": "M", "pid": PID, "tid": 0,

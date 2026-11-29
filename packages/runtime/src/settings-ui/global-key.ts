@@ -2,7 +2,7 @@
  * Settings › Keyboard's row for the key that opens Search endue from any app (#304, ADR 0238). It is
  * the person's `desk.palette.shortcut`: in the core, the runtime's own setting `palette.shortcut`
  * (as `desk.update.channel` is `update.channel`), which the shell reads and follows without a
- * restart (`apps/desk/shell/src/palette.rs`); `DESK_PALETTE_SHORTCUT` still wins there. It is
+ * restart (`desktop/desk/shell/src/palette.rs`); `DESK_PALETTE_SHORTCUT` still wins there. It is
  * recorded as any other key, one chord, and kept in the shell's shortcut syntax
  * (`CommandOrControl+Shift+Space`, as `endue.eris.shortcut` is). A key Eris summons with is refused;
  * one the desk binds is kept, saying in words that the desk gives it up. The row shows the key the

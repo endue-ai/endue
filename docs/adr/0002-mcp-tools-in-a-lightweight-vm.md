@@ -4,11 +4,11 @@ date: 2026-10-27
 decision-makers: Team endue
 ---
 
-# Run MCP tool plugins inside one lightweight Linux VM
+# Run MCP tool apps inside one lightweight Linux VM
 
 ## Context and Problem Statement
 
-Tool plugins are MCP servers written in any language, often existing third-party servers. They are
+Tool apps are MCP servers written in any language, often existing third-party servers. They are
 arbitrary native processes. How do we stop a tool from reading or changing files the user never allowed?
 
 ## Decision Drivers
@@ -46,4 +46,4 @@ Rust integration tests cover the VM lifecycle (boot, folder mount, pause) on mai
 ## More Information
 
 Follows the approach of Claude Cowork and Docker Desktop. Code lives in `crates/desk-vm` and
-`crates/desk-plugin-host`. Design: `docs/ko/desk-structure.md`, section "결정" (decisions).
+`crates/desk-app-host`. Design: `docs/ko/desk-structure.md`, section "결정" (decisions).

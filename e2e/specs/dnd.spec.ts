@@ -1,6 +1,6 @@
 // Drag and drop through the compositor (#56, ADR 0119's broker in Rust): the desk runs in compositor
-// mode with the drag fixture (e2e/fixtures/plugin-e2e-drag, a row that drags desk text) and the input
-// fixture (a zone that takes desk text and paths). A drag from one plugin's surface to the other's
+// mode with the drag fixture (e2e/fixtures/app-e2e-drag, a row that drags desk text) and the input
+// fixture (a zone that takes desk text and paths). A drag from one app's surface to the other's
 // lands its text and tells the source how it ended; files from the OS land on the zone under the
 // pointer as desk paths. The events are winit's, fed to the compositor window's own input entry
 // (support/compositor.ts): the screen may be locked.
@@ -29,7 +29,7 @@ const mounted = (host: string) =>
     },
   );
 
-describe("dnd: between two plugins and from the OS through the compositor's broker", () => {
+describe("dnd: between two apps and from the OS through the compositor's broker", () => {
   before(async () => {
     await shellReady();
     await mounted(INPUT);
@@ -37,7 +37,7 @@ describe("dnd: between two plugins and from the OS through the compositor's brok
     await feed([{ type: "windowFocused", focused: true }]);
   });
 
-  it("a row dragged from one plugin drops its text on the other's zone, and the source hears how", async () => {
+  it("a row dragged from one app drops its text on the other's zone, and the source hears how", async () => {
     await raise(INPUT, [20, 65]);
     const row = await raise(DRAG, [20, 20]);
     // The zone may have gone under the drag fixture's window: it must still show.

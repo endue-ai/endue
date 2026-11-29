@@ -60,7 +60,7 @@ fn write_home(home: &Path) {
             "model": "claude-opus-5-5", "content": [
                 { "type": "text", "text": "Reading the tree as ADR 0088 says." },
                 { "type": "tool_use", "id": "t1", "name": "Edit",
-                  "input": { "file_path": format!("{cwd}/plugins/explorer/ui/tree.js") } },
+                  "input": { "file_path": format!("{cwd}/apps/explorer/ui/tree.js") } },
                 { "type": "tool_use", "id": "t2", "name": "mcp__ccd_turn__wrap_up", "input": {} } ] } }),
             json!({ "type": "user", "timestamp": at("22"), "cwd": cwd, "message": { "role": "user",
             "content": [{ "type": "tool_result", "tool_use_id": "t1", "content": "ACME-404" }] } }),
@@ -80,7 +80,7 @@ fn write_home(home: &Path) {
             "message": { "role": "user", "content": "Check the icon set" } }),
             json!({ "type": "assistant", "timestamp": at("25"), "cwd": cwd, "message": { "content": [
             { "type": "tool_use", "id": "t3", "name": "Read",
-              "input": { "file_path": format!("{cwd}/plugins/explorer/ui/tree.js") } } ] } }),
+              "input": { "file_path": format!("{cwd}/apps/explorer/ui/tree.js") } } ] } }),
         ],
     );
     let work = format!("{}/work/desk", home.display());
@@ -97,7 +97,7 @@ fn write_home(home: &Path) {
             "text": "Fix the explorer too, see ACME-2001" }] } }),
             json!({ "timestamp": "2026-11-03T09:08:00Z", "type": "response_item", "payload": {
             "type": "custom_tool_call", "name": "exec", "input":
-            "await tools.exec_command({cmd: `apply_patch <<'EOF'\n*** Update File: plugins/explorer/ui/tree.js\nEOF`})" } }),
+            "await tools.exec_command({cmd: `apply_patch <<'EOF'\n*** Update File: apps/explorer/ui/tree.js\nEOF`})" } }),
             json!({ "timestamp": "2026-11-03T09:09:00Z", "type": "response_item", "payload": {
             "type": "function_call_output", "output": "ACME-406" } }),
             json!({ "timestamp": "2026-11-03T09:40:00Z", "type": "response_item", "payload": {
@@ -171,7 +171,7 @@ fn transcripts_become_session_items_with_their_links() {
     assert_eq!(main.repo.as_deref(), Some("~/work/desk"));
     assert_eq!(main.turns, 1);
     assert_eq!(main.mcp.as_deref(), Some(&["ccd_turn".to_owned()][..]));
-    let tree = "~/work/desk/plugins/explorer/ui/tree.js";
+    let tree = "~/work/desk/apps/explorer/ui/tree.js";
     assert!(has(main, AgentLinkKind::File, tree, AgentLinkRel::Edited));
     assert!(has(
         main,

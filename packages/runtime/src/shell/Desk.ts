@@ -1,24 +1,24 @@
 /**
  * The desk shell in two layers. The system layer holds the desk's own controls at fixed places
  * (profile switcher, desktops, agent bar); the mode layer holds what a profile lays out (Eris, the
- * rail, the bottom edge, surfaces) over the runtime (plugin surfaces, the status line). The runtime
+ * rail, the bottom edge, surfaces) over the runtime (app surfaces, the status line). The runtime
  * is the one desk under both: its commands, keymap, settings, theme, profiles and session are the
  * shell's. The centre stays empty. Tab order follows the DOM:
- * profiles → desktops → agent bar → plugin surfaces → Eris → rail → bottom → surfaces → arrange
+ * profiles → desktops → agent bar → app surfaces → Eris → rail → bottom → surfaces → arrange
  * strip. The canvas map is the compositor's (#54).
  */
 import type { BridgeClient } from "@endue-ai/bridge";
+import type { AppHostOptions } from "../apps";
 import type { ShellBridge } from "../bridge/types";
 import { type Clock, realClock } from "../clock";
 import { type ErisHandle, mountEris } from "../eris/Eris";
 import { detectPlatform, type Platform } from "../input";
 import type { SurfacePages } from "../pages/types";
-import type { PluginHostOptions } from "../plugins";
 import { followLanguage, osLanguage } from "../policies/language";
 import { installProposals } from "../propose/install";
 import { createRuntime, type Runtime } from "../runtime";
 import type { StartInfo } from "../start";
-import { pluginWindows } from "../surface/host";
+import { appWindows } from "../surface/host";
 import { wakePlaced } from "../surface/placed";
 import { mountSurfaces } from "../surface/Surface";
 import { windowDocs } from "../surface/window-docs";
@@ -50,16 +50,16 @@ import { mountRail } from "./Rail";
 import { byRole } from "./roles";
 import { type DeskState, emptyState, Store } from "./state";
 import { Ticker } from "./ticker";
-import { isFollowing, showPlugin, takeAndFollow } from "./windows";
+import { isFollowing, showApp, takeAndFollow } from "./windows";
 
 export interface DeskOptions {
   root: HTMLElement;
   /** What the shell itself needs from the host: audio, the brain's voice, the agent directory. */
   bridge: ShellBridge;
-  /** The core, as the runtime reaches it: commands, plugins, init.yaml, the store. */
+  /** The core, as the runtime reaches it: commands, apps, init.yaml, the store. */
   core: BridgeClient;
-  /** Where plugin files are served from; the runtime mounts the enabled UI plugins (the palette). */
-  plugins: PluginHostOptions;
+  /** Where app files are served from; the runtime mounts the enabled UI apps (the palette). */
+  apps: AppHostOptions;
   /** Native hosts may pick a file; cancellation leaves the desk unchanged. */
   pickFile?: () => Promise<string | null>;
   /** The host's name for a file, links followed and home as `~`, so one file is one buffer. */
@@ -87,7 +87,7 @@ export interface DeskOptions {
    */
   windowManager?: WindowManagerHost;
   /**
-   * How the runtime reaches each plugin surface's page: in the app a browser of its own the
+   * How the runtime reaches each app surface's page: in the app a browser of its own the
    * compositor draws (`remotePages`, ADR 0160); without it, frames of this page.
    */
   pages?: SurfacePages;
@@ -103,7 +103,7 @@ export interface Desk {
   ticker: Ticker;
   eris: ErisHandle;
   runtime: Runtime;
-  /** Resolves once the plugins, the profile, the saved session and the agent directory are in. */
+  /** Resolves once the apps, the profile, the saved session and the agent directory are in. */
   ready: Promise<void>;
   /** Read the agent directory again. */
   refresh(): Promise<void>;
@@ -129,11 +129,11 @@ export function mountDesk(options: DeskOptions): Desk {
     setState: () => undefined,
   };
   const wm = options.windowManager ?? noWindowManager();
-  const windows = pluginWindows(
+  const windows = appWindows(
     store,
     () => wm,
     // Not while the page follows a desk it was told: that asks the window manager for nothing.
-    (id) => (isFollowing(ctx) ? undefined : showPlugin(ctx, id)),
+    (id) => (isFollowing(ctx) ? undefined : showApp(ctx, id)),
   );
   // The runtime is created below; nothing reads it before then.
   const ctx: ShellCtx = {
@@ -159,6 +159,7 @@ export function mountDesk(options: DeskOptions): Desk {
       fail: (text, reason) => pending.fail?.(text, reason),
       setState: (s) => pending.setState(s),
       talk: () => pending.talk?.(),
+      turn: (line, about) => pending.turn?.(line, about),
     },
   };
 
@@ -182,7 +183,7 @@ export function mountDesk(options: DeskOptions): Desk {
     clock,
     platform,
     language: system,
-    plugins: options.plugins,
+    apps: options.apps,
     pickFile: options.pickFile,
     ...(options.realPath ? { realPath: options.realPath } : {}),
     onSurfaceShown: options.onSurfaceShown,
@@ -190,7 +191,7 @@ export function mountDesk(options: DeskOptions): Desk {
     ...(options.relaunch ? { relaunch: options.relaunch } : {}),
     themeRoot: doc.documentElement,
     views: paneViews(ctx),
-    // One window manager: the plugins' centre and floating surfaces are the shell's windows.
+    // One window manager: the apps' centre and floating surfaces are the shell's windows.
     windows,
     ...(options.pages ? { pages: options.pages } : {}),
   });
@@ -203,6 +204,7 @@ export function mountDesk(options: DeskOptions): Desk {
   pending.say = eris.say;
   pending.fail = eris.fail;
   pending.talk = eris.talk;
+  pending.turn = eris.turn;
   pending.setState = eris.setState;
   parts.push(mountPan(root, ctx));
   // Cmd+drag on the empty desk: Pan, Arrange, Ask Eris or Select (ADR 0296).
@@ -222,7 +224,7 @@ export function mountDesk(options: DeskOptions): Desk {
   parts.push(followLanguage(runtime.settings, system, (lang) => store.set({ lang })));
 
   const restored = keepShell(ctx);
-  // A plugin that started asleep (ADR 0070) wakes when a window of the desktop in front places it.
+  // An app that started asleep (ADR 0070) wakes when a window of the desktop in front places it.
   const placed = wakePlaced(ctx);
   const offs = [
     defineCommands(ctx),
@@ -259,7 +261,7 @@ export function mountDesk(options: DeskOptions): Desk {
   ];
 
   // The local agents come in at once and on their own: reading their sessions never holds the
-  // desk's start, and the start never holds them (a saved file whose plugin waits on a permission
+  // desk's start, and the start never holds them (a saved file whose app waits on a permission
   // prompt holds the session's restore). refresh reads them again with the agent directory. The
   // person's endue agents and spaces never hold the start either: endue AI may be slow to answer.
   void loadLocalAgents(ctx);
@@ -273,7 +275,7 @@ export function mountDesk(options: DeskOptions): Desk {
     (status) => store.set({ brain: status }),
     () => undefined,
   );
-  const ready = (runtime.plugins?.ready ?? runtime.ready)
+  const ready = (runtime.apps?.ready ?? runtime.ready)
     .then(() => restored.done())
     .then(() => placed.now())
     .then(() => timed("agent directory", refresh))

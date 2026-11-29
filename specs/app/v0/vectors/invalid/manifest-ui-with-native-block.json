@@ -1,0 +1,15 @@
+{
+  "target": "AppManifest",
+  "description": "only a native app has a native block",
+  "instance": {
+    "id": "example.hello-ui",
+    "version": "0.1.0",
+    "kind": "ui",
+    "entry": "ui/index.html",
+    "native": {
+      "binaries": {
+        "macos-aarch64": "bin/app"
+      }
+    }
+  }
+}

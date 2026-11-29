@@ -255,51 +255,51 @@ fn cmd_run_reports_a_failed_command() {
 }
 
 #[test]
-fn plugin_and_perm_commands_send_their_manage_scopes() {
+fn app_and_perm_commands_send_their_manage_scopes() {
     let server = Server::start(|r| {
         let result = match r["method"].as_str().unwrap() {
-            "plugin.list" => json!({ "plugins": [
+            "app.list" => json!({ "apps": [
                 { "id": "desk.sidebar", "status": "ready", "enabled": true, "builtIn": true, "revision": 1 },
                 { "id": "example.broken", "status": "failed", "enabled": false, "builtIn": false,
                   "revision": 0, "error": "no entry" },
             ] }),
             "perm.list" => json!({ "grants": [
-                { "caller": "cli", "grant": { "grantId": "g3", "permission": { "permission": "plugin:manage" },
+                { "caller": "cli", "grant": { "grantId": "g3", "permission": { "permission": "app:manage" },
                   "duration": "session", "grantedAt": "2026-10-30T00:00:00Z" } },
             ] }),
-            "plugin.setEnabled" => json!({ "plugin": {
-                "id": r["params"]["plugin"], "status": "ready", "enabled": r["params"]["enabled"],
+            "app.setEnabled" => json!({ "app": {
+                "id": r["params"]["app"], "status": "ready", "enabled": r["params"]["enabled"],
                 "builtIn": false, "revision": 1
             } }),
             _ => json!({}),
         };
         vec![ok(r, result)]
     });
-    let plugin_manage = json!({ "permission": "plugin:manage" });
+    let app_manage = json!({ "permission": "app:manage" });
     let perm_manage = json!({ "permission": "perm:manage" });
 
-    let out = server.desk(&["plugin", "disable", "x"]);
+    let out = server.desk(&["app", "disable", "x"]);
     assert_eq!(
         (out.status.code(), stdout(&out).as_str()),
         (Some(0), "ok\n")
     );
-    assert_eq!(server.last()["method"], "plugin.setEnabled");
+    assert_eq!(server.last()["method"], "app.setEnabled");
     assert_eq!(
         server.last()["params"],
-        json!({ "plugin": "x", "enabled": false, "scope": plugin_manage })
+        json!({ "app": "x", "enabled": false, "scope": app_manage })
     );
 
-    let out = server.desk(&["plugin", "enable", "x"]);
+    let out = server.desk(&["app", "enable", "x"]);
     assert_eq!(
         (out.status.code(), stdout(&out).as_str()),
         (Some(0), "ok\n")
     );
     assert_eq!(server.last()["params"]["enabled"], true);
 
-    let out = server.desk(&["plugin", "list"]);
+    let out = server.desk(&["app", "list"]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
-    assert_eq!(server.last()["method"], "plugin.list");
-    assert_eq!(server.last()["params"], json!({ "scope": plugin_manage }));
+    assert_eq!(server.last()["method"], "app.list");
+    assert_eq!(server.last()["params"], json!({ "scope": app_manage }));
     assert_eq!(
         stdout(&out),
         "desk.sidebar\tready\tenabled\nexample.broken\tfailed\tdisabled\n"
@@ -309,10 +309,7 @@ fn plugin_and_perm_commands_send_their_manage_scopes() {
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert_eq!(server.last()["method"], "perm.list");
     assert_eq!(server.last()["params"], json!({ "scope": perm_manage }));
-    assert_eq!(
-        stdout(&out),
-        "g3\tcli\t{\"permission\":\"plugin:manage\"}\n"
-    );
+    assert_eq!(stdout(&out), "g3\tcli\t{\"permission\":\"app:manage\"}\n");
 
     let out = server.desk(&["perm", "revoke", "g3"]);
     assert_eq!(
@@ -374,7 +371,7 @@ fn desk_update_check_waits_for_the_check_to_end() {
         vec![
             ok(r, status("checking", json!({}))),
             changed(status("checking", json!({}))),
-            json!({ "event": "plugin.changed", "data": { "plugin": "example.notes", "change": "enabled", "revision": 2 } }).to_string(),
+            json!({ "event": "app.changed", "data": { "app": "example.notes", "change": "enabled", "revision": 2 } }).to_string(),
             changed(status("up-to-date", json!({ "checkedAt": "2026-11-20T09:14:02Z" }))),
         ]
     });
@@ -434,8 +431,8 @@ fn new_usage_errors_exit_2() {
         &["cmd", "run", "x", "--args", "not json"],
         &["cmd", "run", "x", "--args"],
         &["cmd", "list", "more"],
-        &["plugin", "enable"],
-        &["plugin", "list", "x"],
+        &["app", "enable"],
+        &["app", "list", "x"],
         &["perm", "revoke"],
         &["perm"],
         &["ping", "x"],

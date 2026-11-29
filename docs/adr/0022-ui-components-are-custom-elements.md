@@ -8,20 +8,20 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-Plugin pages run in sandboxed frames and pick their own UI technology (ADR 0010, ADR 0012). They still
+App pages run in sandboxed frames and pick their own UI technology (ADR 0010, ADR 0012). They still
 need buttons, fields, lists, dialogs, menus and toasts that look like Desk and follow its theme, which
-the `desk.theme` policy plugin changes at run time by redefining the `--desk-*` custom properties. ADR
+the `desk.theme` policy app changes at run time by redefining the `--desk-*` custom properties. ADR
 0010 kept React as the choice for `packages/ui` components. Shipping React components would make
-every plugin that wants a native-looking control load React, and would leave plugins written in plain
-JavaScript (all of `plugins/` and `examples/` today) with nothing to import. What should `packages/ui`
+every app that wants a native-looking control load React, and would leave apps written in plain
+JavaScript (all of `apps/` and `examples/` today) with nothing to import. What should `packages/ui`
 ship, and how do its components follow the theme?
 
 ## Decision Drivers
 
-* A plugin page imports the components through an import map, with no build step and no framework
+* An app page imports the components through an import map, with no build step and no framework
 * Any theme restyles the components without code changes, and a theme switch needs no re-render
-* Keyboard use, roles, labels and contrast are the components' job, not each plugin's
-* Small: every plugin frame pays for what it imports
+* Keyboard use, roles, labels and contrast are the components' job, not each app's
+* Small: every app frame pays for what it imports
 
 ## Considered Options
 
@@ -41,11 +41,11 @@ stands.
 
 ### Consequences
 
-* Good, because a plugin needs one import (`dist/ui.js`, an ES module like `dist/plugin-sdk.js`) and
-  `tokens.css`, and React plugins can still use the elements as they are.
+* Good, because an app needs one import (`dist/ui.js`, an ES module like `dist/app-sdk.js`) and
+  `tokens.css`, and React apps can still use the elements as they are.
 * Good, because the shadow CSS names no colour of its own; unit tests check that, and that text
   reaches 4.5:1 under the default tokens.
-* Bad, because the elements' tag names and events are hard to rename once plugins use them.
+* Bad, because the elements' tag names and events are hard to rename once apps use them.
 * Bad, because there is no DOM in the unit tests (no jsdom or happy-dom dependency): they run on a
   small DOM fake in the package, and the demo page is checked by people in a browser.
 * Bad, because a page that forgets `tokens.css` gets unstyled colours: the elements carry no fallback

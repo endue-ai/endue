@@ -1,6 +1,6 @@
 //! The conflict resolver (ADR 0118, `sequences/conflicts.ts`): every binding of every layer goes in;
 //! out come the bindings in force and every conflict, so no binding is dropped without a word.
-//! Precedence is personal > plugin > core default, and within a layer the later binding wins. Two
+//! Precedence is personal > app > core default, and within a layer the later binding wins. Two
 //! bindings conflict when they have the same sequence (a duplicate) or one is a prefix of the other
 //! (shadowing). A reserved chord is reported too. `"command": ""` takes a sequence away from lower
 //! layers; that is intended, not a conflict.
@@ -27,7 +27,7 @@ pub struct KeySource {
     pub label: Option<String>,
 }
 
-/// A binding as a layer has it, with the plugin (or `desk`, or `person`) it comes from: the
+/// A binding as a layer has it, with the app (or `desk`, or `person`) it comes from: the
 /// runtime's `KeyEntry`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct KeyEntry {
@@ -45,16 +45,16 @@ pub struct KeyEntry {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum KeyLayer {
     Default,
-    Plugin,
+    App,
     Personal,
 }
 
-/// The layer of an owner: the person's, the desk's own defaults, or a plugin's.
+/// The layer of an owner: the person's, the desk's own defaults, or an app's.
 pub fn layer_of(owner: &str) -> KeyLayer {
     match owner {
         "person" => KeyLayer::Personal,
         "desk" => KeyLayer::Default,
-        _ => KeyLayer::Plugin,
+        _ => KeyLayer::App,
     }
 }
 

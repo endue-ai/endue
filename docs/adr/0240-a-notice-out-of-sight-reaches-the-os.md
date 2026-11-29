@@ -17,7 +17,7 @@ and owns the OS? And what does a click on one do? (#306)
 
 ## Decision Drivers
 
-* Every notice counts: a plugin's `ui.notified` and the runtime's own (an update's Restart), which
+* Every notice counts: an app's `ui.notified` and the runtime's own (an update's Restart), which
   never leave the page
 * Do not disturb and its allowed levels apply as they do in the desk
 * Never twice: not a notice the island already shows
@@ -36,11 +36,11 @@ Chosen option: "the page decides which, the shell decides when", because only th
 runtime's own notices and desk.notify's rules, and only the shell knows at the moment of posting
 whether the desk is in front and whether the island shows.
 
-* **The page** (`apps/desk/src/system-notices.ts`) hears every notice that shows (`notices.onShown`:
+* **The page** (`desktop/desk/src/system-notices.ts`) hears every notice that shows (`notices.onShown`:
   not one do not disturb holds back) and, unless `desk.notify.system` is `never`, sends it with its
   title, body, first action's label, `when` (`background`, the default, or `always`) and whether it
   came as `ui.notified` (`island`).
-* **The shell** (`apps/desk/shell/src/system_notices.rs`) posts it unless `when` is `background` and
+* **The shell** (`desktop/desk/shell/src/system_notices.rs`) posts it unless `when` is `background` and
   the desk is in front, or it came as `ui.notified` and the island is on screen. The notifier is made
   on the first post; the first post that needs it asks the OS, on a thread of its own, and a refusal
   is never asked again (desk-sys's rule).
@@ -61,5 +61,5 @@ whether the desk is in front and whether the island shows.
 
 ## More Information
 
-Issue #306; ADR 0204 (the island); ADR 0113 (a plugin's notice opens what it is about);
-`plugins/notify/README.md` (`desk.notify.system`).
+Issue #306; ADR 0204 (the island); ADR 0113 (an app's notice opens what it is about);
+`apps/notify/README.md` (`desk.notify.system`).

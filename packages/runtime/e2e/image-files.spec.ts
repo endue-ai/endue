@@ -30,7 +30,7 @@ async function shown(page: Page, name: string, key = "endue.images") {
 }
 test.beforeEach(async ({ page }) => {
   await openShell(page, "?files=1&lang=en");
-  await page.evaluate(() => window.__shell.desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
 });
 test("renders JPEG and PNG through the actual image viewer", async ({ page }) => {
   await run(page, "desk.files.open", { path: "~/Documents/photo.jpg" });
@@ -41,7 +41,7 @@ test("renders JPEG and PNG through the actual image viewer", async ({ page }) =>
 test("a tree click opens Images from off, and opens it again after its window closes", async ({
   page,
 }) => {
-  await run(page, "desk.plugins.open", { plugin: "endue.explorer" });
+  await run(page, "desk.apps.open", { app: "endue.explorer" });
   await expect(viewer(page)).toHaveCount(0);
   await explorer(page)
     .getByRole("treeitem", { name: /photo.jpg/ })

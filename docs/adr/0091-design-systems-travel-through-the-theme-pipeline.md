@@ -8,7 +8,7 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-ADR 0090 makes design systems plugins of kind `design-system` that people save, export, import and get
+ADR 0090 makes design systems apps of kind `design-system` that people save, export, import and get
 from others. Themes already have all of that: a user folder the core watches (ADR 0058), `theme.save`,
 `theme.import`, `theme.export` and `theme.remove` under `theme:manage`, a one-file bundle, markets with
 sha256-checked downloads (ADR 0060), CLI commands and the checks behind them. Do design systems get a
@@ -16,7 +16,7 @@ second pipeline, or share this one?
 
 ## Decision Drivers
 
-* One way to land a look package on disk: checked as a plugin folder before it is put in place
+* One way to land a look package on disk: checked as an app folder before it is put in place
 * Few new bridge methods, permissions and settings: each is a public contract
 * People and agents already hold `theme:manage` for the desk's look
 * The kinds must stay apart where it matters: a theme is never chosen as a design system
@@ -28,7 +28,7 @@ second pipeline, or share this one?
 
 ## Decision Outcome
 
-Chosen option: "share the pipeline", because the work is the same (validate a data-only plugin folder,
+Chosen option: "share the pipeline", because the work is the same (validate a data-only app folder,
 put it in place, watch it, bundle it, download it) and a second copy would drift.
 
 * `theme.save` and `theme.import` accept a manifest of kind `theme` or `design-system`; `theme.export`
@@ -52,5 +52,5 @@ put it in place, watch it, bundle it, download it) and a second copy would drift
 
 ## More Information
 
-`specs/bridge/v0/theme.schema.json`, `specs/plugin/v0/theme.schema.json` (ThemeBundle),
-`specs/plugin/v0/theme-index.schema.json`, ADR 0058, ADR 0060, ADR 0090.
+`specs/bridge/v0/theme.schema.json`, `specs/app/v0/theme.schema.json` (ThemeBundle),
+`specs/app/v0/theme-index.schema.json`, ADR 0058, ADR 0060, ADR 0090.

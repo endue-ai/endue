@@ -1,4 +1,4 @@
-// A plugin frame's reload waits for its answer to a ping (`reload.ts`): the model alone, on a fake
+// An app frame's reload waits for its answer to a ping (`reload.ts`): the model alone, on a fake
 // desk window and manual timers. The runtime with it is `reload-desk.test.ts`.
 import { describe, expect, it } from "vitest";
 import type { FrameTimers } from "./policy";

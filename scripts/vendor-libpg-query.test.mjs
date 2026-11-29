@@ -1,4 +1,4 @@
-// The database plugin's vendored SQL parser (ADR 0283) against what VERSIONS records: every file's
+// The database app's vendored SQL parser (ADR 0283) against what VERSIONS records: every file's
 // SHA-256, the pinned tarball and libpg_query commit, the three licences, and the glue's two edits.
 // Updating is: change the pins, run `node scripts/vendor-libpg-query.mjs`, commit.
 import assert from "node:assert/strict";
@@ -22,7 +22,7 @@ import { sha256 } from "./vendor-sheetjs.mjs";
 const text = (/** @type {Uint8Array | undefined} */ bytes) => new TextDecoder().decode(bytes);
 
 describe("vendor-libpg-query", () => {
-  it("the committed copy in plugins/database/ui/vendor matches the hashes VERSIONS records", () => {
+  it("the committed copy in apps/database/ui/vendor matches the hashes VERSIONS records", () => {
     const files = committed();
     assert.deepEqual(Object.keys(files).sort(), [...NAMES, "VERSIONS"].sort());
     const versionsText = text(files.VERSIONS);

@@ -3,7 +3,7 @@
 // killed before ready leaves "starting" behind; the spec leaves it so by writing the record back as the
 // app wrote it at start, then relaunches (browser.reloadSession() quits the app and starts it again
 // with the same HOME). Two such starts in a row make the third one safe mode: only the desk.* policy
-// plugins run, the system layer shows the badge, and a notice names the plugins that were on.
+// apps run, the system layer shows the badge, and a notice names the apps that were on.
 import { $, browser, expect } from "@wdio/globals";
 import { appLog, dataFile, expectSurface, MODE, SYSTEM, writeDataFile } from "../support/desk";
 
@@ -11,7 +11,7 @@ const HELLO = "e2e.hello";
 const BADGE = `${SYSTEM} .safe-badge`;
 
 type LastStart = { at?: string; pid?: number; phase?: string; failed?: number };
-type Plugins = { enabled?: Record<string, boolean> };
+type Apps = { enabled?: Record<string, boolean> };
 const last = () => dataFile("last-start.json") as LastStart | undefined;
 
 /** The shell is in and this start reached its ready line (the status line may carry a notice). */
@@ -33,7 +33,7 @@ describe("safe mode: a crash loop counted across relaunches", () => {
     await started();
     expect(last()?.failed).toBe(0);
     await expectSurface(HELLO);
-    const flags = JSON.stringify(dataFile("plugins.json") ?? null);
+    const flags = JSON.stringify(dataFile("apps.json") ?? null);
 
     neverReady();
     await browser.reloadSession();
@@ -49,13 +49,13 @@ describe("safe mode: a crash loop counted across relaunches", () => {
     await expect($(BADGE)).toBeDisplayed();
     await expect($(`${BADGE} [data-key="start-normally"]`)).toBeDisplayed();
     await expectSurface(HELLO, false);
-    // The notice names the plugins that were on; the status line may clip it, so read its text.
+    // The notice names the apps that were on; the status line may clip it, so read its text.
     await expect($(`${MODE} footer.desk-status`)).toHaveElementProperty(
       "textContent",
       expect.stringContaining(HELLO),
     );
-    expect(JSON.stringify(dataFile("plugins.json") ?? null)).toBe(flags);
-    expect((dataFile("plugins.json") as Plugins | undefined)?.enabled?.[HELLO]).not.toBe(false);
+    expect(JSON.stringify(dataFile("apps.json") ?? null)).toBe(flags);
+    expect((dataFile("apps.json") as Apps | undefined)?.enabled?.[HELLO]).not.toBe(false);
     expect(appLog().some((line) => line.includes("safe mode (CrashLoop)"))).toBe(true);
   });
 

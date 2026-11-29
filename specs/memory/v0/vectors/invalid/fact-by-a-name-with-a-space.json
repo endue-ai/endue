@@ -1,6 +1,6 @@
 {
   "target": "MemoryFact",
-  "description": "the writer is person, eris, a plugin id or agent:<id>",
+  "description": "the writer is person, eris, an app id or agent:<id>",
   "instance": {
     "kind": "fact",
     "id": "fact_01jc8x2k9m4n",

@@ -1,7 +1,7 @@
 /**
  * The conflict resolver (ADR 0118). Every binding of every layer goes in; out come the bindings in
  * force and every conflict, so no binding is ever dropped without a word. Precedence is personal >
- * plugin > core default, and within a layer the later binding wins. Two bindings conflict when they
+ * app > core default, and within a layer the later binding wins. Two bindings conflict when they
  * have the same sequence (a duplicate) or one is a prefix of the other (shadowing: Mod+K bound to a
  * command while Mod+K Mod+S is bound too; a key cannot both run and wait). A reserved chord is
  * reported too (`reserved.ts`). `"command": ""` takes a sequence away from lower layers; that is
@@ -12,7 +12,7 @@ import type { Platform } from "./chord";
 import { canonicalSequence, chordsOf, isPrefix } from "./parse";
 import { type Reserved, reservedChords, reservedIn } from "./reserved";
 
-export type KeyLayer = "default" | "plugin" | "personal";
+export type KeyLayer = "default" | "app" | "personal";
 
 /** Where a binding is written, so people can find it. */
 export interface KeySource {
@@ -25,7 +25,7 @@ export interface KeySource {
   label?: string;
 }
 
-/** A binding as a layer has it, with the plugin (or "desk", or "person") it comes from. */
+/** A binding as a layer has it, with the app (or "desk", or "person") it comes from. */
 export type KeyEntry = KeyBinding & { owner: string; source?: KeySource };
 
 export interface Resolved {
@@ -65,12 +65,12 @@ export interface Resolution {
   removed: Resolved[];
 }
 
-const LEVEL: Record<KeyLayer, number> = { default: 0, plugin: 1, personal: 2 };
+const LEVEL: Record<KeyLayer, number> = { default: 0, app: 1, personal: 2 };
 
-/** The layer of an owner: the person's, the desk's own defaults, or a plugin's. */
+/** The layer of an owner: the person's, the desk's own defaults, or an app's. */
 export function layerOf(owner: string): KeyLayer {
   if (owner === "person") return "personal";
-  return owner === "desk" ? "default" : "plugin";
+  return owner === "desk" ? "default" : "app";
 }
 
 const rank = (a: Resolved) => LEVEL[a.layer] * 1e6 + a.index;

@@ -13,7 +13,7 @@
 }
 .layer-system .shortcuts::-webkit-scrollbar { display: none; }
 
-/* A shortcut without an icon of its own (a community plugin's, most commands'): its name's first
+/* A shortcut without an icon of its own (a community app's, most commands'): its name's first
    letter in a rounded square drawn as the line icons are, a 2 px stroke in the text's colour. */
 .shortcut-letter {
   display: grid;
@@ -34,7 +34,7 @@
   border-radius: calc(var(--desk-radius-sm) + 1px);
   font-size: calc(var(--desk-text-2xs) - 2px);
 }
-/* A plugin no longer installed, a command no plugin answers now: there, faint, and its menu still
+/* An app no longer installed, a command no app answers now: there, faint, and its menu still
    takes it off. */
 .shortcuts .shortcut[data-missing] { opacity: 0.45; }
 .shortcuts .shortcuts-add { color: var(--desk-text-muted); }

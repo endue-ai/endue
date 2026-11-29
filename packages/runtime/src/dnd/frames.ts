@@ -1,4 +1,4 @@
-// Where plugin frames sit on the desk's page, for the drag broker: which frame is on top at a point,
+// Where app frames sit on the desk's page, for the drag broker: which frame is on top at a point,
 // and points between the page and a frame (its border and any scale the shell applies included).
 import type { Point } from "./types";
 
@@ -17,7 +17,7 @@ export function frameGeometry(
   frame: (id: string) => Window | null,
   mounted: () => string[],
 ) {
-  const pluginOf = (element: Element) => {
+  const appOf = (element: Element) => {
     if (element.tagName !== "IFRAME") return undefined;
     const win = (element as HTMLIFrameElement).contentWindow;
     return win ? mounted().find((id) => frame(id) === win) : undefined;
@@ -38,11 +38,11 @@ export function frameGeometry(
     return { x: box.left + element.clientLeft * sx, y: box.top + element.clientTop * sy, sx, sy };
   };
   return {
-    /** The plugin whose frame is the topmost thing at the point; desk chrome above it hides it. */
-    pluginAt(x: number, y: number): string | undefined {
+    /** The app whose frame is the topmost thing at the point; desk chrome above it hides it. */
+    appAt(x: number, y: number): string | undefined {
       for (const element of doc.elementsFromPoint(x, y)) {
         if (element.closest(`[${LAYER_ATTRIBUTE}]`)) continue;
-        return pluginOf(element);
+        return appOf(element);
       }
       return undefined;
     },

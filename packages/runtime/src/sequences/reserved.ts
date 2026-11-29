@@ -51,7 +51,7 @@ export function reservedChords(platform: Platform): Reserved[] {
   const os = platform === "mac" ? "macOS" : "Windows and Linux";
   return [
     ...(platform === "mac" ? MAC : OTHER).map(([chord, does]) => ({ chord, by: os, does })),
-    // apps/desk registers CommandOrControl+Shift+Space system-wide to open the palette.
+    // desktop/desk registers CommandOrControl+Shift+Space system-wide to open the palette.
     {
       chord: platform === "mac" ? "Meta+Shift+Space" : "Control+Shift+Space",
       by: "the desk",

@@ -1,6 +1,6 @@
 // The market as the views page answers it (ADR 0107): this repository's market/views entries from the
-// endue index, a view and a code plugin from another market (not verified), and an installed theme.
-// plugin.install and plugin.remove change the state the next market.list answers. Never shipped.
+// endue index, a view and a code app from another market (not verified), and an installed theme.
+// app.install and app.remove change the state the next market.list answers. Never shipped.
 import type { MarketListing, StubHandlers } from "@endue-ai/bridge";
 import views from "../../../../market/views/index.json";
 
@@ -15,7 +15,7 @@ export function marketHandlers(): StubHandlers {
     version: "1.0.0",
     publisher: "Acme",
     license: "Apache-2.0",
-    url: "https://market.acme.test/x.desk-plugin",
+    url: "https://market.acme.test/x.desk-app",
     sha256: "0".repeat(64),
     size: 1000,
     ...more,
@@ -46,7 +46,7 @@ export function marketHandlers(): StubHandlers {
       market: ACME,
       entry: entry({
         id: "acme.tracker",
-        kind: "plugin",
+        kind: "app",
         name: "Acme Tracker",
         description: "Tickets from Acme Tracker as tasks, with commands to move them.",
         permissions: [fetch],
@@ -72,14 +72,14 @@ export function marketHandlers(): StubHandlers {
   ];
   return {
     "market.list": () => ({ entries: structuredClone(listings), problems: [] }),
-    "plugin.install": ({ id }) => {
+    "app.install": ({ id }) => {
       const found = listings.find((l) => l.entry.id === id);
       if (found)
         Object.assign(found, { state: "installed", installed: found.entry.version, added: [] });
-      return { plugin: { id, status: "ready", enabled: true, builtIn: false, revision: 1 } };
+      return { app: { id, status: "ready", enabled: true, builtIn: false, revision: 1 } };
     },
-    "plugin.remove": ({ plugin }) => {
-      const found = listings.find((l) => l.entry.id === plugin);
+    "app.remove": ({ app }) => {
+      const found = listings.find((l) => l.entry.id === app);
       if (found) Object.assign(found, { state: "available", installed: undefined });
       return {};
     },

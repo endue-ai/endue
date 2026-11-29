@@ -35,7 +35,7 @@ The run tool reads the indexed run items with an optional state filter and retur
 
 Manifest aliases publish their command metadata. An alias forwards the agent's identity so the
 target checks the same scope and approval. Preset arguments take precedence for agent calls.
-Eligible built-in aliases remain discoverable while their autoload plugin is dormant.
+Eligible built-in aliases remain discoverable while their autoload app is dormant.
 
 ### Consequences
 
@@ -46,4 +46,4 @@ Eligible built-in aliases remain discoverable while their autoload plugin is dor
 ## More Information
 
 - [Issue #726](https://github.com/endue-ai/endue/issues/726)
-- [ADR 0371](0371-autoload-plugins-declare-their-agent-tools-before-they-run.md)
+- [ADR 0371](0371-autoload-apps-declare-their-agent-tools-before-they-run.md)

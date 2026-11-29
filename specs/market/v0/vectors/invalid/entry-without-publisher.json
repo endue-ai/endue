@@ -3,13 +3,13 @@
   "description": "an entry without its publisher",
   "instance": {
     "id": "acme.tracker",
-    "kind": "plugin",
+    "kind": "app",
     "name": "Tracker",
     "version": "2.1.0",
     "description": "Tickets from Acme Tracker as tasks, with commands to move them.",
     "license": "Apache-2.0",
     "tags": ["tasks"],
-    "url": "https://market.acme.test/tracker-2.1.0.desk-plugin",
+    "url": "https://market.acme.test/tracker-2.1.0.desk-app",
     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
     "size": 48211,
     "permissions": [

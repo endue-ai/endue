@@ -1,0 +1,178 @@
+import { BridgeClient, browserStub, type StubHandlers } from "@endue-ai/bridge";
+import { describe, expect, test } from "vitest";
+import { studioShell } from "./shell-studio";
+
+const STUDIO = { permission: "studio:manage" };
+
+function setup(handlers: StubHandlers = {}) {
+  const stub = browserStub(handlers);
+  const client = new BridgeClient({
+    name: "test",
+    call: (request, caller) => stub.call(request, caller),
+    onEvent: (listener) => stub.onEvent(listener),
+  });
+  const calls = () => stub.calls.map(({ method, params }) => ({ method, params }));
+  return { studio: studioShell(client), calls };
+}
+
+const at = "2026-11-01T09:00:00Z";
+
+describe("studio for the shell (ADR 0129)", () => {
+  test("every read goes to studio.* under studio:manage", async () => {
+    const { studio, calls } = setup({
+      "studio.agents.list": () => ({
+        agents: [
+          {
+            id: "ag_1",
+            slug: "miso",
+            name: "Miso",
+            status: "active",
+            createdAt: at,
+            updatedAt: at,
+          },
+        ],
+      }),
+      "studio.conversations.list": () => ({ conversations: [], total: 0, hasMore: false }),
+      "studio.agents.picture": ({ agentId }) => ({
+        agentId,
+        picture: "data:image/png;base64,AAAA",
+        source: "photo",
+      }),
+      "studio.spaces.list": () => ({
+        spaces: [
+          {
+            id: "sp_1",
+            key: "launch",
+            name: "Launch",
+            status: "active",
+            createdAt: at,
+            updatedAt: at,
+          },
+        ],
+      }),
+      "studio.spaces.get": ({ spaceId }) => ({
+        space: {
+          id: spaceId,
+          key: "launch",
+          name: "Launch",
+          status: "active",
+          createdAt: at,
+          updatedAt: at,
+        },
+        agents: [],
+        work: [],
+        results: [],
+        rooms: [],
+        problems: [],
+      }),
+    });
+    expect((await studio.agents()).map((a) => a.name)).toEqual(["Miso"]);
+    expect(await studio.conversations()).toEqual([]);
+    // An agent's face comes from the core as a data: URL (ADR 0232).
+    expect((await studio.picture?.("ag_1"))?.picture).toBe("data:image/png;base64,AAAA");
+    expect((await studio.spaces()).map((s) => s.id)).toEqual(["sp_1"]);
+    expect((await studio.space("sp_1")).space.name).toBe("Launch");
+    expect(calls()).toEqual([
+      { method: "studio.agents.list", params: { scope: STUDIO } },
+      { method: "studio.conversations.list", params: { limit: 50, scope: STUDIO } },
+      { method: "studio.agents.picture", params: { agentId: "ag_1", scope: STUDIO } },
+      { method: "studio.spaces.list", params: { scope: STUDIO } },
+      { method: "studio.spaces.get", params: { spaceId: "sp_1", scope: STUDIO } },
+    ]);
+  });
+
+  test("only endue.ai's https pages open, through shell.open", async () => {
+    const { studio, calls } = setup({ "shell.open": () => ({ opened: true }) });
+    await studio.open("https://endue.ai/spaces/sp_1");
+    await expect(studio.open("https://elsewhere.example/x")).rejects.toThrow(/endue.ai/);
+    await expect(studio.open("https://endue.ai.example/x")).rejects.toThrow(/endue.ai/);
+    expect(calls()).toEqual([
+      {
+        method: "shell.open",
+        params: {
+          target: "https://endue.ai/spaces/sp_1",
+          scope: { permission: "shell:open", schemes: ["https"] },
+        },
+      },
+    ]);
+  });
+
+  test("an agent's conversation goes to studio.* and hears only its runs (ADR 0411)", async () => {
+    const stub = browserStub({
+      "studio.messages.list": () => ({ messages: [], hasMore: false }),
+      "studio.chat.send": () => ({ conversationId: "cnv_1" }),
+      "studio.chat.stop": () => ({ stopped: true }),
+      "studio.conversations.read": () => ({ previousReadAt: at }),
+    });
+    const client = new BridgeClient({
+      name: "test",
+      call: (request, caller) => stub.call(request, caller),
+      onEvent: (listener) => stub.onEvent(listener),
+    });
+    const thread = studioShell(client).thread;
+    if (!thread) throw new Error("no thread");
+    const heard: string[] = [];
+    const off = thread.onEvent((e) => heard.push(e.kind));
+    await thread.messages("cnv_1", "msg_9");
+    await thread.send({
+      agentId: "ag_1",
+      conversationId: "cnv_1",
+      text: "Hi",
+      messageId: "desk_12345678",
+    });
+    await thread.stop("cnv_1", "run_1");
+    expect(await thread.read("cnv_1")).toBe(at);
+    stub.emit({ event: "studio.chat.event", data: { conversationId: "cnv_1", kind: "started" } });
+    stub.emit({ event: "brain.status", data: { state: "ready" } } as never);
+    off();
+    stub.emit({ event: "studio.chat.event", data: { conversationId: "cnv_1", kind: "delta" } });
+    expect(heard).toEqual(["started"]);
+    expect(stub.calls.map(({ method, params }) => ({ method, params }))).toEqual([
+      {
+        method: "studio.messages.list",
+        params: { conversationId: "cnv_1", before: "msg_9", limit: 30, scope: STUDIO },
+      },
+      {
+        method: "studio.chat.send",
+        params: {
+          agentId: "ag_1",
+          conversationId: "cnv_1",
+          text: "Hi",
+          messageId: "desk_12345678",
+          scope: STUDIO,
+        },
+      },
+      {
+        method: "studio.chat.stop",
+        params: { conversationId: "cnv_1", runId: "run_1", scope: STUDIO },
+      },
+      { method: "studio.conversations.read", params: { conversationId: "cnv_1", scope: STUDIO } },
+    ]);
+  });
+
+  test("an agent's side reads its topics, a topic's threads and its routines (ADR 0411)", async () => {
+    const stub = browserStub({
+      "studio.topics.list": () => ({ topics: [{ id: "tp_1", name: "Launch", threadCount: 2 }] }),
+      "studio.conversations.list": () => ({ conversations: [], total: 0, hasMore: false }),
+      "studio.routines.list": () => ({ routines: [], total: 0 }),
+    });
+    const client = new BridgeClient({
+      name: "test",
+      call: (request, caller) => stub.call(request, caller),
+      onEvent: (listener) => stub.onEvent(listener),
+    });
+    const side = studioShell(client).side;
+    if (!side) throw new Error("no side");
+    expect(await side.topics("ag_1")).toEqual([{ id: "tp_1", name: "Launch", threadCount: 2 }]);
+    expect(await side.threads("ag_1", "tp_1")).toEqual([]);
+    expect(await side.routines("ag_1")).toEqual({ routines: [], total: 0 });
+    expect(stub.calls.map(({ method, params }) => ({ method, params }))).toEqual([
+      { method: "studio.topics.list", params: { agentId: "ag_1", scope: STUDIO } },
+      {
+        method: "studio.conversations.list",
+        params: { agentId: "ag_1", topicId: "tp_1", limit: 50, scope: STUDIO },
+      },
+      { method: "studio.routines.list", params: { agentId: "ag_1", limit: 50, scope: STUDIO } },
+    ]);
+  });
+});

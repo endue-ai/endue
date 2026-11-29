@@ -1,7 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// endue.projects (plugins/projects) on the browser stub's index (fixture/projects.ts: the plugin's own
-// fixture tasks, or ?empty=1 for nothing connected), in the sandboxed frame a plugin page gets, at
+// endue.projects (apps/projects) on the browser stub's index (fixture/projects.ts: the app's own
+// fixture tasks, or ?empty=1 for nothing connected), in the sandboxed frame an app page gets, at
 // the sizes a person first meets it. A window's page is the window less its 40 px title bar and
 // border: the first window is 328×211 at 1280×800 (page 326×169) and 381×261 at 1440×900 (379×219);
 // it was 402×305 (400×263); the cascade makes 643×339 (641×297).
@@ -23,9 +23,9 @@ test.beforeEach(async ({ page }) => {
 async function open(page: Page, size: Size, query = "") {
   await page.goto(`/projects.html${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.projects" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.projects" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

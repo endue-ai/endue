@@ -1,6 +1,6 @@
 //! What a run's program says, one JSON line at a time: Claude Code's stream-json (system init,
 //! assistant messages of text and tool_use blocks, one result) and Codex's `exec --json` (thread and
-//! item events, or the older `{ msg }` events), read as plugins/local-agents/ui/parse.js reads them.
+//! item events, or the older `{ msg }` events), read as apps/local-agents/ui/parse.js reads them.
 
 use desk_bridge::LocalAgentId;
 use serde_json::Value;

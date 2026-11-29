@@ -20,7 +20,7 @@ island).
 Since ADR 0140 (2026-11-10) the desk has been one OS window in which `desk-wm` places every window
 and a wgpu compositor draws it from an off-screen Chromium page. In the three days after, 140 of 425
 commits were fixes, and eight ADRs patched the frame clock alone. Measured on 2026-11-13 (`main`
-4e140552, thirteen plugin windows, a 1x display, a window shaken at 2 Hz): 39.7 frames a second in the
+4e140552, thirteen app windows, a 1x display, a window shaken at 2 Hz): 39.7 frames a second in the
 development build and 58.0 optimized; in the optimized build one frame in four still showed another
 window's pixels; the desk's page stopped painting until a restart in two of five optimized runs; a
 window dropped at a fractional place stayed blurred. Each is a thing an OS's window manager settles for
@@ -38,9 +38,9 @@ A frame cannot hold those apps. What does endue own on a person's computer?
   in the OS's own switcher
 * Daily use first: a desk a person cannot work without, before a screen of its own
 * The effort goes where endue differs from an OS vendor's assistant: tools a person makes and owns,
-  any OS, open plugins
+  any OS, open apps
 * No guess between a window's place and its picture
-* Keep what works: the runtime, the bridge, grants, the core, the plugins, the shell's OS services
+* Keep what works: the runtime, the bridge, grants, the core, the apps, the shell's OS services
 * One OS stays the end state; only the order changes
 
 ## Considered Options
@@ -61,8 +61,8 @@ window a person makes on the same footing as the apps they already use.
   what the desk held. They come back only for a screen of endue's own (a full-screen mode, a device).
 * **endue is the hub.** A resident core that needs no window: apps, agents, connections (connectors,
   MCP), memory, the index, grants and their log. It starts at login and stays when every window closes.
-* **An app is a Chromium web app in an OS window of its own.** What was a plugin's surface is a
-  windowed browser with its own renderer, in the folder format plugins have today (rule 9), built in
+* **An app is a Chromium web app in an OS window of its own.** What was an app's surface is a
+  windowed browser with its own renderer, in the folder format apps have today (rule 9), built in
   or made by a person. endue is the app that makes apps: Eris writes one from a sentence, it is a
   folder in the desk folder, it opens as a window, and it can be pinned, versioned and exported.
 * **The island** is one small surface floating anywhere on the desktop, over every app: what the
@@ -95,7 +95,7 @@ window a person makes on the same footing as the apps they already use.
 * Bad, because without a frame endue is seen only through the island and home, which must earn their
   place in a day
 * Bad, because the app e2e and the performance gates that drive the compositor are written again, and
-  native plugins (ADR 0154), which only the compositor draws, need a window of their own or wait
+  native apps (ADR 0154), which only the compositor draws, need a window of their own or wait
 
 ## More Information
 

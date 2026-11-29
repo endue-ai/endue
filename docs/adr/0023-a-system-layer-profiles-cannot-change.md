@@ -38,8 +38,8 @@ profiles.
 
 * Good, because switching profiles, even to one that hides the rail, never moves the way back.
 * Good, because a profile's layout stays pure layout and stays small.
-* Bad, because the system layer's parts are runtime code, not plugins (`docs/architecture.md`,
-  principle 2). They can become built-in plugins later, flagged so that profiles cannot disable them.
+* Bad, because the system layer's parts are runtime code, not apps (`docs/architecture.md`,
+  principle 2). They can become built-in apps later, flagged so that profiles cannot disable them.
 
 ## More Information
 

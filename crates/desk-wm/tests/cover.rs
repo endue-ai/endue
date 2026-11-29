@@ -1,10 +1,10 @@
-//! Ported from `packages/runtime/src/surface/cover.test.ts`: which plugin windows nobody can see
+//! Ported from `packages/runtime/src/surface/cover.test.ts`: which app windows nobody can see
 //! (ADR 0070), wholly under windows drawn above them or off the screen. The runtime unloads those
 //! frames after `desk.display.unload-after`. Also `shell/windows.test.ts`'s stacking case, the one
 //! about `zOf`.
 //!
 //! The TS cases build the shell's store and ask the host (`surface/host.ts`); here the same desk is
-//! built from its parts as `windows_of` lays them out: the plugin windows in their slots, then the
+//! built from its parts as `windows_of` lays them out: the app windows in their slots, then the
 //! layout's windows over them (#158).
 //!
 //! Not ported: "tells the runtime after the store changes, once the windows are drawn" is the
@@ -15,7 +15,7 @@ use std::collections::BTreeSet;
 
 use desk_wm::cover::UseOrder;
 use desk_wm::{
-    Adopted, Fill, Offset, Placement, Rect, Tab, covered_plugins, shown_plugins, slot_windows, z_of,
+    Adopted, Fill, Offset, Placement, Rect, Tab, covered_apps, shown_apps, slot_windows, z_of,
 };
 
 const A: &str = "a.one";
@@ -28,7 +28,7 @@ fn window(id: &str, x: f64, y: f64, w: f64, h: f64) -> Placement {
     p
 }
 
-/// Two plugin windows in slots 0 and 1 (104..506 and 518..920, 190..495), plus `windows`.
+/// Two app windows in slots 0 and 1 (104..506 and 518..920, 190..495), plus `windows`.
 struct Desk {
     layout: Vec<Placement>,
     adopted: Vec<Adopted>,
@@ -58,15 +58,15 @@ fn desk(windows: Vec<Placement>, focused: Option<&str>) -> Desk {
 impl Desk {
     /// What `host.covered(id)` answered, at the runtime's 1440 × 900 without a DOM.
     fn covered(&self, id: &str) -> bool {
-        let placed: BTreeSet<&str> = self.layout.iter().map(|p| p.plugin.as_str()).collect();
+        let placed: BTreeSet<&str> = self.layout.iter().map(|p| p.app.as_str()).collect();
         let mut windows = slot_windows(&self.adopted, |id| placed.contains(id));
         windows.extend(self.layout.iter().cloned());
-        let adopted = |plugin: &str| self.adopted.iter().any(|a| a.id == plugin);
+        let adopted = |app: &str| self.adopted.iter().any(|a| a.id == app);
         let levels = UseOrder::default().levels(&windows, self.focused.as_deref());
-        let hidden = covered_plugins(
+        let hidden = covered_apps(
             &windows,
             &levels,
-            |p| shown_plugins(p, adopted),
+            |p| shown_apps(p, adopted),
             self.pan,
             1440.0,
             900.0,
@@ -75,7 +75,7 @@ impl Desk {
     }
 }
 
-mod covered_plugin_windows {
+mod covered_app_windows {
     use super::*;
 
     #[test]
@@ -105,7 +105,7 @@ mod covered_plugin_windows {
     }
 
     #[test]
-    fn a_window_of_the_layout_lies_over_the_tiled_plugin_windows_even_out_of_focus() {
+    fn a_window_of_the_layout_lies_over_the_tiled_app_windows_even_out_of_focus() {
         let d = desk(vec![window("over", 104.0, 190.0, 1232.0, 622.0)], None);
         assert!(d.covered(A));
         assert!(d.covered(B));
@@ -113,7 +113,7 @@ mod covered_plugin_windows {
 
     #[test]
     fn two_pinned_windows_that_cover_it_together_cover_it() {
-        // Pinned windows are drawn above the tiled plugin windows, as the layout's others are.
+        // Pinned windows are drawn above the tiled app windows, as the layout's others are.
         let left = Placement {
             pinned: true,
             ..window("left", 104.0, 190.0, 320.0, 622.0)
@@ -142,7 +142,7 @@ mod covered_plugin_windows {
     fn a_canvas_window_panned_off_the_screen_is_not_visible() {
         // In focus, so the tiled window beside it does not cover it once it is back in sight.
         let away = Placement {
-            plugin: A.into(),
+            app: A.into(),
             floating: Some(false),
             tabs: None,
             ..window(A, 104.0, 190.0, 400.0, 300.0)

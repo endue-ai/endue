@@ -92,7 +92,7 @@ impl Memory {
         &self.dir
     }
 
-    /// Keep a new fact written by `by` (person, eris, a plugin id or agent:<id>).
+    /// Keep a new fact written by `by` (person, eris, an app id or agent:<id>).
     pub fn remember(
         &self,
         text: &str,

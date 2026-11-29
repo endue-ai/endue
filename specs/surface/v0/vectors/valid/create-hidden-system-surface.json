@@ -4,7 +4,7 @@
   "instance": {
     "type": "create",
     "surface": "desk.palette:1",
-    "plugin": "desk",
+    "app": "desk",
     "view": "palette",
     "size": {
       "width": 640,

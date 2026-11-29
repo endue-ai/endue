@@ -1,4 +1,4 @@
-//! How db.* sessions end through `Core` against a real server (ADR 0339): `db.close`, a plugin that
+//! How db.* sessions end through `Core` against a real server (ADR 0339): `db.close`, an app that
 //! stops and the desk's quit each cancel a running statement before Terminate, so the server holds
 //! nothing of the session after. `ENDUE_DB_TEST_POSTGRES` names the server; every test skips when
 //! it is unset.
@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use desk_core::{Core, Delivery};
 use serde_json::{Value, json};
-use support::{call, grant, home, install_hello_declaring, plugin_manage, roots, set_enabled};
+use support::{app_manage, call, grant, home, install_hello_declaring, roots, set_enabled};
 
 const DATABASE: &str = "example.database";
 const HELLO: &str = "example.hello";
@@ -168,14 +168,14 @@ fn db_close_cancels_a_running_statement() {
 }
 
 #[test]
-fn an_unloaded_plugin_leaves_no_running_statement() {
+fn an_unloaded_app_leaves_no_running_statement() {
     let server = live!();
     let home = home("db-end");
     let core = Arc::new(Core::new(roots(&home)));
     let events = core.events().subscribe_addressed();
     let declared = json!([{ "permission": "db:connect", "hosts": ["*"] }]);
     install_hello_declaring(&core, &home, declared);
-    grant(&core, "desk", plugin_manage());
+    grant(&core, "desk", app_manage());
     let (session, pid) = server.open(&core, HELLO);
     let sleeper = sleeping(&core, HELLO, &session);
     set_enabled(&core, HELLO, false);
@@ -184,7 +184,7 @@ fn an_unloaded_plugin_leaves_no_running_statement() {
     assert_eq!(core.database_count(), 0);
     assert!(
         gone(&server, &[pid]),
-        "the statement ran on after its plugin stopped"
+        "the statement ran on after its app stopped"
     );
 }
 

@@ -82,7 +82,7 @@ fn eris_passes_the_file_only_in_a_persons_turn_and_under_her_own_read_grant() {
             &core,
             &events,
             "desk",
-            json!({ "path": PATH, "plugin": "fixture.reader" })
+            json!({ "path": PATH, "app": "fixture.reader" })
         ),
         Value::Null
     );
@@ -107,14 +107,14 @@ fn eris_passes_the_file_only_in_a_persons_turn_and_under_her_own_read_grant() {
 }
 
 fn install(core: &Core, root: &Path, id: &str, built_in: bool) {
-    let plugin = root.join(id);
-    fs::create_dir_all(&plugin).unwrap();
-    fs::write(plugin.join("index.html"), "<p>Window</p>").unwrap();
-    fs::write(plugin.join("plugin.json"), json!({
+    let app = root.join(id);
+    fs::create_dir_all(&app).unwrap();
+    fs::write(app.join("index.html"), "<p>Window</p>").unwrap();
+    fs::write(app.join("app.json"), json!({
         "id": id, "version": "0.0.1", "kind": "ui", "entry": "index.html",
         "permissions": [{ "permission": "fs:read", "paths": ["/**"] }, { "permission": "fs:write", "paths": ["/**"] }],
     }).to_string()).unwrap();
-    assert!(core.install_plugin(&plugin, built_in).enabled);
+    assert!(core.install_app(&app, built_in).enabled);
 }
 
 #[test]

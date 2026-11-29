@@ -4,19 +4,19 @@ date: 2026-11-12
 decision-makers: Team endue
 ---
 
-Amends ADR 0040 (the free area plugin windows are tiled in is the app's own as it was when each
+Amends ADR 0040 (the free area app windows are tiled in is the app's own as it was when each
 window arrived, above the dock) and ADR 0116 (Tile, Cascade and the spread keep clear of the dock).
 
 # Windows open and tile above the dock, in the app's own free area
 
 ## Context and Problem Statement
 
-A plugin window no profile places opens in a slot of its own (ADR 0040): six slots of one size fill
+An app window no profile places opens in a slot of its own (ADR 0040): six slots of one size fill
 the free area three by two, and the next six cascade over them 32 px down and right. `desk-wm` laid
 the slots in the free area of the 1440×900 reference frame whatever the app's size, and that free
 area ended 88 px above the bottom, where the drawer button, the composer and the running chips end.
 The dock's band starts 100 px up: the bottom edge's 72 px over the status line's 28 px track. On
-the app's first size, 1280×800, every start put Database, Explorer, Notes and Plugins at x 932 and
+the app's first size, 1280×800, every start put Database, Explorer, Notes and Apps at x 932 and
 964, 402 px wide, their close, drawer and pin tools past the right edge, and the second row at y 507
 and 539, 305 px tall, its lower third under the dock (QA of 2026-11-11, #158, #159, #160, #162). A
 window opened from the dock later landed at 996,254, under the rail. Tile laid its last row to
@@ -29,7 +29,7 @@ Where do new windows open, and what do the arrangements fill?
 * A window never moves or resizes because another one arrived, or because the app resized: a normal
   window lives on the canvas
 * Slots, Tile, Cascade and the spread keep clear of the same bars
-* No new protocol: the runtime keeps sending `adopt` with a plugin id and a title
+* No new protocol: the runtime keeps sending `adopt` with an app id and a title
 
 ## Considered Options
 
@@ -49,7 +49,7 @@ opens every window inside the app without moving one that is already there.
   which dip 8 % of a row. The bars' bands (`SAFE`) and the floating windows' mapping do not change.
 * **The area at arrival.** `adopt` records the free area of the app at that moment (`Adopted.area`,
   under Eris while she is at home); the slot is laid in it. A window handed over again keeps its
-  slot, its pan and its area. One whose plugin was turned off and on again arrives anew and opens in
+  slot, its pan and its area. One whose app was turned off and on again arrives anew and opens in
   the app as it is then. A session restored at start keeps each window's slot and pan, laid in the
   area of the start's app.
 * **The cascade inside the area.** The room for two cascading sixes (64 px each way) is kept inside
@@ -64,7 +64,7 @@ opens every window inside the app without moving one that is already there.
   dock.
 * Good, because a window keeps its place through an app resize, as every normal window does.
 * Bad, because the first window size is smaller: 328×211 at 1280×800 and 381×261 at 1440×900, where
-  it was 402×305 (cut off) at both. Plugins whose first size was judged at 400×263 meet 326×169.
+  it was 402×305 (cut off) at both. Apps whose first size was judged at 400×263 meet 326×169.
 * Bad, because windows that arrived before and after an app resize sit on two different grids and
   may overlap more than one grid would.
 * Bad, because the dock's height is a constant here: a display rule that gives the bottom edge more

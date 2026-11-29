@@ -1,6 +1,6 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// A result's totals and its chart (PG-44, plugins/database/ui/chart/) on the browser stub with the
+// A result's totals and its chart (PG-44, apps/database/ui/chart/) on the browser stub with the
 // scripted sqlite3 over the fixture's staff table (id, name, note, team): a block of the grid shows
 // its count, distinct count, sum, average, minimum and maximum in the footer; Database: draw the result as
 // a chart opens a Chart tab that draws the ids summed by team as bars in the theme's chart colours, with a table
@@ -12,9 +12,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

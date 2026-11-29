@@ -1,6 +1,6 @@
 import type { LocalAgentMessage, LocalAgentRun, LocalAgentSession } from "@endue-ai/bridge";
 
-export type SessionSource = "local" | "archive" | "desk" | "plugin";
+export type SessionSource = "local" | "archive" | "desk" | "app";
 export interface SessionRow {
   key: string;
   title: string;
@@ -89,7 +89,7 @@ export function mergeSessionRows(rows: SessionRow[]): SessionRow[] {
       merged.set(id, row);
       continue;
     }
-    const primary = prior.sources[0] === "plugin" && row.sources[0] !== "plugin" ? row : prior;
+    const primary = prior.sources[0] === "app" && row.sources[0] !== "app" ? row : prior;
     merged.set(id, { ...primary, sources: [...new Set([...prior.sources, ...row.sources])] });
   }
   return [...merged.values()].sort(

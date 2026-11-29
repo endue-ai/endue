@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: Questions and ideas
     url: https://github.com/endue-ai/endue/discussions
-    about: Ask questions, share ideas and show plugins in GitHub Discussions.
+    about: Ask questions, share ideas and show apps in GitHub Discussions.
   - name: Security report
     url: https://github.com/endue-ai/endue/security/policy
     about: Report vulnerabilities privately as described in SECURITY.md, never in a public issue.

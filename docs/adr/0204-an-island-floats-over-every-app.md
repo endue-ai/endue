@@ -48,7 +48,7 @@ without taking the keys from the one in front, and how does it know how many ask
 Chosen option: "a window of its own made a non-activating panel", because it is the only one that is
 over full-screen apps and answers without activating the desk, and the core already knows what waits.
 
-* **The window** (`apps/desk/shell/src/island.rs`, `island/`). A floating window (`float.rs`) on every
+* **The window** (`desktop/desk/shell/src/island.rs`, `island/`). A floating window (`float.rs`) on every
   Space and full-screen Space, fixed in Mission Control, out of ⌘\` cycling, shown with
   `orderFrontRegardless`. On macOS it is an `NSPanel` made with `NSWindowStyleMaskNonactivatingPanel`:
   a press on it gives it the keys without making the desk the active app, and going away gives them
@@ -65,14 +65,14 @@ over full-screen apps and answers without activating the desk, and the core alre
   is kept per display (the middle of its top edge from the work area's corner, `island/place.rs`)
   in `<data>/island.json`, so it comes back where it was after a restart and on the display it is
   shown on. With no spot kept it sits at the top in the middle of the work area.
-* **Its page** (`apps/desk/src/island.ts`) is a small host like the palette's. Closed it is a pill:
+* **Its page** (`desktop/desk/src/island.ts`) is a small host like the palette's. Closed it is a pill:
   the agents at work (`agent.list`'s `working`, read again on `agent.changed`, and the agent
   programs `agents.ask` runs, from `agents.runs` and `agents.run`) and how many asks wait. Pressed it opens to list them
   and, as the slices land, to answer, talk and type to Eris, show notices and open an app. It follows
   the theme the main window keeps (ADR 0056).
 * **Who it is.** Its bridge calls go to the core as the desk, as the floating Eris's do, and only the
   methods it needs pass (`desk_web::sender::Sender::may_ask`): `agent.list`, `agents.runs` and
-  `perm.pending` for what it shows, `perm.answer`, `perm.approve` and `plugin.list` for answering,
+  `perm.pending` for what it shows, `perm.answer`, `perm.approve` and `app.list` for answering,
   `brain.say` for talking. It
   hears every core event, as the desk's other windows do (`host.rs`). It holds no grant of its own,
   so the core never addresses a prompt to it.
@@ -87,9 +87,9 @@ over full-screen apps and answers without activating the desk, and the core alre
 * **When it shows.** Over other apps while the desk is not in front: with the desk's main window
   focused it steps aside, since the desk says the same on its own screen (the status line, the
   permissions overlay, the talk line), and the desk stays endue's screen (ADR 0205). The setting
-  `desk.island.show` (declared by `plugins/island`) is on by default and read when it changes; off,
+  `desk.island.show` (declared by `apps/island`) is on by default and read when it changes; off,
   nothing of endue floats over other apps and Option+Enter brings the desk forward.
-* **Notices** (`apps/desk/src/island-notices.ts`). While it shows, the pill says what callers ask the
+* **Notices** (`desktop/desk/src/island-notices.ts`). While it shows, the pill says what callers ask the
   desk to say (`ui.notified`) under `desk.notify`'s rules, read by the shell and sent to its page
   when they change, with the runtime's own `Notifications`: how long each level shows, do-not-disturb
   holding back the levels it does not allow and a line for what it held once it ends. A press has
@@ -107,9 +107,9 @@ over full-screen apps and answers without activating the desk, and the core alre
   Option+Enter brings the desk forward with its talk line open. The tray showed no status of its own,
   only a menu, which stays: Quit and Restart to update need a place without a window, and its Talk to
   Eris opens the island.
-* **ADR 0190.** The permissions plugin stays the desk's prompter and its overlay stays hidden until a
+* **ADR 0190.** The permissions app stays the desk's prompter and its overlay stays hidden until a
   question comes. The island counts the same question on its pill, without the keys; the person's
-  press opens it on the card in front, in the plugin's own words and with its choices, answered with
+  press opens it on the card in front, in the app's own words and with its choices, answered with
   `perm.answer` or `perm.approve`; `perm.settled` takes the other card down. A new question never
   opens the island by itself, and a card's choices take no press in the first half second after it
   shows or comes to the front: a panel that grows under the pointer over another app's window

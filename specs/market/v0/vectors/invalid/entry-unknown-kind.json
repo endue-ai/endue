@@ -10,7 +10,7 @@
     "publisher": "Acme",
     "license": "Apache-2.0",
     "tags": ["tasks"],
-    "url": "https://market.acme.test/tracker-2.1.0.desk-plugin",
+    "url": "https://market.acme.test/tracker-2.1.0.desk-app",
     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
     "size": 48211,
     "permissions": [

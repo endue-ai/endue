@@ -1,5 +1,5 @@
 //! One press's lifecycle (`draggable` in `packages/runtime/src/shell/drag.ts`): a press holds the
-//! pointer at once, so crossing a plugin's surface never loses the drag; it becomes a drag only once
+//! pointer at once, so crossing an app's surface never loses the drag; it becomes a drag only once
 //! the pointer has gone more than 8 px from where it was pressed, so a click stays a click; and it
 //! ends with the release, or is cancelled (Escape, the app losing the focus, the pointer taken away,
 //! the window gone) without committing anything. After it ends nothing it hears counts.

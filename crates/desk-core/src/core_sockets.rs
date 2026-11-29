@@ -163,7 +163,7 @@ impl Core {
     pub(crate) fn drop_sockets(&self, caller: &str) {
         let ended = take(&mut lock(&self.sockets), |entry| entry.caller == caller);
         for entry in &ended {
-            entry.close("the plugin stopped");
+            entry.close("the app stopped");
         }
     }
 

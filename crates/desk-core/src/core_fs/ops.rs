@@ -6,12 +6,12 @@
 use std::io;
 use std::path::PathBuf;
 
+use desk_app_host::rfc3339;
 use desk_bridge::{
     BridgeError, BridgeRequest, EntryKind, ErrorCode, FsCopyParams, FsCopyResult, FsMkdirParams,
     FsMkdirResult, FsRenameParams, FsRenameResult, FsStatParams, FsStatResult, FsTrashParams,
     FsTrashResult, Permission, RequestId,
 };
-use desk_plugin_host::rfc3339;
 use desk_sys::fs as sysfs;
 
 use super::moves::sys;

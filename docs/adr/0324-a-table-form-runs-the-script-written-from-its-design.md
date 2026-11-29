@@ -23,7 +23,7 @@ whole table keep to that, and what does it do with a change it cannot write safe
 * The dangerous steps are named where they are: a rewrite, a lock, a dropped column, a change that can fail
 * A change the form cannot write safely is said, not guessed
 * The guards of ADR 0312 apply as they are: read-only, production, dangerous statements, agents
-* Every identifier is quoted by the plugin; an expression is written as the person typed it
+* Every identifier is quoted by the app; an expression is written as the person typed it
 
 ## Considered Options
 
@@ -55,7 +55,7 @@ other's names), and only identities tell a rename from a drop and an add.
   the script opens in a console to finish), a column made generated, a generation changed before
   PostgreSQL 17, a part that holds a dropped column (the server would drop it silently), a field's
   problem. An existing table's columns keep their order; the form says so instead of rebuilding it.
-* The steps run in one transaction (`deps.execute`, mode `transaction`), so the plugin's guards apply as
+* The steps run in one transaction (`deps.execute`, mode `transaction`), so the app's guards apply as
   to any run and the schema cache reads what changed; a failing step rolls all of it back. CONCURRENTLY,
   offered only for a new index on an existing table, cannot run in a transaction: it runs after COMMIT,
   each index on its own, the script says so, and a dry run leaves it out.
@@ -72,4 +72,4 @@ other's names), and only identities tell a rename from a drop and an add.
 ## More Information
 
 Issue #475 (PG-51); ADR 0312 (object operations); ADR 0285 (the schema cache);
-`plugins/database/docs/table-design.md`.
+`apps/database/docs/table-design.md`.

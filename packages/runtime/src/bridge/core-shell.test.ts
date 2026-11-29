@@ -1,10 +1,10 @@
-import type { PluginManifest, ShellOpenPermission } from "@endue-ai/bridge";
+import type { AppManifest, ShellOpenPermission } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { browserCore } from "./core";
 
 const LINKS: ShellOpenPermission = { permission: "shell:open", schemes: ["https", "mailto"] };
 const DOWNLOADS: ShellOpenPermission = { permission: "shell:open", paths: ["~/Downloads/**"] };
-const links: PluginManifest = {
+const links: AppManifest = {
   id: "desk.links",
   version: "0.1.0",
   kind: "ui",

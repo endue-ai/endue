@@ -1,6 +1,6 @@
 {
   "target": "CompositorMessage",
-  "description": "rows from the database plugin land on a sheet",
+  "description": "rows from the database app land on a sheet",
   "instance": {
     "type": "drag.drop",
     "surface": "s-7",

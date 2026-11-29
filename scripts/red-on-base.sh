@@ -82,7 +82,7 @@ for file in ${rust_targets[@]+"${rust_targets[@]}"}; do
 done
 
 git checkout -q -- . 2>/dev/null || true
-git clean -qfd -- crates packages apps plugins examples 2>/dev/null || true
+git clean -qfd -- crates packages apps apps examples 2>/dev/null || true
 
 if [[ ${#green[@]} -gt 0 ]]; then
   echo

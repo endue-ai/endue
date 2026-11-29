@@ -12,7 +12,7 @@ use desk_wm::{ArrangeKind, Arranger, Desk, GAP, Rect, Size, TopChrome, Unseen, V
 const W: f64 = 1280.0;
 const H: f64 = 800.0;
 
-/// A desk of four plugin windows in their slots, in desk order: `p.a` at the back.
+/// A desk of four app windows in their slots, in desk order: `p.a` at the back.
 fn desk() -> Desk {
     let mut d = sample(EPOCH);
     adopt(&mut d, &["p.a", "p.b", "p.c", "p.d"]);

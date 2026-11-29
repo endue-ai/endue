@@ -2,15 +2,15 @@ import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { expect, test } from "@playwright/test";
 
-const plugin = join(import.meta.dirname, "../../../plugins/system-map");
-const catalog = readFileSync(join(plugin, "messages/en.json"), "utf8");
+const app = join(import.meta.dirname, "../../../apps/system-map");
+const catalog = readFileSync(join(app, "messages/en.json"), "utf8");
 
 // Exercise the production page and collectors with deterministic process events in the browser.
 const host = `
-  export function defineUiPlugin(plugin) {
+  export function defineUiApp(app) {
     const listeners = new Set();
     let next = 0;
-    plugin.mount({
+    app.mount({
       messages: {
         t: (key, params = {}) => (${catalog}[key] ?? key).replace("{time}", params.time ?? ""),
         language: () => "en", onChange: () => () => {}
@@ -43,12 +43,12 @@ for (const scheme of ["dark", "light"] as const) {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "userAgentData", { value: { platform: "macOS" } });
     });
-    await page.route("**/_desk/plugin-sdk.js", (route) =>
+    await page.route("**/_desk/app-sdk.js", (route) =>
       route.fulfill({ contentType: "text/javascript", body: host }),
     );
     await page.route("**/system-map-fixture/*", (route) => {
       const name = basename(new URL(route.request().url()).pathname);
-      return route.fulfill({ path: join(plugin, "ui", name) });
+      return route.fulfill({ path: join(app, "ui", name) });
     });
     await page.goto("/system-map-fixture/index.html");
     await page.getByRole("button", { name: "Read system" }).click();

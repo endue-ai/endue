@@ -2,13 +2,13 @@
 //! over a window's `Tab`s (`types.rs`), so a layout stays JSON. A window shows one tab at a time,
 //! under a strip of its tabs once it has more than one (`host/tabs.rs`).
 //!
-//! A window takes only tabs of its own kind: a plugin's window, further windows of that plugin
+//! A window takes only tabs of its own kind: an app's window, further windows of that app
 //! (ADR 0212), and no other window any. `kind_of` names a view's kind; the desk checks it
 //! (`Desk::add_tab`).
 
-use crate::placed::PLUGIN_VIEW;
+use crate::placed::APP_VIEW;
 use crate::types::Tab;
-use crate::window_key::plugin_of;
+use crate::window_key::app_of;
 
 /// What a new window's first tab shows: the launcher, to pick a view.
 pub const LAUNCHER: &str = "launcher";
@@ -18,10 +18,10 @@ pub fn find<'a>(tabs: &'a [Tab], id: &str) -> Option<&'a Tab> {
     tabs.iter().find(|t| t.id == id)
 }
 
-/// The plugin a view's window belongs to: `endue.terminal` for `plugin:endue.terminal@2`. None for
-/// a view of the shell's own, which is no plugin's window.
+/// The app a view's window belongs to: `endue.terminal` for `app:endue.terminal@2`. None for
+/// a view of the shell's own, which is no app's window.
 pub fn kind_of(view: &str) -> Option<&str> {
-    view.strip_prefix(PLUGIN_VIEW).map(plugin_of)
+    view.strip_prefix(APP_VIEW).map(app_of)
 }
 
 /// The next free tab id: `p1`, `p2`, ..., one past every number a tab already has, so an id is
@@ -82,11 +82,11 @@ mod tests {
 
     #[test]
     fn a_new_tab_goes_right_after_the_one_named_and_takes_the_next_number() {
-        let (next, added) = add(&tabs(&["p1", "p4", "p2"]), "p1", "plugin:a.b@2");
+        let (next, added) = add(&tabs(&["p1", "p4", "p2"]), "p1", "app:a.b@2");
         assert_eq!(added, "p5");
         let ids: Vec<&str> = next.iter().map(|t| t.id.as_str()).collect();
         assert_eq!(ids, ["p1", "p5", "p4", "p2"]);
-        assert_eq!(next[1].view, "plugin:a.b@2");
+        assert_eq!(next[1].view, "app:a.b@2");
         // One named after no tab goes last.
         assert_eq!(add(&tabs(&["p1"]), "p9", "launcher").0[1].id, "p2");
     }
@@ -102,9 +102,9 @@ mod tests {
     }
 
     #[test]
-    fn a_views_kind_is_its_plugin_whichever_window_of_it() {
-        assert_eq!(kind_of("plugin:endue.terminal"), Some("endue.terminal"));
-        assert_eq!(kind_of("plugin:endue.terminal@3"), Some("endue.terminal"));
+    fn a_views_kind_is_its_app_whichever_window_of_it() {
+        assert_eq!(kind_of("app:endue.terminal"), Some("endue.terminal"));
+        assert_eq!(kind_of("app:endue.terminal@3"), Some("endue.terminal"));
         assert_eq!(kind_of("launcher"), None);
         assert_eq!(kind_of("agent:ana"), None);
     }

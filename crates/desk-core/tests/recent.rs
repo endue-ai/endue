@@ -1,13 +1,13 @@
 //! What the core tells an inspector (#334): `cmd.recent`, the last 200 command invocations with their
-//! caller, provider and duration, and `plugin.stats`, the bridge calls each caller made over the last
+//! caller, provider and duration, and `app.stats`, the bridge calls each caller made over the last
 //! minute. Both need `perm:manage`. Times come from the core's clock, a fake one here.
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use desk_app_host::Clock;
 use desk_bridge::{BridgeError, BridgeRequest, BridgeResponse, ErrorCode, Permission};
 use desk_core::{Core, Roots};
-use desk_plugin_host::Clock;
 use serde_json::{Value, json};
 
 /// 2026-11-02T09:00:00Z.
@@ -106,7 +106,7 @@ fn stats(core: &Core) -> Value {
     call(
         core,
         "desk.inspector",
-        "plugin.stats",
+        "app.stats",
         json!({ "scope": manage() }),
     )
     .unwrap()
@@ -194,7 +194,7 @@ fn cmd_recent_keeps_the_last_200() {
 }
 
 #[test]
-fn plugin_stats_counts_bridge_calls_per_caller_over_the_last_minute() {
+fn app_stats_counts_bridge_calls_per_caller_over_the_last_minute() {
     let (core, clock) = core();
     grant(&core, "desk.inspector", manage());
     let store = |caller: &str| {
@@ -247,7 +247,7 @@ fn plugin_stats_counts_bridge_calls_per_caller_over_the_last_minute() {
 #[test]
 fn both_need_perm_manage() {
     let (core, _clock) = core();
-    for method in ["cmd.recent", "plugin.stats"] {
+    for method in ["cmd.recent", "app.stats"] {
         let refused = call(&core, "example.a", method, json!({ "scope": manage() })).unwrap_err();
         assert_eq!(refused.code, ErrorCode::PermissionDenied, "{method}");
         assert_eq!(
@@ -257,7 +257,7 @@ fn both_need_perm_manage() {
         );
     }
     grant(&core, "example.a", manage());
-    for method in ["cmd.recent", "plugin.stats"] {
+    for method in ["cmd.recent", "app.stats"] {
         assert!(
             call(&core, "example.a", method, json!({ "scope": manage() })).is_ok(),
             "{method}"

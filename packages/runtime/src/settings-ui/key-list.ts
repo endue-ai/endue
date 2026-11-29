@@ -1,7 +1,7 @@
 /**
  * Settings › Keyboard's list (#158 finding 19): which commands it shows (the ones with a shortcut, or
  * all of them; a search looks in all), in groups by who provides them (the desk first, then each
- * plugin by name), each row with its keys and its Change, Clear and Reset buttons.
+ * app by name), each row with its keys and its Change, Clear and Reset buttons.
  */
 import type { CommandInfo } from "../commands";
 import { formatCombo, type Platform } from "../input";
@@ -36,7 +36,7 @@ export function matchesCommand(
   return text.includes(query);
 }
 
-/** The commands by who provides them: the desk's own first, then each plugin by its name. */
+/** The commands by who provides them: the desk's own first, then each app by its name. */
 export function keyGroups(
   commands: CommandInfo[],
   name: (provider: string) => string,

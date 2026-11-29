@@ -1,4 +1,4 @@
-// Idle memory on the Default profile (fresh data folder, no dev plugin): the summed RSS of the app
+// Idle memory on the Default profile (fresh data folder, no dev app): the summed RSS of the app
 // and its descendants five minutes after the app started, as `ps` reports it, and by kind of
 // process (#312). The app is the process support/driver.ts started; its CEF helpers are under it.
 import { execFileSync } from "node:child_process";

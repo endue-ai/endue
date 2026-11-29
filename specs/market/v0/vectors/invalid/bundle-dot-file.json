@@ -1,8 +1,8 @@
 {
-  "target": "PluginBundle",
+  "target": "AppBundle",
   "description": "a dot file in a bundle",
   "instance": {
-    "format": "desk-plugin/1",
+    "format": "desk-app/1",
     "manifest": {
       "id": "market.week-ahead",
       "name": "Week ahead",

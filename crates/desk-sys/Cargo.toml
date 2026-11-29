@@ -203,7 +203,7 @@ windows-native-keyring-store = { version = "1", optional = true, default-feature
 [target.'cfg(windows)'.dev-dependencies]
 windows-registry = "0.6"
 
-# D-Bus, for `notification` on Linux. One zbus with the vendored single-instance plugin's features, so
+# D-Bus, for `notification` on Linux. One zbus with the vendored single-instance app's features, so
 # the app builds it once on one runtime.
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = { version = "6.2", optional = true, default-features = false, features = ["tokio", "service"] }

@@ -2,7 +2,7 @@
  * The pending-prefix router (ADR 0118): bound sequences in a trie per scope (the global keymap and
  * each surface's), and the prefix pressed so far. A chord that starts or continues a prefix waits
  * for the next one; Escape and Ctrl+G cancel; an unbound continuation ends the wait and is said so.
- * While a prefix is pending every key belongs to the desk, wherever it came from (a plugin frame
+ * While a prefix is pending every key belongs to the desk, wherever it came from (an app frame
  * forwards its chords; the which-key overlay takes the focus for plain ones). The wait has no time
  * limit unless `configure` gives one (desk.keys.sequence-timeout), as in Emacs.
  */

@@ -1,12 +1,12 @@
 // The cargo-packager config for one target of the CEF desk (#46), as plain data: the shared part
-// (apps/desk/shell/packager/packager.json) with its relative paths made absolute, plus what each OS
+// (desktop/desk/shell/packager/packager.json) with its relative paths made absolute, plus what each OS
 // needs. Nothing here touches the disk, so `--dry-run` and the tests render it on any OS.
 import { isAbsolute, join, resolve } from "node:path";
-import { windowsRegistrations } from "../../apps/desk/shell/packager/windows/registrations.mjs";
+import { windowsRegistrations } from "../../desktop/desk/shell/packager/windows/registrations.mjs";
 
 export const ROOT = resolve(import.meta.dirname, "../..");
-export const PACKAGER = join(ROOT, "apps/desk/shell/packager");
-/** The shell's binaries (apps/desk/shell/Cargo.toml): the main one has the Tauri desk's name (#97). */
+export const PACKAGER = join(ROOT, "desktop/desk/shell/packager");
+/** The shell's binaries (desktop/desk/shell/Cargo.toml): the main one has the Tauri desk's name (#97). */
 export const MAIN = "endue-desk";
 export const HELPER = "endue-desk-helper";
 
@@ -16,7 +16,7 @@ export const HELPERS = [
   { suffix: "", id: "" },
   { suffix: " (Alerts)", id: ".alerts" },
   { suffix: " (GPU)", id: ".gpu" },
-  { suffix: " (Plugin)", id: ".plugin" },
+  { suffix: " (App)", id: ".app" },
   { suffix: " (Renderer)", id: ".renderer" },
 ];
 
@@ -49,7 +49,7 @@ export const helperApps = (identifier) =>
     identifier: `${identifier}.helper${h.id}`,
   }));
 
-/** `template` (apps/desk/shell/packager/macos/helper.plist) for one helper. */
+/** `template` (desktop/desk/shell/packager/macos/helper.plist) for one helper. */
 export function helperPlist(template, { name, identifier, version, minimum }) {
   const values = {
     EXECUTABLE: name,
@@ -91,17 +91,17 @@ export const licences = (pin, cefFiles) => [
 ];
 
 /**
- * The built-in plugins a package carries (#47): of `tracked` (the repository's files under
- * `plugins/`, as `git ls-files` lists them), every file of a folder with a plugin.json, without its
- * tests. The shell installs them from `plugins/` among its resources when DESK_PLUGIN_DIRS is unset.
+ * The built-in apps a package carries (#47): of `tracked` (the repository's files under
+ * `apps/`, as `git ls-files` lists them), every file of a folder with an app.json, without its
+ * tests. The shell installs them from `apps/` among its resources when DESK_APP_DIRS is unset.
  */
-export function pluginFiles(tracked) {
-  const plugins = new Set(
-    tracked.map((path) => /^plugins\/([^/]+)\/plugin\.json$/u.exec(path)?.[1]).filter(Boolean),
+export function appFiles(tracked) {
+  const apps = new Set(
+    tracked.map((path) => /^apps\/([^/]+)\/app\.json$/u.exec(path)?.[1]).filter(Boolean),
   );
   return tracked.filter((path) => {
     const [top, id, ...rest] = path.split("/");
-    return top === "plugins" && plugins.has(id) && rest.length > 0 && !rest.includes("tests");
+    return top === "apps" && apps.has(id) && rest.length > 0 && !rest.includes("tests");
   });
 }
 
@@ -114,7 +114,7 @@ export const runtimeResources = (pin, os, cefFiles) =>
 
 /**
  * The whole config for `target`. `paths`: `binaries` (the cargo build's folder), `out`, `stage`
- * (where the helpers, the CEF copies, the built-in plugins and the Linux launcher were put), `cef`
+ * (where the helpers, the CEF copies, the built-in apps and the Linux launcher were put), `cef`
  * (the CEF folder), `dist` (the built shell).
  */
 export function packagerConfig({ base, pin, target, version, paths, signCommand }) {
@@ -130,14 +130,14 @@ export function packagerConfig({ base, pin, target, version, paths, signCommand 
     binaries: [{ path: MAIN, main: true }],
     binariesDir: os === "linux" ? join(paths.stage, "bin") : paths.binaries,
   };
-  // The built-in plugins sit beside the shell, where the desk looks when DESK_PLUGIN_DIRS is unset.
+  // The built-in apps sit beside the shell, where the desk looks when DESK_APP_DIRS is unset.
   const cli = os === "windows" ? ["endue.exe", "desk.exe"] : ["endue", "desk"];
   const activate = os === "windows" ? "activate.ps1" : "activate";
   const runtime = [
     ...cli.map((name) => ({ src: join(paths.binaries, name), target: `cli/${name}` })),
     { src: join(PACKAGER, "cli", activate), target: `cli/${activate}` },
     { src: paths.dist, target: "shell" },
-    { src: join(paths.stage, "plugins"), target: "plugins" },
+    { src: join(paths.stage, "apps"), target: "apps" },
   ];
   if (os === "macos") {
     const helpers = helperApps(config.identifier).map((h) =>

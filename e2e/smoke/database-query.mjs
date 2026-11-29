@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// The install smoke's database step (PG-102): the database plugin opened and one query run on a real
+// The install smoke's database step (PG-102): the database app opened and one query run on a real
 // PostgreSQL server, through the desk CLI over the desk socket, as a person's script would.
 //   node e2e/smoke/database-query.mjs seed <home>   before the desk starts: prints PGPASSFILE=<file>
 //   node e2e/smoke/database-query.mjs run <cli>     once it is ready: exits 0 when the row came back
 // DESK_SMOKE_POSTGRES names the server (postgresql://user@host:port/database); its password comes
 // from PGPASSWORD (or the URI) and goes only into a password file the seed writes, mode 0600, which
 // the core reads as libpq does (PGPASSFILE). The seed writes, in the data folder the desk uses under
-// that home, the plugin's connection `smoke` (store.json) and a lasting db:connect grant for that
+// that home, the app's connection `smoke` (store.json) and a lasting db:connect grant for that
 // host and port (grants.json, ADR 0029), so nothing asks. Windows has no desk socket yet
 // (crates/desk-ipc), so there `run` says it skipped and exits 0; the seed still runs.
 import { spawnSync } from "node:child_process";
@@ -14,7 +14,7 @@ import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export const PLUGIN = "endue.database";
+export const APP = "endue.database";
 export const CONNECTION = "smoke";
 export const SQL = "select 41 + 1 as answer";
 export const WINDOWS_GAP =
@@ -34,7 +34,7 @@ export function serverOf(/** @type {string} */ uri, password = "") {
   };
 }
 
-/** The desk's data folder under `home` on `platform` (apps/desk/shell/src/paths.rs). */
+/** The desk's data folder under `home` on `platform` (desktop/desk/shell/src/paths.rs). */
 export function dataDir(
   /** @type {string} */ platform,
   /** @type {string} */ home,
@@ -72,8 +72,8 @@ export function seedFiles(/** @type {ReturnType<typeof serverOf>} */ server, at 
     .map(pgpassField)
     .join(":");
   return {
-    "store.json": `${JSON.stringify({ [PLUGIN]: { connections: [connection] } })}\n`,
-    "grants.json": `${JSON.stringify({ version: 1, nextId: 2, grants: [{ caller: PLUGIN, grant }] })}\n`,
+    "store.json": `${JSON.stringify({ [APP]: { connections: [connection] } })}\n`,
+    "grants.json": `${JSON.stringify({ version: 1, nextId: 2, grants: [{ caller: APP, grant }] })}\n`,
     pgpass: `${line}\n`,
   };
 }
@@ -124,22 +124,22 @@ function cli(/** @type {string} */ program, /** @type {string[]} */ args) {
 
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Open the plugin, wait for its query command, run the query; throws what failed. */
+/** Open the app, wait for its query command, run the query; throws what failed. */
 export async function run(/** @type {string} */ program, platform = process.platform, call = cli) {
   if (platform === "win32") return WINDOWS_GAP;
-  const opened = call(program, ["cmd", "run", `${PLUGIN}.open`]);
-  if (opened.status !== 0) throw new Error(`${PLUGIN}.open failed: ${opened.text}`);
+  const opened = call(program, ["cmd", "run", `${APP}.open`]);
+  if (opened.status !== 0) throw new Error(`${APP}.open failed: ${opened.text}`);
   for (let tries = 0; ; tries++) {
     const listed = call(program, ["cmd", "list"]);
-    if (JSON.stringify(listed.answer ?? "").includes(`"${PLUGIN}.query"`)) break;
-    if (tries >= 60) throw new Error(`${PLUGIN}.query was not registered within 30 s`);
+    if (JSON.stringify(listed.answer ?? "").includes(`"${APP}.query"`)) break;
+    if (tries >= 60) throw new Error(`${APP}.query was not registered within 30 s`);
     await sleep(500);
   }
   const args = JSON.stringify({ connection: CONNECTION, sql: SQL });
-  const query = call(program, ["cmd", "run", `${PLUGIN}.query`, "--args", args, "--timeout", "60"]);
+  const query = call(program, ["cmd", "run", `${APP}.query`, "--args", args, "--timeout", "60"]);
   if (query.status !== 0 || !answered(query.answer))
     throw new Error(`the query did not answer 42: ${query.text}`);
-  return `smoke: database query answered 42 through ${PLUGIN}`;
+  return `smoke: database query answered 42 through ${APP}`;
 }
 
 async function main(/** @type {string[]} */ argv) {

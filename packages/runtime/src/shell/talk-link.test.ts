@@ -56,7 +56,7 @@ describe("the talk link", () => {
     host.append(pill);
     pill.getClientRects = () => [new DOMRect(500, 840, 440, 40)] as unknown as DOMRectList;
     pill.getBoundingClientRect = () => new DOMRect(500, 840, 440, 40);
-    const win = (id: string) => ({ id, plugin: id, x: 0, y: 0, w: 1, h: 1 }) as SurfacePlacement;
+    const win = (id: string) => ({ id, app: id, x: 0, y: 0, w: 1, h: 1 }) as SurfacePlacement;
     const s = emptyState("en");
     const store = new Store({
       ...s,

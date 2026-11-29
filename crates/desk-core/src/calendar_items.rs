@@ -6,8 +6,8 @@
 use std::collections::BTreeMap;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use desk_app_host::rfc3339;
 use desk_bridge::{Item, ItemSource};
-use desk_plugin_host::rfc3339;
 use desk_sys::calendar::{Calendar, CalendarSource, Event, Reminder, Status};
 use serde_json::{Map, Value, json};
 

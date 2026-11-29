@@ -37,7 +37,7 @@ describe("comboOf", () => {
   });
 
   it("names a shifted punctuation key by its unshifted key", () => {
-    // What a plugin frame forwards for Control+Shift+/ (and WebKit reports for Command+Shift+/).
+    // What an app frame forwards for Control+Shift+/ (and WebKit reports for Command+Shift+/).
     expect(comboOf(key("?", { ctrl: true, shift: true }))).toBe("Control+Shift+/");
     expect(comboOf(key("?", { meta: true, shift: true }))).toBe("Meta+Shift+/");
     expect(comboOf(key(">", { meta: true, shift: true }))).toBe("Meta+Shift+.");

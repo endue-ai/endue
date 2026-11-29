@@ -37,7 +37,7 @@ describe("docs-i18n", () => {
         "Install endue.command",
         "--to",
         "~/.desk",
-        "plugins.lock",
+        "apps.lock",
         "`desk`",
         "`endue`",
       ]) {
@@ -57,10 +57,7 @@ describe("docs-i18n", () => {
 
   it("places translations under docs/i18n/<lang>/, without the docs/ prefix", () => {
     assert.equal(translationPath("README.md", "ja"), "docs/i18n/ja/README.md");
-    assert.equal(
-      translationPath("docs/plugins/authoring.md", "ko"),
-      "docs/i18n/ko/plugins/authoring.md",
-    );
+    assert.equal(translationPath("docs/apps/authoring.md", "ko"), "docs/i18n/ko/apps/authoring.md");
   });
 
   it("keeps relative links and drops anchors and URLs", () => {

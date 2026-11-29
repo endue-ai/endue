@@ -20,7 +20,7 @@ pub struct GridShape {
 }
 
 /// What arranging fills: the app between the side bars and above the bottom line, and under Eris
-/// while she sits in her default place at the top (the area plugin windows open in, ADR 0040).
+/// while she sits in her default place at the top (the area app windows open in, ADR 0040).
 pub fn arrange_area(vw: f64, vh: f64, below_eris: bool) -> Rect {
     free_area(vw, vh, free_top(below_eris))
 }

@@ -12,7 +12,7 @@ PG-31 (#461) asks that the console's completion know the statement: after JOIN t
 links with their ON condition, INSERT's column list and VALUES row, `*` written out, the columns of CTEs,
 subqueries and set-returning functions, correlated levels, comments, quoting, signature help, snippets and a
 ranking that learns from the person's picks. The old completion read FROM items from the page's tokens and
-the catalog. The plugin already has PostgreSQL's grammar in the parse worker (ADR 0283), a resolver that
+the catalog. The app already has PostgreSQL's grammar in the parse worker (ADR 0283), a resolver that
 binds every name of a statement with its scope (PG-05), the schema cache's model (ADR 0285) and, per console,
 what the script's statements did to the ones after them (the problems check, ADR 0294). Where does
 completion work out what is in scope, and how does a statement that does not parse yet still complete,
@@ -55,7 +55,7 @@ from the first; parsing on the page would run the grammar on the frame's thread.
   on the page over the catalog, without a scope hook.
 * The model gains what completion shows: column comments and whether a column has a default, foreign keys,
   relation and routine comments, and types. The resolver reads only names and types, so the check is unchanged.
-* Picks are counts and times by candidate key in the plugin's store under one key (`completion-picks`), 200
+* Picks are counts and times by candidate key in the app's store under one key (`completion-picks`), 200
   at most; signature help is the same request with `want: "signature"`.
 
 ### Consequences
@@ -73,16 +73,16 @@ from the first; parsing on the page would run the grammar on the frame's thread.
 
 ### Confirmation
 
-`plugins/database/tests/complete-statement.test.ts` (joins, lists, `*`, scope, quoting, ranking, comments,
+`apps/database/tests/complete-statement.test.ts` (joins, lists, `*`, scope, quoting, ranking, comments,
 script state), `complete-signatures.test.ts`, `complete-snippets.test.ts`, `complete-rank.test.ts`,
 `complete-editor.test.ts` (snippets, ranges, picks, signature help on jsdom), `complete-feature.test.ts`
-(the plugin mounted, nothing sent to the server), `complete-budget.test.ts` (1 MB in the worker and across a
+(the app mounted, nothing sent to the server), `complete-budget.test.ts` (1 MB in the worker and across a
 worker thread), `complete-live.test.ts` (what completion writes run by a real server), and
 `packages/runtime/e2e/database-complete.spec.ts` in the page.
 
 ## More Information
 
-`plugins/database/ui/editor/` (`statement.js`, `model-view.js`, `complete.js`, `caret.js`, `rank.js`,
+`apps/database/ui/editor/` (`statement.js`, `model-view.js`, `complete.js`, `caret.js`, `rank.js`,
 `joins.js`, `lists.js`, `snippets.js`, `signatures.js`, `builtins.js`, `completion.js`, `signature-help.js`),
 `ui/features/completion/`, `ui/diagnose/check.js` (`stateAt`), `ui/sql/parse/` (the probe). The resolver is
 PG-05's; the model ADR 0294's; the worker ADR 0283's.

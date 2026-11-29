@@ -1,15 +1,15 @@
-import type { PluginInfo, ProfileContribution, SettingContribution } from "@endue-ai/bridge";
+import type { AppInfo, ProfileContribution, SettingContribution } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { profileModel, profileProblems } from "./profile-model";
 
-const plugin = (id: string, name: string): PluginInfo =>
-  ({ id, enabled: true, status: "ready", manifest: { id, name } }) as unknown as PluginInfo;
-const installed = [plugin("endue.notes", "Notes"), plugin("endue.calendar", "Calendar")];
+const app = (id: string, name: string): AppInfo =>
+  ({ id, enabled: true, status: "ready", manifest: { id, name } }) as unknown as AppInfo;
+const installed = [app("endue.notes", "Notes"), app("endue.calendar", "Calendar")];
 const declared: Record<string, SettingContribution> = {
   "desk.shell.mode": { kind: "object", default: {} },
 };
 const settings = { get: () => undefined, layer: () => ({}) } as never;
-const window = (id: string, plugin: string) => ({ id, plugin, x: 100, y: 120, w: 400, h: 300 });
+const window = (id: string, app: string) => ({ id, app, x: 100, y: 120, w: 400, h: 300 });
 const named = (names: string[], layouts: Record<number, ReturnType<typeof window>[]> = {}) =>
   names.map((name, i) => ({
     id: String(i + 1),

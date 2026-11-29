@@ -36,7 +36,7 @@ export interface PolicyDeps {
   timers: FrameTimers;
 }
 
-/** A refused unload (the desk waits for the plugin's answer, say) is tried again this much later. */
+/** A refused unload (the desk waits for the app's answer, say) is tried again this much later. */
 export const RETRY_MS = 1000;
 
 type Phase = "live" | "unloading" | "unloaded";

@@ -285,7 +285,7 @@ describe("the display's rate (#249)", () => {
 
 describe("the shake's grip", () => {
   it("grips a window's title bar between its icon and its tools", () => {
-    // The Plugins window of 2026-11-16: 40 % of its width, x 513, lay on its tools (#331).
+    // The Apps window of 2026-11-16: 40 % of its width, x 513, lay on its tools (#331).
     expect(gripOf([409, 445, 261, 211], [37, 171])).toEqual([473, 461]);
     expect(gripOf([100, 50, 800, 400], [37, 171])).toEqual([433, 66]);
     expect(gripOf([100, 50, 200, 400], [37, 171]), "no room between them").toBeUndefined();

@@ -21,21 +21,21 @@ has no card grid for owned agents, and how do two very different sources look th
 * One interface: an agent is an agent, wherever it runs; the source is a badge, not a separate app
 * Follow the web's layout (Activity columns, Studio's card with facet cells and an inspector, the two
   Create modes) so a person moving between endue.ai and the desk finds the same places
-* Built-in features are plugins in the community format, on the public bridge only (AGENTS.md rule 9)
+* Built-in features are apps in the community format, on the public bridge only (AGENTS.md rule 9)
 * The endue side degrades on its own: signed out, offline or a desk without `studio.*` never hides the
   local agents
 * Nothing changes files without the person's yes (ADR 0099)
 
 ## Considered Options
 
-* A new UI plugin, `endue.agents`, over `studio.*` and `agents.*`, with one card model for both
+* A new UI app, `endue.agents`, over `studio.*` and `agents.*`, with one card model for both
 * Grow the shell's agent bar and the local agent screen (ADR 0110) into Home and Studio
 * Grow `endue.local-agents` (ADR 0084) to also show endue agents
 
 ## Decision Outcome
 
-Chosen option: "a new UI plugin", because it keeps the shell's composition roots untouched, uses only
-the public bridge as any plugin would, and gives both sources one model instead of two screens.
+Chosen option: "a new UI app", because it keeps the shell's composition roots untouched, uses only
+the public bridge as any app would, and gives both sources one model instead of two screens.
 
 * **One card model.** `cards.js` turns an endue agent (`StudioAgent` and its conversations) and a
   local agent (`LocalAgent`, its sessions and runs) into the same Card: name, role, handle, avatar,
@@ -63,7 +63,7 @@ the public bridge as any plugin would, and gives both sources one model instead 
 
 * Good, because the person sees every agent in one grid and one board, and the local ones work with
   no endue account at all.
-* Good, because the plugin is an example of a full UI plugin over two core namespaces, in the
+* Good, because the app is an example of a full UI app over two core namespaces, in the
   community format.
 * Bad, because two places now show local agents: the shell's agent bar and screen (ADR 0110) and this
   Home; and three ask them: those two and `endue.local-agents` (ADR 0084).
@@ -82,7 +82,7 @@ the public bridge as any plugin would, and gives both sources one model instead 
 
 ## More Information
 
-Issue #537. Code: `plugins/agents/`. Tests: `plugins/agents/tests/`,
+Issue #537. Code: `apps/agents/`. Tests: `apps/agents/tests/`,
 `packages/runtime/e2e/agents.spec.ts`. Builds on ADR 0084, 0099, 0110 and 0122; the web's screens are
 `pages/app/activity/ActivityPage.tsx`, `widgets/agentCanvas/` and `pages/create/CreateAgentPage.tsx`
 in the endue.ai web.

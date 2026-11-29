@@ -8,7 +8,7 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-A window of one plugin can pop out of the canvas into an OS window of its own (issue 235, ADR
+A window of one app can pop out of the canvas into an OS window of its own (issue 235, ADR
 0205). The window manager keeps it (its id, its desktop, its canvas place) and the shell reports
 the OS window's frame back (`OutFrame`), but nothing on the desk's side moves that OS window. The
 window commands Eris uses (`desk.windows.move`, `resize`, `fill`, `pin`, `new-tab`, `close-tab`,
@@ -20,7 +20,7 @@ OS window, in which units, and what does a tab mean for a window that has no tab
 
 * Eris controls a window out of the canvas as she controls one on it, with the same commands
 * The OS window moves as the person's drag, resize and zoom would move it: no second frame model
-* Only the desk's own page may move an OS window; no plugin reaches it
+* Only the desk's own page may move an OS window; no app reaches it
 * The compositor, the window manager and the web host stay as they are (the motion gate, ADR 0208)
 * A desk without OS windows (the runtime's tests, fixture pages) says so instead of pretending
 
@@ -36,7 +36,7 @@ OS window, in which units, and what does a tab mean for a window that has no tab
 Chosen option: "The desk asks the shell for the OS window directly". The runtime's window manager
 host gets an optional `outWindow(window, ask)` (`packages/runtime/src/wm/host.ts`); the app answers
 it through a new shell call `app_window`, allowed to the desk's own page only
-(`crates/desk-web/src/sender.rs`), which `apps/desk/shell/src/app_windows/control.rs` runs on the
+(`crates/desk-web/src/sender.rs`), which `desktop/desk/shell/src/app_windows/control.rs` runs on the
 event loop. `frames.rs` plans where the OS window goes, as pure functions:
 
 * `move` to a point or by a step, its title bar kept within reach on a display;
@@ -49,14 +49,14 @@ event loop. `frames.rs` plans where the OS window goes, as pure functions:
 
 Each answers where the OS window is in points, with `out: true` and its display's work area
 (`screen`), so the frame reads as `desk.windows.list`'s `out` frame. A window out has no tab strip,
-so `new-tab` opens the plugin's next window (ADR 0212) and pops it out into an OS window of its own,
+so `new-tab` opens the app's next window (ADR 0212) and pops it out into an OS window of its own,
 as a new window of an OS app opens, and `close-tab` of its one tab closes the window, asking about
 unsaved changes first. `float` and `move-to-desktop` are canvas-only and still say to dock first.
 
 Making the out frame a command was rejected: the shell reports the OS window's frame only once it
 rests (debounced), so a desk frame arriving during the person's drag would snap the window back,
 and it would change `desk-wm`, which the motion gate guards. Docking and popping out again reloads
-the plugin's page each time and loses where the person put the OS window.
+the app's page each time and loses where the person put the OS window.
 
 ### Consequences
 
@@ -73,6 +73,6 @@ the plugin's page each time and loses where the person put the OS window.
 ### Confirmation
 
 `packages/runtime/src/arrange/out-control.test.ts` runs each command on a window popped out over
-desk-wm as WebAssembly; `apps/desk/shell/src/app_windows/frames_tests.rs` checks the plans;
-`apps/desk/src/compositor-wm.test.ts` checks the call the app makes; `crates/desk-web` checks that
+desk-wm as WebAssembly; `desktop/desk/shell/src/app_windows/frames_tests.rs` checks the plans;
+`desktop/desk/src/compositor-wm.test.ts` checks the call the app makes; `crates/desk-web` checks that
 only the desk's page may make it.

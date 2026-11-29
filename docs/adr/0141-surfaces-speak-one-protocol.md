@@ -9,26 +9,26 @@ decision-makers: Team endue
 ## Context and Problem Statement
 
 Under ADR 0140 the compositor places textures that other processes render: an off-screen CEF browser
-for every web plugin and system surface from Stage 2, and native plugins from Stage 3. Each of them
+for every web app and system surface from Stage 2, and native apps from Stage 3. Each of them
 has to tell the compositor when it has a frame and how big it is, and has to receive pointer, keys,
 IME, focus and drops in its own coordinates; the OS has to see one accessibility tree. If the
-compositor talked to CEF's callbacks directly, it would know one engine, and native plugins would
+compositor talked to CEF's callbacks directly, it would know one engine, and native apps would
 need a second contract later. What does a surface promise the compositor, and the compositor a
 surface?
 
 ## Decision Drivers
 
-* One contract for anything that draws: CEF surfaces now, native plugins later, as Wayland gives
+* One contract for anything that draws: CEF surfaces now, native apps later, as Wayland gives
   every client one protocol
-* Spec first and language-neutral (AGENTS.md rule 2), so a native plugin in any language can speak it
+* Spec first and language-neutral (AGENTS.md rule 2), so a native app in any language can speak it
 * Frames stay on the GPU on every OS: no copy through the CPU
 * Input, IME and accessibility as good as a native window's
-* The compositor never runs plugin code and never waits on a surface to draw its own frame
+* The compositor never runs app code and never waits on a surface to draw its own frame
 
 ## Considered Options
 
 * A spec of its own, `specs/surface/v0`, that the compositor and every kind of surface implement
-* The compositor drives CEF directly; native plugins get a protocol of their own in Stage 3
+* The compositor drives CEF directly; native apps get a protocol of their own in Stage 3
 * Wayland itself (`wl_surface`, `linux-dmabuf`, `text-input`) as the protocol on every OS
 
 ## Decision Outcome
@@ -57,12 +57,12 @@ IOSurface and D3D11 handles anyway.
   writes the Rust and TypeScript types, and `crates/desk-surface` holds the Rust side.
 * The bridge is not part of it. A surface's bridge calls keep the bridge's wire shapes: over CEF
   process messages for web surfaces, over `desk.sock` for native ones.
-* Native plugins (Stage 3, kind `native`) are processes that speak this protocol and the bridge over
+* Native apps (Stage 3, kind `native`) are processes that speak this protocol and the bridge over
   a local socket; rule 9 (built-ins in the community format) extends to them.
 
 ### Consequences
 
-* Good, because the compositor knows surfaces, not CEF: a native plugin, or another engine, is one
+* Good, because the compositor knows surfaces, not CEF: a native app, or another engine, is one
   more implementation of the same contract.
 * Good, because frames never leave the GPU, and input and IME arrive in each surface's own
   coordinates.
@@ -72,11 +72,11 @@ IOSurface and D3D11 handles anyway.
   part.
 * Bad, because accessibility parity with what WKWebView gave for free has to be built, and measured
   with VoiceOver and Narrator before Stage 2 ends.
-* Bad, because the protocol starts at v0 and may break between minor versions until native plugins
+* Bad, because the protocol starts at v0 and may break between minor versions until native apps
   ship (ADR 0004).
 
 ## More Information
 
-Epic #32 §2 (the protocol) and §6 (plugin kinds); issue #49 writes the spec, #52 the web surfaces,
-#56 input, #57 accessibility, #59 native plugins. ADR 0140 is the direction; ADR 0142 says which
+Epic #32 §2 (the protocol) and §6 (app kinds); issue #49 writes the spec, #52 the web surfaces,
+#56 input, #57 accessibility, #59 native apps. ADR 0140 is the direction; ADR 0142 says which
 surfaces stay awake. PoC findings 2 and 3 in `spikes/compositor/README.md` (import, hidden surfaces).

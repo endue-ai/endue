@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/apps.schema.json",
+  "title": "endue bridge v0: app",
+  "description": "Installed apps: list them, turn them on and off, and hear when they change. Scoped by app:manage.",
+  "$defs": {
+    "AppListRequest": {
+      "description": "List every installed app with its state.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.list" },
+        "params": { "$ref": "#/$defs/AppListParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppListParams": {
+      "description": "Parameters of app.list.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AppListResult": {
+      "description": "Result of app.list, in install order.",
+      "type": "object",
+      "properties": {
+        "apps": { "type": "array", "items": { "$ref": "#/$defs/AppInfo" } }
+      },
+      "required": ["apps"],
+      "additionalProperties": false
+    },
+    "AppInfo": {
+      "description": "One installed app. A failed app has no manifest it can run with and says why.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "status": { "$ref": "#/$defs/AppStatus" },
+        "enabled": { "type": "boolean" },
+        "builtIn": { "description": "Shipped with endue.", "type": "boolean" },
+        "revision": {
+          "description": "Increases every time the app's files change.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "manifest": { "$ref": "../../app/v0/app.schema.json#/$defs/AppManifest" },
+        "error": { "description": "Why the app failed, for people.", "type": "string" },
+        "folder": {
+          "description": "The folder the app was installed from, as an absolute path, so people can be shown its files.",
+          "$ref": "bridge.schema.json#/$defs/Path"
+        },
+        "heldOff": { "$ref": "#/$defs/AppHold" },
+        "autoStart": {
+          "description": "True for a ready autoload app without a saved manual choice or current hold. The desk can activate or release it automatically.",
+          "type": "boolean"
+        }
+      },
+      "required": ["id", "status", "enabled", "builtIn", "revision"],
+      "additionalProperties": false
+    },
+    "AppHold": {
+      "description": "Why an app is off for this run only, whatever its remembered choice says: init (init.yaml's apps.disabled), safe-mode (ADR 0061) or quarantine (its version stopped an earlier start, ADR 0061). Absent when nothing holds it. app.setEnabled ends the hold; desk app sync leaves a held app as it is.",
+      "type": "string",
+      "enum": ["init", "safe-mode", "quarantine"]
+    },
+    "AppStatus": {
+      "description": "ready: the manifest is valid and the entry exists; failed: it cannot run.",
+      "type": "string",
+      "enum": ["ready", "failed"]
+    },
+    "AppSetEnabledRequest": {
+      "description": "Turn an app on or off. By default the choice is remembered as a manual choice.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.setEnabled" },
+        "params": { "$ref": "#/$defs/AppSetEnabledParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppSetEnabledParams": {
+      "description": "Parameters of app.setEnabled.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "enabled": { "type": "boolean" },
+        "automatic": {
+          "description": "Use the desk's automatic activation state for an eligible autoload app, without changing a manual choice. Available only to the desk.",
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission"
+        }
+      },
+      "required": ["app", "enabled", "scope"],
+      "additionalProperties": false
+    },
+    "AppSetEnabledResult": {
+      "description": "Result of app.setEnabled: the app after the change.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "#/$defs/AppInfo" }
+      },
+      "required": ["app"],
+      "additionalProperties": false
+    },
+    "AppStatsRequest": {
+      "description": "Count the bridge calls each caller made over the last minute, for an inspector.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "app.stats"
+        },
+        "params": {
+          "$ref": "#/$defs/AppStatsParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppStatsParams": {
+      "description": "Parameters of app.stats.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AppStatsResult": {
+      "description": "Result of app.stats: every caller that made a call in the window, most calls first.",
+      "type": "object",
+      "properties": {
+        "windowSeconds": {
+          "description": "How far back the counts go, in seconds.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "callers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CallerStats"
+          }
+        }
+      },
+      "required": ["windowSeconds", "callers"],
+      "additionalProperties": false
+    },
+    "CallerStats": {
+      "description": "The bridge calls one caller made in the window: an app, the runtime (desk) or the CLI (cli).",
+      "type": "object",
+      "properties": {
+        "caller": {
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "calls": {
+          "description": "Calls the core answered.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "description": "Calls among them that it answered with an error.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["caller", "calls", "failed"],
+      "additionalProperties": false
+    },
+    "AppChangedEvent": {
+      "description": "An app was installed, updated on disk, removed, enabled or disabled.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "app.changed" },
+        "data": { "$ref": "#/$defs/AppChangedData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "AppChangedData": {
+      "description": "Payload of app.changed.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "change": { "$ref": "#/$defs/AppChange" },
+        "revision": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["app", "change", "revision"],
+      "additionalProperties": false
+    },
+    "AppChange": {
+      "description": "What happened to the app.",
+      "type": "string",
+      "enum": ["installed", "updated", "removed", "enabled", "disabled"]
+    }
+  }
+}

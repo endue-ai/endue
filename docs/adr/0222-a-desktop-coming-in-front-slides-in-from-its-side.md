@@ -50,7 +50,7 @@ plan and no page.
   front is drawn that far to the side of where it rests (`Wm::drawn_rect`, so `Frame::drawn` and a
   press mid-slide agree). The first desk drawn, a switch from a desktop that is gone and reduced
   motion slide nothing.
-* **The desktop that left** (`apps/desk/shell/src/compositor_window/hosted_slide.rs`,
+* **The desktop that left** (`desktop/desk/shell/src/compositor_window/hosted_slide.rs`,
   `draw_slide.rs`): the plan in hand when the switch comes still holds its windows. They are kept
   as drawn and drawn as one sheet, the same width ahead of the desktop coming in
   (`Frame::slide`'s second number), under its windows, from the textures their pages last

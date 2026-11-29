@@ -29,7 +29,7 @@
         "body": { "type": "string" },
         "bodyEncoding": { "$ref": "bridge.schema.json#/$defs/Encoding" },
         "timeoutMs": { "type": "integer", "minimum": 1, "maximum": 600000 },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/NetFetchPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/NetFetchPermission" }
       },
       "required": ["url", "scope"],
       "additionalProperties": false
@@ -67,7 +67,7 @@
           "minimum": 1,
           "maximum": 120000
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/NetConnectPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/NetConnectPermission" }
       },
       "required": ["host", "port", "scope"],
       "additionalProperties": false

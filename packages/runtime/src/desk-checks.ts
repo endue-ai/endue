@@ -18,7 +18,7 @@ export type Check<T> = ((value: unknown) => Problem[]) & { readonly [checked]?: 
 
 type Path = Problem["path"];
 
-const PLUGIN_ID = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/;
+const APP_ID = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/;
 const SETTING = /^[a-z0-9][a-z0-9._-]{0,127}$/;
 /** One chord, or chords separated by one space (KeySequence): Mod+K Mod+S, Ctrl+C p f. */
 const CHORD = String.raw`((Mod|Meta|Control|Ctrl|Alt|Shift)\+)*([^+\s]+|\+)`;
@@ -72,12 +72,11 @@ function matching(value: unknown, at: Path, pattern: RegExp, max: number, what: 
     : [{ path: at, message: `${JSON.stringify(value)} is not ${what}` }];
 }
 
-function pluginList(value: unknown, at: Path): Problem[] {
+function appList(value: unknown, at: Path): Problem[] {
   if (value === undefined) return [];
-  if (!Array.isArray(value))
-    return [{ path: at, message: `${at.join("/")} is a list of plugin ids` }];
+  if (!Array.isArray(value)) return [{ path: at, message: `${at.join("/")} is a list of app ids` }];
   const problems = value.flatMap((id, i) =>
-    matching(id, [...at, i], PLUGIN_ID, 128, "a plugin id (lowercase, dotted: endue.notes)"),
+    matching(id, [...at, i], APP_ID, 128, "an app id (lowercase, dotted: endue.notes)"),
   );
   value.forEach((id, i) => {
     if (value.indexOf(id) !== i)
@@ -91,20 +90,20 @@ export const checkProfileFile: Check<ProfileFile> = (value) => {
   if (!isRecord(value)) return [{ path: [], message: "a profile file is a mapping of keys" }];
   const problems = keysOf(
     value,
-    ["version", "name", "description", "plugins", "settings"],
+    ["version", "name", "description", "apps", "settings"],
     [],
     "a profile",
   );
   problems.push(...version(value.version));
   problems.push(...text(value.name, ["name"], "name", true));
   problems.push(...text(value.description, ["description"], "description"));
-  const { plugins, settings } = value;
-  if (plugins !== undefined) {
-    if (!isRecord(plugins)) problems.push({ path: ["plugins"], message: "plugins is a mapping" });
+  const { apps, settings } = value;
+  if (apps !== undefined) {
+    if (!isRecord(apps)) problems.push({ path: ["apps"], message: "apps is a mapping" });
     else {
-      problems.push(...keysOf(plugins, ["enabled", "disabled"], ["plugins"], "plugins"));
-      problems.push(...pluginList(plugins.enabled, ["plugins", "enabled"]));
-      problems.push(...pluginList(plugins.disabled, ["plugins", "disabled"]));
+      problems.push(...keysOf(apps, ["enabled", "disabled"], ["apps"], "apps"));
+      problems.push(...appList(apps.enabled, ["apps", "enabled"]));
+      problems.push(...appList(apps.disabled, ["apps", "disabled"]));
     }
   }
   if (settings !== undefined) {

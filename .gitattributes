@@ -7,4 +7,4 @@
 *.svg text eol=lf
 
 # Third-party code copied in by `just vendor-terminal` (ADR 0037): not ours, not worth a diff.
-plugins/*/ui/vendor/** linguist-vendored -diff
+apps/*/ui/vendor/** linguist-vendored -diff

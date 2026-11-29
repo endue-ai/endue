@@ -31,11 +31,11 @@ correctifs de sécurité.
 
 ## Périmètre
 
-Dans le périmètre : l'app de bureau, les crates Rust, les paquets TypeScript, les plugins intégrés et le
-modèle de permissions du pont (un plugin ou un agent qui accède à une primitive sans permission constitue une
+Dans le périmètre : l'app de bureau, les crates Rust, les paquets TypeScript, les apps intégrées et le
+modèle de permissions du pont (une app ou un agent qui accède à une primitive sans permission constitue une
 vulnérabilité).
 
-Hors périmètre : les plugins tiers et les services extérieurs à ce dépôt (signalez-les à endue à la même
+Hors périmètre : les apps tierces et les services extérieurs à ce dépôt (signalez-les à endue à la même
 adresse).
 
 ## Modèle de menace

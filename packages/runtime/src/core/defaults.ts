@@ -1,18 +1,18 @@
-/** Settings supplied by the core even when no policy plugins are installed. */
+/** Settings supplied by the core even when no policy apps are installed. */
 import type { KeyBinding, SettingContribution } from "@endue-ai/bridge";
 import { isSequence } from "../sequences/parse";
 
 export const PERSONAL_KEYS = "desk.keys.bindings";
 /** How long a pending prefix waits for the next key (ADR 0118). */
 export const SEQUENCE_TIMEOUT = "desk.keys.sequence-timeout";
-/** How many plugin windows out of sight keep a live frame: the live budget (ADR 0134). */
+/** How many app windows out of sight keep a live frame: the live budget (ADR 0134). */
 export const LIVE_SURFACES = "desk.surfaces.live";
 export const CORE_SETTINGS: Record<string, SettingContribution> = {
   [PERSONAL_KEYS]: {
     kind: "array",
     default: [],
     description:
-      'Personal bindings over the core and plugin keys: { key, command }, and "command": "" takes a key away. A key is one chord or a sequence of chords (Ctrl+X Ctrl+F). The keyboard settings write them; desk.keys keeps them in ~/.desk/keys.yaml.',
+      'Personal bindings over the core and app keys: { key, command }, and "command": "" takes a key away. A key is one chord or a sequence of chords (Ctrl+X Ctrl+F). The keyboard settings write them; desk.keys keeps them in ~/.desk/keys.yaml.',
   },
   [SEQUENCE_TIMEOUT]: {
     kind: "integer",
@@ -55,14 +55,14 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     kind: "array",
     default: [{ command: "desk.palette.open" }],
     description:
-      "The shortcut bar above the agent bar (ADR 0274), top to bottom: { plugin } opens a plugin, { command } runs a command (\"desk.palette.open\" is Search). Twelve at most; the bar's + and a shortcut's menu write it.",
+      "The shortcut bar above the agent bar (ADR 0274), top to bottom: { app } opens an app, { command } runs a command (\"desk.palette.open\" is Search). Twelve at most; the bar's + and a shortcut's menu write it.",
   },
   [LIVE_SURFACES]: {
     kind: "integer",
     default: 8,
     minimum: 0,
     description:
-      "How many plugin windows out of sight keep a live frame: the ones focused most recently. The others sleep with their state kept and load again when shown or focused. Windows in sight, edge bars and overlays always keep theirs; 0 keeps only the windows in sight.",
+      "How many app windows out of sight keep a live frame: the ones focused most recently. The others sleep with their state kept and load again when shown or focused. Windows in sight, edge bars and overlays always keep theirs; 0 keeps only the windows in sight.",
   },
 };
 

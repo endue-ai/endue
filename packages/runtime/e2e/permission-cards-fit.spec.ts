@@ -1,18 +1,18 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 
-// The permission prompter's page (plugins/permissions) covers the desk as an overlay (#161, #162):
+// The permission prompter's page (apps/permissions) covers the desk as an overlay (#161, #162):
 // its question, its approval card and its list fit even at 360px wide. Every panel and button
 // stays inside the viewport with long content. This uses the page's own HTML and stylesheets.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const css = [
   "../../ui/src/tokens.css",
   "../../ui/src/base.css",
-  "../../../plugins/permissions/ui/style.css",
+  "../../../apps/permissions/ui/style.css",
 ]
   .map(read)
   .join("\n");
-const body = read("../../../plugins/permissions/ui/index.html")
+const body = read("../../../apps/permissions/ui/index.html")
   .replace(/^[\s\S]*<body>/, "")
   .replace(/<script[\s\S]*?<\/script>/g, "")
   .replace(/<\/body>[\s\S]*$/, "");

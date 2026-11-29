@@ -8,7 +8,7 @@ const sheet = (name: string) => {
 };
 
 describe("the shared design system", () => {
-  it("gives shell and plugin pages the same semantic colors and scale", () => {
+  it("gives shell and app pages the same semantic colors and scale", () => {
     const variables = cssVariables();
     expect(variables).toMatchObject({
       // endue.ai/design's Stone: the fill is ink (paper in the dark), and the star has the colour.
@@ -38,6 +38,10 @@ describe("the shared design system", () => {
       "desk-dot",
       "desk-star",
       "desk-skeleton",
+      "desk-thread",
+      "desk-bubble",
+      "desk-work",
+      "desk-composer",
       "desk-spinner",
     ])
       expect(css).toContain(`.${name}`);

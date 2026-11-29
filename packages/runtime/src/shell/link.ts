@@ -2,7 +2,7 @@
  * The shell's state where the runtime keeps it: the profiles and the one in force (desk.profiles),
  * the moved desktops and Eris's mesh and soul text (settings), and the rest of the desk as it was
  * (desk.session, as the part "shell"). Desktops are kept as a list (ADR 0117): what a four-desktop
- * session saved, by desktop number, comes back on the four named 1 to 4. The plugin windows open
+ * session saved, by desktop number, comes back on the four named 1 to 4. The app windows open
  * are kept too (#76), so they mount at the next start and come back on their slots. The window
  * manager reads and writes the desk's part of these records (crates/desk-wm, #83): the runtime
  * hands it what was kept and keeps what it publishes.
@@ -99,7 +99,7 @@ interface SavedShell {
   /** The agent bar is pinned unfolded to its list (issue 294); absent while it is not. */
   agentsPinned?: true;
   /**
-   * The plugin windows open and not in the drawer, by surface id (#76): desk.session counts a part's
+   * The app windows open and not in the drawer, by surface id (#76): desk.session counts a part's
    * `shows`, so they mount at the next start instead of starting asleep (ADR 0070).
    */
   shows?: string[];
@@ -109,9 +109,9 @@ interface SavedShell {
 
 type Slot = { slot: number; at?: { x: number; y: number } };
 
-/** The plugin windows open and not put away in the drawer, with their slots. */
+/** The app windows open and not put away in the drawer, with their slots. */
 function openWindows(s: DeskState): Required<Pick<SavedShell, "shows" | "slots">> {
-  const away = new Set(s.drawer.map((d) => d.placement?.plugin));
+  const away = new Set(s.drawer.map((d) => d.placement?.app));
   const open = s.adopted.flatMap((a, i): [string, Slot][] =>
     away.has(a.id) ? [] : [[a.id, { slot: a.slot ?? i, ...(a.at ? { at: a.at } : {}) }]],
   );

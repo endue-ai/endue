@@ -66,7 +66,7 @@ export function setColor(draft: ThemePackage, scheme: Scheme, name: string, valu
   variant.colors = { ...variant.colors, [name]: value, ...companions(name, value, scheme) };
 }
 
-/** A name as a plugin id segment: lowercase letters, digits and dashes. */
+/** A name as an app id segment: lowercase letters, digits and dashes. */
 export function slug(name: string): string {
   const s = name
     .normalize("NFKD")

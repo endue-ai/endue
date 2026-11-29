@@ -1,5 +1,5 @@
 /**
- * The describe surface: a dialog the runtime draws over the desk, so it needs no plugin. The answer's
+ * The describe surface: a dialog the runtime draws over the desk, so it needs no app. The answer's
  * summary heads it and each fact is a `Label: value` row; "Open file" reveals the file behind the
  * answer, "Copy" copies its text, Escape and Close dismiss it and give the focus back.
  */

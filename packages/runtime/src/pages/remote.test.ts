@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
-// Surface pages in browsers of their own (ADR 0160): the desk's page holds no frame for a plugin, and
-// the plugin host's messages go through the shell, keyed by the surface's host.
-import { BridgeClient, browserStub, type PluginInfo } from "@endue-ai/bridge";
+// Surface pages in browsers of their own (ADR 0160): the desk's page holds no frame for an app, and
+// the app host's messages go through the shell, keyed by the surface's host.
+import { type AppInfo, BridgeClient, browserStub } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it } from "vitest";
 import { createRuntime } from "../runtime";
 import { remotePages, type SurfaceTransport, surfaceHostOf } from "./remote";
 
 const HOST = "main.test-notes";
-const URL = `desk-plugin://${HOST}/test.notes/ui/index.html?v=1`;
+const URL = `desk-app-surface://${HOST}/test.notes/ui/index.html?v=1`;
 
-function notes(): PluginInfo {
+function notes(): AppInfo {
   return {
     id: "test.notes",
     status: "ready",
@@ -23,7 +23,7 @@ function notes(): PluginInfo {
       entry: "ui/index.html",
       surfaces: [{ id: "main", title: "Notes", placement: "overlay" }],
     },
-  } as PluginInfo;
+  } as AppInfo;
 }
 
 /** The shell's side: what the desk sent each surface, and a way to post as a surface's page. */
@@ -52,7 +52,7 @@ async function desk(entered?: (id: string) => void) {
   const root = document.createElement("div");
   document.body.replaceChildren(root);
   const stub = browserStub({
-    "plugin.list": () => ({ plugins: [notes()] }),
+    "app.list": () => ({ apps: [notes()] }),
     "perm.query": () => ({ grants: [] }),
   });
   const s = shell();
@@ -61,12 +61,12 @@ async function desk(entered?: (id: string) => void) {
     root,
     bridge: new BridgeClient(stub),
     pages,
-    plugins: {
+    apps: {
       url: (id, path, revision, surface) =>
-        `desk-plugin://${surface}.test-notes/${id}/${path}?v=${revision}`,
+        `desk-app-surface://${surface}.test-notes/${id}/${path}?v=${revision}`,
     },
   });
-  await runtime.plugins?.ready;
+  await runtime.apps?.ready;
   return { root, runtime, pages, ...s };
 }
 
@@ -75,13 +75,18 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 afterEach(() => document.body.replaceChildren());
 
 describe("remote surface pages", () => {
-  it("name a plugin surface by its host, never by a frame", () => {
+  it("name an app surface by its host, never by a frame", () => {
     expect(surfaceHostOf(URL)).toBe(HOST);
-    for (const src of ["desk-plugin://localhost/_desk/x", "desk-app://app/", "about:blank", ""])
+    for (const src of [
+      "desk-app-surface://localhost/_desk/x",
+      "desk-app://app/",
+      "about:blank",
+      "",
+    ])
       expect(surfaceHostOf(src), src).toBeUndefined();
   });
 
-  it("keep no frame in the desk's page: the plugin's hello comes from the shell and its init goes back there", async () => {
+  it("keep no frame in the desk's page: the app's hello comes from the shell and its init goes back there", async () => {
     const d = await desk();
     const section = d.root.querySelector('[data-surface="test.notes"]');
     expect(section?.querySelector("iframe")).toBeNull();
@@ -96,15 +101,15 @@ describe("remote surface pages", () => {
     const init = d.sent.find(([, m]) => (m as { type: string }).type === "desk:init");
     expect(init).toEqual([
       HOST,
-      expect.objectContaining({ type: "desk:init", pluginId: "test.notes" }),
+      expect.objectContaining({ type: "desk:init", appId: "test.notes" }),
     ]);
-    // A host the desk does not show is nobody's: what it says reaches no plugin.
+    // A host the desk does not show is nobody's: what it says reaches no app.
     d.say("main.someone-else", { type: "desk:close" });
     await settle();
-    expect(d.runtime.plugins?.mounted()).toContain("test.notes");
+    expect(d.runtime.apps?.mounted()).toContain("test.notes");
     d.say(HOST, { type: "desk:close" });
     await settle();
-    expect(d.runtime.plugins?.mounted()).not.toContain("test.notes");
+    expect(d.runtime.apps?.mounted()).not.toContain("test.notes");
     expect(d.pages.list()).toEqual([]);
     d.runtime.dispose();
   });
@@ -112,7 +117,7 @@ describe("remote surface pages", () => {
   it("count each load of a page, and give a page back after an unload a new port", async () => {
     const d = await desk();
     const port =
-      d.runtime.plugins &&
+      d.runtime.apps &&
       (d.pages.port("test.notes", d.pages.list()[0]?.view as HTMLElement) as Window);
     expect(port).toBeTruthy();
     d.pages.load("test.notes", d.pages.list()[0]?.view as HTMLElement, `${URL}2`);
@@ -173,7 +178,7 @@ describe("remote surface pages", () => {
     first?.focus();
     expect(d.sent.at(-1)).toEqual([HOST, { type: "desk:surface-enter", edge: "first" }]);
     expect(document.activeElement, "the focus rests on the place").toBe(place);
-    // The plugin's page tabbed past its last control: the focus goes to the last edge, and the shell
+    // The app's page tabbed past its last control: the focus goes to the last edge, and the shell
     // is asked for one more Tab in this page.
     d.say(HOST, { type: "desk:surface-leave", next: true });
     expect(document.activeElement).toBe(last);

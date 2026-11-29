@@ -20,7 +20,7 @@ counted, how is a chart drawn, which colours does it use, and where are its sett
 * A sum or average never differs from the server's because of floating point (bigint past 2^53, 0.1 + 0.2)
 * Counting a large selection or a large result never holds the frame's thread
 * A theme change reaches the chart, and every mark reaches 3:1 on every neutral surface in both schemes
-* What is kept fits the plugin's store and survives a result whose columns moved
+* What is kept fits the app's store and survives a result whose columns moved
 
 ## Considered Options
 

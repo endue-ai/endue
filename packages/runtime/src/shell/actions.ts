@@ -83,7 +83,7 @@ export function dirty(s: DeskState): boolean {
   return s.wm.dirty;
 }
 
-/** Every window on a desktop: the plugin windows in their slots, then what its layout places. */
+/** Every window on a desktop: the app windows in their slots, then what its layout places. */
 export function windowsOf(s: DeskState, desktop: DesktopRef = s.desktop): SurfacePlacement[] {
   return s.wm.windows[desktopId(s, desktop)] ?? [];
 }
@@ -214,7 +214,7 @@ export function moveEris(ctx: Ctx, pos: { x: number; y: number } | null): Promis
   return edit(ctx, { op: "move-eris", at: pos });
 }
 
-/** A desktop shows no window: none of its own and no plugin window in its slot (issue 158). */
+/** A desktop shows no window: none of its own and no app window in its slot (issue 158). */
 export function desktopIsEmpty(s: DeskState, d: DesktopRef): boolean {
   return windowsOf(s, d).length === 0;
 }

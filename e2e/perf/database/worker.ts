@@ -1,8 +1,8 @@
-// startWorker for Node, as the plugin's tests use it: the parse worker's module in a worker thread
+// startWorker for Node, as the app's tests use it: the parse worker's module in a worker thread
 // behind a page Worker's surface, so the work is timed across the thread as the console asks it.
 import { Worker } from "node:worker_threads";
 
-const THREAD = new URL("../../../plugins/database/tests/parse-worker-thread.mjs", import.meta.url);
+const THREAD = new URL("../../../apps/database/tests/parse-worker-thread.mjs", import.meta.url);
 
 export function threadWorker(url: URL) {
   const thread = new Worker(THREAD, { workerData: { url: url.href } });

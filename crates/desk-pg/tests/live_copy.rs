@@ -1,4 +1,4 @@
-//! COPY at scale on a real server (PG-23), as the database plugin streams it: 1,000,000 rows out
+//! COPY at scale on a real server (PG-23), as the database app streams it: 1,000,000 rows out
 //! in pages of 1 MiB and in again in chunks of 1 MiB at most, nothing held whole, the copy equal to
 //! the source by EXCEPT ALL both ways; a malformed line's error names its line; a COPY out closed
 //! and a COPY in failed mid-way leave the session ready for the next statement.

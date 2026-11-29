@@ -203,7 +203,7 @@ mod unix {
         let mut b = Conn::open(&path);
         a.ping(1);
         b.ping(1);
-        let grant = core.grant(CALLER, permission(json!({ "permission": "plugin:manage" })));
+        let grant = core.grant(CALLER, permission(json!({ "permission": "app:manage" })));
         for conn in [&mut a, &mut b] {
             let event = conn.line();
             assert_eq!(event["event"], "perm.changed", "{event}");
@@ -316,7 +316,7 @@ mod unix {
             BridgeResponse::BridgeFailure(err) => panic!("{err:?}"),
         }
 
-        let grant = core.grant(CALLER, permission(json!({ "permission": "plugin:manage" })));
+        let grant = core.grant(CALLER, permission(json!({ "permission": "app:manage" })));
         // The event may arrive before or after this answer; the client keeps it either way.
         assert!(matches!(
             client.call(init_get(2)).unwrap(),

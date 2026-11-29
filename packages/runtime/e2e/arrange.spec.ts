@@ -15,7 +15,7 @@ async function seed(page: Page) {
       w: number,
       h: number,
       more: Partial<SurfacePlacement> = {},
-    ): SurfacePlacement => ({ id, plugin: "endue.shell", x, y, w, h, pinned: false, ...more });
+    ): SurfacePlacement => ({ id, app: "endue.shell", x, y, w, h, pinned: false, ...more });
     // The window manager's state, as desk.shell.layouts would bring it (#83).
     await window.__shell.wm.desktop(1);
     await window.__shell.wm.session({
@@ -25,7 +25,7 @@ async function seed(page: Page) {
           at("notes", 600, 300, 380, 300),
           at("tomorrow", 1000, 220, 320, 360),
           at("window-1", 260, 420, 480, 380, {
-            plugin: "endue.window",
+            app: "endue.window",
             floating: true,
             panes: { kind: "view", id: "p1", view: "launcher" },
           }),

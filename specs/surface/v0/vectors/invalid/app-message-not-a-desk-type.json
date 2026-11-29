@@ -1,0 +1,11 @@
+{
+  "target": "SurfaceMessage",
+  "description": "a page message's type starts with desk:",
+  "instance": {
+    "type": "app.message",
+    "surface": "main.example-native--wgpu",
+    "message": {
+      "type": "hello"
+    }
+  }
+}

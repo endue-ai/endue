@@ -7,10 +7,10 @@ const HOST: &str = "main.endue-notes";
 
 fn doc(state: FrameState, loads: u64, rev: u32) -> FrameDoc {
     FrameDoc {
-        plugin: "endue.notes".into(),
+        app: "endue.notes".into(),
         surface: HOST.into(),
         view: "main".into(),
-        src: format!("desk-plugin://{HOST}/endue.notes/ui/index.html?v={rev}"),
+        src: format!("desk-app-surface://{HOST}/endue.notes/ui/index.html?v={rev}"),
         loads,
         state,
     }

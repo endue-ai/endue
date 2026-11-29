@@ -90,7 +90,7 @@ test("scan reads model modules and static markup as well as view modules, except
   ]);
 });
 
-test("the database plugin's modules and markup hold no literal a person reads", () => {
+test("the database app's modules and markup hold no literal a person reads", () => {
   assert.ok(modules().length >= 648);
   assert.deepEqual(scan(), []);
 });

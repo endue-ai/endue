@@ -47,7 +47,7 @@ type, and the brain is told it outright instead of guessing.
   * `Alt+Up` cycles through the windows of the desktop in front, front to back, then `eris`.
 * **The brain** gets `BrainDesk.about: { windows }`. The core says it as the first line after the
   desk's header ("The line is about notes: 'this' and 'here' mean it; use it first.") and offers
-  those windows' plugins' tools first. The permission and the tools offered do not change.
+  those windows' apps' tools first. The permission and the tools offered do not change.
 * **An agent's window** (an endue agent's, `agent:<id>`, or a local agent's screen) sends the line
   to that agent and not to `brain.say`.
   * A local agent gets `desk.agents.ask`, with ADR 0099's approval.

@@ -40,7 +40,7 @@ describe("endue.ai's pages in a desk window (ADR 0223)", () => {
     const { ctx, ran, opened } = desk(async () => undefined);
     expect(await showOnDesk(ctx, STUDIO)).toBe("desk");
     expect(ran).toEqual([
-      ["desk.plugins.open", { plugin: "endue.browser" }],
+      ["desk.apps.open", { app: "endue.browser" }],
       ["endue.browser.go", { url: STUDIO }],
     ]);
     expect(opened()).toEqual([]);
@@ -61,7 +61,7 @@ describe("endue.ai's pages in a desk window (ADR 0223)", () => {
 
   it("opens the page in the system browser where there is no Browser", async () => {
     const none = desk(async (command) => {
-      if (command === "desk.plugins.open") throw new Error("no plugin endue.browser");
+      if (command === "desk.apps.open") throw new Error("no app endue.browser");
     });
     expect(await showOnDesk(none.ctx, STUDIO)).toBe("system");
     expect(none.opened()).toEqual([STUDIO]);

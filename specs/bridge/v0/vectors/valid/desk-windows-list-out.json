@@ -17,8 +17,8 @@
         "panes": [
           {
             "id": "p1",
-            "view": "plugin:endue.terminal",
-            "plugin": "endue.terminal",
+            "view": "app:endue.terminal",
+            "app": "endue.terminal",
             "title": "endue.terminal",
             "focused": true
           }
@@ -36,8 +36,8 @@
         "panes": [
           {
             "id": "p1",
-            "view": "plugin:endue.notes",
-            "plugin": "endue.notes",
+            "view": "app:endue.notes",
+            "app": "endue.notes",
             "title": "endue.notes"
           }
         ]

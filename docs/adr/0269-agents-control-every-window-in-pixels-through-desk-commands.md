@@ -18,7 +18,7 @@ the person can do with a window, in the pixels it reads?
 ## Decision Drivers
 
 * One coordinate space: what desk.windows.list says, what a command takes and what it answers
-* The window manager keeps its rules (smallest size, a plugin's fixed size, the title bar in reach, a
+* The window manager keeps its rules (smallest size, an app's fixed size, the title bar in reach, a
   floating window on screen); an agent cannot place a window where the person could not
 * The same paths as the person's buttons, keys and drags, in the compositor and in the wasm window
   manager alike (#83), with no second way to change a window
@@ -68,7 +68,7 @@ is the step from where the window is drawn now, and no compositor or desk-wm cod
 * Good, because no window manager code changed: keys, drags and agents keep one set of rules, and the
   motion gate (ADR 0208) is untouched.
 * Bad, because ten more desk tools crowd a turn: past 32 the core offers the desk's own commands after
-  the plugins' (ADR 0109), so on a busy desk Eris finds them through desk-tools and runs them with
+  the apps' (ADR 0109), so on a busy desk Eris finds them through desk-tools and runs them with
   desk-run, two steps more. Keeping desk.windows.* in every turn is a change to `core_tools.rs` still
   to make.
 * Bad, because a move or resize of an agent's is not on the desk's undo stack (ADR 0077): "undo that"

@@ -23,7 +23,7 @@ function setup() {
   return { client, settle, advance, recent };
 }
 
-describe("the stub's cmd.recent and plugin.stats", () => {
+describe("the stub's cmd.recent and app.stats", () => {
   it("lists invocations with caller, provider and milliseconds, the waiting ones without", async () => {
     const { client, settle, advance, recent } = setup();
     await client.call("cmd.register", { id: "desk.files.save", title: "Save" });
@@ -83,8 +83,7 @@ describe("the stub's cmd.recent and plugin.stats", () => {
   it("counts every call the stub answered per caller over the last minute", async () => {
     const { client, advance } = setup();
     const query = (caller: string) => client.call("perm.query", {}, { caller });
-    const stats = () =>
-      client.call("plugin.stats", { scope: MANAGE }, { caller: "desk.inspector" });
+    const stats = () => client.call("app.stats", { scope: MANAGE }, { caller: "desk.inspector" });
     await query("example.a");
     await query("example.a");
     // Not served by stubCommands: unsupported, and counted as failed.
@@ -106,7 +105,7 @@ describe("the stub's cmd.recent and plugin.stats", () => {
 
   it("needs perm:manage", async () => {
     const { client } = setup();
-    for (const method of ["cmd.recent", "plugin.stats"] as const)
+    for (const method of ["cmd.recent", "app.stats"] as const)
       await expect(
         client.call(method, { scope: MANAGE }, { caller: "example.a" }),
       ).rejects.toMatchObject({ code: "permission_denied", permission: MANAGE });

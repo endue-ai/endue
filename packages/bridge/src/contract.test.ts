@@ -6,6 +6,7 @@ import { parse } from "yaml";
 import type { TurnEvent } from "./brain.generated";
 import { brainSchema } from "./brain.generated";
 import type {
+  AppManifest,
   BridgeMethodMap,
   BridgeRequest,
   ConnectorManifest,
@@ -18,7 +19,6 @@ import type {
   Item,
   ItemChange,
   ItemQuery,
-  PluginManifest,
   View,
   ViewGetResult,
   ViewListResult,
@@ -62,9 +62,9 @@ function validatorFor(docs: Schema[]) {
   };
 }
 
-/** The plugin manifest and the specs it references, which reference it back: one set. */
-const plugin = [
-  "plugin/v0",
+/** The app manifest and the specs it references, which reference it back: one set. */
+const app = [
+  "app/v0",
   "item/v0",
   "view/v0",
   "connector/v0",
@@ -74,14 +74,14 @@ const plugin = [
 ].flatMap(schemas);
 
 const sets: Record<string, Schema[]> = {
-  bridge: [...plugin, ...schemas("bridge/v0")],
-  plugin,
-  item: plugin,
-  view: plugin,
-  connector: plugin,
-  memory: plugin,
-  market: plugin,
-  init: [...plugin, ...schemas("init/v0")],
+  bridge: [...app, ...schemas("bridge/v0")],
+  app,
+  item: app,
+  view: app,
+  connector: app,
+  memory: app,
+  market: app,
+  init: [...app, ...schemas("init/v0")],
   brain: [brainSchema as Schema],
 };
 
@@ -149,8 +149,8 @@ function viewProblems(view: View): string[] {
   return problems.sort();
 }
 
-/** What plugin.schema.json cannot say: an inline item view's names resolve, actions are commands. */
-function manifestProblems(manifest: PluginManifest): string[] {
+/** What app.schema.json cannot say: an inline item view's names resolve, actions are commands. */
+function manifestProblems(manifest: AppManifest): string[] {
   const item = manifest.view && "layout" in manifest.view ? manifest.view : undefined;
   const problems = item ? viewProblems(item).map((p) => `/view${p}`) : [];
   const commands = (manifest.contributes?.commands ?? []).map((c) => c.id);
@@ -165,7 +165,7 @@ function manifestProblems(manifest: PluginManifest): string[] {
 }
 
 /** An http block's names (ADR 0106), as desk-bridge's http_names checks them. */
-function httpProblems(manifest: PluginManifest): string[] {
+function httpProblems(manifest: AppManifest): string[] {
   const connector = manifest.connector;
   const http = connector?.http;
   if (!connector || !http) return [];
@@ -188,7 +188,7 @@ function httpProblems(manifest: PluginManifest): string[] {
 
 function namesResolve(target: string, instance: unknown): boolean {
   if (target === "View") return viewProblems(instance as View).length === 0;
-  if (target === "PluginManifest") return manifestProblems(instance as PluginManifest).length === 0;
+  if (target === "AppManifest") return manifestProblems(instance as AppManifest).length === 0;
   return true;
 }
 
@@ -217,8 +217,8 @@ describe("item, view and connector vectors are judged as their folders say", () 
     const files = vectors("connector").map((v) => v.file);
     expect(files).toContain("connector/valid/manifest-http-token.json");
     expect(files).toContain("connector/invalid/manifest-http-plain-http-base.json");
-    const plugin = vectors("plugin").map((v) => v.file);
-    expect(plugin).toContain("plugin/invalid/manifest-connector-http-unknown-map.json");
+    const app = vectors("app").map((v) => v.file);
+    expect(app).toContain("app/invalid/manifest-connector-http-unknown-map.json");
   });
 
   it("the rules beyond the schemas name what does not resolve", () => {
@@ -255,12 +255,12 @@ describe("generated types agree with the schemas", () => {
       kind: "ui",
       entry: "ui/index.html",
       surfaces: [{ id: "main", placement: "center" }],
-    } satisfies PluginManifest;
-    expect(bridge("PluginManifest")(manifest)).toBe(true);
+    } satisfies AppManifest;
+    expect(bridge("AppManifest")(manifest)).toBe(true);
   });
 
   it("a typed item, query, change, view, connector block and status are valid", () => {
-    const plugin = validatorFor(sets.plugin ?? []);
+    const app = validatorFor(sets.app ?? []);
     const source = { connector: "endue.os-reminders", instance: "default" };
     const item = {
       id: "x-1",
@@ -289,12 +289,12 @@ describe("generated types agree with the schemas", () => {
     } satisfies ConnectorManifest;
     const status = { state: "stale", lastSyncAt: "2026-10-30T08:00:00Z" } satisfies ConnectorStatus;
     const read = { permission: "data:read", kinds: ["task"] } satisfies DataReadPermission;
-    expect(plugin("Item")(item)).toBe(true);
-    expect(plugin("ItemChange")(change)).toBe(true);
-    expect(plugin("View")(view)).toBe(true);
-    expect(plugin("ConnectorManifest")(connector)).toBe(true);
-    expect(plugin("ConnectorStatus")(status)).toBe(true);
-    expect(plugin("Permission")(read)).toBe(true);
+    expect(app("Item")(item)).toBe(true);
+    expect(app("ItemChange")(change)).toBe(true);
+    expect(app("View")(view)).toBe(true);
+    expect(app("ConnectorManifest")(connector)).toBe(true);
+    expect(app("ConnectorStatus")(status)).toBe(true);
+    expect(app("Permission")(read)).toBe(true);
   });
 
   it("a typed view.list and view.get result say where each view came from", () => {
@@ -310,13 +310,13 @@ describe("generated types agree with the schemas", () => {
           id: "desk.today",
           version: "0.1.0",
           title: "Today",
-          source: "plugin",
-          plugin: "desk.today",
+          source: "app",
+          app: "desk.today",
         },
         { id: "example.notes", version: "0.1.0", title: "Notes", source: "file" },
       ],
     } satisfies ViewListResult;
-    const got = { view, source: "plugin", plugin: "desk.today" } satisfies ViewGetResult;
+    const got = { view, source: "app", app: "desk.today" } satisfies ViewGetResult;
     expect(bridge("ViewListResult")(listed)).toBe(true);
     expect(bridge("ViewGetResult")(got)).toBe(true);
   });
@@ -324,7 +324,7 @@ describe("generated types agree with the schemas", () => {
   it("a typed init document is valid", () => {
     const init = {
       profile: "focus",
-      plugins: { disabled: ["endue.sidebar"] },
+      apps: { disabled: ["endue.sidebar"] },
       settings: { "eris.voice": true },
       sync: { enabled: true },
     } satisfies InitDocument;

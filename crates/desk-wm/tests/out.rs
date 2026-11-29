@@ -13,7 +13,7 @@ use desk_wm::{ArrangeKind, Arranger, Desk, Rect, Size, TopChrome, Unseen};
 const W: f64 = 1440.0;
 const H: f64 = 900.0;
 
-/// Terminal and Notes, two plugin windows held by the runtime, on desktop 1's canvas.
+/// Terminal and Notes, two app windows held by the runtime, on desktop 1's canvas.
 fn desk() -> Desk {
     let mut desk = Desk::default();
     adopt(&mut desk, &["endue.terminal", "endue.notes"]);
@@ -57,7 +57,7 @@ fn a_window_out_is_on_no_canvas_and_keeps_its_place_for_the_dock() {
 }
 
 #[test]
-fn the_plan_draws_no_window_out_but_seats_and_shows_its_plugin() {
+fn the_plan_draws_no_window_out_but_seats_and_shows_its_app() {
     let mut desk = desk();
     desk.pop_out("endue.terminal", OS);
     let plan = desk.host_plan(W, H, TopChrome::default(), &Unseen);
@@ -70,7 +70,7 @@ fn the_plan_draws_no_window_out_but_seats_and_shows_its_plugin() {
         ("endue.terminal", "1")
     );
     assert_eq!(out.frame, OS);
-    assert_eq!(out.plugins, vec!["endue.terminal".to_owned()]);
+    assert_eq!(out.apps, vec!["endue.terminal".to_owned()]);
     assert_eq!(out.title, "endue.terminal");
     assert!(plan.out_of("endue.terminal").is_some());
     // The live budget counts it in sight; its surface keeps a seat the size of its OS window.
@@ -204,21 +204,21 @@ fn an_os_window_with_the_keys_makes_its_window_the_one_in_use() {
     assert!(plan.out[0].focused);
 }
 
-/// #239: what shows a plugin (`desk.display.show`, `desk.plugins.open`, a file or a buffer of its
+/// #239: what shows an app (`desk.display.show`, `desk.apps.open`, a file or a buffer of its
 /// own shown) finds its window out of the canvas and puts it in use, where it is.
 #[test]
-fn showing_a_plugin_whose_window_is_out_puts_that_window_in_use_and_opens_no_other() {
+fn showing_an_app_whose_window_is_out_puts_that_window_in_use_and_opens_no_other() {
     let mut desk = desk();
     assert!(desk.pop_out("endue.terminal", OS));
     desk.focus_tab("endue.notes", None);
-    desk.show_plugin("endue.terminal");
+    desk.show_app("endue.terminal");
     assert_eq!(desk.focused.as_deref(), Some("endue.terminal"));
     assert_eq!(ids(&desk.windows()), vec!["endue.notes".to_owned()]);
     assert_eq!(desk.out_windows().len(), 1);
     assert_eq!(desk.out_window("endue.terminal").unwrap().1.out, Some(OS));
     // From another desktop too: the desk stays where it is, as the OS window is on none.
     desk.switch_to("2");
-    desk.show_plugin("endue.terminal");
+    desk.show_app("endue.terminal");
     assert_eq!(desk.here(), "2");
     assert_eq!(desk.focused.as_deref(), Some("endue.terminal"));
     assert!(desk.windows().is_empty());
@@ -228,7 +228,7 @@ fn showing_a_plugin_whose_window_is_out_puts_that_window_in_use_and_opens_no_oth
 fn tabbed() -> Desk {
     let mut desk = desk();
     desk.adopt("endue.terminal@2", "Terminal", desk_wm::FREE);
-    (desk.add_tab("endue.terminal", "plugin:endue.terminal@2")).expect("a tab");
+    (desk.add_tab("endue.terminal", "app:endue.terminal@2")).expect("a tab");
     desk
 }
 
@@ -244,40 +244,40 @@ fn other(desk: &Desk, but: &str) -> Vec<desk_wm::Placement> {
 }
 
 /// A window of tabs pops out with the tab it shows; its other tabs stay where it was, in a window
-/// of their own, so the OS window shows one plugin's page and no tab is left without a window.
+/// of their own, so the OS window shows one app's page and no tab is left without a window.
 #[test]
 fn a_window_of_tabs_pops_out_with_the_tab_it_shows_and_leaves_the_others_in_its_place() {
     let mut desk = tabbed();
     assert!(desk.pop_out("endue.terminal", OS));
     let (_, out) = desk.out_window("endue.terminal").expect("out");
-    assert_eq!(views(&out), ["plugin:endue.terminal@2"]);
-    assert_eq!(desk.plugins_of(&out), ["endue.terminal@2"]);
+    assert_eq!(views(&out), ["app:endue.terminal@2"]);
+    assert_eq!(desk.apps_of(&out), ["endue.terminal@2"]);
     let left = other(&desk, "endue.terminal");
     assert_eq!(left.len(), 1, "the other tabs stay on the canvas");
-    assert_eq!(views(&left[0]), ["plugin:endue.terminal"]);
+    assert_eq!(views(&left[0]), ["app:endue.terminal"]);
     assert_eq!(left[0].rect(), Rect::new(100.0, 100.0, 500.0, 300.0));
-    assert_eq!(desk.plugins_of(&left[0]), ["endue.terminal"]);
+    assert_eq!(desk.apps_of(&left[0]), ["endue.terminal"]);
     // The window out is still the one in use, and docks back alone.
     assert_eq!(desk.focused.as_deref(), Some("endue.terminal"));
     assert!(desk.dock("endue.terminal"));
     let back = desk.window("endue.terminal").expect("docked");
-    assert_eq!(views(&back), ["plugin:endue.terminal@2"]);
+    assert_eq!(views(&back), ["app:endue.terminal@2"]);
 }
 
 /// The window's own tab shown, it goes out as that one; the plan hands the OS window one page.
 #[test]
-fn the_windows_own_tab_shown_goes_out_alone_and_the_plan_lists_one_plugin() {
+fn the_windows_own_tab_shown_goes_out_alone_and_the_plan_lists_one_app() {
     let mut desk = tabbed();
     desk.focus_tab("endue.terminal", Some("p1"));
     assert!(desk.pop_out("endue.terminal", OS));
     let plan = desk.host_plan(W, H, TopChrome::default(), &Unseen);
     assert_eq!(plan.out.len(), 1);
-    assert_eq!(plan.out[0].plugins, ["endue.terminal"]);
+    assert_eq!(plan.out[0].apps, ["endue.terminal"]);
     assert_eq!(
         plan.windows.len(),
         2,
         "Notes and the window of the other tab"
     );
     let left = other(&desk, "endue.terminal");
-    assert_eq!(views(&left[0]), ["plugin:endue.terminal@2"]);
+    assert_eq!(views(&left[0]), ["app:endue.terminal@2"]);
 }

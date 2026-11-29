@@ -1,10 +1,10 @@
 {
   "target": "CompositorMessage",
-  "description": "create names the plugin and view; a URL is the web host's business, not the protocol's",
+  "description": "create names the app and view; a URL is the web host's business, not the protocol's",
   "instance": {
     "type": "create",
     "surface": "s-7",
-    "plugin": "endue.notes",
+    "app": "endue.notes",
     "view": "main",
     "size": {
       "width": 800,
@@ -12,6 +12,6 @@
     },
     "scale": 2,
     "format": "bgra8",
-    "url": "desk-plugin://endue.notes.s-7/ui/index.html"
+    "url": "desk-app-surface://endue.notes.s-7/ui/index.html"
   }
 }

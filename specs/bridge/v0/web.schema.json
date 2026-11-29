@@ -33,12 +33,12 @@
       "properties": {
         "url": { "$ref": "#/$defs/WebUrl" },
         "surface": {
-          "description": "The host of the calling window's surface. The runtime, which forwards a plugin's calls, sets it; whatever a plugin sends here is replaced.",
+          "description": "The host of the calling window's surface. The runtime, which forwards an app's calls, sets it; whatever an app sends here is replaced.",
           "type": "string",
           "minLength": 1,
           "maxLength": 300
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/WebBrowsePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/WebBrowsePermission" }
       },
       "required": ["scope"],
       "additionalProperties": false
@@ -107,7 +107,7 @@
       "properties": {
         "viewId": { "$ref": "#/$defs/WebViewId" },
         "url": { "$ref": "#/$defs/WebUrl" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/WebBrowsePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/WebBrowsePermission" }
       },
       "required": ["viewId", "url", "scope"],
       "additionalProperties": false
@@ -235,7 +235,7 @@
           "minimum": 1,
           "maximum": 100000
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/WebControlPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/WebControlPermission" }
       },
       "required": ["viewId", "scope"],
       "additionalProperties": false
@@ -306,7 +306,7 @@
           "type": "string",
           "minLength": 1
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/WebControlPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/WebControlPermission" }
       },
       "required": ["viewId", "action", "scope"],
       "additionalProperties": false

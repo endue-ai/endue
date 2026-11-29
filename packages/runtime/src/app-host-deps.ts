@@ -1,0 +1,46 @@
+/** What the app host (`apps.ts`) is given: where app files load from, and the runtime. */
+import type { AppInfo, BridgeClient, Language } from "@endue-ai/bridge";
+import type { KeyLike } from "./input";
+import type { SurfaceSpec } from "./surfaces";
+
+export interface AppHostOptions {
+  /**
+   * The URL of an app file: desk-app-surface:// in the app (`deskAppUrl`), a dev-server path in tests.
+   * A mounted app's frame names its `surface`, so it loads on that surface's own host (#36,
+   * `surfaceHost`); the files the desk loads itself (a theme's fonts) name none.
+   */
+  url(id: string, path: string, revision: number, surface?: string): string;
+  /**
+   * Native apps (kind `native`) mount too: the compositor draws them from processes of their
+   * own (#59). A desk without it (the windowed desk, tests) leaves them out.
+   */
+  native?: boolean;
+}
+
+/** What the host needs from the runtime. */
+export interface AppHostDeps {
+  bridge: BridgeClient;
+  win: Window;
+  language?(): Language;
+  open(spec: SurfaceSpec): void;
+  close(id: string): void;
+  reload(id: string, src: string): void;
+  frame(id: string): Window | null;
+  /** Show or hide an app's surface (a palette shows itself when asked). */
+  show?(id: string, visible: boolean): void;
+  /** A key pressed inside an app's frame, for the desk's keymap. */
+  key?(id: string, key: KeyLike): void;
+  /** The installed apps, each time they are listed (at start and after every app.changed). */
+  listed?(apps: AppInfo[]): void;
+  /** A frame reported its start: its first ready, or that it failed to start (ADR 0061). */
+  outcome?(id: string, ok: boolean): void;
+  /** Load a frame the runtime unloaded again (ADR 0070); true when its frame is live after. */
+  wake?(id: string): boolean;
+  /** False when a role the app provides went to another app (ADR 0104). */
+  mayMount?(info: AppInfo): boolean;
+  /**
+   * Of the apps listed at start, those that start asleep (#590): mounted with their manifest's
+   * commands but no surface, which opens on their first use. None when not given.
+   */
+  startAsleep?(apps: AppInfo[]): Promise<ReadonlySet<string>>;
+}

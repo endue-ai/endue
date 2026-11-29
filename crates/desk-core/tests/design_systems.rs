@@ -1,4 +1,4 @@
-//! Design systems in the theme pipeline (ADR 0091): plugins of kind design-system that theme.save,
+//! Design systems in the theme pipeline (ADR 0091): apps of kind design-system that theme.save,
 //! theme.import, theme.export and theme.remove keep in the user themes folder under theme:manage, as
 //! `.desk-design` bundles in the theme bundle format. They are always on, like themes.
 
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use desk_bridge::{BridgeError, ErrorCode};
 use desk_core::Core;
 use serde_json::{Value, json};
-use support::{call, grant, home, plugin_manage, roots};
+use support::{app_manage, call, grant, home, roots};
 
 const RUNTIME: &str = "desk";
 const SHARP: &str = "local.square-caps";
@@ -22,7 +22,7 @@ fn themes(home: &Path) -> PathBuf {
 fn desk(home: &Path) -> Core {
     let core = Core::new(roots(home)).with_themes_dir(themes(home));
     grant(&core, RUNTIME, json!({ "permission": "theme:manage" }));
-    grant(&core, RUNTIME, plugin_manage());
+    grant(&core, RUNTIME, app_manage());
     core
 }
 
@@ -54,19 +54,18 @@ fn a_design_system_saves_into_the_user_folder_and_is_always_on() {
     let home = home("design-save");
     let core = desk(&home);
     let saved = theme(&core, "save", json!({ "manifest": manifest(SHARP) })).unwrap();
-    assert_eq!(saved["plugin"]["status"], "ready");
-    assert_eq!(saved["plugin"]["enabled"], true);
-    assert_eq!(saved["plugin"]["manifest"]["kind"], "design-system");
+    assert_eq!(saved["app"]["status"], "ready");
+    assert_eq!(saved["app"]["enabled"], true);
+    assert_eq!(saved["app"]["manifest"]["kind"], "design-system");
     let dir = themes(&home).join(SHARP);
-    let written: Value =
-        serde_json::from_slice(&fs::read(dir.join("plugin.json")).unwrap()).unwrap();
+    let written: Value = serde_json::from_slice(&fs::read(dir.join("app.json")).unwrap()).unwrap();
     assert_eq!(written, manifest(SHARP));
     // Like a theme it is never turned off: desk.design.active picks the one in force.
     let off = call(
         &core,
         RUNTIME,
-        "plugin.setEnabled",
-        json!({ "plugin": SHARP, "enabled": false, "scope": plugin_manage() }),
+        "app.setEnabled",
+        json!({ "app": SHARP, "enabled": false, "scope": app_manage() }),
     );
     let refused = off.expect_err("a design system stays on");
     assert!(
@@ -114,14 +113,14 @@ fn export_writes_a_desk_design_that_imports_back_and_remove_deletes_it() {
     assert!(!themes(&home).join(SHARP).exists());
     let path = file.to_string_lossy().to_string();
     let back = theme(&core, "import", json!({ "path": path })).unwrap();
-    assert_eq!(back["plugin"]["id"], SHARP);
+    assert_eq!(back["app"]["id"], SHARP);
     // Someone else's design system lands inside local. under its name.
     let mut shared = bundle.clone();
     shared["manifest"]["id"] = json!("example.blueprint");
     shared["manifest"]["name"] = json!("Blueprint");
     let theirs = theme(&core, "import", json!({ "bundle": shared })).unwrap();
-    assert_eq!(theirs["plugin"]["id"], "local.blueprint");
-    assert_eq!(theirs["plugin"]["manifest"]["kind"], "design-system");
+    assert_eq!(theirs["app"]["id"], "local.blueprint");
+    assert_eq!(theirs["app"]["manifest"]["kind"], "design-system");
 }
 
 #[test]
@@ -129,14 +128,10 @@ fn a_design_system_folder_dropped_in_by_hand_loads_at_start() {
     let home = home("design-start");
     let dir = themes(&home).join("local.by-hand");
     fs::create_dir_all(&dir).unwrap();
-    fs::write(
-        dir.join("plugin.json"),
-        manifest("local.by-hand").to_string(),
-    )
-    .unwrap();
+    fs::write(dir.join("app.json"), manifest("local.by-hand").to_string()).unwrap();
     let core = desk(&home);
-    let plugin = core.plugins().into_iter().find(|p| p.id == "local.by-hand");
-    let plugin = plugin.expect("the design system is installed");
-    assert!(!plugin.built_in);
-    assert!(plugin.enabled);
+    let app = core.apps().into_iter().find(|p| p.id == "local.by-hand");
+    let app = app.expect("the design system is installed");
+    assert!(!app.built_in);
+    assert!(app.enabled);
 }

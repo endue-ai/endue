@@ -1,4 +1,4 @@
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { browserCore } from "../bridge/core";
 import { PolicyHub } from "../hub";
@@ -8,7 +8,7 @@ import type { DeskContext } from "./context";
 import { installFiles } from "./files";
 
 async function desk(pickFile?: () => Promise<string | null>) {
-  const manifests: PluginManifest[] = [
+  const manifests: AppManifest[] = [
     { id: "desk.files", kind: "policy", version: "0.1.0" },
     { id: "desk.buffers", kind: "policy", version: "0.1.0" },
     {
@@ -16,27 +16,27 @@ async function desk(pickFile?: () => Promise<string | null>) {
       kind: "ui",
       version: "0.1.0",
       entry: "ui/index.html",
-      contributes: { files: [{ pattern: "*.md", plugin: "test.notes" }] },
+      contributes: { files: [{ pattern: "*.md", app: "test.notes" }] },
     },
     {
       id: "endue.calendar",
       kind: "ui",
       version: "0.1.0",
       entry: "ui/index.html",
-      contributes: { files: [{ pattern: "*.ics", plugin: "endue.calendar" }] },
+      contributes: { files: [{ pattern: "*.ics", app: "endue.calendar" }] },
     },
     {
       id: "endue.sheets",
       kind: "ui",
       version: "0.1.0",
       entry: "ui/index.html",
-      contributes: { files: [{ pattern: "*.csv", plugin: "endue.sheets" }] },
+      contributes: { files: [{ pattern: "*.csv", app: "endue.sheets" }] },
     },
   ];
   const core = browserCore({ manifests });
   const hub = new PolicyHub(core.client);
-  const request = vi.fn(async (_plugin: string, _command: string, _args?: unknown) => null);
-  const launch = vi.fn(async (_plugin: string) => {});
+  const request = vi.fn(async (_app: string, _command: string, _args?: unknown) => null);
+  const launch = vi.fn(async (_app: string) => {});
   const ctx = {
     hub,
     bridge: core.client,
@@ -53,7 +53,7 @@ async function desk(pickFile?: () => Promise<string | null>) {
   const palette = vi.fn(async () => "/from/palette.md");
   hub.commands.define("desk.palette.pick", { title: "Pick", owner: "desk", run: palette });
   const viewers = new Set(["endue.calendar", "endue.sheets"]);
-  hub.apply(core.plugins.map((p) => (viewers.has(p.id) ? { ...p, builtIn: true } : p)));
+  hub.apply(core.apps.map((p) => (viewers.has(p.id) ? { ...p, builtIn: true } : p)));
   await hub.commands.settled();
   return {
     core,
@@ -80,7 +80,7 @@ describe("the host's native picker", () => {
       buffer: "file:/chosen/notes.md",
       path: "/chosen/notes.md",
     });
-    expect(d.files.recent()).toEqual([{ path: "/chosen/notes.md", plugin: "test.notes" }]);
+    expect(d.files.recent()).toEqual([{ path: "/chosen/notes.md", app: "test.notes" }]);
   });
 
   it("cancelling is silent and never falls back to the path palette", async () => {
@@ -114,7 +114,7 @@ it("returns recent file names without a picker and saves a named buffer", async 
   const buffer = await d.run({ path: "/fixture/notes.md" });
   expect(typeof buffer).toBe("string");
   const recent = await invokeAsEris(d.core.client, "desk.files.recent");
-  expect(recent).toEqual([{ path: "/fixture/notes.md", plugin: "test.notes" }]);
+  expect(recent).toEqual([{ path: "/fixture/notes.md", app: "test.notes" }]);
   expect(d.palette).not.toHaveBeenCalled();
   await expect(invokeAsEris(d.core.client, "desk.files.save")).rejects.toThrow(/buffer/i);
   expect(await invokeAsEris(d.core.client, "desk.files.save", { buffer })).toBe(buffer);

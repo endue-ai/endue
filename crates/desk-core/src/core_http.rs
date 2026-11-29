@@ -1,19 +1,19 @@
-//! Http connectors (`binding: http`, ADR 0106): plugins whose connector is an http block the core
-//! runs itself. The core keeps their instances (records in each plugin's store under
+//! Http connectors (`binding: http`, ADR 0106): apps whose connector is an http block the core
+//! runs itself. The core keeps their instances (records in each app's store under
 //! `desk.connector/instances`, the connector host's shape), reads the token from the secrets file,
-//! checks the plugin's `net:fetch` grant for the base URL's host before each sync, and writes what a
+//! checks the app's `net:fetch` grant for the base URL's host before each sync, and writes what a
 //! sync brings: every page again, new and changed items written, the ones that left removed. The
 //! connector host and guests never hold the token, and it never crosses the bridge.
 
 use std::collections::BTreeMap;
 use std::time::{Duration, SystemTime};
 
+use desk_app_host::{check_instance_id, check_instance_settings};
 use desk_bridge::{
     ConnectorConnectParams, ConnectorConnectResult, ConnectorDisconnectResult, ConnectorInstance,
     ConnectorManifest, ConnectorState, ConnectorStatus, ConnectorSyncNowResult, ErrorCode,
     HttpBinding, ItemSource, True,
 };
-use desk_plugin_host::{check_instance_id, check_instance_settings};
 use serde_json::{Map, Value, json};
 
 use crate::core_connectors::{INSTANCES, status};
@@ -37,7 +37,7 @@ pub(crate) struct HttpInstance {
 pub(crate) struct HttpConnectors(pub(crate) BTreeMap<String, BTreeMap<String, HttpInstance>>);
 
 impl Core {
-    /// Whether `id` is an installed, valid plugin whose connector binding is http.
+    /// Whether `id` is an installed, valid app whose connector binding is http.
     pub(crate) fn is_http(&self, id: &str) -> bool {
         self.http_manifest(id).is_some()
     }
@@ -82,7 +82,7 @@ impl Core {
     }
 
     /// The connector's instances as connector.list lists them, without their titles; paused while
-    /// its plugin is off.
+    /// its app is off.
     pub(crate) fn http_instances(&self, id: &str) -> Vec<ConnectorInstance> {
         let running = self.running(id);
         let http = self.http();
@@ -157,8 +157,8 @@ impl Core {
         answer(ConnectorDisconnectResult {})
     }
 
-    /// The plugin is being removed: its instances leave memory, so nothing syncs them again, and their
-    /// items leave the index. Their records and secrets go with the plugin's store and secrets.
+    /// The app is being removed: its instances leave memory, so nothing syncs them again, and their
+    /// items leave the index. Their records and secrets go with the app's store and secrets.
     pub(crate) fn forget_http(&self, id: &str) {
         let names: Vec<String> = self
             .http()
@@ -189,7 +189,7 @@ impl Core {
         answer(ConnectorSyncNowResult { started: True })
     }
 
-    /// Every http sync that is due, of plugins that are on, in (connector, instance) order.
+    /// Every http sync that is due, of apps that are on, in (connector, instance) order.
     pub(crate) fn tick_http(&self) -> Vec<(String, String)> {
         let now = self.clock.now();
         let due: Vec<(String, String)> = {
@@ -210,7 +210,7 @@ impl Core {
         due
     }
 
-    /// The plugin was turned on or off: its instances say `paused` or come back, due now.
+    /// The app was turned on or off: its instances say `paused` or come back, due now.
     pub(crate) fn http_toggled(&self, id: &str) {
         let running = self.running(id);
         let now = self.clock.now();
@@ -234,7 +234,7 @@ impl Core {
         }
     }
 
-    /// The instances' records in the plugin's own store, as the connector host keeps a Wasm one's.
+    /// The instances' records in the app's own store, as the connector host keeps a Wasm one's.
     pub(crate) fn persist_http(&self, id: &str) {
         let records: Vec<Value> = {
             let http = self.http();
@@ -270,9 +270,9 @@ impl Core {
         }
     }
 
-    /// The connector block and its http block of a ready http connector plugin.
+    /// The connector block and its http block of a ready http connector app.
     pub(crate) fn http_manifest(&self, id: &str) -> Option<(ConnectorManifest, HttpBinding)> {
-        let info = self.plugins().into_iter().find(|p| p.id == id)?;
+        let info = self.apps().into_iter().find(|p| p.id == id)?;
         let connector = crate::core_wasm::listed(&info)?.clone();
         let binding = connector.http.clone()?;
         (connector.binding == desk_bridge::ConnectorBinding::Http).then_some((connector, binding))
@@ -311,6 +311,6 @@ fn no_instance(id: &str, name: &str) -> desk_bridge::BridgeError {
 }
 
 /// A settings or instance id problem the connector host's checks found, as a bridge error.
-fn host_error(e: desk_plugin_host::Error) -> desk_bridge::BridgeError {
+fn host_error(e: desk_app_host::Error) -> desk_bridge::BridgeError {
     error(ErrorCode::InvalidParams, e.message)
 }

@@ -3,8 +3,8 @@ import { DESK, openShell, step } from "./shell-helpers";
 
 // How Eris works a line, end to end (ADR 0089, ADR 0271, ADR 0275, ADR 0408): a trail carries the
 // line from the talk line into her, she takes it in and reads it, her ring turning, and only then does an errand
-// leave: a labelled spark in her gold along a thread to the plugin's window, which glows in the
-// star's colour from the moment the spark lands until the plugin answers, and the answer flies back
+// leave: a labelled spark in her gold along a thread to the app's window, which glows in the
+// star's colour from the moment the spark lands until the app answers, and the answer flies back
 // to her in the star's colour. A line that runs nothing lights no window.
 test.use({ viewport: DESK });
 
@@ -62,7 +62,7 @@ const shot = async (page: Page, name: string) => {
  * The calendar's window, opened on the desktop in front (the morning desk's first is empty) and put
  * in use, and the surface it shows, which names what an errand to it goes to.
  */
-async function windowInUse(page: Page): Promise<{ id: string; plugin: string }> {
+async function windowInUse(page: Page): Promise<{ id: string; app: string }> {
   await page.evaluate(() => window.__shell.desk.runtime.commands.run("desk.shell.open-calendar"));
   await step(page, 16);
   const section = page.locator('.surface[data-surface="calendar"]');
@@ -71,7 +71,7 @@ async function windowInUse(page: Page): Promise<{ id: string; plugin: string }> 
     window.__shell.desk.runtime.commands.run("desk.windows.focus", { window: "calendar" }),
   );
   await step(page, 16);
-  return { id: "calendar", plugin: "calendar" };
+  return { id: "calendar", app: "calendar" };
 }
 
 test.beforeEach(async ({ page }) => {
@@ -127,11 +127,11 @@ test("a line that runs nothing flies into her, she reads it and answers, and no 
   expect([...seen], `window ${id} is in use, but she ran nothing on it`).toEqual([]);
 });
 
-test("an errand leaves once the line is read, its window glows while the plugin works, and the answer flies back", async ({
+test("an errand leaves once the line is read, its window glows while the app works, and the answer flies back", async ({
   page,
 }) => {
-  const { id, plugin } = await windowInUse(page);
-  // Her brain runs one command of the window's plugin and waits for the test to let it answer.
+  const { id, app } = await windowInUse(page);
+  // Her brain runs one command of the window's app and waits for the test to let it answer.
   await page.evaluate((provider) => {
     const { bridge } = window.__shell;
     const hold = window as unknown as { __answer?: () => void };
@@ -144,7 +144,7 @@ test("an errand leaves once the line is read, its window glows while the plugin 
       onStep?.({ kind: "tool-result", ...call, ok: true });
       return { text: "It is tidy now." };
     };
-  }, plugin);
+  }, app);
   await step(page, 16);
   const section = page.locator(`.surface[data-surface="${id}"]`);
 
@@ -156,9 +156,9 @@ test("an errand leaves once the line is read, its window glows while the plugin 
   expect(await lit(page)).toEqual([]);
 
   await step(page, READ + 32);
-  // The errand leaves her for the window, labelled with the plugin, along a thread. (The fixture's
+  // The errand leaves her for the window, labelled with the app, along a thread. (The fixture's
   // clock runs a step's frames before what waits on them: each wait ends in a step of its own.)
-  const errand = page.locator(`.errand[data-provider="${plugin}"]`);
+  const errand = page.locator(`.errand[data-provider="${app}"]`);
   await expect(errand).toHaveAttribute("role", "status");
   await expect(errand).toHaveAttribute("data-leg", "out");
   await expect(errand.locator(".errand-label small")).toHaveText("Read");
@@ -178,7 +178,7 @@ test("an errand leaves once the line is read, its window glows while the plugin 
 
   await step(page, LEG / 2 + 32);
   await step(page, GLOW_IN + 32);
-  // There: the window glows fully while the plugin works, and the marks stand still.
+  // There: the window glows fully while the app works, and the marks stand still.
   await expect(errand).toHaveAttribute("data-leg", "there");
   await expect(thread).toHaveAttribute("data-leg", "there");
   expect(await lit(page)).toEqual([id]);
@@ -212,7 +212,7 @@ test("an errand leaves once the line is read, its window glows while the plugin 
   });
   await step(page, 32);
 
-  // The plugin answers: once the spark has stayed its moment, the answer flies back to her in the
+  // The app answers: once the spark has stayed its moment, the answer flies back to her in the
   // star's colour.
   await page.evaluate(() => (window as unknown as { __answer?: () => void }).__answer?.());
   await step(page, 32);
@@ -237,7 +237,7 @@ test("an errand leaves once the line is read, its window glows while the plugin 
   await expect(page.locator(".soul-live")).toHaveText("It is tidy now.");
 });
 
-test("a plugin without a window: the spark waits beside her and no window lights", async ({
+test("an app without a window: the spark waits beside her and no window lights", async ({
   page,
 }) => {
   await tell(page, "check my mail");

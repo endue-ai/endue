@@ -237,7 +237,7 @@ fn without_a_perm_manage_holder_the_prompter_decides() {
 fn a_requester_that_unloads_withdraws_its_prompts() {
     let home = home("prompt-unload");
     let (core, deliveries) = prompted(&home, &["desk"]);
-    grant(&core, "desk", plugin_manage());
+    grant(&core, "desk", app_manage());
     install_hello_declaring(&core, &home, json!([notes_read()]));
     let (asked, id) = std::thread::scope(|s| {
         let asking = s.spawn(|| ask(&core, "example.hello", None));

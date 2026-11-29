@@ -10,7 +10,7 @@ decision-makers: Team endue
 
 The core finds Claude Code and Codex and reads their sessions (ADR 0110): `agents.sessions` lists them
 from a bounded head and tail of each file, `agents.transcript` reads one, and `agents:manage` is the
-runtime's, a plugin getting it only by asking the person (ADR 0112). A knowledge base built from those
+runtime's, an app getting it only by asking the person (ADR 0112). A knowledge base built from those
 sessions needs every session read whole, once, with what it touched pulled out: the files it changed or
 read, the tickets, pull requests, issues and ADRs it named, its branch, its repository, the session that
 started it. A month of daily use is well over a thousand transcripts, most of them subagents, and
@@ -32,7 +32,7 @@ their links live, and what is kept of them?
 
 * A built-in connector `desk.agent-sessions` over a crate `desk-sessions`, writing items to the index
 * More `agents.*` methods that answer the links, behind `agents:manage`
-* A Wasm connector plugin (ADR 0034)
+* A Wasm connector app (ADR 0034)
 
 ## Decision Outcome
 

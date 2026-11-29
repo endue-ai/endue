@@ -24,7 +24,7 @@ pub use launch_agent::LaunchAgent;
 pub use run_key::RunKey;
 pub use xdg_autostart::XdgAutostart;
 
-/// The app identifier (`identifier` in `apps/desk/shell/packager/packager.json`) that names the
+/// The app identifier (`identifier` in `desktop/desk/shell/packager/packager.json`) that names the
 /// registration on every OS.
 pub const ID: &str = "ai.endue.desktop";
 

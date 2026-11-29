@@ -92,16 +92,16 @@ fn a_scope_wider_than_the_grant_is_denied() {
 fn grants_belong_to_one_caller_and_one_kind() {
     let mut engine = PermissionEngine::new();
     let scope = fs_read(&["~/**"]);
-    engine.grant("plugin-a", scope.clone());
+    engine.grant("app-a", scope.clone());
     assert!(
         engine
-            .authorize("plugin-b", &scope, &Target::Path("~/a"))
+            .authorize("app-b", &scope, &Target::Path("~/a"))
             .is_err()
     );
     let hosts = net(&["api.example.com"]);
     assert!(
         engine
-            .authorize("plugin-a", &hosts, &Target::Host("api.example.com"))
+            .authorize("app-a", &hosts, &Target::Host("api.example.com"))
             .is_err()
     );
 }

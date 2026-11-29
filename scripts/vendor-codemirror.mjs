@@ -1,8 +1,8 @@
 // Bundles the database SQL editor and Notes' plain-text viewport from the CodeMirror packages the root
 // package.json pins to exact versions into one ES module,
-// in each plugin's ui/vendor/editor folder, with every bundled package's licence and a
+// in each app's ui/vendor/editor folder, with every bundled package's licence and a
 // VERSIONS file (ADR 0282); that folder is the editor's alone. CodeMirror ships as packages
-// that import each other by bare name, which a plugin page cannot resolve, so esbuild (pinned as well)
+// that import each other by bare name, which an app page cannot resolve, so esbuild (pinned as well)
 // joins them; its output is the same for the same versions. `node scripts/vendor-codemirror.mjs`
 // writes the folder; its test checks the committed copy matches, as vendor-xterm's does.
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { buildSync, version as esbuildVersion } from "esbuild";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const VENDOR = join(ROOT, "plugins/database/ui/vendor/editor");
+export const VENDOR = join(ROOT, "apps/database/ui/vendor/editor");
 export const BUNDLE = "editor-component.mjs";
 
 /** The packages whose whole public API the bundle exports; the rest come in as their imports. */
@@ -127,7 +127,7 @@ export function expected(/** @type {"database" | "notes"} */ target = "database"
 }
 
 export function vendor(/** @type {"database" | "notes"} */ target = "database") {
-  const folder = target === "database" ? VENDOR : join(ROOT, "plugins/notes/ui/vendor/editor");
+  const folder = target === "database" ? VENDOR : join(ROOT, "apps/notes/ui/vendor/editor");
   const files = expected(target);
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });

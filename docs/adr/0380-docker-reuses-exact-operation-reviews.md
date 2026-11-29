@@ -10,21 +10,21 @@ decision-makers: Team endue
 
 The Docker keyboard surface and Docker Studio have different views over the same Docker CLI.
 Eris needs each list and its related operations as commands. Their human controls confirm
-destructive actions with the plugin's own UI. Core had already confirmed an irreversible agent
-action before the same plugin could run it, so one action could show two confirmations. Opening
+destructive actions with the app's own UI. Core had already confirmed an irreversible agent
+action before the same app could run it, so one action could show two confirmations. Opening
 a person's container shell also produced a separate Terminal spawn confirmation.
 
 ## Decision Drivers
 
-- Preserve each plugin's existing direct actions, keyboard paths, and visible confirmation.
-- Keep checks and invocation permissions on the built-in plugin identifiers.
+- Preserve each app's existing direct actions, keyboard paths, and visible confirmation.
+- Keep checks and invocation permissions on the built-in app identifiers.
 - Reuse the scope of an existing review instead of creating a lasting process grant.
 - Return bounded resource data and avoid returning environment or build command values.
 
 ## Considered Options
 
 - Reuse exact core command approval in the Docker handlers and Terminal provider.
-- Rely on the plugin dialogs for all users and omit the core irreversible flag.
+- Rely on the app dialogs for all users and omit the core irreversible flag.
 - Keep both prompts and give the Terminal a lasting Docker process grant.
 
 ## Decision Outcome
@@ -38,13 +38,13 @@ pausing and unpausing are ordinary named controls.
 Core sets the existing invocation approval marker for supported irreversible Docker operations
 only after the command is reviewed and names its target or cleanup scope. A built-in handler
 uses that invocation's approval when it calls the same operation used by the window. Direct
-operations still take the plugin's existing confirmation path. A tag-removal command operates
+operations still take the app's existing confirmation path. A tag-removal command operates
 on the requested image reference only.
 
 A direct shell action in either Docker surface delegates its exact interactive Docker exec to
 the built-in Terminal. Core recognizes the caller and the fixed terminal argument shape,
 and attaches the existing one-use PTY approval. The provider has to match the program and
-argument vector when it starts the process. Agent-supplied programs and other plugin callers
+argument vector when it starts the process. Agent-supplied programs and other app callers
 continue through the ordinary Terminal authorization path.
 
 ## More Information

@@ -50,7 +50,7 @@ own", because the window manager is the one that knows which window is in use, a
 page does not make (the spread, a window closed), and only the page knows whether one of its own
 elements has the focus.
 
-* **Where the page's focus rests** (`apps/desk/src/compositor-focus.ts`): the page says which
+* **Where the page's focus rests** (`desktop/desk/src/compositor-focus.ts`): the page says which
   surface's place has its focus, or whether an element of its own does (`own`): its body and a
   window's or a surface's section are nothing of its own.
 * **The router** (`crates/desk-compositor/src/input/follow.rs`): a place gives its surface the
@@ -70,9 +70,9 @@ elements has the focus.
 ### Consequences
 
 * Good, because what is typed reaches the window shown in use after every way of reaching it, and
-  the talk line opens only when the person asks for it or no plugin window is in use.
+  the talk line opens only when the person asks for it or no app window is in use.
 * Good, because the compositor follows window manager moves the page never sees.
-* Bad, because a press on the empty desk no longer hands the keys to the page while a plugin
+* Bad, because a press on the empty desk no longer hands the keys to the page while an app
   window stays in use: typing there goes to that window, not to the talk line. The talk pill and
   ⌥Space still open the line.
 * Bad, because the page's report carries one more field, which the page and the shell must agree on.
@@ -81,8 +81,8 @@ elements has the focus.
 
 Issues #158 (finding 10), #159 (findings 2, 5, 6), #160 (finding 11), #162 (findings 6, 7); work
 order B1 of the QA pass #154. Code: `crates/desk-compositor/src/input/{follow,router,targets}.rs`,
-`apps/desk/shell/src/compositor_window/{input,commands}.rs`, `apps/desk/src/compositor-focus.ts`,
+`desktop/desk/shell/src/compositor_window/{input,commands}.rs`, `desktop/desk/src/compositor-focus.ts`,
 `packages/runtime/src/pages/remote.ts`. Tests: `crates/desk-compositor/tests/input_follow.rs`,
-`apps/desk/src/compositor-focus.test.ts`, `packages/runtime/src/pages/remote.test.ts`, app e2e
+`desktop/desk/src/compositor-focus.test.ts`, `packages/runtime/src/pages/remote.test.ts`, app e2e
 `e2e/specs/keys-follow.spec.ts` and `a11y.spec.ts`. `docs/architecture.md` does not describe the
 focus, so it does not change.

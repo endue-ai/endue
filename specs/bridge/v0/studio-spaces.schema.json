@@ -73,7 +73,7 @@
       "type": "object",
       "properties": {
         "archived": { "type": "boolean" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission" }
       },
       "required": ["scope"],
       "additionalProperties": false
@@ -214,7 +214,7 @@
       "type": "object",
       "properties": {
         "spaceId": { "$ref": "#/$defs/StudioSpaceId" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/StudioManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission" }
       },
       "required": ["spaceId", "scope"],
       "additionalProperties": false

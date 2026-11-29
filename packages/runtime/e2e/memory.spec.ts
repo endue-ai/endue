@@ -1,7 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// endue.memory (plugins/memory) on the browser stub's memory.* (plugins/memory/tests/fixtures.ts: two
-// facts and a conversation), in the sandboxed frame a plugin page gets (scripts only, no modals), so
+// endue.memory (apps/memory) on the browser stub's memory.* (apps/memory/tests/fixtures.ts: two
+// facts and a conversation), in the sandboxed frame an app page gets (scripts only, no modals), so
 // window.confirm would be ignored here as it is in the app. "First size" is the page of a window
 // as the desk first opens one: 402×305 less its 40 px title bar and border, 400×263.
 const SURFACE = '[data-surface="endue.memory"]';
@@ -13,9 +13,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page, query = "", size?: { width: number; height: number }) {
   await page.goto(`/memory.html${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.memory" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.memory" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

@@ -27,7 +27,7 @@
       "properties": {
         "profile": {
           "description": "The profile to start in.",
-          "$ref": "../../plugin/v0/contributes.schema.json#/$defs/ProfileId"
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/ProfileId"
         },
         "settings": {
           "description": "The settings whose key starts with the caller's id and a dot (desk. for the runtime).",

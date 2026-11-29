@@ -7,9 +7,9 @@
       {
         "key": "Control+Alt+T",
         "mac": "Meta+Alt+T",
-        "command": "desk.plugins.open",
+        "command": "desk.apps.open",
         "args": {
-          "plugin": "endue.terminal"
+          "app": "endue.terminal"
         }
       }
     ]

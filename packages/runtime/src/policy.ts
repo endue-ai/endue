@@ -1,18 +1,18 @@
 /**
- * The desk's policies, collected from every enabled plugin's `contributes` (ADR 0017). Layers go
- * from the built-in desk.* policy plugins to the other plugins in plugin.list order; init.yaml and
- * the active profile layer settings on top (settings.ts). An autoload plugin that is off still
+ * The desk's policies, collected from every enabled app's `contributes` (ADR 0017). Layers go
+ * from the built-in desk.* policy apps to the other apps in app.list order; init.yaml and
+ * the active profile layer settings on top (settings.ts). An autoload app that is off still
  * contributes its file openers, like Emacs's autoload cookies, so desk.files can turn it on for a
  * file (ADR 0046); the rest of what it contributes counts once it is on.
  */
 import type {
+  AppInfo,
   CommandContribution,
   DesignSystemPackage,
   DisplayRule,
   FileOpener,
   KeyBinding,
   PaletteProvider,
-  PluginInfo,
   ProfileContribution,
   SettingContribution,
   ThemeContribution,
@@ -20,8 +20,8 @@ import type {
 } from "@endue-ai/bridge";
 
 export interface PolicySet {
-  /** Plugins that are on, in layer order. */
-  plugins: string[];
+  /** Apps that are on, in layer order. */
+  apps: string[];
   commands: Array<CommandContribution & { owner: string }>;
   /** Every binding in layer order; a later binding of the same key wins. */
   keys: Array<KeyBinding & { owner: string }>;
@@ -35,7 +35,7 @@ export interface PolicySet {
   profiles: Array<ProfileContribution & { owner: string }>;
   /** What the palette asks as the person types, in layer order: each one's group follows the last. */
   paletteProviders: Array<PaletteProvider & { owner: string }>;
-  /** Installed theme plugins (always on): desk.theme.active picks one (ADR 0056). */
+  /** Installed theme apps (always on): desk.theme.active picks one (ADR 0056). */
   installedThemes: Array<{
     id: string;
     name: string;
@@ -43,7 +43,7 @@ export interface PolicySet {
     revision: number;
     theme: ThemePackage;
   }>;
-  /** Installed design system plugins (always on): desk.design.active picks one (ADR 0090). */
+  /** Installed design system apps (always on): desk.design.active picks one (ADR 0090). */
   installedDesigns: Array<{
     id: string;
     name: string;
@@ -51,13 +51,13 @@ export interface PolicySet {
     revision: number;
     designSystem: DesignSystemPackage;
   }>;
-  /** Contributions dropped because they reach outside their plugin's id, for people. */
+  /** Contributions dropped because they reach outside their app's id, for people. */
   ignored: string[];
 }
 
 export function emptyPolicy(): PolicySet {
   return {
-    plugins: [],
+    apps: [],
     commands: [],
     keys: [],
     display: [],
@@ -72,39 +72,39 @@ export function emptyPolicy(): PolicySet {
   };
 }
 
-/** Enabled, ready plugins in layer order: built-in desk.* first (by id), then the rest as listed. */
-export function layers(plugins: readonly PluginInfo[]): PluginInfo[] {
-  return ordered(plugins, (p) => p.enabled);
+/** Enabled, ready apps in layer order: built-in desk.* first (by id), then the rest as listed. */
+export function layers(apps: readonly AppInfo[]): AppInfo[] {
+  return ordered(apps, (p) => p.enabled);
 }
 
-/** Whether a plugin stays off until the desk needs it (its manifest's `autoload`). */
-export function autoloads(plugin: PluginInfo | undefined): boolean {
-  return plugin?.manifest?.autoload === true;
+/** Whether an app stays off until the desk needs it (its manifest's `autoload`). */
+export function autoloads(app: AppInfo | undefined): boolean {
+  return app?.manifest?.autoload === true;
 }
 
-/** Ready plugins that `keep` keeps, in layer order. */
-function ordered(plugins: readonly PluginInfo[], keep: (p: PluginInfo) => boolean): PluginInfo[] {
-  const on = plugins.filter((p) => p.status === "ready" && p.manifest && keep(p));
-  const base = (p: PluginInfo) => p.builtIn && p.id.startsWith("desk.");
+/** Ready apps that `keep` keeps, in layer order. */
+function ordered(apps: readonly AppInfo[], keep: (p: AppInfo) => boolean): AppInfo[] {
+  const on = apps.filter((p) => p.status === "ready" && p.manifest && keep(p));
+  const base = (p: AppInfo) => p.builtIn && p.id.startsWith("desk.");
   return [
     ...on.filter(base).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
     ...on.filter((p) => !base(p)),
   ];
 }
 
-const owns = (plugin: string, id: string) => id.startsWith(`${plugin}.`);
+const owns = (app: string, id: string) => id.startsWith(`${app}.`);
 
-export function collect(plugins: readonly PluginInfo[]): PolicySet {
+export function collect(apps: readonly AppInfo[]): PolicySet {
   const set = emptyPolicy();
   const profiles = new Map<string, ProfileContribution & { owner: string }>();
-  for (const plugin of ordered(plugins, (p) => p.enabled || autoloads(p))) {
-    const owner = plugin.id;
-    const c = plugin.manifest?.contributes;
-    if (!plugin.enabled) {
+  for (const app of ordered(apps, (p) => p.enabled || autoloads(p))) {
+    const owner = app.id;
+    const c = app.manifest?.contributes;
+    if (!app.enabled) {
       set.files.unshift(...(c?.files ?? []).map((opener) => ({ ...opener, owner })));
       continue;
     }
-    set.plugins.push(owner);
+    set.apps.push(owner);
     if (!c) continue;
     for (const command of c.commands ?? []) {
       if (owns(owner, command.id)) set.commands.push({ ...command, owner });
@@ -128,13 +128,13 @@ export function collect(plugins: readonly PluginInfo[]): PolicySet {
     }
   }
   set.profiles = [...profiles.values()];
-  for (const plugin of ordered(plugins, () => true)) {
-    const manifest = plugin.manifest;
+  for (const app of ordered(apps, () => true)) {
+    const manifest = app.manifest;
     const named = {
-      id: plugin.id,
-      name: manifest?.name ?? plugin.id,
+      id: app.id,
+      name: manifest?.name ?? app.id,
       ...(manifest?.description ? { description: manifest.description } : {}),
-      revision: plugin.revision,
+      revision: app.revision,
     };
     if (manifest?.kind === "theme" && manifest.theme) {
       set.installedThemes.push({ ...named, theme: manifest.theme });

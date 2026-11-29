@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-// desk.settings.find: the palette's Settings group (#304). The sections and the rows plugins
+// desk.settings.find: the palette's Settings group (#304). The sections and the rows apps
 // declare, found by their words, each opening Settings at that section and row.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Settings } from "../settings";
-import { pluginSettings } from "./declared";
+import { appSettings } from "./declared";
 import { revealRow, settingsResults } from "./find";
 
 const hub = {
@@ -18,7 +18,7 @@ const hub = {
       "endue.notes.wrap": { owner: "endue.notes", kind: "boolean", default: true },
     },
   },
-  plugins: [
+  apps: [
     { id: "endue.calendar", manifest: { name: "Calendar" } },
     { id: "endue.notes", manifest: { name: "Notes" } },
   ],
@@ -30,18 +30,18 @@ afterEach(() => {
 });
 
 describe("desk.settings.find", () => {
-  it("lists the sections and the rows plugins declare", () => {
+  it("lists the sections and the rows apps declare", () => {
     expect(settingsResults("week", { hub, language: "en" })).toEqual([
       {
         id: "setting:endue.calendar.week-start",
         title: "Week start",
-        detail: "Settings › Plugins · Calendar",
+        detail: "Settings › Apps · Calendar",
         kind: "setting",
         actions: [
           {
             command: "desk.settings.open",
             title: "Open in Settings",
-            args: { section: "plugins", row: "endue.calendar.week-start" },
+            args: { section: "apps", row: "endue.calendar.week-start" },
           },
         ],
       },
@@ -64,7 +64,7 @@ describe("desk.settings.find", () => {
   it("desk.settings.open with a row opens Settings at that row", () => {
     const scrolled = vi.fn();
     Element.prototype.scrollIntoView = scrolled;
-    const panel = pluginSettings({ hub, preferences: { set() {} }, language: "en" });
+    const panel = appSettings({ hub, preferences: { set() {} }, language: "en" });
     document.body.append(panel);
     expect(revealRow(panel, "endue.calendar.week-start")).toBe(true);
     const control = panel.querySelector('[data-key="setting-endue.calendar.week-start"]');

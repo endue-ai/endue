@@ -12,7 +12,7 @@ else brings it back) and ADR 0208 (the motion gate's checks that come and go).
 ## Context and Problem Statement
 
 #345 asked why the motion gate's resize loop (100 turns: the app window grown and shrunk by four sizes
-at once, a plugin window maximized or restored, a turn every 100 ms) stalls a plugin's page now and
+at once, an app window maximized or restored, a turn every 100 ms) stalls an app's page now and
 then, "main.endue-terminal stalled (#157 watch)" first. The premise, a Terminal change, did not hold:
 any page stops (the Terminal, Docker, Calendar, Eris, Local models, Projects, API Studio, Git
 Studio, Notes, Database and Toolbar did here), in about one loop of ten. A stall fails the gate's `loop` check: the
@@ -30,7 +30,7 @@ that brings such a page back, or a way to keep it from stopping?
 
 * A step of the shell's own before the reload (fifteen tried, below)
 * Keep the page from stopping: tell CEF a hide only after a second; keep a page with a size in flight
-  shown to CEF; keep every plugin window live (no sleep); the catch-up off
+  shown to CEF; keep every app window live (no sleep); the catch-up off
 * Keep the reload, and list `loop` under `sometimes` in `e2e/perf/motion.json` with #345
 
 ## Decision Outcome
@@ -75,7 +75,7 @@ page stopped:
 | `main` (four runs) | 5, 2, 2 and 4 of 30: 13 of 120 |
 | A hide reaches CEF only a second (`LONG_IDLE`) after the surface was hidden | 2 of 30 |
 | A view whose page has a size in flight is not hidden from CEF | 3 of 30 |
-| Every plugin window kept live (`desk.surfaces.live` 40: no sleep) | 2 of 30 |
+| Every app window kept live (`desk.surfaces.live` 40: no sleep) | 2 of 30 |
 | The catch-up off (`DESK_CATCH_UP=off`) | 2 of 30 |
 
 None is a change from `main` at this count. In the loop each turn hides and shows about five pages

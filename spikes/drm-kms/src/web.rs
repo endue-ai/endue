@@ -1,4 +1,4 @@
-//! One CEF windowless browser as the plugin window (`--features cef`, `--cef-url=...`). On a bare
+//! One CEF windowless browser as the app window (`--features cef`, `--cef-url=...`). On a bare
 //! VT there is no X11 or Wayland display for Chromium's Ozone layer, so the browser process starts
 //! with `--ozone-platform=headless`: Ozone's headless platform has no windows of its own, and a
 //! windowless browser needs none. Paints arrive as BGRA software frames (`OnPaint`) by default, or
@@ -88,7 +88,7 @@ impl Paint {
             .is_none_or(|t| (t.width(), t.height()) != size)
         {
             self.texture = Some(self.device.create_texture(&wgpu::TextureDescriptor {
-                label: Some("desk-kms plugin"),
+                label: Some("desk-kms app"),
                 size: extent,
                 mip_level_count: 1,
                 sample_count: 1,
@@ -111,7 +111,7 @@ impl Paint {
 }
 
 wrap_render_handler! {
-    struct PluginRender {
+    struct AppRender {
         paint: Rc<RefCell<Paint>>,
     }
 
@@ -172,7 +172,7 @@ wrap_render_handler! {
 }
 
 wrap_client! {
-    struct PluginClient {
+    struct AppClient {
         render: RenderHandler,
     }
 
@@ -257,7 +257,7 @@ impl Web {
             windowless_frame_rate: 60,
             ..Default::default()
         };
-        let mut client = PluginClient::new(PluginRender::new(paint.clone()));
+        let mut client = AppClient::new(AppRender::new(paint.clone()));
         let browser = browser_host_create_browser_sync(
             Some(&window_info),
             Some(&mut client),
@@ -301,12 +301,12 @@ impl Web {
     pub fn stats(&self) -> String {
         let p = self.paint.borrow();
         format!(
-            "plugin paints: {} software, {} accelerated, {} import errors",
+            "app paints: {} software, {} accelerated, {} import errors",
             p.software, p.accelerated, p.errors
         )
     }
 
-    /// A surface protocol message the compositor's router sent to the plugin surface.
+    /// A surface protocol message the compositor's router sent to the app surface.
     pub fn deliver(&mut self, message: &desk_surface::CompositorMessage) {
         if let Some(host) = self.browser.host() {
             crate::web_input::deliver(&host, message, &mut self.composing);

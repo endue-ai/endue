@@ -18,7 +18,7 @@ whose grants does it use, what may it ever be granted, and what record is kept o
 ## Decision Drivers
 
 * The permission engine is the one gate (ADR 0029 grants, CORE-03 prompts); agents get no second one
-* The person, not a plugin, decides what an agent may do: an agent never borrows a plugin's grants
+* The person, not an app, decides what an agent may do: an agent never borrows an app's grants
 * One agent's grants and refusals are not another's
 * The person can cut an agent off without a restart, and sees when an agent is refused
 * A record of every grant, refusal and agent call that a person or `desk perm log` can read
@@ -27,7 +27,7 @@ whose grants does it use, what may it ever be granted, and what record is kept o
 ## Considered Options
 
 * Agents are callers `agent:<id>` with grants of their own, capped by `agents.<id>.allow` in init.yaml
-* Agents act through the plugin that started the conversation (Eris), with that plugin's grants
+* Agents act through the app that started the conversation (Eris), with that app's grants
 * One caller for every brain tool call (`brain`), with one set of grants
 * An allowlist alone, without prompts: anything inside it is allowed at once
 
@@ -60,9 +60,9 @@ caller id, and it keeps the decision with the person.
   every grant an agent receives, every refusal of any caller, and every agent call, allowed or denied,
   with `caller`, `permission`, `scope`, `decision` (`granted`, `allowed`, `refused`, `denied`), and
   `target`, `reason`, `duration` and `grantId` where they apply. The host's start-up grants
-  (`Core::grant` to built-in plugins, the runtime and the CLI) are made again at every start and are
+  (`Core::grant` to built-in apps, the runtime and the CLI) are made again at every start and are
   not logged. `desk perm log [--agent <id>]` prints it.
-* **The permissions view** lists agents under their own heading, apart from plugins, as "Agent <id>".
+* **The permissions view** lists agents under their own heading, apart from apps, as "Agent <id>".
 * **brain.ask is not routed.** A `brain.ask` turn (ADR 0059) runs in a session of its own and its tool
   call is the asker's answer; the core routes only the desk conversation's turns, so an `agentId` on
   that call runs nothing. An agent may call `brain.ask`, `theme.*` or `update.*` itself like any
@@ -82,14 +82,14 @@ caller id, and it keeps the decision with the person.
   settings, log channel, `perm.request`) runs without the allowlist's say, as for any caller.
 * Bad, because an empty allowlist means no cap: a person who never edits init.yaml is asked at every
   first use and relies on the prompt alone.
-* Bad, because the agent is named by its id: the permissions plugin holds no `brain:converse` to read
+* Bad, because the agent is named by its id: the permissions app holds no `brain:converse` to read
   the directory's names.
 
 ## More Information
 
 Issue #337, built on #336 (the prompt policy, merged as #371). Code: `crates/desk-core/src/{agents,agent_tools,
 perm_log}.rs`, `Core::check` in `core_perm.rs`, `examples/brain-echo` (`tool <name> as <agent>:`),
-`crates/desk-cli` (`perm log`), `plugins/permissions`. Specs: `specs/bridge/v0` (`CallerId`,
+`crates/desk-cli` (`perm log`), `apps/permissions`. Specs: `specs/bridge/v0` (`CallerId`,
 `RefusalReason`, the `perm` channel), `specs/init/v0` (`agents`), `specs/brain/v0` (`agentId`).
 Threat model: "Brain and its lease". Requirements CORE-03 and CORE-14 in
 `docs/ko/desk-requirements.md`. #338 adds approvals for an agent's irreversible actions on top.

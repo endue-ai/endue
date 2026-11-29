@@ -20,9 +20,9 @@ pub struct SpreadWindow {
 }
 
 /// Whether a window shows a placeholder in the spread (`spreadWindows`): its frame was unloaded, or
-/// every plugin it shows is covered, so opening the spread never loads every plugin at once.
-pub fn asleep(unloaded: bool, plugins: &[String], covered: impl Fn(&str) -> bool) -> bool {
-    unloaded || (!plugins.is_empty() && plugins.iter().all(|id| covered(id)))
+/// every app it shows is covered, so opening the spread never loads every app at once.
+pub fn asleep(unloaded: bool, apps: &[String], covered: impl Fn(&str) -> bool) -> bool {
+    unloaded || (!apps.is_empty() && apps.iter().all(|id| covered(id)))
 }
 
 /// Composed and lower-cased, so typed Korean and wide letters match titles.
@@ -63,12 +63,12 @@ mod tests {
     }
 
     #[test]
-    fn a_window_sleeps_when_unloaded_or_when_every_plugin_it_shows_is_covered() {
-        let plugins = ["a".to_string(), "b".to_string()];
+    fn a_window_sleeps_when_unloaded_or_when_every_app_it_shows_is_covered() {
+        let apps = ["a".to_string(), "b".to_string()];
         assert!(asleep(true, &[], |_| false));
         assert!(!asleep(false, &[], |_| true));
-        assert!(!asleep(false, &plugins, |id| id == "a"));
-        assert!(asleep(false, &plugins, |_| true));
+        assert!(!asleep(false, &apps, |id| id == "a"));
+        assert!(asleep(false, &apps, |_| true));
     }
 
     #[test]

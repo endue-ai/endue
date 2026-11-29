@@ -2,8 +2,8 @@
  * The browser stub's files: fs.read (whole or a byte range, with the size) and fs.url over files
  * held in memory by bridge path ("~/Movies/clip.mp4"), as the core answers them
  * (specs/bridge/v0/README.md), and fs.write, fs.history and fs.restore over the same files
- * (stub-history.ts). fs.url answers a `data:` URL of the whole file: there is no `desk-plugin`
- * scheme here, and `blob:` URLs do not cross into a plugin's frame.
+ * (stub-history.ts). fs.url answers a `data:` URL of the whole file: there is no `desk-app-surface`
+ * scheme here, and `blob:` URLs do not cross into an app's frame.
  */
 import { StubError, type StubHandlers } from "./adapters";
 import type { FsReadPermission, FsWritePermission } from "./generated";

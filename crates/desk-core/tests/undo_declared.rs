@@ -1,5 +1,5 @@
 //! How a command's undo is named and heard (ADR 0077): cmd.list names the inverse, a manifest's
-//! `undo` applies to the command its plugin registers, and cmd.undone reaches the undoer and the
+//! `undo` applies to the command its app registers, and cmd.undone reaches the undoer and the
 //! subscribers. The stack itself (undo, redo, its scope and its size): `undo.rs`.
 
 mod support;
@@ -47,17 +47,17 @@ fn cmd_undone_reaches_the_undoer_and_subscribers() {
     assert_eq!(undone[0].data()["entry"]["command"], DELETE);
 }
 
-/// A plugin whose manifest names `undo` for a command it then registers without one.
-fn plugin_with_undo(core: &Core, home: &Path) {
-    let dir = home.join("plugins/trash");
+/// An app whose manifest names `undo` for a command it then registers without one.
+fn app_with_undo(core: &Core, home: &Path) {
+    let dir = home.join("apps/trash");
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>trash</p>").unwrap();
     let manifest = json!({ "id": "example.trash", "version": "0.1.0", "kind": "ui",
         "entry": "ui/index.html", "contributes": { "commands": [
             { "id": "example.trash.empty", "title": "Empty", "undo": "example.trash.refill" },
             { "id": "example.trash.refill", "title": "Refill" } ] } });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    core.install_plugin(&dir, false);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    core.install_app(&dir, false);
     for id in ["example.trash.empty", "example.trash.refill"] {
         call(
             core,
@@ -70,9 +70,9 @@ fn plugin_with_undo(core: &Core, home: &Path) {
 }
 
 #[test]
-fn a_manifests_undo_applies_to_the_command_its_plugin_registers() {
+fn a_manifests_undo_applies_to_the_command_its_app_registers() {
     let (core, deliveries, home) = desk("undo-manifest");
-    plugin_with_undo(&core, &home);
+    app_with_undo(&core, &home);
     let listed = call(
         &core,
         "desk",

@@ -11,16 +11,16 @@ of the desk may also move out to an OS window of its own and back.
 
 ## Context and Problem Statement
 
-The desk is one Tauri window holding one WKWebView. The shell runtime and every plugin surface live
-in that one page: a plugin is an `<iframe sandbox="allow-scripts">` inside a shell window (ADR 0040),
-and every plugin loads from one host, `desk-plugin://localhost/<id>/…` (ADR 0012). WebKit does not
-give iframes processes of their own, so the shell and all plugins run on one WebContent process and
-one main thread. A busy loop in one plugin stalls the whole desk, and a memory blow-up in one takes
+The desk is one Tauri window holding one WKWebView. The shell runtime and every app surface live
+in that one page: an app is an `<iframe sandbox="allow-scripts">` inside a shell window (ADR 0040),
+and every app loads from one host, `desk-app-surface://localhost/<id>/…` (ADR 0012). WebKit does not
+give iframes processes of their own, so the shell and all apps run on one WebContent process and
+one main thread. A busy loop in one app stalls the whole desk, and a memory blow-up in one takes
 the page down. Workers (ADR 0048) move parsing off that thread, but the JavaScript, DOM, style and
 layout of every window still share one core. WebGPU in WebKit is Metal-only: WebKitGTK has none and
 macOS needs version 26. The Rust core is multi-threaded already; the UI page is the single-threaded
 part. How does every window get its own process, main thread and GPU queue on all three OSes, while
-plugins stay HTML, JavaScript and the SDK?
+apps stay HTML, JavaScript and the SDK?
 
 ## Decision Drivers
 
@@ -28,9 +28,9 @@ plugins stay HTML, JavaScript and the SDK?
   DRM/KMS without an OS desktop underneath
 * A window never blocks another; N windows use N cores; a crash or a hang costs that window only
 * The desk's own drawing (chrome, effects, the spread view) is a shader away
-* Plugins stay HTML, JavaScript and `@endue-ai/plugin-sdk`, on one engine: "runs in Chrome" means
+* Apps stay HTML, JavaScript and `@endue-ai/app-sdk`, on one engine: "runs in Chrome" means
   "runs in Desk"
-* WebGPU in every plugin on every OS, so people can build 3D (roadmap G1 and G8, ADR 0093)
+* WebGPU in every app on every OS, so people can build 3D (roadmap G1 and G8, ADR 0093)
 
 ## Considered Options
 
@@ -60,15 +60,15 @@ cadence because the drivers are the product, and the live budget (ADR 0142) keep
   Rust compositor on wgpu (Metal, DX12, Vulkan) draws the desk itself (wallpaper, window chrome,
   bars, effects, overlays) and samples each window's content from the GPU texture its own process
   rendered. The model is a Wayland compositor's.
-* Web plugins render through CEF (Chromium) off-screen into shared textures (IOSurface on macOS, a
-  D3D11 shared handle on Windows, DMA-BUF on Linux), which the compositor imports. Native plugins
+* Web apps render through CEF (Chromium) off-screen into shared textures (IOSurface on macOS, a
+  D3D11 shared handle on Windows, DMA-BUF on Linux), which the compositor imports. Native apps
   will render through the same contract (ADR 0141).
 * One CEF renderer per web surface: every surface has an origin of its own and `--site-per-process`
   is on, so Chromium cannot merge them; the renderer limit follows the live budget (ADR 0142). CEF's
   GPU, network and utility processes are shared, as WebKit's were. The desk's own process
-  (compositor, core, tray, updater) never runs plugin code.
+  (compositor, core, tray, updater) never runs app code.
 * Tauri and the OS webviews go. The app shell is a Rust binary on winit and CEF (ADR 0143).
-* The plugin SDK and the bridge's wire shapes do not change; plugins written today run unchanged.
+* The app SDK and the bridge's wire shapes do not change; apps written today run unchanged.
 
 ### Stages
 
@@ -78,9 +78,9 @@ Each stage ships on its own, and none is thrown away, because every stage uses t
 | --- | --- | --- |
 | PoC | `cef` off-screen surfaces imported into wgpu; WebGPU inside them; 10 and 30 surfaces (#33–#35) | P1, P2 and P3 pass |
 | 0, on Tauri | an origin per surface (#36); the live budget (#37); heavy work in workers (#38); "Not responding" on one window (#39) | each lands on the current app |
-| 1, option A | the Rust shell with windowed CEF shows today's shell page, Tauri removed (ADR 0143); `desk-web` serves the scheme and carries the bridge over CEF messages; e2e over remote debugging (ADR 0144) | every iframe is its own renderer; killing one leaves the others working; WebGPU in a plugin on three OSes; a beta installs through the updater |
-| 2, option D | `specs/surface` (ADR 0141); `desk-compositor`; CEF off-screen per surface; the window manager moves to Rust; palette, Eris, bars and settings become system surfaces | no DOM composites plugin surfaces; compose in 4 ms or less with 15 live surfaces; today's shell e2e passes |
-| 3 | the `native` plugin kind over `specs/surface` and `desk.sock`; a DRM/KMS session spike on Linux | — |
+| 1, option A | the Rust shell with windowed CEF shows today's shell page, Tauri removed (ADR 0143); `desk-web` serves the scheme and carries the bridge over CEF messages; e2e over remote debugging (ADR 0144) | every iframe is its own renderer; killing one leaves the others working; WebGPU in an app on three OSes; a beta installs through the updater |
+| 2, option D | `specs/surface` (ADR 0141); `desk-compositor`; CEF off-screen per surface; the window manager moves to Rust; palette, Eris, bars and settings become system surfaces | no DOM composites app surfaces; compose in 4 ms or less with 15 live surfaces; today's shell e2e passes |
+| 3 | the `native` app kind over `specs/surface` and `desk.sock`; a DRM/KMS session spike on Linux | — |
 
 ### Proof of concept
 
@@ -106,27 +106,27 @@ winit's event loop (ADR 0143).
 
 * ADR 0001 (Tauri over Electron) is superseded. Its way out, "swap the shell for Electron or CEF by
   reimplementing only the bridge", is the way taken.
-* ADR 0012 is amended. The scheme still serves plugin files, `fs.url` ranges and the SDK, but every
-  surface gets an origin of its own (the host names the surface and the plugin; #36 fixes the
+* ADR 0012 is amended. The scheme still serves app files, `fs.url` ranges and the SDK, but every
+  surface gets an origin of its own (the host names the surface and the app; #36 fixes the
   syntax), and once CEF serves it the scheme has one form on every OS (Windows'
-  `http://desk-plugin.localhost` goes). The `sandbox` attribute ends with the iframes in Stage 2:
+  `http://desk-app-surface.localhost` goes). The `sandbox` attribute ends with the iframes in Stage 2:
   isolation then comes from Chromium's process sandbox, the per-surface origin, the CSP, and a
   handler in the browser process that refuses any request to an origin outside the desk's schemes.
   The caller of a bridge call becomes the identity the browser process knows for the surface, not a
   name the runtime passes (#43).
 * ADR 0040 is amended. In Stage 2 the window manager (placement, drag, resize, snap, pin, drawer,
   spread, tiling, focus order and the drag-and-drop broker) moves from `packages/runtime` to the
-  compositor in Rust. Until then the shell's windows hold the plugin surfaces as ADR 0040 says.
-* ADR 0048 is amended. The CSP's sources become scheme-wide (`desk-plugin:`, plus
-  `http://*.desk-plugin.localhost` while WebView2 serves Windows), since each surface is its own
+  compositor in Rust. Until then the shell's windows hold the app surfaces as ADR 0040 says.
+* ADR 0048 is amended. The CSP's sources become scheme-wide (`desk-app-surface:`, plus
+  `http://*.desk-app.localhost` while WebView2 serves Windows), since each surface is its own
   host. Workers, `'wasm-unsafe-eval'` and `fetch` with `Range` stay as they are.
 
 ### Consequences
 
-* Good, because a plugin that loops, leaks or crashes costs its own window; the desk keeps drawing
+* Good, because an app that loops, leaks or crashes costs its own window; the desk keeps drawing
   and taking input through it.
 * Good, because N windows use N cores, each with its own GPU queue.
-* Good, because one engine runs on every OS: WebGPU in plugins everywhere, one visual baseline, and
+* Good, because one engine runs on every OS: WebGPU in apps everywhere, one visual baseline, and
   no WebKitGTK gap on Linux.
 * Good, because the desk's chrome and effects are ours to draw, and a snapshot of any window is free
   (the texture is ours) for the minimap, the spread view and sleeping placeholders.

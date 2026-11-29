@@ -5,9 +5,9 @@
 
 use std::time::Duration;
 
+use desk_app_host::rfc3339;
 use desk_bridge::{ConnectorError, ConnectorState, ConnectorStatus};
 use desk_platform::{ErrorKind, PlatformError};
-use desk_plugin_host::rfc3339;
 
 use crate::core_connectors::status;
 use crate::core_endue::{expired, off};

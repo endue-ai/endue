@@ -2,14 +2,14 @@
 # If the file does not follow specs/init/v0, endue loads the defaults and reports the error.
 version: 0
 
-# The profile to start in: a set of plugins plus their settings.
+# The profile to start in: a set of apps plus their settings.
 profile: default
 
-plugins:
-  # Plugin ids to keep off at start, built-in plugins included. Example: [endue.sidebar]
+apps:
+  # App ids to keep off at start, built-in apps included. Example: [endue.sidebar]
   disabled: []
 
-# Settings by key, for the core and plugins. Examples:
+# Settings by key, for the core and apps. Examples:
 #   eris.voice: true
 #   desk.brain.use: local      # Eris's brain: endue (default), local (Ollama), echo or claude (Claude Code)
 #   desk.brain.model: llama3.2 # the Ollama model of the local brain

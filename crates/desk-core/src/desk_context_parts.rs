@@ -74,11 +74,11 @@ fn clip(line: &str) -> String {
     line.chars().take(LINE - 1).chain(['…']).collect()
 }
 
-/// What a window shows, for people: its title and plugin, or either.
-pub(super) fn what(title: Option<&str>, plugin: Option<&str>) -> Option<String> {
-    match (title.filter(|t| !t.is_empty()), plugin) {
-        (Some(title), Some(plugin)) => Some(format!("{title} ({plugin})")),
-        (None, Some(plugin)) => Some(plugin.to_owned()),
+/// What a window shows, for people: its title and app, or either.
+pub(super) fn what(title: Option<&str>, app: Option<&str>) -> Option<String> {
+    match (title.filter(|t| !t.is_empty()), app) {
+        (Some(title), Some(app)) => Some(format!("{title} ({app})")),
+        (None, Some(app)) => Some(app.to_owned()),
         (Some(title), None) => Some(title.to_owned()),
         (None, None) => None,
     }
@@ -178,7 +178,7 @@ pub(super) fn closed(desk: &BrainDesk) -> String {
 }
 
 fn closed_line(desk: &BrainDesk, window: &BrainDeskClosed) -> String {
-    let mut text = match what(window.title.as_deref(), window.plugin.as_deref()) {
+    let mut text = match what(window.title.as_deref(), window.app.as_deref()) {
         Some(what) => format!("{}: {what}", window.id),
         None => window.id.clone(),
     };
@@ -196,7 +196,7 @@ fn closed_line(desk: &BrainDesk, window: &BrainDeskClosed) -> String {
     text
 }
 
-/// What the person can do, in short: the counts, then the plugins that are on.
+/// What the person can do, in short: the counts, then the apps that are on.
 pub(super) fn capabilities(summary: Option<&BrainDeskCapabilities>) -> String {
     let Some(c) = summary else {
         return String::new();
@@ -212,23 +212,23 @@ pub(super) fn capabilities(summary: Option<&BrainDeskCapabilities>) -> String {
         " (desk.capabilities lists each with its title, owner, keys and whether it is available \
          now).",
     );
-    if !c.plugins.is_empty() {
-        head.push_str(" Plugins that are on:");
+    if !c.apps.is_empty() {
+        head.push_str(" Apps that are on:");
     }
     let mut part = Part::new(CAPABILITIES, head);
-    for plugin in &c.plugins {
-        let name = match plugin.title.as_deref().filter(|t| !t.is_empty()) {
-            Some(title) => format!("{title} ({})", plugin.id),
-            None => plugin.id.clone(),
+    for app in &c.apps {
+        let name = match app.title.as_deref().filter(|t| !t.is_empty()) {
+            Some(title) => format!("{title} ({})", app.id),
+            None => app.id.clone(),
         };
-        let (n, a) = (plugin.commands, plugin.available);
+        let (n, a) = (app.commands, app.available);
         let mut text = format!("- {name}: {n} command{}", if n == 1 { "" } else { "s" });
         if a == 0 && n > 0 {
             text.push_str(", none available now");
         } else if a < n {
             text.push_str(&format!(", {a} available now"));
         }
-        if plugin.open == Some(true) {
+        if app.open == Some(true) {
             text.push_str(", window open");
         }
         part.add(&[text]);
@@ -287,11 +287,11 @@ fn to_i64(value: u64) -> i64 {
     i64::try_from(value).unwrap_or(i64::MAX)
 }
 
-/// A pane: its title and plugin, or the view it shows; whether it is in use, and whether its
-/// plugin's frame stopped answering (#39), with the command that acts on it.
+/// A pane: its title and app, or the view it shows; whether it is in use, and whether its
+/// app's frame stopped answering (#39), with the command that acts on it.
 pub(super) fn pane(pane: &BrainDeskPane) -> String {
-    let mut text = match (pane.title.as_deref(), pane.plugin.as_deref()) {
-        (title, Some(plugin)) => what(title, Some(plugin)).unwrap_or_default(),
+    let mut text = match (pane.title.as_deref(), pane.app.as_deref()) {
+        (title, Some(app)) => what(title, Some(app)).unwrap_or_default(),
         (Some(title), None) if !title.is_empty() => format!("{title} [{}]", pane.view),
         _ => pane.view.clone(),
     };

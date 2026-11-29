@@ -39,8 +39,8 @@ How does the person tell the map's windows apart, and set how large the map is?
 Chosen option: "each window's icon, drawn by the compositor from the runtime's icon paths", because
 it says what a window is at the map's scale and needs no copies of surfaces.
 
-* A window's icon is the one its title bar shows: the view's (`viewIcon`), a built-in plugin's own
-  (`shell/plugin-icons.ts`), else the box. The page reports each view's icon as SVG path data on the
+* A window's icon is the one its title bar shows: the view's (`viewIcon`), a built-in app's own
+  (`shell/app-icons.ts`), else the box. The page reports each view's icon as SVG path data on the
   24 grid of `shell/icons.ts` (the report's `icons`). The compositor strokes it 2 units wide with
   round caps and joins, as the page's SVG does, with zeno: swash, cosmic-text's rasterizer, already
   builds it. The icon is drawn once per path, size and colour into a texture (`desk_compositor::Icons`)
@@ -61,10 +61,10 @@ it says what a window is at the map's scale and needs no copies of surfaces.
 
 * Good, because every window in the map says what it is, at 0.75 to 2.5 times the old size.
 * Good, because the map draws no copies of surfaces, so a desk that paints does no work for it.
-* Good, because the title bar's icon and the map's come from one table, and a built-in plugin's
+* Good, because the title bar's icon and the map's come from one table, and a built-in app's
   window shows its own icon in its title bar instead of the box.
-* Bad, because a community plugin's window shows the box until manifests can name an icon; that
-  needs a field in `specs/plugin` and is left for later.
+* Bad, because a community app's window shows the box until manifests can name an icon; that
+  needs a field in `specs/app` and is left for later.
 * Bad, because the map no longer shows what a window holds; the spread (ADR 0116) still does.
 
 ### Confirmation
@@ -73,9 +73,9 @@ it says what a window is at the map's scale and needs no copies of surfaces.
 `icons.rs` (stroke width, round caps, premultiplied colour) and `tests/icons.rs` (one texture per
 path, size and colour, swept once unused, drawn in its colour on the GPU). The shell's
 `draw_map_tests.rs` and `draw_spread_tests.rs` (size and place, the rail rule, icons centred in their
-windows, the grips before the canvas and the fold button before the grips). `plugin-icons.test.ts`,
-`MapStrip.test.ts`, `link.test.ts` and `apps/desk/src/compositor-desk.test.ts` (every windowed
-built-in plugin has its own icon, the report's icons and width, the strip and the session following
+windows, the grips before the canvas and the fold button before the grips). `app-icons.test.ts`,
+`MapStrip.test.ts`, `link.test.ts` and `desktop/desk/src/compositor-desk.test.ts` (every windowed
+built-in app has its own icon, the report's icons and width, the strip and the session following
 it). On the CEF desk: `e2e/specs/windows-map.spec.ts` (an icon in Notes' window, a resize from the
 corner and Escape).
 

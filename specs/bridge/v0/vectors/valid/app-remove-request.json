@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.remove of a market app",
+  "instance": {
+    "id": 73,
+    "method": "app.remove",
+    "params": { "app": "market.week-ahead", "scope": { "permission": "app:manage" } }
+  }
+}

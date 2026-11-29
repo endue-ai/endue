@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
-// Plugins that start asleep (#590), on the runtime itself: the browser stub's core with a saved
-// session in its store, desk.session reading it before the plugins mount, and plugin frames played
+// Apps that start asleep (#590), on the runtime itself: the browser stub's core with a saved
+// session in its store, desk.session reading it before the apps mount, and app frames played
 // by the test (they say hello and answer a command invocation as the SDK would).
-import type { BridgeEvent, PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest, BridgeEvent } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import session from "../../../../plugins/session/plugin.json";
+import session from "../../../../apps/session/app.json";
 import { browserCore, memoryStore } from "../bridge/core";
 import { createRuntime } from "../runtime";
 
 type Message = { type: string; event?: BridgeEvent; [field: string]: unknown };
 
-const ui = (id: string, placement: string, more: Partial<PluginManifest> = {}) =>
+const ui = (id: string, placement: string, more: Partial<AppManifest> = {}) =>
   ({
     id,
     version: "0.1.0",
@@ -19,10 +19,10 @@ const ui = (id: string, placement: string, more: Partial<PluginManifest> = {}) =
     surfaces: [{ id: "main", title: id, placement }],
     contributes: { commands: [{ id: `${id}.hello`, title: `${id}: hello` }] },
     ...more,
-  }) as PluginManifest;
+  }) as AppManifest;
 
 const MANIFESTS = [
-  session as PluginManifest,
+  session as AppManifest,
   ui("test.asleep", "center"),
   ui("test.shown", "center"),
   ui("test.file", "center"),
@@ -33,7 +33,7 @@ const MANIFESTS = [
 /** What the last start saved: a part shows test.shown, test.file has a file, nothing is in use. */
 const SAVED = {
   version: 1,
-  files: [{ path: "~/a.txt", plugin: "test.file" }],
+  files: [{ path: "~/a.txt", app: "test.file" }],
   focused: null,
   notices: [],
   parts: { shell: { shows: ["test.shown"] } },
@@ -52,13 +52,13 @@ async function desk(saved?: unknown) {
     manifests: MANIFESTS,
     store: memoryStore(saved === undefined ? {} : { session: saved }),
   });
-  // The desk turned the autoload plugin on for a file at the last start.
-  const auto = core.plugins.find((p) => p.id === "test.auto");
+  // The desk turned the autoload app on for a file at the last start.
+  const auto = core.apps.find((p) => p.id === "test.auto");
   if (auto) auto.enabled = true;
   const runtime = createRuntime({
     root,
     bridge: core.client,
-    plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+    apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
   });
   const section = (id: string) => root.querySelector(`[data-surface="${id}"]`);
   const frameElement = (id: string) => section(id)?.querySelector("iframe") ?? null;
@@ -79,7 +79,7 @@ async function desk(saved?: unknown) {
     send(id, { type: "desk:hello" });
   };
   let started = false;
-  void runtime.plugins?.ready.then(() => {
+  void runtime.apps?.ready.then(() => {
     started = true;
   });
   for (let i = 0; i < 50 && !started; i++) {
@@ -102,18 +102,18 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-describe("enabled UI plugins the restored session does not show start asleep (#590)", () => {
-  it("with a saved session the desk mounts what it shows, edge bars and autoload plugins, and starts the rest asleep with their commands listed", async () => {
+describe("enabled UI apps the restored session does not show start asleep (#590)", () => {
+  it("with a saved session the desk mounts what it shows, edge bars and autoload apps, and starts the rest asleep with their commands listed", async () => {
     const d = await desk(SAVED);
     for (const id of ["test.shown", "test.file", "test.edge", "test.auto"])
       expect(d.section(id), id).not.toBeNull();
     expect(d.section("test.asleep")).toBeNull();
-    expect(d.runtime.plugins?.mounted()).toContain("test.asleep");
+    expect(d.runtime.apps?.mounted()).toContain("test.asleep");
     expect(d.runtime.commands.has("test.asleep.hello")).toBe(true);
     expect(d.runtime.commands.providerOf("test.asleep.hello")).toBe("test.asleep");
   });
 
-  it("a sleeping plugin's command runs: invoking it opens its surface and its answer comes back", async () => {
+  it("a sleeping app's command runs: invoking it opens its surface and its answer comes back", async () => {
     const d = await desk(SAVED);
     const answer = d.runtime.commands.run("test.asleep.hello");
     await flush();
@@ -144,12 +144,12 @@ describe("enabled UI plugins the restored session does not show start asleep (#5
     const inUse = d.section("test.shown");
     expect(document.activeElement).toBe(inUse);
 
-    // As it mounts it focuses its view, as many plugins do (Docker, late, once its engine answers).
+    // As it mounts it focuses its view, as many apps do (Docker, late, once its engine answers).
     takeFocus(d.frameElement("test.file"));
     expect(document.activeElement).toBe(inUse);
     expect(d.runtime.shortcuts.focused).toBe("test.shown");
 
-    // A plugin that started asleep and opens on its first use is not one coming back.
+    // An app that started asleep and opens on its first use is not one coming back.
     void d.runtime.commands.run("test.asleep.hello").catch(() => {});
     await flush();
     takeFocus(d.frameElement("test.asleep"));
@@ -172,7 +172,7 @@ describe("enabled UI plugins the restored session does not show start asleep (#5
     }
   });
 
-  it("without a saved session every enabled plugin mounts as before", async () => {
+  it("without a saved session every enabled app mounts as before", async () => {
     const d = await desk();
     for (const id of ["test.asleep", "test.shown", "test.file", "test.edge", "test.auto"])
       expect(d.section(id), id).not.toBeNull();

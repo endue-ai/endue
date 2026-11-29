@@ -13,7 +13,7 @@ decision-makers: Team endue
 TIFF images do not show. The cards said "This system's WebKit cannot play MP4 with H.264.", naming
 an engine the desk no longer runs, and the READMEs still promised those formats.
 
-The CEF the desk ships (`apps/desk/shell/packager/cef.json`: 156.0.26, Chromium 156.0.8078.88, the
+The CEF the desk ships (`desktop/desk/shell/packager/cef.json`: 156.0.26, Chromium 156.0.8078.88, the
 standard build from the CEF CDN) is Chromium without its proprietary codecs. Asked in the Player's
 page on 2026-11-12, `canPlayType` answers "" and `MediaSource.isTypeSupported` false for `avc1`,
 `avc3`, `hvc1`, `hev1`, `mp4a.40.2`, `ac-3`, `ec-3` and `alac`, and "probably" for VP8, VP9, AV1,
@@ -40,7 +40,7 @@ that a person has to decide. What do the Player and Images say until then?
 * Honest cards now: name the decoder this build lacks, offer Show in Finder, and let the READMEs say
   what this build decodes
 * A CEF built with Chromium's proprietary codecs
-* Software routes in the plugins: FFmpeg's H.264 and HEVC decoders in the Player's WebAssembly build,
+* Software routes in the apps: FFmpeg's H.264 and HEVC decoders in the Player's WebAssembly build,
   TIFF and HEIF decoders for Images
 * The system converting the file (`sips`, `avconvert`, Quick Look) through `proc.spawn`
 
@@ -65,16 +65,16 @@ decision, and it leaves every other option open to D7.
 * **Show in Finder.** Both details cards have a button, "Show in Finder" ("Show in File Explorer",
   "Show in the file manager" elsewhere): `shell.open` with `reveal: true` for that one file (ADR
   0047), which is only shown, never opened or run. Both manifests declare `shell:open` for
-  `${home}/**`, which a built-in plugin holds from its install; a file elsewhere asks the person
+  `${home}/**`, which a built-in app holds from its install; a file elsewhere asks the person
   first. `shell.open` opens no `file:` URL, so "Open with the system app" is not offered.
-* **READMEs.** `plugins/player/README.md`, `plugins/images/README.md` and `plugins/README.md` list what
+* **READMEs.** `apps/player/README.md`, `apps/images/README.md` and `apps/README.md` list what
   this build decodes and say that H.264 and HEVC video, HEIC and compressed TIFF images do not show.
 
 ### What D7 has to weigh
 
 * **A CEF with proprietary codecs** (`proprietary_codecs` and Chrome's FFmpeg branding): H.264 and AAC
   in the engine, HEVC through the system's decoders where it has them, and the remuxer carries
-  H.264 and HEVC in Matroska, AVI, FLV and MPEG-TS to MSE again; nothing in the plugins changes. The
+  H.264 and HEVC in Matroska, AVI, FLV and MPEG-TS to MSE again; nothing in the apps changes. The
   CEF CDN does not publish such builds: the desk would build CEF from source for each platform and
   host it, and shipping those decoders is a patent licensing question. It brings back no HEIC and
   no TIFF image.
@@ -92,16 +92,16 @@ decision, and it leaves every other option open to D7.
 * Good, because the cards tell the truth in words a person can act on, and the file is one press
   from another app.
 * Good, because the sentences follow the engine's own answers: a build with the codecs plays these
-  files without a change to the plugins.
+  files without a change to the apps.
 * Bad, because the most common video and photo files still do not open in the desk.
 * Bad, because the READMEs' lists describe this build and change with D7.
-* Neutral, because two built-in plugins now hold `shell:open` for the home folder, for reveals only.
+* Neutral, because two built-in apps now hold `shell:open` for the home folder, for reveals only.
 
 ## More Information
 
 Issue #162 (from the QA pass #154), findings 3, 4 and 20; work order B14; decision D7. ADR 0050 (the
-software decoder), ADR 0143 (the CEF shell), ADR 0047 (`shell.open`). Code: `plugins/player/ui/`
-(`route.js`, `playable.js`, `reveal.js`, `view-panels.js`), `plugins/images/ui/` (`decode.js`,
-`cards.js`, `reveal.js`, `formats/tiff-image.js`). Tests: `plugins/player/tests/route.test.ts` (this build's answers),
-`view.test.ts`, `reveal.test.ts`; `plugins/images/tests/view.test.ts`, `decode.test.ts`. No section
+software decoder), ADR 0143 (the CEF shell), ADR 0047 (`shell.open`). Code: `apps/player/ui/`
+(`route.js`, `playable.js`, `reveal.js`, `view-panels.js`), `apps/images/ui/` (`decode.js`,
+`cards.js`, `reveal.js`, `formats/tiff-image.js`). Tests: `apps/player/tests/route.test.ts` (this build's answers),
+`view.test.ts`, `reveal.test.ts`; `apps/images/tests/view.test.ts`, `decode.test.ts`. No section
 of `docs/ko/desk-structure.md` changes.

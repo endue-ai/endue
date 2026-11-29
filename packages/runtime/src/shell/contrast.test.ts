@@ -1,16 +1,16 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { PluginInfo, PluginManifest } from "@endue-ai/bridge";
+import type { AppInfo, AppManifest } from "@endue-ai/bridge";
 import { describe, expect, test } from "vitest";
 import { collect } from "../policy";
 import { resolveTheme } from "../theme";
 import { contrast, over, parseColor } from "./contrast";
 
-// The shell's colours are desk.theme's tokens with plugins/shell's on top, as the runtime resolves them.
-const manifest = (name: string): PluginInfo => {
-  const url = new URL(`../../../../plugins/${name}/plugin.json`, import.meta.url);
-  const m = JSON.parse(readFileSync(url, "utf8")) as PluginManifest;
+// The shell's colours are desk.theme's tokens with apps/shell's on top, as the runtime resolves them.
+const manifest = (name: string): AppInfo => {
+  const url = new URL(`../../../../apps/${name}/app.json`, import.meta.url);
+  const m = JSON.parse(readFileSync(url, "utf8")) as AppManifest;
   return { id: m.id, status: "ready", enabled: true, builtIn: true, revision: 1, manifest: m };
 };
 const { themes } = collect([manifest("theme"), manifest("shell")]);

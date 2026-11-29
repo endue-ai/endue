@@ -1,7 +1,7 @@
-//! plugins.lock on the core's side (ADR 0079): with `with_lock_file`, the core rewrites the lock after
-//! every install, removal, version change and turn on or off (every `plugin.changed`), only when its
+//! apps.lock on the core's side (ADR 0079): with `with_lock_file`, the core rewrites the lock after
+//! every install, removal, version change and turn on or off (every `app.changed`), only when its
 //! text changes, atomically. A whole folder of installs writes once. Folder digests are kept by
-//! plugin revision, so only installs and reloads hash a folder.
+//! app revision, so only installs and reloads hash a folder.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -9,18 +9,18 @@ use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::MutexGuard;
 
-use desk_bridge::{LockedPlugin, PluginChange, PluginStatus, PluginsLock};
+use desk_bridge::{AppChange, AppStatus, AppsLock, LockedApp};
 
 use crate::handler::Core;
 use crate::lock::{LOCK_VERSION, folder_sha256, folder_source, render};
 
-/// What the core keeps for plugins.lock.
+/// What the core keeps for apps.lock.
 #[derive(Default)]
 pub(crate) struct LockState {
     path: Option<PathBuf>,
     /// Open holds (a folder being installed); the lock is written when the last one ends.
     holds: u32,
-    /// Folder digests by plugin id: (revision, sha256).
+    /// Folder digests by app id: (revision, sha256).
     digests: BTreeMap<String, (u64, String)>,
     /// The text last written or read, to write only changes.
     last: Option<String>,
@@ -44,8 +44,8 @@ impl Drop for LockHold<'_> {
 }
 
 impl Core {
-    /// Keep the plugin set in `path` (`~/.desk/plugins.lock` in the app). Nothing is written until a
-    /// plugin is installed, removed or turned on or off.
+    /// Keep the app set in `path` (`~/.desk/apps.lock` in the app). Nothing is written until an
+    /// app is installed, removed or turned on or off.
     pub fn with_lock_file(self, path: PathBuf) -> Self {
         self.lock_state().path = Some(path);
         self
@@ -57,18 +57,18 @@ impl Core {
         self.lock_state().writes
     }
 
-    /// Remove an installed plugin: it unloads, leaves the registry and plugin.list, its views go, and
-    /// `plugin.changed` says `removed`. Every grant it held, session and `always`, is taken back, as
-    /// are those of each plugin a pack brought, so a plugin installed later under the same id starts
+    /// Remove an installed app: it unloads, leaves the registry and app.list, its views go, and
+    /// `app.changed` says `removed`. Every grant it held, session and `always`, is taken back, as
+    /// are those of each app a pack brought, so an app installed later under the same id starts
     /// with none (issue 328). Its connectors' instances, items and secrets go, the database
-    /// passwords it kept (ADR 0311), and its whole store, so nothing it kept reaches a plugin
+    /// passwords it kept (ADR 0311), and its whole store, so nothing it kept reaches an app
     /// installed later under its id (issue 338). An install over it (an update) keeps all of these.
     /// Its folder stays on disk. Returns whether it was installed.
-    pub fn remove_plugin(&self, id: &str) -> bool {
+    pub fn remove_app(&self, id: &str) -> bool {
         let Some(mut info) = self.registry().get(id) else {
             return false;
         };
-        self.remove_pack_plugins(&info);
+        self.remove_pack_apps(&info);
         self.revoke_all(id);
         self.unloaded(id);
         self.forget_wasm(id);
@@ -86,8 +86,8 @@ impl Core {
         self.registry().remove(id);
         self.lock_state().digests.remove(id);
         info.enabled = false;
-        self.plugin_views_changed(&info);
-        self.plugin_changed(id, PluginChange::Removed, info.revision);
+        self.app_views_changed(&info);
+        self.app_changed(id, AppChange::Removed, info.revision);
         true
     }
 
@@ -106,9 +106,9 @@ impl Core {
                 _ => return,
             }
         };
-        let plugins = self.plugins();
+        let apps = self.apps();
         let mut locked = Vec::new();
-        for info in plugins.iter().filter(|p| p.status == PluginStatus::Ready) {
+        for info in apps.iter().filter(|p| p.status == AppStatus::Ready) {
             let (Some(manifest), Some(folder)) = (&info.manifest, &info.folder) else {
                 continue;
             };
@@ -126,7 +126,7 @@ impl Core {
                 .registry()
                 .kept_enabled(&info.id)
                 .unwrap_or(info.enabled);
-            locked.push(LockedPlugin {
+            locked.push(LockedApp {
                 id: info.id.clone(),
                 version: manifest.version.clone(),
                 source,
@@ -134,9 +134,9 @@ impl Core {
                 enabled,
             });
         }
-        let text = render(&PluginsLock {
+        let text = render(&AppsLock {
             version: LOCK_VERSION,
-            plugins: locked,
+            apps: locked,
         });
         let mut state = self.lock_state();
         if state.last.is_none() {
@@ -166,7 +166,7 @@ impl Core {
     }
 
     pub(crate) fn lock_state(&self) -> MutexGuard<'_, LockState> {
-        self.plugins_lock
+        self.apps_lock
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }

@@ -11,7 +11,7 @@ decision-makers: Team endue
 People run language models on their own computer: through Ollama, llama.cpp's server or another
 OpenAI-compatible server, or as `.gguf` files with nothing serving them. The desk's brain (ADR 0094)
 is one model for Eris; a person who wants to chat with, compare and tune the models on their machine
-needs a client of its own. A plugin frame cannot fetch another origin, the servers stream their
+needs a client of its own. An app frame cannot fetch another origin, the servers stream their
 answers, a model file has to be started by something, and finding a model means going online.
 
 ## Decision Drivers
@@ -43,13 +43,13 @@ and downloads written where they choose.
 
 * Good, because answers stream, stop at once and keep their reasoning, speed and token counts.
 * Good, because every server the person runs speaks to the same window, and a bare file runs too.
-* Bad, because the plugin carries an HTTP/1.1 client of its own (`ui/http.js`, `streams.js`).
-* Bad, because `fs` over the whole home folder is wider than the plugin's own folder; the grant is
+* Bad, because the app carries an HTTP/1.1 client of its own (`ui/http.js`, `streams.js`).
+* Bad, because `fs` over the whole home folder is wider than the app's own folder; the grant is
   asked for, and a narrower scope would need a grant per added folder.
 * Bad, because the engine is checked against the preview's made-up `llama-server` only; a real
   binary was not run here.
 
 ## More Information
 
-Plugin: `plugins/local-models` (README; the audit row in `docs/qa/TESTING.md`). Builds on ADR 0094
+App: `apps/local-models` (README; the audit row in `docs/qa/TESTING.md`). Builds on ADR 0094
 (the desk's brain stays the desk's) and the socket bridge `net.connect`.

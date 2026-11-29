@@ -14,7 +14,7 @@ const task = (number, scope, blockedBy = []) => ({ number, scope, blockedBy });
 test("globs in nested or equal directories overlap", () => {
   assert.ok(globsOverlap("crates/desk-core/**", "crates/**"));
   assert.ok(globsOverlap("crates/**", "crates/desk-core/src/*.rs"));
-  assert.ok(globsOverlap("plugins/eris/**", "plugins/eris/**"));
+  assert.ok(globsOverlap("apps/eris/**", "apps/eris/**"));
   assert.ok(
     globsOverlap("**/*.md", "crates/desk-core/**"),
     "a glob rooted at the top overlaps everything",
@@ -23,7 +23,7 @@ test("globs in nested or equal directories overlap", () => {
 
 test("globs in sibling directories do not overlap", () => {
   assert.ok(!globsOverlap("crates/desk-core/**", "crates/desk-bridge/**"));
-  assert.ok(!globsOverlap("plugins/eris/**", "plugins/onboarding/**"));
+  assert.ok(!globsOverlap("apps/eris/**", "apps/onboarding/**"));
   assert.ok(
     !globsOverlap("crates/desk-core/**", "crates/desk-core-extra/**"),
     "a prefix is not a directory",
@@ -90,12 +90,12 @@ test("Blocked by lines are read from anywhere in the body", () => {
 test("plan starts non-overlapping tasks in issue order and waits on the rest", () => {
   const result = plan({
     ready: [
-      task(31, ["plugins/eris/**"]),
+      task(31, ["apps/eris/**"]),
       task(30, ["crates/desk-core/**", "Cargo.lock"]),
       task(32, ["crates/desk-core/src/lease.rs"]),
       task(33, ["packages/runtime/**", "Cargo.lock"]),
     ],
-    inFlight: [task(20, ["plugins/eris/ui/**"])],
+    inFlight: [task(20, ["apps/eris/ui/**"])],
     openIssues: new Set([20, 30, 31, 32, 33]),
   });
   assert.deepEqual(result.start, [30, 33]);

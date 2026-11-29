@@ -1,5 +1,5 @@
-//! User themes (ADR 0058): theme plugins in the core's user themes folder, kept with theme.* under
-//! theme:manage. Nothing lands unless it checks out as a theme plugin; built-in ids and other plugins
+//! User themes (ADR 0058): theme apps in the core's user themes folder, kept with theme.* under
+//! theme:manage. Nothing lands unless it checks out as a theme app; built-in ids and other apps
 //! are never replaced. URLs go through a fetch the test gives, never the network.
 
 mod support;
@@ -15,7 +15,7 @@ use desk_bridge::{BridgeError, ErrorCode};
 use desk_core::Core;
 use desk_update::verify::sha256_hex;
 use serde_json::{Value, json};
-use support::{call, grant, home, named, plugin_manage, roots, wait_for};
+use support::{app_manage, call, grant, home, named, roots, wait_for};
 
 const RUNTIME: &str = "desk";
 const FONT: &[u8] = b"wOF2 a user theme's font";
@@ -27,10 +27,10 @@ fn themes(home: &Path) -> PathBuf {
     home.join("data/themes")
 }
 
-/// The runtime holds theme:manage and plugin:manage, as the app grants them.
+/// The runtime holds theme:manage and app:manage, as the app grants them.
 fn granted(core: Core) -> Core {
     grant(&core, RUNTIME, json!({ "permission": "theme:manage" }));
-    grant(&core, RUNTIME, plugin_manage());
+    grant(&core, RUNTIME, app_manage());
     core
 }
 
@@ -100,8 +100,8 @@ fn installed(core: &Core, id: &str) -> bool {
 
 /// Whether `id` is installed built in, not built in, or not at all (`None`).
 fn built_in(core: &Core, id: &str) -> Option<bool> {
-    let plugin = core.plugins().into_iter().find(|p| p.id == id);
-    plugin.map(|p| p.built_in)
+    let app = core.apps().into_iter().find(|p| p.id == id);
+    app.map(|p| p.built_in)
 }
 
 fn read(path: PathBuf) -> Vec<u8> {
@@ -117,7 +117,7 @@ fn entries(home: &Path) -> usize {
 }
 
 fn changed(id: &str, change: &str, revision: u64) -> Value {
-    json!({ "plugin": id, "change": change, "revision": revision })
+    json!({ "app": id, "change": change, "revision": revision })
 }
 
 /// The fixture theme (`tests/fixtures/theme`: a font and a backdrop image) as the built-in `id`.
@@ -128,10 +128,10 @@ fn install_fixture(core: &Core, home: &Path, id: &str) -> PathBuf {
         fs::create_dir_all(dir.join(file).parent().unwrap()).unwrap();
         fs::copy(fixture.join(file), dir.join(file)).unwrap();
     }
-    let mut manifest = read_json(fixture.join("plugin.json"));
+    let mut manifest = read_json(fixture.join("app.json"));
     manifest["id"] = json!(id);
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    assert!(core.install_plugin(&dir, true).error.is_none());
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    assert!(core.install_app(&dir, true).error.is_none());
     dir
 }
 
@@ -140,24 +140,24 @@ fn save_writes_installs_and_announces_a_theme_and_a_second_save_replaces_it() {
     let home = home("themes-save");
     let core = desk(&home);
     let deliveries = core.events().subscribe_addressed();
-    let plugin = save(&core, manifest(PAPER), files()).unwrap()["plugin"].clone();
-    assert_eq!(plugin["status"], "ready");
-    assert_eq!(plugin["builtIn"], false);
+    let app = save(&core, manifest(PAPER), files()).unwrap()["app"].clone();
+    assert_eq!(app["status"], "ready");
+    assert_eq!(app["builtIn"], false);
     let dir = themes(&home).join(PAPER);
     assert_eq!(read(dir.join("fonts/mine.woff2")), FONT);
     assert_eq!(read(dir.join("images/paper.png")), IMAGE);
-    assert_eq!(read_json(dir.join("plugin.json")), manifest(PAPER));
-    let seen = named(&deliveries, "plugin.changed");
+    assert_eq!(read_json(dir.join("app.json")), manifest(PAPER));
+    let seen = named(&deliveries, "app.changed");
     assert_eq!(seen[0].data(), &changed(PAPER, "installed", 1));
     // A second save replaces the folder whole.
     let mut warmer = manifest(PAPER);
     warmer["theme"]["light"]["backdrop"] = json!({ "color": "#efe4cf" });
     let font = json!([file("fonts/mine.woff2", FONT)]);
     let again = save(&core, warmer.clone(), font).unwrap();
-    assert_eq!(again["plugin"]["manifest"], warmer);
+    assert_eq!(again["app"]["manifest"], warmer);
     assert!(!dir.join("images").exists());
-    assert_eq!(core.plugins().iter().filter(|p| p.id == PAPER).count(), 1);
-    let seen = named(&deliveries, "plugin.changed");
+    assert_eq!(core.apps().iter().filter(|p| p.id == PAPER).count(), 1);
+    let seen = named(&deliveries, "app.changed");
     assert_eq!(seen[0].data(), &changed(PAPER, "updated", 2));
 }
 
@@ -176,7 +176,7 @@ fn an_invalid_save_leaves_nothing_behind() {
     let mut bad = manifest(PAPER);
     bad["theme"]["light"]["colors"]["background"] = json!("url(x.png)");
     assert_eq!(code(save(&core, bad, files())), INVALID);
-    let kept = read_json(themes(&home).join(PAPER).join("plugin.json"));
+    let kept = read_json(themes(&home).join(PAPER).join("app.json"));
     assert_eq!(kept, manifest(PAPER));
     assert_eq!(entries(&home), 1);
     // Saved ids are inside local., and every file is one the theme names.
@@ -203,7 +203,7 @@ fn copy_from_brings_the_files_the_saved_theme_names() {
         theme(&core, "save", params)
     };
     let saved = from(&copy, json!([])).unwrap();
-    assert_eq!(saved["plugin"]["status"], "ready");
+    assert_eq!(saved["app"]["status"], "ready");
     let dir = themes(&home).join("local.paper-copy");
     let (font, image) = ("fonts/fixture.woff2", "images/paper.webp");
     assert_eq!(read(dir.join(font)), read(source.join(font)));
@@ -230,13 +230,13 @@ fn import_reads_a_bundle_file_and_moves_a_foreign_id_inside_local() {
     foreign["name"] = json!("Paper & Ink");
     fs::write(home.join("paper.desk-theme"), bundle(foreign).to_string()).unwrap();
     let path = json!({ "path": "~/paper.desk-theme" });
-    let plugin = import(&core, path.clone()).unwrap()["plugin"].clone();
-    assert_eq!(plugin["id"], "local.paper-ink");
-    assert_eq!(plugin["manifest"]["name"], "Paper & Ink");
+    let app = import(&core, path.clone()).unwrap()["app"].clone();
+    assert_eq!(app["id"], "local.paper-ink");
+    assert_eq!(app["manifest"]["name"], "Paper & Ink");
     let landed = themes(&home).join("local.paper-ink/fonts/mine.woff2");
     assert_eq!(read(landed), FONT);
     let market = import(&core, json!({ "bundle": bundle(manifest("market.ember")) }));
-    assert_eq!(market.unwrap()["plugin"]["id"], "market.ember");
+    assert_eq!(market.unwrap()["app"]["id"], "market.ember");
     let mut other = bundle(manifest("local.other"));
     other["format"] = json!("desk-theme/2");
     fs::write(home.join("other.desk-theme"), other.to_string()).unwrap();
@@ -274,7 +274,7 @@ fn import_by_url_checks_the_sha256() {
     assert_eq!(code(import(&core, json!({ "url": URL }))), INVALID);
     assert_eq!(asked.load(Ordering::SeqCst), 1);
     let right = import(&core, json!({ "url": URL, "sha256": sha256 }));
-    assert_eq!(right.unwrap()["plugin"]["id"], "local.from-url");
+    assert_eq!(right.unwrap()["app"]["id"], "local.from-url");
     let gone = json!({ "url": format!("{URL}x"), "sha256": sha256 });
     assert_eq!(code(import(&core, gone)), ErrorCode::IoError);
 }
@@ -328,13 +328,13 @@ fn built_in_themes_are_never_replaced_or_removed_and_user_themes_are() {
     assert_eq!(code(import(&core, bundled)), ErrorCode::AlreadyExists);
     assert_eq!(code(remove(&core, "local.paper")), INVALID);
     assert!(!themes(&home).join("local.paper").exists());
-    assert!(builtin.join("plugin.json").is_file());
+    assert!(builtin.join("app.json").is_file());
     assert_eq!(built_in(&core, "local.paper"), Some(true));
     assert_eq!(code(remove(&core, "local.nothing")), MISSING);
     assert_eq!(remove(&core, PAPER).unwrap(), json!({}));
     assert!(!themes(&home).join(PAPER).exists());
     assert!(!installed(&core, PAPER));
-    let seen = named(&deliveries, "plugin.changed");
+    let seen = named(&deliveries, "app.changed");
     assert_eq!(seen[0].data(), &changed(PAPER, "removed", 1));
 }
 
@@ -343,7 +343,7 @@ fn a_caller_without_theme_manage_is_refused() {
     let home = home("themes-denied");
     let core = desk(&home);
     save(&core, manifest(PAPER), files()).unwrap();
-    grant(&core, "example.notes", plugin_manage());
+    grant(&core, "example.notes", app_manage());
     let scope = json!({ "permission": "theme:manage" });
     let mine = manifest("local.mine");
     for (method, mut params) in [
@@ -371,7 +371,7 @@ fn user_themes_load_at_start_and_each_change_in_the_folder_is_announced_once() {
             fs::create_dir_all(dir.join(path).parent().unwrap()).unwrap();
             fs::write(dir.join(path), bytes).unwrap();
         }
-        fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
+        fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
     };
     write("kept", manifest("local.kept"));
     write("foreign", manifest("example.foreign"));
@@ -384,17 +384,17 @@ fn user_themes_load_at_start_and_each_change_in_the_folder_is_announced_once() {
         assert!(!installed(&core, id), "{id} is not a user theme");
     }
     let deliveries = core.events().subscribe_addressed();
-    let _watchers = (core.watch_plugins().unwrap(), core.watch_themes().unwrap());
+    let _watchers = (core.watch_apps().unwrap(), core.watch_themes().unwrap());
     save(&core, manifest(PAPER), files()).unwrap();
     fs::write(themes(&home).join("kept/images/paper.png"), b"redrawn").unwrap();
     std::thread::sleep(std::time::Duration::from_millis(400));
-    let once = named(&deliveries, "plugin.changed");
+    let once = named(&deliveries, "app.changed");
     assert_eq!(once.len(), 2, "each change once, not once per watcher");
     assert_eq!(once[1].data(), &changed("local.kept", "updated", 2));
     write("dropped", manifest("local.dropped"));
-    let added = wait_for(&deliveries, "plugin.changed").data().clone();
+    let added = wait_for(&deliveries, "app.changed").data().clone();
     assert_eq!(added, changed("local.dropped", "installed", 1));
     fs::remove_dir_all(themes(&home).join("dropped")).unwrap();
-    let gone = wait_for(&deliveries, "plugin.changed").data().clone();
+    let gone = wait_for(&deliveries, "app.changed").data().clone();
     assert_eq!(gone, changed("local.dropped", "removed", 1));
 }

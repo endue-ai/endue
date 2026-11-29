@@ -1,4 +1,4 @@
-//! A placeholder's card: what a window shows while its plugin has no live frame, over its last
+//! A placeholder's card: what a window shows while its app has no live frame, over its last
 //! frame while it does not answer (ADR 0134, #39, #44), or over the greyed last frame of a window
 //! whose frame sleeps (#54): its title, a line and its actions.
 
@@ -14,7 +14,7 @@ const ACTION_PAD: f32 = 12.0;
 const ACTION_CHAR: f32 = 7.5;
 
 impl Chrome {
-    /// What a window shows in its content box `rect` while its plugin has no live frame (`over`
+    /// What a window shows in its content box `rect` while its app has no live frame (`over`
     /// false: the placeholder's fill), or over its last frame while it does not answer (`over`:
     /// a scrim): its title, a line under it and its actions, centred. Answers every part made.
     #[allow(clippy::too_many_arguments)]

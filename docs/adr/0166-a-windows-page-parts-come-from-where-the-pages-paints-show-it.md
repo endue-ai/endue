@@ -72,7 +72,7 @@ same way: a drag, a resize, a glide, a window opened, closed or moved to another
 
 Issue #157's trails and the person's report of 2026-11-12 (drags, resizes, Floating mode, scroll).
 Amends ADR 0153 and ADR 0160. Code: `crates/desk-wm/src/host/{shown,mod}.rs`,
-`apps/desk/shell/src/compositor_window/{hosted,hosted_picture,composed,draw}.rs`,
-`apps/desk/src/compositor-system.ts`, `crates/desk-web/src/sender/system.rs`. Tests:
-`crates/desk-wm/src/host/shown_tests.rs`, `apps/desk/src/compositor-system.test.ts`. No section of
+`desktop/desk/shell/src/compositor_window/{hosted,hosted_picture,composed,draw}.rs`,
+`desktop/desk/src/compositor-system.ts`, `crates/desk-web/src/sender/system.rs`. Tests:
+`crates/desk-wm/src/host/shown_tests.rs`, `desktop/desk/src/compositor-system.test.ts`. No section of
 `docs/ko/desk-structure.md` changes.

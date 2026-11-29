@@ -24,7 +24,7 @@ export function limits(pageRows = 1000, pageBytes = 4 * 1024 * 1024) {
 
 export function refuseAgents(caller: string | undefined) {
   if (caller?.startsWith("agent:"))
-    throw new StubError("permission_denied", "agents reach databases through the plugin");
+    throw new StubError("permission_denied", "agents reach databases through the app");
 }
 
 /** The tag a scripted statement ends with. */

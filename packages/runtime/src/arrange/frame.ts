@@ -3,7 +3,7 @@
  * window at a point or moves it by some pixels, desk.windows.resize gives it a size or grows it,
  * and desk.windows.fill maximizes it, snaps it to a half or a quarter (ADR 0128, ADR 0132) or
  * brings it back from a fill. The window manager runs each as it runs the keys' window commands
- * (crates/desk-wm `Wm::run`: its smallest size, a plugin's fixed size, the title bar in reach, a
+ * (crates/desk-wm `Wm::run`: its smallest size, an app's fixed size, the title bar in reach, a
  * floating window on screen), and each answers where the window ended up (`target.ts`). A window
  * popped out into an OS window of its own moves, resizes and fills in that OS window, in points
  * of the OS's screens, on its display's work area (ADR 0294).
@@ -181,7 +181,7 @@ export function defineFrameCommands(ctx: Ctx): () => void {
       },
       agent: {
         description:
-          "Resize a window of the current desktop, in CSS pixels: to w, h, or by dw, dh; give either alone to keep the other. Its top left corner stays where it is (move it too for another one). A snapped or filled window leaves its fill. The desk keeps a window at least as large as its panes need, keeps the size of a plugin's window that has a fixed size, and keeps a floating window on screen, so it answers the size the window ended up at. A window popped out into an OS window of its own resizes its OS window instead, in points, no smaller than its app allows and no larger than its display's work area.",
+          "Resize a window of the current desktop, in CSS pixels: to w, h, or by dw, dh; give either alone to keep the other. Its top left corner stays where it is (move it too for another one). A snapped or filled window leaves its fill. The desk keeps a window at least as large as its panes need, keeps the size of an app's window that has a fixed size, and keeps a floating window on screen, so it answers the size the window ended up at. A window popped out into an OS window of its own resizes its OS window instead, in points, no smaller than its app allows and no larger than its display's work area.",
         args: RESIZE_ARGS,
         result: FRAME,
       },

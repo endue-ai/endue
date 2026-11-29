@@ -1,7 +1,7 @@
 // desk.buffers asks about unsaved changes wherever buffers go (#160, #162, #163): closing one
 // (Mod+W), closing the window that shows it (the list's guard, `shell/windows.ts`) and quitting the
-// desk (`apps/desk/src/quit.ts`) ask the same question, one buffer at a time.
-import type { PluginManifest } from "@endue-ai/bridge";
+// desk (`desktop/desk/src/quit.ts`) ask the same question, one buffer at a time.
+import type { AppManifest } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { browserCore } from "../bridge/core";
 import type { Buffer } from "../buffers";
@@ -20,11 +20,11 @@ interface Asked {
 
 /** desk.buffers with a palette whose picks answer `answers` in turn, and a save that records. */
 async function desk(answers: Array<string | undefined>, options: { palette?: boolean } = {}) {
-  const manifests: PluginManifest[] = [{ id: "desk.buffers", kind: "policy", version: "0.1.0" }];
+  const manifests: AppManifest[] = [{ id: "desk.buffers", kind: "policy", version: "0.1.0" }];
   const core = browserCore({ manifests });
   const hub = new PolicyHub(core.client);
-  const request = vi.fn(async (_plugin: string, _command: string, _args?: unknown) => null);
-  // The plugins whose window is out of sight (in the drawer, on another desktop).
+  const request = vi.fn(async (_app: string, _command: string, _args?: unknown) => null);
+  // The apps whose window is out of sight (in the drawer, on another desktop).
   const away = new Set<string>();
   const ctx = {
     hub,
@@ -37,7 +37,7 @@ async function desk(answers: Array<string | undefined>, options: { palette?: boo
     unmount: vi.fn(),
   } as unknown as DeskContext;
   const focus = vi.fn();
-  const policy = installBuffers(ctx, { focus, inSight: (plugin) => !away.has(plugin) });
+  const policy = installBuffers(ctx, { focus, inSight: (app) => !away.has(app) });
   const asked: Asked[] = [];
   if (options.palette !== false) {
     hub.commands.define("desk.palette.pick", {
@@ -60,10 +60,10 @@ async function desk(answers: Array<string | undefined>, options: { palette?: boo
       return id;
     },
   });
-  hub.apply(core.plugins);
+  hub.apply(core.apps);
   await hub.commands.settled();
-  const add = (id: string, plugin: string, modified: boolean, surface = false): Buffer =>
-    policy.buffers.add({ id, name: id, plugin, modified, surface });
+  const add = (id: string, app: string, modified: boolean, surface = false): Buffer =>
+    policy.buffers.add({ id, name: id, app, modified, surface });
   return { core, hub, ctx, policy, list: policy.buffers, request, asked, saved, add, away, focus };
 }
 
@@ -73,7 +73,7 @@ describe("closing the window that shows a buffer with unsaved changes", () => {
   it("asks what Mod+W asks, and Keep it open keeps the window", async () => {
     const d = await desk(["cancel"]);
     d.add("a.md", NOTES, true);
-    await expect(d.list.mayGo("close", { plugins: [NOTES] })).resolves.toBe(false);
+    await expect(d.list.mayGo("close", { apps: [NOTES] })).resolves.toBe(false);
     expect(d.asked).toHaveLength(1);
     expect(d.asked[0]?.title).toBe("a.md has unsaved changes");
     expect(labels(d.asked[0])).toEqual([
@@ -87,27 +87,27 @@ describe("closing the window that shows a buffer with unsaved changes", () => {
   it("saves first when the person says so, and lets it go without saving when they say that", async () => {
     const d = await desk(["save", "discard"]);
     d.add("a.md", NOTES, true);
-    await expect(d.list.mayGo("close", { plugins: [NOTES] })).resolves.toBe(true);
+    await expect(d.list.mayGo("close", { apps: [NOTES] })).resolves.toBe(true);
     expect(d.saved).toEqual(["a.md"]);
     d.list.update("a.md", { modified: true });
-    await expect(d.list.mayGo("close", { plugins: [NOTES] })).resolves.toBe(true);
+    await expect(d.list.mayGo("close", { apps: [NOTES] })).resolves.toBe(true);
     expect(d.saved).toEqual(["a.md"]);
   });
 
-  it("asks nothing about other plugins' buffers, saved buffers, or with the setting off", async () => {
+  it("asks nothing about other apps' buffers, saved buffers, or with the setting off", async () => {
     const d = await desk([]);
     d.add("a.md", NOTES, false);
     d.add("b.csv", SHEETS, true);
-    await expect(d.list.mayGo("close", { plugins: [NOTES] })).resolves.toBe(true);
+    await expect(d.list.mayGo("close", { apps: [NOTES] })).resolves.toBe(true);
     d.hub.settings.set("desk.buffers.confirm-unsaved", false);
-    await expect(d.list.mayGo("close", { plugins: [SHEETS] })).resolves.toBe(true);
+    await expect(d.list.mayGo("close", { apps: [SHEETS] })).resolves.toBe(true);
     expect(d.asked).toEqual([]);
   });
 
   it("keeps the buffers when the desk cannot ask (no palette)", async () => {
     const d = await desk([], { palette: false });
     d.add("a.md", NOTES, true);
-    await expect(d.list.mayGo("close", { plugins: [NOTES] })).resolves.toBe(false);
+    await expect(d.list.mayGo("close", { apps: [NOTES] })).resolves.toBe(false);
   });
 
   it("reviews a running Terminal session even with the unsaved file setting off", async () => {
@@ -154,8 +154,8 @@ describe("quitting the desk with unsaved changes", () => {
   });
 });
 
-describe("closing a plugin's own surface", () => {
-  it("asks about the plugin's buffers that go with it", async () => {
+describe("closing an app's own surface", () => {
+  it("asks about the app's buffers that go with it", async () => {
     const d = await desk(["cancel"]);
     d.add(`surface:${NOTES}`, NOTES, false, true);
     d.add("a.md", NOTES, true);
@@ -175,7 +175,7 @@ describe("after a close, the buffer used before it shows", () => {
 
   it("the last one used that is in sight: a window put in the drawer stays there (issue 163, finding 6)", async () => {
     const d = await desk([]);
-    for (const plugin of [TERMINAL, STATUS, MAIL]) d.add(`surface:${plugin}`, plugin, false, true);
+    for (const app of [TERMINAL, STATUS, MAIL]) d.add(`surface:${app}`, app, false, true);
     // The Terminal, then Status were used; Status went to the drawer; Mail is in use.
     d.list.touch(`surface:${TERMINAL}`);
     d.list.touch(`surface:${STATUS}`);

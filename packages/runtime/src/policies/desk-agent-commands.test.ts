@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { BridgeClient, CmdAnsweredData, PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest, BridgeClient, CmdAnsweredData } from "@endue-ai/bridge";
 import { afterEach, expect, it } from "vitest";
 import { browserCore } from "../bridge/core";
 import { ManualClock } from "../clock";
@@ -41,7 +41,7 @@ async function list(bridge: BridgeClient, namespace: string) {
 }
 
 it("lists installed themes, takes a known ID and applies explicit appearance choices", async () => {
-  const manifests: PluginManifest[] = [
+  const manifests: AppManifest[] = [
     { id: "desk.theme", version: "0.1.0", kind: "policy" },
     { id: "example.paper", name: "Paper", version: "1.0.0", kind: "theme", theme: {} },
   ];
@@ -50,7 +50,7 @@ it("lists installed themes, takes a known ID and applies explicit appearance cho
   const hub = new PolicyHub(bridge);
   const root = document.createElement("div");
   document.body.append(root);
-  hub.apply(core.plugins);
+  hub.apply(core.apps);
   const theme = installTheme({
     hub,
     root,
@@ -123,7 +123,7 @@ it("lists and switches profiles and saves the current setup under a new ID", asy
   });
   const bridge = core.client;
   const hub = new PolicyHub(bridge);
-  hub.apply(core.plugins);
+  hub.apply(core.apps);
   const profiles = installProfiles({ hub, bridge } as DeskContext, () => {});
   await hub.commands.settled();
   const registered = await list(bridge, "profiles");

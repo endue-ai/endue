@@ -1,4 +1,4 @@
-//! PAC files by URL: fetched directly (never through a proxy, and not under a plugin's allowlist,
+//! PAC files by URL: fetched directly (never through a proxy, and not under an app's allowlist,
 //! since the URL is the person's setting), at most 1 MiB within 10 s, and kept for 5 minutes,
 //! failures included, so a broken PAC server is not asked on every connection.
 

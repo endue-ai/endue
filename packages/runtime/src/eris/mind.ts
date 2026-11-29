@@ -1,9 +1,9 @@
 /**
  * What Eris shows of a line while she works on it (ADR 0275): a ring round her body in the star's
  * colour, the brand's mark of an agent at work. It turns while she reads a line or an answer that
- * came back (`reading`), dims while her errands are out with the plugins (`waiting`), and is gone
+ * came back (`reading`), dims while her errands are out with the apps (`waiting`), and is gone
  * otherwise (`eris.css`, by `data-mind` on her; a spoken turn's `data-talk="thinking"` shows it
- * too). As a line or a plugin's answer reaches her, a ring closes into her core, and as a request
+ * too). As a line or an app's answer reaches her, a ring closes into her core, and as a request
  * leaves her one opens out of it (`takeIn`), on the ticker. The talk line's errands and a spoken
  * turn's set it on the same Eris.
  */
@@ -88,7 +88,7 @@ export function setMind(host: ParentNode, mind: Mind | null): void {
 }
 
 /**
- * Something reaches her (a line, a plugin's answer): a ring closes into her core and is gone; or
+ * Something reaches her (a line, an app's answer): a ring closes into her core and is gone; or
  * something leaves her (`out`, an errand's request): it opens out from her core. A later one takes
  * its place; with reduced motion, or no ring, nothing moves.
  */

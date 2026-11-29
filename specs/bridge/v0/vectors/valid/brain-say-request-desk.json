@@ -17,7 +17,7 @@
             "h": 760,
             "focused": true,
             "panes": [
-              { "view": "plugin:endue.git", "plugin": "endue.git", "title": "Git", "focused": true }
+              { "view": "app:endue.git", "app": "endue.git", "title": "Git", "focused": true }
             ]
           },
           {
@@ -27,7 +27,7 @@
             "w": 640,
             "h": 420,
             "floating": true,
-            "panes": [{ "view": "plugin:endue.notes", "plugin": "endue.notes", "title": "Notes" }]
+            "panes": [{ "view": "app:endue.notes", "app": "endue.notes", "title": "Notes" }]
           },
           {
             "id": "mail",
@@ -36,7 +36,7 @@
             "w": 560,
             "h": 400,
             "hidden": true,
-            "panes": [{ "view": "plugin:endue.mail", "plugin": "endue.mail", "title": "Mail" }]
+            "panes": [{ "view": "app:endue.mail", "app": "endue.mail", "title": "Mail" }]
           }
         ]
       },

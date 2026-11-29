@@ -7,7 +7,7 @@ import { mountModes } from "./Modes";
 import { Store, sampleState } from "./state";
 
 const lays = { [MODE]: { icon: "moon" } };
-/** The plugins' profiles: Default (desk.profiles') and two that lay the desk out. */
+/** The apps' profiles: Default (desk.profiles') and two that lay the desk out. */
 const contributed: ProfileContribution[] = [
   { id: "default", name: "Default" },
   { id: "morning", name: "Morning", settings: lays },
@@ -17,8 +17,8 @@ const contributed: ProfileContribution[] = [
 const listed: ProfileContribution[] = [
   contributed[0] as ProfileContribution,
   contributed[1] as ProfileContribution,
-  { id: "night", name: "Late night", plugins: {}, settings: lays },
-  { id: "scratch", name: "ㅎㅇㅎㅇ", plugins: {}, settings: lays },
+  { id: "night", name: "Late night", apps: {}, settings: lays },
+  { id: "scratch", name: "ㅎㅇㅎㅇ", apps: {}, settings: lays },
 ];
 
 describe("the profile switcher", () => {
@@ -161,7 +161,7 @@ describe("the profile switcher", () => {
     expect(document.activeElement).toBe(chip("scratch"));
   });
 
-  it("right-click opens the same menu; a plugin's profile only renames, one saved over restores", () => {
+  it("right-click opens the same menu; an app's profile only renames, one saved over restores", () => {
     const own = () =>
       items().filter((key) => !key?.startsWith("menu-switch-") && key !== "menu-new");
     store.set({ modeId: "morning" });
@@ -206,7 +206,7 @@ describe("the profile switcher", () => {
     expect(document.activeElement).toBe(chip("night"));
   });
 
-  it("renames a profile as it is saved, its settings and plugins, not this setup", async () => {
+  it("renames a profile as it is saved, its settings and apps, not this setup", async () => {
     chip("scratch")?.click();
     root.querySelector<HTMLElement>("[data-key=menu-rename]")?.click();
     const input = dialog()?.querySelector("input") as HTMLInputElement;
@@ -223,7 +223,7 @@ describe("the profile switcher", () => {
     expect(run).toHaveBeenCalledWith("desk.profiles.save", {
       id: "scratch",
       name: "Writing time",
-      plugins: {},
+      apps: {},
       settings: lays,
     });
     expect(dialog()).toBeNull();
@@ -245,7 +245,7 @@ describe("the profile switcher", () => {
     expect(notify.mock.calls[0]?.[0]).toMatchObject({ title: 'modeRemoved {"name":"ㅎㅇㅎㅇ"}' });
   });
 
-  it("restores a plugin's profile the person saved over, under the plugin's name", async () => {
+  it("restores an app's profile the person saved over, under the app's name", async () => {
     store.set({ modeId: "night" });
     rightClick(chip("night"));
     root.querySelector<HTMLElement>("[data-key=menu-restore]")?.click();

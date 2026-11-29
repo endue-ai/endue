@@ -16,7 +16,7 @@
           "maximum": 0
         },
         "profile": { "$ref": "#/$defs/InitProfile" },
-        "plugins": { "$ref": "#/$defs/InitPlugins" },
+        "apps": { "$ref": "#/$defs/InitApps" },
         "settings": { "$ref": "#/$defs/InitSettings" },
         "agents": { "$ref": "#/$defs/InitAgents" },
         "mcp": { "$ref": "#/$defs/InitMcp" },
@@ -25,25 +25,25 @@
       "additionalProperties": false
     },
     "InitProfile": {
-      "description": "The profile to start in: a set of plugins plus their settings (ADR 0017). Default \"default\".",
+      "description": "The profile to start in: a set of apps plus their settings (ADR 0017). Default \"default\".",
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
     },
-    "InitPlugins": {
-      "description": "Which plugins start how.",
+    "InitApps": {
+      "description": "Which apps start how.",
       "type": "object",
       "properties": {
         "disabled": {
-          "description": "Plugin ids that start disabled, built-in plugins included. Default none. The person can still turn one on while endue runs; the list applies again at the next start.",
+          "description": "App ids that start disabled, built-in apps included. Default none. The person can still turn one on while endue runs; the list applies again at the next start.",
           "type": "array",
-          "items": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId" },
+          "items": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
           "uniqueItems": true
         }
       },
       "additionalProperties": false
     },
     "InitSettings": {
-      "description": "Settings by key, for the core and plugins. Values are any YAML value that JSON can hold. Default none.",
+      "description": "Settings by key, for the core and apps. Values are any YAML value that JSON can hold. Default none.",
       "type": "object",
       "propertyNames": { "$ref": "#/$defs/InitSettingKey" },
       "additionalProperties": {}
@@ -71,7 +71,7 @@
         "allow": {
           "description": "The permissions and scopes the agent may be granted. Within them the person is still asked at first use; outside them the agent is refused (outside-allowlist), whatever it holds. Empty or absent: no limit, every first use asks.",
           "type": "array",
-          "items": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/Permission" }
+          "items": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" }
         }
       },
       "additionalProperties": false
@@ -100,7 +100,7 @@
       "properties": {
         "command": {
           "description": "The program: a name looked up on PATH or an absolute path, without arguments. The proc:spawn grant names it.",
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/Command"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/Command"
         },
         "args": {
           "description": "The program's arguments. Default none.",

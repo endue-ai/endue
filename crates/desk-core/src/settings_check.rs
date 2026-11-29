@@ -1,14 +1,14 @@
 //! Checking a setting's value against its declaration (ADR 0080): kind, choices, minimum, maximum
-//! and pattern; what the installed plugins declare for their own names, with the earlier names
+//! and pattern; what the installed apps declare for their own names, with the earlier names
 //! `renamed` lists; and the layers the core resolves (manifest default < init.yaml < set value),
 //! where a value that fails is skipped so the layer below shows through.
 
 use std::collections::BTreeMap;
 
-use desk_bridge::{PluginInfo, SettingContribution, SettingKind};
+use desk_bridge::{AppInfo, SettingContribution, SettingKind};
 use serde_json::{Value, json};
 
-/// One declared setting: its owner (a plugin id), its key and the declaration.
+/// One declared setting: its owner (an app id), its key and the declaration.
 #[derive(Debug, Clone)]
 pub(crate) struct Declared {
     pub owner: String,
@@ -28,28 +28,25 @@ impl Declared {
     }
 }
 
-/// What the installed plugins declare, by full name.
+/// What the installed apps declare, by full name.
 #[derive(Debug, Default)]
 pub(crate) struct Schemas {
     declared: BTreeMap<String, Declared>,
     /// An earlier full name and the full name of the setting that lists it.
     renamed: BTreeMap<String, String>,
-    /// Every installed plugin's id, and whether it declares a setting.
+    /// Every installed app's id, and whether it declares a setting.
     owners: BTreeMap<String, bool>,
 }
 
 impl Schemas {
-    /// The declarations of `plugins`, enabled or not; names outside a plugin's own id are ignored.
-    pub fn new(plugins: &[PluginInfo]) -> Self {
+    /// The declarations of `apps`, enabled or not; names outside an app's own id are ignored.
+    pub fn new(apps: &[AppInfo]) -> Self {
         let mut schemas = Self::default();
-        for plugin in plugins {
-            schemas.owners.entry(plugin.id.clone()).or_insert(false);
-            let contributes = plugin
-                .manifest
-                .as_ref()
-                .and_then(|m| m.contributes.as_ref());
+        for app in apps {
+            schemas.owners.entry(app.id.clone()).or_insert(false);
+            let contributes = app.manifest.as_ref().and_then(|m| m.contributes.as_ref());
             let settings = contributes.and_then(|c| c.settings.as_ref());
-            let prefix = format!("{}.", plugin.id);
+            let prefix = format!("{}.", app.id);
             for (name, setting) in settings.into_iter().flatten() {
                 let Some(key) = name.strip_prefix(&prefix).filter(|key| is_key(key)) else {
                     continue;
@@ -57,9 +54,9 @@ impl Schemas {
                 for old in setting.renamed.iter().flatten() {
                     schemas.renamed.entry(old.clone()).or_insert(name.clone());
                 }
-                schemas.owners.insert(plugin.id.clone(), true);
+                schemas.owners.insert(app.id.clone(), true);
                 let declared = Declared {
-                    owner: plugin.id.clone(),
+                    owner: app.id.clone(),
                     key: key.to_owned(),
                     setting: setting.clone(),
                 };
@@ -86,8 +83,8 @@ impl Schemas {
         self.declared.values()
     }
 
-    /// The installed plugin `name` belongs to (the longest id it starts with), the key after it,
-    /// and whether that plugin declares any setting.
+    /// The installed app `name` belongs to (the longest id it starts with), the key after it,
+    /// and whether that app declares any setting.
     pub fn owner_of<'a>(&self, name: &'a str) -> Option<(&str, &'a str, bool)> {
         self.owners
             .iter()

@@ -51,16 +51,16 @@ launch() {
   return 1
 }
 workspace() {
-  desk --json plugin list >"$work/plugins.json"
+  desk --json app list >"$work/apps.json"
   desk --json perm list >"$work/grants.json"
-  desk plugin list --lock >"$work/lock"
+  desk app list --lock >"$work/lock"
   node --input-type=module - "$work" "$data" <<'JS'
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 const [work, data] = process.argv.slice(2);
 const read = (dir, file) => JSON.parse(readFileSync(join(dir,file), "utf8"));
-const notes = read(work,"plugins.json").result.plugins.find((plugin) => plugin.manifest.id === "endue.notes");
+const notes = read(work,"apps.json").result.apps.find((app) => app.manifest.id === "endue.notes");
 assert.ok(notes?.enabled === false || notes?.status === "disabled");
 assert.match(readFileSync(join(work,"lock"), "utf8"), /endue\.notes/u);
 assert.ok(read(work,"grants.json").result.grants.some((row) => row.grant.grantId === "g7001"));
@@ -69,7 +69,7 @@ assert.equal(read(data,"account.json").profile.displayName, "Fixture");
 JS
 }
 launch
-desk plugin disable endue.notes >/dev/null
+desk app disable endue.notes >/dev/null
 workspace
 stop
 mkdir "$apps/endue.app"
@@ -84,7 +84,7 @@ test "$(plutil -extract CFBundleName raw -o - "$apps/Studio.app/Contents/Info.pl
 codesign --verify --strict --deep "$apps/Studio.app"
 launch
 workspace
-isolated "$app" endue://v1/plugin/endue.explorer >"$work/link.log" 2>&1
+isolated "$app" endue://v1/app/endue.explorer >"$work/link.log" 2>&1
 grep -q "already running took this start's files" "$work/link.log"
 for _ in {1..40}; do
   if desk --json cmd run desk.windows.list --timeout 2 >"$work/windows.json" 2>/dev/null && grep -Fq "endue.explorer" "$work/windows.json"; then

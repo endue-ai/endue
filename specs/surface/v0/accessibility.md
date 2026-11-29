@@ -30,7 +30,7 @@ when they apply: `name` (AccessKit's label), `description`, `value`, `placeholde
 (logical pixels in the surface), `children` (ids, in order), `actions`, `toggled` (`true`, `false`,
 `mixed`), `expanded`, `selected`, `disabled`, `level`, and `numericValue` with `minNumericValue` and
 `maxNumericValue`. The set grows with AccessKit's properties as screen readers need them; v0 holds
-what a plugin's ordinary controls use.
+what an app's ordinary controls use.
 
 ## Rules
 

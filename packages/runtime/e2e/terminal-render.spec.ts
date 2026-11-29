@@ -1,5 +1,5 @@
-// The real terminal plugin draws what a plain modern terminal draws (issue 319), in the sandboxed
-// frame a plugin page gets, on the browser stub with a scripted PTY (fixture/terminal.ts) that
+// The real terminal app draws what a plain modern terminal draws (issue 319), in the sandboxed
+// frame an app page gets, on the browser stub with a scripted PTY (fixture/terminal.ts) that
 // prints a made-up test pattern, so its screenshots hold nothing of the machine: colours, the
 // underline styles, box drawing, wide characters and a link; then a program's notification on the
 // desk's status line, the title stack, a mouse report in the X10 encoding and an OSC 52 copy.
@@ -19,11 +19,11 @@ const SIZE = { width: 900, height: 470 };
 async function open(page: Page, { pattern = true } = {}): Promise<Frame> {
   await page.goto("/terminal.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   // The status line fades in on the desk's clock.
   await page.evaluate(() => window.__desk.clock.advance(1000));
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "test.terminal" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "test.terminal" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

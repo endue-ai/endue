@@ -39,7 +39,7 @@ impl Core {
         self
     }
 
-    /// `with_computer` and `with_computer_shots` on a shared core, before plugins install.
+    /// `with_computer` and `with_computer_shots` on a shared core, before apps install.
     pub fn serve_computer(&self, computer: Arc<dyn Computer>, shots: Option<PathBuf>) {
         self.computer.serve(computer);
         if let Some(dir) = shots {

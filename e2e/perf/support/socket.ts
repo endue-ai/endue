@@ -1,6 +1,6 @@
 // The desk socket (ADR 0030) from the perf runner, as the caller `cli`: newline-delimited
 // specs/bridge/v0 documents, a request in and its answer and every core event out. The start-up
-// spec opens its files through it and answers the permission prompts the plugins raise, as the
+// spec opens its files through it and answers the permission prompts the apps raise, as the
 // person would; the app does not keep `always` grants yet, so every start asks again.
 import { createConnection, type Socket } from "node:net";
 import { join } from "node:path";

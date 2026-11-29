@@ -1,8 +1,8 @@
 //! The agent registry (ADR 0100): one record for every agent, computed when asked, never stored.
 //! `agent.list` names Eris, init.yaml's `agents.<id>`, every agent caller that holds a grant or
-//! has a run, the brain directory's agents that have runs, and the agents plugins report runs of
-//! (`<plugin>/<id>`). An agent's state comes from its runs: waiting over working over error (its
-//! last run failed) over idle. `agent.cancel` stops a run; `agent.report` keeps a plugin's run under
+//! has a run, the brain directory's agents that have runs, and the agents apps report runs of
+//! (`<app>/<id>`). An agent's state comes from its runs: waiting over working over error (its
+//! last run failed) over idle. `agent.cancel` stops a run; `agent.report` keeps an app's run under
 //! its own source. Both list and cancel take `perm:manage`: they show and stop what agents do with
 //! their grants. The runs themselves are `agent_runs`.
 

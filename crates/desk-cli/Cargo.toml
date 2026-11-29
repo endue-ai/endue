@@ -1,7 +1,7 @@
 [package]
 name = "desk-cli"
 default-run = "endue"
-description = "The endue CLI and its desk compatibility command: headless brain turns, local plugin tools and the app socket."
+description = "The endue CLI and its desk compatibility command: headless brain turns, local app tools and the app socket."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -28,7 +28,7 @@ desk-trace.workspace = true
 desk-ipc = { path = "../desk-ipc" }
 desk-mcp = { path = "../desk-mcp" }
 desk-link = { path = "../desk-link" }
-desk-plugin-host.workspace = true
+desk-app-host.workspace = true
 serde_json.workspace = true
 # Already in the tree: desk export writes stored entries, import reads stored and deflated ones.
 zip = { version = "9.2.1", default-features = false, features = ["deflate-flate2"] }

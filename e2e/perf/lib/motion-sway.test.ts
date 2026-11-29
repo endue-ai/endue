@@ -200,7 +200,7 @@ describe("the sway's verdicts", () => {
   });
 });
 
-describe("the gate's limit for a pane's plugin (ADR 0233)", () => {
+describe("the gate's limit for a pane's app (ADR 0233)", () => {
   it("gives sway-panes a limit, and fails a sway past it", async () => {
     const { readFile } = await import("node:fs/promises");
     const config = JSON.parse(

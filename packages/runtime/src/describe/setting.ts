@@ -6,6 +6,8 @@
 import type { SettingContribution } from "@endue-ai/bridge";
 import { fits, type Layer } from "../settings";
 import {
+  appLabel,
+  appWithFolder,
   type Description,
   described,
   type Fact,
@@ -13,8 +15,6 @@ import {
   layerName,
   manifestFile,
   orList,
-  pluginLabel,
-  pluginWithFolder,
 } from "./words";
 
 /** Lowest first, as they layer. */
@@ -75,7 +75,7 @@ export function explainSetting(key: string, f: Facts): Description {
   const declared = f.declared[key];
   const layers = held(key, f);
   if (!declared && layers.length === 0)
-    throw new Error(`No setting ${key}: no plugin declares it and no layer sets it.`);
+    throw new Error(`No setting ${key}: no app declares it and no layer sets it.`);
   const inForce = settingInForce(key, f);
   const value = inForce ? inForce.value : declared?.default;
   const summary = inForce
@@ -85,12 +85,12 @@ export function explainSetting(key: string, f: Facts): Description {
   const lines: Fact[] = [
     {
       label: "What it is",
-      value: declared ? `a setting, ${kindWords(declared)}` : "a setting no plugin declares",
+      value: declared ? `a setting, ${kindWords(declared)}` : "a setting no app declares",
     },
   ];
   if (declared?.description) lines.push({ label: "What it does", value: declared.description });
-  if (owner) lines.push({ label: "Plugin", value: pluginWithFolder(owner, f) });
-  let layer = owner ? `manifest default, ${pluginLabel(owner, f)}` : "manifest default";
+  if (owner) lines.push({ label: "App", value: appWithFolder(owner, f) });
+  let layer = owner ? `manifest default, ${appLabel(owner, f)}` : "manifest default";
   if (inForce?.layer === "init") layer = f.initFile ? `init.yaml, ${f.initFile}` : "init.yaml";
   else if (inForce) layer = layerName(inForce.layer, f);
   lines.push({ label: "Layer", value: layer });

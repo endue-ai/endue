@@ -1,6 +1,6 @@
 //! The pipeline of every act (ADR 0123). It finds the app the act reaches, checks the caller's
 //! `computer:control` and the scope's apps against it, and works out whose act it is: an agent's
-//! own (`agent:<id>`), or a plugin's on an agent's invocation (`invocationId`, capped by that
+//! own (`agent:<id>`), or an app's on an agent's invocation (`invocationId`, capped by that
 //! agent's allowlist). Then it holds an agent's act for the person's approval (ADR 0078; "Allow
 //! for this task" covers the same app until the turn ends), tells the banner, and runs it through
 //! the core's `Control`. An agent's act is a run on the runs board, with a screenshot after it.
@@ -50,7 +50,7 @@ pub(crate) struct Act {
 }
 
 /// Whose act it is, when it is an agent's: the agent's caller id and the run it is recorded on.
-/// `delegated`: a plugin acts on the agent's invocation, whose run is the invocation's.
+/// `delegated`: an app acts on the agent's invocation, whose run is the invocation's.
 pub(super) struct Acting {
     pub(super) agent: String,
     pub(super) run: Option<String>,
@@ -195,7 +195,7 @@ impl Core {
         })
     }
 
-    /// Whose act this is: an agent's own call is a new run of its own; a plugin's act on an agent's
+    /// Whose act this is: an agent's own call is a new run of its own; an app's act on an agent's
     /// invocation is that agent's, on the invocation's run, within the agent's allowlist. Any other
     /// call is its caller's own.
     fn acting(

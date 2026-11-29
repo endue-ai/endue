@@ -8,8 +8,8 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-Since ADR 0281 the database plugin runs each statement of a PostgreSQL script as one `db.run`: a call
-from the plugin's frame through the bridge to the core, which hands it to the session's task and waits
+Since ADR 0281 the database app runs each statement of a PostgreSQL script as one `db.run`: a call
+from the app's frame through the bridge to the core, which hands it to the session's task and waits
 for the answer. For a script of thousands of small statements (a dump's INSERTs, a migration) that
 crossing costs more than the server's work, and under load each one took 1.3 to 7.6 ms, against 1.5 to
 1.9 ms for the whole statement in `psql`: a 1 MB script of 10,201 INSERTs took about twice as long as it
@@ -51,7 +51,7 @@ that answers it, and a notice or FATAL raised at that statement's commit, stay t
   statement after the last page. While it runs the session is busy as in one statement.
 * `db.cancel` sends the server's cancel and also marks the call, so a script stops before its next
   statement even when the cancel reaches the server between two.
-* The plugin (`engines/pg-script.js`) sends consecutive statements in batches of at most 200 statements
+* The app (`engines/pg-script.js`) sends consecutive statements in batches of at most 200 statements
   and 1 MiB of SQL; a batch of one is a `db.run`. A page with rows left is read on and closed as before,
   then the rest of the script goes on from the next statement. BEGIN, COMMIT and the savepoints of a run
   in one transaction or a dry run stay `db.run`s of their own around the batches. The statement
@@ -77,7 +77,7 @@ that answers it, and a notice or FATAL raised at that statement's commit, stay t
 (a notice raised at a statement's commit included),
 the first error stopping unless `goOn`, a result with pages left and a COPY in stopping open, a
 transaction kept, a cancel stopping the script, a FATAL as its page. `packages/bridge/src/
-stub-db-script.test.ts` checks the browser stub's copy. `plugins/database/tests/pg-script-batches.test.ts`
+stub-db-script.test.ts` checks the browser stub's copy. `apps/database/tests/pg-script-batches.test.ts`
 and `script-batches-live.test.ts` check that a script goes in batches and that each statement keeps its
 outcome, error, position and notices, and that Cancel stops a batch.
 

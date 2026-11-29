@@ -4,7 +4,7 @@
 // the view where it is pressed, moves it with a drag (Escape puts it back), folds to its button and
 // opens again, and grows from the grip at its top left corner, its bottom right where it was. The bridge oracle says where the canvas is
 // (desk.windows.list's pan) and `compositor_stats` what the map draws. ui.surface.snapshot, called
-// over the desk socket as the CLI, answers a PNG of a plugin's surface as the compositor holds it.
+// over the desk socket as the CLI, answers a PNG of an app's surface as the compositor holds it.
 import { browser, expect } from "@wdio/globals";
 import { feed, shellCommand } from "../support/compositor";
 import { shellReady } from "../support/desk";
@@ -25,7 +25,7 @@ import {
 } from "../support/windows";
 
 const NOTES = "endue.notes";
-const MANAGE = { permission: "plugin:manage" };
+const MANAGE = { permission: "app:manage" };
 
 interface MapState {
   shows: boolean;
@@ -68,11 +68,11 @@ const pointer = (p: { x: number; y: number }) => ({
 const button = (pressed: boolean) => ({ type: "pointerButton", button: "left", pressed });
 const clickAt = (p: { x: number; y: number }) => feed([pointer(p), button(true), button(false)]);
 
-/** Notes' window shown and in use, asked again while the plugin still mounts. */
+/** Notes' window shown and in use, asked again while the app still mounts. */
 async function showNotes(): Promise<void> {
   await browser.waitUntil(
     async () => {
-      await run("desk.display.show", { plugin: NOTES }).catch(() => undefined);
+      await run("desk.display.show", { app: NOTES }).catch(() => undefined);
       return byId(await deskNow(), NOTES)?.focused === true;
     },
     { timeout: 15_000, interval: 300, timeoutMsg: "Notes is not shown and in use" },
@@ -82,7 +82,7 @@ async function showNotes(): Promise<void> {
 describe("the canvas map and snapshots on the compositor (#54)", () => {
   before(async () => {
     await shellReady();
-    // Every plugin off: a plugin window in its slot is on every desktop, so the canvas starts empty.
+    // Every app off: an app window in its slot is on every desktop, so the canvas starts empty.
     await clearDesk();
   });
   beforeEach(async () => {
@@ -144,7 +144,7 @@ describe("the canvas map and snapshots on the compositor (#54)", () => {
   });
 
   it("draws each window with its icon", async () => {
-    await call("plugin.setEnabled", { plugin: NOTES, enabled: true, scope: MANAGE });
+    await call("app.setEnabled", { app: NOTES, enabled: true, scope: MANAGE });
     await showNotes();
     const map = await mapUntil(
       (m) => (m.windows ?? []).some((w) => w.id === NOTES && w.icon) && (m.icons ?? 0) > 0,
@@ -182,7 +182,7 @@ describe("the canvas map and snapshots on the compositor (#54)", () => {
     await mapUntil((m) => m.width === 288 && m.resizing === false, "Escape put it back");
   });
 
-  it("ui.surface.snapshot answers a PNG of a plugin's surface as the compositor holds it", async () => {
+  it("ui.surface.snapshot answers a PNG of an app's surface as the compositor holds it", async () => {
     await showNotes();
     const scope = { permission: "ui:surface" };
     type Shot = {
@@ -196,9 +196,9 @@ describe("the canvas map and snapshots on the compositor (#54)", () => {
     let shot: Shot | undefined;
     await browser.waitUntil(
       async () => {
-        shot = (await call("ui.surface.snapshot", { plugin: NOTES, scope }).catch(
-          () => undefined,
-        )) as Shot | undefined;
+        shot = (await call("ui.surface.snapshot", { app: NOTES, scope }).catch(() => undefined)) as
+          | Shot
+          | undefined;
         return shot !== undefined;
       },
       { timeout: 10_000, interval: 300, timeoutMsg: "Notes painted a frame" },
@@ -216,7 +216,7 @@ describe("the canvas map and snapshots on the compositor (#54)", () => {
     expect(opaque / (png.width * png.height)).toBeGreaterThan(0.9);
     // Bounded, with its aspect ratio kept.
     const small = (await call("ui.surface.snapshot", {
-      plugin: NOTES,
+      app: NOTES,
       maxWidth: 120,
       scope,
     })) as Shot;
@@ -224,8 +224,8 @@ describe("the canvas map and snapshots on the compositor (#54)", () => {
     expect(Math.abs(small.height - Math.round((got.height * 120) / got.width))).toBeLessThanOrEqual(
       1,
     );
-    // A plugin with no surface on the desk has nothing to show.
-    await expect(call("ui.surface.snapshot", { plugin: "e2e.nobody", scope })).rejects.toThrow(
+    // An app with no surface on the desk has nothing to show.
+    await expect(call("ui.surface.snapshot", { app: "e2e.nobody", scope })).rejects.toThrow(
       /shows no surface|not_found/,
     );
   });

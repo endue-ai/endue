@@ -3,7 +3,7 @@
 //! remembered for the session, per caller and permission (scope included), and answers the same
 //! request at once (`refused-earlier`) until the caller is granted a permission that covers it; and a
 //! caller's third folder under one parent offers the parent folder with the prompt. Everything is
-//! keyed by the caller id alone, so a plugin, the runtime and an agent are treated alike. Identical
+//! keyed by the caller id alone, so an app, the runtime and an agent are treated alike. Identical
 //! waiting prompts are shared in `core_prompts`.
 
 use std::collections::{BTreeMap, BTreeSet};

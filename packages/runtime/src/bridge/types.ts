@@ -20,14 +20,20 @@ import type {
   StudioAgentsPictureResult,
   StudioChatAskParams,
   StudioChatAskResult,
+  StudioChatEventData,
+  StudioChatSendParams,
+  StudioChatSendResult,
   StudioConversation,
+  StudioMessagesListResult,
+  StudioRoutinesListResult,
   StudioSpace,
   StudioSpacesGetResult,
+  StudioTopic,
 } from "@endue-ai/bridge";
 
 /**
  * What the desk shell needs from the host. The browser stub (`browser.ts`) implements it for development
- * and tests; the app's adapter is `@endue-ai/bridge`'s `cefAdapter` (`apps/desk/src/host.ts`).
+ * and tests; the app's adapter is `@endue-ai/bridge`'s `cefAdapter` (`desktop/desk/src/host.ts`).
  */
 
 /** Nine band energies in 0..1, index 0 = 80 Hz … 8 = 8 kHz (see `eris/voice.ts`). */
@@ -63,7 +69,7 @@ export interface MicCapture {
   stop(): Promise<void>;
 }
 
-/** A capture in force and who started it: a plugin id, or `desk` for the runtime. */
+/** A capture in force and who started it: an app id, or `desk` for the runtime. */
 export interface CaptureInForce {
   captureId: string;
   caller: string;
@@ -88,7 +94,14 @@ export interface WordTime {
 }
 
 /** Why a turn failed (FT-01), for the desk to offer what fixes it; `text` is the sentence. */
-export type BrainTurnReason = "no_brain" | "signed_out" | "read_only" | "too_many_steps" | "failed";
+export type BrainTurnReason =
+  | "no_brain"
+  | "signed_out"
+  | "read_only"
+  | "too_many_steps"
+  | "failed"
+  /** The person stopped the turn (FT-06, ADR 0409). */
+  | "stopped";
 
 export interface BrainReply {
   text: string;
@@ -100,18 +113,30 @@ export interface BrainReply {
 
 /**
  * One hand-off of Eris's agentic loop (ADR 0089), as brain.turn's tool and tool-result say it: she
- * goes to the command's plugin (`tool`) and comes back with its answer (`tool-result`).
+ * goes to the command's app (`tool`) and comes back with its answer (`tool-result`).
  */
 export interface BrainStep {
   kind: "tool" | "tool-result";
   callId: string;
   /** The command the brain's call runs, `endue.mail.latest`. */
   command: string;
-  /** Who provides it: a plugin id, or `desk`. */
+  /** Who provides it: an app id, or `desk`. */
   provider: string;
   title?: string;
   /** tool-result only: whether the command answered without an error. */
   ok?: boolean;
+  /** tool-result of a failed call only: the first line of the command's error (FT-06). */
+  message?: string;
+}
+
+/** What a turn tells as it goes, besides its steps (FT-06, ADR 0409). */
+export interface BrainTurnHooks {
+  /** The turn has its id: the one brain.stop takes. */
+  started?(turnId: string): void;
+  /** Her answer so far, each time more of it arrives. */
+  answer?(soFar: string): void;
+  /** A call of the turn waits for the person's approval (perm.approval), or no longer does. */
+  needs?(approvalId: string, waiting: boolean): void;
 }
 
 /** The desk's endue ID, as account.* answers it; no token ever reaches the runtime (ADR 0111). */
@@ -212,6 +237,41 @@ export interface LocalAgentsBridge {
  * desk is signed in (studio.*, ADR 0122 and ADR 0129). The token stays in the core.
  */
 export type StudioQuestion = Omit<StudioChatAskParams, "scope">;
+/** The person's line in an agent's window (ADR 0411). */
+export type StudioLine = Omit<StudioChatSendParams, "scope">;
+
+/**
+ * An agent's conversation as its window reads and writes it (ADR 0411). Only the shell sends, as
+ * the person's own act, so a send asks nothing; a run's steps come back to the shell alone.
+ */
+export interface StudioThreadBridge {
+  /** Messages before the message `before`, the newest first page without it. */
+  messages(conversationId: string, before?: string): Promise<StudioMessagesListResult>;
+  /** Send the person's line; its steps arrive through `onEvent`. */
+  send(line: StudioLine): Promise<StudioChatSendResult>;
+  /** Follow a run already going in the conversation. */
+  attach(conversationId: string, agentId: string): Promise<void>;
+  /** Stop a run in flight. */
+  stop(conversationId: string, runId: string): Promise<void>;
+  /** Mark the conversation read; returns when it was last read before. */
+  read(conversationId: string): Promise<string | undefined>;
+  /** Hear each step of the runs this shell sent or attached to; returns the unsubscribe. */
+  onEvent(listener: (event: StudioChatEventData) => void): () => void;
+}
+
+/**
+ * The side of an agent's window beyond its conversations (ADR 0411, FT-07): the agent's topics, a
+ * topic's threads read when it unfolds, and its routines. Read-only; a new thread is a send with
+ * its `topicId`.
+ */
+export interface StudioSideBridge {
+  /** The agent's topics, the most recently active first. */
+  topics(agentId: string): Promise<StudioTopic[]>;
+  /** One topic's threads: conversations, the most recently active first. */
+  threads(agentId: string, topicId: string): Promise<StudioConversation[]>;
+  /** The first page of the agent's routines and how many it has. */
+  routines(agentId: string): Promise<StudioRoutinesListResult>;
+}
 
 export interface StudioShellBridge {
   /** Every agent of the person's that is not deleted, the newest first. */
@@ -228,6 +288,10 @@ export interface StudioShellBridge {
   space(spaceId: string): Promise<StudioSpacesGetResult>;
   /** Ask one agent or the selected space's Front Desk through the runtime. */
   ask?(question: StudioQuestion): Promise<StudioChatAskResult>;
+  /** An agent's conversation (ADR 0411); absent on an older host, which keeps the ask form. */
+  thread?: StudioThreadBridge;
+  /** An agent's topics and routines (ADR 0411); absent on an older host, whose side lists conversations only. */
+  side?: StudioSideBridge;
   /** Open one of endue.ai's pages (an https URL) in the system browser. */
   open(url: string): Promise<void>;
 }
@@ -282,18 +346,28 @@ export interface ShellBridge {
     };
     /**
      * One turn of Eris's loop: its hand-offs reach `onStep` as they happen, then the reply. `desk`
-     * is what the person sees as they say it (ADR 0109), so Eris knows which plugin it is for.
+     * is what the person sees as they say it (ADR 0109), so Eris knows which app it is for.
      */
-    say(text: string, onStep?: (step: BrainStep) => void, desk?: BrainDesk): Promise<BrainReply>;
+    say(
+      text: string,
+      onStep?: (step: BrainStep) => void,
+      desk?: BrainDesk,
+      turn?: BrainTurnHooks,
+    ): Promise<BrainReply>;
+    /**
+     * Stop a turn this desk started (FT-06): it calls nothing more, its local agent runs stop, and
+     * it ends as `stopped`. False when the turn had already ended. Hosts without it leave it out.
+     */
+    stop?(turnId: string): Promise<boolean>;
   };
   /**
-   * Pictures of windows for a sweep's snapshot, and a place to keep them (ADR 0296): `window` is a
-   * plugin surface's last frame (ui.surface.snapshot), `save` writes a PNG (base64) under
+   * Pictures of windows for a sweep's snapshot, and a place to keep them (ADR 0296): `window` is an
+   * app surface's last frame (ui.surface.snapshot), `save` writes a PNG (base64) under
    * ~/.desk/snapshots and answers its path. Hosts without a compositor leave it out.
    */
   snapshots?: {
     window(
-      plugin: string,
+      app: string,
       surface?: string,
     ): Promise<{ image: string; width: number; height: number } | null>;
     save(name: string, png: string): Promise<string>;

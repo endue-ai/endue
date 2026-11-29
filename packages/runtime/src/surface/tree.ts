@@ -3,11 +3,11 @@
  * the one it shows, and the kind of tab it takes. Adding, closing and showing a tab are the window
  * manager's (crates/desk-wm `tabs.rs`); the page only draws what it is given.
  */
-import { pluginOf } from "../instances";
+import { appOf } from "../instances";
 import type { SavedPane, SurfacePlacement, Tab } from "../modes/types";
 
 export const LAUNCHER = "launcher";
-const PLUGIN_VIEW = "plugin:";
+const APP_VIEW = "app:";
 
 /** The panes of a tree a layout saved while a window split inside, first to last, as tabs. */
 function saved(node: SavedPane): Tab[] {
@@ -33,7 +33,7 @@ export function shownTab(p: Pick<SurfacePlacement, "id" | "tabs" | "tab" | "pane
 }
 
 /**
- * The plugin every tab of a window shows a window of (ADR 0212): the kind of tab it takes. None for
+ * The app every tab of a window shows a window of (ADR 0212): the kind of tab it takes. None for
  * a window showing a view of the shell's own: it takes no tab. `resolve` says what a tab shows
  * (`resolveView`).
  */
@@ -43,7 +43,7 @@ export function tabKind(
 ): string | undefined {
   const kinds = tabs.map((t) => {
     const view = resolve(t.view);
-    return view.startsWith(PLUGIN_VIEW) ? pluginOf(view.slice(PLUGIN_VIEW.length)) : undefined;
+    return view.startsWith(APP_VIEW) ? appOf(view.slice(APP_VIEW.length)) : undefined;
   });
   const first = kinds[0];
   return first !== undefined && kinds.every((k) => k === first) ? first : undefined;

@@ -22,11 +22,16 @@ pub(crate) trait Tools: Send + Sync {
     fn session_closed(&self) {}
     /// The desk's turn `turn` ended.
     fn ended(&self, _turn: &str) {}
-    /// The tools a turn offers the brain, those of the plugins on `desk` first; `None` offers none.
+    /// Turn `turn`'s stop (brain.stop, ADR 0409): raised, the turn makes no further call and says
+    /// nothing more.
+    fn stop(&self, _turn: &str) -> Option<std::sync::Arc<std::sync::atomic::AtomicBool>> {
+        None
+    }
+    /// The tools a turn offers the brain, those of the apps on `desk` first; `None` offers none.
     fn offer(&self, _desk: Option<&BrainDesk>) -> Option<Vec<ToolDefinition>> {
         None
     }
-    /// The desk in words for the brain, each plugin with its tools (ADR 0109).
+    /// The desk in words for the brain, each app with its tools (ADR 0109).
     fn describe(&self, desk: &BrainDesk) -> String {
         desk_context::render(desk, &|_| Vec::new())
     }

@@ -36,9 +36,9 @@ macOS signing gives every Mach-O one entitlements file and never seals the helpe
 the deep check fails; `bundle-cef-app` makes macOS dev bundles only, with every helper on the main
 app's identifier.
 
-* **Layout.** `apps/desk/shell/packager/` holds what all targets share; `scripts/cef-package.mjs`
+* **Layout.** `desktop/desk/shell/packager/` holds what all targets share; `scripts/cef-package.mjs`
   writes the config per target. macOS: the framework and five helper apps (`endue-desk-cef Helper`,
-  `(Alerts)`, `(GPU)`, `(Plugin)`, `(Renderer)`, each its own identifier `ai.endue.desk.helper[.x]`)
+  `(Alerts)`, `(GPU)`, `(App)`, `(Renderer)`, each its own identifier `ai.endue.desk.helper[.x]`)
   are `macos.frameworks`; Windows: CEF's files beside `endue-desk-cef.exe`; Linux: the executable and
   CEF's files in `/usr/lib/endue-desk-cef` (`$ORIGIN` rpath, `libcef.so` stripped) and a launcher in
   `/usr/bin`. No `licenseFile` (it becomes a licence to accept); the licences ship under `licenses/`.
@@ -49,11 +49,11 @@ app's identifier.
   hardened runtime kills the process, `allow-jit` alone too), `device.audio-input`, `device.camera`,
   `personal-information.calendars`; Renderer, GPU and the base Helper `allow-jit` (V8, SwiftShader;
   CEF 156 starts the GPU process from the base Helper, in Chromium's sandbox or not, ADR 0148);
-  Alerts and Plugin none, since no
-  Pepper plugin exists. An ad-hoc build alone adds `disable-library-validation`: ad-hoc code has no Team
+  Alerts and App none, since no
+  Pepper app exists. An ad-hoc build alone adds `disable-library-validation`: ad-hoc code has no Team
   ID, so library validation would refuse the framework. Windows signs every unsigned PE file through
   `DESK_WINDOWS_SIGN_COMMAND`.
-* **CEF.** `apps/desk/shell/packager/cef.json` pins the version and each target's minimal archive
+* **CEF.** `desktop/desk/shell/packager/cef.json` pins the version and each target's minimal archive
   (size, the CDN's SHA-1, our SHA-256); `scripts/cef-fetch.mjs` refuses anything else and unpacks it
   where `cef-dll-sys` reads `CEF_PATH`. CI caches the archive only and checks it every run.
 * **Which desk.** `release-build.yml` takes `shell` (`tauri` default, `cef`). A line builds what

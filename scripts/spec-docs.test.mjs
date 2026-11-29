@@ -40,7 +40,7 @@ function consts(folder, key) {
 }
 
 const SCHEMA = "https://json-schema.org/draft/2020-12/schema";
-const PERM_REF = "../../plugin/v0/permission.schema.json#/$defs/DemoUsePermission";
+const PERM_REF = "../../app/v0/permission.schema.json#/$defs/DemoUsePermission";
 const request = (method, params) => ({
   type: "object",
   properties: {
@@ -98,9 +98,9 @@ const FIXTURE = {
   },
   "specs/bridge/v0/README.md":
     "# Demo\n\n## Methods\n\n**demo.echo** answers with the same text. A missed deadline is\n`timeout`.\n\n**demo.ping** answers at once.\n",
-  "specs/plugin/v0/permission.schema.json": {
+  "specs/app/v0/permission.schema.json": {
     $schema: SCHEMA,
-    $id: "https://endue.ai/specs/plugin/v0/permission.schema.json",
+    $id: "https://endue.ai/specs/app/v0/permission.schema.json",
     $defs: {
       Permission: { oneOf: [{ $ref: "#/$defs/DemoUsePermission" }] },
       DemoUsePermission: {
@@ -114,23 +114,23 @@ const FIXTURE = {
       },
     },
   },
-  "specs/plugin/v0/plugin.schema.json": {
+  "specs/app/v0/app.schema.json": {
     $schema: SCHEMA,
-    $id: "https://endue.ai/specs/plugin/v0/plugin.schema.json",
-    $ref: "#/$defs/PluginManifest",
+    $id: "https://endue.ai/specs/app/v0/app.schema.json",
+    $ref: "#/$defs/AppManifest",
     $defs: {
-      PluginManifest: {
+      AppManifest: {
         type: "object",
         properties: {
-          id: { description: "The plugin id.", type: "string" },
-          kind: { $ref: "#/$defs/PluginKind" },
+          id: { description: "The app id.", type: "string" },
+          kind: { $ref: "#/$defs/AppKind" },
         },
         required: ["id"],
       },
-      PluginKind: { description: "How it runs.", type: "string", enum: ["ui", "tool"] },
+      AppKind: { description: "How it runs.", type: "string", enum: ["ui", "tool"] },
     },
   },
-  "specs/plugin/v0/README.md":
+  "specs/app/v0/README.md":
     "| Permission | Scope | Covers |\n| --- | --- | --- |\n| `demo:use` | `words` | `demo.echo`, `demo.tick` events |\n",
   "specs/brain/v0/openapi.yaml": [
     "openapi: 3.1.0",
@@ -181,7 +181,7 @@ describe("spec-docs on the real specs", () => {
   });
 
   it("renders the whole permission vocabulary", () => {
-    const permissions = consts(join(ROOT, "specs/plugin/v0"), "permission");
+    const permissions = consts(join(ROOT, "specs/app/v0"), "permission");
     assert.ok(permissions.includes("fs:read") && permissions.includes("perm:manage"));
     for (const permission of permissions) {
       const text = section(pages["permissions.md"], `\`${permission}\``);
@@ -193,11 +193,9 @@ describe("spec-docs on the real specs", () => {
     assert.match(section(pages["bridge.md"], "`store.get`"), /\*\*Permission:\*\* none/);
   });
 
-  it("renders every plugin manifest field", () => {
-    const schema = JSON.parse(
-      readFileSync(join(ROOT, "specs/plugin/v0/plugin.schema.json"), "utf8"),
-    );
-    const manifest = schema.$defs.PluginManifest;
+  it("renders every app manifest field", () => {
+    const schema = JSON.parse(readFileSync(join(ROOT, "specs/app/v0/app.schema.json"), "utf8"));
+    const manifest = schema.$defs.AppManifest;
     for (const field of Object.keys(manifest.properties)) {
       const required = manifest.required.includes(field) ? "yes" : "no";
       assert.match(
@@ -281,9 +279,9 @@ describe("spec-docs on a fixture", () => {
     assert.ok(use.includes("| `words` | array of string | yes | Words it may echo. |"));
     assert.ok(use.includes("**Covers:** `demo.echo`, `demo.tick` events"));
 
-    assert.ok(pages["manifest.md"].includes("| `id` | string | yes | The plugin id. |"));
+    assert.ok(pages["manifest.md"].includes("| `id` | string | yes | The app id. |"));
     assert.ok(
-      pages["manifest.md"].includes("| `kind` | [PluginKind](#pluginkind) | no | How it runs. |"),
+      pages["manifest.md"].includes("| `kind` | [AppKind](#appkind) | no | How it runs. |"),
     );
     const ping2 = section(pages["brain.md"], "`ping`");
     assert.ok(ping2.includes("`GET /ping`") && ping2.includes("| `503` | Asleep. |"));

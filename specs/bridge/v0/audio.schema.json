@@ -27,7 +27,7 @@
           "maximum": 48000
         },
         "transcribe": { "$ref": "#/$defs/AudioTranscribe" },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/AudioCapturePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
       },
       "required": ["scope"],
       "additionalProperties": false
@@ -71,7 +71,7 @@
       "type": "object",
       "properties": {
         "captureId": { "type": "string", "minLength": 1 },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/AudioCapturePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
       },
       "required": ["captureId", "scope"],
       "additionalProperties": false
@@ -167,14 +167,7 @@
     "AudioEndReason": {
       "description": "Why a capture ended: its caller stopped it, the person stopped it from the chrome, the caller stopped, the caller's last surface closed, its grant was revoked, or the device failed or vanished.",
       "type": "string",
-      "enum": [
-        "stopped",
-        "stopped_by_person",
-        "plugin_stopped",
-        "surface_closed",
-        "revoked",
-        "device"
-      ]
+      "enum": ["stopped", "stopped_by_person", "app_stopped", "surface_closed", "revoked", "device"]
     },
     "AudioCapturingEvent": {
       "description": "The captures in force changed. Only the runtime hears it, so the chrome shows that the microphone is on.",
@@ -201,7 +194,7 @@
       "properties": {
         "captureId": { "type": "string", "minLength": 1 },
         "caller": {
-          "description": "The plugin id, or desk for the runtime.",
+          "description": "The app id, or desk for the runtime.",
           "type": "string",
           "minLength": 1
         }

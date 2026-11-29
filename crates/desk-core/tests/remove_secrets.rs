@@ -1,8 +1,8 @@
-//! Removing a plugin takes everything its connectors held (issue 338): an http connector's instances,
+//! Removing an app takes everything its connectors held (issue 338): an http connector's instances,
 //! the token in secrets.json, its records in the store and its items in the index; a Wasm connector's
-//! instances, secrets, records and cursors too; and a pack's nested connectors with the pack. A plugin
+//! instances, secrets, records and cursors too; and a pack's nested connectors with the pack. An app
 //! installed later under the same id starts empty, so the old token can never reach its host. An
-//! install over the plugin (an update) keeps all of it, as before. Syncs run on an explicit tick and
+//! install over the app (an update) keeps all of it, as before. Syncs run on an explicit tick and
 //! a fake clock; the servers are fixtures on 127.0.0.1.
 
 mod github;
@@ -11,7 +11,7 @@ mod layer;
 use std::fs;
 use std::path::Path;
 
-use github::{Server, plugin_copy, serve};
+use github::{Server, app_copy, serve};
 use layer::fixtures::{hello, write_at};
 use layer::{DAY, Desk, HELLO, NOW};
 use serde_json::{Value, json};
@@ -53,13 +53,13 @@ fn items_of(desk: &Desk, connector: &str, instance: &str) -> Vec<Value> {
     desk.items(json!({ "sources": sources, "limit": 100 }))
 }
 
-/// A desk with the copy of plugins/github installed (its net:fetch grant from the manifest), its
+/// A desk with the copy of apps/github installed (its net:fetch grant from the manifest), its
 /// `work` instance connected with the token and synced once.
 fn connected(tag: &str) -> (Desk, Server) {
     let server = serve(TOKEN);
     let desk = Desk::new(tag, None);
-    let dir = plugin_copy(&desk.home.join("plugins"), &server, |_| {});
-    desk.core.install_plugin(&dir, true);
+    let dir = app_copy(&desk.home.join("apps"), &server, |_| {});
+    desk.core.install_app(&dir, true);
     connect(&desk, GITHUB);
     desk.tick();
     (desk, server)
@@ -87,7 +87,7 @@ fn a_removed_http_connector_leaves_no_instance_secret_or_item() {
     let (desk, _server) = connected("remove-secrets-http");
     assert_holds(&desk, GITHUB, true);
 
-    assert!(desk.core.remove_plugin(GITHUB));
+    assert!(desk.core.remove_app(GITHUB));
     assert!(!holds_secrets(&desk, GITHUB), "{}", secrets(&desk));
     assert!(
         !fs::read_to_string(desk.data.join("secrets.json"))
@@ -99,15 +99,15 @@ fn a_removed_http_connector_leaves_no_instance_secret_or_item() {
 }
 
 #[test]
-fn a_plugin_installed_later_under_the_same_id_never_gets_the_old_token() {
+fn an_app_installed_later_under_the_same_id_never_gets_the_old_token() {
     let (desk, first) = connected("remove-secrets-later");
-    assert!(desk.core.remove_plugin(GITHUB));
+    assert!(desk.core.remove_app(GITHUB));
     let before = first.seen().len();
 
-    // Another plugin under the same id, its base URL at another server, its host granted.
+    // Another app under the same id, its base URL at another server, its host granted.
     let other = serve("another-token");
-    let dir = plugin_copy(&desk.home.join("elsewhere"), &other, |_| {});
-    desk.core.install_plugin(&dir, false);
+    let dir = app_copy(&desk.home.join("elsewhere"), &other, |_| {});
+    desk.core.install_app(&dir, false);
     let host = format!("127.0.0.1:{}", other.port);
     desk.grant(
         GITHUB,
@@ -125,8 +125,8 @@ fn a_plugin_installed_later_under_the_same_id_never_gets_the_old_token() {
     );
     assert_eq!(first.seen().len(), before, "nor the old one");
     let restarted = desk.restart(None);
-    let dir = plugin_copy(&restarted.home.join("elsewhere"), &other, |_| {});
-    restarted.core.install_plugin(&dir, false);
+    let dir = app_copy(&restarted.home.join("elsewhere"), &other, |_| {});
+    restarted.core.install_app(&dir, false);
     assert!(
         restarted.instances(GITHUB).is_empty(),
         "nor after a restart"
@@ -149,7 +149,7 @@ fn a_removed_wasm_connectors_instances_and_secrets_go() {
     assert!(!stored_keys(&desk, HELLO).is_empty());
     assert!(!items_of(&desk, HELLO, "notes").is_empty());
 
-    assert!(desk.core.remove_plugin(HELLO));
+    assert!(desk.core.remove_app(HELLO));
     assert!(!holds_secrets(&desk, HELLO), "{}", secrets(&desk));
     assert_eq!(stored_keys(&desk, HELLO), Vec::<String>::new());
     assert!(items_of(&desk, HELLO, "notes").is_empty());
@@ -161,10 +161,10 @@ fn a_removed_wasm_connectors_instances_and_secrets_go() {
 #[test]
 fn an_update_in_place_keeps_instances_secrets_and_store() {
     let (desk, server) = connected("remove-secrets-update");
-    let dir = plugin_copy(&desk.home.join("plugins"), &server, |m| {
+    let dir = app_copy(&desk.home.join("apps"), &server, |m| {
         m["version"] = json!("9.9.9");
     });
-    desk.core.install_plugin(&dir, true);
+    desk.core.install_app(&dir, true);
     assert_holds(&desk, GITHUB, true);
     let before = server.seen().len();
     desk.clock.advance(3600);
@@ -172,16 +172,16 @@ fn an_update_in_place_keeps_instances_secrets_and_store() {
     assert!(server.seen().len() > before, "it syncs with its token");
 }
 
-/// A pack folder at `parent/acme` with the github connector copy nested under `plugins/`.
+/// A pack folder at `parent/acme` with the github connector copy nested under `apps/`.
 fn pack_dir(parent: &Path, server: &Server) -> std::path::PathBuf {
     let dir = parent.join("acme");
     fs::create_dir_all(&dir).unwrap();
     let manifest = json!({
         "id": PACK, "name": "Acme", "version": "0.1.0", "kind": "pack",
-        "pack": { "services": ["acme"], "plugins": [GITHUB] }
+        "pack": { "services": ["acme"], "apps": [GITHUB] }
     });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    plugin_copy(&dir.join("plugins"), server, |_| {});
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    app_copy(&dir.join("apps"), server, |_| {});
     dir
 }
 
@@ -190,7 +190,7 @@ fn a_pack_removal_clears_its_nested_connectors() {
     let server = serve(TOKEN);
     let desk = Desk::new("remove-secrets-pack", None);
     desk.core
-        .install_plugin(&pack_dir(&desk.home.join("plugins"), &server), false);
+        .install_app(&pack_dir(&desk.home.join("apps"), &server), false);
     let host = format!("127.0.0.1:{}", server.port);
     desk.grant(
         GITHUB,
@@ -200,7 +200,7 @@ fn a_pack_removal_clears_its_nested_connectors() {
     desk.tick();
     assert_holds(&desk, GITHUB, true);
 
-    assert!(desk.core.remove_plugin(PACK));
+    assert!(desk.core.remove_app(PACK));
     assert!(!holds_secrets(&desk, GITHUB), "{}", secrets(&desk));
     assert_eq!(stored_keys(&desk, GITHUB), Vec::<String>::new());
     assert!(items_of(&desk, GITHUB, "work").is_empty());

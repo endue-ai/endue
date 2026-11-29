@@ -46,4 +46,4 @@ blame read without text conversion.
 
 - Issue #733, Git Studio tools.
 - ADR 0078, review for agent commands.
-- ADR 0088, how plugins expose commands and data to agents.
+- ADR 0088, how apps expose commands and data to agents.

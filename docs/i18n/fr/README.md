@@ -17,7 +17,7 @@ Le bureau open source où chaque app vit sur un seul canevas, où l'IA n'est qu'
 aucun écran n'est figé.
 
 [Site web](https://endue.ai) · [Télécharger](#install) ·
-[Les cinq premières minutes](#your-first-five-minutes) · [Écrire un plugin](plugins/authoring.md) ·
+[Les cinq premières minutes](#your-first-five-minutes) · [Écrire une app](apps/authoring.md) ·
 [Feuille de route](../../../docs/roadmap.md)
 
 [![Version](https://img.shields.io/github/v/release/endue-ai/endue?label=release)](https://github.com/endue-ai/endue/releases/latest)
@@ -30,7 +30,7 @@ aucun écran n'est figé.
 
 endue est une app de bureau qui est à elle seule un OS : un terminal, un navigateur, Git, des bases de
 données, des documents et vos agents s'ouvrent en fenêtres sur un seul canevas, et Eris, la secrétaire qui y
-vit, fait ce que vous demandez dans toutes ces fenêtres. Chaque écran est un plugin que vous pouvez habiller
+vit, fait ce que vous demandez dans toutes ces fenêtres. Chaque écran est une app que vous pouvez habiller
 autrement, réécrire ou retirer pendant que l'app tourne, jusqu'à ce qu'il ne reste que ce dont vous avez
 besoin. Le code est sous licence Apache-2.0, il n'y a aucune télémétrie, et l'app fonctionne sans compte.
 
@@ -69,10 +69,10 @@ sur le bureau.
 ### Façonnez chaque vue et chaque app jusqu'à ce que l'interface disparaisse
 
 Rien à l'écran n'est figé. Changez de thème et de système de design, réaffectez les touches, ou appliquez
-votre propre style et votre propre script à la page de n'importe quel plugin, vous-même ou en le demandant à
+votre propre style et votre propre script à la page de n'importe quel app, vous-même ou en le demandant à
 Eris (« agrandis le texte des notes »). Les vues sont des données, les thèmes sont des valeurs sans code, et
-une fonctionnalité intégrée est un plugin au même format de dossier que les vôtres : remplacez-la ou
-désactivez-la. Les profils enregistrent un ensemble de plugins, des réglages et une disposition, et l'on
+une fonctionnalité intégrée est une app au même format de dossier que les vôtres : remplacez-la ou
+désactivez-la. Les profils enregistrent un ensemble d’apps, des réglages et une disposition, et l'on
 passe de l'un à l'autre en une seule étape.
 
 <img src="../../../docs/media/readme/customize.gif" alt="Le studio de thèmes s'ouvre depuis le champ de conversation, les flèches donnent un aperçu de chaque thème intégré sur tout le bureau, et Enter laisse le bureau dans le thème de terminal ambré" width="100%">
@@ -83,10 +83,10 @@ Un terminal, un navigateur, un explorateur de fichiers et des notes ; Git Studio
 un client de bases de données et Image Studio ; des visionneuses pour les feuilles de calcul, les documents,
 les présentations, les PDF, les livres numériques, les images, la vidéo, les archives et les données
 structurées ; un calendrier, les e-mails, et une seule interface pour toutes les messageries instantanées ;
-un client pour les modèles de langage qui tournent sur cet ordinateur. Chacun est un plugin dans
-[`plugins/`](../../../plugins/README.md). Pour écrire le vôtre, copiez le plus petit depuis
+un client pour les modèles de langage qui tournent sur cet ordinateur. Chacun est une app dans
+[`apps/`](../../../apps/README.md). Pour écrire le vôtre, copiez le plus petit depuis
 [`examples/`](../../../examples/README.md) et lancez `just dev` : enregistrer un fichier ne recharge que ce
-plugin.
+app.
 
 <a id="your-first-five-minutes"></a>
 
@@ -97,7 +97,7 @@ plugin.
 2. **Faites la connaissance d'Eris.** Le premier lancement vous la présente et demande l'accès au microphone
    (**Not now** convient) et un endue ID (**Skip for now** convient : rien n'exige de compte).
 3. **Ouvrez quelque chose.** Appuyez sur `Mod+Alt+L` (`Mod` correspond à `Cmd` sous macOS), tapez `term` et
-   appuyez sur Enter. Faites de même pour `notes`. `Mod+K` cherche dans les plugins, les commandes, les
+   appuyez sur Enter. Faites de même pour `notes`. `Mod+K` cherche dans les apps, les commandes, les
    documents et les fichiers en une seule liste.
 4. **Déplacez-vous.** Faites défiler, ou maintenez Shift et faites glisser, pour parcourir le canevas.
    Faites glisser le titre d'une fenêtre vers le bord gauche pour lui donner la moitié de l'écran.
@@ -107,7 +107,7 @@ plugin.
    les flèches et Enter.
 
 Tout ce que vous façonnez vit dans `~/.desk` : `init.yaml`, vos profils, `keys.yaml`, vos vues et
-`plugins.lock`, de simples fichiers à lire, modifier et garder dans git. `endue export <folder|file.zip>`
+`apps.lock`, de simples fichiers à lire, modifier et garder dans git. `endue export <folder|file.zip>`
 les emporte vers un autre ordinateur (`--with-data` ajoute l'état propre du bureau, jamais les secrets),
 `endue import` les ramène sans écraser votre `init.yaml`, et `endue doctor` liste chaque fichier en disant
 s'il se lit comme le veut sa spécification.
@@ -154,10 +154,14 @@ Réglages Système → Confidentialité et sécurité.
   votre copie de Desk ou par un nom disponible.
 - Sous Windows et Linux, utilisez le même format de paquet que pour votre installation actuelle s'il est
   proposé. Windows conserve le dossier d'installation. Le paquet Debian s'appelle toujours `endue-desk`.
-- Au prochain lancement, l'application retrouve les profils et `plugins.lock` dans `~/.desk`, ainsi que les
+- Au prochain lancement, l'application retrouve les profils et `apps.lock` dans `~/.desk`, ainsi que les
   réglages, les autorisations et les références aux identifiants. Pour une version de Desk distribuée
   uniquement sous forme d'installeur, comme v0.3.0, effectuez la mise à jour manuellement avec le nouvel
   installeur. Les images disque de la version v0.3.0 sont antérieures à l'intégration de la CLI.
+
+Au premier lancement de la version qui prend en charge le format des apps, endue convertit votre liste d’apps, vos profils et vos autorisations.
+Chaque fichier de configuration modifié conserve une copie avec le suffixe `.pre-app` dans son dossier.
+Les auteurs d’apps communautaires contenant du code exécutable doivent publier une version compilée avec le SDK actuel.
 
 </details>
 
@@ -215,8 +219,8 @@ version même de l'app, que `just test-e2e` télécharge une fois dans `~/.cache
 
 | Je veux | Commencer ici |
 | --- | --- |
-| Écrire un plugin, une vue ou un thème | [`docs/plugins/authoring.md`](plugins/authoring.md), [`examples/`](../../../examples/README.md) |
-| Voir ce qui est intégré | [`plugins/`](../../../plugins/README.md) |
+| Écrire une app, une vue ou un thème | [`docs/apps/authoring.md`](apps/authoring.md), [`examples/`](../../../examples/README.md) |
+| Voir ce qui est intégré | [`apps/`](../../../apps/README.md) |
 | Comprendre comment les couches s'articulent | [`docs/architecture.md`](architecture.md) |
 | Savoir pourquoi une décision a été prise | [`docs/adr/`](../../../docs/adr) |
 | Voir où va endue | [`docs/roadmap.md`](../../../docs/roadmap.md) |

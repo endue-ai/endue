@@ -1,8 +1,8 @@
 /**
  * Start-up phases as User Timing measures named `desk:<phase>`. The app hands them to its start-up
- * trace when `DESK_TRACE` is on (crates/desk-trace, apps/desk/src/startup.ts); otherwise each one
- * is an entry in the page's performance timeline and nothing more. A phase named `mount <plugin>`
- * is that plugin's mount.
+ * trace when `DESK_TRACE` is on (crates/desk-trace, desktop/desk/src/startup.ts); otherwise each one
+ * is an entry in the page's performance timeline and nothing more. A phase named `mount <app>`
+ * is that app's mount.
  */
 
 /** The prefix that tells the desk's measures from anyone else's. */

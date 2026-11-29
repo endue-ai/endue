@@ -1,4 +1,4 @@
-// `just test-pg-versions` (PG-101, ADR 0351): the database plugin's live tests against a real
+// `just test-pg-versions` (PG-101, ADR 0351): the database app's live tests against a real
 // PostgreSQL of every supported major version, each in a throwaway container (pg-versions/server.mjs),
 // one version after another, in three variants:
 //   main  every live file as the superuser in a database of its own;
@@ -27,7 +27,7 @@ import { CERT_ROLE, runtimeMissing, startServer, stopServer, uris } from "./pg-v
 export const SUPPORTED = [15, 16, 17, 18, 19];
 export const VARIANTS = ["main", "app", "cert"];
 const root = resolve(import.meta.dirname, "..");
-const TESTS = "plugins/database/tests";
+const TESTS = "apps/database/tests";
 
 /**
  * The live files a role that is not a superuser runs as they are: the others set up what only a
@@ -44,7 +44,7 @@ export const APP_FILES = [
   "grid-live.test.ts",
 ];
 
-/** Every live file of the plugin, as paths from the repository root, in a stable order. */
+/** Every live file of the app, as paths from the repository root, in a stable order. */
 export function liveFiles(dir = join(root, TESTS)) {
   return readdirSync(dir)
     .filter((file) => file === "live.test.ts" || file.endsWith("-live.test.ts"))

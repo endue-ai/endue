@@ -93,10 +93,10 @@ interface Map {
 
 const mapNow = async () => (await shellCommand<{ wm: { map: Map } }>("compositor_stats")).wm.map;
 
-/** A plugin window's middle outside `away`, where a press would raise it. */
+/** An app window's middle outside `away`, where a press would raise it. */
 async function windowOutside(away: Rect): Promise<{ x: number; y: number }> {
   const desk = await deskNow();
-  for (const w of onScreen(desk).filter((w) => w.panes.some((p) => p.plugin))) {
+  for (const w of onScreen(desk).filter((w) => w.panes.some((p) => p.app))) {
     for (const [fx, fy] of [
       [0.5, 0.6],
       [0.2, 0.8],
@@ -107,7 +107,7 @@ async function windowOutside(away: Rect): Promise<{ x: number; y: number }> {
       if (clear && !inside(grow(away, 8), p.x, p.y)) return p;
     }
   }
-  throw new Error("no plugin window outside the dialog");
+  throw new Error("no app window outside the dialog");
 }
 
 const order = async () =>

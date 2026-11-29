@@ -153,7 +153,7 @@ fn section_problems(value: &Value) -> Vec<String> {
 
 /// view.list's line for a view: an item view's version, a universal view's type, a page's
 /// sections (and either's id for a title when it has none).
-pub(crate) fn summary(view: AnyView, source: ViewSource, plugin: Option<String>) -> ViewSummary {
+pub(crate) fn summary(view: AnyView, source: ViewSource, app: Option<String>) -> ViewSummary {
     match view {
         AnyView::View(view) => ViewSummary {
             id: view.id,
@@ -163,7 +163,7 @@ pub(crate) fn summary(view: AnyView, source: ViewSource, plugin: Option<String>)
             title: view.title,
             description: view.description,
             source,
-            plugin,
+            app,
         },
         AnyView::Universal(view) => {
             let id = view.id.unwrap_or_default();
@@ -175,7 +175,7 @@ pub(crate) fn summary(view: AnyView, source: ViewSource, plugin: Option<String>)
                 sections: None,
                 description: view.description,
                 source,
-                plugin,
+                app,
             }
         }
         AnyView::UniversalPage(page) => {
@@ -188,7 +188,7 @@ pub(crate) fn summary(view: AnyView, source: ViewSource, plugin: Option<String>)
                 sections: Some(page.sections.len() as u64),
                 description: page.description,
                 source,
-                plugin,
+                app,
             }
         }
     }

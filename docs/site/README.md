@@ -19,8 +19,8 @@ just docs-api docs/site/src/content/docs/reference/api
 | --- | --- | --- |
 | `index.md` | | What each page holds |
 | `bridge.md` | `specs/bridge/v0` | Every method with its params, result, errors and permission; every event; their types |
-| `permissions.md` | `specs/plugin/v0` | The permission vocabulary: scope fields and what each permission covers |
-| `manifest.md` | `specs/plugin/v0/plugin.schema.json` | Every `plugin.json` field |
+| `permissions.md` | `specs/app/v0` | The permission vocabulary: scope fields and what each permission covers |
+| `manifest.md` | `specs/app/v0/app.schema.json` | Every `app.json` field |
 | `brain.md` | `specs/brain/v0/openapi.yaml` | Every endpoint with its parameters, body and responses; the schemas |
 
 The command exits 1 when a method, event, permission, manifest field or endpoint in the specs is missing

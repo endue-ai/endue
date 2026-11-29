@@ -1,10 +1,10 @@
 /**
  * The windows Eris uses while she answers (ADR 0271, ADR 0275). A window is lit only while she is
- * at it: from the moment an errand's spark lands on it until its plugin has answered, and with
+ * at it: from the moment an errand's spark lands on it until its app has answered, and with
  * several reasons at once it takes the brightest. A line that runs nothing lights none. The store
  * keeps them (`erisWindows`) with how brightly each glows now, which rises and falls on the ticker
  * in tenths, so a fade is a few reports to the compositor, not one a frame. The compositor draws the
- * glow around the window's frame where it draws the window (apps/desk `compositor-desk.ts`); the
+ * glow around the window's frame where it draws the window (desktop/desk `compositor-desk.ts`); the
  * window's section is marked too (`errand.css`), which lights it on a desk whose page draws its
  * windows. With reduced motion nothing fades. A desk has one account of them (`visitingOf`): the
  * talk line's errands and a spoken turn's light the same windows.

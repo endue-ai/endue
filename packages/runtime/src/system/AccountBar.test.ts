@@ -66,7 +66,7 @@ describe("the person's controls (ADR 0111)", () => {
     expect(buttons.map((b) => b.dataset.key)).toEqual(["launcher", "account-profile"]);
     const gone = ".inbox-button, .account-settings-button, .badge";
     expect(root.querySelector(".account-bar")?.querySelectorAll(gone)).toHaveLength(0);
-    expect(buttons[0]?.getAttribute("aria-label")).toBe("Open a plugin");
+    expect(buttons[0]?.getAttribute("aria-label")).toBe("Open an app");
     buttons[0]?.click();
     await vi.waitFor(() => expect(ran).toEqual(["open"]));
     unmount();

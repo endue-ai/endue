@@ -6,7 +6,7 @@ import type { DeskContext } from "../policies/context";
 import { installKeys } from "../policies/keys";
 import { rebind } from "../rebind";
 import { CORE_SETTINGS, PERSONAL_KEYS } from "./defaults";
-import { Preferences, pluginPreferences, validPreferences } from "./preferences";
+import { appPreferences, Preferences, validPreferences } from "./preferences";
 
 function setup(data: Record<string, unknown> = {}) {
   const core = browserCore({ manifests: [], store: memoryStore(data) });
@@ -57,7 +57,7 @@ describe("core preferences", () => {
     expect(data.preferences).toEqual({ version: 1, values: { "desk.theme.scheme": "light" } });
   });
 
-  it("keeps typed settings without the theme or session plugins, and leaves bindings to keys.yaml", async () => {
+  it("keeps typed settings without the theme or session apps, and leaves bindings to keys.yaml", async () => {
     const { hub, preferences, data } = setup();
     const shortcuts = new ShortcutRouter({ platform: "mac" });
     const keys = installKeys({ hub, shortcuts } as DeskContext);
@@ -133,7 +133,7 @@ describe("core preferences", () => {
     for (const value of [null, [], "bad", 12]) expect(validPreferences(value)).toEqual({});
   });
 
-  it("keeps the plugin settings the person sets, not every session value of a plugin key", async () => {
+  it("keeps the app settings the person sets, not every session value of an app key", async () => {
     const { hub, preferences, data } = setup({
       preferences: { version: 1, values: { "endue.mail.page": 25, "Not A Name": 1, "x.": 2 } },
     });
@@ -146,7 +146,7 @@ describe("core preferences", () => {
       version: 1,
       values: { "endue.chat.density": "compact", "endue.mail.page": 25 },
     });
-    expect(pluginPreferences({ "desk.theme.scheme": "dark", [PERSONAL_KEYS]: [] })).toEqual({});
+    expect(appPreferences({ "desk.theme.scheme": "dark", [PERSONAL_KEYS]: [] })).toEqual({});
     hub.commands.dispose();
   });
 

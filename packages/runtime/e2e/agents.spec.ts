@@ -1,6 +1,6 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// endue.agents (plugins/agents) on the browser stub's agents.* and the shared studio.* stub
+// endue.agents (apps/agents) on the browser stub's agents.* and the shared studio.* stub
 // (fixture/agents.ts: Miso, Mailie and Scout), at the fixtures' clock: Saturday 7 November 2026,
 // 09:00 UTC. The snapshots are the page's structure and text (ADR 0011): Home's cards and board, an
 // endue agent's and a local agent's Studio, and New agent's catalog.
@@ -13,9 +13,9 @@ async function open(page: Page, query = "", cards = 5): Promise<Frame> {
   await page.clock.setFixedTime("2026-11-07T09:00:00Z");
   await page.goto(`/agents.html${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.agents" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.agents" }),
   );
   await expect(page.locator(`${SURFACE} iframe`)).toBeVisible();
   const frame = await (await page.locator(`${SURFACE} iframe`).elementHandle())?.contentFrame();

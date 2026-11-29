@@ -32,7 +32,7 @@ const BOXES: Record<string, [x: number, y: number, w: number, h: number]> = {
   "map-strip": [798, 704, 202, 32],
 };
 
-const full = { id: "notes", plugin: "endue.shell", x: 0, y: 0, w: 1024, h: 768, pinned: false };
+const full = { id: "notes", app: "endue.shell", x: 0, y: 0, w: 1024, h: 768, pinned: false };
 
 describe("the desk's chrome while a window fills the app (ADR 0221)", () => {
   let root: HTMLDivElement;

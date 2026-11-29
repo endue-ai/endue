@@ -1,14 +1,14 @@
-// What the specs share: the desk shell's two layers and its ready state, plugin frames, and the files
+// What the specs share: the desk shell's two layers and its ready state, app frames, and the files
 // the app keeps in its data folder under the spec's HOME (support/driver.ts sets it up). The app
-// mounts the desk shell (apps/desk/src/main.ts): `#desk.shell` holds the system layer (profiles,
-// desktops, the agent bar) and the mode layer, which holds the runtime (plugin surfaces on its grid
+// mounts the desk shell (desktop/desk/src/main.ts): `#desk.shell` holds the system layer (profiles,
+// desktops, the agent bar) and the mode layer, which holds the runtime (app surfaces on its grid
 // and edges, the status line). Selectors follow the runtime e2e (packages/runtime/e2e/shell*.spec.ts).
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { $, browser, expect } from "@wdio/globals";
 import { dataDir } from "./cef";
 import { HOME_VAR, LOG_VAR } from "./driver";
-import { inPluginPage } from "./pages";
+import { inAppPage } from "./pages";
 
 /** The status line the runtime shows and `desk_ready` prints once the bridge answered. */
 export const READY = "endue ready · bridge: cef";
@@ -18,11 +18,11 @@ export const SYSTEM = '#desk.shell [data-layer="system"]';
 export const MODE = '#desk.shell [data-layer="mode"]';
 
 /**
- * A plugin's surface the desk's page lays out itself, by plugin id: the runtime's own section
+ * An app's surface the desk's page lays out itself, by app id: the runtime's own section
  * (`.desk-surface`) of an overlay or an edge bar. A window's lies in the window's own page (ADR
  * 0201): `expectSurface` looks there too.
  */
-export const surface = (plugin: string) => $(`${MODE} .desk-surface[data-surface="${plugin}"]`);
+export const surface = (app: string) => $(`${MODE} .desk-surface[data-surface="${app}"]`);
 
 /** The shell's drawer button (bottom edge); `aria-expanded` says whether the drawer is open. */
 export const drawerButton = () => $(`${MODE} .drawer-button`);
@@ -30,7 +30,7 @@ export const drawerButton = () => $(`${MODE} .drawer-button`);
 /**
  * Wait until the shell is in: both layers are mounted, the status line reads READY (not "endue cannot
  * reach the core ..."), and the agent bar's agents group is no longer busy. The shell clears
- * `aria-busy` when the agent directory was read, which it does after the plugins mounted and the saved
+ * `aria-busy` when the agent directory was read, which it does after the apps mounted and the saved
  * session was put back; with no brain the directory is offline and the bar shows `.bar-offline`.
  */
 export async function shellReady(): Promise<void> {
@@ -47,28 +47,28 @@ export async function shellReady(): Promise<void> {
 }
 
 /**
- * Run `body` inside a plugin's page, then return to the shell. Each plugin's page is an off-screen
- * browser of its own (#52, ADR 0160), a DevTools page target here, whose URL names the plugin; its
+ * Run `body` inside an app's page, then return to the shell. Each app's page is an off-screen
+ * browser of its own (#52, ADR 0160), a DevTools page target here, whose URL names the app; its
  * place lies in its window's own page (ADR 0201), or in the desk's for an overlay or an edge bar.
  */
-export function inFrame<T>(plugin: string, body: () => Promise<T>): Promise<T> {
-  return inPluginPage(plugin, body);
+export function inFrame<T>(app: string, body: () => Promise<T>): Promise<T> {
+  return inAppPage(app, body);
 }
 
 /**
- * Wait until plugin `plugin`'s surface is laid out (`shown`) or not: its place is in the desk's page,
+ * Wait until app `app`'s surface is laid out (`shown`) or not: its place is in the desk's page,
  * whose window lies in a page of its own or not (ADR 0201), as an overlay's or an edge bar's is.
  */
-export async function expectSurface(plugin: string, shown = true): Promise<void> {
-  const selector = `#desk.shell .desk-surface[data-surface="${plugin}"]`;
+export async function expectSurface(app: string, shown = true): Promise<void> {
+  const selector = `#desk.shell .desk-surface[data-surface="${app}"]`;
   await browser.waitUntil(async () => (await $(selector).isExisting()) === shown, {
     timeout: 15_000,
-    timeoutMsg: `${plugin}'s surface is ${shown ? "not" : "still"} laid out`,
+    timeoutMsg: `${app}'s surface is ${shown ? "not" : "still"} laid out`,
   });
 }
 
 /**
- * Press a button by its selector in the current frame. The desk lays every plugin of the Default
+ * Press a button by its selector in the current frame. The desk lays every app of the Default
  * profile out at once, so windows overlap, and the canvas map sits over the dock's end at 1280x800:
  * a pointer click can land on what is on top (chromedriver refuses it as intercepted). The element's
  * own click reaches the button wherever it is drawn.
@@ -81,7 +81,7 @@ export async function press(selector: string): Promise<void> {
 }
 
 /**
- * The plugin whose surface holds the keyboard focus, if any: its place in the desk's page, where
+ * The app whose surface holds the keyboard focus, if any: its place in the desk's page, where
  * it stays while its window lies in a page of its own (ADR 0201).
  */
 export function focusedSurface(): Promise<string | null> {
@@ -97,7 +97,7 @@ export function appLog(): string[] {
   return readFileSync(log, "utf8").split("\n");
 }
 
-/** The app's data folder under the spec's HOME (apps/desk/shell/src/paths.rs names it). */
+/** The app's data folder under the spec's HOME (desktop/desk/shell/src/paths.rs names it). */
 export function appData(): string {
   const home = process.env[HOME_VAR];
   if (!home) throw new Error(`${HOME_VAR} is not set: run the specs through just test-app-e2e`);

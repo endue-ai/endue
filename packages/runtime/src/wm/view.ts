@@ -19,7 +19,7 @@ export function emptyView(): WmView {
     windows: {},
     layouts: {},
     dirty: false,
-    focusedPlugin: null,
+    focusedApp: null,
     moved: null,
     restorable: false,
     screen: { w: 1440, h: 900 },

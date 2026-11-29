@@ -14,7 +14,7 @@ ADR 0219: the window in use on the canvas stays under the windows floating by ch
 
 A window's stacking level was its index in desk order, with the focused one lifted (`zOf`, then
 `desk_wm::cover::z_of`), and every floating window above every normal one (ADR 0082). Desk order is
-the layout's windows, then the plugin windows in their slots, so it is not the order the person used
+the layout's windows, then the app windows in their slots, so it is not the order the person used
 the windows in: focusing did not move a window in it, and a window that left its slot (moved,
 filled, new) went to the start of it, under every slot window. The QA pass of 2026-11-11 (issues
 #159 and #163) saw the window used a moment ago sink back into the pile, to the very bottom if it
@@ -29,7 +29,7 @@ to it unseen. How should the windows stack?
 * The window used before it is right behind it, whatever happened to it, as on every desktop OS
 * A window floating by choice (a reference, a player) still stays above the canvas it floats over
 * One rule for what the compositor draws, what the page stacks, `desk.windows.list` and the cover
-  that puts hidden plugins to sleep (ADR 0070)
+  that puts hidden apps to sleep (ADR 0070)
 
 ## Considered Options
 

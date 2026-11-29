@@ -1,7 +1,7 @@
 /**
- * A frame loading again after an unload (ADR 0070) may focus itself as it mounts: many plugins focus
+ * A frame loading again after an unload (ADR 0070) may focus itself as it mounts: many apps focus
  * their view when they show it. Unless its surface had the focus, that would take the keyboard from
- * wherever the person is whenever a window comes back into sight, and a plugin may do it late (Docker
+ * wherever the person is whenever a window comes back into sight, and an app may do it late (Docker
  * waits for its engine first). So focus that moves into such a frame goes back where it was until the
  * person points at the frame, the desk focuses its surface, Tab moves through the desk, or a minute
  * has passed. Browsers say so with a focusin on the surface, or a blur of the desk's window, or (a

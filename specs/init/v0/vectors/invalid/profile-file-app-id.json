@@ -1,0 +1,9 @@
+{
+  "target": "ProfileFile",
+  "description": "apps are named by their id",
+  "instance": {
+    "apps": {
+      "disabled": ["Sidebar"]
+    }
+  }
+}

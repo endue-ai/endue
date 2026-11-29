@@ -1,14 +1,14 @@
 /**
  * Undo of a pack (ADR 0108): what its Apply did, taken back in an order that keeps the way back. The
  * profile first, back to the one in force before: the pack contributes its profile, and turning the
- * pack off takes it away. Then the plugins Apply turned on (what the pack brings, what its profile
+ * pack off takes it away. Then the apps Apply turned on (what the pack brings, what its profile
  * turned on, the pack last) go off again, those its profile turned off come back on, and a pack Apply
  * installed from a market is removed with what it nests. What was on before stays on.
  */
-import type { PluginInfo } from "@endue-ai/bridge";
+import type { AppInfo } from "@endue-ai/bridge";
 import type { PackDeps } from "./pack";
 
-const SCOPE = { permission: "plugin:manage" } as const;
+const SCOPE = { permission: "app:manage" } as const;
 
 /** What one Apply of a pack changed. */
 export interface PackApplied {
@@ -19,15 +19,15 @@ export interface PackApplied {
   installed: boolean;
   /** The profile Apply switched to. */
   profile?: string;
-  /** The profile in force and the plugins on before Apply. */
+  /** The profile in force and the apps on before Apply. */
   before: { profile?: string; on: string[] };
-  /** The plugins on once Apply was done. */
+  /** The apps on once Apply was done. */
   after: string[];
 }
 
-/** The plugins on, by id. */
-export const enabledOn = (plugins: PluginInfo[]): string[] =>
-  plugins.filter((p) => p.enabled).map((p) => p.id);
+/** The apps on, by id. */
+export const enabledOn = (apps: AppInfo[]): string[] =>
+  apps.filter((p) => p.enabled).map((p) => p.id);
 
 /** Take back what `applied` did, take the card away and say so; a step that fails is named. */
 export async function takeBack(deps: PackDeps, applied: PackApplied): Promise<void> {
@@ -37,8 +37,8 @@ export async function takeBack(deps: PackDeps, applied: PackApplied): Promise<vo
     work().catch((error: unknown) => {
       problems.push(error instanceof Error ? error.message : String(error));
     });
-  const setEnabled = (plugin: string, enabled: boolean) =>
-    step(() => bridge.call("plugin.setEnabled", { plugin, enabled, scope: SCOPE }));
+  const setEnabled = (app: string, enabled: boolean) =>
+    step(() => bridge.call("app.setEnabled", { app, enabled, scope: SCOPE }));
   const { before, after, pack } = applied;
   const back = before.profile ?? "default";
   if (applied.profile && applied.profile !== back) {
@@ -53,8 +53,7 @@ export async function takeBack(deps: PackDeps, applied: PackApplied): Promise<vo
   for (const id of after.filter((id) => !was.has(id) && id !== pack)) await setEnabled(id, false);
   if (is.has(pack) && !was.has(pack)) await setEnabled(pack, false);
   for (const id of before.on.filter((id) => !is.has(id))) await setEnabled(id, true);
-  if (applied.installed)
-    await step(() => bridge.call("plugin.remove", { plugin: pack, scope: SCOPE }));
+  if (applied.installed) await step(() => bridge.call("app.remove", { app: pack, scope: SCOPE }));
   deps.card.close();
   deps.notify(
     problems.length

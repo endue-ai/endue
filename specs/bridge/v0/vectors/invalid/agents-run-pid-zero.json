@@ -1,0 +1,21 @@
+{
+  "target": "AgentsRunsResult",
+  "description": "a run's process id is at least 1",
+  "instance": {
+    "runs": [
+      {
+        "runId": "run-4",
+        "agent": "codex",
+        "caller": "desk",
+        "prompt": "Rename the loader",
+        "cwd": "/home/person/work/app",
+        "access": "agent",
+        "state": "running",
+        "startedAt": "2026-11-05T09:10:00Z",
+        "text": "",
+        "tools": 0,
+        "pid": 0
+      }
+    ]
+  }
+}

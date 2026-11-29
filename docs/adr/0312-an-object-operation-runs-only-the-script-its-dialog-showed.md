@@ -11,7 +11,7 @@ decision-makers: Team endue
 PG-52 (#476) lets the person, and agents, change objects from `endue.database`'s explorer: rename,
 move to another schema, change the owner, comment, drop, truncate, refresh a materialized view, enable
 or disable a trigger, and edit a view's, a materialized view's or a routine's source and apply it.
-Each is DDL the plugin writes from a few answers, on a server where a DROP ... CASCADE can take far
+Each is DDL the app writes from a few answers, on a server where a DROP ... CASCADE can take far
 more than the object, and on engines whose DDL can say very different things. How is the person
 shown what will run, which guards apply, who can call it, and how does a kind the explorer learns
 later (PG-50) join?
@@ -21,7 +21,7 @@ later (PG-50) join?
 * The person reads the exact statement before it runs, not a description of it
 * What a drop takes along is known before the question, and CASCADE is never implied
 * A read-only connection never changes; production says so; an agent never changes without the person
-* Every name is quoted by the plugin's own helpers, so a name with quotes, case or spaces stays one name
+* Every name is quoted by the app's own helpers, so a name with quotes, case or spaces stays one name
 * A source edit is applied whole or not at all, and an error points at its line
 * PostgreSQL first; MySQL and SQLite get what their DDL allows and say what they cannot
 * The schema cache and the explorer's kind tables (`schema-cache/kinds.js`, `explorer.js`) stay
@@ -46,7 +46,7 @@ arguments are exactly what the person must read.
   script is written again from the same model on every keystroke and choice; one the answers cannot
   make says why in its place (an unchanged name, a name over 63 bytes, CONCURRENTLY without a unique
   index) and Run waits. Cancel and Escape run nothing.
-* The script the dialog showed is the one run, through `deps.execute`, so the plugin's guards apply as
+* The script the dialog showed is the one run, through `deps.execute`, so the app's guards apply as
   to any console run: a read-only connection refuses (and is refused before the dialog, so nothing is
   asked for nothing), a production connection is asked again with its tag named, and DROP and TRUNCATE
   are asked as dangerous under the `confirm` setting. A DDL statement run there makes the schema
@@ -76,7 +76,7 @@ arguments are exactly what the person must read.
 ### Consequences
 
 * Good, because what runs is what was read, CASCADE included, from the person or an agent alike
-* Good, because the guards are the plugin's one set, not a second set to keep in step
+* Good, because the guards are the app's one set, not a second set to keep in step
 * Good, because a failed source edit leaves the object as it was, on PostgreSQL and SQLite
 * Bad, because every operation is two steps even for a rename the person typed a moment ago; a change
   of schema is rare and costly enough to accept it
@@ -89,7 +89,7 @@ arguments are exactly what the person must read.
 
 ### Confirmation
 
-`plugins/database/tests/objects-sql.test.ts` (each statement, quoting, refusals, the MySQL and SQLite
+`apps/database/tests/objects-sql.test.ts` (each statement, quoting, refusals, the MySQL and SQLite
 subset, templates), `objects-feature.test.ts` (menus, the drop with its dependents, the guards, the
 cache read again, a source applied with an error's line selected), `objects-dialog.test.ts` (the
 script rewritten as the person answers), `objects-live.test.ts` on a real PostgreSQL, and
@@ -97,7 +97,7 @@ script rewritten as the person answers), `objects-live.test.ts` on a real Postgr
 
 ## More Information
 
-`plugins/database/ui/features/objects/` (`kinds.js` the table, `facts.js` the reads, `sql-postgres.js`
-and `sql-other.js` the statements, `dialog.js`, `source.js`), `plugins/database/plugin.json`. Builds on
+`apps/database/ui/features/objects/` (`kinds.js` the table, `facts.js` the reads, `sql-postgres.js`
+and `sql-other.js` the statements, `dialog.js`, `source.js`), `apps/database/app.json`. Builds on
 ADR 0088 (agents' tools), ADR 0285 (the schema cache) and ADR 0290 (asked every time, whoever asks).
 Privileges (PG-54) and reindex and analyze (PG-73, #489) are left to their own tasks.

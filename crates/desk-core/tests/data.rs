@@ -1,6 +1,6 @@
 //! data.* over desk-index (ADR 0033): pages under the caller's data:read scope, one item by source
 //! and id, and data.changed for a subscription, addressed to its caller alone and ended by
-//! data.unsubscribe, a revoke or the plugin turning off.
+//! data.unsubscribe, a revoke or the app turning off.
 
 mod layer;
 
@@ -200,30 +200,30 @@ fn data_unsubscribe_ends_delivery_and_refuses_other_ids() {
 }
 
 #[test]
-fn a_revoke_or_a_plugin_turned_off_ends_its_data_subscriptions() {
+fn a_revoke_or_an_app_turned_off_ends_its_data_subscriptions() {
     let desk = Desk::new("data-ended", None);
     let scope = read(&["task"], None);
     let grant = desk.grant(VIEW, scope.clone());
     desk.grant(OTHER, scope.clone());
     let revoked = subscribe(&desk, VIEW, &scope);
 
-    let dir = desk.home.join("plugins/hello");
+    let dir = desk.home.join("apps/hello");
     std::fs::create_dir_all(dir.join("ui")).unwrap();
     std::fs::write(dir.join("ui/index.html"), "<p>hello</p>").unwrap();
     let manifest = json!({ "id": "example.hello", "version": "0.1.0", "kind": "ui",
         "entry": "ui/index.html", "permissions": [scope] });
-    std::fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    desk.core.install_plugin(&dir, false);
+    std::fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    desk.core.install_app(&dir, false);
     desk.grant("example.hello", scope.clone());
     let unloaded = subscribe(&desk, "example.hello", &scope);
     let witness = subscribe(&desk, OTHER, &scope);
 
     desk.ok(VIEW, "perm.revoke", json!({ "grantId": grant }));
-    desk.grant("desk", json!({ "permission": "plugin:manage" }));
+    desk.grant("desk", json!({ "permission": "app:manage" }));
     let off = json!({
-        "plugin": "example.hello", "enabled": false, "scope": { "permission": "plugin:manage" },
+        "app": "example.hello", "enabled": false, "scope": { "permission": "app:manage" },
     });
-    desk.ok("desk", "plugin.setEnabled", off);
+    desk.ok("desk", "app.setEnabled", off);
 
     desk.upsert(&[task("t9", "default", "Pay rent", "open", 1, NOW)]);
     let (_, data) = desk.wait_for("data.changed");

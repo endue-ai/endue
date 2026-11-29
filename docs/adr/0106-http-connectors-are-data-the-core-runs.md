@@ -17,15 +17,15 @@ ADR 0093) needs requests, pages and a token, and nothing to run besides.
 
 ## Decision Drivers
 
-* The token never crosses the bridge and is never in a plugin's memory, Wasm or web
+* The token never crosses the bridge and is never in an app's memory, Wasm or web
 * A connector for a REST API is written in an afternoon, reviewed by reading it, shared without review
   like a view (ADR 0032)
-* The permission engine still decides where the desk talks to: deny by default, per plugin
+* The permission engine still decides where the desk talks to: deny by default, per app
 * No VM and no new runtime for the daily path
 
 ## Considered Options
 
-* An `http` binding: requests, pagination and a JSON-to-item mapping declared in `plugin.json`, run by
+* An `http` binding: requests, pagination and a JSON-to-item mapping declared in `app.json`, run by
   the core, which reads the token and sends it
 * A Wasm connector with a new `http` import that attaches the token host-side by setting name
 * An MCP server in the VM (the existing `mcp` binding)
@@ -34,7 +34,7 @@ ADR 0093) needs requests, pages and a token, and nothing to run besides.
 
 Chosen option: "an `http` binding", because the token then exists only in the core: it reads the
 instance's secret setting and puts it in the one header `http.auth` names, on requests to the base URL's
-origin. Each request needs the plugin's `net:fetch` grant for the base host, checked before every sync;
+origin. Each request needs the app's `net:fetch` grant for the base host, checked before every sync;
 built-ins get theirs from the manifest like any permission, community ones ask. A sync reads every page
 again (`maxPages`, 10 by default) and writes what is new or changed and removes what left, so v0 needs
 no cursor. 401 and 403 are `error` with `reauth`. The core runs it in `desk-core`, beside the built-in
@@ -55,5 +55,5 @@ calendar connectors, not in the connector host, which never holds a secret. `des
 ## More Information
 
 `specs/connector/v0` (HttpBinding), `crates/desk-core/src/core_http.rs`, `core_http_sync.rs` and
-`http_binding.rs`, `plugins/github`, Settings, Connections (`packages/runtime/src/settings-ui/connections.ts`).
+`http_binding.rs`, `apps/github`, Settings, Connections (`packages/runtime/src/settings-ui/connections.ts`).
 ADR 0032, ADR 0036, ADR 0085 (the Projects adapter reads the record in `raw`), ADR 0093. Issue #473.

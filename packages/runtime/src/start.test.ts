@@ -8,11 +8,11 @@ import { brokenRecordNotice, installStart, type StartInfo, startNotices } from "
 
 const BROKEN = [
   { name: "store.json", path: "/data/store.json.broken" },
-  { name: "plugins.json", path: "/data/plugins.json.broken" },
+  { name: "apps.json", path: "/data/apps.json.broken" },
 ];
 
 describe("startNotices", () => {
-  it("names the plugins a crash-loop safe start held off, with Start normally", () => {
+  it("names the apps a crash-loop safe start held off, with Start normally", () => {
     const info: StartInfo = {
       safe: { reason: "crash-loop", heldOff: ["endue.notes", "endue.terminal"] },
       broken: [],
@@ -29,7 +29,7 @@ describe("startNotices", () => {
     const notices = startNotices({ broken: BROKEN });
     expect(notices.map((n) => n.title)).toEqual([
       "store.json could not be read",
-      "plugins.json could not be read",
+      "apps.json could not be read",
     ]);
     for (const [index, notice] of notices.entries()) {
       const file = BROKEN[index];
@@ -69,13 +69,13 @@ describe("a start step that fails", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const start = installStart(ctx, { notify: (n) => void notices.push(n), save: async () => {} });
     try {
-      start.failed(new Error("plugin.list: permission denied"));
+      start.failed(new Error("app.list: permission denied"));
       start.failed(new CommandError("cancelled", "the person closed the pick"));
       expect(notices).toEqual([
         {
           caller: "desk",
           title: "The desk did not finish starting",
-          body: "plugin.list: permission denied",
+          body: "app.list: permission denied",
           level: "error",
         },
       ]);

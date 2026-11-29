@@ -1,9 +1,9 @@
 /**
  * desk.windows.reopen (ADR 0124): a window from the log comes back where it was, on the desktop it
  * was on (the one in front when that desktop is gone), with its place, size and tabs, and the
- * plugins it showed are started again. It is the window in use. A plugin that cannot start takes
+ * apps it showed are started again. It is the window in use. An app that cannot start takes
  * the window back out and leaves it in the log. When another window took its id meanwhile, a window
- * whose tabs name their views comes back under a new id; one its id names (a plugin's own window)
+ * whose tabs name their views comes back under a new id; one its id names (an app's own window)
  * brings that window up instead.
  */
 import type { DesktopId, SurfacePlacement } from "../modes/types";
@@ -64,9 +64,9 @@ export async function reopenWindow(ctx: ShellCtx, log: ClosedLog, id?: string): 
   if (desktop !== desktopId(s)) await setDesktop(ctx, desktop);
   await edit(ctx, { op: "place", desktop, placement: structuredClone(placement) });
   try {
-    for (const plugin of entry.plugins) {
-      if (ctx.store.get().adopted.some((a) => a.id === plugin)) continue;
-      await ctx.runtime.commands.run("desk.plugins.open", { plugin });
+    for (const app of entry.apps) {
+      if (ctx.store.get().adopted.some((a) => a.id === app)) continue;
+      await ctx.runtime.commands.run("desk.apps.open", { app });
     }
   } catch (error) {
     await edit(ctx, { op: "unplace", desktop, id: placement.id });

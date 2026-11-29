@@ -220,7 +220,7 @@ mod bringing_back {
             .layout()
             .surfaces
             .iter()
-            .map(|p| (p.id.clone(), p.plugin.clone()))
+            .map(|p| (p.id.clone(), p.app.clone()))
             .collect();
         assert_eq!(
             opened,

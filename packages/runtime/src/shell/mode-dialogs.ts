@@ -1,6 +1,6 @@
 /**
  * The profile switcher's dialogs: a name for a new profile (the desk as it is), a new name for one,
- * and deleting one, or restoring a plugin's profile the person saved over. Save stays off until there
+ * and deleting one, or restoring an app's profile the person saved over. Save stays off until there
  * is a name. One dialog at a time; Esc or a click on the scrim closes it.
  */
 import { saveAsNewMode } from "./actions";
@@ -13,7 +13,7 @@ export interface ModeDialogs {
   /** The profile menu's "New profile": what store.dialog "new-mode" opens. */
   create(): void;
   rename(id: string): void;
-  /** Delete the person's own profile, or restore a plugin's they saved over; nothing for a plugin's. */
+  /** Delete the person's own profile, or restore an app's they saved over; nothing for an app's. */
   remove(id: string): void;
   close(): void;
 }
@@ -141,7 +141,7 @@ export function mountModeDialogs(
       const origin = originOf(ctx, id);
       const s = ctx.store.get();
       const mode = s.modes.find((m) => m.manifest.id === id);
-      if (origin === "plugin" || !mode) return;
+      if (origin === "app" || !mode) return;
       const restore = origin === "changed";
       const name = mode.manifest.name;
       const home = homeFor(s.modes, id);

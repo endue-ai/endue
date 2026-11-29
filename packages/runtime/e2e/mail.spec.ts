@@ -1,7 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// endue.mail (plugins/mail) on the browser stub with no mail account connected, in the sandboxed frame a
-// plugin page gets, at the sizes the desk first gives a window (#160, QA draft 06 #9): 402×305 when it
+// endue.mail (apps/mail) on the browser stub with no mail account connected, in the sandboxed frame an
+// app page gets, at the sizes the desk first gives a window (#160, QA draft 06 #9): 402×305 when it
 // opens one, 643×339 after Cascade. Each is the window less its 40 px title bar and 2 px of border.
 const SURFACE = '[data-surface="endue.mail"]';
 const SIZES = {
@@ -18,9 +18,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page, size: { width: number; height: number }) {
   await page.goto("/mail.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.mail" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.mail" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

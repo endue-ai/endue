@@ -8,7 +8,7 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-Explorer opens a file through `desk.files.open`; the plugin the desk's rules name (Images, Docs,
+Explorer opens a file through `desk.files.open`; the app the desk's rules name (Images, Docs,
 Sheets, the player, …) reads it under its own grants. Most openers declare no `fs:read` paths, so the
 first file of every folder failed its read, the opener asked with `perm.request` for the folder, and
 the person had to answer a prompt for a file they had just clicked. A click in the file view is already
@@ -19,7 +19,7 @@ without letting any caller hand itself access to the person's files?
 
 * Opening a file the person chose never asks
 * Nothing reads more than the prompt would have offered: the openers ask for the file's folder
-* An agent, or a plugin, cannot use an open to give itself or a plugin of its choice access
+* An agent, or an app, cannot use an open to give itself or an app of its choice access
 * Every primitive call still passes the permission check (architecture principle 6)
 
 ## Considered Options
@@ -39,9 +39,9 @@ place that knows it, and needs no change to the openers.
   permission is the answer; an agent gets nothing outside its allowlist. The grant is logged and
   heard (`perm.changed`) like any other, and the person can revoke it in the permissions view.
 * **Who chose** (`policies/files.ts`, `personChose`): the desk's own opens (keys, the palette, the file
-  picker, recent files, a restored session), and a plugin's open (Explorer, Git, Notes' links) when the
-  desk's rules pick the opener. Not an agent's (`agent:<id>`), and not a plugin's that names the plugin
-  to open with (`plugin`), which could name itself.
+  picker, recent files, a restored session), and an app's open (Explorer, Git, Notes' links) when the
+  desk's rules pick the opener. Not an agent's (`agent:<id>`), and not an app's that names the app
+  to open with (`app`), which could name itself.
 * **What** (`folderRead`): `fs:read` on the file's folder (`<folder>/**`) for the session, the scope every
   opener already asks for, so one open covers its neighbours (Images' next and previous) as the prompt
   would have.
@@ -53,8 +53,8 @@ place that knows it, and needs no change to the openers.
 * Good, because the openers and their asks stay as they are, for files opened any other way.
 * Bad, because opening a file directly in the home folder gives its opener the whole home folder for
   the session, as answering its prompt would have.
-* Bad, because a plugin allowed to invoke `desk.files.open` can make the person's opener read a file
-  the person did not pick; the file is shown to the person in that opener, never to the plugin.
+* Bad, because an app allowed to invoke `desk.files.open` can make the person's opener read a file
+  the person did not pick; the file is shown to the person in that opener, never to the app.
 
 ## More Information
 

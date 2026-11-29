@@ -12,13 +12,13 @@ decision-makers: Team endue
 cannot open CBR comics: RAR's own decoder is published only as the unRAR source, whose licence
 forbids using it to re-create the RAR compression algorithm, and the desk is Apache-2.0. The RAR 4
 and RAR 5 methods (LZ with Huffman codes, PPMd variant H, filters) are needed in `endue.formats`
-(`plugins/formats/lib/rar/`) for both plugins. Where may that code come from?
+(`apps/formats/lib/rar/`) for both apps. Where may that code come from?
 
 ## Decision Drivers
 
 * Real RAR files open and extract, RAR 4 and RAR 5, solid or not, at a speed that suits 200 MB files
 * Nothing derived from unRAR or from GPL or LGPL code; the repository stays Apache-2.0
-* No native code or WebAssembly to build and ship per platform; it runs in a plugin frame and Node
+* No native code or WebAssembly to build and ship per platform; it runs in an app frame and Node
 * Every source that was followed is named and credited
 
 ## Considered Options
@@ -48,7 +48,7 @@ that both decodes RAR and keeps the licence clean.
 
 ### Consequences
 
-* Good, because RAR and CBR files open in the desk, and community plugins can import the decoder.
+* Good, because RAR and CBR files open in the desk, and community apps can import the decoder.
 * Good, because it is plain JavaScript: 140 MB/s (RAR 5) and 105 MB/s (RAR 4) on 200 MB in Node,
   12 MB/s for PPMd text.
 * Bad, because RAR's own description of its methods is the source we may not use: a change in a
@@ -57,6 +57,6 @@ that both decodes RAR and keeps the licence clean.
 
 ## More Information
 
-`plugins/formats/lib/rar/README.md`, `plugins/formats/lib/rar/NOTICE`, RARLAB's technote
+`apps/formats/lib/rar/README.md`, `apps/formats/lib/rar/NOTICE`, RARLAB's technote
 (https://www.rarlab.com/technote.htm), libarchive (https://github.com/libarchive/libarchive),
-ADR 0049 (library plugins share format readers).
+ADR 0049 (library apps share format readers).

@@ -35,7 +35,7 @@ const SAMPLE: u64 = 500;
 impl Core {
     pub(crate) fn catalog_get(&self, caller: &str) -> Answer {
         let mut infos = self.builtin_infos();
-        infos.extend(self.plugin_connector_infos());
+        infos.extend(self.app_connector_infos());
         infos.sort_by(|a, b| a.id.cmp(&b.id));
         let mut connectors = Vec::new();
         for info in infos.into_iter().filter(|info| !info.instances.is_empty()) {

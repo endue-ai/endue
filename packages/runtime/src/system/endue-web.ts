@@ -4,7 +4,7 @@
  * building them again or copying the web's code, which is closed and stays outside this
  * repository. The page is in a browser of its own: it reads nothing of the desk, and the person
  * signs in to endue.ai in it once, as in any browser. Where the Browser is not there (a host
- * without web views, the plugin disabled) the page opens in the system browser, as it did.
+ * without web views, the app disabled) the page opens in the system browser, as it did.
  */
 import type { ShellCtx } from "../shell/context";
 import { openOnWeb, WEB } from "./endue";
@@ -44,7 +44,7 @@ export async function showOnDesk(ctx: ShellCtx, url: string): Promise<Shown> {
   if (commands) {
     const run: Run = (command, args) => commands.run(command, args);
     try {
-      await run("desk.plugins.open", { plugin: BROWSER });
+      await run("desk.apps.open", { app: BROWSER });
       await go(run, url);
       return "desk";
     } catch {

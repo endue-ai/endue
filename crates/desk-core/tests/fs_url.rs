@@ -1,4 +1,4 @@
-//! fs.url through `Core::handle`, and `Core::file_url`, which the app's `desk-plugin` scheme asks:
+//! fs.url through `Core::handle`, and `Core::file_url`, which the app's `desk-app-surface` scheme asks:
 //! a URL needs the read grant, its token is 128 random bits, and it names its file only while the
 //! caller runs and still holds a grant that covers the path.
 
@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use desk_bridge::{BridgeError, ErrorCode};
 use desk_core::Core;
 use serde_json::{Value, json};
-use support::{call, grant, home, install_hello_declaring, plugin_manage, roots, set_enabled};
+use support::{app_manage, call, grant, home, install_hello_declaring, roots, set_enabled};
 
 const HELLO: &str = "example.hello";
 
@@ -88,7 +88,7 @@ fn fs_url_needs_the_read_grant() {
 fn a_token_resolves_to_its_file_until_the_caller_unloads() {
     let (core, home) = core();
     grant(&core, HELLO, movies());
-    grant(&core, "desk", plugin_manage());
+    grant(&core, "desk", app_manage());
     let answer = url_of(&core, HELLO, "~/Movies/Holiday 2026.mp4").unwrap();
     let token = token_of(&answer);
     let film = home.join("Movies/Holiday 2026.mp4");

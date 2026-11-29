@@ -19,7 +19,7 @@ function desk() {
       title: id,
       placement: "overlay",
       hidden: true,
-      src: `desk-plugin://main.${id}/`,
+      src: `desk-app-surface://main.${id}/`,
     });
   const palette = overlay("desk-palette");
   const question = overlay("endue-permissions");

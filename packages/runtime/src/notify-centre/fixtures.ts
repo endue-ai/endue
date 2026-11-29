@@ -1,9 +1,9 @@
 /**
  * The desk the notification centre's tests run on (#307): desk.notify installed on a status line in
- * a page (jsdom), on the browser stub's core with a plugin of a name of its own, so a row reads
+ * a page (jsdom), on the browser stub's core with an app of a name of its own, so a row reads
  * that name. The notices' wall clock is the test's (`vi.setSystemTime`). Only tests import this.
  */
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { browserCore } from "../bridge/core";
 import { ManualClock } from "../clock";
 import { PolicyHub } from "../hub";
@@ -13,14 +13,14 @@ import { installNotify } from "../policies/notify";
 export const TERMINAL = "endue.terminal";
 
 export interface CentreDeskOptions {
-  /** Plugins running now: a notice of theirs opens what it is about (ADR 0113). */
+  /** Apps running now: a notice of theirs opens what it is about (ADR 0113). */
   mounted?: string[];
-  /** How the desk asks a running plugin (desk.notify.open). */
-  request?: (plugin: string, command: string, args?: unknown) => Promise<unknown>;
+  /** How the desk asks a running app (desk.notify.open). */
+  request?: (app: string, command: string, args?: unknown) => Promise<unknown>;
 }
 
 export async function centreDesk(options: CentreDeskOptions = {}) {
-  const manifests: PluginManifest[] = [
+  const manifests: AppManifest[] = [
     { id: "desk.notify", kind: "policy", version: "0.1.0" },
     { id: TERMINAL, name: "Terminal", kind: "ui", version: "0.1.0", entry: "ui/index.html" },
   ];
@@ -31,7 +31,7 @@ export async function centreDesk(options: CentreDeskOptions = {}) {
     hub,
     bridge: core.client,
     clock: new ManualClock(),
-    mounted: (plugin: string) => mounted.has(plugin),
+    mounted: (app: string) => mounted.has(app),
     request: options.request ?? (async () => null),
     language: () => "en",
   } as unknown as DeskContext;
@@ -42,7 +42,7 @@ export async function centreDesk(options: CentreDeskOptions = {}) {
   root.append(line);
   document.body.replaceChildren(root);
   const policy = installNotify(ctx, line);
-  hub.apply(core.plugins);
+  hub.apply(core.apps);
   await hub.commands.settled();
 
   const bell = () => root.querySelector<HTMLButtonElement>(".desk-notify-bell");

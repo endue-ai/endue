@@ -40,9 +40,9 @@ because it brings the memory back to #35's number (121.1 to 130 MiB a surface me
 179.5 on main the same day) and keeps a press's paint within a few milliseconds of the internal
 clock's at the median.
 
-* **Every windowless browser** (each plugin surface and the compositor's shell page) is made with
+* **Every windowless browser** (each app surface and the compositor's shell page) is made with
   `external_begin_frame_enabled`: its page renders only on the begin frames the desk sends.
-* **The clock** (`apps/desk/shell/src/web_host/frames.rs`, sent by `clock.rs`) ticks once a desk frame
+* **The clock** (`desktop/desk/shell/src/web_host/frames.rs`, sent by `clock.rs`) ticks once a desk frame
   (60 Hz) while a surface is on it and stops when none is. Each tick is a begin frame for every
   visible, awake surface its pace takes: `pace` (#52's `SetWindowlessFrameRate` hint, still set for
   CEF's capture) becomes a skip rule, 30 fps every other frame, 10 every sixth. Hidden, asleep and dead
@@ -87,8 +87,8 @@ clock's at the median.
 ## More Information
 
 Issue #111 (epic #32 §8), found by #58. Builds on ADR 0149 (whose **pace** it changes) and ADR 0142.
-Code: `apps/desk/shell/src/web_host/{frames,clock,input}.rs`, `apps/desk/shell/src/compositor_window/
-clock.rs`, `apps/desk/shell/src/pump.rs`, `apps/desk/shell/src/probe.rs`. Tests: `web_host/frames.rs`,
-`apps/desk/shell/tests/lifecycle.rs` (no begin frame hidden or asleep; the clock held, an animating page
+Code: `desktop/desk/shell/src/web_host/{frames,clock,input}.rs`, `desktop/desk/shell/src/compositor_window/
+clock.rs`, `desktop/desk/shell/src/pump.rs`, `desktop/desk/shell/src/probe.rs`. Tests: `web_host/frames.rs`,
+`desktop/desk/shell/tests/lifecycle.rs` (no begin frame hidden or asleep; the clock held, an animating page
 paints nothing), `tests/budgets.rs` through `just perf-compositor`. No section of
 `docs/ko/desk-structure.md` changes.

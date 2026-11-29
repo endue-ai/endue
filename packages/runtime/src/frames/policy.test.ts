@@ -132,7 +132,7 @@ describe("FramePolicy", () => {
     const f = frames(["a"]);
     f.live.delete("a");
     f.policy.check();
-    // Let back in before the plugin answered.
+    // Let back in before the app answered.
     f.live.add("a");
     f.policy.check();
     await settle();

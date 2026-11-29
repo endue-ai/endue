@@ -26,9 +26,9 @@ import {
 const root = resolve(import.meta.dirname, "..");
 const script = join(root, "scripts/pg-versions.mjs");
 
-test("the supported majors are 15 to 19, as the plugin's README states them", () => {
+test("the supported majors are 15 to 19, as the app's README states them", () => {
   assert.deepEqual(SUPPORTED, [15, 16, 17, 18, 19]);
-  const readme = readFileSync(join(root, "plugins/database/README.md"), "utf8");
+  const readme = readFileSync(join(root, "apps/database/README.md"), "utf8");
   assert.match(readme, new RegExp(`PostgreSQL ${SUPPORTED[0]} to ${SUPPORTED.at(-1)}`, "u"));
   assert.match(readme, /just test-pg-versions/u);
 });
@@ -76,11 +76,11 @@ test("the justfile's recipe runs this script and TESTING.md says when", () => {
 
 test("main runs every live file; app a subset that exists; cert the certificate file alone", () => {
   const all = liveFiles();
-  assert.ok(all.includes("plugins/database/tests/live.test.ts"));
-  assert.ok(all.includes("plugins/database/tests/schema-cache-live.test.ts"));
+  assert.ok(all.includes("apps/database/tests/live.test.ts"));
+  assert.ok(all.includes("apps/database/tests/schema-cache-live.test.ts"));
   assert.ok(all.every((file) => file.endsWith("live.test.ts")));
   for (const file of APP_FILES)
-    assert.ok(existsSync(join(root, "plugins/database/tests", file)), file);
+    assert.ok(existsSync(join(root, "apps/database/tests", file)), file);
   const urls = { main: "postgresql://m", app: "postgresql://a", cert: "postgresql://c" };
   assert.deepEqual(plan("main", urls, []), {
     files: all,
@@ -89,11 +89,11 @@ test("main runs every live file; app a subset that exists; cert the certificate 
   assert.equal(plan("app", urls, []).files.length, APP_FILES.length);
   assert.equal(plan("app", urls, []).env.ENDUE_DB_TEST_POSTGRES, "postgresql://a");
   assert.deepEqual(plan("cert", urls, []), {
-    files: ["plugins/database/tests/client-cert-live.test.ts"],
+    files: ["apps/database/tests/client-cert-live.test.ts"],
     env: { ENDUE_DB_TEST_POSTGRES_CLIENT_CERT: "postgresql://c" },
   });
   assert.deepEqual(plan("main", urls, ["plan-live.test.ts"]).files, [
-    "plugins/database/tests/plan-live.test.ts",
+    "apps/database/tests/plan-live.test.ts",
   ]);
 });
 
@@ -203,7 +203,7 @@ test("with no container runtime the run is skipped with one line", () => {
 });
 
 test("a known failure is the machine's pg_dump against another major, and it is named, not failed", () => {
-  const backup = "plugins/database/tests/backup-live.test.ts";
+  const backup = "apps/database/tests/backup-live.test.ts";
   assert.deepEqual(knownFailures(17, 18), {});
   assert.deepEqual(knownFailures(18, 18), {});
   assert.deepEqual(knownFailures(16, 16), {});

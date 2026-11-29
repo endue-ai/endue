@@ -1,1 +1,1 @@
-{ "target": "PluginsLock", "description": "no version", "instance": { "plugins": [] } }
+{ "target": "AppsLock", "description": "no version", "instance": { "apps": [] } }

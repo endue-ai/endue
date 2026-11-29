@@ -4,7 +4,7 @@
  * `~/.desk/profiles` (ADR 0079), as it does for the person. A save the core refuses changes nothing:
  * the profile is not listed, nothing switches to it, and the answer says why.
  */
-import type { BridgeClient, CmdAnsweredData, PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest, BridgeClient, CmdAnsweredData } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { browserCore, memoryStore } from "../bridge/core";
 import { PolicyHub } from "../hub";
@@ -13,10 +13,10 @@ import type { DeskContext } from "./context";
 import { type DeskFolder, deskFolder } from "./desk-folder";
 import { installProfiles } from "./profiles";
 
-const MANAGE = { permission: "plugin:manage" } as const;
+const MANAGE = { permission: "app:manage" } as const;
 const DND = "desk.notify.dnd";
 
-const policy: PluginManifest = {
+const policy: AppManifest = {
   id: "desk.profiles",
   version: "0.1.0",
   kind: "policy",
@@ -35,7 +35,7 @@ async function desk(folder?: (bridge: BridgeClient) => DeskFolder) {
   });
   const bridge = core.client;
   const hub = new PolicyHub(bridge);
-  hub.apply((await bridge.call("plugin.list", { scope: MANAGE })).plugins);
+  hub.apply((await bridge.call("app.list", { scope: MANAGE })).apps);
   await hub.readInit(bridge);
   const notices: NoticeInput[] = [];
   const profiles = installProfiles(

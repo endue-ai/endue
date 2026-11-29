@@ -81,13 +81,13 @@ describe("Eris's errands", () => {
     return shell.querySelector<HTMLElement>(".errand");
   };
 
-  it("names a plugin as people read it", () => {
+  it("names an app as people read it", () => {
     expect(nameOf("endue.mail")).toBe("Mail");
     expect(nameOf("example.tool-box")).toBe("Tool Box");
     expect(nameOf("desk")).toBe("Desk");
   });
 
-  it("finds the plugin's window on screen and skips hidden ones and others' windows", () => {
+  it("finds the app's window on screen and skips hidden ones and others' windows", () => {
     const other = at(document.createElement("section"), { left: 0, top: 0, width: 9, height: 9 });
     other.dataset.surface = "endue.mailbox";
     const hidden = document.createElement("section");
@@ -145,7 +145,7 @@ describe("Eris's errands", () => {
     expect(targetOf(shell, TOOL)).toBeNull();
   });
 
-  it("flies from Eris to the plugin's window, which glows until the spark flies home", async () => {
+  it("flies from Eris to the app's window, which glows until the spark flies home", async () => {
     const mail = at(document.createElement("section"), {
       left: 100,
       top: 300,
@@ -218,7 +218,7 @@ describe("Eris's errands", () => {
     expect(frames).toEqual([640, DWELL_MS, 640]);
   });
 
-  it("waits beside Eris for a plugin without a window, and an unanswered errand comes back empty", async () => {
+  it("waits beside Eris for an app without a window, and an unanswered errand comes back empty", async () => {
     const errands = mountErrands(() => shell, ctx);
     errands.step(TOOL);
     // Beside her body's centre (664, 109): 150 px right and 36 px up.
@@ -237,19 +237,19 @@ describe("Eris's errands", () => {
     expect(frames).toEqual([0, 0, 0]);
   });
 
-  /** A window's section in the desk's page at `rect`, showing `surface` (a plugin's) all over it. */
+  /** A window's section in the desk's page at `rect`, showing `surface` (an app's) all over it. */
   function windowAt(id: string, surface: string, rect: Parameters<typeof at>[1]) {
     const section = at(document.createElement("section"), rect);
     section.className = "surface";
     section.dataset.surface = id;
-    const plugin = at(document.createElement("section"), rect);
-    plugin.dataset.surface = surface;
-    section.append(plugin);
+    const app = at(document.createElement("section"), rect);
+    app.dataset.surface = surface;
+    section.append(app);
     shell.append(section);
     return section;
   }
 
-  it("goes to every window that shows the plugin along a thread, and lights each window's frame", async () => {
+  it("goes to every window that shows the app along a thread, and lights each window's frame", async () => {
     const inbox = windowAt("w1", "endue.mail", { left: 100, top: 300, width: 400, height: 300 });
     const draft = windowAt("w2", "endue.mail/draft", {
       left: 800,
@@ -291,21 +291,19 @@ describe("Eris's errands", () => {
     expect(store.get().eris.state).toBe("thinking");
   });
 
-  it("finds the window of a plugin whose section stays in the desk's page (ADR 0201)", async () => {
-    const plugin = at(document.createElement("section"), { left: 0, top: 0, width: 9, height: 9 });
-    plugin.dataset.surface = "endue.mail";
-    shell.append(plugin);
-    const placed = { id: "w9", plugin: "endue.mail", x: 0, y: 0, w: 9, h: 9, pinned: false };
+  it("finds the window of an app whose section stays in the desk's page (ADR 0201)", async () => {
+    const app = at(document.createElement("section"), { left: 0, top: 0, width: 9, height: 9 });
+    app.dataset.surface = "endue.mail";
+    shell.append(app);
+    const placed = { id: "w9", app: "endue.mail", x: 0, y: 0, w: 9, h: 9, pinned: false };
     store.set((s) => ({ wm: { ...s.wm, windows: { ...s.wm.windows, [s.wm.here]: [placed] } } }));
     mountErrands(() => shell, ctx).step(TOOL);
     await vi.waitFor(() => expect(store.get().erisWindows).toEqual([{ id: "w9", glow: USE }]));
-    expect(plugin.classList.contains("is-eris-visiting"), "the frame glows, not the pane").toBe(
-      false,
-    );
+    expect(app.classList.contains("is-eris-visiting"), "the frame glows, not the pane").toBe(false);
   });
 
-  it("flies to the window where it is drawn, not to its plugin's place kept in the desk's page", async () => {
-    // The window lies in a page of its own (ADR 0201): its plugin's section waits in its group.
+  it("flies to the window where it is drawn, not to its app's place kept in the desk's page", async () => {
+    // The window lies in a page of its own (ADR 0201): its app's section waits in its group.
     const group = document.createElement("div");
     group.className = "surface-anchor";
     group.dataset.window = "w7";
@@ -326,9 +324,9 @@ describe("Eris's errands", () => {
     await vi.waitFor(() => expect(store.get().erisWindows).toEqual([{ id: "w7", glow: USE }]));
   });
 
-  it("finds a plugin's window the window manager places whose page this one cannot read (the app)", async () => {
+  it("finds an app's window the window manager places whose page this one cannot read (the app)", async () => {
     at(shell, { left: 0, top: 0, width: 1440, height: 900 });
-    const placed = { id: "w5", plugin: "endue.mail", x: 0, y: 0, w: 9, h: 9, pinned: false };
+    const placed = { id: "w5", app: "endue.mail", x: 0, y: 0, w: 9, h: 9, pinned: false };
     const front = [{ id: "w5", rect: { x: 200, y: 100, w: 400, h: 300 }, z: 0 }];
     store.set((s) => ({
       wm: { ...s.wm, front, windows: { ...s.wm.windows, [s.wm.here]: [placed] } },

@@ -3,8 +3,8 @@
  * for, or the OS's when they say "system", and the contributed tokens for them. Themes of a scheme
  * layer over each other; high-contrast themes layer over the normal ones, so they only change a few.
  * The result is every design token (@endue-ai/ui: the role colours and the scale), applied to the
- * shell's root and to each plugin frame as --desk-* custom properties. Over them all goes the theme
- * that desk.theme.active names (ADR 0056): an installed theme plugin, compiled for the scheme and gated
+ * shell's root and to each app frame as --desk-* custom properties. Over them all goes the theme
+ * that desk.theme.active names (ADR 0056): an installed theme app, compiled for the scheme and gated
  * for contrast (@endue-ai/ui/theme); with none, the result is the layers alone. A see-through window
  * is made opaque, as the compositor cannot blur the windows under it.
  */
@@ -38,11 +38,11 @@ export interface ThemeSettings {
   scheme: "system" | Scheme;
   contrast: "system" | Contrast;
   motion: "system" | "reduce" | "full";
-  /** The theme plugin in force; empty for the desk's own. */
+  /** The theme app in force; empty for the desk's own. */
   active?: string;
 }
 
-/** An installed theme plugin that desk.theme.active can name. */
+/** An installed theme app that desk.theme.active can name. */
 export interface InstalledTheme {
   id: string;
   name: string;
@@ -60,7 +60,7 @@ export interface ThemeState {
   reducedMotion: boolean;
   /** The themes applied, lowest first; empty when only the built-in tokens apply. */
   themes: string[];
-  /** The theme plugin in force, when desk.theme.active names an installed one. */
+  /** The theme app in force, when desk.theme.active names an installed one. */
   active?: string;
   tokens: Record<string, string>;
   /** The tokens as --desk-* custom properties. */

@@ -5,7 +5,7 @@
 //! through memory.remember, which ADR 0078's approval holds for the person (core_memory.rs).
 
 use desk_brain::{ContextEpisode, ContextFact, ToolDefinition, TurnContext, WorkingContext};
-use desk_bridge::{BridgeRequest, MemoryEntry, MemoryKind, MemoryStep, PluginStatus};
+use desk_bridge::{AppStatus, BridgeRequest, MemoryEntry, MemoryKind, MemoryStep};
 use serde_json::{Value, json};
 
 use crate::agent_tools::ERIS;
@@ -64,9 +64,9 @@ impl Core {
             })
             .collect();
         let surfaces: Vec<String> = self
-            .plugins()
+            .apps()
             .into_iter()
-            .filter(|p| p.enabled && p.status == PluginStatus::Ready)
+            .filter(|p| p.enabled && p.status == AppStatus::Ready)
             .filter_map(|p| {
                 p.manifest
                     .filter(|m| m.surfaces.is_some())

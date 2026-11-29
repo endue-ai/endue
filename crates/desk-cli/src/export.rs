@@ -1,6 +1,6 @@
 //! `desk export <dir|file.zip> [--with-data]` and `desk import <dir|file.zip> [--with-data]`: a desk
 //! as files (ADR 0079). The export mirrors `~/.desk` (init.yaml, profiles/, keys.yaml, views/,
-//! plugins.lock) with `desk.json { version, os, exportedAt }` at its root and, with `--with-data`,
+//! apps.lock) with `desk.json { version, os, exportedAt }` at its root and, with `--with-data`,
 //! the data files that are safe to carry under `data/` (`desk_core::DATA_FILES`). Import never
 //! overwrites an existing init.yaml (it writes `init.yaml.imported` and says so), replaces the
 //! other files of the same path (`replaced <file>` for each that held something else), leaves the
@@ -17,7 +17,7 @@ use std::process::ExitCode;
 use serde_json::{Value, json};
 
 /// The export format this CLI writes and the newest it reads.
-pub const VERSION: u64 = 0;
+pub const VERSION: u64 = 1;
 const MANIFEST: &str = "desk.json";
 
 /// Files by their path in the export, with `/` separators.
@@ -50,6 +50,9 @@ pub fn export(target: &Path, with_data: bool, data: Option<PathBuf>) -> ExitCode
             }
         }
     }
+    if let Err(e) = desk_core::app_upgrade::complete_export(&mut tree, &desk, &data, with_data) {
+        return fail(&format!("export: cannot read previous desk data: {e}"));
+    }
     let written = if is_zip(target) {
         write_zip(target, &tree)
     } else {
@@ -68,7 +71,7 @@ pub fn import(source: &Path, with_data: bool, data: Option<PathBuf>) -> ExitCode
     let (Some(home), Some(data)) = (home(), data.or_else(desk_ipc::data_dir)) else {
         return fail("import: no home folder; set HOME");
     };
-    let tree = match read_export(source) {
+    let mut tree = match read_export(source) {
         Ok(tree) => tree,
         Err(e) => return fail(&format!("import: {}: {e}", source.display())),
     };
@@ -87,6 +90,11 @@ pub fn import(source: &Path, with_data: bool, data: Option<PathBuf>) -> ExitCode
     let carries_data = tree.keys().any(|path| path.starts_with("data/"));
     if with_data && carries_data && desk_answers() {
         return fail("import: quit endue first to import its data");
+    }
+    if version == 0
+        && let Err(e) = desk_core::app_upgrade::archive(&mut tree, with_data)
+    {
+        return fail(&format!("import: cannot upgrade export: {e}"));
     }
     let desk = home.join(".desk");
     let mut lines = Vec::new();

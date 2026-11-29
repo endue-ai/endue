@@ -12,7 +12,7 @@
           "y": 0,
           "w": 400,
           "h": 300,
-          "panes": [{ "view": "plugin:endue.notes", "responsiveness": "frozen" }]
+          "panes": [{ "view": "app:endue.notes", "responsiveness": "frozen" }]
         }
       ]
     },

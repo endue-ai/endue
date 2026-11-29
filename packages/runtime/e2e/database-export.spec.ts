@@ -1,6 +1,6 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// Export a result (PG-61, plugins/database/ui/features/export/) on the browser stub with the scripted
+// Export a result (PG-61, apps/database/ui/features/export/) on the browser stub with the scripted
 // sqlite3 over the fixture's staff table: Database: export the result to a file picks the format in
 // the palette (a stand-in answers CSV), opens the options dialog, and writes the file where the save
 // dialog answered (the fixture's ~/Backups) with the options chosen; an .xlsx is written as a zip.
@@ -11,7 +11,7 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page, format: string) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate((format) => {
     window.__desk.runtime.commands.define("desk.palette.pick", {
       title: "Pick",
@@ -24,7 +24,7 @@ async function open(page: Page, format: string) {
     });
   }, format);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

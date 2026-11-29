@@ -11,20 +11,20 @@ decision-makers: Team endue
 PG-26 (#459) asks that `endue.database` keep a result tab through later runs (pinned, under a memory limit)
 and compare two results: the rows added, removed and changed, by a key the person picks (the primary key
 when it is known), the changed cells within a row, the columns only one side has; the difference copied and
-exported in the plugin's formats; and run again and compare as one command. Results reach 100,000 rows, and
+exported in the app's formats; and run again and compare as one command. Results reach 100,000 rows, and
 the page's main thread must stay free (#38). Where does a comparison run and how large may it be, how are rows
-paired, and what shape does the difference take when it leaves the plugin as a file?
+paired, and what shape does the difference take when it leaves the app as a file?
 
 ## Decision Drivers
 
 * Pairing two large results never holds the frame's thread, and nothing unbounded comes back to it
 * The person always knows what the rows were paired by, and why
-* A difference written to a file reads back in the tools that read the plugin's other exports
+* A difference written to a file reads back in the tools that read the app's other exports
 * Pinned results cannot grow the frame's memory without a bound
 
 ## Considered Options
 
-* Compare in a worker of the plugin, bounded in what it takes and what it keeps
+* Compare in a worker of the app, bounded in what it takes and what it keeps
 * Compare on the main thread, in slices between frames
 * Compare on the server (`EXCEPT` of the two queries)
 
@@ -47,7 +47,7 @@ has.
   compared. Cells compare as the text the server sent; NULL differs from every text, `''` included.
 * The difference is a result of its own: a column `change` (`added`, `removed`, `changed (before)`,
   `changed (after)`, renamed `_change` when a result has a `change`), then the shared columns, then the
-  one-side ones; every format of the plugin writes it as it writes any result.
+  one-side ones; every format of the app writes it as it writes any result.
 * Pinned results of all consoles keep under 64 MiB (estimated: two bytes a character and a cell's and a
   row's overhead); a new pin lets go of the oldest first and says so; one past the limit alone is refused.
 
@@ -62,7 +62,7 @@ has.
 
 ### Confirmation
 
-`plugins/database/tests/compare-diff.test.ts`, `compare-worker.test.ts`, `compare-pins.test.ts`,
+`apps/database/tests/compare-diff.test.ts`, `compare-worker.test.ts`, `compare-pins.test.ts`,
 `compare-feature.test.ts`, `compare-panel.test.ts`, and against a real PostgreSQL `compare-live.test.ts`.
 
 ## Pros and Cons of the Options

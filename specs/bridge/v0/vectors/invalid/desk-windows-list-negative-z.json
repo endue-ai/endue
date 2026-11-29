@@ -9,6 +9,6 @@
     "h": 400,
     "z": -1,
     "state": "normal",
-    "panes": [{ "id": "p1", "view": "plugin:endue.notes", "plugin": "endue.notes" }]
+    "panes": [{ "id": "p1", "view": "app:endue.notes", "app": "endue.notes" }]
   }
 }

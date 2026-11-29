@@ -25,7 +25,7 @@ and run, how is a role's reach explained, and where does the password go?
 * The server keeps only what it would keep from `\password`: no plaintext crosses the wire
 * What a role may do through its memberships is explained with the path, not left to be worked out
 * A role that may not read a catalog still sees everything else, and is told what it cannot see
-* Every name is quoted by the plugin; an agent's arguments never run without the person
+* Every name is quoted by the app; an agent's arguments never run without the person
 
 ## Considered Options
 
@@ -76,7 +76,7 @@ parameters.
 
 ### Confirmation
 
-`plugins/database/tests/privileges-*.ts`: the SQL and the verifier against a known vector, the model,
+`apps/database/tests/privileges-*.ts`: the SQL and the verifier against a known vector, the model,
 the commands over a scripted server (no password column read; the password absent from every store,
 model, question and line; only the verifier sent), the panel and the dialog on jsdom, and on a real
 PostgreSQL a role created with a password that then logs in, a grant held through a membership, default

@@ -12,14 +12,14 @@ decision-makers: Team endue
 "audio itself never leaves the core through the bridge in v0": a capture was only for the wake word
 (`audio.wake`). The core answered both with `unsupported`, and `desk-sys` had a cpal input that
 nothing used. Eris's ear (`packages/runtime/src/eris/ear.ts`) listens with Web Audio and Web Speech,
-which may not hear inside CEF. Issue #311 asks for capture that a plugin and Eris can use, a chrome
+which may not hear inside CEF. Issue #311 asks for capture that an app and Eris can use, a chrome
 that shows while anything captures and lets the person stop it, and tests on a fake device.
 
 ## Decision Drivers
 
-* A plugin, and Eris without Web Speech, need the audio itself, not only a wake word
+* An app, and Eris without Web Speech, need the audio itself, not only a wake word
 * The person sees every capture, whoever started it, and can stop it from the chrome
-* A capture ends with whatever let it run: its plugin, its grant, its surfaces
+* A capture ends with whatever let it run: its app, its grant, its surfaces
 * No test opens a real microphone
 
 ## Considered Options
@@ -37,23 +37,23 @@ what `desk-sys` already produces and what a recogniser needs, at 50 small events
 * **audio.frame** goes only to the capture's caller: `captureId`, `atMs`, `sampleRate`, `pcm` (mono
   signed 16-bit little-endian, base64), `rmsDb`, `peakDb`.
 * **audio.ended** comes once, last: `stopped`, `stopped_by_person` (the runtime stopped another
-  caller's capture), `plugin_stopped`, `surface_closed` (the caller's last open surface closed),
+  caller's capture), `app_stopped`, `surface_closed` (the caller's last open surface closed),
   `revoked`, or `device` with the error's message.
 * **audio.capturing** goes only to the runtime: every capture in force and its caller, on each change.
   The runtime may stop any capture; another caller's id is `not_found` to everyone else.
 * **Asking.** A caller without a grant is asked once through the existing prompt (`check_or_ask`, as
   perm.request asks), then the OS (`request_access`) if it was never asked; `NSMicrophoneUsageDescription`
-  is in the macOS Info.plist, and says that the desk and the plugins you allow can hear the
+  is in the macOS Info.plist, and says that the desk and the apps you allow can hear the
   microphone, with no promise of where the sound goes (#378). desk-boot injects
   `desk_sys::audio::os()`; tests inject `FakeInput`.
 * **The chrome.** The rail's Listen button (composition D, #291) is on with a dot while anything
   captures, names who listens, and stops every capture when pressed. The account bar, which stays
-  when the rail is hidden or another plugin holds `role:rail`, shows it on the avatar too, and its
+  when the rail is hidden or another app holds `role:rail`, shows it on the avatar too, and its
   menu's first row stops every capture. The shell bridge hands a late listener the list in force.
 * **What ends a capture.** A stop needs only ownership, as net.close (a `once` grant the start spent
-  must not keep a plugin from stopping its own capture). The runtime stops a plugin's captures when
-  one of its windows closes, or its frame loads again, is unloaded or is stopped (`plugin-mic.ts`,
-  called from `frames/install.ts`), and when the shell loads a stalled plugin page again by itself,
+  must not keep an app from stopping its own capture). The runtime stops an app's captures when
+  one of its windows closes, or its frame loads again, is unloaded or is stopped (`app-mic.ts`,
+  called from `frames/install.ts`), and when the shell loads a stalled app page again by itself,
   which it tells the desk's page first (`desk://frame-reloaded`, `web_host/revive.rs`, #378); the core
   ends a socket caller's (`cli`, `agent:<id>`) when its last connection closes (`Core::caller_left`).
   A caller holds at most four captures; a fifth is `forbidden`. desk-mcp opens one connection per call, so an agent's
@@ -70,14 +70,14 @@ what `desk-sys` already produces and what a recogniser needs, at 50 small events
 
 ### Consequences
 
-* Good, because a plugin can capture with one permission, and the person always sees and can stop it.
+* Good, because an app can capture with one permission, and the person always sees and can stop it.
 * Good, because the core's tests run the cpal pipeline on a fake input, never a microphone.
 * Bad, because 20 ms frames cost about 50 events a second for each capture on the bridge.
 * Bad, because without Web Speech the ear shows the level but hears no words: transcription and the
   wake word are follow-ups.
-* Bad, because every end of a plugin's page the runtime sees (a window closed, a reload by the
+* Bad, because every end of an app's page the runtime sees (a window closed, a reload by the
   runtime or by the shell, a frame unloaded out of sight or stopped, a crash) reports
-  `stopped_by_person`, as the runtime stops the capture: `surface_closed` comes only when a plugin
+  `stopped_by_person`, as the runtime stops the capture: `surface_closed` comes only when an app
   closes its own last surface with `ui.surface.close` (#378).
 * Bad, because Windows and Linux capture is tested only through the fake: cpal serves them, but no
   real device there was tried for this change.
@@ -86,5 +86,5 @@ what `desk-sys` already produces and what a recogniser needs, at 50 small events
 
 Core: `crates/desk-core/src/core_audio.rs`, `crates/desk-core/tests/audio.rs`. Spec:
 `specs/bridge/v0/audio.schema.json` and its vectors. Runtime: `packages/runtime/src/eris/ear-capture.ts`,
-`packages/runtime/src/shell/mic.ts`, `apps/desk/src/shell-bridge.ts`. The input itself:
+`packages/runtime/src/shell/mic.ts`, `desktop/desk/src/shell-bridge.ts`. The input itself:
 `crates/desk-sys/src/audio.rs`. Follow-ups: speech-to-text without Web Speech, and the wake word.

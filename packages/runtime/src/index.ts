@@ -1,3 +1,5 @@
+export { appLabel, deskAppUrl, surfaceHost } from "./app-origins";
+export { AppHost, type AppHostDeps, type AppHostOptions } from "./apps";
 export { spreadCopy } from "./arrange/copy";
 export { type BrowserBridge, browserBridge, type Envelope } from "./bridge/browser";
 export {
@@ -13,12 +15,16 @@ export type {
   Bands,
   BrainStatus,
   BrainStep,
+  BrainTurnHooks,
   LocalAgentEvent,
   LocalAgentsBridge,
   LocalAsk,
   LocalSessionQuery,
   ShellBridge,
+  StudioLine,
   StudioShellBridge,
+  StudioSideBridge,
+  StudioThreadBridge,
 } from "./bridge/types";
 export { type Clock, ManualClock, realClock, type Tween, tween } from "./clock";
 export { comboOf, type KeyLike, type Platform, ShortcutRouter } from "./input";
@@ -40,22 +46,20 @@ export {
   surfaceHostOf,
 } from "./pages/remote";
 export type { SurfacePages } from "./pages/types";
-export { deskPluginUrl, pluginLabel, surfaceHost } from "./plugin-origins";
-export { PluginHost, type PluginHostDeps, type PluginHostOptions } from "./plugins";
 export {
   createRuntime,
   type Runtime,
+  type RuntimeApps,
   type RuntimeOptions,
-  type RuntimePlugins,
   type RuntimeProfiles,
 } from "./runtime";
 export type { SettingsLanguage } from "./settings-ui/copy";
 export type { SettingsSection } from "./settings-ui/panels";
 export type { SettingsWindow } from "./settings-ui/window";
+export { appIcon, viewIcon } from "./shell/app-icons";
 export { type Desk, type DeskOptions, mountDesk } from "./shell/Desk";
 export { iconPath } from "./shell/icons";
 export { mapWidthOf } from "./shell/MapStrip";
-export { pluginIcon, viewIcon } from "./shell/plugin-icons";
 export { viewTitles } from "./shell/titles";
 export { viewIcons } from "./shell/view-icons";
 export type { BrokenStateFile, StartInfo } from "./start";

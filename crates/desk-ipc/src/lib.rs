@@ -13,8 +13,8 @@ pub const NAME: &str = env!("CARGO_PKG_NAME");
 use std::path::PathBuf;
 
 use desk_bridge::{
-    CmdInvokePermission, EventName, EventsSubscribePermission, FsReadPermission, FsWritePermission,
-    LogReadPermission, PermManagePermission, Permission, PluginManagePermission,
+    AppManagePermission, CmdInvokePermission, EventName, EventsSubscribePermission,
+    FsReadPermission, FsWritePermission, LogReadPermission, PermManagePermission, Permission,
     ThemeManagePermission, UiSurfacePermission, UpdateManagePermission,
 };
 
@@ -43,7 +43,7 @@ pub use unsupported::{Client, Listener};
 /// The caller id of every connection: the person's own scripts and AI agents, through the CLI.
 pub const CALLER: &str = "cli";
 
-/// The app's identifier: the shell names the data folder after it (`apps/desk/shell/src/paths.rs`).
+/// The app's identifier: the shell names the data folder after it (`desktop/desk/shell/src/paths.rs`).
 pub const APP_ID: &str = "ai.endue.desktop";
 
 /// The socket's file name in the data folder.
@@ -72,7 +72,7 @@ pub fn data_dir() -> Option<PathBuf> {
     dirs::data_dir().map(|data| data.join(APP_ID))
 }
 
-/// What the app grants [`CALLER`] at start, session-long: run any command, list and toggle plugins,
+/// What the app grants [`CALLER`] at start, session-long: run any command, list and toggle apps,
 /// see and revoke every grant, read the log (ADR 0030), drive the desk's updates (ADR 0054), manage
 /// the person's themes for `desk theme` (ADR 0058), read and write files, for `desk fs history`
 /// and `desk fs restore` (ADR 0076), snapshot any surface (ADR 0161), and hear `cmd.changed`, which
@@ -84,7 +84,7 @@ pub fn grants() -> Vec<Permission> {
             permission: Default::default(),
             ids: vec!["*".to_owned()],
         }),
-        Permission::PluginManage(PluginManagePermission {
+        Permission::AppManage(AppManagePermission {
             permission: Default::default(),
         }),
         Permission::PermManage(PermManagePermission {

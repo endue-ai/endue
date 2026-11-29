@@ -1,22 +1,22 @@
 /**
  * The words desk.describe answers in: the facts it reads (`Facts`), the answer (`Description`) and
- * the names it gives plugins, callers, layers and permissions. Plain data, no DOM.
+ * the names it gives apps, callers, layers and permissions. Plain data, no DOM.
  */
 import type {
+  AppInfo,
   CallerGrant,
   CommandInfo,
   KeyBinding,
   Permission,
-  PluginInfo,
   SettingContribution,
 } from "@endue-ai/bridge";
 import type { Platform } from "../input";
 import type { Layer } from "../settings";
 
-export type DescribeKind = "key" | "command" | "setting" | "plugin" | "grant";
-export const KINDS: readonly DescribeKind[] = ["key", "command", "setting", "plugin", "grant"];
+export type DescribeKind = "key" | "command" | "setting" | "app" | "grant";
+export const KINDS: readonly DescribeKind[] = ["key", "command", "setting", "app", "grant"];
 
-/** One labelled line of an answer: "Plugin: desk.files (Files), /…/plugins/files". */
+/** One labelled line of an answer: "App: desk.files (Files), /…/apps/files". */
 export interface Fact {
   label: string;
   value: string;
@@ -29,7 +29,7 @@ export interface Description {
   name: string;
   summary: string;
   lines: Fact[];
-  /** A bridge path: the plugin.json or init.yaml behind the answer. */
+  /** A bridge path: the app.json or init.yaml behind the answer. */
   file?: string;
   /** The summary and one `Label: value` line per fact: what Copy copies and the CLI prints. */
   text: string;
@@ -45,8 +45,8 @@ export interface Facts {
   commands: DescribedCommand[];
   /** Every binding in layer order, the person's (`owner: "person"`) last; a later one of a key wins. */
   keys: Array<KeyBinding & { owner: string }>;
-  plugins: PluginInfo[];
-  /** The settings the enabled plugins declare, with the plugin that declares each. */
+  apps: AppInfo[];
+  /** The settings the enabled apps declare, with the app that declares each. */
   declared: Record<string, SettingContribution & { owner: string }>;
   /** The values each layer above the manifest defaults holds. */
   layers: Record<Layer, Record<string, unknown>>;
@@ -72,31 +72,31 @@ export function described(
   return { kind, name, summary, lines, ...(file ? { file } : {}), text };
 }
 
-export const plugin = (id: string, f: Facts) => f.plugins.find((p) => p.id === id);
+export const app = (id: string, f: Facts) => f.apps.find((p) => p.id === id);
 
-/** The plugin a command belongs to: its provider, or for the desk's own the plugin its id names. */
-export function commandPlugin(id: string, provider: string | undefined, f: Facts) {
+/** The app a command belongs to: its provider, or for the desk's own the app its id names. */
+export function commandApp(id: string, provider: string | undefined, f: Facts) {
   if (provider && provider !== "desk") return provider;
-  const owners = f.plugins.filter((p) => id.startsWith(`${p.id}.`)).map((p) => p.id);
+  const owners = f.apps.filter((p) => id.startsWith(`${p.id}.`)).map((p) => p.id);
   return owners.sort((a, b) => b.length - a.length)[0];
 }
 
 /** "desk.files (Files)", or the id alone when the manifest has no name. */
-export function pluginLabel(id: string, f: Facts): string {
-  const name = plugin(id, f)?.manifest?.name;
+export function appLabel(id: string, f: Facts): string {
+  const name = app(id, f)?.manifest?.name;
   return name ? `${id} (${name})` : id;
 }
 
-/** "desk.files (Files), /…/plugins/files". */
-export function pluginWithFolder(id: string, f: Facts): string {
-  const folder = plugin(id, f)?.folder;
-  return folder ? `${pluginLabel(id, f)}, ${folder}` : pluginLabel(id, f);
+/** "desk.files (Files), /…/apps/files". */
+export function appWithFolder(id: string, f: Facts): string {
+  const folder = app(id, f)?.folder;
+  return folder ? `${appLabel(id, f)}, ${folder}` : appLabel(id, f);
 }
 
-/** The plugin.json of an installed plugin, when the core named its folder. */
+/** The app.json of an installed app, when the core named its folder. */
 export function manifestFile(id: string | undefined, f: Facts): string | undefined {
-  const folder = id ? plugin(id, f)?.folder : undefined;
-  return folder ? `${folder}/plugin.json` : undefined;
+  const folder = id ? app(id, f)?.folder : undefined;
+  return folder ? `${folder}/app.json` : undefined;
 }
 
 const CALLERS: Record<string, string> = {
@@ -105,9 +105,9 @@ const CALLERS: Record<string, string> = {
   palette: "the system palette",
 };
 
-/** Who a caller is: an installed plugin by its name, the desk's own callers by what they are. */
+/** Who a caller is: an installed app by its name, the desk's own callers by what they are. */
 export function callerLabel(id: string, f: Facts): string {
-  if (plugin(id, f)) return pluginLabel(id, f);
+  if (app(id, f)) return appLabel(id, f);
   const own = CALLERS[id];
   return own ? `${id} (${own})` : id;
 }
@@ -128,7 +128,7 @@ export function orList(items: readonly string[]): string {
 }
 
 const WORDS: Record<Permission["permission"], string> = {
-  "search:read": "search published documents and plugins",
+  "search:read": "search published documents and apps",
   "search:system": "search this computer's files and applications",
   "fs:read": "read files",
   "fs:write": "write files",
@@ -139,7 +139,7 @@ const WORDS: Record<Permission["permission"], string> = {
   "audio:capture": "use the microphone",
   "ui:surface": "open its surfaces",
   "ui:notify": "show notifications",
-  "plugin:manage": "manage plugins",
+  "app:manage": "manage apps",
   "brain:converse": "talk to the brain",
   "brain:ask": "ask the brain for structured answers",
   "cmd:invoke": "run commands",

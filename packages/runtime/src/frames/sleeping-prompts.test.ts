@@ -1,9 +1,9 @@
-import { BridgeClient, type BridgeEvent, browserStub, type PluginInfo } from "@endue-ai/bridge";
+import { type AppInfo, BridgeClient, type BridgeEvent, browserStub } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
-import { PluginHost } from "../plugins";
+import { AppHost } from "../apps";
 
-/** The permissions plugin: ready, enabled, holding perm:manage, with a right-hand surface. */
-const permissions: PluginInfo = {
+/** The permissions app: ready, enabled, holding perm:manage, with a right-hand surface. */
+const permissions: AppInfo = {
   id: "endue.permissions",
   status: "ready",
   enabled: true,
@@ -17,7 +17,7 @@ const permissions: PluginInfo = {
     permissions: [{ permission: "perm:manage" }],
     surfaces: [{ id: "main", title: "Permissions", placement: "right" }],
   },
-} as PluginInfo;
+} as AppInfo;
 
 const prompt = {
   event: "perm.prompt",
@@ -31,7 +31,7 @@ const prompt = {
 } as unknown as BridgeEvent;
 
 async function host() {
-  const stub = browserStub({ "plugin.list": () => ({ plugins: [permissions] }) });
+  const stub = browserStub({ "app.list": () => ({ apps: [permissions] }) });
   let receive = (_event: MessageEvent) => {};
   const win = {
     addEventListener: (_type: string, listener: typeof receive) => {
@@ -43,7 +43,7 @@ async function host() {
     postMessage: ReturnType<typeof vi.fn>;
   };
   const wake = vi.fn(() => true);
-  const plugins = new PluginHost(
+  const apps = new AppHost(
     {
       bridge: new BridgeClient(stub),
       win,
@@ -55,7 +55,7 @@ async function host() {
     },
     { url: () => "about:blank" },
   );
-  await plugins.start();
+  await apps.start();
   const hello = () =>
     receive({ source: frame, data: { type: "desk:hello" } } as unknown as MessageEvent);
   hello();
@@ -64,13 +64,13 @@ async function host() {
       .map(([message]) => message as { type: string; event?: BridgeEvent })
       .filter((message) => message.type === "desk:event")
       .map((message) => message.event?.event);
-  return { stub, plugins, frame, wake, hello, events };
+  return { stub, apps, frame, wake, hello, events };
 }
 
 describe("a permission prompt for an unloaded prompter (ADR 0070)", () => {
   it("wakes the frame and reaches it after its hello, so the request that asked is answered", async () => {
-    const { stub, plugins, frame, wake, hello, events } = await host();
-    plugins.unloaded(permissions.id, undefined);
+    const { stub, apps, frame, wake, hello, events } = await host();
+    apps.unloaded(permissions.id, undefined);
     frame.postMessage.mockClear();
 
     stub.emit(prompt);
@@ -79,13 +79,13 @@ describe("a permission prompt for an unloaded prompter (ADR 0070)", () => {
 
     hello();
     expect(events()).toEqual(["perm.prompt"]);
-    plugins.stop();
+    apps.stop();
   });
 
   it("keeps the prompt while the frame cannot load: the person may open the window later (#1)", async () => {
-    const { stub, plugins, frame, wake, hello, events } = await host();
+    const { stub, apps, frame, wake, hello, events } = await host();
     wake.mockReturnValue(false);
-    plugins.unloaded(permissions.id, undefined);
+    apps.unloaded(permissions.id, undefined);
     frame.postMessage.mockClear();
 
     stub.emit(prompt);
@@ -94,12 +94,12 @@ describe("a permission prompt for an unloaded prompter (ADR 0070)", () => {
 
     hello();
     expect(events()).toEqual(["perm.prompt"]);
-    plugins.stop();
+    apps.stop();
   });
 
   it("wakes it for an agent's approval too, and still drops what needs no answer", async () => {
-    const { stub, plugins, frame, wake, hello, events } = await host();
-    plugins.unloaded(permissions.id, undefined);
+    const { stub, apps, frame, wake, hello, events } = await host();
+    apps.unloaded(permissions.id, undefined);
     frame.postMessage.mockClear();
 
     stub.emit({ event: "perm.changed", data: {} } as unknown as BridgeEvent);
@@ -110,6 +110,6 @@ describe("a permission prompt for an unloaded prompter (ADR 0070)", () => {
 
     hello();
     expect(events()).toEqual(["perm.approval"]);
-    plugins.stop();
+    apps.stop();
   });
 });

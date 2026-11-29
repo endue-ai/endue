@@ -1,5 +1,5 @@
 // desk.windows.find: the palette's Windows group (#304). Every open window, on every desktop and out
-// of the canvas, found by its title, its plugin or its desktop's name, each choosing
+// of the canvas, found by its title, its app or its desktop's name, each choosing
 // desk.windows.focus, which switches desktops first when it has to (focus-desktop.test.ts).
 import { BridgeClient, type BridgeEvent, browserStub, stubCommands } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
@@ -19,15 +19,15 @@ const TITLES: Record<string, string> = {
   tomorrow: "Plan for tomorrow",
   song: "Morning song",
 };
-const PLUGINS: Record<string, string> = {
+const APPS: Record<string, string> = {
   "endue.notes": "Notes",
   "endue.calendar": "Calendar",
   "endue.player": "Player",
 };
 
-const at = (id: string, plugin: string): SurfacePlacement => ({
+const at = (id: string, app: string): SurfacePlacement => ({
   id,
-  plugin,
+  app,
   x: 10,
   y: 20,
   w: 400,
@@ -58,14 +58,14 @@ async function desk() {
   const ctx = { store, wm, runtime: { commands } } as unknown as Ctx;
   defineFindWindows(ctx, {
     title: (p) => TITLES[p.id] ?? p.id,
-    plugin: (id) => PLUGINS[id] ?? id,
+    app: (id) => APPS[id] ?? id,
   });
   await commands.settled();
   return { commands };
 }
 
 describe("desk.windows.find", () => {
-  it("lists the open windows with title, plugin and desktop", async () => {
+  it("lists the open windows with title, app and desktop", async () => {
     const { commands } = await desk();
     expect(await commands.run(FIND, { query: "tomorrow" })).toEqual({
       results: [
@@ -78,7 +78,7 @@ describe("desk.windows.find", () => {
         },
       ],
     });
-    // By the plugin's name: both Notes windows, the desktop in front first.
+    // By the app's name: both Notes windows, the desktop in front first.
     const notes = (await commands.run(FIND, { query: "notes" })) as { results: { id: string }[] };
     expect(notes.results.map((r) => r.id)).toEqual(["notes", "tomorrow"]);
     // By the desktop's name.

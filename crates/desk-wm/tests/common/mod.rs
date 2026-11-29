@@ -1,5 +1,5 @@
 //! What the ported TS tests build their desks from: `sampleState`'s drawer (`shell/state.ts`), a
-//! window at a place, a desktop's layout, and the plugin windows handed over in their slots.
+//! window at a place, a desktop's layout, and the app windows handed over in their slots.
 
 #![allow(dead_code)]
 
@@ -9,9 +9,9 @@ use desk_wm::{Adopted, Desk, DesktopLayout, DrawerItem, DrawerKind, Placement, R
 pub const EPOCH: i64 = 1_793_178_000_000;
 pub const HOUR: i64 = 3_600_000;
 
-/// A window of `plugin` at `x`, `y`, `w` × `h`.
-pub fn at(id: &str, plugin: &str, x: f64, y: f64, w: f64, h: f64) -> Placement {
-    Placement::new(id, plugin, Rect::new(x, y, w, h))
+/// A window of `app` at `x`, `y`, `w` × `h`.
+pub fn at(id: &str, app: &str, x: f64, y: f64, w: f64, h: f64) -> Placement {
+    Placement::new(id, app, Rect::new(x, y, w, h))
 }
 
 /// A desktop's whole layout: `surfaces`, Eris in her default place, the rail and the drawer shown.
@@ -46,7 +46,7 @@ pub fn sample(epoch: i64) -> Desk {
     desk
 }
 
-/// Plugin surfaces handed over, in slots 0, 1, 2, ..., none placed by a layout.
+/// App surfaces handed over, in slots 0, 1, 2, ..., none placed by a layout.
 pub fn adopt(desk: &mut Desk, ids: &[&str]) {
     desk.set(|d| {
         d.adopted = ids

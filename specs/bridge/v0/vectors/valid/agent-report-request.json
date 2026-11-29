@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "a plugin reports a run of Claude Code it started",
+  "description": "an app reports a run of Claude Code it started",
   "instance": {
     "id": 42,
     "method": "agent.report",

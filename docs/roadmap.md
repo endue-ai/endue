@@ -74,12 +74,12 @@ The builder does.
 | # | Goal | Today (2026-11-05, `main` 49a1d008) | Largest gap | Milestone |
 | --- | --- | --- | --- | --- |
 | G1 | An app builders use daily | Nine file viewers, git, terminal, docker, database and explorer are solid. Zero releases; sign-in, folder picking and connectors in the first run are stubs | No data carries a day (zero connectors). No installable build | M1 |
-| G2 | Agent-native; Eris orchestrates | The agentic loop is arriving in the core (PR #457, ADR 0089). Commands become tools (ADR 0088). Eight local CLIs as a plugin (ADR 0084); other apps come in over MCP (ADR 0086) | Eris has no way to *delegate* to a local agent (local-agents flags 0 `agent` commands). endue is an MCP server, not a client | M2 · M4 |
+| G2 | Agent-native; Eris orchestrates | The agentic loop is arriving in the core (PR #457, ADR 0089). Commands become tools (ADR 0088). Eight local CLIs as an app (ADR 0084); other apps come in over MCP (ADR 0086) | Eris has no way to *delegate* to a local agent (local-agents flags 0 `agent` commands). endue is an MCP server, not a client | M2 · M4 |
 | G3 | Eris's own local memory | None. A 200-line transcript in `brain.json`, 50 messages in a frame, 30 searchable exchanges | No memory model, storage, recall or consent anywhere in specs, ADRs or requirements | M2 |
-| G4 | Views people make and install | Three view languages (shell panes, ADR 0032 item views, ADR 0087 universal views). Make from a sentence (`desk.propose`, ADR 0073). A theme market (ADR 0060) | No builder UI. No view or plugin market (no `plugin.install`). Propose targets item views only | M3 |
+| G4 | Views people make and install | Three view languages (shell panes, ADR 0032 item views, ADR 0087 universal views). Make from a sentence (`desk.propose`, ADR 0073). A theme market (ADR 0060) | No builder UI. No view or app market (no `app.install`). Propose targets item views only | M3 |
 | G5 | The garage's meaning | This document and ADR 0093 | — | — |
 | G6 | A control center for agents | The local-agents board (8 cards at most), the shell's A2A chips, the permission log, approval cards (ADR 0078) | No agent registry or run model. Three sources (brain directory, local CLIs, MCP) and no single screen | M4 |
-| G7 | My design system, UI and integrations | Six-layer themes, a studio and a market are solid. Design systems are arriving (PR #465). Every plugin has a token test | Shell chrome (rail, bars, bottom edge) is hard-coded in the runtime (ADR 0026 · 0028 proposed). No connector OAuth flow. Integration conventions (`*.task.move`) are not specs | M3 · M4 |
+| G7 | My design system, UI and integrations | Six-layer themes, a studio and a market are solid. Design systems are arriving (PR #465). Every app has a token test | Shell chrome (rail, bars, bottom edge) is hard-coded in the runtime (ADR 0026 · 0028 proposed). No connector OAuth flow. Integration conventions (`*.task.move`) are not specs | M3 · M4 |
 | G8 | A stable helper of the highest quality | A 15-minute gate, about 5,500 tests, red-on-base, scope-check, AI review. Release lines in PR #462 | Signing and updater secrets unset. Windows is unsigned NSIS, no MSI (#383). Four quarantined tests. The caller identity comes from the JS runtime | M1 + always |
 
 ## The survey
@@ -90,10 +90,10 @@ The builder does.
 | --- | --- | --- |
 | Age | 10 days | First commit 2026-10-27, 210 commits, 214 merged PRs |
 | Rust crates | 14 | 67.9k lines including generated. `desk-core` is 29.7k (54 %) with 362 tests. `desk-vm` is an empty shell |
-| TS packages | 5 | runtime 38.9k · ui 8.7k · plugin-sdk 5.6k · bridge 4.3k (+5.1k generated) · create-plugin 2.4k |
-| Plugins | 46 | 20 workbench · 12 system and policy · 5 shell chrome · 4 view · 5 theme · 2 agent (eris, local-agents). About 139k lines of their own |
-| Specs | 10 | bridge (about 80 methods, 24 permissions) · brain · plugin (8 kinds) · item (9 kinds) · view · universal · connector · init · update · wit. All v0 |
-| ADRs | 77 pages | 0001–0088, 11 numbers unused, **12 proposed**. Themes: plugin 21 · core 10 · view 10 · data 10 · agent 8 |
+| TS packages | 5 | runtime 38.9k · ui 8.7k · app-sdk 5.6k · bridge 4.3k (+5.1k generated) · create-app 2.4k |
+| Apps | 46 | 20 workbench · 12 system and policy · 5 shell chrome · 4 view · 5 theme · 2 agent (eris, local-agents). About 139k lines of their own |
+| Specs | 10 | bridge (about 80 methods, 24 permissions) · brain · app (8 kinds) · item (9 kinds) · view · universal · connector · init · update · wit. All v0 |
+| ADRs | 77 pages | 0001–0088, 11 numbers unused, **12 proposed**. Themes: app 21 · core 10 · view 10 · data 10 · agent 8 |
 | Tests | about 5,500 | vitest about 4,350 · cargo about 710 · Playwright about 270 · scripts about 170. Quarantined: 4 |
 | Releases | 0 | No tags, an empty CHANGELOG. Every publish workflow stops because the secrets are unset |
 | Open | 22 issues · 4 PRs | #457 Eris loop · #462 release lines · #463 Eris voice · #465 design systems |
@@ -108,10 +108,10 @@ The builder does.
   sit in a 0600 file nothing reads.
 - **Web runtime.** The compositor, windows, panes, profiles, desktops 1–4, the theme engine and studio,
   make-from-a-sentence, and Eris's body (mesh, soul text, sound rings). The shell chrome (rail, agent bar,
-  bottom edge) is runtime code; the dock, sidebar and toolbar plugins are thin shells with "later" in
+  bottom edge) is runtime code; the dock, sidebar and toolbar apps are thin shells with "later" in
   their READMEs. Layout storage defaults to memory, with `desk.session` doing the real saving. The sample
   views (calendar, notes, tomorrow) are hard-coded.
-- **Plugins.** The file plugins (docs, sheets, slides, reader, images, player, data, archives, web), the
+- **Apps.** The file apps (docs, sheets, slides, reader, images, player, data, archives, web), the
   formats library, git, terminal, docker, database, explorer and calendar are solid. chat, mail, projects,
   today and chat-digest are well-built index clients **with no connector to feed them** (the built-ins
   are the OS calendar and reminders). git (9), terminal (7), calendar, database and docker offer agent
@@ -135,7 +135,7 @@ The builder does.
 | PR #462 (#460) | Release lines, candidates on beta, a staged stable. ADR 0090 | M1's first release ships through it. The number clash is settled at merge |
 | #321 · #322 · #351 | Apply on restart · panic hook · the app not passing files to the core | M1 |
 | #272 · #273 · #383 | Frame watchdog and bridge rate limit · nightly soak and chaos · Windows MSI | The always-on quality track |
-| #287 · #288 · #290 | plugins.lock · export and import · settings lint | M3 (premises of the market and packs) |
+| #287 · #288 · #290 | apps.lock · export and import · settings lint | M3 (premises of the market and packs) |
 | #279 · #430 · #404 · #410 | Undo key · focus · mail · Eris timeline | M1 polish |
 
 ## The roadmap
@@ -148,7 +148,7 @@ order.
 | --- | --- | --- | --- |
 | M1 | Daily | The team opens endue every day, the first stable build arrives through the updater, and Eris answers offline with a local brain | 2026-11 |
 | M2 | Eris remembers | Eris has her own memory, carries on across restarts, hands work to local agents and brings the result back | 2026-12 |
-| M3 | Views you own | Any source becomes the view you want from one sentence; views, packs and design systems come from the market; every edge of the shell is a plugin | 2027-01 |
+| M3 | Views you own | Any source becomes the view you want from one sentence; views, packs and design systems come from the market; every edge of the shell is an app | 2027-01 |
 | M4 | Control center | Every agent (local CLI, endue, MCP, Eris) is in one registry, and one screen shows state, approvals and results | 2027-02 |
 | M5 | Everywhere | Sign in and memory, views and packs follow to another computer. MCP tools run inside a VM | 2027-Q2 |
 
@@ -197,8 +197,8 @@ Work
    A policy that asks "shall I remember this?" before a fact is stored (the ADR 0078 approval frame).
 3. **Context assembled every turn.** The core gathers memory, working context and the open items before
    `brain.turn`. The local brain and endue AI receive the same shape (session metadata in `specs/brain`).
-4. **One Eris.** ADR 0027 goes from proposed to accepted: `plugins/eris` and the shell's Eris merge.
-   Errands (PR #457) move to the plugin side.
+4. **One Eris.** ADR 0027 goes from proposed to accepted: `apps/eris` and the shell's Eris merge.
+   Errands (PR #457) move to the app side.
 5. **Delegating to local agents.** The local-agents commands gain `agent`, so Eris hands work to Claude
    or Codex through `desk-run`, the result comes back as an errand, and the episode is remembered. The
    approval card (ADR 0078 → accepted) stops calls that are hard to undo.
@@ -228,14 +228,14 @@ Work
    (`desk.propose` retargeted at universal views; preview, apply and undo as in ADR 0073). A view is
    YAML, so both produce the same file.
 3. **`specs/market/v0`.** The theme market's `desk-theme-index/1` widens by kind: theme ·
-   design-system · view · pack · plugin. A `plugin.install` bridge method, sha256 and signatures (ADR
-   0005), `plugins.lock` (#287), permission diffs shown before install. The index stays a static file in
+   design-system · view · pack · app. An `app.install` bridge method, sha256 and signatures (ADR
+   0005), `apps.lock` (#287), permission diffs shown before install. The index stays a static file in
    this repository, and a PR is the review.
 4. **Packs.** Say "Jira" and a connector, views and a layout arrive as one data-only kind. The
    connector's core `http` binding and the OAuth flow become specs here. The integration conventions
    (`*.task.move`, `*.chat.send`, `*.mail.send`) move into `specs/connector`.
 5. **Design systems to the end.** ds-lint 286 → 0; the shell chrome (rail, bars, bottom edge) moves into
-   plugins (ADR 0026 · 0028 → accepted) so every edge can be swapped; `provides` role slots (BR-05)
+   apps (ADR 0026 · 0028 → accepted) so every edge can be swapped; `provides` role slots (BR-05)
    choose the palette and settings-UI providers. Export and import (#288) carry a desk as files.
 
 What becomes true, and how it is measured
@@ -278,7 +278,7 @@ G3's sync and G8's depth. Out of scope now, but M2's file layout assumes this st
 - `specs/sync/v0` and `specs/account/v0`: memory, views, packs and settings follow the endue ID. File-level
   3-way, conflicts never overwritten (ADR 0016). Grants, secrets and logs stay on the device (SY-03).
 - MCP tool isolation in `desk-vm`, the OS keychain, Windows signing and an MSI, the 3D compositor, the
-  plugin API v1 freeze (ADR 0004).
+  app API v1 freeze (ADR 0004).
 
 ### Always-on tracks
 
@@ -355,7 +355,7 @@ mindmap
       M3 Views you own
         One view language, universal
         View builder + Eris from a sentence
-        specs market v0 — theme · design-system · view · pack · plugin
+        specs market v0 — theme · design-system · view · pack · app
         Packs — say it, get connector + views + layout
     G6 Control center
       Today — board of 8 · A2A chips · permission log
@@ -368,7 +368,7 @@ mindmap
     G7 Yours
       Today — 6-layer themes · studio · design systems PR 465
       Gap — hard-coded shell chrome · no OAuth
-      M3 — ds-lint 0 · edges as plugins · role slots
+      M3 — ds-lint 0 · edges as apps · role slots
     G8 Quality
       Today — 15-minute gate · 5500 tests
       Gap — secrets unset · weak Windows · 4 quarantined
@@ -382,6 +382,6 @@ mindmap
 
 - [ ] When the facts layer of memory is YAML a person edits, how are Eris's lines told from the person's?
 - [ ] When views merge into universal views, where do item views' `requires` (binding connector instances) go?
-- [ ] When the market takes `plugin` (code) as a kind. Data-only kinds (view, pack, theme, design-system) first?
+- [ ] When the market takes `app` (code) as a kind. Data-only kinds (view, pack, theme, design-system) first?
 - [ ] Retention and size caps when control-center runs are index items
 - [ ] Whether the first stable targets macOS only (before Windows signing)

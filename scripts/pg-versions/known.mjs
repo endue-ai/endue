@@ -1,10 +1,10 @@
 // The matrix's known failures (PG-101): a live file that fails on one major for a reason outside
-// the plugin's tests, written down with that reason so the run stays green and the table says it.
+// the app's tests, written down with that reason so the run stays green and the table says it.
 // Each entry depends on what this machine has: backup-live runs the machine's pg_dump and
 // pg_restore, whose major need not be the server's. Remove an entry when its follow-up lands.
 import { spawnSync } from "node:child_process";
 
-const BACKUP = "plugins/database/tests/backup-live.test.ts";
+const BACKUP = "apps/database/tests/backup-live.test.ts";
 
 /** The major of a PostgreSQL program on the path (`pg_dump (PostgreSQL) 18.1`), 0 when none. */
 export function toolMajor(program) {

@@ -9,7 +9,7 @@
       "type": "object",
       "properties": {
         "id": { "$ref": "#/$defs/ViewId" },
-        "version": { "$ref": "../../plugin/v0/plugin.schema.json#/$defs/Version" },
+        "version": { "$ref": "../../app/v0/app.schema.json#/$defs/Version" },
         "title": { "$ref": "#/$defs/Template" },
         "description": {
           "description": "One sentence about what the view shows.",
@@ -34,7 +34,7 @@
       "additionalProperties": false
     },
     "ViewId": {
-      "description": "Lowercase and dotted like a plugin id: desk.today, example.sprint-board.",
+      "description": "Lowercase and dotted like an app id: desk.today, example.sprint-board.",
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$",
       "maxLength": 128
@@ -57,7 +57,7 @@
         },
         "connector": {
           "description": "Only this connector's instances will do; absent, any connector with the kinds.",
-          "$ref": "../../plugin/v0/plugin.schema.json#/$defs/PluginId"
+          "$ref": "../../app/v0/app.schema.json#/$defs/AppId"
         },
         "title": {
           "description": "What the person is asked for: A calendar.",
@@ -250,7 +250,7 @@
       "description": "A command the component offers on an item. Every action is a command: keys, the palette, Eris and agents run the same one.",
       "type": "object",
       "properties": {
-        "command": { "$ref": "../../plugin/v0/contributes.schema.json#/$defs/CommandId" },
+        "command": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId" },
         "title": {
           "description": "Shown on the button and in the action menu.",
           "type": "string",
@@ -259,7 +259,7 @@
         "args": {
           "description": "Passed to the command. Any JSON value; strings in it are templates over the item ({id})."
         },
-        "key": { "$ref": "../../plugin/v0/contributes.schema.json#/$defs/KeyCombo" }
+        "key": { "$ref": "../../app/v0/contributes.schema.json#/$defs/KeyCombo" }
       },
       "required": ["command"],
       "additionalProperties": false
@@ -269,7 +269,7 @@
       "type": "object",
       "properties": {
         "author": {
-          "description": "person, eris, an agent's name or a plugin id.",
+          "description": "person, eris, an agent's name or an app id.",
           "type": "string",
           "minLength": 1
         },

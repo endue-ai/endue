@@ -130,7 +130,7 @@ fn the_modifiers_wait_with_the_keys_so_a_chord_typed_in_the_wait_stays_one() {
     windows(&mut d);
     d.router.in_use(Some(A));
     d.click(10.0, 10.0);
-    // ⌘B typed while the page has yet to answer: the plugin's own chord, with its ⌘.
+    // ⌘B typed while the page has yet to answer: the app's own chord, with its ⌘.
     assert!(d.key("b", "KeyB", Some("b"), META).is_empty());
     d.feed(Input::Modifiers(NO_MODS));
     d.router.page_focus(PageFocus::Rest);

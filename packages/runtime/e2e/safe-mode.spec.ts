@@ -51,7 +51,7 @@ test("safe mode: a badge with Start normally, and only the desk's own policies r
   );
 });
 
-test("a crash-loop start names the plugins it held off", async ({ page }) => {
+test("a crash-loop start names the apps it held off", async ({ page }) => {
   await open(page, "safe=crash-loop&held=endue.notes,endue.terminal");
   await expect(status(page)).toContainText("The desk started in safe mode");
   await expect(status(page)).toContainText("endue.notes, endue.terminal");
@@ -99,7 +99,7 @@ for (const viewport of [DESK, { width: 1024, height: 500 }]) {
     const [x, y, w, h] = notice as [number, number, number, number];
     expect(x >= 0 && y >= 0 && x + w <= viewport.width && y + h <= viewport.height).toBe(true);
 
-    // The whole explanation, with every plugin it held off, once it is pointed at.
+    // The whole explanation, with every app it held off, once it is pointed at.
     const text = page.locator("footer.desk-status .desk-status-text");
     await text.hover();
     await expect.poll(() => text.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -110,13 +110,13 @@ for (const viewport of [DESK, { width: 1024, height: 500 }]) {
 test("each state file kept broken gets one notice, and Show in file manager reveals it", async ({
   page,
 }) => {
-  await open(page, "broken=store.json,plugins.json");
-  await expect(status(page)).toContainText("plugins.json could not be read");
+  await open(page, "broken=store.json,apps.json");
+  await expect(status(page)).toContainText("apps.json could not be read");
   await action(page, "Show in file manager").click();
   await expect(status(page)).toContainText("store.json could not be read");
   await action(page, "Show in file manager").click();
   await expect(status(page).locator(".desk-status-action")).toHaveCount(0);
-  expect(await reveals(page)).toEqual(["/data/plugins.json.broken", "/data/store.json.broken"]);
+  expect(await reveals(page)).toEqual(["/data/apps.json.broken", "/data/store.json.broken"]);
 });
 
 test("a session that fails to restore starts an empty desk and says so", async ({ page }) => {
@@ -139,8 +139,8 @@ async function failingStart(page: Page, starts: number): Promise<void> {
   await page.waitForFunction(
     ([id, n]) => {
       const store = (window as unknown as { __safe: SafePage }).__safe.store;
-      const failures = store.get("plugins.failures") as Record<string, { starts: number }>;
-      const quarantined = (store.get("plugins.quarantined") ?? []) as unknown[];
+      const failures = store.get("apps.failures") as Record<string, { starts: number }>;
+      const quarantined = (store.get("apps.quarantined") ?? []) as unknown[];
       return failures?.[id]?.starts === n || (n === 3 && quarantined.length === 1);
     },
     [THROWS, starts] as const,
@@ -155,7 +155,7 @@ test("a frame that fails three starts in a row is quarantined, and stays off", a
   await expect(status(page)).toContainText("Throws is off: it failed to start three times");
   await expect(action(page, "Turn on again")).toBeVisible();
   await expect(surface(page, THROWS)).toHaveCount(0);
-  expect(await stored(page, "plugins.quarantined")).toEqual([
+  expect(await stored(page, "apps.quarantined")).toEqual([
     expect.objectContaining({ id: THROWS, version: "0.1.0" }),
   ]);
 
@@ -167,14 +167,14 @@ test("a frame that fails three starts in a row is quarantined, and stays off", a
   await expect(status(page).locator(".desk-status-action")).toHaveCount(0);
 });
 
-test("Turn on again lets the plugin go and mounts it again", async ({ page }) => {
+test("Turn on again lets the app go and mounts it again", async ({ page }) => {
   for (const start of [1, 2, 3]) await failingStart(page, start);
   await action(page, "Turn on again").click();
   await expect(surface(page, THROWS)).toHaveCount(1);
   await page.waitForFunction(
     () =>
       (
-        (window as unknown as { __safe: SafePage }).__safe.store.get("plugins.quarantined") as
+        (window as unknown as { __safe: SafePage }).__safe.store.get("apps.quarantined") as
           | unknown[]
           | undefined
       )?.length === 0,

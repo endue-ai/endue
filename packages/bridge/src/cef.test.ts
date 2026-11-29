@@ -52,10 +52,10 @@ describe("cefAdapter", () => {
     const { native, sent, reply } = fakeNative();
     const adapter = cefAdapter(cefHost(native));
     expect(adapter.name).toBe("cef");
-    const answer = adapter.call({ method: "plugin.list", params: {} } as never, "endue.notes");
+    const answer = adapter.call({ method: "app.list", params: {} } as never, "endue.notes");
     expect(sent[0]).toMatchObject({
       cmd: "bridge_call",
-      args: { request: { method: "plugin.list" }, caller: "endue.notes" },
+      args: { request: { method: "app.list" }, caller: "endue.notes" },
     });
     reply({ id: sent[0]?.id, ok: { ok: true, result: [] } });
     await expect(answer).resolves.toEqual({ ok: true, result: [] });
@@ -97,7 +97,7 @@ describe("cefAdapter", () => {
       },
     });
     // Any other refusal of the shell answers too, as the desk's own failure.
-    const other = adapter.call({ id: 8, method: "plugin.list", params: {} } as never);
+    const other = adapter.call({ id: 8, method: "app.list", params: {} } as never);
     reply({ id: sent[1]?.id, error: "this page may not use the bridge" });
     await expect(other).resolves.toEqual({
       id: 8,

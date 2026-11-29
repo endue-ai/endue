@@ -1,5 +1,5 @@
 // Git reopens the repository it had after a relaunch (#160, finding 10): the surface's state lives
-// only while the desk runs, so a start opens the repository the plugin's store remembers first.
+// only while the desk runs, so a start opens the repository the app's store remembers first.
 // browser.reloadSession() quits the app and launches it again with the same HOME (support/driver.ts).
 // The repository is a fixture made under the spec's HOME, with git's own configuration left out.
 import { execFileSync } from "node:child_process";

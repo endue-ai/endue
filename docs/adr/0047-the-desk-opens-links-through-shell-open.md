@@ -8,16 +8,16 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-Plugin frames are sandboxed with an opaque origin and a CSP that blocks the network (ADR 0041), and
-they cannot open popups, so a link in a plugin goes nowhere: `endue.web` can only show a link's
-address, and `desk.views.open-original` failed "until shell.open is served". The file plugins will
-want the same for links in documents and for "show in Finder" (#189, #196). How does a plugin hand a
+App frames are sandboxed with an opaque origin and a CSP that blocks the network (ADR 0041), and
+they cannot open popups, so a link in an app goes nowhere: `endue.web` can only show a link's
+address, and `desk.views.open-original` failed "until shell.open is served". The file apps will
+want the same for links in documents and for "show in Finder" (#189, #196). How does an app hand a
 link to the system's browser or mail app, or show a file in the file manager, without being able to
 start anything else?
 
 ## Decision Drivers
 
-* Deny by default: a plugin reaches the system only through the core's grant check (ADR 0029)
+* Deny by default: an app reaches the system only through the core's grant check (ADR 0029)
 * A link must never run something: no `file:`, `javascript:`, `data:` or custom schemes, no shell
 * A file is shown, never opened: opening one in its default app can run it (`.command`, `.app`,
   `.exe`)
@@ -27,7 +27,7 @@ start anything else?
 ## Considered Options
 
 * `shell.open`, a bridge method under a new `shell:open` permission, opened by `desk-sys`
-* Tauri's opener plugin, with a capability the plugin frames could reach
+* Tauri's URL opener, with a capability the app frames could reach
 * Let frames open popups (`allow-popups`) and leave links to the webview
 * `proc.spawn` of `open` or `xdg-open` under a `proc:spawn` grant
 
@@ -52,7 +52,7 @@ browser", "Show files in Finder"), and the frames keep no capability of their ow
 ### Consequences
 
 * Good, because one rule set serves every caller: the stub refuses what the core refuses, and the
-  later file plugins only name `shell:open` in their manifests.
+  later file apps only name `shell:open` in their manifests.
 * Good, because a granted `https` link cannot become a `file:` or script URL, and a revealed file is
   never run.
 * Bad, because the core asks by itself for this call only, a second way to reach `perm.prompt`.
@@ -63,7 +63,7 @@ browser", "Show files in Finder"), and the frames keep no capability of their ow
 
 ## More Information
 
-Issue #179; `specs/bridge/v0/README.md` (shell.open), `specs/plugin/v0/README.md` (`shell:open`);
+Issue #179; `specs/bridge/v0/README.md` (shell.open), `specs/app/v0/README.md` (`shell:open`);
 `crates/desk-sys/src/shell.rs`, `crates/desk-core/src/core_shell.rs`,
 `packages/bridge/src/stub-shell.ts`. `docs/ko/desk-structure.md` (the bridge and the permission
 vocabulary) should list `shell.open` and `shell:open`.

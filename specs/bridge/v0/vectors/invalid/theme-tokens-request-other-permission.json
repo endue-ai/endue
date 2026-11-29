@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "plugin:manage is not the scope theme.tokens needs",
+  "description": "app:manage is not the scope theme.tokens needs",
   "instance": {
     "id": 81,
     "method": "theme.tokens",
@@ -15,7 +15,7 @@
         "radiusLg": "12px"
       },
       "scope": {
-        "permission": "plugin:manage"
+        "permission": "app:manage"
       }
     }
   }

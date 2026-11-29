@@ -1,5 +1,5 @@
 //! What the connector tests share: the person's calendars and reminders on a fake Mac, copies of
-//! examples/plugin-hello-connector, files with a given modification time, and short ways to ask.
+//! examples/app-hello-connector, files with a given modification time, and short ways to ask.
 #![allow(dead_code)]
 
 use std::fs;
@@ -85,19 +85,18 @@ pub fn mac() -> FakeCalendar {
         ])
 }
 
-/// A copy of examples/plugin-hello-connector (its manifest and component) under `parent`, its
+/// A copy of examples/app-hello-connector (its manifest and component) under `parent`, its
 /// manifest changed by `edit`.
 pub fn hello_copy(parent: &Path, edit: impl FnOnce(&mut Value)) -> PathBuf {
-    let example =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/plugin-hello-connector");
+    let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/app-hello-connector");
     let dir = parent.join("hello-connector");
     let wasm = "build/wasm32-wasip2/release/hello_connector.wasm";
     fs::create_dir_all(dir.join(wasm).parent().unwrap()).unwrap();
     fs::copy(example.join(wasm), dir.join(wasm)).unwrap();
-    let text = fs::read_to_string(example.join("plugin.json")).unwrap();
+    let text = fs::read_to_string(example.join("app.json")).unwrap();
     let mut manifest: Value = serde_json::from_str(&text).unwrap();
     edit(&mut manifest);
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
     dir
 }
 
@@ -124,8 +123,8 @@ pub fn by_id<'a>(items: &'a [Value], id: &str) -> &'a Value {
 
 /// hello-connector installed from a copy, with `fs:read` on `~/Notes/**` granted when `granted`.
 pub fn hello(desk: &Desk, granted: bool, edit: impl FnOnce(&mut Value)) {
-    let dir = hello_copy(&desk.home.join("plugins"), edit);
-    desk.core.install_plugin(&dir, false);
+    let dir = hello_copy(&desk.home.join("apps"), edit);
+    desk.core.install_app(&dir, false);
     if granted {
         let notes = json!({ "permission": "fs:read", "paths": ["~/Notes/**"] });
         desk.grant(HELLO, notes);

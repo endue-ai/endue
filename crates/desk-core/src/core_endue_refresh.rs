@@ -1,7 +1,7 @@
-//! Listing the endue account's connectors for an endue connector plugin (ADR 0409): one instance
+//! Listing the endue account's connectors for an endue connector app (ADR 0409): one instance
 //! per connector that offers every tool its block names, found by the tool's ending; a connector
 //! that left takes its instance and items, an expired one says to reconnect on endue.ai, a refused
-//! key turns the instances to paused, and a 429 holds every call of the plugin until its wait.
+//! key turns the instances to paused, and a 429 holds every call of the app until its wait.
 
 use std::collections::BTreeMap;
 use std::time::SystemTime;
@@ -24,8 +24,8 @@ impl Core {
         };
         let now = self.clock.now();
         let every = interval(&connector);
-        if let Some(plugin) = self.endue().0.get_mut(id) {
-            plugin.refresh = every.map(|e| now + e);
+        if let Some(app) = self.endue().0.get_mut(id) {
+            app.refresh = every.map(|e| now + e);
         }
         let found = match self.account_offering(&binding) {
             Ok(found) => found,
@@ -38,19 +38,19 @@ impl Core {
         };
         let (added, removed) = {
             let mut endue = self.endue();
-            let plugin = endue.0.entry(id.to_owned()).or_default();
-            let removed: Vec<String> = plugin
+            let app = endue.0.entry(id.to_owned()).or_default();
+            let removed: Vec<String> = app
                 .instances
                 .keys()
                 .filter(|name| !found.contains_key(*name))
                 .cloned()
                 .collect();
             for name in &removed {
-                plugin.instances.remove(name);
+                app.instances.remove(name);
             }
             let mut added = Vec::new();
             for (name, offered) in found {
-                let instance = plugin.instances.entry(name.clone()).or_insert_with(|| {
+                let instance = app.instances.entry(name.clone()).or_insert_with(|| {
                     added.push(name.clone());
                     offered.fresh(now)
                 });
@@ -78,12 +78,12 @@ impl Core {
         }
     }
 
-    /// endue AI asked the desk to wait: nothing of the plugin calls it before then.
+    /// endue AI asked the desk to wait: nothing of the app calls it before then.
     fn endue_wait(&self, id: &str, wait: u64) {
         let until = self.clock.now() + std::time::Duration::from_secs(wait);
-        if let Some(plugin) = self.endue().0.get_mut(id) {
-            plugin.refresh = Some(until);
-            for instance in plugin.instances.values_mut() {
+        if let Some(app) = self.endue().0.get_mut(id) {
+            app.refresh = Some(until);
+            for instance in app.instances.values_mut() {
                 instance.due = instance.due.map(|due| due.max(until));
             }
         }
@@ -234,7 +234,5 @@ impl EndueInstance {
 /// The instance id of an account connector: its id in lowercase, when that is one.
 fn instance_id(connector: &str) -> Option<String> {
     let name = connector.to_ascii_lowercase();
-    desk_plugin_host::check_instance_id(&name)
-        .ok()
-        .map(|()| name)
+    desk_app_host::check_instance_id(&name).ok().map(|()| name)
 }

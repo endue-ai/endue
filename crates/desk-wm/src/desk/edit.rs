@@ -17,7 +17,7 @@ const STEP: f64 = 24.0;
 /// Where a window of view `id` opens by default, in the 1440×900 reference frame. The centre stays
 /// free unless the person moves things.
 pub fn default_placement(id: &str) -> Placement {
-    let (plugin, rect) = if id == "calendar" {
+    let (app, rect) = if id == "calendar" {
         ("endue.calendar", Rect::new(120.0, 240.0, 560.0, 400.0))
     } else if id == "tomorrow" {
         ("endue.eris", Rect::new(1000.0, 220.0, 320.0, 360.0))
@@ -28,8 +28,8 @@ pub fn default_placement(id: &str) -> Placement {
     } else if id.starts_with("local:") {
         ("desk.agents", Rect::new(360.0, 120.0, 820.0, 600.0))
     } else if id.starts_with("endue-agent:") {
-        // An endue agent's or space's card, tall enough for its Studio side, clear of Eris (ADR 0129).
-        ("endue.agent", Rect::new(200.0, 110.0, 440.0, 600.0))
+        // An endue agent's conversation, centred under the band Eris floats over (ADR 0411).
+        ("endue.agent", Rect::new(260.0, 200.0, 920.0, 580.0))
     } else if id.starts_with("endue-space:") {
         ("endue.space", Rect::new(180.0, 100.0, 480.0, 640.0))
     } else if id == "keys" {
@@ -39,7 +39,7 @@ pub fn default_placement(id: &str) -> Placement {
     } else {
         ("endue.files", Rect::new(980.0, 320.0, 320.0, 240.0))
     };
-    Placement::new(id, plugin, rect)
+    Placement::new(id, app, rect)
 }
 
 /// A place no other window takes at exactly the same spot: the next one steps down and right.
@@ -66,7 +66,7 @@ impl Desk {
         self.keep_away();
     }
 
-    /// A plugin window in its slot enters the layout as it is, before an edit (a move, a pin, a
+    /// An app window in its slot enters the layout as it is, before an edit (a move, a pin, a
     /// split): from then on it lives on this desktop (ADR 0040, ADR 0117).
     pub fn ensure_placed(&mut self, id: &str) {
         if self.layout().surfaces.iter().any(|p| p.id == id) {
@@ -190,7 +190,7 @@ impl Desk {
         self.switch_to(next.as_str());
     }
 
-    /// The runtime handed over plugin `id`'s surface (`adopt` in `surface/host.ts`). One handed
+    /// The runtime handed over app `id`'s surface (`adopt` in `surface/host.ts`). One handed
     /// over again keeps its slot, its pan and its area; a new one takes the first slot left free,
     /// the pan of the desktop in front and `area`, the app's free area now, so its slot opens in
     /// sight and inside the app.
@@ -224,11 +224,11 @@ impl Desk {
         self.settle_tab();
     }
 
-    /// A plugin's first window handed over while the window named after it went on with other
+    /// An app's first window handed over while the window named after it went on with other
     /// tabs (its own tab closed, ADR 0270) comes back there as a tab: two windows never share an
-    /// id, and the plugin has no slot while a layout places its window.
+    /// id, and the app has no slot while a layout places its window.
     fn rejoin(&mut self, id: &str) {
-        let view = format!("{}{id}", crate::placed::PLUGIN_VIEW);
+        let view = format!("{}{id}", crate::placed::APP_VIEW);
         for d in self.desktops().to_vec() {
             let layout = self.layout_of(d.id.as_str());
             let Some(p) = layout.surfaces.iter().find(|p| p.id == id) else {
@@ -248,7 +248,7 @@ impl Desk {
         }
     }
 
-    /// The tab in use is the one the window in use shows: a tab arriving with its plugin's
+    /// The tab in use is the one the window in use shows: a tab arriving with its app's
     /// window, or gone with it, changes which that is.
     fn settle_tab(&mut self) {
         let Some(id) = self.focused.clone() else {
@@ -260,7 +260,7 @@ impl Desk {
         }
     }
 
-    /// The runtime let plugin `id`'s surface go (it unmounted): its slot is free again, and a
+    /// The runtime let app `id`'s surface go (it unmounted): its slot is free again, and a
     /// window that shows only it is not drawn until it comes back.
     pub fn release(&mut self, id: &str) {
         self.adopted.retain(|a| a.id != id);

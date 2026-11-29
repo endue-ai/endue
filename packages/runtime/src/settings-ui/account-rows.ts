@@ -304,7 +304,7 @@ function notificationRow(
   row: Row,
 ): HTMLElement {
   const { label, hint } = kindText(language, notification.kind);
-  // A checkbox, as the declared plugin settings draw a switch (desk-check).
+  // A checkbox, as the declared app settings draw a switch (desk-check).
   const box = h("input", {
     type: "checkbox",
     class: "desk-check",

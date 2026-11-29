@@ -1,6 +1,6 @@
 /**
  * The keymap (desk.keys, like global-map): every contributed binding, resolved by precedence
- * (personal > plugin > core default; within a layer the later one of a key wins) and `"command": ""`
+ * (personal > app > core default; within a layer the later one of a key wins) and `"command": ""`
  * taking a key away. A key is a sequence of chords (ADR 0118); a conflict between two bindings is
  * kept and reported, never dropped silently. Keys run commands; a key whose command is off now does
  * nothing and passes on, and one whose command fails says why (gesture.ts).

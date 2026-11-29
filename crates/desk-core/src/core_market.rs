@@ -1,7 +1,7 @@
 //! The theme market (ADR 0060, docs/ko/theme-requirements.md TC-05). theme.market.list reads the
-//! indexes `desk.theme.markets` lists (specs/plugin `ThemeIndex`) and merges them by id, the first
+//! indexes `desk.theme.markets` lists (specs/app `ThemeIndex`) and merges them by id, the first
 //! market winning; theme.market.fetch downloads a bundle to preview it, checked against its sha256
-//! and as a theme plugin in a temporary folder that goes again. Installing is theme.import by url:
+//! and as a theme app in a temporary folder that goes again. Installing is theme.import by url:
 //! beside a `market.` theme the core keeps where it came from (`.market/<id>.json` in the user themes
 //! folder) with a hash of its folder as it landed, so an update replaces it only while the person has
 //! not changed it. Every download is https, to its URL's host only, through desk-sys `net`. A preview
@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use desk_bridge::{
-    BridgeError, ErrorCode, PluginKind, PluginManifest, ThemeBundle, ThemeIndex, ThemeIndexKind,
+    AppKind, AppManifest, BridgeError, ErrorCode, ThemeBundle, ThemeIndex, ThemeIndexKind,
     ThemeMarketFetchParams, ThemeMarketFetchResult, ThemeMarketListParams, ThemeMarketListResult,
     ThemeMarketProblem, ThemeMarketState, ThemeMarketTheme,
 };
@@ -22,12 +22,12 @@ use desk_update::verify::sha256_hex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::apps::{Landing, land_folder};
 use crate::core_themes::{decode, invalid, parse, too_big};
 use crate::handler::{Answer, Core, error, io_error, json as answer};
 use crate::manifest::schema_registry;
-use crate::plugins::{Landing, land_folder};
 
-const INDEX: &str = "https://endue.ai/specs/plugin/v0/theme-index.schema.json#/$defs/ThemeIndex";
+const INDEX: &str = "https://endue.ai/specs/app/v0/theme-index.schema.json#/$defs/ThemeIndex";
 /// Where a market theme's record lives in the user themes folder: hidden, so never a theme.
 const RECORDS: &str = ".market";
 
@@ -82,7 +82,7 @@ impl Core {
         self.check_theme(caller, params.scope)?;
         let bundle = self.market_bundle(&params.url, Some(&params.sha256), None)?;
         let manifest = &bundle.manifest;
-        if !crate::plugins::is_look(manifest.kind) {
+        if !crate::apps::is_look(manifest.kind) {
             return Err(invalid(format!(
                 "{} is not a theme or design system",
                 manifest.id
@@ -107,7 +107,7 @@ impl Core {
     /// a theme from a file or outside `market.`.
     pub(crate) fn market_guard(
         &self,
-        manifest: &PluginManifest,
+        manifest: &AppManifest,
         url: Option<String>,
         sha256: Option<&str>,
         market: Option<String>,
@@ -141,7 +141,7 @@ impl Core {
         let (Some(path), Some(folder)) = (self.record_path(id), self.user_theme_dir(id)) else {
             return;
         };
-        record.folder = folder_hash(&folder);
+        record.folder = folder_hash(&folder, None);
         let text = serde_json::to_vec_pretty(&record).unwrap_or_default();
         let _ = fs::create_dir_all(path.parent().unwrap_or(&path));
         let _ = fs::write(&path, text);
@@ -170,7 +170,7 @@ impl Core {
             let why = format!("the bundle at {url} is {id}, not {listed} as its market lists it");
             return Err(invalid(why));
         }
-        let design = bundle.manifest.kind == PluginKind::DesignSystem;
+        let design = bundle.manifest.kind == AppKind::DesignSystem;
         if design != (kind == Some(ThemeIndexKind::DesignSystem)) {
             let why = format!("the bundle at {url} is not of the kind its market lists");
             return Err(invalid(why));
@@ -273,8 +273,8 @@ impl Core {
         id: &str,
         sha256: &str,
     ) -> (ThemeMarketState, Option<String>) {
-        let plugin = self.plugins().into_iter().find(|p| p.id == id);
-        let Some(version) = plugin.and_then(|p| p.manifest).map(|m| m.version) else {
+        let app = self.apps().into_iter().find(|p| p.id == id);
+        let Some(version) = app.and_then(|p| p.manifest).map(|m| m.version) else {
             return (ThemeMarketState::Available, None);
         };
         let state = match self.unchanged(id) {
@@ -291,7 +291,7 @@ impl Core {
         let folder = self.user_theme_dir(id)?;
         let text = fs::read(self.record_path(id)?).ok()?;
         let record: Record = serde_json::from_slice(&text).ok()?;
-        (record.folder == folder_hash(&folder)).then_some(record)
+        (record.folder == folder_hash(&folder, None)).then_some(record)
     }
 
     fn record_path(&self, id: &str) -> Option<PathBuf> {
@@ -336,14 +336,15 @@ pub(crate) fn resolve(index: &str, url: &str) -> String {
 
 /// One hash of every file in a folder, by relative path and bytes: how the core tells a market theme
 /// the person changed from one as it landed.
-fn folder_hash(dir: &Path) -> String {
+pub(crate) fn folder_hash(dir: &Path, skip: Option<&Path>) -> String {
     let (mut folders, mut files) = (vec![dir.to_path_buf()], Vec::new());
     while let Some(folder) = folders.pop() {
         for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
             let path = entry.path();
             match entry.file_type() {
                 Ok(kind) if kind.is_dir() => folders.push(path),
-                Ok(_) => files.push(path),
+                Ok(_) if skip != Some(path.as_path()) => files.push(path),
+                Ok(_) => {}
                 Err(_) => {}
             }
         }

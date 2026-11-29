@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // A window's title bar (#298, ADR 0255): 36 high, and three tools at its end: the window menu, Pop
-// out where the window shows one plugin, and Close. The rest of what the bar's tools did are rows of
+// out where the window shows one app, and Close. The rest of what the bar's tools did are rows of
 // the window menu (`desktops/window-menu.test.ts`). Each tool's hover title is its name and key; a
 // pinned or a floating window says so with a mark, not a button. On the bar `title-bar.ts` builds,
 // over desk-wm as WebAssembly.
@@ -23,7 +23,7 @@ const epoch = Date.parse("2026-11-21T09:00:00.000Z");
 
 const at = (id: string, x: number, more: Partial<SurfacePlacement> = {}): SurfacePlacement => ({
   id,
-  plugin: `endue.${id}`,
+  app: `endue.${id}`,
   x,
   y: 200,
   w: 400,
@@ -33,7 +33,7 @@ const at = (id: string, x: number, more: Partial<SurfacePlacement> = {}): Surfac
 });
 const place = (placement: SurfacePlacement): Edit => ({ op: "place", desktop: "1", placement });
 
-/** A desk with a window of one plugin (Mail), one of two tabs, and one of the desk's own views. */
+/** A desk with a window of one app (Mail), one of two tabs, and one of the desk's own views. */
 async function desk() {
   const store = new Store({ ...sampleState("en", epoch), drawer: [] });
   const wm = testWindowManager();
@@ -59,9 +59,9 @@ async function desk() {
     b: { kind: "view" as const, id: "p2", view: "calendar" },
   };
   await wm.edit([
-    place(at("endue.mail", 300, { plugin: "endue.mail" })),
+    place(at("endue.mail", 300, { app: "endue.mail" })),
     place(at("window-1", 800, { panes: split })),
-    place(at("window-2", 700, { plugin: "endue.window", tabs: [{ id: "p1", view: "notes" }] })),
+    place(at("window-2", 700, { app: "endue.window", tabs: [{ id: "p1", view: "notes" }] })),
   ]);
   const placed = (id: string) => {
     const p = windowsOf(store.get()).find((w) => w.id === id);

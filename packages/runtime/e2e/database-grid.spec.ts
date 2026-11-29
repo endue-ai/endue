@@ -1,10 +1,10 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// The result grid of endue.database (plugins/database, #469) on the browser stub with the scripted
-// sqlite3 over the fixture tables (plugins/database/tests/fixtures.ts: staff with id, name, note and
+// The result grid of endue.database (apps/database, #469) on the browser stub with the scripted
+// sqlite3 over the fixture tables (apps/database/tests/fixtures.ts: staff with id, name, note and
 // team): columns hidden, moved, pinned and resized by key and by the pointer, a quick filter and a
 // sort by two columns in a console's result and on the server in a table view, find with Mod+F, and
-// a table view's columns again after the plugin's page loads again.
+// a table view's columns again after the app's page loads again.
 const SURFACE = '[data-surface="endue.database"]';
 const SIZE = { width: 898, height: 558 };
 
@@ -25,9 +25,9 @@ async function frameOf(page: Page) {
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   return frameOf(page);
 }
@@ -197,7 +197,7 @@ test("find in the result with Mod+F: next, previous and the count", async ({ pag
   await expect(frame.locator(".grid-find")).toBeHidden();
 });
 
-test("a table view's columns come back after the plugin's page loads again", async ({ page }) => {
+test("a table view's columns come back after the app's page loads again", async ({ page }) => {
   let frame = await open(page);
   await staff(page, frame);
   await cell(frame, "first").click();

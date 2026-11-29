@@ -54,9 +54,9 @@ web's own page with nothing copied, and it needs nothing of the web that the web
   "Studio page" at its foot, on both faces; a space's keeps "Open in endue.ai". Each shows its
   page in a desk window.
 * **Showing one** (`system/endue-web.ts`, `showOnDesk`): the desk opens the Browser
-  (`desk.plugins.open`, `endue.browser`) and sends it to the page (`endue.browser.go`), asking
+  (`desk.apps.open`, `endue.browser`) and sends it to the page (`endue.browser.go`), asking
   again for up to three seconds while its window loads. Where there is no Browser (a host without
-  it, the plugin disabled) or it never hears, the page opens in the system browser, as it did.
+  it, the app disabled) or it never hears, the page opens in the system browser, as it did.
 * **Signing in**: the web view is a browser of its own and keeps its cookies to itself (ADR 0216).
   The desk's endue ID session is the core's and is not handed to it, so the person signs in to
   endue.ai in that window once.

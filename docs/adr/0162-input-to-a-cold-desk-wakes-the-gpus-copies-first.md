@@ -98,6 +98,6 @@ the press, while the page handles it, at the cost of a copy of a few pixels.
 ## More Information
 
 Issue #133 (epic #32 §8), found by #129. Amends ADR 0159 (its last consequence explained). Code:
-`apps/desk/shell/src/web_host/{copy_wake,frames,clock,input}.rs`, `probe/idle_input.rs`. Tests:
+`desktop/desk/shell/src/web_host/{copy_wake,frames,clock,input}.rs`, `probe/idle_input.rs`. Tests:
 `web_host/frames_tests.rs`, `tests/budgets.rs` through `just perf-compositor` (`inputFromRest`),
 `e2e/perf/lib/compositor.test.ts`. No section of `docs/ko/desk-structure.md` changes.

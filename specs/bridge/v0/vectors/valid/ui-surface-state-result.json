@@ -1,6 +1,6 @@
 {
   "target": "UiSurfaceStateResult",
-  "description": "a plugin keeps what is open, the note on screen, its caret and its scroll",
+  "description": "an app keeps what is open, the note on screen, its caret and its scroll",
   "instance": {
     "state": {
       "notes": [{ "buffer": "file:~/Notes/a.md", "path": "~/Notes/a.md", "modified": false }],

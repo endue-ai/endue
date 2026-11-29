@@ -1,7 +1,7 @@
 # scripts
 
 Scripts that `justfile` recipes call (codegen, sign, release). Run them through `just`, not directly.
-`justfile.test.mjs` dry-runs `just dev`: it must load the `DESK_DEV_PLUGINS` folder, else plugin-hello-ui.
+`justfile.test.mjs` dry-runs `just dev`: it must load the `DESK_DEV_APPS` folder, else app-hello-ui.
 
 `docs-i18n.mjs` checks that each user-facing document has its ja, zh, fr, de and ko translations under
 `docs/i18n/<lang>/`, linked both ways; its test runs with the other script tests in `just test-unit`.
@@ -13,10 +13,10 @@ runner did not start, and an agent's headed, UI or debug run. `doctor.mjs` (`jus
 macOS has ended; `agent-hook.mjs` is the Claude Code hook in `.claude/settings.json` that blocks
 direct Playwright commands. Their tests run in `just test-unit`.
 
-`vendor-xterm.mjs` (`just vendor-terminal`) copies the terminal plugin's emulator, xterm.js and its
-addons, from the pinned npm packages into `plugins/terminal/ui/vendor/` (ADR 0037); its test fails
+`vendor-xterm.mjs` (`just vendor-terminal`) copies the terminal app's emulator, xterm.js and its
+addons, from the pinned npm packages into `apps/terminal/ui/vendor/` (ADR 0037); its test fails
 `just test-unit` when the committed copy differs. `vendor-novnc.mjs` (`just vendor-novnc`) does the same
-for the Screen Sharing plugin's VNC client, noVNC, into `plugins/screens/ui/vendor/novnc/` (ADR 0133).
+for the Screen Sharing app's VNC client, noVNC, into `apps/screens/ui/vendor/novnc/` (ADR 0133).
 
 `lanes.mjs` decides which Task issues may run in parallel (`just lanes`, `just task-start`), and
 `worktree.sh` gives each task its own worktree (ADR 0015). `sync-rulesets.sh` applies
@@ -34,19 +34,19 @@ sizes, radii or durations outside `theme: content` marks, as a ratchet over
 `ui-lint-baseline/<target>.json` (`docs/design-system.md`, ADR 0056). Its test runs in `just test-unit`.
 
 `theme-textures.mjs` draws the raster tiles the built-in showcase themes lay behind the desk: a paper tile
-for `plugins/theme-paper` and scanlines for `plugins/theme-amber`, one per scheme, from a seeded
+for `apps/theme-paper` and scanlines for `apps/theme-amber`, one per scheme, from a seeded
 generator and `node:zlib` only (no downloads). Run `node scripts/theme-textures.mjs` after changing it and
 commit the PNGs; its test, in `just test-unit`, checks that it draws the same bytes twice, writes valid
 PNGs and that the committed tiles hold the pixels it draws.
 
-`app-icons.swift` (`just app-icons`, macOS only) renders the desk's app icons in `apps/desk/shell/icons/`
+`app-icons.swift` (`just app-icons`, macOS only) renders the desk's app icons in `desktop/desk/shell/icons/`
 from the brand's `brand/endue/app-icon.svg`: the tile as it is with continuous corners, edge to edge for the
 PNGs and `icon.ico`, on Apple's 824-in-1024 grid for `icon.icns`. Run it after the brand's icon changes.
 
 `theme-market.mjs` (`just check`, ADR 0060) checks `market/themes`: an index with unique ids, each bundle
-beside it with its sha256, size and licence and a valid theme plugin. Its test runs in `just test-unit`.
+beside it with its sha256, size and licence and a valid theme app. Its test runs in `just test-unit`.
 
-`pg-versions.mjs` (`just test-pg-versions`, ADR 0351) runs the database plugin's live tests against
+`pg-versions.mjs` (`just test-pg-versions`, ADR 0351) runs the database app's live tests against
 PostgreSQL 15 to 19, each in a throwaway container (`pg-versions/server.mjs`) on a port Docker picks:
 as the superuser, as a role that is not one with its own `search_path`, and over TLS with a client
 certificate made for the run (`pg-versions/certs.mjs`). Its unit test runs in `just test-unit`.

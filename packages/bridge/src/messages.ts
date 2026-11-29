@@ -1,5 +1,5 @@
-// The one lookup for message catalogs (specs/plugin/v0/messages.schema.json, ADR 0250): the desk's
-// runtime and every plugin, through the SDK, read their words with it.
+// The one lookup for message catalogs (specs/app/v0/messages.schema.json, ADR 0250): the desk's
+// runtime and every app, through the SDK, read their words with it.
 import type { Message, MessageCatalog } from "./generated";
 
 /** The languages the desk speaks. English comes first: it is the fallback. */

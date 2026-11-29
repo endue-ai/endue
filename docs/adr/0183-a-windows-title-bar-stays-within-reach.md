@@ -77,7 +77,7 @@ still lie mostly outside the app) and only refuses the places the pointer cannot
 ## More Information
 
 Issue #159 (findings 4, 7, 10, 11, 13, 19). `crates/desk-wm/src/reach.rs`, `pane_min.rs`,
-`interact/{pointer,ops,cursor,gesture}.rs`; `apps/desk/shell/src/compositor_window/{hosted,cursor,wm}.rs`;
+`interact/{pointer,ops,cursor,gesture}.rs`; `desktop/desk/shell/src/compositor_window/{hosted,cursor,wm}.rs`;
 `packages/runtime/src/shell/drag.ts`. Tests: `crates/desk-wm/tests/interactions/{reach,cursor,panes}.rs`,
 `tests/panes.rs`, `packages/runtime/src/shell/drag.test.ts`; app e2e `e2e/specs/windows-reach.spec.ts`,
 `windows-snap.spec.ts`. `docs/architecture.md` does not describe window modes, so it does not change.

@@ -1,6 +1,6 @@
 // The CEF desk's cargo-packager config per OS (#46): the helper apps CEF needs on macOS, CEF's files
 // beside the executable on Windows and Linux, nothing that would make cargo-packager sign, the
-// bundle layout scripts/release-collect.mjs reads, and the built-in plugins every package carries (#47).
+// bundle layout scripts/release-collect.mjs reads, and the built-in apps every package carries (#47).
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
@@ -19,18 +19,18 @@ import { describe, it } from "node:test";
 import { readPin } from "./cef-fetch.mjs";
 import "./cef-package/macos-install.test.mjs";
 import {
+  appFiles,
   bundleFolder,
   helperApps,
   helperPlist,
   numericVersion,
   packagerConfig,
-  pluginFiles,
 } from "./cef-package/config.mjs";
 import { nsisIdentity, wixIdentity } from "./cef-package/windows.mjs";
-import { archiveMacApp, pickFormats, stagePlugins } from "./cef-package.mjs";
+import { archiveMacApp, pickFormats, stageApps } from "./cef-package.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
-const PACKAGER = join(ROOT, "apps/desk/shell/packager");
+const PACKAGER = join(ROOT, "desktop/desk/shell/packager");
 const base = JSON.parse(readFileSync(join(PACKAGER, "packager.json"), "utf8"));
 const pin = readPin();
 const paths = { binaries: "/b", out: "/o/raw", stage: "/o/stage", cef: "/cef", dist: "/dist" };
@@ -49,7 +49,7 @@ describe("cef-package", () => {
       "/o/stage/helpers/endue-desk Helper.app",
       "/o/stage/helpers/endue-desk Helper (Alerts).app",
       "/o/stage/helpers/endue-desk Helper (GPU).app",
-      "/o/stage/helpers/endue-desk Helper (Plugin).app",
+      "/o/stage/helpers/endue-desk Helper (App).app",
       "/o/stage/helpers/endue-desk Helper (Renderer).app",
     ]);
     const ids = helperApps("ai.endue.desktop").map((h) => h.identifier);
@@ -265,35 +265,35 @@ with tarfile.open(sys.argv[1]) as archive:
     );
   });
 
-  it("carries the built-in plugins beside the shell on every OS, without their tests (#47)", () => {
+  it("carries the built-in apps beside the shell on every OS, without their tests (#47)", () => {
     for (const target of [
       "aarch64-apple-darwin",
       "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu",
     ]) {
-      assert.equal(targets(render(target)).plugins, "/o/stage/plugins", target);
+      assert.equal(targets(render(target)).apps, "/o/stage/apps", target);
     }
-    const picked = pluginFiles([
-      "plugins/README.md",
-      "plugins/dock/plugin.json",
-      "plugins/dock/ui/main.js",
-      "plugins/dock/tests/dock.test.ts",
-      "plugins/draft/ui/main.js",
+    const picked = appFiles([
+      "apps/README.md",
+      "apps/dock/app.json",
+      "apps/dock/ui/main.js",
+      "apps/dock/tests/dock.test.ts",
+      "apps/draft/ui/main.js",
     ]);
-    assert.deepEqual(picked, ["plugins/dock/plugin.json", "plugins/dock/ui/main.js"]);
+    assert.deepEqual(picked, ["apps/dock/app.json", "apps/dock/ui/main.js"]);
   });
 
-  it("stages the repository's built-in plugins: the palette, the explorer and Eris among them", () => {
-    const stage = mkdtempSync(join(tmpdir(), "cef-plugins-"));
+  it("stages the repository's built-in apps: the palette, the explorer and Eris among them", () => {
+    const stage = mkdtempSync(join(tmpdir(), "cef-apps-"));
     try {
-      assert.ok(stagePlugins(stage) > 100);
+      assert.ok(stageApps(stage) > 100);
       for (const id of ["palette", "explorer", "eris"]) {
-        assert.ok(existsSync(join(stage, "plugins", id, "plugin.json")), id);
+        assert.ok(existsSync(join(stage, "apps", id, "app.json")), id);
       }
-      assert.equal(existsSync(join(stage, "plugins/palette/tests")), false, "no tests ship");
+      assert.equal(existsSync(join(stage, "apps/palette/tests")), false, "no tests ship");
       // The dock is the tests' fixture now, not the desk's (#276): it never ships.
-      assert.equal(existsSync(join(stage, "plugins/dock")), false, "no dock ships");
-      assert.equal(existsSync(join(stage, "plugins/terminal/node_modules")), false);
+      assert.equal(existsSync(join(stage, "apps/dock")), false, "no dock ships");
+      assert.equal(existsSync(join(stage, "apps/terminal/node_modules")), false);
     } finally {
       rmSync(stage, { recursive: true, force: true });
     }

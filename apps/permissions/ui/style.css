@@ -1,0 +1,208 @@
+/* Every colour, font, size, radius and duration is a token: /_desk/tokens.css, then the desk's theme. */
+/* The page is an overlay over the whole desk: a scrim, and one panel in the middle of it, whole at
+   every size. A panel's body scrolls; its buttons stay in view. */
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  color: var(--desk-text);
+  font: calc(var(--desk-text-sm) - 1px) / 1.6 var(--desk-font-sans);
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--desk-scrim);
+}
+
+.panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 16px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-lg);
+  background: var(--desk-background);
+  box-shadow: var(--desk-shadow-lg);
+}
+
+.panel > * {
+  flex: none;
+}
+
+.panel > .panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+#approval {
+  width: min(560px, calc(100vw - 32px));
+}
+
+.sheet {
+  width: min(560px, calc(100vw - 32px));
+  height: min(640px, calc(100vh - 32px));
+}
+
+.sheet-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: calc(var(--desk-text-sm) + 1px);
+}
+
+h2,
+h3 {
+  margin: 12px 0 4px;
+  font-size: calc(var(--desk-text-sm) - 1px);
+}
+
+/* Agents (agent:<id>) under their own heading, after the apps and the desk. */
+#agents-title {
+  margin-top: 20px;
+  color: var(--desk-text-muted);
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--desk-border);
+}
+
+p {
+  margin: 0;
+}
+
+.kind,
+.duration,
+#grants-summary,
+#prompt-waiting,
+#approval-waiting {
+  color: var(--desk-text-muted);
+  font-weight: normal;
+}
+
+code {
+  font: var(--desk-text-xs) / 1.6 var(--desk-font-mono);
+}
+
+.warning {
+  margin: 4px 0;
+  padding-left: 8px;
+  border-left: 2px solid var(--desk-primary);
+}
+
+button {
+  margin-top: 4px;
+  padding: 2px 10px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-background);
+  color: var(--desk-text);
+  font: inherit;
+}
+
+.sheet-head button {
+  margin-top: 0;
+}
+
+button:focus-visible,
+[tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--desk-ring);
+  outline-offset: 2px;
+}
+
+#prompt-body > *,
+#approval-body > * {
+  margin: 6px 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+
+/* What an answer did, under the panel, while the overlay is up. */
+#status {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  max-width: calc(100vw - 32px);
+  padding: 4px 12px;
+  transform: translateX(-50%);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-card);
+  color: var(--desk-text-muted);
+}
+
+#status:empty {
+  display: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Match the shell's action feedback inside the isolated app frame. */
+button:not(:disabled),
+select:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+}
+
+/* The approval card's preview (ADR 0078) scrolls in the card's body. */
+.preview {
+  max-height: 40vh;
+  overflow: auto;
+  padding: 6px 8px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md, 6px);
+  background: var(--desk-card);
+  font: inherit;
+  white-space: pre;
+}
+
+.preview .line {
+  font: var(--desk-text-xs, 12px) / 1.5 var(--desk-font-mono, ui-monospace, monospace);
+}
+
+.preview .added {
+  color: var(--desk-success-text, var(--desk-accent));
+}
+
+.preview .removed {
+  color: var(--desk-danger-text, var(--desk-text-muted));
+}
+
+.preview .hunk,
+.preview .file {
+  color: var(--desk-text-muted);
+}

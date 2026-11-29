@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "the agents plugin lists the person's endue agents",
+  "description": "the agents app lists the person's endue agents",
   "instance": {
     "id": 1,
     "method": "studio.agents.list",

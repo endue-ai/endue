@@ -9,7 +9,7 @@ import { cycleOf, elsewhere, followed, TalkAddressBook } from "./talk-address";
 const win = (id: string, view?: string): SurfacePlacement =>
   ({
     id,
-    plugin: id,
+    app: id,
     x: 0,
     y: 0,
     w: 400,

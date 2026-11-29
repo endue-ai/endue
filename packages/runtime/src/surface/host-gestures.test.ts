@@ -12,7 +12,7 @@ import { hostGestures } from "./host-gestures";
 
 const placement: SurfacePlacement = {
   id: "window-1",
-  plugin: "endue.window",
+  app: "endue.window",
   x: 480,
   y: 240,
   w: 480,

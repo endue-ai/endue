@@ -1,13 +1,13 @@
 /// <reference types="vite/client" />
-// Test page: the runtime with the built-in desk.* policy plugins (their real plugin.json files) and
-// test UI plugins (one of them autoload), on the browser bridge stub. Never shipped.
+// Test page: the runtime with the built-in desk.* policy apps (their real app.json files) and
+// test UI apps (one of them autoload), on the browser bridge stub. Never shipped.
 //   ?init={"desk.theme.scheme":"light"}  init.yaml settings    ?off=desk.keys,desk.theme  disabled
 //   ?platform=mac                        the keymap's platform  ?profile=focus             start profile
 //   ?rules=[{"match":{...},"area":...}]  display rules test.echo contributes
 //   ?store={"session":{...}}             what the core's store holds for the runtime at start
 //   ?initProblem=why                     init.get reports init.yaml as not in force
 //   ?account=1 | ?account=signedout      account.* from the sample endue account, or signed out
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import "../../src/desk.css";
 import { accountStub } from "../../src/bridge/account-stub";
 import { browserCore, memoryStore } from "../../src/bridge/core";
@@ -15,11 +15,11 @@ import { createRuntime, ManualClock } from "../../src/index";
 
 const params = new URLSearchParams(location.search);
 const off = new Set((params.get("off") ?? "").split(",").filter(Boolean));
-const manifests = import.meta.glob<PluginManifest>("../../../../plugins/*/plugin.json", {
+const manifests = import.meta.glob<AppManifest>("../../../../apps/*/app.json", {
   eager: true,
   import: "default",
 });
-const echo: PluginManifest = {
+const echo: AppManifest = {
   id: "test.echo",
   version: "0.1.0",
   kind: "ui",
@@ -35,10 +35,10 @@ const echo: PluginManifest = {
     // A setting the page shows as settings.get and settings.changed tell it (#570).
     settings: { "test.echo.loud": { kind: "boolean", default: false, description: "Say it loud" } },
     display: JSON.parse(params.get("rules") ?? "[]"),
-    files: [{ pattern: "*.txt", plugin: "test.echo" }],
+    files: [{ pattern: "*.txt", app: "test.echo" }],
   },
 };
-const counter: PluginManifest = {
+const counter: AppManifest = {
   id: "test.counter",
   version: "0.1.0",
   kind: "ui",
@@ -46,17 +46,17 @@ const counter: PluginManifest = {
   surfaces: [{ id: "main", title: "Counter", placement: "center" }],
 };
 // An autoload opener (ADR 0046): off at start, on for a *.lazy file, off again after its last one.
-const lazy: PluginManifest = {
+const lazy: AppManifest = {
   id: "test.lazy",
   version: "0.1.0",
   kind: "ui",
   entry: "ui/index.html",
   autoload: true,
   surfaces: [{ id: "main", title: "Lazy", placement: "center" }],
-  contributes: { files: [{ pattern: "*.lazy", plugin: "test.lazy" }] },
+  contributes: { files: [{ pattern: "*.lazy", app: "test.lazy" }] },
 };
 let notices = 0;
-// The core's store (per caller) and the files plugins wrote, kept in memory for the tests.
+// The core's store (per caller) and the files apps wrote, kept in memory for the tests.
 const store: Record<string, unknown> = JSON.parse(params.get("store") ?? "{}");
 const written: Array<{ path: string; content: string }> = [];
 const clock = new ManualClock();
@@ -66,7 +66,7 @@ const account = params.has("account")
   : undefined;
 const { client, stub, folder } = browserCore({
   // The bare desk: every desk.* policy but the shell's own (views.html has the view engine and the
-  // view plugins).
+  // view apps).
   manifests: params.has("core")
     ? []
     : [
@@ -77,6 +77,9 @@ const { client, stub, folder } = browserCore({
             m.id !== "desk.views" &&
             m.kind !== "view" &&
             m.kind !== "pack",
+        ),
+        ...Object.values(manifests).filter(
+          (m) => params.has("astronomy") && m.id === "endue.astronomy",
         ),
         echo,
         counter,
@@ -122,7 +125,7 @@ const runtime = createRuntime({
   // The OS's language as this page names it (desk.language's `system`, ADR 0250): Korean, as the
   // specs read the desk, unless ?lang=en; never the headless browser's own en-US.
   language: params.get("lang") === "en" ? "en" : "ko",
-  plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+  apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 
 window.__desk = { clock, runtime, stub, commands: [] };

@@ -1,10 +1,10 @@
 /**
- * The core for the browser stub, so the runtime and plugins can be tested without it: the command
+ * The core for the browser stub, so the runtime and apps can be tested without it: the command
  * registry (cmd.*, ADR 0017), grants and prompts (perm.*), settings, the log, subscriptions (events.*)
  * and surfaces (ui.surface.*), per caller, with the core's rules (specs/bridge/v0/README.md), plus the
  * items, connectors, views and catalog of stub-data.ts, shell.open of stub-shell.ts, cmd.recent and
- * plugin.stats of stub-recent.ts, cmd.list and cmd.tools of stub-tools.ts, every fs.* of stub-fs.ts
- * given files and the db.* of stub-db.ts given a scripted server. A plugin caller's scoped call needs
+ * app.stats of stub-recent.ts, cmd.list and cmd.tools of stub-tools.ts, every fs.* of stub-fs.ts
+ * given files and the db.* of stub-db.ts given a scripted server. An app caller's scoped call needs
  * a covering grant; the runtime (`desk`) is trusted; cmd.list and cmd.invoke check none.
  */
 import { StubError, type StubHandlers } from "./adapters";
@@ -89,7 +89,7 @@ export interface StubCommands {
   handlers: Required<Pick<StubHandlers, Served>> & Pick<StubHandlers, FsServed>;
   /** The caller providing a command, or undefined. */
   providerOf(id: string): string | undefined;
-  /** The plugin callers the core would deliver an event to (never the runtime: it hears all). */
+  /** The app callers the core would deliver an event to (never the runtime: it hears all). */
   audience(event: BridgeEvent): string[];
   /** A caller stopped: its commands go, what waits on it is cancelled, its surfaces close, its
    * subscriptions, prompts and database sessions end. Its grants stay. */
@@ -99,7 +99,7 @@ export interface StubCommands {
   upsert(item: Item): void;
   /** Take an item out of the index (false when it was not there); fires data.changed. */
   remove(source: ItemSource, id: string): boolean;
-  /** Counts each call the stub answered, for plugin.stats: browserStub's observer. */
+  /** Counts each call the stub answered, for app.stats: browserStub's observer. */
   observe(caller: string | undefined, ok: boolean): void;
 }
 
@@ -164,7 +164,7 @@ export function stubCommands(
       if (caller === gone.caller && !holds(caller, { permission: "events:subscribe", names }))
         subscriptions.delete(id);
   };
-  /** A plugin caller's scoped call goes through when a grant covers the scope and the scope covers
+  /** An app caller's scoped call goes through when a grant covers the scope and the scope covers
    * what the call touches (`fits`); a `once` grant is used up. */
   const check = (caller: string | undefined, scope: Permission, fits = true) => {
     if (me(caller) === "desk") return;
@@ -261,8 +261,8 @@ export function stubCommands(
     else if (event.event === "perm.changed")
       to.push(owners.get(event.data.grantId), ...subscribers("perm.changed"));
     else if (event.event === "perm.prompt") to.push(...holders(MANAGE));
-    else if (event.event === "plugin.changed")
-      to.push(...holders({ permission: "plugin:manage" }), ...subscribers("plugin.changed"));
+    else if (event.event === "app.changed")
+      to.push(...holders({ permission: "app:manage" }), ...subscribers("app.changed"));
     else if (event.event === "settings.changed") {
       const keys = [settingId(event.data.owner, event.data.key)];
       const read = (c: string) => holds(c, { permission: "settings:read", keys });

@@ -1,11 +1,11 @@
 // Windows out of the canvas (#235, ADR 0205) on the CEF desk: a window pops out into an OS window of
 // its own, docks back, closes with its OS window and comes back out after a restart. The same
-// window to the desk all along: one id in desk.windows.list, the same plugin and its state.
+// window to the desk all along: one id in desk.windows.list, the same app and its state.
 //
 // The machine running the specs may have its screen locked, so nothing here needs the OS to show
 // or focus a window. The desk is read through desk.windows.list (the `out` flag and frame) and
 // acted on through desk.* commands; the OS windows are read through the shell's development
-// command (support/out.ts), which also presses a window's red button and moves it; a plugin's own
+// command (support/out.ts), which also presses a window's red button and moves it; an app's own
 // content (its Count) is read in its page, a DevTools page of the windowed browser. What needs a
 // person's eyes (Mission Control, another display or Space, a drag from Finder) is not here.
 import { $, browser, expect } from "@wdio/globals";
@@ -62,17 +62,17 @@ const mark = () =>
 const marked = () =>
   inFrame(HELLO, () => browser.execute(() => (window as { marked?: boolean }).marked === true));
 
-/** Show a plugin's window in front and in use, asked again while it is still mounting. */
-async function show(plugin: string): Promise<Window> {
+/** Show an app's window in front and in use, asked again while it is still mounting. */
+async function show(app: string): Promise<Window> {
   let shown: Window | undefined;
   await browser.waitUntil(
     async () => {
-      await run("desk.display.show", { plugin });
-      const w = byId(await deskNow(), plugin);
+      await run("desk.display.show", { app });
+      const w = byId(await deskNow(), app);
       shown = w?.focused === true && !w.hidden ? w : undefined;
       return shown !== undefined;
     },
-    { timeout: 15_000, interval: 300, timeoutMsg: `${plugin} is not shown and in use` },
+    { timeout: 15_000, interval: 300, timeoutMsg: `${app} is not shown and in use` },
   );
   return shown as Window;
 }
@@ -92,8 +92,8 @@ async function popOut(id: string): Promise<Window> {
   return out;
 }
 
-/** A window that shows one plugin's surface and nothing else: the kind that pops out. */
-const onePlugin = (w: Window) => w.panes.length === 1 && w.panes[0]?.plugin !== undefined;
+/** A window that shows one app's surface and nothing else: the kind that pops out. */
+const oneApp = (w: Window) => w.panes.length === 1 && w.panes[0]?.app !== undefined;
 /** An OS window whose browser opened. */
 const opened = (w: AppWindow) => w.browser && w.frame !== null;
 
@@ -116,10 +116,10 @@ const mac = process.platform === "darwin";
       expect(await appWindows()).toEqual([]);
     });
 
-    it("every window of one plugin the Default profile lays out pops out and docks back where it was", async function () {
+    it("every window of one app the Default profile lays out pops out and docks back where it was", async function () {
       this.timeout(180_000);
-      await until((d) => byId(d, FLOATING) !== undefined, "the floating plugin's window");
-      const before = onScreen(await deskNow()).filter(onePlugin);
+      await until((d) => byId(d, FLOATING) !== undefined, "the floating app's window");
+      const before = onScreen(await deskNow()).filter(oneApp);
       const ids = before.map((w) => w.id);
       expect(ids).toEqual(expect.arrayContaining([HELLO, NOTES, FLOATING]));
 
@@ -163,7 +163,7 @@ const mac = process.platform === "darwin";
 
       expect(await run(POP_OUT, { window: HELLO })).toEqual({ window: HELLO });
       const out = await windowUntil(HELLO, (w) => w.out !== undefined, "popped out");
-      // One id, its desktop, its plugin, and the rect it docks back to; no place in the canvas's stack.
+      // One id, its desktop, its app, and the rect it docks back to; no place in the canvas's stack.
       expect(rectOf(out)).toEqual(rectOf(before));
       expect(out.desktop).toBe(before.desktop);
       expect(out.panes).toEqual(before.panes);
@@ -172,7 +172,7 @@ const mac = process.platform === "darwin";
 
       // Its OS window is open, titled as the window, and the desk lists it where the OS has it.
       const os = await appWindowUntil(HELLO);
-      expect(os).toMatchObject({ window: HELLO, plugin: HELLO, title: "E2E Hello", surface: host });
+      expect(os).toMatchObject({ window: HELLO, app: HELLO, title: "E2E Hello", surface: host });
       await windowUntil(HELLO, (w) => isAt(w, os?.frame as Frame), "listed where its OS window is");
       // The compositor no longer draws it on the canvas; the other window stays.
       await browser.waitUntil(async () => !(await drawn()).includes(host), {
@@ -180,7 +180,7 @@ const mac = process.platform === "darwin";
       });
       expect(byId(await deskNow(), NOTES)?.out).toBeUndefined();
 
-      // A new page in the OS window, with what the plugin kept.
+      // A new page in the OS window, with what the app kept.
       await browser.waitUntil(async () => !(await marked()), {
         timeoutMsg: "the window out of the canvas kept its old page",
       });
@@ -276,12 +276,12 @@ const mac = process.platform === "darwin";
         "out again after the restart",
       );
       const os = await appWindowUntil(HELLO);
-      expect(os).toMatchObject({ window: HELLO, plugin: HELLO, frame: PLACE });
+      expect(os).toMatchObject({ window: HELLO, app: HELLO, frame: PLACE });
       await windowUntil(HELLO, (w) => isAt(w, PLACE), "listed where it was");
-      expect(out.panes[0]?.plugin).toBe(HELLO);
+      expect(out.panes[0]?.app).toBe(HELLO);
       expect(byId(await deskNow(), NOTES)?.out).toBeUndefined();
       expect(await appWindows()).toHaveLength(1);
-      // Its page is the OS window's, with its bridge: a start keeps no plugin's state, in or out.
+      // Its page is the OS window's, with its bridge: a start keeps no app's state, in or out.
       await browser.waitUntil(async () => (await bridge()).startsWith("bridge: ok"), {
         timeoutMsg: "the window out of the canvas has no bridge after the restart",
       });
@@ -304,15 +304,15 @@ const mac = process.platform === "darwin";
       const added = (await run("desk.windows.new-tab", { window: NOTES })) as { tab?: string };
       expect(added.tab).toBeDefined();
       const tabbed = await windowUntil(NOTES, (w) => w.panes.length === 2, "two tabs");
-      // A pane names its plugin; its view names which window of the plugin it shows.
+      // A pane names its app; its view names which window of the app it shows.
       const second = tabbed.panes.find((p) => p.focused)?.view;
-      expect(second).toMatch(/^plugin:endue\.notes@\d+$/);
+      expect(second).toMatch(/^app:endue\.notes@\d+$/);
       const out = await popOut(NOTES);
       expect(out.panes.map((p) => p.view)).toEqual([second]);
-      expect(`plugin:${(await appWindow(NOTES))?.plugin}`).toBe(second);
+      expect(`app:${(await appWindow(NOTES))?.app}`).toBe(second);
       // The first tab stays on the canvas where the window was, in a window of its own.
       const left = onScreen(await deskNow()).find(
-        (w) => w.id !== NOTES && w.panes.some((p) => p.view === `plugin:${NOTES}`),
+        (w) => w.id !== NOTES && w.panes.some((p) => p.view === `app:${NOTES}`),
       );
       expect(left && rectOf(left)).toEqual(rectOf(at));
       await run(DOCK, { window: NOTES });

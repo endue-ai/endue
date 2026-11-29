@@ -95,8 +95,8 @@ fn grants_refusals_and_agent_calls_go_to_the_perm_channel() {
 }
 
 #[test]
-fn a_plugins_refused_request_is_logged() {
-    let home = home("perm-log-plugin");
+fn an_apps_refused_request_is_logged() {
+    let home = home("perm-log-app");
     // No perm:manage holder and the default prompter: the request is refused.
     let core = Core::new(roots(&home));
     grant(&core, "desk", json!({ "permission": "log:read" }));
@@ -117,6 +117,6 @@ fn a_plugins_refused_request_is_logged() {
     assert!(refused[0]["fields"].get("target").is_none());
     assert!(
         with_decision(&entries, "allowed").is_empty(),
-        "plugins' calls are not logged"
+        "apps' calls are not logged"
     );
 }

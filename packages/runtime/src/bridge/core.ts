@@ -1,16 +1,18 @@
 /**
  * The core on the browser stub, for dev pages and tests (never shipped): the command registry
- * (cmd.*, as the stub keeps it), the installed plugins from their plugin.json, plugin.setEnabled,
+ * (cmd.*, as the stub keeps it), the installed apps from their app.json, app.setEnabled,
  * the store, init.yaml's start profile and settings, perm.query, and the stub's index of fixture items
  * (data.*, connector.*, view.*), and shell.open, which hands links to `open` (window.open on the dev
- * page) and only records reveals, and cmd.recent and plugin.stats over every call it answers.
+ * page) and only records reveals, and cmd.recent and app.stats over every call it answers.
  * The desk folder (`~/.desk`) is held in memory (`folder.ts`).
- * Built-in plugins hold their manifest's permissions, as the core grants them at install. brain.ask
+ * Built-in apps hold their manifest's permissions, as the core grants them at install. brain.ask
  * answers through `ask`, or through a scripted brain (`brain`) that streams its turns as the core
  * does; the theme market (theme.market.*, theme.import by url) downloads through `download`. More
  * methods come as handlers.
  */
 import {
+  type AppInfo,
+  type AppManifest,
   type BrainTurnData,
   BridgeClient,
   type BridgeEvent,
@@ -18,8 +20,6 @@ import {
   browserStub,
   type Item,
   type ItemSource,
-  type PluginInfo,
-  type PluginManifest,
   StubError,
   type StubHandlers,
   type StubOpened,
@@ -42,9 +42,9 @@ export interface CoreStore {
 }
 
 export interface BrowserCoreOptions {
-  /** The installed plugins; `desk.*` ones are built in. */
-  manifests: PluginManifest[];
-  /** Installed but turned off. Autoload plugins start off anyway, as the core starts them. */
+  /** The installed apps; `desk.*` ones are built in. */
+  manifests: AppManifest[];
+  /** Installed but turned off. Autoload apps start off anyway, as the core starts them. */
   off?: Iterable<string>;
   store?: CoreStore;
   init?: { profile?: string; settings?: Record<string, unknown>; problem?: string; file?: string };
@@ -78,8 +78,8 @@ export interface BrowserCore {
   stub: BrowserStub;
   /** The desk folder (`~/.desk`) the runtime reads and writes, and the person edits by hand. */
   folder: StubFolder;
-  /** plugin.list's answer, changed in place by plugin.setEnabled. */
-  plugins: PluginInfo[];
+  /** app.list's answer, changed in place by app.setEnabled. */
+  apps: AppInfo[];
   /** Put an item in the index, or replace it, as a sync would; subscribers hear data.changed. */
   upsert(item: Item): void;
   /** Take an item out of the index (false when it was not there); subscribers hear data.changed. */
@@ -112,7 +112,7 @@ export function localStore(prefix: string): CoreStore {
 export function browserCore(options: BrowserCoreOptions): BrowserCore {
   const off = new Set(options.off ?? []);
   const store = options.store ?? memoryStore();
-  const plugins: PluginInfo[] = options.manifests.map((manifest) => ({
+  const apps: AppInfo[] = options.manifests.map((manifest) => ({
     id: manifest.id,
     status: "ready",
     enabled: !off.has(manifest.id) && manifest.autoload !== true,
@@ -123,9 +123,9 @@ export function browserCore(options: BrowserCoreOptions): BrowserCore {
     revision: 1,
     manifest,
   }));
-  // A built-in plugin holds what its manifest declares, as desk-core grants it at install.
+  // A built-in app holds what its manifest declares, as desk-core grants it at install.
   const grants = Object.fromEntries(
-    plugins
+    apps
       .filter((p) => p.builtIn)
       .map((p) => [
         p.id,
@@ -150,9 +150,9 @@ export function browserCore(options: BrowserCoreOptions): BrowserCore {
         const path = typeof args?.path === "string" && literalFile(args.path);
         if (
           path &&
-          args?.plugin === undefined &&
+          args?.app === undefined &&
           args.grant !== false &&
-          plugins.some((plugin) => plugin.id === caller && plugin.builtIn && plugin.enabled) &&
+          apps.some((app) => app.id === caller && app.builtIn && app.enabled) &&
           registry
             .state()
             .grants.some(
@@ -176,30 +176,30 @@ export function browserCore(options: BrowserCoreOptions): BrowserCore {
       },
     },
   );
-  const themes = themeHandlers(plugins, (event) => stub.emit(event));
+  const themes = themeHandlers(apps, (event) => stub.emit(event));
   const served: StubHandlers = {
     ...registry.handlers,
-    ...searchHandlers(plugins, store),
+    ...searchHandlers(apps, store),
     ...themes,
-    ...(options.download ? marketHandlers(options, plugins, themes, options.download) : {}),
+    ...(options.download ? marketHandlers(options, apps, themes, options.download) : {}),
     "perm.query": () => ({ grants: [] }),
-    "plugin.list": () => ({ plugins: structuredClone(plugins) }),
-    "plugin.setEnabled": ({ plugin, enabled, automatic }, caller) => {
-      const info = plugins.find((p) => p.id === plugin);
-      if (!info) throw new Error(`no plugin ${plugin}`);
+    "app.list": () => ({ apps: structuredClone(apps) }),
+    "app.setEnabled": ({ app, enabled, automatic }, caller) => {
+      const info = apps.find((p) => p.id === app);
+      if (!info) throw new Error(`no app ${app}`);
       if (automatic && (!info.autoStart || (caller !== undefined && caller !== "desk")))
         throw new StubError("permission_denied", "automatic activation is unavailable");
       if (!automatic) delete info.autoStart;
       info.enabled = enabled;
-      // The core drops a plugin's commands when it is turned off.
-      if (!enabled) registry.drop(plugin);
+      // The core drops an app's commands when it is turned off.
+      if (!enabled) registry.drop(app);
       queueMicrotask(() =>
         stub.emit({
-          event: "plugin.changed",
-          data: { plugin, change: enabled ? "enabled" : "disabled", revision: info.revision },
+          event: "app.changed",
+          data: { app, change: enabled ? "enabled" : "disabled", revision: info.revision },
         }),
       );
-      return { plugin: structuredClone(info) };
+      return { app: structuredClone(info) };
     },
     "store.get": ({ key }) => {
       const value = store.get(key);
@@ -222,13 +222,13 @@ export function browserCore(options: BrowserCoreOptions): BrowserCore {
   // The runtime's own files under ~/.desk; the rest of fs.* stays the page's.
   const emit = (event: BridgeEvent) => stub.emit(event);
   const desk = stubFolder(options.files ?? {}, emit, served, options.keepFiles);
-  // Every call counts for plugin.stats, whoever answers it.
+  // Every call counts for app.stats, whoever answers it.
   const stub = browserStub({ ...served, ...desk.handlers }, registry.observe);
   return {
     client: new BridgeClient(stub),
     stub,
     folder: desk.folder,
-    plugins,
+    apps,
     upsert: registry.upsert,
     remove: registry.remove,
     opened: () => registry.state().opened,
@@ -256,12 +256,12 @@ function brainAsk(
 
 /**
  * The theme market in memory: the indexes desk.theme.markets lists (init.yaml's, else desk.theme's
- * default) merged by id, the first winning; a theme is installed when plugin.list has it, and has an
+ * default) merged by id, the first winning; a theme is installed when app.list has it, and has an
  * update when its version differs. Downloads are checked against their sha256 as the core checks them.
  */
 function marketHandlers(
   options: BrowserCoreOptions,
-  plugins: PluginInfo[],
+  apps: AppInfo[],
   themes: StubHandlers,
   download: (url: string) => Promise<ArrayBuffer>,
 ): StubHandlers {
@@ -289,7 +289,7 @@ function marketHandlers(
         if (index.format !== "desk-theme-index/1") throw new Error("not a theme index");
         for (const theme of index.themes) {
           if (result.themes.some((t) => t.theme.id === theme.id)) continue;
-          const installed = plugins.find((p) => p.id === theme.id)?.manifest?.version;
+          const installed = apps.find((p) => p.id === theme.id)?.manifest?.version;
           const state =
             installed === undefined
               ? "available"

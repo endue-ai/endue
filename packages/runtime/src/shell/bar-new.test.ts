@@ -88,20 +88,20 @@ describe("the agent bar's New agent and New space", () => {
     expect(control(root, "spaces-new").getAttribute("aria-label")).toBe("새 스페이스 만들기");
   });
 
-  it("New agent opens the Agents plugin, then its New agent page", async () => {
+  it("New agent opens the Agents app, then its New agent page", async () => {
     const { root, ran, opened, store } = mounted(async () => undefined);
     store.set({ popover: "agents-more" });
     control(root, "agents-new").click();
     await settle();
     expect(ran).toEqual([
-      ["desk.plugins.open", { plugin: "endue.agents" }],
+      ["desk.apps.open", { app: "endue.agents" }],
       ["endue.agents.new", undefined],
     ]);
     expect(opened()).toEqual([]);
     expect(store.get().popover).toBeNull();
   });
 
-  it("asks the Agents plugin again while it is still starting", async () => {
+  it("asks the Agents app again while it is still starting", async () => {
     vi.useFakeTimers();
     let asked = 0;
     const { root, ran } = mounted(async (command) => {
@@ -114,15 +114,15 @@ describe("the agent bar's New agent and New space", () => {
 
   it("New agent opens endue.ai's page in a desk window where the desk has no Agents", async () => {
     const { root, ran, opened } = mounted(async (command, args) => {
-      if (command === "desk.plugins.open" && (args as { plugin: string }).plugin === "endue.agents")
-        throw new Error("no plugin endue.agents");
+      if (command === "desk.apps.open" && (args as { app: string }).app === "endue.agents")
+        throw new Error("no app endue.agents");
     });
     control(root, "agents-new").click();
     await settle();
     await settle();
     expect(ran).toEqual([
-      ["desk.plugins.open", { plugin: "endue.agents" }],
-      ["desk.plugins.open", { plugin: "endue.browser" }],
+      ["desk.apps.open", { app: "endue.agents" }],
+      ["desk.apps.open", { app: "endue.browser" }],
       ["endue.browser.go", { url: NEW_AGENT_PAGE }],
     ]);
     expect(opened()).toEqual([]);
@@ -130,7 +130,7 @@ describe("the agent bar's New agent and New space", () => {
 
   it("New agent opens endue.ai's page in the system browser where the desk has no windows for it", async () => {
     const { root, opened } = mounted(async (command) => {
-      if (command === "desk.plugins.open") throw new Error("no plugin");
+      if (command === "desk.apps.open") throw new Error("no app");
     });
     control(root, "agents-new").click();
     await settle();
@@ -143,7 +143,7 @@ describe("the agent bar's New agent and New space", () => {
     control(root, "spaces-new").click();
     await settle();
     expect(ran).toEqual([
-      ["desk.plugins.open", { plugin: "endue.browser" }],
+      ["desk.apps.open", { app: "endue.browser" }],
       ["endue.browser.go", { url: NEW_SPACE_PAGE }],
     ]);
     expect(NEW_SPACE_PAGE).toBe("https://endue.ai/spaces/new");
@@ -163,7 +163,7 @@ describe("the agent bar's New agent and New space", () => {
     expect(groupOf(space)).toEqual({ name: "Spaces", last: space });
     // The same press in either form.
     space.click();
-    expect(ran[0]).toEqual(["desk.plugins.open", { plugin: "endue.browser" }]);
+    expect(ran[0]).toEqual(["desk.apps.open", { app: "endue.browser" }]);
   });
 });
 

@@ -56,7 +56,7 @@ const HELP: &str = "desk-kms: desk-compositor's demo desk on a bare Linux VT (sp
   --windows=N                demo windows (default 15)
   --capture=FILE.png         also write the composed frame at --capture-at seconds (default 3)
   --verbose                  print every input event as the compositor's Input
-  --cef-url=URL              one CEF windowless browser as a plugin window (--features cef)
+  --cef-url=URL              one CEF windowless browser as an app window (--features cef)
   --cef-switch=NAME[=VALUE]  an extra Chromium switch (repeatable)
   --cef-shared-texture       accelerated paint (DMA-BUF) instead of software paint
 

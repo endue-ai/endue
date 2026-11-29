@@ -4,8 +4,9 @@
     "allowJs": true,
     "checkJs": false,
     "paths": {
-      "@endue-ai/formats/*": ["./plugins/formats/lib/*"],
-      "@endue-ai/plugin-sdk/testing/theme": ["./packages/plugin-sdk/src/testing/theme.ts"]
+      "@endue-ai/formats/*": ["./apps/formats/lib/*"],
+      "@endue-ai/owners/*": ["./apps/owners/lib/*"],
+      "@endue-ai/app-sdk/testing/theme": ["./packages/app-sdk/src/testing/theme.ts"]
     }
   },
   "include": [
@@ -13,11 +14,11 @@
     "packages/*/e2e",
     "packages/*/dev",
     "packages/*/*.config.ts",
-    "plugins/*/tests",
+    "apps/*/tests",
     "examples/*/tests",
-    "apps/*/src",
-    "apps/desk/shell/src/**/*.test.ts",
-    "apps/*/*.config.ts",
+    "desktop/*/src",
+    "desktop/desk/shell/src/**/*.test.ts",
+    "desktop/*/*.config.ts",
     "vitest.config.ts"
   ]
 }

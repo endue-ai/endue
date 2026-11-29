@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
-import type { PluginManifest, ProfileContribution } from "@endue-ai/bridge";
+import type { AppManifest, ProfileContribution } from "@endue-ai/bridge";
 import { describe, expect, test } from "vitest";
 import { effectiveLayout, isDirty, leftBehind, savedLayout, uniqueId } from "./model";
 import { baseMode, LAYOUTS, MODE, profileMode, recipeOf } from "./profiles";
 import type { Mode } from "./types";
 
-// The sample profiles as desk.shell contributes them (plugins/shell/plugin.json).
+// The sample profiles as desk.shell contributes them (apps/shell/app.json).
 const shell = JSON.parse(
-  readFileSync(new URL("../../../../plugins/shell/plugin.json", import.meta.url), "utf8"),
-) as PluginManifest;
+  readFileSync(new URL("../../../../apps/shell/app.json", import.meta.url), "utf8"),
+) as AppManifest;
 const base = baseMode(shell.contributes?.settings?.[MODE]?.default);
 const profiles = shell.contributes?.profiles ?? [];
 const get = (id: string) =>
@@ -94,7 +94,7 @@ describe("profiles as the shell lays them out", () => {
     const morning = get("morning");
     const opened = {
       id: "window-1",
-      plugin: "endue.window",
+      app: "endue.window",
       x: 0,
       y: 0,
       w: 1,
@@ -106,12 +106,12 @@ describe("profiles as the shell lays them out", () => {
     expect(sent.map((s) => s.id)).toEqual(["window-1"]);
   });
 
-  test("the profile left takes its own windows with it, and a plugin's own window goes back to its slot (#158)", () => {
+  test("the profile left takes its own windows with it, and an app's own window goes back to its slot (#158)", () => {
     const morning = get("morning");
     // Moved in the session: the Terminal's window left its slot and entered the layout.
     const moved = {
       id: "endue.terminal",
-      plugin: "endue.terminal",
+      app: "endue.terminal",
       x: 9,
       y: 9,
       w: 1,

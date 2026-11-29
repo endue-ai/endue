@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/update/v0/release.schema.json",
   "title": "endue update v0: the release manifest",
-  "description": "desk/releases/<version>/release.json on the release origin (ADR 0054), signed in release.json.sig: the Tauri updater's static manifest, which tauri-plugin-updater reads as it is, plus a desk block the plugin ignores. Unknown fields are allowed.",
+  "description": "desk/releases/<version>/release.json on the release origin (ADR 0054), signed in release.json.sig: the Tauri updater's static manifest with an additional desk block for the endue updater. Unknown fields are allowed.",
   "$defs": {
     "ReleaseManifest": {
       "description": "One build: where each target's updater artifact is, its signature, and the digest and size a desk checks before the signature.",

@@ -16,7 +16,7 @@
             "w": 680,
             "h": 760,
             "focused": true,
-            "panes": [{ "view": "plugin:endue.git", "plugin": "endue.git", "title": "Git" }]
+            "panes": [{ "view": "app:endue.git", "app": "endue.git", "title": "Git" }]
           },
           {
             "id": "notes",
@@ -24,7 +24,7 @@
             "y": 60,
             "w": 640,
             "h": 420,
-            "panes": [{ "view": "plugin:endue.notes", "plugin": "endue.notes", "title": "Notes" }]
+            "panes": [{ "view": "app:endue.notes", "app": "endue.notes", "title": "Notes" }]
           }
         ],
         "about": { "windows": ["notes"] }

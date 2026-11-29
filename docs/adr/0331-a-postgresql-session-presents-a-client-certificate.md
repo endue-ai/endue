@@ -16,26 +16,26 @@ happens to an encrypted key's passphrase?
 
 ## Decision Drivers
 
-* The plugin keeps paths only; a key's passphrase is asked per session and never kept (#448)
+* The app keeps paths only; a key's passphrase is asked per session and never kept (#448)
 * A file that cannot be read is said with its field's name before anything connects
-* No new permission: the plugin already reads its CA file with `fs.read` under `fs:read`
+* No new permission: the app already reads its CA file with `fs.read` under `fs:read`
 * The key and its passphrase never reach the store, the keychain, a log or the history
 * The keys people have: PEM, plain (PKCS#8, PKCS#1, SEC1) or encrypted PKCS#8; no new TLS stack
 
 ## Considered Options
 
-* The plugin reads both files with `fs.read` and hands their PEM to `db.open`; the core decodes them
+* The app reads both files with `fs.read` and hands their PEM to `db.open`; the core decodes them
   and decrypts an encrypted key with the RustCrypto `pkcs8` crate (PBES2)
 * `db.open` takes the paths and the core reads the files itself, checking `fs:read` on its own
 * As the first, but without encrypted keys: a person decrypts the key first
-* Decrypt the key in the plugin's frame (WebCrypto has PBKDF2 and AES-CBC) and hand over a plain key
+* Decrypt the key in the app's frame (WebCrypto has PBKDF2 and AES-CBC) and hand over a plain key
 
 ## Decision Outcome
 
-Chosen option: "the plugin reads both files and hands their PEM to `db.open`; the core decodes them",
+Chosen option: "the app reads both files and hands their PEM to `db.open`; the core decodes them",
 because it is how the CA file already goes (one grant model, one prompt for both files), and the
-plugin can name the field of a file that cannot be read before it calls `db.open`. A path in
-`db.open` would make the core check a second permission inside a database call and the plugin ask
+app can name the field of a file that cannot be read before it calls `db.open`. A path in
+`db.open` would make the core check a second permission inside a database call and the app ask
 for a grant a `db.open` refusal cannot name. Refusing encrypted keys breaks the Requirement's
 passphrase, and pushes people to leave a key unencrypted on disk. Decrypting in the frame needs an
 ASN.1 reader in JavaScript and leaves the plain key in a page's memory.
@@ -52,7 +52,7 @@ HMAC-SHA-1 older tools write, decrypt only) or scrypt, through `pkcs8` 0.11 (`en
 `sha1-insecure`; Apache-2.0 OR MIT, RustCrypto). No DES and no PBES1; the older per-file PEM
 encryption (`Proc-Type: 4,ENCRYPTED`) is refused with a sentence saying to re-encrypt as PKCS#8.
 
-**The plugin.** A PostgreSQL connection has "Certificate file" and "Key file" (`sslCert`, `sslKey`,
+**The app.** A PostgreSQL connection has "Certificate file" and "Key file" (`sslCert`, `sslKey`,
 URI `sslcert`, `sslkey`), both or neither, full paths. `engines/pg-tls.js` reads them with `fs.read`
 under one `fs:read` request for both; a missing or unreadable one, or one that holds no PEM
 certificate or key, ends the run with that field's name and no `db.open`. With a certificate the
@@ -69,7 +69,7 @@ works on the session path only.
 * Good, because a server that requires certificates is reached from the form, with an encrypted key
   too, and nothing secret is kept anywhere
 * Good, because no permission is added and the grant prompt covers both files at once
-* Bad, because the key's PEM passes through the plugin's frame on its way to the core, as a typed
+* Bad, because the key's PEM passes through the app's frame on its way to the core, as a typed
   password does
 * Bad, because the desk-pg build adds the RustCrypto PKCS#5/#8 crates (AES, PBKDF2, scrypt) beside ring
 * Bad, because a passphrase is asked again after every start, and an encrypted key does not work
@@ -79,4 +79,4 @@ works on the session path only.
 
 Issue #448 (PG-11), plan #438; ADR 0281 (the sessions), ADR 0311 (kept passwords). Code:
 `crates/desk-pg/src/client_cert.rs`, `crates/desk-core/src/db_wire.rs`,
-`plugins/database/ui/engines/pg-tls.js`. Certificates kept in the OS keychain are out of scope.
+`apps/database/ui/engines/pg-tls.js`. Certificates kept in the OS keychain are out of scope.

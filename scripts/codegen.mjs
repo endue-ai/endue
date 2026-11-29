@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // just codegen: specs/ → Rust and TypeScript types. Deterministic: same specs, same bytes.
-//   bridge, plugin, item, view, connector and init schemas → crates/desk-bridge/src/generated.rs and
+//   bridge, app, item, view, connector and init schemas → crates/desk-bridge/src/generated.rs and
 //                           packages/bridge/src/generated.ts
 //   brain openapi.yaml      → crates/desk-brain/src/generated.rs,  packages/bridge/src/brain.generated.ts
 //   update schemas          → crates/desk-update/src/generated.rs (the release origin's documents)
@@ -53,7 +53,7 @@ function schemaIncludes(docs) {
     return `    (${JSON.stringify(doc.$id)}, include_str!("../../../${file}")),`;
   });
   return [
-    "/// Every plugin, item, view, connector, init and bridge JSON Schema document as `($id, json)`, for",
+    "/// Every app, item, view, connector, init and bridge JSON Schema document as `($id, json)`, for",
     "/// validation at run time.",
     "pub const SCHEMAS: &[(&str, &str)] = &[",
     ...rows,
@@ -72,7 +72,7 @@ export function generate(root = ROOT) {
   const bundle = specs.brain[0];
   const bundleJson = JSON.stringify(bundle, null, 2);
   const fromBridge = header(
-    "specs/bridge/v0, specs/plugin/v0, specs/item/v0, specs/view/v0, specs/connector/v0, specs/agent/v0 and specs/init/v0",
+    "specs/bridge/v0, specs/app/v0, specs/item/v0, specs/view/v0, specs/connector/v0, specs/agent/v0 and specs/init/v0",
   );
   const fromBrain = header("specs/brain/v0/openapi.yaml");
   const fromSurface = header("specs/surface/v0");

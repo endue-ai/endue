@@ -1,15 +1,15 @@
-//! One sync of an http connector's instance (ADR 0106): its status to `syncing`, the plugin's
+//! One sync of an http connector's instance (ADR 0106): its status to `syncing`, the app's
 //! `net:fetch` grant for the base host checked, the token read from the secrets file, every page read
 //! (`http_binding`), and what changed written to the index; then `connected` or `error` with why.
 
 use std::collections::BTreeMap;
 
+use desk_app_host::rfc3339;
 use desk_bridge::{
     ConnectorError, ConnectorState, ConnectorStatus, Item, ItemQuery, ItemSource,
     NetFetchPermission, Permission,
 };
 use desk_index::DataReadScope;
-use desk_plugin_host::rfc3339;
 use desk_sys::net as sysnet;
 use serde_json::{Value, json};
 

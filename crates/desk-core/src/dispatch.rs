@@ -42,12 +42,12 @@ impl Core {
             R::PermApprove(r) => (r.id, self.perm_approve(caller, r.params)),
             R::PermUndoApproval(r) => (r.id, self.perm_undo_approval(caller, r.params)),
             R::PermPending(r) => (r.id, self.perm_pending(caller, r.params)),
-            R::PluginList(r) => (r.id, self.plugin_list(caller, r.params)),
-            R::PluginSetEnabled(r) => (r.id, self.plugin_set_enabled(caller, r.params)),
+            R::AppList(r) => (r.id, self.app_list(caller, r.params)),
+            R::AppSetEnabled(r) => (r.id, self.app_set_enabled(caller, r.params)),
             R::MarketList(r) => (r.id, self.market_list(caller, r.params)),
-            R::PluginInstall(r) => (r.id, self.plugin_install(caller, r.params)),
-            R::PluginRemove(r) => (r.id, self.plugin_remove(caller, r.params)),
-            R::PluginStats(r) => (r.id, self.plugin_stats(caller, r.params)),
+            R::AppInstall(r) => (r.id, self.app_install(caller, r.params)),
+            R::AppRemove(r) => (r.id, self.app_remove(caller, r.params)),
+            R::AppStats(r) => (r.id, self.app_stats(caller, r.params)),
             R::SearchReplace(r) => (r.id, self.search_replace(caller, r.params)),
             R::SearchQuery(r) => (r.id, self.search_query(caller, r.params)),
             R::SearchSystem(r) => (r.id, self.search_system(caller, r.params)),
@@ -56,6 +56,7 @@ impl Core {
             R::StoreSet(r) => (r.id, self.store_set(caller, r.params)),
             R::BrainSay(r) => (r.id, self.brain_say(caller, r.params)),
             R::BrainAsk(r) => (r.id, self.brain_ask(caller, r.params)),
+            R::BrainStop(r) => (r.id, self.brain_stop(caller, r.params)),
             R::BrainAgentsList(r) => (r.id, self.brain_agents_list(caller, r.params)),
             R::BrainAgentsCard(r) => (r.id, self.brain_agents_card(caller, r.params)),
             R::BrainSpacesList(r) => (r.id, self.brain_spaces_list(caller, r.params)),
@@ -184,6 +185,15 @@ impl Core {
                 (r.id, self.studio_conversations_list(caller, r.params))
             }
             R::StudioChatAsk(r) => (r.id, self.studio_chat_ask(caller, r.params)),
+            R::StudioTopicsList(r) => (r.id, self.studio_topics_list(caller, r.params)),
+            R::StudioRoutinesList(r) => (r.id, self.studio_routines_list(caller, r.params)),
+            R::StudioMessagesList(r) => (r.id, self.studio_messages_list(caller, r.params)),
+            R::StudioChatSend(r) => (r.id, self.studio_chat_send(caller, r.params)),
+            R::StudioChatAttach(r) => (r.id, self.studio_chat_attach(caller, r.params)),
+            R::StudioChatStop(r) => (r.id, self.studio_chat_stop(caller, r.params)),
+            R::StudioConversationsRead(r) => {
+                (r.id, self.studio_conversations_read(caller, r.params))
+            }
             R::StudioSpacesList(r) => (r.id, self.studio_spaces_list(caller, r.params)),
             R::StudioSpacesGet(r) => (r.id, self.studio_spaces_get(caller, r.params)),
             r @ (R::ComputerPermissionsStatus(_)

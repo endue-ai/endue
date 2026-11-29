@@ -3,12 +3,12 @@
 //! holds anything: the cap holds at use time, so a grant the agent kept from a wider list allows
 //! nothing outside the current one. Inside it, or with an empty list, a call no grant covers asks
 //! the person for its scope, remembered per agent by the prompt policy; a command an installed
-//! plugin offers agents runs without the question, since installing the plugin was the person's yes
-//! to what it offers (ADR 0268), and no agent runs a command of a plugin that answers the person's
+//! app offers agents runs without the question, since installing the app was the person's yes
+//! to what it offers (ADR 0268), and no agent runs a command of an app that answers the person's
 //! questions (ADR 0367). Every agent call is logged on the `perm` channel (`perm_log`).
 
 use desk_bridge::{
-    BridgeError, CommandInfo, ErrorCode, GrantDuration, Permission, PluginKind, PluginStatus,
+    AppKind, AppStatus, BridgeError, CommandInfo, ErrorCode, GrantDuration, Permission,
     RefusalReason,
 };
 use serde_json::{Map, Value};
@@ -37,7 +37,7 @@ const ERIS_DESK_COMMANDS: &[&str] = &[
     "desk.frames.wait",
     "desk.frames.reload",
     "desk.design.use",
-    // A plugin page's style is reversible; its script (`desk.customize.script`) waits (ADR 0398).
+    // An app page's style is reversible; its script (`desk.customize.script`) waits (ADR 0398).
     "desk.customize.style",
     "desk.customize.clear",
     "desk.customize.restore-style",
@@ -88,7 +88,7 @@ impl Core {
     }
 
     /// Why `caller` may never be granted `permission`: it is an agent whose allowlist holds
-    /// something, but nothing that covers it, or a plugin whose manifest does not declare it
+    /// something, but nothing that covers it, or an app whose manifest does not declare it
     /// (ADR 0260).
     pub(crate) fn capped(&self, caller: &str, permission: &Permission) -> Option<RefusalReason> {
         let Some(agent) = agent_of(caller) else {
@@ -100,9 +100,9 @@ impl Core {
         outside.then_some(RefusalReason::OutsideAllowlist)
     }
 
-    /// Whether `scope` on `target` runs a command an installed plugin provides and offers agents
-    /// (`agent`): the person installed the plugin, so an agent runs what it offers agents without
-    /// being asked about (ADR 0268, ADR 0367). A command the plugin keeps for the person, the
+    /// Whether `scope` on `target` runs a command an installed app provides and offers agents
+    /// (`agent`): the person installed the app, so an agent runs what it offers agents without
+    /// being asked about (ADR 0268, ADR 0367). A command the app keeps for the person, the
     /// desk's own commands and an MCP server's are not offered that way: they ask.
     pub(crate) fn installed_command(&self, scope: &Permission, target: &Target<'_>) -> bool {
         let (Permission::CmdInvoke(_), Target::CommandId(id)) = (scope, target) else {
@@ -114,8 +114,8 @@ impl Core {
         info.agent == Some(true) && self.registry().get(&info.provider).is_some()
     }
 
-    /// Whether `scope` on `target` runs a command of a plugin that answers the person's questions
-    /// (its manifest declares `perm:manage`, as the Permissions plugin's does): no agent runs one,
+    /// Whether `scope` on `target` runs a command of an app that answers the person's questions
+    /// (its manifest declares `perm:manage`, as the Permissions app's does): no agent runs one,
     /// whatever it holds, so an agent never answers an approval or a prompt, its own or another's
     /// (ADR 0367).
     pub(crate) fn answers_for_the_person(&self, scope: &Permission, target: &Target<'_>) -> bool {
@@ -126,7 +126,7 @@ impl Core {
             .is_some_and(|info| self.manages_permissions(&info.provider))
     }
 
-    /// Whether `provider` is a plugin whose manifest declares `perm:manage`: it answers the
+    /// Whether `provider` is an app whose manifest declares `perm:manage`: it answers the
     /// person's questions, so none of its commands is an agent's tool (ADR 0367).
     pub(crate) fn manages_permissions(&self, provider: &str) -> bool {
         let registry = self.registry();
@@ -151,32 +151,32 @@ impl Core {
         }
         match info.id.as_str() {
             "desk.agents.transcript" => false,
-            "desk.plugins.open" => args
-                .and_then(|args| args.get("plugin"))
+            "desk.apps.open" => args
+                .and_then(|args| args.get("app"))
                 .and_then(Value::as_str)
-                .is_some_and(|id| self.eris_opens_plugin(id)),
+                .is_some_and(|id| self.eris_opens_app(id)),
             id => {
                 info.read_only == Some(true) || ERIS_DESK_COMMANDS.iter().any(|p| star_match(p, id))
             }
         }
     }
 
-    /// Opening a UI plugin shows its frame. Only built-in data views have trusted openers.
-    fn eris_opens_plugin(&self, id: &str) -> bool {
-        let Some(plugin) = self.registry().get(id) else {
+    /// Opening a UI app shows its frame. Only built-in data views have trusted openers.
+    fn eris_opens_app(&self, id: &str) -> bool {
+        let Some(app) = self.registry().get(id) else {
             return false;
         };
-        if !plugin.enabled || plugin.status != PluginStatus::Ready {
+        if !app.enabled || app.status != AppStatus::Ready {
             return false;
         }
-        let Some(manifest) = plugin.manifest else {
+        let Some(manifest) = app.manifest else {
             return false;
         };
-        if manifest.kind == PluginKind::Ui {
+        if manifest.kind == AppKind::Ui {
             return true;
         }
         let opener = format!("{id}.open");
-        plugin.built_in
+        app.built_in
             && manifest
                 .contributes
                 .and_then(|c| c.commands)
@@ -271,8 +271,8 @@ impl Core {
     }
 
     /// The check of an agent's call: refused outside its allowlist whatever it holds and for a
-    /// command of a plugin that answers the person's questions, allowed for a command an installed
-    /// plugin offers agents, Eris's desk commands or by a grant of its own, or else the person is
+    /// command of an app that answers the person's questions, allowed for a command an installed
+    /// app offers agents, Eris's desk commands or by a grant of its own, or else the person is
     /// asked for the scope, for the session, as shell.open asks. Each call is one `perm` log entry.
     pub(crate) fn check_agent(
         &self,

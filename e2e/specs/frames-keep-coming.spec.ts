@@ -5,7 +5,7 @@
 // desk ready for 15 s (the stall needed one about 11 s old), the pointer and the keys through the
 // compositor's input, and after it the page's requestAnimationFrame must still call back. A
 // window the OS does not show (a locked screen, a sleeping display) runs no frames at all, so the
-// case is skipped there. A plugin window's first maximize or snap stopped its page the same way
+// case is skipped there. An app window's first maximize or snap stopped its page the same way
 // (with the Mac's screen locked, in most tries, ADR 0170): a resize told the page's browser the
 // screen changed as well, which laid it out again past CEF's hold on a resize in flight, and after
 // a glide's resizes CEF sent it no begin frame again; its texture stayed a few pixels short of its
@@ -28,7 +28,7 @@ import {
   windowNow,
 } from "../support/windows";
 
-/** The plugin whose window the plugin case moves: Terminal, its surface's host. */
+/** The app whose window the app case moves: Terminal, its surface's host. */
 const TERMINAL = "endue.terminal";
 const HOST = "main.endue-terminal";
 
@@ -85,7 +85,7 @@ type Stats = {
   page: { stalls?: number };
 };
 
-/** Frames plugin `host`'s page runs in 600 ms: none once it stopped drawing (its timers still run). */
+/** Frames app `host`'s page runs in 600 ms: none once it stopped drawing (its timers still run). */
 const pageFrames = (host: string) =>
   inSurface<number>(
     host,
@@ -106,7 +106,7 @@ async function placed(host: string) {
   };
 }
 
-/** After `step`, the plugin's page still draws, at its pane's size. */
+/** After `step`, the app's page still draws, at its pane's size. */
 async function pageKeepsUp(step: string): Promise<void> {
   await pause(800);
   const drawing = (await pageFrames(HOST)) > 0;
@@ -123,12 +123,12 @@ async function pageKeepsUp(step: string): Promise<void> {
 
 /** Terminal's window on the desktop in front. */
 async function terminal(): Promise<Window> {
-  const w = onScreen(await deskNow()).find((w) => w.panes.some((p) => p.plugin === TERMINAL));
+  const w = onScreen(await deskNow()).find((w) => w.panes.some((p) => p.app === TERMINAL));
   if (!w) throw new Error("Terminal's window is not on the desk");
   return w;
 }
 
-describe("frames: a plugin window's page never stops drawing (#157)", () => {
+describe("frames: an app window's page never stops drawing (#157)", () => {
   before(async function () {
     await shellReady();
     await clearDesk([TERMINAL]);
@@ -214,7 +214,7 @@ describe("frames: the desk's page never stops drawing (#157)", () => {
   });
 
   // The app window dragged to a new size by its corner: macOS's live resize sends several sizes a
-  // frame. Each told the desk's page's browser the screen as well as its size, as a plugin's
+  // frame. Each told the desk's page's browser the screen as well as its size, as an app's
   // glide did before ADR 0170, and the desk's page stopped for good on the person's desk
   // (2026-11-13).
   it("after the app window grows and shrinks back, several sizes a frame", async () => {

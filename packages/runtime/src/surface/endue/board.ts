@@ -2,7 +2,7 @@
  * An endue agent's Studio board (ADR 0232), the back of its card: the ways requests come in at the
  * left, the agent's own sheet in the middle, what it reaches at the right, and lines between them.
  * It follows endue.ai's Studio. A row with more to say unfolds where it stands; every row, every
- * line of the sheet and every action opens its part of the agent's Studio in the Agents plugin
+ * line of the sheet and every action opens its part of the agent's Studio in the Agents app
  * (endue-studio.ts), where the person changes it, inside the desk: the board itself only reads and
  * never sends the person to endue.ai.
  */

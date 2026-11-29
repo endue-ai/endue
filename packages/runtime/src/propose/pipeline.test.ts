@@ -1,4 +1,4 @@
-import { type BrainAskParams, FIXTURE_NOW, type PluginManifest } from "@endue-ai/bridge";
+import { type AppManifest, type BrainAskParams, FIXTURE_NOW } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { browserCore } from "../bridge/core";
 import type { ScriptedAnswer } from "../bridge/scripted-brain";
@@ -12,7 +12,7 @@ import { universalKind } from "./universal";
 const VIEWS = { permission: "view:manage" } as const;
 const SENTENCE = "show my events this week as a board";
 const ID = "eris.events-this-week";
-const manifests: PluginManifest[] = [
+const manifests: AppManifest[] = [
   { id: "desk.universal", version: "0.1.0", kind: "ui", entry: "ui/index.html" },
 ];
 const BOARD = {

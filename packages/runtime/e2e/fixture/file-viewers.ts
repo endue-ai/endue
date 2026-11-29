@@ -1,8 +1,8 @@
-// Real image fixtures in the real Images and Explorer frames, under the app's plugin CSP.
+// Real image fixtures in the real Images and Explorer frames, under the desk's content security policy for app surfaces.
 import type { StubHandlers } from "@endue-ai/bridge";
-import png from "../../../../plugins/images/tests/fixtures/exif.png?inline";
-import grey from "../../../../plugins/images/tests/fixtures/grey.jpg?inline";
-import jpeg from "../../../../plugins/images/tests/fixtures/small.jpg?inline";
+import png from "../../../../apps/images/tests/fixtures/exif.png?inline";
+import grey from "../../../../apps/images/tests/fixtures/grey.jpg?inline";
+import jpeg from "../../../../apps/images/tests/fixtures/small.jpg?inline";
 import type { BrowserCore } from "../../src/bridge/core";
 
 /** The files on the fixture's disk, as data URLs: a test may change one (`__shell.files`). */
@@ -42,8 +42,8 @@ export const fileHandlers: StubHandlers = {
   "fs.watch": ({ path }) => ({ watchId: `watch:${path}` }),
 };
 
-/** Grant the file plugins what their manifests ask for; `more` names other plugins to grant too. */
-export async function grantFilePlugins(core: BrowserCore, more: string[] = []): Promise<void> {
+/** Grant the file apps what their manifests ask for; `more` names other apps to grant too. */
+export async function grantFileApps(core: BrowserCore, more: string[] = []): Promise<void> {
   const off = core.client.onEvent((event) => {
     if (event.event === "perm.prompt")
       void core.client.call("perm.answer", {
@@ -52,17 +52,17 @@ export async function grantFilePlugins(core: BrowserCore, more: string[] = []): 
         scope: { permission: "perm:manage" },
       });
   });
-  for (const plugin of core.plugins.filter((p) =>
+  for (const app of core.apps.filter((p) =>
     ["endue.explorer", "endue.images", ...more].includes(p.id),
   ))
-    for (const permission of plugin.manifest?.permissions ?? [])
+    for (const permission of app.manifest?.permissions ?? [])
       await core.client.forward(
         {
           id: 1,
           method: "perm.request",
-          params: { permission, reason: "Built-in file plugin fixture" },
+          params: { permission, reason: "Built-in file app fixture" },
         },
-        plugin.id,
+        app.id,
       );
   off();
 }

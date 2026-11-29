@@ -1,8 +1,8 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { DESK, openShell } from "../shell-helpers";
 
-// The shell's frame time while a plugin works on something large (#38). In WebKit every plugin frame
-// runs on the shell's main thread, so work a plugin does there stalls the desk. A timer chain on the
+// The shell's frame time while an app works on something large (#38). In WebKit every app frame
+// runs on the shell's main thread, so work an app does there stalls the desk. A timer chain on the
 // shell (every 8 ms) measures how long that thread was taken: the longest gap is the longest task,
 // which is what a frame waits for. (The page's animation frames are not used: the e2e container's
 // headless WebKit draws only a few per second.) The files are fixture/heavy-files.ts's.
@@ -13,8 +13,8 @@ const OPEN_MS = 150;
 
 test.use({ viewport: DESK });
 
-const frame = (page: Page, plugin: string) =>
-  page.frameLocator(`.desk-surface[data-surface="${plugin}"] iframe`);
+const frame = (page: Page, app: string) =>
+  page.frameLocator(`.desk-surface[data-surface="${app}"] iframe`);
 const run = (page: Page, id: string, args?: unknown) =>
   page.evaluate(
     ([id, args]) => window.__shell.desk.runtime.commands.run(id as string, args),
@@ -86,13 +86,13 @@ async function engineCost(page: Page, area: Locator, keys: string) {
 test.beforeEach(async ({ page }) => {
   test.setTimeout(120_000);
   await openShell(page, "?files=1&apps=1&heavy=1&lang=en");
-  await page.evaluate(() => window.__shell.desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
 });
 
 test("Notes counts a 4 MiB note off the shell's thread, on open and while typing", async ({
   page,
 }) => {
-  await run(page, "desk.plugins.open", { plugin: "endue.notes" });
+  await run(page, "desk.apps.open", { app: "endue.notes" });
   const notes = frame(page, "endue.notes");
   const count = notes.locator("#note-count");
   await expect(notes.locator("#note-name")).toHaveText("No note open");
@@ -127,7 +127,7 @@ test("Notes counts a 4 MiB note off the shell's thread, on open and while typing
 });
 
 test("Explorer previews a 7.1 MiB image and the shell keeps its frames", async ({ page }) => {
-  await run(page, "desk.plugins.open", { plugin: "endue.explorer" });
+  await run(page, "desk.apps.open", { app: "endue.explorer" });
   const explorer = frame(page, "endue.explorer");
   const item = explorer.getByRole("treeitem", { name: /large\.png/ });
   const image = explorer.locator("#preview-content img");

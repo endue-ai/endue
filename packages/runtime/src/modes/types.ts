@@ -1,7 +1,7 @@
 /**
  * A profile as the shell sees it: its desktops (window views, ADR 0117) and where things sit on
- * each, what Eris may see and how she behaves. It never holds content. desk.profiles keeps it (a
- * plugin set plus settings, the shell's part in `desk.shell.mode`; `profiles.ts` reads it), so the
+ * each, what Eris may see and how she behaves. It never holds content. desk.profiles keeps it (an
+ * app set plus settings, the shell's part in `desk.shell.mode`; `profiles.ts` reads it), so the
  * types still say "mode".
  */
 
@@ -33,7 +33,7 @@ export interface ModeManifest {
 
 export interface SurfacePlacement {
   id: string;
-  plugin: string;
+  app: string;
   /** Normal: world pixels on the desktop's canvas. Floating: the 1440×900 reference frame. */
   x: number;
   y: number;
@@ -89,7 +89,7 @@ export interface SurfacePlacement {
   out?: { x: number; y: number; w: number; h: number };
 }
 
-/** One tab: shows a view ("calendar", "notes", "agent:<id>", "launcher", "plugin:<key>", ...). */
+/** One tab: shows a view ("calendar", "notes", "agent:<id>", "launcher", "app:<key>", ...). */
 export interface Tab {
   id: string;
   view: string;

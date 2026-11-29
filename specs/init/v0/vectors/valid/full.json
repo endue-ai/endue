@@ -4,7 +4,7 @@
   "instance": {
     "version": 0,
     "profile": "focus",
-    "plugins": {
+    "apps": {
       "disabled": ["endue.sidebar", "example.hello-ui"]
     },
     "settings": {

@@ -12,7 +12,7 @@ PG-53 (#477) asks that `endue.database` compare any two of: a schema on a connec
 connection, a folder of DDL files and a saved snapshot. It lists what exists on one side only and what
 differs, writes a migration script for the direction and the objects chosen, and dumps a schema to a folder
 for version control or saves it as a snapshot. Formatting, order and generated names must not count as
-differences. A folder is read from text the plugin did not write, and a server is read from its catalog:
+differences. A folder is read from text the app did not write, and a server is read from its catalog:
 what do the two sides compare as, which formats do the folder and the snapshot take, and how is the script
 written so that it does not grow a second DDL writer beside the table form's (PG-51, ADR 0324)?
 
@@ -21,11 +21,11 @@ written so that it does not grow a second DDL writer beside the table form's (PG
 * A schema dumped and read back, or saved and opened, compares equal to the schema it came from
 * Formatting, order, the schema's own name and server-generated names never show as differences
 * One DDL writer: a changed table is altered by the same steps the table form writes
-* A script runs only through the plugin's guards, and only when the person runs it
+* A script runs only through the app's guards, and only when the person runs it
 
 ## Considered Options
 
-* Compare a model of objects, each with its DDL as the plugin writes it and a normalized signature
+* Compare a model of objects, each with its DDL as the app writes it and a normalized signature
 * Compare catalog rows (both sides read from a server; a folder applied to a scratch schema first)
 * Compare dump text, line by line
 
@@ -38,7 +38,7 @@ that model for tables.
 * A model is `{ format: 1, schema, objects }`; an object has a kind (type, sequence, function, table, view,
   materialized view, trigger), a name (a function's carries its argument types, a trigger's its table) and
   its DDL. A table also keeps its PG-51 design; a function its body and arguments; an enum its labels.
-* Two objects are the same when their signatures are. A signature is the DDL lexed by the plugin's own lexer
+* Two objects are the same when their signatures are. A signature is the DDL lexed by the app's own lexer
   with comments and space dropped, keywords and unquoted names folded, needless quotes, the own schema's
   qualifier (also inside a `regclass` literal) and one pair of outer parentheses removed, dollar-quoted bodies
   normalized the same way. A table's signature lists its columns by name, its constraints and indexes by
@@ -51,7 +51,7 @@ that model for tables.
   read) is held: said at the top, and Run waits.
 * The folder: `<kind folder>/<name>.sql` under `types`, `sequences`, `functions`, `tables`, `views`,
   `materialized-views` and `triggers`; a name that is not plain lower case gets `-<hash>` so two names never
-  share a file. Each file is the object's DDL as the plugin writes it, schema-qualified, ending in a newline.
+  share a file. Each file is the object's DDL as the app writes it, schema-qualified, ending in a newline.
   A dump moves `.sql` files no object holds any more in those folders to the trash and leaves others alone.
 * The snapshot: one JSON file `{ "format": "endue.database.schema", "version": 1, "schema", "from",
   "saved", "objects" }`. A newer version or another format is refused in words.
@@ -60,14 +60,14 @@ that model for tables.
 
 * Good, because a folder in version control, a snapshot and a live schema compare by the same rule.
 * Good, because a changed table's steps are the table form's, with its marks and its holds.
-* Bad, because a folder is read by the plugin's own parser: a statement it cannot read is a note and its table
+* Bad, because a folder is read by the app's own parser: a statement it cannot read is a note and its table
   is held, where applying it to a server would have read it.
 * Bad, because a column renamed is one dropped and one added; the script marks the drop, and a rename is
   written in a console.
 
 ### Confirmation
 
-`plugins/database/tests/compare-schema-model.test.ts`, `compare-schema-script.test.ts`,
+`apps/database/tests/compare-schema-model.test.ts`, `compare-schema-script.test.ts`,
 `compare-schema-files.test.ts`, `compare-schema-feature.test.ts`, and against a real PostgreSQL
 `compare-schema-live.test.ts`.
 
@@ -76,7 +76,7 @@ that model for tables.
 ### A model of objects with normalized signatures
 
 * Good, because every side reads into it with no server writes, and the comparison runs in a worker.
-* Bad, because the folder's parser covers the DDL PostgreSQL and this plugin write, not every form of it.
+* Bad, because the folder's parser covers the DDL PostgreSQL and this app write, not every form of it.
 
 ### Catalog rows
 

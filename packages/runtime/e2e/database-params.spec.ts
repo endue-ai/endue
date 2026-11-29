@@ -17,7 +17,7 @@ const ANSWERS: Record<string, string> = {
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate((answers) => {
     window.__desk.runtime.commands.define("desk.palette.pick", {
       title: "Pick",
@@ -30,7 +30,7 @@ async function open(page: Page) {
     });
   }, ANSWERS);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();

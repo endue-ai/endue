@@ -4,7 +4,7 @@ import { openShell } from "./shell-helpers";
 async function open(page: Page, query = "?core=1&platform=mac") {
   await page.goto(`/desk.html${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
 }
 const dialog = (page: Page) => page.locator(".desk-settings");
 const row = (page: Page, id: string) => dialog(page).locator(`[data-command="${id}"]`);
@@ -24,7 +24,7 @@ test.describe("core settings", () => {
     await expect(dialog(page).getByRole("heading", { name: "검색 결과가 없습니다" })).toBeVisible();
   });
 
-  test("opens without plugins, searches categories, saves settings and restores focus", async ({
+  test("opens without apps, searches categories, saves settings and restores focus", async ({
     page,
   }, info) => {
     await open(page);
@@ -209,9 +209,7 @@ test.describe("core settings", () => {
     await expect(dialog(page)).toHaveCount(0);
   });
 
-  test("plugin settings are found, apply at once and come back after a restart", async ({
-    page,
-  }) => {
+  test("app settings are found, apply at once and come back after a restart", async ({ page }) => {
     const confirm = () =>
       page.evaluate(() => window.__desk.runtime.settings.get("desk.buffers.confirm-unsaved"));
     await open(page, "?platform=mac");
@@ -219,7 +217,7 @@ test.describe("core settings", () => {
     await expect(dialog(page).getByRole("button", { name: "init.yaml 열기" })).toBeVisible();
     await dialog(page).getByRole("searchbox", { name: "설정 검색" }).fill("confirm unsaved");
     await expect(
-      dialog(page).getByRole("heading", { name: "플러그인", exact: true, level: 1 }),
+      dialog(page).getByRole("heading", { name: "앱", exact: true, level: 1 }),
     ).toBeVisible();
     const box = dialog(page).getByRole("checkbox", { name: "Confirm unsaved" });
     await expect(box).toBeChecked();
@@ -232,7 +230,7 @@ test.describe("core settings", () => {
     await page.keyboard.press("Meta+,");
     await dialog(page)
       .getByRole("navigation")
-      .getByRole("button", { name: "플러그인", exact: true })
+      .getByRole("button", { name: "앱", exact: true })
       .click();
     await expect(dialog(page).getByRole("checkbox", { name: "Confirm unsaved" })).not.toBeChecked();
   });

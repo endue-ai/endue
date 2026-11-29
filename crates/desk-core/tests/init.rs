@@ -1,5 +1,5 @@
 //! init.yaml (specs/init/v0): written from the template when missing, read at start, checked against
-//! the spec, never overwritten when broken, and the plugins it disables start disabled.
+//! the spec, never overwritten when broken, and the apps it disables start disabled.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -38,7 +38,7 @@ fn hello(parent: &Path) -> PathBuf {
     fs::create_dir_all(dir.join("ui")).unwrap();
     let manifest: Value = json!({ "id": "example.hello", "version": "0.1.0", "kind": "ui",
         "entry": "ui/index.html", "surfaces": [{ "id": "main", "title": "Hello", "placement": "center" }] });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>hello</p>").unwrap();
     dir
 }
@@ -68,12 +68,12 @@ fn the_template_is_the_spec_template_and_holds_the_defaults() {
 #[test]
 fn an_init_yaml_outside_the_spec_is_refused_with_where() {
     let path = temp_dir("outside").join("init.yaml");
-    fs::write(&path, "profile: focus\nplugins:\n  disabled: [Sidebar]\n").unwrap();
+    fs::write(&path, "profile: focus\napps:\n  disabled: [Sidebar]\n").unwrap();
     let core = core(&path);
     assert_eq!(core.init(), Init::default());
     let problem = core.init_problem().expect("the problem is reported");
     assert!(
-        problem.starts_with("init.yaml/plugins/disabled/0: "),
+        problem.starts_with("init.yaml/apps/disabled/0: "),
         "{problem}"
     );
 }
@@ -101,44 +101,44 @@ fn a_broken_init_yaml_starts_with_the_defaults_and_is_not_overwritten() {
 }
 
 #[test]
-fn plugins_init_yaml_disables_start_disabled_until_enabled() {
-    let dir = temp_dir("plugins");
+fn apps_init_yaml_disables_start_disabled_until_enabled() {
+    let dir = temp_dir("apps");
     let path = dir.join("init.yaml");
-    fs::write(&path, "plugins:\n  disabled: [example.hello]\n").unwrap();
-    let store = dir.join("plugins.json");
-    let first = core(&path).with_plugin_store(store.clone());
-    let info = first.install_plugin(&hello(&dir), true);
+    fs::write(&path, "apps:\n  disabled: [example.hello]\n").unwrap();
+    let store = dir.join("apps.json");
+    let first = core(&path).with_app_store(store.clone());
+    let info = first.install_app(&hello(&dir), true);
     assert!(!info.enabled);
     assert!(
         !store.exists(),
-        "holding a plugin off does not touch its persisted flag"
+        "holding an app off does not touch its persisted flag"
     );
 
     let permission: Permission =
-        serde_json::from_value(json!({ "permission": "plugin:manage" })).unwrap();
+        serde_json::from_value(json!({ "permission": "app:manage" })).unwrap();
     first.grant("desk", permission);
-    let request: BridgeRequest = serde_json::from_value(json!({ "id": 1, "method": "plugin.setEnabled",
-        "params": { "plugin": "example.hello", "enabled": true, "scope": { "permission": "plugin:manage" } } }))
+    let request: BridgeRequest = serde_json::from_value(json!({ "id": 1, "method": "app.setEnabled",
+        "params": { "app": "example.hello", "enabled": true, "scope": { "permission": "app:manage" } } }))
     .unwrap();
     assert!(matches!(
         first.handle("desk", request),
         BridgeResponse::BridgeSuccess(_)
     ));
     assert!(
-        first.plugins()[0].enabled,
+        first.apps()[0].enabled,
         "the person can turn it on for this run"
     );
 
-    fs::write(&path, "plugins:\n  disabled: [example.hello]\n").unwrap();
-    let next = core(&path).with_plugin_store(store.clone());
+    fs::write(&path, "apps:\n  disabled: [example.hello]\n").unwrap();
+    let next = core(&path).with_app_store(store.clone());
     assert!(
-        !next.install_plugin(&hello(&dir), true).enabled,
+        !next.install_app(&hello(&dir), true).enabled,
         "init.yaml applies again at start"
     );
 
-    fs::write(&path, "plugins:\n  disabled: []\n").unwrap();
-    let after = core(&path).with_plugin_store(store);
-    assert!(after.install_plugin(&hello(&dir), true).enabled);
+    fs::write(&path, "apps:\n  disabled: []\n").unwrap();
+    let after = core(&path).with_app_store(store);
+    assert!(after.install_app(&hello(&dir), true).enabled);
 }
 
 #[test]

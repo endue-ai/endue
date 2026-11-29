@@ -120,10 +120,10 @@ twice (load average 2 to 5).
   lies over every window with that shadow's reach (`SHADOW` in `e2e/perf/lib/motion.ts`: 16 px above,
   32 below, 24 to each side); recounted on the same frames, the 5 become 0, and without the margin
   the recount gives the gate's 5 back.
-* **The loop's one failure** was a plugin page, not the desk's: in the second set's first run the
-  Terminal's plugin page kept one size (729×858) for 3 s while its window asked for four others, the
+* **The loop's one failure** was an app page, not the desk's: in the second set's first run the
+  Terminal's app page kept one size (729×858) for 3 s while its window asked for four others, the
   maximize among them, and the stall watch loaded it again (ADR 0210's fault: CEF holds a view's next
-  size until a paint at the one before). Its window's own page painted throughout. The plugin pages
+  size until a paint at the one before). Its window's own page painted throughout. The app pages
   were told to catch up as often as on main (about 90 times a run for their size, 3 to 13 at their
   asks; a page went 2 s without a paint in 2 of these 10 runs and in 1 of main's 3), so this is that
   fault's tail, which this change does not touch.
@@ -138,9 +138,9 @@ twice (load average 2 to 5).
 
 ## More Information
 
-Issue #269. Code: `apps/desk/shell/src/compositor_window/{hosted_reports,composed_page,page}.rs`,
+Issue #269. Code: `desktop/desk/shell/src/compositor_window/{hosted_reports,composed_page,page}.rs`,
 `hosted.rs`, `composed.rs`, `compositor_window.rs` (`report`). Tests:
-`apps/desk/shell/src/compositor_window/hosted_reports_tests.rs` and `composed_page.rs`. The gate:
+`desktop/desk/shell/src/compositor_window/hosted_reports_tests.rs` and `composed_page.rs`. The gate:
 `e2e/perf/motion.json` takes `sway-scene` out of `known` and `sway-own-pixels` out of `sometimes`, and
 `captured` in `e2e/perf/lib/motion.ts` grows the boxes over every window by `SHADOW`. ADR 0214 (#270)
 sizes a window's section by its own page; the two meet in the sway. No section of

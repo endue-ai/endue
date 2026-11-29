@@ -9,10 +9,10 @@ decision-makers: Team endue
 ## Context and Problem Statement
 
 The grid could change only a plain `SELECT` of one table with its primary key in the result (ADR 0115):
-the plugin read the statement's text to find the table. Since PostgreSQL runs on the core's sessions
+the app read the statement's text to find the table. Since PostgreSQL runs on the core's sessions
 (ADR 0281), every result column carries the table OID and column number the server's row description
 gives it. People want to edit a join, a table without a primary key and an updatable view. How does the
-plugin know for sure which row of which table a cell is, and what does it do when a table's rows cannot
+app know for sure which row of which table a cell is, and what does it do when a table's rows cannot
 be told apart by a key?
 
 ## Decision Drivers
@@ -47,7 +47,7 @@ says where a column comes from, and a guard makes a key that may match several r
   table's `ctid` repeats across partitions); else every one of its columns when all are in the result.
 * A change keyed by `ctid` or by every column runs as `WITH changed AS (... RETURNING 1)` whose count must
   be 1, else the statement fails (an integer cast of "N rows matched") and the transaction rolls back. The
-  plugin says whether the row moved (0: its `ctid` changed on an update or VACUUM FULL) or could not be told
+  app says whether the row moved (0: its `ctid` changed on an update or VACUUM FULL) or could not be told
   apart (2 or more). Values are compared by their output text (`pg_catalog.format('%s', col)`), as the grid
   holds them, so a type without equality compares too; a mismatch can only refuse, never widen.
 * A join's row changes as one UPDATE per table; updates run parents first by foreign key. A join takes no
@@ -64,7 +64,7 @@ says where a column comes from, and a guard makes a key that may match several r
 
 ### Confirmation
 
-`plugins/database/tests/edit-origins.test.ts` and `edit-joins.test.ts` pin the mapping, the keys, the
+`apps/database/tests/edit-origins.test.ts` and `edit-joins.test.ts` pin the mapping, the keys, the
 guard and the order; `edit-joins-live.test.ts` runs a join, a table without a key with two equal rows, a
 moved row, a unique index and views against a real PostgreSQL; `packages/runtime/e2e/database-edit-joins.spec.ts`
 edits a join in the grid.

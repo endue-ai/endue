@@ -26,7 +26,7 @@ was evicted the moment it was embedded, its renderer never got a surface id, and
 
 ## Decision Drivers
 
-* Every page's popups, the desk's own and each plugin's, with no change to any page
+* Every page's popups, the desk's own and each app's, with no change to any page
 * Drawn where the page puts them, above what their window shows, the pointer on them theirs
 * The compositor keeps seeing surfaces, not CEF
 * Nothing a person sees changes when room is made
@@ -48,7 +48,7 @@ reaches every popup of every page, keeps the page's look, and needs neither CEF 
   `<surface>#popup`; its place goes to the compositor through `SurfaceSink::popup`, a call beside
   the protocol (no `specs/surface` message yet). Closing it, its browser's death and the surface's
   destruction drop its frames.
-* `compositor_window/draw_popup.rs`: a plugin's popup is drawn in its window over its pane, cut to
+* `compositor_window/draw_popup.rs`: an app's popup is drawn in its window over its pane, cut to
   the pane; the desk's page's over everything the page lays out (a list may reach past its dialog).
   The pointer on it goes to the surface at that point, where CEF hands it to the popup; keys go to
   the focused surface, whose engine hands them to the open popup. A press elsewhere in the page,

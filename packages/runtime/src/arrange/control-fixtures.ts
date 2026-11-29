@@ -20,7 +20,7 @@ const epoch = Date.parse("2026-11-18T03:00:00.000Z");
 
 export const at = (id: string, x: number, y: number, more: Partial<SurfacePlacement> = {}) => ({
   id,
-  plugin: "endue.notes",
+  app: "endue.notes",
   x,
   y,
   w: 400,
@@ -60,7 +60,7 @@ export async function windowDesk(keep = () => Promise.resolve(true)) {
       focusSurface() {},
       followSurface() {},
       buffers: { mayGo: keep },
-      plugins: { unmount() {} },
+      apps: { unmount() {} },
     },
     now: () => 0,
     wall: () => epoch,

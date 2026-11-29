@@ -72,8 +72,8 @@ impl Desk {
             "bindings:\n  - key: Mod+Shift+T\n    command: endue.terminal.new\n",
         );
         desk.put("views/my.launch.yaml", VIEW);
-        desk.put("plugins.lock", "plugins: []\n");
-        for name in ["store.json", "grants.json", "settings.json", "plugins.json"] {
+        desk.put("apps.lock", "apps: []\n");
+        for name in ["store.json", "grants.json", "settings.json", "apps.json"] {
             desk.put_data(name, "{}");
         }
         desk.put_data(
@@ -100,7 +100,7 @@ const DESK_FILES: [&str; 5] = [
     "profiles/quiet.yaml",
     "keys.yaml",
     "views/my.launch.yaml",
-    "plugins.lock",
+    "apps.lock",
 ];
 
 fn ok(out: &Output) -> String {
@@ -146,7 +146,7 @@ fn export_copies_the_desk_folder_and_writes_desk_json() {
     }
     let manifest: Value =
         serde_json::from_slice(&fs::read(out.join("desk.json")).unwrap()).unwrap();
-    assert_eq!(manifest["version"], json!(0));
+    assert_eq!(manifest["version"], json!(1));
     assert!(["macos", "linux", "windows"].contains(&manifest["os"].as_str().unwrap()));
     assert!(
         manifest["exportedAt"].as_str().unwrap().ends_with('Z'),
@@ -166,9 +166,9 @@ fn export_with_data_adds_the_data_files_but_never_secrets() {
     assert_eq!(
         data,
         [
+            "data/apps.json",
             "data/brain.json",
             "data/grants.json",
-            "data/plugins.json",
             "data/settings.json",
             "data/store.json"
         ]
@@ -214,7 +214,7 @@ fn import_replaces_the_other_desk_files() {
     ok(&to.run(&["import", out.to_str().unwrap()], None));
     assert_eq!(to.read("keys.yaml"), from.read("keys.yaml"));
     assert_eq!(to.read("views/my.launch.yaml").as_deref(), Some(VIEW));
-    assert_eq!(to.read("plugins.lock").as_deref(), Some("plugins: []\n"));
+    assert_eq!(to.read("apps.lock").as_deref(), Some("apps: []\n"));
     assert_eq!(
         to.read("profiles/mine.yaml").as_deref(),
         Some("name: Mine\n"),
@@ -229,7 +229,7 @@ fn import_refuses_a_newer_version_and_writes_nothing() {
     ok(&from.run(&["export", out.to_str().unwrap()], None));
     fs::write(
         out.join("desk.json"),
-        r#"{"version":1,"os":"linux","exportedAt":"2027-01-01T00:00:00Z"}"#,
+        r#"{"version":2,"os":"linux","exportedAt":"2027-01-01T00:00:00Z"}"#,
     )
     .unwrap();
     let to = Desk::new("newer-to");
@@ -237,7 +237,7 @@ fn import_refuses_a_newer_version_and_writes_nothing() {
     assert_eq!(refused.status.code(), Some(1));
     let said = String::from_utf8_lossy(&refused.stderr);
     assert!(
-        said.contains("version 1") && said.contains("version 0"),
+        said.contains("version 2") && said.contains("version 1"),
         "{said}"
     );
     assert_eq!(said.trim().lines().count(), 1, "{said}");

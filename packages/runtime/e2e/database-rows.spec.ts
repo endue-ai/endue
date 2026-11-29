@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 // A console's read larger than a page on the fixture's PostgreSQL connection (PG-22, ADR 0352):
-// `fixture-pg` (plugins/database/tests/fixtures-pg.ts) answers 3,000 rows of rows_demo, which the
+// `fixture-pg` (apps/database/tests/fixtures-pg.ts) answers 3,000 rows of rows_demo, which the
 // console reads through a cursor on the browser stub. The summary says "at least" the rows given so
 // far; scrolling the grid to its bottom brings the next pages without running the read again, and
 // Count every row says the total.
@@ -13,9 +13,9 @@ test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   const iframe = page.locator(`${SURFACE} iframe`);
   await expect(iframe).toBeVisible();
@@ -62,6 +62,6 @@ test("a read larger than a page scrolls on past its first page, and Count every 
     window.__desk.runtime.commands.run("endue.database.count-result-rows", {}),
   );
   await expect(summary).toContainText("of 3,000");
-  // The session reads idle: the cursor's transaction is the plugin's own.
+  // The session reads idle: the cursor's transaction is the app's own.
   await expect(frame.locator("#session")).toHaveText("Idle");
 });

@@ -1,6 +1,6 @@
 /**
- * Giving a plugin surface the focus, two ways (ADR 0230). `focus` is the desk asking: a command,
- * a key or a plugin wants surface `id` in use, so its window is asked for (the window manager
+ * Giving an app surface the focus, two ways (ADR 0230). `focus` is the desk asking: a command,
+ * a key or an app wants surface `id` in use, so its window is asked for (the window manager
  * decides, and answers once the desk it made is in) and its place takes the page's focus. `follow`
  * is the desk following what the window manager has in use, after a move the runtime asked for
  * or one the window manager decided unasked (a press it heard, a close, an agent's call): the
@@ -50,7 +50,7 @@ export function surfaceFocus(deps: SurfaceFocusDeps): SurfaceFocus {
       deps.moved(id);
       if (id) surfaces.focus(id);
       // A pane the page draws is in use: a field of the page's own outside every window (the
-      // talk line) lets the focus go, as it would to a plugin's place.
+      // talk line) lets the focus go, as it would to an app's place.
       else if (told && active instanceof HTMLElement && active !== doc.body) {
         if (!active.closest(".surface")) active.blur();
       }

@@ -64,7 +64,7 @@ describe("unbind and reset", () => {
     expect(keysOf(after, "desk.display.focus-next")).toEqual([]);
   });
 
-  it("gives a command its plugins' keys back, from whoever took them", () => {
+  it("gives a command its apps' keys back, from whoever took them", () => {
     const moved = layers(rebind(layers(), "desk.shell.desktop-2", "Mod+D").personal);
     const back = layers(reset(moved, "desk.display.new-tab"));
     expect(keysOf(back, "desk.display.new-tab")).toEqual(["Meta+D"]);

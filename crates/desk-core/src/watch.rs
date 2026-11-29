@@ -1,4 +1,4 @@
-//! Hot reload: watch plugin folders and turn bursts of file events into one revision per plugin. User
+//! Hot reload: watch app folders and turn bursts of file events into one revision per app. User
 //! themes are left to `Core::watch_themes`, which tells someone's edit from the core's own write.
 
 use std::collections::BTreeSet;
@@ -11,21 +11,21 @@ use std::time::Duration;
 
 use crate::handler::Core;
 
-/// How long a plugin folder must be quiet before its change is reported.
+/// How long an app folder must be quiet before its change is reported.
 const DEBOUNCE: Duration = Duration::from_millis(100);
 
-/// Watches the plugin folders installed when it started, user themes aside. Dropping it stops the
+/// Watches the app folders installed when it started, user themes aside. Dropping it stops the
 /// watch.
-pub struct PluginWatcher {
+pub struct AppWatcher {
     _watches: Vec<desk_sys::fs::Watch>,
 }
 
-pub(crate) fn start(core: &Arc<Core>) -> io::Result<PluginWatcher> {
+pub(crate) fn start(core: &Arc<Core>) -> io::Result<AppWatcher> {
     let (sender, receiver) = mpsc::channel::<String>();
     let mut watches = Vec::new();
     // Both watchers seeing a user theme's folder would announce one change twice.
     let themes = core.themes_dir().ok();
-    for (id, dir) in core.plugin_folders() {
+    for (id, dir) in core.app_folders() {
         if themes.is_some() && dir.parent() == themes.as_deref() {
             continue;
         }
@@ -36,9 +36,9 @@ pub(crate) fn start(core: &Arc<Core>) -> io::Result<PluginWatcher> {
     }
     let weak: Weak<Core> = Arc::downgrade(core);
     thread::Builder::new()
-        .name("desk-plugin-watch".to_owned())
+        .name("desk-app-watch".to_owned())
         .spawn(move || debounce(receiver, weak))?;
-    Ok(PluginWatcher { _watches: watches })
+    Ok(AppWatcher { _watches: watches })
 }
 
 fn debounce(receiver: mpsc::Receiver<String>, core: Weak<Core>) {
@@ -54,7 +54,7 @@ fn debounce(receiver: mpsc::Receiver<String>, core: Weak<Core>) {
                 }
                 let Some(core) = core.upgrade() else { return };
                 for id in std::mem::take(&mut pending) {
-                    core.plugin_files_changed(&id);
+                    core.app_files_changed(&id);
                 }
             }
             Err(RecvTimeoutError::Disconnected) => return,

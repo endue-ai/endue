@@ -16,10 +16,10 @@ format, and what reaches the disk?
 ## Decision Drivers
 
 * A grant the person gave "always" must survive a restart with the same `grantId`, so a permissions view
-  and a plugin that remembered the id keep pointing at it
+  and an app that remembered the id keep pointing at it
 * Nothing the person did not choose to keep may reach the disk: start-up grants (`desk`, built-in
-  plugins) are made again on every start
-* One owner per piece of state, like `plugins.json` and `store.json`: no database, no second store
+  apps) are made again on every start
+* One owner per piece of state, like `apps.json` and `store.json`: no database, no second store
 * A broken or missing file never stops Desk from starting
 
 ## Considered Options
@@ -35,7 +35,7 @@ Chosen option: "one JSON file of `always` grants", because it keeps the split th
 disk, session and once = memory) visible in one place and costs nothing at start.
 
 `Core::with_grant_file(path)` names the file; the app passes `data.join("grants.json")`, next to
-`plugins.json`. Its format:
+`apps.json`. Its format:
 
 ```json
 { "version": 1, "nextId": 7, "grants": [

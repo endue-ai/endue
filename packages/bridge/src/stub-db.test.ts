@@ -14,7 +14,7 @@ import {
 
 type Schema = { $id: string; $defs: Record<string, unknown> };
 const specs = join(import.meta.dirname, "../../../specs");
-const docs: Schema[] = ["plugin/v0", "item/v0", "view/v0", "connector/v0", "memory/v0", "agent/v0"]
+const docs: Schema[] = ["app/v0", "item/v0", "view/v0", "connector/v0", "memory/v0", "agent/v0"]
   .concat(["market/v0", "bridge/v0"])
   .flatMap((folder) =>
     readdirSync(join(specs, folder))

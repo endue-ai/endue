@@ -13,7 +13,7 @@ import { defineArrangeCommands, FOCUS } from "./commands";
 
 const at = (id: string): SurfacePlacement => ({
   id,
-  plugin: "endue.notes",
+  app: "endue.notes",
   x: 10,
   y: 20,
   w: 400,

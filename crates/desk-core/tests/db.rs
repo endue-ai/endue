@@ -83,7 +83,7 @@ fn net_connect_does_not_cover_a_database_session() {
 }
 
 #[test]
-fn a_plugin_that_does_not_declare_db_connect_is_refused_whatever_it_holds() {
+fn an_app_that_does_not_declare_db_connect_is_refused_whatever_it_holds() {
     let home = home("db");
     let core = Core::new(roots(&home));
     let declared = json!([{ "permission": "net:connect", "hosts": ["*"] }]);

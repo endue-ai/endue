@@ -19,7 +19,7 @@
       "description": "Parameters of perm.request.",
       "type": "object",
       "properties": {
-        "permission": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/Permission" },
+        "permission": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" },
         "reason": {
           "description": "Why the caller asks, shown to the person in the prompt. Optional; a prompt without one says that none was given.",
           "type": "string",
@@ -45,7 +45,7 @@
       "enum": ["once", "session", "always"]
     },
     "PermRequestResult": {
-      "description": "Result of perm.request. A refusal is a result, not an error. A request that a lasting grant (session or always) already covers is granted at once with that grant, unless the caller is an agent and the grant lies outside its allowlist, or a plugin and its manifest does not declare it.",
+      "description": "Result of perm.request. A refusal is a result, not an error. A request that a lasting grant (session or always) already covers is granted at once with that grant, unless the caller is an agent and the grant lies outside its allowlist, or an app and its manifest does not declare it.",
       "type": "object",
       "properties": {
         "granted": { "type": "boolean" },
@@ -56,7 +56,7 @@
       "additionalProperties": false
     },
     "RefusalReason": {
-      "description": "Why perm.request was refused without asking the person. refused-earlier: the person refused this caller this permission and scope earlier in the session; it holds until the caller is granted a permission that covers it. outside-allowlist: the caller is an agent (agent:<id>) and no permission in agents.<id>.allow of init.yaml covers the request; an agent is never granted anything outside a non-empty allowlist (ADR 0072). undeclared: the caller is a plugin and no permission its manifest declares covers the request, or the request itself holds a * host or command; a plugin is never asked for, granted or allowed anything its manifest does not declare (ADR 0260). Absent from a result means the person (or the core's own prompter) refused this request.",
+      "description": "Why perm.request was refused without asking the person. refused-earlier: the person refused this caller this permission and scope earlier in the session; it holds until the caller is granted a permission that covers it. outside-allowlist: the caller is an agent (agent:<id>) and no permission in agents.<id>.allow of init.yaml covers the request; an agent is never granted anything outside a non-empty allowlist (ADR 0072). undeclared: the caller is an app and no permission its manifest declares covers the request, or the request itself holds a * host or command; an app is never asked for, granted or allowed anything its manifest does not declare (ADR 0260). Absent from a result means the person (or the core's own prompter) refused this request.",
       "type": "string",
       "enum": ["refused-earlier", "outside-allowlist", "undeclared"]
     },
@@ -75,7 +75,7 @@
       "description": "Parameters of perm.query. With permission, only grants that cover it are returned.",
       "type": "object",
       "properties": {
-        "permission": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/Permission" }
+        "permission": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" }
       },
       "additionalProperties": false
     },
@@ -105,7 +105,7 @@
       "properties": {
         "grantId": { "type": "string", "minLength": 1 },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/PermManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
         }
       },
       "required": ["grantId"],
@@ -118,7 +118,7 @@
       "additionalProperties": false
     },
     "PermGrantRequest": {
-      "description": "Grant another caller a permission for the person, without a prompt, when an act of theirs already answers it: opening a file they chose gives the plugin that opens it read access to the file's folder (ADR 0131).",
+      "description": "Grant another caller a permission for the person, without a prompt, when an act of theirs already answers it: opening a file they chose gives the app that opens it read access to the file's folder (ADR 0131).",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
@@ -129,22 +129,22 @@
       "additionalProperties": false
     },
     "PermGrantParams": {
-      "description": "Parameters of perm.grant. Needs perm:manage. A lasting grant of the caller's (session or always) that already covers the permission is answered as it is, without a new one. An agent (agent:<id>) is never granted anything outside its allowlist, nor a plugin anything its manifest does not declare: that is permission_denied.",
+      "description": "Parameters of perm.grant. Needs perm:manage. A lasting grant of the caller's (session or always) that already covers the permission is answered as it is, without a new one. An agent (agent:<id>) is never granted anything outside its allowlist, nor an app anything its manifest does not declare: that is permission_denied.",
       "type": "object",
       "properties": {
         "caller": {
-          "description": "Who gets the grant: a plugin id, or agent:<id>.",
+          "description": "Who gets the grant: an app id, or agent:<id>.",
           "type": "string",
           "minLength": 1
         },
-        "permission": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/Permission" },
+        "permission": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" },
         "duration": { "$ref": "#/$defs/GrantDuration" },
         "reason": {
           "description": "What the person did that answers it, such as the file they opened.",
           "type": "string",
           "minLength": 1
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/PermManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission" }
       },
       "required": ["caller", "permission", "scope"],
       "additionalProperties": false
@@ -163,7 +163,7 @@
       "type": "object",
       "properties": {
         "grantId": { "type": "string", "minLength": 1 },
-        "permission": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/Permission" },
+        "permission": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" },
         "duration": { "$ref": "#/$defs/GrantDuration" },
         "grantedAt": {
           "description": "RFC 3339 timestamp.",
@@ -196,7 +196,7 @@
       "properties": {
         "caller": { "$ref": "bridge.schema.json#/$defs/CallerId" },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/PermManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
         }
       },
       "required": ["scope"],
@@ -244,7 +244,7 @@
           "type": "boolean"
         },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/PermManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
         }
       },
       "required": ["promptId", "granted", "scope"],
@@ -272,7 +272,7 @@
       "properties": {
         "promptId": { "type": "string", "minLength": 1 },
         "caller": { "$ref": "bridge.schema.json#/$defs/CallerId" },
-        "permission": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/Permission" },
+        "permission": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" },
         "reason": {
           "description": "The caller's reason, to show as it is. Absent when the caller gave none.",
           "type": "string"
@@ -280,7 +280,7 @@
         "duration": { "$ref": "#/$defs/GrantDuration" },
         "parent": {
           "description": "The parent folder the person may grant instead: the same permission over the folder that holds the one asked for, offered when this caller asks for a third folder under it in the session. Never a root, the home folder or a folder holding it, nor a scope the person refused this caller earlier, nor, for an agent, a scope outside its allowlist.",
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/Permission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/Permission"
         }
       },
       "required": ["promptId", "caller", "permission", "duration"],
@@ -305,7 +305,7 @@
         "action": { "$ref": "#/$defs/ApprovalAction" },
         "permission": {
           "description": "The scope the call carries, which a grant of the agent's covers.",
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/Permission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/Permission"
         },
         "target": {
           "description": "What the call touches: the path for fs.write, the command for proc.spawn, the URL for net.fetch, the command id for cmd.invoke, the fact for memory.remember, the app (name and bundle id, or the screen) for computer.*, and the site for web.act.",
@@ -388,7 +388,7 @@
         "approvalId": { "type": "string", "minLength": 1 },
         "answer": { "$ref": "#/$defs/ApprovalAnswer" },
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/PermManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
         }
       },
       "required": ["approvalId", "answer", "scope"],
@@ -421,7 +421,7 @@
       "type": "object",
       "properties": {
         "approvalId": { "type": "string", "minLength": 1 },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/PermManagePermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission" }
       },
       "required": ["approvalId", "scope"],
       "additionalProperties": false
@@ -488,7 +488,7 @@
       "type": "object",
       "properties": {
         "scope": {
-          "$ref": "../../plugin/v0/permission.schema.json#/$defs/PermManagePermission"
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
         }
       },
       "required": ["scope"],

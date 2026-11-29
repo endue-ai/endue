@@ -17,7 +17,7 @@ import { deskNow, onScreen, type Rect, run, type Window } from "../support/windo
 interface InUse {
   window: string | null;
   pane: string | null;
-  plugin: string | null;
+  app: string | null;
   surface: string | null;
 }
 
@@ -85,7 +85,7 @@ async function step(events: unknown[] = [], edited = false): Promise<Focus> {
   return read as Focus;
 }
 
-const hostOf = (plugin: string) => `main.${plugin.replace(".", "-")}`;
+const hostOf = (app: string) => `main.${app.replace(".", "-")}`;
 
 /** `actual` is `expected`, or the step named in `after` broke the agreement. */
 function same(actual: unknown, expected: unknown, after: string, now: Focus): void {
@@ -98,16 +98,16 @@ function agrees(now: Focus, after: string): void {
   assert.ok(inUse.window, `${after}: no window in use`);
   // The keys are with the surface that shows the pane in use (the page while none does).
   same(keys, inUse.surface ?? "desk", `${after}, the keys`, now);
-  // The page's focus is on that plugin's section, or on nothing of its own for a pane it draws.
-  same(dom, { surface: inUse.plugin, own: false }, `${after}, the page's focus`, now);
+  // The page's focus is on that app's section, or on nothing of its own for a pane it draws.
+  same(dom, { surface: inUse.app, own: false }, `${after}, the page's focus`, now);
 }
 
-/** The same, and the window is `plugin`'s, its own surface with the keys. */
-function inUseIs(now: Focus, plugin: string, after: string): void {
+/** The same, and the window is `app`'s, its own surface with the keys. */
+function inUseIs(now: Focus, app: string, after: string): void {
   agrees(now, after);
-  same(now.inUse.window, plugin, `${after}, the window in use`, now);
-  same(now.inUse.plugin, plugin, `${after}, the plugin in use`, now);
-  same(now.keys, hostOf(plugin), `${after}, the keys`, now);
+  same(now.inUse.window, app, `${after}, the window in use`, now);
+  same(now.inUse.app, app, `${after}, the app in use`, now);
+  same(now.keys, hostOf(app), `${after}, the keys`, now);
 }
 
 const click = (at: { x: number; y: number }) => [
@@ -137,7 +137,7 @@ function clearPoint(w: Window, all: Window[], screen: { w: number; h: number }, 
 }
 
 /**
- * A window of one plugin, other than `not`, whose surface the compositor draws now and which shows
+ * A window of one app, other than `not`, whose surface the compositor draws now and which shows
  * a clear point where a press is wanted; and that point.
  */
 async function pick(not: string[], title: boolean) {
@@ -147,7 +147,7 @@ async function pick(not: string[], title: boolean) {
   const all = onScreen(desk);
   for (const w of all) {
     const live = (surfaces[hostOf(w.id)]?.pieces.length ?? 0) > 0;
-    const plain = w.panes.length === 1 && w.panes[0]?.plugin === w.id;
+    const plain = w.panes.length === 1 && w.panes[0]?.app === w.id;
     const at = live && plain && !not.includes(w.id) && clearPoint(w, all, desk.screen, title);
     if (at) return { id: w.id, at };
   }
@@ -183,8 +183,8 @@ describe("one owner of focus", () => {
     agrees(tabbed, "Ctrl+Tab");
     assert.notEqual(tabbed.inUse.window, before.inUse.window, "Ctrl+Tab moved nothing");
 
-    // A command that shows a plugin's window.
-    await run("desk.display.show", { plugin: body.id });
+    // A command that shows an app's window.
+    await run("desk.display.show", { app: body.id });
     inUseIs(await step(), body.id, "desk.display.show");
 
     // An agent's call: the command Eris's desk.windows tool and an MCP client invoke.

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 // A result of 1,000 columns in the grid (ui/view-grid.js): drawn the first time, and scrolled
 // sideways from its first column to its last a screen at a time, each scroll a paint of the lane in
-// view (ui/grid/lane.js). The DOM is jsdom's, so a time is the plugin's work to make the elements,
+// view (ui/grid/lane.js). The DOM is jsdom's, so a time is the app's work to make the elements,
 // not the browser's layout and paint; timed on the process's CPU clock. No server.
 import { describe, expect, it } from "vitest";
-import { createGrid } from "../../../plugins/database/ui/view-grid.js";
+import { createGrid } from "../../../apps/database/ui/view-grid.js";
 import { cpuClock, fastest } from "../lib/calibrated";
 import { calibration, hold } from "./hold";
 

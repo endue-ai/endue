@@ -9,18 +9,20 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use desk_app_host::{Clock, SystemClock};
 use desk_bridge::{
     BridgeError, BridgeFailure, BridgeRequest, BridgeResponse, BridgeSuccess, ErrorCode, False,
     Permission, True,
 };
 use desk_index::ItemIndex;
-use desk_plugin_host::{Clock, SystemClock};
 use desk_sys::calendar::CalendarSource;
 use desk_sys::shell::{Opener, SystemOpener};
 use serde::Serialize;
 
 use crate::approvals::Approvals;
+use crate::apps::AppRegistry;
 use crate::conversation::Conversation;
+use crate::core_app_views::ProvidedViews;
 use crate::core_cmd::Commands;
 use crate::core_connectors::Connectors;
 use crate::core_data::DataSubscriptions;
@@ -29,7 +31,6 @@ use crate::core_events::Subscriptions;
 use crate::core_fs::Watches;
 use crate::core_fs_url::FileUrls;
 use crate::core_perm::{Prompter, RefuseAll};
-use crate::core_plugin_views::ProvidedViews;
 use crate::core_proc::Processes;
 use crate::core_prompts::Prompts;
 use crate::core_recent::Recent;
@@ -41,7 +42,6 @@ use crate::init::InitFile;
 use crate::log::Log;
 use crate::paths::normalize;
 use crate::perm::{Denied, PermissionEngine, Target};
-use crate::plugins::PluginRegistry;
 use crate::secrets::Secrets;
 use crate::store::Store;
 use crate::sync::Syncer;
@@ -62,10 +62,12 @@ pub struct Core {
     pub(crate) prompter: Box<dyn Prompter>,
     pub(crate) prompts: Mutex<Prompts>,
     pub(crate) approvals: Mutex<Approvals>,
+    /// The turns going on, each with its stop (brain.stop, ADR 0409).
+    pub(crate) turn_stops: crate::core_turn_stop::TurnStops,
     pub(crate) subscriptions: Mutex<Subscriptions>,
-    pub(crate) plugins: Mutex<PluginRegistry>,
-    /// plugins.lock: its path, the digests it pins, the text last written (ADR 0079).
-    pub(crate) plugins_lock: Mutex<crate::core_lock::LockState>,
+    pub(crate) apps: Mutex<AppRegistry>,
+    /// apps.lock: its path, the digests it pins, the text last written (ADR 0079).
+    pub(crate) apps_lock: Mutex<crate::core_lock::LockState>,
     /// The market for every kind: where its installs land, the endue index (ADR 0107).
     pub(crate) market: crate::core_marketplace::Market,
     pub(crate) store: Mutex<Store>,
@@ -143,9 +145,10 @@ impl Core {
             prompter: Box::new(RefuseAll),
             prompts: Mutex::new(Prompts::default()),
             approvals: Mutex::default(),
+            turn_stops: Default::default(),
             subscriptions: Mutex::new(Subscriptions::default()),
-            plugins: Mutex::new(PluginRegistry::new(None)),
-            plugins_lock: Mutex::default(),
+            apps: Mutex::new(AppRegistry::new(None)),
+            apps_lock: Mutex::default(),
             market: Default::default(),
             store: Mutex::new(Store::new(None)),
             settings: Mutex::new(Store::new(None)),

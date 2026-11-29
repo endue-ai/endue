@@ -14,7 +14,7 @@ frame's tree to the OS, an off-screen browser gives its tree only to the embedde
 (`CefAccessibilityHandler`, `OnAccessibilityTreeChange` and `OnAccessibilityLocationChange`). The
 surface protocol already says each surface exports a tree in AccessKit's `TreeUpdate` shape
 (`specs/surface/v0/accessibility.md`, #49). How does the desk give VoiceOver, Narrator and Orca one tree
-of its windows, its chrome and every plugin's content, with boxes on the right pixels and actions that
+of its windows, its chrome and every app's content, with boxes on the right pixels and actions that
 reach the surface, without the compositor knowing CEF and without a surface able to crash the desk?
 
 ## Decision Drivers
@@ -82,7 +82,7 @@ graft's transform maps a whole surface to where it is drawn.
 
 * Good, because VoiceOver, Narrator and Orca each get one tree from one implementation, and a check
   can walk exactly what the adapter has (`compositor_a11y`, the consumer fed the same updates).
-* Good, because the compositor stays engine free and a native plugin (#59, ADR 0154) is asked for
+* Good, because the compositor stays engine free and a native app (#59, ADR 0154) is asked for
   its tree through the same protocol (its host passes `a11y.enable` and `a11y.action` to its
   process), and a surface's tree cannot crash the desk.
 * Good, because an idle desk pays nothing: no surface serializes its tree until an assistive
@@ -101,7 +101,7 @@ graft's transform maps a whole surface to where it is drawn.
 
 Issue #57 (epic #32 §2, §11). Builds on ADR 0141 (the protocol), ADR 0149 (off-screen surfaces), ADR
 0150 (the router's focus), ADR 0151 (the hosted windows) and ADR 0153 (the cards' buttons). Code:
-`crates/desk-compositor/src/a11y/`, `apps/desk/shell/src/compositor_window/a11y*.rs`,
-`apps/desk/shell/src/web_host/a11y*.rs`. Tests: `crates/desk-compositor/tests/a11y_{tree,properties}.rs`,
-`apps/desk/shell/tests/a11y.rs` (the probe's `a11y` run), `e2e/specs/a11y.spec.ts`. No section of
+`crates/desk-compositor/src/a11y/`, `desktop/desk/shell/src/compositor_window/a11y*.rs`,
+`desktop/desk/shell/src/web_host/a11y*.rs`. Tests: `crates/desk-compositor/tests/a11y_{tree,properties}.rs`,
+`desktop/desk/shell/tests/a11y.rs` (the probe's `a11y` run), `e2e/specs/a11y.spec.ts`. No section of
 `docs/ko/desk-structure.md` changes.

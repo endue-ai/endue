@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { browserCore } from "../bridge/core";
 import { ManualClock } from "../clock";
@@ -11,7 +11,7 @@ import { installKeys } from "../policies/keys";
 import type { Description } from "./describe";
 import { installDescribe } from "./install";
 
-const policy = (id: string, contributes: PluginManifest["contributes"]): PluginManifest => ({
+const policy = (id: string, contributes: AppManifest["contributes"]): AppManifest => ({
   id,
   name: id.split(".")[1],
   version: "0.1.0",
@@ -51,7 +51,7 @@ async function desk(
     manifests: MANIFESTS,
     init: { settings: { "desk.theme.scheme": "light" }, file: "~/.desk/init.yaml" },
   });
-  for (const info of core.plugins) info.folder = `/desk/plugins/${info.id.split(".")[1]}`;
+  for (const info of core.apps) info.folder = `/desk/apps/${info.id.split(".")[1]}`;
   const bridge = core.client;
   for (const [caller, permissions] of Object.entries(grants))
     for (const permission of permissions)
@@ -96,7 +96,7 @@ async function desk(
   });
   const described = installDescribe(ctx, { keys, profile: () => "default" });
   await hub.readInit(bridge);
-  hub.apply((await bridge.call("plugin.list", { scope: { permission: "plugin:manage" } })).plugins);
+  hub.apply((await bridge.call("app.list", { scope: { permission: "app:manage" } })).apps);
   await hub.commands.settled();
   const dialog = () => root.querySelector<HTMLElement>(".desk-describe");
   const button = (name: string) =>
@@ -125,7 +125,7 @@ describe("desk.describe.open", () => {
     await hub.commands.run("desk.describe.open", { kind: "key", name: "Mod+S" });
     expect(dialog()?.getAttribute("role")).toBe("dialog");
     expect(dialog()?.textContent).toContain("⌘S runs desk.files.save.");
-    expect(dialog()?.textContent).toContain("Plugin: desk.files (files), /desk/plugins/files");
+    expect(dialog()?.textContent).toContain("App: desk.files (files), /desk/apps/files");
     expect(button("Open file")).toBeDefined();
     expect(button("Copy")).toBeDefined();
     button("Close")?.click();
@@ -140,7 +140,7 @@ describe("desk.describe.open", () => {
     const ids = picks[0]?.args.items.map((item) => item.id) ?? [];
     expect(ids).toContain("command:desk.files.save");
     expect(ids).toContain("setting:desk.theme.scheme");
-    expect(ids).toContain("plugin:desk.files");
+    expect(ids).toContain("app:desk.files");
     expect(ids.some((id) => id.startsWith("grant:"))).toBe(true);
 
     // What a frame forwards for Command+S while the picker has the focus.

@@ -1,7 +1,7 @@
 //! The canvas under the normal windows (`packages/runtime/src/shell/Pan.ts`, ADR 0082): Shift +
 //! drag on the empty background or on a window's title bar moves it, and the normal windows with
 //! it; floating windows stay where they are. A wheel over the empty background moves it too.
-//! Windows' contents, controls and plugin scroll areas keep their input, and a plain drag never
+//! Windows' contents, controls and app scroll areas keep their input, and a plain drag never
 //! pans. The runtime read these from DOM events; the compositor's hit test names the target (#80).
 
 use serde::{Deserialize, Serialize};
@@ -18,7 +18,7 @@ pub enum PanTarget {
     TitleBar,
     /// A button or another control, in a title bar or a bar.
     Control,
-    /// A window's content: a plugin's surface or a pane.
+    /// A window's content: an app's surface or a pane.
     Content,
 }
 

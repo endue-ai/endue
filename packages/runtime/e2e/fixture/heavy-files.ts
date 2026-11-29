@@ -10,7 +10,7 @@ export const NOTE_BYTES = 4 * 1024 * 1024;
 
 /** Words, sentences and paragraphs, the same every time. */
 function longNote(bytes: number): string {
-  const words = "the desk keeps every window drawing while a plugin reads a long note".split(" ");
+  const words = "the desk keeps every window drawing while an app reads a long note".split(" ");
   const parts: string[] = [];
   let size = 0;
   for (let i = 0; size < bytes; i++) {

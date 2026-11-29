@@ -8,12 +8,12 @@ cheap to change.
 1. **No React.** The brief asks for React only when `packages/runtime` does not exist. It exists, and ADR
    0010 keeps the runtime free of a UI framework, so the shell is plain TypeScript and DOM with a small
    `h()` helper. The brief's `.tsx` names became `.ts` (`Desk.ts`, `Modes.ts`, ...).
-2. **The shell lives in the runtime, not in `plugins/`.** The design doc wants built-in features written
-   as plugins; the brief puts them in `packages/runtime/src/shell`. They can move into `plugins/` once
-   the plugin API covers chrome placement. The first-run Eris plugin (`plugins/eris`) is unchanged.
+2. **The shell lives in the runtime, not in `apps/`.** The design doc wants built-in features written
+   as apps; the brief puts them in `packages/runtime/src/shell`. They can move into `apps/` once
+   the app API covers chrome placement. The first-run Eris app (`apps/eris`) is unchanged.
 3. **`pnpm dev`** (root or package) starts the shell on the browser stubs (`browserCore` for the core,
    kept in localStorage; `browserBridge` for the shell); `just dev` starts the desk app (the CEF shell
-   since #97), which mounts the shell on the Rust core (#115). Since ADR 0040 the shell's windows hold the plugins' centre and
+   since #97), which mounts the shell on the Rust core (#115). Since ADR 0040 the shell's windows hold the apps' centre and
    floating surfaces; unplaced ones take a slot of their own in the free area until moved, so no
    window moves or resizes for another. Windows can move, grow and fill over the whole app; every
    bar, the runtime's edge bars included, floats above them and clear of the others. Windows are
@@ -61,7 +61,7 @@ cheap to change.
 22. **Resize** is from the bottom-right corner only. Pinned surfaces cannot be dragged.
 23. **Typing anywhere** (a printable key with nothing focused) focuses the composer; Space does not. This is
     how the talk line opens now that ⌘K is the palette.
-24. **Composer:** matching commands (the runtime's registry, plugins' included) come first and
+24. **Composer:** matching commands (the runtime's registry, apps' included) come first and
     "Tell Eris · ..." is always last; Enter runs the selected row. The fake brain answers with an echo
     and word timings proportional to letters.
 25. **Agent click** opens that agent's screen as a surface in the middle; **space switch** selects the first
@@ -77,7 +77,7 @@ cheap to change.
 29. **"Core layer" is named the system layer.** "Core" already means the Rust core (`desk-core`). It holds
     the profile switcher, the desktop switcher and the agent bar (ADR 0023). The desktop switcher went in
     too: it moves between a profile's slots and is not part of any one of them.
-30. **Night hides the rail** (its `desk.shell.mode` in `plugins/shell`), to show what a profile may change.
+30. **Night hides the rail** (its `desk.shell.mode` in `apps/shell`), to show what a profile may change.
 31. **The agent list comes from specs/brain/v0** (ADR 0024), mirroring endue AI's `AgentGetResponse`, A2A
     card and task, and `UserSpaceGetResponse` in camelCase. Working = a `working` A2A task targets the
     agent; waiting at the edge = `inactive`; archived agents are hidden. `personalColor` is not painted
@@ -86,10 +86,10 @@ cheap to change.
     newest first as the contract lists them. A task without `progress` shows no bar.
 33. **More than six agents:** five show, the sixth place is "+N" and opens the rest in a popover.
 34. **⌘N opens a surface on the desk** (a window inside the desk, not a second OS window). It starts with
-    a launcher and cascades from the middle. ⌘D opens a new tab in a plugin's window: another window
-    of that plugin, the only kind of tab a window takes (ADR 0270). ⌘W closes the tab in use (the last
+    a launcher and cascades from the middle. ⌘D opens a new tab in an app's window: another window
+    of that app, the only kind of tab a window takes (ADR 0270). ⌘W closes the tab in use (the last
     one closes the surface), ⌃PageDown and ⌃PageUp step through a window's tabs, ⌘] and ⌘[ (and ⌃Tab)
-    move between the shell's views and plugin surfaces.
+    move between the shell's views and app surfaces.
 35. **Tabs are layout**, stored in the profile as `tabs` on a surface with the one shown (`tab`); a
     surface without `tabs` is one tab showing the view named by its id, and one saved with `panes`
     (a window split inside, before ADR 0270) reads its panes as tabs, so older layouts still load.
@@ -104,9 +104,9 @@ cheap to change.
 
 ## On the policy runtime (ADR 0025)
 
-39. **One desk.** `mountDesk` creates the runtime under the mode layer; plugin surfaces sit on its grid
+39. **One desk.** `mountDesk` creates the runtime under the mode layer; app surfaces sit on its grid
     and its status line (desk.notify's echo area) is one line at the top centre. The shell's windows keep
-    their own geometry; making them runtime surfaces is left for when the views become plugins.
+    their own geometry; making them runtime surfaces is left for when the views become apps.
 40. **Key clashes with desk.keys** (proposed in #70, for the maintainers to confirm): ⌘K stays the
     palette; Esc is `desk.keys.quit`, which also closes the shell's popovers and the talk line; ⌘W stays
     `desk.buffers.close` and closes the tab in use, since the shell's views are buffers; ⇧⌘D stays do
@@ -115,8 +115,8 @@ cheap to change.
     With Alt held, a letter key is named by the key, not by what macOS's Option composes.
 41. **Modes are profiles.** The sample modes are desk.shell's contributed profiles; base became the
     default of `desk.shell.mode`. A profile's fields left out come from the base. The modes'
-    `plugins.json` named plugins that do not exist (`endue.calendar`, `endue.notes`); profiles turn real
-    plugins on and off, so the samples only turn off `endue.dock`, `endue.toolbar` and `endue.sidebar`,
+    `apps.json` named apps that do not exist (`endue.calendar`, `endue.notes`); profiles turn real
+    apps on and off, so the samples only turn off `endue.dock`, `endue.toolbar` and `endue.sidebar`,
     whose places the rail, the bottom edge and the agent bar hold (#35). desk.profiles' own profiles
     (Default, Focus, Presenting) are listed after the shell's and lay out the base. The fixture and the
     dev page start in Morning (init.yaml's `profile:`).
@@ -127,7 +127,7 @@ cheap to change.
 43. **Colours** are desk.theme's tokens with `desk.shell.dark` and `desk.shell.light` on top; the values
     did not change. Light or dark is `desk.theme.scheme` (default dark), reduced motion
     `desk.theme.motion` (the fixture sets `full`, or `reduce` with `?reduced=1`).
-44. **The palette** (`desk.palette`, M-x) is the one UI plugin the shell's pages install. `@endue-ai/ui`'s
+44. **The palette** (`desk.palette`, M-x) is the one UI app the shell's pages install. `@endue-ai/ui`'s
     tokens (#72) use the same `--desk-*` names, so its elements fit the shell.
 45. **Eris's body is opaque.** Her faces are translucent frost, so over a window the UI behind showed
     through and she was hard to see. `paint` lays the theme's `background` under the disc and every face

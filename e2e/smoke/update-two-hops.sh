@@ -10,7 +10,7 @@
 # http://127.0.0.1:<DESK_SMOKE_PORT>/desk (19846 unless set): the release workflow's
 # DESK_UPDATER_PUBKEY and DESK_UPDATE_URL at build time. A Tauri first build that is a debug build
 # reads both at run time (the script passes DESK_UPDATER_PUBKEY on and sets the origin) and needs the
-# updater plugin's dangerousInsecureTransportProtocol for http.
+# updater app's dangerousInsecureTransportProtocol for http.
 # Steps: the R2 tree written under a temp origin (each release's release.json, the beta index
 # listing the second build, all signed with the key) and served on 127.0.0.1; the first build
 # installed into a folder of the run's own (macOS: its .app.tar.gz; Linux: its AppImage, run
@@ -30,7 +30,7 @@ if [[ "$#" == 1 && "$1" == --github-rename ]]; then
   work="$(mktemp -d)"
   trap 'rm -rf "$work"' EXIT
   mkdir "$work/old" "$work/catalog"
-  git -C "$root" archive "$revision" Cargo.toml Cargo.lock crates apps/desk/shell examples/plugin-native-wgpu | tar -x -C "$work/old"
+  git -C "$root" archive "$revision" Cargo.toml Cargo.lock crates desktop/desk/shell examples/app-native-wgpu | tar -x -C "$work/old"
   cp "$root/crates/desk-update/tests/repository_rename.rs" "$work/old/crates/desk-update/tests/"
   export DESK_RENAME_SMOKE_DIR="$work/catalog"
   export DESK_RENAME_SMOKE_PUBLISHER="$root/scripts/github-upgrade-path.mjs"

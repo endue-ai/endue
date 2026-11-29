@@ -97,7 +97,7 @@ describe("Eris's palette", () => {
     document.body.replaceChildren();
   });
 
-  // A preview in the theme studio, a theme plugin installed or edited and the OS turning light all
+  // A preview in the theme studio, a theme app installed or edited and the OS turning light all
   // apply a new theme without a desk.theme.* setting changing.
   it("repaints her at once when the theme in force changes, not only its settings", () => {
     const { ctx, themeChanged } = shell();

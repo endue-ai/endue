@@ -6,8 +6,8 @@ import { type SchemaDocument, Schemas } from "./schema";
 
 const specs = join(import.meta.dirname, "../../../../specs");
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
-/** The plugin manifest and the specs it references, which reference it back: one set. */
-const documents = ["plugin/v0", "item/v0", "view/v0", "connector/v0"].flatMap((folder) =>
+/** The app manifest and the specs it references, which reference it back: one set. */
+const documents = ["app/v0", "item/v0", "view/v0", "connector/v0"].flatMap((folder) =>
   readdirSync(join(specs, folder))
     .filter((name) => name.endsWith(".schema.json"))
     .sort()
@@ -42,10 +42,10 @@ function ajv() {
 }
 
 describe("Schemas", () => {
-  it("judges every view, item, plugin and connector vector as Ajv does", () => {
+  it("judges every view, item, app and connector vector as Ajv does", () => {
     const schemas = new Schemas(documents);
     const checker = ajv();
-    const all = ["view", "item", "plugin", "connector"].flatMap(vectors);
+    const all = ["view", "item", "app", "connector"].flatMap(vectors);
     expect(all.length).toBeGreaterThan(40);
     for (const vector of all) {
       const ref = refOf(vector.target);

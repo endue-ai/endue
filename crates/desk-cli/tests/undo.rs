@@ -1,5 +1,5 @@
 //! `desk undo` and `desk redo` through the real binary and the desk socket (ADR 0077): the last
-//! write a plugin made is undone by restoring the version the core kept, and done again.
+//! write an app made is undone by restoring the version the core kept, and done again.
 #![cfg(unix)]
 
 use std::fs;

@@ -1,4 +1,4 @@
-//! The files fs.url hands out, served on `desk-plugin` with HTTP ranges (ADR 0041): which part of
+//! The files fs.url hands out, served on `desk-app-surface` with HTTP ranges (ADR 0041): which part of
 //! the file a request asks for, and a response with only that part read from disk. One range per
 //! request; several, or one this server does not understand, get the whole file (RFC 9110 lets a
 //! server ignore Range). Response bodies live in memory, so no response carries more than
@@ -20,7 +20,7 @@ pub const MAX_WHOLE: u64 = 64 * 1024 * 1024;
 /// The response headers a frame's `fetch` may read besides the safelisted ones: where a part sits.
 pub const EXPOSED: &str = "Content-Range, Content-Length, Accept-Ranges";
 
-/// A file URL is a document of nothing: never a page that could run without the plugin's CSP.
+/// A file URL is a document of nothing: never a page that could run without the app's CSP.
 const FILE_CSP: &str = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 
 /// What to send for a request.

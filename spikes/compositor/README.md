@@ -80,7 +80,7 @@ Reading it:
    `windowless_frame_rate`: the GPU process grows ~50 MiB per animating surface.
 4. **One site per surface** is what makes renderers separate (#36), together with `--site-per-process`.
 5. The driver's fixed ~390 MiB per rendering process argues against more rendering processes than
-   the two we have (compositor + CEF GPU process); native plugins (#59) that render will pay it too.
+   the two we have (compositor + CEF GPU process); native apps (#59) that render will pay it too.
 
 ## Not done here
 

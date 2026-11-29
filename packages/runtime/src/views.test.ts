@@ -3,24 +3,24 @@ import { Buffers } from "./buffers";
 import type { BuffersPolicy } from "./policies/buffers";
 import { connectViews, type HostViews } from "./views";
 
-/** desk.buffers' side of it, as the policy does it for plugin surfaces. */
+/** desk.buffers' side of it, as the policy does it for app surfaces. */
 function buffersPolicy(): BuffersPolicy {
   const buffers = new Buffers();
   return {
     buffers,
-    surfaceOpened: (plugin, title) =>
+    surfaceOpened: (app, title) =>
       void buffers.add({
-        id: `surface:${plugin}`,
+        id: `surface:${app}`,
         name: title,
-        plugin,
+        app,
         modified: false,
         surface: true,
       }),
-    surfaceClosed: (plugin) => {
-      for (const buffer of buffers.ofPlugin(plugin)) buffers.remove(buffer.id);
+    surfaceClosed: (app) => {
+      for (const buffer of buffers.ofApp(app)) buffers.remove(buffer.id);
     },
-    focused: (plugin) => {
-      const mine = plugin ? buffers.ofPlugin(plugin)[0] : undefined;
+    focused: (app) => {
+      const mine = app ? buffers.ofApp(app)[0] : undefined;
       if (mine) buffers.touch(mine.id);
     },
     show: async () => {},
@@ -67,15 +67,15 @@ describe("connectViews", () => {
 
     change({ ids: ["w1/p1", "w1/p2"], titles: { "w1/p1": "Notes", "w1/p2": "Calendar" } });
     change({ focused: "w1/p2" });
-    expect(policy.buffers.current()?.plugin).toBe("w1/p2");
+    expect(policy.buffers.current()?.app).toBe("w1/p2");
 
     change({ ids: ["w1/p1"] });
     expect(routing.owns("w1/p2")).toBe(false);
-    expect(policy.buffers.list().map((b) => b.plugin)).toEqual(["w1/p1"]);
+    expect(policy.buffers.list().map((b) => b.app)).toEqual(["w1/p1"]);
     routing.dispose();
   });
 
-  it("the plugin surface the window in use shows is the buffer in use, whichever way the focus came (issue 163, finding 5)", () => {
+  it("the app surface the window in use shows is the buffer in use, whichever way the focus came (issue 163, finding 5)", () => {
     const policy = buffersPolicy();
     const { views, change } = hostViews();
     policy.surfaceOpened("test.database", "Database");
@@ -84,14 +84,14 @@ describe("connectViews", () => {
     // A launcher pane was in use; then the window manager put Database's window in use (a press
     // on its title bar) without the runtime moving its own focus there.
     change({ focused: "w2/p2" });
-    expect(policy.buffers.current()?.plugin).toBe("w2/p2");
+    expect(policy.buffers.current()?.app).toBe("w2/p2");
     change({ focused: null, inUse: "test.database" });
-    expect(policy.buffers.current()?.plugin).toBe("test.database");
+    expect(policy.buffers.current()?.app).toBe("test.database");
     // Back to the pane, and to Database again: each time the one in use.
     change({ focused: "w2/p2", inUse: null });
-    expect(policy.buffers.current()?.plugin).toBe("w2/p2");
+    expect(policy.buffers.current()?.app).toBe("w2/p2");
     change({ focused: null, inUse: "test.database" });
-    expect(policy.buffers.current()?.plugin).toBe("test.database");
+    expect(policy.buffers.current()?.app).toBe("test.database");
     routing.dispose();
   });
 

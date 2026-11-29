@@ -13,7 +13,7 @@ holds.
 ## Context and Problem Statement
 
 While a window is resized, maximized or snapped, its frame takes the new size at once and its pages
-(its own, ADR 0201, and its panes' plugins') paint the new size a frame or more later. On main
+(its own, ADR 0201, and its panes' apps') paint the new size a frame or more later. On main
 (6e75d95e) a corner dragged at 8 ms a step showed four faults, read back from the composed frames:
 
 * **Scaled and clipped pictures**: CEF's off-screen capture lags the page by a frame. A paint made
@@ -62,7 +62,7 @@ frame of its size.
   frame, title bar, corners and all, and its picture one texel a device pixel (`draw::sampled`).
   Within a device pixel of its place's size it is drawn at its place, so at rest it keeps ADR 0209's
   whole pixels. Once the page paints the new size, frame and content take it in the same frame. A
-  pane's plugin, a browser of its own, is still drawn from its pane's top left, cropped or padded
+  pane's app, a browser of its own, is still drawn from its pane's top left, cropped or padded
   with the window's fill, while its page catches up; the desk's own page likewise (ADR 0213's
   `sway-scene`, #269).
 * **A paint that does not fill its texture is not drawn** (`web_host/paint.rs`): `fills` says
@@ -95,7 +95,7 @@ frame of its size.
 * Neutral, because the desk's own page still stops painting at times while the app window is
   resized fast and the desk starts again (#248, ADR 0202): as often or more here in the gate's
   runs, not separated from #264's shell by them (Measurements).
-* Bad, because a pane's plugin is still cropped or padded inside its window while its own page
+* Bad, because a pane's app is still cropped or padded inside its window while its own page
   catches up.
 * Bad, because a skipped paint's picture comes one paint later: a page that animates while resized
   shows its animation one frame late for each paint skipped.
@@ -111,12 +111,12 @@ frame of its size.
 
 ### Measurements
 
-* **Which paints**, on main 6e75d95e with every paint's info logged (the fixture desk, the Plugins
+* **Which paints**, on main 6e75d95e with every paint's info logged (the fixture desk, the Apps
   window's corner swung ±80 px at 8 ms a step): of 844 paints, 765 had `content_rect` =
   `coded_size` = `source_size`. The 79 that did not were all the resized window's (its own page and
-  its plugin): 66 scaled or centred (`content_rect` short), 13 clipped (`source_size` 1 to 3 px off
+  its app): 66 scaled or centred (`content_rect` short), 13 clipped (`source_size` 1 to 3 px off
   the texture). Each lay between two paints that fill: never two in a row on any surface.
-* **A window resized by its corner** (a local loop, not in the gate: the Plugins window grown
+* **A window resized by its corner** (a local loop, not in the gate: the Apps window grown
   120 px, its corner swung ±120 px at 1 Hz, a move every 8 ms for 3 s, 10 frames read back; each
   frame's body under the title bar compared from its top left with the body at rest in 8 px blocks,
   4 or more blocks off counted): main's frames had 7 of 10 off (18 to 71 blocks, up to 192 of 255
@@ -125,7 +125,7 @@ frame of its size.
   `MOST_SKIPPED` was never reached. (Measured before the frame took the picture's size; the
   picture is drawn the same way, whole from the window's top left.)
 * **The motion gate's sway** (ADR 0213, `just perf-motion`, optimized, off screen: the app window
-  1024 to 1624 wide and 600 to 1000 high on two sines while the Plugins window shakes and the
+  1024 to 1624 wide and 600 to 1000 high on two sines while the Apps window shakes and the
   Terminal fills the app's right half; 2026-11-14 on an M4 Max). Two gate runs of three here (load
   average 11.8 and 4.9) against #264's shell the same hour (6.3), and its recorded baseline of
   2026-11-13 in brackets:
@@ -161,10 +161,10 @@ frame of its size.
 
 ## More Information
 
-Issue #252. Code: `apps/desk/shell/src/web_host/{paint,render,view,clock,popup_screen}.rs` and
-`apps/desk/shell/src/compositor_window/{draw,hosted,hosted_picture,compose}.rs`. Tests:
-`apps/desk/shell/src/compositor_window/draw_resize_tests.rs` (pictures of old and new sizes in any
-order; an own page placed at once) and `apps/desk/shell/src/web_host/paint.rs` (which paints fill,
+Issue #252. Code: `desktop/desk/shell/src/web_host/{paint,render,view,clock,popup_screen}.rs` and
+`desktop/desk/shell/src/compositor_window/{draw,hosted,hosted_picture,compose}.rs`. Tests:
+`desktop/desk/shell/src/compositor_window/draw_resize_tests.rs` (pictures of old and new sizes in any
+order; an own page placed at once) and `desktop/desk/shell/src/web_host/paint.rs` (which paints fill,
 the skips). The gate: `e2e/perf/motion.json` takes `sway-sizes` out of `known`. No section of
 `docs/ko/desk-structure.md` changes.
 
@@ -172,9 +172,9 @@ Since 2026-11-14 the picture is drawn from the corner of the window's place its 
 it was, not always the top left (`compositor_window/draw_anchor.rs`): a window stretched by its top
 or left edge showed its old picture at the new corner, so the edges the person holds still jumped by
 the resize until the page painted, and a window pulled upward looked moved, not grown. The focus
-ring and a pane's plugin lie in the frame as drawn, each keeping its inset from the frame's right
+ring and a pane's app lie in the frame as drawn, each keeping its inset from the frame's right
 and bottom edges, so the ring is the size of the window that shows and nothing is drawn past the
 frame; the ring is drawn in its window's group (ADR 0219). And a view CEF still holds where its
 screen was told gets a whole frame with its next size (`popup_screen::resized`), as ADR 0214 gives a
-window's own page one at each telling: a plugin's page with nothing new to show kept its old size
+window's own page one at each telling: an app's page with nothing new to show kept its old size
 through every catch-up of ADR 0210.

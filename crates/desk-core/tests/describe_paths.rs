@@ -1,11 +1,11 @@
-//! The paths desk.describe names (#333): plugin.list carries the folder each plugin was installed
+//! The paths desk.describe names (#333): app.list carries the folder each app was installed
 //! from, and init.get says where init.yaml is, rooted at `~` inside the home folder.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use desk_bridge::{BridgeRequest, BridgeResponse, Permission, PluginManagePermission};
+use desk_bridge::{AppManagePermission, BridgeRequest, BridgeResponse, Permission};
 use desk_core::{Core, Roots};
 use serde_json::{Value, json};
 
@@ -28,11 +28,11 @@ fn call(core: &Core, caller: &str, method: &str, params: Value) -> Value {
     }
 }
 
-fn plugin(parent: &Path, folder: &str, id: &str) -> PathBuf {
+fn app(parent: &Path, folder: &str, id: &str) -> PathBuf {
     let dir = parent.join(folder);
     fs::create_dir_all(&dir).unwrap();
     let manifest = json!({ "id": id, "version": "0.1.0", "kind": "policy", "contributes": {} });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
     dir
 }
 
@@ -42,27 +42,27 @@ fn bridge_path(path: &Path) -> String {
 }
 
 #[test]
-fn plugin_list_names_each_plugins_folder() {
-    let parent = temp_dir("plugins");
-    let files = plugin(&parent, "files", "desk.files");
-    let keys = plugin(&parent, "keys", "desk.keys");
+fn app_list_names_each_apps_folder() {
+    let parent = temp_dir("apps");
+    let files = app(&parent, "files", "desk.files");
+    let keys = app(&parent, "keys", "desk.keys");
     let core = Core::new(Roots {
         home: temp_dir("home"),
     });
-    core.install_plugins_in(&parent, true);
+    core.install_apps_in(&parent, true);
     core.grant(
         "desk",
-        Permission::PluginManage(PluginManagePermission {
+        Permission::AppManage(AppManagePermission {
             permission: Default::default(),
         }),
     );
     let listed = call(
         &core,
         "desk",
-        "plugin.list",
-        json!({ "scope": { "permission": "plugin:manage" } }),
+        "app.list",
+        json!({ "scope": { "permission": "app:manage" } }),
     );
-    let folders: Vec<(String, String)> = listed["plugins"]
+    let folders: Vec<(String, String)> = listed["apps"]
         .as_array()
         .unwrap()
         .iter()

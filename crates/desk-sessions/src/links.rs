@@ -262,8 +262,8 @@ mod tests {
     #[test]
     fn worktrees_fold_into_their_repo() {
         let paths = Paths::new("/Users/me/");
-        let path = "/Users/me/desk/.claude/worktrees/ai-12/plugins/a.js";
-        assert_eq!(paths.fold(path), "~/desk/plugins/a.js");
+        let path = "/Users/me/desk/.claude/worktrees/ai-12/apps/a.js";
+        assert_eq!(paths.fold(path), "~/desk/apps/a.js");
         let own = "/Users/me/desk/.worktrees/ACME-1163/src/b.ts";
         assert_eq!(paths.fold(own), "~/desk/src/b.ts");
         assert_eq!(paths.fold("/Users/meow/x"), "/Users/meow/x");

@@ -1,9 +1,9 @@
 //! Keys (`input.md` § Keyboard and focus): every key goes to the focused surface, after the desk's
 //! keymap had its say. While a prefix is pending every key is the desk's (ADR 0118: the plain keys
-//! after `Ctrl+C` reach the desk even while a plugin has the focus). Otherwise only chords with Meta,
-//! Control or Alt are asked, the keys a plugin frame forwarded in Stage 1: one the keymap binds is
+//! after `Ctrl+C` reach the desk even while an app has the focus). Otherwise only chords with Meta,
+//! Control or Alt are asked, the keys an app frame forwarded in Stage 1: one the keymap binds is
 //! the desk's and never reaches the surface; every other key does, Escape included (the SDK still
-//! hands on what the plugin leaves). A key's release goes where its press went. The shell page that
+//! hands on what the app leaves). A key's release goes where its press went. The shell page that
 //! still holds the windows (the underlay, until #53) runs the keymap itself, so its keys reach it.
 
 use std::time::Instant;

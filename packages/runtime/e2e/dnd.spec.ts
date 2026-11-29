@@ -1,5 +1,5 @@
-// Drag and drop between plugin frames (ADR 0119), in the real Explorer and Notes frames of the shell
-// page, under the app's plugin CSP: the desk draws the drag image above every frame, the frame under
+// Drag and drop between app frames (ADR 0119), in the real Explorer and Notes frames of the shell
+// page, under the desk's content security policy for app surfaces: the desk draws the drag image above every frame, the frame under
 // the pointer marks where it would land, and the drop reaches that frame alone.
 import { expect, type Page, test } from "@playwright/test";
 import { DESK, openShell } from "./shell-helpers";
@@ -29,9 +29,9 @@ async function middle(locator: ReturnType<Page["locator"]>) {
 
 test.beforeEach(async ({ page }) => {
   await openShell(page, "?files=1&apps=1&lang=en");
-  await page.evaluate(() => window.__shell.desk.runtime.plugins?.ready);
-  await run(page, "desk.plugins.open", { plugin: "endue.explorer" });
-  await run(page, "desk.plugins.open", { plugin: "endue.notes" });
+  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+  await run(page, "desk.apps.open", { app: "endue.explorer" });
+  await run(page, "desk.apps.open", { app: "endue.notes" });
   await expect(frame(page, "endue.notes").locator("#note-name")).toHaveText("No note open");
 });
 
@@ -57,7 +57,7 @@ test("a file dragged from the Explorer to Notes is offered, marked and dropped t
   await page.mouse.up();
   await expect(image(page)).toHaveCount(0);
   await expect(notes).not.toHaveAttribute("data-desk-drop");
-  // The drop handed over the path; the file opened in the plugin the desk names for it.
+  // The drop handed over the path; the file opened in the app the desk names for it.
   await expect.poll(() => opened(page)).toContain("endue.images:~/Documents/photo.jpg");
   await expect(frame(page, "endue.images").locator("#name")).toHaveText("photo.jpg");
 });

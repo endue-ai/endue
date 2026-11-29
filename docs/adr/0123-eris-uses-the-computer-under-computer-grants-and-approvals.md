@@ -17,7 +17,7 @@ app, and where can they review what was done?
 ## Decision Drivers
 
 * The person decides every act an agent makes, and sees it while it happens (ADR 0078)
-* Agents' grants are their own and capped by the person (ADR 0072); a plugin is no agent's deputy
+* Agents' grants are their own and capped by the person (ADR 0072); an app is no agent's deputy
 * One way to stop everything, from any app, without an extra OS permission
 * Reuse the approval card, the runs board (ADR 0100) and agent commands as tools (ADR 0088)
 * Testable on Linux CI with the fake; nothing posts real input in a test
@@ -25,8 +25,8 @@ app, and where can they review what was done?
 ## Considered Options
 
 * `computer.*` in the core under `computer:see` and `computer:control`, acts held on ADR 0078's card
-* The plugin's commands marked `irreversible`, so `cmd.invoke`'s existing card holds them
-* A computer-only approval channel (`computer.approval`) drawn by the plugin
+* The app's commands marked `irreversible`, so `cmd.invoke`'s existing card holds them
+* A computer-only approval channel (`computer.approval`) drawn by the app
 
 ## Decision Outcome
 
@@ -37,13 +37,13 @@ the act and the app it reaches, and the card the person already answers can say 
   `computer.windows`, `computer.apps.list` and `computer.ax.tree|find` read under `computer:see`;
   `computer.input.click|move|drag|scroll|type|keys`, `computer.ax.perform`,
   `computer.apps.launch|activate|quit` and `computer.stop` act under `computer:control`. The app
-  injects the driver (`Core::with_computer`, `apps/desk/src-tauri/src/computer.rs`); without one, or
+  injects the driver (`Core::with_computer`, `desktop/desk/src-tauri/src/computer.rs`); without one, or
   off macOS, every call is `unsupported`. It needs no endue ID: it acts on this computer only.
 * **Apps.** Both permissions take an optional `apps` list of bundle ids. Listings leave other apps
   out; an act reaches only the app under the pointer (mouse), the frontmost app (keyboard) or the app
   it names (`Target::App`). A display or region screenshot and launching by path need no list.
-* **Whose act.** An `agent:<id>` caller's act is its own. A plugin's act that names an agent's
-  invocation of one of the plugin's commands (`invocationId`) is that agent's too: capped by its
+* **Whose act.** An `agent:<id>` caller's act is its own. An app's act that names an agent's
+  invocation of one of the app's commands (`invocationId`) is that agent's too: capped by its
   allowlist, held as its call in its turn (`turn_of`), recorded on the invocation's run. Any other
   act is its caller's own. No agent operates the desk's own windows: they hold its cards.
 * **Approval.** Every act of an agent waits for `perm.approval` (`action` the method, `target` the
@@ -77,6 +77,6 @@ the act and the app it reaches, and the card the person already answers can say 
 ## More Information
 
 Issue #548; desk-computer is #545 (ADR 0120); the floating Eris is #546 (ADR 0121). Code:
-`crates/desk-core/src/core_computer.rs`, `crates/desk-core/src/computer/`, `plugins/computer/`,
-`apps/desk/src-tauri/src/computer.rs`. Follow-ups: an AX `set` tool, Linux and Windows drivers.
+`crates/desk-core/src/core_computer.rs`, `crates/desk-core/src/computer/`, `apps/computer/`,
+`desktop/desk/src-tauri/src/computer.rs`. Follow-ups: an AX `set` tool, Linux and Windows drivers.
 Narrowed by ADR 0367: an act that reaches no known app is not offered "Allow for this task".

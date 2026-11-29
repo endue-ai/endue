@@ -1,9 +1,10 @@
 //! Runs of agents.ask: the program runs once without a shell, in its non-interactive mode, with the
-//! arguments plugins/local-agents/ui/catalog.js gives it (read-only access is Claude Code's plan
+//! arguments apps/local-agents/ui/catalog.js gives it (read-only access is Claude Code's plan
 //! mode and Codex's read-only sandbox; no flag that widens a program's permissions is passed). Its
 //! output lines become agents.run steps for the callers named at the start, in order: each step is
-//! published while the runs are locked. The last 50 runs are kept; a run that ends drops its
-//! process.
+//! published while the runs are locked. The last 50 runs are kept. A run names its program's OS
+//! process id while it is running; one that ends or is stopped drops it, and one that ends drops
+//! its process.
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -97,7 +98,7 @@ pub(crate) fn start(
     table.make_room();
     table.next += 1;
     let run_id = format!("run-{}", table.next);
-    let run = LocalAgentRun {
+    let mut run = LocalAgentRun {
         run_id: run_id.clone(),
         agent: plan.agent,
         caller: plan.caller.clone(),
@@ -111,6 +112,7 @@ pub(crate) fn start(
         text: String::new(),
         tools: 0,
         error: None,
+        pid: None,
     };
     let mut env = std::collections::BTreeMap::new();
     if let Some(path) = &plan.path {
@@ -126,6 +128,7 @@ pub(crate) fn start(
     let report = reporter(run_id.clone(), Arc::downgrade(runs), events.clone());
     // The table stays locked until the entry is in it, so the reporter finds it.
     let process = sysproc::spawn(&options, report)?;
+    run.pid = process.pid().filter(|pid| *pid > 0).map(u64::from);
     table.entries.push_back(Entry {
         run: run.clone(),
         process: Some(process),
@@ -152,6 +155,8 @@ pub(crate) fn stop(runs: &Arc<Mutex<Runs>>, id: &str) -> Option<LocalAgentRun> {
     }
     entry.run.state = LocalAgentRunState::Stopped;
     entry.run.ended_at = Some(rfc3339_now());
+    // Its program may take the grace to end, but the run is over.
+    entry.run.pid = None;
     if let Some(process) = &entry.process {
         let _ = process.kill(sysproc::Signal::Term);
     }
@@ -283,6 +288,7 @@ fn read_line(entry: &mut Entry, line: &[u8], events: &EventBus) {
 /// with an error and no answer, else done with its answer.
 fn end(entry: &mut Entry, code: Option<i32>, events: &EventBus) {
     let run = &mut entry.run;
+    run.pid = None;
     let kind = if run.state == LocalAgentRunState::Stopped {
         LocalAgentRunKind::Stopped
     } else {

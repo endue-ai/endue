@@ -1,0 +1,232 @@
+/* The SQL console's editor: the component's parts, the highlighting of the app's lexer, the
+   completion list and the find bar. Every colour, font, size, radius and duration comes from the
+   theme's --desk-* tokens; the highlighting takes the theme's status text colours and its code
+   colour for a name, and the marks of a match or a bracket the solid status colours, so both schemes
+   keep 4.5:1 for the text and 3:1 for the marks (tests/contrast.test.ts). */
+
+/* The editor component (ADR 0282) fills the console's box. Its own stylesheet draws its parts in
+   fixed colours; every rule here starts at the box's id, so the theme's tokens win over it. */
+#editor-box .cm-editor {
+  height: 100%;
+  background: var(--desk-background);
+  color: var(--desk-text);
+}
+
+#editor-box .cm-editor.cm-focused {
+  outline: none;
+}
+
+#editor-box .cm-scroller {
+  font: calc(var(--desk-text-sm) - 1px) / 1.5 var(--desk-font-mono);
+  letter-spacing: normal;
+}
+
+#editor-box .cm-content {
+  padding: 8px 0;
+  caret-color: var(--desk-text);
+}
+
+#editor-box .cm-line {
+  padding: 0 12px 0 2px;
+}
+
+#editor-box .cm-cursor,
+#editor-box .cm-dropCursor {
+  border-left: 2px solid var(--desk-text);
+  margin-left: -1px;
+}
+
+#editor-box .cm-selectionBackground {
+  background: color-mix(in srgb, var(--desk-primary) 16%, transparent);
+}
+
+#editor-box .cm-focused .cm-selectionBackground {
+  background: color-mix(in srgb, var(--desk-primary) 28%, transparent);
+}
+
+#editor-box .cm-placeholder {
+  color: var(--desk-text-muted);
+}
+
+#editor-box .cm-gutters {
+  border: 0;
+  background: var(--desk-background);
+  color: var(--desk-text-muted);
+}
+
+#editor-box .cm-foldGutter .cm-gutterElement {
+  padding: 0 2px 0 6px;
+  cursor: pointer;
+}
+
+#editor-box .fold-marker.open {
+  opacity: 0;
+}
+
+#editor-box .cm-gutters:hover .fold-marker.open,
+#editor-box .fold-marker.closed {
+  opacity: 1;
+}
+
+#editor-box .cm-foldPlaceholder {
+  margin: 0 2px;
+  padding: 0 4px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-sm);
+  background: var(--desk-muted);
+  color: var(--desk-text-muted);
+}
+
+#editor-box .cm-searchMatch {
+  background: color-mix(in srgb, var(--desk-warning) 26%, transparent);
+  outline: 1px solid var(--desk-warning);
+}
+
+#editor-box .cm-searchMatch-selected {
+  background: color-mix(in srgb, var(--desk-warning) 55%, transparent);
+}
+
+#editor-box .cm-selectionMatch {
+  background: color-mix(in srgb, var(--desk-info) 18%, transparent);
+}
+
+#editor-box .cm-matchingBracket {
+  background: color-mix(in srgb, var(--desk-success) 22%, transparent);
+  outline: 1px solid var(--desk-success);
+}
+
+#editor-box .cm-nonmatchingBracket {
+  background: color-mix(in srgb, var(--desk-danger) 22%, transparent);
+  outline: 1px solid var(--desk-danger);
+}
+
+.tok-keyword {
+  color: var(--desk-primary-text);
+  font-weight: 600;
+}
+
+.tok-function {
+  color: var(--desk-info-text);
+}
+
+.tok-string {
+  color: var(--desk-success-text);
+}
+
+.tok-number {
+  color: var(--desk-warning-text);
+}
+
+.tok-comment {
+  color: var(--desk-text-muted);
+  font-style: italic;
+}
+
+.tok-name {
+  color: var(--desk-code-property);
+}
+
+.tok-param {
+  color: var(--desk-danger-text);
+}
+
+/* A PL/pgSQL body's variables and parameters (plpgsql.js). */
+.tok-variable {
+  color: var(--desk-code-tag);
+}
+
+/* The completion list keeps the console's look: a popover of mono rows, the detail at the right. */
+#editor-box .cm-tooltip {
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-popover);
+  box-shadow: var(--desk-shadow-md);
+  color: var(--desk-text);
+}
+
+#editor-box .cm-tooltip.cm-tooltip-autocomplete > ul {
+  width: 320px;
+  max-height: 220px;
+  padding: 2px;
+  font: var(--desk-text-xs) / 1.6 var(--desk-font-mono);
+}
+
+#editor-box .cm-tooltip-autocomplete > ul > li {
+  display: flex;
+  gap: 8px;
+  padding: 1px 6px;
+  border-radius: var(--desk-radius-sm);
+  cursor: default;
+}
+
+#editor-box .cm-tooltip-autocomplete li[aria-selected] {
+  background: var(--desk-primary-soft);
+  color: var(--desk-text);
+}
+
+#editor-box .cm-completionDetail {
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#editor-box .kind-keyword .cm-completionLabel {
+  color: var(--desk-primary-text);
+}
+
+/* The find bar over the text, on the design system's smallest controls. */
+#editor-box .cm-panels {
+  background: var(--desk-card);
+  color: var(--desk-text);
+}
+
+#editor-box .cm-panels-top {
+  border-bottom: 1px solid var(--desk-border);
+}
+
+/* Two rows: each field in the first column, so both are as wide, its controls after it, and the
+   close button at the end of the first. */
+.find-bar {
+  --desk-button-height: var(--desk-control-xs);
+  --desk-button-padding-x: var(--desk-space-2);
+  --desk-field-height: var(--desk-control-xs);
+  --desk-icon-button-size: var(--desk-control-xs);
+  display: grid;
+  grid-template-columns: minmax(120px, 280px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 8px;
+  font-size: var(--desk-text-xs);
+}
+
+.find-bar .desk-field {
+  width: 100%;
+  min-width: 0;
+}
+
+.find-bar .tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.find-bar .count {
+  min-width: 72px;
+  color: var(--desk-text-muted);
+  white-space: nowrap;
+}
+
+.find-bar [name="close"] {
+  align-self: start;
+}
+
+.find-bar .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}

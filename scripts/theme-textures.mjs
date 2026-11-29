@@ -95,25 +95,25 @@ function scanlines(seed, size) {
 /** The tiles: where each goes, how it is drawn, and its colour at full strength (RGB, alpha 0–255). */
 export const TILES = [
   {
-    file: "plugins/theme-paper/images/paper-light.png",
+    file: "apps/theme-paper/images/paper-light.png",
     draw: () => paper(0x9a9e7, 256),
     color: [92, 68, 34],
     alpha: 34,
   },
   {
-    file: "plugins/theme-paper/images/paper-dark.png",
+    file: "apps/theme-paper/images/paper-dark.png",
     draw: () => paper(0x5eed5, 256),
     color: [236, 222, 196],
     alpha: 16,
   },
   {
-    file: "plugins/theme-amber/images/scanlines-light.png",
+    file: "apps/theme-amber/images/scanlines-light.png",
     draw: () => scanlines(0xc47, 96),
     color: [120, 64, 0],
     alpha: 20,
   },
   {
-    file: "plugins/theme-amber/images/scanlines-dark.png",
+    file: "apps/theme-amber/images/scanlines-dark.png",
     draw: () => scanlines(0xc47, 96),
     color: [255, 170, 40],
     alpha: 24,

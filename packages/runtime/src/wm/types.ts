@@ -36,7 +36,7 @@ export interface DrawerItem {
   placement?: SurfacePlacement;
 }
 
-/** A plugin surface the runtime handed over, the slot its window takes and the pan it arrived at. */
+/** An app surface the runtime handed over, the slot its window takes and the pan it arrived at. */
 export interface Adopted {
   id: string;
   title: string;
@@ -45,7 +45,7 @@ export interface Adopted {
   hints?: WindowHints;
 }
 
-/** desk-wm's `WindowHints` (ADR 0226): a plugin's page at first, at its smallest, and kept as it is. */
+/** desk-wm's `WindowHints` (ADR 0226): an app's page at first, at its smallest, and kept as it is. */
 export interface WindowHints {
   size?: { w: number; h: number };
   min?: { w: number; h: number };
@@ -104,12 +104,12 @@ export interface Geometry extends Rect {
 export interface WmView {
   desktops: Desktop[];
   here: DesktopId;
-  /** Every desktop's windows in desk order: the plugin windows in their slots, then its layout's. */
+  /** Every desktop's windows in desk order: the app windows in their slots, then its layout's. */
   windows: Record<DesktopId, SurfacePlacement[]>;
   layouts: Record<DesktopId, DesktopLayout>;
   dirty: boolean;
-  /** The plugin surface the tab in use shows. */
-  focusedPlugin: string | null;
+  /** The app surface the tab in use shows. */
+  focusedApp: string | null;
   moved: StoredMoved | null;
   /** The desktop in front has an arrangement to put back. */
   restorable: boolean;
@@ -118,7 +118,7 @@ export interface WmView {
   front: Shown[];
   /** Every desktop's windows on screen as they are when it is in front, by desktop and window. */
   rects: Record<DesktopId, Record<string, Rect>>;
-  /** The plugins only windows out of sight show. */
+  /** The apps only windows out of sight show. */
   covered: string[];
   ids: string[];
 }
@@ -160,7 +160,7 @@ export type Edit =
   | { op: "place"; desktop?: DesktopId; placement: SurfacePlacement }
   | { op: "unplace"; desktop?: DesktopId; id: string }
   | { op: "set-geometry"; geometry: Geometry }
-  | { op: "show-plugin"; id: string }
+  | { op: "show-app"; id: string }
   | { op: "open-view"; view: string }
   | { op: "new-window" }
   | { op: "focus"; window: string; tab?: string | null }

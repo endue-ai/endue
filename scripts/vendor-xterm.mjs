@@ -1,5 +1,5 @@
-// Copies the terminal plugin's emulator, xterm.js and its addons, from the npm packages the lockfile
-// pins into plugins/terminal/ui/vendor, with their licences and a VERSIONS file (ADR 0037).
+// Copies the terminal app's emulator, xterm.js and its addons, from the npm packages the lockfile
+// pins into apps/terminal/ui/vendor, with their licences and a VERSIONS file (ADR 0037).
 // `just vendor-terminal` runs it; its test checks the committed copy matches, like codegen-check.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -7,8 +7,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const PLUGIN = join(ROOT, "plugins/terminal");
-export const VENDOR = join(PLUGIN, "ui/vendor");
+export const APP = join(ROOT, "apps/terminal");
+export const VENDOR = join(APP, "ui/vendor");
 
 /** Each package's files, by the name they get in ui/vendor. */
 export const FILES = {
@@ -33,7 +33,7 @@ export const FILES = {
   },
 };
 
-const require = createRequire(join(PLUGIN, "package.json"));
+const require = createRequire(join(APP, "package.json"));
 
 function packageDir(name) {
   return dirname(require.resolve(`${name}/package.json`));

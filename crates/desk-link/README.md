@@ -1,12 +1,12 @@
 # desk-link
 
-`endue://` links (ADR 0244): the v1 grammar that opens a file, a plugin or a command in the desk,
+`endue://` links (ADR 0244): the v1 grammar that opens a file, an app or a command in the desk,
 parsed and formatted with no I/O and no dependencies. The shell reads the links the OS hands it
-(`apps/desk/shell/src/open_files.rs`), and `desk open` checks one before it starts the desk.
+(`desktop/desk/shell/src/open_files.rs`), and `desk open` checks one before it starts the desk.
 
 ```text
 endue://v1/open?path=<percent-encoded absolute path>   open a file or folder, as a double-click does
-endue://v1/plugin/<plugin-id>[?surface=<surface-id>]   bring a plugin up
+endue://v1/app/<app-id>[?surface=<surface-id>]   bring an app up
 endue://v1/command/<command-id>                         run a command, once the person says yes
 ```
 
@@ -16,7 +16,7 @@ an unknown version, verb or query key, a repeated key, a fragment, a user or por
 
 ## Public API
 
-- `parse(text) -> Result<Link, Refused>`; `Link::{Open, Plugin, Command}`; `Refused(sentence)`.
+- `parse(text) -> Result<Link, Refused>`; `Link::{Open, App, Command}`; `Refused(sentence)`.
 - `Link`'s `Display` is the canonical form: lowercase scheme, version and verb, the path encoded.
 - `is_link(arg)`: whether an argument is meant as a link (`endue:` in any case), not a path.
 - `encode` and `decode`: the links' percent-encoding.

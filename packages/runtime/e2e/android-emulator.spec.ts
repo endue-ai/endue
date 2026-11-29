@@ -5,9 +5,9 @@ test.use({ viewport: { width: 1280, height: 900 } });
 test("open the emulator, use its screen and replay device conditions", async ({ page }) => {
   await page.goto("/android-emulator.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.android-emulator" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.android-emulator" }),
   );
   const surface = page.locator('[data-surface="endue.android-emulator"]');
   await surface.evaluate((el: HTMLElement) => {

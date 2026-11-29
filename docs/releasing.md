@@ -162,7 +162,7 @@ tracker is the signal.
 
 ## The CEF desk
 
-Since Stage 1 of #32 ended (#97) the desk is the CEF desk (`apps/desk/shell`, ADR 0143), and its
+Since Stage 1 of #32 ended (#97) the desk is the CEF desk (`desktop/desk/shell`, ADR 0143), and its
 executable is `endue-desk`, as the Tauri desk's was. `release-build.yml` builds it and refuses any
 other desk; a line builds what `.github/release-shell` names at its commit, its final what the
 candidate's commit names. The file says `cef`, so dispatching canary builds the CEF app from the selected default-branch commit, and the next line cut from `main` carries it to beta, then stable (ADR 0145). Lines cut before
@@ -178,7 +178,7 @@ installed from it. With the Tauri desk's executable name, what a Tauri install p
 CEF desk: its shortcuts, its start at login, and the program a Tauri desk restarts after the update
 (`endue Desk.app/Contents/MacOS/endue-desk` on macOS, `endue-desk.exe` in the same folder on
 Windows, and on Linux the `.deb`'s launcher `/usr/bin/endue-desk`, which starts the desk in
-`/usr/lib/endue-desk` beside `libcef.so`). Packages carry the built-in plugins beside the shell. A CEF
+`/usr/lib/endue-desk` beside `libcef.so`). Packages carry the built-in apps beside the shell. A CEF
 candidate without `desk.update.channel` follows beta, as every `-rc` build does (above). Tauri `-rc`
 desks released before #98 follow canary when no channel is set, and canary builds the CEF desk now,
 so they update into CEF canary builds. Canary keeps listing its Tauri builds from before #97 until
@@ -202,14 +202,14 @@ throwaway key's public half (`DESK_UPDATER_PUBKEY`) and `DESK_UPDATE_URL=http://
 With the private half in `TAURI_SIGNING_PRIVATE_KEY` it writes and serves the R2 tree on
 127.0.0.1, installs the first build with a temp HOME that follows beta, and drives `desk update
 check` and `apply` until the desk on the socket reports the second, then the third version. A Tauri
-debug build reads the key and the origin at run time and needs the updater plugin's
+debug build reads the key and the origin at run time and needs the updater app's
 `dangerousInsecureTransportProtocol`; give it an identifier of its own where another Tauri desk runs,
 since Tauri's single-instance lock is machine-wide. macOS and Linux; Windows waits for the desk
 socket's Windows transport, so its hops are made from the update row by hand.
 
 | Step | What runs | Where |
 | --- | --- | --- |
-| CEF | the archive `apps/desk/shell/packager/cef.json` pins, refused unless size, SHA-256 and the CDN's SHA-1 match | `node scripts/cef-fetch.mjs --target <triple>` |
+| CEF | the archive `desktop/desk/shell/packager/cef.json` pins, refused unless size, SHA-256 and the CDN's SHA-1 match | `node scripts/cef-fetch.mjs --target <triple>` |
 | Build | `cargo build -p desk-shell --bins --release` with `CEF_PATH`; on Linux `-rpath $ORIGIN` | the workflow, `just package-shell` |
 | Package | cargo-packager 0.11.8: `.app` + `.dmg`, NSIS + MSI, `.deb` + AppImage | `node scripts/cef-package.mjs` |
 | Sign | macOS: framework, five helpers (each its own entitlements), app; hardened runtime; notarised and stapled; Windows: every unsigned PE file, the installers | `scripts/cef-sign-macos.sh`, `DESK_WINDOWS_SIGN_COMMAND` |
@@ -224,7 +224,7 @@ fixes reaches beta within two weeks (ADR 0140).
 Chromium's sandbox (ADR 0148) is on for the macOS desk: every helper enters it before it loads the
 framework, through `libcef_sandbox.dylib` in the framework's `Libraries`, which the signing step signs
 with the framework; `e2e/specs/sandbox.spec.ts` proves it on the development bundle. Linux and Windows
-run without it (`apps/desk/shell/src/sandbox.rs`) until #61 proves each on its OS:
+run without it (`desktop/desk/shell/src/sandbox.rs`) until #61 proves each on its OS:
 
 - **Linux.** `chrome-sandbox` (shipped beside `libcef.so`) needs root and the set-uid bit, which
   neither a cargo-packager `.deb` nor an AppImage can carry, so the desk uses the namespace sandbox,
@@ -245,7 +245,7 @@ Sizes (CEF 156.0.26), MiB:
 
 | Target | Download | Installed | Of which CEF | Measured |
 | --- | --- | --- | --- | --- |
-| darwin-aarch64 | 168 (`.app.tar.gz`; 162 before the built-in plugins, 6 compressed) | 423 (the plugins 16) | 326 (the framework) | 2026-11-10, an ad-hoc build on macOS 26.5 |
+| darwin-aarch64 | 168 (`.app.tar.gz`; 162 before the built-in apps, 6 compressed) | 423 (the apps 16) | 326 (the framework) | 2026-11-10, an ad-hoc build on macOS 26.5 |
 | darwin-x86_64 | not measured | not measured | 135 (the archive) | #61 |
 | windows-x86_64 | not measured | not measured | 405 beside the exe | #61 |
 | linux-x86_64 | not measured | not measured | 366 (`libcef.so` 265 stripped, 1,412 as shipped by CEF) | #61 |

@@ -20,7 +20,7 @@
     "skills": ["run-task"],
     "domains": ["github.com"],
     "links": [
-      { "kind": "file", "key": "~/desk/plugins/explorer/ui/tree.js", "rel": "edited", "count": 4 },
+      { "kind": "file", "key": "~/desk/apps/explorer/ui/tree.js", "rel": "edited", "count": 4 },
       { "kind": "ticket", "key": "ACME-2001", "rel": "mentioned", "where": "prompt", "count": 2 },
       { "kind": "pr", "key": "github.com/example/desk#9001", "rel": "opened", "count": 1 },
       { "kind": "branch", "key": "~/desk@ai/9001-icons", "rel": "on", "count": 1 },

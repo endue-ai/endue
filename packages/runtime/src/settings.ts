@@ -1,5 +1,5 @@
 /**
- * Settings in layers (ADR 0017): the core and plugin defaults, init.yaml, the active profile, then
+ * Settings in layers (ADR 0017): the core and app defaults, init.yaml, the active profile, then
  * changes made while Desk runs. A value of the wrong kind is skipped, so the layer below shows through.
  */
 import type { SettingContribution } from "@endue-ai/bridge";

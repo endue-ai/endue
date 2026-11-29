@@ -140,7 +140,7 @@ fn decide(base: &Base, local: &str, remote: Option<Snapshot>) -> Step {
 }
 
 /// A stable digest of the text (FNV-1a, 64 bits): it only tells versions apart.
-fn digest(text: &str) -> String {
+pub(crate) fn digest(text: &str) -> String {
     let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
         (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
     });

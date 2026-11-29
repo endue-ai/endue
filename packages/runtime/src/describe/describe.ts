@@ -1,6 +1,6 @@
 /**
  * desk.describe (RT-06; Emacs's describe-key, describe-function and describe-variable): what a key,
- * command, setting, plugin or grant is, in words: what it is, which plugin contributes it, which
+ * command, setting, app or grant is, in words: what it is, which app contributes it, which
  * layer set it, what it does, who may call it and its undo. Plain data in, plain data out, so it is
  * tested without a DOM: `install.ts` gathers the facts and shows the answer, and the CLI prints its
  * text (ADR 0075).
@@ -14,10 +14,12 @@ import {
   resolveBindings,
 } from "../sequences/conflicts";
 import { chordsOf } from "../sequences/parse";
-import { explainGrant, explainPlugin } from "./grants";
+import { explainApp, explainGrant } from "./grants";
 import { explainSetting, settingInForce } from "./setting";
 import {
-  commandPlugin,
+  appLabel,
+  appWithFolder,
+  commandApp,
   type DescribeKind,
   type Description,
   described,
@@ -25,8 +27,6 @@ import {
   type Facts,
   layerName,
   manifestFile,
-  pluginLabel,
-  pluginWithFolder,
 } from "./words";
 
 export type { DescribeKind, Description, Facts } from "./words";
@@ -41,8 +41,8 @@ export function explain(kind: DescribeKind, name: string, f: Facts): Description
       return explainCommand(name, f);
     case "setting":
       return explainSetting(name, f);
-    case "plugin":
-      return explainPlugin(name, f);
+    case "app":
+      return explainApp(name, f);
     case "grant":
       return explainGrant(name, f);
   }
@@ -65,12 +65,12 @@ export function whoMayCall(id: string, f: Facts): string {
 
 /** The layer a binding comes from, in words, and the file behind it. */
 function bindingLayer(owner: string, f: Facts): { long: string; short: string; file?: string } {
-  // The runtime's own keys (ADR 0055) come before every plugin's and have no manifest.
+  // The runtime's own keys (ADR 0055) come before every app's and have no manifest.
   if (owner === "desk") return { long: "core default, desk", short: "core default" };
   if (owner !== "person") {
     const file = manifestFile(owner, f);
     return {
-      long: `manifest default, ${pluginLabel(owner, f)}`,
+      long: `manifest default, ${appLabel(owner, f)}`,
       short: `manifest default, ${owner}`,
       ...(file ? { file } : {}),
     };
@@ -128,8 +128,8 @@ function explainKey(name: string, f: Facts): Description {
     summary = `${shown} never runs ${last.command}: ${formatCombo(lost.reserved.chord, f.platform)} ${lost.reserved.does}.`;
   const lines: Fact[] = [what];
   if (command) lines.push({ label: "What it does", value: command.description ?? command.title });
-  const owner = commandPlugin(last.command, command?.provider, f);
-  if (owner) lines.push({ label: "Plugin", value: pluginWithFolder(owner, f) });
+  const owner = commandApp(last.command, command?.provider, f);
+  if (owner) lines.push({ label: "App", value: appWithFolder(owner, f) });
   const layer = bindingLayer(last.owner, f);
   lines.push({ label: "Layer", value: layer.long });
   const earlier = entries.filter(({ binding, index }) => index !== at && binding.command !== "");
@@ -158,9 +158,9 @@ function explainKey(name: string, f: Facts): Description {
 function explainCommand(id: string, f: Facts): Description {
   const command = f.commands.find((c) => c.id === id);
   if (!command) throw new Error(`No command ${id}: nothing provides it now.`);
-  const owner = commandPlugin(id, command.provider, f);
+  const owner = commandApp(id, command.provider, f);
   const summary = owner
-    ? `${id} is a command of ${pluginLabel(owner, f)}.`
+    ? `${id} is a command of ${appLabel(owner, f)}.`
     : `${id} is a command of the desk itself.`;
   let what = `a command ${command.provider} provides`;
   if (command.provider === "desk")
@@ -172,7 +172,7 @@ function explainCommand(id: string, f: Facts): Description {
     { label: "What it does", value: command.description ?? command.title },
   ];
   if (command.undo) lines.push({ label: "Undo", value: command.undo });
-  if (owner) lines.push({ label: "Plugin", value: pluginWithFolder(owner, f) });
+  if (owner) lines.push({ label: "App", value: appWithFolder(owner, f) });
   // The bindings in force, sequences resolved by precedence (ADR 0118), in layer order.
   const inForce = new Set(resolveBindings(f.keys, f.platform).bindings.map((b) => b.index));
   const keys = f.keys

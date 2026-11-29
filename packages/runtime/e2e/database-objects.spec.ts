@@ -1,6 +1,6 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-// The explorer's operations on objects in endue.database (plugins/database/ui/features/objects/) on
+// The explorer's operations on objects in endue.database (apps/database/ui/features/objects/) on
 // the fixture's scripted PostgreSQL connection `fixture-pg` (the shop of pg-catalog.ts, answered by
 // objects-fixture.ts): a table's menu opened with `o`, its drop dialog listing what depends on it
 // with CASCADE a choice of its own that rewrites the script, and a view's source opened with `s` in
@@ -17,7 +17,7 @@ const iframe = (page: Page) => page.locator(`${SURFACE} iframe`);
 async function open(page: Page) {
   await page.goto("/database.html");
   await page.waitForFunction(() => window.__desk !== undefined);
-  await page.evaluate(() => window.__desk.runtime.plugins?.ready);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await page.evaluate(() => {
     window.__desk.runtime.commands.define("desk.palette.pick", {
       title: "Pick",
@@ -30,7 +30,7 @@ async function open(page: Page) {
     });
   });
   await page.evaluate(() =>
-    window.__desk.runtime.commands.run("desk.plugins.open", { plugin: "endue.database" }),
+    window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.database" }),
   );
   await expect(iframe(page)).toBeVisible();
   await iframe(page).evaluate((el, { width, height }) => {

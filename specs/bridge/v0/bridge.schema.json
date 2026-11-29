@@ -10,13 +10,13 @@
       "minimum": 0
     },
     "Path": {
-      "description": "An absolute path, or one rooted at ~ or at ${plugin}, ${workspace} or ${home}, with forward slashes.",
+      "description": "An absolute path, or one rooted at ~ or at ${app}, ${workspace} or ${home}, with forward slashes.",
       "type": "string",
       "minLength": 1,
-      "pattern": "^(/|~(/|$)|[A-Za-z]:/|\\$\\{(plugin|workspace|home)\\}(/|$))[^\\\\]*$"
+      "pattern": "^(/|~(/|$)|[A-Za-z]:/|\\$\\{(app|workspace|home)\\}(/|$))[^\\\\]*$"
     },
     "CallerId": {
-      "description": "Who makes calls: a plugin id such as endue.eris, a name of the desk's own such as desk (the web runtime), agent:<id> for an agent of the brain whose tool call the core runs (ADR 0072), or mcp:<name> for an MCP server init.yaml lists (ADR 0098). core names desk-core itself.",
+      "description": "Who makes calls: an app id such as endue.eris, a name of the desk's own such as desk (the web runtime), agent:<id> for an agent of the brain whose tool call the core runs (ADR 0072), or mcp:<name> for an MCP server init.yaml lists (ADR 0098). core names desk-core itself.",
       "type": "string",
       "pattern": "^([a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*|agent:[A-Za-z0-9][A-Za-z0-9_.-]*|mcp:[a-z][a-z0-9-]{0,31})$",
       "maxLength": 128
@@ -81,17 +81,18 @@
         { "$ref": "perm.schema.json#/$defs/PermApproveRequest" },
         { "$ref": "perm.schema.json#/$defs/PermUndoApprovalRequest" },
         { "$ref": "perm.schema.json#/$defs/PermPendingRequest" },
-        { "$ref": "plugins.schema.json#/$defs/PluginListRequest" },
-        { "$ref": "plugins.schema.json#/$defs/PluginSetEnabledRequest" },
-        { "$ref": "plugins.schema.json#/$defs/PluginStatsRequest" },
+        { "$ref": "apps.schema.json#/$defs/AppListRequest" },
+        { "$ref": "apps.schema.json#/$defs/AppSetEnabledRequest" },
+        { "$ref": "apps.schema.json#/$defs/AppStatsRequest" },
         { "$ref": "market.schema.json#/$defs/MarketListRequest" },
-        { "$ref": "market.schema.json#/$defs/PluginInstallRequest" },
-        { "$ref": "market.schema.json#/$defs/PluginRemoveRequest" },
+        { "$ref": "market.schema.json#/$defs/AppInstallRequest" },
+        { "$ref": "market.schema.json#/$defs/AppRemoveRequest" },
         { "$ref": "store.schema.json#/$defs/StoreGetRequest" },
         { "$ref": "store.schema.json#/$defs/StoreSetRequest" },
         { "$ref": "init.schema.json#/$defs/InitGetRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainSayRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainAskRequest" },
+        { "$ref": "brain.schema.json#/$defs/BrainStopRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainAgentsListRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainAgentsCardRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainSpacesListRequest" },
@@ -175,7 +176,14 @@
         { "$ref": "studio.schema.json#/$defs/StudioCatalogRecommendRequest" },
         { "$ref": "studio.schema.json#/$defs/StudioCatalogUseRequest" },
         { "$ref": "studio.schema.json#/$defs/StudioConversationsListRequest" },
+        { "$ref": "studio.schema.json#/$defs/StudioTopicsListRequest" },
+        { "$ref": "studio.schema.json#/$defs/StudioRoutinesListRequest" },
         { "$ref": "studio-chat.schema.json#/$defs/StudioChatAskRequest" },
+        { "$ref": "studio-chat.schema.json#/$defs/StudioMessagesListRequest" },
+        { "$ref": "studio-chat.schema.json#/$defs/StudioChatSendRequest" },
+        { "$ref": "studio-chat.schema.json#/$defs/StudioChatAttachRequest" },
+        { "$ref": "studio-chat.schema.json#/$defs/StudioChatStopRequest" },
+        { "$ref": "studio-chat.schema.json#/$defs/StudioConversationsReadRequest" },
         { "$ref": "studio-spaces.schema.json#/$defs/StudioSpacesListRequest" },
         { "$ref": "studio-spaces.schema.json#/$defs/StudioSpacesGetRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerPermissionsStatusRequest" },
@@ -241,7 +249,7 @@
       "properties": {
         "code": { "$ref": "#/$defs/ErrorCode" },
         "message": { "description": "For people; never parse it.", "type": "string" },
-        "permission": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/Permission" }
+        "permission": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" }
       },
       "required": ["code", "message"],
       "additionalProperties": false
@@ -288,7 +296,7 @@
         { "$ref": "perm.schema.json#/$defs/PermApprovalEvent" },
         { "$ref": "perm.schema.json#/$defs/PermApprovalDoneEvent" },
         { "$ref": "perm.schema.json#/$defs/PermSettledEvent" },
-        { "$ref": "plugins.schema.json#/$defs/PluginChangedEvent" },
+        { "$ref": "apps.schema.json#/$defs/AppChangedEvent" },
         { "$ref": "ui.schema.json#/$defs/UiNotifiedEvent" },
         { "$ref": "ui.schema.json#/$defs/UiSurfaceOpenedEvent" },
         { "$ref": "ui.schema.json#/$defs/UiSurfaceClosedEvent" },
@@ -306,6 +314,7 @@
         { "$ref": "update.schema.json#/$defs/UpdateChangedEvent" },
         { "$ref": "account.schema.json#/$defs/AccountChangedEvent" },
         { "$ref": "agents.schema.json#/$defs/AgentsRunEvent" },
+        { "$ref": "studio-chat.schema.json#/$defs/StudioChatEvent" },
         { "$ref": "agents.schema.json#/$defs/AgentsChangedEvent" },
         { "$ref": "memory.schema.json#/$defs/MemoryChangedEvent" },
         { "$ref": "agent.schema.json#/$defs/AgentCancelledEvent" },

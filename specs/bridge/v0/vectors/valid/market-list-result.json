@@ -1,6 +1,6 @@
 {
   "target": "MarketListResult",
-  "description": "a view to install from the endue index, a code plugin not verified from another one, and a market that could not be read",
+  "description": "a view to install from the endue index, a code app not verified from another one, and a market that could not be read",
   "instance": {
     "entries": [
       {
@@ -14,7 +14,7 @@
           "publisher": "Team endue",
           "license": "CC0-1.0",
           "tags": ["calendar", "tasks", "week"],
-          "url": "week-ahead.desk-plugin",
+          "url": "week-ahead.desk-app",
           "sha256": "8b1c6de7b93fdc3ec926fde3a23a30d079c496298346a4fa40f185f6f5ad0526",
           "size": 2376,
           "permissions": [],
@@ -28,14 +28,14 @@
         "market": "https://market.acme.test/index.json",
         "entry": {
           "id": "acme.tracker",
-          "kind": "plugin",
+          "kind": "app",
           "name": "Tracker",
           "version": "2.1.0",
           "description": "Tickets from Acme Tracker as tasks, with commands to move them.",
           "publisher": "Acme",
           "license": "Apache-2.0",
           "tags": ["tasks"],
-          "url": "https://market.acme.test/tracker-2.1.0.desk-plugin",
+          "url": "https://market.acme.test/tracker-2.1.0.desk-app",
           "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
           "size": 48211,
           "permissions": [

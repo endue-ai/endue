@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "stop a run the local-agents plugin reported",
+  "description": "stop a run the local-agents app reported",
   "instance": {
     "id": 41,
     "method": "agent.cancel",

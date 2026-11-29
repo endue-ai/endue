@@ -1,5 +1,5 @@
-// The runtime's side of drag and drop between plugins (ADR 0119). The same messages as the SDK's
-// packages/plugin-sdk/src/dnd/types.ts, which the runtime does not import: a frame's messages are
+// The runtime's side of drag and drop between apps (ADR 0119). The same messages as the SDK's
+// packages/app-sdk/src/dnd/types.ts, which the runtime does not import: a frame's messages are
 // untrusted until data.ts has read them.
 
 export type DropEffect = "copy" | "move" | "link";
@@ -31,7 +31,7 @@ export interface Point {
 }
 
 /** What a frame sends about drags (its own ids) and drops (the runtime's ids). */
-export type DndPluginMessage =
+export type DndAppMessage =
   | {
       type: "desk:drag-start";
       drag: number;
@@ -74,7 +74,7 @@ export type DndHostMessage =
   | { type: "desk:drag-feedback"; drag: number; effect: DropAnswer }
   | { type: "desk:drag-ended"; drag: number; effect: DropAnswer; to?: string };
 
-/** How a drag ended: the effect performed and the plugin that performed it. */
+/** How a drag ended: the effect performed and the app that performed it. */
 export interface DragOutcome {
   effect: DropAnswer;
   to?: string;

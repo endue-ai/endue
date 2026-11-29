@@ -1,10 +1,10 @@
 /**
- * Asking a plugin's frame for the state to keep before it is unloaded (ui.surface.state, ADR 0070):
+ * Asking an app's frame for the state to keep before it is unloaded (ui.surface.state, ADR 0070):
  * an answer within two seconds whose `state` is JSON of at most 64 KiB is kept; anything else
  * (no answer, an error, unknown_command, too much) keeps nothing, and the surface comes back cold.
  */
 import type { UiSurfaceStateParams } from "@endue-ai/bridge";
-import type { PluginHost } from "../plugins";
+import type { AppHost } from "../apps";
 import { type FrameTimers, realTimers } from "./policy";
 
 export const SURFACE_STATE = "ui.surface.state";
@@ -13,7 +13,7 @@ export const STATE_LIMIT = 64 * 1024;
 /** How long a frame has to answer. */
 export const ANSWER_MS = 2000;
 
-/** Ask with `ask` (a request to the plugin's frame); resolves with the state to keep, or undefined. */
+/** Ask with `ask` (a request to the app's frame); resolves with the state to keep, or undefined. */
 export function askState(
   ask: (params: UiSurfaceStateParams) => Promise<unknown>,
   params: UiSurfaceStateParams,
@@ -35,12 +35,12 @@ export function askState(
 }
 
 /**
- * Ask plugin `id`'s frame for the state of its surface `surface` and keep it for its next page's
+ * Ask app `id`'s frame for the state of its surface `surface` and keep it for its next page's
  * init (`restored`), as an unload does: before its surface moves into or out of an OS window, a
  * move that loads its page again (issue 235, ADR 0205). One that never said hello keeps nothing.
  */
 export async function keepState(
-  host: Pick<PluginHost, "request" | "greeted" | "unloaded">,
+  host: Pick<AppHost, "request" | "greeted" | "unloaded">,
   id: string,
   surface = "main",
   timers: FrameTimers = realTimers,

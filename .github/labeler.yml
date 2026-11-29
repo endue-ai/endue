@@ -1,16 +1,16 @@
 # area:* labels by top-level folder (actions/labeler). size:* is set by the labeler workflow.
-"area:apps":
+"area:desktop":
   - changed-files:
-      - any-glob-to-any-file: "apps/**"
+      - any-glob-to-any-file: "desktop/**"
 "area:crates":
   - changed-files:
       - any-glob-to-any-file: "crates/**"
 "area:packages":
   - changed-files:
       - any-glob-to-any-file: "packages/**"
-"area:plugins":
+"area:apps":
   - changed-files:
-      - any-glob-to-any-file: "plugins/**"
+      - any-glob-to-any-file: "apps/**"
 "area:examples":
   - changed-files:
       - any-glob-to-any-file: "examples/**"

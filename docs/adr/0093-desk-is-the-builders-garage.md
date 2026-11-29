@@ -12,7 +12,7 @@ endue as the OS on Linux last.
 
 ## Context and Problem Statement
 
-Ten days and 214 pull requests in, Desk has a small core, 46 plugins, three view languages, a theme
+Ten days and 214 pull requests in, Desk has a small core, 46 apps, three view languages, a theme
 market, an agentic loop on its way in and no release. The requirements (`docs/ko/desk-requirements.md`)
 say what the skeleton must have; nothing says what Desk is *for*, so every lane chooses its own priority.
 The owner set eight goals on 2026-11-05 (`docs/ko/desk-roadmap.md`): a daily app for builders, Eris as
@@ -22,7 +22,7 @@ of what builders make at its best. What is Desk, and which goal wins when two co
 
 ## Decision Drivers
 
-* One sentence that every plugin, ADR and issue can be checked against
+* One sentence that every app, ADR and issue can be checked against
 * Builders must open it every day before any feature matters
 * The user's freedom (views, layout, design system) is the product, not a setting
 * Eris must be a secretary, not a chat box: remember, propose, ask, coordinate
@@ -30,7 +30,7 @@ of what builders make at its best. What is Desk, and which goal wins when two co
 
 ## Considered Options
 
-* An agent chat app: Eris in front, plugins behind her, the screen fixed around the conversation
+* An agent chat app: Eris in front, apps behind her, the screen fixed around the conversation
 * An IDE or a file manager with agents added: the files in front, Eris a side panel
 * The builder's garage: the builder in the middle, Eris running the room, agents as hands, every wall a
   view the builder shaped, and the room itself open and stable every day
@@ -61,7 +61,7 @@ that order.
 
 ### Consequences
 
-* Good, because a plugin, a view, an agent integration or a shell change can be judged by one question:
+* Good, because an app, a view, an agent integration or a shell change can be judged by one question:
   does it keep the builder in the middle, Eris as the secretary, and the work in a view the builder can
   reshape?
 * Good, because "views are data" (ADR 0032 · 0087) is confirmed as the product's core, so the view
@@ -71,7 +71,7 @@ that order.
 * Bad, because an agent-chat product would have shipped sooner; the garage needs memory, a registry and
   a market before Eris looks complete.
 * Bad, because "no fixed screens" costs more test surface than a fixed UI: every edge, including the
-  shell's, must become a plugin (ADR 0026 · 0028) to keep the promise.
+  shell's, must become an app (ADR 0026 · 0028) to keep the promise.
 * Bad, because memory on this computer only, until M5, means a second computer starts from nothing.
 
 ## More Information

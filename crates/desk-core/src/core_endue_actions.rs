@@ -1,5 +1,5 @@
-//! The commands of an endue connector plugin (ADR 0409): it has no script, so the core registers the
-//! commands its endue block acts with while the plugin is on and answers them itself. An invocation
+//! The commands of an endue connector app (ADR 0409): it has no script, so the core registers the
+//! commands its endue block acts with while the app is on and answers them itself. An invocation
 //! calls its tool on the account connector its `instance` argument names, with the desk's own key and
 //! one Idempotency-Key made for the invocation, the same on the one retry after a lost answer.
 
@@ -15,7 +15,7 @@ use crate::endue_binding::{action_arguments, words};
 use crate::handler::Core;
 
 impl Core {
-    /// Register the commands the plugin's endue block acts with, from its manifest.
+    /// Register the commands the app's endue block acts with, from its manifest.
     pub(crate) fn register_endue_commands(&self, id: &str) {
         let Some((_, binding)) = self.endue_manifest(id) else {
             return;
@@ -23,7 +23,7 @@ impl Core {
         if !self.running(id) {
             return;
         }
-        let info = self.plugins().into_iter().find(|p| p.id == id);
+        let info = self.apps().into_iter().find(|p| p.id == id);
         let manifest = info.and_then(|p| p.manifest);
         let declared = manifest
             .and_then(|m| m.contributes)
@@ -58,7 +58,7 @@ impl Core {
         }
     }
 
-    /// `cmd.invoked` to the provider, or, for an endue plugin, the command run by the core itself.
+    /// `cmd.invoked` to the provider, or, for an endue app, the command run by the core itself.
     pub(crate) fn deliver_invoked(&self, provider: String, data: CmdInvokedData) {
         if self.invoke_endue(&provider, &data) {
             return;
@@ -71,7 +71,7 @@ impl Core {
         self.events().publish_to(to, BridgeEvent::CmdInvoked(event));
     }
 
-    /// An endue plugin's invocation runs on a thread of its own and is answered from there.
+    /// An endue app's invocation runs on a thread of its own and is answered from there.
     /// False when `provider` is not one.
     fn invoke_endue(&self, provider: &str, data: &CmdInvokedData) -> bool {
         if !self.is_endue(provider) {
@@ -112,7 +112,7 @@ impl Core {
             let risk = found.risks.get(&action.tool).copied();
             (found.connector.clone(), tool, risk)
         };
-        let arguments = action_arguments(action, args)?;
+        let mut arguments = action_arguments(action, args)?;
         let (connectors, _) = self
             .endue_connectors()
             .ok_or_else(|| crate::core_endue::off(instance))?;
@@ -122,10 +122,16 @@ impl Core {
                 data.id
             ));
         }
+        // Files go up only once the tool may be called: a refused call uploads nothing.
+        self.endue_files(&data.caller, action, &mut arguments, &connectors)?;
         let key = format!("desk-{}", self.endue_invocation_key(&data.invocation_id));
         let mut answered = connectors.call(&connector, &tool, arguments.clone(), &key);
         if answered.as_ref().is_err_and(lost) {
             answered = connectors.call(&connector, &tool, arguments, &key);
+            // Lost twice: it may have been done, and the person must look before asking again.
+            if answered.as_ref().is_err_and(lost) {
+                return Err(NO_ANSWER.to_owned());
+            }
         }
         let answered = answered.map_err(|e| self.endue_call_failed(e))?.value;
         if !answered.ok {
@@ -157,13 +163,17 @@ impl Core {
         }
     }
 
-    fn endue_call_failed(&self, e: PlatformError) -> String {
+    pub(crate) fn endue_call_failed(&self, e: PlatformError) -> String {
         if e.kind == ErrorKind::SignedOut {
             return self.endue_key_refused();
         }
         e.message
     }
 }
+
+/// What a call says when its answer was lost twice: done or not, nobody knows.
+pub(crate) const NO_ANSWER: &str =
+    "No answer came back, so it may have gone through: look before trying again";
 
 /// Run and answer one invocation, as its provider would.
 fn answer(core: &Arc<Core>, provider: &str, data: &CmdInvokedData) {

@@ -8,7 +8,7 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-A check of the real app after PG-01c found three faults around the Database plugin's `db:connect`
+A check of the real app after PG-01c found three faults around the Database app's `db:connect`
 question. The completions read the schema as the person typed, and that read's `db.open` raised the
 question: the card took the focus with Don't allow focused, and the next space the person typed
 answered it. After that refusal the core answered every request `refused-earlier` for the rest of the
@@ -19,7 +19,7 @@ Who may raise the question, how does a card stop taking stray keys, and how does
 
 ## Decision Drivers
 
-* The question comes from the person's own act, never from a read the plugin starts by itself
+* The question comes from the person's own act, never from a read the app starts by itself
 * A key typed for something else never answers a permission card, and the safe answer stays the default
 * A refusal is not final for the session when the person changes their mind, yet no caller can nag
 * The key a page advertises is the key that works
@@ -37,7 +37,7 @@ Who may raise the question, how does a card stop taking stray keys, and how does
 Chosen option: the first, because each part fixes its fault where it starts and none needs a new
 contract between pages and the compositor.
 
-* **Who asks.** The completions read a PostgreSQL server's catalog only once the plugin holds a
+* **Who asks.** The completions read a PostgreSQL server's catalog only once the app holds a
   `db:connect` grant for it, which `perm.query` tells without asking (`ui/session/connect-gate.js`).
   Until then they offer the words already read. The first run, Test or Connect asks as before.
 * **Arming.** For 500 ms after a card shows, no key answers it: Space, Enter and Escape are swallowed,
@@ -47,7 +47,7 @@ contract between pages and the compositor.
   has that button, as does Database: allow connecting. They send `perm.request` with `again: true`;
   the core then forgets the refusal for that request and asks. Only a press of the person's sends it.
 * **Keys.** The terminal's macOS split-down key moves from Mod+Shift+Enter to Mod+Control+\ (Mod+Shift+\
-  is the desktops overview), and a test fails when two built-in plugins bind one desk-wide key on a
+  is the desktops overview), and a test fails when two built-in apps bind one desk-wide key on a
   platform or one takes a chord the Database page keeps.
 
 ### Consequences
@@ -61,8 +61,8 @@ contract between pages and the compositor.
 
 ### Confirmation
 
-`plugins/database/tests/connect-gate.test.ts`, `connect-refused.test.ts` and `key-clash.test.ts`,
-`plugins/permissions/tests/arming.dom.test.ts` and `crates/desk-core/tests/prompt_again.rs`.
+`apps/database/tests/connect-gate.test.ts`, `connect-refused.test.ts` and `key-clash.test.ts`,
+`apps/permissions/tests/arming.dom.test.ts` and `crates/desk-core/tests/prompt_again.rs`.
 
 ## Pros and Cons of the Options
 

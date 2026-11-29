@@ -29,7 +29,7 @@
           "description": "Show the file or folder at the path target, selected in its folder in the file manager, instead of opening a URL. A path is never opened or run.",
           "type": "boolean"
         },
-        "scope": { "$ref": "../../plugin/v0/permission.schema.json#/$defs/ShellOpenPermission" }
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ShellOpenPermission" }
       },
       "required": ["target", "scope"],
       "additionalProperties": false,

@@ -26,14 +26,14 @@ a restore?
 ## Considered Options
 
 * `pg_dump` and `pg_restore` spawned by name as programs, from a form, in a log panel
-* SQL the plugin writes itself (`COPY` and the catalog's DDL) to back up and restore
-* Hand the command line to the terminal plugin and let the person run it
+* SQL the app writes itself (`COPY` and the catalog's DDL) to back up and restore
+* Hand the command line to the terminal app and let the person run it
 
 ## Decision Outcome
 
 Chosen option: "`pg_dump` and `pg_restore` spawned by name as programs", because only they handle every
-object and format, and a form over them keeps the command visible while the plugin keeps the guards. The
-plugin's own PostgreSQL needs no client program (its sessions are the core's, ADR 0281); these two are the
+object and format, and a form over them keeps the command visible while the app keeps the guards. The
+app's own PostgreSQL needs no client program (its sessions are the core's, ADR 0281); these two are the
 only PostgreSQL programs it runs.
 
 * The programs: found as the MySQL and SQLite clients are (`clients.js`): by name, by their own settings
@@ -41,7 +41,7 @@ only PostgreSQL programs it runs.
   folders or where libpq installs them. The manifest's `proc:spawn` names them, so they are granted at
   install like the clients; a setting naming another program stays under `proc:spawn` of `*`, asked at its
   first run. Each must be at least the server's major version (`SHOW server_version_num`, read on a session
-  of the core's), or the plugin says which is needed and how to name one; older than 13 is not used.
+  of the core's), or the app says which is needed and how to name one; older than 13 is not used.
 * The connection: `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGSSLMODE` and the rest in the program's
   environment; `pg_restore` gets `--dbname=<database>`, quoted as `dbname='…'` when the name could read as a
   connection string. The password typed this session goes in `PGPASSWORD` of the spawned program's
@@ -50,7 +50,7 @@ only PostgreSQL programs it runs.
 * Where: the backup's target comes from the desk's save dialog and its grant is asked with `perm.request`
   (`fs:write` of that path); the dump to restore comes from the open dialog, which grants it. A path under
   the home folder is passed relative to it (the programs start there), so no path starts with `-`. The
-  chosen entries go to a list file in the plugin's folder (`~/.endue/database/restore/<id>.list`) for
+  chosen entries go to a list file in the app's folder (`~/.endue/database/restore/<id>.list`) for
   `--use-list`.
 * The forms: the backup's format (custom, directory, tar, plain), what (database, schemas, tables), content,
   owner and privileges, compression (custom and directory; lz4 and zstd from pg_dump 16), jobs (directory)
@@ -71,24 +71,24 @@ only PostgreSQL programs it runs.
 
 ### Consequences
 
-* Good, because the archives are PostgreSQL's own: any `pg_restore` reads them, and the plugin reads any
+* Good, because the archives are PostgreSQL's own: any `pg_restore` reads them, and the app reads any
   `pg_dump`'s
 * Good, because the person sees and could copy the exact command, with no password in it
 * Good, because writes land only where a dialog named, under a grant asked for that path alone
-* Bad, because the programs must be installed and new enough; the plugin says how, but cannot ship them
+* Bad, because the programs must be installed and new enough; the app says how, but cannot ship them
 * Bad, because a plain file runs in parts through run-file, statement by statement, slower than `psql -f`
   on a large dump; custom or directory suits those
 * Bad, because the manifest now names two more programs granted at install
 
 ### Confirmation
 
-`plugins/database/tests/backup-args.test.ts`, `backup-toc.test.ts`, `backup.test.ts`, `backup-form.test.ts`,
+`apps/database/tests/backup-args.test.ts`, `backup-toc.test.ts`, `backup.test.ts`, `backup-form.test.ts`,
 `script-restrict.test.ts` and `manifest.test.ts`; `backup-live.test.ts` against a real PostgreSQL (a schema
 backed up in custom, directory and plain format, restored into a fresh database with equal row counts and
 checksum; a read-only connection refused); `packages/runtime/e2e/database-backup.spec.ts`.
 
 ## More Information
 
-`plugins/database/ui/features/backup/`, `plugins/database/ui/clients.js`, `plugins/database/plugin.json`.
+`apps/database/ui/features/backup/`, `apps/database/ui/clients.js`, `apps/database/app.json`.
 Builds on ADR 0038 (no shell), ADR 0088 (agents' tools), ADR 0260 (declarations), ADR 0281 (the core's
 sessions) and PG-24's run-file (ADR 0286).

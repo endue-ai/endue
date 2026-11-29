@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
-// Not responding (#39) on the runtime itself: the browser stub's core, plugin frames played by the
+// Not responding (#39) on the runtime itself: the browser stub's core, app frames played by the
 // test (they say hello and answer pings as the SDK does, until told to stop), and fake timers.
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { browserCore } from "../bridge/core";
 import { createRuntime } from "../runtime";
 
 type Message = { type: string; [field: string]: unknown };
 
-const centre = (id: string): PluginManifest => ({
+const centre = (id: string): AppManifest => ({
   id,
   version: "0.1.0",
   kind: "ui",
@@ -17,8 +17,8 @@ const centre = (id: string): PluginManifest => ({
   contributes: { commands: [{ id: `${id}.hello`, title: "Hello" }] },
 });
 
-/** One plugin's frame, played by the test: it answers each ping until `silent`. */
-class Plugin {
+/** One app's frame, played by the test: it answers each ping until `silent`. */
+class App {
   messages: Message[] = [];
   silent = false;
   /** When it last answered a ping. */
@@ -85,27 +85,27 @@ async function desk(ids: string[], silent = false) {
     root,
     bridge: core.client,
     language: "en",
-    plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+    apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
   });
   let started = false;
-  void runtime.plugins?.ready.then(() => {
+  void runtime.apps?.ready.then(() => {
     started = true;
   });
   for (let i = 0; i < 50 && !started; i++) await flush(10);
-  const plugins = ids.map((id) => new Plugin(id, root));
-  for (const plugin of plugins) {
-    plugin.silent = silent;
-    plugin.connect();
+  const apps = ids.map((id) => new App(id, root));
+  for (const app of apps) {
+    app.silent = silent;
+    app.connect();
   }
   // The first ping after hello, answered: every frame is watched from here.
   await flush(2000);
-  return { runtime, plugins };
+  return { runtime, apps };
 }
 
-/** Go silent and let time run to `ms` after the plugin's last answer. */
-async function silence(plugin: Plugin, ms: number): Promise<void> {
-  plugin.silent = true;
-  await flush(plugin.answeredAt + ms - performance.now());
+/** Go silent and let time run to `ms` after the app's last answer. */
+async function silence(app: App, ms: number): Promise<void> {
+  app.silent = true;
+  await flush(app.answeredAt + ms - performance.now());
 }
 
 afterEach(() => {
@@ -113,10 +113,10 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-describe("a plugin frame that stops answering", () => {
+describe("an app frame that stops answering", () => {
   it("shows Not responding with Wait and Stop on its own window only, 5 s after its last answer", async () => {
-    const { runtime, plugins } = await desk(["a.one", "b.two"]);
-    const [a, b] = plugins as [Plugin, Plugin];
+    const { runtime, apps } = await desk(["a.one", "b.two"]);
+    const [a, b] = apps as [App, App];
     expect(a.section()?.dataset.responding).toBe("responding");
     await silence(a, 4999);
     expect(a.overlay()).toBeNull();
@@ -138,8 +138,8 @@ describe("a plugin frame that stops answering", () => {
   });
 
   it("Wait takes the question away for 10 s, and it comes back while the frame stays silent", async () => {
-    const { plugins } = await desk(["a.one"]);
-    const [a] = plugins as [Plugin];
+    const { apps } = await desk(["a.one"]);
+    const [a] = apps as [App];
     await silence(a, 5000);
     a.button("Wait")?.click();
     expect(a.overlay()).toBeNull();
@@ -150,8 +150,8 @@ describe("a plugin frame that stops answering", () => {
   });
 
   it("Stop unloads it to a placeholder with Reload; Reload loads it with its last desk:state", async () => {
-    const { runtime, plugins } = await desk(["a.one"]);
-    const [a] = plugins as [Plugin];
+    const { runtime, apps } = await desk(["a.one"]);
+    const [a] = apps as [App];
     a.send({ type: "desk:state", state: { count: 5 } });
     await silence(a, 5000);
     a.button("Stop")?.click();
@@ -165,7 +165,7 @@ describe("a plugin frame that stops answering", () => {
     // In sight, it stays unloaded: only Reload loads it.
     await flush(60_000);
     expect(a.frame()).toBeNull();
-    expect(runtime.plugins?.mounted()).toEqual(["a.one"]);
+    expect(runtime.apps?.mounted()).toEqual(["a.one"]);
 
     a.button("Reload")?.click();
     await flush();
@@ -177,15 +177,15 @@ describe("a plugin frame that stops answering", () => {
     a.connect();
     await flush();
     expect(a.messages.filter((m) => m.type === "desk:init")).toEqual([
-      { type: "desk:init", pluginId: "a.one", state: { count: 5 } },
+      { type: "desk:init", appId: "a.one", state: { count: 5 } },
     ]);
     await flush(2000);
     expect(a.section()?.dataset.responding).toBe("responding");
   });
 
   it("stopped, its frame does not load for a command: the command is refused until Reload", async () => {
-    const { runtime, plugins } = await desk(["a.one"]);
-    const [a] = plugins as [Plugin];
+    const { runtime, apps } = await desk(["a.one"]);
+    const [a] = apps as [App];
     await silence(a, 5000);
     a.button("Stop")?.click();
     await flush();
@@ -197,14 +197,14 @@ describe("a plugin frame that stops answering", () => {
   });
 
   it("agents wait, stop and reload it with desk.frames.*, refused for a frame in another state", async () => {
-    const { runtime, plugins } = await desk(["a.one"]);
-    const [a] = plugins as [Plugin];
-    const run = (act: string) => runtime.commands.run(`desk.frames.${act}`, { plugin: "a.one" });
+    const { runtime, apps } = await desk(["a.one"]);
+    const [a] = apps as [App];
+    const run = (act: string) => runtime.commands.run(`desk.frames.${act}`, { app: "a.one" });
     await expect(run("stop")).rejects.toThrow("a.one is not a window that is not responding");
     await expect(run("reload")).rejects.toThrow("a.one is neither stopped nor asleep");
-    await expect(
-      runtime.commands.run("desk.frames.stop", { plugin: "nobody.here" }),
-    ).rejects.toThrow("nobody.here has no window the desk watches");
+    await expect(runtime.commands.run("desk.frames.stop", { app: "nobody.here" })).rejects.toThrow(
+      "nobody.here has no window the desk watches",
+    );
     await silence(a, 5000);
     await expect(run("wait")).resolves.toBe("late");
     expect(a.overlay()).toBeNull();
@@ -216,8 +216,8 @@ describe("a plugin frame that stops answering", () => {
   });
 
   it("never flags a frame that has not answered a ping: its SDK may be older than the ping", async () => {
-    const { runtime, plugins } = await desk(["a.one"], true);
-    const [a] = plugins as [Plugin];
+    const { runtime, apps } = await desk(["a.one"], true);
+    const [a] = apps as [App];
     await flush(60_000);
     // Three pings, then none: it is let be until its next hello.
     expect(a.messages.filter((m) => m.type === "desk:ping").length).toBe(3);
@@ -227,10 +227,10 @@ describe("a plugin frame that stops answering", () => {
   });
 });
 
-describe("a plugin frame whose renderer died (#44)", () => {
+describe("an app frame whose renderer died (#44)", () => {
   it("loads again by itself with its last desk:state, and the other windows never notice", async () => {
-    const { runtime, plugins } = await desk(["a.one", "b.two"]);
-    const [a, b] = plugins as [Plugin, Plugin];
+    const { runtime, apps } = await desk(["a.one", "b.two"]);
+    const [a, b] = apps as [App, App];
     a.send({ type: "desk:state", state: { count: 7 } });
     const before = b.frame();
     expect(runtime.frames.crashed("a.one")).toBe(true);
@@ -241,15 +241,15 @@ describe("a plugin frame whose renderer died (#44)", () => {
     a.connect();
     await flush();
     expect(a.messages.filter((m) => m.type === "desk:init")).toEqual([
-      { type: "desk:init", pluginId: "a.one", state: { count: 7 } },
+      { type: "desk:init", appId: "a.one", state: { count: 7 } },
     ]);
     expect(b.frame()).toBe(before);
     expect(runtime.frames.state("b.two")).toBe("responding");
   });
 
   it("a second death within a minute holds it stopped with Reload; the person's Reload frees it", async () => {
-    const { runtime, plugins } = await desk(["a.one"]);
-    const [a] = plugins as [Plugin];
+    const { runtime, apps } = await desk(["a.one"]);
+    const [a] = apps as [App];
     runtime.frames.crashed("a.one");
     await flush();
     a.connect();
@@ -275,8 +275,8 @@ describe("a plugin frame whose renderer died (#44)", () => {
   });
 
   it("is refused for a surface the desk does not watch, or one already stopped", async () => {
-    const { runtime, plugins } = await desk(["a.one"]);
-    const [a] = plugins as [Plugin];
+    const { runtime, apps } = await desk(["a.one"]);
+    const [a] = apps as [App];
     expect(runtime.frames.crashed("nobody.here")).toBe(false);
     await silence(a, 5000);
     a.button("Stop")?.click();

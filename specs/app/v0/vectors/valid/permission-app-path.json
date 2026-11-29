@@ -1,0 +1,8 @@
+{
+  "target": "Permission",
+  "description": "a write scope inside the app folder",
+  "instance": {
+    "permission": "fs:write",
+    "paths": ["${app}/data/**"]
+  }
+}

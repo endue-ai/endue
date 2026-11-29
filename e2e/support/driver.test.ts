@@ -63,7 +63,7 @@ describe("native failure data", () => {
     const { source, copy } = paths();
     mkdirSync(join(source, "cef"));
     symlinkSync("endue-missing", join(source, "cef", "SingletonLock"));
-    symlinkSync("endue-missing", join(source, "plugins.json"));
+    symlinkSync("endue-missing", join(source, "apps.json"));
     saveData(copy, source);
     expect(existsSync(copy)).toBe(true);
     expect(readdirSync(copy)).toEqual([]);

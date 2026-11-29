@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { browserCore, memoryStore } from "../bridge/core";
 import type { ScriptedAnswer, ScriptedBrain } from "../bridge/scripted-brain";
@@ -14,9 +14,9 @@ import { type Choice, createProposals } from "./pipeline";
 import { profileKind } from "./profile";
 
 const root = join(import.meta.dirname, "../../../..");
-const MANAGE = { permission: "plugin:manage" } as const;
+const MANAGE = { permission: "app:manage" } as const;
 const manifest = (name: string) =>
-  JSON.parse(readFileSync(join(root, "plugins", name, "plugin.json"), "utf8")) as PluginManifest;
+  JSON.parse(readFileSync(join(root, "apps", name, "app.json"), "utf8")) as AppManifest;
 const BUILT_IN = ["profiles", "shell", "notify", "palette", "views"];
 const APPS = ["notes", "terminal", "calendar", "mail"];
 /** An answer as a brain gives it through the tool: a few words and the call's arguments. */
@@ -42,7 +42,7 @@ function recordingCard(choices: Choice[]) {
 }
 
 /**
- * desk.profiles on the stub core with the built-in desk plugins and four apps (the terminal off),
+ * desk.profiles on the stub core with the built-in desk apps and four apps (the terminal off),
  * Morning in force, and the profile kind in the pipeline on a scripted brain.
  */
 async function setup(
@@ -59,13 +59,13 @@ async function setup(
   });
   const bridge = core.client;
   const hub = new PolicyHub(bridge);
-  const list = async () => hub.apply((await bridge.call("plugin.list", { scope: MANAGE })).plugins);
+  const list = async () => hub.apply((await bridge.call("app.list", { scope: MANAGE })).apps);
   await list();
   await hub.readInit(bridge);
   const profiles = installProfiles({ hub, bridge } as unknown as DeskContext, () => {});
   await hub.commands.settled();
   await profiles.start();
-  // The plugin host lists the plugins again on every change; here before every command.
+  // The app host lists the apps again on every change; here before every command.
   const commands = {
     run: async (id: string, args?: unknown) => {
       await list();
@@ -93,7 +93,7 @@ async function setup(
       .map((entry) => entry.request.params as { prompt: string; tool: AskTool });
   const prompts = () => asks().map((ask) => ask.prompt);
   const tools = () => asks().map((ask) => ask.tool);
-  const enabled = (id: string) => core.plugins.find((p) => p.id === id)?.enabled;
+  const enabled = (id: string) => core.apps.find((p) => p.id === id)?.enabled;
   const listed = () =>
     commands.run("desk.profiles.list") as Promise<{
       active?: string;
@@ -110,7 +110,7 @@ describe("desk.propose for profiles", () => {
 
     const [prompt = ""] = m.prompts();
     expect(prompt).toContain(QUIET);
-    // The context: the plugins with their kind and state, the settings, the profiles.
+    // The context: the apps with their kind and state, the settings, the profiles.
     expect(prompt).toContain('"endue.terminal":"Terminal, ui, off"');
     expect(prompt).toContain('"endue.calendar":"Calendar, ui, on"');
     expect(prompt).toContain('"desk.notify.dnd":"boolean"');
@@ -118,7 +118,7 @@ describe("desk.propose for profiles", () => {
     // The tool's schema is ProfileContribution's, without the id the desk writes.
     const [tool] = m.tools();
     expect(tool?.name).toBe("propose_profile");
-    expect(JSON.stringify(tool?.schema)).toContain('"ProfilePlugins"');
+    expect(JSON.stringify(tool?.schema)).toContain('"ProfileApps"');
     expect(JSON.stringify(tool?.schema)).not.toContain('"required":["id","name"]');
 
     expect(m.shown).toEqual([
@@ -135,7 +135,7 @@ describe("desk.propose for profiles", () => {
               windows: [
                 {
                   id: "notes",
-                  plugin: "endue.notes",
+                  app: "endue.notes",
                   title: "Notes",
                   x: 120,
                   y: 200,
@@ -144,7 +144,7 @@ describe("desk.propose for profiles", () => {
                 },
                 {
                   id: "terminal",
-                  plugin: "endue.terminal",
+                  app: "endue.terminal",
                   title: "Terminal",
                   x: 680,
                   y: 200,
@@ -189,10 +189,10 @@ describe("desk.propose for profiles", () => {
     );
   });
 
-  it("a plugin that is not installed or a setting nobody declares is asked again with the problems", async () => {
+  it("an app that is not installed or a setting nobody declares is asked again with the problems", async () => {
     const wrong = {
       name: "Quiet night",
-      plugins: { enabled: ["endue.notes", "endue.radio"] },
+      apps: { enabled: ["endue.notes", "endue.radio"] },
       settings: { "desk.quiet": true, "desk.notify.dnd": "yes" },
     };
     const answers = [told(wrong), told(quietNight())];
@@ -200,14 +200,14 @@ describe("desk.propose for profiles", () => {
     expect(await m.proposals.propose("profile", QUIET)).toEqual({ status: "discarded" });
     const [, second = ""] = m.prompts();
     expect(second).toContain("Your last answer was not valid");
-    expect(second).toContain("/plugins/enabled/1: endue.radio is not installed");
-    expect(second).toContain("/settings/desk.quiet: no plugin declares this setting");
+    expect(second).toContain("/apps/enabled/1: endue.radio is not installed");
+    expect(second).toContain("/settings/desk.quiet: no app declares this setting");
     expect(second).toContain("/settings/desk.notify.dnd: must be a boolean");
     expect(m.shown).toHaveLength(1);
     expect((await m.listed()).profiles.map((p) => p.id)).not.toContain("quiet-night");
   });
 
-  it("a core setting needs no plugin to declare it (ADR 0055)", async () => {
+  it("a core setting needs no app to declare it (ADR 0055)", async () => {
     const m = await setup(
       scriptedDesk,
       [],
@@ -242,7 +242,7 @@ describe("desk.propose for profiles", () => {
             desktops: {
               "5": { surfaces: [] },
               "1": {
-                surfaces: [{ id: "radio", plugin: "endue.radio", x: 0, y: 0, w: "wide", h: 1 }],
+                surfaces: [{ id: "radio", app: "endue.radio", x: 0, y: 0, w: "wide", h: 1 }],
               },
             },
           },
@@ -252,7 +252,7 @@ describe("desk.propose for profiles", () => {
     );
     expect(broken).toEqual({
       problems: [
-        "/settings/desk.shell.mode/desktops/1/surfaces/0/plugin: endue.radio is not installed",
+        "/settings/desk.shell.mode/desktops/1/surfaces/0/app: endue.radio is not installed",
         "/settings/desk.shell.mode/desktops/1/surfaces/0/w: must be a number",
         "/settings/desk.shell.mode/desktops/5: desktops by number are 1 to 4; give more as a list with ids and names",
       ],
@@ -262,7 +262,7 @@ describe("desk.propose for profiles", () => {
   it("takes desktops as a named list (ADR 0117), more than four of them, and checks each one", async () => {
     const m = await setup(scriptedDesk, []);
     const request = { text: "make a research profile with six desktops", corrections: [] };
-    const notes = { id: "notes", plugin: "endue.notes", x: 120, y: 200, w: 520, h: 480 };
+    const notes = { id: "notes", app: "endue.notes", x: 120, y: 200, w: 520, h: 480 };
     const desktops = ["Mail", "Read", "Write", "Code", "Plan", "Rest"].map((name, i) => ({
       id: String(i + 1),
       name,
@@ -284,7 +284,7 @@ describe("desk.propose for profiles", () => {
               {
                 id: "Not An Id",
                 name: "x",
-                layout: { surfaces: [{ ...notes, plugin: "endue.radio" }] },
+                layout: { surfaces: [{ ...notes, app: "endue.radio" }] },
               },
             ],
           },
@@ -297,13 +297,13 @@ describe("desk.propose for profiles", () => {
         "/settings/desk.shell.mode/desktops/1/id: 1 is used twice",
         "/settings/desk.shell.mode/desktops/1/name: must be a name of 1 to 40 characters",
         "/settings/desk.shell.mode/desktops/2/id: must be a short id (lowercase letters, digits, -)",
-        "/settings/desk.shell.mode/desktops/2/layout/surfaces/0/plugin: endue.radio is not installed",
+        "/settings/desk.shell.mode/desktops/2/layout/surfaces/0/app: endue.radio is not installed",
       ],
     });
   });
 
-  it("with every built-in plugin installed the prompt keeps its context within brain.ask's 32000 characters", async () => {
-    const all = readdirSync(join(root, "plugins")).filter((name) => {
+  it("with every built-in app installed the prompt keeps its context within brain.ask's 32000 characters", async () => {
+    const all = readdirSync(join(root, "apps")).filter((name) => {
       try {
         manifest(name);
         return true;

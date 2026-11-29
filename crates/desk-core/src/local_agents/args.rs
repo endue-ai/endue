@@ -1,4 +1,4 @@
-//! The arguments of a run, as plugins/local-agents/ui/catalog.js builds them: Claude Code in print
+//! The arguments of a run, as apps/local-agents/ui/catalog.js builds them: Claude Code in print
 //! mode with stream-json, Codex's `exec --json`. Read-only access is Claude Code's plan mode and
 //! Codex's read-only sandbox; no flag that widens a program's permissions is ever passed, and
 //! nothing the caller gives can become an option.

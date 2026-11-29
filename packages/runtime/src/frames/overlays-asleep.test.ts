@@ -2,24 +2,24 @@
 // A hidden overlay sleeps while the desk is out of sight (#312, ADR 0246): its state is asked for
 // and its frame taken away when the desk's page goes hidden (the window closed, ADR 0225), and it
 // loads again with its state when the page shows. A shown overlay keeps its frame. On the runtime
-// itself, as unload.test.ts plays it: the browser stub's core, plugin frames played by the test,
+// itself, as unload.test.ts plays it: the browser stub's core, app frames played by the test,
 // fake timers and a window host whose live set keeps every window.
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import display from "../../../../plugins/display/plugin.json";
+import display from "../../../../apps/display/app.json";
 import { browserCore } from "../bridge/core";
 import { createRuntime, type WindowHost } from "../runtime";
 
 type Message = { type: string; name?: string; call?: number; [field: string]: unknown };
 
-const overlay = (id: string): PluginManifest => ({
+const overlay = (id: string): AppManifest => ({
   id,
   version: "0.1.0",
   kind: "ui",
   entry: "ui/index.html",
   surfaces: [{ id: "main", title: id.toUpperCase(), placement: "overlay", hidden: true }],
 });
-const centre = (id: string): PluginManifest => ({
+const centre = (id: string): AppManifest => ({
   id,
   version: "0.1.0",
   kind: "ui",
@@ -27,8 +27,8 @@ const centre = (id: string): PluginManifest => ({
   surfaces: [{ id: "main", title: id.toUpperCase(), placement: "center" }],
 });
 
-/** One plugin's frame, played by the test: it says hello and hands its state over as the SDK does. */
-class Plugin {
+/** One app's frame, played by the test: it says hello and hands its state over as the SDK does. */
+class App {
   messages: Message[] = [];
   constructor(readonly id: string) {}
   section = () => document.querySelector<HTMLElement>(`[data-surface="${this.id}"]`);
@@ -82,24 +82,24 @@ async function desk(overlays: string[], windows: string[]) {
     live: () => new Set(windows),
     onChange: () => () => {},
   };
-  const manifests = [display as PluginManifest, ...overlays.map(overlay), ...windows.map(centre)];
+  const manifests = [display as AppManifest, ...overlays.map(overlay), ...windows.map(centre)];
   const core = browserCore({ manifests });
   const runtime = createRuntime({
     root,
     bridge: core.client,
-    plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+    apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
     windows: host,
   });
   let started = false;
-  void runtime.plugins?.ready.then(() => {
+  void runtime.apps?.ready.then(() => {
     started = true;
   });
   for (let i = 0; i < 50 && !started; i++) await flush(10);
-  const plugins = Object.fromEntries([...overlays, ...windows].map((id) => [id, new Plugin(id)]));
-  for (const plugin of Object.values(plugins)) plugin.connect();
+  const apps = Object.fromEntries([...overlays, ...windows].map((id) => [id, new App(id)]));
+  for (const app of Object.values(apps)) app.connect();
   await flush();
-  const asleep = (id: string) => plugins[id]?.frame() === null;
-  return { runtime, plugins, asleep };
+  const asleep = (id: string) => apps[id]?.frame() === null;
+  return { runtime, apps, asleep };
 }
 
 afterEach(() => {
@@ -111,7 +111,7 @@ afterEach(() => {
 describe("a hidden overlay sleeps while the desk is out of sight", () => {
   it("goes with its state when the page hides, and comes back with it when the page shows", async () => {
     const d = await desk(["a.launcher"], ["b.notes"]);
-    const launcher = d.plugins["a.launcher"];
+    const launcher = d.apps["a.launcher"];
     if (!launcher) throw new Error("no a.launcher");
     expect(d.asleep("a.launcher")).toBe(false);
 
@@ -127,13 +127,13 @@ describe("a hidden overlay sleeps while the desk is out of sight", () => {
     launcher.connect();
     await flush();
     expect(launcher.messages.filter((m) => m.type === "desk:init")).toMatchObject([
-      { type: "desk:init", pluginId: "a.launcher", restored: { q: "ab" } },
+      { type: "desk:init", appId: "a.launcher", restored: { q: "ab" } },
     ]);
   });
 
   it("keeps a shown overlay, and one with the keys", async () => {
     const d = await desk(["a.palette", "c.permissions"], ["b.notes"]);
-    d.plugins["a.palette"]?.send({ type: "desk:visible", visible: true });
+    d.apps["a.palette"]?.send({ type: "desk:visible", visible: true });
     await flush();
     d.runtime.focusSurface("c.permissions");
     await flush();

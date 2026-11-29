@@ -39,7 +39,7 @@ fn transcripts(home: &Path) {
             "message": { "role": "user", "content": "Add icons for ACME-2001" } }),
             json!({ "type": "assistant", "timestamp": "2026-11-04T08:21:00Z", "message": { "content": [
             { "type": "tool_use", "id": "t1", "name": "Edit",
-              "input": { "file_path": format!("{cwd}/plugins/explorer/ui/tree.js") } } ] } }),
+              "input": { "file_path": format!("{cwd}/apps/explorer/ui/tree.js") } } ] } }),
         ],
     );
     write(
@@ -89,7 +89,7 @@ fn connecting_brings_sessions_in_and_syncs_keep_them_current() {
     );
     assert_eq!(main["fields"]["repo"], "~/work/desk");
     assert_eq!(main["fields"]["turns"], 1);
-    let file = json!({ "kind": "file", "key": "~/work/desk/plugins/explorer/ui/tree.js",
+    let file = json!({ "kind": "file", "key": "~/work/desk/apps/explorer/ui/tree.js",
         "rel": "edited", "count": 1 });
     assert!(main["fields"]["links"].as_array().unwrap().contains(&file));
     let state = desk.instances(SESSIONS)[0]["status"]["state"].clone();

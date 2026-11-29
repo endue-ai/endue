@@ -10,7 +10,7 @@ decision-makers: Team endue
 
 PG-71 (#487) shows a PostgreSQL connection's sessions and locks in `endue.database` and lets the
 person cancel a session's statement (`pg_cancel_backend`) or end the session
-(`pg_terminate_backend`). Both are plain `SELECT`s, so the plugin's statement classifier reads them as
+(`pg_terminate_backend`). Both are plain `SELECT`s, so the app's statement classifier reads them as
 reads: a read-only connection would run them, production would not ask, and an agent's call would not
 wait for the person. Yet ending a session rolls back someone's open transaction, on any connection to
 that server, and cannot be undone. Which guards apply, and who can call them?
@@ -44,7 +44,7 @@ signals are the feature's own statements, built from a process id it validated.
   will happen. No is a quiet cancel.
 * The panel, the palette and agents share the commands `endue.database.cancel-session` and
   `endue.database.end-session`; the manifest marks both `agent` and `irreversible` (ADR 0088), so an
-  agent's call also waits for the core's approval before the plugin asks.
+  agent's call also waits for the core's approval before the app asks.
 * The session is read again before the question, so it shows what runs now; a session gone since says
   so, and a session with no statement running (idle, idle in transaction) is not cancelled: only ending
   it rolls its transaction back.
@@ -59,7 +59,7 @@ signals are the feature's own statements, built from a process id it validated.
 
 * Good, because read-only means read-only for the server's sessions too, whatever the SQL looks like
 * Good, because the person sees the statement they stop, and an agent cannot skip them
-* Good, because the server stays the judge of privileges: the plugin never guesses them
+* Good, because the server stays the judge of privileges: the app never guesses them
 * Bad, because the palette asks every time, even for a session the person just selected and pressed
   `c` on; a stop is rare and costly enough to accept it
 * Bad, because a console statement `SELECT pg_terminate_backend(...)` typed by the person still goes
@@ -67,12 +67,12 @@ signals are the feature's own statements, built from a process id it validated.
 
 ### Confirmation
 
-`plugins/database/tests/activity.test.ts` (the question, production, read-only, the refusal, an idle
+`apps/database/tests/activity.test.ts` (the question, production, read-only, the refusal, an idle
 session), `activity-live.test.ts` on a real PostgreSQL (a session in `pg_sleep` holding a row another
 waits for: cancelled, then ended; a role without privileges refused in the server's words).
 
 ## More Information
 
-`plugins/database/ui/features/activity/` (`signal.js` holds the guards, `sql.js` the statements per
-version), `plugins/database/plugin.json`. Builds on ADR 0038 (one client run per statement), ADR 0088
+`apps/database/ui/features/activity/` (`signal.js` holds the guards, `sql.js` the statements per
+version), `apps/database/app.json`. Builds on ADR 0038 (one client run per statement), ADR 0088
 (agents' tools) and the feature host (#506); ADR 0281's core session would carry the same statements.

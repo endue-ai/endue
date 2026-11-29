@@ -8,8 +8,8 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-`specs/` is the single source of truth for the bridge, plugin and brain types (design rule 2). Both Rust
-and TypeScript need types generated from JSON Schema (bridge, plugin) and OpenAPI 3.1 (brain), committed,
+`specs/` is the single source of truth for the bridge, app and brain types (design rule 2). Both Rust
+and TypeScript need types generated from JSON Schema (bridge, app) and OpenAPI 3.1 (brain), committed,
 readable without a build, and checked for drift in CI. Which generator?
 
 ## Decision Drivers

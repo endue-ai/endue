@@ -11,7 +11,7 @@ decision-makers: Team endue
 Four requests met in one place, Eris and the desk around her:
 
 * Asking Eris to "open a new tab" put up a permission card ("Agent eris asks for permission · Run
-  commands desk.windows.new-tab"). ADR 0268 lets an agent run an installed plugin's commands without
+  commands desk.windows.new-tab"). ADR 0268 lets an agent run an installed app's commands without
   a question, but kept the desk's own (`desk`) commands asking, so every window command Eris runs
   on the person's own desk asked once a session.
 * Her model could not be changed: `brain.use` picks endue, Claude Code, local or echo, and
@@ -37,7 +37,7 @@ Four requests met in one place, Eris and the desk around her:
 * **Eris's desk commands.** `check_agent` lets `agent:eris` run, without asking, a command the desk
   itself provides whose id is `desk.windows.*`, `desk.eris.*` or `desk.sweep.*`
   (`ERIS_DESK_COMMANDS` in `agents.rs`). It is checked after the allowlist and before grants, as an
-  installed plugin's command is; nothing is granted, so the person's grants list is unchanged. Any
+  installed app's command is; nothing is granted, so the person's grants list is unchanged. Any
   other agent, and any other desk command, asks as before.
 * **Her model.** `brain.claude-model` names Claude Code's model (empty: its own); the core makes one
   Claude Code brain per model (`Brains::with_claude_models`, sessions in `brain-claude-<model>.json`)
@@ -57,7 +57,7 @@ Four requests met in one place, Eris and the desk around her:
   Arrange, Snapshot, Ask Eris, Put away and Close on what is picked; Eris reads it with
   `desk.sweep.selection`. A snapshot is the area put together from each window's last frame
   (`ui.surface.snapshot`), saved under `~/.desk/snapshots` (the runtime may write there now), and
-  said in words: the area, each window's title, plugin and place, and where the picture is. The area
+  said in words: the area, each window's title, app and place, and where the picture is. The area
   and the rings are a compositor part that hears nothing (`desk.sweep-marks`), the bar one that does
   (`desk.sweep`).
 

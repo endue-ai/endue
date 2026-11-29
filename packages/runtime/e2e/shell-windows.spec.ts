@@ -180,7 +180,7 @@ test.describe("command bindings", () => {
     );
   });
 
-  test("Esc cancels a recording; the plugins' keys come back", async ({ page }) => {
+  test("Esc cancels a recording; the apps' keys come back", async ({ page }) => {
     await openShell(page);
     await openKeys(page);
     await row(page, "desk.buffers.close")

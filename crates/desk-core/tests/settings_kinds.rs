@@ -16,7 +16,7 @@ const KINDS: &str = "example.kinds";
 
 /// example.kinds declares one setting of each kind, with a range on the numbers and a pattern.
 fn install_kinds(core: &Core, home: &Path) {
-    let dir = home.join("plugins/kinds");
+    let dir = home.join("apps/kinds");
     fs::create_dir_all(&dir).unwrap();
     let manifest = json!({ "id": KINDS, "version": "0.1.0", "kind": "policy",
         "contributes": { "settings": {
@@ -27,8 +27,8 @@ fn install_kinds(core: &Core, home: &Path) {
             "example.kinds.list": { "kind": "array", "default": [] },
             "example.kinds.map": { "kind": "object", "default": {} },
             "example.kinds.slug": { "kind": "string", "default": "notes", "pattern": "^[a-z]+$" } } } });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    assert_eq!(core.install_plugin(&dir, false).error, None);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    assert_eq!(core.install_app(&dir, false).error, None);
 }
 
 /// A core whose init.yaml holds `settings`, with example.kinds installed.

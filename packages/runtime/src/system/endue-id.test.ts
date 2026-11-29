@@ -162,7 +162,7 @@ describe("the desk's endue ID (ADR 0089, ADR 0111)", () => {
 });
 
 describe("the browser stub's errands", () => {
-  it("sends a line about mail to the mail plugin and answers when it is back", async () => {
+  it("sends a line about mail to the mail app and answers when it is back", async () => {
     const bridge = browserBridge({ now: () => 0 });
     const steps: BrainStep[] = [];
     const reply = await bridge.brain.say("Check my latest mail", (step) => steps.push(step));

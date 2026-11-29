@@ -8,12 +8,12 @@ English summary is `docs/architecture.md`.
 
 | Path | What lives there |
 | --- | --- |
-| `apps/` | `desk/`: the app's web frontend; `shell/` the app itself, `endue-desk`, a Rust binary on winit and CEF (ADR 0143) |
-| `crates/` | Rust workspace, prefix `desk-`: core, sys, bridge, plugin host, VM, brain adapters, CLI, MCP server, web (what the desk's URL schemes answer, without an engine) |
-| `packages/` | TypeScript workspace, scope `@endue-ai/`: runtime, bridge, plugin-sdk, ui, create-plugin |
-| `plugins/` | Built-in features written as plugins, in the same format as community plugins |
+| `desktop/` | `desk/`: the app's web frontend; `shell/` the app itself, `endue-desk`, a Rust binary on winit and CEF (ADR 0143) |
+| `crates/` | Rust workspace, prefix `desk-`: core, sys, bridge, app host, VM, brain adapters, CLI, MCP server, web (what the desk's URL schemes answer, without an engine) |
+| `packages/` | TypeScript workspace, scope `@endue-ai/`: runtime, bridge, app-sdk, ui, create-app |
+| `apps/` | Built-in features written as apps, in the same format as community apps |
 | `examples/` | The smallest working examples; each one runs with one command |
-| `specs/` | Language-neutral contracts (bridge, brain, plugin, init, wit): the single source of truth for types |
+| `specs/` | Language-neutral contracts (bridge, brain, app, init, wit): the single source of truth for types |
 | `e2e/` | App-level tests (WebdriverIO on the CEF desk over chromedriver), install smoke tests and performance budgets |
 | `docs/` | Architecture, ADRs and guides; `docs/ko/` holds the Korean design documents, `docs/i18n/` the translations |
 | `brand/` | endue and Eris brand assets. Not Apache-2.0: see `brand/LICENSE` |
@@ -45,14 +45,14 @@ installs the commit identity and its hooks on a machine (see Boundaries).
    and specs.
 3. Every package has a README of at most 40 lines: purpose, public API, how to test.
 4. One file, one concern, at most 400 lines. AI agents read files whole.
-5. Fixed prefixes: `desk-` (crates) · `@endue-ai/` (packages) · `plugin-` (examples). The name alone is
+5. Fixed prefixes: `desk-` (crates) · `@endue-ai/` (packages) · `app-` (examples). The name alone is
    enough to search.
 6. Tests live next to the source: Rust inside the module plus `crates/*/tests`, TypeScript in `*.test.ts`.
    App-level tests live in `e2e/`.
 7. Every decision that is hard to reverse gets one page in `docs/adr/`. AI agents read the why, too.
-8. Everything in `examples/` runs with one command. People writing their first plugin and AI agents both
+8. Everything in `examples/` runs with one command. People writing their first app and AI agents both
    copy from there.
-9. Built-in features in `plugins/` keep the same folder format as community plugins. Two formats would
+9. Built-in features in `apps/` keep the same folder format as community apps. Two formats would
    leave holes in the API.
 
 ## Boundaries
@@ -73,7 +73,7 @@ installs the commit identity and its hooks on a machine (see Boundaries).
 - Closed services stay outside this repository. endue AI and endue ID are reached only through public
   contracts (`specs/brain`) and their clients.
 - The compositor is endue's screen (ADR 0205). A change to `crates/desk-compositor`, `crates/desk-wm`,
-  `apps/desk/shell/src/compositor_window*` or `apps/desk/shell/src/web_host/` keeps the motion gate
+  `desktop/desk/shell/src/compositor_window*` or `desktop/desk/shell/src/web_host/` keeps the motion gate
   green (`just perf-motion`, ADR 0208), and adds no millisecond threshold without a measurement in
   its ADR.
 - `docs/ko/`, `docs/reference/` and `brand/` are source material. Read them; change them only when a task
@@ -131,7 +131,7 @@ Several agents work at once on one trunk (ADR 0015).
 
 - Language: code, comments, commits and English documents are in English.
 - Translations: user-facing documents (`README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `TRADEMARK.md`,
-  `docs/architecture.md`, `docs/plugins/authoring.md`) ship in ja, zh, fr, de and ko under
+  `docs/architecture.md`, `docs/apps/authoring.md`) ship in ja, zh, fr, de and ko under
   `docs/i18n/<lang>/`. English is the source: a PR that changes one updates all five translations, and
   `scripts/docs-i18n.test.mjs` fails otherwise. `docs/ko/` holds the Korean design sources, not
   translations.

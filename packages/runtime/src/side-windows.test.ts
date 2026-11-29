@@ -29,7 +29,7 @@ it("left and right surfaces become ordinary hosted windows, with buffers and no 
     for (const placement of ["left", "right"]) {
       runtime.openSurface({ id: placement, title: placement, placement });
       expect(adopted.get(placement)?.classList.contains("desk-surface--windowed")).toBe(true);
-      expect(runtime.buffers.list().some((b) => b.plugin === placement && b.surface)).toBe(true);
+      expect(runtime.buffers.list().some((b) => b.app === placement && b.surface)).toBe(true);
     }
     expect(root.querySelector(".desk-edge")).toBeNull();
     for (const placement of ["overlay", "bottom"]) {

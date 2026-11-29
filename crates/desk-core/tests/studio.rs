@@ -14,8 +14,12 @@ mod chat;
 mod faces;
 #[path = "studio/rows.rs"]
 mod rows;
+#[path = "studio/side.rs"]
+mod side;
 #[path = "studio/spaces.rs"]
 mod spaces;
+#[path = "studio/thread.rs"]
+mod thread;
 
 use std::fs;
 use std::sync::Arc;
@@ -47,7 +51,7 @@ fn platform(fake: &FakePlatform, token: Option<&'static str>) -> Platform {
     Platform::new(fake.url(), Arc::new(Token(token))).unwrap()
 }
 
-/// A core whose studio.* goes to `fake`, with the agents plugin holding studio:manage.
+/// A core whose studio.* goes to `fake`, with the agents app holding studio:manage.
 fn desk(tag: &str, fake: &FakePlatform) -> Core {
     let core = Core::new(roots(&home(tag))).with_platform(platform(fake, Some("token-1")));
     grant(&core, AGENTS, json!({ "permission": "studio:manage" }));
@@ -101,13 +105,9 @@ fn studio_methods_need_studio_manage() {
     let agent = fake.state().add_agent("Miso", "Mail");
     let core =
         Core::new(roots(&home("studio-perm"))).with_platform(platform(&fake, Some("token-1")));
-    grant(
-        &core,
-        "other.plugin",
-        json!({ "permission": "agents:manage" }),
-    );
+    grant(&core, "other.app", json!({ "permission": "agents:manage" }));
     for (method, params) in every_call(&agent) {
-        for caller in [AGENTS, "other.plugin"] {
+        for caller in [AGENTS, "other.app"] {
             let mut params = params.clone();
             params["scope"] = json!({ "permission": "studio:manage" });
             let error = call(&core, caller, method, params).unwrap_err();

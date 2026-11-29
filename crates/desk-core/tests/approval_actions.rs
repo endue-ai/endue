@@ -137,16 +137,16 @@ fn a_spawn_shows_its_command_line_and_a_fetch_its_url() {
 }
 
 /// `example.mail`, whose manifest marks `example.mail.send` irreversible, registers its commands.
-fn mail_plugin(core: &Core, home: &Path) {
-    let dir = home.join("plugins/mail");
+fn mail_app(core: &Core, home: &Path) {
+    let dir = home.join("apps/mail");
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>mail</p>").unwrap();
     let manifest = json!({ "id": MAIL, "version": "0.1.0", "kind": "ui", "entry": "ui/index.html",
         "contributes": { "commands": [
             { "id": "example.mail.send", "title": "Send", "irreversible": true },
             { "id": "example.mail.open", "title": "Open" } ] } });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    core.install_plugin(&dir, false);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    core.install_app(&dir, false);
     for id in ["example.mail.send", "example.mail.open"] {
         call(core, MAIL, "cmd.register", json!({ "id": id, "title": id })).unwrap();
     }
@@ -162,7 +162,7 @@ fn invoke(core: &Core, caller: &str, id: &str) -> Result<Value, BridgeError> {
 fn an_irreversible_command_waits_and_other_commands_do_not() {
     let home = home("approve-command");
     let (core, deliveries) = core_with(&home);
-    mail_plugin(&core, &home);
+    mail_app(&core, &home);
     grant(
         &core,
         MIRA,
@@ -238,10 +238,10 @@ fn the_desk_can_mark_a_command_for_every_agent_invocation_to_wait() {
 }
 
 #[test]
-fn a_plugin_registration_keeps_the_manifest_in_charge_of_irreversibility() {
-    let home = home("approve-plugin-marker");
+fn an_app_registration_keeps_the_manifest_in_charge_of_irreversibility() {
+    let home = home("approve-app-marker");
     let (core, _) = core_with(&home);
-    mail_plugin(&core, &home);
+    mail_app(&core, &home);
     let scope = json!({ "permission": "cmd:invoke", "ids": ["example.mail.*"] });
     grant(&core, "desk", scope.clone());
     for (id, requested) in [("example.mail.send", false), ("example.mail.open", true)] {
@@ -265,7 +265,7 @@ fn a_persons_own_calls_are_never_held() {
     let home = home("approve-person");
     notes(&home);
     let (core, deliveries) = core_with(&home);
-    mail_plugin(&core, &home);
+    mail_app(&core, &home);
     let program = std::env::current_exe().unwrap().display().to_string();
     for caller in ["desk", "cli", NOTES] {
         grant(&core, caller, fs_write(&["~/Notes/**"]));

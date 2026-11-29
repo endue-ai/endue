@@ -1,7 +1,7 @@
 # endue bridge v0
 
-The calls the web runtime (and every plugin through it) makes into the Rust core. JSON Schema 2020-12,
-one file per namespace: `bridge.schema.json` (envelope, errors, shared types), `fs`, `proc`, `net`, `plugins`,
+The calls the web runtime (and every app through it) makes into the Rust core. JSON Schema 2020-12,
+one file per namespace: `bridge.schema.json` (envelope, errors, shared types), `fs`, `proc`, `net`, `apps`,
 `store`, `search`, `init`, `brain`, `audio`, `ui`, `perm`, `cmd`, `settings`, `log`, `events`, `data`, `connector`,
 `view`, `catalog`, `shell`, `update`, `theme`, `account`, `agent`, `agents`, `studio` (with `studio-spaces`), `computer`, `web` and `dialog`. Items, views and connectors are the types of `specs/item`,
 `specs/view` and `specs/connector` (ADR 0032). v0 may break on any minor release (ADR 0004).
@@ -15,19 +15,19 @@ method's `*Result` definition.
 ## Deny by default
 
 Every call that reaches beyond the caller's own data carries its permission scope in `params.scope`, using
-the vocabulary in `specs/plugin/v0/permission.schema.json`. The core runs a call only when the caller holds
+the vocabulary in `specs/app/v0/permission.schema.json`. The core runs a call only when the caller holds
 a grant that covers the scope and the scope covers the call (the path, command, host, command id, setting
 or event). Otherwise the answer is `permission_denied`, with the missing permission in `error.permission`.
 Scopes are never widened implicitly: asking is `perm.request`, and the person decides. `shell.open` is the
 one call that asks by itself: without a grant that covers its scope, the core asks the person for that
 scope, through `perm.prompt` as `perm.request` does, and runs the call once they allow it.
 
-A plugin's manifest bounds all of it (ADR 0260): a plugin is asked for, granted (`perm.request`,
+An app's manifest bounds all of it (ADR 0260): an app is asked for, granted (`perm.request`,
 `perm.grant`, a dialog, a call that asks by itself) and allowed only scopes a permission in its
-`plugin.json` `permissions` covers. Anything else is refused at once, without a prompt and whatever the
-plugin holds: `perm.request` answers `reason: "undeclared"`, any other call `permission_denied`. A
+`app.json` `permissions` covers. Anything else is refused at once, without a prompt and whatever the
+app holds: `perm.request` answers `reason: "undeclared"`, any other call `permission_denied`. A
 declared `*` host or program, or `/**` path, covers any the person names at run time, but a request
-that itself holds `*` is undeclared. The desk, the CLI and agents are not plugins: their own rules hold.
+that itself holds `*` is undeclared. The desk, the CLI and agents are not apps: their own rules hold.
 
 Calls that touch only the caller's own data need no scope: `perm.request`, `perm.query`, `perm.revoke` of
 its own grants, `store.*`, `search.replace`, `init.get`, `cmd.register`, `cmd.unregister`, `cmd.answer`, `settings.set`,
@@ -39,31 +39,31 @@ grants cover.
 ## Search
 
 `search.replace` atomically publishes the installed caller's documents (500 / 4 MiB), persisted in
-the core; a plugin with several windows (ADR 0212) publishes every window's last set together.
-`search.query` needs `search:read`; disabled plugins' documents are excluded. `search.system`
+the core; an app with several windows (ADR 0212) publishes every window's last set together.
+`search.query` needs `search:read`; disabled apps' documents are excluded. `search.system`
 needs `search:system` and queries the OS index. `search.open` uses the same permission and accepts only
 a recent OS result id belonging to that caller (five-minute expiry), never a supplied path.
 
 ## Callers and events
 
-Every call is made by a caller: a plugin under its plugin id, the web runtime as `desk`, an agent of the
+Every call is made by a caller: an app under its app id, the web runtime as `desk`, an agent of the
 brain whose tool call the core runs as `agent:<id>` (ADR 0072). The core keeps grants, store values,
 commands, settings and log channels per caller; `core` names desk-core itself.
 
-A plugin may show in several windows at once: a file opener whose first surface says `instances:
+An app may show in several windows at once: a file opener whose first surface says `instances:
 "per-file"` opens a window of its own for each file (ADR 0212). Each window is its own page on its own
-host, `<surface>--<n>.<plugin label>` for the second and later, and `desk:init` names it in `instance`
-(`<plugin id>@<n>`; absent for the first window, whose instance is the plugin id). Every window calls as
-the plugin: grants, store values, commands and settings stay per plugin. The runtime keys a window's
+host, `<surface>--<n>.<app label>` for the second and later, and `desk:init` names it in `instance`
+(`<app id>@<n>`; absent for the first window, whose instance is the app id). Every window calls as
+the app: grants, store values, commands and settings stay per app. The runtime keys a window's
 requests, events, state and sleep by its instance: what one window started (a watch, a turn, a
-subscription) is heard by that window alone, and a command the plugin provides runs in the window in use.
+subscription) is heard by that window alone, and a command the app provides runs in the window in use.
 
 An agent is never granted anything outside `agents.<id>.allow` in init.yaml when that list holds
 anything: a call or `perm.request` outside it is refused at once (`perm.request` answers
 `reason: "outside-allowlist"`, any other call `permission_denied`), whatever the agent holds, and the
 runtime hears a `ui.notified` from `core` naming the agent. Inside it, or with an empty list, an agent's
 call without a grant asks the person for the call's scope, as `shell.open` does; `cmd.invoke` of a
-command an installed plugin provides needs no grant and asks nothing (ADR 0268).
+command an installed app provides needs no grant and asks nothing (ADR 0268).
 
 An agent's irreversible call waits for the person's approval even when a grant covers it (ADR 0078):
 `fs.write` to a path, and `net.fetch` to a host, that no `always` grant of the agent allows;
@@ -75,8 +75,8 @@ An event about the caller's own work reaches it without asking: `fs.changed` for
 its processes, `net.data` and `net.closed` for its sockets, `db.notice`, `db.call.notice`, `db.notification`, `db.parameter` and `db.closed` for its database sessions, `audio.frame`, `audio.heard`, `audio.ended` and `audio.wake` for its captures, `brain.turn` for its turns, `perm.changed` for its grants,
 `cmd.invoked` for the commands it provides, `cmd.answered` for the commands it invoked, `cmd.undone` for
 the undos and redos it ran, and
-`settings.changed` for its own keys and `data.changed` for its data subscriptions. `plugin.changed` goes to
-holders of `plugin:manage`, `perm.prompt`, `perm.approval`, `perm.approval.done`, `perm.settled` and `agent.changed` to holders of `perm:manage`, `connector.changed` to holders of
+`settings.changed` for its own keys and `data.changed` for its data subscriptions. `app.changed` goes to
+holders of `app:manage`, `perm.prompt`, `perm.approval`, `perm.approval.done`, `perm.settled` and `agent.changed` to holders of `perm:manage`, `connector.changed` to holders of
 `connector:manage`, `view.changed` to holders of `view:manage`, `update.changed` to holders of
 `update:manage`, `account.changed` to holders of `account:manage`, `agents.run` and `agents.changed` to holders of `agents:manage`, and `ui.notified`, `ui.surface.opened` and `ui.surface.closed` to the runtime, which
 shows the notification or mounts and unmounts the surface.
@@ -93,7 +93,7 @@ that are not UTF-8, a whole file's or a range's, are read with `encoding: base64
 
 **fs.url** returns a URL the caller's frame can load one file from, so media never passes through the
 bridge: `url` is `/_desk/file/<token>/<file name>`, a path the frame resolves against its own
-`desk-plugin` location, with the file's `size` and the media `type` it is served with (from the
+`desk-app-surface` location, with the file's `size` and the media `type` it is served with (from the
 extension; `application/octet-stream` when unknown). The token is 128 random bits and belongs to the
 caller; each call makes a new one. The app serves it with HTTP ranges (`206`, `Content-Range`, `416`
 outside the file) and `Cache-Control: no-store`. A URL stops working when the caller unloads, when the
@@ -194,7 +194,7 @@ and `base64` otherwise. More than 10 redirects or a body over 64 MiB is `io_erro
 events (base64, up to 64 KiB each, in order) and the end as `net.closed`, the socket's last event, with a
 `reason` unless the other end closed it. A caller holds at most 8 sockets; another is `invalid_value`. A
 caller that unloads, or loses the grant that covers the host and port, has its sockets closed; their
-`net.closed` still arrives. The bytes cross the bridge so that plugin frames keep `connect-src` to the
+`net.closed` still arrives. The bytes cross the bridge so that app frames keep `connect-src` to the
 desk (ADR 0133).
 
 **net.send** writes base64 bytes to one of the caller's sockets and answers once all are written.
@@ -285,12 +285,12 @@ caller's sessions (`sessionId`, `host`, `port`, `database`, `user`, `pid`, `runn
 **db.passwords.set** keeps a `password` in the OS keychain under a `name` the caller chooses (1 to 64
 of `A-Z a-z 0-9 . _ -`, replacing what that name kept), for one `host`, `port` (5432) and `user`; a
 caller keeps 256 at most, another is `invalid_value`. Nothing answers it back: `db.open` uses it by
-`passwordRef`. A plugin's manifest must declare `db:connect` covering the host and port; no grant is
+`passwordRef`. An app's manifest must declare `db:connect` covering the host and port; no grant is
 asked for, since signing in with it is `db.open`'s and its grant's. Where no OS keychain answers it is
 `unsupported`, and nothing is kept elsewhere. **db.passwords.delete** forgets one by name (one not kept
 is not an error); **db.passwords.list** answers the caller's, each `name` with its `host`, `port` and
-`user`, never the password, without reading the keychain. A caller reaches only its own; removing a
-plugin forgets every password it kept. An agent is `permission_denied` (ADR 0311).
+`user`, never the password, without reading the keychain. A caller reaches only its own; removing an
+app forgets every password it kept. An agent is `permission_denied` (ADR 0311).
 
 A page carries `notices`, every notice the server sent while that call ran, in order (at most 10,000;
 `noticesSkipped` counts the rest), so a statement's notices stay with it whatever order the frame hears
@@ -298,12 +298,12 @@ things in. A session's events go to its caller alone: `db.notice` for a notice s
 (with the sign-in, or while idle); `db.call.notice` for each notice a call hears, as it arrives, with the
 call's number (`DbPage.call`), the page still its record; `db.notification` for a NOTIFY, also while idle; `db.parameter`
 for each ParameterStatus; and `db.closed`, the session's last, with `reason` `closed`, `server` (with its FATAL `error` when it sent
-one), `io`, `encoding` (the server's `client_encoding` stopped being `UTF8`), `unloaded` (its plugin
+one), `io`, `encoding` (the server's `client_encoding` stopped being `UTF8`), `unloaded` (its app
 stopped), `revoked` (the grant that covers it went) or `desk`. The core keeps no timer on a session.
 Another caller's session is `not_found`.
 
 **audio.capture.start** opens the microphone under an `audio:capture` scope and returns a `captureId`.
-A caller without a grant is asked once, as `perm.request` asks (a plugin only when its manifest declares
+A caller without a grant is asked once, as `perm.request` asks (an app only when its manifest declares
 `audio:capture`); then the OS's own microphone permission. The caller hears `audio.frame` every 20 ms: mono LINEAR16 at `sampleRate` (16000
 by default), base64, with its level. `audio.ended` comes once, last, with its reason: a stop, the person,
 the caller stopping, its last surface closing, a revoke, or the device. The runtime hears
@@ -331,19 +331,19 @@ handle the caller does not hold is `not_found`. A caller that unloads has its su
 its `ui.surface.closed`; losing `ui:surface` leaves them open.
 
 **ui.surface.snapshot** answers a PNG of a surface's last frame as the compositor holds it, for Eris,
-agents and tests (ADR 0161): `plugin` and its manifest's `surface` (`main` when absent), at most
+agents and tests (ADR 0161): `app` and its manifest's `surface` (`main` when absent), at most
 `maxWidth` by `maxHeight` pixels with its aspect ratio kept and never enlarged. The image is the
 surface's own pixels, straight alpha, with its size and `scale`, its pixels per CSS pixel; `asleep`
-says it is the frame from before the surface slept. It needs `ui:surface`. A plugin snapshots only its
-own surfaces: another plugin's is `permission_denied`. A caller without a manifest (`desk`, an agent,
+says it is the frame from before the surface slept. It needs `ui:surface`. An app snapshots only its
+own surfaces: another app's is `permission_denied`. A caller without a manifest (`desk`, an agent,
 `cli`) snapshots any surface. A surface that has shown no frame yet is `not_found`; a desk without a
 compositor answers `unsupported`.
 
-**ui.surface.state** is the one request that goes the other way: the runtime sends it to a plugin's
+**ui.surface.state** is the one request that goes the other way: the runtime sends it to an app's
 frame, as it sends `desk.files.visit`, never to the core, and it is not a `BridgeRequest`. Before the
 runtime unloads a surface that has not been visible for `desk.display.unload-after`, or one out of
 sight past the live budget, `desk.surfaces.live` (ADR 0070, ADR 0134), it asks with the
-manifest's `surface` id. A plugin may answer with `state`, any JSON up to 64 KiB as UTF-8; the runtime
+manifest's `surface` id. An app may answer with `state`, any JSON up to 64 KiB as UTF-8; the runtime
 keeps it in memory for the session and hands it back as `restored` in the frame's next `desk:init`,
 when the surface shows again. An answer without `state`, an error, a bigger state, no answer within
 two seconds or a frame that never said hello: the frame is unloaded all the same and comes back cold.
@@ -366,7 +366,7 @@ answer answers them all; a `once` answer gives each its own grant. A refusal the
 remembered for the session for that caller and that permission: asking again answers `granted: false`
 with `reason: "refused-earlier"` at once, without a prompt, until the caller is granted a permission
 that covers it, or until the caller sends `again: true`, which it does only from the person's own press
-(an Allow button beside the refusal, ADR 0335): that request is asked again. `shell.open` answers such a request `permission_denied` at once. A plugin's request its
+(an Allow button beside the refusal, ADR 0335): that request is asked again. `shell.open` answers such a request `permission_denied` at once. An app's request its
 manifest does not declare answers `reason: "undeclared"` at once (ADR 0260).
 
 **perm.query** lists the caller's grants, optionally only those covering a given permission.
@@ -407,20 +407,20 @@ for a prompter that comes up while they wait. `perm.settled` (`kind` `prompt` or
 it, its caller unloaded, or a waiting run was cancelled, so each prompter takes down a card another one
 answered.
 
-**plugin.list** returns every installed plugin with its status (`ready` or `failed` with a reason), whether
+**app.list** returns every installed app with its status (`ready` or `failed` with a reason), whether
 it is enabled and built in, its file revision, its manifest and the folder it was installed from (an
-absolute path, so `desk.describe` can name and reveal its plugin.json). It needs `plugin:manage`.
+absolute path, so `desk.describe` can name and reveal its app.json). It needs `app:manage`.
 
-**plugin.setEnabled** turns a plugin on or off and remembers the choice; the runtime mounts or unmounts
-its surfaces when `plugin.changed` arrives. It needs `plugin:manage`. `plugin.changed` events (installed,
-updated, removed, enabled, disabled) go to callers that hold `plugin:manage`.
+**app.setEnabled** turns an app on or off and remembers the choice; the runtime mounts or unmounts
+its surfaces when `app.changed` arrives. It needs `app:manage`. `app.changed` events (installed,
+updated, removed, enabled, disabled) go to callers that hold `app:manage`.
 
-**plugin.stats** counts the bridge calls each caller made over the last minute (`windowSeconds`): every
-call the core answered, a plugin's, the runtime's (`desk`) and the CLI's (`cli`), and how many of them
+**app.stats** counts the bridge calls each caller made over the last minute (`windowSeconds`): every
+call the core answered, an app's, the runtime's (`desk`) and the CLI's (`cli`), and how many of them
 failed, most calls first. It needs `perm:manage`.
 
 **store.get** reads a value the caller stored earlier; `value` is absent for a key that was never
-set. Every caller (the runtime and each plugin) has its own namespace in desk-core storage, so the
+set. Every caller (the runtime and each app) has its own namespace in desk-core storage, so the
 store needs no scope.
 
 **store.set** writes one JSON value (64 KiB at most) under a key in the caller's namespace. Values
@@ -447,7 +447,7 @@ the canvas into OS windows of their own (`out`, the OS window's frame in points,
 drawer's (`hidden`), then the other desktops' with the desktop each is on (`desktop`); the desktops in order,
 `current` marking the one in front; up to 20 windows closed recently, the last first (`closed`, which
 `desk.windows.reopen` brings back); and `capabilities`, how many commands the desk knows and can run
-now and the plugins that are on (`desk.capabilities` lists every command). A pane whose plugin's frame
+now and the apps that are on (`desk.capabilities` lists every command). A pane whose app's frame
 stopped answering the desk says so (`responsiveness`, #39): `late` while its window shows Not
 responding (`desk.frames.wait`, `desk.frames.stop`), `stopped` once stopped (`desk.frames.reload`).
 Since #82 the snapshot is also the window manager's inspection API, which `desk.windows.list` answers
@@ -455,11 +455,11 @@ over the bridge and `desk.sock` and the app e2e reads instead of the page: every
 pixels of the desk, rounded half up; each window on a desktop has its rank in that desktop's stacking
 order (`z`, 0 at the back), its `state` (`normal`, `floating`, `snapped`, `filled`) with the part a
 snapped or filled one takes (`fill`), and `pinned`; each pane its `id` and `asleep` when the live
-budget put its plugin's frame to sleep (ADR 0134); each desktop its canvas `pan`. Both window managers
+budget put its app's frame to sleep (ADR 0134); each desktop its canvas `pan`. Both window managers
 answer the same scene (`vectors/valid/desk-windows-list-scene.json`): the runtime's and `desk-wm`'s;
 a window out of the canvas keeps its rect where it docks back and has no `z`
 (`vectors/valid/desk-windows-list-out.json`).
-The core words it before the line, each plugin on screen with its tools, within 8,192 characters:
+The core words it before the line, each app on screen with its tools, within 8,192 characters:
 each part has its share and, cut short, ends with a line that names the command listing the rest.
 
 **brain.ask** asks the brain one question and returns a local `turnId` at once; the answer is the
@@ -502,23 +502,23 @@ permissions view.
 
 **perm.grant** gives another caller (`caller`) a permission for the person, without a prompt, when an
 act of theirs already answers it (ADR 0131): the runtime, opening a file the person chose, gives the
-plugin that opens it read access to the file's folder, the scope that plugin would ask for. It needs
+app that opens it read access to the file's folder, the scope that app would ask for. It needs
 `perm:manage`. The grant lasts for `duration` (`session` by default), is logged like any grant, and the
 holder hears `perm.changed`; a lasting grant of the caller's that already covers the permission is the
-answer, and no new one is made. An agent is never granted anything outside its allowlist, nor a plugin
+answer, and no new one is made. An agent is never granted anything outside its allowlist, nor an app
 anything its manifest does not declare (`permission_denied`).
 
 **cmd.register** adds one of the caller's commands to the registry, or updates it: an id, a title, an
 optional description, keywords the palette matches, a JSON Schema for its arguments and a `when` context
 expression that the runtime evaluates to offer it (palette, keys). The caller becomes the provider. Ids
 are unique: an id another caller provides is `already_exists`. Commands end when their provider unloads
-or its plugin is turned off. It needs no scope. The desk's own commands are registered here too, by the
+or its app is turned off. It needs no scope. The desk's own commands are registered here too, by the
 runtime as `desk`, and the commands a manifest declares (`contributes.commands`) by the runtime for that
-plugin when it mounts (ADR 0017). `undo` names the command that undoes this one (the caller provides it
+app when it mounts (ADR 0017). `undo` names the command that undoes this one (the caller provides it
 too); without it, the `undo` the caller's manifest gives the id, if any. `cmd.list` shows it. So do
 `description`, `argsSchema`, `resultSchema`, `agent` and `readOnly` (ADR 0088): each the call's, else what
 the caller's manifest declares for the id (`description`, `args`, `result`, `agent`, `readOnly`), and
-`irreversible`. The desk provider may set `irreversible` for its built-ins. Plugins use their manifest
+`irreversible`. The desk provider may set `irreversible` for its built-ins. Apps use their manifest
 declaration, and MCP servers use their existing read-only policy. Agent invocations of irreversible
 commands require approval each time. An agent command without a description, or an irreversible
 command marked `readOnly`, is `invalid_params`.
@@ -531,7 +531,7 @@ registration order. `cmd.changed` events (registered, updated, unregistered) go 
 **cmd.tools** lists the registered commands marked `agent`, the tools agents are offered (ADR 0088), in
 registration order: each with its tool `name` (the id with every dot an underscore, absent past 64
 characters), title, description, args and result schemas, `readOnly`, `irreversible`, provider, and
-`granted`, whether a grant of the caller covers it now (for an agent, an installed plugin's command
+`granted`, whether a grant of the caller covers it now (for an agent, an installed app's command
 always, ADR 0268). An agent sees every one its allowlist could let it
 run (all of them with an empty allowlist); any other caller those its `cmd:invoke` grants cover. Every
 word of `query` must appear, ignoring case, in the id, title, description or keywords; `limit` is 50 when
@@ -592,10 +592,10 @@ A value that fails the caller's declaration of the key is refused with `invalid_
 covers, whoever owns it, each with its owner and, read under an earlier name, `migratedFrom`.
 
 **settings.invalid** names a value that fell back: owner, key, value, `reason`, and the `file` and
-`line` it is written on (init.yaml, a saved profile, a plugin.json; a set value has neither). The core
+`line` it is written on (init.yaml, a saved profile, an app.json; a set value has neither). The core
 logs each one once per run on its `core` channel and sends the event to the owner and to `desk`; each
 `init.get` from `desk` sends desk every one still in force, so a runtime that starts after the core
-hears them all. It is not an `events.subscribe` name. A name under a plugin that declares settings but
+hears them all. It is not an `events.subscribe` name. A name under an app that declares settings but
 not this one is a logged warning naming the nearest declared name; a name under any other owner is kept.
 
 **log.write** adds an entry (level, message and structured `fields`) to the caller's own channel. The core
@@ -610,7 +610,7 @@ approved is `approved`, with `approval` (`once` or `task`), `approvalId` and `ta
 `refused` with `reason: not-approved`.
 
 **events.subscribe** starts delivering named events about every caller, not only the caller's own:
-`plugin.changed`, `perm.changed`, `cmd.changed`, `cmd.invoked`, `settings.changed` and `log.entry`. The
+`app.changed`, `perm.changed`, `cmd.changed`, `cmd.invoked`, `settings.changed` and `log.entry`. The
 `events:subscribe` scope must cover every name, and data permissions still apply: `settings.changed` only
 for keys a `settings:read` grant covers, `log.entry` only with `log:read`. It returns a `subscriptionId`;
 a caller gets each event once however many subscriptions name it. Subscriptions end when the caller
@@ -654,26 +654,26 @@ come back out (ADR 0036). An unknown connector is `not_found`; an instance id it
 to holders of `connector:manage`.
 
 **view.list** returns the views by id, with their version, title, description and `source`: `file` for
-the person's (`~/.desk/views`), `plugin` with the `plugin` id for an enabled view plugin's inline `view`
+the person's (`~/.desk/views`), `app` with the `app` id for an enabled view app's inline `view`
 or `views` files, which are read-only. The person's files hold item views and universal views (`AnyView`,
 ADR 0102): a universal view's line has its `type` and no `version`, and its id for a title when it has
-none. Each id is listed once: the person's file shadows a plugin's view
-of its id, then the plugins count in `plugin.list` order. It needs `view:manage`.
+none. Each id is listed once: the person's file shadows an app's view
+of its id, then the apps count in `app.list` order. It needs `view:manage`.
 
-**view.get** returns one view whole, with the same `source` and `plugin`; an unknown id is `not_found`.
+**view.get** returns one view whole, with the same `source` and `app`; an unknown id is `not_found`.
 
 **view.save** writes one of the person's views, new or replacing the one with its id. An item view must
 pass `specs/view/v0` and its names must resolve (`desk_bridge::view_problems`: every `$name` a `requires`
 entry, every param a template reads declared); a universal view (a `type` or a `source`, no `layout`)
 must pass `universal.schema.json` and have its id; otherwise it is `invalid_params` and nothing is written.
-An id an enabled view plugin provides is `invalid_params` too ("owned by plugin ..."), unless the
+An id an enabled view app provides is `invalid_params` too ("owned by app ..."), unless the
 person's file of that id exists, which it then replaces.
 
-**view.remove** deletes one of the person's views; a plugin's view is `invalid_params` naming the plugin,
+**view.remove** deletes one of the person's views; an app's view is `invalid_params` naming the app,
 and an unknown id is `not_found`. `view.changed` events (`saved`, `removed`) go to holders of
-`view:manage`. They also follow the view plugins: when one is installed, turned on or off, or reloaded,
+`view:manage`. They also follow the view apps: when one is installed, turned on or off, or reloaded,
 each id it now provides is `saved` and each it stopped providing `removed`, unless a person's file
-shadows it; removing a person's file that shadowed a plugin's view is `saved`.
+shadows it; removing a person's file that shadowed an app's view is `saved`.
 
 **catalog.get** describes what a view, or the brain writing one, can use here: the view components the
 desk renders, the connected connectors with their instances and the kinds and fields of their items, and
@@ -731,14 +731,16 @@ program once, without a shell, in its non-interactive mode (`claude -p`, `codex 
 the run at once; read-only unless `access: agent` (Claude Code's plan mode, Codex's read-only sandbox),
 and no flag that widens the program's own permission settings is ever passed. Each step arrives as
 `agents.run` (`started`, `text`, `tool`, then `done`, `failed` or `stopped` with the whole run);
-`agents.runs` lists the last 50 runs and `agents.stop` ends one. Session text never goes to the log.
+`agents.runs` lists the last 50 runs and `agents.stop` ends one. While a run is running it carries
+`pid`, the OS process id of its program, in the answer of `agents.ask`, in `agents.run` and in
+`agents.runs`; a run that ended or was stopped carries none. Session text never goes to the log.
 
 **studio.agents.list**, **studio.agents.get**, **studio.agents.create**, **studio.agents.update**,
 **studio.agents.setStatus**, **studio.agents.remove**, **studio.agents.facets**,
 **studio.agents.picture**, **studio.agents.prompt.update**, **studio.catalog.list**, **studio.catalog.recommend**,
 **studio.catalog.use** and **studio.conversations.list** are the person's endue AI agents, created and
 managed through endue AI's platform API (`specs/platform/v0`, ADR 0122) as endue.ai's Home and Studio
-do. Each needs `studio:manage`; a built-in plugin that declares it holds it, anyone else asks. The core
+do. Each needs `studio:manage`; a built-in app that declares it holds it, anyone else asks. The core
 calls endue AI with the account's endue ID token, which never crosses the bridge, and answers in the
 bridge's camelCase. `studio.agents.list` pages through every agent and leaves the deleted ones out;
 `create` builds one from a name and a role (endue.ai's default personality unless given) and sets
@@ -789,7 +791,7 @@ frontmost app (the keyboard) or the app named; a display or region screenshot, a
 need a scope without `apps`. A missing OS permission is `permission_denied` naming the System Settings
 pane. Acts run one at a time, rate-limited (60 events a second); `computer.stop` ends the running and
 queued ones `cancelled`, and refuses new ones until it is resumed (`resume: true`, never by an agent).
-An agent's act, or a plugin's act on an agent's invocation (`invocationId`), is that agent's: capped by
+An agent's act, or an app's act on an agent's invocation (`invocationId`), is that agent's: capped by
 its allowlist, it waits for a `perm.approval` card (`action` the method, `target` the app, an `input`
 preview), whose "Allow for this task" lets the agent's later acts on the same app through until the
 turn ends, and it is recorded on a run of the runs board (the invocation's, or one of its own) with
@@ -815,16 +817,16 @@ build, the browser stub) answers `unsupported`.
 
 **theme.save**, **theme.import**, **theme.export** and **theme.remove** keep the person's own themes
 (ADR 0058). Each needs a `theme:manage` scope, which the desk grants to the runtime and the CLI only. A
-user theme is a theme plugin (`specs/plugin/v0/theme.schema.json`) in the desk's user themes folder
-(`<data>/themes/<id>/`), installed at start like any plugin but not built in, watched, and announced
-with `plugin.changed`. Which theme is in force stays with `desk.theme.active`: saving or importing one
+user theme is a theme app (`specs/app/v0/theme.schema.json`) in the desk's user themes folder
+(`<data>/themes/<id>/`), installed at start like any app but not built in, watched, and announced
+with `app.changed`. Which theme is in force stays with `desk.theme.active`: saving or importing one
 does not apply it. `theme.save` takes a manifest of kind `theme` whose id is inside `local.` and its
 font and image files inline (`files`, base64); with `copyFrom` the files the manifest names that `files`
 leaves out are copied from that installed theme's folder at the same paths, which is how a tuned copy
-of a built-in theme keeps its fonts. The folder is written beside the others, checked as a plugin folder
+of a built-in theme keeps its fonts. The folder is written beside the others, checked as an app folder
 (the schema, the assets and their limits), and only then put in place: when the check fails the answer
 is `invalid_params` with the problems and nothing changes. A save replaces an earlier user theme of
-the same id whole; an id a built-in or any other plugin holds is `already_exists`. `theme.import`
+the same id whole; an id a built-in or any other app holds is `already_exists`. `theme.import`
 installs a `.desk-theme` bundle (`ThemeBundle`: `format: "desk-theme/1"`, the `manifest`, and
 `files` by path, base64; 16 MiB at most) given inline (`bundle`), as a file (`path`), or by `url`:
 `https` only, downloaded by the core with no redirect to another host and refused unless its bytes
@@ -834,19 +836,19 @@ ones too: with `inline: true` it is the answer, otherwise it is written to `path
 `<Downloads>/<id>.desk-theme` (`<id>-2.desk-theme` and on when that is taken) and the answer is the
 file's absolute path. The same theme exports to the same bytes, and a bundle imported and exported
 again comes back byte for byte. `theme.remove` deletes a user theme's folder (`local.` and `market.`
-ids only; any other plugin is `invalid_params`, an id nothing holds `not_found`). A desk that keeps no
+ids only; any other app is `invalid_params`, an id nothing holds `not_found`). A desk that keeps no
 user themes folder (the browser stub) answers `unsupported` to `theme.save`, `theme.import` and
 `theme.remove`.
 
 **theme.market.list** and **theme.market.fetch** read the theme markets (ADR 0060), under the same
 `theme:manage`. `theme.market.list` downloads every index the setting `desk.theme.markets` lists
-(`specs/plugin/v0/theme-index.schema.json`), over `https` from each index's own host, and merges their
+(`specs/app/v0/theme-index.schema.json`), over `https` from each index's own host, and merges their
 themes by id, the first market winning. Each theme comes with its entry (`url` made absolute against
 its index), the `market` that listed it, the version installed if any, and a `state`: `available`,
 `installed` (as the market publishes it now), `update` (installed from a market, unchanged since, and
 the market has other bytes now) or `edited` (installed but changed since, or brought in from a file).
 An index that cannot be read leaves its themes out and is named in `problems`. `theme.market.fetch`
-downloads a bundle to preview it: `https`, refused unless it matches `sha256`, checked as a theme plugin
+downloads a bundle to preview it: `https`, refused unless it matches `sha256`, checked as a theme app
 in a temporary folder that goes again, and answered as the bundle; nothing is installed. Installing is
 `theme.import` with `url`, `sha256` and `market`: beside a `market.` theme the core keeps where it came
 from (`<data>/themes/.market/<id>.json`: the market, the URL, the version, the sha256 and a hash of
@@ -864,22 +866,22 @@ compositor draws the desk's chrome from (ADR 0146); the compositor reads each va
 follows a reference to the token it names. The answer is the table's `revision`, which moves only when
 the table changed, and how many `tokens` it holds. Nothing else reads the table over the bridge.
 
-**market.list**, **plugin.install** and **plugin.remove** are the market for every kind (ADR 0107,
-`specs/market/v0`), under `plugin:manage`. `market.list` reads the indexes `desk.market.indexes` lists and
+**market.list**, **app.install** and **app.remove** are the market for every kind (ADR 0107,
+`specs/market/v0`), under `app:manage`. `market.list` reads the indexes `desk.market.indexes` lists and
 the theme markets, and answers every entry once (the first market wins) with its `market`, `verified`
 (it comes from the endue index), a `state` (`available`, `installed`, `update`), the version installed
-and `added`, the permissions it asks that the installed version was not given. `plugin.install { id,
-market?, accept }` downloads the entry's bundle (https, its sha256 and size), checks it as a plugin folder
+and `added`, the permissions it asks that the installed version was not given. `app.install { id,
+market?, accept }` downloads the entry's bundle (https, its sha256 and size), checks it as an app folder
 of the entry's id, version and kind, lands it in the market folder and grants it the permissions in
-`accept`, which must hold every permission the entry asks (`permission_denied` names the rest). A
-`plugin` entry installs only from the endue index; themes and design systems go through `theme.import`.
-`plugin.remove` removes what the market installed: its folder, its record, its grants and its lock line.
+`accept`, which must hold every permission the entry asks (`permission_denied` names the rest). An
+`app` entry installs only from the endue index; themes and design systems go through `theme.import`.
+`app.remove` removes what the market installed: its folder, its record, its grants and its lock line.
 
 **web.open** opens a web view in the calling window (ADR 0216): an off-screen browser of its own
 that shows a remote page, which the desk draws over the caller's surface. It needs a `web:browse` scope;
 with a `url` (http or https only) the scope's `hosts`, when it has any, must cover the address's host,
 or the call is `permission_denied` at once. The view is hidden until `web.place` gives it a box. `surface`
-is the host of the calling window's surface: the runtime, which forwards a plugin's calls, sets it, and
+is the host of the calling window's surface: the runtime, which forwards an app's calls, sets it, and
 a call without one is `invalid_params`. A window has one view: opening another closes the first. A desk
 with no compositor, and a window out of the canvas in an OS window of its own, answer `unsupported`. The
 page gets nothing of the desk: no bridge, no desk scheme, no file; its cookies, cache and storage live
@@ -904,11 +906,11 @@ input method go to the page until a press on the caller's own surface, or the de
 
 **web.close** closes one of the caller's views; its last `web.changed` says `closed`. Closing one that
 already ended is not an error. A view also ends when its window's surface sleeps, goes away or moves out
-of the desk, and when its plugin stops.
+of the desk, and when its app stops.
 
 **web.read** reads the page one of the caller's views shows (ADR 0272), under a `web:control` scope
 whose `hosts`, when it has any, cover the host of the page the view shows (`permission_denied`
-otherwise): `web:browse` shows a page, it does not let its plugin see one. A page that went to another
+otherwise): `web:browse` shows a page, it does not let its app see one. A page that went to another
 site between that check and the read is not read (`not_found`); the same holds for `web.act`. It answers the page's `url` and `title`, where it is scrolled to (`scroll`) and its `text` in
 reading order: one block a line, a heading after `#`, a list item after `-`, and every element that
 can be acted on as `[ref kind "name"]` (`link`, `button`, `field`, `checkbox`, `radio`, `select`,
@@ -932,10 +934,10 @@ the view taking the desk's keys. What the page made of the act is read with `web
 
 **dialog.open** asks the person for files (`kind: files`, the default) or folders (`kind: folders`) to
 open, one or (`multiple`) several, through the OS's own dialog attached to the desk window, its title
-naming the plugin that asks, starting in `startIn` and showing `filters`; one dialog shows at a time. It
+naming the app that asks, starting in `startIn` and showing `filters`; one dialog shows at a time. It
 answers the `paths` chosen, absolute or, under the home folder, from `~` as the desk's buffers name them,
 or `cancelled: true` with none; cancelling is not an error. No permission is needed to ask: the person's
-choice is the consent, and only the desk's page and installed plugins may ask. Each
+choice is the consent, and only the desk's page and installed apps may ask. Each
 chosen file is granted to the caller as `fs:read` on that path, a chosen folder as `fs:read` on the folder
 and `<folder>/**`, for the session, as any other grant (`perm.list` shows it, `perm.revoke` ends it).
 Nothing else is granted. A chosen path is granted only as the OS named it: one that is not valid UTF-8,

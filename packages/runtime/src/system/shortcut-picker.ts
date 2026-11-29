@@ -1,6 +1,6 @@
 /**
  * The shortcut bar's "+" (ADR 0274): a field over the list of what may go on the bar, the desk's
- * actions and the plugins that open on the desk, and every command as the person types. A press on
+ * actions and the apps that open on the desk, and every command as the person types. A press on
  * a row puts it on the bar, or takes it off when it is there; the list stays open for the next one.
  * Built once while it is open: typing draws the list again, never the field, so the field keeps
  * its caret and an input method's composition. Enter on the field takes the first row; the arrows
@@ -48,7 +48,7 @@ export interface Picker {
   focus(): void;
 }
 
-const GROUPS: readonly Group[] = ["desk", "plugins", "commands"];
+const GROUPS: readonly Group[] = ["desk", "apps", "commands"];
 
 export function shortcutPicker(deps: PickerDeps): Picker {
   const tr = (key: Parameters<typeof shortcutText>[1], params?: Record<string, string | number>) =>

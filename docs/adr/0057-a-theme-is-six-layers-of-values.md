@@ -4,7 +4,7 @@ date: 2026-11-02
 decision-makers: Team endue
 ---
 
-# A theme is six layers of values in a plugin of kind theme
+# A theme is six layers of values in an app of kind theme
 
 ## Context and Problem Statement
 
@@ -23,15 +23,15 @@ windows. What does a theme file hold, and how far may it go?
 
 ## Considered Options
 
-* A `theme` block in `plugin.json` of a new kind `theme`: six layers of bounded values and presets,
+* A `theme` block in `app.json` of a new kind `theme`: six layers of bounded values and presets,
   assets by relative path, compiled by the runtime into `--desk-*` tokens
 * Extend `contributes.themes` tokens with any `--desk-*` name and value
 * A theme as a stylesheet that overrides the desk's CSS
 
 ## Decision Outcome
 
-Chosen option: "a `theme` block in a plugin of kind `theme`", because it can say a whole feeling while
-every value stays bounded, checkable and free of code, and it reuses plugin installation, serving and
+Chosen option: "a `theme` block in an app of kind `theme`", because it can say a whole feeling while
+every value stays bounded, checkable and free of code, and it reuses app installation, serving and
 validation.
 
 * Shared layers: `type` (font stacks, `scale` 0.85–1.25, `tracking`, `.woff2` `fonts`), `shape`
@@ -42,18 +42,18 @@ validation.
   fit, glow), `terminal` (sixteen ANSI colours).
 * Values carry no `url()`, braces or semicolons; images enter only through `backdrop.image`. Assets are
   `.woff2`, `.png`, `.jpg` or `.webp` (no SVG), 2 MiB each, 8 MiB per theme, checked by `validate_dir`.
-* A theme plugin runs nothing and is always on, like a library; `desk.theme.active` chooses.
+* A theme app runs nothing and is always on, like a library; `desk.theme.active` chooses.
 * The runtime compiles layers into the tokens the design system already defines (and a few new ones:
-  material, backdrop, ANSI), so the shell, `@endue-ai/ui` and plugins need only tokens.
+  material, backdrop, ANSI), so the shell, `@endue-ai/ui` and apps need only tokens.
 
 ### Consequences
 
 * Good, because the brain, the editor and a person's hand all produce the same small, valid file
 * Good, because presets let the runtime retune a preset later without breaking themes
 * Bad, because a theme cannot express what its layers do not name (custom layouts, icon sets)
-* Bad, because the main webview's CSP now loads fonts and images from the `desk-plugin` scheme
+* Bad, because the main webview's CSP now loads fonts and images from the `desk-app-surface` scheme
 
 ## More Information
 
-`specs/plugin/v0/theme.schema.json`, `specs/plugin/v0/README.md` (Themes), `docs/ko/theme-requirements.md`
+`specs/app/v0/theme.schema.json`, `specs/app/v0/README.md` (Themes), `docs/ko/theme-requirements.md`
 (TH-02, TH-03, TH-09, TH-10), ADR 0056.

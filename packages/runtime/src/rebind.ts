@@ -1,7 +1,7 @@
 /**
  * Editing the person's layer of the keymap (`desk.keys.bindings`), the way a rebinding screen does:
  * one key per command when the person picks it, the key it replaces taken away with `"command": ""`,
- * and a reset that drops the person's entries so the plugins' keys show through again. A key is a
+ * and a reset that drops the person's entries so the apps' keys show through again. A key is a
  * sequence of chords (ADR 0118): `checkRebind` says first what a new key would replace or shadow, so
  * the screen asks, and refuses a key that can never run.
  */
@@ -14,7 +14,7 @@ import { chordsOf, isPrefix } from "./sequences/parse";
 import { type Reserved, reservedChords, reservedIn } from "./sequences/reserved";
 
 export interface KeyLayers {
-  /** Core defaults and plugin bindings, in layer order. */
+  /** Core defaults and app bindings, in layer order. */
   contributed: PolicySet["keys"];
   /** The person's layer. */
   personal: KeyBinding[];
@@ -52,7 +52,7 @@ export function continuesKey(layers: KeyLayers, chords: string[]): boolean {
   );
 }
 
-/** Whether the person's layer leaves `command` with the plugins' keys. */
+/** Whether the person's layer leaves `command` with the apps' keys. */
 export function isDefault(layers: KeyLayers, command: string): boolean {
   return keysOf(layers, command).join(" ") === keysOf(layers, command, false).join(" ");
 }
@@ -93,15 +93,15 @@ export function checkRebind(layers: KeyLayers, command: string, combo: string): 
   };
 }
 
-/** Take `combos` away: drop the person's entries for them, and unbind those a plugin binds. */
+/** Take `combos` away: drop the person's entries for them, and unbind those an app binds. */
 function free(layers: KeyLayers, combos: string[]): KeyBinding[] {
-  const plugin = new Set(
+  const app = new Set(
     resolveKeymap(layers.contributed, layers.platform).map((binding) => binding.combo),
   );
   const kept = layers.personal.filter((key) => !combos.includes(comboFor(key, layers.platform)));
   return [
     ...kept,
-    ...combos.filter((combo) => plugin.has(combo)).map((combo) => ({ key: combo, command: "" })),
+    ...combos.filter((combo) => app.has(combo)).map((combo) => ({ key: combo, command: "" })),
   ];
 }
 
@@ -134,13 +134,13 @@ export function unbind(layers: KeyLayers, command: string): KeyBinding[] {
   return free(layers, keysOf(layers, command));
 }
 
-/** Give `command` its plugins' keys back, taking them from whichever command the person gave them
+/** Give `command` its apps' keys back, taking them from whichever command the person gave them
  * or gave a key one prefix away. */
 export function reset(layers: KeyLayers, command: string): KeyBinding[] {
-  const plugin = keysOf(layers, command, false);
+  const app = keysOf(layers, command, false);
   return layers.personal.filter(
     (key) =>
       key.command !== command &&
-      !plugin.some((combo) => related(combo, comboFor(key, layers.platform))),
+      !app.some((combo) => related(combo, comboFor(key, layers.platform))),
   );
 }

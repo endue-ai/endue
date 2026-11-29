@@ -3,16 +3,16 @@
 // decided, every window keeps its frame; once it has, the runtime decides nothing and carries its
 // set out: a window left out is asked for its state and its frame taken away, one let back in gets
 // its frame back and its state with its next init.
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import display from "../../../../plugins/display/plugin.json";
+import display from "../../../../apps/display/app.json";
 import { browserCore } from "../bridge/core";
 import { createRuntime, type WindowHost } from "../runtime";
 
 const STATE = "ui.surface.state";
 type Message = { type: string; name?: string; call?: number; [field: string]: unknown };
 
-const centre = (id: string): PluginManifest => ({
+const centre = (id: string): AppManifest => ({
   id,
   version: "0.1.0",
   kind: "ui",
@@ -25,7 +25,7 @@ async function flush(ms = 0): Promise<void> {
   for (let i = 0; i < 5; i++) await vi.advanceTimersByTimeAsync(0);
 }
 
-/** A plugin's frame played by the test, as the SDK answers: hello, and its state when asked. */
+/** An app's frame played by the test, as the SDK answers: hello, and its state when asked. */
 function play(root: HTMLElement, id: string) {
   const heard: Message[] = [];
   const frame = () => root.querySelector<HTMLIFrameElement>(`[data-surface="${id}"] iframe`);
@@ -73,15 +73,15 @@ describe("a live budget kept by the window host", () => {
       await flush();
     };
     const ids = ["a.one", "b.two"];
-    const core = browserCore({ manifests: [display as PluginManifest, ...ids.map(centre)] });
+    const core = browserCore({ manifests: [display as AppManifest, ...ids.map(centre)] });
     const runtime = createRuntime({
       root,
       bridge: core.client,
-      plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+      apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
       windows: host,
     });
     let started = false;
-    void runtime.plugins?.ready.then(() => {
+    void runtime.apps?.ready.then(() => {
       started = true;
     });
     for (let i = 0; i < 50 && !started; i++) await flush(10);

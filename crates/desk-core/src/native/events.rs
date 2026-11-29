@@ -1,8 +1,8 @@
-//! Which core events a native plugin's bridge connection hears: those addressed to it, and those of
+//! Which core events a native app's bridge connection hears: those addressed to it, and those of
 //! its own calls (a turn's steps, a watch's changes, a subscription's data, a process's output, a
 //! socket's data), which the answer to the call that started them claims. An owned event that comes
-//! before its claim waits for it, as the runtime's owners do for web plugins
-//! (`packages/runtime/src/owners.ts`); everything else is not the plugin's.
+//! before its claim waits for it, as the runtime's owners do for web apps
+//! (`packages/runtime/src/owners.ts`); everything else is not the app's.
 
 use std::collections::{HashSet, VecDeque};
 
@@ -61,10 +61,10 @@ pub(crate) fn claim_key(method: &str, result: &Value) -> Option<String> {
 }
 
 impl Claims {
-    /// What of `delivery` plugin `plugin` hears now.
-    pub(crate) fn decide(&mut self, plugin: &str, delivery: Delivery) -> Vec<BridgeEvent> {
+    /// What of `delivery` app `app` hears now.
+    pub(crate) fn decide(&mut self, app: &str, delivery: Delivery) -> Vec<BridgeEvent> {
         if let Some(to) = &delivery.to {
-            if to.iter().any(|caller| caller == plugin) {
+            if to.iter().any(|caller| caller == app) {
                 self.ended(&delivery.event);
                 return vec![delivery.event];
             }
@@ -92,7 +92,7 @@ impl Claims {
         Vec::new()
     }
 
-    /// The plugin's call started `key`: it hears its events from now on, and these early ones now.
+    /// The app's call started `key`: it hears its events from now on, and these early ones now.
     pub(crate) fn claim(&mut self, key: String) -> Vec<BridgeEvent> {
         let early = match self.early.iter().position(|(k, _)| *k == key) {
             Some(at) => self.early.remove(at).map(|(_, e)| e).unwrap_or_default(),
@@ -131,7 +131,7 @@ mod tests {
     }
 
     #[test]
-    fn a_plugin_hears_what_is_addressed_to_it_and_its_own_calls_events_only() {
+    fn an_app_hears_what_is_addressed_to_it_and_its_own_calls_events_only() {
         let mut claims = Claims::default();
         let notified = event(json!({ "event": "ui.notified",
             "data": { "notificationId": "n-1", "caller": "example.native", "title": "Hi", "level": "info" } }));
@@ -154,7 +154,7 @@ mod tests {
         };
         assert!(
             claims.decide("example.native", everyone).is_empty(),
-            "a broadcast is not a plugin's"
+            "a broadcast is not an app's"
         );
         // A watch's change before the answer that names the watch waits, then comes with the claim.
         let early = Delivery {

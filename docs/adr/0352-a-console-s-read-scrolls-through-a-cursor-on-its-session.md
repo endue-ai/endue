@@ -11,7 +11,7 @@ decision-makers: Team endue
 A PostgreSQL console's result kept at most `max-rows` rows (500 by default, 100,000 at most); More rows
 ran the statement again with four times the limit, and a console's single SELECT paged by running it
 again with LIMIT and OFFSET. A read of ten million rows could not be scrolled to its end, and each page
-cost the statement's whole work again. Since ADR 0281 the plugin runs PostgreSQL on the core's sessions,
+cost the statement's whole work again. Since ADR 0281 the app runs PostgreSQL on the core's sessions,
 and since ADR 0320 a console keeps its own: how do the rows of one read come to the grid as the person
 scrolls, read once, with the frame's memory bounded?
 
@@ -27,7 +27,7 @@ scrolls, read once, with the frame's memory bounded?
 
 * A scroll cursor on the console's kept session, declared by SQL (chosen)
 * The protocol's unnamed portal, kept suspended between `db.fetch` calls
-* The unnamed portal, with the pages let go kept on disk by the plugin
+* The unnamed portal, with the pages let go kept on disk by the app
 * Run again with LIMIT and OFFSET per page (as before)
 
 ## Decision Outcome
@@ -38,7 +38,7 @@ for a fast start, the server computes rows only as they are fetched and keeps wh
 and `MOVE ABSOLUTE` + `FETCH FORWARD` read any page. It needs nothing new from the core (`db.run` and
 `db.script`), and the browser stub learns cursors so scripted tests see the read itself.
 
-A cursor lives in a transaction. Outside one the plugin opens its own (`START TRANSACTION`, ended by
+A cursor lives in a transaction. Outside one the app opens its own (`START TRANSACTION`, ended by
 `END`, rolled back by `ABORT`: words a person's script does not use, so readers of a session's statements
 tell them apart) and hides it from the header; inside the person's the cursor is theirs. Either way the
 cursor ends before the console's next run, at a cancel or an error during a fetch, and with the session.
@@ -53,15 +53,15 @@ A read with bound values (PG-21, ADR 0353) is declared with them: `DECLARE ... C
 read's `$n`, and its values and types go beside DECLARE's text as they would beside the read's; the
 FETCHes take none. An error's position is counted back past DECLARE's prefix, then to the person's text.
 
-In manual commit (PG-20) the plugin's BEGIN for the person's transaction goes first in the same call,
+In manual commit (PG-20) the app's BEGIN for the person's transaction goes first in the same call,
 and the cursor is the person's from the start.
 
 Through a pooler (the connection's `pooler` option, PG-14, ADR 0354) nothing a session keeps between
 transactions survives: in transaction mode the next call may reach another server. A cursor in the
-plugin's own transaction would have to stay open across calls, so on such a connection a read outside
+app's own transaction would have to stay open across calls, so on such a connection a read outside
 the person's transaction keeps no cursor and reads one page as before (the max-rows setting, then the
 existing "more rows" path). Inside the person's transaction, manual commit's included, the pooler keeps
-one server for the whole transaction, so the cursor is kept and scrolls. Holding the plugin's own
+one server for the whole transaction, so the cursor is kept and scrolls. Holding the app's own
 transaction only within one call was the other way; it would read the first page and nothing more, which
 is what the single-page read already does with one statement fewer.
 
@@ -88,7 +88,7 @@ is what the single-page read already does with one statement fewer.
 
 ### Confirmation
 
-`plugins/database/tests/rows-cursor.test.ts`, `rows-lost.test.ts`, `rows-views.test.ts`, `rows-bound.test.ts`, `rows-window.test.ts`, `rows-shape.test.ts` and
+`apps/database/tests/rows-cursor.test.ts`, `rows-lost.test.ts`, `rows-views.test.ts`, `rows-bound.test.ts`, `rows-window.test.ts`, `rows-shape.test.ts` and
 `packages/bridge/src/stub-db-cursor.test.ts` on the stub; `rows-live.test.ts` on a real server through the
 core; `packages/runtime/e2e/database-rows.spec.ts` in the runtime page.
 

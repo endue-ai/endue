@@ -1,5 +1,5 @@
 /**
- * The shell as the runtime's window host (ADR 0040): a plugin's centre or floating surface arrives
+ * The shell as the runtime's window host (ADR 0040): an app's centre or floating surface arrives
  * as a detached section and goes into a shell window's pane, where it stays while the window does.
  * The sections are kept here; the window manager (crates/desk-wm, #83) is told which surfaces
  * arrived and went, and gives each window its slot. Which windows keep a live frame is the window
@@ -12,25 +12,25 @@ import type { Store } from "../shell/state";
 import { windowHints } from "../wm/hints";
 import type { WindowManagerHost } from "../wm/host";
 
-export interface PluginWindows extends WindowHost {
-  /** The element a pane shows for plugin surface `id`: the runtime's section, once it arrived. */
+export interface AppWindows extends WindowHost {
+  /** The element a pane shows for app surface `id`: the runtime's section, once it arrived. */
   body(id: string): HTMLElement;
-  /** Whether the runtime handed surface `id` over (its window shows the plugin, not "off"). */
+  /** Whether the runtime handed surface `id` over (its window shows the app, not "off"). */
   has(id: string): boolean;
 }
 
-export function pluginWindows(
+export function appWindows(
   store: Store,
   wm: () => WindowManagerHost,
   show?: (id: string) => undefined | Promise<unknown>,
-): PluginWindows {
+): AppWindows {
   const sections = new Map<string, HTMLElement>();
   const containers = new Map<string, HTMLElement>();
   return {
     show: (id) => (sections.has(id) ? show?.(id) : undefined),
     adopt(spec, section) {
       sections.set(spec.id, section);
-      // A pane already waiting for it (a profile placed the plugin before it mounted) takes it now.
+      // A pane already waiting for it (a profile placed the app before it mounted) takes it now.
       const container = containers.get(spec.id);
       if (container && section.parentElement !== container) container.append(section);
       // A surface handed over again keeps its slot; a new one takes the first slot left free.
@@ -43,7 +43,7 @@ export function pluginWindows(
       void wm().edit([{ op: "release", id }]);
     },
     body(id) {
-      const el = h("div", { class: "plugin-pane" });
+      const el = h("div", { class: "app-pane" });
       containers.set(id, el);
       const section = sections.get(id);
       if (section) el.append(section);

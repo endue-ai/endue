@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { AccountStatus, PluginManifest } from "@endue-ai/bridge";
+import type { AccountStatus, AppManifest } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it } from "vitest";
 import { browserCore, memoryStore } from "../bridge/core";
 import { PolicyHub } from "../hub";
@@ -11,19 +11,19 @@ import { installCustomize } from "./customize";
 import { CUSTOMIZE_KEY, LOCAL } from "./customize-store";
 
 const policy = JSON.parse(
-  readFileSync(join(import.meta.dirname, "../../../../plugins/customize/plugin.json"), "utf8"),
-) as PluginManifest;
-const notes: PluginManifest = {
+  readFileSync(join(import.meta.dirname, "../../../../apps/customize/app.json"), "utf8"),
+) as AppManifest;
+const notes: AppManifest = {
   id: "endue.notes",
   name: "Notes",
   version: "0.1.0",
   kind: "ui",
   entry: "ui/index.html",
 };
-const palette: PluginManifest = { ...notes, id: "desk.palette", name: "Palette" };
+const palette: AppManifest = { ...notes, id: "desk.palette", name: "Palette" };
 const signedIn = (email: string): AccountStatus => ({ state: "signed-in", profile: { email } });
 
-type Shared = { message: { type: string; custom?: unknown }; plugin?: string; drop?: boolean };
+type Shared = { message: { type: string; custom?: unknown }; app?: string; drop?: boolean };
 const disposers: Array<() => void> = [];
 afterEach(() => {
   for (const dispose of disposers.splice(0)) dispose();
@@ -39,16 +39,16 @@ async function desk(stored: Record<string, unknown> = {}, safe = false) {
   });
   const bridge = core.client;
   const hub = new PolicyHub(bridge);
-  hub.apply(core.plugins);
+  hub.apply(core.apps);
   const shared: Shared[] = [];
-  const share = (message: Shared["message"], plugin?: string, drop?: boolean) =>
-    shared.push({ message, plugin, drop });
+  const share = (message: Shared["message"], app?: string, drop?: boolean) =>
+    shared.push({ message, app, drop });
   const asked: string[] = [];
-  const request = async (plugin: string, command: string) => {
-    asked.push(`${plugin} ${command}`);
+  const request = async (app: string, command: string) => {
+    asked.push(`${app} ${command}`);
     return "body\n  main#app";
   };
-  const mounted = (plugin: string) => plugin === "endue.notes";
+  const mounted = (app: string) => app === "endue.notes";
   const context = { hub, bridge, share, mounted, request } as unknown as DeskContext;
   const customize = installCustomize(context, safe);
   disposers.push(
@@ -64,7 +64,7 @@ async function desk(stored: Record<string, unknown> = {}, safe = false) {
     const before = shared.length;
     await expect.poll(() => shared.length).toBeGreaterThan(before);
   };
-  const last = (plugin: string) => shared.filter((s) => s.plugin === plugin).at(-1);
+  const last = (app: string) => shared.filter((s) => s.app === app).at(-1);
   return { data, hub, bridge, shared, last, account, asked };
 }
 
@@ -73,25 +73,25 @@ const record = (sets: Record<string, Record<string, unknown>>) => ({
 });
 
 describe("desk.customize (ADR 0398)", () => {
-  it("sends this computer's kept changes to each plugin's windows at start", async () => {
+  it("sends this computer's kept changes to each app's windows at start", async () => {
     const { last } = await desk(
       record({ [LOCAL]: { "endue.notes": { css: "body { margin: 0 }", updated: "x" } } }),
     );
     expect(last("endue.notes")).toEqual({
       message: { type: "desk:custom", custom: { css: "body { margin: 0 }", js: undefined } },
-      plugin: "endue.notes",
+      app: "endue.notes",
       drop: false,
     });
   });
 
-  it("lets Eris change a plugin's style, keeps it, and undoes it to the style before", async () => {
+  it("lets Eris change an app's style, keeps it, and undoes it to the style before", async () => {
     const { bridge, data, last } = await desk();
     const result = await invokeAsEris(bridge, "desk.customize.style", {
-      plugin: "endue.notes",
+      app: "endue.notes",
       css: "textarea { font-size: 18px }",
       note: "bigger text",
     });
-    expect(result).toEqual({ plugin: "endue.notes" });
+    expect(result).toEqual({ app: "endue.notes" });
     expect(last("endue.notes")?.message.custom).toEqual({
       css: "textarea { font-size: 18px }",
       js: undefined,
@@ -103,10 +103,10 @@ describe("desk.customize (ADR 0398)", () => {
     });
     await invokeAsEris(bridge, "desk.customize.restore-style", { args: {}, result });
     expect(last("endue.notes")).toMatchObject({ message: { custom: {} }, drop: true });
-    expect(await invokeAsEris(bridge, "desk.customize.list")).toMatchObject({ plugins: [] });
+    expect(await invokeAsEris(bridge, "desk.customize.list")).toMatchObject({ apps: [] });
   });
 
-  it("marks scripts irreversible, refuses one for the palette and a plugin that is not there", async () => {
+  it("marks scripts irreversible, refuses one for the palette and an app that is not there", async () => {
     const { bridge, hub, asked } = await desk();
     const { commands } = await bridge.call("cmd.list", {
       scope: { permission: "cmd:invoke", ids: ["desk.customize.*"] },
@@ -116,16 +116,14 @@ describe("desk.customize (ADR 0398)", () => {
     expect(byId.get("desk.customize.style")?.irreversible).not.toBe(true);
     expect(byId.get("desk.customize.list")).toMatchObject({ readOnly: true });
     await expect(
-      hub.commands.run("desk.customize.script", { plugin: "desk.palette", js: "1" }),
+      hub.commands.run("desk.customize.script", { app: "desk.palette", js: "1" }),
     ).rejects.toThrow(/no script/);
     await expect(
-      invokeAsEris(bridge, "desk.customize.style", { plugin: "endue.nothing", css: "a{}" }),
-    ).rejects.toThrow(/not an installed plugin/);
-    await hub.commands.run("desk.customize.script", { plugin: "endue.notes", js: "go()" });
-    expect(
-      await invokeAsEris(bridge, "desk.customize.get", { plugin: "endue.notes" }),
-    ).toMatchObject({
-      plugin: "endue.notes",
+      invokeAsEris(bridge, "desk.customize.style", { app: "endue.nothing", css: "a{}" }),
+    ).rejects.toThrow(/not an installed app/);
+    await hub.commands.run("desk.customize.script", { app: "endue.notes", js: "go()" });
+    expect(await invokeAsEris(bridge, "desk.customize.get", { app: "endue.notes" })).toMatchObject({
+      app: "endue.notes",
       js: "go()",
       page: "ui/index.html",
       outline: "body\n  main#app",
@@ -135,11 +133,11 @@ describe("desk.customize (ADR 0398)", () => {
 
   it("keeps a set per endue account and swaps it at sign-in and sign-out", async () => {
     const { bridge, data, last, account } = await desk();
-    await invokeAsEris(bridge, "desk.customize.style", { plugin: "endue.notes", css: "a {}" });
+    await invokeAsEris(bridge, "desk.customize.style", { app: "endue.notes", css: "a {}" });
     // The first sign-in takes this computer's set.
     await account(signedIn("Person@Example.com"));
     expect(last("endue.notes")?.message.custom).toEqual({ css: "a {}", js: undefined });
-    await invokeAsEris(bridge, "desk.customize.style", { plugin: "endue.notes", css: "b {}" });
+    await invokeAsEris(bridge, "desk.customize.style", { app: "endue.notes", css: "b {}" });
     const sets = (data[CUSTOMIZE_KEY] as { sets: Record<string, unknown> }).sets;
     const owners = Object.keys(sets);
     expect(owners).toHaveLength(2);
@@ -147,7 +145,7 @@ describe("desk.customize (ADR 0398)", () => {
     // Another account starts from this computer's set, not the first account's.
     await account(signedIn("other@example.com"));
     expect(last("endue.notes")?.message.custom).toEqual({ css: "a {}", js: undefined });
-    await invokeAsEris(bridge, "desk.customize.clear", { plugin: "endue.notes" });
+    await invokeAsEris(bridge, "desk.customize.clear", { app: "endue.notes" });
     expect(last("endue.notes")).toMatchObject({ drop: true });
     await account(signedIn("person@example.com"));
     expect(last("endue.notes")?.message.custom).toEqual({ css: "b {}", js: undefined });

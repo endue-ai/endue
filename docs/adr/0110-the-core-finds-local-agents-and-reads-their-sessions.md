@@ -11,7 +11,7 @@ decision-makers: Team endue
 The person already works with Claude Code and Codex on this computer. Their sessions sit in the
 programs' own files (`~/.claude/projects/*/<id>.jsonl`, `~/.codex/sessions/**/rollout-*.jsonl`, often
 zstd-compressed, and `~/.codex/archived_sessions`), and the Claude app marks some Claude Code sessions
-archived in its own metadata. `endue.local-agents` (ADR 0084) asks the programs from a plugin frame,
+archived in its own metadata. `endue.local-agents` (ADR 0084) asks the programs from an app frame,
 off by default, and knows nothing of those sessions. The person wants the desk to find the agents by
 itself, show each one in the agent bar, show its sessions as its files say, import them (and the
 archive) into the desk, hand the agent work continuing a session, and let Eris orchestrate that work.
@@ -22,7 +22,7 @@ Where does that live, and how much may it do without being asked?
 * Reading another program's files and running it are primitives: the core owns files and processes
 * Finding an agent never starts it; work runs read-only unless the person allows changes
 * The agent bar and Eris see the same agents, sessions and runs, whoever started a run
-* No plugin needs a grant on `~/.claude` or `~/.codex`
+* No app needs a grant on `~/.claude` or `~/.codex`
 * Session text stays on this computer and out of the log
 
 ## Considered Options
@@ -57,13 +57,13 @@ Chosen option: "the core serves `agents.*`".
 
 ### Consequences
 
-* Good, because the agent bar shows Claude Code and Codex on first start, with no plugin to turn on.
-* Good, because one permission, held by the runtime only, covers files no plugin can reach.
+* Good, because the agent bar shows Claude Code and Codex on first start, with no app to turn on.
+* Good, because one permission, held by the runtime only, covers files no app can reach.
 * Good, because a run Eris starts is the same run the person sees, stops and continues.
 * Bad, because the session formats are the programs' own and undocumented; a format change empties the
   list until the readers follow. The Claude app's archive flag is read from its private metadata.
 * Bad, because two paths now ask local agents: this one and `endue.local-agents` (ADR 0084, ADR 0099).
-  The plugin keeps its chat, compare, board and its own ask and work tools. The agent registry (ADR 0100)
+  The app keeps its chat, compare, board and its own ask and work tools. The agent registry (ADR 0100)
   records Eris's calls to `desk.agents.*` as runs under `desk.agents`, like any agent command, but the
   runs a person starts from the screen are not reported to it, and it does not list the agents this core
   finds; joining the two is left to a later change.
@@ -73,7 +73,7 @@ Chosen option: "the core serves `agents.*`".
 ## More Information
 
 Spec: `specs/bridge/v0/agents.schema.json`, `AgentsManagePermission` in
-`specs/plugin/v0/permission.schema.json`. Core: `crates/desk-core/src/local_agents/`. Runtime:
+`specs/app/v0/permission.schema.json`. Core: `crates/desk-core/src/local_agents/`. Runtime:
 `system/local-agents.ts`, `system/local-agent-commands.ts`, `surface/local-agent/`, `shell/SideBar.ts`,
 `eris/errand.ts`. Builds on ADR 0084, 0088 and 0089; sits beside ADR 0099 and 0100.
 `docs/ko/desk-structure.md` should list the local agents beside the agent directory once this is accepted.

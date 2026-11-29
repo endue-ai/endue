@@ -1,4 +1,4 @@
-// The broker of drags between plugin frames (ADR 0119), without the DOM: geometry and drawing come in
+// The broker of drags between app frames (ADR 0119), without the DOM: geometry and drawing come in
 // as deps. One drag at a time, from a frame or from the OS. The frame under the pointer hears
 // dragenter, dragover and dragleave with the offered types it accepts, never the items, and only if it
 // accepts one of them; it answers the effect it would perform. On release the items go to that frame
@@ -28,11 +28,11 @@ import type {
 } from "./types";
 
 export interface BrokerDeps {
-  /** The plugin whose frame is topmost at a point of the desk's page. */
-  pluginAt(x: number, y: number): string | undefined;
-  /** A page point in a plugin frame's own coordinates; undefined when it is not on the page. */
+  /** The app whose frame is topmost at a point of the desk's page. */
+  appAt(x: number, y: number): string | undefined;
+  /** A page point in an app frame's own coordinates; undefined when it is not on the page. */
   toFrame(id: string, at: Point): Point | undefined;
-  /** A point of a plugin frame on the desk's page. */
+  /** A point of an app frame on the desk's page. */
   toPage(id: string, at: Point): Point | undefined;
   post(id: string, message: DndHostMessage): void;
   /** The drag image above every frame, and the shield that keeps the pointer for the desk. */
@@ -53,7 +53,7 @@ export interface BrokerDeps {
 
 interface Drag {
   id: number;
-  /** The plugin it started in, or `os`. */
+  /** The app it started in, or `os`. */
   from: string;
   /** The source frame's id for it. */
   local?: number;
@@ -91,12 +91,12 @@ export class DragBroker {
     return this.#drag !== undefined;
   }
 
-  /** Where the drag under way started: a plugin id, or `os`. */
+  /** Where the drag under way started: an app id, or `os`. */
   get from(): string | undefined {
     return this.#drag?.from;
   }
 
-  /** A message from plugin `id`'s frame; false when it is not about drag and drop. */
+  /** A message from app `id`'s frame; false when it is not about drag and drop. */
   message(id: string, message: unknown): boolean {
     const m = (message ?? {}) as Record<string, unknown> & { type?: unknown };
     const drag = this.#drag;
@@ -217,7 +217,7 @@ export class DragBroker {
     this.#finish(drag, { effect: "none" });
   }
 
-  /** A plugin's frame went away (unloaded or unmounted): it takes no part any more. */
+  /** An app's frame went away (unloaded or unmounted): it takes no part any more. */
   gone(id: string): void {
     this.#accepts.delete(id);
     for (const [, pending] of this.#drops) if (pending.target === id) pending.resolve("none");
@@ -238,7 +238,7 @@ export class DragBroker {
     const local = m.drag;
     const items = readItems(m.items);
     const effects = readEffects(m.effectAllowed);
-    // No press behind it, no drag: a frame cannot drop paths on another plugin by itself.
+    // No press behind it, no drag: a frame cannot drop paths on another app by itself.
     const pressed = this.#deps.gesture?.() !== false;
     if (typeof local !== "number" || this.#drag || !items || !effects || !pressed) {
       if (typeof local === "number")
@@ -299,7 +299,7 @@ export class DragBroker {
     if (!drag) return;
     drag.at = at;
     drag.keys = keys;
-    const under = this.#deps.pluginAt(at.x, at.y);
+    const under = this.#deps.appAt(at.x, at.y);
     const types = under ? taken(this.#accepts.get(under) ?? [], drag.types) : [];
     const local = under && types.length > 0 ? this.#deps.toFrame(under, at) : undefined;
     const target = local ? under : undefined;

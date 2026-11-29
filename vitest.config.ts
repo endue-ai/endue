@@ -3,13 +3,13 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
-    // The library plugin endue.formats as plugins import it: the desk serves plugins/formats/lib/ at
-    // /endue.formats/lib/, and each consumer's page maps @endue-ai/formats/ there (#181).
+    // Match the import maps used by app pages. The desk serves apps/formats/lib/ under
+    // /endue.formats/lib/ for @endue-ai/formats/ (#181), and serves endue.owners the same way (#848).
     alias: [
       {
-        find: "@endue-ai/plugin-sdk/testing/theme",
+        find: "@endue-ai/app-sdk/testing/theme",
         replacement: fileURLToPath(
-          new URL("./packages/plugin-sdk/src/testing/theme.ts", import.meta.url),
+          new URL("./packages/app-sdk/src/testing/theme.ts", import.meta.url),
         ),
       },
       {
@@ -18,7 +18,11 @@ export default defineConfig({
       },
       {
         find: /^@endue-ai\/formats\//,
-        replacement: fileURLToPath(new URL("./plugins/formats/lib/", import.meta.url)),
+        replacement: fileURLToPath(new URL("./apps/formats/lib/", import.meta.url)),
+      },
+      {
+        find: /^@endue-ai\/owners\//,
+        replacement: fileURLToPath(new URL("./apps/owners/lib/", import.meta.url)),
       },
     ],
   },
@@ -27,10 +31,10 @@ export default defineConfig({
     globalSetup: ["./scripts/desk-wm-wasm.mjs"],
     include: [
       "packages/*/src/**/*.test.ts",
-      "apps/*/src/**/*.test.ts",
+      "desktop/*/src/**/*.test.ts",
       // The CEF shell's page scripts (#134, `web_host/frame_asks.js`).
-      "apps/desk/shell/src/**/*.test.ts",
-      "plugins/*/tests/**/*.test.ts",
+      "desktop/desk/shell/src/**/*.test.ts",
+      "apps/*/tests/**/*.test.ts",
       "examples/*/tests/**/*.test.ts",
       "e2e/perf/lib/*.test.ts",
       "e2e/support/*.test.ts",

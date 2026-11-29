@@ -35,7 +35,7 @@ map with the desktop's name. ADR 0221 kept the Drawer button in sight while a wi
 ## Decision Outcome
 
 Chosen option: "a page strip under the map", because the buttons stay the page's own controls (the
-drawer's panel, its tooltip, the keyboard, a plugin taking `role:dock`) and nothing of the
+drawer's panel, its tooltip, the keyboard, an app taking `role:dock`) and nothing of the
 compositor changes.
 
 * **Where** (`packages/runtime/src/shell/MapStrip.ts`, `scale.css`): `.map-strip`, mounted by
@@ -71,7 +71,7 @@ compositor changes.
 ### Confirmation
 
 `packages/runtime/src/shell/MapStrip.test.ts`, `Drawer.test.ts`, `Pan.test.ts`, `away.test.ts`,
-`apps/desk/src/compositor-system.test.ts`, `compositor-desk.test.ts`; painted in
+`desktop/desk/src/compositor-system.test.ts`, `compositor-desk.test.ts`; painted in
 `packages/runtime/e2e/shell-canvas.spec.ts`, `shell.spec.ts`, `account-bar.spec.ts`,
 `shell-away.spec.ts`, `shell-sizes.spec.ts` and `shell-a11y.spec.ts`.
 

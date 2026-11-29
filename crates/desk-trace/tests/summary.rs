@@ -16,12 +16,12 @@ fn trace_text() -> String {
     json!({
         "traceEvents": [
             { "name": "process_name", "ph": "M", "pid": 1, "tid": 0, "args": { "name": "Desk" } },
-            x("plugin registry", "core", 40_000, 60_000, 1),
+            x("app registry", "core", 40_000, 60_000, 1),
             x("core init", "core", 10_000, 30_000, 1),
             x("session restore", "runtime", 700_000, 120_000, 2),
-            x("mount endue.notes", "plugin", 400_000, 250_000, 3),
-            x("mount endue.dock", "plugin", 410_000, 90_000, 4),
-            x("plugin list", "runtime", 380_000, 15_000, 2),
+            x("mount endue.notes", "app", 400_000, 250_000, 3),
+            x("mount endue.dock", "app", 410_000, 90_000, 4),
+            x("app list", "runtime", 380_000, 15_000, 2),
             x("first interactive frame", "runtime", 900_000, 33_500, 2),
             { "name": "ready line", "ph": "i", "s": "p", "ts": 905_000, "pid": 1, "tid": 1 },
         ],
@@ -38,8 +38,8 @@ fn the_summary_lists_phases_by_start_with_totals_and_the_five_longest() {
         names,
         [
             "core init",
-            "plugin registry",
-            "plugin list",
+            "app registry",
+            "app list",
             "mount endue.notes",
             "mount endue.dock",
             "session restore",
@@ -58,11 +58,7 @@ fn the_summary_lists_phases_by_start_with_totals_and_the_five_longest() {
         .collect();
     assert_eq!(
         totals,
-        [
-            ("core", 90.0, 2),
-            ("runtime", 168.5, 3),
-            ("plugin", 340.0, 2)
-        ]
+        [("core", 90.0, 2), ("runtime", 168.5, 3), ("app", 340.0, 2)]
     );
 
     let longest: Vec<&str> = summary.longest.iter().map(|p| p.name.as_str()).collect();
@@ -72,7 +68,7 @@ fn the_summary_lists_phases_by_start_with_totals_and_the_five_longest() {
             "mount endue.notes",
             "session restore",
             "mount endue.dock",
-            "plugin registry",
+            "app registry",
             "first interactive frame",
         ]
     );

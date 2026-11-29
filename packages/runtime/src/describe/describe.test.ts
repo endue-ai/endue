@@ -1,15 +1,12 @@
 import { readFileSync } from "node:fs";
-import type { CallerGrant, PluginInfo, PluginManifest } from "@endue-ai/bridge";
+import type { AppInfo, AppManifest, CallerGrant } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { explain, type Facts } from "./describe";
 
 const golden = (name: string) =>
   readFileSync(new URL(`golden/${name}.txt`, import.meta.url), "utf8");
 
-const plugin = (
-  manifest: Partial<PluginManifest> & { id: string },
-  folder: string,
-): PluginInfo => ({
+const app = (manifest: Partial<AppManifest> & { id: string }, folder: string): AppInfo => ({
   id: manifest.id,
   status: "ready",
   enabled: true,
@@ -29,20 +26,20 @@ const grant = (
   grant: { grantId, permission, duration, grantedAt: "2026-11-02T09:00:00Z" },
 });
 
-/** A desk on macOS: the keys, files, theme and palette policies and one more plugin. */
+/** A desk on macOS: the keys, files, theme and palette policies and one more app. */
 function world(over: Partial<Facts> = {}): Facts {
-  const plugins = [
-    plugin({ id: "desk.keys", name: "Keys" }, "/desk/plugins/keys"),
-    plugin(
+  const apps = [
+    app({ id: "desk.keys", name: "Keys" }, "/desk/apps/keys"),
+    app(
       {
         id: "desk.files",
         name: "Files",
-        description: "Which plugin opens which file, recent files and saving.",
+        description: "Which app opens which file, recent files and saving.",
       },
-      "/desk/plugins/files",
+      "/desk/apps/files",
     ),
-    plugin({ id: "desk.theme", name: "Theme" }, "/desk/plugins/theme"),
-    plugin(
+    app({ id: "desk.theme", name: "Theme" }, "/desk/apps/theme"),
+    app(
       {
         id: "desk.palette",
         name: "Palette",
@@ -50,10 +47,10 @@ function world(over: Partial<Facts> = {}): Facts {
         entry: "ui/index.html",
         description: "System search and the shared picker.",
       },
-      "/desk/plugins/palette",
+      "/desk/apps/palette",
     ),
     {
-      ...plugin({ id: "example.notes", name: "Notes", kind: "ui" }, "/home/notes"),
+      ...app({ id: "example.notes", name: "Notes", kind: "ui" }, "/home/notes"),
       builtIn: false,
     },
   ];
@@ -69,7 +66,7 @@ function world(over: Partial<Facts> = {}): Facts {
       { key: "Mod+K", command: "desk.palette.open", owner: "desk.keys" },
       { key: "Mod+S", command: "desk.files.save", owner: "desk.keys" },
     ],
-    plugins,
+    apps,
     declared: {
       "desk.keys.bindings": { kind: "array", default: [], owner: "desk.keys" },
       "desk.files.recent-max": { kind: "integer", default: 20, owner: "desk.files" },
@@ -100,11 +97,11 @@ const facts = (text: string) => text.split("\n").slice(1);
 const line = (text: string, label: string) => facts(text).find((l) => l.startsWith(`${label}: `));
 
 describe("explain: a key", () => {
-  it("a key: its command, the plugin that binds it and the plugin behind the command", () => {
+  it("a key: its command, the app that binds it and the app behind the command", () => {
     const key = explain("key", "Mod+S", world());
     expect(key.name).toBe("Meta+S");
     expect(key.summary).toBe("⌘S runs desk.files.save.");
-    expect(key.file).toBe("/desk/plugins/keys/plugin.json");
+    expect(key.file).toBe("/desk/apps/keys/app.json");
     expect(`${key.text}\n`).toBe(golden("key"));
     expect(explain("key", "Mod+S", world({ platform: "other" })).summary).toBe(
       "Ctrl+S runs desk.files.save.",
@@ -141,7 +138,7 @@ describe("explain: a key", () => {
     expect(line(bound("session").text, "Layer")).toBe(
       "Layer: this session, your desk.keys.bindings",
     );
-    expect(bound("session").file).toBe("/desk/plugins/keys/plugin.json");
+    expect(bound("session").file).toBe("/desk/apps/keys/app.json");
 
     const free = explain("key", "Mod+J", world());
     expect(free.summary).toBe("⌘J is not bound.");
@@ -152,9 +149,9 @@ describe("explain: a key", () => {
 });
 
 describe("explain: a command", () => {
-  it("a command: plugin, provider, keys, who may call it, and its undo only when cmd.list carries one", () => {
+  it("a command: app, provider, keys, who may call it, and its undo only when cmd.list carries one", () => {
     const save = explain("command", "desk.files.save", world());
-    expect(save.file).toBe("/desk/plugins/files/plugin.json");
+    expect(save.file).toBe("/desk/apps/files/app.json");
     expect(`${save.text}\n`).toBe(golden("command"));
     expect(line(save.text, "Undo")).toBeUndefined();
 
@@ -196,7 +193,7 @@ describe("explain: a setting", () => {
     const byDefault = at(none);
     expect(byDefault.summary).toBe('desk.theme.scheme is "dark", the manifest default.');
     expect(line(byDefault.text, "Layer")).toBe("Layer: manifest default, desk.theme (Theme)");
-    expect(byDefault.file).toBe("/desk/plugins/theme/plugin.json");
+    expect(byDefault.file).toBe("/desk/apps/theme/app.json");
 
     const init = explain("setting", "desk.theme.scheme", world());
     expect(`${init.text}\n`).toBe(golden("setting"));
@@ -211,7 +208,7 @@ describe("explain: a setting", () => {
     expect(line(profile.text, "Layers")).toBe(
       'Layers: manifest default "dark"; init.yaml "light"; profile focus "system"',
     );
-    expect(profile.file).toBe("/desk/plugins/theme/plugin.json");
+    expect(profile.file).toBe("/desk/apps/theme/app.json");
 
     const session = at({
       ...none,
@@ -222,7 +219,7 @@ describe("explain: a setting", () => {
     expect(line(session.text, "Layer")).toBe("Layer: this session");
   });
 
-  it("names a value that does not fit as skipped, and a key no plugin declares", () => {
+  it("names a value that does not fit as skipped, and a key no app declares", () => {
     const skipped = explain(
       "setting",
       "desk.theme.scheme",
@@ -238,11 +235,11 @@ describe("explain: a setting", () => {
       world({ layers: { init: {}, profile: {}, session: { "desk.extra.flag": true } } }),
     );
     expect(loose.summary).toBe("desk.extra.flag is true, set in this session.");
-    expect(line(loose.text, "What it is")).toBe("What it is: a setting no plugin declares");
+    expect(line(loose.text, "What it is")).toBe("What it is: a setting no app declares");
     expect(() => explain("setting", "desk.nope", world())).toThrow(/No setting desk\.nope/);
   });
 
-  it("says a plugin's own setting is read from the core", () => {
+  it("says an app's own setting is read from the core", () => {
     const notes = world({
       declared: {
         ...world().declared,
@@ -255,12 +252,12 @@ describe("explain: a setting", () => {
   });
 });
 
-describe("explain: a plugin and a grant", () => {
-  it("a plugin and a grant", () => {
-    const palette = explain("plugin", "desk.palette", world());
-    expect(palette.file).toBe("/desk/plugins/palette/plugin.json");
-    expect(`${palette.text}\n`).toBe(golden("plugin"));
-    const files = explain("plugin", "desk.files", world());
+describe("explain: an app and a grant", () => {
+  it("an app and a grant", () => {
+    const palette = explain("app", "desk.palette", world());
+    expect(palette.file).toBe("/desk/apps/palette/app.json");
+    expect(`${palette.text}\n`).toBe(golden("app"));
+    const files = explain("app", "desk.files", world());
     expect(line(files.text, "Commands")).toBe("Commands: desk.files.open, desk.files.save");
     expect(line(files.text, "Grants")).toBe("Grants: none");
 
@@ -273,7 +270,7 @@ describe("explain: a plugin and a grant", () => {
     const invoke = explain("grant", "cmd:invoke", world());
     expect(invoke.summary).toBe("3 grants of cmd:invoke: desk.palette, cli, example.notes.");
 
-    expect(() => explain("plugin", "example.none", world())).toThrow(/No plugin example\.none/);
+    expect(() => explain("app", "example.none", world())).toThrow(/No app example\.none/);
     expect(() => explain("grant", "g9", world())).toThrow(/No grant g9/);
     expect(() => explain("grant", "g5", world({ grants: undefined, asker: "x.y" }))).toThrow(
       /not shown to x\.y/,

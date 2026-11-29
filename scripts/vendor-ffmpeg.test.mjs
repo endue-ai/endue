@@ -9,7 +9,7 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const VENDOR = join(ROOT, "plugins/player/ui/vendor/ffmpeg");
+const VENDOR = join(ROOT, "apps/player/ui/vendor/ffmpeg");
 const SCRIPT = readFileSync(join(ROOT, "scripts/vendor-ffmpeg.sh"), "utf8");
 
 const sha256 = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
@@ -54,7 +54,7 @@ describe("vendor-ffmpeg", () => {
 
   it("the wasm was linked with the committed glue, every file of it", () => {
     const { glue } = versions();
-    const folder = "plugins/player/wasm";
+    const folder = "apps/player/wasm";
     const committed = readdirSync(join(ROOT, folder)).map((name) => `${folder}/${name}`);
     assert.deepEqual(Object.keys(glue).sort(), committed.sort());
     for (const [path, hash] of Object.entries(glue))

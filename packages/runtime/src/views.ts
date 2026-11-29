@@ -1,7 +1,7 @@
 /**
  * Views a host draws itself, beside the compositor's surfaces: the shell's panes. Focus cycling
  * (desk.display) goes through them first, and each is a buffer (desk.buffers), so switching,
- * cycling and closing buffers reach them as they reach plugin surfaces.
+ * cycling and closing buffers reach them as they reach app surfaces.
  */
 import type { BuffersPolicy } from "./policies/buffers";
 
@@ -10,7 +10,7 @@ export interface HostViews {
   ids(): string[];
   focused(): string | null;
   /**
-   * The plugin surface the host's window in use shows, when that pane is a plugin's: its buffer is
+   * The app surface the host's window in use shows, when that pane is an app's: its buffer is
    * the one in use, whichever way the focus came, so Mod+W closes what shows as focused (#163).
    */
   inUse?(): string | null;
@@ -45,9 +45,9 @@ export function connectViews(views: HostViews | undefined, buffers: BuffersPolic
     const now = views.focused();
     if (now !== focused) buffers.focused(now);
     focused = now;
-    const plugin = views.inUse?.() ?? null;
-    if (plugin !== using) buffers.focused(plugin);
-    using = plugin;
+    const app = views.inUse?.() ?? null;
+    if (app !== using) buffers.focused(app);
+    using = app;
   };
   sync();
   return { owns: (id) => known.has(id), dispose: views.onChange(sync) };

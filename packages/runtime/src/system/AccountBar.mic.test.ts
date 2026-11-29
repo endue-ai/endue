@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The microphone in the account bar (#311, ADR 0245): the bar stays when the rail is hidden or
-// another plugin holds role:rail, so while anything captures the avatar says so and its menu's
+// another app holds role:rail, so while anything captures the avatar says so and its menu's
 // first row stops every capture.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { browserBridge } from "../bridge/browser";

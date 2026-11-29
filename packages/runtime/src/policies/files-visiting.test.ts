@@ -1,4 +1,4 @@
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { browserCore } from "../bridge/core";
 import { PolicyHub } from "../hub";
@@ -10,9 +10,9 @@ const NOTES = "test.notes";
 const PATH = "~/Documents/ai-notes/blog ideas/God models.md";
 const ID = `file:${PATH}`;
 
-/** desk.files over a notes plugin whose visits wait until the test lets them finish. */
+/** desk.files over a notes app whose visits wait until the test lets them finish. */
 async function desk() {
-  const manifests: PluginManifest[] = [
+  const manifests: AppManifest[] = [
     { id: "desk.files", kind: "policy", version: "0.1.0" },
     { id: "desk.buffers", kind: "policy", version: "0.1.0" },
     {
@@ -20,19 +20,19 @@ async function desk() {
       kind: "ui",
       version: "0.1.0",
       entry: "ui/index.html",
-      contributes: { files: [{ pattern: "*.md", plugin: NOTES }] },
+      contributes: { files: [{ pattern: "*.md", app: NOTES }] },
     },
   ];
   const core = browserCore({ manifests });
   const hub = new PolicyHub(core.client);
-  /** What the plugin was asked, in order. */
+  /** What the app was asked, in order. */
   const asked: string[] = [];
   /** The visits on their way: finish one with `true`, fail it with `false`. */
   const visits: Array<(ok: boolean) => void> = [];
-  const request = vi.fn(async (_plugin: string, command: string, args?: { buffer?: string }) => {
+  const request = vi.fn(async (_app: string, command: string, args?: { buffer?: string }) => {
     asked.push(`${command} ${args?.buffer ?? ""}`);
     if (command !== "desk.files.visit") return null;
-    // Waiting for the person to answer the plugin's permission prompt.
+    // Waiting for the person to answer the app's permission prompt.
     await new Promise<void>((resolve, reject) =>
       visits.push((ok) => (ok ? resolve() : reject(new Error("Not allowed to read it.")))),
     );
@@ -50,14 +50,14 @@ async function desk() {
   } as unknown as DeskContext;
   const buffers = installBuffers(ctx, { focus: vi.fn() });
   installFiles(ctx, buffers, vi.fn());
-  hub.apply(core.plugins);
+  hub.apply(core.apps);
   await hub.commands.settled();
   const open = () => hub.commands.run("desk.files.open", { path: PATH });
   return { open, asked, visits, buffers };
 }
 
 describe("opening a file again while its first visit is on its way", () => {
-  it("joins that visit: the plugin is never asked to show a buffer it does not hold yet", async () => {
+  it("joins that visit: the app is never asked to show a buffer it does not hold yet", async () => {
     const d = await desk();
     const first = d.open();
     await vi.waitFor(() => expect(d.visits).toHaveLength(1));

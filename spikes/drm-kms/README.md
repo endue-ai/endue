@@ -4,8 +4,8 @@ Throwaway code for Stage 3 of #32: can `desk-compositor` own a Linux display dir
 Wayland underneath? `desk-kms` opens a KMS card through the seat, picks a connector and mode, draws
 `desk-compositor`'s demo desk (`examples/shared`: drifting, tilting, titled windows in the endue look)
 with page flips, reads the pointer and keyboard through libinput and routes them through the
-compositor's own `InputRouter`, follows VT switches, and can show one CEF windowless browser as a
-plugin window. Its own Cargo workspace, so the repository's gates never build it.
+compositor's own `InputRouter`, follows VT switches, and can show one CEF windowless browser as an
+app window. Its own Cargo workspace, so the repository's gates never build it.
 
 **Verdict.** Nothing has run on a screen yet: this machine is a Mac, with no DRM, no Linux GPU and no
 Linux VM to start. That is the blocker for the issue's "video on a bare VT"; #61 is the run. What could
@@ -35,7 +35,7 @@ in the built files); **[source]** read in source code, not run: the exact crates
 | `src/present/dumb.rs` | wgpu off-screen, copy into two KMS dumb buffers, our own modeset and page flips |
 | `src/seat/` | `logind.rs` (D-Bus, zbus), `seatd.rs` (libseat), and `direct` (root, no VT switching) |
 | `src/input.rs`, `src/keys.rs` | libinput + xkbcommon to `desk_compositor::input::Input`; evdev to DOM codes |
-| `src/desk.rs` | the scene, a compositor-drawn pointer, the plugin window, `InputRouter`, `--capture` |
+| `src/desk.rs` | the scene, a compositor-drawn pointer, the app window, `InputRouter`, `--capture` |
 | `src/web.rs`, `src/web_input.rs` | `--features cef`: one windowless browser, its paints, its input |
 | `src/session.rs` | the loop: poll, seat events, input, CEF pump, draw, flip |
 | `check-in-docker.sh` | compile and link for x86_64 Linux in a Debian container (no display there) |
@@ -243,7 +243,7 @@ One person, after #61 confirms the paths; **[guess]** throughout:
 | A session entry for display managers, crash fallback to the console, logs | 1 |
 | HDR and VRR | 2–3, later |
 
-About 3–4 months to a desk that is a usable session with web plugins. Hosting other Linux apps
+About 3–4 months to a desk that is a usable session with web apps. Hosting other Linux apps
 (Wayland clients, XWayland) is separate, and larger.
 
 ## Risks

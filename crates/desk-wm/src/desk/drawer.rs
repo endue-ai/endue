@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use crate::desktops::id_at;
 use crate::drawer::{DrawerItem, DrawerKind};
 use crate::layout::Saved;
-use crate::placed::PLUGIN_VIEW;
+use crate::placed::APP_VIEW;
 use crate::types::Placement;
 
 use super::Desk;
@@ -67,7 +67,7 @@ impl Desk {
     /// to the drawer instead of closing, under `title(id)` at wall-clock `now`, and the desktops
     /// moved under the last one are dropped. Two kinds never go there, as they come back by
     /// themselves (#158): the last profile's own windows leave with it, from the desktops and from
-    /// the drawer (it lays them out again when it is back), and a plugin's own window goes back to
+    /// the drawer (it lays them out again when it is back), and an app's own window goes back to
     /// its slot. The desk stays on the same desktop when the next profile has it, else on the same
     /// position, and the next profile's windows there open in front, the last one in use.
     pub fn switch_profile(&mut self, next: Saved, title: impl Fn(&str) -> String, now: i64) {
@@ -147,11 +147,11 @@ impl Desk {
     }
 }
 
-/// A plugin's own window: named after its plugin and showing nothing else. Its plugin's slot
+/// An app's own window: named after its app and showing nothing else. Its app's slot
 /// shows it again once no layout places it, so a profile switch need not keep it in the drawer.
 fn own_window(p: &Placement) -> bool {
-    p.id == p.plugin
-        && p.tabs().iter().all(|tab| {
-            tab.view == p.id || tab.view.strip_prefix(PLUGIN_VIEW) == Some(p.plugin.as_str())
-        })
+    p.id == p.app
+        && p.tabs()
+            .iter()
+            .all(|tab| tab.view == p.id || tab.view.strip_prefix(APP_VIEW) == Some(p.app.as_str()))
 }

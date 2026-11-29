@@ -42,7 +42,7 @@ floating is the exception the person asks for with the title bar's Floating butt
   the empty background still pans.
 * Floating windows stack above every normal window, focused or pinned (`zOf`), since the canvas
   moves under them.
-* New windows, and plugin windows when they arrive, open in sight: their place on screen at the
+* New windows, and app windows when they arrive, open in sight: their place on screen at the
   current pan becomes their canvas position.
 * Maximize and snapping work in both modes: a normal window fills what is in sight and stays there on
   the canvas; a floating one keeps filling the app (`fill`).

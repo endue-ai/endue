@@ -1,7 +1,7 @@
-// Drag and drop for the plugin host (ADR 0119): the broker over the desk's page and its drag layer.
+// Drag and drop for the app host (ADR 0119): the broker over the desk's page and its drag layer.
 // The page's DOM is touched on the first drag only, so a host without a document (unit tests) still
 // routes the messages. Drags from the OS reach the desk through the compositor's input (#56, #83).
-import type { BridgeClient, PluginInfo } from "@endue-ai/bridge";
+import type { AppInfo, BridgeClient } from "@endue-ai/bridge";
 import { DragBroker } from "./broker";
 import { frameGeometry } from "./frames";
 import { dropGrants } from "./grants";
@@ -11,16 +11,16 @@ import type { DndHostMessage } from "./types";
 export interface Dnd {
   /** A frame's message; true when it was about drag and drop (the host then ignores it). */
   message(id: string, message: unknown): boolean;
-  /** A plugin's frame went away: unloaded or unmounted. */
+  /** An app's frame went away: unloaded or unmounted. */
   gone(id: string): void;
   stop(): void;
 }
 
-/** `deps.frame` finds a plugin's frame window; `mounted` lists the plugins that have one. */
+/** `deps.frame` finds an app's frame window; `mounted` lists the apps that have one. */
 export function installDnd(
   deps: { win: Window; frame(id: string): Window | null; bridge: BridgeClient },
   mounted: () => string[],
-  installed: ReadonlyMap<string, PluginInfo>,
+  installed: ReadonlyMap<string, AppInfo>,
 ): Dnd {
   let page: { geometry: ReturnType<typeof frameGeometry>; layer: ReturnType<typeof dragLayer> };
   const dom = () => {
@@ -35,7 +35,7 @@ export function installDnd(
     return page;
   };
   const broker = new DragBroker({
-    pluginAt: (x, y) => dom().geometry.pluginAt(x, y),
+    appAt: (x, y) => dom().geometry.appAt(x, y),
     toFrame: (id, at) => dom().geometry.toFrame(id, at),
     toPage: (id, at) => dom().geometry.toPage(id, at),
     post: (id, message: DndHostMessage) => deps.frame(id)?.postMessage(message, "*"),

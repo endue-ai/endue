@@ -1,6 +1,6 @@
 /**
  * What Eris knows past the windows on screen (ADR 0124), mounted on a desk: the log of the windows
- * closed recently, kept in the shell's storage and started once the desk has (the plugins, the
+ * closed recently, kept in the shell's storage and started once the desk has (the apps, the
  * profile and the saved session are in); the summary of what the person can do for every turn; and
  * their three agent commands. A saved layout that desk.shell.layouts puts back is no window closing.
  */
@@ -43,7 +43,7 @@ export function mountErisContext(ctx: ShellCtx): () => void {
   const layouts = layoutsAhead(ctx);
   const log = watchClosed(ctx, {
     ...(ctx.bridge?.storage ? { storage: ctx.bridge.storage } : {}),
-    ready: runtime.plugins?.ready ?? runtime.ready,
+    ready: runtime.apps?.ready ?? runtime.ready,
     restoring: layouts.restoring,
   });
   const unprovide = provide(ctx.store, {

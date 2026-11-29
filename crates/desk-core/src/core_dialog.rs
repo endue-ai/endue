@@ -5,7 +5,7 @@
 //! chosen file (a destination folder also gets `fs:write`); `dialog.save` grants read and write on
 //! the chosen path and optional write on its exact staging sibling. Manifests still cap grants.
 //! Asking needs no permission, since the person's choice is the consent; only the desk's page and
-//! installed plugins may ask (an agent, an MCP server, `cli` or the palette are refused, and
+//! installed apps may ask (an agent, an MCP server, `cli` or the palette are refused, and
 //! nothing is shown). A chosen path is granted only as the OS named it: valid UTF-8, no `\\`
 //! outside Windows (a legal name character there that a bridge path cannot hold), already in normal
 //! form (no `.`, `..`, empty segment or UNC prefix) and no `*` or `?`; under the home folder it is
@@ -31,7 +31,7 @@ pub enum DialogError {
     Failed(String),
 }
 
-/// Who asks, for the dialog's title: `Notes (endue.notes)` for a plugin, `endue` for the desk.
+/// Who asks, for the dialog's title: `Notes (endue.notes)` for an app, `endue` for the desk.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Asker {
     pub caller: String,
@@ -113,7 +113,7 @@ impl Core {
     }
 
     /// The shell's dialogs and who asks, for a caller that may ask the person through one: the desk's
-    /// page or an installed plugin.
+    /// page or an installed app.
     fn dialogs_for(
         &self,
         caller: &str,
@@ -123,7 +123,7 @@ impl Core {
         } else if agent_of(caller).is_some() || caller.contains(':') {
             None
         } else {
-            // A plugin's own name is its to choose, so its id always goes with it: no plugin's
+            // An app's own name is its to choose, so its id always goes with it: no app's
             // dialog reads as the desk's own.
             (self.registry().get(caller)).map(|info| {
                 match info.manifest.and_then(|m| m.name).filter(|n| n != caller) {
@@ -133,7 +133,7 @@ impl Core {
             })
         };
         let Some(name) = name else {
-            let message = "only a plugin or the desk can ask the person through a dialog";
+            let message = "only an app or the desk can ask the person through a dialog";
             return Err(error(ErrorCode::PermissionDenied, message.to_owned()));
         };
         let dialogs = self.dialogs.0.lock().unwrap_or_else(|e| e.into_inner());

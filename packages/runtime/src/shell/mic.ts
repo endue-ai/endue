@@ -1,5 +1,5 @@
 /**
- * The microphone on the rail (ADR 0245): while anything captures, whichever plugin started it, the
+ * The microphone on the rail (ADR 0245): while anything captures, whichever app started it, the
  * Listen button is on with a dot and names who listens, and pressing it stops every capture. With
  * nothing capturing it is Hey Eris's button, as it was. The captures come from the bridge
  * (`audio.capturing`); a host without them has no captures.

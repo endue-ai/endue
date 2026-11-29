@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 use crate::catalog::Catalog;
 use crate::desk::{Desk, Failure, NO_DESK};
 use crate::rpc::INVALID_PARAMS;
-use crate::tools::{CALL_BRIDGE, LIST_COMMANDS, LIST_PLUGINS, RUN_COMMAND, Selection, command_of};
+use crate::tools::{CALL_BRIDGE, LIST_APPS, LIST_COMMANDS, RUN_COMMAND, Selection, command_of};
 
 /// A JSON-RPC error: code and message.
 pub(crate) type RpcError = (i64, String);
@@ -25,23 +25,20 @@ pub(crate) fn call(
         _ => return Err(invalid("arguments must be an object")),
     };
     let outcome = match name {
-        LIST_PLUGINS => {
-            let plugin = text(&arguments, "plugin")?;
+        LIST_APPS => {
+            let app = text(&arguments, "app")?;
             Catalog::read(desk).and_then(|catalog| {
-                catalog
-                    .plugins_json(plugin.as_deref(), selection)
-                    .ok_or_else(|| {
-                        let id = plugin.unwrap_or_default();
-                        Failure::new("not_found", format!("no plugin {id} is installed"))
-                    })
+                catalog.apps_json(app.as_deref(), selection).ok_or_else(|| {
+                    let id = app.unwrap_or_default();
+                    Failure::new("not_found", format!("no app {id} is installed"))
+                })
             })
         }
         LIST_COMMANDS => {
-            let plugin = text(&arguments, "plugin")?;
+            let app = text(&arguments, "app")?;
             let query = text(&arguments, "query")?;
-            Catalog::read(desk).map(|catalog| {
-                catalog.commands_json(plugin.as_deref(), query.as_deref(), selection)
-            })
+            Catalog::read(desk)
+                .map(|catalog| catalog.commands_json(app.as_deref(), query.as_deref(), selection))
         }
         RUN_COMMAND => {
             let Some(command) = text(&arguments, "command")? else {
@@ -70,7 +67,7 @@ pub(crate) fn call(
     })
 }
 
-/// The command a tool of its own stands for: a picked plugin's command the desk has now.
+/// The command a tool of its own stands for: a picked app's command the desk has now.
 fn command_tool(desk: &Desk, selection: &Selection, tool: &str) -> Result<String, RpcError> {
     let unknown = || invalid(&format!("unknown tool {tool}"));
     let command = command_of(tool).ok_or_else(unknown)?;

@@ -1,5 +1,5 @@
 //! Helpers for the perm and events tests: a home folder, bridge calls as a caller, grants,
-//! prompters, an installed plugin, and the addressed deliveries a test has seen.
+//! prompters, an installed app, and the addressed deliveries a test has seen.
 #![allow(dead_code)]
 
 use std::fs;
@@ -66,8 +66,8 @@ pub fn manage() -> Value {
     json!({ "permission": "perm:manage" })
 }
 
-pub fn plugin_manage() -> Value {
-    json!({ "permission": "plugin:manage" })
+pub fn app_manage() -> Value {
+    json!({ "permission": "app:manage" })
 }
 
 /// fs.read of `~/Documents/hello.md` under `notes_read()`.
@@ -168,30 +168,30 @@ pub fn strings(items: &[&str]) -> Option<Vec<String>> {
     Some(items.iter().map(|s| s.to_string()).collect())
 }
 
-/// Install `example.hello` (a UI plugin, not built in) from a folder under `home`.
+/// Install `example.hello` (a UI app, not built in) from a folder under `home`.
 pub fn install_hello(core: &Core, home: &Path) {
     install_hello_declaring(core, home, json!([]));
 }
 
-/// Install `example.hello` declaring `permissions`: a plugin is asked for, granted and allowed only
+/// Install `example.hello` declaring `permissions`: an app is asked for, granted and allowed only
 /// what they cover (ADR 0260).
 pub fn install_hello_declaring(core: &Core, home: &Path, permissions: Value) {
-    let dir = home.join("plugins/hello");
+    let dir = home.join("apps/hello");
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>hello</p>").unwrap();
     let manifest = json!({ "id": "example.hello", "version": "0.1.0", "kind": "ui",
         "entry": "ui/index.html", "permissions": permissions });
-    fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
-    core.install_plugin(&dir, false);
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    core.install_app(&dir, false);
 }
 
-/// plugin.setEnabled as `desk`, which must hold plugin:manage.
-pub fn set_enabled(core: &Core, plugin: &str, enabled: bool) {
+/// app.setEnabled as `desk`, which must hold app:manage.
+pub fn set_enabled(core: &Core, app: &str, enabled: bool) {
     call(
         core,
         "desk",
-        "plugin.setEnabled",
-        json!({ "plugin": plugin, "enabled": enabled, "scope": plugin_manage() }),
+        "app.setEnabled",
+        json!({ "app": app, "enabled": enabled, "scope": app_manage() }),
     )
     .unwrap();
 }

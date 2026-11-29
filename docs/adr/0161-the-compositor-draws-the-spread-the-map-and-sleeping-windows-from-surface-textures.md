@@ -24,7 +24,7 @@ pixels (#54, epic #32 §5)?
 * Motion on an injected clock, so tests freeze it and see the same frame every run
 * Drawn in the compositor, not the page: the page is a system surface now (ADR 0160), and keeps only
   its system layer
-* One caller rule for every bridge call (ADR 0012): a plugin acts only as itself
+* One caller rule for every bridge call (ADR 0012): an app acts only as itself
 
 ## Considered Options
 
@@ -56,7 +56,7 @@ already the compositor's, every piece then has one owner, and the page draws non
   spread is a modal dialog whose combobox has the keyboard over a listbox of the titles.
 * **The canvas map** (the shell's `minimap.rs` and `draw_map.rs`). Its rules are desk-wm's
   (`map_shows`, `fill_in_sight`, `MapDrag`), its look `Chrome`'s, its place the stylesheet's. Each
-  window is drawn from thumbnails of its plugin panes: `desk_compositor::Thumbnails` halves a texture
+  window is drawn from thumbnails of its app panes: `desk_compositor::Thumbnails` halves a texture
   pass after pass to the size asked for (a box filter), drawn again at most ten times a second and only
   when its source changed. A press takes the view there, a drag moves it with the fit the press held,
   Escape puts it back, the wheel pans; its button folds it, and the page keeps that with the session
@@ -65,9 +65,9 @@ already the compositor's, every piece then has one owner, and the page draws non
   (ADR 0151); a sleeping window draws it greyed (`SurfaceNode::grey`) under a lighter veil
   (`Chrome::sleeping_card`) with Reload, which runs `desk.frames.reload`. That command now wakes a
   sleeping frame as well as a stopped one, and the page's placeholder offers the same button.
-* **Snapshots.** `ui.surface.snapshot { plugin, surface?, maxWidth?, maxHeight? }` answers the
+* **Snapshots.** `ui.surface.snapshot { app, surface?, maxWidth?, maxHeight? }` answers the
   surface's frame as a PNG with its size, its scale and whether it sleeps (`specs/bridge/v0/ui.schema.json`).
-  It needs `ui:surface`, whose description now says so, rather than a new permission: a plugin
+  It needs `ui:surface`, whose description now says so, rather than a new permission: an app
   snapshots only its own surfaces, as ADR 0012's caller rule gives it no other identity, and that is no
   more than it already draws. A caller without a manifest (the runtime `desk`, through which Eris sees,
   an agent, `cli`) snapshots any surface; the runtime and the CLI hold `ui:surface` from the start, and
@@ -85,7 +85,7 @@ already the compositor's, every piece then has one owner, and the page draws non
 * Good, because ADR 0116's spread is back with its key and button, and its motions are deterministic
   at any time a test chooses, headless or in the app.
 * Good, because Eris, agents and tests can see a window's content without a screen capture or the OS's
-  permission, and a plugin cannot see another's.
+  permission, and an app cannot see another's.
 * Bad, because opening the spread shows covered windows' surfaces, which paint for as long as it is
   open, and a scene in perspective has no depth buffer: cards are painted in the spread's order.
 * Bad, because the compositor has no blur: the scrim darkens the desk but does not blur it.
@@ -102,7 +102,7 @@ button back), ADR 0082 (the canvas map on the compositor), ADR 0134 and ADR 0151
 placeholder) and ADR 0012 (the caller rule, for snapshots). Code: `crates/desk-wm/src/spread/run.rs`,
 `crates/desk-wm/src/minimap.rs`, `crates/desk-compositor/src/{stage,thumbnails}.rs`,
 `crates/desk-compositor/src/chrome/{spread,map}.rs`, `crates/desk-compositor/src/a11y/spread.rs`,
-`crates/desk-core/src/core_snapshots.rs`, `apps/desk/shell/src/compositor_window/{spread,minimap,
+`crates/desk-core/src/core_snapshots.rs`, `desktop/desk/shell/src/compositor_window/{spread,minimap,
 snapshots,draw_spread,draw_map,draw_pane}.rs`, `packages/runtime/src/arrange/`,
 `packages/runtime/src/frames/{install,placeholder,commands}.ts`. Tests:
 `crates/desk-wm/tests/spread_run.rs`, `crates/desk-compositor/tests/{spread_snapshots,thumbnails}.rs`,

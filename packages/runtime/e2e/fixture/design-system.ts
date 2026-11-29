@@ -1,15 +1,15 @@
 // The real Notes page and default themes, on the browser core with no personal files.
-import type { PluginManifest } from "@endue-ai/bridge";
+import type { AppManifest } from "@endue-ai/bridge";
 import "../../src/desk.css";
-import notes from "../../../../plugins/notes/plugin.json";
-import theme from "../../../../plugins/theme/plugin.json";
+import notes from "../../../../apps/notes/app.json";
+import theme from "../../../../apps/theme/app.json";
 import { browserCore, memoryStore } from "../../src/bridge/core";
 import { createRuntime, ManualClock } from "../../src/index";
-import tiles from "../themes/test-theme/plugin.json";
+import tiles from "../themes/test-theme/app.json";
 
 const clock = new ManualClock();
 const core = browserCore({
-  manifests: [theme, notes, tiles] as PluginManifest[],
+  manifests: [theme, notes, tiles] as AppManifest[],
   store: memoryStore(),
   init: { settings: { "desk.theme.scheme": "dark", "desk.theme.motion": "full" } },
 });
@@ -18,6 +18,6 @@ const runtime = createRuntime({
   bridge: core.client,
   clock,
   platform: "other",
-  plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+  apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 window.__desk = { clock, runtime, stub: core.stub, commands: [] };

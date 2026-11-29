@@ -33,12 +33,12 @@ fn unsubscribe(core: &Core, caller: &str, id: &Value) -> Result<Value, BridgeErr
     )
 }
 
-/// A core with example.hello installed and `desk` holding plugin:manage and cmd:invoke `*`.
+/// A core with example.hello installed and `desk` holding app:manage and cmd:invoke `*`.
 fn desk(tag: &str) -> Core {
     let home = home(tag);
     let core = Core::new(roots(&home));
-    install_hello_declaring(&core, &home, json!([events_scope(&["plugin.changed"])]));
-    grant(&core, "desk", plugin_manage());
+    install_hello_declaring(&core, &home, json!([events_scope(&["app.changed"])]));
+    grant(&core, "desk", app_manage());
     grant(
         &core,
         "desk",
@@ -91,7 +91,7 @@ fn no_perm_or_events_method_answers_unsupported() {
         ),
         (
             "events.subscribe",
-            json!({ "names": ["plugin.changed"], "scope": events_scope(&["plugin.changed"]) }),
+            json!({ "names": ["app.changed"], "scope": events_scope(&["app.changed"]) }),
         ),
         ("events.unsubscribe", json!({ "subscriptionId": "s-1" })),
     ];
@@ -105,27 +105,27 @@ fn no_perm_or_events_method_answers_unsupported() {
 #[test]
 fn subscribing_needs_a_grant_that_covers_every_name() {
     let core = Core::new(roots(&home("events-scope")));
-    let denied = subscribe(&core, WATCHER, &["plugin.changed"]).unwrap_err();
+    let denied = subscribe(&core, WATCHER, &["app.changed"]).unwrap_err();
     assert_eq!(denied.code, ErrorCode::PermissionDenied);
     assert_eq!(
         serde_json::to_value(denied.permission).unwrap(),
-        events_scope(&["plugin.changed"])
+        events_scope(&["app.changed"])
     );
 
-    grant(&core, WATCHER, events_scope(&["plugin.changed"]));
+    grant(&core, WATCHER, events_scope(&["app.changed"]));
     let wider = call(
         &core,
         WATCHER,
         "events.subscribe",
-        json!({ "names": ["plugin.changed", "cmd.changed"],
-                "scope": events_scope(&["plugin.changed"]) }),
+        json!({ "names": ["app.changed", "cmd.changed"],
+                "scope": events_scope(&["app.changed"]) }),
     );
     assert_eq!(wider.unwrap_err().code, ErrorCode::PermissionDenied);
-    let both = subscribe(&core, WATCHER, &["plugin.changed", "cmd.changed"]);
+    let both = subscribe(&core, WATCHER, &["app.changed", "cmd.changed"]);
     assert_eq!(both.unwrap_err().code, ErrorCode::PermissionDenied);
     assert_eq!(core.subscription_count(), 0);
 
-    let subscribed = subscribe(&core, WATCHER, &["plugin.changed"]).unwrap();
+    let subscribed = subscribe(&core, WATCHER, &["app.changed"]).unwrap();
     assert!(
         subscribed["subscriptionId"]
             .as_str()
@@ -138,7 +138,7 @@ fn subscribing_needs_a_grant_that_covers_every_name() {
 #[test]
 fn a_subscriber_hears_events_about_other_callers_once_per_event() {
     let core = desk("events-once");
-    let names = ["plugin.changed", "perm.changed", "cmd.invoked"];
+    let names = ["app.changed", "perm.changed", "cmd.invoked"];
     grant(&core, WATCHER, events_scope(&names));
     let notes = grant(&core, NOTES, notes_read());
     let first = subscribe(&core, WATCHER, &names).unwrap();
@@ -156,10 +156,10 @@ fn a_subscriber_hears_events_about_other_callers_once_per_event() {
     assert_eq!(of("cmd.answered")[0].to, None);
 
     set_enabled(&core, HELLO, false);
-    let plugin = named(&deliveries, "plugin.changed");
-    assert_eq!(plugin.len(), 1);
-    assert_eq!(plugin[0].data()["change"], "disabled");
-    assert_eq!(plugin[0].to, strings(&["desk", WATCHER]));
+    let app = named(&deliveries, "app.changed");
+    assert_eq!(app.len(), 1);
+    assert_eq!(app[0].data()["change"], "disabled");
+    assert_eq!(app[0].to, strings(&["desk", WATCHER]));
 
     call(&core, NOTES, "perm.revoke", json!({ "grantId": notes })).unwrap();
     let perm = named(&deliveries, "perm.changed");
@@ -194,31 +194,28 @@ fn settings_changed_and_log_entry_are_accepted_but_carry_nothing_yet() {
 #[test]
 fn unsubscribe_ends_one_subscription_and_unknown_ids_are_not_found() {
     let core = desk("events-unsubscribe");
-    grant(&core, WATCHER, events_scope(&["plugin.changed"]));
-    let first = subscribe(&core, WATCHER, &["plugin.changed"]).unwrap()["subscriptionId"].clone();
-    let second = subscribe(&core, WATCHER, &["plugin.changed"]).unwrap()["subscriptionId"].clone();
+    grant(&core, WATCHER, events_scope(&["app.changed"]));
+    let first = subscribe(&core, WATCHER, &["app.changed"]).unwrap()["subscriptionId"].clone();
+    let second = subscribe(&core, WATCHER, &["app.changed"]).unwrap()["subscriptionId"].clone();
     let deliveries = core.events().subscribe_addressed();
 
     assert_eq!(unsubscribe(&core, WATCHER, &first).unwrap(), json!({}));
     set_enabled(&core, HELLO, false);
     assert_eq!(
-        named(&deliveries, "plugin.changed")[0].to,
+        named(&deliveries, "app.changed")[0].to,
         strings(&["desk", WATCHER]),
         "the other subscription still holds"
     );
     unsubscribe(&core, WATCHER, &second).unwrap();
     set_enabled(&core, HELLO, true);
-    assert_eq!(
-        named(&deliveries, "plugin.changed")[0].to,
-        strings(&["desk"])
-    );
+    assert_eq!(named(&deliveries, "app.changed")[0].to, strings(&["desk"]));
 
     for id in [&first, &second, &json!("s-404")] {
         let missing = unsubscribe(&core, WATCHER, id).unwrap_err();
         assert_eq!(missing.code, ErrorCode::NotFound);
     }
-    grant(&core, "example.other", events_scope(&["plugin.changed"]));
-    let theirs = subscribe(&core, "example.other", &["plugin.changed"]).unwrap();
+    grant(&core, "example.other", events_scope(&["app.changed"]));
+    let theirs = subscribe(&core, "example.other", &["app.changed"]).unwrap();
     let missing = unsubscribe(&core, WATCHER, &theirs["subscriptionId"]).unwrap_err();
     assert_eq!(missing.code, ErrorCode::NotFound);
     assert_eq!(core.subscription_count(), 1);
@@ -227,30 +224,24 @@ fn unsubscribe_ends_one_subscription_and_unknown_ids_are_not_found() {
 #[test]
 fn subscriptions_end_when_the_grant_is_revoked_or_the_caller_unloads() {
     let core = desk("events-end");
-    let held = grant(&core, WATCHER, events_scope(&["plugin.changed"]));
-    subscribe(&core, WATCHER, &["plugin.changed"]).unwrap();
+    let held = grant(&core, WATCHER, events_scope(&["app.changed"]));
+    subscribe(&core, WATCHER, &["app.changed"]).unwrap();
     assert_eq!(core.subscription_count(), 1);
     call(&core, WATCHER, "perm.revoke", json!({ "grantId": held })).unwrap();
     assert_eq!(core.subscription_count(), 0);
     let deliveries = core.events().subscribe_addressed();
     set_enabled(&core, HELLO, false);
-    assert_eq!(
-        named(&deliveries, "plugin.changed")[0].to,
-        strings(&["desk"])
-    );
+    assert_eq!(named(&deliveries, "app.changed")[0].to, strings(&["desk"]));
 
     set_enabled(&core, HELLO, true);
-    grant(&core, HELLO, events_scope(&["plugin.changed"]));
-    subscribe(&core, HELLO, &["plugin.changed"]).unwrap();
+    grant(&core, HELLO, events_scope(&["app.changed"]));
+    subscribe(&core, HELLO, &["app.changed"]).unwrap();
     assert_eq!(core.subscription_count(), 1);
     set_enabled(&core, HELLO, false);
     assert_eq!(core.subscription_count(), 0);
     let deliveries = core.events().subscribe_addressed();
     set_enabled(&core, HELLO, true);
-    assert_eq!(
-        named(&deliveries, "plugin.changed")[0].to,
-        strings(&["desk"])
-    );
+    assert_eq!(named(&deliveries, "app.changed")[0].to, strings(&["desk"]));
 }
 
 #[test]
@@ -259,9 +250,9 @@ fn subscribe_still_broadcasts_every_event() {
     grant(
         &core,
         WATCHER,
-        events_scope(&["plugin.changed", "cmd.invoked"]),
+        events_scope(&["app.changed", "cmd.invoked"]),
     );
-    subscribe(&core, WATCHER, &["plugin.changed", "cmd.invoked"]).unwrap();
+    subscribe(&core, WATCHER, &["app.changed", "cmd.invoked"]).unwrap();
     let plain = core.events().subscribe();
     let addressed = core.events().subscribe_addressed();
 
@@ -287,7 +278,7 @@ fn subscribe_still_broadcasts_every_event() {
         "cmd.changed",
         "cmd.invoked",
         "cmd.answered",
-        "plugin.changed",
+        "app.changed",
     ] {
         assert!(names.iter().any(|n| n == name), "{name} in {names:?}");
     }

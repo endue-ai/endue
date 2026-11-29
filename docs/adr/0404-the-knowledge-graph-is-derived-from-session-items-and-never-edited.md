@@ -8,7 +8,7 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-With agent sessions in the index (ADR 0403), the plugin `endue.knowledge` turns them into a knowledge
+With agent sessions in the index (ADR 0403), the app `endue.knowledge` turns them into a knowledge
 base: a graph of sessions and the things they touched, details for each, notes, and tools agents can
 ask. Linked as they come, a month of sessions knots into one component in which nearly every session
 neighbours dozens of others: they all share their repository and `main`. What is the graph, how are
@@ -24,13 +24,13 @@ links weighed so it can be read, and where do notes live?
 
 ## Considered Options
 
-* A graph computed in the plugin from the items, weighed by relation and rarity, notes regenerated
+* A graph computed in the app from the items, weighed by relation and rarity, notes regenerated
 * A graph stored as its own items (entities and edges), updated incrementally
 * A graph whose notes people edit, merged with each regeneration
 
 ## Decision Outcome
 
-Chosen option: "computed in the plugin", because the whole graph builds from the session items in
+Chosen option: "computed in the app", because the whole graph builds from the session items in
 milliseconds and anything stored would only repeat them. Sessions and things form a bipartite graph. A
 link weighs by its relation (opened 1.0, edited 0.8, branch 0.7, cites 0.6, read 0.2) and a mention by
 where it was found (prompt 0.9, answer or command 0.5); a thing weighs by its rarity, log((N + 1) / df).

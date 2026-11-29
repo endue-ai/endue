@@ -1,4 +1,4 @@
-import type { PluginManifest, ProfileContribution } from "@endue-ai/bridge";
+import type { AppManifest, ProfileContribution } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { browserCore, memoryStore } from "../bridge/core";
 import { checkProfileFile, readDeskYaml } from "../desk-yaml";
@@ -7,7 +7,7 @@ import type { NoticeInput } from "../notify";
 import type { DeskContext } from "./context";
 import { installProfiles, PROFILES_KEY } from "./profiles";
 
-const MANAGE = { permission: "plugin:manage" } as const;
+const MANAGE = { permission: "app:manage" } as const;
 const DND = "desk.notify.dnd";
 const dir = "~/.desk/profiles";
 
@@ -16,7 +16,7 @@ const CONTRIBUTED: ProfileContribution[] = [
   { id: "focus", name: "Focus", settings: { [DND]: true } },
 ];
 
-const policy: PluginManifest = {
+const policy: AppManifest = {
   id: "desk.profiles",
   version: "0.1.0",
   kind: "policy",
@@ -25,7 +25,7 @@ const policy: PluginManifest = {
     settings: { [DND]: { kind: "boolean", default: false, description: "Do not disturb." } },
   },
 };
-const notes: PluginManifest = {
+const notes: AppManifest = {
   id: "example.notes",
   version: "0.1.0",
   kind: "ui",
@@ -49,7 +49,7 @@ async function desk({ files = {}, store = {}, profile = "default" }: Start = {})
   });
   const bridge = core.client;
   const hub = new PolicyHub(bridge);
-  hub.apply((await bridge.call("plugin.list", { scope: MANAGE })).plugins);
+  hub.apply((await bridge.call("app.list", { scope: MANAGE })).apps);
   await hub.readInit(bridge);
   const notices: NoticeInput[] = [];
   const profiles = installProfiles({ hub, bridge } as unknown as DeskContext, (notice) =>
@@ -74,7 +74,7 @@ describe("desk.profiles keeps the person's profiles as YAML files in the desk fo
     await d.hub.commands.run("desk.profiles.save", { id: "writing", name: "Writing" });
     expect(parsed(d.file("writing"))).toEqual({
       name: "Writing",
-      plugins: { enabled: ["desk.profiles", "example.notes"], disabled: [] },
+      apps: { enabled: ["desk.profiles", "example.notes"], disabled: [] },
       settings: { [DND]: true },
     });
     expect(d.store[PROFILES_KEY]).toBeUndefined();

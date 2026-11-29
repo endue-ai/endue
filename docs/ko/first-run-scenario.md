@@ -2,7 +2,7 @@
 
 2026-10-27 · Team endue
 
-> 첫 실행(onboarding) 플러그인의 요구사항 원문입니다. 장면 1–10 은 `plugins/onboarding` 이 구현합니다. 장면 1–4 의 움직이는 참고본은 `docs/reference/eris-opening-prototype.html` (브라우저에서 바로 열림), Eris 자산은 `brand/eris/` 에 있습니다.
+> 첫 실행(onboarding) 앱의 요구사항 원문입니다. 장면 1–10 은 `apps/onboarding` 이 구현합니다. 장면 1–4 의 움직이는 참고본은 `docs/reference/eris-opening-prototype.html` (브라우저에서 바로 열림), Eris 자산은 `brand/eris/` 에 있습니다.
 
 ## 개요
 
@@ -218,7 +218,7 @@ endue 가 만든 에이전트들이 왼쪽 플로팅 바에 하나씩 꽂히며 
 | 비슷한 화면을 두 번째로 만들 때 | 마켓플레이스 카드 한 장이 가장자리에 | People who work like you built one of these. Want to see? | 비슷하게 일하는 사람들이 만든 게 있어요. 볼래요? |
 | 성격이 다른 일을 시작할 때 | 왼쪽 위 모드 옆에 + | This feels like a different kind of work. Want a mode for it? | 다른 성격의 일 같아요. 이 일을 위한 모드를 만들까요? |
 | 에이전트 둘 이상을 한 일에 쓸 때 | 왼쪽 바에 첫 스페이스 네모가 생김 | I gave them a space to work together. | 함께 일할 공간을 만들어 뒀어요. |
-| 사용자가 Claude·Codex 를 말할 때 | 플러그인 연결 카드 | I can plug that in. One moment. | 연결할 수 있어요. 잠깐만요. |
+| 사용자가 Claude·Codex 를 말할 때 | 앱 연결 카드 | I can plug that in. One moment. | 연결할 수 있어요. 잠깐만요. |
 | Why Eris? 라고 물을 때 | (없음) | I'm named after the dwarf planet that got Pluto reclassified. I take that personally. | 명왕성을 강등시킨 왜행성에서 이름을 따왔어요. 좀 자랑스러워요. |
 
 - Claude·Codex 는 기본 탑재하지 않고 Eris 가 먼저 권하지도 않습니다. 사용자가 이름을 말했을 때만 연결합니다.

@@ -1,12 +1,12 @@
 /**
- * Surfaces as windows: ⌘N opens a new one with a launcher, a plugin's window takes further
- * windows of that plugin as tabs (ADR 0270), and a tab closes or takes another view. Each is an edit the window manager makes (crates/desk-wm, #83),
+ * Surfaces as windows: ⌘N opens a new one with a launcher, an app's window takes further
+ * windows of that app as tabs (ADR 0270), and a tab closes or takes another view. Each is an edit the window manager makes (crates/desk-wm, #83),
  * as are maximizing, snapping and moving or resizing by a step (`window-commands.ts`, ADR 0153).
- * What stays the runtime's: the plugin surface in use takes the keys once the desk that made it is
- * in, and closing a window unmounts the plugins it showed for the session (ADR 0040), once the
+ * What stays the runtime's: the app surface in use takes the keys once the desk that made it is
+ * in, and closing a window unmounts the apps it showed for the session (ADR 0040), once the
  * person said what becomes of their unsaved changes (desk.buffers).
  */
-import { windowPlugins } from "../surface/placed";
+import { windowApps } from "../surface/placed";
 import { shownTab, tabKind, tabsOf } from "../surface/tree";
 import { resolveView } from "../surface/views";
 import type { Edit, Published } from "../wm/types";
@@ -14,17 +14,17 @@ import { takeDesk } from "../wm/view";
 import { type Ctx, edit, settled, windowsOf } from "./actions";
 
 /**
- * The runtime's surfaces follow the tab in use: a plugin's takes the keys, a view of the shell's
- * own takes them from the plugins. Only after a focus the person or a command asked for.
+ * The runtime's surfaces follow the tab in use: an app's takes the keys, a view of the shell's
+ * own takes them from the apps. Only after a focus the person or a command asked for.
  */
 function follow(ctx: Ctx): void {
   const s = ctx.store.get();
   if (s.focused === null) return;
-  const plugin = s.wm.focusedPlugin;
+  const app = s.wm.focusedApp;
   // Following asks for nothing (ADR 0230): the window manager has this tab in use already, and
   // asking for its window again could take the window in use back from a later press.
-  if (plugin) {
-    if (ctx.runtime.shortcuts.focused !== plugin) ctx.runtime.followSurface(plugin);
+  if (app) {
+    if (ctx.runtime.shortcuts.focused !== app) ctx.runtime.followSurface(app);
   } else if (ctx.runtime.shortcuts.focused) {
     ctx.runtime.followSurface(null);
   }
@@ -52,9 +52,9 @@ export function takeAndFollow(ctx: Ctx, published: Published): void {
     takeDesk(ctx.store, published);
     const s = ctx.store.get();
     const same =
-      s.focused === was.focused && s.tab === was.tab && s.wm.focusedPlugin === was.wm.focusedPlugin;
+      s.focused === was.focused && s.tab === was.tab && s.wm.focusedApp === was.wm.focusedApp;
     if (same || s.focused === null || movesOf(ctx).going > 0) return;
-    ctx.runtime?.followSurface(s.wm.focusedPlugin, true);
+    ctx.runtime?.followSurface(s.wm.focusedApp, true);
   } finally {
     taking.delete(ctx.store);
   }
@@ -77,8 +77,8 @@ function movesOf(ctx: Ctx): { asked: number; going: number } {
  * (ADR 0153), so a desk that answers an earlier move names a focus already given away; following
  * it took the focus back, which asked again, and two moves on their way never settled (issue 160).
  * It follows on the desk the batches asked for after it leave: a press that focuses a window and
- * puts it in the drawer with the same click follows no window that is gone, since focusing a
- * plugin's surface shows its window (issue 159, finding 12).
+ * puts it in the drawer with the same click follows no window that is gone, since focusing an
+ * app's surface shows its window (issue 159, finding 12).
  */
 async function focusing(ctx: Ctx, ...edits: Edit[]): Promise<unknown[]> {
   const m = movesOf(ctx);
@@ -95,17 +95,17 @@ async function focusing(ctx: Ctx, ...edits: Edit[]): Promise<unknown[]> {
   }
 }
 
-/** The plugins a close answered: they unmount for the session (ADR 0040). */
+/** The apps a close answered: they unmount for the session (ADR 0040). */
 function unmount(ctx: Ctx, answer: unknown): void {
   if (!Array.isArray(answer)) return;
-  for (const plugin of answer) {
-    if (typeof plugin === "string") ctx.runtime.plugins?.unmount(plugin);
+  for (const app of answer) {
+    if (typeof app === "string") ctx.runtime.apps?.unmount(app);
   }
 }
 
-/** Reveal a plugin's tab, wherever it is (another desktop, the drawer), else in a new window. */
-export function showPlugin(ctx: Ctx, id: string): Promise<unknown[]> {
-  return focusing(ctx, { op: "show-plugin", id });
+/** Reveal an app's tab, wherever it is (another desktop, the drawer), else in a new window. */
+export function showApp(ctx: Ctx, id: string): Promise<unknown[]> {
+  return focusing(ctx, { op: "show-app", id });
 }
 
 /**
@@ -143,7 +143,7 @@ export async function newWindow(ctx: Ctx): Promise<string> {
   return typeof id === "string" ? id : "";
 }
 
-/** The plugin whose windows window `id` takes as tabs; none for a window of the shell's own view. */
+/** The app whose windows window `id` takes as tabs; none for a window of the shell's own view. */
 export function tabKindOf(ctx: Pick<Ctx, "store">, id: string): string | undefined {
   const s = ctx.store.get();
   const p = windowsOf(s).find((w) => w.id === id);
@@ -151,24 +151,24 @@ export function tabKindOf(ctx: Pick<Ctx, "store">, id: string): string | undefin
 }
 
 /**
- * A new tab in a window (the focused one unless named): another window of the plugin it shows
+ * A new tab in a window (the focused one unless named): another window of the app it shows
  * (ADR 0212), the only kind of tab a window takes (ADR 0270). The window manager is told of the
- * tab before the plugin's window opens, so that one never has a window of its own. Answers the
+ * tab before the app's window opens, so that one never has a window of its own. Answers the
  * tab's id; nothing for a window that takes no tab.
  */
 export async function newTab(ctx: Ctx, surface?: string): Promise<string | undefined> {
   const window = surface ?? focusedWindow(ctx);
-  const plugin = window === undefined ? undefined : tabKindOf(ctx, window);
-  const another = ctx.runtime.plugins?.another;
-  if (window === undefined || plugin === undefined || !another) return undefined;
+  const app = window === undefined ? undefined : tabKindOf(ctx, window);
+  const another = ctx.runtime.apps?.another;
+  if (window === undefined || app === undefined || !another) return undefined;
   let asked: Promise<unknown[]> | undefined;
-  const key = another(plugin, (opening) => {
-    asked = focusing(ctx, { op: "add-tab", window, view: `plugin:${opening}` });
+  const key = another(app, (opening) => {
+    asked = focusing(ctx, { op: "add-tab", window, view: `app:${opening}` });
   });
   const [tab] = (await asked) ?? [];
   if (typeof tab === "string") return tab;
-  // The window did not take it: no window of the plugin stays open for a tab that is not there.
-  ctx.runtime.plugins?.unmount(key);
+  // The window did not take it: no window of the app stays open for a tab that is not there.
+  ctx.runtime.apps?.unmount(key);
   return undefined;
 }
 
@@ -177,24 +177,24 @@ export function stepTab(ctx: Ctx, step: number): Promise<unknown[]> {
   return focusing(ctx, { op: "step-tab", step });
 }
 
-/** Whether window `id` may close: its plugins' buffers with unsaved changes asked about first. */
+/** Whether window `id` may close: its apps' buffers with unsaved changes asked about first. */
 function mayClose(ctx: Ctx, id: string): Promise<boolean> {
-  const plugins = windowPlugins(ctx.store.get(), id);
-  return ctx.runtime.buffers.mayGo("close", { plugins });
+  const apps = windowApps(ctx.store.get(), id);
+  return ctx.runtime.buffers.mayGo("close", { apps });
 }
 
 /**
- * Close a window: the plugins it shows unmount for the session (ADR 0040). Unsaved changes in them
+ * Close a window: the apps it shows unmount for the session (ADR 0040). Unsaved changes in them
  * are asked about first, as `Mod+W` asks; the window stays when the person keeps one.
  */
 export async function closeWindow(ctx: Ctx, id: string): Promise<void> {
   if (!(await mayClose(ctx, id))) return;
-  const [plugins] = await edit(ctx, { op: "close-window", id });
-  unmount(ctx, plugins);
+  const [apps] = await edit(ctx, { op: "close-window", id });
+  unmount(ctx, apps);
 }
 
 /**
- * Close a tab (the one the focused window shows unless named): the plugin's window it showed
+ * Close a tab (the one the focused window shows unless named): the app's window it showed
  * unmounts, once the person said what becomes of its unsaved changes. A window's last tab closes
  * the window.
  */
@@ -206,19 +206,17 @@ export async function closeTab(ctx: Ctx, surface?: string, tab?: string): Promis
     const closing = tabs.find((t) => t.id === (tab ?? shownTab(window).id));
     if (!closing) return;
     const view = resolveView(s, window, closing.view);
-    const plugins = view.startsWith("plugin:") ? [view.slice("plugin:".length)] : [];
+    const apps = view.startsWith("app:") ? [view.slice("app:".length)] : [];
     const may =
-      tabs.length === 1
-        ? mayClose(ctx, window.id)
-        : ctx.runtime.buffers.mayGo("close", { plugins });
+      tabs.length === 1 ? mayClose(ctx, window.id) : ctx.runtime.buffers.mayGo("close", { apps });
     if (!(await may)) return;
   }
-  const [plugins] = await focusing(ctx, {
+  const [apps] = await focusing(ctx, {
     op: "close-tab",
     ...(surface ? { window: surface } : {}),
     ...(tab ? { tab } : {}),
   });
-  unmount(ctx, plugins);
+  unmount(ctx, apps);
 }
 
 export function showInTab(

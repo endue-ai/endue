@@ -1,5 +1,5 @@
 //! `desk doctor` (ADR 0061, #288): what the desk's files say, without a running desk. It lists the
-//! plugins the runtime quarantined (`desk`'s store key `plugins.quarantined` in store.json), every
+//! apps the runtime quarantined (`desk`'s store key `apps.quarantined` in store.json), every
 //! `.broken` state file in the data folder and in `~/.desk/views`, then every file of the desk
 //! folder and the data folder with who writes it, its size and whether it reads as its spec says
 //! (`desk_core::desk_files`), and how many crash reports `crashes/` holds with the newest one's time
@@ -143,7 +143,7 @@ fn folder(named: Option<PathBuf>, json: bool) -> Option<PathBuf> {
     None
 }
 
-/// The entries of `plugins.quarantined` in the data folder's store.json; none when it cannot be read.
+/// The entries of `apps.quarantined` in the data folder's store.json; none when it cannot be read.
 fn quarantined(data: &Path) -> Vec<Value> {
     std::fs::read(data.join("store.json"))
         .ok()

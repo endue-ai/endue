@@ -36,7 +36,7 @@ Chosen option: "split by authorship", because it gives the person a folder they 
 under git, and leaves the desk's own memory where the OS expects application data.
 
 * `~/.desk` (the desk folder): `init.yaml`, `profiles/<id>.yaml` (`desk.profiles.save`), `keys.yaml`
-  (`desk.keys`), `views/<id>.yaml`, and `plugins.lock` (the plugin set, written by the core). Each has a
+  (`desk.keys`), `views/<id>.yaml`, and `apps.lock` (the app set, written by the core). Each has a
   schema in `specs/init/v0` (views in `specs/view/v0`); each is read at start and again when it changes
   on disk; one that does not parse or check is ignored with a notice naming its line and never
   overwritten. Files Desk writes carry a comment header and put each value on its own line.
@@ -54,11 +54,11 @@ under git, and leaves the desk's own memory where the OS expects application dat
   folder (plus the data folder only when asked).
 * Good, because a hand edit applies without a restart and a broken file never costs the person their text.
 * Bad, because the runtime now needs fs:read on `~/.desk/**` and fs:write on `profiles/**` and
-  `keys.yaml` (granted by the app, not to plugins), and the runtime ships a YAML parser.
+  `keys.yaml` (granted by the app, not to apps), and the runtime ships a YAML parser.
 * Bad, because two places to look: a person who wants everything must export with the data folder.
 
 ## More Information
 
-Issue #286 (profiles and keys.yaml), #287 (plugins.lock), #288 (export, import, doctor). Requirements
+Issue #286 (profiles and keys.yaml), #287 (apps.lock), #288 (export, import, doctor). Requirements
 CORE-17 and SY-05 in `docs/ko/desk-requirements.md`. `docs/ko/desk-structure.md` §결정 should gain a
 row for the desk folder beside "사람의 설정"; `docs/architecture.md`'s summary is unchanged.

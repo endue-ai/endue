@@ -9,24 +9,24 @@ decision-makers: Team endue
 ## Context and Problem Statement
 
 The web runtime (compositor, surfaces, input, layout, theme) could be delivered inside the app or
-downloaded and updated separately like plugins. Which one?
+downloaded and updated separately like apps. Which one?
 
 ## Decision Drivers
 
 * The runtime and the bridge types must always match the Rust core they talk to
 * One thing to sign, test and roll back per release
-* Plugins still update independently and instantly
+* Apps still update independently and instantly
 
 ## Considered Options
 
-* Bundle the runtime with the app; update only plugins separately
+* Bundle the runtime with the app; update only apps separately
 * Deliver the runtime separately from a CDN
 
 ## Decision Outcome
 
 Chosen option: "bundle the runtime with the app", because a runtime that drifts from the core it was
 built against breaks the bridge contract, and a single signed artifact is easier to test and roll back.
-Plugins remain the unit of instant change.
+Apps remain the unit of instant change.
 
 ### Consequences
 

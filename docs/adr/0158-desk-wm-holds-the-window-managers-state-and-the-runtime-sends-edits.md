@@ -23,7 +23,7 @@ result, and what runs the window manager on a desk without the compositor?
 ## Decision Drivers
 
 * One window manager, `desk-wm`, for the state as for the gestures; the runtime keeps policies,
-  commands, the plugin host, settings, profiles and the session record
+  commands, the app host, settings, profiles and the session record
 * The runtime's callers never work a window out themselves, and never read a change before it is in
 * Session and profile records keep their JSON
 * The runtime's tests and fixture pages run the window manager the app runs
@@ -46,11 +46,11 @@ no compositor", because it deletes the second window manager instead of moving i
   profiles), the session layer of `desk.shell.layouts` (`moved`, `revert`) and the session record
   (`restore`). The window manager applies a numbered batch in order and publishes the desk whole once
   (`Published`: the `Desk`, the `View` the runtime reads, each edit's answer: a new window's id, the
-  plugins a close leaves to unmount, whether a move or an undo did anything, what an arrangement
+  apps a close leaves to unmount, whether a move or an undo did anything, what an arrangement
   replaced).
 * **The runtime's mirror.** The store keeps the last desk published (`wm/view.ts`'s `takeDesk`) and
   nothing else writes its window fields. Reads come from the `View` (every desktop's windows, layouts
-  and on-screen rects, the windows of the desktop in front with their stacking levels, the plugin in
+  and on-screen rects, the windows of the desktop in front with their stacking levels, the app in
   use, what `desk.shell.layouts` keeps, the window ids). Actions are edits returning their answers
   once the desk they made is in; an action that needs a result awaits it, and one that would read
   after writing asks for one compound edit instead (`focus` then `close-pane` is `close-pane` naming
@@ -103,8 +103,8 @@ Issue #83 (child 6 of #53, epic #32 §5), its second half. Amends ADR 0151 (the 
 mirror), ADR 0153 (what is published), ADR 0156 (what the runtime still kept) and ADR 0134 (the
 runtime's own budget). Code: `crates/desk-wm/src/{edits,undo,view}.rs`,
 `crates/desk-wm/src/desk/session.rs`, `crates/desk-wm/src/interact/{edit,publish,wm}.rs`,
-`crates/desk-wm-wasm`, `apps/desk/shell/src/compositor_window/{wm,commands,hosted,report}.rs`,
-`apps/desk/src/{compositor-wm,compositor-desk,desk}.ts`, `packages/runtime/src/wm/**`,
+`crates/desk-wm-wasm`, `desktop/desk/shell/src/compositor_window/{wm,commands,hosted,report}.rs`,
+`desktop/desk/src/{compositor-wm,compositor-desk,desk}.ts`, `packages/runtime/src/wm/**`,
 `packages/runtime/src/shell/{actions,windows,link,Desk,desk-view}.ts`,
 `packages/runtime/src/desktops/actions.ts`, `packages/runtime/src/arrange/{commands,strip}.ts`,
 `packages/runtime/src/frames/{policy,install}.ts`, `packages/runtime/e2e/fixture/{wm,wm-host}.ts`.

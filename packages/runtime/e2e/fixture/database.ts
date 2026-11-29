@@ -1,6 +1,6 @@
-// Test page: endue.database (plugins/database) over the desk.* policies on the browser stub, with a
-// saved SQLite connection and proc.spawn answered by the plugin's scripted sqlite3 over a fixture
-// database (plugins/database/tests/fixtures.ts: people, orders, and staff with a team), a saved
+// Test page: endue.database (apps/database) over the desk.* policies on the browser stub, with a
+// saved SQLite connection and proc.spawn answered by the app's scripted sqlite3 over a fixture
+// database (apps/database/tests/fixtures.ts: people, orders, and staff with a team), a saved
 // PostgreSQL connection whose scripted server (db.*, the stub's sessions) has one table of typed
 // columns (items, fixtures-pg.ts), one whose server answers the maintenance form
 // (maintenance-fixture.ts), the activity view (activity-fixture.ts), EXPLAIN with fixture plans
@@ -22,61 +22,53 @@
 // databases (databases-fixture.ts, PG-13) and answers a join of orders and people with its columns'
 // origins (edit-joins-fixture.ts, PG-45), and copies its items in and out through standard input
 // and output into ~/Downloads (copy-fixture.ts, PG-23). Never shipped.
-import {
-  type BridgeEvent,
-  type PluginManifest,
-  StubError,
-  type StubHandlers,
-} from "@endue-ai/bridge";
-import databaseManifest from "../../../../plugins/database/plugin.json";
+import { type AppManifest, type BridgeEvent, StubError, type StubHandlers } from "@endue-ai/bridge";
+import databaseManifest from "../../../../apps/database/app.json";
 import {
   ACTIVITY_CONNECTION,
   activityServer,
-} from "../../../../plugins/database/tests/activity-fixture";
-import { assistAnswer } from "../../../../plugins/database/tests/assist-fixture";
-import { backupHandlers } from "../../../../plugins/database/tests/backup-fixture";
-import type { Script } from "../../../../plugins/database/tests/clients";
-import { stockScript } from "../../../../plugins/database/tests/compare-fixture";
-import { schemaCompareServer } from "../../../../plugins/database/tests/compare-schema-fixture";
+} from "../../../../apps/database/tests/activity-fixture";
+import { assistAnswer } from "../../../../apps/database/tests/assist-fixture";
+import { backupHandlers } from "../../../../apps/database/tests/backup-fixture";
+import type { Script } from "../../../../apps/database/tests/clients";
+import { stockScript } from "../../../../apps/database/tests/compare-fixture";
+import { schemaCompareServer } from "../../../../apps/database/tests/compare-schema-fixture";
 import {
   COPY_IN_FILE,
   COPY_IN_TEXT,
   copyScript,
-} from "../../../../plugins/database/tests/copy-fixture";
-import { withDatabases } from "../../../../plugins/database/tests/databases-fixture";
-import {
-  DIAGRAM_CONNECTION,
-  diagramServer,
-} from "../../../../plugins/database/tests/diagram-fixture";
-import { editJoinsScript } from "../../../../plugins/database/tests/edit-joins-fixture";
-import { exportAllScript } from "../../../../plugins/database/tests/export-all-fixture";
+} from "../../../../apps/database/tests/copy-fixture";
+import { withDatabases } from "../../../../apps/database/tests/databases-fixture";
+import { DIAGRAM_CONNECTION, diagramServer } from "../../../../apps/database/tests/diagram-fixture";
+import { editJoinsScript } from "../../../../apps/database/tests/edit-joins-fixture";
+import { exportAllScript } from "../../../../apps/database/tests/export-all-fixture";
 import {
   FIXTURE_CONNECTION,
   FIXTURE_PG_CONNECTION,
   fixtureScript,
   procHandlers,
-} from "../../../../plugins/database/tests/fixtures";
-import { geoServer } from "../../../../plugins/database/tests/geo-fixture";
-import { maintenanceServer } from "../../../../plugins/database/tests/maintenance-fixture";
-import { objectsServer } from "../../../../plugins/database/tests/objects-fixture";
+} from "../../../../apps/database/tests/fixtures";
+import { geoServer } from "../../../../apps/database/tests/geo-fixture";
+import { maintenanceServer } from "../../../../apps/database/tests/maintenance-fixture";
+import { objectsServer } from "../../../../apps/database/tests/objects-fixture";
 import {
   OVERVIEW_CONNECTION,
   overviewServer,
-} from "../../../../plugins/database/tests/overview-fixture";
-import { paramsHandlers } from "../../../../plugins/database/tests/params-fixture";
-import { privilegesServer } from "../../../../plugins/database/tests/privileges-fixture";
-import { renameServer } from "../../../../plugins/database/tests/refactor-fixture";
-import { routineServer } from "../../../../plugins/database/tests/routine-fixture";
-import { SEARCH_CONNECTION, searchServer } from "../../../../plugins/database/tests/search-fixture";
-import { showServer } from "../../../../plugins/database/tests/session-options-fixture";
-import { sourceServer } from "../../../../plugins/database/tests/source-search-fixture";
-import { tableDesignServer } from "../../../../plugins/database/tests/table-design-fixture";
-import { transferServer } from "../../../../plugins/database/tests/transfer-fixture";
+} from "../../../../apps/database/tests/overview-fixture";
+import { paramsHandlers } from "../../../../apps/database/tests/params-fixture";
+import { privilegesServer } from "../../../../apps/database/tests/privileges-fixture";
+import { renameServer } from "../../../../apps/database/tests/refactor-fixture";
+import { routineServer } from "../../../../apps/database/tests/routine-fixture";
+import { SEARCH_CONNECTION, searchServer } from "../../../../apps/database/tests/search-fixture";
+import { showServer } from "../../../../apps/database/tests/session-options-fixture";
+import { sourceServer } from "../../../../apps/database/tests/source-search-fixture";
+import { tableDesignServer } from "../../../../apps/database/tests/table-design-fixture";
+import { transferServer } from "../../../../apps/database/tests/transfer-fixture";
 import "../../src/desk.css";
 import { browserCore, memoryStore } from "../../src/bridge/core";
 import { createRuntime, ManualClock } from "../../src/index";
 
-const manifests = import.meta.glob<PluginManifest>("../../../../plugins/*/plugin.json", {
+const manifests = import.meta.glob<AppManifest>("../../../../apps/*/app.json", {
   eager: true,
   import: "default",
 });
@@ -163,7 +155,7 @@ const backupSave = backup["dialog.save"] as NonNullable<StubHandlers["dialog.sav
 const backupOpen = backup["dialog.open"] as NonNullable<StubHandlers["dialog.open"]>;
 const clock = new ManualClock();
 const core = browserCore({
-  manifests: [...policies, databaseManifest as PluginManifest],
+  manifests: [...policies, databaseManifest as AppManifest],
   store: memoryStore({
     connections: [
       FIXTURE_CONNECTION,
@@ -249,7 +241,7 @@ const runtime = createRuntime({
   bridge: core.client,
   clock,
   platform: "other",
-  plugins: { url: (id, path, revision) => `/plugins/${id}/${path}?v=${revision}` },
+  apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 
 window.__desk = { clock, runtime, stub: core.stub, commands: [] };

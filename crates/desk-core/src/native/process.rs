@@ -1,7 +1,7 @@
-//! A native plugin's process (Unix): started with two stream sockets it inherits, the surface
+//! A native app's process (Unix): started with two stream sockets it inherits, the surface
 //! connection and the bridge connection, named in its environment; watched until it ends. The desk
 //! keeps the other ends: the shell speaks `specs/surface` on the first, the core serves the bridge on
-//! the second as the plugin (`bridge.rs`). Stopping closes both, which asks the process to exit, and
+//! the second as the app (`bridge.rs`). Stopping closes both, which asks the process to exit, and
 //! kills it once its grace has passed.
 #![allow(unsafe_code)]
 
@@ -38,7 +38,7 @@ impl Watched {
     }
 }
 
-/// A running native plugin. Dropping it stops it.
+/// A running native app. Dropping it stops it.
 pub struct NativeProcess {
     watched: Arc<Watched>,
     pid: u32,
@@ -51,7 +51,7 @@ pub struct NativeProcess {
 
 impl NativeProcess {
     /// Start `launch` with `extra` in its environment (the shell's Mach service on macOS). The
-    /// bridge connection is served as the plugin from now on; `ended` hears once how it ended.
+    /// bridge connection is served as the app from now on; `ended` hears once how it ended.
     pub fn start(
         core: &Arc<Core>,
         launch: &NativeLaunch,
@@ -66,7 +66,7 @@ impl NativeProcess {
             .args(&launch.args)
             .current_dir(&launch.dir)
             .stdin(Stdio::null())
-            .env(env::PLUGIN_ID, &launch.plugin)
+            .env(env::APP_ID, &launch.app)
             .env(env::SURFACE_FD, fds[0].to_string())
             .env(env::BRIDGE_FD, fds[1].to_string())
             .envs(extra.iter().map(|(k, v)| (k, v)));
@@ -88,7 +88,7 @@ impl NativeProcess {
         drop((surface_child, bridge_child));
         let pid = child.id();
         let closers = vec![surface.try_clone()?, bridge.try_clone()?];
-        super::bridge::serve(Arc::clone(core), launch.plugin.clone(), bridge)?;
+        super::bridge::serve(Arc::clone(core), launch.app.clone(), bridge)?;
         let watched = Arc::new(Watched {
             child: Mutex::new(child),
             asked: AtomicBool::new(false),

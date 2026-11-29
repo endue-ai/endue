@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use desk_bridge::{BridgeError, ErrorCode};
 use desk_core::Core;
 use serde_json::{Value, json};
-use support::{call, grant, home, plugin_manage, roots};
+use support::{app_manage, call, grant, home, roots};
 
 const RUNTIME: &str = "desk";
 const RAW: &str = "https://raw.githubusercontent.com/endue-ai/endue/main/";
@@ -49,10 +49,10 @@ fn desk(name: &str, pages: Arc<Mutex<BTreeMap<String, Vec<u8>>>>) -> Core {
     };
     let core = core.with_theme_fetch(Box::new(fetch));
     grant(&core, RUNTIME, json!({ "permission": "theme:manage" }));
-    grant(&core, RUNTIME, plugin_manage());
+    grant(&core, RUNTIME, app_manage());
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    for policy in ["plugins/theme", "plugins/design"] {
-        let installed = core.install_plugin(&repo.join(policy), true);
+    for policy in ["apps/theme", "apps/design"] {
+        let installed = core.install_app(&repo.join(policy), true);
         assert!(installed.error.is_none(), "{policy}: {:?}", installed.error);
     }
     core
@@ -87,9 +87,9 @@ fn every_theme_and_design_system_in_the_default_markets_lists_and_installs() {
         let folder = FOLDERS[usize::from(listed["theme"]["kind"] == "design-system")];
         assert_eq!(listed["market"], json!(format!("{RAW}{folder}/index.json")));
         assert_eq!(listed["state"], "available");
-        let plugin = install(&core, listed).unwrap_or_else(|e| panic!("{id}: {}", e.message));
+        let app = install(&core, listed).unwrap_or_else(|e| panic!("{id}: {}", e.message));
         let kind = listed["theme"]["kind"].as_str().unwrap_or("theme");
-        assert_eq!(plugin["plugin"]["manifest"]["kind"], kind, "{id}");
+        assert_eq!(app["app"]["manifest"]["kind"], kind, "{id}");
     }
     for listed in theme(&core, "market.list", json!({})).unwrap()["themes"]
         .as_array()
@@ -154,7 +154,7 @@ fn a_saved_desk_market_installs_from_the_renamed_repository() {
         .find(|r| r["market"] == old)
         .unwrap();
     let installed = install(&core, listed).unwrap();
-    assert_eq!(installed["plugin"]["manifest"]["id"], listed["theme"]["id"]);
+    assert_eq!(installed["app"]["manifest"]["id"], listed["theme"]["id"]);
     let saved = call(
         &core,
         RUNTIME,
