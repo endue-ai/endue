@@ -1,5 +1,5 @@
 // desk:init, the desk's first message to a plugin's page once it says hello (the SDK's HostMessage).
-import type { PluginInfo } from "@endue-ai/bridge";
+import type { Language, PluginInfo } from "@endue-ai/bridge";
 import { pluginOf } from "./instances";
 import type { SharedMessages } from "./plugins-shared";
 
@@ -13,9 +13,12 @@ export function initMessage(
   restored: unknown,
   shared: ReadonlyMap<string, unknown>,
   mounted: ReadonlyMap<string, PluginInfo>,
+  currentLanguage?: Language,
 ): Record<string, unknown> {
-  const language = (shared.get("desk:language") as { language?: unknown } | undefined)?.language;
   const messages = mounted.get(pluginOf(id))?.manifest?.messages;
+  // A catalog may open before any language change has been broadcast.
+  const broadcast = (shared.get("desk:language") as { language?: unknown } | undefined)?.language;
+  const language = broadcast ?? (messages ? currentLanguage : undefined);
   return {
     type: "desk:init",
     pluginId: pluginOf(id),
@@ -34,6 +37,10 @@ export function greeting(
   restored: unknown,
   shared: SharedMessages,
   mounted: ReadonlyMap<string, PluginInfo>,
+  currentLanguage?: Language,
 ): unknown[] {
-  return [initMessage(id, state, restored, shared.all, mounted), ...shared.for(id)];
+  return [
+    initMessage(id, state, restored, shared.all, mounted, currentLanguage),
+    ...shared.for(id),
+  ];
 }

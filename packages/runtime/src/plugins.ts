@@ -365,7 +365,8 @@ export class PluginHost {
         // A new page: what the one it replaced was asked and did not answer, it never will.
         this.#asks.cancel(id, `${id} reloaded before it answered`, "left");
         const { restored, waited } = this.#sleepers.woke(id);
-        const init = greeting(id, this.#state.get(id), restored, this.#shared, this.#mounted);
+        const lang = this.#deps.language?.();
+        const init = greeting(id, this.#state.get(id), restored, this.#shared, this.#mounted, lang);
         for (const sent of [...init, ...waited]) this.#post(id, sent);
         this.#greetings.hello(id, this.#deps.frame(id));
         break;

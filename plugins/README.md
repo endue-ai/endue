@@ -11,6 +11,7 @@ there were two formats, the API would have holes.
 | `terminal/` | The person's shell in a PTY the core runs: several as tabs and desk buffers (`endue.terminal`, ADR 0037) |
 | `onboarding/` | First-run scenario |
 | `explorer/` | The folders the person allows as a tree (`endue.explorer`); files open through `desk.files` |
+| `astronomy/` | Interactive solar system, satellite catalog, world calendars, time scales and the 24 solar terms (`endue.astronomy`) |
 | `calendar/` | iCalendar (RFC 5545) files in month, week, day and agenda views (`endue.calendar`), with reminders and commands for agents |
 | `launcher/` | Launcher (`endue.launcher`, ADR 0217): a grid of every plugin that opens on the desk, over the whole app, the ones opened lately first, filtered as you type; shown by the account bar's first button, `Mod+Alt+L` or the palette. The desk has no dock |
 | `mail/` | The person's mail from the index as threads in mailboxes, invitations read and answered (iTIP, iMIP), changes through the connector's commands (`endue.mail`) |
@@ -95,10 +96,12 @@ Decoders that several plugins need live once, in a library plugin (kind `library
 nothing itself, is never turned off, and its modules run in the importing plugin's frame under that
 plugin's grants. Plugins import it as `@endue-ai/formats/<folder>/<file>.js` through an import map entry
 `"@endue-ai/formats/": "/endue.formats/lib/"`; workers, which import maps do not reach, import it by URL.
+`endue.owners` (ADR 0412) is a library too; it parses what the system's own programs answer.
 
 | Plugin | Role |
 | --- | --- |
 | `formats/` (`endue.formats`) | Shared readers over a ranged `Source`, answering one `Archive` shape: `codecs` (deflate glue, bzip2, LZMA/xz, Zstandard, LZ4, LZW), `sevenzip`, `rar` (RAR 4 and 5, ADR 0051), `djvu` (pages, text, outline), `disk` (VHD, VHDX, VMDK, QCOW2, MBR, GPT, FAT, exFAT, ext, NTFS), `apple` (UDIF, HFS+, APFS, LZFSE), `packs` (SquashFS, AppImage, WIM); imported by `endue.archives` and `endue.reader` |
+| `owners/` (`endue.owners`) | Who owns each process on macOS and Linux: readers for the process table, folders, TCP listeners and git's work trees, command lines with their secrets masked, and one join that names the owner (run, agent, terminal, container, app, shell, system) and whether anything still holds the process; for Ports, Traffic and the Fleet board |
 
 The built-in themes: plugins of kind `theme` (ADR 0056, ADR 0057), values and the font and image files
 they name, no code. Installing one does not apply it: `desk.theme.active` names the one in force, set

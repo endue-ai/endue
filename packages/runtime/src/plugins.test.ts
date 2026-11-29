@@ -8,6 +8,7 @@ import {
   stubCommands,
 } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
+import type { PluginHostDeps } from "./plugin-host-deps";
 import { PluginHost } from "./plugins";
 
 /** A ready, enabled UI plugin with one centre surface and the permissions given. */
@@ -40,6 +41,7 @@ async function mount(
   plugins: PluginInfo[],
   handlers: StubHandlers = {},
   mayMount?: (info: PluginInfo) => boolean,
+  more: Partial<PluginHostDeps> = {},
 ) {
   const commands = stubCommands((event) => stub.emit(event));
   const stub = browserStub({
@@ -71,6 +73,7 @@ async function mount(
       close() {},
       reload() {},
       frame: (id) => frames.get(id)?.window ?? null,
+      ...more,
     },
     { url: () => "about:blank" },
   );
@@ -239,6 +242,68 @@ describe("agent autoload", () => {
     );
     expect(enabled).not.toHaveBeenCalled();
     expect(opened.has(id)).toBe(false);
+  });
+});
+
+describe("read-only commands (ADR 0412)", () => {
+  const READER = "b.reader";
+
+  /** Invoke one of a closed or sleeping provider's commands as `caller`, and answer it there. */
+  async function invoked(provider: "closed" | "asleep", caller: string, command = "read") {
+    const base = plugin(READER);
+    const { autoload: _, ...manifest } = dormant(READER).manifest as PluginManifest;
+    const palette = plugin("my.palette");
+    palette.manifest.provides = ["role:palette"];
+    const shown: string[] = [];
+    const { bridge, host, say, opened, posted } = await mount(
+      [{ ...base, manifest }, plugin("a.caller"), palette],
+      {},
+      undefined,
+      {
+        show: (key, visible) => visible && shown.push(key),
+        startAsleep: async () => new Set(provider === "asleep" ? [READER] : []),
+      },
+    );
+    if (provider === "closed") {
+      host.unmount(READER);
+      opened.delete(READER);
+    }
+    expect(opened.has(READER)).toBe(false);
+    const id = `${READER}.${command}`;
+    const scope = { permission: "cmd:invoke" as const, ids: [id] };
+    const { invocationId } = await bridge.call("cmd.invoke", { id, scope }, { caller });
+    await vi.waitFor(() => expect(opened.has(READER)).toBe(true));
+    say(READER, { type: "desk:hello" });
+    const data = expect.objectContaining({ invocationId, id, caller });
+    const event = { event: "cmd.invoked", data };
+    await vi.waitFor(() =>
+      expect(posted(READER)).toContainEqual(expect.objectContaining({ event })),
+    );
+    const answered = vi.fn();
+    bridge.onEvent((one) => one.event === "cmd.answered" && answered(one.data));
+    const answer = { invocationId, result: { rows: 3 } };
+    say(READER, { type: "desk:calls", calls: [{ id: 1, method: "cmd.answer", params: answer }] });
+    const done = expect.objectContaining({ ...answer, caller, ok: true });
+    await vi.waitFor(() => expect(answered).toHaveBeenCalledWith(done));
+    if (caller === "a.caller")
+      expect(posted(caller)).toContainEqual({
+        type: "desk:event",
+        event: { event: "cmd.answered", data: done },
+      });
+    return { hidden: opened.get(READER), shown: shown.includes(READER) };
+  }
+
+  it("a read-only command a plugin invokes wakes its provider without showing its window", async () => {
+    for (const provider of ["closed", "asleep"] as const) {
+      const hidden = { hidden: true, shown: false };
+      for (const caller of ["a.caller", "agent:eris"])
+        expect(await invoked(provider, caller), `${provider} ${caller}`).toEqual(hidden);
+      // The person's own calls, and a command that is not read-only, show the window as before.
+      const open = { hidden: false, shown: provider === "closed" };
+      for (const caller of ["desk", "my.palette"])
+        expect(await invoked(provider, caller), `${provider} ${caller}`).toEqual(open);
+      expect(await invoked(provider, "a.caller", "edit"), `${provider} edit`).toEqual(open);
+    }
   });
 });
 

@@ -3,8 +3,9 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
-    // The library plugin endue.formats as plugins import it: the desk serves plugins/formats/lib/ at
-    // /endue.formats/lib/, and each consumer's page maps @endue-ai/formats/ there (#181).
+    // The library plugins as plugins import them: the desk serves plugins/formats/lib/ at
+    // /endue.formats/lib/, and each consumer's page maps @endue-ai/formats/ there (#181);
+    // endue.owners the same way (#848).
     alias: [
       {
         find: "@endue-ai/plugin-sdk/testing/theme",
@@ -19,6 +20,10 @@ export default defineConfig({
       {
         find: /^@endue-ai\/formats\//,
         replacement: fileURLToPath(new URL("./plugins/formats/lib/", import.meta.url)),
+      },
+      {
+        find: /^@endue-ai\/owners\//,
+        replacement: fileURLToPath(new URL("./plugins/owners/lib/", import.meta.url)),
       },
     ],
   },

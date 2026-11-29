@@ -78,6 +78,9 @@ const { client, stub, folder } = browserCore({
             m.kind !== "view" &&
             m.kind !== "pack",
         ),
+        ...Object.values(manifests).filter(
+          (m) => params.has("astronomy") && m.id === "endue.astronomy",
+        ),
         echo,
         counter,
         lazy,

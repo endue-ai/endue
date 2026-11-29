@@ -332,6 +332,11 @@
               "running": {
                 "type": "boolean"
               },
+              "pid": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The OS process id of its program, while it runs"
+              },
               "exit": {
                 "type": "string"
               },

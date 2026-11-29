@@ -39,7 +39,8 @@ export interface LocalCommandOptions {
 
 const cut = (text: string) => (text.length > TOOL_TEXT ? `${text.slice(0, TOOL_TEXT)}…` : text);
 
-/** A run as a tool answers it: short, with what Eris needs to go on. */
+/** A run as a command answers it: short, with what Eris needs to go on, and its program's process
+ * id while it runs, so a plugin can tell which processes are the run's (ADR 0412). */
 function runAnswer(run: LocalAgentRun) {
   return {
     runId: run.runId,
@@ -48,6 +49,7 @@ function runAnswer(run: LocalAgentRun) {
     text: cut(run.text),
     tools: run.tools,
     ...(run.sessionId ? { sessionId: run.sessionId } : {}),
+    ...(run.state === "running" && run.pid ? { pid: run.pid } : {}),
     ...(run.error ? { error: run.error } : {}),
   };
 }

@@ -25,6 +25,7 @@ export function blankSession(
     programs,
     program: null,
     procId: null,
+    pid: null,
     buffer: null,
     ...FALLBACK_SIZE,
     exit: null,
@@ -46,8 +47,9 @@ export function snapshotOf(
   /** @type {Array<{ id: string, layout: import("./layout.js").Layout, focused: string }>} */ tabs = [],
 ) {
   const saved = [...sessions].map(
-    ({ id, title, program, procId, buffer, exit, ended, cwd, named, chunks, working }) => ({
+    ({ id, title, program, procId, pid, buffer, exit, ended, cwd, named, chunks, working }) => ({
       ...{ id, title, program, procId, buffer, exit, ended, cwd, named },
+      ...(procId !== null && pid ? { pid } : {}),
       tail: chunks,
       ...(working ? { working: true } : {}),
     }),
@@ -56,11 +58,13 @@ export function snapshotOf(
   return /** @type {Snapshot} */ ({ next, shown, sessions: saved, tabs: kept });
 }
 
-/** A session from what a reload kept; one kept by an older version has no folder, name or banner. */
+/** A session from what a reload kept; one kept by an older version has no folder, name, banner or
+ * process id. */
 export function restoredSession(/** @type {Saved} */ kept, /** @type {Program[]} */ programs) {
   const { tail, ...rest } = kept;
   /** @type {Session} */
   const session = {
+    pid: null,
     ended: null,
     cwd: null,
     named: false,

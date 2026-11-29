@@ -154,6 +154,19 @@ describe("desk.agents.* as Eris's tools", () => {
     expect(runs.runs[0]).toMatchObject({ runId: answer.runId, state: "done" });
   });
 
+  it("desk.agents.runs answers a running run's process id, and none once it ended", async () => {
+    const { local, run } = setup();
+    const done = await local.ask({ agent: "claude", prompt: "Quick", access: "read-only" });
+    const running = { ...done, runId: "run-2", state: "running" as const, pid: 48213 };
+    const ended = { ...done, runId: "run-1", state: "done" as const };
+    const listed = vi.spyOn(local, "runs").mockResolvedValue([running, ended]);
+    const { runs } = (await run("desk.agents.runs", {})) as { runs: Record<string, unknown>[] };
+    expect(listed).toHaveBeenCalledWith(undefined);
+    expect(runs.map((one) => one.runId)).toEqual(["run-2", "run-1"]);
+    expect(runs[0]).toMatchObject({ agent: "claude", state: "running", pid: 48213 });
+    expect(runs[1]).not.toHaveProperty("pid");
+  });
+
   it("imports an agent's archive into the desk", async () => {
     const { run } = setup();
     expect(await run("desk.agents.import", { agent: "codex", from: "archive" })).toEqual({

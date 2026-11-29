@@ -4,6 +4,9 @@ date: 2026-11-26
 decision-makers: Team endue
 ---
 
+Status: amended by ADR 0412: a read-only command that another plugin invokes opens or wakes its frame
+in the background too, unless that plugin is the palette.
+
 # Autoload plugins declare their agent tools before they run
 
 ## Context and Problem Statement

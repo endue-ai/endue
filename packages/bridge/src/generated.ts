@@ -2715,7 +2715,7 @@ export interface LocalAgentMessage {
 /** running until the program ends: done when it answered, failed when it could not, stopped when agents.stop ended it. */
 export type LocalAgentRunState = "running" | "done" | "failed" | "stopped";
 
-/** One run of agents.ask: who asked (caller), what, where, in which session, with what access, and how it stands. text is the answer so far (the final answer once done), cut at 8000 characters; tools counts the tools the agent used. The core keeps the last 50 runs while it runs. */
+/** One run of agents.ask: who asked (caller), what, where, in which session, with what access, and how it stands. text is the answer so far (the final answer once done), cut at 8000 characters; tools counts the tools the agent used. pid is there while the run is running: the OS process id of its program. A run that ended, or was stopped, has none. The core keeps the last 50 runs while it runs. */
 export interface LocalAgentRun {
   runId: LocalAgentRunId;
   agent: LocalAgentId;
@@ -2730,6 +2730,8 @@ export interface LocalAgentRun {
   text: string;
   tools: number;
   error?: string;
+  /** The OS process id of the run's program, while the run is running. */
+  pid?: number;
 }
 
 /** A run's id, given by the core. */

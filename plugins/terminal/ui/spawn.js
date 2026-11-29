@@ -17,7 +17,7 @@ export const scopeOf = (/** @type {string} */ command) =>
  * @param {{ call(method: string, params: unknown): Promise<any> }} bridge
  * @param {Program} program
  * @param {{ env: Record<string, string>, cols: number, rows: number, invocationId?: string }} options
- * @returns {Promise<{ procId: string }>}
+ * @returns {Promise<import("@endue-ai/bridge").ProcSpawnResult>}
  */
 export async function spawnProgram(bridge, program, { env, cols, rows, invocationId }) {
   const scope = scopeOf(program.command);

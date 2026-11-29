@@ -121,7 +121,7 @@
       "enum": ["running", "done", "failed", "stopped"]
     },
     "LocalAgentRun": {
-      "description": "One run of agents.ask: who asked (caller), what, where, in which session, with what access, and how it stands. text is the answer so far (the final answer once done), cut at 8000 characters; tools counts the tools the agent used. The core keeps the last 50 runs while it runs.",
+      "description": "One run of agents.ask: who asked (caller), what, where, in which session, with what access, and how it stands. text is the answer so far (the final answer once done), cut at 8000 characters; tools counts the tools the agent used. pid is there while the run is running: the OS process id of its program. A run that ended, or was stopped, has none. The core keeps the last 50 runs while it runs.",
       "type": "object",
       "properties": {
         "runId": { "$ref": "#/$defs/LocalAgentRunId" },
@@ -136,7 +136,12 @@
         "endedAt": { "type": "string", "format": "date-time" },
         "text": { "type": "string", "maxLength": 8000 },
         "tools": { "type": "integer", "minimum": 0 },
-        "error": { "type": "string", "maxLength": 2000 }
+        "error": { "type": "string", "maxLength": 2000 },
+        "pid": {
+          "description": "The OS process id of the run's program, while the run is running.",
+          "type": "integer",
+          "minimum": 1
+        }
       },
       "required": [
         "runId",
