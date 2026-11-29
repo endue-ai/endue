@@ -5,17 +5,19 @@
 //! another thread waits for the GPU (#897). The surface is on a `CAMetalLayer` of the test's own,
 //! in no window, so the test needs a Metal device and no window server.
 
-use std::ffi::c_void;
-use std::sync::mpsc;
+use std::ffi::{CStr, c_void};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
 use desk_compositor::headless::Target;
 use desk_compositor::{Compositor, Scene, faults};
-use objc2::rc::Retained;
+use objc2::rc::{Retained, autoreleasepool};
 use objc2::runtime::AnyObject;
-use objc2::{class, msg_send};
+use objc2::{AnyThread, DefinedClass, class, define_class, msg_send};
+use objc2_quartz_core::CAMetalLayer;
 
-use super::{Adapter, Gpu, PAUSED, instance};
+use super::{Adapter, Gpu, PAUSED, instance, shown};
 
 /// A layer in no window.
 #[allow(unsafe_code)]
@@ -157,6 +159,75 @@ fn a_window_presents_again_on_the_device_made_after_one_is_lost() {
         gpu.queue.present(frame);
     }
     assert_eq!((gpu.health.faults(), gpu.health.lost()), (0, None));
+}
+
+define_class!(
+    // SAFETY: `CAMetalLayer` asks nothing of a subclass, and dropping the variables calls nothing.
+    /// A layer with variables of its own, as the one wgpu puts in a window has.
+    #[unsafe(super(CAMetalLayer))]
+    #[name = "EndueDeskTestsOwnLayer"]
+    #[ivars = Arc<AtomicBool>]
+    struct OwnLayer;
+);
+
+impl Drop for OwnLayer {
+    fn drop(&mut self) {
+        self.ivars().store(true, Ordering::Relaxed);
+    }
+}
+
+/// The frame trace's: Metal is asked when each image is shown (`shown.rs`), whatever class the
+/// window's layer is of.
+#[test]
+#[allow(unsafe_code)]
+fn a_layer_that_is_asked_when_its_images_are_shown_hands_them_out_as_before() {
+    asked(&layer(), c"EndueDeskShownCAMetalLayer", 4);
+    let own = |frames| {
+        let gone = Arc::new(AtomicBool::new(false));
+        let made = OwnLayer::alloc().set_ivars(gone.clone());
+        // SAFETY: `init` is `CAMetalLayer`'s own.
+        let made: Retained<OwnLayer> = unsafe { msg_send![super(made), init] };
+        // SAFETY: every layer is an object.
+        let object = unsafe { Retained::cast_unchecked::<AnyObject>(made.clone()) };
+        asked(&object, c"EndueDeskShownEndueDeskTestsOwnLayer", frames);
+        assert!(Arc::ptr_eq(made.ivars(), &gone), "its variables stay");
+        gone
+    };
+    let gone = autoreleasepool(|_| {
+        let gone = own(4);
+        // A thread with no run loop commits no change of a layer, and keeps the layer for it.
+        // SAFETY: `+[CATransaction flush]` takes nothing and answers nothing.
+        let () = unsafe { msg_send![class!(CATransaction), flush] };
+        gone
+    });
+    assert!(gone.load(Ordering::Relaxed), "its own end runs");
+}
+
+/// `layer`, asked when its images are shown, is of the class `name`; asked again, it is as it was,
+/// and it hands out `frames` images each time.
+fn asked(layer: &Retained<AnyObject>, name: &CStr, frames: u64) {
+    let (test, size, before) = ("a_layer_that_is_asked", (320, 200), layer.class());
+    let Some(mut gpu) = on(test, &instance(), layer, size) else {
+        return;
+    };
+    let mut compositor = Compositor::new(&gpu.device, &gpu.queue, gpu.format);
+    let mut chain = gpu.swapchain.take().expect("a layer's swapchain");
+    assert_eq!(layer.class(), before, "no trace runs");
+    for turn in 0..2 {
+        shown::follow(&chain.surface);
+        let class = layer.class();
+        assert_eq!(class.name(), name, "turn {turn}");
+        assert_eq!(class.superclass(), Some(before));
+        for n in 0..frames {
+            shown::next(n);
+            let frame = chain.frame().expect("an image");
+            assert_eq!((frame.texture.width(), frame.texture.height()), size);
+            let view = frame.texture.create_view(&Default::default());
+            compose(&gpu, &mut compositor, &view, size);
+            gpu.queue.present(frame);
+        }
+    }
+    assert_eq!(gpu.health.faults(), 0);
 }
 
 /// Have the GPU copy for a while (a tenth of a second on an M4 Max), in parts, so that what else it
