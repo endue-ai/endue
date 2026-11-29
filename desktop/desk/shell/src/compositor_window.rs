@@ -41,6 +41,7 @@ mod handed;
 pub mod harness;
 pub mod hosted;
 pub mod input;
+mod layers;
 mod link;
 mod minimap;
 mod motion;
@@ -79,7 +80,7 @@ use winit::window::Window;
 use crate::host::Desk;
 use crate::native_host::NativeHost;
 use crate::web_host::view::{SharedView, View};
-use crate::web_host::{WebHost, frames, relay::Relay, top};
+use crate::web_host::{WebHost, frames, relay::Relay, repaint, top};
 use composed::Shared;
 use hosted::{Hosted, Outcome, look, motion, owner};
 use report::DeskReport;
@@ -291,6 +292,10 @@ impl CompositorWindow {
             if !occluded {
                 host.was_resized();
             }
+        }
+        // As any page shown again, on a device made meanwhile too (`recover.rs`).
+        if let Some(browser) = self.browser.as_ref().filter(|_| !occluded) {
+            repaint::whole(browser, &self.page);
         }
         let outcome = self.hosted.occluded(occluded, Instant::now());
         self.carry(outcome);

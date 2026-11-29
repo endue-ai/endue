@@ -5,9 +5,11 @@
 //! - `after-copy` (an engine's paint callback, whose texture is valid only until it returns): the
 //!   damage is copied into a texture of the surface's own, kept across frames, and the GPU copy is
 //!   waited for before `attach` returns, so the producer may reuse its texture at once. A first frame,
-//!   or one of a new size or format, is copied whole. [`Frames::submit`] takes a frame without the
-//!   wait, which [`Submitted::wait`] makes without the compositor: the GPU makes the copy before it
-//!   draws anything submitted later, so a frame composed in between has it (ADR 0416).
+//!   one of a new size or format, or one that does not follow the last one taken by its number is
+//!   copied whole: the damage is what changed since the frame before. [`Frames::submit`] takes a
+//!   frame without the wait, which [`Submitted::wait`] makes without the compositor: the GPU makes
+//!   the copy before it draws anything submitted later, so a frame composed in between has it
+//!   (ADR 0416).
 //! - `when-replaced` (zero-copy): the attached texture itself is sampled until a later frame replaces
 //!   it, and the replaced frame is released then.
 //!
@@ -16,7 +18,8 @@
 //! generation; or the host imported it already on this device with the engine's own importer.
 //!
 //! A frame the GPU refuses is refused whole (ADR 0415): what it made is checked before any of it
-//! takes the place of what the surface's nodes sample, so they go on sampling that.
+//! takes the place of what the surface's nodes sample, so they go on sampling that. The next frame
+//! taken does not follow the last one taken, nor does it after a frame its host could not hand over.
 
 use std::collections::HashMap;
 use std::fmt;
@@ -89,6 +92,8 @@ impl std::error::Error for AttachError {}
 #[derive(Default)]
 struct Held {
     own: Option<wgpu::Texture>,
+    /// The number of the last frame taken.
+    last: Option<u64>,
     /// Imported textures by the producer's texture id and generation.
     imports: HashMap<(u64, u64), wgpu::Texture>,
     /// The `when-replaced` frame on screen, released when the next one comes.
@@ -200,10 +205,16 @@ impl Frames {
             matches(&source, size, format)?;
             let own = (copies.then_some(held.own.as_ref()).flatten())
                 .filter(|own| (own.width(), own.height()) == size && own.format() == format);
+            let follows = held.last.is_some_and(|last| attach.frame == last + 1);
             let (shown, copied_px, copy) = match (copies, own) {
                 (false, _) => (source, 0, None),
                 (true, Some(own)) => {
-                    let (px, copy) = copy(compositor, &source, own, &clamp(&attach.damage, size));
+                    let damage = if follows {
+                        clamp(&attach.damage, size)
+                    } else {
+                        vec![whole(size)]
+                    };
+                    let (px, copy) = copy(compositor, &source, own, &damage);
                     (own.clone(), px, copy)
                 }
                 (true, None) => {
@@ -235,6 +246,7 @@ impl Frames {
             held.own = None;
             released.extend(held.sampled.replace(attach.frame));
         }
+        held.last = Some(attach.frame);
         held.size = Some(size);
         match taken.drawable {
             Some(drawable) => compositor.register(id, drawable),

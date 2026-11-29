@@ -345,7 +345,12 @@ pub(super) fn present(
     mut timed: Timed,
     n: u64,
 ) -> (bool, bool) {
-    chain.fit(scene.viewport());
+    if !chain.fit(scene.viewport()) {
+        // Other threads went on submitting. With the compositor held they do not: only then, since
+        // they wait here for the GPU to be done with all it was given.
+        let _composed = shared.lock();
+        chain.fit(scene.viewport());
+    }
     let started = Instant::now();
     shown::next(n);
     let frame = chain.frame();

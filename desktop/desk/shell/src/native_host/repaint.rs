@@ -2,7 +2,8 @@
 //! it holds no picture of theirs. Their processes have devices of their own and go on as they are:
 //! each is told its surfaces' sizes again (`resize`), and its next frame is its picture. The
 //! protocol has no message that asks for a frame alone, so an app that draws only for a size it did
-//! not have shows its next picture when it next changes.
+//! not have shows its next picture when it next changes. One out of sight attaches nothing whatever
+//! it is told, and paints as it shows (`show` asks it to), where the same holds.
 
 use desk_surface::generated::CompositorMessage;
 use serde_json::json;

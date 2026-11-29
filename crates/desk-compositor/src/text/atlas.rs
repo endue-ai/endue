@@ -6,6 +6,7 @@
 use cosmic_text::{CacheKey, SwashContent, SwashImage};
 use etagere::{AllocId, BucketedAtlasAllocator, size2};
 use std::collections::HashMap;
+use std::io::Write;
 
 use crate::faults;
 
@@ -246,8 +247,16 @@ impl Atlas {
                         *page = grown;
                         self.generation += 1;
                     }
-                    // It is not asked for again: this is how far the page goes.
-                    Err(_) => page.max_side = page.side(),
+                    Err(fault) => {
+                        // It is not asked for again, nor told: this is how far the page goes.
+                        page.max_side = page.side();
+                        let side = page.max_side;
+                        // No `eprintln!`: it panics where the log is closed.
+                        let _ = writeln!(
+                            std::io::stderr(),
+                            "endue: the glyphs stay in a page of {side} a side: {fault}"
+                        );
+                    }
                 }
             } else if !evicted {
                 self.evict(kind, frame);

@@ -18,7 +18,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use desk_compositor::faults::{Fault, Health};
+use desk_compositor::faults::{self, Fault, Health};
 use wgpu::{CompositeAlphaMode, TextureFormat};
 use winit::window::Window;
 
@@ -50,6 +50,9 @@ pub struct Swapchain {
     paused: bool,
     /// Why it handed out no image, the last it was asked.
     refused: Refused,
+    /// Why the surface is not as `config` says, when it was refused that. It is asked for no image
+    /// until it is: wgpu would say that one is of the size refused, whatever size it is of.
+    stale: Option<Fault>,
 }
 
 /// Which adapters a device may be made on.
@@ -81,8 +84,14 @@ pub fn headless() -> bool {
     std::env::var_os("DESK_COMPOSITOR_HEADLESS").is_some()
 }
 /// How long a window that handed out no image in time presents nothing before it asks again: an
-/// ask that comes late holds the event loop up to a second.
+/// ask that comes late holds the render thread. Metal is told never to give up on one (wgpu-hal
+/// 30.0.1), so nothing says for how long, and what waits for that thread to end waits with it: a
+/// desk that quits, and one whose device is made again (`recover.rs`).
 pub const PAUSED: Duration = Duration::from_secs(10);
+/// How often in a row a surface is asked to be as its window is. Each ask waits for the GPU to be
+/// done, and is refused if another thread submits meanwhile, as pages that paint do. Beside two
+/// such threads three were enough, but not where the GPU never rests (ADR 0415).
+const ASKS: u32 = 3;
 
 fn backends() -> wgpu::Backends {
     if cfg!(target_os = "macos") {
@@ -207,16 +216,20 @@ impl Gpu {
                     view_formats: vec![],
                     color_space: wgpu::SurfaceColorSpace::Auto,
                 };
-                surface.configure(&device, &config);
-                shown::watch(&surface);
-                let swapchain = Swapchain {
+                let mut swapchain = Swapchain {
                     device: device.clone(),
                     surface,
                     config,
                     withheld: None,
                     paused: false,
                     refused: Refused::default(),
+                    stale: None,
                 };
+                if !swapchain.configure() {
+                    let why = swapchain.stale.map(|fault| fault.to_string());
+                    return Err(why.unwrap_or_default());
+                }
+                shown::watch(&swapchain.surface);
                 (Some(swapchain), format)
             }
             None => {
@@ -238,18 +251,24 @@ impl Gpu {
 }
 
 impl Swapchain {
-    /// Follow the window's new size.
-    pub fn resize(&mut self, width: u32, height: u32) {
-        self.config.width = width.max(1);
-        self.config.height = height.max(1);
-        self.surface.configure(&self.device, &self.config);
+    /// Follow `size`, a scene's viewport, if the surface is of another; whether it is of it. One
+    /// that is not hands out no image, and is asked again at the next call.
+    pub fn fit(&mut self, size: (u32, u32)) -> bool {
+        let size = (size.0.max(1), size.1.max(1));
+        if self.stale.is_none() && (self.config.width, self.config.height) == size {
+            return true;
+        }
+        (self.config.width, self.config.height) = size;
+        self.configure()
     }
 
-    /// Follow `size`, a scene's viewport, if the swapchain is of another.
-    pub fn fit(&mut self, size: (u32, u32)) {
-        if (self.config.width, self.config.height) != (size.0.max(1), size.1.max(1)) {
-            self.resize(size.0, size.1);
-        }
+    /// Have the surface be as `config` says; whether it is.
+    fn configure(&mut self) -> bool {
+        let ask = || self.surface.configure(&self.device, &self.config);
+        (0..ASKS).any(|_| {
+            self.stale = faults::scoped(&self.device, ask).err();
+            self.stale.is_none()
+        })
     }
 
     /// The next swapchain image, when the window can present one. Asked for, it presents again.
@@ -257,6 +276,14 @@ impl Swapchain {
         use wgpu::CurrentSurfaceTexture as Answer;
         self.withheld = None;
         self.paused = false;
+        if let Some(fault) = &self.stale {
+            if self.refused.first(Some("it is of another size")) {
+                let (width, height) = (self.config.width, self.config.height);
+                eprintln!("endue: the window is not drawn to at {width}x{height}: {fault}");
+            }
+            self.withheld = Some(Instant::now() + WITHHELD);
+            return None;
+        }
         let refused = match self.surface.get_current_texture() {
             Answer::Success(frame) | Answer::Suboptimal(frame) => {
                 self.refused.first(None);
@@ -277,7 +304,7 @@ impl Swapchain {
             let why = refused.unwrap_or_default();
             eprintln!("endue: the window handed out no image: {why}");
         }
-        self.surface.configure(&self.device, &self.config);
+        self.configure();
         None
     }
 

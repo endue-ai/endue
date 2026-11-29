@@ -5,7 +5,8 @@
 //! the swapchain are made again, on the same instance (`gpu.rs`). The compositor goes on on them
 //! with its fonts and laid-out text (`Composed::remade`), and every page in sight paints whole
 //! again, as a first frame. A page out of sight paints when it shows; a window asleep has no page to
-//! paint, so it draws its placeholder until it wakes.
+//! paint, so it draws its placeholder until it wakes. The lost device's layer goes with the first
+//! frame of the next (`layers.rs`).
 //!
 //! A device that is lost again within `STEADY` is taken for a GPU this desk cannot draw with. It
 //! goes on on the software adapter where the backend has one (not on macOS); without one, or once
@@ -23,7 +24,7 @@ use serde_json::{Value, json};
 
 use super::gpu::{Adapter, Gpu};
 use super::render_thread::RenderThread;
-use super::{CompositorWindow, frame};
+use super::{CompositorWindow, frame, layers};
 use crate::frame_trace;
 use crate::pump::Pump;
 use crate::web_host::repaint;
@@ -90,6 +91,9 @@ pub struct Recovery {
     before: u64,
     /// The errors the frame trace has.
     traced: u64,
+    /// The window has the layer of the device before this one, until a frame of this one is shown
+    /// (`layers.rs`).
+    layered: bool,
 }
 
 impl Default for Recovery {
@@ -100,6 +104,7 @@ impl Default for Recovery {
             made: 1,
             before: 0,
             traced: 0,
+            layered: false,
         }
     }
 }
@@ -124,6 +129,10 @@ impl CompositorWindow {
         let faults = self.faults();
         if std::mem::replace(&mut self.recovery.traced, faults) != faults {
             frame_trace::line("faults", json!({ "count": faults }));
+        }
+        if self.recovery.layered && self.render.state().presented > 0 {
+            self.recovery.layered = false;
+            layers::clear(&self.window);
         }
         if self.recovery.losses.waits(now) || self.gpu.health.lost().is_none() {
             return;
@@ -164,6 +173,7 @@ impl CompositorWindow {
         self.render = frame::start(&mut gpu, &self.shared, self.rate);
         self.recovery.made += 1;
         self.recovery.before += self.gpu.health.faults();
+        self.recovery.layered = !gpu.headless;
         self.gpu = gpu;
         // What is in sight paints whole, into textures of the new device.
         self.host.repaint();
@@ -182,9 +192,11 @@ impl CompositorWindow {
         self.recovery.before + self.gpu.health.faults()
     }
 
-    /// What the checks read of it: the devices made, and the errors on them.
+    /// What the checks read of it: the devices made, the errors on them, and the layers they have in
+    /// the window (null where there are none to count).
     pub(super) fn gpu_stats(&self) -> Value {
-        json!({ "made": self.recovery.made, "faults": self.faults() })
+        let layers = layers::count(&self.window);
+        json!({ "made": self.recovery.made, "faults": self.faults(), "layers": layers })
     }
 
     /// Lose the device on purpose (development builds).

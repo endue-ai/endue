@@ -15,9 +15,10 @@ use desk_compositor::{Compositor, Scene, faults};
 use objc2::rc::{Retained, autoreleasepool};
 use objc2::runtime::AnyObject;
 use objc2::{AnyThread, DefinedClass, class, define_class, msg_send};
-use objc2_quartz_core::CAMetalLayer;
+use objc2_quartz_core::{CALayer, CAMetalLayer};
 
 use super::{Adapter, Gpu, PAUSED, instance, shown};
+use crate::compositor_window::layers::mac::keep_last;
 
 /// A layer in no window.
 #[allow(unsafe_code)]
@@ -173,6 +174,30 @@ define_class!(
 impl Drop for OwnLayer {
     fn drop(&mut self) {
         self.ivars().store(true, Ordering::Relaxed);
+    }
+}
+
+#[test]
+#[allow(unsafe_code)]
+fn the_layers_of_the_surfaces_before_the_last_go_and_no_others() {
+    let own = || {
+        let made = OwnLayer::alloc().set_ivars(Arc::default());
+        // SAFETY: `init` is `CAMetalLayer`'s own.
+        let made: Retained<OwnLayer> = unsafe { msg_send![super(made), init] };
+        made
+    };
+    let (root, plain) = (CALayer::new(), CAMetalLayer::new());
+    let [first, second, last] = [own(), own(), own()];
+    let layers: [&CALayer; 4] = [&first, &plain, &second, &last];
+    let stays = || layers.map(|layer| layer.superlayer().is_some());
+    for layer in layers {
+        root.addSublayer(layer);
+    }
+    keep_last(&root, c"EndueDeskNoSuchLayer");
+    assert_eq!(stays(), [true; 4]);
+    for _ in 0..2 {
+        keep_last(&root, c"EndueDeskTestsOwnLayer");
+        assert_eq!(stays(), [false, true, false, true]);
     }
 }
 
