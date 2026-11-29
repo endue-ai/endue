@@ -50,6 +50,8 @@ const answers = {
     sysctl: "25769803776\n1\n",
     "/bin/ps": fixture("ps.txt"),
     "/usr/sbin/lsof": fixture("lsof.txt"),
+    // Ollama runs as another person here, so lsof lists nothing on its port.
+    "/usr/sbin/lsof -nP -iTCP:11434 -sTCP:LISTEN -Fpn": "",
     "/usr/sbin/sysctl": fixture("sysctl.txt"),
     "/usr/sbin/ioreg": fixture("ioreg.txt"),
     "/usr/bin/pmset -g batt": fixture("pmset-batt.txt"),
@@ -133,8 +135,8 @@ const host = `
       const data = answers.programs[[command, ...args].join(" ")] ?? answers.programs[command];
       if (data === undefined) fail("not_found");
       queueMicrotask(() => {
-        emit("proc.output", { procId, stream: "stdout", encoding: "utf8", data });
-        emit("proc.exit", { procId, code: 0 });
+        if (data) emit("proc.output", { procId, stream: "stdout", encoding: "utf8", data });
+        emit("proc.exit", { procId, code: data ? 0 : 1 });
       });
       return { procId, pid: 4242 };
     },
@@ -238,8 +240,12 @@ test("the readings hold at 360px in light and dark", async ({ page }, info) => {
     await lineInSight(card);
     await page.screenshot({ path: info.outputPath(`card-${scheme}.png`) });
 
-    // A value says what gave it when it is focused, inside the page's width.
-    await card.locator("[data-reading='memory'] [data-source]").focus();
+    // A value says what gave it when the Tab key reaches it, with a ring, inside the page's width.
+    const value = card.locator("[data-reading='memory'] [data-source]");
+    await card.locator("[data-reading='queue'] [data-source]").focus();
+    await page.keyboard.press("Tab");
+    await expect(value).toBeFocused();
+    await expect(value).not.toHaveCSS("outline-style", "none");
     const tip = page.getByRole("tooltip");
     await expect(tip).toContainText("/bin/ps, pid 4242");
     const box = await tip.boundingBox();
@@ -253,8 +259,8 @@ test("the readings hold at 360px in light and dark", async ({ page }, info) => {
     const rows = page.locator(".lm-live-row .lm-live");
     await expect(rows).toHaveCount(4);
     await fits(page);
-    const absent = rows.getByText(catalog["live.missing.server"]).first();
-    await inSight(absent);
+    await inSight(rows.getByText(catalog["live.missing.server"]).first());
+    await inSight(rows.getByText(catalog["live.missing.process"]).first());
     await page.screenshot({ path: info.outputPath(`servers-${scheme}.png`) });
     const llama = rows.filter({ has: page.locator("[data-source*='llama.cpp']") }).first();
     await inSight(llama.locator("[data-reading='generation'] [data-source]"));

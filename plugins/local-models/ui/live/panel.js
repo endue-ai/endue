@@ -112,7 +112,7 @@ export function createPanels({ live, messages, motion = createMotion(), spanMs =
   function createPanel(key) {
     /** @type {Map<string, ReturnType<typeof createRow>>} */
     const rows = new Map();
-    const allow = h("button.desk-btn.desk-btn-quiet.lm-live-allow", {
+    const allow = h("button.desk-btn", {
       type: "button",
       onClick: () => void live.allow(),
     });
