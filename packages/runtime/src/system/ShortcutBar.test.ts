@@ -25,7 +25,7 @@ const plugin = (id: string, name: string, over: Partial<PluginInfo> = {}): Plugi
 
 const REGISTRY: CommandInfo[] = [
   { id: "desk.palette.open", title: "Search endue and this computer", keywords: [], provider: "x" },
-  { id: "endue.launcher.open", title: "Launcher: Show every plugin", keywords: [], provider: "x" },
+  { id: "endue.launcher.open", title: "Launcher: Show all apps", keywords: [], provider: "x" },
   { id: "desk.windows.tile", title: "Tile windows", keywords: ["arrange"], provider: "desk" },
 ];
 
@@ -124,7 +124,7 @@ describe("the shortcut bar (ADR 0274)", () => {
     expect(focused()).toBe("shortcuts-filter");
     expect(button("shortcuts-add").getAttribute("aria-expanded")).toBe("true");
     const titles = [...(popover?.querySelectorAll(".pop-title") ?? [])].map((t) => t.textContent);
-    expect(titles).toEqual(["endue", "Plugins"]);
+    expect(titles).toEqual(["endue", "Apps"]);
     expect(korean["system.shortcuts.desk"]).toBe("endue");
     expect(choice("command:desk.palette.open")?.getAttribute("aria-pressed")).toBe("true");
 

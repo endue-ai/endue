@@ -56,7 +56,7 @@ export function createSearch(bridge, update, status, changed = () => {}) {
                 if (current === generation) update("plugins", hits);
               },
               () => {
-                if (current === generation) status("Plugin search is unavailable.");
+                if (current === generation) status("App search is unavailable.");
               },
             )
             .finally(() => settled(current));
@@ -104,10 +104,10 @@ export function folderOf(/** @type {string} */ path) {
 
 export function searchEntry(hit) {
   const category = {
-    plugin: "Plugin",
-    document: "Plugin data",
+    plugin: "Desk app",
+    document: "App data",
     file: "File",
-    application: "Application",
+    application: "System app",
   };
   const os = (hit.kind === "file" || hit.kind === "application") && hit.detail;
   return {

@@ -25,10 +25,10 @@ export function pluginsDrawer(plugins) {
   if (failed.length > 0) counts.push(`${failed.length} failed`);
   return {
     id: "plugins",
-    title: "Plugins",
+    title: "Apps",
     summary: counts.join(" · "),
     warning: failed.length > 0,
-    empty: "Every plugin is on.",
+    empty: "Every app is on.",
     rows: [
       ...failed.map((p) => ({ label: nameOf(p), detail: p.error ?? "failed", warning: true })),
       ...off.map((p) => ({ label: nameOf(p), detail: "Off" })),
@@ -41,7 +41,7 @@ const KINDS = [
   ["perm:manage", "Manage permissions", () => []],
   ["computer:control", "Operate your computer", (p) => p.apps ?? []],
   ["computer:see", "See your screen and apps", (p) => p.apps ?? []],
-  ["plugin:manage", "Manage plugins", () => []],
+  ["plugin:manage", "Manage apps", () => []],
   ["update:manage", "Manage desk updates", () => []],
   ["account:manage", "Sign the desk in to endue ID", () => []],
   ["agents:manage", "Read local agents' sessions and hand them work", () => []],
@@ -135,8 +135,8 @@ export function accessDrawer(plugins) {
     title: "Access",
     summary: rows.length > 0 ? `${rows.length} permissions` : "None",
     warning: false,
-    note: "What the plugins that are on may ask for. Each is still yours to allow at first use.",
-    empty: "No plugin asks for access.",
+    note: "What the enabled apps may ask for. Each is still yours to allow at first use.",
+    empty: "No app asks for access.",
     rows,
   };
 }

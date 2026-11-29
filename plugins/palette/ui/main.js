@@ -351,7 +351,7 @@ defineUiPlugin({
       show({
         kind: "commands",
         title: "Search endue",
-        placeholder: "Search plugins, data, files and applications",
+        placeholder: "Search Desk apps, data, files and system apps",
         query: args?.query ?? "",
         providers: asked,
         entries: commandEntries(listed.commands, Array.isArray(bindings) ? bindings : [], hidden),

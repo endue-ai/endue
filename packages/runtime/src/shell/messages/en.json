@@ -17,7 +17,7 @@
   "shell.removeModeHint": "It is in force: the desk switches to {home} first.",
   "shell.removeModeConfirm": "Delete",
   "shell.restoreModeTitle": "Restore the profile “{name}”?",
-  "shell.restoreModeHint": "Your saved name and layout go, and the plugin's profile comes back.",
+  "shell.restoreModeHint": "Your saved name and layout go, and the app's profile comes back.",
   "shell.restoreModeConfirm": "Restore",
   "shell.modeRemoved": "Deleted the profile “{name}”",
   "shell.modeRestored": "Restored the profile “{name}”",

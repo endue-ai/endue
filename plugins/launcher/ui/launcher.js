@@ -57,7 +57,7 @@ export function createLauncher(desk, view) {
     ]);
     all = tiles(listed?.plugins ?? []);
     kept = stored?.value;
-    view.status(listed ? "" : "The plugins could not be listed.");
+    view.status(listed ? "" : "Could not list apps.");
     draw();
     shown = true;
     desk.show();

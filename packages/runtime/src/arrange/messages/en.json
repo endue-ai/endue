@@ -12,7 +12,7 @@
   "arrange.dock": "Move window back to the desk",
   "arrange.putAway": "Put window in the drawer",
   "arrange.notOut": "That window is not popped out",
-  "arrange.notOne": "Only a window that shows a plugin pops out; the desk's own views stay on the canvas",
+  "arrange.notOne": "Only a window that shows an app pops out; the desk's own views stay on the canvas",
   "arrange.restore": "Restore previous layout",
   "arrange.nothingToArrange": "No normal window on this desktop to arrange",
   "arrange.nothingToRestore": "No earlier layout to restore",
@@ -42,5 +42,5 @@
   "arrange.notAway": "That window is not in the drawer",
   "arrange.noDesktop": "No desktop {desktop}",
   "arrange.noTab": "That window has no such tab",
-  "arrange.noTabs": "That window takes no tab: only a plugin's window takes tabs, of its own plugin"
+  "arrange.noTabs": "That window takes no tab: only an app's window takes tabs, of its own app"
 }

@@ -5,7 +5,7 @@
   "kind": "ui",
   "provides": ["role:palette"],
   "entry": "ui/index.html",
-  "description": "System search for plugin data, installed plugins, commands, OS files and applications; also the shared picker.",
+  "description": "Search Desk apps, their data, commands, and files and applications on this computer.",
   "permissions": [
     {
       "permission": "cmd:invoke",
@@ -33,7 +33,7 @@
       {
         "id": "desk.palette.open",
         "title": "Search Desk and this computer",
-        "keywords": ["m-x", "commands", "palette", "search", "spotlight", "files", "plugins"]
+        "keywords": ["m-x", "commands", "palette", "search", "spotlight", "files", "apps"]
       },
       {
         "id": "desk.palette.pick",

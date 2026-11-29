@@ -104,7 +104,7 @@ describe("the first list", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(palette.sections()).toEqual([
       ["Recent", ["desk.settings.open"]],
-      ["Plugins", ["plugin:endue.calendar", "plugin:endue.terminal"]],
+      ["Apps", ["plugin:endue.calendar", "plugin:endue.terminal"]],
       [
         "Commands",
         [

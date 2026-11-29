@@ -161,7 +161,7 @@ describe("Settings, Market", () => {
     const groups = [...panel.el.querySelectorAll("section[data-kind] h2")].map(
       (h) => h.textContent,
     );
-    expect(groups).toEqual(["Views", "Plugins", "Themes"]);
+    expect(groups).toEqual(["Views", "Apps", "Themes"]);
     expect(card(panel.el, "market.week-ahead").textContent).toContain("Verified");
     expect(card(panel.el, "acme.board").textContent).toContain("Not verified");
     expect(card(panel.el, "market.lagoon").textContent).toContain("Installed 1.0.0");

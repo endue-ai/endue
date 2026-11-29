@@ -63,12 +63,12 @@ const known = (over: Partial<Known> = {}): Known => ({
   ],
   commands: [
     command("desk.palette.open", "Search Desk and this computer", ["search"]),
-    command("endue.launcher.open", "Launcher: Show every plugin"),
+    command("endue.launcher.open", "Launcher: Show all apps"),
     command("desk.settings.open", "Settings"),
     command("desk.windows.tile", "Tile windows", ["arrange"]),
     command("desk.shortcuts.add", "Add a shortcut"),
   ],
-  named: (id) => ({ "desk.palette.open": "Search", "endue.launcher.open": "All plugins" })[id],
+  named: (id) => ({ "desk.palette.open": "Search", "endue.launcher.open": "All apps" })[id],
   ...over,
 });
 
@@ -133,7 +133,7 @@ describe("what the + offers", () => {
     const all = choices(known());
     expect(all.map((c) => [c.group, c.name])).toEqual([
       ["desk", "Search"],
-      ["desk", "All plugins"],
+      ["desk", "All apps"],
       ["desk", "Settings"],
       ["plugins", "Files"],
       ["plugins", "Notes"],
@@ -155,10 +155,10 @@ describe("what the + offers", () => {
     // "te" inside Notes, or inside Search's "…this computer", finds neither: too short.
     expect(found("te")).toEqual(["Terminal"]);
     expect(found("ote")).toEqual(["Notes"]);
-    // All plugins by its command's own title, "Launcher: Show every plugin".
-    expect(found("s")).toEqual(["Search", "Settings", "All plugins"]);
+    // All apps by its command's own title, "Launcher: Show all apps".
+    expect(found("s")).toEqual(["Search", "Settings", "All apps"]);
     expect(found("w")).toEqual(["Tile windows"]);
-    expect(found("pl")).toEqual(["All plugins"]);
+    expect(found("ap")).toEqual(["All apps"]);
     // The title's words and the keywords find what the bar names otherwise.
     expect(found("computer")).toEqual(["Search"]);
     expect(found("arrange")).toEqual(["Tile windows"]);
@@ -173,13 +173,12 @@ describe("what the + offers", () => {
   it("finds Korean names by a word's start", () => {
     const all = choices(
       known({
-        named: (id) =>
-          ({ "desk.palette.open": "검색", "endue.launcher.open": "모든 플러그인" })[id],
+        named: (id) => ({ "desk.palette.open": "검색", "endue.launcher.open": "모든 앱" })[id],
       }),
     );
     const found = (typed: string) => matching(all, typed, []).map((c) => c.name);
     expect(found("검")).toEqual(["검색"]);
-    expect(found("플러그")).toEqual(["모든 플러그인"]);
+    expect(found("앱")).toEqual(["모든 앱"]);
   });
 
   it("names a shortcut, and says when its plugin or command is gone once they are listed", () => {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Settings › Plugins and General's generated rows: drawn from what plugins and the core declare
+// Settings › Apps and General's generated rows: drawn from what plugins and the core declare
 // (`contributes.settings`), in force at once in the runtime's settings and kept in the preferences
 // record like the core settings (specs/runtime/v0/settings.md).
 import type { PluginManifest, SettingContribution } from "@endue-ai/bridge";
@@ -116,7 +116,7 @@ function change(input: HTMLInputElement | HTMLSelectElement, value: string) {
   input.dispatchEvent(new Event("change"));
 }
 
-describe("Settings, Plugins", () => {
+describe("Settings, Apps", () => {
   it("renders each enabled plugin's settings as controls with title and description", async () => {
     const { hub, preferences } = await setup();
     const el = shown(pluginSettings({ hub, preferences, language: "en" }));
@@ -181,7 +181,7 @@ describe("Settings, Plugins", () => {
       pluginSettings({ hub, preferences, language: "en", openPlugins: () => opened++ }),
     );
     const open = el.querySelector<HTMLButtonElement>('[data-key="settings-open-plugins"]');
-    expect(open?.closest(".settings-row")?.textContent).toContain("Turn plugins on or off");
+    expect(open?.closest(".settings-row")?.textContent).toContain("Turn apps on or off");
     open?.click();
     expect(opened).toBe(1);
     const without = shown(pluginSettings({ hub, preferences, language: "en" }));

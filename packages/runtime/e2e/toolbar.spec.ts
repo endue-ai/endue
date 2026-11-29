@@ -9,7 +9,7 @@ async function open(page: Page, query = ""): Promise<FrameLocator> {
 
 test("the drawers open from the keyboard, one at a time", async ({ page }) => {
   const bar = await open(page);
-  const plugins = bar.getByRole("button", { name: /^Plugins/ });
+  const plugins = bar.getByRole("button", { name: /^Apps/ });
   const access = bar.getByRole("button", { name: /^Access/ });
   await expect(plugins).toContainText("6 on");
   // Dock, Eris, the sidebar and the toolbar ask for four kinds: plugin:manage, brain:converse,
@@ -20,7 +20,7 @@ test("the drawers open from the keyboard, one at a time", async ({ page }) => {
   await plugins.focus();
   await plugins.press("Enter");
   await expect(plugins).toHaveAttribute("aria-expanded", "true");
-  await expect(bar.getByRole("region", { name: /^Plugins/ })).toContainText("Every plugin is on.");
+  await expect(bar.getByRole("region", { name: /^Apps/ })).toContainText("Every app is on.");
 
   await access.press("Space");
   await expect(access).toHaveAttribute("aria-expanded", "true");
@@ -30,8 +30,8 @@ test("the drawers open from the keyboard, one at a time", async ({ page }) => {
   await expect(region).toContainText("Run commands");
   await expect(region).toContainText("Read files");
   await expect(region).toContainText("Eris (${home}/**)");
-  await expect(region).toContainText("Manage plugins");
-  await expect(region).toContainText("Dock, Plugins, Status");
+  await expect(region).toContainText("Manage apps");
+  await expect(region).toContainText("Dock, Apps, Status");
 
   await access.press("Enter");
   await expect(access).toHaveAttribute("aria-expanded", "false");
@@ -40,7 +40,7 @@ test("the drawers open from the keyboard, one at a time", async ({ page }) => {
 
 test("a plugin that fails shows up in the Plugins drawer with a warning", async ({ page }) => {
   const bar = await open(page);
-  const plugins = bar.getByRole("button", { name: /^Plugins/ });
+  const plugins = bar.getByRole("button", { name: /^Apps/ });
   await expect(plugins).not.toHaveClass(/warning/);
   await page.evaluate(() => {
     const counter = window.__deskPlugins.find((p) => p.id === "test.counter");
@@ -53,7 +53,7 @@ test("a plugin that fails shows up in the Plugins drawer with a warning", async 
   await expect(plugins).toContainText("5 on · 1 failed");
   await expect(plugins).toHaveClass(/warning/);
   await plugins.click();
-  const region = bar.getByRole("region", { name: /^Plugins/ });
+  const region = bar.getByRole("region", { name: /^Apps/ });
   await expect(region.getByRole("listitem")).toHaveCount(1);
   await expect(region.getByRole("listitem")).toContainText("Counter");
   await expect(region.getByRole("listitem")).toContainText("entry is missing");

@@ -82,6 +82,16 @@ describe("global search", () => {
   });
 });
 
+it("distinguishes a Desk app from a system app with the same name", () => {
+  const title = "Terminal";
+  expect(searchEntry({ title, kind: "plugin", plugin: "endue.terminal" }).detail).toBe(
+    "Desk app · endue.terminal",
+  );
+  expect(
+    searchEntry({ title, kind: "application", detail: "/Applications/Terminal.app" }).detail,
+  ).toBe("System app · /Applications");
+});
+
 describe("an OS result's row", () => {
   it("shows the folder, home as ~, and a long one by its end, so files of one name differ", () => {
     const root = "/fixtures/long-workspace/examples/projects/endue";

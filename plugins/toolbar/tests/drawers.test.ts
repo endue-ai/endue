@@ -37,7 +37,7 @@ describe("the Plugins drawer", () => {
     ]);
     expect(drawer).toMatchObject({
       id: "plugins",
-      title: "Plugins",
+      title: "Apps",
       summary: "2 on · 1 off · 1 failed",
       warning: true,
     });
@@ -66,7 +66,7 @@ describe("the Access drawer", () => {
     const drawer = accessDrawer([
       plugin("endue.eris", "Eris", [{ permission: "brain:converse" }]),
       plugin("endue.onboarding", "Welcome", [{ permission: "audio:capture", wakeWord: true }]),
-      plugin("endue.sidebar", "Plugins", [{ permission: "plugin:manage" }]),
+      plugin("endue.sidebar", "Apps", [{ permission: "plugin:manage" }]),
       plugin("endue.dock", "Dock", [{ permission: "plugin:manage" }]),
       plugin("example.notes", "Notes", [
         { permission: "ui:surface" },
@@ -84,7 +84,7 @@ describe("the Access drawer", () => {
     expect(drawer).toMatchObject({ id: "access", title: "Access", summary: "9 permissions" });
     expect(drawer.warning).toBe(false);
     expect(drawer.rows).toEqual([
-      { label: "Manage plugins", detail: "Plugins, Dock" },
+      { label: "Manage apps", detail: "Apps, Dock" },
       { label: "Run programs", detail: "Notes (git, in a terminal)" },
       { label: "Read files", detail: "Notes (~/Notes/**, /srv/shared)" },
       { label: "Write files", detail: "Notes (~/Notes/**)" },

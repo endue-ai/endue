@@ -98,7 +98,7 @@ export function filter(query, entries, history = []) {
 }
 
 /** The sections of the first list, in order. */
-export const SECTIONS = { recent: "Recent", plugins: "Plugins", commands: "Commands" };
+export const SECTIONS = { recent: "Recent", plugins: "Apps", commands: "Commands" };
 
 /**
  * The palette's own list: the commands and the plugins' hits (a plugin, or data a plugin published,

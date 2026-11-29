@@ -1,11 +1,11 @@
 {
   "id": "endue.sidebar",
-  "name": "Plugins",
+  "name": "Apps",
   "version": "0.1.0",
   "kind": "ui",
   "provides": ["role:agents"],
   "entry": "ui/index.html",
-  "description": "Lists the installed plugins and turns them on and off.",
+  "description": "Lists installed apps and lets you turn them on or off.",
   "permissions": [{ "permission": "plugin:manage" }],
-  "surfaces": [{ "id": "main", "title": "Plugins", "placement": "left" }]
+  "surfaces": [{ "id": "main", "title": "Apps", "placement": "left" }]
 }

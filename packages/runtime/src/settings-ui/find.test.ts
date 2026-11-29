@@ -35,7 +35,7 @@ describe("desk.settings.find", () => {
       {
         id: "setting:endue.calendar.week-start",
         title: "Week start",
-        detail: "Settings › Plugins · Calendar",
+        detail: "Settings › Apps · Calendar",
         kind: "setting",
         actions: [
           {

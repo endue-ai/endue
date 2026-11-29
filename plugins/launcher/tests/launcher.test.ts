@@ -153,6 +153,6 @@ describe("the launcher", () => {
     await app.toggle();
     expect(visible()).toBe(true);
     expect(names("all")).toEqual([]);
-    expect(document.getElementById("status")?.textContent).toBe("The plugins could not be listed.");
+    expect(document.getElementById("status")?.textContent).toBe("Could not list apps.");
   });
 });

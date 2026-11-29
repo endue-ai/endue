@@ -12,7 +12,7 @@
   "arrange.dock": "데스크로 되돌리기",
   "arrange.putAway": "창을 서랍에 넣기",
   "arrange.notOut": "창으로 꺼낸 창이 아닙니다",
-  "arrange.notOne": "플러그인을 보여 주는 창만 꺼낼 수 있습니다. 데스크 자체 화면은 캔버스에 남습니다",
+  "arrange.notOne": "앱을 보여 주는 창만 꺼낼 수 있습니다. 데스크 자체 화면은 캔버스에 남습니다",
   "arrange.restore": "이전 창 배치로 되돌리기",
   "arrange.nothingToArrange": "이 데스크톱에는 정리할 창이 없습니다",
   "arrange.nothingToRestore": "되돌릴 창 배치가 없습니다",
@@ -42,5 +42,5 @@
   "arrange.notAway": "서랍에 없는 창입니다",
   "arrange.noDesktop": "{desktop} 데스크톱이 없습니다",
   "arrange.noTab": "그 창에 없는 탭입니다",
-  "arrange.noTabs": "탭을 받지 않는 창입니다: 플러그인의 창만 같은 플러그인의 탭을 받습니다"
+  "arrange.noTabs": "탭을 받지 않는 창입니다: 앱의 창만 같은 앱의 탭을 받습니다"
 }

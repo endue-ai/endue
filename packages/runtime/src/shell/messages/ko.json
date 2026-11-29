@@ -17,7 +17,7 @@
   "shell.removeModeHint": "지금 쓰는 프로필이라 {home} 프로필로 바꾼 뒤 지웁니다.",
   "shell.removeModeConfirm": "지우기",
   "shell.restoreModeTitle": "“{name}” 프로필을 처음 상태로 되돌릴까요?",
-  "shell.restoreModeHint": "저장한 이름과 배치를 버리고 플러그인이 준 프로필로 돌아갑니다.",
+  "shell.restoreModeHint": "저장한 이름과 배치를 버리고 앱이 준 프로필로 돌아갑니다.",
   "shell.restoreModeConfirm": "되돌리기",
   "shell.modeRemoved": "“{name}” 프로필을 지웠습니다",
   "shell.modeRestored": "“{name}” 프로필을 처음 상태로 되돌렸습니다",

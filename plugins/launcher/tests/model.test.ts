@@ -26,7 +26,7 @@ const plugins = [
   ui("endue.browser", "Browser", "center", { enabled: false }),
   ui("endue.eris", "Eris", "floating"),
   ui("endue.notes", "Notes"),
-  ui("endue.sidebar", "Plugins", "left"),
+  ui("endue.sidebar", "Apps", "left"),
   ui("endue.toolbar", "Status", "right"),
   ui("desk.palette", "Palette", "overlay"),
   ui("endue.launcher", "Launcher", "overlay"),

@@ -108,7 +108,7 @@ describe("the conflicts panel", () => {
     );
     expect(rows(el)[0]).toMatchObject({
       why: "macOS가 이 키로 스크린샷을 찍습니다. 시스템 설정에서 그 단축키를 끄거나 이 명령에 다른 키를 지정하세요.",
-      who: "플러그인: Shell",
+      who: "앱: Shell",
     });
   });
 });

@@ -59,9 +59,9 @@ test("the first list is the plugins, then the commands A to Z; its key again clo
   await page.keyboard.press("Control+K");
   await expect(frame(page).getByTestId("query")).toBeFocused();
   const groups = frame(page).getByRole("group");
-  await expect(groups.first()).toHaveAttribute("aria-label", "Plugins");
+  await expect(groups.first()).toHaveAttribute("aria-label", "Apps");
   await expect(frame(page).getByRole("option").first()).toHaveAttribute("aria-selected", "true");
-  const plugins = frame(page).getByRole("group", { name: "Plugins" });
+  const plugins = frame(page).getByRole("group", { name: "Apps" });
   await expect(plugins.locator('[data-id="plugin:test.echo"]')).toHaveCount(1);
   const commands = frame(page).getByRole("group", { name: "Commands" });
   const labels = await commands.locator(".label").allTextContents();
