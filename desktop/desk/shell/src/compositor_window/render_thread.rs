@@ -27,6 +27,7 @@ use desk_compositor::{Scene, faults};
 use super::clock::Behind;
 use super::composed::Shared;
 use super::gpu::{PAUSED, Swapchain};
+use super::shown;
 use crate::frame_trace::{self, Timed};
 
 /// An image asked of the window this late held the render thread for it.
@@ -346,6 +347,7 @@ fn present(
 ) -> (bool, bool) {
     chain.fit(scene.viewport());
     let started = Instant::now();
+    shown::next(n);
     let frame = chain.frame();
     timed.mark();
     let slow = started.elapsed() > SLOW_IMAGE;

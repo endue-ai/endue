@@ -16,9 +16,11 @@
 // every 100 ms for 100 turns; it fails on any page that stops painting in or after it. Limits,
 // known failures and the baseline live in e2e/perf/motion.json; results in
 // e2e/test-results/perf-motion/<variant>. Headless by default: no screen, pointer or keyboard of
-// the machine's is used. `--debug` measures the development build for the record and never fails.
-// `--open` first opens three images, two notes and two data files, each in a window of its own
-// (ADR 0212), and measures that desk under its own variant.
+// the machine's is used. `--screen` presents to a window, and says too what the display showed of a
+// shake over a minute long and of presses (`motion-beat.ts`, #898 and #899). `--debug` measures the
+// development build for the record and never fails. `--open` first opens three images, two notes
+// and two data files, each in a window of its own (ADR 0212), and measures that desk under its own
+// variant.
 // Node strips the types.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -51,8 +53,9 @@ import {
   worst,
   worstSway,
 } from "./lib/motion-verdicts.ts";
+import { analyzeBeat, type BeatConfig, runBeat } from "./motion-beat.ts";
 import { analyzeLoop, type LoopConfig, runLoop } from "./motion-loop.ts";
-import { analyzeSway, runSway, type SwayConfig } from "./motion-sway.ts";
+import { analyzeSway, notSwayed, runSway, type SwayConfig } from "./motion-sway.ts";
 import {
   bundleProcesses,
   busyShake,
@@ -99,6 +102,7 @@ interface Config {
   /** The busy shake's busy loops: `ms` long, `everyMs` apart (#249). */
   busy: { ms: number; everyMs: number };
   loop: LoopConfig;
+  beat: BeatConfig;
   limits: Limits;
   known: Record<string, string>;
   sometimes: Record<string, string>;
@@ -179,6 +183,7 @@ async function once(n: number): Promise<{
       dropped: path("dropped"),
     });
     await busyShake(desk, { ...swing, tag: "busy" }, config.busy);
+    if (screen) await runBeat(desk, config.beat, swing, config.window);
     const poked = await poke(desk.port);
     // The stall watch says a page stopped after three asks a second apart (`stall.rs`).
     await delay(4_000);
@@ -212,23 +217,10 @@ async function once(n: number): Promise<{
     if (sway) sway.findings.hz = result.findings.hz;
     result.detail.rested = desk.rested;
     if (opened) result.detail.opened = opened;
+    if (screen) result.detail.beat = analyzeBeat(shook);
     result.detail.load = loadavg().map((l) => Math.round(l * 10) / 10);
     result.detail.sway = sway?.detail;
-    const none = { widths: [0, 0], heights: [0, 0], fps: 0, longShare: 1, intervalP95: 0 };
-    const missed: SwayFindings = {
-      ...none,
-      intervalMax: 0,
-      frames: 0,
-      unfitFrames: 0,
-      sceneFrames: 0,
-      swingFrames: 0,
-      foreignFrames: 0,
-      stopped: [],
-      unsettled: null,
-      restSharpness: null,
-      invalid: "the desk had ended before the sway",
-    };
-    return { ...result, sway: sway?.findings ?? missed };
+    return { ...result, sway: sway?.findings ?? notSwayed };
   } finally {
     const ended = await stopDesk(desk);
     const desks = ended.filter((p) => !p.command.includes("--type="));
@@ -337,6 +329,8 @@ async function main(): Promise<void> {
     results.push(await once(n));
     console.log(`perf-motion: run ${n}: ${JSON.stringify(results.at(-1)?.findings)}`);
     console.log(`perf-motion: run ${n}, sway: ${JSON.stringify(results.at(-1)?.sway)}`);
+    if (screen)
+      console.log(`perf-motion: run ${n}: ${JSON.stringify(results.at(-1)?.detail.beat)}`);
   }
   const found = worst(results.map((r) => r.findings));
   const sway = worstSway(results.map((r) => r.sway));

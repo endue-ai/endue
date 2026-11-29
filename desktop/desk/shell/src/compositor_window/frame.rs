@@ -41,6 +41,7 @@ impl CompositorWindow {
         self.composed += 1;
         let every = frames::interval(self.rate);
         self.last_frame = clock::Due::beat(self.last_frame, now, every);
+        timed.slot(self.last_frame);
         self.shared.lock().handed(self.composed);
         self.window.pre_present_notify();
         let handed = Handed {

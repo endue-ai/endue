@@ -49,6 +49,7 @@ pub mod pan;
 mod recover;
 mod render_thread;
 pub mod report;
+mod shown;
 mod snapshots;
 mod spread;
 mod steps;
@@ -226,6 +227,9 @@ impl CompositorWindow {
         (opened.desk.core).set_web_views(Some(Arc::new(web::Web::new(opened.desk.pump.clone()))));
         crate::os_dnd::listen(&opened.window, &opened.desk.pump); // OS text and links (#309)
         opened.window.set_visible(!crate::resident::background());
+        if !opened.gpu.headless {
+            shown::refreshes(&opened.window);
+        }
         Ok(opened)
     }
 

@@ -7,11 +7,13 @@
 //! drawn from its own page or from parts of the desk's, where each surface's texture is drawn, the
 //! size of each picture, of the window and of the scene the desk's page laid out, and where the
 //! system layer covers the windows), `frame` (a frame composed and shown or rendered unseen, its
-//! parts timed), `gpu` (what frame `n` took the GPU, `gpuMs`: some frames after it, where the
-//! adapter can time it; ADR 0417), `capture` (a frame read back to a file), `stall` (a page that
-//! stopped painting), `faults` (how many errors the GPU has reported since the start that were no
-//! one's answer, written when that changes), `device` (a lost device made again: how many the desk
-//! has made, and how long this one took; ADR 0415), `shake` (the shake's phases,
+//! parts timed, and the beat it was laid out on, `slot`), `gpu` (what frame `n` took the GPU,
+//! `gpuMs`: some frames after it, where the adapter can time it; ADR 0417), `shown` and `refresh`
+//! (when the display showed frame `n`, and when it refreshed, on a macOS screen alone:
+//! `compositor_window/shown.rs`; ADR 0417 and 0418), `capture` (a frame read back to a file),
+//! `stall` (a page that stopped painting), `faults` (how many errors the GPU has reported since the
+//! start that were no one's answer, written when that changes), `device` (a lost device made again:
+//! how many the desk has made, and how long this one took; ADR 0415), `shake` (the shake's phases,
 //! `compositor_window/motion.rs`) and `sway` (the app window grown and shrunk on a sine, the same
 //! file). Without the variable every call does nothing. The file is appended to, so a desk that
 //! starts again (ADR 0202) writes on in the same file after a second `start`.
@@ -66,6 +68,17 @@ fn write(trace: &Mutex<Trace>, event: &str, fields: Value) {
 /// Whether a trace is being written.
 pub fn on() -> bool {
     trace().is_some()
+}
+
+/// Now, as the trace counts it: milliseconds since it opened.
+pub fn now() -> Option<f64> {
+    at(Instant::now())
+}
+
+/// `when`, as the trace counts it; before it opened, 0.
+pub fn at(when: Instant) -> Option<f64> {
+    let trace = trace()?.lock().ok()?;
+    Some((when.saturating_duration_since(trace.origin)).as_secs_f64() * 1000.0)
 }
 
 /// One event with its fields.
@@ -190,33 +203,54 @@ pub fn laid_out(
     line("win", fields);
 }
 
-/// One frame's times: from its start, the scene (laid out again, `laidOut`, or drawn as it was),
-/// the swapchain image asked for, and the render with the present or, unseen, the render alone.
-pub struct Timed(Option<(Instant, bool, Vec<f64>)>);
+/// One frame's times: its slot (`slot`, on the trace's clock), and from its start, the scene (laid
+/// out again, `laidOut`, or drawn as it was), the swapchain image asked for, and the render with the
+/// present or, unseen, the render alone.
+pub struct Timed(Option<Frame>);
+
+struct Frame {
+    started: Instant,
+    laid_out: bool,
+    slot: Option<Instant>,
+    marks: Vec<f64>,
+}
 
 impl Timed {
     /// A frame starts; `laid_out` says whether its scene is laid out again.
     pub fn begin(laid_out: impl FnOnce() -> bool) -> Timed {
-        Timed(on().then(|| (Instant::now(), laid_out(), Vec::new())))
+        Timed(on().then(|| Frame {
+            started: Instant::now(),
+            laid_out: laid_out(),
+            slot: None,
+            marks: Vec::new(),
+        }))
+    }
+
+    /// The beat it was laid out on.
+    pub fn slot(&mut self, slot: Instant) {
+        if let Some(frame) = self.0.as_mut() {
+            frame.slot = Some(slot);
+        }
     }
 
     /// The next part ended (the scene, then the image).
     pub fn mark(&mut self) {
-        if let Some((started, _, marks)) = self.0.as_mut() {
-            marks.push(ms(*started));
+        if let Some(frame) = self.0.as_mut() {
+            frame.marks.push(ms(frame.started));
         }
     }
 
     /// The frame ended: frame `n` was `shown` in the window, or rendered unseen.
     pub fn end(self, n: u64, shown: bool) {
-        let Some((started, laid_out, marks)) = self.0 else {
+        let Some(frame) = self.0 else {
             return;
         };
-        let (scene, image, render) = parts(ms(started), &marks);
+        let took = ms(frame.started);
+        let (scene, image, render) = parts(took, &frame.marks);
         line(
             "frame",
-            json!({ "n": n, "laidOut": laid_out, "shown": shown, "sceneMs": scene,
-                "acquireMs": image, "presentMs": render, "tickMs": ms(started) }),
+            json!({ "n": n, "laidOut": frame.laid_out, "shown": shown, "slot": frame.slot.and_then(at),
+                "sceneMs": scene, "acquireMs": image, "presentMs": render, "tickMs": took }),
         );
     }
 }

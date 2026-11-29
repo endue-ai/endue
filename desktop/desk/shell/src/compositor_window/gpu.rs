@@ -22,6 +22,8 @@ use desk_compositor::faults::{Fault, Health};
 use wgpu::{CompositeAlphaMode, TextureFormat};
 use winit::window::Window;
 
+use super::shown;
+
 pub struct Gpu {
     /// What the next device is made on, once this one is lost.
     pub instance: wgpu::Instance,
@@ -206,6 +208,7 @@ impl Gpu {
                     color_space: wgpu::SurfaceColorSpace::Auto,
                 };
                 surface.configure(&device, &config);
+                shown::watch(&surface);
                 let swapchain = Swapchain {
                     device: device.clone(),
                     surface,

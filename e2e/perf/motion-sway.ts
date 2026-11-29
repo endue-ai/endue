@@ -68,6 +68,25 @@ export interface SwayRun {
   error?: string;
 }
 
+/** What a run says of a sway it never came to. */
+export const notSwayed: SwayFindings = {
+  widths: [0, 0],
+  heights: [0, 0],
+  fps: 0,
+  longShare: 1,
+  intervalP95: 0,
+  intervalMax: 0,
+  frames: 0,
+  unfitFrames: 0,
+  sceneFrames: 0,
+  swingFrames: 0,
+  foreignFrames: 0,
+  stopped: [],
+  unsettled: null,
+  restSharpness: null,
+  invalid: "the desk had ended before the sway",
+};
+
 const lineCount = (trace: string) => readFileSync(trace, "utf8").split("\n").filter(Boolean).length;
 const restarted = (trace: string) =>
   readFileSync(trace, "utf8")

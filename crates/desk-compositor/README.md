@@ -13,7 +13,7 @@ input too. No windowing, no CEF: it runs inside any shell and headless.
   (one line with an ellipsis, or wrapped); `Node::with_hit(false)` lets the pointer through a subtree.
 - `Compositor::new(&device, &queue, format)`; `register_texture` / `update_texture` / `remove_texture`;
   `set_fonts(Fonts::system() | Fonts::from_data(..))`; `render(&scene, &view, size) -> FrameStats` draws
-  only when something was damaged or animates. One compositor can draw several scenes (one per display).
+  only when something was damaged or animates. One compositor can draw several scenes (one per display). `time_frame` and `gpu_times`: what a frame took the GPU (ADR 0417).
 - `Frames::attach(&mut compositor, id, &SurfaceAttach, Source)`: a `specs/surface` frame into its texture (or `submit`,
   then `Submitted::wait`, ADR 0416). `faults` (ADR 0415): errors told, waits; `remake`, `clear` after a lost device.
 - Text and look (ADR 0146): cosmic-text with Latin, Hangul, CJK and emoji fallback, glyphs in an atlas;
