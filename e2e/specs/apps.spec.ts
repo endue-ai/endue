@@ -9,23 +9,13 @@
 //
 // The checkbox is reached and toggled from the keyboard, the way a keyboard user does it: the desk's
 // focus cycling (Control+Tab, desk.display.focus-next) to the list's surface, Tab through the list in
-// its frame, then Space. Keyboard navigation reaches rows scrolled out of a compact window. The list
-// is an off-screen browser of its own (#52): Tab and Space go to its page, as WebDriver sent them
-// into its frame on Stage 1's windowed desk.
-// Not Element Send Keys:
-// WebKitWebDriver answers "element not interactable" for the checkbox, since the focus it moves by
-// script does not land inside the app's cross-origin frame. The drawer button staying closed shows
-// that the keys reached the list, not the shell.
+// its page, then Space. The compositor routes these keys to the active window. The list's own
+// page reports which control holds focus, including rows scrolled out of a compact window.
 import { $, browser, expect } from "@wdio/globals";
-import {
-  drawerButton,
-  expectSurface,
-  focusedSurface,
-  inFrame,
-  shellReady,
-  waitForData,
-} from "../support/desk";
-import { deskNow } from "../support/windows";
+import { feed } from "../support/compositor";
+import { drawerButton, expectSurface, inFrame, shellReady, waitForData } from "../support/desk";
+import { chord, KEY } from "../support/gestures";
+import { deskNow, inUse } from "../support/windows";
 
 const HELLO = "e2e.hello";
 const SIDEBAR = "endue.sidebar";
@@ -38,14 +28,16 @@ type Apps = { enabled?: Record<string, boolean> };
 /** Move the keyboard focus to the Apps list's surface with the desk's focus cycling. */
 async function focusList(): Promise<void> {
   const { windows } = await deskNow();
+  const list = windows.find((w) => w.panes.some((pane) => pane.app === SIDEBAR));
+  if (!list) throw new Error("The Apps list has no window");
   const stops = windows.reduce((sum, win) => sum + Math.max(1, win.panes.length), 0);
   const visited = [];
   for (let presses = 0; presses <= stops; presses++) {
-    const before = await focusedSurface();
-    if (before === SIDEBAR) return;
+    const before = inUse(await deskNow())?.id;
+    if (before === list.id) return;
     visited.push(before);
-    await browser.keys(["Control", "Tab"]);
-    await browser.waitUntil(async () => (await focusedSurface()) !== before, {
+    await chord(KEY.control, KEY.tab);
+    await browser.waitUntil(async () => inUse(await deskNow())?.id !== before, {
       timeout: 5_000,
       timeoutMsg: `Control+Tab did not move the focus on from ${before}`,
     });
@@ -58,21 +50,23 @@ async function focusList(): Promise<void> {
 /** Tab from the list's surface through its rows until e2e.hello's checkbox holds the focus. */
 async function tabToHello(): Promise<void> {
   await focusList();
-  await inFrame(SIDEBAR, async () => {
-    const controls = await browser.execute(
+  const controls = await inFrame(SIDEBAR, () =>
+    browser.execute(
       () =>
         document.querySelectorAll("input:enabled, button:enabled, [href], [tabindex='0']").length,
-    );
-    for (let presses = 0; presses <= controls && !(await toggle().isFocused()); presses++) {
-      await browser.keys("Tab");
-    }
-    await expect(toggle()).toBeFocused();
-  });
+    ),
+  );
+  for (let presses = 0; presses <= controls; presses++) {
+    if (await inFrame(SIDEBAR, () => toggle().isFocused())) return;
+    await chord(KEY.tab);
+  }
+  await inFrame(SIDEBAR, () => expect(toggle()).toBeFocused());
 }
 
 describe("apps: the Apps list in a normal window (endue.sidebar, Default profile)", () => {
   it("an app from DESK_DEV_APPS is listed under the shell and turned off and on from the keyboard", async () => {
     await shellReady();
+    await feed([{ type: "windowFocused", focused: true }]);
     await expectSurface(HELLO);
     const sidebar = (await deskNow()).windows.find((w) => w.panes.some((p) => p.app === SIDEBAR));
     expect(sidebar?.state).toBe("normal");
@@ -81,7 +75,7 @@ describe("apps: the Apps list in a normal window (endue.sidebar, Default profile
 
     // Off: Space on the checked box.
     await tabToHello();
-    await inFrame(SIDEBAR, () => browser.keys("Space"));
+    await chord(" ");
     await inFrame(SIDEBAR, () => expect(toggle()).not.toBeChecked());
     await expectSurface(HELLO, false);
     await expect(drawerButton()).toHaveAttribute("aria-expanded", "false");
@@ -93,7 +87,7 @@ describe("apps: the Apps list in a normal window (endue.sidebar, Default profile
 
     // On again: the list re-rendered, so Tab to the new row's box and press Space.
     await tabToHello();
-    await inFrame(SIDEBAR, () => browser.keys("Space"));
+    await chord(" ");
     await inFrame(SIDEBAR, () => expect(toggle()).toBeChecked());
     await expectSurface(HELLO);
     // Mounted again: its page loaded and its bridge answered.
