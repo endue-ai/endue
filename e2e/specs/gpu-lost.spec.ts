@@ -17,7 +17,7 @@ const HOST = "main.endue-terminal";
 type Counts = { paints: number } | null;
 type Pages = Record<string, { texture: number[] | null; counts: Counts; state: string }>;
 interface Stats {
-  gpu: { made: number; faults: number };
+  gpu: { made: number; faults: number; layers: number | null };
   surfaces: Pages;
   pages: Pages;
 }
@@ -69,6 +69,8 @@ describe("gpu lost: the desk draws on another device (#896)", () => {
     expect(changed).toBeLessThan(0.02);
     const now = await stats();
     expect(now.gpu).toEqual({ ...now.gpu, made: 2, faults: 0 });
+    // The lost device's layer is taken out of the window once the new one's shows a frame.
+    if (process.platform === "darwin") expect(now.gpu.layers).toBe(1);
     const kept = await browser.execute(() => (window as unknown as { __kept?: string }).__kept);
     expect(kept).toBe("desk");
     expect(await inSurface<string>(HOST, "globalThis.__kept")).toBe("terminal");

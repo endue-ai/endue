@@ -245,18 +245,53 @@ fn a_frame_whose_texture_cannot_be_made_is_refused_and_the_last_one_stays() {
     }
     assert_eq!(health.faults(), 0, "what a frame caused is its answer");
 
-    // A frame the GPU takes is drawn next; the surface's texture is still its own, so its damage
-    // alone is copied.
+    // A frame the GPU takes is drawn next. Its damage is what changed since the last refused one,
+    // which the surface's texture never had, so it is copied whole.
     let green = solid(&gpu, FRAME, GREEN);
-    let next = attach(9, FRAME, SurfaceReleaseWhen::AfterCopy);
+    let next = attach(5, FRAME, SurfaceReleaseWhen::AfterCopy);
     let source = Source::Imported(&green);
     let done = frames
         .attach(&mut compositor, SURFACE, &next, source)
         .unwrap();
-    assert_eq!((done.released, done.copied_px), (vec![9], 1));
+    assert_eq!((done.released, done.copied_px), (vec![5], 64 * 32));
     let rgba = drawn(&gpu, &mut compositor, &scene());
     assert!(near(pixel(&rgba, SIZE.0, 20, 60), GREEN));
+    assert!(near(surface(&rgba), GREEN), "where its damage is not, too");
+    // The one after it has missed nothing.
+    let blue = solid(&gpu, FRAME, BLUE);
+    let next = attach(6, FRAME, SurfaceReleaseWhen::AfterCopy);
+    let source = Source::Imported(&blue);
+    let done = frames
+        .attach(&mut compositor, SURFACE, &next, source)
+        .unwrap();
+    assert_eq!((done.released, done.copied_px), (vec![6], 1));
+    let rgba = drawn(&gpu, &mut compositor, &scene());
+    assert!(near(pixel(&rgba, SIZE.0, 20, 60), BLUE));
+    assert!(near(surface(&rgba), GREEN), "its damage alone is copied");
     assert_eq!(health.faults(), 0);
+}
+
+#[test]
+fn a_frame_after_one_that_never_came_is_copied_whole() {
+    let _turn = turn();
+    let Some(gpu) = own_gpu("never came") else {
+        return;
+    };
+    let mut compositor = support::compositor(&gpu);
+    let mut frames = Frames::new();
+    let mut copied = |frame| {
+        let picture = solid(&gpu, FRAME, GREEN);
+        let next = attach(frame, FRAME, SurfaceReleaseWhen::AfterCopy);
+        let source = Source::Imported(&picture);
+        let done = frames.attach(&mut compositor, SURFACE, &next, source);
+        done.expect("a frame").copied_px
+    };
+    assert_eq!(copied(1), 64 * 32, "the first");
+    assert_eq!(copied(2), 1);
+    // The host could not hand over frame 3 (its upload failed): what it changed is in no damage.
+    assert_eq!(copied(4), 64 * 32);
+    assert_eq!(copied(5), 1);
+    assert_eq!(copied(1), 64 * 32, "a new process counts from the start");
 }
 
 #[test]

@@ -337,7 +337,7 @@ impl Drawer {
 }
 
 /// `scene` to the window's next image; whether it was shown, and whether the image came late.
-fn present(
+pub(super) fn present(
     shared: &Shared,
     queue: &wgpu::Queue,
     chain: &mut Swapchain,

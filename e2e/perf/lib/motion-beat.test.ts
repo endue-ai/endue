@@ -45,15 +45,27 @@ const steady = (changed: (k: number) => Line[] | undefined = () => undefined) =>
 
 describe("the display's clock", () => {
   it("counts the refreshes, and puts in those the display link told nothing of", () => {
-    const clock = displayClock(display(16.668, 5000, [40, 41, 90]), 0, 5000);
+    const clock = displayClock(display(16.668, 5000, [40, 41, 90]), 0, 5000, 60);
     expect(clock?.every).toBeCloseTo(16.668, 6);
     expect(clock?.refreshes).toHaveLength(Math.floor(5000 / 16.668) + 1);
     expect(clock?.refreshes[41]).toBeCloseTo(41 * 16.668, 6);
   });
 
+  it("is the display's own, where the display link tells every second refresh alone", () => {
+    const odd = Array.from({ length: 300 }, (_, k) => 2 * k + 1);
+    const clock = displayClock(display(16.668, 5000, odd), 0, 5000, 60);
+    expect(clock?.every).toBeCloseTo(16.668, 6);
+    expect(clock?.refreshes[41]).toBeCloseTo(41 * 16.668, 6);
+  });
+
+  it("is the display's own, where it refreshes more often than the desk draws", () => {
+    const clock = displayClock(display(8.334, 5000), 0, 5000, 60);
+    expect(clock?.every).toBeCloseTo(8.334, 6);
+  });
+
   it("is none with nothing to count on", () => {
-    expect(displayClock([], 0, 5000)).toBeUndefined();
-    expect(displayClock(display(16, 5000), 4900, 5000)).toBeUndefined();
+    expect(displayClock([], 0, 5000, 60)).toBeUndefined();
+    expect(displayClock(display(16, 5000), 4900, 5000, 60)).toBeUndefined();
   });
 });
 
