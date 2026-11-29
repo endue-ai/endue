@@ -7,7 +7,7 @@ use super::{KEPT, MOST_ASIDE, PaneAside, To};
 const A: TextureId = TextureId(11);
 
 #[test]
-fn a_app_not_drawn_yet_shows_every_paint() {
+fn an_app_not_drawn_yet_shows_every_paint() {
     let mut pane = PaneAside::default();
     assert_eq!(pane.paint((600, 400), None), To::Shown, "its first");
     assert_eq!(pane.paint((640, 400), Some((600, 400))), To::Shown);

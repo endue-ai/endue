@@ -14,9 +14,9 @@ connection, and the surface state kept only the connection on screen. The Postgr
 wants as many consoles per connection as the person opens (PG-24, #457), and PG-02 (#442) then
 keeps a PostgreSQL session per console (ADR 0281), so a console needs an identity that is not its
 connection's and not its desk buffer's (the desk gives a new buffer id after each restart). The same
-task makes a `.sql` file something the plugin opens: from the desk's opener, from a drop, and run
+task makes a `.sql` file something the app opens: from the desk's opener, from a drop, and run
 from disk at any size. How is a console named, kept and brought back, how does a file become one,
-what may the plugin write, and how does a script larger than the editor run while each run is still
+what may the app write, and how does a script larger than the editor run while each run is still
 one `psql` process with its statements as arguments (ADR 0038)?
 
 ## Decision Drivers
@@ -52,13 +52,13 @@ Chosen: the first of each.
   entry's `console`) by their own id. Its name is the connection's, numbered (`Shop 2`, the smallest
   free) or renamed (`Shop · Audit`). Closing an extra console forgets its text; closing the first
   keeps it, as the one console's was kept.
-* The surface state lists the consoles the plugin opened, and the one on screen; a state without
+* The surface state lists the consoles the app opened, and the one on screen; a state without
   the list (an older version's) opens the console of `current`, as before. A file's console comes
   back with the desk's own files, as a SQLite file does.
 * A `.sql` file is a console in the buffer the desk lists as that file. It runs on the connection the
   file remembers (store `sql-files`, the last 200), else for a drop the console on screen's, else
   the one picked, and a run without one asks first. An edit marks the buffer unsaved; Save writes
-  that path only, under `fs:write` of `/**`, which grants nothing at install and only lets the plugin
+  that path only, under `fs:write` of `/**`, which grants nothing at install and only lets the app
   ask (ADR 0260); `fs.watch` hands a change on disk to the desk (`desk.files.changed`), which asks
   before unsaved edits are replaced.
 * Text past what the store keeps (60 KiB of a value's 64 KiB) is kept whole in
@@ -74,7 +74,7 @@ Chosen: the first of each.
 
 * Good, because PG-02 attaches a session to `consoleId` with nothing else to change, and an upgrade
   loses no text.
-* Good, because the plugin never writes a file the person did not save, and asks once per file.
+* Good, because the app never writes a file the person did not save, and asks once per file.
 * Good, because a dump of any size runs with flat memory, its progress on the status line.
 * Bad, because until PG-02 a file's parts are separate sessions: a temporary table or a prepared
   statement does not outlive its part, and only the settings listed above are carried.
@@ -85,5 +85,5 @@ Chosen: the first of each.
 ## More Information
 
 PG-24 (#457), epic #438; ADR 0038 (one client per run), ADR 0131 (the opener's read grant), ADR 0260
-(declarations bound asks), ADR 0281 (sessions in the core). Code: `plugins/database/ui/console-list.js`,
+(declarations bound asks), ADR 0281 (sessions in the core). Code: `apps/database/ui/console-list.js`,
 `console-many.js`, `console-text.js`, `console-files.js`, `features/consoles/`.

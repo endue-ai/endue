@@ -29,7 +29,7 @@ filtering and finding run.
 
 For the column state:
 
-* The plugin's store, one key per table, columns by name
+* The app's store, one key per table, columns by name
 * The buffer's state (`desk.buffers`), gone when the table's view is closed
 * By column position, as the grid draws them
 
@@ -41,13 +41,13 @@ For a table view's quick filters and sort keys:
 
 ## Decision Outcome
 
-Chosen options: "the plugin's store, by name" and "filters joined after the typed WHERE; keys into
+Chosen options: "the app's store, by name" and "filters joined after the typed WHERE; keys into
 the Order field", because they keep the state through restarts and schema changes and never rewrite
 what the person typed, while the Order field already holds the server's ORDER BY that `s` set.
 
 ### The kept state
 
-A table's view keeps `grid:<connection id>:<schema>.<table>` in the plugin's store (`store.set`),
+A table's view keeps `grid:<connection id>:<schema>.<table>` in the app's store (`store.set`),
 300 ms after the last change:
 
 ```json
@@ -100,7 +100,7 @@ stick at the left, the ones scrolled past are one empty track.
 
 ### Confirmation
 
-`plugins/database/tests/grid-columns.test.ts`, `grid-rows.test.ts`, `grid-server.test.ts` and
+`apps/database/tests/grid-columns.test.ts`, `grid-rows.test.ts`, `grid-server.test.ts` and
 `grid-view.test.ts`, and `packages/runtime/e2e/database-grid.spec.ts`.
 
 ## More Information

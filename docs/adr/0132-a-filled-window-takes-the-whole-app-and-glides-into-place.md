@@ -67,5 +67,5 @@ gives the person the size they asked for and changes no bar.
 Amends ADR 0128 ("Parts": inside the free area) and ADR 0040 (a fill's area). PR #14 had made fills
 keep clear of the bars; this takes that back at the person's request. `packages/runtime/src/shell/windows.ts`,
 `packages/runtime/src/surface/{coordinates,clearance,interactions,snap}.ts`,
-`packages/runtime/src/surface/surface.css`; e2e `shell-snap.spec.ts`, `shell-plugins.spec.ts`,
+`packages/runtime/src/surface/surface.css`; e2e `shell-snap.spec.ts`, `shell-apps.spec.ts`,
 `shell-canvas.spec.ts`, `terminal-fit.spec.ts`, `unload.spec.ts`.

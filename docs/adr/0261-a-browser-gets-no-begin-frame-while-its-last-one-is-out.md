@@ -11,7 +11,7 @@ Refines the desk's frame clock (#111, #117, ADR 0231) under ADR 0205's composito
 ## Context and Problem Statement
 
 Every off-screen browser of the desk renders only on the begin frames the shell sends it
-(`SendExternalBeginFrame`, `apps/desk/shell/src/web_host/clock.rs`). Chromium's display takes one
+(`SendExternalBeginFrame`, `desktop/desk/shell/src/web_host/clock.rs`). Chromium's display takes one
 external begin frame at a time. A second one that comes before the first has ended is a bad message,
 and the GPU process that receives it exits ("Received bad user message: Got overlapping
 IssueExternalBeginFrame", exit code 5).
@@ -77,7 +77,7 @@ No quiet window was to be had (other sessions were building), so each number say
 
 * `just perf-app`'s start-up spec, a debug bundle with chromedriver attached, three runs of a first
   start that opens six files and three relaunches each, started at a 1-minute load of 4.2, 9.5 and
-  6.8. In every run all six opens answered, and every relaunch's trace had the six `mount <plugin>`
+  6.8. In every run all six opens answered, and every relaunch's trace had the six `mount <app>`
   phases. The desk's log (runs two and three; the first run's was overwritten) holds no "Got
   overlapping IssueExternalBeginFrame" and no exit of the GPU process. The medians of the
   relaunches: `readyMs` 1838.5, 1840.4 and 1993.1; `firstFrameMs` 1851.1, 1860.8 and 2008.4. The

@@ -63,7 +63,7 @@ it in the cell. A refusal on Submit whose position falls in a cell's literal nam
 
 ### Rejected
 
-* Declared names alone: an enum, a domain or an array of either is a name the plugin cannot read
+* Declared names alone: an enum, a domain or an array of either is a name the app cannot read
 * The server's checks alone: one wrong value rolls back every change, and the message names a statement
 
 ## More Information

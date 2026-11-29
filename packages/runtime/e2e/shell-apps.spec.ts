@@ -1,4 +1,4 @@
-// App surfaces as shell windows: the shell fixture with ?apps=1 installs two UI test apps,
+// App surfaces as shell windows: the shell fixture with ?testApps=1 installs two UI test apps,
 // whose centre surfaces open inside the shell's windows (ADR 0040): slots, the drawer and the
 // app's on/off. With ?many=18 there are twenty, and the windows the live budget leaves out sleep
 // (ADR 0134). Dragging, resizing, snapping and maximizing are the window manager's (desk-wm on the
@@ -19,7 +19,7 @@ const frame = (page: Page, id = COUNTER) =>
 
 test.describe("app surfaces as shell windows", () => {
   test.beforeEach(async ({ page }) => {
-    await openShell(page, "?apps=1&lang=en");
+    await openShell(page, "?testApps=1&lang=en");
     await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
   });
 
@@ -141,7 +141,7 @@ test.describe("the live budget (#37)", () => {
   const asleep = (page: Page, id: string) => inner(page, id).locator(".desk-surface-placeholder");
 
   test.beforeEach(async ({ page }) => {
-    await openShell(page, `?apps=1&many=${MANY}&lang=en&init=${init}`);
+    await openShell(page, `?testApps=1&many=${MANY}&lang=en&init=${init}`);
     await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
   });
 

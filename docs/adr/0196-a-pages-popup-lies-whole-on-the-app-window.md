@@ -11,12 +11,12 @@ window's pane".
 
 ## Context and Problem Statement
 
-On a fresh desk the first windows are 328 × 211 at 1280 × 800 (#193), so a plugin's pane is
+On a fresh desk the first windows are 328 × 211 at 1280 × 800 (#193), so an app's pane is
 326 × 169, and its date (281 px tall), time (260) and colour (252) pickers were cut at the pane's
 bottom: the lower weeks, Clear and Today, the lower hours and the colour picker's fields could not
 be reached until the window was made bigger (#156, B6b). Chromium places a popup in the screen its
 view reports, and each view reported itself, so a picker taller than the pane was squeezed into
-it, over its field; and the compositor cut a plugin's popup to its pane (ADR 0188). How does a
+it, over its field; and the compositor cut an app's popup to its pane (ADR 0188). How does a
 popup in a small window show whole and work, as on a desktop?
 
 ## Decision Drivers

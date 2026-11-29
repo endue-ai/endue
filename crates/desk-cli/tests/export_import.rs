@@ -166,9 +166,9 @@ fn export_with_data_adds_the_data_files_but_never_secrets() {
     assert_eq!(
         data,
         [
+            "data/apps.json",
             "data/brain.json",
             "data/grants.json",
-            "data/apps.json",
             "data/settings.json",
             "data/store.json"
         ]

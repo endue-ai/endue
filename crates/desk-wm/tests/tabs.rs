@@ -39,7 +39,7 @@ mod adding_a_tab {
     use super::*;
 
     #[test]
-    fn a_apps_window_takes_another_window_of_that_app_and_shows_it() {
+    fn an_apps_window_takes_another_window_of_that_app_and_shows_it() {
         let mut desk = desk();
         let added = desk.add_tab("endue.terminal", "app:endue.terminal@2");
         assert_eq!(added.as_deref(), Some("p2"));
@@ -138,7 +138,7 @@ mod showing_and_closing {
     }
 
     #[test]
-    fn revealing_a_apps_window_shows_its_tab() {
+    fn revealing_an_apps_window_shows_its_tab() {
         let mut desk = three();
         desk.focus("endue.notes");
         desk.show_app("endue.terminal@2");
@@ -166,7 +166,7 @@ mod showing_and_closing {
     }
 
     #[test]
-    fn closing_a_apps_first_tab_leaves_the_window_to_the_others() {
+    fn closing_an_apps_first_tab_leaves_the_window_to_the_others() {
         let mut desk = three();
         let answer = edit(
             &mut desk,
@@ -234,7 +234,7 @@ mod tabs_follow_their_apps_windows {
     }
 
     #[test]
-    fn a_apps_first_window_comes_back_to_the_window_named_after_it_as_a_tab() {
+    fn an_apps_first_window_comes_back_to_the_window_named_after_it_as_a_tab() {
         let mut desk = desk();
         desk.add_tab("endue.terminal", "app:endue.terminal@2");
         let gone = desk.close_tab(Some("endue.terminal"), Some("p1"));

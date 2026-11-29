@@ -65,7 +65,7 @@ async function paletteAsks(title: string) {
 /** Mod+K, the command picked by its words, then each answer typed and picked in turn. */
 async function fromPalette(words: string, ...answers: Array<[title: string, typed: string]>) {
   await chord(MOD, "k", "KeyK");
-  await paletteAsks("Search Desk");
+  await paletteAsks("Search endue");
   await type(words);
   await browser.waitUntil(async () => (await palette()).rows[0] === `Database: ${words}`, {
     timeout: 10_000,

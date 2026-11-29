@@ -11,7 +11,7 @@ ADR 0164 (what a page's ask says).
 
 ## Context and Problem Statement
 
-After ADR 0165 one stall of #157 was left: with the Mac's screen locked, a plugin window's first
+After ADR 0165 one stall of #157 was left: with the Mac's screen locked, an app window's first
 maximize (a double-click on its title) or first snap stopped its page for good, on main and with
 ADR 0165's switch alike. The page's `requestAnimationFrame` never called back again, its texture
 stayed a few pixels short of its pane (1276×757 in a 1278×758 pane), the clock went on counting
@@ -71,7 +71,7 @@ page that stops for any cause, without a false stall.
 * **What follows** (`web_host/revive.rs`): one line in the log (`endue Desk: surface … stopped
   painting: its page waited 3.0 s for a frame through 63 begin frames (#157); loading it again`),
   the view's counts in `compositor_stats` (`stalls`, `stalled`, `stall_reloads`, for every surface
-  and for `page`), and a plugin surface's page loads again in its browser as a dead renderer's wake
+  and for `page`), and an app surface's page loads again in its browser as a dead renderer's wake
   does; the runtime gives the new page its last `desk:state`, as after any load. A second load waits
   `AGAIN` (10 s) after the first. The desk's own page is only reported: loading it would restart the
   runtime.
@@ -82,7 +82,7 @@ page that stops for any cause, without a false stall.
   Status's first snap in the runs that reached it; with this change none of 6 maximizes (Terminal),
   3 maximizes (Status) and two runs of maximize, restore, snap, unsnap and a corner resize stalled,
   and the texture was the pane's size after each (1278×758; 632×758 snapped).
-* `e2e/specs/frames-keep-coming.spec.ts`, its new plugin-window case: with the old resize it failed
+* `e2e/specs/frames-keep-coming.spec.ts`, its new app-window case: with the old resize it failed
   at the first maximize (texture 1276×757 and 1213×721 in a 1278×758 pane, no frames) and at the
   snap; with this change ten maximizes and restores, a snap there and back and a corner resize in
   moves 10 ms apart passed, and the watch found no stall.
@@ -100,14 +100,14 @@ page that stops for any cause, without a false stall.
 * Bad, because a page brought back is a new page: what it kept only in its DOM (a terminal's
   scrollback, a field not yet saved through `desk:state`) is gone; A6's surface state narrows that.
 * Bad, because the page's screen (`screen.width`, `screen.availHeight`) keeps the size it had when
-  its browser last read it, until the scale changes; no plugin or desk page reads it.
+  its browser last read it, until the scale changes; no app or desk page reads it.
 * Bad, because the desk's own page is only reported, and its own resize (`compositor_window.rs`)
   still tells the screen on every resize of the app window: ADR 0165's switch ended its stalls in
   the runs measured, but the same rule there is the next step if one comes back.
 
 ## More Information
 
-Issue #157 (from the QA pass #154). Amends ADR 0165 and ADR 0164. Code: `apps/desk/shell/src/
+Issue #157 (from the QA pass #154). Amends ADR 0165 and ADR 0164. Code: `desktop/desk/shell/src/
 web_host.rs`, `web_host/{view,stall,revive,clock,frames,frame_asks,client}.rs`, `frame_asks.js`,
 `renderer.rs`, `client.rs`. Tests: `web_host/stall_tests.rs`, `web_host/view.rs`,
 `web_host/frames_tests.rs`, `web_host/frame_asks.test.ts`, `e2e/specs/frames-keep-coming.spec.ts`.

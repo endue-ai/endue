@@ -4,7 +4,7 @@ date: 2026-11-22
 decision-makers: Team endue
 ---
 
-# PL/pgSQL bodies are checked by PostgreSQL's own PL/pgSQL grammar, and drawn from the plugin's lexer
+# PL/pgSQL bodies are checked by PostgreSQL's own PL/pgSQL grammar, and drawn from the app's lexer
 
 ## Context and Problem Statement
 
@@ -21,18 +21,18 @@ grammar gives none, and what draws and completes a body that is still being type
 * A syntax problem says what the server says when the routine is created, on the same line
 * Nothing is told where the server would accept the routine
 * Highlighting, folding and completion work on half-typed bodies and stay inside the editor's budgets
-* No new dependency: the vendored parser (ADR 0283) and the plugin's lexer only
+* No new dependency: the vendored parser (ADR 0283) and the app's lexer only
 
 ## Considered Options
 
-* PL/pgSQL's own grammar (the vendored parser's `parse_plpgsql`) for problems; the plugin's lexer and an
+* PL/pgSQL's own grammar (the vendored parser's `parse_plpgsql`) for problems; the app's lexer and an
   outline of the body's blocks and declarations for drawing, folding and completion
-* A PL/pgSQL grammar of the plugin's own, for all four
+* A PL/pgSQL grammar of the app's own, for all four
 * Ask the server: create the routine in a transaction rolled back, on every pause in typing
 
 ## Decision Outcome
 
-Chosen option: "PL/pgSQL's own grammar for problems, the plugin's lexer for the rest", because the
+Chosen option: "PL/pgSQL's own grammar for problems, the app's lexer for the rest", because the
 grammar is the server's own (pl_gram.y, which also reads every SQL statement and expression inside with
 the server's SQL grammar), so its messages are the server's to the letter, and it costs no request.
 
@@ -47,7 +47,7 @@ the server's SQL grammar), so its messages are the server's to the letter, and i
   datum, parameter, declaration or label names are told in the server's run-time words; unused variables
   and statements after a list's RETURN, RAISE EXCEPTION or unconditional EXIT and CONTINUE are warnings
   (`unused-variable`, `unreachable-code`, ADR 0328's settings and ignore comments).
-- Drawing, folding and completion read the body with the plugin's lexer (its scanner is PostgreSQL's own
+- Drawing, folding and completion read the body with the app's lexer (its scanner is PostgreSQL's own
   SQL scanner's rules) and an outline of blocks and declarations that tolerates what is half typed.
   Completion turns the PL/pgSQL statement at the caret into the SQL it runs as and hands it to PG-31's
   completion (ADR 0327), with the variables in reach added.
@@ -63,13 +63,13 @@ the server's SQL grammar), so its messages are the server's to the letter, and i
 
 ### Confirmation
 
-`plugins/database/tests/plpgsql-*.test.ts`; `plpgsql-live.test.ts` creates and calls a corpus on a real
+`apps/database/tests/plpgsql-*.test.ts`; `plpgsql-live.test.ts` creates and calls a corpus on a real
 PostgreSQL and compares each problem's message and line with the server's; `just test-e2e
 e2e/database-plpgsql.spec.ts`.
 
 ## Pros and Cons of the Options
 
-### A PL/pgSQL grammar of the plugin's own
+### A PL/pgSQL grammar of the app's own
 
 * Good, because it could give positions and scopes directly.
 * Bad, because it would be a second grammar to keep in step with the server's, and its messages would not
@@ -79,4 +79,4 @@ e2e/database-plpgsql.spec.ts`.
 
 * Good, because it is the server's answer, position included.
 * Bad, because it sends every pause in typing to the server, needs a session and a role that may create
-  routines, and runs the validator's side effects; the plugin never queries the catalog to check (ADR 0294).
+  routines, and runs the validator's side effects; the app never queries the catalog to check (ADR 0294).

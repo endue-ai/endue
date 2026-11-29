@@ -64,7 +64,7 @@ fn an_agents_input_waits_for_approval_and_is_a_run_with_its_screenshot() {
 }
 
 #[test]
-fn a_apps_act_on_an_agents_invocation_is_the_agents_and_waits_for_approval() {
+fn an_apps_act_on_an_agents_invocation_is_the_agents_and_waits_for_approval() {
     let (home, fake) = (home("computer-invoked"), fake());
     let core = core(&home, &fake);
     computer_app(&core, &home);
@@ -216,7 +216,7 @@ fn an_act_on_no_app_is_not_offered_for_the_task_and_lets_nothing_else_through() 
 }
 
 #[test]
-fn a_apps_acts_for_an_agent_in_one_turn_share_its_allow_for_this_task() {
+fn an_apps_acts_for_an_agent_in_one_turn_share_its_allow_for_this_task() {
     let echo = Echo::start();
     let (home, fake) = (home("computer-turn"), fake());
     let options = BrainOptions {

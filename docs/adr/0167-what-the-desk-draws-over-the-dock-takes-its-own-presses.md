@@ -47,7 +47,7 @@ edge bar is under it whole", because it keeps one order for everything the compo
 windows, then the edge bars, then the page's parts) and makes no window half above and half under a
 bar.
 
-* **Parts** (`desk_web::sender::PARTS`, `apps/desk/src/compositor-system.ts`): `desk.bottom` is a box
+* **Parts** (`desk_web::sender::PARTS`, `desktop/desk/src/compositor-system.ts`): `desk.bottom` is a box
   for each control of the bottom edge (the Drawer button, the talk pill and its open line, the running
   chips: `footer.bottom > *`), and three parts are new: `desk.arrange` (the arrange strip),
   `desk.canvas` (the button that puts the canvas back) and `desk.safe` (the safe mode badge).
@@ -57,7 +57,7 @@ bar.
   (its icon, its tools, a view of its own such as Claude Code's screen) is drawn with the window, at
   its place in the stack, under the bar, which hears the press there.
 * **Held by tests**: `compositor_window/system_tests.rs` (a window's tools under the dock show the
-  dock and press it), `apps/desk/src/compositor-system.test.ts` (the bottom edge's controls, the strip,
+  dock and press it), `desktop/desk/src/compositor-system.test.ts` (the bottom edge's controls, the strip,
   the canvas button and the badge are reported), and the app e2e `e2e/specs/system-parts.spec.ts`
   (every control the page shows outside its windows is heard by the desk alone; typing after a press
   on the pill and inside its line stays in the line; Restore and the Drawer button press no dock tile
@@ -69,7 +69,7 @@ bar.
   the keys, wherever the dock or a window lies under them, and a hovered or opened pill is drawn whole
   above the dock.
 * Good, because a window under the dock is drawn as the dock covers it: its tools no longer show where
-  the dock's tiles take the press, and the shell's own windows go under the dock as plugin windows do.
+  the dock's tiles take the press, and the shell's own windows go under the dock as app windows do.
 * Bad, because a window whose title bar lies under the dock cannot be seen or taken there at all until
   it is kept clear of the dock on a drop (#159 finding 4, the window manager's part).
 * Bad, because a control the page adds outside its windows without a part lets its presses through
@@ -78,7 +78,7 @@ bar.
 ## More Information
 
 Issues #158 (findings 1, 9) and #159 (findings 4, 6). Amends ADR 0160. Code:
-`crates/desk-web/src/sender/system.rs`, `apps/desk/src/compositor-system.ts`,
-`apps/desk/shell/src/compositor_window/system.rs`. Tests: `apps/desk/src/compositor-system.test.ts`,
-`apps/desk/shell/src/compositor_window/system_tests.rs`, `e2e/specs/system-parts.spec.ts`. No section
+`crates/desk-web/src/sender/system.rs`, `desktop/desk/src/compositor-system.ts`,
+`desktop/desk/shell/src/compositor_window/system.rs`. Tests: `desktop/desk/src/compositor-system.test.ts`,
+`desktop/desk/shell/src/compositor_window/system_tests.rs`, `e2e/specs/system-parts.spec.ts`. No section
 of `docs/ko/desk-structure.md` changes.

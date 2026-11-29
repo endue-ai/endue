@@ -146,11 +146,12 @@ export async function signIn(page: Page, frame: Frame, button = "Sign in with en
   await approve(page);
 }
 
-/** The account.* calls the first run made, with their params. */
+/** Account calls made during first run. The host separately refreshes its own account status. */
 export const accountCalls = (page: Page) =>
   page.evaluate(() =>
     window.__desk.stub.log
       .filter((e) => e.request.method.startsWith("account."))
+      .filter((e) => e.caller !== undefined || e.request.method !== "account.status")
       .map((e) => ({ caller: e.caller, method: e.request.method, params: e.request.params })),
   );
 

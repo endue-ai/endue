@@ -10,9 +10,9 @@ decision-makers: Team endue
 
 A person asked Eris to scroll the Browser and was told it could not: the Browser offered two commands,
 go to an address and load again, and nothing on the desk scrolls a page. A web view (ADR 0216) is
-shown and stepped by its plugin and by nothing else: the plugin places it, loads an address and hears
+shown and stepped by its app and by nothing else: the app places it, loads an address and hears
 its title, and the page is deliberately out of its reach. For the assistant to use the web as the
-person does it has to see what a page says and scroll, press, type and choose in it. How does a plugin,
+person does it has to see what a page says and scroll, press, type and choose in it. How does an app,
 and through its commands the assistant, read and operate a page without the page getting anything of
 the desk, without a grant to show pages turning into a grant to see them, and without taking the keys
 from the person who is typing somewhere else?
@@ -29,7 +29,7 @@ from the person who is typing somewhere else?
 ## Considered Options
 
 * Two bridge methods, `web.read` and `web.act`, under a new `web:control`, done by the shell in the page
-* `web.eval`: the plugin sends script to run in the page
+* `web.eval`: the app sends script to run in the page
 * The accessibility tree of the view, read and acted on through `a11y.*`
 * The assistant drives the page through `computer.*` (screenshots, the OS pointer and keyboard)
 * Reading and acting under `web:browse` itself
@@ -60,7 +60,7 @@ leaves the person a grant that says what it gives.
   events are trusted ones; an element something lies over is clicked by the script instead, and a
   date or a colour is set whole. The view does not take the desk's keys:
   `Emulation.setFocusEmulationEnabled` lets its page keep a caret without them.
-* **The Browser** (`plugins/browser`, `ui/agent.js`). Agent commands `go`, `reload`, `back`,
+* **The Browser** (`apps/browser`, `ui/agent.js`). Agent commands `go`, `reload`, `back`,
   `forward`, `read`, `scroll`, `click`, `type`, `key` and `select`; each acts, waits for the page to
   rest (no load for half a second, ten at most) and answers the page as it reads then, 4000
   characters a part. `read` is `readOnly`; `click`, `type`, `key` and `select` are `irreversible`, so
@@ -70,9 +70,9 @@ leaves the person a grant that says what it gives.
 
 * Good, because the assistant can use a page as a person does: read it, scroll it, follow links, fill
   in and send forms, and see what came of each act in the same answer
-* Good, because a plugin that only shows pages still cannot see them, and a hosts grant cannot be
+* Good, because an app that only shows pages still cannot see them, and a hosts grant cannot be
   walked to another site by a page that navigates
-* Good, because nothing the plugin or the assistant writes runs in the page: the script is the shell's
+* Good, because nothing the app or the assistant writes runs in the page: the script is the shell's
 * Bad, because a page's text can carry instructions meant for the assistant; the card before an act
   that may send something off is the guard, and it names the ref, not the element's words
 * Bad, because only the main document is read: a frame, a canvas and a picture's content are not, and
@@ -86,7 +86,7 @@ a page served on this machine): the page read as text with its elements named, t
 second read, a scroll to each end and to an element, text typed into a field with the page's own
 `input` handler hearing it (Korean among it), Enter sending it, Backspace taking a letter, a press
 the page saw as trusted (`isTrusted`), an option chosen, a link followed and the way back; the
-surface the desk's keys went to was the same before and after. `web.eval` was left out because script a plugin sends
+surface the desk's keys went to was the same before and after. `web.eval` was left out because script an app sends
 reads cookies and sessions of every site its views show and cannot be reviewed; the accessibility
 tree because a view is not in it yet (ADR 0216) and its nodes carry no reading order of text; and
 `computer.*` because it moves the person's own pointer and needs their screen.

@@ -8,13 +8,13 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-The local-agents plugin runs the agent programs on the person's computer (Claude Code, Codex and
+The local-agents app runs the agent programs on the person's computer (Claude Code, Codex and
 others, ADR 0084), but only for the person: none of its commands was offered to agents, so Eris could
 not hand a job to Claude or Codex and bring the answer back (roadmap milestone M2, killer feature 2,
 ADR 0093). Its access setting decides whether a program runs read-only or with its own permissions,
 for every run. An agent command's `readOnly` and `irreversible` are fixed in the manifest (ADR 0088,
 0078), so one command cannot be read-only under one setting and acting under the other. Which
-commands does the plugin offer, and how does a call that lets a program change files reach the
+commands does the app offer, and how does a call that lets a program change files reach the
 person first?
 
 ## Decision Drivers
@@ -53,9 +53,9 @@ read-only flag.
 
 * Good, because "ask Claude to run this repo's tests" goes from Eris to Claude Code and back as an
   errand (ADR 0089), with no prompt for a question and an approval for real work.
-* Good, because the plugin needs only manifest fields and a command, no core change.
+* Good, because the app needs only manifest fields and a command, no core change.
 * Bad, because a program with no read-only mode (Grok CLI, Cursor Agent, OpenCode) is still asked
-  through the plugin's once-per-session confirmation, not an approval: read-only is only as strong
+  through the app's once-per-session confirmation, not an approval: read-only is only as strong
   as each program's mode (ADR 0084).
 * Bad, because the person loses `add-card`'s `run` shortcut through `cmd.invoke`; the view's buttons
   still add and run.
@@ -63,6 +63,6 @@ read-only flag.
 
 ## More Information
 
-Issue #469. Code: `plugins/local-agents/ui/schemas.js`, `commands.js`, `talk.js`, `settings.js`
-(`inside`), `plugin.json`; `crates/desk-core/tests/local_agent_tools.rs`; brain-echo's call in
+Issue #469. Code: `apps/local-agents/ui/schemas.js`, `commands.js`, `talk.js`, `settings.js`
+(`inside`), `app.json`; `crates/desk-core/tests/local_agent_tools.rs`; brain-echo's call in
 `examples/brain-echo/brain.mjs`. Builds on ADR 0072, 0078, 0084, 0088 and 0089.

@@ -10,13 +10,13 @@ decision-makers: Team endue
 
 `specs/bridge/v0/{settings,log}.schema.json` define `settings.*` and `log.*`, and desk-core answered
 them `unsupported` (#81). Setting layers lived only in the runtime's `settings.ts` (ADR 0017), so the
-CLI, logic plugins and agents could not read a setting, and nothing kept a log but `eprintln!`. Which
+CLI, logic apps and agents could not read a setting, and nothing kept a log but `eprintln!`. Which
 layers does the core resolve and in what order, who owns a key, where do set values and the log live
 on disk, and how big may the log grow?
 
 ## Decision Drivers
 
-* One answer for a setting, whoever asks: the runtime, a plugin, the CLI or an agent
+* One answer for a setting, whoever asks: the runtime, an app, the CLI or an agent
 * The person's own words are init.yaml (ADR 0016), and Desk never writes init.yaml (ADR 0017)
 * Keys belong to their owner, like the store; reading another owner's needs a grant
 * A log that a person or the CLI can read after a crash, bounded on disk and in memory, without
@@ -42,7 +42,7 @@ because a value set while Desk runs is the latest thing the person asked for, AD
   owner's need a `settings:read` scope covering `owner/key` (`*` matches within each side of the
   `/`). `settings.changed { owner, key, value }` follows every successful set, to the owner and to
   subscribers whose `settings:read` grant covers it.
-* **Resolution**, lowest first: the default the installed plugin `owner` declares in
+* **Resolution**, lowest first: the default the installed app `owner` declares in
   `contributes.settings["owner.key"]` (enabled or not; names outside its own id are ignored), then
   init.yaml's `settings["owner.key"]` as in force (what `init.get` hands out, unchanged), then the
   set value. `settings.list` lists the union of the three for each owner it covers, by owner then
@@ -63,7 +63,7 @@ because a value set while Desk runs is the latest thing the person asked for, AD
 
 ### Consequences
 
-* Good, because every caller resolves a setting the same way, and the CLI and plugins can read the
+* Good, because every caller resolves a setting the same way, and the CLI and apps can read the
   setup without the runtime.
 * Good, because `settings.json` and `desk.log` are plain JSON a person can read, and deleting either
   forgets only what it holds.

@@ -83,7 +83,7 @@ fn safe_mode_runs_only_the_desk_policy_apps() {
 }
 
 #[test]
-fn turning_a_app_on_in_safe_mode_ends_its_hold() {
+fn turning_an_app_on_in_safe_mode_ends_its_hold() {
     let home = home("safe-mode-on");
     let store = home.join("data/apps.json");
     let core = Core::new(roots(&home))

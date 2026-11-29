@@ -17,7 +17,7 @@ and the ask of a page a press waits on is the press's first prompt.
 
 After ADR 0159 a desk at rest still woke about 35 times a second: ADR 0157's slow clock sent each
 long-idle surface ten begin frames a second, and CEF's answers to them were most of those wake-ups.
-And a fresh desk (its first run open, 22 plugin pages) held its browser process at about 55 % of a
+And a fresh desk (its first run open, 22 app pages) held its browser process at about 55 % of a
 core (#129). A desk with nothing changing should wake only for the OS and CEF's own due work: no
 begin frame to a surface without damage or a pending request. But CEF says nothing of what a
 renderer waits for: no callback for a page's own request, a timer's change or an animation it
@@ -29,7 +29,7 @@ show a change of its own at once?
 * The probe's rest run: at most 15 wake-ups a second with three idle surfaces (`just perf-compositor`)
 * A fresh desk with its first run gone through within 5 % of a core (`just perf-app`'s `rest.perf.ts`)
 * A page's own change still shows, within 100 ms (ADR 0157 bounded it at its 100 ms period)
-* No patch to CEF or Chromium (ADR 0157); what is a plugin's is reported, not hidden
+* No patch to CEF or Chromium (ADR 0157); what is an app's is reported, not hidden
 
 ## Considered Options
 
@@ -73,8 +73,8 @@ nothing on its clock, and a change shows within a frame of the page's asking.
   wakes her); the report looks every frame only while the desk changes, then stops after 30 frames
   (a change to the page, a new size, the compositor's word or a look every second start it again);
   a withheld frame is composed once and asked for again after a second (`gpu.rs`). Once a page
-  waiting on a frame kept asking, one more showed: the Eris plugin's page, whose timeline
-  (`plugins/eris/ui/timeline.js`, the first run's too) asked for a frame at every frame with
+  waiting on a frame kept asking, one more showed: the Eris app's page, whose timeline
+  (`apps/eris/ui/timeline.js`, the first run's too) asked for a frame at every frame with
   nothing on it, took about 35 begin frames a second and painted none. A timeline holding no
   animation and no cue asks for no frame now; its time stands still until a cue or an animation
   starts it again, and goes on from there.
@@ -105,7 +105,7 @@ nothing on its clock, and a change shows within a frame of the page's asking.
 ### Consequences
 
 * Good, because a desk at rest wakes ten times a second (CEF's poll, ADR 0159) and sends no frame.
-* Good, because what made a fresh desk busy is named, the desk's parts fixed, a plugin's reported.
+* Good, because what made a fresh desk busy is named, the desk's parts fixed, an app's reported.
 * Bad, because the page's script is in every page: it wraps `requestAnimationFrame`,
   `Element.animate` and the canvases' drawing calls, and observes the document. A change none of
   those see (a scroll by script, a CSS animation's delayed start) waits for the next input or ask.
@@ -116,16 +116,16 @@ nothing on its clock, and a change shows within a frame of the page's asking.
 * Bad, because a floating Eris on screen still takes Chromium's 60 Hz begin frames with an idle
   page, and the work calls they bring now and then busy-wait out CEF's slice for a delayed task:
   Chromium's vsync and CEF's pump, not the desk's clock. A hidden palette, Eris or banner takes
-  none since #147. endue.docker's `proc.spawn` every few seconds is the plugin's.
+  none since #147. endue.docker's `proc.spawn` every few seconds is the app's.
 
 ## More Information
 
 Issue #134 (epic #32 §8), found by #129. Amends ADR 0157 (the slow clock: none at rest) and ADR 0159
-(what still wakes a desk at rest). Code: `apps/desk/shell/src/web_host/{frames,clock,frame_asks,
+(what still wakes a desk at rest). Code: `desktop/desk/shell/src/web_host/{frames,clock,frame_asks,
 client}.rs`, `frame_asks.js`, `renderer.rs`, `client.rs`, `host.rs`, `compositor_window{,/clock,/gpu}.rs`,
 `packages/runtime/src/shell/{ticker,Running}.ts`, `packages/runtime/src/eris/{Eris,figure,float-desk,
-states}.ts`, `apps/desk/src/{compositor-desk,desk}.ts`, `plugins/eris/ui/timeline.js`,
+states}.ts`, `desktop/desk/src/{compositor-desk,desk}.ts`, `apps/eris/ui/timeline.js`,
 `probe/{rest,pages}.rs`, and since #147 `pane.rs`, `mac.rs`. Tests: `web_host/frames_tests.rs`, `web_host/frame_asks.test.ts`,
-`shell/ticker.test.ts`, `eris/Eris.test.ts`, `plugins/eris/tests/timeline.test.ts`, `compositor-desk.test.ts`,
+`shell/ticker.test.ts`, `eris/Eris.test.ts`, `apps/eris/tests/timeline.test.ts`, `compositor-desk.test.ts`,
 `tests/budgets.rs` through `just perf-compositor` (`deskAtRest`), `e2e/perf/rest.perf.ts` through
 `just perf-app` (`freshDeskAtRest`). No section of `docs/ko/desk-structure.md` changes.

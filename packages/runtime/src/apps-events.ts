@@ -72,7 +72,8 @@ export function routeEvent(event: BridgeEvent, routes: EventRoutes): boolean {
     if (app === undefined) return true;
     if (target !== undefined && app === IMAGES && mounted.get(app)?.builtIn) {
       // A pane's view in desk.windows.list names the app instance, even in a tabbed window.
-      const pane = typeof target === "string" && target.startsWith("app:") ? target.slice(7) : "";
+      const pane =
+        typeof target === "string" && target.startsWith("app:") ? target.slice("app:".length) : "";
       if (appOf(pane) === app && instances.has(pane)) deliver(pane);
       else commands.refuse({ event }, app, "The requested Images pane is not open");
       return true;

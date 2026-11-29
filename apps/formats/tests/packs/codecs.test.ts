@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { lzo1x } from "../../lib/packs/lzo.js";
 import { lzxWim } from "../../lib/packs/lzx.js";
+import { COMPRESSED, METADATA, resourceAt } from "../../lib/packs/wim-resource.js";
 import { xpressHuffman } from "../../lib/packs/xpress.js";
 import { e8Translate, lzx, xpress, xpressTokens } from "./ms-encoders";
 import { lzo1x as lzoEncode } from "./pack-encoders";
@@ -170,10 +171,14 @@ describe("XPRESS", () => {
 
 describe("LZX", () => {
   it("decodes a chunk wimlib wrote: the metadata of the sample WIM's first image", () => {
-    const wim = new Uint8Array(readFileSync(join(import.meta.dirname, "fixtures", "sample.wim")));
-    expect(sha1(lzxWim(wim.subarray(280, 280 + 178), 376))).toBe(
-      "7c21d36f030255fdcc03c6f7c5ddf7920174452e",
-    );
+    const wim = readFileSync(join(import.meta.dirname, "fixtures", "sample.wim"));
+    const lookup = resourceAt(wim, 48);
+    const metadata = resourceAt(wim, lookup.offset);
+    expect(metadata.flags).toBe(METADATA | COMPRESSED);
+    // wimlib records the SHA-1 of the original bytes in each lookup entry.
+    const digest = wim.subarray(lookup.offset + 30, lookup.offset + 50).toString("hex");
+    const chunk = wim.subarray(metadata.offset, metadata.offset + metadata.size);
+    expect(sha1(lzxWim(chunk, metadata.original))).toBe(digest);
   });
 
   it.each([

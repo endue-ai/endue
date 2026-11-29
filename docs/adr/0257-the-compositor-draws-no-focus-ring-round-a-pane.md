@@ -5,7 +5,7 @@ decision-makers: Team endue
 ---
 
 Amends ADR 0150 (the compositor's overlays are the drag image alone), ADR 0151 (no ring goes round
-the focused plugin's pane), ADR 0209 (no ring follows a pane's corners) and ADR 0227 (a window's
+the focused app's pane), ADR 0209 (no ring follows a pane's corners) and ADR 0227 (a window's
 frame and its content change size together, with no ring between them).
 
 # The compositor draws no focus ring round a pane
@@ -13,7 +13,7 @@ frame and its content change size together, with no ring between them).
 ## Context and Problem Statement
 
 Since #56 the CEF shell's compositor drew a 2 px ring in the desk's accent (`#4c8dff`) round the
-plugin pane that had the keys, in its window's group (ADR 0219), rounded with the frame's corners
+app pane that had the keys, in its window's group (ADR 0219), rounded with the frame's corners
 (ADR 0209) and sized to the frame as drawn while a resize ran ahead of the picture (ADR 0227). Eris's
 history drew a ring of its own, the design system's focus outline round `#conversation`, when it
 took the focus so the keys could scroll it.

@@ -22,7 +22,7 @@ mod app_windows_in_their_slots {
     use super::*;
 
     #[test]
-    fn revealing_a_app_focuses_its_own_window_and_leaves_an_empty_launcher_alone() {
+    fn revealing_an_app_focuses_its_own_window_and_leaves_an_empty_launcher_alone() {
         let mut c = sample(EPOCH);
         adopt(&mut c, &["p.a", "p.b", "p.c"]);
         let launcher = c.new_window();

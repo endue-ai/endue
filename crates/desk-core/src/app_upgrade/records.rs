@@ -160,6 +160,13 @@ fn placement(value: &mut Value) -> io::Result<bool> {
     Ok(owner(value)? | at(value, &["tabs", "*", "view"], view)? | at(value, &["panes"], pane)?)
 }
 
+fn closed_window(value: &mut Value) -> io::Result<bool> {
+    Ok(owner(value)?
+        | members(value)?
+        | at(value, &["views", "*"], view)?
+        | at(value, &["placement"], placement)?)
+}
+
 fn layout(value: &mut Value) -> io::Result<bool> {
     at(value, &["surfaces", "*"], placement)
 }
@@ -204,6 +211,11 @@ fn store(value: &mut Value) -> io::Result<bool> {
     let mut changed = key(desk, &EARLIER.quarantine, "apps.quarantined")?;
     changed |= key(desk, &EARLIER.failures, "apps.failures")?;
     changed |= at(desk, &["files.recent", "*"], owner)?;
+    if let Some(log) = desk.get_mut("shell.closed-windows")
+        && log["version"] == 1
+    {
+        changed |= at(log, &["closed", "*"], closed_window)?;
+    }
     changed |= at(desk, &["session", "files", "*"], owner)?;
     changed |= at(desk, &["session", "parts", "keys", "*"], binding)?;
     changed |= at(desk, &["session", "notices", "*", "actions", "*"], binding)?;

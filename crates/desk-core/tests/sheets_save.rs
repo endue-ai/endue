@@ -71,7 +71,7 @@ fn request(core: &Core) -> String {
 }
 
 #[test]
-fn a_fabricated_save_invocation_cannot_fall_back_to_a_app_grant() {
+fn a_fabricated_save_invocation_cannot_fall_back_to_an_app_grant() {
     let root = home("sheets-forged-save");
     let path = root.join("Documents/fixture.csv");
     fs::write(&path, ORIGINAL).unwrap();

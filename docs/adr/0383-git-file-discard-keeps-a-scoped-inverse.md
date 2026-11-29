@@ -21,7 +21,7 @@ repository queries that leave the window and recent repository list alone.
 
 ## Considered Options
 
-- Keep bounded Git patches in the open plugin and pass a scoped token to the desk Undo.
+- Keep bounded Git patches in the open app and pass a scoped token to the desk Undo.
 - Create a Git stash for every discard.
 - Copy the working files to a persistent backup folder.
 
@@ -34,8 +34,8 @@ forward patch. Git validates the whole patch against the current worktree before
 restoring it. An inapplicable patch leaves both the newer work and the inverse intact
 so the person can resolve the conflict and retry.
 
-Each capture is limited to 1 MiB and 256 untracked files. The open Git plugin retains
-up to 8 MiB of captures. Older captures may be evicted, and closing the plugin ends
+Each capture is limited to 1 MiB and 256 untracked files. The open Git app retains
+up to 8 MiB of captures. Older captures may be evicted, and closing the app ends
 that undo history. Oversized selections refuse before removing anything. Hunk discard
 keeps its existing inverse command; explicit stage and unstage apply a supplied patch
 to the index only.

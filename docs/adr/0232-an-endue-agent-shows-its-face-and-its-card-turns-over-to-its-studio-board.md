@@ -67,7 +67,7 @@ is, a web view cannot turn with a card, and the board is the part of Studio the 
   the board decides on and off as endue.ai's does (a channel while one is active, the API while a
   key has not expired).
 * **Setting up.** The board only reads. Every row, every line of the sheet and every action opens
-  the agent's Studio in the Agents plugin (`endue.agents.studio`, `{ agent, facet }`) at the facet
+  the agent's Studio in the Agents app (`endue.agents.studio`, `{ agent, facet }`) at the facet
   that part belongs to (`system/endue-studio.ts`), inside the desk. Amended 2026-11-17: it first
   opened that part of endue.ai's Studio in a desk window (ADR 0223); the agent window, its card's
   foot and the Agents Studio now open no endue.ai page, and the window is the card itself (its

@@ -19,7 +19,7 @@ can speech become words, and how does a caller get them, without audio leaving t
 
 * No audio leaves the computer for recognition, ever
 * One capture is one thing the person sees and stops: the chrome's one Listen button
-* A plugin gets what the runtime gets, under the same `audio:capture`
+* An app gets what the runtime gets, under the same `audio:capture`
 * Eris never answers with a placeholder: she says what happened
 
 ## Considered Options
@@ -55,7 +55,7 @@ the operating system already holds an on-device recogniser.
 ### Consequences
 
 * Good, because a spoken line on a Mac is answered as the same line typed, and no audio leaves it.
-* Good, because a plugin that captures can ask for words with the grant it already has.
+* Good, because an app that captures can ask for words with the grant it already has.
 * Bad, because Windows and Linux hear no words yet; Eris says so and takes typing.
 * Bad, because `capture.stop` waits up to 1.5 s for the final words.
 * Bad, because the OS refusal has no button to its privacy settings yet: the sentence says where.
@@ -64,7 +64,7 @@ the operating system already holds an on-device recogniser.
 
 ### Confirmation
 
-`crates/desk-core/tests/audio_words.rs`, `apps/desk/src/shell-bridge.audio.test.ts`,
+`crates/desk-core/tests/audio_words.rs`, `desktop/desk/src/shell-bridge.audio.test.ts`,
 `packages/runtime/src/eris/{ear-capture,talk,mouth,said}.test.ts`, the e2e test "a spoken line is
 answered" (`packages/runtime/e2e/shell-eris.spec.ts`, on the stub's scripted recogniser), and the
 spec vectors `audio-capture-start-transcribe`, `audio-capture-start-transcribe-unknown-lang` and

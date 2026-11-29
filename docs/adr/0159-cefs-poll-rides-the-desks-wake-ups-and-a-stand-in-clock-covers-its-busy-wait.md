@@ -102,7 +102,7 @@ poll and no stand-in), one after the other:
 ## More Information
 
 Issue #129 (epic #32 §8), found by #117. Amends ADR 0157 (the pump at rest). Code:
-`apps/desk/shell/src/pump.rs`, `pump/stand_in.rs`, `window.rs`, `compositor_window/clock.rs`,
+`desktop/desk/shell/src/pump.rs`, `pump/stand_in.rs`, `window.rs`, `compositor_window/clock.rs`,
 `web_host/frames.rs`, `probe/{rest,input_gate,desk_loop}.rs`. Tests: `pump_tests.rs`, the stand-in's,
 `tests/budgets.rs` through `just perf-compositor` (`deskAtRest`, `inputToPaint.caughtWaitMs`),
 `e2e/perf/lib/compositor.test.ts`. No section of `docs/ko/desk-structure.md` changes.

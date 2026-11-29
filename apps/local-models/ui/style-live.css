@@ -1,0 +1,149 @@
+/* The live readings of a loaded model, on its engine's card and in its row under Servers, their
+   tooltip, and My models in a narrow window: what is wider than the page scrolls by itself. */
+
+.lm-live {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--desk-space-3);
+}
+
+.lm-live[hidden],
+.lm-live-row:has(.lm-live[hidden]) {
+  display: none;
+}
+
+.lm-engine > .lm-live {
+  margin-top: var(--desk-space-2);
+}
+
+.lm-live-group {
+  width: 100%;
+}
+
+.lm-live-title {
+  margin: 0 0 var(--desk-space-1);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+  color: var(--desk-text-muted);
+}
+
+.lm-live-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 104px), 1fr));
+  gap: var(--desk-space-3);
+  margin: 0;
+}
+
+.lm-live-reading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--desk-space-1);
+  min-width: 0;
+}
+
+.lm-live-name {
+  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+}
+
+.lm-live-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--desk-space-1);
+  width: 100%;
+  margin: 0;
+}
+
+.lm-live-value {
+  border-radius: var(--desk-radius-sm);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  cursor: help;
+}
+
+.lm-live-missing {
+  font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
+}
+
+.lm-spark {
+  display: block;
+  width: 100%;
+  height: 24px;
+}
+
+.lm-live-tip {
+  position: fixed;
+  z-index: 60;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 2 * var(--desk-space-2)));
+  overflow-wrap: anywhere;
+}
+
+.lm-table-scroll {
+  overflow-x: auto;
+  container-type: inline-size;
+}
+
+/* The panel keeps to what is in sight of its table, however far that is scrolled. */
+.desk-table .lm-live-row > td {
+  padding: 0;
+}
+
+.lm-live-row .lm-live {
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  width: 100cqw;
+  padding: var(--desk-space-2) var(--desk-space-4) var(--desk-space-4);
+}
+
+@media (max-width: 720px) {
+  .lm-page-head {
+    flex-wrap: wrap;
+    padding: var(--desk-space-4);
+  }
+
+  .lm-page-tabs {
+    margin: 0 var(--desk-space-4) var(--desk-space-4);
+  }
+
+  .lm-lib,
+  .lm-page-body {
+    padding: 0 var(--desk-space-4) var(--desk-space-4);
+  }
+
+  .lm-lib[data-detail="1"],
+  .lm-lib-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lm-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lm-engine-head,
+  .lm-server-head,
+  .lm-server-name {
+    flex-wrap: wrap;
+  }
+
+  .lm-engine-head > .lm-head-spacer {
+    display: none;
+  }
+
+  .lm-folder-chip {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .lm-form-row > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}

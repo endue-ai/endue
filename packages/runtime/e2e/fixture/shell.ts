@@ -15,7 +15,7 @@
 // the shell the studio stub's sample endue agents and spaces (ADR 0129), shown once it signs in;
 // ?endue=signed-in starts signed in. ?account=1 serves account.* from src/bridge/account-stub.ts,
 // signed in with the sample account (ADR 0130); ?account=signedout starts signed out. ?many=<n>
-// (with ?apps=1) adds n more centre windows, test.many-1 to test.many-<n>, each the hello-ui page
+// (with ?testApps=1) adds n more centre windows, test.many-1 to test.many-<n>, each the hello-ui page
 // whose count lives in desk:state, for the live budget (#37). With ?files=1 and ?apps=1, ?heavy=1
 // adds a long note and a large image (heavy-files.ts, #38). ?hang=1 adds test.hang, a window whose
 // frame stops answering the desk on command and whose net.fetch the core never answers (#39);
@@ -52,7 +52,7 @@ const manifests = import.meta.glob<AppManifest>("../../../../apps/*/app.json", {
   eager: true,
   import: "default",
 });
-// ?apps=1 adds centre test surfaces; ?edges=1 adds the actual left and right app panels.
+// ?testApps=1 adds centre test surfaces; ?edges=1 adds the actual left and right app panels.
 const testApps: AppManifest[] = [
   {
     id: "test.counter",
@@ -126,7 +126,7 @@ const core = browserCore({
         m.kind !== "view" &&
         m.kind !== "pack",
     ),
-    ...(params.has("apps") ? [...testApps, ...many] : []),
+    ...(params.has("testApps") ? [...testApps, ...many] : []),
     ...(params.has("edges")
       ? Object.values(manifests).filter((m) => ["endue.sidebar", "endue.toolbar"].includes(m.id))
       : []),

@@ -14,7 +14,7 @@ as a column name from the keyword, or a subquery from a list in brackets, and it
 (#464) asks for a layout by PostgreSQL's grammar with a style the person sets (keyword case, indent,
 comma position, line width, AND/OR placement, joins, what stays on one line), that changes nothing
 but space and the case of keywords, keeps comments, and leaves a statement that does not parse as it
-is. The plugin already has the server's grammar in a worker (ADR 0283). How is the new text made, how
+is. The app already has the server's grammar in a worker (ADR 0283). How is the new text made, how
 do we know it says the same thing, and where does it run?
 
 ## Decision Drivers
@@ -23,7 +23,7 @@ do we know it says the same thing, and where does it run?
 * Every comment stays, next to the token it was written by
 * The grammar decides what a word is: a keyword, a name spelled like one, a type, an operator
 * Never on the frame's main thread: a large console must not hold up typing (ADR 0283's budget)
-* A style of a few settings with common PostgreSQL defaults, followed while the plugin runs
+* A style of a few settings with common PostgreSQL defaults, followed while the app runs
 
 ## Considered Options
 
@@ -53,10 +53,10 @@ the same parser before a character of the console changes.
   its own text and is counted as refused. A statement that does not parse is left as written with the
   server's message and line; so is a routine with a BEGIN ATOMIC body (PG-35 lays those out). Between
   statements: a statement a line, one blank line apart, and a gap with a comment as it was.
-* The style is eight settings `endue.database.format-*` with choices and ranges in `plugin.json`:
+* The style is eight settings `endue.database.format-*` with choices and ranges in `app.json`:
   keyword case upper, indent 4, line width 80, comma last, AND and OR before, joins flat, one line per
   clause when it fits, lists indented under their clause. The console reads them at each Format, so a
-  change applies without a restart. The desk's settings page has no room for a plugin's preview, so
+  change applies without a restart. The desk's settings page has no room for an app's preview, so
   Database: preview the SQL format opens a panel (`features/format/`) with a sample laid out by the
   style in force, laid out again when a setting changes.
 * It runs in the parse worker (`{ type: "layout" }`, `SqlParser.layout`): the page sends the text and
@@ -70,7 +70,7 @@ the same parser before a character of the console changes.
 
 ### Consequences
 
-* Good, because over the parser's corpus, the SQL the plugin writes and five styles, the scanner reads
+* Good, because over the parser's corpus, the SQL the app writes and five styles, the scanner reads
   the same tokens back but for keyword case, the trees are the same, nothing is refused and a second
   Format changes nothing (`layout-corpus.test.ts`); the server's own parse tree (`debug_print_parse`)
   is the same for 61 statements in two styles (`layout-live.test.ts`).

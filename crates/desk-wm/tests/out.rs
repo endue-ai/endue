@@ -207,7 +207,7 @@ fn an_os_window_with_the_keys_makes_its_window_the_one_in_use() {
 /// #239: what shows an app (`desk.display.show`, `desk.apps.open`, a file or a buffer of its
 /// own shown) finds its window out of the canvas and puts it in use, where it is.
 #[test]
-fn showing_a_app_whose_window_is_out_puts_that_window_in_use_and_opens_no_other() {
+fn showing_an_app_whose_window_is_out_puts_that_window_in_use_and_opens_no_other() {
     let mut desk = desk();
     assert!(desk.pop_out("endue.terminal", OS));
     desk.focus_tab("endue.notes", None);

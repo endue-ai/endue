@@ -15,7 +15,7 @@ guard for a call let go after the hold.
 The QA pass (#154, 06 #5) found the terminal scrambling a burst of keys: `ab` reached the shell as
 `ba` 3 times in 10, the 26 letters typed in one turn came out shuffled 3 times in 3, `한⏎` as `⏎한`.
 The terminal sends one `proc.write` per key without waiting for the one before, as any page may;
-the CEF shell (`apps/desk/shell/src/host.rs`) answered every call on a thread of its own, so two
+the CEF shell (`desktop/desk/shell/src/host.rs`) answered every call on a thread of its own, so two
 calls of one page raced to the core. Un-awaited `compositor_input` calls of the desk's page
 overtook each other the same way. A call may also wait: a `perm.request` for the person's answer,
 the file dialog for a choice, `brain.*` and `net.*` for the network, and a call may wait for one its
@@ -36,8 +36,8 @@ waiting for good on a later one?
 * Lanes per caller, each call starting once the one before it ended or has run for a hold
   (250 ms), on threads of their own
 * Strict lanes per caller: each call waits for the one before it to end
-* A lane per page: the desk's page sends the calls of every plugin it hosts (`desk:calls`)
-* Order in the plugins only: each page awaits its calls one at a time (the terminal does, A4)
+* A lane per page: the desk's page sends the calls of every app it hosts (`desk:calls`)
+* Order in the apps only: each page awaits its calls one at a time (the terminal does, A4)
 * A list of methods that wait, let go at once, and strict lanes for the rest
 
 ## Decision Outcome
@@ -47,14 +47,14 @@ not wait and lets a call that waits hold the rest up only so long, so no wait ch
 
 * **Two stages** (`host.rs`, `host/lanes.rs`). A page's calls are read in the order its frame sent
   them, one after another on a strict lane of that frame; each is then queued in its caller's lane:
-  the frame and the core caller the call runs as (the desk's page calls for each plugin it hosts
-  as that plugin, the palette as `palette`, the floating Eris and the desk as `desk`), or the
+  the frame and the core caller the call runs as (the desk's page calls for each app it hosts
+  as that app, the palette as `palette`, the floating Eris and the desk as `desk`), or the
   shell's own commands of that frame (`compositor_*`, `desk_*`, the dialog). Lanes run side by
   side; a lane lives while it has work.
 * **The hold.** A caller's call starts once the call before it ended or has run for 250 ms. No call
   of a fresh desk's start took longer than 42 ms (a debug build, M4 Max), so a call that does not
-  wait keeps its place; a `perm.request` waiting for the person held its plugin's next call
-  234 ms and the Permissions plugin's answer not at all; a file dialog with no answer held the
+  wait keeps its place; a `perm.request` waiting for the person held its app's next call
+  234 ms and the Permissions app's answer not at all; a file dialog with no answer held the
   shell's next command 252 ms.
 * **Queueing never waits**: `receive` takes a lock and may start a thread, on CEF's UI thread.
 
@@ -73,8 +73,8 @@ not wait and lets a call that waits hold the rest up only so long, so no wait ch
 
 ## More Information
 
-Issue 06 #5 of the QA pass (#154). Amends ADR 0153. Code: `apps/desk/shell/src/host.rs`,
-`apps/desk/shell/src/host/lanes.rs`. Tests: `host/lanes_tests.rs` (100 calls of varying work in
+Issue 06 #5 of the QA pass (#154). Amends ADR 0153. Code: `desktop/desk/shell/src/host.rs`,
+`desktop/desk/shell/src/host/lanes.rs`. Tests: `host/lanes_tests.rs` (100 calls of varying work in
 order, two lanes side by side, a slow lane not holding another, a call waiting for a later one let
 go after the hold, queueing never waiting, a panicking job ending alone), `host.rs` (each call's
 lane), `crates/desk-core/tests/proc_order.rs` (`proc.write` applied by the time it answers: 100

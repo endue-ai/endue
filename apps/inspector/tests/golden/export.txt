@@ -1,4 +1,47 @@
 {
+  "apps": [
+    {
+      "autoload": false,
+      "builtIn": true,
+      "id": "desk.palette",
+      "kind": "ui",
+      "name": "Palette",
+      "state": "on",
+      "status": "ready",
+      "version": "0.1.0"
+    },
+    {
+      "autoload": true,
+      "builtIn": true,
+      "id": "endue.sheets",
+      "kind": "ui",
+      "name": "Sheets",
+      "state": "off",
+      "status": "ready",
+      "version": "0.3.0"
+    },
+    {
+      "autoload": false,
+      "builtIn": true,
+      "id": "endue.terminal",
+      "kind": "ui",
+      "name": "Terminal",
+      "notResponding": true,
+      "quarantined": false,
+      "state": "on",
+      "status": "ready",
+      "version": "0.2.0"
+    },
+    {
+      "autoload": false,
+      "builtIn": false,
+      "error": "app.json: /kind must be one of ui, logic, tool",
+      "id": "example.broken",
+      "quarantined": true,
+      "state": "off",
+      "status": "failed"
+    }
+  ],
   "calls": {
     "callers": [
       {
@@ -94,49 +137,6 @@
       }
     }
   ],
-  "apps": [
-    {
-      "autoload": false,
-      "builtIn": true,
-      "id": "desk.palette",
-      "kind": "ui",
-      "name": "Palette",
-      "state": "on",
-      "status": "ready",
-      "version": "0.1.0"
-    },
-    {
-      "autoload": true,
-      "builtIn": true,
-      "id": "endue.sheets",
-      "kind": "ui",
-      "name": "Sheets",
-      "state": "off",
-      "status": "ready",
-      "version": "0.3.0"
-    },
-    {
-      "autoload": false,
-      "builtIn": true,
-      "id": "endue.terminal",
-      "kind": "ui",
-      "name": "Terminal",
-      "notResponding": true,
-      "quarantined": false,
-      "state": "on",
-      "status": "ready",
-      "version": "0.2.0"
-    },
-    {
-      "autoload": false,
-      "builtIn": false,
-      "error": "app.json: /kind must be one of ui, logic, tool",
-      "id": "example.broken",
-      "quarantined": true,
-      "state": "off",
-      "status": "failed"
-    }
-  ],
   "settings": [
     {
       "key": "desk.keys.bindings",
@@ -180,35 +180,35 @@
   "surfaces": {
     "buffers": [
       {
+        "app": "desk.inspector",
         "id": "surface:desk.inspector",
         "modified": false,
         "name": "Inspector",
-        "app": "desk.inspector",
         "surface": true
       },
       {
+        "app": "endue.notes",
         "id": "endue.notes:~/Notes/plan.md",
         "modified": true,
         "name": "plan.md",
         "path": "~/Notes/plan.md",
-        "app": "endue.notes",
         "surface": false
       }
     ],
     "surfaces": [
       {
+        "app": "desk.inspector",
         "focused": true,
         "id": "desk.inspector",
         "placement": "window",
-        "app": "desk.inspector",
         "title": "Inspector",
         "visible": true
       },
       {
+        "app": "desk.palette",
         "focused": false,
         "id": "desk.palette",
         "placement": "overlay",
-        "app": "desk.palette",
         "title": "Palette",
         "visible": false
       }

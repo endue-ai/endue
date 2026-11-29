@@ -10,9 +10,9 @@ Amends ADR 0151 and ADR 0160 (what the shell reads from a frame's load count).
 
 ## Context and Problem Statement
 
-The runtime holds each plugin window's frame and carries out the live budget (ADR 0134, ADR 0156):
+The runtime holds each app window's frame and carries out the live budget (ADR 0134, ADR 0156):
 it asks a frame for its state, takes it away and puts it back. The desk's page tells the app what it
-did in its report (`compositor_desk`, `apps/desk/src/compositor-desk.ts`): each frame's state and
+did in its report (`compositor_desk`, `desktop/desk/src/compositor-desk.ts`): each frame's state and
 how many pages the runtime asked for (`loads`, `packages/runtime/src/pages/remote.ts`). The page
 reports on its animation frames, and about once a second while it draws none (ADR 0164; a locked
 screen draws none). desk-wm's `Surfaces` stepped a surface to sleep only when a report said it was
@@ -45,12 +45,12 @@ do when a sleep and a wake fall between two reports?
 Chosen option: "the shell follows the runtime's count", because once the runtime took a frame away
 the old page is stale whether or not the shell closed it: the runtime asked it for its state and
 keeps that for the next hello, dropped what it posted while away, and dropped or held what was
-posted to the plugin. Only a new page can take up from there. Since ADR 0160 a move in the page
+posted to the app. Only a new page can take up from there. Since ADR 0160 a move in the page
 loads nothing, so the count moves exactly when the runtime asks for a page: one more for a new
 revision, and each time a frame is back after a sleep, a stop or a death.
 
 * **Live, count moved** (`crates/desk-wm/src/host/surfaces.rs`): the surface loads its document
-  again (`Step::Load`), which a web surface's browser navigates and a native plugin restarts its
+  again (`Step::Load`), which a web surface's browser navigates and a native app restarts its
   program for. Two sleeps and wakes between two reports, or one with a new revision, are one load.
 * **Reported away, then back**: sleep and wake as before. A dead surface still waits for its
   holder's new count, then wakes in a new renderer (#44).
@@ -70,4 +70,4 @@ revision, and each time a frame is back after a sleep, a stop or a death.
 
 W1, found while fixing #162. Code: `crates/desk-wm/src/host/surfaces.rs`. Tests:
 `crates/desk-wm/src/host/surfaces_tests.rs`, `crates/desk-wm/tests/host.rs` (`never_a_reload`),
-`apps/desk/shell/src/compositor_window/hosted_tests.rs`, `e2e/specs/quick-wake.spec.ts`.
+`desktop/desk/shell/src/compositor_window/hosted_tests.rs`, `e2e/specs/quick-wake.spec.ts`.

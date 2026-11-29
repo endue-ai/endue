@@ -14,7 +14,7 @@ live on the configured origin and need its account and permissions.
 ## Decision Drivers
 
 - Bind the dashboard and each mutation to the named origin.
-- Reuse the person's provider account without storing credentials in the plugin.
+- Reuse the person's provider account without storing credentials in the app.
 - Keep provider branch rules and release permissions in force.
 
 ## Considered Options

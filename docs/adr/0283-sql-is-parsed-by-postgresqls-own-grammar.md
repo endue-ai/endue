@@ -4,14 +4,14 @@ date: 2026-11-21
 decision-makers: Team endue
 ---
 
-# The database plugin parses SQL with PostgreSQL's own grammar, in a worker of its own
+# The database app parses SQL with PostgreSQL's own grammar, in a worker of its own
 
 ## Context and Problem Statement
 
 `endue.database` knows a script as tokens (`ui/sql/lexer.js`), statements (`ui/sql/split.js`) and a
 first word (`ui/sql/classify.js`). Completion, checks, rename and the other features of the
 PostgreSQL client plan (#438, PG-30 to PG-36) need the structure of each statement: which
-relations, columns, aliases, CTEs and functions it names, and where. The plugin is a folder that
+relations, columns, aliases, CTEs and functions it names, and where. The app is a folder that
 runs as it is (ADR 0012), in a sandboxed frame whose CSP allows `'wasm-unsafe-eval'` and workers
 from blobs (ADR 0048), and no network. Which parser, and where does it run?
 
@@ -20,7 +20,7 @@ from blobs (ADR 0048), and no network. Which parser, and where does it run?
 * Every statement kind of the supported servers (13 to 18), parsed as the server parses it
 * The server's message and position for a statement that does not parse
 * Never on the frame's main thread: a large script must not hold up typing or drawing
-* A plugin folder that runs as it is: no build step, a copy pinned and reproducible, licences next to it
+* An app folder that runs as it is: no build step, a copy pinned and reproducible, licences next to it
 
 ## Considered Options
 
@@ -43,7 +43,7 @@ is an ES module, and it reads 1 MB of SQL in about a tenth of a second.
   `4dcb2660…c785` and its `package.json` names the libpg_query commit it pins, and copies
   `wasm/libpg-query.wasm`, the glue as `libpg-query.mjs` (its CommonJS export made
   `export default`, its Node test made `false`) and the package's MIT `LICENSE` into
-  `plugins/database/ui/vendor/`, with libpg_query's BSD-3-Clause `LICENSE` and PostgreSQL's
+  `apps/database/ui/vendor/`, with libpg_query's BSD-3-Clause `LICENSE` and PostgreSQL's
   `COPYRIGHT` from that commit, each pinned by hash. `VERSIONS` records every file's hash, and
   `scripts/vendor-libpg-query.test.mjs` holds the committed copy to it without the network. No
   `package.json` or lockfile change. The parser is 1.72 MB of wasm and 62 KB of glue on disk.
@@ -52,11 +52,11 @@ is an ES module, and it reads 1 MB of SQL in about a tenth of a second.
   differences that are mostly additions.
 * `ui/sql/parse/worker.js` loads the parser, fetching the wasm next to itself and compiling it
   once; `ui/sql/parse/client.js` is the page's side, handed `startWorker` by `ui/main.js`.
-  `scripts/plugin-workers.mjs` lists every parser module and the vendored build as loaded by that
+  `scripts/app-workers.mjs` lists every parser module and the vendored build as loaded by that
   worker only. A parser that traps (deep nesting) is started again for the next request.
 * `parse` answers every statement's raw parse tree (libpg_query's JSON), its kind, start and end,
-  or the server's message and position. A script that does not parse whole is cut by the plugin's
-  splitter (psql's rules) and each statement parsed alone; over the plugin's own scripts the two cut
+  or the server's message and position. A script that does not parse whole is cut by the app's
+  splitter (psql's rules) and each statement parsed alone; over the app's own scripts the two cut
   every statement at the same place (`tests/split-parse.test.ts`). Locations are UTF-8 bytes of the
   whole script; positions also carry the editor's offset, line and column.
 * The resolver binds names to the schema model the explorer's catalog reads, as the server would:
@@ -82,13 +82,13 @@ is an ES module, and it reads 1 MB of SQL in about a tenth of a second.
 * Bad, because parameters that are not PostgreSQL's (`:name`, `?`) do not parse until a caller
   fills them in.
 
-The other options: a bundled npm dependency needs a build step plugins do not have; our own
+The other options: a bundled npm dependency needs a build step apps do not have; our own
 Emscripten build adds a C toolchain to CI for the same bytes; a JavaScript grammar is never the
 server's and drifts every release; the server answers only with a connection, one round trip per
 edit, and no tree. The result worker would make a long parse hold up results, and the core would
-put a native library and a bridge API under one plugin.
+put a native library and a bridge API under one app.
 
 ## More Information
 
-#445 (PG-05) in #438. ADR 0012 (plugins run from their folder), ADR 0043 (vendoring from a pinned
-tarball), ADR 0048 (plugin workers). `plugins/database/ui/sql/parse/`, `docs/qa/TESTING.md`.
+#445 (PG-05) in #438. ADR 0012 (apps run from their folder), ADR 0043 (vendoring from a pinned
+tarball), ADR 0048 (app workers). `apps/database/ui/sql/parse/`, `docs/qa/TESTING.md`.

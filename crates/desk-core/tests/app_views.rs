@@ -73,7 +73,7 @@ fn view_list_names_each_views_source_app_views_next_to_files() {
 }
 
 #[test]
-fn view_get_answers_a_app_view_whole_with_its_source() {
+fn view_get_answers_an_app_view_whole_with_its_source() {
     let (desk, apps) = desk("app-views-get");
     desk.core.install_app(&today_app(&apps), false);
     desk.core.install_app(&boards_app(&apps), false);
@@ -96,7 +96,7 @@ fn view_get_answers_a_app_view_whole_with_its_source() {
 }
 
 #[test]
-fn a_persons_file_shadows_a_app_view_of_the_same_id() {
+fn a_persons_file_shadows_an_app_view_of_the_same_id() {
     let (desk, apps) = desk("app-views-shadow");
     let mut mine = today();
     mine["title"] = json!("My today");
@@ -125,7 +125,7 @@ fn a_persons_file_shadows_a_app_view_of_the_same_id() {
 }
 
 #[test]
-fn view_save_of_a_app_owned_id_without_a_file_is_invalid_params_naming_the_app() {
+fn view_save_of_an_app_owned_id_without_a_file_is_invalid_params_naming_the_app() {
     let (desk, apps) = desk("app-views-save");
     desk.core.install_app(&boards_app(&apps), false);
     changed(&desk);
@@ -154,7 +154,7 @@ fn view_save_of_a_app_owned_id_without_a_file_is_invalid_params_naming_the_app()
 }
 
 #[test]
-fn view_remove_of_a_app_view_is_invalid_params() {
+fn view_remove_of_an_app_view_is_invalid_params() {
     let (desk, apps) = desk("app-views-remove");
     desk.core.install_app(&today_app(&apps), false);
     changed(&desk);

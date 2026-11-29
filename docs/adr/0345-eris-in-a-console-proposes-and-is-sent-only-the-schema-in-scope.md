@@ -8,7 +8,7 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-The Database plugin's consoles get help from the desk's brain (#493, PG-90): a statement written from a
+The Database app's consoles get help from the desk's brain (#493, PG-90): a statement written from a
 sentence, a statement or a plan explained, an error fixed. A console holds what must not leave the desk
 unasked: the rows of the last result, values in an error's DETAIL, typed parameters, and connections
 tagged production. A schema can hold thousands of tables, more than a prompt carries. What is sent, how
@@ -26,14 +26,14 @@ does the person see it and keep it from going, and how does an answer reach the 
 ## Considered Options
 
 * `brain.ask` with a tool per task, a proposal dialog, and a cut schema of names, types and comments
-* The person's conversation with Eris (`brain.say`), with Eris calling the plugin's commands
+* The person's conversation with Eris (`brain.say`), with Eris calling the app's commands
 * The whole schema, or the schema with sample rows of every table, sent as context
 
 ## Decision Outcome
 
 Chosen option: "`brain.ask` with a tool per task", because an ask is one question in a session of its own
 (ADR 0059) that never reads or writes the conversation, its answer is a tool call's arguments checked
-before use, and the prompt is built here from facts the plugin chose, so it can be shown and tested
+before use, and the prompt is built here from facts the app chose, so it can be shown and tested
 exactly.
 
 * Four tools: `propose_sql` and `fix_sql_error` (a statement and an explanation), `explain_sql` (an
@@ -46,12 +46,12 @@ exactly.
   person, and refused from a production connection unless samples are turned on for it.
 * The prompt is shown before a connection's first ask (Send or Cancel) and on request; the proposal
   dialog keeps it.
-* A proposed statement is planned by the server with EXPLAIN (SQLite: EXPLAIN QUERY PLAN) as the plugin's
+* A proposed statement is planned by the server with EXPLAIN (SQLite: EXPLAIN QUERY PLAN) as the app's
   own read before it is offered, and marked by the guards' classification. Taken, it goes into the
   console; it runs only when the person runs it, under the same guards as a typed statement.
-* The plugin's store keeps under `assist` four lists of connection ids: `shown`, `closed`, `sample`,
+* The app's store keeps under `assist` four lists of connection ids: `shown`, `closed`, `sample`,
   `production`. No prompt or answer is kept.
-* The plugin declares `brain:ask`. The runtime routes a `brain.ask` turn to the window that asked, as it
+* The app declares `brain:ask`. The runtime routes a `brain.ask` turn to the window that asked, as it
   routes a `brain.say` turn (`packages/runtime/src/owners.ts`), which it did not before.
 
 ### Consequences
@@ -67,7 +67,7 @@ exactly.
 
 ## More Information
 
-`plugins/database/ui/features/assist/` (`payload.js` what is sent, `scope.js` the cut, `check.js` the
-marks and the server's check, `flow.js` one ask), `plugins/database/docs/assist.md`, ADR 0059 (brain.ask),
+`apps/database/ui/features/assist/` (`payload.js` what is sent, `scope.js` the cut, `check.js` the
+marks and the server's check, `flow.js` one ask), `apps/database/docs/assist.md`, ADR 0059 (brain.ask),
 ADR 0285 (the schema cache), ADR 0262 (events to whom they are for). Agents' own commands for this
 (PG-91) are a separate task.

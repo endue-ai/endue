@@ -134,7 +134,7 @@ mod tests {
     }
 
     #[test]
-    fn a_later_window_of_a_app_is_a_surface_host_of_that_app() {
+    fn a_later_window_of_an_app_is_a_surface_host_of_that_app() {
         // ADR 0212: the n-th window of a per-file opener loads on `<surface>--<n>.<label>`.
         let second = surface("main--2", "endue-images", "endue.images");
         assert_eq!(Host::parse(Some("main--2.endue-images")), second);

@@ -15,7 +15,7 @@ paste. How does one action of several file changes become one step for undo and 
 
 ## Decision Drivers
 
-* One action of the person, one Mod+Z, whoever the caller is (the explorer, another plugin, an agent)
+* One action of the person, one Mod+Z, whoever the caller is (the explorer, another app, an agent)
 * Additive to bridge v0 (ADR 0004): old callers and old entries behave as before
 * Each change stays its own call, with its own scopes, errors and conflict question
 * No change ever loses a byte: an undo that fails stops, never half-overwrites

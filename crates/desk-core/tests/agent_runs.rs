@@ -226,7 +226,7 @@ fn cancel_ends_a_run_and_tells_whoever_runs_it() {
 }
 
 #[test]
-fn a_app_reports_runs_of_its_own_agents() {
+fn an_app_reports_runs_of_its_own_agents() {
     let (core, _) = core("runs-report");
     let report = |state: &str| {
         json!({ "id": "r7", "agent": { "id": "codex", "name": "Codex", "brain": "codex" },

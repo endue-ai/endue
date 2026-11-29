@@ -197,7 +197,7 @@ mod leaving_a_profile {
     }
 
     #[test]
-    fn hands_a_app_window_moved_in_the_session_back_to_its_slot() {
+    fn hands_an_app_window_moved_in_the_session_back_to_its_slot() {
         let mut desk = fresh();
         let slot = rect_of(&desk, "endue.terminal");
         desk.move_surface("endue.terminal", desk_wm::Offset::new(700.0, 400.0));

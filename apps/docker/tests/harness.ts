@@ -1,6 +1,5 @@
-// Mounts the Docker app on the SDK's test host with a scripted docker behind `proc.spawn` and a
-// view that records what it was asked to show. The SDK is imported by its workspace path: app
-// folders are not workspace packages yet.
+// Mounts Docker with a scripted process and a recording view on the SDK test host.
+// Import the SDK by workspace path because app folders are outside the package workspace.
 
 import { CommandFailed, defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";

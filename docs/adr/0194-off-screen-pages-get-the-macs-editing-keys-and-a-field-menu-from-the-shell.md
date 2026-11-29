@@ -8,7 +8,7 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-Since the compositor became the only desk (#83) every page, the desk's own and each plugin's, is an
+Since the compositor became the only desk (#83) every page, the desk's own and each app's, is an
 off-screen CEF browser. The QA pass (#154, issue #156 items 1 and 4) found two things Chromium
 leaves to the view that holds a windowed browser gone from every text field at once:
 
@@ -25,7 +25,7 @@ or draws its own menu in charge of it, and keeping the clipboard out of a page's
 
 ## Decision Drivers
 
-* Every text field of every page, the desk's own included, with no change to the plugins
+* Every text field of every page, the desk's own included, with no change to the apps
 * A page that cancels a key, or the `contextmenu` event, keeps it (Terminal, Explorer, Sheets)
 * A page cannot choose a menu item for the person: Paste reads the system clipboard
 * Testable through the compositor's input (`compositor_input`) with the screen locked
@@ -91,7 +91,7 @@ menu, the page draws it, the shell judges the presses".
 
 ## More Information
 
-Issue #156 items 1 and 4 of the QA pass (#154). Code: `apps/desk/shell/src/web_host/edit_keys.rs`,
+Issue #156 items 1 and 4 of the QA pass (#154). Code: `desktop/desk/shell/src/web_host/edit_keys.rs`,
 `input.rs`, `field_menu.rs`, `field_menu_model.rs`, `field_menu_client.rs`, `field_menu.js`,
-`apps/desk/shell/src/menu.rs`. Tests: the unit tests beside each module and
-`e2e/specs/editing.spec.ts` on `e2e/fixtures/plugin-e2e-input`.
+`desktop/desk/shell/src/menu.rs`. Tests: the unit tests beside each module and
+`e2e/specs/editing.spec.ts` on `e2e/fixtures/app-e2e-input`.

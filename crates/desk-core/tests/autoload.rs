@@ -84,7 +84,7 @@ fn a_stored_flag_still_wins() {
 }
 
 #[test]
-fn init_disabled_still_holds_a_app_off() {
+fn init_disabled_still_holds_an_app_off() {
     let dir = temp_dir("init");
     let init = dir.join("init.yaml");
     fs::write(&init, "apps:\n  disabled: [example.sheets]\n").unwrap();

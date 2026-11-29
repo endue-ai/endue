@@ -53,7 +53,7 @@ add about 0.8 GiB over a base of about 0.9 GiB on macOS.
   bars, overlays and the system layer do not count.
 * Every other surface sleeps: its renderer exits, the window shows the last frame greyed (the
   placeholder of ADR 0070 until the compositor has the texture), and `desk:state` and
-  `ui.surface.state` hand the plugin its state back on wake. A sleeping surface costs its last frame.
+  `ui.surface.state` hand the app its state back on wake. A sleeping surface costs its last frame.
 * Hidden surfaces that stay live stop painting (`WasHidden`), idle ones paint at a lower
   `windowless_frame_rate`, and background renderers get Chromium's background priority: the GPU
   process grows by ~50 MiB per surface that keeps animating.
@@ -68,13 +68,13 @@ add about 0.8 GiB over a base of about 0.9 GiB on macOS.
 * Good, because memory is bounded by what is in sight plus 8, however many windows a session holds.
 * Good, because waking a surface costs about one first paint: 137–248 ms alone, under 470 ms with 30
   starting at once.
-* Bad, because the base is high before any plugin runs: about 0.9 GiB on macOS, most of it Apple's
-  GPU driver (~390 MiB per rendering process), not CEF or our code. Native plugins that render
+* Bad, because the base is high before any app runs: about 0.9 GiB on macOS, most of it Apple's
+  GPU driver (~390 MiB per rendering process), not CEF or our code. Native apps that render
   (Stage 3) pay that fixed cost too, which argues for no more rendering processes than the two we
   have.
 * Bad, because a heavy surface counts as one like a light one; only the memory cap catches it, and
   its value waits for Windows and Linux numbers (#61).
-* Bad, because a plugin that keeps no state comes back cold more often.
+* Bad, because an app that keeps no state comes back cold more often.
 * Bad, because every number is from one Mac with the screen locked: on-screen presentation, Windows
   and Linux are not measured yet (#61).
 

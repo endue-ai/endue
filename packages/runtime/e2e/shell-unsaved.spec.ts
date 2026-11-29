@@ -27,7 +27,7 @@ const changed = (page: Page, modified: boolean) =>
   );
 
 test.beforeEach(async ({ page }) => {
-  await openShell(page, "?apps=1&lang=en");
+  await openShell(page, "?testApps=1&lang=en");
   await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
   await expect
     .poll(() => page.evaluate(() => window.__shell.desk.runtime.commands.has("desk.palette.pick")))

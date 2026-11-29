@@ -10,12 +10,12 @@ decision-makers: Team endue
 
 Image Studio needs the same pixel operations for the web surface and for agent commands. An edit
 must preview before it touches the file system. Desk already serves WebAssembly assets and supports
-workers in isolated UI plugins.
+workers in isolated UI apps.
 
 ## Considered Options
 
-- Move editing to a native plugin that Desk launches for each supported OS.
-- Edit raster pixels in a Rust WebAssembly module inside a standard UI plugin.
+- Move editing to a native app that Desk launches for each supported OS.
+- Edit raster pixels in a Rust WebAssembly module inside a standard UI app.
 
 ## Decision Outcome
 
@@ -26,6 +26,6 @@ the same source bytes. The person chooses the export path through Desk's save di
 
 ### Consequences
 
-- One built-in UI plugin runs on each desktop platform without a native binary or new bridge methods.
+- One built-in UI app runs on each desktop platform without a native binary or new bridge methods.
 - Bounded raster sizes and history keep the worker's memory predictable. Codec support comes from the
   renderer for input and the Rust encoder for output.

@@ -25,7 +25,7 @@ signing out need the same protection if an agent is ever offered these commands.
 
 ## Decision Outcome
 
-The `desk` caller can supply `irreversible` in `cmd.register`. Plugins use their manifest declaration.
+The `desk` caller can supply `irreversible` in `cmd.register`. Apps use their manifest declaration.
 MCP servers keep the rule that commands with side effects are irreversible.
 
 ### Consequences

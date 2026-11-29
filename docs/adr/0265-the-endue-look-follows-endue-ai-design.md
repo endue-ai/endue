@@ -16,7 +16,7 @@ publishes the endue design system every product shares: two themes, Ink (light) 
 fill is ink and there is one per group; selection is a surface, never a fill; the one colour belongs to
 the star, which marks an agent at work; status is a sentence; only floating things get a surface. The
 owner asked (2026-11-17) that the desk take that system's colours and patterns, and that the design
-system keep later UI and plugin work consistent with it. What changes, and where?
+system keep later UI and app work consistent with it. What changes, and where?
 
 ## Decision Drivers
 
@@ -24,7 +24,7 @@ system keep later UI and plugin work consistent with it. What changes, and where
 * Everything goes through the theme and design-system pipeline, so other themes and design systems
   keep working and every page follows without its own change
 * The contrast gate stays the authority: no value lands that fails a pair the desk checks
-* Plugins and agents need named patterns and a short rulebook, not a description of a look
+* Apps and agents need named patterns and a short rulebook, not a description of a look
 
 ## Considered Options
 
@@ -39,7 +39,7 @@ Chosen option: "retune the endue theme and design system", because the endue def
 identity and every theme and recipe already layers over them, and the site's class names and React
 components do not match the desk's custom elements and kit classes.
 
-* **Palette.** `colors` and `plugins/theme` take Stone and Ink. `primary` is ink (paper in the dark),
+* **Palette.** `colors` and `apps/theme` take Stone and Ink. `primary` is ink (paper in the dark),
   `primarySoft` the hover surface, `primaryBorder` the border. New role tokens: `star` (the one
   colour; the gate holds it 3:1 on background and card), `chart9` and `chart10`, and code tokens
   (`codeSurface`, `codeComment`, `codeKeyword`, …). The site's oklch values are written as the sRGB hex
@@ -73,5 +73,5 @@ components do not match the desk's custom elements and kit classes.
 
 https://endue.ai/design (tokens, components, writing, usage, themes); `docs/design-system.md`;
 `packages/ui/src/{tokens.ts,patterns.css}`, `packages/ui/src/design/{catalogue,compile}.ts`,
-`plugins/theme/plugin.json`, `specs/plugin/v0/design-system.schema.json` (DesignTabsStyle). No section
+`apps/theme/app.json`, `specs/app/v0/design-system.schema.json` (DesignTabsStyle). No section
 of `docs/ko/desk-structure.md` changes; `docs/architecture.md` names no colours.

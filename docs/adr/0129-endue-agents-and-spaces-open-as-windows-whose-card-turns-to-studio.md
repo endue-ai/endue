@@ -7,7 +7,7 @@ decision-makers: Team endue
 Status: amended by ADR 0232: the agents show their faces (read by the core), and an agent's card
 turns over to its Studio board. Amended by ADR 0223: a card's actions show endue.ai's own pages (the agent's page, its
 Studio, a space) live in a desk window, the system browser where the desk cannot. Amended by ADR 0212: a file opener that asks for it shows in several windows, one page each,
-so one plugin frame is no longer its one window.
+so one app frame is no longer its one window.
 
 # endue agents and spaces open as windows whose card turns over to Studio
 
@@ -36,7 +36,7 @@ must not take in.
 * Spaces as `studio.spaces.*` over `specs/platform/v0`, and the shell's agent bar reading `studio.*`
   once signed in, each agent and space a host view (`endue-agent:<id>`, `endue-space:<id>`)
 * Spaces in `specs/brain/v0` (`listSpaces` exists there), asking endue AI to serve the brain contract
-* Open the `endue.agents` plugin's Studio for each agent: one plugin frame cannot be several windows
+* Open the `endue.agents` app's Studio for each agent: one app frame cannot be several windows
 
 ## Decision Outcome
 
@@ -80,7 +80,7 @@ the core, and the views live in the window manager the desk already has.
 * Good, because the bridge carries nothing about other people: no member, no person's id, no
   attention reason, no billing.
 * Bad, because three places now show endue agents: this bar and its windows, the `endue.agents`
-  plugin (ADR 0112), and endue.ai. The windows only read; changes still go through the plugin or the web.
+  app (ADR 0112), and endue.ai. The windows only read; changes still go through the app or the web.
 * Bad, because presence comes from the 50 most recently active conversations, read when the bar
   loads. It is not live until the core streams endue's runs.
 * Bad, because the contract follows more of a closed service: when its spaces API changes, the
@@ -91,5 +91,5 @@ the core, and the views live in the window manager the desk already has.
 Spec: `specs/platform/v0/openapi.yaml` (tag `spaces`), `specs/bridge/v0/studio-spaces.schema.json`.
 Client: `crates/desk-platform/src/spaces.rs`, `wire_spaces.rs`. Core: `crates/desk-core/src/studio/spaces.rs`.
 Runtime: `packages/runtime/src/system/endue.ts`, `shell/SideBarEndue.ts`, `surface/endue/`. App:
-`apps/desk/src/shell-studio.ts` and the runtime's grants in `apps/desk/src-tauri/src/lib.rs`.
+`desktop/desk/src/shell-studio.ts` and the runtime's grants in `desktop/desk/src-tauri/src/lib.rs`.
 Builds on ADR 0110, 0111, 0112, 0116 and 0122.

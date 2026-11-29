@@ -39,7 +39,7 @@ fn two_windows() -> (DeskA11y, Adapter) {
 }
 
 #[test]
-fn the_window_list_its_title_bars_and_a_apps_content_are_one_tree() {
+fn the_window_list_its_title_bars_and_an_apps_content_are_one_tree() {
     let (mut a11y, adapter) = two_windows();
     let root_update = a11y
         .full()

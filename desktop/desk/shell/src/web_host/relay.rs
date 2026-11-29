@@ -186,7 +186,7 @@ mod tests {
     }
 
     #[test]
-    fn only_a_app_surfaces_own_host_is_relayed() {
+    fn only_an_app_surfaces_own_host_is_relayed() {
         assert_eq!(
             surface_host("desk-app-surface://main.endue-notes/endue.notes/ui/index.html?v=3")
                 .as_deref(),

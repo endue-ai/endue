@@ -14,7 +14,7 @@ endue).
 The desk is endue's screen, and the island shows over other apps while the desk is not in front (ADR
 0205, ADR 0204). An agent given a run does not need the desk's window, and a person who closes it
 expects the run to finish and to hear of it. On `main` closing the window already hid it and the
-process stayed, but the runtime's page, which routes every command, every plugin's call and every
+process stayed, but the runtime's page, which routes every command, every app's call and every
 notice, stopped working well once hidden. Chromium lets a hidden page's timers run once a second, and
 once a minute after five minutes; it lowers a hidden page's renderer priority; and it sends a hidden
 page no animation frame, so whatever waited for one (`realClock`: a tween, a notice's time, a key
@@ -46,15 +46,15 @@ cost at rest?
 
 Chosen option: "tell Chromium the page is hidden, and turn off its throttling", because a hidden
 page paints nothing and costs no frame, the page itself knows it is hidden (`document.hidden`) and
-can run its frames on timers, and a plugin's hidden page, where an agent's run may be working, keeps
+can run its frames on timers, and an app's hidden page, where an agent's run may be working, keeps
 its pace too. Keeping the page "shown" would have kept it painting to nobody or left it without
 frames and without knowing why. Moving the routing into the core is the larger change ADR 0093
 points at, and not this step.
 
-* **Hidden pages keep their pace** (`apps/desk/shell/src/resident.rs`). The browser process gets
+* **Hidden pages keep their pace** (`desktop/desk/shell/src/resident.rs`). The browser process gets
   `--disable-background-timer-throttling` and `--disable-renderer-backgrounding`. Both are for the
   whole process: Chromium has no such switch for one page. The live budget (ADR 0142) still puts
-  plugins' pages out of sight to sleep after `desk.display.unload-after`.
+  apps' pages out of sight to sleep after `desk.display.unload-after`.
 * **Frames on timers while hidden** (`packages/runtime/src/clock.ts`). `realClock` asks for an
   animation frame while the page shows and sets a timer 50 ms on while it is hidden; a frame still
   out when the page goes out of sight moves to a timer. 50 ms, not 16: nobody sees the steps, a
@@ -76,11 +76,11 @@ points at, and not this step.
   the island's own rule (show while the desk is not in front) ran again as the closing windows
   lost the keys, opened a new island whose browser nothing closed, and the desk never ended, in
   about one quit in four with the island open.
-* **Start at login** is `desk.login.start` (`plugins/login`, off by default). The desk's page tells
+* **Start at login** is `desk.login.start` (`apps/login`, off by default). The desk's page tells
   the shell what the setting is once the desk is ready and when it changes (`desk_login`,
-  `apps/desk/src/login.ts`): the settings window keeps a person's choice in the runtime's store,
+  `desktop/desk/src/login.ts`): the settings window keeps a person's choice in the runtime's store,
   which the core's `settings.get` does not read. The shell makes the login item match
-  (`apps/desk/shell/src/login.rs` on `desk_sys::login`): the item starts the desk with
+  (`desktop/desk/shell/src/login.rs` on `desk_sys::login`): the item starts the desk with
   `--background`, which opens the main window hidden, does not activate the app, and leaves the
   island, the tray and the shortcuts as the ways in. A second start by the login item changes
   nothing of a desk that runs.
@@ -96,7 +96,7 @@ points at, and not this step.
 * Good, because the page that routes endue's work keeps working with every window closed
 * Good, because a start at login takes nothing from the person: no window, no activation
 * Good, because the same gate that reads a desk in sight and out of sight now reads the resident
-* Bad, because every hidden page keeps its timers' pace, a plugin's too: a plugin that polls on a
+* Bad, because every hidden page keeps its timers' pace, an app's too: an app that polls on a
   short timer costs while hidden what it costs in sight, until the live budget puts it to sleep
 * Bad, because the page tells the shell the setting, so a desk whose page never gets ready leaves
   the login item as it was
@@ -108,7 +108,7 @@ points at, and not this step.
 ## More Information
 
 Issue #237, part of #232. Not exercised: a real logout and login. What writes and removes the agent
-is tested against a temp HOME (`apps/desk/shell/src/login.rs`, `crates/desk-sys/tests/login.rs`),
+is tested against a temp HOME (`desktop/desk/shell/src/login.rs`, `crates/desk-sys/tests/login.rs`),
 and the app e2e starts the desk with `--background` and reads the agent the setting wrote under the
 spec's HOME (`e2e/specs/resident.spec.ts`); launchd loading that file at a login was not run.
 
@@ -126,7 +126,7 @@ average of 5 to 28:
 machine, so 1 % is kept beside the values as the target (`targetPercent`) and the gate is 2 %, about
 twice the slowest reading; a quiet runner's readings decide whether it comes down to 1. The tree's
 budget is the slowest reading and two thirds more. The memory budget is the largest reading and about
-a tenth more: it is the Default profile's thirteen plugin windows, their pages still live fifty
+a tenth more: it is the Default profile's thirteen app windows, their pages still live fifty
 seconds after the window closed (the live budget puts them to sleep after 300 s, which the run does
 not wait for), and `idleMemory`, the same desk with its window in sight, read 3,603 MB the same hour.
 

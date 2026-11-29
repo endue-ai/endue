@@ -238,7 +238,7 @@ fn the_desk_can_mark_a_command_for_every_agent_invocation_to_wait() {
 }
 
 #[test]
-fn a_app_registration_keeps_the_manifest_in_charge_of_irreversibility() {
+fn an_app_registration_keeps_the_manifest_in_charge_of_irreversibility() {
     let home = home("approve-app-marker");
     let (core, _) = core_with(&home);
     mail_app(&core, &home);

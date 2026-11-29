@@ -79,7 +79,9 @@ function seenOf(
   name?: string,
 ): Seen {
   const views = tabsOf(p).map((leaf) => resolveView(s, p, leaf.view));
-  const apps = [...new Set(views.filter((v) => v.startsWith("app:")).map((v) => v.slice(7)))];
+  const apps = [
+    ...new Set(views.filter((v) => v.startsWith("app:")).map((v) => v.slice("app:".length))),
+  ];
   const app = apps[0];
   const title =
     name ??

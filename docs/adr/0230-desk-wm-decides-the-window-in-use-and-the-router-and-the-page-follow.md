@@ -21,7 +21,7 @@ that surface the keys in the compositor at once, while the window came into use 
 heard the same press, asked the window manager for it and the desk came back. A press on a title bar
 held what was typed for up to 500 ms until the page had said where the keys were (ADR 0199). The
 page's focus on a surface's place moved the keys without the window manager hearing of it (a Tab
-into a plugin, a desk that arrived late), so on 2026-11-13 the inspector named the keys at one plugin
+into an app, a desk that arrived late), so on 2026-11-13 the inspector named the keys at one app
 while another window was in use. `desk-wm` already kept the window and pane in use (ADR 0158); it
 only never decided them. Who says which window is in use and where the keys go, so that a press, a
 key, a command and an agent's call all end in the same state without waiting for the page?
@@ -59,10 +59,10 @@ already holds the window in use, hears every press first (ADR 0153) and applies 
   on the next tick. A window or pane that changed is a decision (`decided`): the keys go there at
   once, also from a field of the page's own. A press on a window's surface reads that decision
   instead of taking the keys for the surface pressed.
-* **The page says only what it holds** (`apps/desk/src/compositor-focus.ts`): an element of its own
+* **The page says only what it holds** (`desktop/desk/src/compositor-focus.ts`): an element of its own
   with the focus, or the place of a surface it shows outside every window (an overlay, an edge bar).
   Its focus on a window's surface says nothing, and the router ignores it if said. The page asks for
-  no window on a press (`WindowManagerHost.decidesPress`); a Tab into a plugin's place asks the window
+  no window on a press (`WindowManagerHost.decidesPress`); a Tab into an app's place asks the window
   manager, as a command does.
 * **The page is told** (`packages/runtime/src/shell/windows.ts`, `focus-surface.ts`): each published
   desk that puts another window or pane in use moves the page's focus there, asking for nothing
@@ -106,12 +106,12 @@ already holds the window in use, hears every press first (ADR 0153) and applies 
 
 Issue #251, part of #232. Code: `crates/desk-wm/src/interact/{focus,pointer}.rs`,
 `crates/desk-compositor/src/input/{follow,hold,router}.rs`,
-`apps/desk/shell/src/compositor_window/{focus,wm,input}.rs`, `apps/desk/src/{compositor-focus,
+`desktop/desk/shell/src/compositor_window/{focus,wm,input}.rs`, `desktop/desk/src/{compositor-focus,
 compositor-wm,desk}.ts`, `packages/runtime/src/{focus-surface,runtime}.ts`,
 `packages/runtime/src/shell/{windows,Desk}.ts`, `surface/Surface.ts`, `pages/{place,remote}.ts`,
 `policies/display.ts`. Tests: `crates/desk-wm/tests/press_focus.rs`,
 `crates/desk-compositor/tests/input_owner.rs`, `packages/runtime/src/focus-surface.test.ts`,
 `shell/windows.test.ts`, `shell/Desk.test.ts`, `pages/remote.test.ts`,
-`apps/desk/src/compositor-focus.test.ts`, app e2e `e2e/specs/focus-owner.spec.ts`.
+`desktop/desk/src/compositor-focus.test.ts`, app e2e `e2e/specs/focus-owner.spec.ts`.
 `docs/architecture.md` and `docs/ko/desk-structure.md` do not describe the focus, so they do not
 change.

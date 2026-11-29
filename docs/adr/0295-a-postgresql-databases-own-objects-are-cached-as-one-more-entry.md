@@ -78,5 +78,5 @@ and an estimate of its size from `relpages`, without a lock.
 
 ## More Information
 
-Issue #474 (PG-50), epic #438; ADR 0285 (the schema cache). Code: `plugins/database/ui/schema/pg/`,
-`plugins/database/ui/schema-cache/`; tests: `plugins/database/tests/pg-kinds-*.test.ts`.
+Issue #474 (PG-50), epic #438; ADR 0285 (the schema cache). Code: `apps/database/ui/schema/pg/`,
+`apps/database/ui/schema-cache/`; tests: `apps/database/tests/pg-kinds-*.test.ts`.

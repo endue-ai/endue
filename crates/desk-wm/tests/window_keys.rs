@@ -36,7 +36,7 @@ fn three_images() -> Desk {
 }
 
 #[test]
-fn each_window_of_a_app_is_its_own_window_and_names_the_app() {
+fn each_window_of_an_app_is_its_own_window_and_names_the_app() {
     let shot = three_images().snapshot_seen(1440.0, 900.0, &Runtime);
     let mut seen: Vec<_> = (shot.windows.iter())
         .map(|w| {

@@ -12,7 +12,7 @@ Since PG-01 (ADR 0281) `endue.database` runs PostgreSQL on the core's sessions, 
 session and closed it, as one psql process was one run. A BEGIN in one run and a COMMIT in the next
 meant nothing, a SET or a temporary table was gone at the next run, and a failed transaction could
 not be seen. PG-02 (#442) keeps a session between runs. Which runs share a session, what the person
-is shown, when a session closes, what happens when the server ends one, and how does the plugin stay
+is shown, when a session closes, what happens when the server ends one, and how does the app stay
 under the core's 16 sessions a caller?
 
 ## Decision Drivers
@@ -59,12 +59,12 @@ connection, and the explorer's reads would wait behind a person's long statement
   session and its messages say that SET, temporary tables and prepared statements are gone; nothing
   is run again.
 * **Limits.** Kept sessions are at most `sessions-per-connection` a connection (8 by default, 1 to 12)
-  and 12 for the plugin, so 4 of the core's 16 stay for short runs, which take at most 12 at once and
+  and 12 for the app, so 4 of the core's 16 stay for short runs, which take at most 12 at once and
   wait for a slot. At a limit the least recently used idle table view's session closes first; past
   that, the run says which limit it met and what to close.
 * **Idle.** A session no run used for `session-idle-minutes` (30, 0 keeps them) closes, never one in a
   transaction. No keepalive statement is sent: the core's TCP keepalive keeps the connection alive.
-* **Cancel.** It stops the statement of the buffer on screen and the plugin's own short reads; other
+* **Cancel.** It stops the statement of the buffer on screen and the app's own short reads; other
   consoles and agents' runs go on. A run's own signal (PG-81) stops that run alone: `db.cancel` on its
   session, a kept session left open with its transaction (failed after a cancel inside one), a short
   one closed as its run ends. Neither closes a kept session.
@@ -84,6 +84,6 @@ connection, and the explorer's reads would wait behind a person's long statement
 ## More Information
 
 Issue #442 (PG-02, epic #438); the core's sessions are ADR 0281, consoles ADR 0286. Modules:
-`plugins/database/ui/session/` and `ui/engines/pg-session.js`, `ui/engines/pg-script.js`; the feature
-notes are in `plugins/database/docs/sessions.md`. No section of
-`docs/ko/desk-structure.md` changes: the plugin's use of `db.*` stays inside ADR 0281's contract.
+`apps/database/ui/session/` and `ui/engines/pg-session.js`, `ui/engines/pg-script.js`; the feature
+notes are in `apps/database/docs/sessions.md`. No section of
+`docs/ko/desk-structure.md` changes: the app's use of `db.*` stays inside ADR 0281's contract.

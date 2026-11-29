@@ -101,7 +101,7 @@ const SECTION_COPY: Record<SettingsSection, readonly SettingsCopy[]> = {
     "reduce",
     "full",
   ],
-  apps: ["apps", "appsDescription", "appsEmpty"],
+  apps: ["apps", "appsDescription", "appsEmpty", "appsOnOff", "appsOnOffHint", "openApps"],
   connections: ["connections", "connectionsDescription"],
   market: ["market", "marketDescription"],
 };

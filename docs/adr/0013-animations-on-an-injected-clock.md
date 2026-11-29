@@ -4,7 +4,7 @@ date: 2026-10-28
 decision-makers: Team endue
 ---
 
-# Plugin animations are paused Web Animations positioned from an injected clock
+# App animations are paused Web Animations positioned from an injected clock
 
 ## Context and Problem Statement
 
@@ -17,9 +17,9 @@ look and still freeze it?
 ## Decision Drivers
 
 * Port the prototype's keyframes and easings unchanged
-* Deterministic test snapshots at fixed times, inside sandboxed plugin frames
-* No test-only code paths in plugins
-* Plain JS plugins without a build step
+* Deterministic test snapshots at fixed times, inside sandboxed app frames
+* No test-only code paths in apps
+* Plain JS apps without a build step
 
 ## Considered Options
 
@@ -30,7 +30,7 @@ look and still freeze it?
 
 ## Decision Outcome
 
-Chosen option: "paused Web Animations on an injected clock" (`plugins/eris/ui/timeline.js`). Each
+Chosen option: "paused Web Animations on an injected clock" (`apps/eris/ui/timeline.js`). Each
 glyph and orb part gets `element.animate(keyframes, { delay, duration, easing })` with the
 prototype's values; its effect then moves to an animation with no document timeline, which is
 positioned from the timeline's clock on every frame. A plain `pause()` is not enough: WebKit settles a
@@ -50,7 +50,7 @@ decided by script times, so asynchronous replies cannot shift a snapshot.
 
 * Good, because the browser still does the interpolation with the prototype's easings, and the
   snapshots are exact and repeatable.
-* Good, because plugins contain no test hooks: the same code runs in the app and in tests.
+* Good, because apps contain no test hooks: the same code runs in the app and in tests.
 * Bad, because every animation must go through the timeline; a stray CSS animation would not freeze.
 * Bad, because frames advance in 16 ms steps under the fake clock, so a snapshot "at 3.0 s" is the
   last frame at or before 3.0 s.

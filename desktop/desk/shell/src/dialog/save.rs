@@ -192,7 +192,7 @@ mod tests {
     }
 
     #[test]
-    fn a_apps_open_asks_for_what_its_params_say_under_its_name() {
+    fn an_apps_open_asks_for_what_its_params_say_under_its_name() {
         let params: DialogOpenParams = serde_json::from_value(json!({
             "kind": "folders", "multiple": true, "title": "Pick", "startIn": "~/Notes",
             "filters": [{ "name": "Markdown", "extensions": ["md"] }],
@@ -215,7 +215,7 @@ mod tests {
     }
 
     #[test]
-    fn a_apps_save_suggests_its_name_in_its_folder_under_its_name() {
+    fn an_apps_save_suggests_its_name_in_its_folder_under_its_name() {
         let params: DialogSaveParams = serde_json::from_value(json!({
             "title": "Save the note as", "suggestedName": "a.md", "startIn": "${home}/Notes",
             "filters": [{ "name": "Markdown", "extensions": ["md"] }],

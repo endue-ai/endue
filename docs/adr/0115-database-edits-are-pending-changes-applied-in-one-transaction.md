@@ -8,8 +8,8 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-The Database plugin (`plugins/database`, ADR 0038) shows results in a grid and now lets people
-change them in place: change a cell, add a row, delete rows. The plugin has no driver:
+The Database app (`apps/database`, ADR 0038) shows results in a grid and now lets people
+change them in place: change a cell, add a row, delete rows. The app has no driver:
 every run is one process of the engine's own client (psql, mysql or mariadb, sqlite3), one
 connection, and a transaction cannot span two runs. Values arrive as text, so types come from the
 catalog. How do edits in the grid reach the database so that a half-applied set of changes, a
@@ -74,6 +74,6 @@ failure leaves the table as it was and the person decides when the changes are m
 
 ## More Information
 
-`plugins/database/ui/edit/` (pending, source, submit, values), `ui/edits.js`, the grid
-(`ui/view-grid.js`), `plugins/database/tests/pending-changes.test.ts` and `sqlite-e2e.test.ts`,
-`docs/ko/database-plugin-requirements.md` (DB-14), ADR 0038.
+`apps/database/ui/edit/` (pending, source, submit, values), `ui/edits.js`, the grid
+(`ui/view-grid.js`), `apps/database/tests/pending-changes.test.ts` and `sqlite-e2e.test.ts`,
+`docs/ko/database-app-requirements.md` (DB-14), ADR 0038.

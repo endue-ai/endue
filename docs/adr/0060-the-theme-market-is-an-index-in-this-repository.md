@@ -39,14 +39,14 @@ other market is one more URL.
   `name`, `version`, `description`, `author`, `license`, `tags`, `preview`) and its bundle's `url`
   (relative to the index, so a market moves with its folder), `sha256` and `size`.
   `scripts/theme-market.mjs` checks every entry in `just check`: the schema, unique ids, the hash and
-  size, a licence, and the bundle as a valid theme plugin; a test gates every theme in both schemes.
+  size, a licence, and the bundle as a valid theme app; a test gates every theme in both schemes.
 * `desk.theme.markets` is a list of index URLs; its default is this repository's raw index on `main`.
   A later CDN changes only the default.
 * `theme.market.list` (`theme:manage`) downloads each index over https from its own host only, checks
   it against the schema and merges the themes by id, the first market winning; an index that fails is
   named in `problems` and the others still list.
 * `theme.market.fetch` downloads a bundle to preview it: refused unless its bytes match `sha256`,
-  checked as a theme plugin in a temporary folder that goes again, and answered as the bundle, which the
+  checked as a theme app in a temporary folder that goes again, and answered as the bundle, which the
   studio previews as a draft. Nothing is installed.
 * Installing is `theme.import` with `url`, `sha256` and `market`. Beside a `market.` theme the core
   keeps `<data>/themes/.market/<id>.json`: the market, URL, version, sha256 and a hash of the folder as
@@ -65,7 +65,7 @@ other market is one more URL.
 
 ## More Information
 
-`specs/plugin/v0/theme-index.schema.json`, `specs/bridge/v0/theme.schema.json` (`theme.market.*`),
+`specs/app/v0/theme-index.schema.json`, `specs/bridge/v0/theme.schema.json` (`theme.market.*`),
 `crates/desk-core/src/core_market.rs`, `market/themes/README.md`, `scripts/theme-market.mjs`,
-`packages/runtime/src/theme-studio/market.ts`, `docs/plugins/authoring.md` ("The market"), ADR 0056,
+`packages/runtime/src/theme-studio/market.ts`, `docs/apps/authoring.md` ("The market"), ADR 0056,
 ADR 0058, issue #306.

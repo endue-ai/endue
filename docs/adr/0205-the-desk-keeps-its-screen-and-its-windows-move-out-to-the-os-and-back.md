@@ -43,7 +43,7 @@ symptom at a time (140 of 425 commits in three days were fixes)?
 * The compositor desk as it is, fixing bugs as they come
 * The compositor desk, whose windows pop out to OS windows and dock back, and a quality track that
   changes its structure where the measurements point, under a motion gate
-* An infinite canvas drawn by one Chromium page with plugins as frames, the compositor frozen
+* An infinite canvas drawn by one Chromium page with apps as frames, the compositor frozen
 
 ## Decision Outcome
 
@@ -58,8 +58,8 @@ into six structural changes judged by one measurement.
   browser, the path of #234) and back to its place on the canvas. `desk-wm` keeps one id for it in or
   out and knows which; `desk.windows.*` and Eris's tools act on both; an out window keeps its place and
   size per app and display, and leaves tile, cascade, the spread and the map; `DESK_APP_WINDOWS` names
-  plugins that open out by default. A windowless browser cannot become a windowed one, so a move in or
-  out loads the page again and the plugin restores its state as after a sleep (`ui.surface.state`).
+  apps that open out by default. A windowless browser cannot become a windowed one, so a move in or
+  out loads the page again and the app restores its state as after a sleep (`ui.surface.state`).
 * **The quality track**, one issue each, in this order after the gate:
   1. A motion gate (#247): a frame trace and a shake run on every change to the compositor,
      `desk-wm` or the off-screen host, and fail on dropped frames, a window showing pixels not its own,

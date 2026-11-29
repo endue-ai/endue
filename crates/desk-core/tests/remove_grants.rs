@@ -156,7 +156,7 @@ fn removing_a_pack_takes_back_every_grant_of_its_nested_apps() {
 }
 
 #[test]
-fn removing_a_app_takes_back_its_grants_and_a_new_one_under_its_id_starts_with_none() {
+fn removing_an_app_takes_back_its_grants_and_a_new_one_under_its_id_starts_with_none() {
     let home = home("remove-grants-plain");
     let core = desk(&home);
     core.install_app(&plain_dir(&home.join("apps"), "files", "acme.files"), false);

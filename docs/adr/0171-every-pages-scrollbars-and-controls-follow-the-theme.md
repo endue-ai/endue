@@ -14,15 +14,15 @@ Since the compositor became the only desk (#83, ADR 0149) every page is an off-s
 browser. Off-screen Chromium on macOS draws classic scrollbars, not the OS's overlay ones, in its own
 look: light for a page that sets no `color-scheme` (measured on the dock: a 250/250/250 track, a
 193/193/193 thumb), a neutral grey under `color-scheme: dark` (44/44/44, 107/107/107), the theme's
-colours in neither. Form controls follow the page's `color-scheme`, which of the plugin pages only
+colours in neither. Form controls follow the page's `color-scheme`, which of the app pages only
 Calendar (`dark light`, the OS's scheme) and Eris set, so checkboxes came in three looks and fields
 and selects were light in the dark desk (#156, item 5). Only `scrollbar-color` gives those bars the
 theme's colours. Where does the rule live so that it reaches every page, the desk's own and each
-plugin's, with no change to any of them?
+app's, with no change to any of them?
 
 ## Decision Drivers
 
-* One rule for every page, not one per plugin; community plugins get it as they are
+* One rule for every page, not one per app; community apps get it as they are
 * The bars and controls follow the theme in force and its scheme, and a design system's check accent
 * A page that wants its own look can still have it
 
@@ -52,7 +52,7 @@ theme: no shell code, and the runtime e2e serves the same file.
 ### Consequences
 
 * Good, because every page's bars and controls follow the theme, its scheme and the design system
-  at once, the dock's and the Terminal's too, with no plugin changed but two lines removed.
+  at once, the dock's and the Terminal's too, with no app changed but two lines removed.
 * Good, because a thin bar takes 11 px of a box where the classic one took 15.
 * Bad, because `scrollbar-color` is inherited and Chromium ignores `::-webkit-scrollbar` under any
   value but `auto`: a page that drew its own bars that way must set `scrollbar-color: auto` on the box.

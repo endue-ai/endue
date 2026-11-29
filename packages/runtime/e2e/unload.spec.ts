@@ -24,7 +24,7 @@ const keep = (page: Page, ids: string[]) =>
   page.evaluate((kept) => window.__shell.wm.keep(kept), ids);
 
 test.beforeEach(async ({ page }) => {
-  await openShell(page, `?apps=1&lang=en&init=${init}`);
+  await openShell(page, `?testApps=1&lang=en&init=${init}`);
   await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
 });
 

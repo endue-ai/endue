@@ -8,7 +8,7 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-Eris needs to read the Database console and prepare SQL, grid edits and forms. The core and plugin
+Eris needs to read the Database console and prepare SQL, grid edits and forms. The core and app
 both reviewed some destructive actions. Connecting could ask about a password helper separately.
 
 ## Decision Drivers

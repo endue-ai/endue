@@ -60,7 +60,7 @@ mod normal_and_floating_windows {
     use super::*;
 
     #[test]
-    fn a_app_window_arriving_on_a_panned_canvas_takes_its_slot_in_sight() {
+    fn an_app_window_arriving_on_a_panned_canvas_takes_its_slot_in_sight() {
         let pan = Offset::new(-500.0, -300.0);
         let adopted = [Adopted {
             id: "p.a".into(),

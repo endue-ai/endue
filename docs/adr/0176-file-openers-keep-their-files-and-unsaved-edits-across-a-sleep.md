@@ -33,9 +33,9 @@ that do not fit?
 
 * An SDK helper, `keepFiles`, that fits an opener's files, places and edits into the 64 KiB, with a
   text edit kept as its change from the saved text; an opener opens a listed buffer it lost on show
-* Raise the bound, to a few MiB, for every plugin's `ui.surface.state`
+* Raise the bound, to a few MiB, for every app's `ui.surface.state`
 * Keep a window awake while its unsaved edits do not fit
-* Put unsaved text in the plugin's `desk:state`, which has no bound
+* Put unsaved text in the app's `desk:state`, which has no bound
 
 ## Decision Outcome
 
@@ -44,7 +44,7 @@ edits a person makes fit the bound as it is, and the files always fit, which alo
 open"; the other options change what the spec promises or work around its bound.
 
 * **`keepFiles(ctx.surface, { files, shown, readPlace?, readEdit? })`**
-  (`packages/plugin-sdk/src/open-files.ts`) answers `ui.surface.state` with `{ v: 1, files, shown }`:
+  (`packages/app-sdk/src/open-files.ts`) answers `ui.surface.state` with `{ v: 1, files, shown }`:
   each open file's buffer, path, `place` (a page and zoom, a caret and scroll, its watch) and `edit`.
   An opener gives a file's edits best form first (the whole text, then its change); `fitFiles` takes
   the best that fits and, past 64 KiB, gives up from the file used longest ago up, the one on screen
@@ -63,7 +63,7 @@ open"; the other options change what the spec promises or work around its bound.
 
 * Good, because a window that slept shows the same files at the same place, with typed edits, and a
   file the desk lists can always be opened again.
-* Good, because the bound and the bridge contract stay as they are, and old plugins still come back
+* Good, because the bound and the bridge contract stay as they are, and old apps still come back
   cold.
 * Bad, because an unsaved change itself bigger than about 64 KiB (a large paste, a replace-all) still
   does not fit: the file comes back as saved on disk and the person is told. Raising the bound or
@@ -75,7 +75,7 @@ open"; the other options change what the spec promises or work around its bound.
 ## More Information
 
 Issue #162, finding 1 (QA pass of 2026-11-11). Amends ADR 0070. Code:
-`packages/plugin-sdk/src/{open-files,text-change}.ts`, `plugins/notes/ui/{keep,notes,grants,search}.js`,
-`plugins/reader/ui/{keep,reader,loading}.js`. Tests: `packages/plugin-sdk/src/{open-files,text-change}.test.ts`,
-`plugins/notes/tests/unload.test.ts`, `plugins/reader/tests/unload.test.ts`, the app e2e
+`packages/app-sdk/src/{open-files,text-change}.ts`, `apps/notes/ui/{keep,notes,grants,search}.js`,
+`apps/reader/ui/{keep,reader,loading}.js`. Tests: `packages/app-sdk/src/{open-files,text-change}.test.ts`,
+`apps/notes/tests/unload.test.ts`, `apps/reader/tests/unload.test.ts`, the app e2e
 `e2e/specs/sleep-openers.spec.ts` (Notes). No section of `docs/ko/desk-structure.md` changes.

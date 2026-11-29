@@ -217,7 +217,7 @@ fn invoking_needs_the_scope_to_cover_the_command_and_the_command_to_exist() {
 }
 
 #[test]
-fn a_app_turned_off_takes_its_commands_and_cancels_what_waited_on_it() {
+fn an_app_turned_off_takes_its_commands_and_cancels_what_waited_on_it() {
     let n = COUNTER.fetch_add(1, Ordering::SeqCst);
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)

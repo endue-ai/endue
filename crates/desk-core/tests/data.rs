@@ -200,7 +200,7 @@ fn data_unsubscribe_ends_delivery_and_refuses_other_ids() {
 }
 
 #[test]
-fn a_revoke_or_a_app_turned_off_ends_its_data_subscriptions() {
+fn a_revoke_or_an_app_turned_off_ends_its_data_subscriptions() {
     let desk = Desk::new("data-ended", None);
     let scope = read(&["task"], None);
     let grant = desk.grant(VIEW, scope.clone());

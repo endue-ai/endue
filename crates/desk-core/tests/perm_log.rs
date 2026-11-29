@@ -95,7 +95,7 @@ fn grants_refusals_and_agent_calls_go_to_the_perm_channel() {
 }
 
 #[test]
-fn a_apps_refused_request_is_logged() {
+fn an_apps_refused_request_is_logged() {
     let home = home("perm-log-app");
     // No perm:manage holder and the default prompter: the request is refused.
     let core = Core::new(roots(&home));

@@ -262,7 +262,7 @@ test.describe("desktops are a named, open-ended list", () => {
 // #158 finding 7: app windows in their slots are on every desktop (ADR 0117), yet the buttons
 // said "empty" with a hollow map over them while the preview counted those windows.
 test("a desktop that shows app windows in their slots is not called empty", async ({ page }) => {
-  await openShell(page, "?apps=1&lang=en");
+  await openShell(page, "?testApps=1&lang=en");
   await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
   await expect(page.locator('section.surface[data-surface="test.counter"]')).toBeVisible();
   await expect(desktop(page, 4)).toHaveAttribute("aria-label", "Desktop 4 (⌃4)");

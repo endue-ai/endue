@@ -135,8 +135,8 @@ while the blink and the prompts stay as they were.
 
 ## More Information
 
-R1 (the 2026-11-12 final run). Amends ADR 0185 and ADR 0161. Code: `apps/desk/shell/src/web_host/
-frames_rhythm.rs`, `frames_pacing.rs`; `apps/desk/shell/src/compositor_window/composed.rs`,
+R1 (the 2026-11-12 final run). Amends ADR 0185 and ADR 0161. Code: `desktop/desk/shell/src/web_host/
+frames_rhythm.rs`, `frames_pacing.rs`; `desktop/desk/shell/src/compositor_window/composed.rs`,
 `compose.rs`, `minimap.rs`, `clock.rs`; beside it `compositor_window/spread.rs` and
 `web_host/popup_screen.rs` (a wake-up's own cost). Tests: `web_host/frames_slow_tests.rs`,
 `compositor_window/composed_tests.rs`, `compositor_window/minimap.rs`'s, `e2e/perf/rest.perf.ts`, `tests/budgets.rs` through `just

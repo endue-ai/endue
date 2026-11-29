@@ -9,7 +9,7 @@ decision-makers: Team endue
 ## Context and Problem Statement
 
 [ADR 0131](0131-opening-a-file-the-person-chose-grants-its-opener-the-folder.md) grants a viewer
-the folder of a file the person opened. [ADR 0119](0119-plugins-drag-desk-data-and-a-drop-hands-over-paths-not-access.md)
+the folder of a file the person opened. [ADR 0119](0119-apps-drag-desk-data-and-a-drop-hands-over-paths-not-access.md)
 passes paths to a drop target. Saving, selecting a destination, attaching an open file and
 receiving a drop could still ask for permissions after the person made the choice.
 
@@ -38,19 +38,19 @@ entries it parsed from a personally opened playlist.
 Eris can pass a file to the rule-selected opener during a turn the desk or the built-in Eris
 surface started for the person. The core verifies that she holds her own lasting read grant for
 that file and supplies the verified choice in `cmd.invoked`. Explorer can pass a selected file
-that it already has a lasting grant to read. An explicit alternate opener from a plugin or an
+that it already has a lasting grant to read. An explicit alternate opener from an app or an
 agent receives the usual permission check.
 
-At physical drop delivery, the receiving plugin gets read on the dropped paths the host can
-validate. A plugin source can transfer only paths covered by its own lasting read grants. When
+At physical drop delivery, the receiving app gets read on the dropped paths the host can
+validate. An app source can transfer only paths covered by its own lasting read grants. When
 the built-in Explorer accepts a copy or move into a folder it already displays and can read,
 the grant covers that destination. Moves still check the caller's permission over the source.
 Standalone windows obtain OS file choices through their trusted drag events.
 
 ### Consequences
 
-- Plugins receive normal session grants that the person can revoke in Permissions.
-- Plugin code that asks for a wider scope continues to use the ordinary permission path.
+- Apps receive normal session grants that the person can revoke in Permissions.
+- App code that asks for a wider scope continues to use the ordinary permission path.
 - The physical drop carries no grant while a pointer is hovering or after cancellation.
 
 ## More Information

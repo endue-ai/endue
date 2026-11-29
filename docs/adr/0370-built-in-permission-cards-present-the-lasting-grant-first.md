@@ -8,7 +8,7 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-[ADR 0029](0029-grants-on-disk.md) gives the person three durations. Built-in plugins that need a
+[ADR 0029](0029-grants-on-disk.md) gives the person three durations. Built-in apps that need a
 particular folder or network host commonly receive a session grant, so the same question comes back
 when endue starts again.
 
@@ -20,14 +20,14 @@ when endue starts again.
 
 ## Considered Options
 
-- Present Always allow first for built-in plugin requests using the existing choice of duration.
-- Make all plugin requests prefer the same lasting answer.
+- Present Always allow first for built-in app requests using the existing choice of duration.
+- Make all app requests prefer the same lasting answer.
 
 ## Decision Outcome
 
-Use the plugin registry's `builtIn` field to show Always allow as the first and primary choice, then
+Use the app registry's `builtIn` field to show Always allow as the first and primary choice, then
 Allow this session and Allow once. The card says that the grant can be revoked in Permissions.
-Refuse still takes the initial focus. Market plugins, agents and unknown callers keep their existing
+Refuse still takes the initial focus. Market apps, agents and unknown callers keep their existing
 choices and ordering.
 
 ### Consequences

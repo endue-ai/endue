@@ -102,7 +102,7 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn a_app_surface_loaded_again_names_its_app_to_the_desks_page() {
+    fn an_app_surface_loaded_again_names_its_app_to_the_desks_page() {
         assert_eq!(
             reloaded("main.example-notes"),
             Some(json!({ "app": "example.notes" }))

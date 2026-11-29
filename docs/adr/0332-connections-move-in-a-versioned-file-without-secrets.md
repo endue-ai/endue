@@ -24,11 +24,11 @@ can be mailed, synced or committed. Which format, and what may be in it?
 
 * A list of connection URIs, one per line.
 * PostgreSQL's own pg_service.conf as the export format.
-* A JSON document of this plugin with a format name and a version.
+* A JSON document of this app with a format name and a version.
 
 ## Decision Outcome
 
-Chosen option: "a JSON document of this plugin", because URIs and service files cannot carry a
+Chosen option: "a JSON document of this app", because URIs and service files cannot carry a
 group, a colour, an environment tag, read-only or another engine, and a URI invites a password.
 
 `{ "format": "endue.database.connections", "version": 1, "exported": <ISO time>, "connections": [...] }`.
@@ -50,5 +50,5 @@ well, its password left out and said.
 
 ## More Information
 
-`plugins/database/ui/features/connections-file/`, `plugins/database/docs/connections-file.md`,
+`apps/database/ui/features/connections-file/`, `apps/database/docs/connections-file.md`,
 issue #452.

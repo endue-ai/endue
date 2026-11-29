@@ -93,7 +93,7 @@ that asks for frames late takes the one in flight.
 ## More Information
 
 Issue #117 (epic #32 §8), found by #111. Amends ADR 0152 (the prompts' timing, the clock at rest).
-Code: `apps/desk/shell/src/app.rs`, `web_host/{frames,clock,input}.rs`, `web_host.rs`, `host.rs`,
+Code: `desktop/desk/shell/src/app.rs`, `web_host/{frames,clock,input}.rs`, `web_host.rs`, `host.rs`,
 `compositor_window/clock.rs`, `probe/{trace,desk_loop}.rs`. Tests: `web_host/frames_tests.rs`,
 `tests/{lifecycle,isolation}.rs`, `tests/budgets.rs` through `just perf-compositor`, the app e2e. No
 section of `docs/ko/desk-structure.md` changes.

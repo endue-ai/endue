@@ -8,7 +8,7 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-Plugins, agents and the CLI all write files through one bridge call, `fs.write`. desk-sys writes
+Apps, agents and the CLI all write files through one bridge call, `fs.write`. desk-sys writes
 atomically (a temp file renamed over the target), but nothing keeps the bytes it replaces: a note saved
 over, a file an agent rewrote or a restore gone wrong cannot be taken back, and command undo is an open
 question in `docs/ko/desk-requirements.md`. Where does the desk keep what its writes replace, in what
@@ -16,7 +16,7 @@ form, and how do callers get it back?
 
 ## Decision Drivers
 
-* The person gets the previous bytes back whoever wrote, without each plugin doing anything
+* The person gets the previous bytes back whoever wrote, without each app doing anything
 * A missing or broken history never stops Desk from starting (ADR 0029's rule for the grant file)
 * Bounded: the history cannot fill the disk, and old versions go first
 * Readable without Desk: plain files in the data folder, no database
@@ -30,7 +30,7 @@ form, and how do callers get it back?
 * One append-only log of every write, compacted on start
 * The item index's SQLite file (ADR 0033)
 * Backup copies beside each file (`a.md~`, as Emacs does)
-* Each writing plugin keeps its own undo
+* Each writing app keeps its own undo
 
 ## Decision Outcome
 
@@ -67,13 +67,13 @@ its real path, so `~/a.md` and `/Users/me/a.md` share one history. The index:
   between the index and the rename leaves a version equal to the file: harmless.
 * The CLI reaches it as `desk fs history <path>` and `desk fs restore <path> <version>`; the app grants
   `cli` `fs:read` and `fs:write` over `/**` and `~/**`, since whoever can open the socket is the same OS
-  user who owns those files (ADR 0030). Logic plugins and connectors import `fs.history` and
+  user who owns those files (ADR 0030). Logic apps and connectors import `fs.history` and
   `fs.restore` from `desk:host` under their manifest's fs permissions.
 
 ### Consequences
 
 * Good, because every writer is covered at once, and undo (#276) can restore any write without
-  plugin code.
+  app code.
 * Good, because the files explain themselves: deleting `history/` forgets every version and nothing
   else.
 * Bad, because every overwrite reads the old file once more and writes it once to `objects/` when its

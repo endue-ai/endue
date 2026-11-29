@@ -152,7 +152,7 @@ mod tests {
     use super::{Role, Sender};
 
     #[test]
-    fn the_runtime_may_name_a_caller_and_a_app_never_can() {
+    fn the_runtime_may_name_a_caller_and_an_app_never_can() {
         let runtime = Sender::of("desk-app://app/index.html");
         assert_eq!(runtime, Sender::Runtime);
         assert_eq!(runtime.caller(None).as_deref(), Some("desk"));

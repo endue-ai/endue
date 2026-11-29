@@ -122,7 +122,7 @@ fn a_kept_file_round_trips_and_a_broken_one_keeps_nothing() {
 /// Places are kept by window id (ADR 0212): an app's second window keeps a place of its own, and
 /// a file a desk wrote by app (`apps`) still opens its first window where it was.
 #[test]
-fn each_window_of_a_app_keeps_its_own_place_and_an_older_file_still_reads() {
+fn each_window_of_an_app_keeps_its_own_place_and_an_older_file_still_reads() {
     let mut kept = Kept::default();
     kept.keep("endue.images", &wide().key, frame(10.0, 40.0, 700.0, 450.0));
     kept.keep(

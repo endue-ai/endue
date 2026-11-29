@@ -168,7 +168,7 @@ mod focus_cycling {
     }
 
     #[test]
-    fn a_app_surface_takes_the_focus_through_the_window_that_shows_it_even_on_another_desktop() {
+    fn an_app_surface_takes_the_focus_through_the_window_that_shows_it_even_on_another_desktop() {
         let mut desk = desk();
         desk.focus("p.b");
         assert_eq!(desk.desktop, "2");
@@ -200,7 +200,7 @@ mod focusing_a_pane {
     }
 
     #[test]
-    fn a_pane_showing_a_apps_surface_hands_that_app_the_keys() {
+    fn a_pane_showing_an_apps_surface_hands_that_app_the_keys() {
         let mut desk = desk();
         desk.focus_tab("p.a", None);
         assert_eq!(desk.focused_app().as_deref(), Some("p.a"));

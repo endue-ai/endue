@@ -1,4 +1,4 @@
-// A window's tabs (ADR 0270): the shell fixture with ?apps=1, whose test apps open in the
+// A window's tabs (ADR 0270): the shell fixture with ?testApps=1, whose test apps open in the
 // shell's windows. The window menu's New tab opens another window of the window's app (ADR 0212)
 // as a tab of that window: a page of its own, shown one at a time under the strip of tabs, and
 // never a window of its own. Which tab a window takes is desk-wm's (crates/desk-wm/tests/tabs.rs).
@@ -21,7 +21,7 @@ const newTab = async (page: Page) =>
 
 test.describe("a window's tabs", () => {
   test.beforeEach(async ({ page }) => {
-    await openShell(page, "?apps=1&lang=en");
+    await openShell(page, "?testApps=1&lang=en");
     await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
     await expect(frame(page).getByRole("button")).toBeVisible();
   });

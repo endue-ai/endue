@@ -13,14 +13,14 @@ media stack reads: on macOS that is MP4 and QuickTime, WebM, MP3, AAC, FLAC, WAV
 MKV, AVI, WMV and ASF, FLV, OGV, RM and RMVB, MXF, MPEG-PS, and the audio files WMA, APE, WavPack,
 MKA, AMR, DSF and DFF opened as details. Many of these hold codecs WebKit decodes in hardware (an MKV
 with HEVC and AAC); the rest need decoders WebKit does not have (VC-1, MPEG-4 Part 2, RealVideo,
-Theora, WMA, Monkey's Audio, DSD). How does a plugin play them without a native binary, without GPL
+Theora, WMA, Monkey's Audio, DSD). How does an app play them without a native binary, without GPL
 code, and without the repository's Apache-2.0 code becoming something else?
 
 ## Decision Drivers
 
 * Every file the player claims plays and seeks; damaged, encrypted and DRM files say why
 * Hardware decoding where the system has it: battery, heat, 4K
-* A plugin folder runs as it is (ADR 0012), in a sandboxed frame without cross-origin isolation, so
+* An app folder runs as it is (ADR 0012), in a sandboxed frame without cross-origin isolation, so
   WebAssembly runs single-threaded (ADR 0048)
 * The repository stays Apache-2.0; no GPL, nonfree or unRAR code; third-party code is replaceable
 * The vendored binary is small, reproducible and checked
@@ -43,7 +43,7 @@ library that no one could write again.
   Opus, FLAC, ALAC, AC-3, E-AC-3, PCM as `ipcm`); the software decoder for the rest; the element last
   for containers WebKit's stacks do not read although `canPlayType` says "maybe" (AVI on macOS). An
   engine that fails hands the file to the next one; none left opens the details with the reason.
-* The remuxer (`ui/remux/`) is the plugin's own code, written from the container specifications. It
+* The remuxer (`ui/remux/`) is the app's own code, written from the container specifications. It
   reads by ranges through `byteSource`, seeks by the container's index and writes fragmented MP4 that
   `ManagedMediaSource` (or `MediaSource`) plays, attached with `srcObject`: WebKit does not attach a
   MediaSource through the `blob:` URL of a sandboxed frame's opaque origin. A sound MSE refuses beside
@@ -52,11 +52,11 @@ library that no one could write again.
   the decoders, demuxers and parsers the player needs (VC-1/WMV, MPEG-4 Part 2, H.263, Theora, VP6,
   RealVideo, MPEG-1/2 and more; WMA, APE, WavPack, AMR, DSD, Vorbis, Cook and more), without
   libswscale or libswresample, compiled with Emscripten into a standalone `ffmpeg.wasm` with the
-  player's C glue (`plugins/player/wasm/`). It runs in a worker (`startWorker`), reads by synchronous
+  player's C glue (`apps/player/wasm/`). It runs in a worker (`startWorker`), reads by synchronous
   Range requests, and the frame draws the frames with WebGL and plays the sound with Web Audio on the
   audio clock, dropping frames when the machine is too slow and saying so once.
 * `scripts/vendor-ffmpeg.sh` rebuilds it in a pinned Emscripten container from the pinned release
-  (URL and SHA-256); `plugins/player/ui/vendor/ffmpeg/VERSIONS` records the release, the image, the
+  (URL and SHA-256); `apps/player/ui/vendor/ffmpeg/VERSIONS` records the release, the image, the
   configure and link lines and the SHA-256 of the glue and of every vendored file, and
   `scripts/vendor-ffmpeg.test.mjs` fails `just test-unit` when the copy, the glue or the LGPL-only
   configuration drift.
@@ -93,6 +93,6 @@ library that no one could write again.
 
 ## More Information
 
-Issue #195; ADR 0048 (workers, WebAssembly and `fetch` in plugin frames), ADR 0041 (ranged reads and
-file URLs), ADR 0037 (vendoring into a plugin folder). `plugins/player/ui/route.js`, `ui/remux/`,
-`ui/software/`, `plugins/player/wasm/`, `scripts/vendor-ffmpeg.sh`.
+Issue #195; ADR 0048 (workers, WebAssembly and `fetch` in app frames), ADR 0041 (ranged reads and
+file URLs), ADR 0037 (vendoring into an app folder). `apps/player/ui/route.js`, `ui/remux/`,
+`ui/software/`, `apps/player/wasm/`, `scripts/vendor-ffmpeg.sh`.

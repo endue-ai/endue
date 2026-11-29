@@ -37,7 +37,7 @@ in reach and gives every other one its name and key in a list that works by keyb
 * **The bar.** 36 px, its bottom line included: one custom property in `surface.css`
   (`--surface-title-height`), desk-wm's `TITLE` and the compositor's `title_height`, which a test
   checks against each other. At its end, 2 px apart: the window menu (three dots), Pop out (only a
-  window that shows one plugin and nothing else, issue 235) and Close. Each is 24 px; its hover
+  window that shows one app and nothing else, issue 235) and Close. Each is 24 px; its hover
   title is its name and the first key bound to its command (`desk.windows.pop-out`,
   `desk.windows.close`), which the compositor draws (ADR 0193); its accessible name is the name.
 * **The marks.** A pinned window shows a pin and a floating one a floating mark, 16 px in the accent
@@ -54,7 +54,7 @@ in reach and gives every other one its name and key in a list that works by keyb
   (`desk.windows.put-away`, issue 280), each with its key when it has one, then the "Move to" rows.
   Each runs what its tool ran. Arrows, Home and End walk it; Escape and Tab close it and give the
   focus back to the tool; `aria-expanded` follows.
-* **Sizes.** A window keeps its outer size, so its body grows by 4 px; a window opened at a plugin's
+* **Sizes.** A window keeps its outer size, so its body grows by 4 px; a window opened at an app's
   hinted page size (ADR 0226) is 4 px shorter, and its page the size it asked for.
 
 ### Consequences

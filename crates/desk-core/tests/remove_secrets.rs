@@ -99,7 +99,7 @@ fn a_removed_http_connector_leaves_no_instance_secret_or_item() {
 }
 
 #[test]
-fn a_app_installed_later_under_the_same_id_never_gets_the_old_token() {
+fn an_app_installed_later_under_the_same_id_never_gets_the_old_token() {
     let (desk, first) = connected("remove-secrets-later");
     assert!(desk.core.remove_app(GITHUB));
     let before = first.seen().len();

@@ -143,7 +143,7 @@ mod tests {
     }
 
     #[test]
-    fn a_app_with_nothing_to_focus_passes_the_focus_on_out_of_its_other_end() {
+    fn an_app_with_nothing_to_focus_passes_the_focus_on_out_of_its_other_end() {
         let mut order = FocusOrder::new(0);
         assert_eq!(order.enter(Edge::First), Tabbed::Out(Edge::Last));
         assert_eq!(order.enter(Edge::Last), Tabbed::Out(Edge::First));

@@ -110,7 +110,7 @@ fn the_keys_follow_the_window_in_use_away_from_a_windows_own_page() {
 }
 
 #[test]
-fn a_press_on_a_app_in_a_window_reaches_the_windows_own_page_too_at_its_own_point() {
+fn a_press_on_an_app_in_a_window_reaches_the_windows_own_page_too_at_its_own_point() {
     let mut d = paged();
     d.to(300.0, 200.0);
     let out = d.press(true);
@@ -138,7 +138,7 @@ fn a_press_on_a_app_in_a_window_reaches_the_windows_own_page_too_at_its_own_poin
 }
 
 #[test]
-fn a_right_press_on_a_app_in_a_window_is_the_apps_and_never_its_windows_page() {
+fn a_right_press_on_an_app_in_a_window_is_the_apps_and_never_its_windows_page() {
     let mut d = paged();
     d.to(300.0, 200.0);
     let right = |pressed| Input::PointerButton {

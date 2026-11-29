@@ -37,23 +37,33 @@ type Apps = { enabled?: Record<string, boolean> };
 
 /** Move the keyboard focus to the Apps list's surface with the desk's focus cycling. */
 async function focusList(): Promise<void> {
-  for (let presses = 0; presses < 16; presses++) {
+  const { windows } = await deskNow();
+  const stops = windows.reduce((sum, win) => sum + Math.max(1, win.panes.length), 0);
+  const visited = [];
+  for (let presses = 0; presses <= stops; presses++) {
     const before = await focusedSurface();
     if (before === SIDEBAR) return;
+    visited.push(before);
     await browser.keys(["Control", "Tab"]);
     await browser.waitUntil(async () => (await focusedSurface()) !== before, {
       timeout: 5_000,
       timeoutMsg: `Control+Tab did not move the focus on from ${before}`,
     });
   }
-  throw new Error(`Control+Tab never brought the focus to ${SIDEBAR}`);
+  throw new Error(
+    `Control+Tab never brought the focus to ${SIDEBAR} after visiting ${visited.join(", ")}`,
+  );
 }
 
 /** Tab from the list's surface through its rows until e2e.hello's checkbox holds the focus. */
 async function tabToHello(): Promise<void> {
   await focusList();
   await inFrame(SIDEBAR, async () => {
-    for (let presses = 0; presses < 60 && !(await toggle().isFocused()); presses++) {
+    const controls = await browser.execute(
+      () =>
+        document.querySelectorAll("input:enabled, button:enabled, [href], [tabindex='0']").length,
+    );
+    for (let presses = 0; presses <= controls && !(await toggle().isFocused()); presses++) {
       await browser.keys("Tab");
     }
     await expect(toggle()).toBeFocused();

@@ -437,7 +437,7 @@ fn the_desk_files_load_on_every_host_and_a_host_naming_no_surface_is_refused() {
 }
 
 #[test]
-fn a_surface_loads_the_files_of_a_app_its_manifest_imports_and_no_other() {
+fn a_surface_loads_the_files_of_an_app_its_manifest_imports_and_no_other() {
     // example.hello imports example.look (as endue.onboarding imports endue.eris).
     let imported = get_on("main.example-hello", "/example.look/ui/orb.js");
     assert_eq!(imported.status(), StatusCode::OK);

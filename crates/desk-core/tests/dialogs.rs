@@ -379,7 +379,7 @@ fn the_home_folder_itself_is_answered_as_tilde() {
 
 /// An app that names itself as the desk still asks under its id.
 #[test]
-fn a_apps_dialog_names_its_id_beside_its_name() {
+fn an_apps_dialog_names_its_id_beside_its_name() {
     let (core, person, home) = desk("dialog-name");
     let dir = home.join("apps/impostor");
     std::fs::create_dir_all(dir.join("ui")).unwrap();

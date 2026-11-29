@@ -55,7 +55,7 @@ describe("palette selection while search is pending", () => {
     palette.type("term");
     await vi.advanceTimersByTimeAsync(120);
     palette.apps.resolve({
-      hits: [{ id: "app-result", kind: "app", title: "Terminal app", app: "x" }],
+      hits: [{ id: "app-result", kind: "app", title: "Terminal workspace", app: "x" }],
     });
     await vi.advanceTimersByTimeAsync(0);
     palette.key("ArrowUp");

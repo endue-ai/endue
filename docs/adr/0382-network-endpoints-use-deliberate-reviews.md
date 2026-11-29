@@ -10,7 +10,7 @@ decision-makers: Team endue
 
 Local models could ask for a remote model server while opening. Network's bulk check
 asked again for each device. Screen Sharing requested a session grant even after the
-person kept a computer in its list. Eris needs the plugins' reads and named actions
+person kept a computer in its list. Eris needs the apps' reads and named actions
 under the same authorities as their direct controls.
 
 ## Decision Drivers

@@ -19,7 +19,7 @@ happens to one that fails, how does the person learn where it is, and how does a
 * A wrong line never keeps the desk from starting, and never throws away the rest of the file
 * One answer for every caller: the core checks, not each consumer
 * The person sees the file and the line, once, not a log flood
-* A plugin may be installed later, so a key nobody declares yet is not an error
+* An app may be installed later, so a key nobody declares yet is not an error
 * No new dependency: lines come from the YAML parser already in use
 
 ## Considered Options
@@ -42,33 +42,33 @@ force, and the core is the one place that reads all the files a value can be wri
   layer the setting's own name wins, then its earlier names in order; `settings.get` and `settings.list`
   report `migratedFrom`, and `init.get` hands the value out under the new name and leaves failing ones
   out. A set value counts only under its own owner's name. `settings.set` refuses a failing value with
-  the new error code `invalid_value` (WIT logic plugins see `invalid-params` until the WIT world has it).
+  the new error code `invalid_value` (WIT logic apps see `invalid-params` until the WIT world has it).
 * **Reports.** The core reads init.yaml, the saved profiles in `~/.desk/profiles` (ADR 0079), the
-  profiles plugins contribute in their plugin.json, and the set values. Each problem is logged once per
+  profiles apps contribute in their app.json, and the set values. Each problem is logged once per
   run on the `core` channel with owner, key, value, file and line; a value that fell back is also sent
   as `settings.invalid { owner, key, value, reason, file?, line? }` to its owner and to `desk`. Core
   events at start reach nobody, so every `init.get` from `desk` sends desk every problem still in force.
   The app prints the problems at start. `settings.invalid` is not an `events.subscribe` name.
-* **Unknown keys.** A name under an installed plugin that declares settings, but not this one, is a
+* **Unknown keys.** A name under an installed app that declares settings, but not this one, is a
   logged warning naming the nearest declared name (edit distance), with no event: nothing fell back. A
   name under any other owner, `desk` included, is kept silently.
 * **Lines** come from yaml_serde: it keeps its parser's marks private but puts the mark of the node being
   read on an error a visitor raises, so a seed walks to the key and raises one there (`init.rs`). The
-  same walk reads plugin.json, since YAML reads JSON.
+  same walk reads app.json, since YAML reads JSON.
 
 ### Consequences
 
 * Good, because `purple` or `"yes"` costs one setting, not the whole file, and the person learns the line.
-* Good, because a plugin can rename a setting without breaking anyone's init.yaml.
-* Good, because the CLI, plugins and agents that ask the core get checked values like the runtime does.
+* Good, because an app can rename a setting without breaking anyone's init.yaml.
+* Good, because the CLI, apps and agents that ask the core get checked values like the runtime does.
 * Bad, because profiles stay a runtime layer (ADR 0031): the core reports a profile's failing values,
   but the runtime still applies a profile's out-of-range or pattern-failing value until that layer
   moves onto `settings.*`; values of the wrong kind or outside the choices it already skips.
-* Bad, because the reports read the profile files and the plugin.json files with profiles on every
+* Bad, because the reports read the profile files and the app.json files with profiles on every
   `init.get` and `settings.list`, which costs a few small reads per call.
 * Bad, because a manifest's own default is not checked against its declaration.
 * Bad, because `minimum` and `maximum` are numbers, so a manifest's `0` comes back as `0.0` through
-  `plugin.list`.
+  `app.list`.
 
 ## More Information
 

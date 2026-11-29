@@ -37,7 +37,7 @@ without every OS and every target behind it.
 
 * **Into `main` and in the merge queue**: `check (linux)`, `runtime-e2e`, `codegen-check`,
   `red-on-base`, `app-build` on Linux when the shell or the primitives change, and the other Linux
-  workflows (security, scope-check, plugin-validate, e2e). `check (macos)`, `check (windows)` and the
+  workflows (security, scope-check, app-validate, e2e). `check (macos)`, `check (windows)` and the
   macOS and Windows app builds are skipped, which the required `ci` aggregate counts as passed.
 * **A release** is a pull request from `main` into `release/vX.Y.Z`, a branch a person creates first.
   Its `ci` also runs check and unit tests on macOS and Windows, `app-build` on all three OSes and the

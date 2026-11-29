@@ -167,7 +167,7 @@ fn names(offered: &Option<Vec<ToolDefinition>>) -> Vec<String> {
 }
 
 #[test]
-fn a_desk_turn_offers_the_desks_tools_once_a_app_has_agent_commands() {
+fn a_desk_turn_offers_the_desks_tools_once_an_app_has_agent_commands() {
     let echo = Echo::start();
     let home = home("agent-tools-offer");
     let (core, brain, deliveries) = core(&echo, &home);

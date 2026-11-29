@@ -33,7 +33,7 @@ fn terminal() -> Paned {
 }
 
 #[test]
-fn a_paint_of_a_new_size_waits_aside_only_in_a_window_with_a_app_pane() {
+fn a_paint_of_a_new_size_waits_aside_only_in_a_window_with_an_app_pane() {
     let mut page = PageWait::default();
     assert_eq!(page.paint((1200, 800), None, true), To::Shown, "its first");
     assert_eq!(page.paint((1200, 800), SHOWN, true), To::Shown, "its size");
@@ -252,7 +252,7 @@ fn a_waiting_page_asks_for_scenes_and_shows_once_its_app_has_its_size() {
 }
 
 #[test]
-fn a_page_waiting_on_a_app_that_never_paints_shows_after_a_count_of_scenes() {
+fn a_page_waiting_on_an_app_that_never_paints_shows_after_a_count_of_scenes() {
     let Some(gpu) = shared() else { return };
     let sink = &gpu.0;
     at_rest(&gpu);

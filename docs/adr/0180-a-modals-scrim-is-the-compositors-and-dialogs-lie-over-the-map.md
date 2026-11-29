@@ -13,7 +13,7 @@ own) and ADR 0161 (the canvas map is drawn in the system layer, under what the d
 
 The compositor draws the desk's page above every window (ADR 0160): each part the page names whole,
 and the rest of the page wherever no window lies over another's part. The canvas map (ADR 0161) was
-drawn after all of it, the overlays' plugin surfaces included. Since PR #164 the page's menus, hover
+drawn after all of it, the overlays' app surfaces included. Since PR #164 the page's menus, hover
 cards, popovers and dialog boxes are one part (`desk.overlays`) and show whole. The QA pass of
 2026-11-11 (#158 findings 4 and 5, #161 finding 10) found what that left: a dialog's scrim is the
 page's own element, so it dims only what the page draws; every window's title and tools, the
@@ -52,12 +52,12 @@ windows' order, and needs only a box from the page.
   notices: the page's pixels under the map), a `Scrim`, or `Front` (the settings, the studios, the
   overlays: the page's pixels above the map and every scrim). The system layer draws, back to front:
   the edge bars' surfaces, the page's pieces, the `Bar` parts, the canvas map, each scrim, the `Front`
-  parts, the overlays' plugin surfaces (`compositor_window/system.rs`). Where a `Front` part's box
+  parts, the overlays' app surfaces (`compositor_window/system.rs`). Where a `Front` part's box
   meets a `Bar` part's (Eris under the desktops' overview), the box belongs to the front part: the
   page shows the dialog there.
 * **The scrim** (`desk.scrim`): the page reports each `.scrim` (but the theme studio docked to edit,
   which dims nothing), the description's and a modal `<dialog>`'s backdrop, whose box is the whole
-  app (`apps/desk/src/compositor-system.ts`); `apps/desk/src/compositor.css` leaves them unpainted. The
+  app (`desktop/desk/src/compositor-system.ts`); `desktop/desk/src/compositor.css` leaves them unpainted. The
   compositor fills the box with the theme's `dialogScrim`, the spread's scrim, and the page hears the
   pointer on it, where its own scrim element lies: a press outside the dialog closes it and raises no
   window.
@@ -65,7 +65,7 @@ windows' order, and needs only a box from the page.
   panel and the keys' hint.
 * **Held by tests**: `compositor_window/system_tests.rs` (the scrim over a window, its title, the dock,
   the map, a bar and Eris, heard by the page; the dialog above it, whole where Eris's box meets it;
-  the map over a bar and under the settings and the palette), `apps/desk/src/compositor-system.test.ts`
+  the map over a bar and under the settings and the palette), `desktop/desk/src/compositor-system.test.ts`
   (the scrims and the backdrop reported), `crates/desk-web/src/sender/system.rs` (the levels in
   drawing order), the app e2e `e2e/specs/system-modals.spec.ts` (around the Rename dialog, the overview
   and the settings nothing bright stays bright; each dialog shows what the page draws; a press outside
@@ -88,6 +88,6 @@ windows' order, and needs only a box from the page.
 ## More Information
 
 Issues #158 (findings 4, 5) and #161 (finding 10, the map over the first run). Amends ADR 0160 and
-ADR 0161. Code: `crates/desk-web/src/sender/system.rs`, `apps/desk/src/compositor-system.ts`,
-`apps/desk/src/compositor.css`, `apps/desk/shell/src/compositor_window/{system,draw}.rs`. No section of
+ADR 0161. Code: `crates/desk-web/src/sender/system.rs`, `desktop/desk/src/compositor-system.ts`,
+`desktop/desk/src/compositor.css`, `desktop/desk/shell/src/compositor_window/{system,draw}.rs`. No section of
 `docs/ko/desk-structure.md` changes.

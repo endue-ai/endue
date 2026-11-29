@@ -20,8 +20,8 @@ budget below: it waits for the GPU to wake (ADR 0162), not for a begin frame.
 On 2026-11-13 a person's live resize stopped the desk's own page for good ("stopped painting ...
 through 167 begin frames (#157)"), and ADR 0202 could only quit the desk and start a new one. #258's
 gate grows and shrinks the app window while a window moves (ADR 0213) and found the same stall in
-some runs on `main` 6e75d95e; #248's loop (the app window resized by four sizes and a plugin window
-maximized or restored, a turn every 100 ms) found it in every run, within 24 to 33 turns. Plugin
+some runs on `main` 6e75d95e; #248's loop (the app window resized by four sizes and an app window
+maximized or restored, a turn every 100 ms) found it in every run, within 24 to 33 turns. App
 pages also stopped in that loop and were loaded again by the stall watch. The person's standard
 for every window change is exactly this case. Why does the desk's page stop, and how does every page
 keep painting while windows and the app window change size, as fast as hands go?
@@ -29,14 +29,14 @@ keep painting while windows and the app window change size, as fast as hands go?
 ## Decision Drivers
 
 * No desk page that stops and no ADR 0202 restart, in the sway and the loop, every run
-* No plugin page the stall watch has to load again
+* No app page the stall watch has to load again
 * A press to its paint as fast as the first two allow; RT-16's 16 ms stays the target
 * No patch to CEF or Chromium; the desk's clock stays the desk's (ADR 0152)
 
 ## Considered Options
 
 * Drop the full pipeline everywhere, and catch up a page that missed its size or its frames
-* Keep the full pipeline and catch up the plugin pages: the desk's page still deadlocks
+* Keep the full pipeline and catch up the app pages: the desk's page still deadlocks
 * The full pipeline in renderers only
 * A begin frame of the desk's own, or a resize beat, to end the desk page's wait
 
@@ -55,10 +55,10 @@ its frames) the desk can see and answer, and a press's first frame waits a few m
   one is out (`begin_frame_pending_`, set in `SendExternalBeginFrame`) and clears that only in the
   display's answer (`OnFrameComplete`), so the desk's clock went on calling and no begin frame went
   out again, for good. Single resizes of the app window to alternating sizes 100 ms apart deadlock it
-  as well (within 40); maximizes of plugin windows alone do not. A catch-up (below), a resize beat
+  as well (within 40); maximizes of app windows alone do not. A catch-up (below), a resize beat
   (each resize at a clock look of its own, no begin frame sent with it) and a begin frame of the
   desk's own neither prevented nor ended it; only a new page did (ADR 0202).
-* **The switch** (`apps/desk/shell/src/pipeline.rs`, `app.rs`): off in every process. A development
+* **The switch** (`desktop/desk/shell/src/pipeline.rs`, `app.rs`): off in every process. A development
   build measures the others with `DESK_FULL_PIPELINE=all|renderers|none`; the browser's choice goes
   to each child at its launch.
 * **Catch-up** (`web_host/catch_up.rs`): a resize reaches a page's renderer one size at a time, and
@@ -70,8 +70,8 @@ its frames) the desk can see and answer, and a press's first frame waits a few m
   desk's own and a new frame rate, none brought such a page back.
 * **The stall watch tells first** (`web_host/clock.rs`, `stall.rs`): a page can also stop at its own
   size (one painted nothing for 3 s through 118 begin frames). Its asks for frames that come again
-  through begin frames, a second and two seconds in, now tell its browser the same. At the second, a
-  plugin's page is also hidden and shown again on CEF's next task, laid out and painted whole, as a
+  through begin frames, a second and two seconds in, now tell its browser the same. At the second, an
+  app's page is also hidden and shown again on CEF's next task, laid out and painted whole, as a
   page shown again after others is (`popup_room.rs`): in one run a page kept a size from between a
   glide's ends through five tellings. Only a page that still paints nothing at the third is loaded
   again (ADR 0170), and the desk's page restarts the desk (ADR 0202). Each telling is counted
@@ -110,7 +110,7 @@ its frames) the desk can see and answer, and a press's first frame waits a few m
   27, a few between, on every commit measured (More Information), and what decides which is #268's
   first target.
 * **The gate** (`just perf-motion`, ADR 0208, ADR 0213): after the sway, the resize loop
-  (`e2e/perf/motion-loop.ts`): the app window resized by four sizes at once and a plugin window
+  (`e2e/perf/motion-loop.ts`): the app window resized by four sizes at once and an app window
   maximized or restored, each in turn, a turn every 100 ms, 100 turns, then a poke. Check `loop`: no
   page that stops painting in or after it, the desk's own included, and no restart; catch-ups are
   counted, not failed. The desk is captured at the middle turn and once it rests (`loop-mid.png`,
@@ -164,7 +164,7 @@ press, a load average of 2 to 6:
 
 The loop, three runs each, before the stall watch told a page first:
 
-| full pipeline, catch-up | the desk's page | plugin pages |
+| full pipeline, catch-up | the desk's page | app pages |
 | --- | --- | --- |
 | every process, off (`main`) | stopped in 3 of 3 runs, turns 24 to 27; the desk started again | |
 | every process, on | stopped in 3 of 3 runs, turns 30 to 33; the desk started again | |
@@ -172,7 +172,7 @@ The loop, three runs each, before the stall watch told a page first:
 | none, on | never stopped | none, one and five loaded again |
 
 Without the full pipeline, the stall watch telling a page at its asks: three runs on `main` 7ea7d5ce
-(a load average of 4 to 9), one plugin page loaded again (run 2: five tellings, no paint); with the
+(a load average of 4 to 9), one app page loaded again (run 2: five tellings, no paint); with the
 hide and show at its last ask, five runs on `main` 4d76dcaa (a load average of 6 to 40): no page
 stopped, none loaded again, no restart, in the sway and the loop alike (`just perf-motion --runs 5`:
 every check passes but the known `sway-smooth` #249, `sway-sizes` and `sway-scene` #252, and

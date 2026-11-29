@@ -19,7 +19,7 @@ and write it?
 * A person can read every fact Eris keeps, correct it, and forget it, really (off the disk and the index)
 * Memory stays on this computer; a later file sync carries it (ADR 0016's model), so no database is the truth
 * Recall works offline and on the local brain, without embeddings
-* Plugins and agents reach memory only through scopes the person controls (ADR 0072)
+* Apps and agents reach memory only through scopes the person controls (ADR 0072)
 
 ## Considered Options
 
@@ -43,9 +43,9 @@ carry text files, and the index can always be rebuilt from them.
   `memory:read`, and `memory.remember` (keep or edit a fact) and `memory.forget` (one, or all of a kind)
   under `memory:write`; `memory.changed` goes to the holders of `memory:read`. The caller is the writer:
   the runtime writes for the person, `agent:eris` is Eris.
-* The app grants the runtime both scopes. Plugins declare them and are asked at first use. Eris gets
+* The app grants the runtime both scopes. Apps declare them and are asked at first use. Eris gets
   them with her turns (#468). Working context is assembled per turn and never stored.
-* The memory inspector (`plugins/memory`, `endue.memory`) is how people see, edit and forget memory.
+* The memory inspector (`apps/memory`, `endue.memory`) is how people see, edit and forget memory.
 * A new crate, `desk-memory`, owns the files and the index; rusqlite moves to the workspace's
   dependencies.
 

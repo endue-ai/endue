@@ -179,7 +179,7 @@ fn doctor_lists_every_desk_and_data_file() {
         rows,
         [
             ("init.yaml".to_owned(), "person", "17", "valid"),
-            ("apps.lock".to_owned(), "desk", "23", "valid"),
+            ("apps.lock".to_owned(), "desk", "20", "valid"),
             ("profiles/quiet.yaml".to_owned(), "person", "12", "valid"),
             ("store.json".to_owned(), "desk", "2", "valid"),
         ]

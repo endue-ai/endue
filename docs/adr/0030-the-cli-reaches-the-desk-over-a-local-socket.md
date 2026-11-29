@@ -11,10 +11,10 @@ and for nobody in particular, not every core event.
 
 ## Context and Problem Statement
 
-AI agents and scripts need the running desk's commands, plugins and grants without a webview
+AI agents and scripts need the running desk's commands, apps and grants without a webview
 (PKG-02: the `desk` CLI, the hands AI and scripts use; PKG-03: local IPC between the running desk and
 the CLI, same user only, the bridge envelope unchanged, permissions as the CLI caller). Today `desk`
-has one offline subcommand, `plugin validate`, and the only way into the core is the webview's
+has one offline subcommand, `app validate`, and the only way into the core is the webview's
 `bridge_call`. What transport does the CLI use, what does it say on it, and what may it do?
 
 ## Decision Drivers
@@ -29,7 +29,7 @@ has one offline subcommand, `plugin validate`, and the only way into the core is
 
 * A Unix socket in the data folder, mode 0600, newline-delimited bridge JSON
 * TCP on `127.0.0.1` with a token file next to it
-* HTTP from a Tauri plugin (localhost server)
+* HTTP from a Tauri integration (localhost server)
 * D-Bus on Linux, XPC on macOS
 
 ## Decision Outcome
@@ -54,18 +54,18 @@ every connection, as it goes to the webview. Each connection has a reader, a wri
 queue; a client that lets the queue fill is dropped.
 
 Every connection is the caller `cli`. At start the app grants `cli`, session-long, `cmd:invoke ["*"]`,
-`plugin:manage`, `perm:manage` and `log:read`, and nothing else. The argument: whoever can open the
+`app:manage`, `perm:manage` and `log:read`, and nothing else. The argument: whoever can open the
 socket is the person's own account, which the threat model does not count as an attacker because it
 can already do everything Desk can (run the app, edit `init.yaml`, read the data folder). These four
-are what that person does through the desk's own UI: run any command, turn plugins on and off, see and
-revoke grants, read the log. Sandboxed plugins cannot reach the socket: UI frames have no sockets,
+are what that person does through the desk's own UI: run any command, turn apps on and off, see and
+revoke grants, read the log. Sandboxed apps cannot reach the socket: UI frames have no sockets,
 Wasm instances an empty WASI, and the VM must never mount the data folder.
 
 ### Consequences
 
-* Good, because agents and scripts get commands, plugins and grants with one std-only crate, and the
+* Good, because agents and scripts get commands, apps and grants with one std-only crate, and the
   permission engine sees each call as `cli`, so `perm list` shows and `perm revoke` removes its grants.
-* Good, because the wire is the bridge: what the CLI sends is what a plugin sends, and `--json` prints
+* Good, because the wire is the bridge: what the CLI sends is what an app sends, and `--json` prints
   the desk's lines unchanged.
 * Bad, because the check is the file mode only; there is no peer-credential check (it needs libc and
   `unsafe`, which the workspace denies). Between `bind` and the mode change the socket has the umask's

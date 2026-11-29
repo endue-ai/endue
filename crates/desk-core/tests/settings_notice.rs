@@ -72,7 +72,7 @@ fn the_runtimes_first_init_get_brings_one_notice_naming_each_line() {
 }
 
 #[test]
-fn a_apps_own_init_get_tells_nobody() {
+fn an_apps_own_init_get_tells_nobody() {
     let home = home("notice-app");
     let (core, _) = desk(&home, BAD);
     let deliveries = core.events().subscribe_addressed();

@@ -72,7 +72,7 @@ fn automatic_activation_survives_a_restart_and_preserves_eligibility_after_closi
 }
 
 #[test]
-fn a_manual_or_init_disable_leaves_a_app_ineligible_for_automatic_activation() {
+fn a_manual_or_init_disable_leaves_an_app_ineligible_for_automatic_activation() {
     let home = home("app-auto-blocked");
     let desk = open(&home);
     toggle(&desk, "desk", false, false).unwrap();

@@ -11,7 +11,7 @@ It adds to ADR 0089 (Eris's agentic loop), ADR 0271 and ADR 0275 (errands), and 
 
 ## Context and Problem Statement
 
-In the 0.5.0 field test (#829, FT-06), a turn that used several windows, plugins and agents was hard
+In the 0.5.0 field test (#829, FT-06), a turn that used several windows, apps and agents was hard
 to follow:
 
 1. Each step was a spark whose label left with it. Nothing listed what the turn did.
@@ -52,7 +52,7 @@ four parts, each shown only when it has something:
 | Answer | Her answer as `delta`s add to it |
 | Foot | "Working · 2 of 4 · 6 s" and Stop while it runs; after it, "Done · 4 steps · 1 failed · 8 s" as a disclosure of the rows |
 
-A component is a plugin; a window a desk command names; a local agent (`desk.agents.*`); or an endue
+A component is an app; a window a desk command names; a local agent (`desk.agents.*`); or an endue
 agent (`desk.endue.ask`). The window and agent come from the call's arguments, as the errands read
 them (`Commands.watchRuns`). A row is waiting, at work (the star), needs the person (a warning dot
 and Review), done (a check and its time), failed ("<title> failed: <message>"), stopped, or sent.
@@ -69,7 +69,7 @@ said the line may stop its turn. The core raises the turn's flag (`core_turn_sto
 * the turn ends at once as `error` with `reason: "stopped"` and the text "Stopped.", and nothing
   else of that turn is published.
 
-A call already sent to a plugin runs on. Its row says "Sent; cannot be taken back".
+A call already sent to an app runs on. Its row says "Sent; cannot be taken back".
 
 **A failed step says why.** `tool-result` gains `message`: the first non-empty line of the command's
 error, cut at 200 characters.
@@ -92,7 +92,7 @@ talk line. It tries under her, above her, then beside her. While she rests in th
 
 `crates/desk-core/tests/eris_loop.rs` (stop, the local run, the message), `eris/turn-model.test.ts`,
 `eris/turn-card.test.ts`, the placement cases in `eris/said.test.ts`,
-`apps/desk/src/shell-bridge.test.ts`, the spec vectors, and `e2e/eris-turn-card.spec.ts`.
+`desktop/desk/src/shell-bridge.test.ts`, the spec vectors, and `e2e/eris-turn-card.spec.ts`.
 
 ## Pros and Cons of the Options
 

@@ -47,6 +47,12 @@ fn previous_desk_reopens_twice_with_the_same_apps_and_grants() {
         "third.notes": {"note": note},
         "desk": {
             (names["quarantine"].as_str().unwrap()): [{"id":"third.bad","version":"1"}],
+            "shell.closed-windows": {"version":1, "closed":[{
+                "id":"third.notes", "title":"Notes", "at":42, (one):"third.notes", (many):["third.notes"],
+                "views":[format!("{}third.notes",names["viewPrefix"].as_str().unwrap())],
+                "placement":{"id":"third.notes","app":"third.notes","x":0,"y":0,"w":300,"h":200,
+                    "tabs":[{"id":"p1","view":format!("{}third.notes",names["viewPrefix"].as_str().unwrap())}]}
+            }]},
             "session":{"version":1,"files":[{(one): "third.notes", "path":"a.md"}],"notices":[{
                 "actions":[{"command":format!("{}turn-on-again",names["commandPrefix"].as_str().unwrap()),"args":{(one):"third.bad"}}]
             }]}
@@ -94,6 +100,11 @@ fn previous_desk_reopens_twice_with_the_same_apps_and_grants() {
     assert_eq!(fs::read(&other).unwrap(), fs::read(&init).unwrap());
     let new = read("store.json");
     assert_eq!(new["third.notes"]["note"], note);
+    let closed = &new["desk"]["shell.closed-windows"]["closed"][0];
+    assert_eq!(closed["app"], "third.notes");
+    assert_eq!(closed["apps"], json!(["third.notes"]));
+    assert_eq!(closed["views"], json!(["app:third.notes"]));
+    assert_eq!(closed["placement"]["tabs"][0]["view"], "app:third.notes");
     assert_eq!(new["desk"]["session"]["files"][0]["app"], "third.notes");
     assert_eq!(new["desk"]["apps.quarantined"][0]["id"], "third.bad");
     let action = &new["desk"]["session"]["notices"][0]["actions"][0];

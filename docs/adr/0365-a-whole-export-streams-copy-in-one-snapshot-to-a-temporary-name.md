@@ -8,9 +8,9 @@ decision-makers: Team endue
 
 ## Context and Problem Statement
 
-The database plugin's export writes the rows a result holds, 100,000 at most (PG-61). Exporting a table of
+The database app's export writes the rows a result holds, 100,000 at most (PG-61). Exporting a table of
 ten million rows has to read every row without the grid, keep the frame's memory flat, write any of the
-plugin's ten formats, show progress, leave no partial file when cancelled, and take several tables to a
+app's ten formats, show progress, leave no partial file when cancelled, and take several tables to a
 folder as one consistent picture. Where do the rows come from, how are formats other than the server's own
 written from them, and how does a cancel leave nothing behind when the bridge has no delete?
 
@@ -24,7 +24,7 @@ written from them, and how does a cancel leave nothing behind when the bridge ha
 ## Considered Options
 
 * `COPY (<query>) TO STDOUT` for every format: the server's bytes when they are the file, else its text
-  format read back and rewritten by the plugin's writers (chosen)
+  format read back and rewritten by the app's writers (chosen)
 * A cursor (`DECLARE` and `FETCH`) read in pages, as the grid scrolls (PG-22)
 * `COPY` only for CSV and TSV, and the other formats refused past the rows held
 
@@ -50,7 +50,7 @@ reads back exactly (NULL apart, every escape decoded).
 
 * Good, because the chosen path never holds a partial file, and the rename never crosses a volume.
 * Good, because every format reads the same rows the same way, and CSV and TSV cost the frame only a copy.
-* Bad, because the temporary name beside the file is outside the save dialog's grant, so the plugin asks for
+* Bad, because the temporary name beside the file is outside the save dialog's grant, so the app asks for
   it once per export (a folder export asks once for the folder).
 * Bad, because a cancelled file lands in the OS trash rather than being deleted: the bridge has no delete for
   good, and adding one is a change to the contract left for later.
@@ -58,7 +58,7 @@ reads back exactly (NULL apart, every escape decoded).
 
 ### Confirmation
 
-`plugins/database/tests/export-all-text.test.ts` reads the text format cut anywhere and checks every text
+`apps/database/tests/export-all-text.test.ts` reads the text format cut anywhere and checks every text
 format in pieces against the result's export; `export-all-xlsx.test.ts` and `export-all-gzip.test.ts` read the
 streamed workbook and the gzip back; `export-all-feature.test.ts` checks the transaction, the temporary name and
 the rename, Cancel and a folder; `export-all-live.test.ts` exports ten million rows from a real server through

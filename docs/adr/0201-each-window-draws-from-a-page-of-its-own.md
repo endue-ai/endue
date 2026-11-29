@@ -40,7 +40,7 @@ runtime keeps one script and one state?
 * Lay the windows out apart in the page (an atlas) and cut each from its own tile: a move repaints
   nothing, but one texture still holds them all, and a page that stops stops every window
 * A browser per window running a part of the runtime: ADR 0160 turned it down, the state splits
-* The runtime's views as plugins: a rewrite of every view onto the bridge, and the title bars'
+* The runtime's views as apps: a rewrite of every view onto the bridge, and the title bars'
   icons and tools still the page's
 * Draw the title bars natively and keep the views in the page: the views are still cut
 
@@ -56,32 +56,32 @@ where it was.
   tokens), its style sheets and the windows' layer's ancestors, keeps them in step, and mounts the
   window's section at its top left, at the window's size. The page closes with its window. Where no
   popup opens (the runtime's tests, its fixture pages, a browser), the window stays in the page. The
-  app opens the pages 50 ms apart (`spacing`): fourteen opened in one burst over the plugins' first
+  app opens the pages 50 ms apart (`spacing`): fourteen opened in one burst over the apps' first
   frames stopped the window in use's page at almost every start (#157's stall, 3 s later reloaded by
   the shell's watch); one, or fourteen spaced, never did. A window waits in the desk's page until its
   own opens, and moves into it only between presses held in the desk's page (1.5 s at most): moved
   under one, the press's release found nothing where it began and the click was lost. One focus is kept across the pages, as one page had: the page the focus enters takes it
-  from the others, so no two fields show a caret. A plugin's section stays in the desk's page while
-  its window lies in a page of its own: its place never paints and only holds the plugin's spot in
-  the focus order (ADR 0160), so Ctrl+Tab to a plugin, Tab into and out of one and the focus the
+  from the others, so no two fields show a caret. An app's section stays in the desk's page while
+  its window lies in a page of its own: its place never paints and only holds the app's spot in
+  the focus order (ADR 0160), so Ctrl+Tab to an app, Tab into and out of one and the focus the
   compositor's keys follow stay the desk's page's, as before. Each window's places sit in a group
   of their own (`surface/anchors.ts`), led by a stop that stands for the window's chrome and
-  carries its name: Shift+Tab out of a plugin stops there, and Tab past one at the next window's,
-  as when its tools came before its panes in the page; side by side, Shift+Tab out of one plugin
+  carries its name: Shift+Tab out of an app stops there, and Tab past one at the next window's,
+  as when its tools came before its panes in the page; side by side, Shift+Tab out of one app
   entered another window's. The stop hands nothing on to the window's page, whose tools took the
   focus from the desk's page only sometimes and whose Tab could not come back.
   A press's point there counts from the window's corner: `host-gestures.ts` adds the window's place,
   and pans on Shift where the canvas's handler cannot hear the title bar; `shell/drag.ts` reads the
   handle's document when pressed; each page listens for the desk's keys (`listenForShortcuts`).
-* **The app** (`apps/desk/src/desk.ts`, `compositor-focus.ts`): the shell's `window.open` is the
+* **The app** (`desktop/desk/src/desk.ts`, `compositor-focus.ts`): the shell's `window.open` is the
   opener; each window's page reports where its focus rests, as the page does: a field of the
-  window's own gives its page the keys (`window:<window id>`), a plugin surface's place there that
+  window's own gives its page the keys (`window:<window id>`), an app surface's place there that
   surface, nothing of its own leaves them with the window in use, and a press there is answered.
-* **The shell** (`apps/desk/shell/src/web_host/window_pages.rs`, `client.rs`, `app.rs`): with
+* **The shell** (`desktop/desk/shell/src/web_host/window_pages.rs`, `client.rs`, `app.rs`): with
   `--disable-popup-blocking` the shell decides every popup: the desk's page's popup named
   `desk-window:<id>` is that window's page, windowless with a shared texture on the desk's frame
   clock, transparent, its client one that answers no bridge call and relays no post; any other popup
-  opens only on a press, as Chromium's blocker had it, and a plugin's never. The web host keeps it as
+  opens only on a press, as Chromium's blocker had it, and an app's never. The web host keeps it as
   surface `window:<id>`, lays it out at its window's size and hides it while its window is not drawn
   (`place_window_pages`, after each look). Its view kept Chromium's opaque canvas whatever
   background its settings named, which hid the frame the compositor draws under it (its border, the
@@ -89,10 +89,10 @@ where it was.
   it takes the page. While the compositor gives it the keys it has the
   engine's focus through the DevTools protocol's focus emulation, and loses it with them: an
   off-screen popup's widget never takes it from `SetFocus`, and a page without it shows no caret and
-  draws a selection greyed. Emulation on every page all the time closed any plugin's open popup (a
+  draws a selection greyed. Emulation on every page all the time closed any app's open popup (a
   select's list never showed), which is why it is the keys' page's alone.
 * **A window's page that loses its frames is replaced** (`web_host/popup_room.rs`, `revive.rs`,
-  `window_pages.rs`). A plugin's popup hides every other browser for a moment so its first frame
+  `window_pages.rs`). An app's popup hides every other browser for a moment so its first frame
   is not evicted (#156), the windows' pages with them: Chromium keeps the frames of five browsers
   and every window's page is one. After a popup, five to seven of fourteen windows' pages came
   back without frames for good (begin frames on every desk frame, no paint, no frame callback, no
@@ -103,16 +103,16 @@ where it was.
   the compositor draws the window from the last page's picture until the new one paints, the
   pointer meanwhile to the desk's page, and drops a window page's texture with its window.
 * **The compositor** (`compositor_window/draw.rs`): a window whose own page painted is drawn from that
-  texture over its frame, cut to the texture and never stretched, its plugins' surfaces above it,
+  texture over its frame, cut to the texture and never stretched, its apps' surfaces above it,
   and nothing of it from the desk's page; until then it is drawn as ADR 0166 has it. Its page is a
-  target of its own, and a plugin surface in it is heard by its page too (`Targets::set_page_of`), so
+  target of its own, and an app surface in it is heard by its page too (`Targets::set_page_of`), so
   its DOM finds the pane and the window a press lands in; its left button only, as a right press
-  there is the plugin's context menu, which the window's page would open beside it. The router
+  there is the app's context menu, which the window's page would open beside it. The router
   treats `window:` surfaces as the
   page's own (`PointerSettings::pages`): a press on one waits for the page's answer, the desk's keys
   reach its keymap there, and a pane the page draws in use is its window's page.
 * **The app window's resize** (`compositor_window/page.rs`) tells the desk's page's browser the
-  screen only for a new scale, as ADR 0170 has a plugin's: the path it left told it with every size.
+  screen only for a new scale, as ADR 0170 has an app's: the path it left told it with every size.
 
 ### Consequences
 
@@ -131,7 +131,7 @@ where it was.
   until its page opens a window is cut out of the desk's page as before.
 * Bad, because the windows' pages share the desk's page's main thread, as their DOM did: a long task
   in the runtime still holds every window's changes.
-* Bad, because a plugin's popup costs some windows a new page each time it opens: a browser closed
+* Bad, because an app's popup costs some windows a new page each time it opens: a browser closed
   and another opened for each, 0.5 to 1 s after the popup, while their windows show their last
   picture. The cause is in Chromium's frame eviction and CEF's off-screen view, out of the desk's
   reach; fewer browsers shown at once would make it rarer.
@@ -144,7 +144,7 @@ where it was.
 A code review before the merge found, and these commits fix with unit tests only (no app run):
 
 * Only a window page's browser is adopted as one (`client.rs`, `window_pages::adopt_browser`): every
-  plugin's browser had been, and a press in another plugin then left a field menu open.
+  app's browser had been, and a press in another app then left a field menu open.
 * The look that replaces a page without frames runs after every window page shown again, not only
   after a popup's room (`place_window_pages`, `popup_room::look_later`), and replaces a page only
   when it is shown still and took begin frames meanwhile (`popup_room::replace`). A window that lost
@@ -164,13 +164,13 @@ page repaints.
 Issue #227, after the person's report of 2026-11-13. Amends ADR 0153, ADR 0160 and ADR 0166; ADR
 0170's resize guard now covers the desk's page too. Code: `packages/runtime/src/surface/{window-pages,
 anchors,Surface,host-gestures}.ts`, `surface.css`, `packages/runtime/src/shell/{drag,dom,Desk}.ts`,
-`apps/desk/src/{desk,compositor-focus}.ts`, `apps/desk/shell/src/web_host/{window_pages,client,
-popup_room,revive}.rs`, `apps/desk/shell/src/{client,app}.rs`,
-`apps/desk/shell/src/compositor_window/{draw,input,steps,compose,composed,page}.rs`,
+`desktop/desk/src/{desk,compositor-focus}.ts`, `desktop/desk/shell/src/web_host/{window_pages,client,
+popup_room,revive}.rs`, `desktop/desk/shell/src/{client,app}.rs`,
+`desktop/desk/shell/src/compositor_window/{draw,input,steps,compose,composed,page}.rs`,
 `crates/desk-compositor/src/input/{pointer,targets,follow,keys,router}.rs`. Tests:
 `packages/runtime/src/surface/{window-pages,anchors,host-gestures}.test.ts`,
 `packages/runtime/e2e/shell-interactions.spec.ts` (a corner's outer pixel),
-`crates/desk-compositor/tests/input_pages.rs`, `apps/desk/shell/src/compositor_window/draw_tests.rs`,
-`apps/desk/shell/src/web_host/window_pages.rs`, `e2e/specs/window-pages.spec.ts`, and the app e2e
-that drive windows (`popups`, `a11y`, `native-plugin`, `editing`). No section of
+`crates/desk-compositor/tests/input_pages.rs`, `desktop/desk/shell/src/compositor_window/draw_tests.rs`,
+`desktop/desk/shell/src/web_host/window_pages.rs`, `e2e/specs/window-pages.spec.ts`, and the app e2e
+that drive windows (`popups`, `a11y`, `native-app`, `editing`). No section of
 `docs/ko/desk-structure.md` changes.

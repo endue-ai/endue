@@ -58,7 +58,7 @@ machine's pointer; a synthetic corner drag would move the real pointer and needs
   1280×800 desk sways from 1024×600 to 1624×1000. It ends half a swing past the middle (1474×900).
 * **The scenario** (`e2e/perf/motion-sway.ts`, each run after ADR 0208's single shake): the Terminal
   window snapped to the right half (a fill follows the app window's size, ADR 0132, so its picture
-  changes size with it; the canvas's windows keep their place and size); the Plugins window shaken as
+  changes size with it; the canvas's windows keep their place and size); the Apps window shaken as
   in ADR 0208 (2 Hz, ±200 px, a move every 8 ms) from 200 ms before the sway to 400 ms after it, read
   back ten times while both move, then dropped at (+0.4, +0.6); 1.5 s at rest, then dragged on 8 whole
   points as the sharp reference; then a poke and the stall watch's 4 s.

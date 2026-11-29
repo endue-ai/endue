@@ -116,7 +116,7 @@ fn a_grant_still_lets_an_agent_run_a_command_kept_for_the_person() {
 }
 
 #[test]
-fn no_agent_runs_a_command_of_a_app_that_answers_the_persons_questions() {
+fn no_agent_runs_a_command_of_an_app_that_answers_the_persons_questions() {
     let home = home("agent-gate-manage");
     let (core, person) = core(&home);
     let commands = json!([

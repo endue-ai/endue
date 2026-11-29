@@ -2,21 +2,21 @@
 //! it, then only the usage lines of the command it was about (#163).
 
 pub const USAGE: &str = "usage: desk [--json] <command>
-  app validate <dir>                 check an app folder against specs/app v0
-  app test <dir>                     run an app folder's tests on the host for its kind
+  app validate <dir>                    check an app folder against specs/app v0
+  app test <dir>                        run an app folder's tests on the host for its kind
   ping                                  a round trip to the running desk
   cmd list                              the commands the desk has: id, provider, title
   cmd run <id> [--args <json object>] [--timeout <seconds>]
                                         run a command and print its result; with --timeout, stop
                                         waiting for it after that many seconds and exit 1
   cmd tools [<words>]                   the commands agents get as tools: id, provider, reads or acts
-  app list                           the installed apps: id, status, enabled
-  app list --lock                    ~/.desk/apps.lock as it is (no desk needed)
-  app sync                           turn apps on and off as apps.lock says; report the
+  app list                              the installed apps: id, status, enabled
+  app list --lock                       ~/.desk/apps.lock as it is (no desk needed)
+  app sync                              turn apps on and off as apps.lock says; report the
                                         ones it names that are not installed
   market list                           what the markets offer: kind, id, version, state, verified
   market install <id> [--accept]        install from a market; --accept takes the permissions it asks
-  app enable <id> | disable <id>     turn an app on or off
+  app enable <id> | disable <id>        turn an app on or off
   perm list                             every grant: grantId, caller, permission
   perm revoke <grantId>                 take a grant back
   perm log [--agent <id>]               grants, refusals and agents' calls; one agent's only
@@ -48,7 +48,7 @@ pub const USAGE: &str = "usage: desk [--json] <command>
                                         the five longest
   open <path|link>                      hand a file or an endue://v1/ link to the running desk, or
                                         start the desk with it (DESK_APP names its executable)
-  mcp [--agent <id>] [--app <id>]... serve the running desk to another app over MCP on stdin and
+  mcp [--agent <id>] [--app <id>]...    serve the running desk to another app over MCP on stdin and
                                         stdout, as the agent <id> (mcp); each --app (or *) gives
                                         that app's commands tools of their own
 --json prints the desk's answer line as it is; when none came, {\"ok\":false,\"error\":{code,message}}.

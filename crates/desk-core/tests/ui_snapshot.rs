@@ -107,7 +107,7 @@ fn it_needs_ui_surface() {
 }
 
 #[test]
-fn a_app_snapshots_only_its_own_surfaces() {
+fn an_app_snapshots_only_its_own_surfaces() {
     let held = Arc::new(Held::default());
     let core = core_with(&held);
     grant(&core, OTHER, scope());

@@ -330,7 +330,7 @@ fn a_pty_can_be_resized() {
 }
 
 #[test]
-fn a_app_turned_off_takes_its_processes_with_it() {
+fn an_app_turned_off_takes_its_processes_with_it() {
     let home = home("proc");
     let core = Core::new(roots(&home));
     install_hello_declaring(&core, &home, json!([scope(false)]));

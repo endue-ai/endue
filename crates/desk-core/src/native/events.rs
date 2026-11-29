@@ -131,7 +131,7 @@ mod tests {
     }
 
     #[test]
-    fn a_app_hears_what_is_addressed_to_it_and_its_own_calls_events_only() {
+    fn an_app_hears_what_is_addressed_to_it_and_its_own_calls_events_only() {
         let mut claims = Claims::default();
         let notified = event(json!({ "event": "ui.notified",
             "data": { "notificationId": "n-1", "caller": "example.native", "title": "Hi", "level": "info" } }));

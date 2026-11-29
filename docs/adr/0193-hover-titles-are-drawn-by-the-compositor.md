@@ -10,19 +10,19 @@ Extends ADR 0146 (chrome text and the token table) and ADR 0160 (the desk's syst
 
 ## Context and Problem Statement
 
-Since the compositor became the only desk (#83) every page, the desk's own and each plugin's, is an
+Since the compositor became the only desk (#83) every page, the desk's own and each app's, is an
 off-screen Chromium browser, and an off-screen browser draws no tooltip: Chromium hands the title
 under the pointer to the embedder (`CefDisplayHandler::OnTooltip`) and leaves the drawing to it. The
 shell did not handle it, so no `title` ever showed (#156, item 3): the six tools of every window's
 title bar, the gear, Inbox and account, the desktop buttons, the agent bar's warning whose reason is
-only in its `title`, and every plugin's icon-only buttons explained nothing. The desk's page also
+only in its `title`, and every app's icon-only buttons explained nothing. The desk's page also
 never told the window its CSS cursor (its display handler had no `OnCursorChange`), so the pointer
 stayed an arrow over its buttons and its resize grips. Who draws a hover title, where and when, and
 how does it reach whoever draws it?
 
 ## Decision Drivers
 
-* Every page's `title` shows, with no change to any page; community plugins get it as they are
+* Every page's `title` shows, with no change to any page; community apps get it as they are
 * In the desk's own look, in the theme in force, above everything a window or the desk draws
 * The usual timing: after the pointer rests, gone on a move or a press
 * The desk's page labels some controls itself (the rail's and the arrange strip's `.tooltip`, drawn
@@ -46,7 +46,7 @@ and it already sets chrome text in the theme from the token table (ADR 0146).
 * **How a title comes** (`web_host/client.rs`, `client.rs`, `web_host/routes.rs`): each surface's
   `OnTooltip`, and the desk's page's, hands its text to the web host, which says it to the compositor
   (`SurfaceSink::tooltip`, an empty text when the pointer left the titled element). The desk's page's
-  `OnCursorChange` goes the same way as a plugin surface's, as its `cursor`.
+  `OnCursorChange` goes the same way as an app surface's, as its `cursor`.
 * **Who names the cursor where**: over a window's grips and its title bar, and while a gesture runs,
   the window manager (ADR 0183); elsewhere the surface the pointer is for, the desk's page included.
   The page says no cursor of its own for the chrome the window manager owns (`compositor.css`:
@@ -84,7 +84,7 @@ and it already sets chrome text in the theme from the token table (ADR 0146).
 * Bad, because a page's cursor still comes a frame late: moving straight from one of its controls to
   another shows the first one's cursor for that frame.
 * Bad, because a native surface (#59) cannot say a hover title: the surface protocol has no message
-  for one. A `tooltip` message in `specs/surface` is the next step when a native plugin needs it.
+  for one. A `tooltip` message in `specs/surface` is the next step when a native app needs it.
 * Bad, because the title shows where the pointer came to rest, not where the element is, and does not
   follow a move: a move hides it and the next rest shows it again.
 * Neutral: a window's title bar carries the page's "Maximize or restore (double-click the title)"
@@ -93,9 +93,9 @@ and it already sets chrome text in the theme from the token table (ADR 0146).
 
 ## More Information
 
-Issue #156, item 3 (from the QA pass #154). Code: `apps/desk/shell/src/web_host/{client,routes}.rs`,
+Issue #156, item 3 (from the QA pass #154). Code: `desktop/desk/shell/src/web_host/{client,routes}.rs`,
 `web_host.rs` (`SurfaceSink::tooltip`), `client.rs` (`ShellDisplay`), `compositor_window/{tooltip,
-tooltip_draw,composed,compose,clock,input,steps,page}.rs`, `apps/desk/src/compositor.css`,
+tooltip_draw,composed,compose,clock,input,steps,page}.rs`, `desktop/desk/src/compositor.css`,
 `crates/desk-compositor/src/theme/mod.rs` (`TooltipStyle`),
 `crates/desk-compositor/src/text/{fonts,layout}.rs` (`Fonts::measure`). Tests:
 `compositor_window/tooltip_tests.rs`, `crates/desk-compositor/tests/{text_measure,theme_snapshots}.rs`,
