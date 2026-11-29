@@ -7,11 +7,12 @@
 
 mod support;
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use desk_bridge::{PluginKind, PluginStatus};
 use desk_core::Core;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use support::*;
 
 /// The openers: ADR 0131's grant of an opened file's folder, anywhere, and their own ask for it.
@@ -67,6 +68,7 @@ const USES: &str = r#"{
     { "permission": "fs:read", "paths": ["/Volumes/USB/request.json"] },
     { "permission": "fs:write", "paths": ["/Volumes/USB/request.json"] }],
   "endue.archives": [{ "permission": "cmd:invoke", "ids": ["desk.files.changed", "desk.palette.pick"] }],
+  "endue.astronomy": [],
   "endue.browser": [{ "permission": "web:browse" }, { "permission": "web:control" }],
   "endue.calendar": [{ "permission": "fs:read", "paths": ["~/Calendar/**"] },
     { "permission": "fs:write", "paths": ["~/Calendar/**"] },
@@ -215,12 +217,15 @@ fn repo_plugins() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins")
 }
 
-/// Every scope in use, as (plugin, scope).
-fn uses() -> Vec<(String, Value)> {
-    let table: Map<String, Value> = serde_json::from_str(USES).unwrap();
-    let mut uses: Vec<(String, Value)> = Vec::new();
+/// Every audited plugin and its exercised scopes, including plugins that need none.
+fn uses() -> BTreeMap<String, Vec<Value>> {
+    let mut uses: BTreeMap<String, Vec<Value>> = serde_json::from_str(USES).unwrap();
     let mut add = |plugins: &[&str], scope: Value| {
-        uses.extend(plugins.iter().map(|p| (p.to_string(), scope.clone())));
+        for plugin in plugins {
+            uses.entry((*plugin).to_owned())
+                .or_default()
+                .push(scope.clone());
+        }
     };
     for folder in [
         "~/Downloads/**",
@@ -243,10 +248,6 @@ fn uses() -> Vec<(String, Value)> {
             REVEALERS,
             json!({ "permission": "shell:open", "paths": [file] }),
         );
-    }
-    for (plugin, scopes) in table {
-        let scopes = scopes.as_array().unwrap().iter().cloned();
-        uses.extend(scopes.map(|scope| (plugin.clone(), scope)));
     }
     uses
 }
@@ -286,11 +287,22 @@ fn every_builtin_plugin_declares_what_it_uses() {
     for plugin in &installed {
         let ready = plugin.status == PluginStatus::Ready;
         assert!(ready, "{}: {:?}", plugin.id, plugin.error);
-        let kind = plugin.manifest.as_ref().unwrap().kind;
-        let audited = uses.iter().any(|(id, _)| *id == plugin.id);
+        let manifest = plugin.manifest.as_ref().unwrap();
+        let scopes = uses.get(&plugin.id);
+        if scopes.is_some_and(Vec::is_empty) {
+            assert!(
+                manifest
+                    .permissions
+                    .as_deref()
+                    .unwrap_or_default()
+                    .is_empty(),
+                "{} needs no permissions",
+                plugin.id
+            );
+        }
         assert_eq!(
-            audited,
-            runs_code(kind),
+            scopes.is_some(),
+            runs_code(manifest.kind),
             "{} is in the table if it runs code",
             plugin.id
         );
@@ -299,12 +311,14 @@ fn every_builtin_plugin_declares_what_it_uses() {
         let undeclared = json!({ "granted": false, "reason": "undeclared" });
         assert_eq!(refused, undeclared, "{}", plugin.id);
     }
-    for (plugin, scope) in uses {
+    for (plugin, scopes) in uses {
         assert!(
             installed.iter().any(|p| p.id == plugin),
             "{plugin} is built in"
         );
-        let answer = request(&core, &plugin, scope.clone());
-        assert_eq!(answer["granted"], true, "{plugin} uses {scope}: {answer}");
+        for scope in scopes {
+            let answer = request(&core, &plugin, scope.clone());
+            assert_eq!(answer["granted"], true, "{plugin} uses {scope}: {answer}");
+        }
     }
 }
