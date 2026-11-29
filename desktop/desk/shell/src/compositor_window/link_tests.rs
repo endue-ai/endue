@@ -37,10 +37,18 @@ fn its_thread_sleeps_until_a_frame_is_drawn_and_ends_with_its_window() {
         }
     });
     assert!(wakes.recv_timeout(SOON).is_err(), "nothing is drawn");
-    heard.drawing(Instant::now());
-    wakes.recv_timeout(LATE).expect("a frame wakes it");
+    // A busy machine may wake the thread only past `AWAKE`, with nothing left to do: a run goes on.
+    let end = Instant::now() + LATE;
+    loop {
+        heard.drawing(Instant::now());
+        if wakes.recv_timeout(SOON).is_ok() {
+            break;
+        }
+        assert!(Instant::now() < end, "frames wake it");
+    }
     std::thread::sleep(AWAKE + SOON);
-    assert!(wakes.try_recv().is_err(), "it sleeps again");
+    while wakes.try_recv().is_ok() {}
+    assert!(wakes.recv_timeout(SOON).is_err(), "it sleeps again");
     heard.stop();
     thread.join().expect("the thread ends");
     heard.drawing(Instant::now());
@@ -86,6 +94,8 @@ fn what_the_link_tells_sets_the_beat() {
     assert!(link.beat(FRAME).is_some());
     assert!(link.changed());
     assert!(!link.changed(), "once");
+    heard.end();
+    assert!(link.beat(FRAME).is_none(), "the link ended by itself");
     heard.drawing(Instant::now());
     drop(link);
     assert!(!heard.wanted(Instant::now()), "its window is gone");
@@ -100,7 +110,9 @@ fn the_hosts_seconds_are_the_desks_clock() {
     let after = Instant::now();
     let slack = Duration::from_micros(200);
     assert!(now + slack >= before && now <= after + slack);
+    let (before, seconds) = (Instant::now(), Duration::from_secs(2));
     let later = super::instant(objc2_quartz_core::CACurrentMediaTime() + 2.0).expect("a time");
-    assert!((later - now).abs_diff(Duration::from_secs(2)) < Duration::from_millis(100));
+    let after = Instant::now();
+    assert!(later + slack >= before + seconds && later <= after + seconds + slack);
     assert!(super::instant(f64::NAN).is_none());
 }

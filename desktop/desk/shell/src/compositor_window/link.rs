@@ -69,6 +69,11 @@ impl Heard {
         !state.stop
     }
 
+    /// No refresh is told any more: those told say less of the display's every moment.
+    fn end(&self) {
+        self.lock().told = Told::default();
+    }
+
     fn stop(&self) {
         self.lock().stop = true;
         self.wake.notify_all();
@@ -274,8 +279,9 @@ mod mac {
                     here.runMode_beforeDate(unsafe { NSDefaultRunLoopMode }, &until)
                 });
                 if !ran {
-                    eprintln!("endue: the display link cannot run: no refresh is told");
+                    eprintln!("endue: the display link cannot run: the desk keeps its own beat");
                     link.invalidate();
+                    heard.end();
                     return;
                 }
             }
