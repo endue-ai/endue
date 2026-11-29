@@ -63,4 +63,40 @@ describe("masking", () => {
     ])
       expect(maskCommand(plain)).toEqual({ command: plain, masked: 0 });
   });
+
+  it("masks a credential header's value up to the next option or URL, however it is written", () => {
+    const cases: Array<[string, string]> = [
+      // ps drops the quotes, so a value of several words has no end but the next option or URL.
+      [
+        "curl -H Authorization: Bearer sk-1 https://h/",
+        "curl -H Authorization: ••• ••• https://h/",
+      ],
+      ["curl -H Authorization: ApiKey sk-1 -v", "curl -H Authorization: ••• ••• -v"],
+      [
+        "bridge https://h --header Authorization:Bearer sk-1",
+        "bridge https://h --header Authorization:••• •••",
+      ],
+      ["run --header=Authorization: Bearer sk-1", "run --header=Authorization: ••• •••"],
+      ["curl -HAuthorization: Bearer sk-1", "curl -HAuthorization: ••• •••"],
+      ["curl -H X-Api-Key:sk-1 -v", "curl -H X-Api-Key:••• -v"],
+      ["curl -H PRIVATE-TOKEN: sk-1 https://h/", "curl -H PRIVATE-TOKEN: ••• https://h/"],
+      ["curl -H Cookie: sid=sk-1; b=2 -v", "curl -H Cookie: ••• ••• -v"],
+      // The word after the name is the value whatever it starts with.
+      ["curl -H Authorization: -sk-1 -v", "curl -H Authorization: ••• -v"],
+      // A header that is itself the value of a secret's option is still read as a header.
+      ["run --auth-header Authorization: Bearer sk-1", "run --auth-header Authorization: ••• •••"],
+      ['run {"Authorization":"Bearer sk-1"}', 'run {"Authorization":••• •••'],
+    ];
+    for (const [command, expected] of cases) {
+      expect(maskCommand(command)).toEqual({ command: expected, masked: 1 });
+      expect(maskCommand(command).command).not.toContain("sk-1");
+    }
+    for (const plain of [
+      "docker run keycloak:26 auth:latest",
+      "curl -H Accept: application/json https://h/",
+      "curl -H Authorization:",
+      "node x-server:3000",
+    ])
+      expect(maskCommand(plain)).toEqual({ command: plain, masked: 0 });
+  });
 });

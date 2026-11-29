@@ -53,8 +53,9 @@ own narrow permissions, and the feeding commands exist already.
 * Bad, because a read-only command that also shows something shows nothing when a plugin other than
   the palette invokes it while its provider is closed or asleep, even from a click (Terminal's
   `find` without a text). Such a caller has to open the window itself.
-* Bad, because masking knows three forms. A header such as `Authorization: Bearer …` stays, and so
-  does what follows the first space of a secret, because ps drops the quotes.
+* Bad, because masking knows four forms: an option's value, a `NAME=value`, a URL's user info and a
+  credential header. ps drops the quotes, so a header hides every word up to the next option or URL,
+  and any other secret with a space in it is hidden only up to the space.
 * Bad, because programs in `/usr/bin` and `/bin` count as the person's: people run them themselves.
 
 ## More Information
