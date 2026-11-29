@@ -1,0 +1,63 @@
+[
+  { "pid": 1, "owner": { "kind": "system", "user": "root" } },
+  { "pid": 88, "owner": { "kind": "system", "user": "root" } },
+  { "pid": 402, "owner": { "kind": "system", "user": "person" } },
+  { "pid": 510, "owner": { "kind": "app", "name": "endue" } },
+  {
+    "pid": 601,
+    "owner": { "kind": "run", "runId": "run-7", "agent": "claude", "sessionId": "s-run-7" }
+  },
+  {
+    "pid": 602,
+    "owner": { "kind": "run", "runId": "run-7", "agent": "claude", "sessionId": "s-run-7" }
+  },
+  {
+    "pid": 603,
+    "owner": { "kind": "run", "runId": "run-7", "agent": "claude", "sessionId": "s-run-7" }
+  },
+  {
+    "pid": 604,
+    "owner": { "kind": "run", "runId": "run-7", "agent": "claude", "sessionId": "s-run-7" }
+  },
+  { "pid": 620, "owner": { "kind": "terminal", "session": "t-1", "title": "zsh" } },
+  { "pid": 621, "owner": { "kind": "terminal", "session": "t-1", "title": "zsh" } },
+  { "pid": 630, "owner": { "kind": "terminal", "session": "t-2", "title": "codex" } },
+  { "pid": 631, "owner": { "kind": "agent", "program": "codex", "pid": 631 } },
+  { "pid": 632, "owner": { "kind": "agent", "program": "codex", "pid": 631 } },
+  { "pid": 700, "owner": { "kind": "app", "name": "Terminal" } },
+  { "pid": 701, "owner": { "kind": "shell", "terminal": "Terminal" } },
+  { "pid": 702, "owner": { "kind": "shell", "terminal": "Terminal" } },
+  { "pid": 703, "owner": { "kind": "shell", "terminal": "Terminal" } },
+  { "pid": 710, "owner": { "kind": "shell", "terminal": "Terminal" } },
+  { "pid": 711, "owner": { "kind": "shell", "terminal": "Terminal" } },
+  {
+    "pid": 712,
+    "owner": { "kind": "agent", "program": "claude", "pid": 712, "session": "s-claude-1" }
+  },
+  {
+    "pid": 713,
+    "owner": { "kind": "agent", "program": "claude", "pid": 712, "session": "s-claude-1" }
+  },
+  { "pid": 720, "owner": { "kind": "shell", "terminal": "Terminal" } },
+  { "pid": 721, "owner": { "kind": "shell", "terminal": "Terminal" } },
+  {
+    "pid": 722,
+    "owner": { "kind": "agent", "program": "codex", "pid": 722, "session": "s-codex-1" }
+  },
+  {
+    "pid": 730,
+    "owner": {
+      "kind": "container",
+      "container": "shop-web-1",
+      "image": "example/web:1.0",
+      "stack": "shop"
+    }
+  },
+  { "pid": 800, "owner": { "kind": "unknown" } },
+  {
+    "pid": 810,
+    "owner": { "kind": "unknown" },
+    "left": { "rule": "project-listener", "since": "2026-11-29T09:00:00Z" }
+  },
+  { "pid": 820, "owner": { "kind": "unknown" } }
+]
