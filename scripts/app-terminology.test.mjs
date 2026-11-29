@@ -36,11 +36,8 @@ const historicCommits = new Set([
 function external(path, line) {
   const trimmed = line.trim();
   if (viteConfigs.has(path)) {
-    if (trimmed.startsWith(`${earlier.many}: [`))
-      return !terms.test(trimmed.slice(earlier.many.length));
     return (
-      path.endsWith("/e2e/vite.config.ts") &&
-      /^import \{ defineConfig, type \w+ as ViteExtension \} from "vite";$/.test(trimmed)
+      trimmed.startsWith(`${earlier.many}: [`) && !terms.test(trimmed.slice(earlier.many.length))
     );
   }
   if (path === "apps/database/ui/editor/lexing.js")

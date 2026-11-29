@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig, type Plugin as ViteExtension } from "vite";
+import { defineConfig, type ViteDevServer } from "vite";
 import { deskWmWasm } from "../../../scripts/desk-wm-wasm.mjs";
 import { joinSheets } from "../../ui/src/sheets";
 import { largePng } from "./perf/large-png.mjs";
@@ -132,11 +132,11 @@ const types: Record<string, string> = {
  * Serve app files, the SDK and @endue-ai/ui as the core does over desk-app-surface:// (the dev page uses
  * it too), app pages under the app's CSP.
  */
-export function appFiles(): ViteExtension {
+export function appFiles() {
   let largeImage: Buffer | undefined;
   return {
     name: "desk-app-files",
-    configureServer(server) {
+    configureServer(server: ViteDevServer) {
       server.middlewares.use((req, res, next) => {
         const url = new URL(req.url ?? "/", "http://fixture");
         // Sandboxed frames have an opaque origin; module scripts need CORS.
@@ -212,10 +212,10 @@ export function appFiles(): ViteExtension {
  * The window manager the fixture pages and the dev page run (#83), served at /desk-wm.wasm: desk-wm
  * as WebAssembly, built when it is stale as the server starts, since these pages have no compositor.
  */
-export function deskWm(): ViteExtension {
+export function deskWm() {
   return {
     name: "desk-wm-wasm",
-    configureServer(server) {
+    configureServer(server: ViteDevServer) {
       const wasm = deskWmWasm();
       server.middlewares.use((req, res, next) => {
         if (new URL(req.url ?? "/", "http://fixture").pathname !== "/desk-wm.wasm") return next();
