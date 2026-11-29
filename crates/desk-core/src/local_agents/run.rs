@@ -111,6 +111,7 @@ pub(crate) fn start(
         text: String::new(),
         tools: 0,
         error: None,
+        pid: None,
     };
     let mut env = std::collections::BTreeMap::new();
     if let Some(path) = &plan.path {

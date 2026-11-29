@@ -731,7 +731,9 @@ program once, without a shell, in its non-interactive mode (`claude -p`, `codex 
 the run at once; read-only unless `access: agent` (Claude Code's plan mode, Codex's read-only sandbox),
 and no flag that widens the program's own permission settings is ever passed. Each step arrives as
 `agents.run` (`started`, `text`, `tool`, then `done`, `failed` or `stopped` with the whole run);
-`agents.runs` lists the last 50 runs and `agents.stop` ends one. Session text never goes to the log.
+`agents.runs` lists the last 50 runs and `agents.stop` ends one. While a run is running it carries
+`pid`, the OS process id of its program, in the answer of `agents.ask`, in `agents.run` and in
+`agents.runs`; a run that ended or was stopped carries none. Session text never goes to the log.
 
 **studio.agents.list**, **studio.agents.get**, **studio.agents.create**, **studio.agents.update**,
 **studio.agents.setStatus**, **studio.agents.remove**, **studio.agents.facets**,
