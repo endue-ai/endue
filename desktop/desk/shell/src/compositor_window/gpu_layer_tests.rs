@@ -52,7 +52,7 @@ fn compose(gpu: &Gpu, compositor: &mut Compositor, view: &wgpu::TextureView, siz
     let scene = Scene::new(size.0, size.1);
     compositor.invalidate();
     compositor.render(&scene, view, size);
-    let _ = faults::wait(&gpu.device, None);
+    let _ = faults::wait(&gpu.device);
 }
 
 #[test]
@@ -137,7 +137,7 @@ fn a_window_presents_again_on_the_device_made_after_one_is_lost() {
     gpu.queue.present(frame);
 
     gpu.device.destroy();
-    let _ = faults::wait(&gpu.device, None);
+    let _ = faults::wait(&gpu.device);
     assert!(gpu.health.lost().is_some());
     for _ in 0..2 {
         assert!(chain.frame().is_none(), "a lost device hands out no image");
@@ -257,7 +257,7 @@ fn asked(layer: &Retained<AnyObject>, name: &CStr, frames: u64) {
 
 /// Have the GPU copy for a while (a tenth of a second on an M4 Max), in parts, so that what else it
 /// draws comes between them: the last part, to wait for.
-fn busy(gpu: &Gpu) -> wgpu::SubmissionIndex {
+fn busy(gpu: &Gpu) -> faults::Given {
     let size = wgpu::Extent3d {
         width: 4096,
         height: 4096,
@@ -281,7 +281,7 @@ fn busy(gpu: &Gpu) -> wgpu::SubmissionIndex {
         for (from, to) in [(&a, &b), (&b, &a)].into_iter().cycle().take(20) {
             encoder.copy_texture_to_texture(from.as_image_copy(), to.as_image_copy(), size);
         }
-        gpu.queue.submit([encoder.finish()])
+        faults::submit(&gpu.device, &gpu.queue, encoder.finish(), None)
     };
     let last = part();
     (1..20).fold(last, |_, _| part())
@@ -299,13 +299,12 @@ fn a_frame_is_presented_while_another_thread_waits_for_the_gpu() {
     let mut chain = gpu.swapchain.take().expect("a layer's swapchain");
     // When the frame was presented, and when the wait ended.
     let mut turn = || {
-        let (last, device) = (busy(&gpu), gpu.device.clone());
+        let last = busy(&gpu);
         let started = Instant::now();
         let (begins, began) = mpsc::channel();
         let waiting = std::thread::spawn(move || {
             let _ = begins.send(());
-            let waited = faults::wait(&device, Some(last));
-            (waited, started.elapsed())
+            (last.wait(), started.elapsed())
         });
         began.recv().expect("the thread runs");
         std::thread::sleep(Duration::from_millis(5));

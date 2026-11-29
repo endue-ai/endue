@@ -170,7 +170,7 @@ impl Probe {
         let stats = composed.compositor.render(&scene, &desk.target.view, SIZE);
         let device = composed.compositor.device().clone();
         drop(composed);
-        let _ = desk_compositor::faults::wait(&device, None);
+        let _ = desk_compositor::faults::wait(&device);
         stats.drawn && stats.nodes_drawn > stats.missing_textures && !ids.is_empty()
     }
 }

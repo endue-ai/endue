@@ -112,25 +112,22 @@ struct Taken {
     drawable: Option<Registered>,
     copied_px: u64,
     /// The copy, when there was something to copy.
-    copy: Option<wgpu::SubmissionIndex>,
+    copy: Option<faults::Given>,
 }
 
 /// A frame taken whose copy the GPU still has to make ([`Frames::submit`]). It is drawn already.
 #[must_use = "the producer may write its texture again only once the copy is waited for"]
 pub struct Submitted {
     attached: Attached,
-    /// The copy and its device, when there is one to wait for.
-    copy: Option<(wgpu::Device, wgpu::SubmissionIndex)>,
+    /// The copy, when there is one to wait for.
+    copy: Option<faults::Given>,
 }
 
 impl Submitted {
     /// Wait for the copy. The producer may write its texture again from then on, as it may the
     /// frames this answers are released.
     pub fn wait(self) -> Result<Attached, AttachError> {
-        match self
-            .copy
-            .map(|(device, copy)| faults::wait(&device, Some(copy)))
-        {
+        match self.copy.map(faults::Given::wait) {
             None | Some(Ok(())) => Ok(self.attached),
             Some(Err(why)) => Err(AttachError::Wait {
                 why,
@@ -233,7 +230,6 @@ impl Frames {
             })
         })
         .map_err(AttachError::Gpu)??;
-        let copy = taken.copy.map(|copy| (device.clone(), copy));
         if let Some(import) = taken.import {
             held.imports.insert(key, import);
         }
@@ -258,7 +254,7 @@ impl Frames {
                 copied_px: taken.copied_px,
                 size,
             },
-            copy,
+            copy: taken.copy,
         })
     }
 

@@ -163,24 +163,46 @@ impl Thumbnails {
     }
 }
 
-fn forget(compositor: &mut Compositor, thumbnail: Thumbnail) {
+/// Have `compositor` forget `thumbnail`'s passes: what the last one drew into.
+fn forget(compositor: &mut Compositor, thumbnail: Thumbnail) -> Option<Target> {
+    let mut last = None;
     for pass in thumbnail.passes {
         compositor.remove_texture(pass.id);
         compositor.forget(&pass.scene);
+        last = Some(pass.target);
+    }
+    last
+}
+
+/// A texture drawn to be read back ([`draw_texture`]).
+#[must_use = "it is read back with `read`"]
+pub struct Drawn {
+    target: Target,
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+}
+
+impl Drawn {
+    /// Its pixels, straight alpha. Waits for the GPU and needs nothing of the compositor, so a
+    /// caller that others wait for lets go of it first (ADR 0416).
+    pub fn read(self) -> Result<Pixels, HeadlessError> {
+        let mut rgba = self.target.read_rgba(&self.device, &self.queue)?;
+        unpremultiply(&mut rgba);
+        Ok((self.target.size, rgba))
     }
 }
 
-/// Texture `id` (`size` pixels) read back whole as tightly packed RGBA rows, straight alpha, or
-/// at most `max` pixels on each side given with its aspect ratio kept, through a thumbnail: what
-/// `ui.surface.snapshot` answers (#54).
-pub fn read_texture(
+/// Texture `id` (`size` pixels) drawn whole, or at most `max` pixels on each side given with its
+/// aspect ratio kept, through a thumbnail: what `ui.surface.snapshot` answers (#54), once read.
+/// `None` when there is nothing to draw it into.
+pub fn draw_texture(
     compositor: &mut Compositor,
     id: TextureId,
     size: (u32, u32),
     max: (Option<u32>, Option<u32>),
-) -> Result<Pixels, HeadlessError> {
+) -> Option<Drawn> {
     let bounded = bounded(size, max);
-    let (size, mut rgba) = if bounded == size {
+    let target = if bounded == size {
         let mut scene = Scene::new(size.0, size.1);
         scene.set_wallpaper(Wallpaper::Solid(Color::TRANSPARENT));
         let whole = Rect::new(0.0, 0.0, size.0 as f32, size.1 as f32);
@@ -188,19 +210,29 @@ pub fn read_texture(
         let target = Target::new(compositor.device(), size, compositor.format());
         compositor.render(&scene, &target.view, size);
         compositor.forget(&scene);
-        (
-            size,
-            target.read_rgba(compositor.device(), compositor.queue())?,
-        )
+        target
     } else {
         let mut thumbnails = Thumbnails::new();
         thumbnails.refresh(compositor, id, size, bounded);
-        let read = thumbnails.read(compositor, id);
-        thumbnails.retain(compositor, |_| false);
-        read.ok_or_else(|| HeadlessError::Readback("no thumbnail".to_owned()))??
+        forget(compositor, thumbnails.held.remove(&id)?)?
     };
-    unpremultiply(&mut rgba);
-    Ok((size, rgba))
+    Some(Drawn {
+        target,
+        device: compositor.device().clone(),
+        queue: compositor.queue().clone(),
+    })
+}
+
+/// [`draw_texture`] and [`Drawn::read`] in one, for a caller no one else waits for.
+pub fn read_texture(
+    compositor: &mut Compositor,
+    id: TextureId,
+    size: (u32, u32),
+    max: (Option<u32>, Option<u32>),
+) -> Result<Pixels, HeadlessError> {
+    draw_texture(compositor, id, size, max)
+        .ok_or_else(|| HeadlessError::Readback("no thumbnail".to_owned()))?
+        .read()
 }
 
 /// `size` within `max` on each side given, its aspect ratio kept, never enlarged.

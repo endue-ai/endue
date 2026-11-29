@@ -5,7 +5,8 @@
 
 mod support;
 
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Barrier, Mutex, MutexGuard};
+use std::time::Duration;
 
 use desk_compositor::headless::{Headless, Target, upload_rgba};
 use desk_compositor::*;
@@ -172,6 +173,7 @@ fn a_frame_whose_copy_never_ran_still_says_what_may_be_written_again() {
         return;
     };
     let mut compositor = Compositor::new(&gpu.device, &gpu.queue, FORMAT);
+    compositor.watch(&faults::Health::watch(&gpu.device, |_| ()));
     let mut frames = Frames::new();
     let (shown, next) = (painted(&gpu, RED), painted(&gpu, GREEN));
     let first = frames
@@ -185,7 +187,7 @@ fn a_frame_whose_copy_never_ran_still_says_what_may_be_written_again() {
     assert!(first.released.is_empty(), "it is sampled");
 
     gpu.device.destroy();
-    let _ = faults::wait(&gpu.device, None);
+    let _ = faults::wait(&gpu.device);
     let refused = frames
         .attach(
             &mut compositor,
@@ -198,4 +200,44 @@ fn a_frame_whose_copy_never_ran_still_says_what_may_be_written_again() {
         panic!("not the wait's: {refused}");
     };
     assert_eq!(released, vec![1, 2], "neither is read any more");
+}
+
+/// A desk waits on several threads: the engine's paint callbacks, native apps and captures. A poll
+/// of wgpu's that waits for so long only looks how far the GPU is, then what is left to do. It
+/// panics should another thread's poll find the GPU done between the two, and the copy was made.
+#[test]
+fn waits_on_several_threads_at_once_all_end() {
+    let _turn = turn();
+    let Some(gpu) = own_gpu("at once") else {
+        return;
+    };
+    let health = faults::Health::watch(&gpu.device, |_| ());
+    let side = 2800;
+    let mut frame = attach(1, SurfaceReleaseWhen::AfterCopy);
+    (frame.texture.width, frame.texture.height) = (u64::from(side), u64::from(side));
+    // All of it, each time.
+    frame.damage.clear();
+    let rgba = RED.repeat((side * side) as usize);
+    let painted = upload_rgba(&gpu.device, &gpu.queue, (side, side), &rgba);
+    let mut compositor = Compositor::new(&gpu.device, &gpu.queue, FORMAT);
+    compositor.watch(&health);
+    let desk = Mutex::new((compositor, Frames::new()));
+    // Most often seen where the copies begin together on a GPU that had nothing to do.
+    let together = Barrier::new(4);
+    let turn = |id| {
+        std::thread::sleep(Duration::from_millis(1));
+        together.wait();
+        let mut held = desk.lock().unwrap();
+        let (compositor, frames) = &mut *held;
+        let copying = frames.submit(compositor, id, &frame, Source::Imported(&painted));
+        drop(held);
+        copying.and_then(Submitted::wait).err()
+    };
+    let turns = |id| (0..1_000).filter_map(|_| turn(id)).collect::<Vec<_>>();
+    let failed = std::thread::scope(|threads| {
+        let threads = [1, 2, 3, 4].map(|id| threads.spawn(move || turns(TextureId(id))));
+        threads.map(|thread| thread.join().unwrap()).concat()
+    });
+    assert!(failed.is_empty(), "{failed:?}");
+    assert_eq!((health.faults(), health.lost()), (0, None));
 }

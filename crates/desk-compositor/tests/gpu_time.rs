@@ -88,7 +88,7 @@ impl Desk {
     fn timed(&mut self) -> Vec<u64> {
         let mut times = Vec::new();
         for _ in 0..2 {
-            faults::wait(self.compositor.device(), None).unwrap();
+            faults::wait(self.compositor.device()).unwrap();
             times.extend(self.compositor.gpu_times());
         }
         for time in &times {
@@ -180,7 +180,7 @@ fn a_compositor_that_moves_to_another_device_times_its_frames_there() {
     desk.compositor.time_frame(1);
     desk.draw();
     first.device.destroy();
-    let _ = faults::wait(&first.device, None);
+    let _ = faults::wait(&first.device);
     let Some(second) = timing("moves") else {
         return;
     };

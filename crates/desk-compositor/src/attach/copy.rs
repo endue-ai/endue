@@ -4,6 +4,7 @@
 use desk_surface::generated::SurfacePixelRect;
 
 use crate::compositor::Compositor;
+use crate::faults::{Given, submit};
 
 pub(super) fn whole(size: (u32, u32)) -> SurfacePixelRect {
     SurfacePixelRect {
@@ -64,7 +65,7 @@ pub(super) fn copy(
     source: &wgpu::Texture,
     own: &wgpu::Texture,
     regions: &[SurfacePixelRect],
-) -> (u64, Option<wgpu::SubmissionIndex>) {
+) -> (u64, Option<Given>) {
     if regions.is_empty() {
         return (0, None);
     }
@@ -93,7 +94,9 @@ pub(super) fn copy(
         encoder.copy_texture_to_texture(at(source), at(own), extent);
         copied += r.width * r.height;
     }
-    (copied, Some(compositor.queue().submit([encoder.finish()])))
+    let (queue, health) = (compositor.queue(), compositor.health());
+    let given = submit(device, queue, encoder.finish(), health);
+    (copied, Some(given))
 }
 
 #[cfg(test)]

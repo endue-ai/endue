@@ -168,7 +168,10 @@ impl CompositorWindow {
             adapter,
             tell(&self.desk.pump),
         )?;
-        (self.shared.lock()).remade(&gpu.device, &gpu.queue, gpu.format);
+        let mut composed = self.shared.lock();
+        composed.remade(&gpu.device, &gpu.queue, gpu.format);
+        composed.compositor.watch(&gpu.health);
+        drop(composed);
         self.mapping.icons = Icons::new();
         self.render = frame::start(&mut gpu, &self.shared, self.rate);
         self.recovery.made += 1;
@@ -203,7 +206,7 @@ impl CompositorWindow {
     pub fn lose(&self) {
         self.gpu.device.destroy();
         // Its loss is told once the GPU has nothing of it left to do.
-        if let Err(why) = faults::wait(&self.gpu.device, None) {
+        if let Err(why) = faults::wait(&self.gpu.device) {
             eprintln!("endue: the device that is to be lost: {why}");
         }
     }

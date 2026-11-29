@@ -76,7 +76,7 @@ pub use theme::{
     BarStyle, ChromeTheme, MapStyle, PlaceholderStyle, SnapStyle, SpreadStyle, ToastStyle, Tokens,
     TooltipStyle, WindowStyle,
 };
-pub use thumbnails::{THUMBNAIL_IDS, Thumbnails, read_texture};
+pub use thumbnails::{Drawn, THUMBNAIL_IDS, Thumbnails, draw_texture, read_texture};
 pub use types::{Color, Corners, Rect, Shadow, Stroke, TextureId};
 
 pub use glam;

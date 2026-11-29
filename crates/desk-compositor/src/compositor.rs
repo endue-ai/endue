@@ -2,6 +2,7 @@
 //! off-screen target), only when something changed or animates.
 
 use crate::draw_list::{self, DrawItem};
+use crate::faults::Health;
 use crate::gpu_time::{GpuTime, Timer};
 use crate::node::NodeKind;
 use crate::pipelines::{ITEM_SIZE, Pipelines};
@@ -55,6 +56,8 @@ struct Seen {
 /// sharing the registered textures); it remembers what it last drew of each.
 pub struct Compositor {
     device: wgpu::Device,
+    /// What says the device is lost, where there is something.
+    health: Option<Health>,
     queue: wgpu::Queue,
     format: wgpu::TextureFormat,
     pipelines: Pipelines,
@@ -83,6 +86,7 @@ impl Compositor {
         let uniforms_group = pipelines.items_group(device, &uniforms);
         Compositor {
             device: device.clone(),
+            health: None,
             queue: queue.clone(),
             format,
             pipelines,
@@ -112,8 +116,18 @@ impl Compositor {
         &self.queue
     }
 
+    /// `health` watches this device: the wait for a frame's copy is told when it was lost.
+    pub fn watch(&mut self, health: &Health) {
+        self.health = Some(health.clone());
+    }
+
+    pub(crate) fn health(&self) -> Option<&Health> {
+        self.health.as_ref()
+    }
+
     /// Go on drawing on another device, the one before being lost, into targets of `format`. The
-    /// fonts and the laid-out text stay; no texture is registered, and nothing was drawn yet.
+    /// fonts and the laid-out text stay; no texture is registered, nothing was drawn yet, and
+    /// nothing watches the device.
     pub fn remake(
         &mut self,
         device: &wgpu::Device,

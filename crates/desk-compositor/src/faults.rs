@@ -5,8 +5,9 @@
 //! - [`Health::watch`] hears what nothing else catches on a device, and when the device is lost:
 //!   each different message is told once, the rest counted.
 //! - [`scoped`] makes an error of what a surface's frame or a glyph caused that caller's answer.
-//! - [`wait`] waits for the GPU and answers on a device that fails meanwhile. wgpu's own poll
-//!   panics then, whatever handler is set, so every wait goes through it.
+//! - [`submit`] gives the GPU work that can be waited for while other threads go on, and [`wait`]
+//!   waits for all it was given. Both answer on a device that fails meanwhile. wgpu's own poll
+//!   panics then, whatever handler is set, so every wait goes through them.
 //!
 //! A lost device's errors reach neither a handler nor a scope: [`Health::lost`] says it is lost,
 //! and what is asked of it meanwhile does nothing.
@@ -14,18 +15,14 @@
 use std::fmt;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-/// How long one poll of a [`wait`] for a submission lasts at most. wgpu keeps a lock for as long as
-/// it polls, which a present takes alone: another thread's frame waits this long at most, not until
-/// the GPU is done (ADR 0416). DX12 drops what is not a whole millisecond of what is left of it, so
-/// one would not sleep there.
-const SLICE: Duration = if cfg!(windows) {
-    Duration::from_millis(2)
-} else {
-    Duration::from_micros(500)
-};
+/// How long [`Given::wait`] rests between two looks at how far the GPU is: a sixteenth of the wait
+/// so far, within these. A copy is mostly done within a millisecond (ADR 0416).
+const SOONEST: Duration = Duration::from_micros(100);
+const LATEST: Duration = Duration::from_micros(500);
 
 /// The most bytes of an error's message kept.
 pub const MESSAGE: usize = 600;
@@ -191,26 +188,56 @@ pub fn scoped<T>(device: &wgpu::Device, work: impl FnOnce() -> T) -> Result<T, F
     }
 }
 
-/// Wait for the GPU to finish `submission`, or all it was given. A device lost before it did, or
-/// while it is waited for, is why it did not. Other threads present meanwhile, unless it is for all
-/// of them: what they submit would put its end off, so that wait is in one go.
-pub fn wait(
+/// Wait for the GPU to do all it was given. Nothing is presented meanwhile: wgpu keeps a lock for
+/// as long as it waits, which a present takes alone.
+pub fn wait(device: &wgpu::Device) -> Result<(), String> {
+    answered(|| device.poll(wgpu::PollType::wait_indefinitely()))
+}
+
+/// Work the GPU was given, to be waited for ([`submit`]).
+#[must_use = "it is not done before it is waited for"]
+pub struct Given {
+    device: wgpu::Device,
+    health: Option<Health>,
+    /// Its other side is in what wgpu calls once the GPU is done, and goes with it: called, or
+    /// forgotten as wgpu does where it refuses to configure a surface.
+    doing: mpsc::Receiver<()>,
+}
+
+/// Give the GPU `commands`. `health` watches `device`: without it nothing says that a lost device
+/// did not do them, for it has nothing left to do either.
+pub fn submit(
     device: &wgpu::Device,
-    submission: Option<wgpu::SubmissionIndex>,
-) -> Result<(), String> {
-    let timeout = submission.is_some().then_some(SLICE);
-    answered(|| {
+    queue: &wgpu::Queue,
+    commands: wgpu::CommandBuffer,
+    health: Option<&Health>,
+) -> Given {
+    queue.submit([commands]);
+    let (done, doing) = mpsc::channel::<()>();
+    queue.on_submitted_work_done(move || drop(done));
+    Given {
+        device: device.clone(),
+        health: health.cloned(),
+        doing,
+    }
+}
+
+impl Given {
+    /// Wait until the GPU is done with it, and with what another thread gave it just after. A
+    /// device lost by then is why it did not do it. Other threads go on meanwhile, presenting too.
+    ///
+    /// Each look is a poll that waits for nothing. One of wgpu's that waits for so long only panics
+    /// when another thread's poll finds the work done just as that time is over.
+    pub fn wait(self) -> Result<(), String> {
+        let started = Instant::now();
         loop {
-            let polled = device.poll(wgpu::PollType::Wait {
-                submission_index: submission.clone(),
-                timeout,
-            });
-            match polled {
-                Err(wgpu::PollError::Timeout) => {}
-                done => return done,
+            answered(|| self.device.poll(wgpu::PollType::Poll))?;
+            let rest = (started.elapsed() / 16).clamp(SOONEST, LATEST);
+            if let Err(RecvTimeoutError::Disconnected) = self.doing.recv_timeout(rest) {
+                return self.health.and_then(|h| h.lost()).map_or(Ok(()), Err);
             }
         }
-    })
+    }
 }
 
 /// What `poll` came to, its panic on a device that failed too.

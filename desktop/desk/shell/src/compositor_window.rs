@@ -155,7 +155,9 @@ impl CompositorWindow {
         let tell = recover::tell(&desk.pump);
         let first = gpu::Adapter::Any;
         let mut gpu = gpu::Gpu::new(None, Arc::clone(&window), headless(), first, tell)?;
-        let shared = Shared::new(Compositor::new(&gpu.device, &gpu.queue, gpu.format));
+        let mut compositor = Compositor::new(&gpu.device, &gpu.queue, gpu.format);
+        compositor.watch(&gpu.health);
+        let shared = Shared::new(compositor);
         // The render thread draws each scene after its layout: a new size takes a new texture (#249).
         shared.lock().render_thread_draws();
         let render = frame::start(&mut gpu, &shared, display::rate(&window));

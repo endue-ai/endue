@@ -321,7 +321,7 @@ impl Drawer {
         }
         timed.mark();
         let size = scene.viewport();
-        let _ = faults::wait(&self.device, None);
+        let _ = faults::wait(&self.device);
         let mut composed = self.shared.lock();
         if self.offscreen.as_ref().is_none_or(|t| t.size != size) {
             let format = composed.compositor.format();

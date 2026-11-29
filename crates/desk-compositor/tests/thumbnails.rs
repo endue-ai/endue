@@ -126,6 +126,33 @@ fn a_texture_reads_back_whole_or_bounded_with_straight_alpha() {
     assert_eq!(compositor.textures_resident(), 1, "nothing kept for a read");
 }
 
+/// So a caller others wait for lets them have the compositor before it waits for the GPU (#897).
+#[test]
+fn a_texture_drawn_to_be_read_is_read_without_the_compositor() {
+    let Some(gpu) = gpu("a_texture_drawn_to_be_read_is_read_without_the_compositor") else {
+        return;
+    };
+    let mut compositor = compositor(&gpu);
+    let ramp = gradient(SOURCE);
+    compositor.register_texture(TextureId(7), &texture(&gpu, SOURCE, &ramp));
+    let mut drawn = |max| draw_texture(&mut compositor, TextureId(7), SOURCE, max).unwrap();
+    let (whole, small) = (drawn((None, None)), drawn((Some(64), None)));
+    // What another thread does meanwhile: the surface has another picture, and then is gone.
+    let black = [0u8, 0, 0, 255].repeat((SOURCE.0 * SOURCE.1) as usize);
+    compositor.register_texture(TextureId(7), &texture(&gpu, SOURCE, &black));
+    let _ = read_texture(&mut compositor, TextureId(7), SOURCE, (Some(64), None));
+    drop(compositor);
+
+    let (size, rgba) = whole.read().unwrap();
+    assert_eq!(size, SOURCE);
+    for (x, y) in [(5, 5), (200, 100)] {
+        assert!(near(pixel(&rgba, size.0, x, y), pixel(&ramp, size.0, x, y)));
+    }
+    let (size, rgba) = small.read().unwrap();
+    assert_eq!(size, (64, 40));
+    assert!(!near(pixel(&rgba, size.0, 50, 25), [0, 0, 0, 255]));
+}
+
 #[test]
 fn a_surface_drawn_grey_is_its_luminance() {
     let Some(gpu) = gpu("a_surface_drawn_grey_is_its_luminance") else {
