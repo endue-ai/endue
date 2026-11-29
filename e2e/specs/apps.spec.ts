@@ -12,9 +12,17 @@
 // its page, then Space. The compositor routes these keys to the active window. The list's own
 // page reports which control holds focus, including rows scrolled out of a compact window.
 import { $, browser, expect } from "@wdio/globals";
-import { feed } from "../support/compositor";
-import { drawerButton, expectSurface, inFrame, shellReady, waitForData } from "../support/desk";
+import { feed, inputState, keyPress } from "../support/compositor";
+import {
+  drawerButton,
+  expectSurface,
+  focusedSurface,
+  inFrame,
+  shellReady,
+  waitForData,
+} from "../support/desk";
 import { chord, KEY } from "../support/gestures";
+import { hostOf } from "../support/pages";
 import { deskNow, inUse } from "../support/windows";
 
 const HELLO = "e2e.hello";
@@ -30,14 +38,28 @@ async function focusList(): Promise<void> {
   const { windows } = await deskNow();
   const list = windows.find((w) => w.panes.some((pane) => pane.app === SIDEBAR));
   if (!list) throw new Error("The Apps list has no window");
+  const host = await hostOf(SIDEBAR);
+  // A bar or overlay can take the keys while the same canvas window stays in use.
+  const position = async () => ({
+    window: inUse(await deskNow())?.id,
+    surface: await focusedSurface(),
+    host: (await inputState()).focused,
+  });
   const stops = windows.reduce((sum, win) => sum + Math.max(1, win.panes.length), 0);
   const visited = [];
   for (let presses = 0; presses <= stops; presses++) {
-    const before = inUse(await deskNow())?.id;
-    if (before === list.id) return;
+    const focus = await position();
+    if (focus.window === list.id || focus.surface === SIDEBAR || (host && focus.host === host)) {
+      return;
+    }
+    const before = JSON.stringify(focus);
     visited.push(before);
-    await chord(KEY.control, KEY.tab);
-    await browser.waitUntil(async () => inUse(await deskNow())?.id !== before, {
+    await feed([
+      { type: "modifiers", ctrl: true },
+      ...keyPress("Tab", "Tab", "\t"),
+      { type: "modifiers" },
+    ]);
+    await browser.waitUntil(async () => JSON.stringify(await position()) !== before, {
       timeout: 5_000,
       timeoutMsg: `Control+Tab did not move the focus on from ${before}`,
     });
