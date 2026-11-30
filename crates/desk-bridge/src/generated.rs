@@ -5885,6 +5885,7 @@ pub enum BridgeRequest {
     StudioChatAttach(StudioChatAttachRequest),
     StudioChatStop(StudioChatStopRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
+    StudioSpacesCreate(StudioSpacesCreateRequest),
     StudioSpacesList(StudioSpacesListRequest),
     StudioSpacesGet(StudioSpacesGetRequest),
     ComputerPermissionsStatus(ComputerPermissionsStatusRequest),
@@ -11217,6 +11218,37 @@ pub struct StudioSpace {
     pub updated_at: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSpacesCreateRequest {
+    pub id: RequestId,
+    pub method: StudioSpacesCreateRequestMethod,
+    pub params: StudioSpacesCreateParams,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSpacesCreateParams {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub goal: Option<String>,
+    #[serde(rename = "frontAgentId")]
+    pub front_agent_id: StudioAgentId,
+    #[serde(
+        rename = "participantAgentIds",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub participant_agent_ids: Option<Vec<StudioAgentId>>,
+    pub scope: StudioManagePermission,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSpacesCreateResult {
+    pub space: StudioSpace,
+}
+
 /// Every space the person can open, the most recently active first: the active ones, or the archived ones when asked.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -15820,6 +15852,14 @@ pub enum StudioChatEventEvent {
     #[default]
     #[serde(rename = "studio.chat.event")]
     StudioChatEvent,
+}
+
+/// The `method` of [`StudioSpacesCreateRequest`]: always `"studio.spaces.create"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioSpacesCreateRequestMethod {
+    #[default]
+    #[serde(rename = "studio.spaces.create")]
+    StudioSpacesCreate,
 }
 
 /// The `method` of [`StudioSpacesListRequest`]: always `"studio.spaces.list"`.

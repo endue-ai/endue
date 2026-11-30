@@ -184,6 +184,7 @@
         { "$ref": "studio-chat.schema.json#/$defs/StudioChatAttachRequest" },
         { "$ref": "studio-chat.schema.json#/$defs/StudioChatStopRequest" },
         { "$ref": "studio-chat.schema.json#/$defs/StudioConversationsReadRequest" },
+        { "$ref": "studio-spaces.schema.json#/$defs/StudioSpacesCreateRequest" },
         { "$ref": "studio-spaces.schema.json#/$defs/StudioSpacesListRequest" },
         { "$ref": "studio-spaces.schema.json#/$defs/StudioSpacesGetRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerPermissionsStatusRequest" },

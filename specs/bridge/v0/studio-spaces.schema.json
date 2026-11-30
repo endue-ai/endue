@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/studio-spaces.schema.json",
   "title": "endue bridge v0: studio spaces",
-  "description": "The endue AI spaces the person can open, read through endue AI's platform API (/api/v1/spaces, specs/platform/v0) with the desk's endue ID token, as endue.ai's Spaces page does (ADR 0129). studio.spaces.list lists them with their summary; studio.spaces.get reads what one space is doing: its counts, the agents taking part, the work going on, its newest results and its rooms. Read only. Every call needs studio:manage, and fails as studio.* does (signed_out, offline, forbidden, not_found). The bridge carries no person's id, no room member and no billing: the core leaves them on endue AI.",
+  "description": "The endue AI spaces the person can open, read through endue AI's platform API (/api/v1/spaces, specs/platform/v0) with the desk's endue ID token, as endue.ai's Spaces page does (ADR 0129). studio.spaces.list lists them with their summary; studio.spaces.get reads what one space is doing: its counts, the agents taking part, the work going on, its newest results and its rooms. Creation uses the selected active agents. Every call needs studio:manage, and fails as studio.* does (signed_out, offline, forbidden, not_found). The bridge carries no person's id, no room member and no billing: the core leaves them on endue AI.",
   "$defs": {
     "StudioSpaceId": {
       "description": "A space's id on endue AI.",
@@ -55,6 +55,62 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "key", "name", "status", "createdAt", "updatedAt"],
+      "additionalProperties": false
+    },
+    "StudioSpacesCreateRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.spaces.create"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioSpacesCreateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioSpacesCreateParams": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "goal": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "frontAgentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "participantAgentIds": {
+          "type": "array",
+          "maxItems": 9,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "studio.schema.json#/$defs/StudioAgentId"
+          }
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["name", "frontAgentId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioSpacesCreateResult": {
+      "type": "object",
+      "properties": {
+        "space": {
+          "$ref": "#/$defs/StudioSpace"
+        }
+      },
+      "required": ["space"],
       "additionalProperties": false
     },
     "StudioSpacesListRequest": {

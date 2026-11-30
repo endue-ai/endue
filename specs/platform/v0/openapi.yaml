@@ -31,7 +31,7 @@ tags:
     description: ai-agent-service, under /api/v1/ai. Every answer is a success envelope.
   - name: spaces
     description: >-
-      Under /api/v1/spaces, read only. The list and one space answer the bare body; the overview and
+      Under /api/v1/spaces. The list and one space answer the bare body; the overview and
       the rooms answer an envelope.
   - name: memories
     description: ai-agent-service, under /api/v1/ai. Every answer is a success envelope.
@@ -822,6 +822,22 @@ paths:
                 error: { $ref: "#/components/schemas/RunErrorEvent" }
         default: { $ref: "#/components/responses/Error" }
   /api/v1/spaces:
+    post:
+      operationId: createSpace
+      tags: [spaces]
+      summary: Create a workspace with its Front Desk and participants
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SpaceCreateRequest" }
+      responses:
+        "201":
+          description: The created space as a bare object.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceGetResponse" }
+        default: { $ref: "#/components/responses/Error" }
     get:
       operationId: listSpaces
       tags: [spaces]
@@ -2333,6 +2349,20 @@ components:
         latest_result: { $ref: "#/components/schemas/SpaceLatestResult" }
         last_activity_at: { type: [string, "null"] }
       required: [active_work_items, open_attention_items]
+    SpaceCreateRequest:
+      type: object
+      required: [type, name, front_agent_id]
+      additionalProperties: false
+      properties:
+        type: { type: string, enum: [workspace] }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        goal: { type: string, maxLength: 300 }
+        front_agent_id: { type: string, minLength: 1, maxLength: 128 }
+        participant_agent_ids:
+          type: array
+          maxItems: 9
+          uniqueItems: true
+          items: { type: string, minLength: 1, maxLength: 128 }
     SpaceGetResponse:
       description: >-
         One space: its name and goal, how it looks (a colour as #rrggbb and a glyph of one or two

@@ -3699,6 +3699,7 @@ export type BridgeRequest =
   | StudioChatAttachRequest
   | StudioChatStopRequest
   | StudioConversationsReadRequest
+  | StudioSpacesCreateRequest
   | StudioSpacesListRequest
   | StudioSpacesGetRequest
   | ComputerPermissionsStatusRequest
@@ -7149,6 +7150,24 @@ export interface StudioSpace {
   updatedAt: string;
 }
 
+export interface StudioSpacesCreateRequest {
+  id: RequestId;
+  method: "studio.spaces.create";
+  params: StudioSpacesCreateParams;
+}
+
+export interface StudioSpacesCreateParams {
+  name: string;
+  goal?: string;
+  frontAgentId: StudioAgentId;
+  participantAgentIds?: StudioAgentId[];
+  scope: StudioManagePermission;
+}
+
+export interface StudioSpacesCreateResult {
+  space: StudioSpace;
+}
+
 /** Every space the person can open, the most recently active first: the active ones, or the archived ones when asked. */
 export interface StudioSpacesListRequest {
   id: RequestId;
@@ -9019,6 +9038,7 @@ export interface BridgeMethodMap {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
   };
+  "studio.spaces.create": { params: StudioSpacesCreateParams; result: StudioSpacesCreateResult };
   "studio.spaces.list": { params: StudioSpacesListParams; result: StudioSpacesListResult };
   "studio.spaces.get": { params: StudioSpaceParams; result: StudioSpacesGetResult };
   "computer.permissions.status": {
@@ -9221,6 +9241,7 @@ export const BRIDGE_METHODS = [
   "studio.chat.attach",
   "studio.chat.stop",
   "studio.conversations.read",
+  "studio.spaces.create",
   "studio.spaces.list",
   "studio.spaces.get",
   "computer.permissions.status",

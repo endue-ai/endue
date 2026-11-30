@@ -15,7 +15,7 @@ served as `account.settings.*` (`specs/bridge/v0/account.schema.json`) under `ac
 | Catalog | `listCatalogAgents`, `recommendCatalogAgents`, `useCatalogAgent` |
 | Conversations | `listConversations` (the Home board, or a topic's threads), `createAgentConversation`, `runAgentConversation`, `getConversation`, `listConversationMessages`, `markConversationRead`, `cancelConversationRun`, `attachConversationRun` |
 | An agent's side | `listAgentTopics`, `listRoutines` (of one agent) |
-| Spaces | `listSpaces` (with summaries), `getSpace`, `getSpaceOverview`, `listSpaceRooms`, `ensureSpaceConversation` |
+| Spaces | `createSpace`, `listSpaces` (with summaries), `getSpace`, `getSpaceOverview`, `listSpaceRooms`, `ensureSpaceConversation` |
 | Account | `getMe`, `updateMe`, `getMyPreferences`, `updateMyPreferences` (language, time zone), `getNotificationPreferences`, `updateNotificationPreferences` |
 | The desk's own key | `createApiKey`, `revokeApiKey` (with the session) |
 | Connectors | `listConnectors`, `listConnectorTools`, `callConnectorTool` (with the desk's own key, never the session) |
