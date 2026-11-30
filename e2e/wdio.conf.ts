@@ -10,6 +10,9 @@ import { browser } from "@wdio/globals";
 import { cefBinary } from "./support/cef";
 import { compositorEnv } from "./support/compositor";
 import { PORT, relaunchApp, saveData, startDriver, stopDriver } from "./support/driver";
+import { spaceGateway } from "./support/space-gateway";
+
+let gateway: Awaited<ReturnType<typeof spaceGateway>> | undefined;
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -144,12 +147,22 @@ export const config: WebdriverIO.Config = {
     spec = specName(specs[0]);
     const build = BUILD[spec];
     if (build) execFileSync(process.execPath, build, { cwd: root, stdio: "inherit" });
+    let env = ENV[spec];
+    if (spec === "space-workspace.spec.ts") {
+      gateway = await spaceGateway();
+      process.env.DESK_E2E_SPACE_MEMBER = gateway.token;
+      env = {
+        DESK_ENDUE_PLATFORM_URL: gateway.url,
+        DESK_ENDUE_AUTH_URL: gateway.url,
+        DESK_APP_WINDOWS: "off",
+      };
+    }
     const extra = await startDriver({
       root,
       results,
       spec,
       init: INIT[spec] ?? DEFAULT_INIT,
-      env: ENV[spec],
+      env,
       args: ARGS[spec],
     });
     Object.assign(caps, extra);
@@ -175,6 +188,11 @@ export const config: WebdriverIO.Config = {
     saveData(join(results, `${name}-data`));
   },
   async afterSession() {
-    await stopDriver();
+    try {
+      await stopDriver();
+    } finally {
+      await gateway?.close();
+      delete process.env.DESK_E2E_SPACE_MEMBER;
+    }
   },
 };
