@@ -3,6 +3,8 @@
 //! redraw. Also the compositor's own start: from asking for a device to its first composed frame of
 //! that desk, GPU done (pipelines, the machine's fonts, the textures' upload, the first glyphs), the
 //! median of three starts after one that warms the OS's and the driver's caches for this binary.
+//! And what the GPU took for such a frame, where the adapter can time it (ADR 0417), kept for the
+//! trend: of frames of their own, so the timing costs the measured ones nothing.
 //!
 //! `cargo bench -p desk-compositor --bench compose` measures 300 frames after 30 of warm-up and
 //! prints the numbers beside the budget in `e2e/perf/budgets.json` (`compose.budgetMs`). With
@@ -114,6 +116,7 @@ fn main() {
             compose.push(stats.compose_time);
         }
     }
+    let gpu_took = gpu_times(&mut compositor, &target, &mut desk, frames);
     let [cmin, cmed, cp95, cmax] = shared::summary(&compose);
     let [fmin, fmed, fp95, fmax] = shared::summary(&frame);
     let software = gpu.adapter.device_type == wgpu::DeviceType::Cpu;
@@ -126,6 +129,13 @@ fn main() {
     println!(
         "  frame ms (animate + compose + GPU done): min {fmin:.3} median {fmed:.3} p95 {fp95:.3} max {fmax:.3}"
     );
+    let gpu_took = (!gpu_took.is_empty()).then(|| shared::summary(&gpu_took));
+    match gpu_took {
+        Some([min, med, p95, max]) => {
+            println!("  GPU ms (its pass): min {min:.3} median {med:.3} p95 {p95:.3} max {max:.3}")
+        }
+        None => println!("  GPU ms: not timed on this adapter"),
+    }
     let within = fp95 <= budget;
     let verdict = match (within, software) {
         (true, _) => "within",
@@ -160,6 +170,10 @@ fn main() {
                 "surfaces": SURFACES,
             },
         });
+        if let Some([_, median, p95, _]) = gpu_took {
+            measured["compose"]["gpuMedianMs"] = json!(round3(median));
+            measured["compose"]["gpuP95Ms"] = json!(round3(p95));
+        }
         for section in ["compose", "composeStartup"] {
             for (key, value) in context.as_object().unwrap() {
                 measured[section][key] = value.clone();
@@ -170,6 +184,27 @@ fn main() {
         std::fs::write(&path, text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         println!("  measured: {}", path.display());
     }
+}
+
+/// What each of `frames` more of the desk's frames took the GPU, of those it timed.
+fn gpu_times(
+    compositor: &mut Compositor,
+    target: &Target,
+    desk: &mut shared::Desk,
+    frames: usize,
+) -> Vec<Duration> {
+    let mut took = Vec::new();
+    // Two frames more than are timed: they bring the last ones' times.
+    for n in 0..frames + 2 {
+        if n < frames {
+            compositor.time_frame(n as u64);
+        }
+        shared::animate(desk, compositor, n as f32 / 60.0);
+        compositor.render(&desk.scene, &target.view, target.size);
+        shared::wait(compositor.device());
+        took.extend(compositor.gpu_times().iter().map(|time| time.took));
+    }
+    took
 }
 
 /// `platform` as budgets.json names it, Node's `process.platform-process.arch`.

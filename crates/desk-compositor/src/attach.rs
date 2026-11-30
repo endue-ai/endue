@@ -5,27 +5,38 @@
 //! - `after-copy` (an engine's paint callback, whose texture is valid only until it returns): the
 //!   damage is copied into a texture of the surface's own, kept across frames, and the GPU copy is
 //!   waited for before `attach` returns, so the producer may reuse its texture at once. A first frame,
-//!   or one of a new size or format, is copied whole.
+//!   one of a new size or format, or one that does not follow the last one taken by its number is
+//!   copied whole: the damage is what changed since the frame before. [`Frames::submit`] takes a
+//!   frame without the wait, which [`Submitted::wait`] makes without the compositor: the GPU makes
+//!   the copy before it draws anything submitted later, so a frame composed in between has it
+//!   (ADR 0416).
 //! - `when-replaced` (zero-copy): the attached texture itself is sampled until a later frame replaces
 //!   it, and the replaced frame is released then.
 //!
 //! The texture reaches this device in one of two ways ([`Source`]): the compositor imports the handle
 //! the attach names (an IOSurface by its id in the same process, macOS), once per texture id and
 //! generation; or the host imported it already on this device with the engine's own importer.
+//!
+//! A frame the GPU refuses is refused whole (ADR 0415): what it made is checked before any of it
+//! takes the place of what the surface's nodes sample, so they go on sampling that. The next frame
+//! taken does not follow the last one taken, nor does it after a frame its host could not hand over.
 
 use std::collections::HashMap;
-use std::collections::hash_map::Entry;
 use std::fmt;
 
 use desk_surface::generated::{
-    SurfaceAttach, SurfaceFormat, SurfacePixelRect, SurfaceReleaseWhen, SurfaceTextureHandle,
+    SurfaceAttach, SurfaceFormat, SurfaceReleaseWhen, SurfaceTextureHandle,
 };
 
-use crate::compositor::Compositor;
+use crate::compositor::{Compositor, Registered};
+use crate::faults::{self, Fault};
 use crate::types::TextureId;
 
+mod copy;
 #[cfg(target_os = "macos")]
 pub mod iosurface;
+
+use copy::{clamp, copy, own_texture, whole};
 
 /// Where the texture of an attached frame comes from.
 pub enum Source<'a> {
@@ -56,8 +67,11 @@ pub enum AttachError {
     Unsupported(&'static str),
     /// The OS refused the handle (gone, or from a process this one cannot read).
     Import(String),
-    /// The copy did not finish.
-    Wait(String),
+    /// The GPU refused the frame: what was to hold it, or the copy.
+    Gpu(Fault),
+    /// The copy did not finish, its device being lost. The frame was taken all the same, and
+    /// `released` is what [`Attached::released`] would be: the GPU reads none of them any more.
+    Wait { why: String, released: Vec<u64> },
 }
 
 impl fmt::Display for AttachError {
@@ -66,7 +80,8 @@ impl fmt::Display for AttachError {
             AttachError::Mismatch(why) => write!(f, "the frame does not match its texture: {why}"),
             AttachError::Unsupported(what) => write!(f, "cannot import {what}"),
             AttachError::Import(why) => write!(f, "the texture did not import: {why}"),
-            AttachError::Wait(why) => write!(f, "the copy did not finish: {why}"),
+            AttachError::Gpu(fault) => write!(f, "the GPU refused the frame: {fault}"),
+            AttachError::Wait { why, .. } => write!(f, "the copy did not finish: {why}"),
         }
     }
 }
@@ -77,11 +92,49 @@ impl std::error::Error for AttachError {}
 #[derive(Default)]
 struct Held {
     own: Option<wgpu::Texture>,
+    /// The number of the last frame taken.
+    last: Option<u64>,
     /// Imported textures by the producer's texture id and generation.
     imports: HashMap<(u64, u64), wgpu::Texture>,
     /// The `when-replaced` frame on screen, released when the next one comes.
     sampled: Option<u64>,
-    size: (u32, u32),
+    /// Of the texture its nodes sample, once a frame came.
+    size: Option<(u32, u32)>,
+}
+
+/// What an attach made, in the place of nothing yet.
+struct Taken {
+    /// The texture the handle named, imported just now or before.
+    import: Option<wgpu::Texture>,
+    /// What the surface's nodes sample from now on: its own texture, or the attached one.
+    shown: wgpu::Texture,
+    /// `shown` ready to be drawn, when it is not what they sample already.
+    drawable: Option<Registered>,
+    copied_px: u64,
+    /// The copy, when there was something to copy.
+    copy: Option<faults::Given>,
+}
+
+/// A frame taken whose copy the GPU still has to make ([`Frames::submit`]). It is drawn already.
+#[must_use = "the producer may write its texture again only once the copy is waited for"]
+pub struct Submitted {
+    attached: Attached,
+    /// The copy, when there is one to wait for.
+    copy: Option<faults::Given>,
+}
+
+impl Submitted {
+    /// Wait for the copy. The producer may write its texture again from then on, as it may the
+    /// frames this answers are released.
+    pub fn wait(self) -> Result<Attached, AttachError> {
+        match self.copy.map(faults::Given::wait) {
+            None | Some(Ok(())) => Ok(self.attached),
+            Some(Err(why)) => Err(AttachError::Wait {
+                why,
+                released: self.attached.released,
+            }),
+        }
+    }
 }
 
 /// The frames every surface attached, beside the [`Compositor`] that draws them.
@@ -103,7 +156,9 @@ impl Frames {
         Frames::default()
     }
 
-    /// Take the frame `attach` describes for the surface drawn as `id`, from `source`.
+    /// Take the frame `attach` describes for the surface drawn as `id`, from `source`, and wait for
+    /// its copy. For a caller no one else waits for: one that holds a lock others need takes the two
+    /// steps apart.
     pub fn attach(
         &mut self,
         compositor: &mut Compositor,
@@ -111,6 +166,18 @@ impl Frames {
         attach: &SurfaceAttach,
         source: Source<'_>,
     ) -> Result<Attached, AttachError> {
+        self.submit(compositor, id, attach, source)?.wait()
+    }
+
+    /// Take the frame `attach` describes as [`Frames::attach`] does, its copy given to the GPU and
+    /// not waited for. `source` is the producer's until the wait ends.
+    pub fn submit(
+        &mut self,
+        compositor: &mut Compositor,
+        id: TextureId,
+        attach: &SurfaceAttach,
+        source: Source<'_>,
+    ) -> Result<Submitted, AttachError> {
         let texture = &attach.texture;
         let size = (texture.width as u32, texture.height as u32);
         let format = wgpu_format(texture.format);
@@ -118,68 +185,89 @@ impl Frames {
         // Imports belong to one generation of one texture id: a resize makes a new generation.
         held.imports
             .retain(|(tid, generation), _| *tid != texture.id || *generation == texture.generation);
-        let imported;
-        let source = match source {
-            Source::Imported(source) => source,
-            Source::Handle => {
-                let key = (texture.id, texture.generation);
-                imported = match held.imports.entry(key) {
-                    Entry::Occupied(known) => known.get().clone(),
-                    Entry::Vacant(new) => new
-                        .insert(import(compositor.device(), &texture.handle, size, format)?)
-                        .clone(),
-                };
-                &imported
-            }
-        };
-        if (source.width(), source.height()) != size || source.format() != format {
-            return Err(AttachError::Mismatch(format!(
-                "{}x{} {:?} attached, {}x{} {:?} given",
-                size.0,
-                size.1,
-                format,
-                source.width(),
-                source.height(),
-                source.format()
-            )));
+        let key = (texture.id, texture.generation);
+        let copies = attach.release == SurfaceReleaseWhen::AfterCopy;
+        let device = compositor.device();
+        let taken = faults::scoped(device, || -> Result<Taken, AttachError> {
+            let (source, import) = match source {
+                Source::Imported(source) => (source.clone(), None),
+                Source::Handle => {
+                    let import = match held.imports.get(&key) {
+                        Some(known) => known.clone(),
+                        None => import(device, &texture.handle, size, format)?,
+                    };
+                    (import.clone(), Some(import))
+                }
+            };
+            matches(&source, size, format)?;
+            let own = (copies.then_some(held.own.as_ref()).flatten())
+                .filter(|own| (own.width(), own.height()) == size && own.format() == format);
+            let follows = held.last.is_some_and(|last| attach.frame == last + 1);
+            let (shown, copied_px, copy) = match (copies, own) {
+                (false, _) => (source, 0, None),
+                (true, Some(own)) => {
+                    let damage = if follows {
+                        clamp(&attach.damage, size)
+                    } else {
+                        vec![whole(size)]
+                    };
+                    let (px, copy) = copy(compositor, &source, own, &damage);
+                    (own.clone(), px, copy)
+                }
+                (true, None) => {
+                    let own = own_texture(device, size, format);
+                    let (px, copy) = copy(compositor, &source, &own, &[whole(size)]);
+                    (own, px, copy)
+                }
+            };
+            let drawable = (!compositor.draws(id, &shown)).then(|| compositor.drawable(&shown));
+            Ok(Taken {
+                import,
+                shown,
+                drawable,
+                copied_px,
+                copy,
+            })
+        })
+        .map_err(AttachError::Gpu)??;
+        if let Some(import) = taken.import {
+            held.imports.insert(key, import);
         }
         let mut released = Vec::new();
-        let copied_px = match attach.release {
-            SurfaceReleaseWhen::AfterCopy => {
-                released.extend(held.sampled.take());
-                let fresh = !held.own.as_ref().is_some_and(|own| {
-                    (own.width(), own.height()) == size && own.format() == format
-                });
-                if fresh {
-                    held.own = Some(own_texture(compositor.device(), size, format));
-                }
-                let own = held
-                    .own
-                    .clone()
-                    .ok_or(AttachError::Wait("no texture".into()))?;
-                let regions = if fresh {
-                    vec![whole(size)]
-                } else {
-                    clamp(&attach.damage, size)
-                };
-                let copied = copy(compositor, source, &own, &regions)?;
-                compositor.update_texture(id, &own);
-                released.push(attach.frame);
-                copied
-            }
-            SurfaceReleaseWhen::WhenReplaced => {
-                held.own = None;
-                released.extend(held.sampled.replace(attach.frame));
-                compositor.update_texture(id, source);
-                0
-            }
-        };
-        held.size = size;
-        Ok(Attached {
-            released,
-            copied_px,
-            size,
+        if copies {
+            held.own = Some(taken.shown);
+            released.extend(held.sampled.take());
+            released.push(attach.frame);
+        } else {
+            held.own = None;
+            released.extend(held.sampled.replace(attach.frame));
+        }
+        held.last = Some(attach.frame);
+        held.size = Some(size);
+        match taken.drawable {
+            Some(drawable) => compositor.register(id, drawable),
+            None => compositor.mark_dirty(id),
+        }
+        Ok(Submitted {
+            attached: Attached {
+                released,
+                copied_px: taken.copied_px,
+                size,
+            },
+            copy: taken.copy,
         })
+    }
+
+    /// The device went, and everything on it with it (see [`Compositor::remake`]): no surface has a
+    /// picture until its next frame, which is taken whole. A `when-replaced` frame's number stays:
+    /// its release comes with that next frame, and the app may draw in its buffer again.
+    pub fn clear(&mut self) {
+        for held in self.held.values_mut() {
+            *held = Held {
+                sampled: held.sampled,
+                ..Held::default()
+            };
+        }
     }
 
     /// The surface's process ended (it sleeps or died): its imports go, its last frame stays drawn.
@@ -199,7 +287,7 @@ impl Frames {
 
     /// The size of the texture `id`'s nodes sample, once a frame came.
     pub fn size(&self, id: TextureId) -> Option<(u32, u32)> {
-        self.held.get(&id).map(|held| held.size)
+        self.held.get(&id)?.size
     }
 
     /// How many textures of `id` are imported (one per texture id and generation in use).
@@ -208,102 +296,24 @@ impl Frames {
     }
 }
 
-fn whole(size: (u32, u32)) -> SurfacePixelRect {
-    SurfacePixelRect {
-        x: 0,
-        y: 0,
-        width: u64::from(size.0),
-        height: u64::from(size.1),
-    }
-}
-
-/// The damage inside the texture; none listed means all of it changed.
-fn clamp(damage: &[SurfacePixelRect], size: (u32, u32)) -> Vec<SurfacePixelRect> {
-    let (w, h) = (u64::from(size.0), u64::from(size.1));
-    let inside: Vec<_> = damage
-        .iter()
-        .filter(|r| r.x < w && r.y < h)
-        .map(|r| SurfacePixelRect {
-            x: r.x,
-            y: r.y,
-            width: r.width.min(w - r.x),
-            height: r.height.min(h - r.y),
-        })
-        .filter(|r| r.width > 0 && r.height > 0)
-        .collect();
-    if damage.is_empty() {
-        vec![whole(size)]
-    } else {
-        inside
-    }
-}
-
-fn own_texture(
-    device: &wgpu::Device,
+/// Whether `source` is the texture the attach describes.
+fn matches(
+    source: &wgpu::Texture,
     size: (u32, u32),
     format: wgpu::TextureFormat,
-) -> wgpu::Texture {
-    device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("desk-compositor surface frame"),
-        size: wgpu::Extent3d {
-            width: size.0.max(1),
-            height: size.1.max(1),
-            depth_or_array_layers: 1,
-        },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
+) -> Result<(), AttachError> {
+    if (source.width(), source.height()) == size && source.format() == format {
+        return Ok(());
+    }
+    Err(AttachError::Mismatch(format!(
+        "{}x{} {:?} attached, {}x{} {:?} given",
+        size.0,
+        size.1,
         format,
-        usage: wgpu::TextureUsages::TEXTURE_BINDING
-            | wgpu::TextureUsages::COPY_DST
-            | wgpu::TextureUsages::COPY_SRC,
-        view_formats: &[],
-    })
-}
-
-/// Copy `regions` of `source` into `own` and wait for the GPU: the producer reuses its texture next.
-fn copy(
-    compositor: &Compositor,
-    source: &wgpu::Texture,
-    own: &wgpu::Texture,
-    regions: &[SurfacePixelRect],
-) -> Result<u64, AttachError> {
-    if regions.is_empty() {
-        return Ok(0);
-    }
-    let device = compositor.device();
-    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-        label: Some("desk-compositor attach"),
-    });
-    let mut copied = 0;
-    for r in regions {
-        let origin = wgpu::Origin3d {
-            x: r.x as u32,
-            y: r.y as u32,
-            z: 0,
-        };
-        let at = |texture| wgpu::TexelCopyTextureInfo {
-            texture,
-            mip_level: 0,
-            origin,
-            aspect: wgpu::TextureAspect::All,
-        };
-        let extent = wgpu::Extent3d {
-            width: r.width as u32,
-            height: r.height as u32,
-            depth_or_array_layers: 1,
-        };
-        encoder.copy_texture_to_texture(at(source), at(own), extent);
-        copied += r.width * r.height;
-    }
-    let submission = compositor.queue().submit([encoder.finish()]);
-    device
-        .poll(wgpu::PollType::Wait {
-            submission_index: Some(submission),
-            timeout: None,
-        })
-        .map_err(|e| AttachError::Wait(e.to_string()))?;
-    Ok(copied)
+        source.width(),
+        source.height(),
+        source.format()
+    )))
 }
 
 /// Import `handle` on `device`, where this compositor can.
@@ -330,29 +340,5 @@ fn import(
         SurfaceTextureHandle::SurfaceDmaBuf(_) => Err(AttachError::Unsupported(
             "a DMA-BUF (the host imports it, #61)",
         )),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{SurfacePixelRect, clamp, whole};
-
-    fn rect(x: u64, y: u64, width: u64, height: u64) -> SurfacePixelRect {
-        SurfacePixelRect {
-            x,
-            y,
-            width,
-            height,
-        }
-    }
-
-    #[test]
-    fn damage_is_kept_inside_the_texture_and_none_means_all() {
-        assert_eq!(clamp(&[], (8, 4)), vec![whole((8, 4))]);
-        assert_eq!(
-            clamp(&[rect(6, 2, 10, 10), rect(9, 0, 1, 1)], (8, 4)),
-            vec![rect(6, 2, 2, 2)]
-        );
-        assert_eq!(clamp(&[rect(0, 0, 0, 3)], (8, 4)), vec![]);
     }
 }

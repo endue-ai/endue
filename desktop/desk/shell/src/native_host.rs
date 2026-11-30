@@ -14,6 +14,7 @@
 
 mod connection;
 mod page;
+mod repaint;
 
 use std::collections::HashMap;
 use std::sync::mpsc::{self, SyncSender, TrySendError};

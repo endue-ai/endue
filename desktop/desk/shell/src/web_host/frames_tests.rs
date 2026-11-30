@@ -38,6 +38,33 @@ fn the_clock_numbers_its_frames_never_makes_up_a_late_one_and_starts_at_once() {
 }
 
 #[test]
+fn the_clocks_frames_keep_their_place_in_a_beat_that_follows_the_display() {
+    let mut clock = Clock::default();
+    let t0 = Instant::now();
+    let into = Duration::from_millis(5);
+    clock.keep(t0, t0 + Duration::from_micros(1));
+    assert_eq!(clock.next(), None, "a stopped clock stays so");
+    clock.frame(t0);
+    // Ten minutes of a display that refreshes every 16.66656 ms (#899), each slot 5 ms after a
+    // frame of the clock's.
+    let mut slot = t0 + into;
+    for n in 1..=36_000 {
+        let next = slot + Duration::from_nanos(16_666_560);
+        clock.keep(slot + FRAME, next);
+        slot = next;
+        assert_eq!(clock.frame(slot), Some(n));
+    }
+    let next = clock.next().unwrap();
+    let off = (next - slot).abs_diff(FRAME - into);
+    assert!(off < Duration::from_micros(1), "{off:?} off");
+    // A beat that starts again, or jumps to another display's, moves nothing.
+    for to in [slot + FRAME * 3, slot + FRAME / 2] {
+        clock.keep(slot + FRAME, to);
+        assert_eq!(clock.next(), Some(next));
+    }
+}
+
+#[test]
 fn only_visible_awake_surfaces_are_on_the_clock_presses_prompt_and_the_clock_hears_them() {
     assert!(on_clock(State::Live { hidden: false }));
     for state in [

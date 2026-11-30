@@ -41,6 +41,21 @@ pub fn gpu(test: &str) -> Option<Headless> {
     }
 }
 
+/// A device of the test's own, or `None` as [`gpu`] says: for a test that watches its device or
+/// loses it. A binary whose tests make their own takes turns (one lock): see [`gpu`] on lavapipe.
+pub fn own_gpu(test: &str) -> Option<Headless> {
+    match device() {
+        Ok(gpu) => Some(gpu),
+        Err(e) if std::env::var_os("DESK_COMPOSITOR_REQUIRE_GPU").is_some() => {
+            panic!("{test}: {e} (DESK_COMPOSITOR_REQUIRE_GPU is set)")
+        }
+        Err(e) => {
+            eprintln!("{test}: skipped, {e}");
+            None
+        }
+    }
+}
+
 fn device() -> Result<Headless, String> {
     if std::env::var("DESK_COMPOSITOR_ADAPTER").is_ok_and(|v| v == "software") {
         software_device()
@@ -70,6 +85,7 @@ fn software_device() -> Result<Headless, String> {
     let limits = wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits());
     let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
         label: Some("desk-compositor tests (software)"),
+        required_features: adapter.features() & wgpu::Features::TIMESTAMP_QUERY,
         required_limits: limits,
         ..Default::default()
     }))
@@ -132,6 +148,35 @@ pub fn render(gpu: &Headless, scene: &Scene, textures: &[(TextureId, &wgpu::Text
     let stats = compositor.render(scene, &target.view, target.size);
     assert!(stats.drawn, "a first frame always draws");
     target.read_rgba(&gpu.device, &gpu.queue).expect("readback")
+}
+
+/// Have the GPU copy for a while, in `times` parts, so that what else it draws comes between them.
+pub fn busy(device: &wgpu::Device, queue: &wgpu::Queue, times: usize) {
+    let size = wgpu::Extent3d {
+        width: 2048,
+        height: 2048,
+        depth_or_array_layers: 1,
+    };
+    let texture = || {
+        device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("busy"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: FORMAT,
+            usage: wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        })
+    };
+    let (a, b) = (texture(), texture());
+    for _ in 0..times {
+        let mut encoder = device.create_command_encoder(&Default::default());
+        for (from, to) in [(&a, &b), (&b, &a)].into_iter().cycle().take(16) {
+            encoder.copy_texture_to_texture(from.as_image_copy(), to.as_image_copy(), size);
+        }
+        queue.submit([encoder.finish()]);
+    }
 }
 
 /// RGBA of the pixel at `(x, y)`.

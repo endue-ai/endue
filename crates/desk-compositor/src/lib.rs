@@ -16,6 +16,9 @@
 //! - The look comes from the flat token table `theme.tokens` carries ([`Tokens`]): [`ChromeTheme`]
 //!   reads it, and [`Chrome`] builds window frames, title bars, bars, snap previews, toasts and
 //!   placeholders, and restyles them all in one pass when the look changes.
+//! - What goes wrong on the GPU ends nothing: [`faults`] tells it, or makes it the answer to what
+//!   caused it, and a compositor whose device is lost goes on on another
+//!   ([`Compositor::remake`], ADR 0415).
 //! - [`a11y`] keeps the desk's one accessibility tree in AccessKit's shape: the chrome's nodes and
 //!   every surface's tree grafted where it is drawn (#57).
 //!
@@ -41,6 +44,8 @@ mod chrome;
 mod compositor;
 mod damage;
 mod draw_list;
+pub mod faults;
+mod gpu_time;
 pub mod headless;
 mod hit;
 pub mod icons;
@@ -55,12 +60,13 @@ mod theme;
 pub mod thumbnails;
 mod types;
 
-pub use attach::{AttachError, Attached, Frames, Source};
+pub use attach::{AttachError, Attached, Frames, Source, Submitted};
 pub use camera::{DEFAULT_FOV_Y, Projection};
 pub use chrome::{
     Chrome, MapChrome, MapPart, Role, SpreadChrome, SpreadPart, SpreadText, WindowChrome,
 };
 pub use compositor::{Compositor, FrameStats};
+pub use gpu_time::GpuTime;
 pub use hit::{Hit, hit_test};
 pub use icons::{ICON_IDS, Icons};
 pub use node::{GroupNode, Node, NodeId, NodeKind, RectNode, SurfaceNode};
@@ -70,7 +76,7 @@ pub use theme::{
     BarStyle, ChromeTheme, MapStyle, PlaceholderStyle, SnapStyle, SpreadStyle, ToastStyle, Tokens,
     TooltipStyle, WindowStyle,
 };
-pub use thumbnails::{THUMBNAIL_IDS, Thumbnails, read_texture};
+pub use thumbnails::{Drawn, THUMBNAIL_IDS, Thumbnails, draw_texture, read_texture};
 pub use types::{Color, Corners, Rect, Shadow, Stroke, TextureId};
 
 pub use glam;

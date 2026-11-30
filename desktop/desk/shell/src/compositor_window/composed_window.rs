@@ -150,6 +150,14 @@ pub struct Pages {
     paned: BTreeSet<String>,
 }
 
+impl Pages {
+    /// What waited aside went with its device (`lost.rs`): the textures it was in.
+    pub(super) fn forget(&mut self) -> Vec<TextureId> {
+        let waits = std::mem::take(&mut self.waits);
+        waits.into_values().flat_map(|mut w| w.clear()).collect()
+    }
+}
+
 impl Composed {
     /// The texture window page `surface`'s paint of `size` pixels is copied into, whether it is
     /// aside, and whether it must be copied whole (the paint before went to another texture).

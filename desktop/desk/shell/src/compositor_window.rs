@@ -17,6 +17,7 @@
 pub mod a11y;
 pub mod a11y_check;
 mod a11y_chrome;
+mod beat;
 pub mod checks;
 mod clock;
 pub mod commands;
@@ -40,14 +41,18 @@ mod handed;
 pub mod harness;
 pub mod hosted;
 pub mod input;
+mod layers;
+mod link;
 mod minimap;
 mod motion;
 mod os_pointer;
 pub mod overlay;
 mod page;
 pub mod pan;
+mod recover;
 mod render_thread;
 pub mod report;
+mod shown;
 mod snapshots;
 mod spread;
 mod steps;
@@ -75,7 +80,7 @@ use winit::window::Window;
 use crate::host::Desk;
 use crate::native_host::NativeHost;
 use crate::web_host::view::{SharedView, View};
-use crate::web_host::{WebHost, frames, relay::Relay, top};
+use crate::web_host::{WebHost, frames, relay::Relay, repaint, top};
 use composed::Shared;
 use hosted::{Hosted, Outcome, look, motion, owner};
 use report::DeskReport;
@@ -87,8 +92,13 @@ pub const LIVE: &str = "desk://compositor-live";
 
 /// The compositor window and everything it draws.
 pub struct CompositorWindow {
+    /// The display's refreshes, which the frames keep to (`beat.rs`, #899); it goes before the
+    /// window, whose view it is of.
+    link: link::Link,
     pub window: Arc<Window>,
     gpu: gpu::Gpu,
+    /// What it keeps of the devices it had (`recover.rs`).
+    recovery: recover::Recovery,
     /// The thread that draws each frame (#249).
     render: render_thread::RenderThread,
     shared: Shared,
@@ -142,12 +152,12 @@ impl CompositorWindow {
         window: Arc<Window>,
         desk: Arc<Desk>,
     ) -> Result<CompositorWindow, String> {
-        let mut gpu = gpu::Gpu::new(Arc::clone(&window), headless())?;
-        eprintln!(
-            "endue: compositor mode on {} ({:?})",
-            gpu.adapter.name, gpu.adapter.backend
-        );
-        let shared = Shared::new(Compositor::new(&gpu.device, &gpu.queue, gpu.format));
+        let tell = recover::tell(&desk.pump);
+        let first = gpu::Adapter::Any;
+        let mut gpu = gpu::Gpu::new(None, Arc::clone(&window), headless(), first, tell)?;
+        let mut compositor = Compositor::new(&gpu.device, &gpu.queue, gpu.format);
+        compositor.watch(&gpu.health);
+        let shared = Shared::new(compositor);
         // The render thread draws each scene after its layout: a new size takes a new texture (#249).
         shared.lock().render_thread_draws();
         let render = frame::start(&mut gpu, &shared, display::rate(&window));
@@ -185,6 +195,7 @@ impl CompositorWindow {
             hosted,
             window,
             gpu,
+            recovery: recover::Recovery::default(),
             render,
             shared,
             host,
@@ -198,6 +209,7 @@ impl CompositorWindow {
             desk,
             occluded: false,
             rate,
+            link: link::Link::none(),
             last_frame: Instant::now() - frames::FRAME,
             begin_due: None,
             composed: 0,
@@ -224,6 +236,9 @@ impl CompositorWindow {
         (opened.desk.core).set_web_views(Some(Arc::new(web::Web::new(opened.desk.pump.clone()))));
         crate::os_dnd::listen(&opened.window, &opened.desk.pump); // OS text and links (#309)
         opened.window.set_visible(!crate::resident::background());
+        if !opened.gpu.headless {
+            opened.link = link::Link::start(&opened.window);
+        }
         Ok(opened)
     }
 
@@ -280,13 +295,18 @@ impl CompositorWindow {
                 host.was_resized();
             }
         }
+        // As any page shown again, on a device made meanwhile too (`recover.rs`).
+        if let Some(browser) = self.browser.as_ref().filter(|_| !occluded) {
+            repaint::whole(browser, &self.page);
+        }
         let outcome = self.hosted.occluded(occluded, Instant::now());
         self.carry(outcome);
     }
 
-    /// After CEF's work: act on what the surfaces said, on a new look and on the budget's time,
+    /// After CEF's work: make a lost GPU device again, act on what the surfaces said, on a new look and on the budget's time,
     /// send the frame clock's begin frames and draw a frame if one is due.
     pub fn tick(&mut self, now: Instant, event_loop: &ActiveEventLoop) {
+        self.recover(now);
         self.page_painted(now);
         let messages = std::mem::take(&mut self.shared.lock().messages);
         for message in messages {

@@ -13,7 +13,7 @@ use std::os::unix::net::UnixStream;
 use std::sync::mpsc::Receiver;
 use std::thread;
 
-use desk_compositor::Source;
+use desk_compositor::{AttachError, Source};
 use desk_surface::generated::{SurfaceAttach, SurfaceMessage};
 use desk_surface::native::lines::{LineReader, Next, surface_message};
 use serde_json::json;
@@ -150,7 +150,11 @@ impl Reader {
                 }
                 Err(why) => {
                     self.refuse(&why.to_string());
-                    vec![attach.frame]
+                    match why {
+                        // It was taken, and may have replaced a frame of its own.
+                        AttachError::Wait { released, .. } => released,
+                        _ => vec![attach.frame],
+                    }
                 }
             },
             Err(why) => {

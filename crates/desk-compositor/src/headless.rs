@@ -3,6 +3,8 @@
 
 use std::fmt;
 
+use crate::faults;
+
 /// A device and queue on an adapter that needs no window.
 pub struct Headless {
     pub device: wgpu::Device,
@@ -51,6 +53,7 @@ pub fn headless_device() -> Result<Headless, HeadlessError> {
     let limits = wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits());
     let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
         label: Some("desk-compositor headless"),
+        required_features: adapter.features() & wgpu::Features::TIMESTAMP_QUERY,
         required_limits: limits,
         ..Default::default()
     }))
@@ -105,35 +108,37 @@ impl Target {
         let (w, h) = self.size;
         let padded = (w * 4).div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT)
             * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
-        let buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("desk-compositor readback"),
-            size: u64::from(padded * h),
-            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-            mapped_at_creation: false,
-        });
-        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("desk-compositor readback"),
-        });
-        encoder.copy_texture_to_buffer(
-            self.texture.as_image_copy(),
-            wgpu::TexelCopyBufferInfo {
-                buffer: &buffer,
-                layout: wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(padded),
-                    rows_per_image: Some(h),
+        let (buffer, copied) = faults::scoped(device, || {
+            let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("desk-compositor readback"),
+                size: u64::from(padded * h),
+                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                mapped_at_creation: false,
+            });
+            let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("desk-compositor readback"),
+            });
+            encoder.copy_texture_to_buffer(
+                self.texture.as_image_copy(),
+                wgpu::TexelCopyBufferInfo {
+                    buffer: &buffer,
+                    layout: wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some(padded),
+                        rows_per_image: Some(h),
+                    },
                 },
-            },
-            extent(self.size),
-        );
-        queue.submit([encoder.finish()]);
-        let slice = buffer.slice(..);
-        slice.map_async(wgpu::MapMode::Read, |_| {});
-        device
-            .poll(wgpu::PollType::wait_indefinitely())
-            .map_err(|e| HeadlessError::Readback(e.to_string()))?;
-        let data = slice
-            .get_mapped_range()
+                extent(self.size),
+            );
+            let copied = faults::submit(device, queue, encoder.finish(), None);
+            // The wait polls at least once after this, which maps it where the copy was made.
+            buffer.map_async(wgpu::MapMode::Read, .., |_| {});
+            (buffer, copied)
+        })
+        .map_err(|why| HeadlessError::Readback(why.to_string()))?;
+        copied.wait().map_err(HeadlessError::Readback)?;
+        let data = buffer
+            .get_mapped_range(..)
             .map_err(|e| HeadlessError::Readback(format!("{e:?}")))?;
         let mut rgba = Vec::with_capacity((w * h * 4) as usize);
         for row in data.chunks_exact(padded as usize).take(h as usize) {

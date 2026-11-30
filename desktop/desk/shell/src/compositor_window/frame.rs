@@ -22,7 +22,7 @@ const MOST_BUSY: Duration = Duration::from_millis(500);
 /// `shared`'s compositor, at `rate` frames a second.
 pub(super) fn start(gpu: &mut Gpu, shared: &Shared, rate: u32) -> RenderThread {
     let target = match gpu.swapchain.take() {
-        Some(chain) => Target::Window(chain),
+        Some(chain) => Target::Window(Box::new(chain)),
         None => Target::Unseen {
             render: frame_trace::on(),
         },
@@ -34,13 +34,25 @@ impl CompositorWindow {
     /// The frame due at `now`: its scene, laid out again when the desk changed, to the render thread.
     pub(super) fn frame(&mut self, now: Instant) {
         let laid = self.shared.lock().dirty;
+        if self.link.changed() {
+            self.follow_display();
+        }
         // The motion gate's frame trace times each frame (#247, `frame_trace.rs`).
         let mut timed = Timed::begin(|| laid);
         self.scene_for_frame();
         timed.mark();
         self.composed += 1;
         let every = frames::interval(self.rate);
-        self.last_frame = clock::Due::beat(self.last_frame, now, every);
+        let (last, beat) = (self.last_frame, self.link.beat(every));
+        self.link.frame(last, now, every);
+        self.last_frame = beat.map_or_else(
+            || clock::Due::beat(last, now, every),
+            |beat| beat.slot(last, now),
+        );
+        if beat.is_some() {
+            self.host.keep_beat(last + every, self.last_frame);
+        }
+        timed.slot(self.last_frame);
         self.shared.lock().handed(self.composed);
         self.window.pre_present_notify();
         let handed = Handed {

@@ -21,12 +21,13 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use desk_compositor::Scene;
 use desk_compositor::headless::Target as Offscreen;
+use desk_compositor::{Scene, faults};
 
 use super::clock::Behind;
 use super::composed::Shared;
 use super::gpu::{PAUSED, Swapchain};
+use super::shown;
 use crate::frame_trace::{self, Timed};
 
 /// An image asked of the window this late held the render thread for it.
@@ -51,7 +52,7 @@ pub struct Handed {
 /// Where the render thread draws.
 pub enum Target {
     /// The window's swapchain.
-    Window(Swapchain),
+    Window(Box<Swapchain>),
     /// Nowhere (`DESK_COMPOSITOR_HEADLESS`): off screen when `render` (a frame trace runs).
     Unseen { render: bool },
 }
@@ -87,6 +88,21 @@ fn lock(mail: &Mutex<Mail>) -> MutexGuard<'_, Mail> {
     mail.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+fn mail(every: Duration, presenting: bool) -> Arc<Shared2> {
+    let state = State {
+        presenting,
+        ..State::default()
+    };
+    let mail = Mail {
+        pending: VecDeque::new(),
+        every,
+        resume: false,
+        stop: false,
+        state,
+    };
+    Arc::new((Mutex::new(mail), Condvar::new()))
+}
+
 /// The render thread, and what it shares with the main thread.
 pub struct RenderThread {
     mail: Arc<Shared2>,
@@ -99,20 +115,7 @@ impl RenderThread {
     /// Start the thread drawing to `target` with `shared`'s compositor, the display's frames
     /// `every` apart.
     pub fn start(target: Target, shared: Shared, every: Duration) -> RenderThread {
-        let state = State {
-            presenting: matches!(target, Target::Window(_)),
-            ..State::default()
-        };
-        let mail = Arc::new((
-            Mutex::new(Mail {
-                pending: VecDeque::new(),
-                every,
-                resume: false,
-                stop: false,
-                state,
-            }),
-            Condvar::new(),
-        ));
+        let mail = mail(every, matches!(target, Target::Window(_)));
         let theirs = Arc::clone(&mail);
         let spawned = std::thread::Builder::new()
             .name("desk-render".to_owned())
@@ -124,6 +127,14 @@ impl RenderThread {
             .map_err(|why| eprintln!("endue: no render thread ({why}): nothing is drawn"))
             .ok();
         RenderThread { mail, thread }
+    }
+
+    /// No thread: nothing is drawn, until one takes its place (`recover.rs`).
+    pub fn stopped() -> RenderThread {
+        RenderThread {
+            mail: mail(Duration::ZERO, false),
+            thread: None,
+        }
     }
 
     fn lock(&self) -> MutexGuard<'_, Mail> {
@@ -310,24 +321,23 @@ impl Drawer {
         }
         timed.mark();
         let size = scene.viewport();
-        let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
+        let _ = faults::wait(&self.device);
         let mut composed = self.shared.lock();
         if self.offscreen.as_ref().is_none_or(|t| t.size != size) {
             let format = composed.compositor.format();
             self.offscreen = Some(Offscreen::new(&self.device, size, format));
         }
-        if let Some(target) = self.offscreen.as_ref() {
-            composed.compositor.invalidate();
-            composed.compositor.render(scene, &target.view, size);
-        }
+        let target = self.offscreen.as_ref().map(|target| &target.view);
+        let times = target.map(|view| composed.draw(scene, view, size, n));
         composed.retire_drawn(n);
         drop(composed);
         timed.end(n, false);
+        frame_trace::gpu(times.unwrap_or_default());
     }
 }
 
 /// `scene` to the window's next image; whether it was shown, and whether the image came late.
-fn present(
+pub(super) fn present(
     shared: &Shared,
     queue: &wgpu::Queue,
     chain: &mut Swapchain,
@@ -335,20 +345,26 @@ fn present(
     mut timed: Timed,
     n: u64,
 ) -> (bool, bool) {
-    chain.fit(scene.viewport());
+    if !chain.fit(scene.viewport()) {
+        // Other threads went on submitting. With the compositor held they do not: only then, since
+        // they wait here for the GPU to be done with all it was given.
+        let _composed = shared.lock();
+        chain.fit(scene.viewport());
+    }
     let started = Instant::now();
+    shown::next(n);
     let frame = chain.frame();
     timed.mark();
     let slow = started.elapsed() > SLOW_IMAGE;
     let shown = frame.is_some();
     let mut composed = shared.lock();
+    let mut times = Vec::new();
     if let Some(frame) = frame {
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
         let size = (frame.texture.width(), frame.texture.height());
-        composed.compositor.invalidate();
-        composed.compositor.render(scene, &view, size);
+        times = composed.draw(scene, &view, size, n);
         composed.retire_drawn(n);
         drop(composed);
         queue.present(frame);
@@ -357,6 +373,7 @@ fn present(
         drop(composed);
     }
     timed.end(n, shown);
+    frame_trace::gpu(times);
     (shown, slow)
 }
 

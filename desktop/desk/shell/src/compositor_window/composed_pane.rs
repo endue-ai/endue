@@ -97,6 +97,19 @@ impl PaneAside {
 #[derive(Default)]
 pub struct Panes(HashMap<String, PaneAside>);
 
+impl Panes {
+    /// What waited aside went with its device (`lost.rs`): the textures it was in.
+    pub(super) fn forget(&mut self) -> Vec<TextureId> {
+        let mut gone = Vec::new();
+        for pane in self.0.values_mut() {
+            gone.extend(pane.aside.drain(..).map(|(_, id)| id));
+            pane.in_a_row = 0;
+            pane.last = None;
+        }
+        gone
+    }
+}
+
 impl Composed {
     /// The texture `surface`'s paint of `size` pixels is copied into, whether it is aside, and
     /// whether it must be copied whole (the paint before went to another texture).

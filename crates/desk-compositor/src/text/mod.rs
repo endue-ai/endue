@@ -72,6 +72,14 @@ impl TextSystem {
         self.fonts.get_or_insert_with(Fonts::system)
     }
 
+    /// Keep nothing of the device: the glyphs are rasterised again on the next one. The fonts and
+    /// the laid-out text stay.
+    pub fn leave_device(&mut self) {
+        self.atlas = None;
+        self.buffer = None;
+        self.group = None;
+    }
+
     /// Glyphs resident in the atlas.
     pub fn atlas_glyphs(&self) -> usize {
         self.atlas.as_ref().map_or(0, Atlas::len)

@@ -57,6 +57,13 @@ impl PageAside {
         To::Aside { fresh }
     }
 
+    /// What waited aside went with its device (`lost.rs`): the texture it was in, if there is one.
+    pub(super) fn forget(&mut self) -> Option<TextureId> {
+        self.aside = None;
+        self.in_a_row = 0;
+        self.spare.take()
+    }
+
     /// The page reported a layout for `size` device pixels: whether the picture aside is of it.
     pub fn laid(&mut self, size: (u32, u32)) -> bool {
         self.laid.push(size);

@@ -1,13 +1,13 @@
 //! Snapshots of surfaces for the core (#54, ADR 0161): `ui.surface.snapshot` asks the compositor
 //! that holds each surface's frame. The core calls on a bridge thread of its own; the frame is read
-//! back on the event loop's thread, where the compositor is, and the answer waits for it. A surface
-//! is named by its app and the manifest's surface id, which make its host; a sleeping one gives
-//! its last frame, which the compositor keeps (`steps.rs`).
+//! back on the event loop's thread, with the compositor's lock let go (ADR 0416), and the answer
+//! waits for it. A surface is named by its app and the manifest's surface id, which make its host; a
+//! sleeping one gives its last frame, which the compositor keeps (`steps.rs`).
 
 use std::sync::mpsc;
 use std::time::Duration;
 
-use desk_compositor::read_texture;
+use desk_compositor::draw_texture;
 use desk_core::{ShotError, SurfaceShot, SurfaceSnapshots};
 
 use super::CompositorWindow;
@@ -75,8 +75,10 @@ impl CompositorWindow {
                 "{app}'s surface {surface} has shown no frame yet"
             )));
         };
-        let read = read_texture(&mut composed.compositor, id, size, max);
+        let drawn = draw_texture(&mut composed.compositor, id, size, max);
         drop(composed);
+        let drawn = drawn.ok_or_else(|| ShotError::Failed("no thumbnail".to_owned()))?;
+        let read = drawn.read();
         let ((width, height), rgba) = read.map_err(|e| ShotError::Failed(e.to_string()))?;
         let png = encode(width, height, &rgba).map_err(ShotError::Failed)?;
         let scale = self.window.scale_factor() * f64::from(width) / f64::from(size.0.max(1));

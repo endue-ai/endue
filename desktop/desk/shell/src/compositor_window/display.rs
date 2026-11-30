@@ -2,7 +2,9 @@
 //! frames and the surfaces' begin frames follow, 60 or 120 on ProMotion. macOS says it through
 //! `NSScreen.maximumFramesPerSecond` of the window's screen, or of the main screen while the
 //! window is on none (off screen, the gates: no screen is needed, and its frames follow the main
-//! display's). Other platforms keep 60 a second until they are measured (#61).
+//! display's). It is read again when the window shows, is focused or has another size, and when the
+//! refreshes the display link tells come at another interval (`beat.rs`, #899). Other platforms
+//! keep 60 a second until they are measured (#61).
 
 use winit::window::Window;
 

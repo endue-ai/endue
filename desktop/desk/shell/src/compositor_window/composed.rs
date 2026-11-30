@@ -6,11 +6,15 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Instant;
 
 use desk_compositor::headless::Target;
-use desk_compositor::{AttachError, Attached, Compositor, Frames, Scene, Source, TextureId};
+use desk_compositor::{
+    AttachError, Attached, Compositor, Frames, GpuTime, Scene, Source, Submitted, TextureId,
+};
 use desk_surface::generated::{SurfaceAttach, SurfaceMessage, SurfacePixelRect};
 
+use crate::frame_trace;
 use crate::web_host::SurfaceSink;
 use crate::web_host::render::popup::{self, Place};
 
@@ -124,6 +128,23 @@ impl Composed {
         Some((place, id, self.frames.size(id)?))
     }
 
+    /// Draw `scene` whole as frame `n`. While a frame trace runs it is timed on the GPU: what it
+    /// and the frames before it took comes with later ones, each once (ADR 0417).
+    pub fn draw(
+        &mut self,
+        scene: &Scene,
+        target: &wgpu::TextureView,
+        size: (u32, u32),
+        n: u64,
+    ) -> Vec<GpuTime> {
+        if frame_trace::on() {
+            self.compositor.time_frame(n);
+        }
+        self.compositor.invalidate();
+        self.compositor.render(scene, target, size);
+        self.compositor.gpu_times()
+    }
+
     /// Draw `scene` into a fresh off-screen target and read it back (RGBA rows).
     pub fn read(&mut self, scene: &Scene) -> Option<Vec<u8>> {
         let (target, device, queue) = self.drawn_off_screen(scene);
@@ -176,32 +197,57 @@ impl Shared {
         })))
     }
 
-    /// Lock it; never across a call into CEF, whose paint callbacks lock it too.
+    /// Lock it; never across a call into CEF, whose paint callbacks lock it too, nor across a wait
+    /// for the GPU, which the render thread and every other surface would wait for too.
     pub fn lock(&self) -> MutexGuard<'_, Composed> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
+
+    /// Take a frame, then have `wait` wait for its copy with the lock let go (ADR 0416): frames are
+    /// drawn and other surfaces attach meanwhile.
+    fn attach_waiting(
+        &self,
+        attach: &SurfaceAttach,
+        source: Source<'_>,
+        wait: impl FnOnce(Submitted) -> Result<Attached, AttachError>,
+    ) -> Result<Attached, AttachError> {
+        let mut composed = self.lock();
+        let started = Instant::now();
+        let submitted = composed.submit(attach, source);
+        drop(composed);
+        let locked = started.elapsed();
+        let result = submitted.and_then(wait);
+        let waited = started.elapsed() - locked;
+        let damage = attach.damage.len();
+        frame_trace::attached(&attach.surface, locked, waited, damage, result.is_ok());
+        result
+    }
 }
 
-impl SurfaceSink for Shared {
-    fn attach(&self, attach: &SurfaceAttach, source: Source<'_>) -> Result<Attached, AttachError> {
-        let mut composed = self.lock();
+impl Composed {
+    /// Take `attach`'s frame into the texture its surface is drawn with, or into one aside.
+    fn submit(
+        &mut self,
+        attach: &SurfaceAttach,
+        source: Source<'_>,
+    ) -> Result<Submitted, AttachError> {
         let size = (attach.texture.width as u32, attach.texture.height as u32);
         let (id, aside, whole) = if attach.surface == super::PAGE {
-            let (id, aside) = composed.page_texture(size);
+            let (id, aside) = self.page_texture(size);
             (id, aside, false)
         } else if crate::web_host::window_pages::is_window_page(&attach.surface) {
-            composed.page_wait_texture(&attach.surface, size)
+            self.page_wait_texture(&attach.surface, size)
         } else {
             // A window's page may wait for this app's picture: the next scene looks.
-            composed.dirty |= composed.pages_waiting();
-            composed.pane_texture(&attach.surface, size)
+            self.dirty |= self.pages_waiting();
+            self.pane_texture(&attach.surface, size)
         };
         // A paint shown of another size than its picture goes to a texture of its own (#249).
         let picture = id;
         let id = if aside {
             id
         } else {
-            composed.shown_texture(id, size)
+            self.shown_texture(id, size)
         };
         // A paint to another texture than the one before it carries that one's damage only.
         let all = whole.then(|| SurfaceAttach {
@@ -209,18 +255,12 @@ impl SurfaceSink for Shared {
             ..attach.clone()
         });
         let attach = all.as_ref().unwrap_or(attach);
-        let state = &mut *composed;
-        let had = state.frames.size(id);
-        let started = std::time::Instant::now();
-        let result = state
-            .frames
-            .attach(&mut state.compositor, id, attach, source);
+        let had = self.frames.size(id);
+        let result = (self.frames).submit(&mut self.compositor, id, attach, source);
         if id != picture {
-            state.resized(&attach.surface, picture, id, result.is_ok());
+            self.resized(&attach.surface, picture, id, result.is_ok());
         }
-        let damage = attach.damage.len();
-        crate::frame_trace::attached(&attach.surface, started, damage, result.is_ok());
-        let counts = state.attached.entry(attach.surface.clone()).or_default();
+        let counts = self.attached.entry(attach.surface.clone()).or_default();
         match &result {
             Ok(_) => counts.0 += 1,
             Err(_) => counts.1 += 1,
@@ -228,21 +268,27 @@ impl SurfaceSink for Shared {
         if aside {
             // A picture aside that did not take the paint goes, never to be shown at 0×0.
             if result.is_err() {
-                state.aside_failed(&attach.surface, id);
+                self.aside_failed(&attach.surface, id);
             }
             return result;
         }
         if result.is_ok() && attach.surface == super::PAGE {
             // A window that looks no more (the probe's) keeps the last ones only.
-            if state.page_damage.len() >= PAGE_PAINTS {
-                state.page_damage.remove(0);
+            if self.page_damage.len() >= PAGE_PAINTS {
+                self.page_damage.remove(0);
             }
-            state.page_damage.push(attach.damage.clone());
+            self.page_damage.push(attach.damage.clone());
         }
-        if let Ok(attached) = &result {
-            state.took(id, attach, attached.size, had);
+        if result.is_ok() {
+            self.took(id, attach, size, had);
         }
         result
+    }
+}
+
+impl SurfaceSink for Shared {
+    fn attach(&self, attach: &SurfaceAttach, source: Source<'_>) -> Result<Attached, AttachError> {
+        self.attach_waiting(attach, source, Submitted::wait)
     }
 
     fn message(&self, message: SurfaceMessage) {
@@ -284,6 +330,8 @@ impl SurfaceSink for Shared {
     }
 }
 
+#[path = "composed_lost.rs"]
+mod lost;
 #[path = "composed_page.rs"]
 mod page;
 #[path = "composed_pane.rs"]
@@ -293,6 +341,9 @@ mod retired;
 #[path = "composed_window.rs"]
 pub mod window;
 
+#[cfg(test)]
+#[path = "composed_attach_tests.rs"]
+mod attach_tests;
 #[cfg(test)]
 #[path = "composed_tests.rs"]
 mod tests;

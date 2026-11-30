@@ -1,11 +1,14 @@
 //! The glyph atlas the compositor manages: two textures, one of coverage masks (R8) and one of
 //! colour glyphs (RGBA8, emoji), packed with etagere. A page grows (doubling, its glyphs copied
-//! along) when a frame's glyphs do not fit; at the device's limit, glyphs the frame does not use are
-//! evicted first.
+//! along) when a frame's glyphs do not fit; at the device's limit, or when the GPU refuses the larger
+//! page (ADR 0415), glyphs the frame does not use are evicted first.
 
 use cosmic_text::{CacheKey, SwashContent, SwashImage};
 use etagere::{AllocId, BucketedAtlasAllocator, size2};
 use std::collections::HashMap;
+use std::io::Write;
+
+use crate::faults;
 
 /// The side a page starts at.
 const START: u32 = 512;
@@ -38,10 +41,12 @@ pub(crate) struct Page {
     pub view: wgpu::TextureView,
     alloc: BucketedAtlasAllocator,
     format: wgpu::TextureFormat,
+    /// It grows no further than this side.
+    max_side: u32,
 }
 
 impl Page {
-    fn new(device: &wgpu::Device, format: wgpu::TextureFormat, side: u32) -> Page {
+    fn new(device: &wgpu::Device, format: wgpu::TextureFormat, side: u32, max_side: u32) -> Page {
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("desk-compositor glyphs"),
             size: wgpu::Extent3d {
@@ -65,6 +70,7 @@ impl Page {
             view,
             alloc,
             format,
+            max_side,
         }
     }
 
@@ -75,7 +81,7 @@ impl Page {
     /// A page twice the side holding the same texels at the same places.
     fn grown(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> Page {
         let side = self.side() * 2;
-        let mut next = Page::new(device, self.format, side);
+        let mut next = Page::new(device, self.format, side, self.max_side);
         next.alloc = self.alloc.clone();
         next.alloc.grow(size2(side as i32, side as i32));
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -96,20 +102,22 @@ pub(crate) struct Atlas {
     pub mask: Page,
     pub color: Page,
     glyphs: HashMap<CacheKey, Entry>,
-    max_side: u32,
     /// Bumped whenever a page is replaced, so its bind group is made again.
     pub generation: u64,
 }
 
 impl Atlas {
     pub fn new(device: &wgpu::Device) -> Atlas {
-        let max_side = device.limits().max_texture_dimension_2d.min(8192);
-        let start = START.min(max_side);
+        Atlas::up_to(device, device.limits().max_texture_dimension_2d.min(8192))
+    }
+
+    /// An atlas whose pages grow up to `max_side`, if the GPU makes them.
+    fn up_to(device: &wgpu::Device, max_side: u32) -> Atlas {
+        let page = |format| Page::new(device, format, START.min(max_side), max_side);
         Atlas {
-            mask: Page::new(device, wgpu::TextureFormat::R8Unorm, start),
-            color: Page::new(device, wgpu::TextureFormat::Rgba8Unorm, start),
+            mask: page(wgpu::TextureFormat::R8Unorm),
+            color: page(wgpu::TextureFormat::Rgba8Unorm),
             glyphs: HashMap::new(),
-            max_side,
             generation: 0,
         }
     }
@@ -232,11 +240,24 @@ impl Atlas {
             if let Some(alloc) = self.page_mut(kind).alloc.allocate(size) {
                 return Some(alloc);
             }
-            let side = self.page(kind).side();
-            if side < self.max_side {
-                let grown = self.page(kind).grown(device, queue);
-                *self.page_mut(kind) = grown;
-                self.generation += 1;
+            let page = self.page_mut(kind);
+            if page.side() < page.max_side {
+                match faults::scoped(device, || page.grown(device, queue)) {
+                    Ok(grown) => {
+                        *page = grown;
+                        self.generation += 1;
+                    }
+                    Err(fault) => {
+                        // It is not asked for again, nor told: this is how far the page goes.
+                        page.max_side = page.side();
+                        let side = page.max_side;
+                        // No `eprintln!`: it panics where the log is closed.
+                        let _ = writeln!(
+                            std::io::stderr(),
+                            "endue: the glyphs stay in a page of {side} a side: {fault}"
+                        );
+                    }
+                }
             } else if !evicted {
                 self.evict(kind, frame);
                 evicted = true;
@@ -297,3 +318,7 @@ fn pixels(image: &SwashImage, kind: Kind) -> Vec<u8> {
         _ => image.data.clone(),
     }
 }
+
+#[cfg(test)]
+#[path = "atlas_tests.rs"]
+mod tests;
