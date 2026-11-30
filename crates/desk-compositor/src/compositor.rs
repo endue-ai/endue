@@ -322,7 +322,9 @@ impl Compositor {
         targets.leave(id);
         let mut textures = Textures {
             size: &size_of,
-            copy: &mut |texture, layout| smaller && copies.show(gpu, id, texture, layout),
+            copy: &mut |texture, layout, levels| {
+                smaller && copies.show(gpu, id, texture, (layout, levels))
+            },
             target: &mut |need| targets.take(gpu, format, id, need),
         };
         self.text.begin();

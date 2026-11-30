@@ -157,7 +157,8 @@ eight takes 0.11 ms and 0.02 ms more. With no layer, both times are the same. On
 first frame takes 0.97 ms more on the CPU and 2.3 ms more until the GPU is done. It makes the eight
 targets, each of 1024 × 1152 texels (4.7 MB). Together they are 38 MB, which is held while the windows
 fade. "One layer with all eight" needs one target of 3840 × 2176 (33 MB). The sizes are worked out from
-the rule for targets, not read from the GPU.
+the rule for targets, not read from the GPU. The process may take more than that: the smaller copies
+of ADR 0424 do.
 
 Each binary was also run once before the five, as a first run may be slower (it was in CL-01). There,
 the first frame took 969 µs (before) and 2616 µs (after) on the CPU, and 15790 µs and 19540 µs until

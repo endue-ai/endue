@@ -109,7 +109,7 @@ impl Compositor {
             encoder,
             timed,
             count,
-            draws: 0,
+            draws: count,
         };
         for layer in &self.list.layers {
             let nothing = wgpu::Color::TRANSPARENT;

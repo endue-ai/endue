@@ -97,8 +97,8 @@ pub(crate) enum Read {
 pub(crate) struct Textures<'a> {
     /// The size of a registered one.
     pub size: &'a dyn Fn(TextureId) -> Option<(u32, u32)>,
-    /// Have the smaller copy of one: whether there is one.
-    pub copy: &'a mut dyn FnMut(TextureId, Layout) -> bool,
+    /// Have the smaller copy of one, to read as many of its levels: whether there is one.
+    pub copy: &'a mut dyn FnMut(TextureId, Layout, usize) -> bool,
     /// Have a target at least this large for a layer, one no other layer of the frame has.
     pub target: &'a mut dyn FnMut((u32, u32)) -> Option<usize>,
 }

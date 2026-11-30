@@ -54,11 +54,13 @@ this is the root of the texels a pixel takes in, so the level follows their geom
 * **The read** is one `textureSampleLevel`. Which level is read is known when the draw list is built.
   A part cut from a texture is therefore kept clear of what is beside it at that level. If no texel of
   the level is wholly inside the part, the surface reads its texture.
-* **When it is drawn.** The first frame that shows the surface small makes the copy. A later repaint
-  draws again what changed, at every level, but only in a frame that shows the copy. For a frame the
+* **When it is drawn.** The first frame that shows the surface small makes the copy. A frame draws
+  the levels it reads and those before them, each from the one before, and no others. Each level
+  knows what changed in the texture since it was drawn, and only that is drawn again. For a frame the
   compositor copies (`after-copy`) into a texture it already has, that is the box around its damage.
   Otherwise it is the whole texture. The copy is drawn in passes before the frame's own, in the same
-  encoder, and the GPU time that is measured covers them all.
+  encoder, and the GPU time that is measured covers them all. At first, every level was drawn
+  ([below](#only-the-levels-that-are-read)).
 * **When it goes.** A copy is let go as soon as the last frame of no scene shows it. Keeping it for
   some frames more was left out: an idle desk draws no frames, so it would keep the memory.
 * If the GPU refuses a copy, the surface reads its texture. It is not asked for again until the
@@ -126,14 +128,39 @@ The rules do not set it, and no other choice was measured.
 
 #### The cost
 
-Eight opaque surfaces of 2560x1600 in a frame of 3840x2160, at 0.36 of their size. "Never small" draws
-them at 0.9, overlapping. Each case is 10 frames, and then 120 that are timed, one at a time. The
-first frame is that of a new compositor. A number is the median of five runs' medians, with the lowest
-and highest of the five, in µs. Before and after took turns. The number of runs was written down
-first. The cost was not part of the choice between the ways. The load average was recorded in set 1
-alone, and was 3.4 to 3.8.
+Eight opaque surfaces of 2560x1600 in a frame of 3840x2160, at 0.36 of their size, where two levels
+are read. "Never small" draws them at 0.9, overlapping. Each case is 10 frames, and then 120 that are
+timed, one at a time. The first frame is that of a new compositor. A number is the median of five
+runs' medians, with the lowest and highest of the five, in µs. Before and after took turns. The
+number of runs was written down first. The cost was not part of the choice between the ways. The load average was recorded in set 1
+(3.4 to 3.8) and set 4 (4.8 to 5.8).
 
-**Set 3, the code as committed, is the cost:**
+**Set 4 is the cost.** "Main" is f38b9142a, without copies. "Every level" is faa23abe2, and "now" draws
+only the levels that are read. Both have #907 to #910 too. Their own costs are in ADR 0425 to 0428,
+as far as they were measured:
+
+| Case | Main | Every level | Now |
+| --- | --- | --- | --- |
+| First frame, CPU | 613 (577 to 648) | 4872 (4725 to 5131) | 3070 (3009 to 3135) |
+| First frame, until the GPU is done | 14557 (13998 to 15496) | 24258 (23841 to 25975) | 20741 (20472 to 20973) |
+| All eight changed, GPU | 259 (258 to 260) | 724 (610 to 937) | 423 (421 to 470) |
+| All eight changed, CPU | 54 (53 to 56) | 498 (476 to 562) | 265 (262 to 274) |
+| One changed, GPU | 257 (256 to 257) | 162 (161 to 211) | 149 (148 to 151) |
+| One changed, CPU | 51 (49 to 55) | 106 (104 to 121) | 79 (76 to 85) |
+| None changed, GPU | 257 (256 to 258) | 101 (100 to 103) | 101 (100 to 102) |
+| None changed, CPU | 53 (50 to 55) | 52 (50 to 71) | 53 (51 to 57) |
+| Never small, GPU | 364 (364 to 364) | 365 (365 to 365) | 365 (365 to 365) |
+| Never small, CPU | 52 (52 to 61) | 52 (50 to 60) | 53 (51 to 56) |
+
+* A surface that is never drawn small takes as long as on main.
+* Small surfaces that did not change take about 61 % less of the GPU's time a frame than on main, and
+  with one of the eight changed about 42 % less. With one changed, the CPU takes about 0.03 ms more.
+* **Where all eight change, a frame takes about 0.16 ms more on the GPU and 0.21 ms more on the CPU.**
+* **The first frame with small surfaces takes about 2.5 ms more on the CPU, and about 6.2 ms longer
+  until the GPU is done.** Each binary ran once on its own before the set. That run of the code now
+  took 4.4 ms on the CPU and 25.6 ms until the GPU was done.
+
+**Set 3 is the code of #906's first commit,** in which every level was drawn:
 
 | Case | Before | As committed |
 | --- | --- | --- |
@@ -148,20 +175,16 @@ alone, and was 3.4 to 3.8.
 | Never small, GPU | 364 (364 to 364) | 365 (364 to 365) |
 | Never small, CPU | 51 (50 to 54) | 50 (48 to 61) |
 
-* A surface that is never drawn small takes as long as before.
-* Small surfaces that did not change take about 61 % less of the GPU's time a frame, and with one of
-  the eight changed about 38 % less. With one changed, the CPU takes about 0.05 ms more.
-* **Where all eight change, a frame takes about 0.36 ms more on the GPU and 0.43 ms more on the CPU.**
-* **The first frame with small surfaces takes about 4.2 ms more on the CPU, and about 9.8 ms longer
-  until the GPU is done.** A run of the committed binary before set 3, its first, took 6.2 ms on the
-  CPU and 29.3 ms until the GPU was done.
+* There, a frame with all eight changed took about 0.36 ms more on the GPU and 0.43 ms more on the
+  CPU. The first frame took about 4.2 ms more on the CPU, and about 9.8 ms longer until the GPU was
+  done. A run of that binary before set 3, its first, took 6.2 ms on the CPU and 29.3 ms until the GPU
+  was done.
 * **Once, in the first run of set 1, the first frame took 44.4 ms on the CPU and 67.3 ms until the GPU
   was done.** It was the first run of that binary. Its other four took 4.9 to 5.4 ms. The cause is not
   known. Metal compiling the shader may be it, but that was not tested, and no other run was as slow.
-* **Memory:** a copy takes about a third of its texture's, for as long as it is shown.
 
-**Where the first frame's time goes.** After set 1, the first frame was taken apart, in five runs of
-one process each (in ms, CPU):
+**Where the first frame's time goes,** when every level was drawn. After set 1, the first frame was
+taken apart, in five runs of one process each (in ms, CPU):
 
 | First frame's CPU time | Median (lowest to highest) | Runs 1 to 5 |
 | --- | --- | --- |
@@ -200,8 +223,43 @@ copy. The first runs of the new binaries were kept apart. In the comparison of 2
 2.724 ms (`Compositor::new`) and 6.476 ms (the first frame), but its log was not kept. Set 2's took
 6.05 ms on the CPU and 28.5 ms until the GPU was done.
 
+#### Only the levels that are read
+
+In the runs of `just perf-compositor` on faa23abe2, the memory per live surface was 134.3 to 136.9 MB,
+against 119.9 to 122.7 MB on main. That is inside the gate's band. The probe lays out views of 800x600
+in rectangles of 464x272. At one device pixel to one of theirs, only the first level is read there.
+The size of their textures was not checked. A trial, whose numbers were not kept, followed most of the
+rise to the number of passes the copies were drawn in. Then a rule was written, with the trial's
+numbers known but before this code and its runs. The change was to be kept if
+
+* no pixel differs, and no snapshot is rewritten.
+* with one level read, the median is at least 20 MB lower than before, and with one, two or four it
+  is at most the highest of the five runs before.
+* no median of the cost above is higher than the highest of the five runs before.
+
+It met all three. The memory is the process's footprint after frame 60, in MB. Ten textures of 800x600
+are shown in a frame of 1920x1080, all marked as changed in each frame, in a new scene. The three
+sides took turns, five runs each, one process a run, at load averages of 4.8 to 5.8:
+
+| Levels read | Main | Every level | Now |
+| --- | --- | --- | --- |
+| One | 436.6 (436.2 to 436.7) | 552.3 (552.2 to 555.4) | 473.6 (473.5 to 473.8) |
+| Two | 436.6 (436.5 to 436.8) | 552.4 (552.1 to 556.4) | 499.7 (499.4 to 501.3) |
+| Four | 436.4 (436.3 to 436.5) | 552.2 (552.1 to 555.9) | 555.7 (552.2 to 556.1) |
+
+* For ten copies that is 37 MB more than main with one level read, 63 MB with two and 119 MB with
+  four. When every level was drawn, it was 116 MB in all three.
+* **With four levels read the median is 3.5 MB higher than before, and met the rule by only 0.2 MB.**
+  The runs of both sides were at about 552 or about 556 MB. Why is not known.
+* **The copies' textures are only a small part of it:** their texels take about 0.6 MB each. The rest
+  rises with the passes they are drawn in, by 2.6 to 2.8 MB for each. Metal may keep some memory for
+  each pass, but that was not looked into. Splitting the passes among more command buffers was in the
+  trial only. There, it took more memory.
+
 ### What is not known
 
+* Why one pass takes 2.6 to 2.8 MB, whether it is given back once a copy goes, and how much the
+  copies take in the desk beyond what the gate's probe shows
 * Why one first frame took 44.4 ms, and why a process's first compositor takes about 3 ms more
 * How it does on a software adapter or another GPU, and in a release build
 * How it goes when the GPU refuses a copy. The code for it has no test
@@ -215,9 +273,10 @@ copy. The first runs of the new binaries were kept apart. In the comparison of 2
 * Good, because a small surface that does not change costs the GPU less than before
 * Good, because a surface that is never drawn small has no copy, and its frame costs the same
 * Bad, because when a surface is first shown small, that frame takes longer. With eight large ones it
-  was about 4.2 ms more on the CPU, and once far more
-* Bad, because each copy takes about a third of its texture's memory, and small surfaces that change
-  in each frame cost more than before
+  is about 2.5 ms more on the CPU. When every level was drawn, it was once far more
+* Bad, because a copy takes more memory than its texels. For a texture of 800x600 it is about 3.7 MB
+  with one level read and 11.9 MB with four. Small surfaces that change in each frame cost more than
+  before
 * Bad, because the last level is a sixteenth: at less than about a thirty-second of its size, one read
   of it skips texels again. That was not measured
 * Neutral, because a surface between half its size and its full size is read as before, as #906 says
@@ -236,6 +295,13 @@ copy. The first runs of the new binaries were kept apart. In the comparison of 2
   * a cut part shows nothing from beside it.
 
   On f38b9142a's code, with a `smaller_copies` that returns 0, all but the last fail.
+* `tests/shrunken_levels.rs` has two tests. One counts a frame's passes for the levels that it reads,
+  also with two scenes, and with two surfaces of one texture in a scene. In the other, levels are read
+  only after several changes, and each frame is to the byte one of a new copy. On faa23abe2 both stop
+  at `FrameStats::draw_calls`, which left out the copies' draws. With those counted, the first fails
+  (4 passes, not 1). The second passes: it keeps this change from changing the picture. All 24 faults
+  tried in the code that draws only the levels that are read are caught by these and
+  `tests/shrunken.rs`.
 * `src/smaller.rs` has unit tests of how a copy is laid out, and `src/attach/copy.rs` one of the box
   around a frame's damage.
 * The tests were checked by breaking the code on purpose. Some faults got past their first version,
@@ -319,6 +385,31 @@ The second side is the code of set 1. The third makes the pipeline at the start 
 | None changed, CPU | 51.0 50.5 49.5 49.4 53.8 | 50.4 49.4 50.2 49.6 56.4 |
 | Never small, GPU | 364.4 364.3 364.5 364.5 364.5 | 364.5 364.7 364.5 364.7 364.7 |
 | Never small, CPU | 50.9 50.6 54.4 50.4 49.8 | 50.9 49.2 48.5 49.9 61.0 |
+
+#### Set 4: main, every level drawn, and only the levels that are read
+
+| Case | Main | Every level | Now |
+| --- | --- | --- | --- |
+| First frame, CPU | 648.1 596.8 577.1 612.9 624.5 | 4817.0 4725.3 5130.9 4872.0 4905.9 | 3069.7 3134.9 3070.5 3102.3 3008.7 |
+| First frame, until the GPU is done | 14554.6 14682.5 14557.0 13998.3 15496.2 | 23841.0 23898.4 25974.9 24257.9 25772.1 | 20741.2 20973.1 20472.3 20508.5 20830.7 |
+| All eight changed, GPU | 258.8 259.6 258.2 259.3 258.5 | 640.3 937.0 610.3 723.6 837.2 | 422.7 422.8 423.0 421.1 470.0 |
+| All eight changed, CPU | 55.2 53.7 56.0 52.9 54.3 | 498.5 476.0 498.7 490.5 562.3 | 262.5 262.9 265.2 265.0 273.5 |
+| One changed, GPU | 256.3 256.9 256.6 257.2 257.3 | 161.4 210.2 210.6 161.0 162.2 | 149.0 150.0 148.0 151.4 149.0 |
+| One changed, CPU | 54.7 54.6 50.5 49.4 51.4 | 106.3 104.2 121.4 104.7 108.3 | 83.6 84.9 79.2 78.5 76.0 |
+| None changed, GPU | 256.4 256.9 257.5 257.5 257.4 | 100.5 100.0 102.9 100.8 100.6 | 101.4 101.0 100.4 101.8 101.8 |
+| None changed, CPU | 50.1 50.9 54.6 52.8 53.2 | 51.5 51.9 70.9 50.0 51.6 | 56.8 55.7 52.8 51.3 52.3 |
+| Never small, GPU | 364.5 364.5 364.5 364.4 364.5 | 364.8 364.7 364.7 364.8 364.9 | 364.7 364.6 364.7 364.7 364.9 |
+| Never small, CPU | 52.0 51.6 51.6 61.0 53.4 | 50.1 52.1 60.1 52.5 54.7 | 55.9 51.2 53.8 51.7 53.0 |
+
+### The memory, in MB
+
+After frame 60, with one, two and four levels read. Runs 1 to 5 of each side, which took turns.
+
+| Levels read | Main | Every level | Now |
+| --- | --- | --- | --- |
+| One | 436.6 436.7 436.4 436.2 436.6 | 552.7 552.3 555.4 552.3 552.2 | 473.6 473.6 473.6 473.5 473.8 |
+| Two | 436.8 436.6 436.5 436.6 436.6 | 556.4 552.4 552.1 555.3 552.3 | 499.4 499.6 499.7 501.3 499.9 |
+| Four | 436.4 436.5 436.5 436.4 436.3 | 552.2 555.9 552.1 552.7 552.1 | 555.8 555.7 556.1 552.2 555.5 |
 
 ### The start, in ms
 

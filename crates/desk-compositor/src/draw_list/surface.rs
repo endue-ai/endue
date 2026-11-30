@@ -63,7 +63,9 @@ impl Walk<'_, '_> {
         let layout = Layout::of(size)?;
         let level = layout.level(texels);
         let inside = layout.inside(node.uv, level)?;
-        let there = (self.textures.copy)(node.texture, layout);
+        // Between two levels, both are read.
+        let levels = level.ceil() as usize + 1;
+        let there = (self.textures.copy)(node.texture, layout, levels);
         there.then(|| (level, layout.uv(node.uv), inside))
     }
 }

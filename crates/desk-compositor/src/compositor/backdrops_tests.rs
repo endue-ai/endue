@@ -17,7 +17,7 @@ fn planned(scene: &Scene, count: usize) -> (DrawList, Backdrops) {
     let mut list = DrawList::default();
     let mut textures = Textures {
         size: &|_| None,
-        copy: &mut |_, _| false,
+        copy: &mut |_, _, _| false,
         target: &mut |_| Some(100),
     };
     draw_list::build(scene, &mut textures, &mut TextSystem::default(), &mut list);

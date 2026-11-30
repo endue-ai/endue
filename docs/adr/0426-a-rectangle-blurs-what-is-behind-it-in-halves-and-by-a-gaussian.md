@@ -232,7 +232,7 @@ After, it has Glass's blur, 20 points:
 * **Memory**, worked out and not measured: a scrim of the whole frame with Glass's blur holds 4
   targets, 23.9 MB, at 2560×1440, and 5 targets, 49.5 MB, at 3840×2160. A blur of 4 pixels holds 3,
   106.6 MB, at 3840×2160. The numbers of targets are those the runs held. They go with the last
-  frame that has a backdrop.
+  frame that has a backdrop. The process may take more than that: the smaller copies of ADR 0424 do.
 
 All of these runs began at a 1-minute load average of 4.80 to 5.39. Another checkout's test run was
 going on at the same time, all the way through. Not measured: the release profile, a backdrop in a

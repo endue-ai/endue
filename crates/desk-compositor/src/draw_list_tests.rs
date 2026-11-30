@@ -55,7 +55,7 @@ fn items_follow_paint_order_and_skip_what_cannot_show() {
     let mut list = DrawList::default();
     let mut textures = Textures {
         size: &known,
-        copy: &mut |_, _| false,
+        copy: &mut |_, _, _| false,
         target: &mut |_| None,
     };
     let counts = build(&scene, &mut textures, &mut TextSystem::default(), &mut list);
@@ -85,7 +85,7 @@ fn a_clip_sets_a_scissor_and_reaches_nested_children() {
     let mut list = DrawList::default();
     let mut textures = Textures {
         size: &|_| None,
-        copy: &mut |_, _| false,
+        copy: &mut |_, _, _| false,
         target: &mut |_| None,
     };
     build(&scene, &mut textures, &mut TextSystem::default(), &mut list);
@@ -118,7 +118,7 @@ fn a_fading_group_is_a_layer_or_fades_each_of_its_items() {
         let mut asked = Vec::new();
         let mut textures = Textures {
             size: &|_| None,
-            copy: &mut |_, _| false,
+            copy: &mut |_, _, _| false,
             target: &mut |size| {
                 asked.push(size);
                 (asked.len() <= targets).then(|| asked.len() - 1)
@@ -186,7 +186,7 @@ fn a_layer_is_where_its_items_are_drawn_and_one_item_is_none() {
         let (mut list, mut sizes) = (DrawList::default(), Vec::new());
         let mut textures = Textures {
             size: &|_| None,
-            copy: &mut |_, _| false,
+            copy: &mut |_, _, _| false,
             target: &mut |size| {
                 sizes.push(size);
                 None
@@ -227,7 +227,7 @@ fn a_backdrop_is_worked_out_for_what_its_clips_leave_of_it() {
         let mut list = DrawList::default();
         let mut textures = Textures {
             size: &|_| None,
-            copy: &mut |_, _| false,
+            copy: &mut |_, _, _| false,
             target: &mut |_| None,
         };
         build(&scene, &mut textures, &mut TextSystem::default(), &mut list);

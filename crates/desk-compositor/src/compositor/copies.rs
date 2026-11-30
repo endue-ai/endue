@@ -1,10 +1,10 @@
 //! The smaller copies of textures ([`crate::smaller`], ADR 0424), in textures of the compositor's
 //! own: nothing is written to one that may be another process's. A copy is made by the first frame
-//! that shows its surface small, and drawn again where its texture changed, only by a frame that
-//! shows it. It is let go once the last frame of no scene shows it: an idle desk draws no more
-//! frames, so nothing is kept for a later one.
+//! that shows its surface small. Where its texture changed, a frame draws again the levels that it
+//! reads, and no others. It is let go once the last frame of no scene shows it: an idle desk draws
+//! no more frames, so nothing is kept for a later one.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 
 use super::Registered;
 use crate::faults::{self, Fault};
@@ -19,6 +19,8 @@ type Area = [u32; 4];
 struct Level {
     view: wgpu::TextureView,
     group: wgpu::BindGroup,
+    /// What changed in the texture since this was drawn.
+    stale: Option<Area>,
 }
 
 struct Copy {
@@ -26,10 +28,21 @@ struct Copy {
     levels: Vec<Level>,
     /// What reads all of them.
     group: wgpu::BindGroup,
-    /// What changed in the texture since the copy was drawn.
-    stale: Option<Area>,
-    /// The scenes whose last frame shows it.
-    scenes: BTreeSet<u64>,
+    /// The scenes whose last frame shows it, and how many of its levels that reads.
+    scenes: BTreeMap<u64, usize>,
+}
+
+/// Where `area` of a texture that lies in its copy as `layout` says is in the copy's `level`.
+fn within([x0, y0, mut x1, mut y1]: Area, layout: &Layout, level: usize) -> Area {
+    // Past the texture's edge its last texels are repeated.
+    if x1 >= layout.texture.0 {
+        x1 = layout.size.0 * 2;
+    }
+    if y1 >= layout.texture.1 {
+        y1 = layout.size.1 * 2;
+    }
+    let step = 2 << level;
+    [x0 / step, y0 / step, x1.div_ceil(step), y1.div_ceil(step)]
 }
 
 /// The copies a compositor holds, by what they are copies of.
@@ -59,13 +72,14 @@ impl Copies {
         self.held.retain(|_, copy| !copy.scenes.is_empty());
     }
 
-    /// Have the copy of `id`, as `layout` says, for the frame of `scene`: whether there is one.
+    /// Have the copy of `id`, as `layout` says, for the frame of `scene`, which reads its first
+    /// `levels` there: whether there is one.
     pub fn show(
         &mut self,
         (device, pipelines): (&wgpu::Device, &Pipelines),
         scene: u64,
         id: TextureId,
-        layout: Layout,
+        (layout, levels): (Layout, usize),
     ) -> bool {
         if (self.held.get(&id)).is_none_or(|copy| copy.layout != layout) {
             self.held.remove(&id);
@@ -79,8 +93,12 @@ impl Copies {
             };
             self.held.insert(id, copy);
         }
-        let copy = self.held.get_mut(&id);
-        copy.map(|copy| copy.scenes.insert(scene)).is_some()
+        let Some(copy) = self.held.get_mut(&id) else {
+            return false;
+        };
+        let read = copy.scenes.entry(scene).or_default();
+        *read = levels.max(*read);
+        true
     }
 
     fn make(
@@ -124,15 +142,15 @@ impl Copies {
                     ..Default::default()
                 });
                 let group = pipelines.texture_group(device, &view, &pipelines.sampler);
-                Level { view, group }
+                let stale = Some([0, 0, layout.texture.0, layout.texture.1]);
+                Level { view, group, stale }
             });
             let whole = texture.create_view(&wgpu::TextureViewDescriptor::default());
             Copy {
                 layout,
                 levels: levels.collect(),
                 group: pipelines.texture_group(device, &whole, blend),
-                stale: Some([0, 0, layout.texture.0, layout.texture.1]),
-                scenes: BTreeSet::new(),
+                scenes: BTreeMap::new(),
             }
         })
     }
@@ -147,15 +165,17 @@ impl Copies {
             let (min, max) = (part.min(), part.max());
             [min.x as u32, min.y as u32, max.x as u32, max.y as u32]
         });
-        copy.stale = Some(copy.stale.map_or(part, |old| {
-            let [x0, y0, x1, y1] = part;
-            [
-                old[0].min(x0),
-                old[1].min(y0),
-                old[2].max(x1),
-                old[3].max(y1),
-            ]
-        }));
+        let [x0, y0, x1, y1] = part;
+        for Level { stale, .. } in &mut copy.levels {
+            *stale = Some(stale.map_or(part, |old| {
+                [
+                    old[0].min(x0),
+                    old[1].min(y0),
+                    old[2].max(x1),
+                    old[3].max(y1),
+                ]
+            }));
+        }
     }
 
     /// There is no texture `id` any more.
@@ -169,8 +189,8 @@ impl Copies {
         Some(&self.held.get(&id)?.group)
     }
 
-    /// Draw the copies `scene` shows again where they are stale, with the pipeline `halve`. `timed`
-    /// is what the first pass writes when it begins. How many passes there were.
+    /// Draw the levels `scene` reads again where they are stale, with the pipeline `halve`. `timed`
+    /// is what the first pass writes when it begins. How many passes there were, each of one draw.
     pub fn draw(
         &mut self,
         scene: u64,
@@ -181,24 +201,17 @@ impl Copies {
     ) -> usize {
         let mut passes = 0;
         for (id, copy) in &mut self.held {
-            if !copy.scenes.contains(&scene) {
-                continue;
-            }
-            let (Some(source), Some(mut area)) = (textures.get(id), copy.stale.take()) else {
+            let (Some(&read), Some(source)) = (copy.scenes.get(&scene), textures.get(id)) else {
                 continue;
             };
-            let Layout { texture, size, .. } = copy.layout;
-            // Past the texture's edge its last texels are repeated.
-            if area[2] >= texture.0 {
-                area[2] = size.0 * 2;
-            }
-            if area[3] >= texture.1 {
-                area[3] = size.1 * 2;
-            }
             let mut from = &source.group;
-            for level in &copy.levels {
-                let [x0, y0, x1, y1] = area;
-                area = [x0 / 2, y0 / 2, x1.div_ceil(2), y1.div_ceil(2)];
+            // Each is drawn from the one before, which has every change by then.
+            for (n, level) in copy.levels.iter_mut().enumerate().take(read) {
+                let Some(area) = level.stale.take() else {
+                    from = &level.group;
+                    continue;
+                };
+                let area = within(area, &copy.layout, n);
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("desk-compositor smaller copy"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
