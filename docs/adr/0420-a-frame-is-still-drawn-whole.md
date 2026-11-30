@@ -79,10 +79,10 @@ What the failures come from, as far as it was looked into:
   further than `Scene::screen_bounds` says, so a change could be missed. In a check of 120 placements
   (shapes and surfaces at five scales, three turns, two tilts and two places), `main` at `46665dd85`
   painted pixels outside those bounds in 50, up to 3.5 pixels beyond. With the prototype's fix, none
-  of the 120 did. The shell calls `invalidate()` before each render, so each frame it draws is drawn
-  whole. But it takes the places of the spread's field, its options and the cards' buttons from
-  `screen_bounds`, so the fix would change those too. Without drawing in part, #903 does not need the
-  fix, so it is left out.
+  of the 120 did. Today a frame that is drawn is drawn whole, wherever the change was, so bounds that
+  are too small leave nothing stale in it. But the shell takes the places of the spread's field, its
+  options and the cards' buttons from `screen_bounds`, so the fix would change those too. Without
+  drawing in part, #903 does not need the fix, so it is left out.
 * **Whole frames differ from each other too.** In seed 101's scene, a pixel on the antialiased edge of
   a tilted surface is one step different when a rectangle drawn before it, which does not touch that
   pixel, is somewhere else. Each of the two frames came out the same in all 200 repeats, and the
@@ -141,7 +141,8 @@ and its tests are not in the tree.
 
 ### Flat scenes alone, seen without perspective
 
-* Good, because the desk at rest is flat and without perspective, and so is most of what it draws
+* Good, because the shell draws the desk at rest without perspective, its root scaled alike both
+  ways. How much of what it draws lies flat was not measured
 * Bad, because two of the 40 seeds failed, and in one of them whole frames differ too
 
 ### Every frame drawn whole, as today
