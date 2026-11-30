@@ -81,7 +81,14 @@ pub fn epoch_ms() -> f64 {
 pub fn run(args: &cef::args::Args, scenario: &str) -> ExitCode {
     let pump = Pump::new(None);
     pump.wake_thread(std::thread::current());
-    let mut app = ShellApp::browser(pump.clone(), crate::paths::dist());
+    let dist = match crate::paths::dist() {
+        Ok(dist) => dist,
+        Err(why) => {
+            eprintln!("endue: {why}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let mut app = ShellApp::browser(pump.clone(), dist);
     let root = std::env::temp_dir().join(format!("desk-surface-probe-{}", std::process::id()));
     let settings = cef::Settings {
         windowless_rendering_enabled: 1,

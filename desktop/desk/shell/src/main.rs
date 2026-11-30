@@ -87,8 +87,12 @@ fn main() -> ExitCode {
         eprintln!("endue: cannot upgrade this desk: {why}");
         return ExitCode::FAILURE;
     }
+    let dist = match paths::dist() {
+        Ok(dist) => dist,
+        Err(why) => return cannot_start(&why),
+    };
     desk_shell::run_event::listen(&pump);
-    let mut app = ShellApp::browser(pump.clone(), paths::dist());
+    let mut app = ShellApp::browser(pump.clone(), dist);
     let _ = cef::execute_process(
         Some(args.as_main_args()),
         Some(&mut app),
@@ -154,6 +158,18 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// End a start that cannot go on: say `why`, and leave it as a crash report.
+fn cannot_start(why: &str) -> ExitCode {
+    eprintln!("endue: {why}");
+    let home = paths::home_dir();
+    let written =
+        desk_boot::crash::start_failed(release::version(), &paths::data_dir(), Some(&home), why);
+    if let Err(why) = written {
+        eprintln!("endue: the crash report was not written ({why})");
+    }
+    ExitCode::FAILURE
 }
 
 /// Be the desk for the data folder, or hand this start's arguments to the one that is (`None`).

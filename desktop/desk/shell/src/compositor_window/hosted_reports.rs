@@ -66,8 +66,8 @@ impl Hosted {
         self.held.picture = Some(size);
         let scale = self.scale;
         let fits = |r: &DeskReport| laid_for(r, size, scale);
-        if let Some(at) = self.held.reports.iter().rposition(fits) {
-            let report = self.held.reports.drain(..=at).next_back().expect("held");
+        let at = self.held.reports.iter().rposition(fits);
+        if let Some(report) = at.and_then(|at| self.held.reports.drain(..=at).next_back()) {
             return self.take(report, now);
         }
         if self.report.as_ref().is_none_or(fits) {

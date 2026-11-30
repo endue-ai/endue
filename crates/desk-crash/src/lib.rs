@@ -2,9 +2,9 @@
 //! (`Report::webview`) write `<data>/crashes/<timestamp>.json`: the version, the OS, the message, a
 //! backtrace and the apps that were on, with every path under the person's home as `~` and long
 //! text cut. A run that ended without quitting leaves nothing to write with, so the next start
-//! writes its `exit` report (`Report::exit`, ADR 0187). `desk doctor --last-crash` prints the
-//! newest; the next start takes it once (`take_unseen`) to show a notice. Nothing is uploaded (ADR
-//! 0007).
+//! writes its `exit` report (`Report::exit`, ADR 0187). A start that cannot go on leaves a `start`
+//! report (`Report::start`). `desk doctor --last-crash` prints the newest; the next start takes it
+//! once (`take_unseen`) to show a notice. Nothing is uploaded (ADR 0007).
 
 mod redact;
 #[cfg(test)]
@@ -34,8 +34,9 @@ const SEEN: &str = ".seen";
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Report {
     pub schema: u32,
-    /// `panic` (the Rust side), `webview` (an uncaught error in the shell's window) or `exit` (a run
-    /// that ended without quitting, written by the next start).
+    /// `panic` (the Rust side), `webview` (an uncaught error in the shell's window), `exit` (a run
+    /// that ended without quitting, written by the next start) or `start` (a start that could not
+    /// go on).
     pub kind: String,
     pub at: String,
     pub version: String,
@@ -128,6 +129,11 @@ impl Report {
     pub fn webview(message: &str, stack: &str, context: &Context) -> Self {
         let lines = stack.lines().map(str::to_owned).collect();
         Self::new("webview", message, lines, context)
+    }
+
+    /// This start could not go on: what is missing, and what the person can do.
+    pub fn start(message: &str, context: &Context) -> Self {
+        Self::new("start", message, Vec::new(), context)
     }
 
     /// The run that started at `started` as process `pid` ended without quitting, after its ready

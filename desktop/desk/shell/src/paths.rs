@@ -11,10 +11,11 @@ pub const START_URL: &str = "desk-app://app/index.html";
 
 /// The built web runtime the `desk-app` scheme serves: `DESK_SHELL_DIST`, else the bundle's copy
 /// (`Contents/Resources/shell` on macOS, `shell/` beside the binary elsewhere), else the repository's
-/// `desktop/desk/dist` for development builds. The built-in apps sit beside it (`app_dirs`).
-pub fn dist() -> PathBuf {
+/// `desktop/desk/dist` for development builds. The built-in apps sit beside it (`app_dirs`). An
+/// error says what is missing and what the person can do: without these files there is no desk.
+pub fn dist() -> Result<PathBuf, String> {
     if let Some(dir) = std::env::var_os("DESK_SHELL_DIST") {
-        return PathBuf::from(dir);
+        return Ok(PathBuf::from(dir));
     }
     let exe = std::env::current_exe().unwrap_or_default();
     let development = option_env!("DESK_PACKAGED_SHELL")
@@ -25,11 +26,17 @@ pub fn dist() -> PathBuf {
 
 /// Packaged programs resolve the installed shell even when an installation is incomplete.
 /// Only an unpackaged development binary can fall back to the build checkout.
-fn dist_from(exe: &Path, development: Option<&Path>) -> PathBuf {
+fn dist_from(exe: &Path, development: Option<&Path>) -> Result<PathBuf, String> {
     if let Some(root) = development {
-        return bundled(exe).unwrap_or_else(|| root.join("../dist"));
+        return Ok(bundled(exe).unwrap_or_else(|| root.join("../dist")));
     }
-    resource(exe, "shell").expect("cannot locate the packaged shell relative to its executable")
+    resource(exe, "shell").ok_or_else(|| {
+        format!(
+            "endue cannot find its own files: the system did not say which folder its program is \
+             in (\"{}\"). Install endue again.",
+            exe.display()
+        )
+    })
 }
 
 /// The shell's files inside a bundle around `exe`, when they are there.

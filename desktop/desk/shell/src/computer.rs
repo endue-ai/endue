@@ -54,10 +54,10 @@ pub fn asked(url: &str) -> Option<Ask> {
 
 /// The banner's page, with the first activity in its fragment.
 pub fn banner_url(first: &Value) -> String {
-    let mut url = url::Url::parse(&format!(
-        "desk-app-surface://localhost/{APP}/ui/banner.html"
-    ))
-    .unwrap_or_else(|_| unreachable!("a constant URL parses"));
+    let page = format!("desk-app-surface://localhost/{APP}/ui/banner.html");
+    let Ok(mut url) = url::Url::parse(&page) else {
+        return page;
+    };
     url.set_fragment(Some(&first.to_string()));
     url.into()
 }

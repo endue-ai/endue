@@ -116,7 +116,9 @@ pub fn app_menu(language: Language) -> Option<MenuBar> {
         bar._menu.init_for_nsapp();
         // AppKit lists the desk's window and its windows out of the canvas under Window (#235);
         // the floating ones keep out of it (`float.rs`).
-        window.set_as_windows_menu_for_nsapp();
+        if let Some(window) = window {
+            window.set_as_windows_menu_for_nsapp();
+        }
         eprintln!("endue: the menu bar is set (Edit: Undo, Redo, Cut, Copy, Paste, Select All)");
         Some(bar)
     }
@@ -172,9 +174,11 @@ fn mac_listed_windows() -> Vec<String> {
     }
 }
 
-/// The menu bar `bar` describes in `language`, and its Window menu.
+/// The menu bar `bar` describes in `language`, and its last menu, Window.
 #[cfg(target_os = "macos")]
-fn mac_menu(language: Language) -> tray_icon::menu::Result<(MenuBar, tray_icon::menu::Submenu)> {
+fn mac_menu(
+    language: Language,
+) -> tray_icon::menu::Result<(MenuBar, Option<tray_icon::menu::Submenu>)> {
     use tray_icon::menu::{IsMenuItem, Submenu, accelerator::Accelerator};
     let mut worded = Vec::new();
     let mut menus = Vec::new();
@@ -200,7 +204,7 @@ fn mac_menu(language: Language) -> tray_icon::menu::Result<(MenuBar, tray_icon::
         }
         menus.push(menu);
     }
-    let window = menus.last().cloned().expect("the bar ends with Window");
+    let window = menus.last().cloned();
     let refs: Vec<&dyn IsMenuItem> = menus.iter().map(|m| m as &dyn IsMenuItem).collect();
     let menu = Menu::with_items(&refs)?;
     Ok((
