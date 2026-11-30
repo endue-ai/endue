@@ -103,8 +103,7 @@ pub(crate) fn lay_out(fonts: &mut Fonts, node: &TextNode) -> Layout {
     let style = &node.style;
     let size = style.size.max(1.0);
     let line_height = size * style.line_height.max(0.5);
-    let family = fonts.resolve(&style.font);
-    let weight = fonts.weight(&family, style.weight.clamp(1, 1000));
+    let (family, weight) = fonts.face(&style.font, style.weight.clamp(1, 1000));
     let attrs = Attrs::new()
         .family(Family::Name(&family))
         .weight(Weight(weight))

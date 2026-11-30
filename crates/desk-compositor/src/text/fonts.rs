@@ -1,6 +1,10 @@
 //! The fonts the compositor sets chrome text in: the machine's (system font discovery) or a given
-//! set (tests, a bundle), with cosmic-text's fallback across scripts behind them. A CSS font stack
-//! resolves to the first family present here.
+//! set (tests, a bundle), and a theme's ahead of them (`fonts/theme.rs`), with cosmic-text's fallback
+//! across scripts behind them. A CSS font stack resolves to the first family present here.
+
+mod theme;
+
+pub use theme::ThemeFont;
 
 use crate::text::style::{FontStack, TextNode};
 use cosmic_text::skrifa::{self, MetadataProvider as _};
@@ -49,8 +53,10 @@ const SERIF: &[&str] = &[
 pub struct Fonts {
     pub(crate) system: FontSystem,
     pub(crate) swash: SwashCache,
-    resolved: HashMap<Arc<str>, Arc<str>>,
+    resolved: HashMap<Arc<str>, (Arc<str>, bool)>,
     weights: HashMap<(Arc<str>, u16), u16>,
+    /// The theme's.
+    theme: Vec<theme::Face>,
 }
 
 impl std::fmt::Debug for Fonts {
@@ -119,6 +125,22 @@ impl Fonts {
             swash: SwashCache::new(),
             resolved: HashMap::new(),
             weights: HashMap::new(),
+            theme: Vec::new(),
+        }
+    }
+
+    /// These fonts with those of a theme, in place of those of the one before. Where the theme and
+    /// these have the same family, text in it is set in the theme's.
+    pub fn themed(&self, fonts: &[ThemeFont]) -> Fonts {
+        let mut db = self.system.db().clone();
+        for face in &self.theme {
+            db.remove_face(face.id);
+        }
+        let theme = theme::add(&mut db, fonts);
+        let locale = self.system.locale().to_owned();
+        Fonts {
+            theme,
+            ..Fonts::with_system(FontSystem::new_with_locale_and_db(locale, db))
         }
     }
 
@@ -146,7 +168,7 @@ impl Fonts {
 
     /// The family `stack` sets text in here.
     pub fn family_of(&mut self, stack: &FontStack) -> String {
-        self.resolve(stack).to_string()
+        self.resolve(stack).0.to_string()
     }
 
     /// What `node`'s text takes when it is set: its widest line and how many lines (a wrapped
@@ -157,33 +179,46 @@ impl Fonts {
         (layout.width, layout.lines)
     }
 
-    /// The family a stack sets text in here: its first family present, a generic one as the
-    /// family it stands for here, the sans family when none is. Always a family's name: shaped as
-    /// cosmic-text's generic monospace, glyphs from a fallback font get no width.
-    pub(crate) fn resolve(&mut self, stack: &FontStack) -> Arc<str> {
+    /// What cosmic-text sets text of `stack` in here, where its weight is `want`: a family and a
+    /// weight it has.
+    pub(crate) fn face(&mut self, stack: &FontStack, want: u16) -> (Arc<str>, u16) {
+        let (family, theme) = self.resolve(stack);
+        let picked = theme.then(|| theme::pick(&self.theme, &family, want));
+        picked.flatten().unwrap_or_else(|| {
+            let weight = self.weight(&family, want);
+            (family, weight)
+        })
+    }
+
+    /// The family a stack sets text in here, and whether it is the theme's: its first family
+    /// present, a generic one as the family it stands for here, the sans family when none is.
+    /// Always a family's name: shaped as cosmic-text's generic monospace, glyphs from a fallback
+    /// font get no width.
+    fn resolve(&mut self, stack: &FontStack) -> (Arc<str>, bool) {
         if let Some(known) = self.resolved.get(&stack.0) {
-            return Arc::clone(known);
+            return known.clone();
         }
         let db = self.system.db();
-        let generic = |family: Family<'_>| Some(db.family_name(&family).to_owned());
-        let name = stack
+        let generic = |family: Family<'_>| Some((db.family_name(&family).to_owned(), false));
+        let (name, theme) = stack
             .families()
             .find_map(|family| match family.to_ascii_lowercase().as_str() {
                 "sans-serif" | "system-ui" | "-apple-system" | "blinkmacsystemfont"
                 | "ui-sans-serif" => generic(Family::SansSerif),
                 "serif" | "ui-serif" => generic(Family::Serif),
                 "monospace" | "ui-monospace" => generic(Family::Monospace),
-                _ => db
-                    .faces()
-                    .flat_map(|f| f.families.iter())
-                    .find(|(name, _)| name.eq_ignore_ascii_case(family))
-                    .map(|(name, _)| name.clone()),
+                _ => theme::family(&self.theme, family)
+                    .map(|name| (name.to_owned(), true))
+                    .or_else(|| {
+                        let mut all = db.faces().flat_map(|f| f.families.iter());
+                        let own = all.find(|(name, _)| name.eq_ignore_ascii_case(family));
+                        own.map(|(name, _)| (name.clone(), false))
+                    }),
             })
-            .unwrap_or_else(|| db.family_name(&Family::SansSerif).to_owned());
-        let name: Arc<str> = Arc::from(name);
-        self.resolved
-            .insert(Arc::clone(&stack.0), Arc::clone(&name));
-        name
+            .unwrap_or_else(|| (db.family_name(&Family::SansSerif).to_owned(), false));
+        let found = (Arc::from(name), theme);
+        self.resolved.insert(Arc::clone(&stack.0), found.clone());
+        found
     }
 
     /// The weight `family` sets `want` in: `want` itself when a face has it or a variable face

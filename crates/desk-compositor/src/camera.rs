@@ -106,7 +106,12 @@ impl Camera {
 
     /// Screen pixel of a point given in a space `model` maps to world; `None` behind the eye.
     pub fn project(&self, model: &Mat4, point: Vec2) -> Option<Vec2> {
-        let clip = self.view_projection * *model * Vec4::new(point.x, point.y, 0.0, 1.0);
+        self.pixel(&(self.view_projection * *model), point)
+    }
+
+    /// [`project`](Self::project) for a space `mvp` maps to clip space.
+    fn pixel(&self, mvp: &Mat4, point: Vec2) -> Option<Vec2> {
+        let clip = *mvp * Vec4::new(point.x, point.y, 0.0, 1.0);
         if clip.w <= 1e-6 {
             return None;
         }
@@ -120,13 +125,18 @@ impl Camera {
     /// The screen rectangle covering `rect` (in `model`'s space), clamped to the viewport; the whole
     /// viewport when a corner falls behind the eye.
     pub fn screen_bounds(&self, model: &Mat4, rect: &Rect) -> Option<Rect> {
+        self.drawn_bounds(&(self.view_projection * *model), rect)
+    }
+
+    /// [`screen_bounds`](Self::screen_bounds) for a space `mvp` maps to clip space.
+    pub fn drawn_bounds(&self, mvp: &Mat4, rect: &Rect) -> Option<Rect> {
         let corners = [
             rect.min(),
             Vec2::new(rect.x + rect.width, rect.y),
             rect.max(),
             Vec2::new(rect.x, rect.y + rect.height),
         ];
-        let mut points = corners.iter().map(|c| self.project(model, *c));
+        let mut points = corners.iter().map(|c| self.pixel(mvp, *c));
         let full = self.full();
         let first = match points.next().flatten() {
             Some(p) => p,

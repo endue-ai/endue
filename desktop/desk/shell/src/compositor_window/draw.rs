@@ -24,7 +24,7 @@ use desk_compositor::input::Target;
 use desk_compositor::stage::stage_projection;
 use desk_compositor::{
     Chrome, ChromeTheme, GroupNode, Node, NodeId, Projection, Rect, RectNode, Scene, SceneError,
-    SurfaceNode, TextureId, Wallpaper,
+    SurfaceNode, TextureId,
 };
 use desk_wm::HostWindow;
 
@@ -208,7 +208,7 @@ pub fn draw(
     for child in scene.children(root).to_vec() {
         scene.remove(child)?;
     }
-    scene.set_wallpaper(Wallpaper::Solid(theme.wallpaper));
+    scene.set_wallpaper(theme.wallpaper);
     let mut drawn = Drawn::default();
     let Some(plan) = hosted.plan() else {
         return Ok(drawn);

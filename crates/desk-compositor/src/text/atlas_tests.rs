@@ -3,7 +3,7 @@ use cosmic_text::{CacheKey, CacheKeyFlags, SwashContent, SwashImage, fontdb};
 use super::{Atlas, Kind};
 use crate::faults::Health;
 
-/// The side of a test glyph: past it and a texel of space, 2048 texels hold four.
+/// The side of a test glyph: with a texel of space all around, 2048 texels hold four.
 const GLYPH: u32 = 1000;
 
 fn key(glyph: u16) -> CacheKey {

@@ -1,6 +1,6 @@
 // desk-compositor: a vertex stage for shapes and surfaces and one for glyphs; a fragment stage for
-// shapes (rectangles, shadows, the gradient wallpaper), two for textured surfaces (filtered, and
-// texel for texel) and one for glyphs. Output is premultiplied alpha.
+// shapes (rectangles and shadows), two for textured surfaces (filtered, and texel for texel), one
+// for what is blurred behind a rectangle and one for glyphs. Output is premultiplied alpha.
 
 struct Item {
   mvp: mat4x4f,
@@ -18,7 +18,6 @@ struct Item {
 
 const MODE_SHAPE: u32 = 0u;
 const MODE_SHADOW: u32 = 1u;
-const MODE_GRADIENT: u32 = 2u;
 
 @group(0) @binding(0) var<uniform> item: Item;
 @group(1) @binding(0) var surface_texture: texture_2d<f32>;
@@ -77,31 +76,48 @@ fn premultiply(c: vec4f) -> vec4f {
   return vec4f(c.rgb * c.a, c.a);
 }
 
+// How far `p` is along the gradient of the box `shape`, 0 to 1. `mode.zw` is how far a unit to the
+// right and one down go: 0 and 0 for one colour.
+fn along_gradient(p: vec2f, shape: vec4f) -> f32 {
+  let center = (shape.xy + shape.zw) * 0.5;
+  return clamp(dot(p - center, bitcast<vec2f>(item.mode.zw)) + 0.5, 0.0, 1.0);
+}
+
+// How much of a pixel `d` from its rectangle's edge is stroke rather than fill.
+fn stroke_coverage(d: f32, px: f32) -> f32 {
+  let width = item.params.y;
+  return select(0.0, clamp(0.5 + (d + width) / px, 0.0, 1.0), width > 0.0);
+}
+
+// How much of a shadow is left at `p` once its rectangle is cut out of it (ADR 0427): none inside.
+// The rectangle is drawn over the pixels at its edge too, and takes away as much as it covers them
+// by its alpha, so there is more of the shadow there.
+fn outside_rectangle(p: vec2f, px: f32) -> f32 {
+  let d = rounded_box(p, item.uv, item.stroke.x, item.mode.y);
+  let coverage = clamp(0.5 - d / px, 0.0, 1.0);
+  let fill = mix(item.stroke.y, item.stroke.z, along_gradient(p, item.uv));
+  let alpha = mix(fill, item.stroke.w, stroke_coverage(d, px));
+  return (1.0 - coverage) / max(1.0 - coverage * alpha, 1e-5);
+}
+
 @fragment fn fs_shape(v: Varyings) -> @location(0) vec4f {
   let px = pixel_size(v.local);
   let clip = clip_coverage(v.clip_space, pixel_size(v.clip_space));
   let opacity = item.params.z * clip;
-  let d = rounded_box(v.local, item.shape, item.params.x, 0u);
+  let d = rounded_box(v.local, item.shape, item.params.x, item.mode.y);
   if (item.mode.x == MODE_SHADOW) {
     let sigma = item.params.w;
     var alpha = clamp(0.5 - d / px, 0.0, 1.0);
     if (sigma > 0.0) {
       alpha = 0.5 - 0.5 * erf(d / (sigma * 1.41421356));
     }
-    return premultiply(item.fill) * alpha * opacity;
-  }
-  if (item.mode.x == MODE_GRADIENT) {
-    let t = clamp((v.local.y - item.shape.y) / max(item.shape.w - item.shape.y, 1e-5), 0.0, 1.0);
-    return mix(premultiply(item.fill), premultiply(item.stroke), t) * opacity;
+    return premultiply(item.fill) * alpha * outside_rectangle(v.local, px) * opacity;
   }
   let coverage = clamp(0.5 - d / px, 0.0, 1.0);
-  var colour = premultiply(item.fill);
-  let stroke_width = item.params.y;
-  if (stroke_width > 0.0) {
-    let band = clamp(0.5 + (d + stroke_width) / px, 0.0, 1.0);
-    colour = mix(colour, premultiply(item.stroke), band);
-  }
-  return colour * coverage * opacity;
+  // The same colour twice gives that colour, to the bit.
+  let first = premultiply(item.fill);
+  let fill = first + (premultiply(item.uv) - first) * along_gradient(v.local, item.shape);
+  return mix(fill, premultiply(item.stroke), stroke_coverage(d, px)) * coverage * opacity;
 }
 
 // Glyphs: instanced quads in the text node's units, sampled from the atlas's mask page (coverage,
@@ -143,13 +159,22 @@ struct GlyphVaryings {
   return out;
 }
 
+// Blended as encoded values, a glyph's soft edge is too thin in light text and too heavy in dark
+// text. This curve evens that out (ADR 0428, where its constant is measured).
+const TEXT_CURVE: f32 = 0.95;
+
+fn text_coverage(coverage: f32, colour: vec3f) -> f32 {
+  let luma = dot(colour, vec3f(0.2126, 0.7152, 0.0722));
+  return coverage + TEXT_CURVE * (2.0 * luma - 1.0) * coverage * (1.0 - coverage);
+}
+
 @fragment fn fs_glyph(v: GlyphVaryings) -> @location(0) vec4f {
   let clip = clip_coverage(v.clip_space, pixel_size(v.clip_space));
   let inside = all(v.local >= item.shape.xy) && all(v.local <= item.shape.zw);
   let opacity = item.params.z * clip * select(0.0, 1.0, inside);
   let coverage = textureSample(glyph_masks, glyph_sampler, v.uv).r;
   let colour = textureSample(glyph_colours, glyph_sampler, v.uv);
-  let mask = premultiply(v.colour) * coverage;
+  let mask = premultiply(v.colour) * text_coverage(coverage, v.colour.rgb);
   return select(mask, premultiply(colour), v.kind == 1u) * opacity;
 }
 
@@ -166,17 +191,13 @@ fn surface_colour(v: Varyings, sampled: vec4f) -> vec4f {
   return texel * coverage * item.params.z * clip;
 }
 
-// A surface filtered where it lands, never reading past the part `uv` cuts (half a texel in from
-// its edges).
+// A surface filtered where it lands, from its texture or a smaller copy (ADR 0424), never reading
+// past the part `uv` cuts: `fill` is where it may be read, `stroke.x` the copy's level.
 @fragment fn fs_surface(v: Varyings) -> @location(0) vec4f {
   let size = max(item.shape.zw - item.shape.xy, vec2f(1e-5));
   let along = (v.local - item.shape.xy) / size;
-  let middle = (item.uv.xy + item.uv.zw) * 0.5;
-  let inset = 0.5 / vec2f(textureDimensions(surface_texture));
-  let lo = min(item.uv.xy + inset, middle);
-  let hi = max(item.uv.zw - inset, middle);
-  let uv = clamp(mix(item.uv.xy, item.uv.zw, along), lo, hi);
-  return surface_colour(v, textureSample(surface_texture, surface_sampler, uv));
+  let uv = clamp(mix(item.uv.xy, item.uv.zw, along), item.fill.xy, item.fill.zw);
+  return surface_colour(v, textureSampleLevel(surface_texture, surface_sampler, uv, item.stroke.x));
 }
 
 // A surface laid one texel to a pixel on whole pixels (ADR 0209): each pixel's texel read as it is,
@@ -187,4 +208,12 @@ fn surface_colour(v: Varyings, sampled: vec4f) -> vec4f {
   let last = clamp(vec2i(ceil(item.uv.zw * dims - 1e-3)) - 1, first, vec2i(dims) - 1);
   let at = clamp(vec2i(floor(v.position.xy - item.stroke.xy)), first, last);
   return surface_colour(v, textureLoad(surface_texture, at, 0));
+}
+
+// What is behind a rectangle, blurred (ADR 0426), in its rounded box: `stroke.xy` is the target
+// pixel the blur's first texel lands on, and `stroke.z` how many of its texels a pixel is.
+@fragment fn fs_backdrop(v: Varyings) -> @location(0) vec4f {
+  let at = (v.position.xy - item.stroke.xy) * item.stroke.z;
+  let uv = at / vec2f(textureDimensions(surface_texture));
+  return surface_colour(v, textureSampleLevel(surface_texture, surface_sampler, uv, 0.0));
 }

@@ -72,9 +72,11 @@ shrinking:
 * The whole scene drawn twice, by a compositor each, was the same in all of them.
 
 So here the cause is the compositor's atlas, not the GPU. It can be avoided by never leaving text out.
-Text must not be left out by its bounds anyway. A line of text is not cut to its box, so it can paint
-outside its `screen_bounds`. This was read in the code before run 1, and the test of run 1 allowed for
-it: it left a text out only where its bounds, grown by 20 units, lay inside the cover.
+Run 1 was also stricter about text than it had to be: it left a text out only where its bounds, grown
+by 20 units, lay inside the cover. This ADR first gave the reason that a line of text is not cut to
+its box, so that it can paint outside its `screen_bounds`. That was wrong. It came from the layout
+alone, and `fs_glyph` in `shaders.wgsl` draws nothing outside the text node's rectangle. Nothing
+decided here depends on it. Run 1 failed because of the atlas, and run 2 never left a text out.
 
 **The rule written before run 1 said that any seed that failed would end the task, because then
 nothing that could be built would be exact on this GPU.** Its only exception was a fault of the test,
@@ -141,7 +143,6 @@ acceptance tests that #900 names for #904 are left out with the code they would 
 ### Leave out covered shapes, surfaces and text
 
 * Bad, because all 40 seeds failed. Leaving a text out moves other texts' glyphs in the atlas
-* Bad, because a text's bounds do not say where it paints
 
 ### Leave out covered shapes and surfaces, and never text
 

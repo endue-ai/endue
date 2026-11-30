@@ -8,7 +8,7 @@ mod fonts;
 mod layout;
 mod style;
 
-pub use fonts::Fonts;
+pub use fonts::{Fonts, ThemeFont};
 pub use style::{FontStack, TextAlign, TextNode, TextStyle};
 
 use crate::types::Color;
@@ -59,12 +59,13 @@ pub(crate) struct TextSystem {
 }
 
 impl TextSystem {
-    pub fn set_fonts(&mut self, fonts: Fonts) {
-        self.fonts = Some(fonts);
+    /// Set text in `fonts`: those it was set in, if any.
+    pub fn set_fonts(&mut self, fonts: Fonts) -> Option<Fonts> {
         self.layouts.clear();
         if let Some(atlas) = &mut self.atlas {
             atlas.clear();
         }
+        self.fonts.replace(fonts)
     }
 
     /// The fonts in use; the machine's, loaded now, when none were given.

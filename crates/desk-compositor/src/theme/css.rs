@@ -2,7 +2,7 @@
 //! `rgb()`, `rgba()`, `hsl()`, `oklch()`, `transparent`), lengths in px, box shadows and numbers.
 //! The same colour grammar as `@endue-ai/ui/theme`'s `parseColor`, so both read a theme alike.
 
-use crate::types::{Color, Shadow};
+use crate::types::{Color, Gradient, Shadow};
 use glam::Vec2;
 
 /// A CSS colour, `None` when it is not one this reads.
@@ -226,6 +226,21 @@ fn shadow_layer(layer: &str) -> Option<Shadow> {
     })
 }
 
+/// A `linear-gradient()` of two colours and nothing else but an angle in degrees, which is 180
+/// where there is none, as in CSS. `None` for any other image.
+pub fn gradient(input: &str) -> Option<Gradient> {
+    let s = input.trim().to_ascii_lowercase();
+    let args = s.strip_prefix("linear-gradient(")?.strip_suffix(')')?;
+    let parts = split_top(args, ',');
+    let (angle, from, to) = match parts.as_slice() {
+        [from, to] => (180.0f32, from, to),
+        [angle, from, to] => (angle.strip_suffix("deg")?.parse().ok()?, from, to),
+        _ => return None,
+    };
+    let (from, to) = (color(from)?, color(to)?);
+    angle.is_finite().then_some(Gradient { from, to, angle })
+}
+
 /// `s` split at `sep` outside parentheses.
 fn split_top(s: &str, sep: char) -> Vec<String> {
     let (mut parts, mut current, mut depth) = (Vec::new(), String::new(), 0usize);
@@ -284,6 +299,46 @@ mod tests {
         assert_eq!(color("var(--desk-card)"), None);
         assert_eq!(color("#12"), None);
         assert_eq!(color("rgb(1, 2)"), None);
+    }
+
+    #[test]
+    fn a_gradient_of_two_colours_and_an_angle_is_read_and_no_other() {
+        let (from, to) = (Color::hex(0x102030), Color::WHITE.fade(0.5));
+        let read = |angle: f32| Some(Gradient { from, to, angle });
+        for (css, angle) in [
+            (
+                "linear-gradient(135deg, #102030, rgba(255, 255, 255, 0.5))",
+                135.0,
+            ),
+            (
+                " Linear-Gradient(-22.5deg,#102030,rgb(255 255 255 / 50%)) ",
+                -22.5,
+            ),
+            ("linear-gradient(#102030, rgba(255, 255, 255, 0.5))", 180.0),
+        ] {
+            assert_eq!(gradient(css), read(angle), "{css}");
+        }
+        for css in [
+            "none",
+            "#102030",
+            "url(\"a.png\")",
+            "linear-gradient(#102030)",
+            "linear-gradient(90deg, #102030)",
+            "linear-gradient(90deg, #102030, #fff, #000)",
+            "linear-gradient(#102030, #fff, #000)",
+            "linear-gradient(#102030, #fff, #000, #204060)",
+            "linear-gradient(to right, #102030, #fff)",
+            "linear-gradient(90, #102030, #fff)",
+            "linear-gradient(NaNdeg, #102030, #fff)",
+            "linear-gradient(90deg, #102030 20%, #fff)",
+            "linear-gradient(90deg, #102030, var(--desk-card))",
+            "linear-gradient(90deg, #102030, #fff), #000",
+            "linear-gradient(#102030, #fff), linear-gradient(#000, #fff)",
+            "repeating-linear-gradient(90deg, #102030, #fff)",
+            "radial-gradient(#102030, #fff)",
+        ] {
+            assert_eq!(gradient(css), None, "{css}");
+        }
     }
 
     #[test]

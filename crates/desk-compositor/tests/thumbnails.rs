@@ -208,7 +208,7 @@ fn the_canvas_map_and_a_sleeping_window() {
         .map(|i| thumbnails.refresh(&mut compositor, TextureId(i), SOURCE, (36, 22)))
         .collect();
     let mut scene = Scene::new(size.0, size.1);
-    scene.set_wallpaper(Wallpaper::Solid(theme.wallpaper));
+    scene.set_wallpaper(theme.wallpaper);
     let mut chrome = Chrome::new(theme);
     let desk = GroupNode {
         transform: glam::Mat4::from_scale(glam::Vec3::new(0.75, 0.75, 1.0)),

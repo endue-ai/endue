@@ -4,7 +4,7 @@
 use crate::camera::{Camera, Projection};
 use crate::damage::DamageLog;
 use crate::node::{GroupNode, Node, NodeId, NodeKind};
-use crate::types::{Color, Rect, TextureId, union};
+use crate::types::{Color, Gradient, Rect, TextureId, union};
 use glam::{Mat4, Vec2};
 use std::collections::{BTreeSet, HashMap};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -16,11 +16,8 @@ static NEXT_SCENE: AtomicU64 = AtomicU64::new(1);
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Wallpaper {
     Solid(Color),
-    /// A vertical gradient.
-    Gradient {
-        top: Color,
-        bottom: Color,
-    },
+    /// As a rectangle over the whole viewport has it.
+    Gradient(Gradient),
     /// A registered texture, scaled to cover the viewport (cropped, never stretched).
     Texture(TextureId),
 }

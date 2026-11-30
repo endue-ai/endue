@@ -17,6 +17,7 @@ bytemuck.workspace = true
 pollster.workspace = true
 cosmic-text.workspace = true
 etagere.workspace = true
+wuff.workspace = true
 # The canvas map's line icons (`icons.rs`).
 zeno.workspace = true
 # Input (#56): the keymap's entries come from the runtime as JSON, a binding's args with them.

@@ -1,7 +1,7 @@
 //! The compositor: draws a [`Scene`] into a texture view the caller owns (a swapchain image, an
 //! off-screen target), only when something changed or animates.
 
-use crate::draw_list::{self, DrawItem};
+use crate::draw_list::{self, DrawList, Textures};
 use crate::faults::Health;
 use crate::gpu_time::{GpuTime, Timer};
 use crate::node::NodeKind;
@@ -10,34 +10,20 @@ use crate::scene::{Scene, Wallpaper};
 use crate::text::{Fonts, TextSystem};
 use crate::types::{Rect, TextureId, union};
 use std::collections::{BTreeSet, HashMap};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
+mod backdrops;
+mod copies;
 mod encode;
+mod stats;
+mod targets;
 
+use backdrops::Backdrops;
+use copies::Copies;
 use encode::item_buffer;
-
-/// What one [`Compositor::render`] call did.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct FrameStats {
-    /// Whether a frame was drawn; `false` when nothing was damaged and nothing animates, and the
-    /// target was left untouched (do not present it).
-    pub drawn: bool,
-    /// The screen region that changed since the last drawn frame (the whole frame is redrawn).
-    pub damage: Option<Rect>,
-    /// CPU time spent walking the scene, encoding and submitting (the GPU runs after).
-    pub compose_time: Duration,
-    /// Leaf nodes that produced pixels (rects, surfaces, text; the wallpaper is not counted).
-    pub nodes_drawn: usize,
-    pub draw_calls: usize,
-    pub textures_resident: usize,
-    /// Surfaces skipped because their texture is not registered.
-    pub missing_textures: usize,
-    /// Glyphs the frame's text nodes drew, and how many of them no font had.
-    pub glyphs: usize,
-    pub missing_glyphs: usize,
-    /// Some node animates: schedule the next frame.
-    pub animating: bool,
-}
+pub use stats::FrameStats;
+pub use targets::LayerTargets;
+use targets::Targets;
 
 /// A texture ready to be drawn.
 pub(crate) struct Registered {
@@ -66,8 +52,11 @@ pub struct Compositor {
     uniforms_group: wgpu::BindGroup,
     capacity: usize,
     textures: HashMap<TextureId, Registered>,
+    copies: Copies,
+    targets: Targets,
+    backdrops: Backdrops,
     seen: HashMap<u64, Seen>,
-    items: Vec<DrawItem>,
+    list: DrawList,
     staging: Vec<u8>,
     text: TextSystem,
     /// What times a frame on this device, once one was asked about, and the next one's number.
@@ -95,8 +84,11 @@ impl Compositor {
             uniforms_group,
             capacity,
             textures: HashMap::new(),
+            copies: Copies::default(),
+            targets: Targets::default(),
+            backdrops: Backdrops::default(),
             seen: HashMap::new(),
-            items: Vec::new(),
+            list: DrawList::default(),
             staging: Vec::new(),
             text: TextSystem::default(),
             timer: None,
@@ -168,7 +160,7 @@ impl Compositor {
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
         Registered {
             texture: texture.clone(),
-            group: self.pipelines.texture_group(&self.device, &view),
+            group: (self.pipelines).texture_group(&self.device, &view, &self.pipelines.sampler),
         }
     }
 
@@ -181,13 +173,31 @@ impl Compositor {
     pub fn remove_texture(&mut self, id: TextureId) {
         if self.textures.remove(&id).is_some() {
             self.mark_dirty(id);
+            self.copies.remove(id);
         }
     }
 
     pub(crate) fn mark_dirty(&mut self, id: TextureId) {
+        self.repainted(id, None);
+    }
+
+    /// `id` has new pixels in `part` of its texture, or anywhere.
+    pub(crate) fn repainted(&mut self, id: TextureId, part: Option<Rect>) {
+        self.copies.changed(id, part);
         for seen in self.seen.values_mut() {
             seen.dirty.insert(id);
         }
+    }
+
+    /// How many textures have a smaller copy: those a scene's last frame showed at half their size
+    /// or less (ADR 0424).
+    pub fn smaller_copies(&self) -> usize {
+        self.copies.len()
+    }
+
+    /// How many targets fading groups (ADR 0425) and backdrops (ADR 0426) have to be drawn into.
+    pub fn layer_targets(&self) -> LayerTargets {
+        self.targets.count()
     }
 
     pub fn textures_resident(&self) -> usize {
@@ -203,13 +213,17 @@ impl Compositor {
     /// snapshot's): its next frame, if any, is drawn whole.
     pub fn forget(&mut self, scene: &Scene) {
         self.seen.remove(&scene.id());
+        self.copies.leave(scene.id());
+        self.copies.trim();
+        self.targets.leave(scene.id());
+        self.targets.trim();
     }
 
     /// Set text in `fonts` from now on; without, the machine's fonts load with the first text.
-    /// Every scene draws again.
-    pub fn set_fonts(&mut self, fonts: Fonts) {
-        self.text.set_fonts(fonts);
+    /// Every scene draws again. The fonts in use until now come back: they can take a moment to go.
+    pub fn set_fonts(&mut self, fonts: Fonts) -> Option<Fonts> {
         self.invalidate();
+        self.text.set_fonts(fonts)
     }
 
     /// The fonts text is set in (the machine's, loaded now, when none were set).
@@ -254,6 +268,26 @@ impl Compositor {
         target: &wgpu::TextureView,
         size: (u32, u32),
     ) -> FrameStats {
+        self.draw(scene, target, size, true)
+    }
+
+    /// [`render`](Self::render), its surfaces read from no smaller copy: for a pass that makes one.
+    pub(crate) fn render_pass(
+        &mut self,
+        scene: &Scene,
+        target: &wgpu::TextureView,
+        size: (u32, u32),
+    ) -> FrameStats {
+        self.draw(scene, target, size, false)
+    }
+
+    fn draw(
+        &mut self,
+        scene: &Scene,
+        target: &wgpu::TextureView,
+        size: (u32, u32),
+        smaller: bool,
+    ) -> FrameStats {
         let start = Instant::now();
         let asked = self.asked.take();
         let full = scene.camera().full();
@@ -282,8 +316,23 @@ impl Compositor {
             let t = &textures.get(&id)?.texture;
             Some((t.width(), t.height()))
         };
+        let (gpu, format, id) = ((&self.device, &self.pipelines), self.format, scene.id());
+        let (copies, targets) = (&mut self.copies, &mut self.targets);
+        copies.leave(id);
+        targets.leave(id);
+        let mut textures = Textures {
+            size: &size_of,
+            copy: &mut |texture, layout, levels| {
+                smaller && copies.show(gpu, id, texture, (layout, levels))
+            },
+            target: &mut |need| targets.take(gpu, format, id, need),
+        };
         self.text.begin();
-        let counts = draw_list::build(scene, &size_of, &mut self.text, &mut self.items);
+        let counts = draw_list::build(scene, &mut textures, &mut self.text, &mut self.list);
+        let take = |targets: &mut Targets, need| targets.take(gpu, format, id, need);
+        (self.backdrops).plan(scene, &mut self.list, &mut self.targets, take);
+        let damage = self.backdrops.spread(damage);
+        self.copies.trim();
         self.text.finish(&self.device, &self.queue);
         let pipelines = &self.pipelines;
         self.text.refresh_group(&self.device, |d, mask, color| {
@@ -292,7 +341,8 @@ impl Compositor {
         self.upload();
         let timed = asked.zip(self.timer.as_mut());
         let timed = timed.and_then(|(frame, timer)| timer.begin(frame));
-        let draw_calls = self.encode(scene, target, size, timed);
+        let (passes, draw_calls) = self.encode(scene, target, size, timed);
+        self.targets.trim();
         let seen = Seen {
             revision: scene.revision(),
             size,
@@ -305,6 +355,9 @@ impl Compositor {
             compose_time: start.elapsed(),
             nodes_drawn: counts.nodes_drawn,
             draw_calls,
+            passes,
+            layers: self.list.layers.len(),
+            backdrops: self.backdrops.all.len(),
             textures_resident: self.textures.len(),
             missing_textures: counts.missing_textures,
             glyphs: self.text.queued(),

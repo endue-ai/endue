@@ -28,8 +28,8 @@ fn label(x: f32, y: f32, text: &str) -> TextNode {
 }
 
 /// Shapes, surfaces of both kinds and text, over each other, see-through and turned about, so that
-/// an item drawn out of order, or with another's numbers, shows. `main` (46665dd85) drew the
-/// snapshot.
+/// an item drawn out of order, or with another's numbers, shows. Each group fades as one picture:
+/// the snapshot is the mix of the 64 frames with each of the six groups at 0 or at 1 (ADR 0425).
 #[test]
 fn overlapping_translucent_items_keep_their_order() {
     let Some(gpu) = gpu("overlapping_translucent_items_keep_their_order") else {
@@ -53,10 +53,11 @@ fn overlapping_translucent_items_keep_their_order() {
     let second = upload_rgba(&gpu.device, &gpu.queue, (64, 64), &second);
 
     let mut scene = scene();
-    scene.set_wallpaper(Wallpaper::Gradient {
-        top: Color::hex(0x1d2333),
-        bottom: Color::hex(0x3b2a4d),
-    });
+    scene.set_wallpaper(Wallpaper::Gradient(Gradient {
+        from: Color::hex(0x1d2333),
+        to: Color::hex(0x3b2a4d),
+        angle: 180.0,
+    }));
     let root = scene.root();
     let colours = [0xde4f4f, 0x4fde7a, 0x4f7ade, 0xdec84f, 0xc24fde, 0x4fd6de];
     for (i, colour) in colours.into_iter().enumerate() {

@@ -8,8 +8,9 @@ mod tokens;
 
 pub use tokens::Tokens;
 
+use crate::scene::Wallpaper;
 use crate::text::{FontStack, TextAlign, TextStyle};
-use crate::types::{Color, Shadow};
+use crate::types::{Color, Gradient, Shadow};
 use glam::Vec2;
 
 /// A window: its frame, its title bar and the bar's text.
@@ -138,7 +139,8 @@ pub struct MapStyle {
 /// Everything the compositor draws of its own, styled by one look.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChromeTheme {
-    pub wallpaper: Color,
+    /// The `backdrop`, where it is one gradient of two colours, over the `background`. Else that.
+    pub wallpaper: Wallpaper,
     pub window: WindowStyle,
     pub bar: BarStyle,
     pub snap: SnapStyle,
@@ -147,6 +149,9 @@ pub struct ChromeTheme {
     pub placeholder: PlaceholderStyle,
     pub spread: SpreadStyle,
     pub map: MapStyle,
+    /// The theme's blur, for what is behind the parts that can be seen through
+    /// ([`backdrop`](Self::backdrop)). A scrim and the map's box have one.
+    pub blur: f32,
 }
 
 impl Default for ChromeTheme {
@@ -177,6 +182,14 @@ mod endue {
 }
 
 impl ChromeTheme {
+    /// How much what is behind a part filled with `fill` is blurred ([`RectNode::backdrop`]): not
+    /// at all where the fill hides it.
+    ///
+    /// [`RectNode::backdrop`]: crate::RectNode::backdrop
+    pub fn backdrop(&self, fill: Color) -> f32 {
+        if fill.a < 1.0 { self.blur } else { 0.0 }
+    }
+
     /// The chrome as `tokens` styles it.
     pub fn from_tokens(tokens: &Tokens) -> ChromeTheme {
         let color = |name: &str, fallback: Color| tokens.color(name).unwrap_or(fallback);
@@ -310,7 +323,7 @@ impl ChromeTheme {
             icon: color("iconButtonFg", muted_ink),
         };
         ChromeTheme {
-            wallpaper: color("background", hex(endue::BACKGROUND)),
+            wallpaper: wallpaper(tokens, color("background", hex(endue::BACKGROUND))),
             window,
             bar,
             snap,
@@ -319,6 +332,19 @@ impl ChromeTheme {
             placeholder,
             spread,
             map,
+            blur: length("blur", 0.0).max(0.0),
         }
     }
+}
+
+/// A backdrop of one colour is written as that colour twice.
+fn wallpaper(tokens: &Tokens, background: Color) -> Wallpaper {
+    let Some(Gradient { from, to, angle }) = tokens.gradient("backdrop") else {
+        return Wallpaper::Solid(background);
+    };
+    let (from, to) = (from.over(background), to.over(background));
+    if from == to {
+        return Wallpaper::Solid(from);
+    }
+    Wallpaper::Gradient(Gradient { from, to, angle })
 }

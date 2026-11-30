@@ -134,8 +134,75 @@ impl Color {
         }
     }
 
+    /// This colour laid over `under`.
+    pub(crate) fn over(self, under: Color) -> Color {
+        let left = under.a * (1.0 - self.a);
+        let a = self.a + left;
+        if a <= 0.0 {
+            return Color::TRANSPARENT;
+        }
+        let mix = |top: f32, below: f32| (top * self.a + below * left) / a;
+        Color::new(
+            mix(self.r, under.r),
+            mix(self.g, under.g),
+            mix(self.b, under.b),
+            a,
+        )
+    }
+
     pub(crate) fn to_array(self) -> [f32; 4] {
         [self.r, self.g, self.b, self.a]
+    }
+}
+
+/// Two colours along a line through the middle of a box, mixed premultiplied, as CSS's
+/// `linear-gradient` has them: `angle` is in degrees, 0 up and 90 to the right. The corner it
+/// points away from has the first, and the one it points to the second.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Gradient {
+    pub from: Color,
+    pub to: Color,
+    pub angle: f32,
+}
+
+/// What a rectangle is filled with.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Fill {
+    Solid(Color),
+    Linear(Gradient),
+}
+
+impl Fill {
+    /// Its first colour and its last, which are one where it has one.
+    pub(crate) fn colours(&self) -> [Color; 2] {
+        match *self {
+            Fill::Solid(color) => [color, color],
+            Fill::Linear(Gradient { from, to, .. }) => [from, to],
+        }
+    }
+
+    /// How far along its gradient a unit to the right and a unit down go in `rect`, where 1 is all
+    /// of it: 0 for one colour, and where the angle or the box gives no line.
+    pub(crate) fn step(&self, rect: Rect) -> Vec2 {
+        let Fill::Linear(Gradient { angle, .. }) = self else {
+            return Vec2::ZERO;
+        };
+        let (sin, cos) = angle.to_radians().sin_cos();
+        let along = Vec2::new(sin, -cos);
+        let step = along / (along.abs() * (rect.max() - rect.min())).element_sum();
+        if step.is_finite() { step } else { Vec2::ZERO }
+    }
+}
+
+impl From<Color> for Fill {
+    fn from(color: Color) -> Fill {
+        Fill::Solid(color)
+    }
+}
+
+impl From<Gradient> for Fill {
+    fn from(gradient: Gradient) -> Fill {
+        Fill::Linear(gradient)
     }
 }
 
@@ -147,7 +214,7 @@ pub struct Stroke {
 }
 
 /// An outer drop shadow, as CSS `box-shadow` describes one (`blur` is the blur radius, twice the
-/// Gaussian's sigma). It is drawn whole under the rectangle; a translucent fill shows it through.
+/// Gaussian's sigma). It lies only around the rectangle: a translucent fill shows none of it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Shadow {
     pub offset: Vec2,

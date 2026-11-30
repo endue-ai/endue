@@ -222,9 +222,13 @@ impl CompositorWindow {
         }
         let (_, hearing, _) = self.router.pointer_state();
         changed |= self.tips.look(now, hearing);
-        if !changed {
-            return;
+        if changed {
+            self.tip_place();
         }
+    }
+
+    /// Lay out the title showing, if any, in the theme and the fonts in use, and the scene again.
+    pub(super) fn tip_place(&mut self) {
         let scale = self.window.scale_factor() as f32;
         let viewport = self.scene.viewport();
         let mut composed = self.shared.lock();

@@ -57,6 +57,7 @@ mod snapshots;
 mod spread;
 mod steps;
 pub mod system;
+mod theme_fonts;
 mod tooltip;
 mod web;
 mod web_control;
@@ -111,6 +112,8 @@ pub struct CompositorWindow {
     hosted: Hosted,
     theme: ChromeTheme,
     themes: Receiver<Arc<TokenTable>>,
+    /// The fonts a theme brings (#910).
+    fonts: theme_fonts::ThemeFonts,
     scene: Scene,
     desk: Arc<Desk>,
     occluded: bool,
@@ -205,6 +208,7 @@ impl CompositorWindow {
             browser: None,
             theme,
             themes,
+            fonts: theme_fonts::ThemeFonts::default(),
             scene: Scene::new(physical.width, physical.height),
             desk,
             occluded: false,
@@ -225,6 +229,7 @@ impl CompositorWindow {
             mapping: minimap::Mapping::default(),
             tips: tooltip::Tips::default(),
         };
+        opened.follow_fonts(&table);
         opened.follow_display();
         opened.stand_in();
         opened.attach_a11y(event_loop);
@@ -343,6 +348,7 @@ impl CompositorWindow {
             // A new look restyles every window's chrome in the next frame, and its motion moves
             // the glides.
             self.theme = look(&table);
+            self.follow_fonts(&table);
             self.hosted.wm.set_motion(motion(&table));
             self.shared.lock().dirty = true;
         }

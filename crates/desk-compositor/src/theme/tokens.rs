@@ -5,7 +5,7 @@
 
 use crate::text::FontStack;
 use crate::theme::css;
-use crate::types::{Color, Shadow};
+use crate::types::{Color, Gradient, Shadow};
 use std::collections::BTreeMap;
 
 /// How many references deep a value is followed before it reads as unknown (a cycle).
@@ -85,6 +85,11 @@ impl Tokens {
     /// A `box-shadow` token: `Some(None)` for `none`.
     pub fn shadow(&self, name: &str) -> Option<Option<Shadow>> {
         css::shadow(&self.resolve(name)?)
+    }
+
+    /// A `linear-gradient()` of two colours, with an angle or none.
+    pub fn gradient(&self, name: &str) -> Option<Gradient> {
+        css::gradient(&self.resolve(name)?)
     }
 
     pub fn font(&self, name: &str) -> Option<FontStack> {

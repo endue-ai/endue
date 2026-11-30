@@ -87,7 +87,7 @@ pub fn build_sized(
     let mut scene = Scene::new(size.0, size.1);
     scene.set_projection(Projection::perspective());
     let mut chrome = Chrome::new(theme);
-    scene.set_wallpaper(Wallpaper::Solid(chrome.theme().wallpaper));
+    scene.set_wallpaper(chrome.theme().wallpaper);
     let title = chrome.theme().window.title_height;
     let (columns, cell) = grid(size, count);
     let (w, h) = (content.x as u32, content.y as u32);

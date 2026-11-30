@@ -30,13 +30,13 @@ use desk_surface::generated::{
 
 use crate::compositor::{Compositor, Registered};
 use crate::faults::{self, Fault};
-use crate::types::TextureId;
+use crate::types::{Rect, TextureId};
 
 mod copy;
 #[cfg(target_os = "macos")]
 pub mod iosurface;
 
-use copy::{clamp, copy, own_texture, whole};
+use copy::{bounds, clamp, copy, own_texture, whole};
 
 /// Where the texture of an attached frame comes from.
 pub enum Source<'a> {
@@ -111,6 +111,8 @@ struct Taken {
     /// `shown` ready to be drawn, when it is not what they sample already.
     drawable: Option<Registered>,
     copied_px: u64,
+    /// Where `shown` changed, when only a part of it did.
+    part: Option<Rect>,
     /// The copy, when there was something to copy.
     copy: Option<faults::Given>,
 }
@@ -203,21 +205,21 @@ impl Frames {
             let own = (copies.then_some(held.own.as_ref()).flatten())
                 .filter(|own| (own.width(), own.height()) == size && own.format() == format);
             let follows = held.last.is_some_and(|last| attach.frame == last + 1);
-            let (shown, copied_px, copy) = match (copies, own) {
-                (false, _) => (source, 0, None),
+            let (shown, part, (copied_px, copy)) = match (copies, own) {
+                (false, _) => (source, None, (0, None)),
                 (true, Some(own)) => {
                     let damage = if follows {
                         clamp(&attach.damage, size)
                     } else {
                         vec![whole(size)]
                     };
-                    let (px, copy) = copy(compositor, &source, own, &damage);
-                    (own.clone(), px, copy)
+                    let copied = copy(compositor, &source, own, &damage);
+                    (own.clone(), bounds(&damage), copied)
                 }
                 (true, None) => {
                     let own = own_texture(device, size, format);
-                    let (px, copy) = copy(compositor, &source, &own, &[whole(size)]);
-                    (own, px, copy)
+                    let copied = copy(compositor, &source, &own, &[whole(size)]);
+                    (own, None, copied)
                 }
             };
             let drawable = (!compositor.draws(id, &shown)).then(|| compositor.drawable(&shown));
@@ -226,6 +228,7 @@ impl Frames {
                 shown,
                 drawable,
                 copied_px,
+                part,
                 copy,
             })
         })
@@ -246,7 +249,7 @@ impl Frames {
         held.size = Some(size);
         match taken.drawable {
             Some(drawable) => compositor.register(id, drawable),
-            None => compositor.mark_dirty(id),
+            None => compositor.repainted(id, taken.part),
         }
         Ok(Submitted {
             attached: Attached {

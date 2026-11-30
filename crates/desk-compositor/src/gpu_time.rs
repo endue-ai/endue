@@ -1,5 +1,5 @@
-//! What a frame takes the GPU (#898, ADR 0417): a timestamp where the compositor's pass begins and
-//! one where it ends, for a frame that was asked about (`Compositor::time_frame`). Nothing waits for
+//! What a frame takes the GPU (#898, ADR 0417): a timestamp where its first pass begins and one
+//! where its last ends, for a frame that was asked about (`Compositor::time_frame`). Nothing waits for
 //! them. Each call of `Compositor::gpu_times` takes every frame not read yet a step on: once the GPU
 //! is done with the frame its timestamps are copied to where they can be read, and once that is
 //! done they are. wgpu says that the GPU is done at a later submit or poll, so a time comes some
@@ -14,7 +14,7 @@ use std::time::Duration;
 
 /// The most frames whose times are not read yet. One more is drawn untimed.
 const SLOTS: u32 = 8;
-/// A slot's timestamps: where its pass begins, and where it ends.
+/// A slot's timestamps: where its first pass begins, and where its last ends.
 const STAMPS: u32 = 2;
 const BYTES: u64 = (STAMPS * wgpu::QUERY_SIZE) as u64;
 
@@ -32,7 +32,7 @@ const GONE: u8 = 4;
 pub struct GpuTime {
     /// The number it was given.
     pub frame: u64,
-    /// From where its pass began to where it ended.
+    /// From where its first pass began to where its last ended.
     pub took: Duration,
 }
 
@@ -116,12 +116,18 @@ impl Timer {
         Some(n)
     }
 
-    /// Where the pass `slot` times writes its timestamps.
-    pub fn writes(&self, slot: u32) -> wgpu::RenderPassTimestampWrites<'_> {
+    /// What a pass of the frame `slot` times writes: where the `first` begins, where the `last`
+    /// ends.
+    pub fn writes(
+        &self,
+        slot: u32,
+        first: bool,
+        last: bool,
+    ) -> wgpu::RenderPassTimestampWrites<'_> {
         wgpu::RenderPassTimestampWrites {
             query_set: &self.stamps,
-            beginning_of_pass_write_index: Some(slot * STAMPS),
-            end_of_pass_write_index: Some(slot * STAMPS + 1),
+            beginning_of_pass_write_index: first.then_some(slot * STAMPS),
+            end_of_pass_write_index: last.then_some(slot * STAMPS + 1),
         }
     }
 

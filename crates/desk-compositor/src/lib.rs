@@ -39,6 +39,7 @@
 
 pub mod a11y;
 pub mod attach;
+mod blur;
 mod camera;
 mod chrome;
 mod compositor;
@@ -54,6 +55,7 @@ mod node;
 mod pipelines;
 mod pixels;
 mod scene;
+mod smaller;
 pub mod stage;
 mod text;
 mod theme;
@@ -65,19 +67,19 @@ pub use camera::{DEFAULT_FOV_Y, Projection};
 pub use chrome::{
     Chrome, MapChrome, MapPart, Role, SpreadChrome, SpreadPart, SpreadText, WindowChrome,
 };
-pub use compositor::{Compositor, FrameStats};
+pub use compositor::{Compositor, FrameStats, LayerTargets};
 pub use gpu_time::GpuTime;
 pub use hit::{Hit, hit_test};
 pub use icons::{ICON_IDS, Icons};
 pub use node::{GroupNode, Node, NodeId, NodeKind, RectNode, SurfaceNode};
 pub use scene::{Scene, SceneError, Wallpaper};
-pub use text::{FontStack, Fonts, TextAlign, TextNode, TextStyle};
+pub use text::{FontStack, Fonts, TextAlign, TextNode, TextStyle, ThemeFont};
 pub use theme::{
     BarStyle, ChromeTheme, MapStyle, PlaceholderStyle, SnapStyle, SpreadStyle, ToastStyle, Tokens,
     TooltipStyle, WindowStyle,
 };
 pub use thumbnails::{Drawn, THUMBNAIL_IDS, Thumbnails, draw_texture, read_texture};
-pub use types::{Color, Corners, Rect, Shadow, Stroke, TextureId};
+pub use types::{Color, Corners, Fill, Gradient, Rect, Shadow, Stroke, TextureId};
 
 pub use glam;
 pub use wgpu;

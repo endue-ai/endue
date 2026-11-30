@@ -5,7 +5,9 @@
 //! No ring marks the surface with the keys: the frame of the window in use says it.
 
 use desk_compositor::input::DragOverlay;
-use desk_compositor::{Color, Node, Rect, RectNode, Scene, Shadow, Stroke, TextNode, TextStyle};
+use desk_compositor::{
+    Color, Corners, Node, Rect, RectNode, Scene, Shadow, Stroke, TextNode, TextStyle,
+};
 use desk_surface::generated::SurfaceDropAnswer;
 
 /// The text the drag image shows: the effect's mark, the label, how many; for files from the OS
@@ -55,7 +57,8 @@ pub fn drag_image(scene: &mut Scene, overlay: &DragOverlay, scale: f32) {
         } else {
             Color::hex(0x1d2333)
         }
-        .fade(0.92),
+        .fade(0.92)
+        .into(),
         stroke: Some(Stroke {
             width: scale,
             color: Color::WHITE.fade(0.25),
@@ -67,6 +70,8 @@ pub fn drag_image(scene: &mut Scene, overlay: &DragOverlay, scale: f32) {
             spread: 0.0,
             color: Color::rgba8(0, 0, 0, 90),
         }),
+        corners: Corners::ALL,
+        backdrop: 0.0,
     };
     let root = scene.root();
     let _ = scene.insert(root, Node::from(pill).with_hit(false));

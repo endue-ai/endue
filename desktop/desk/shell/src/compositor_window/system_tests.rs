@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use desk_compositor::glam::Vec2;
 use desk_compositor::input::Target;
-use desk_compositor::{ChromeTheme, Color, NodeId, NodeKind, Scene, TextureId, hit_test};
+use desk_compositor::{ChromeTheme, Fill, NodeId, NodeKind, Scene, TextureId, hit_test};
 use desk_wm::Point;
 use desk_wm::host::intersect;
 use serde_json::{Value, json};
@@ -231,7 +231,7 @@ fn the_desks_system_surface_is_drawn_in_pieces_that_never_overlap() {
 #[derive(Debug, PartialEq)]
 enum Seen {
     Texture(TextureId),
-    Fill(Color),
+    Fill(Fill),
     Other,
 }
 
@@ -243,7 +243,7 @@ fn seen(hosted: &Hosted, map: bool, at: Vec2) -> Option<Seen> {
         };
         let shows = match &node.kind {
             NodeKind::Surface(s) => s.opacity > 0.0,
-            NodeKind::Rect(r) => r.fill.a > 0.0,
+            NodeKind::Rect(r) => !matches!(r.fill, Fill::Solid(fill) if fill.a <= 0.0),
             NodeKind::Group(_) | NodeKind::Text(_) => true,
         };
         scene.set(id, node.with_hit(shows)).unwrap();
@@ -278,7 +278,7 @@ fn a_modals_scrim_dims_every_window_the_dock_and_the_canvas_map_under_its_dialog
     // Eris's box reaches into the dialog's: the page shows the dialog there, above her.
     let eris = json!({ "id": "desk.eris", "x": 700, "y": 250, "width": 128, "height": 138 });
     let hosted = hosted_parts(false, DOCK_AT, &[eris, scrim, dialog]);
-    let dim = ChromeTheme::default().spread.scrim;
+    let dim = Fill::from(ChromeTheme::default().spread.scrim);
     let (_, drawn) = drawn_map(&hosted, true);
     assert!(
         drawn.parts.iter().any(|p| p == "desk.scrim"),
