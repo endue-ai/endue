@@ -25,6 +25,15 @@ function client() {
       can_create: true,
       can_manage: true,
     })),
+    people: vi.fn(async () => ({
+      viewerId: "usr_me",
+      people: [
+        { user_id: "usr_me", display_name: "Current member" },
+        { user_id: "usr_creator", display_name: "Creator" },
+        { user_id: "usr_owner", display_name: "Owner", is_owner: true },
+        { user_id: "usr_guest", display_name: "Guest" },
+      ],
+    })),
     get: vi.fn(async () => saved),
     create: vi.fn(async () => saved),
     edit: vi.fn(async () => ({ ...saved, revision: 3 })),
@@ -130,3 +139,58 @@ it("enforces read-only controls and ignores a response after the screen is close
 });
 
 afterEach(() => document.body.replaceChildren());
+
+it("picks named members and preserves the viewer when making another member's document private", async () => {
+  const api = client();
+  api.get.mockResolvedValue({ ...saved, created_by: { kind: "user", user_id: "usr_creator" } });
+  const v = spaceDocuments("s1", api, () => "en");
+  document.body.append(v.el);
+  await settle();
+  click(v.el, "open");
+  await settle();
+  click(v.el, "settings");
+  const visibility = v.el.querySelector<HTMLSelectElement>('[name="visibility"]')!;
+  visibility.value = "private";
+  visibility.dispatchEvent(new Event("change"));
+  await settle();
+  const chooser = v.el.querySelector<HTMLSelectElement>('[name="member"]')!;
+  expect([...chooser.options].map((o) => o.value)).toEqual(["", "usr_guest"]);
+  chooser.value = "usr_guest";
+  chooser.dispatchEvent(new Event("change"));
+  click(v.el, "add-person");
+  expect(v.el.querySelector('[data-person="usr_guest"]')?.textContent).toContain("Guest");
+  click(v.el, "save");
+  await settle();
+  expect(api.settings).toHaveBeenCalledWith("s1", "d1", {
+    visibility: "private",
+    people: ["usr_me", "usr_guest"],
+  });
+  v.off();
+});
+
+it("retains a private creation draft when the roster refuses access", async () => {
+  const api = client();
+  api.people.mockRejectedValueOnce(new Error("Roster unavailable"));
+  const v = spaceDocuments("s1", api, () => "en");
+  document.body.append(v.el);
+  await settle();
+  click(v.el, "new");
+  fill(v.el, "title", "Private decision");
+  const vis = v.el.querySelector<HTMLSelectElement>('[name="visibility"]')!;
+  vis.value = "private";
+  vis.dispatchEvent(new Event("change"));
+  await settle();
+  expect(v.el.querySelector<HTMLButtonElement>('[data-action="save"]')?.disabled).toBe(true);
+  expect(v.el.querySelector('[role="alert"]')?.textContent).toContain("Roster unavailable");
+  click(v.el, "retry-people");
+  await settle();
+  expect(v.el.querySelector<HTMLInputElement>('[name="title"]')?.value).toBe("Private decision");
+  expect(v.el.querySelector('[name="member"] option[value="usr_me"]')).toBeNull();
+  click(v.el, "save");
+  await settle();
+  expect(api.create).toHaveBeenCalledWith(
+    "s1",
+    expect.objectContaining({ title: "Private decision", visibility: "private", people: [] }),
+  );
+  v.off();
+});

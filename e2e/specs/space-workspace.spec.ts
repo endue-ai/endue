@@ -25,6 +25,20 @@ async function useWorkspace(id: string) {
     step(`[data-action="${name}"]`, async (el) => expect(el).toHaveText(text));
   await action("documents");
   await reads("open", "Gateway notes");
+  await action("open");
+  await action("settings");
+  await step('[name="visibility"]', (el) => el.selectByAttribute("value", "private"));
+  await step('[name="member"] option[value="usr_reader"]', async (el) =>
+    expect(el).toHaveText("Reader"),
+  );
+  await step('[name="member"]', (el) => el.selectByAttribute("value", "usr_reader"));
+  await action("add-person");
+  await action("save");
+  await action("settings");
+  await step('[data-person="usr_reader"]', async (el) =>
+    expect(el).toHaveText(expect.stringContaining("Reader")),
+  );
+  await action("cancel");
   await action("overview");
   await action("projects");
   await reads("project-p_native", "QA · Gateway project");

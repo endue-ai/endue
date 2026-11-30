@@ -12,6 +12,10 @@ test("opens documents from a space and saves, restores and removes a document", 
   await docs.getByRole("button", { name: "New document" }).click();
   await docs.getByRole("textbox", { name: "Title", exact: true }).fill("Deployment notes");
   await docs.getByRole("textbox", { name: "Content" }).fill("Reviewed draft");
+  await docs.locator('[name="visibility"]').selectOption("private");
+  await docs.locator('[name="member"]').selectOption({ label: "Space teammate" });
+  await docs.locator('[data-action="add-person"]').click();
+  await expect(docs.locator('[data-person="usr_teammate"]')).toContainText("Space teammate");
   await docs.getByRole("button", { name: "Create", exact: true }).click();
   await expect(docs.getByRole("heading", { name: "Deployment notes" })).toBeVisible();
   await docs.getByRole("button", { name: "Edit", exact: true }).click();

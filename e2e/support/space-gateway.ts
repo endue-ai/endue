@@ -55,6 +55,20 @@ export async function spaceGateway() {
     can_create: false,
     can_manage: false,
   };
+  const members = [
+    { user_id: "usr_reader", display_name: "Reader" },
+    { user_id: "usr_owner", display_name: "Space owner", is_owner: true },
+    { user_id: "usr_self", display_name: "Desk fixture" },
+  ];
+  let detail = {
+    ...docs.items[0],
+    id: "doc_native",
+    space_id: space.id,
+    body: "Shared notes",
+    can_manage: true,
+    created_by: { kind: "user", user_id: "usr_self" },
+    people: [] as typeof members,
+  };
   const server = createServer(async (req, res) => {
     const reply = (code: number, value: unknown) => {
       res.writeHead(code, { "content-type": "application/json" });
@@ -66,6 +80,24 @@ export async function spaceGateway() {
       return;
     }
     const base = "/api/v1/spaces/sp_native";
+    if (req.method === "PATCH" && pathname === base + "/documents/doc_native/settings") {
+      let text = "";
+      for await (const chunk of req) text += chunk;
+      const access = JSON.parse(text) as { visibility?: string; people?: string[] };
+      if (access.visibility !== "private" || access.people?.join() !== "usr_reader") {
+        reply(422, {
+          error: { code: "INVALID_GRANTS", message: "Choose the reader from the member roster." },
+        });
+        return;
+      }
+      detail = {
+        ...detail,
+        visibility: "private",
+        people: members.filter((p) => p.user_id === "usr_reader"),
+      };
+      reply(200, { data: detail });
+      return;
+    }
     if (req.method === "POST" && pathname === base + "/lobby/messages") {
       let text = "";
       for await (const chunk of req) text += chunk;
@@ -89,13 +121,21 @@ export async function spaceGateway() {
     }
     if (req.method === "GET") {
       const reads: Record<string, unknown> = {
-        "/api/v1/users/me": { display_name: "Desk fixture" },
+        "/api/v1/users/me": {
+          id: "usr_self",
+          email: "desk@example.invalid",
+          display_name: "Desk fixture",
+          status: "active",
+          created_at: now,
+        },
         "/api/v1/spaces": [space],
         [base]: space,
         [base + "/overview"]: {
           counts: { active_work_items: 0, open_attention_items: 0, results: 0 },
         },
         [base + "/rooms"]: [],
+        [base + "/members"]: { data: { people: members } },
+        [base + "/documents/doc_native"]: { data: detail },
         [base + "/projects"]: { data: projects },
         [base + "/documents"]: { data: docs },
         [base + "/lobby"]: {
