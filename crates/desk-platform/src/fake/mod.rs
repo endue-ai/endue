@@ -53,6 +53,10 @@ pub struct FakePlatform {
 
 impl FakePlatform {
     /// Serve a fresh platform on a free port. It accepts the token `token-1`.
+    #[expect(
+        clippy::expect_used,
+        reason = "only tests use the fake, and a failure to start it is theirs"
+    )]
     pub fn start() -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind the fake platform");
         let url = format!("http://{}", listener.local_addr().expect("its address"));

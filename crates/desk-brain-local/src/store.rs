@@ -204,11 +204,7 @@ impl Stored {
                 holder,
             )),
             (None, Some(holder)) => Err(held_by(&self.id, &holder)),
-            _ => Err(conflict(
-                BrainErrorCode::LeaseExpired,
-                format!("Lease {lease_id} is no longer in force; acquire it again."),
-                None,
-            )),
+            _ => Err(expired(lease_id)),
         }
     }
 
@@ -219,7 +215,7 @@ impl Stored {
         now: u64,
     ) -> Result<Lease, BrainFailure> {
         self.writer(lease_id, now)?;
-        let held = self.lease.as_mut().expect("the writer holds a lease");
+        let held = self.lease.as_mut().ok_or_else(|| expired(lease_id))?;
         let ttl = ttl.unwrap_or(held.lease.ttl_seconds);
         held.expires_ms = now + ttl * 1_000;
         held.lease.ttl_seconds = ttl;
@@ -262,6 +258,11 @@ fn refusal(
 
 fn conflict(code: BrainErrorCode, message: String, holder: Option<LeaseHolder>) -> BrainFailure {
     refusal(409, code, message, holder)
+}
+
+fn expired(lease_id: &str) -> BrainFailure {
+    let message = format!("Lease {lease_id} is no longer in force; acquire it again.");
+    conflict(BrainErrorCode::LeaseExpired, message, None)
 }
 
 pub fn invalid(message: impl Into<String>) -> BrainFailure {

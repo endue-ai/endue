@@ -65,10 +65,13 @@ test-e2e *args:
 test-pg-versions *args:
     node scripts/pg-versions.mjs "$@"
 
+# The second clippy run is over the code that ships, also the crates in crates/compat. There, an
+# unwrap, an expect or a panic needs an #[expect] that says why (#914). Tests may use them.
 # Static checks: formatting, lints, types, workflows, specs and the theme market (not the CEF shell)
 check:
     cargo fmt --all -- --check
     cargo clippy --all-targets --all-features -- -D warnings
+    cargo clippy --workspace --exclude desk-shell --lib --bins --all-features -- -D warnings -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic
     pnpm exec biome ci .
     pnpm exec tsc -p tsconfig.json
     @if command -v actionlint >/dev/null; then actionlint; else echo "actionlint not installed: skipped here, CI runs it"; fi
@@ -93,6 +96,7 @@ build-shell: build-sdk build-ui
 # it embeds the app SDK and the UI bundle, so those build first
 check-shell: build-sdk build-ui
     cargo clippy -p desk-shell --all-targets --all-features -- -D warnings
+    cargo clippy -p desk-shell --lib --bins --all-features -- -D warnings -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic
     cargo test -p desk-shell
 
 # App e2e: WebdriverIO on the CEF desk (`just build-shell` first) through chromedriver on its remote

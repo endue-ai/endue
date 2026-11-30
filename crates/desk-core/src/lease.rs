@@ -59,7 +59,7 @@ impl LeaseClient {
             takeover: takeover.then_some(true),
         };
         match self.brain.acquire_lease(session_id, &request) {
-            Ok(lease) => Ok(self.hold(lease)),
+            Ok(lease) => self.hold(lease),
             Err(failure) => Err(self.refused(failure)),
         }
     }
@@ -69,7 +69,7 @@ impl LeaseClient {
         let (session, lease_id) = self.held()?;
         let request = LeaseRenewRequest { ttl_seconds: None };
         match self.brain.renew_lease(&session, &lease_id, &request) {
-            Ok(lease) => Ok(self.hold(lease)),
+            Ok(lease) => self.hold(lease),
             Err(failure) => Err(self.refused(failure)),
         }
     }
@@ -145,15 +145,12 @@ impl LeaseClient {
         self.session.as_deref()
     }
 
-    fn hold(&mut self, lease: Lease) -> &Lease {
+    fn hold(&mut self, lease: Lease) -> Result<&Lease, LeaseError> {
         self.state = State::Held {
             lease,
             since: Instant::now(),
         };
-        match &self.state {
-            State::Held { lease, .. } => lease,
-            _ => unreachable!("the state was just set"),
-        }
+        self.lease().ok_or(LeaseError::Expired)
     }
 
     fn held(&self) -> Result<(String, String), LeaseError> {

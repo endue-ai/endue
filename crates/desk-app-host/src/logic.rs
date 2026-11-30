@@ -110,12 +110,13 @@ pub struct LogicHost {
 impl LogicHost {
     pub fn new(host: Arc<dyn Host>, limits: Limits) -> Result<Self, AppError> {
         let setup = |e: wasmtime::Error| AppError::Setup(format!("{e:#}"));
+        let unticked = |e| AppError::Setup(format!("the epoch thread did not start: {e}"));
         let engine = state::engine().map_err(setup)?;
         let mut linker = Linker::new(&engine);
         wasmtime_wasi::p2::add_to_linker_sync(&mut linker).map_err(setup)?;
         App::add_to_linker::<State, HasSelf<State>>(&mut linker, |state| state).map_err(setup)?;
         Ok(Self {
-            _ticker: Ticker::start(engine.clone()),
+            _ticker: Ticker::start(engine.clone()).map_err(unticked)?,
             engine,
             linker,
             host,

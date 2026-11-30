@@ -9,7 +9,8 @@ use std::{
     fs, io,
     path::{Path, PathBuf},
     process::Command,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    thread,
     time::{Duration, Instant},
 };
 
@@ -97,6 +98,12 @@ fn save(path: &Path, data: &impl Serialize) -> io::Result<()> {
     Ok(())
 }
 
+/// Lock `state`, also after a panic while it was held: what a panic there leaves can be used, and
+/// the person can still stop the voice or take it back.
+fn held<T>(state: &Mutex<T>) -> MutexGuard<'_, T> {
+    state.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 impl Voice {
     pub fn open(root: PathBuf, hardware: Hardware) -> Arc<Self> {
         let read = |key| fs::read(root.join(key)).unwrap_or_default();
@@ -125,7 +132,7 @@ impl Voice {
     }
 
     pub fn status(&self) -> Status {
-        let s = self.state.lock().unwrap();
+        let s = held(&self.state);
         let current = s.choice.version == s.release.revision;
         Status {
             version: s.release.revision.clone(),
@@ -138,7 +145,7 @@ impl Voice {
 
     /// Fail closed at the point of use, including between discovery of a new version and an answer.
     pub fn approved_model(&self) -> Option<PathBuf> {
-        let s = self.state.lock().unwrap();
+        let s = held(&self.state);
         (s.choice.local && s.choice.version == s.release.revision && s.phase == Phase::Ready)
             .then(|| s.release.directory(&self.root))
     }
@@ -151,7 +158,7 @@ impl Voice {
         local: Option<bool>,
         never_ask: Option<bool>,
     ) -> io::Result<()> {
-        let mut s = self.state.lock().unwrap();
+        let mut s = held(&self.state);
         if version != s.release.revision {
             return Err(io::Error::other("voice model version changed"));
         }
@@ -170,7 +177,7 @@ impl Voice {
 
     /// Check at startup and on spoken requests. The caller never waits for metadata or model bytes.
     pub fn prepare(self: &Arc<Self>, retry: bool) {
-        let mut s = self.state.lock().unwrap();
+        let mut s = held(&self.state);
         if s.busy || !(self.hardware.prefetch() || s.choice.local) {
             return;
         }
@@ -190,12 +197,20 @@ impl Voice {
         }
         drop(s);
         let this = Arc::clone(self);
-        std::thread::spawn(move || this.maintain(check));
+        let started = thread::Builder::new().spawn(move || this.maintain(check));
+        if started.is_err() {
+            // The next call tries again.
+            let mut s = held(&self.state);
+            s.busy = false;
+            if check {
+                s.checked = None;
+            }
+        }
     }
 
     fn maintain(&self, check: bool) {
         if check && let Ok(new) = Release::latest() {
-            let mut s = self.state.lock().unwrap();
+            let mut s = held(&self.state);
             if new.files != s.release.files && save(&self.root.join("release.json"), &new).is_ok() {
                 s.phase = if new.ready(&self.root) {
                     Phase::Ready
@@ -205,7 +220,7 @@ impl Voice {
                 s.release = new;
             }
         }
-        let mut s = self.state.lock().unwrap();
+        let mut s = held(&self.state);
         let wanted =
             self.hardware.prefetch() || (s.choice.local && s.choice.version == s.release.revision);
         if !wanted || s.phase == Phase::Ready {
@@ -217,7 +232,7 @@ impl Voice {
         s.last_attempt = Some(Instant::now());
         drop(s);
         let installed = release.install(&self.root).is_ok();
-        let mut s = self.state.lock().unwrap();
+        let mut s = held(&self.state);
         s.phase = if installed {
             Phase::Ready
         } else {

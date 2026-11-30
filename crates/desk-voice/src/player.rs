@@ -1,10 +1,12 @@
 //! A warm helper has a private pipe. Revoking the choice or interrupting a turn kills the process,
 //! including any audio queued at the device. Old process notifications cannot finish a newer turn.
+use crate::held;
 use std::{
     io::{self, BufRead, BufReader, Write},
     path::{Path, PathBuf},
     process::{Child, ChildStdout, Command, Stdio},
     sync::{Arc, Mutex, OnceLock, Weak},
+    thread,
 };
 
 type End = dyn Fn(String, bool) + Send + Sync;
@@ -55,7 +57,7 @@ impl Player {
 
     /// Load already-approved weights while the user speaks. No text or audio is sent to the helper.
     pub fn warm(&self, dir: &Path) {
-        let mut s = self.state.lock().unwrap();
+        let mut s = held(&self.state);
         if s.request.is_some() || (s.child.is_some() && s.model.as_deref() == Some(dir)) {
             return;
         }
@@ -76,7 +78,7 @@ impl Player {
         {
             return Err(io::Error::other("invalid voice request"));
         }
-        let mut s = self.state.lock().unwrap();
+        let mut s = held(&self.state);
         let previous = s.request.take();
         if previous.is_some() || s.model.as_deref() != model {
             s.retire();
@@ -119,7 +121,7 @@ impl Player {
 
     /// A trusted packaged WAV shares interruption and completion with live speech.
     pub fn recording(&self, path: &Path, id: &str) -> io::Result<()> {
-        let mut s = self.state.lock().unwrap();
+        let mut s = held(&self.state);
         s.retire();
         if let Some(old) = s.request.take() {
             (self.end)(old.id, true);
@@ -137,7 +139,7 @@ impl Player {
     }
 
     pub fn stop(&self, id: Option<&str>) {
-        let mut s = self.state.lock().unwrap();
+        let mut s = held(&self.state);
         if id.is_some() && id != s.request.as_ref().map(|r| r.id.as_str()) {
             return;
         }
@@ -152,6 +154,7 @@ impl Player {
             .request
             .as_ref()
             .ok_or_else(|| io::Error::other("voice turn ended"))?;
+        let text = req.text.clone();
         let mut cmd = Command::new("/usr/bin/say");
         if let Some(name) = system_voice(&req.lang) {
             cmd.args(["-v", name]);
@@ -162,7 +165,7 @@ impl Player {
             .as_mut()
             .and_then(|c| c.stdin.take())
             .ok_or_else(|| io::Error::other("system voice pipe closed"))?;
-        input.write_all(s.request.as_ref().unwrap().text.as_bytes())
+        input.write_all(text.as_bytes())
     }
 
     fn spawn(&self, s: &mut State, mut cmd: Command, local: bool) -> io::Result<()> {
@@ -171,15 +174,19 @@ impl Player {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()?;
-        let out = child.stdout.take().unwrap();
+        let out = child.stdout.take();
         s.epoch = s.epoch.wrapping_add(1);
         s.child = Some(child);
         let epoch = s.epoch;
         let weak = Arc::downgrade(&self.state);
         let helper = self.helper.clone();
         let end = self.end.clone();
-        std::thread::spawn(move || watch(weak, helper, end, out, epoch, local));
-        Ok(())
+        let out = out.ok_or_else(|| io::Error::other("voice pipe closed"));
+        let watched = out.and_then(|out| {
+            thread::Builder::new().spawn(move || watch(weak, helper, end, out, epoch, local))
+        });
+        // Without its watch, nothing would know when the program ends.
+        watched.map(drop).inspect_err(|_| s.retire())
     }
 }
 
@@ -195,7 +202,7 @@ fn watch(
         let Some(shared) = state.upgrade() else {
             return;
         };
-        let mut s = shared.lock().unwrap();
+        let mut s = held(&shared);
         if s.epoch != epoch {
             return;
         }
@@ -221,7 +228,7 @@ fn watch(
         state: shared,
         end,
     };
-    let mut s = player.state.lock().unwrap();
+    let mut s = held(&player.state);
     if s.epoch != epoch {
         return;
     }

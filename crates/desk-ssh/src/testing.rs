@@ -1,6 +1,10 @@
 //! For tests (feature `testing`): an SSH server in the test process on a loopback port, which signs
 //! in one user by key or password and forwards direct-tcpip channels to loopback ports only; an
 //! echo listener to forward to; and keys made at test time. Nothing here is built into the desk.
+#![expect(
+    clippy::expect_used,
+    reason = "only tests use this module, and a failure in it is theirs"
+)]
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};

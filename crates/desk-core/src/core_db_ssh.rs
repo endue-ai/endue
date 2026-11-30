@@ -77,13 +77,9 @@ impl<'a> Named<'a> {
 }
 
 /// The hops of `ssh`, the jump host first, with their ports.
-fn named(ssh: &DbSsh) -> Vec<(Which, Named<'_>)> {
-    let mut hops = Vec::new();
-    if let Some(jump) = &ssh.jump {
-        hops.push((Which::Jump, Named::jump(jump)));
-    }
-    hops.push((Which::Host, Named::host(ssh)));
-    hops
+fn named(ssh: &DbSsh) -> impl Iterator<Item = Named<'_>> {
+    let jump = ssh.jump.as_ref().map(Named::jump);
+    jump.into_iter().chain([Named::host(ssh)])
 }
 
 /// Every hop's host and port, for the session's entry (its grant is checked on each change).
@@ -91,8 +87,8 @@ pub(crate) fn hops_of(params: &DbOpenParams) -> Vec<(String, u16)> {
     let Some(ssh) = &params.ssh else {
         return Vec::new();
     };
-    let hops = named(ssh).into_iter();
-    hops.filter_map(|(_, hop)| Some((hop.host.to_owned(), hop.port().ok()?)))
+    named(ssh)
+        .filter_map(|hop| Some((hop.host.to_owned(), hop.port().ok()?)))
         .collect()
 }
 
@@ -120,7 +116,7 @@ impl Core {
         let Some(ssh) = &params.ssh else {
             return Ok(());
         };
-        for (_, hop) in named(ssh) {
+        for hop in named(ssh) {
             let port = hop.port()?;
             self.check(
                 caller,
@@ -142,17 +138,20 @@ impl Core {
         (host, port): (&str, u16),
         timeout: Duration,
     ) -> Result<Tunnelled, BridgeError> {
-        let mut hops = Vec::new();
-        for (which, named) in named(ssh) {
-            match self.hop(caller, which, &named)? {
-                Ok(hop) => hops.push(hop),
+        let mut jump = None;
+        if let Some(named) = &ssh.jump {
+            match self.hop(caller, Which::Jump, &Named::jump(named))? {
+                Ok(hop) => jump = Some(hop),
                 Err(answer) => return Ok(Tunnelled::Answer(answer)),
             }
         }
-        let host_hop = hops.pop().expect("the SSH host is the last hop");
+        let ssh_host = match self.hop(caller, Which::Host, &Named::host(ssh))? {
+            Ok(hop) => hop,
+            Err(answer) => return Ok(Tunnelled::Answer(answer)),
+        };
         let plan = Plan {
-            jump: hops.pop(),
-            host: host_hop,
+            jump,
+            host: ssh_host,
             timeout,
         };
         let ats: Vec<(String, u16)> = [plan.jump.as_ref(), Some(&plan.host)]

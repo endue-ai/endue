@@ -38,13 +38,12 @@ fn key(value: &mut Value, before: &str, after: &str) -> io::Result<bool> {
     let Some(obj) = value.as_object_mut() else {
         return Ok(false);
     };
-    if !obj.contains_key(before) {
-        return Ok(false);
-    }
-    if obj.contains_key(after) {
+    if obj.contains_key(before) && obj.contains_key(after) {
         return Err(invalid(format!("two fields map to {after}")));
     }
-    let old = obj.remove(before).expect("the previous field exists");
+    let Some(old) = obj.remove(before) else {
+        return Ok(false);
+    };
     obj.insert(after.to_owned(), old);
     Ok(true)
 }

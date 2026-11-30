@@ -39,7 +39,7 @@ function reasoned(attribute) {
 
 test("the checks deny unwrap, expect and panic in code that ships", () => {
   const denied = ["warnings", ...LINTS].map((lint) => `-D ${lint}`).join(" ");
-  // `check` names the workspace, as the crates in crates/compat are no default members.
+  // `check` names the workspace: cef-bzip2 is no default member, and only the shell needs it.
   const checks = { check: "--workspace --exclude desk-shell", "check-shell": "-p desk-shell" };
   for (const [name, crates] of Object.entries(checks)) {
     const command = `cargo clippy ${crates} --lib --bins --all-features -- ${denied}`;

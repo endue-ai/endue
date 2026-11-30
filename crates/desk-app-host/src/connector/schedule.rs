@@ -128,7 +128,8 @@ impl Shared {
     }
 }
 
-/// The thread that ticks every period until it is dropped, or until its host is gone.
+/// The thread that ticks every period until it is dropped, or until its host is gone. When the OS
+/// does not start it, nothing ticks by itself.
 pub(super) struct Scheduler {
     stop: Option<Sender<()>>,
     thread: Option<JoinHandle<()>>,
@@ -147,10 +148,10 @@ impl Scheduler {
                     shared.tick();
                 }
             })
-            .expect("the scheduler thread starts");
+            .ok();
         Self {
             stop: Some(stop),
-            thread: Some(thread),
+            thread,
         }
     }
 }

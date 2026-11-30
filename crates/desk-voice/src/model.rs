@@ -31,6 +31,7 @@ fn hex(text: &str, n: usize) -> bool {
 }
 
 impl Release {
+    #[expect(clippy::expect_used, reason = "the manifest comes with the build")]
     pub fn initial() -> Self {
         serde_json::from_str(include_str!("model.json")).expect("bundled Qwen model manifest")
     }
@@ -150,7 +151,7 @@ impl Release {
         let stage = root.join(format!("{}.partial", self.revision));
         for file in &self.files {
             let path = stage.join(&file.name);
-            fs::create_dir_all(path.parent().unwrap())?;
+            fs::create_dir_all(path.parent().unwrap_or(&stage))?;
             if file.verified(&path)? {
                 continue;
             }

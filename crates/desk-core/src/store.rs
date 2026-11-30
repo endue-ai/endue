@@ -70,7 +70,7 @@ impl Store {
             .or_default()
             .insert(key.to_owned(), value);
         if let Err(error) = self.save() {
-            let values = self.data.get_mut(caller).expect("caller just inserted");
+            let values = self.data.entry(caller.to_owned()).or_default();
             if let Some(before) = before {
                 values.insert(key.to_owned(), before);
             } else {
