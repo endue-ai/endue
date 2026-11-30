@@ -1,64 +1,11 @@
 use desk_platform::wire_documents::{
     DocumentEdit, DocumentQuery, DocumentSettings, DocumentStatus, NewDocument, Visibility,
 };
-use desk_platform::{ErrorKind, Platform, Tokens};
+#[path = "support/account_exchange.rs"]
+mod account_exchange;
+use account_exchange::exchange;
+use desk_platform::ErrorKind;
 use serde_json::{Value, json};
-use std::io::{BufRead, BufReader, Read, Write};
-use std::net::TcpListener;
-use std::sync::Arc;
-use std::thread;
-
-struct Account;
-impl Tokens for Account {
-    fn token(&self) -> Option<String> {
-        Some("test-account".into())
-    }
-    fn refresh(&self, _: &str) -> Option<String> {
-        None
-    }
-}
-
-// One real HTTP request per call. A mismatched method, route, account or request body fails the test.
-fn exchange<T>(
-    verb: &str,
-    path: &str,
-    request: Value,
-    status: u16,
-    response: Value,
-    call: impl FnOnce(&Platform) -> T,
-) -> T {
-    let socket = TcpListener::bind("127.0.0.1:0").unwrap();
-    let platform = Platform::new(
-        &format!("http://{}", socket.local_addr().unwrap()),
-        Arc::new(Account),
-    )
-    .unwrap();
-    thread::scope(|scope| {
-        let server=scope.spawn(move||{
-            let (mut stream,_) = socket.accept().unwrap();
-            let mut r=BufReader::new(&stream);
-            let mut line=String::new();r.read_line(&mut line).unwrap();
-            assert_eq!(line.trim(),format!("{verb} {path} HTTP/1.1"));
-            let mut size=0;let mut auth=false;
-            loop {
-                line.clear();r.read_line(&mut line).unwrap();
-                if line=="\r\n"{break}
-                let (k,v)=line.trim().split_once(':').unwrap();
-                if k.eq_ignore_ascii_case("content-length"){size=v.trim().parse().unwrap();}
-                if k.eq_ignore_ascii_case("authorization"){auth=v.trim()=="Bearer test-account";}
-            }
-            assert!(auth);
-            let mut data=vec![0;size];r.read_exact(&mut data).unwrap();
-            let body=if size==0{Value::Null}else{serde_json::from_slice(&data).unwrap()};
-            assert_eq!(body,request);
-            let reply=if status==204{String::new()}else{response.to_string()};
-            write!(stream,"HTTP/1.1 {status} Test\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",reply.len()).unwrap();
-        });
-        let value = call(&platform);
-        server.join().unwrap();
-        value
-    })
-}
 
 fn document() -> Value {
     json!({"id":"doc_1","space_id":"sp_1","title":"Notes","body":"One","status":"active","revision":2,"visibility":"public","post_policy":"members","updated_at":"2026-11-30T00:00:00Z","can_edit":true,"can_manage":true})
