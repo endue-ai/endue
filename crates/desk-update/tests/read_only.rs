@@ -107,7 +107,7 @@ fn an_archive_that_is_not_this_desk_is_refused_before_anyone_is_asked() {
         &Never,
     );
     mode(&apps, 0o755);
-    let why = refused.unwrap_err();
+    let why = refused.unwrap_err().to_string();
     assert!(why.contains("not this desk (ai.endue.desktop)"), "{why}");
     assert_eq!(names(&apps), ["endue Desk.app"]);
     assert!(names(&scratch.join("0.6.0")).is_empty(), "nothing kept");
@@ -130,7 +130,7 @@ fn an_appimage_in_a_read_only_folder_says_how_to_update_it_by_hand() {
     let layout = Layout::AppImage { file: file.clone() };
     let refused = install(&layout, &next, &bytes, &root.join("updates"), &Never);
     mode(&apps, 0o755);
-    let why = refused.unwrap_err();
+    let why = refused.unwrap_err().to_string();
     for says in [
         format!("no permission to write to {}", apps.display()),
         format!(
@@ -156,10 +156,14 @@ fn a_deb_asks_once_through_pkexec_and_says_so_when_declined() {
     let deb = b"!<arch>\ndebian-binary 2.0\n".to_vec();
     let next = chosen("0.6.0", "linux-x86_64-deb", "d.deb", &deb);
     // Bytes that are not a .deb never reach the prompt.
-    let why = install(&layout, &next, b"\x7fELF", &scratch, &Never).unwrap_err();
+    let why = install(&layout, &next, b"\x7fELF", &scratch, &Never)
+        .unwrap_err()
+        .to_string();
     assert!(why.contains("is not a .deb"), "{why}");
     let declines = Declines::default();
-    let why = install(&layout, &next, &deb, &scratch, &declines).unwrap_err();
+    let why = install(&layout, &next, &deb, &scratch, &declines)
+        .unwrap_err()
+        .to_string();
     assert_eq!(why, cancelled("install the package"));
     let package = scratch.join("0.6.0/install.deb");
     let asked = declines.asked.lock().unwrap();

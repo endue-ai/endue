@@ -11,7 +11,7 @@ their next endue start (ADR 0054, ADR 0147, ADR 0291).
   background and answer at once; `*_now` run on the caller's thread. `start` checks by the schedule;
   `listen` hears every `Status`. `apply_on_start(version)` consumes the caller's exact-version choice.
 - `Transport` (fetch documents, download artifacts with progress) and `Installer` (install the staged
-  bytes and restart) are what the app supplies.
+  bytes and restart) are what the app supplies. All fail with an `UpdateError`: a kind, a sentence.
 - `Channel::followed`: the channel `desk.update.channel` names, else the build's own
   (`Channel::of_version`: a final stable, an `-rc` candidate beta, a canary build canary).
 - `policy::choose`: newer, for this target, `minFrom` met, inside the rollout, never a downgrade.

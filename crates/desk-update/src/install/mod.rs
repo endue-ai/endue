@@ -23,6 +23,7 @@ mod windows;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use crate::error::UpdateError;
 use crate::ports::Installer;
 use crate::status::Chosen;
 
@@ -147,7 +148,7 @@ pub fn install(
     bytes: &[u8],
     scratch: &Path,
     elevate: &dyn Elevate,
-) -> Result<Relaunch, String> {
+) -> Result<Relaunch, UpdateError> {
     match layout {
         Layout::App { app } => app::install(app, chosen, bytes, scratch, elevate),
         Layout::AppImage { file } => file::install_appimage(file, chosen, bytes),
@@ -158,7 +159,7 @@ pub fn install(
 }
 
 /// The app's restart: told what starts the desk again, it quits the desk and starts that once it has.
-pub type Restart = Box<dyn Fn(Relaunch) -> Result<(), String> + Send + Sync>;
+pub type Restart = Box<dyn Fn(Relaunch) -> Result<(), UpdateError> + Send + Sync>;
 
 /// What became of the last install of `chosen` that ran once the desk had quit (Windows), told once:
 /// why it did not go in, when its script said so. The note is removed as it is read.
@@ -196,7 +197,7 @@ impl PackageInstaller {
 }
 
 impl Installer for PackageInstaller {
-    fn install(&self, chosen: &Chosen, bytes: &[u8]) -> Result<(), String> {
+    fn install(&self, chosen: &Chosen, bytes: &[u8]) -> Result<(), UpdateError> {
         let relaunch = install(&self.layout, chosen, bytes, &self.scratch, &*self.elevate)?;
         (self.restart)(relaunch)
     }
@@ -208,18 +209,16 @@ impl Installer for PackageInstaller {
 
 /// `what` failed at `path`, in words that say when it is the folder's permissions or a read-only
 /// volume.
-fn io_error(what: &str, path: &Path, error: &std::io::Error) -> String {
+fn io_error(what: &str, path: &Path, error: &std::io::Error) -> UpdateError {
+    let path = path.display();
     match error.kind() {
         std::io::ErrorKind::PermissionDenied => {
-            format!("endue has no permission to {what} {}", path.display())
+            UpdateError::Refused(format!("endue has no permission to {what} {path}"))
         }
-        std::io::ErrorKind::ReadOnlyFilesystem => {
-            format!(
-                "endue cannot {what} {}: it is on a read-only volume",
-                path.display()
-            )
-        }
-        _ => format!("endue could not {what} {}: {error}", path.display()),
+        std::io::ErrorKind::ReadOnlyFilesystem => UpdateError::Refused(format!(
+            "endue cannot {what} {path}: it is on a read-only volume"
+        )),
+        _ => UpdateError::Disk(format!("endue could not {what} {path}: {error}")),
     }
 }
 
@@ -227,4 +226,31 @@ fn io_error(what: &str, path: &Path, error: &std::io::Error) -> String {
 fn beside(path: &Path, version: &str) -> Option<PathBuf> {
     let name = path.file_name()?.to_string_lossy();
     Some(path.with_file_name(format!(".{name}.{version}.update")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Path, UpdateError, io_error};
+    use std::io::ErrorKind;
+
+    #[test]
+    fn a_place_that_may_not_be_written_is_a_refusal_and_the_rest_is_the_disk() {
+        let failed = |kind: ErrorKind| io_error("write to", Path::new("Apps"), &kind.into());
+        for (kind, says) in [
+            (
+                ErrorKind::PermissionDenied,
+                "endue has no permission to write to Apps",
+            ),
+            (
+                ErrorKind::ReadOnlyFilesystem,
+                "endue cannot write to Apps: it is on a read-only volume",
+            ),
+        ] {
+            assert_eq!(failed(kind), UpdateError::Refused(says.to_owned()));
+        }
+        let UpdateError::Disk(why) = failed(ErrorKind::StorageFull) else {
+            panic!("not the disk");
+        };
+        assert!(why.starts_with("endue could not write to Apps: "), "{why}");
+    }
 }

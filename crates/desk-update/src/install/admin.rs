@@ -11,6 +11,7 @@ use super::app::unpack_checked;
 use super::elevate::{Elevate, Refusal, Step, declined};
 use super::file::{package_path, write};
 use super::io_error;
+use crate::error::UpdateError;
 use crate::status::Chosen;
 use crate::verify::sha256_hex;
 
@@ -26,7 +27,7 @@ pub fn install(
     scratch: &Path,
     current: Option<&str>,
     elevate: &dyn Elevate,
-) -> Result<String, String> {
+) -> Result<String, UpdateError> {
     let folder = scratch.join(&chosen.version).join("check");
     let _ = fs::remove_dir_all(&folder);
     fs::create_dir_all(&folder).map_err(|e| io_error("write to", &folder, &e))?;
@@ -50,11 +51,14 @@ pub fn install(
     let _ = fs::remove_file(&archive);
     match ran {
         Ok(()) => Ok(executable),
-        Err(Refusal::Declined) => Err(declined(&format!("replace {}", app.display()))),
-        Err(Refusal::Failed(said)) => Err(format!(
+        Err(Refusal::Declined) => {
+            let what = format!("replace {}", app.display());
+            Err(UpdateError::Refused(declined(&what)))
+        }
+        Err(Refusal::Failed(said)) => Err(UpdateError::Refused(format!(
             "the administrator's step did not replace {}: {said}. Nothing changed; the update stays ready",
             app.display()
-        )),
+        ))),
     }
 }
 

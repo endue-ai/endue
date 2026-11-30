@@ -3,6 +3,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::error::UpdateError;
+
 /// Which channel index a desk follows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Channel {
@@ -121,8 +123,10 @@ pub struct Status {
     pub staged: bool,
     pub received: Option<u64>,
     pub total: Option<u64>,
-    /// Why the last step failed, for people.
+    /// Why the last step failed, for people: the sentence of `failure`.
     pub reason: Option<String>,
+    /// Why the last step failed, for code.
+    pub failure: Option<UpdateError>,
 }
 
 impl Status {
@@ -138,10 +142,11 @@ impl Status {
             received: None,
             total: None,
             reason: None,
+            failure: None,
         }
     }
 
-    /// The same status in `state`, about `release`, with the progress and reason cleared.
+    /// The same status in `state`, about `release`, with the progress and the failure cleared.
     pub(crate) fn at(&self, state: State, release: Option<Chosen>, staged: bool) -> Self {
         Self {
             state,
@@ -150,7 +155,17 @@ impl Status {
             received: None,
             total: None,
             reason: None,
+            failure: None,
             ..self.clone()
+        }
+    }
+
+    /// The same status, and why its step failed.
+    pub(crate) fn because(self, why: UpdateError) -> Self {
+        Self {
+            reason: Some(why.to_string()),
+            failure: Some(why),
+            ..self
         }
     }
 }

@@ -23,6 +23,7 @@ fn refused(layout: &Layout, target: &str, file: &str, bytes: &[u8], scratch: &Pa
         &Never,
     )
     .unwrap_err()
+    .to_string()
 }
 
 #[test]

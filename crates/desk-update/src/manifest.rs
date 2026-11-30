@@ -3,6 +3,7 @@
 //! a `desk` block. Both are signed (`.sig` beside each); `verify` checks them before anything here
 //! reads them. The types are generated (`crate::generated`); these names are the crate's own.
 
+use crate::error::UpdateError;
 use crate::generated::{
     ReleaseArtifact, ReleaseChannel, ReleaseDesk, ReleaseIndex, ReleaseListing, ReleaseManifest,
     ReleasePlatform,
@@ -37,12 +38,14 @@ impl ReleaseChannel {
     }
 }
 
-pub fn index(bytes: &[u8]) -> Result<Index, String> {
-    serde_json::from_slice(bytes).map_err(|e| format!("the channel index does not read: {e}"))
+pub fn index(bytes: &[u8]) -> Result<Index, UpdateError> {
+    serde_json::from_slice(bytes)
+        .map_err(|e| UpdateError::Manifest(format!("the channel index does not read: {e}")))
 }
 
-pub fn release(bytes: &[u8]) -> Result<Release, String> {
-    serde_json::from_slice(bytes).map_err(|e| format!("the release manifest does not read: {e}"))
+pub fn release(bytes: &[u8]) -> Result<Release, UpdateError> {
+    serde_json::from_slice(bytes)
+        .map_err(|e| UpdateError::Manifest(format!("the release manifest does not read: {e}")))
 }
 
 /// `url` when it is absolute, else `base` joined with it.

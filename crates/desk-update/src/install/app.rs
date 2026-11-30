@@ -11,6 +11,7 @@ use flate2::read::GzDecoder;
 
 use super::elevate::Elevate;
 use super::{Relaunch, admin, beside, io_error, quarantine, swap};
+use crate::error::UpdateError;
 use crate::status::Chosen;
 
 /// How the install in place ended.
@@ -29,12 +30,12 @@ pub fn install(
     bytes: &[u8],
     scratch: &Path,
     elevate: &dyn Elevate,
-) -> Result<Relaunch, String> {
+) -> Result<Relaunch, UpdateError> {
     if !bytes.starts_with(&[0x1f, 0x8b]) {
-        return Err(format!(
+        return Err(UpdateError::Package(format!(
             "the update for {} is not an .app.tar.gz",
             chosen.target
-        ));
+        )));
     }
     let current = bundle_id(app);
     let executable = match in_place(app, chosen, bytes, current.as_deref())? {
@@ -54,9 +55,9 @@ fn in_place(
     chosen: &Chosen,
     bytes: &[u8],
     current: Option<&str>,
-) -> Result<Placed, String> {
-    let folder =
-        beside(app, &chosen.version).ok_or_else(|| format!("{} is not an app", app.display()))?;
+) -> Result<Placed, UpdateError> {
+    let folder = beside(app, &chosen.version)
+        .ok_or_else(|| UpdateError::Package(format!("{} is not an app", app.display())))?;
     let _ = fs::remove_dir_all(&folder);
     match fs::create_dir(&folder) {
         Ok(()) => {}
@@ -81,7 +82,7 @@ pub fn unpack_checked(
     bytes: &[u8],
     folder: &Path,
     current: Option<&str>,
-) -> Result<(PathBuf, String), String> {
+) -> Result<(PathBuf, String), UpdateError> {
     let new = unpack(bytes, folder)?;
     let executable = check(&new, current)?;
     Ok((new, executable))
@@ -92,7 +93,7 @@ fn parent(app: &Path) -> &Path {
 }
 
 /// Unpack `bytes` into `folder`; answers the one app it holds.
-fn unpack(bytes: &[u8], folder: &Path) -> Result<PathBuf, String> {
+fn unpack(bytes: &[u8], folder: &Path) -> Result<PathBuf, UpdateError> {
     let mut archive = tar::Archive::new(GzDecoder::new(bytes));
     archive.set_preserve_permissions(true);
     archive.set_preserve_mtime(true);
@@ -100,28 +101,29 @@ fn unpack(bytes: &[u8], folder: &Path) -> Result<PathBuf, String> {
     // `unpack` keeps every entry inside `folder` (no absolute paths, no `..`).
     archive
         .unpack(folder)
-        .map_err(|e| format!("the update did not unpack: {e}"))?;
+        .map_err(|e| UpdateError::Package(format!("the update did not unpack: {e}")))?;
     let apps: Vec<PathBuf> = fs::read_dir(folder)
-        .map_err(|e| format!("the unpacked update cannot be read: {e}"))?
+        .map_err(|e| UpdateError::Disk(format!("the unpacked update cannot be read: {e}")))?
         .flatten()
         .map(|entry| entry.path())
         .filter(|path| path.extension().is_some_and(|ext| ext == "app") && path.is_dir())
         .collect();
     match apps.as_slice() {
         [app] => Ok(app.clone()),
-        [] => Err("the update holds no app".to_owned()),
-        _ => Err("the update holds more than one app".to_owned()),
+        [] => Err(package("the update holds no app")),
+        _ => Err(package("the update holds more than one app")),
     }
 }
 
 /// The new app's executable, once its Info.plist names one that is there and runs, and its identifier
 /// is the installed app's.
-fn check(new: &Path, current: Option<&str>) -> Result<String, String> {
-    let info = info(new).map_err(|e| format!("the update's app has no Info.plist ({e})"))?;
+fn check(new: &Path, current: Option<&str>) -> Result<String, UpdateError> {
+    let info = info(new)
+        .map_err(|e| UpdateError::Package(format!("the update's app has no Info.plist ({e})")))?;
     let executable = info
         .get("CFBundleExecutable")
         .and_then(plist::Value::as_string)
-        .ok_or("the update's Info.plist names no executable")?
+        .ok_or_else(|| package("the update's Info.plist names no executable"))?
         .to_owned();
     let id = info
         .get("CFBundleIdentifier")
@@ -129,21 +131,28 @@ fn check(new: &Path, current: Option<&str>) -> Result<String, String> {
     if let (Some(current), Some(id)) = (current, id)
         && current != id
     {
-        return Err(format!("the update is {id}, not this desk ({current})"));
+        return Err(UpdateError::Package(format!(
+            "the update is {id}, not this desk ({current})"
+        )));
     }
     let program = new.join("Contents/MacOS").join(&executable);
     if !runs(&program) {
-        return Err(format!("the update's app has no executable {executable}"));
+        return Err(UpdateError::Package(format!(
+            "the update's app has no executable {executable}"
+        )));
     }
     Ok(executable)
 }
 
-fn info(app: &Path) -> Result<plist::Dictionary, String> {
-    let value =
-        plist::Value::from_file(app.join("Contents/Info.plist")).map_err(|e| e.to_string())?;
-    value
+fn info(app: &Path) -> Result<plist::Dictionary, UpdateError> {
+    plist::Value::from_file(app.join("Contents/Info.plist"))
+        .map_err(|e| UpdateError::Package(e.to_string()))?
         .into_dictionary()
-        .ok_or_else(|| "not a dictionary".to_owned())
+        .ok_or_else(|| package("not a dictionary"))
+}
+
+fn package(why: &str) -> UpdateError {
+    UpdateError::Package(why.to_owned())
 }
 
 /// The installed app's identifier, when its Info.plist reads.

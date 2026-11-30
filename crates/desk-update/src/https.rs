@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use ureq::Agent;
 
+use crate::error::UpdateError;
 use crate::ports::Transport;
 
 /// The most a document (an index, a manifest, a signature) may take.
@@ -38,30 +39,34 @@ impl Https {
         }
     }
 
-    fn open(&self, url: &str) -> Result<ureq::http::Response<ureq::Body>, String> {
+    fn open(&self, url: &str) -> Result<ureq::http::Response<ureq::Body>, UpdateError> {
         self.agent.get(url).call().map_err(|e| match e {
-            ureq::Error::StatusCode(code) => format!("{url} answered {code}"),
-            other => format!("{url}: {other}"),
+            ureq::Error::StatusCode(code) => UpdateError::Network(format!("{url} answered {code}")),
+            other => unreached(url, other),
         })
     }
 }
 
+fn unreached(url: &str, why: impl std::fmt::Display) -> UpdateError {
+    UpdateError::Network(format!("{url}: {why}"))
+}
+
 impl Transport for Https {
-    fn get(&self, url: &str) -> Result<Vec<u8>, String> {
+    fn get(&self, url: &str) -> Result<Vec<u8>, UpdateError> {
         let mut response = self.open(url)?;
         response
             .body_mut()
             .with_config()
             .limit(MAX_DOCUMENT)
             .read_to_vec()
-            .map_err(|e| format!("{url}: {e}"))
+            .map_err(|e| unreached(url, e))
     }
 
     fn download(
         &self,
         url: &str,
         progress: &mut dyn FnMut(u64, Option<u64>),
-    ) -> Result<Vec<u8>, String> {
+    ) -> Result<Vec<u8>, UpdateError> {
         let mut response = self.open(url)?;
         let total = response.body().content_length();
         let mut reader = response
@@ -72,7 +77,7 @@ impl Transport for Https {
         let mut bytes = Vec::with_capacity(total.unwrap_or(0).min(MAX_ARTIFACT) as usize);
         let mut chunk = vec![0u8; 256 * 1024];
         loop {
-            let read = reader.read(&mut chunk).map_err(|e| format!("{url}: {e}"))?;
+            let read = reader.read(&mut chunk).map_err(|e| unreached(url, e))?;
             if read == 0 {
                 break;
             }

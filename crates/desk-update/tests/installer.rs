@@ -10,7 +10,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use desk_update::install::Relaunch;
-use desk_update::{State, Transport};
+use desk_update::{State, Transport, UpdateError};
 use support::bundle::{ID, app_tar_gz, installed, names};
 use support::mac::{BETA, Desk, publish, running};
 use support::prompt::Never;
@@ -109,7 +109,7 @@ fn a_bad_signature_never_reaches_the_app() {
 struct HalfWay(Arc<Origin>);
 
 impl Transport for HalfWay {
-    fn get(&self, url: &str) -> Result<Vec<u8>, String> {
+    fn get(&self, url: &str) -> Result<Vec<u8>, UpdateError> {
         self.0.get(url)
     }
 
@@ -117,7 +117,7 @@ impl Transport for HalfWay {
         &self,
         url: &str,
         progress: &mut dyn FnMut(u64, Option<u64>),
-    ) -> Result<Vec<u8>, String> {
+    ) -> Result<Vec<u8>, UpdateError> {
         let mut bytes = self.0.download(url, progress)?;
         bytes.truncate(bytes.len() / 2);
         Ok(bytes)

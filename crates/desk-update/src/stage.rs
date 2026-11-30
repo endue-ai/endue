@@ -7,6 +7,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::error::UpdateError;
 use crate::status::Chosen;
 use crate::verify::sha256_hex;
 
@@ -39,7 +40,7 @@ impl Stage {
 
     /// Keep `bytes` as `chosen`'s artifact, replacing any other staged build. Refused when the length
     /// or the sha256 differs from what the manifest said.
-    pub fn put(&self, chosen: &Chosen, bytes: &[u8]) -> Result<(), String> {
+    pub fn put(&self, chosen: &Chosen, bytes: &[u8]) -> Result<(), UpdateError> {
         check(chosen, bytes)?;
         let folder = self.dir.join(&chosen.version);
         let written = (|| {
@@ -52,15 +53,16 @@ impl Stage {
             fs::write(&temp, record)?;
             fs::rename(&temp, self.dir.join(STAGED))
         })();
-        written.map_err(|e| format!("the update could not be kept on disk: {e}"))?;
+        written
+            .map_err(|e| UpdateError::Disk(format!("the update could not be kept on disk: {e}")))?;
         self.remove_builds_but(Some(&chosen.version));
         Ok(())
     }
 
     /// The staged artifact's bytes, checked again against `chosen`.
-    pub fn read(&self, chosen: &Chosen) -> Result<Vec<u8>, String> {
-        let bytes =
-            fs::read(self.file(chosen)).map_err(|e| format!("the staged update is gone: {e}"))?;
+    pub fn read(&self, chosen: &Chosen) -> Result<Vec<u8>, UpdateError> {
+        let bytes = fs::read(self.file(chosen))
+            .map_err(|e| UpdateError::Disk(format!("the staged update is gone: {e}")))?;
         check(chosen, &bytes)?;
         Ok(bytes)
     }
@@ -132,16 +134,17 @@ impl Stage {
 }
 
 /// Whether `bytes` are `chosen`'s artifact by length and sha256.
-fn check(chosen: &Chosen, bytes: &[u8]) -> Result<(), String> {
+fn check(chosen: &Chosen, bytes: &[u8]) -> Result<(), UpdateError> {
     if bytes.len() as u64 != chosen.size {
-        return Err(format!(
+        return Err(UpdateError::Digest(format!(
             "the update is {} bytes, not the {} its manifest names",
             bytes.len(),
             chosen.size
-        ));
+        )));
     }
     if !sha256_hex(bytes).eq_ignore_ascii_case(&chosen.sha256) {
-        return Err("the update's sha256 differs from its manifest".to_owned());
+        let says = "the update's sha256 differs from its manifest".to_owned();
+        return Err(UpdateError::Digest(says));
     }
     Ok(())
 }

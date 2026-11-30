@@ -6,6 +6,8 @@ use minisign_verify::{PublicKey, Signature};
 use semver::Version;
 use sha2::{Digest, Sha256};
 
+use crate::error::UpdateError;
+
 /// Check `data` against `signature`, made by `pubkey`. With `version`, the signature's trusted
 /// comment must name that version (`version:<v>`, as the Tauri CLI writes it), so an old artifact
 /// cannot pass for a newer one. The comment is read only after the signature, which covers it, checks.
@@ -14,24 +16,29 @@ pub fn verify(
     signature: &str,
     pubkey: &str,
     version: Option<&str>,
-) -> Result<(), String> {
-    let key = PublicKey::decode(&decoded(pubkey, "the updater key")?)
-        .map_err(|e| format!("the updater key is not a minisign public key ({e})"))?;
-    let signature = Signature::decode(&decoded(signature, "the signature")?)
-        .map_err(|e| format!("the signature is not a minisign signature ({e})"))?;
-    key.verify(data, &signature, true)
-        .map_err(|_| "the signature does not match the updater key".to_owned())?;
+) -> Result<(), UpdateError> {
+    let key = PublicKey::decode(&decoded(pubkey, "the updater key")?).map_err(|e| {
+        UpdateError::Signature(format!(
+            "the updater key is not a minisign public key ({e})"
+        ))
+    })?;
+    let signature = Signature::decode(&decoded(signature, "the signature")?).map_err(|e| {
+        UpdateError::Signature(format!("the signature is not a minisign signature ({e})"))
+    })?;
+    key.verify(data, &signature, true).map_err(|_| {
+        UpdateError::Signature("the signature does not match the updater key".to_owned())
+    })?;
     let Some(expected) = version else {
         return Ok(());
     };
     match signed_version(signature.trusted_comment()) {
         Some(signed) if same(signed, expected) => Ok(()),
-        Some(signed) => Err(format!(
+        Some(signed) => Err(UpdateError::Version(format!(
             "the artifact was signed for {signed}, not {expected}"
-        )),
-        None => Err(format!(
+        ))),
+        None => Err(UpdateError::Version(format!(
             "the signature does not name a version ({expected} expected)"
-        )),
+        ))),
     }
 }
 
@@ -58,9 +65,9 @@ fn same(signed: &str, expected: &str) -> bool {
     }
 }
 
-fn decoded(text: &str, what: &str) -> Result<String, String> {
+fn decoded(text: &str, what: &str) -> Result<String, UpdateError> {
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(text.trim())
-        .map_err(|_| format!("{what} is not base64"))?;
-    String::from_utf8(bytes).map_err(|_| format!("{what} is not text"))
+        .map_err(|_| UpdateError::Signature(format!("{what} is not base64")))?;
+    String::from_utf8(bytes).map_err(|_| UpdateError::Signature(format!("{what} is not text")))
 }

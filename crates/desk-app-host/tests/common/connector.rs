@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use desk_app_host::{AppError, Clock, ConnectorHost, ErrorCode, IndexSink, Limits, rfc3339};
+use desk_app_host::{AppError, Clock, ConnectorHost, Error, ErrorCode, IndexSink, Limits, rfc3339};
 use desk_bridge::{ConnectorState, ConnectorStatus, Item, ItemSource};
 use serde_json::{Value, json};
 
@@ -84,14 +84,14 @@ impl RecordingSink {
         self.probed.lock().unwrap().clone()
     }
 
-    fn record(&self, sent: Sent) -> Result<(), String> {
+    fn record(&self, sent: Sent) -> Result<(), Error> {
         self.sent.lock().unwrap().push(sent);
         Ok(())
     }
 }
 
 impl IndexSink for RecordingSink {
-    fn upsert(&self, items: &[Item]) -> Result<(), String> {
+    fn upsert(&self, items: &[Item]) -> Result<(), Error> {
         if let Some(probe) = &*self.probe.lock().unwrap() {
             self.probed.lock().unwrap().push(probe());
         }
@@ -99,11 +99,11 @@ impl IndexSink for RecordingSink {
         self.record(Sent::Upsert(items.collect()))
     }
 
-    fn remove(&self, source: &ItemSource, ids: &[String]) -> Result<(), String> {
+    fn remove(&self, source: &ItemSource, ids: &[String]) -> Result<(), Error> {
         self.record(Sent::Remove(source.clone(), ids.to_vec()))
     }
 
-    fn clear(&self, source: &ItemSource) -> Result<(), String> {
+    fn clear(&self, source: &ItemSource) -> Result<(), Error> {
         self.record(Sent::Clear(source.clone()))
     }
 }

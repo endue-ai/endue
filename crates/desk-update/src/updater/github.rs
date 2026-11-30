@@ -6,6 +6,7 @@ use semver::Version;
 use serde::Deserialize;
 
 use super::Updater;
+use crate::error::UpdateError;
 use crate::generated::ReleaseChannel;
 use crate::manifest::Index;
 use crate::policy;
@@ -41,7 +42,7 @@ impl Updater {
         channel: Channel,
         base: &str,
         api: &str,
-    ) -> Result<Index, String> {
+    ) -> Result<Index, UpdateError> {
         let mut versions = BTreeSet::new();
         let snapshot = format!("desk-updates-{}", channel.name());
         let mut has_snapshot = false;
@@ -50,8 +51,9 @@ impl Updater {
                 .inner
                 .transport
                 .get(&format!("{api}?per_page={PAGE_SIZE}&page={page}"))?;
-            let releases: Vec<Release> = serde_json::from_slice(&bytes)
-                .map_err(|e| format!("GitHub Releases could not be read: {e}"))?;
+            let releases: Vec<Release> = serde_json::from_slice(&bytes).map_err(|e| {
+                UpdateError::Manifest(format!("GitHub Releases could not be read: {e}"))
+            })?;
             let last = releases.len() < PAGE_SIZE;
             for release in releases {
                 if release.draft || !release.assets.iter().any(|a| a.name == "UPGRADE_PATH.json") {
@@ -87,7 +89,9 @@ impl Updater {
                 .iter()
                 .any(|row| !row.release.starts_with("https://"))
             {
-                return Err(format!("{snapshot} must name absolute HTTPS manifests"));
+                return Err(UpdateError::Manifest(format!(
+                    "{snapshot} must name absolute HTTPS manifests"
+                )));
             }
             self.inner.stage.see(&snapshot, result.serial);
             // A tagged path owns that version, including a signed withdrawal.
@@ -121,7 +125,9 @@ impl Updater {
                     .iter()
                     .any(|row| row.version != version || !manifests.contains(&row.release))
             {
-                return Err(format!("UPGRADE_PATH.json does not match release {tag}"));
+                return Err(UpdateError::Manifest(format!(
+                    "UPGRADE_PATH.json does not match release {tag}"
+                )));
             }
             self.inner.stage.see(&tag, path.serial);
             if let Some(candidate) = path
@@ -136,7 +142,7 @@ impl Updater {
         Ok(result)
     }
 
-    fn tag_path(&self, base: &str, tag: &str, channel: Channel) -> Result<Index, String> {
+    fn tag_path(&self, base: &str, tag: &str, channel: Channel) -> Result<Index, UpdateError> {
         let url = format!("{base}/download/{tag}/UPGRADE_PATH.json");
         self.signed_index(&url, channel, tag)
     }

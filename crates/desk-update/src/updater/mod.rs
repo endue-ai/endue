@@ -14,6 +14,7 @@ use std::thread;
 
 use semver::Version;
 
+use crate::error::UpdateError;
 use crate::ports::{Config, Installer, Prefs, Transport};
 use crate::schedule::{Schedule, jitter};
 use crate::stage::Stage;
@@ -48,23 +49,26 @@ impl Updater {
         transport: Arc<dyn Transport>,
         installer: Arc<dyn Installer>,
         prefs: Prefs,
-    ) -> Result<Self, String> {
-        let current = Version::parse(&config.version)
-            .map_err(|e| format!("{} is not a version: {e}", config.version))?;
-        let stage = Stage::open(&config.dir)
-            .map_err(|e| format!("no updates folder at {}: {e}", config.dir.display()))?;
+    ) -> Result<Self, UpdateError> {
+        let current = Version::parse(&config.version).map_err(|e| {
+            UpdateError::Version(format!("{} is not a version: {e}", config.version))
+        })?;
+        let stage = Stage::open(&config.dir).map_err(|e| {
+            UpdateError::Disk(format!(
+                "no updates folder at {}: {e}",
+                config.dir.display()
+            ))
+        })?;
         let salt = stage.salt();
         let mut status = Status::new(&config.version, config.commit.clone(), prefs.channel);
         match stage.staged() {
             Some(chosen) if newer(&chosen, &current) => {
-                let reason = installer.last_attempt(&chosen);
-                let state = if reason.is_some() {
-                    State::Failed
-                } else {
-                    State::Staged
+                status = match installer.last_attempt(&chosen) {
+                    Some(why) => status
+                        .at(State::Failed, Some(chosen), true)
+                        .because(UpdateError::Refused(why)),
+                    None => status.at(State::Staged, Some(chosen), true),
                 };
-                status = status.at(state, Some(chosen), true);
-                status.reason = reason;
             }
             Some(_) => stage.discard(),
             None => {}
@@ -126,7 +130,7 @@ impl Updater {
 
     /// Download the chosen build when it waits (`available`, or a download that failed). Answers at
     /// once; refused when there is nothing to download.
-    pub fn download(&self) -> Result<Status, String> {
+    pub fn download(&self) -> Result<Status, UpdateError> {
         let chosen = self.waiting()?;
         if self.inner.work.try_begin() {
             let me = self.clone();
@@ -139,7 +143,7 @@ impl Updater {
     }
 
     /// `download` on this thread.
-    pub fn download_now(&self) -> Result<Status, String> {
+    pub fn download_now(&self) -> Result<Status, UpdateError> {
         let chosen = self.waiting()?;
         if self.inner.work.try_begin() {
             self.download_step(chosen);
@@ -150,7 +154,7 @@ impl Updater {
 
     /// Install the staged build and restart into it, after the running step ends. Answers at once
     /// with `applying`; refused when nothing is staged.
-    pub fn apply(&self) -> Result<Status, String> {
+    pub fn apply(&self) -> Result<Status, UpdateError> {
         let status = self.status();
         if status.state == State::Applying {
             return Ok(status);
@@ -181,7 +185,7 @@ impl Updater {
     }
 
     /// `apply` on this thread.
-    pub fn apply_now(&self) -> Result<Status, String> {
+    pub fn apply_now(&self) -> Result<Status, UpdateError> {
         let staged = self.applicable()?;
         self.update(|s| *s = s.at(State::Applying, Some(staged.clone()), true));
         self.inner.work.begin();
@@ -207,21 +211,23 @@ impl Updater {
             });
     }
 
-    fn waiting(&self) -> Result<Chosen, String> {
+    fn waiting(&self) -> Result<Chosen, UpdateError> {
         let status = self.status();
         match (status.state, status.release) {
             (State::Available | State::Failed, Some(chosen)) if !status.staged => Ok(chosen),
             (State::Downloading, Some(chosen)) => Ok(chosen),
-            _ => Err("no update is available to download".to_owned()),
+            _ => Err(UpdateError::Nothing(
+                "no update is available to download".to_owned(),
+            )),
         }
     }
 
-    fn applicable(&self) -> Result<Chosen, String> {
+    fn applicable(&self) -> Result<Chosen, UpdateError> {
         self.inner
             .stage
             .staged()
             .filter(|c| newer(c, &self.inner.current))
-            .ok_or_else(|| "no update is staged".to_owned())
+            .ok_or_else(|| UpdateError::Nothing("no update is staged".to_owned()))
     }
 
     fn update(&self, change: impl FnOnce(&mut Status)) {

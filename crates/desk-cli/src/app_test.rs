@@ -37,7 +37,7 @@ fn fail(why: &str) -> ExitCode {
 fn wasm(dir: &Path) -> ExitCode {
     let ran = match harness::run_folder(dir) {
         Ok(ran) => ran,
-        Err(why) => return fail(&why),
+        Err(why) => return fail(&why.to_string()),
     };
     if ran.is_empty() {
         let tests = dir.join("tests");
@@ -53,7 +53,7 @@ fn wasm(dir: &Path) -> ExitCode {
             Err(why) => {
                 failed += 1;
                 println!("FAILED {name}");
-                eprintln!("{name}: {}", why.replace('\n', "\n  "));
+                eprintln!("{name}: {}", why.to_string().replace('\n', "\n  "));
             }
         }
     }

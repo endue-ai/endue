@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 
 use super::answers;
 use super::expect::contains;
-use super::{Answer, Refusal};
+use super::{Answer, HarnessError, Refusal};
 use crate::bindings::{Command, CommandInfo, Decision, DirEntry, Duration, Error, ErrorCode};
 use crate::bindings::{Failure, FailureCode, Grant, LogEntry, LogLevel, NotifyLevel};
 use crate::bindings::{Request, Response, Setting};
@@ -28,7 +28,7 @@ pub(super) struct ScriptedHost {
     answers: Vec<Answer>,
     calls: Mutex<Vec<Call>>,
     store: Mutex<BTreeMap<String, Value>>,
-    problems: Mutex<Vec<String>>,
+    problems: Mutex<Vec<HarnessError>>,
     next: AtomicUsize,
 }
 
@@ -73,8 +73,8 @@ impl ScriptedHost {
         lock(&self.calls).clone()
     }
 
-    /// Answers the script got wrong, as messages.
-    pub(super) fn problems(&self) -> Vec<String> {
+    /// Answers the script got wrong.
+    pub(super) fn problems(&self) -> Vec<HarnessError> {
         lock(&self.problems).clone()
     }
 
@@ -88,7 +88,7 @@ impl ScriptedHost {
         &self,
         method: &str,
         params: Value,
-        read: impl FnOnce(Value) -> Result<T, String>,
+        read: impl FnOnce(Value) -> Result<T, HarnessError>,
         otherwise: impl FnOnce() -> Result<T, Error>,
     ) -> Result<T, Error> {
         let call = Call {
@@ -111,7 +111,7 @@ impl ScriptedHost {
         }
         read(answer.result.clone()).map_err(|why| {
             let problem = format!("the test's answer to {method} does not fit: {why}");
-            lock(&self.problems).push(problem.clone());
+            lock(&self.problems).push(HarnessError::Answer(problem.clone()));
             refused(ErrorCode::Internal, problem)
         })
     }

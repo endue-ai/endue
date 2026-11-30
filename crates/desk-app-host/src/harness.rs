@@ -5,6 +5,7 @@
 //! `expect`. The file format is in `docs/apps/authoring.md`.
 
 mod answers;
+mod error;
 mod expect;
 mod scripted;
 
@@ -17,6 +18,7 @@ use desk_bridge::{AppKind, AppManifest, ConnectorState, ConnectorStatus, Item, I
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
+use crate::bindings::{Error, ErrorCode};
 use crate::clock::SystemClock;
 use crate::connector::ConnectorHost;
 use crate::limits::Limits;
@@ -24,6 +26,8 @@ use crate::logic::{AppError, LogicHost};
 use crate::sink::IndexSink;
 use answers::Code;
 use scripted::ScriptedHost;
+
+pub use error::HarnessError;
 
 /// One test: what happens, how the desk answers, and what must come of it.
 #[derive(Debug, Clone, Deserialize)]
@@ -122,17 +126,17 @@ struct Expected {
 /// Run `case` on the Wasm app in `dir`: install it on a fresh host, take the steps, then check
 /// what was expected. `Err` says what went wrong: a step that failed, an answer the script got
 /// wrong, or what was expected and did not come, with what came instead.
-pub fn run(dir: &Path, case: &Case) -> Result<(), String> {
+pub fn run(dir: &Path, case: &Case) -> Result<(), HarnessError> {
     let manifest = manifest(dir)?;
     let host = Arc::new(ScriptedHost::new(case.answers.clone()));
     let sink = Arc::new(Recording::default());
     let ran = match manifest.kind {
         AppKind::Logic => logic(dir, case, &host),
         AppKind::Connector => connector(dir, case, &host, &sink),
-        _ => Err(format!(
+        _ => Err(HarnessError::Manifest(format!(
             "{} is not a logic app or a Wasm connector, which the harness runs",
             manifest.id
-        )),
+        ))),
     };
     if let Some(problem) = host.problems().into_iter().next() {
         return Err(problem);
@@ -143,26 +147,30 @@ pub fn run(dir: &Path, case: &Case) -> Result<(), String> {
 }
 
 /// One test's name (its file name without `.test.json`) and how it went.
-pub type Ran = (String, Result<(), String>);
+pub type Ran = (String, Result<(), HarnessError>);
 
 /// Run every `tests/*.test.json` of the app in `dir`, in name order. No `tests` folder means no
 /// tests; `Err` is a `tests` folder that cannot be read.
-pub fn run_folder(dir: &Path) -> Result<Vec<Ran>, String> {
+pub fn run_folder(dir: &Path) -> Result<Vec<Ran>, HarnessError> {
     let folder = dir.join("tests");
     let mut files: Vec<PathBuf> = match fs::read_dir(&folder) {
         Ok(read) => read.flatten().map(|entry| entry.path()).collect(),
         Err(error) if error.kind() == ErrorKind::NotFound => Vec::new(),
-        Err(error) => return Err(format!("{}: {error}", folder.display())),
+        Err(error) => {
+            let why = format!("{}: {error}", folder.display());
+            return Err(HarnessError::Read(why));
+        }
     };
     files.retain(|file| file.is_file() && test_name(file).is_some());
     files.sort();
     let ran = files.iter().map(|file| {
         let name = test_name(file).unwrap_or_default();
         let outcome = fs::read_to_string(file)
-            .map_err(|e| e.to_string())
+            .map_err(|e| HarnessError::Read(e.to_string()))
             .and_then(|text| {
-                serde_json::from_str::<Case>(&text)
-                    .map_err(|e| format!("{name}.test.json is not a test case: {e}"))
+                serde_json::from_str::<Case>(&text).map_err(|e| {
+                    HarnessError::Case(format!("{name}.test.json is not a test case: {e}"))
+                })
             })
             .and_then(|case| run(dir, &case));
         (name, outcome)
@@ -175,20 +183,20 @@ fn test_name(file: &Path) -> Option<String> {
     Some(name.strip_suffix(".test.json")?.to_owned()).filter(|name| !name.is_empty())
 }
 
-fn manifest(dir: &Path) -> Result<AppManifest, String> {
+fn manifest(dir: &Path) -> Result<AppManifest, HarnessError> {
     let text = fs::read_to_string(dir.join("app.json"))
-        .map_err(|e| format!("app.json cannot be read: {e}"))?;
-    serde_json::from_str(&text).map_err(|e| format!("app.json: {e}"))
+        .map_err(|e| HarnessError::Manifest(format!("app.json cannot be read: {e}")))?;
+    serde_json::from_str(&text).map_err(|e| HarnessError::Manifest(format!("app.json: {e}")))
 }
 
-fn failed(n: usize, step: &Step, error: AppError) -> String {
-    format!("steps[{n}] ({}): {error}", step.name())
+fn failed(n: usize, step: &Step, error: AppError) -> HarnessError {
+    let step = Some(format!("steps[{n}] ({})", step.name()));
+    HarnessError::App { step, error }
 }
 
-fn logic(dir: &Path, case: &Case, host: &Arc<ScriptedHost>) -> Result<(), String> {
-    let mut logic =
-        LogicHost::new(Arc::clone(host) as _, Limits::default()).map_err(|e| e.to_string())?;
-    let id = logic.install(dir).map_err(|e| e.to_string())?;
+fn logic(dir: &Path, case: &Case, host: &Arc<ScriptedHost>) -> Result<(), HarnessError> {
+    let mut logic = LogicHost::new(Arc::clone(host) as _, Limits::default())?;
+    let id = logic.install(dir)?;
     for (n, step) in case.steps.iter().enumerate() {
         let done = match step {
             Step::Start => logic.start(&id),
@@ -198,9 +206,9 @@ fn logic(dir: &Path, case: &Case, host: &Arc<ScriptedHost>) -> Result<(), String
             Step::Event { name, data } => logic.deliver_event(&id, name, data),
             Step::Connect { .. } | Step::Sync { .. } => {
                 let kind = step.name();
-                return Err(format!(
+                return Err(HarnessError::Case(format!(
                     "steps[{n}] ({kind}): {kind} is a connector's step, and {id} is a logic app"
-                ));
+                )));
             }
         };
         done.map_err(|error| failed(n, step, error))?;
@@ -213,11 +221,10 @@ fn connector(
     case: &Case,
     host: &Arc<ScriptedHost>,
     sink: &Arc<Recording>,
-) -> Result<(), String> {
+) -> Result<(), HarnessError> {
     let (host, sink) = (Arc::clone(host) as _, Arc::clone(sink) as _);
-    let connectors = ConnectorHost::new(host, sink, Arc::new(SystemClock), Limits::default())
-        .map_err(|e| e.to_string())?;
-    let id = connectors.install(dir).map_err(|e| e.to_string())?;
+    let connectors = ConnectorHost::new(host, sink, Arc::new(SystemClock), Limits::default())?;
+    let id = connectors.install(dir)?;
     for (n, step) in case.steps.iter().enumerate() {
         let (instance, status) = match step {
             Step::Connect { instance, settings } => {
@@ -233,17 +240,17 @@ fn connector(
             Step::Sync { instance } => (instance, connectors.sync_now(&id, instance)),
             Step::Start | Step::Command { .. } | Step::Event { .. } => {
                 let kind = step.name();
-                return Err(format!(
+                return Err(HarnessError::Case(format!(
                     "steps[{n}] ({kind}): {kind} is a logic app's step, and {id} is a connector"
-                ));
+                )));
             }
         };
         let status = status.map_err(|error| failed(n, step, error))?;
         in_error(&status).map_or(Ok(()), |why| {
             let name = step.name();
-            Err(format!(
+            Err(HarnessError::Instance(format!(
                 "steps[{n}] ({name}): {id}/{instance} is in error: {why}"
-            ))
+            )))
         })?;
     }
     Ok(())
@@ -264,20 +271,27 @@ impl Recording {
     }
 }
 
+fn internal(why: impl ToString) -> Error {
+    Error {
+        code: ErrorCode::Internal,
+        message: why.to_string(),
+    }
+}
+
 impl IndexSink for Recording {
-    fn upsert(&self, items: &[Item]) -> Result<(), String> {
-        let mut kept = self.0.lock().map_err(|e| e.to_string())?;
+    fn upsert(&self, items: &[Item]) -> Result<(), Error> {
+        let mut kept = self.0.lock().map_err(internal)?;
         for item in items {
-            kept.push(serde_json::to_value(item).map_err(|e| e.to_string())?);
+            kept.push(serde_json::to_value(item).map_err(internal)?);
         }
         Ok(())
     }
 
-    fn remove(&self, _source: &ItemSource, _ids: &[String]) -> Result<(), String> {
+    fn remove(&self, _source: &ItemSource, _ids: &[String]) -> Result<(), Error> {
         Ok(())
     }
 
-    fn clear(&self, _source: &ItemSource) -> Result<(), String> {
+    fn clear(&self, _source: &ItemSource) -> Result<(), Error> {
         Ok(())
     }
 }

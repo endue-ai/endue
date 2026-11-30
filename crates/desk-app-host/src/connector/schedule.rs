@@ -12,6 +12,7 @@ use serde_json::Value;
 use super::instances::cursor_key;
 use super::shared::{crashes, describe, failure, source};
 use super::{Installed, Shared, convert};
+use crate::bindings::Error;
 use crate::clock::rfc3339;
 
 /// Rounds one sync may take; past them it ends `stale` and goes on at the next tick.
@@ -109,7 +110,8 @@ impl Shared {
             let (done, next) = (result.done, result.cursor.clone());
             let changes = convert::changes(result, &source);
             let (upserted, removed) = changes.map_err(|e| Stop::Failed(describe(&e)))?;
-            let refused = |e: String| Stop::Failed(format!("the index refused the changes: {e}"));
+            let refused =
+                |e: Error| Stop::Failed(format!("the index refused the changes: {}", e.message));
             if !upserted.is_empty() {
                 self.sink.upsert(&upserted).map_err(refused)?;
             }

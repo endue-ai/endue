@@ -1,31 +1,32 @@
 //! What the app supplies to the updater: how it reaches the release origin, how it installs a build,
 //! what it knows about itself, and the person's settings.
 
+use crate::error::UpdateError;
 use crate::status::{Channel, Chosen};
 
 /// How the updater reaches the release origin.
 pub trait Transport: Send + Sync {
     /// The bytes at `url`, whole: an index, a manifest or a signature.
-    fn get(&self, url: &str) -> Result<Vec<u8>, String>;
+    fn get(&self, url: &str) -> Result<Vec<u8>, UpdateError>;
     /// The artifact at `url`, calling `progress(received, total)` as bytes arrive.
     fn download(
         &self,
         url: &str,
         progress: &mut dyn FnMut(u64, Option<u64>),
-    ) -> Result<Vec<u8>, String>;
+    ) -> Result<Vec<u8>, UpdateError>;
 }
 
 /// How the app installs a build.
 pub trait Installer: Send + Sync {
     /// Get ready to install `chosen` once it is staged, and again after a restart. A failure only
     /// means `install` has to get ready itself.
-    fn prepare(&self, _chosen: &Chosen) -> Result<(), String> {
+    fn prepare(&self, _chosen: &Chosen) -> Result<(), UpdateError> {
         Ok(())
     }
 
     /// Install `bytes`, the verified artifact of `chosen`, and restart into it. Returns `Ok` only
     /// when the restart is under way.
-    fn install(&self, chosen: &Chosen, bytes: &[u8]) -> Result<(), String>;
+    fn install(&self, chosen: &Chosen, bytes: &[u8]) -> Result<(), UpdateError>;
 
     /// Why the last install of `chosen` did not go in, when it ran after the desk had quit (a
     /// Windows installer whose elevation prompt was declined) and left word. Asked once, as the

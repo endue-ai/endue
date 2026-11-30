@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use desk_update::https::Https;
 use desk_update::install::{self, Layout, PackageInstaller, Relaunch, Running, SystemPrompt};
-use desk_update::{Config, Prefs, State, Status, Updater};
+use desk_update::{Config, Prefs, State, Status, UpdateError, Updater};
 
 use crate::menu::Choice;
 use crate::pump::Pump;
@@ -74,7 +74,7 @@ fn layout() -> Option<Layout> {
 }
 
 /// Keep `relaunch` and quit the desk; the restart is under way once the quit is asked.
-fn restart(pump: &Pump, relaunch: Relaunch) -> Result<(), String> {
+fn restart(pump: &Pump, relaunch: Relaunch) -> Result<(), UpdateError> {
     *lock(&RESTART) = Some(relaunch);
     pump.run(|shell, event_loop| shell.menu(event_loop, Choice::Quit));
     Ok(())
@@ -159,6 +159,7 @@ mod tests {
             received: None,
             total: None,
             reason: None,
+            failure: None,
         }
     }
 

@@ -16,6 +16,7 @@ use base64::Engine as _;
 use super::Relaunch;
 use super::elevate::declined;
 use super::file::{package_path, write};
+use crate::error::UpdateError;
 use crate::status::Chosen;
 
 /// Which Windows installer an update brings.
@@ -44,7 +45,7 @@ pub fn stage(
     chosen: &Chosen,
     bytes: &[u8],
     scratch: &Path,
-) -> Result<Relaunch, String> {
+) -> Result<Relaunch, UpdateError> {
     let (magic, ext): (&[u8], _) = match kind {
         Kind::Nsis => (b"MZ", "exe"),
         Kind::Msi => (&[0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1], "msi"),
@@ -55,7 +56,10 @@ pub fn stage(
         } else {
             "an MSI"
         };
-        return Err(format!("the update for {} is not {what}", chosen.target));
+        let target = &chosen.target;
+        return Err(UpdateError::Package(format!(
+            "the update for {target} is not {what}"
+        )));
     }
     let installer = package_path(scratch, chosen, ext);
     write(&installer, bytes)?;

@@ -94,7 +94,8 @@ fn a_missing_file_names_its_status() {
     let (base, _) = origin(vec![]);
     let missing = Https::new(true)
         .get(&format!("{base}/desk/channels/beta/index.json"))
-        .unwrap_err();
+        .unwrap_err()
+        .to_string();
     assert!(missing.ends_with("answered 404"), "{missing}");
 }
 

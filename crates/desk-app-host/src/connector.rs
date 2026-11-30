@@ -227,7 +227,7 @@ impl ConnectorHost {
         shared.with(id, |installed| {
             installed.instance(id, name)?;
             shared.sink.clear(&source(id, name)).map_err(|e| {
-                let message = format!("the index could not drop {id}/{name}: {e}");
+                let message = format!("the index could not drop {id}/{name}: {}", e.message);
                 AppError::Host(Error {
                     code: ErrorCode::Internal,
                     message,
