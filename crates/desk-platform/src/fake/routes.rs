@@ -41,6 +41,9 @@ pub(super) fn answer(state: &mut State, seen: &Seen) -> Answer {
     if !public && !token.is_some_and(|t| state.tokens.contains(t)) {
         return error(401, "UNAUTHORIZED", "Invalid or expired token");
     }
+    if let Some(body) = state.replies.get(&(seen.method.clone(), seen.path.clone())) {
+        return ok(body.clone());
+    }
     let parts: Vec<&str> = seen.path.trim_start_matches('/').split('/').collect();
     if let Some(answer) = super::connectors::keys(state, seen, &parts) {
         return answer;

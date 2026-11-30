@@ -3,6 +3,8 @@
 //! later reads instead of failing the whole answer; the core decides what each one means. Who is in
 //! a room, the viewer's capabilities and the attention items' reasons are not read at all.
 
+pub mod projects;
+
 use serde::Deserialize;
 use serde::de::IgnoredAny;
 
