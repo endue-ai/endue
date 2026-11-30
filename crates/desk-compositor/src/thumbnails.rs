@@ -76,23 +76,23 @@ impl Thumbnails {
         source_size: (u32, u32),
         size: (u32, u32),
     ) -> TextureId {
-        let stale =
-            (self.held.get(&source)).is_none_or(|t| t.size != size || t.source_size != source_size);
-        if stale {
-            if let Some(old) = self.held.remove(&source) {
-                forget(compositor, old);
+        // Taken out while it is drawn, and put back below.
+        let mut thumbnail = match self.held.remove(&source) {
+            Some(held) if held.size == size && held.source_size == source_size => held,
+            stale => {
+                if let Some(old) = stale {
+                    forget(compositor, old);
+                }
+                let passes = (pass_sizes(source_size, size).into_iter())
+                    .map(|at| self.pass(compositor, at))
+                    .collect();
+                Thumbnail {
+                    source_size,
+                    size,
+                    passes,
+                }
             }
-            let passes = (pass_sizes(source_size, size).into_iter())
-                .map(|at| self.pass(compositor, at))
-                .collect();
-            let made = Thumbnail {
-                source_size,
-                size,
-                passes,
-            };
-            self.held.insert(source, made);
-        }
-        let thumbnail = self.held.get_mut(&source).expect("just made");
+        };
         let mut from = source;
         for pass in &mut thumbnail.passes {
             let (w, h) = pass.target.size;
@@ -113,6 +113,7 @@ impl Thumbnails {
             }
             from = pass.id;
         }
+        self.held.insert(source, thumbnail);
         from
     }
 
