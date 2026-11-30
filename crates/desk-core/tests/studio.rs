@@ -94,6 +94,10 @@ fn every_call(agent: &str) -> Vec<(&'static str, Value)> {
         ),
         ("studio.catalog.use", json!({ "slug": "support-mail" })),
         ("studio.conversations.list", json!({ "agentId": agent })),
+        (
+            "studio.spaces.create",
+            json!({ "name": "Launch", "frontAgentId": agent }),
+        ),
         ("studio.spaces.list", json!({})),
         ("studio.spaces.get", json!({ "spaceId": "sp_launch" })),
     ]

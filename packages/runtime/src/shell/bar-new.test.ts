@@ -5,7 +5,7 @@ import { endueText } from "../surface/endue/copy";
 import { settle, testDesk } from "../surface/endue/test-desk";
 import { watchEndue } from "../system/endue";
 import type { BarEntry } from "./bar-list";
-import { barMore, barWord, NEW_AGENT_PAGE, NEW_SPACE_PAGE } from "./bar-new";
+import { barMore, barWord, NEW_AGENT_PAGE } from "./bar-new";
 import { t } from "./copy";
 import { mountSideBar } from "./SideBar";
 import type { DeskState } from "./state";
@@ -138,19 +138,17 @@ describe("the agent bar's New agent and New space", () => {
     expect(opened()).toEqual([NEW_AGENT_PAGE]);
   });
 
-  it("New space shows endue.ai's page for it in a desk window", async () => {
-    const { root, ran } = mounted(async () => undefined);
+  it("New space opens the native form on the desk", async () => {
+    const { root, ran, store, opened } = mounted(async () => undefined);
     control(root, "spaces-new").click();
     await settle();
-    expect(ran).toEqual([
-      ["desk.apps.open", { app: "endue.browser" }],
-      ["endue.browser.go", { url: NEW_SPACE_PAGE }],
-    ]);
-    expect(NEW_SPACE_PAGE).toBe("https://endue.ai/spaces/new");
+    expect(store.get().focused).toBe("endue-new-space");
+    expect(ran).toEqual([]);
+    expect(opened()).toEqual([]);
   });
 
-  it("unfolded, they are rows of the list, each named beside its dashed face", () => {
-    const { root, ran } = mounted(async () => undefined, "en", { agentsPinned: true });
+  it("unfolded, they are rows of the list, each named beside its dashed face", async () => {
+    const { root, store } = mounted(async () => undefined, "en", { agentsPinned: true });
     expect(root.querySelector(".sidebar.is-unfolded")).not.toBeNull();
     const agent = control(root, "agents-new");
     expect(agent.classList.contains("bar-row")).toBe(true);
@@ -163,7 +161,8 @@ describe("the agent bar's New agent and New space", () => {
     expect(groupOf(space)).toEqual({ name: "Spaces", last: space });
     // The same press in either form.
     space.click();
-    expect(ran[0]).toEqual(["desk.apps.open", { app: "endue.browser" }]);
+    await settle();
+    expect(store.get().focused).toBe("endue-new-space");
   });
 });
 
