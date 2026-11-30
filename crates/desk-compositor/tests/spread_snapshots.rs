@@ -99,7 +99,7 @@ fn rect(r: desk_wm::Rect) -> Rect {
 /// The scene the shell draws for `spread` at `now`.
 fn scene(spread: &Spread, now: f64, theme: &ChromeTheme) -> Scene {
     let mut scene = Scene::new(SIZE.0, SIZE.1);
-    scene.set_wallpaper(Wallpaper::Solid(theme.wallpaper));
+    scene.set_wallpaper(theme.wallpaper);
     scene.set_projection(stage_projection(APP.1));
     let mut chrome = Chrome::new(theme.clone());
     let root = scene.root();

@@ -79,7 +79,7 @@ pub use theme::{
     TooltipStyle, WindowStyle,
 };
 pub use thumbnails::{Drawn, THUMBNAIL_IDS, Thumbnails, draw_texture, read_texture};
-pub use types::{Color, Corners, Rect, Shadow, Stroke, TextureId};
+pub use types::{Color, Corners, Fill, Gradient, Rect, Shadow, Stroke, TextureId};
 
 pub use glam;
 pub use wgpu;

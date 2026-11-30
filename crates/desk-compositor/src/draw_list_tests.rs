@@ -1,13 +1,14 @@
 use super::*;
-use crate::node::{GroupNode, SurfaceNode};
+use crate::node::{GroupNode, RectNode, SurfaceNode};
 
 #[test]
 fn items_follow_paint_order_and_skip_what_cannot_show() {
     let mut scene = Scene::new(100, 100);
-    scene.set_wallpaper(Wallpaper::Gradient {
-        top: Color::BLACK,
-        bottom: Color::WHITE,
-    });
+    scene.set_wallpaper(Wallpaper::Gradient(crate::Gradient {
+        from: Color::BLACK,
+        to: Color::WHITE,
+        angle: 180.0,
+    }));
     let root = scene.root();
     let mut framed = RectNode::new(Rect::new(0.0, 0.0, 10.0, 10.0), Color::WHITE);
     framed.shadow = Some(crate::Shadow {
@@ -59,10 +60,7 @@ fn items_follow_paint_order_and_skip_what_cannot_show() {
     };
     let counts = build(&scene, &mut textures, &mut TextSystem::default(), &mut list);
     let modes: Vec<u32> = list.items.iter().map(|i| i.uniform.mode[0]).collect();
-    assert_eq!(
-        modes,
-        [MODE_GRADIENT, MODE_SHADOW, MODE_SHAPE, MODE_SURFACE]
-    );
+    assert_eq!(modes, [MODE_SHAPE, MODE_SHADOW, MODE_SHAPE, MODE_SURFACE]);
     assert_eq!(counts.nodes_drawn, 2);
     assert_eq!(counts.missing_textures, 1);
 }

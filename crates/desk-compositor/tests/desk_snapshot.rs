@@ -25,7 +25,9 @@ fn the_budgets_desk_of_fifteen_windows() {
     };
     let mut compositor = compositor(&gpu);
     let theme = ChromeTheme::from_tokens(&shared::look(""));
-    let wallpaper = theme.wallpaper;
+    let Wallpaper::Solid(wallpaper) = theme.wallpaper else {
+        panic!("{:?}", theme.wallpaper);
+    };
     let mut desk = shared::build(SIZE, WINDOWS, &mut compositor, theme);
     shared::animate(&mut desk, &mut compositor, AT);
     let target = Target::new(&gpu.device, SIZE, FORMAT);

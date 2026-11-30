@@ -10,14 +10,15 @@ impl Walk<'_, '_> {
     /// Whether there is such an item.
     pub(super) fn backdrop(&mut self, node: &RectNode, state: &State) -> bool {
         let stroke = node.stroke.filter(|s| s.width > 0.0);
-        let hidden = node.fill.a >= 1.0 && stroke.is_none_or(|s| s.color.a >= 1.0);
+        let filled = node.fill.colours().iter().all(|colour| colour.a >= 1.0);
+        let hidden = filled && stroke.is_none_or(|s| s.color.a >= 1.0);
         if hidden || node.backdrop == 0.0 {
             return false;
         }
         let aa = antialias_margin(&state.world);
         let uniform = ItemUniform {
             params: [node.radius.max(0.0), 0.0, 1.0, 0.0],
-            mode: [MODE_SURFACE, 0, 0, 0],
+            mode: [MODE_SURFACE, node.corners.square_bits(), 0, 0],
             ..self.base(state, node.rect.inflate(aa), node.rect)
         };
         let item = DrawItem {

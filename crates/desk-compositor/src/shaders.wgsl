@@ -1,7 +1,6 @@
 // desk-compositor: a vertex stage for shapes and surfaces and one for glyphs; a fragment stage for
-// shapes (rectangles, shadows, the gradient wallpaper), two for textured surfaces (filtered, and
-// texel for texel), one for what is blurred behind a rectangle and one for glyphs. Output is
-// premultiplied alpha.
+// shapes (rectangles and shadows), two for textured surfaces (filtered, and texel for texel), one
+// for what is blurred behind a rectangle and one for glyphs. Output is premultiplied alpha.
 
 struct Item {
   mvp: mat4x4f,
@@ -19,7 +18,6 @@ struct Item {
 
 const MODE_SHAPE: u32 = 0u;
 const MODE_SHADOW: u32 = 1u;
-const MODE_GRADIENT: u32 = 2u;
 
 @group(0) @binding(0) var<uniform> item: Item;
 @group(1) @binding(0) var surface_texture: texture_2d<f32>;
@@ -78,31 +76,48 @@ fn premultiply(c: vec4f) -> vec4f {
   return vec4f(c.rgb * c.a, c.a);
 }
 
+// How far `p` is along the gradient of the box `shape`, 0 to 1. `mode.zw` is how far a unit to the
+// right and one down go: 0 and 0 for one colour.
+fn along_gradient(p: vec2f, shape: vec4f) -> f32 {
+  let center = (shape.xy + shape.zw) * 0.5;
+  return clamp(dot(p - center, bitcast<vec2f>(item.mode.zw)) + 0.5, 0.0, 1.0);
+}
+
+// How much of a pixel `d` from its rectangle's edge is stroke rather than fill.
+fn stroke_coverage(d: f32, px: f32) -> f32 {
+  let width = item.params.y;
+  return select(0.0, clamp(0.5 + (d + width) / px, 0.0, 1.0), width > 0.0);
+}
+
+// How much of a shadow is left at `p` once its rectangle is cut out of it (ADR 0426): none inside.
+// The rectangle is drawn over the pixels at its edge too, and takes away as much as it covers them
+// by its alpha, so there is more of the shadow there.
+fn outside_rectangle(p: vec2f, px: f32) -> f32 {
+  let d = rounded_box(p, item.uv, item.stroke.x, item.mode.y);
+  let coverage = clamp(0.5 - d / px, 0.0, 1.0);
+  let fill = mix(item.stroke.y, item.stroke.z, along_gradient(p, item.uv));
+  let alpha = mix(fill, item.stroke.w, stroke_coverage(d, px));
+  return (1.0 - coverage) / max(1.0 - coverage * alpha, 1e-5);
+}
+
 @fragment fn fs_shape(v: Varyings) -> @location(0) vec4f {
   let px = pixel_size(v.local);
   let clip = clip_coverage(v.clip_space, pixel_size(v.clip_space));
   let opacity = item.params.z * clip;
-  let d = rounded_box(v.local, item.shape, item.params.x, 0u);
+  let d = rounded_box(v.local, item.shape, item.params.x, item.mode.y);
   if (item.mode.x == MODE_SHADOW) {
     let sigma = item.params.w;
     var alpha = clamp(0.5 - d / px, 0.0, 1.0);
     if (sigma > 0.0) {
       alpha = 0.5 - 0.5 * erf(d / (sigma * 1.41421356));
     }
-    return premultiply(item.fill) * alpha * opacity;
-  }
-  if (item.mode.x == MODE_GRADIENT) {
-    let t = clamp((v.local.y - item.shape.y) / max(item.shape.w - item.shape.y, 1e-5), 0.0, 1.0);
-    return mix(premultiply(item.fill), premultiply(item.stroke), t) * opacity;
+    return premultiply(item.fill) * alpha * outside_rectangle(v.local, px) * opacity;
   }
   let coverage = clamp(0.5 - d / px, 0.0, 1.0);
-  var colour = premultiply(item.fill);
-  let stroke_width = item.params.y;
-  if (stroke_width > 0.0) {
-    let band = clamp(0.5 + (d + stroke_width) / px, 0.0, 1.0);
-    colour = mix(colour, premultiply(item.stroke), band);
-  }
-  return colour * coverage * opacity;
+  // The same colour twice gives that colour, to the bit.
+  let first = premultiply(item.fill);
+  let fill = first + (premultiply(item.uv) - first) * along_gradient(v.local, item.shape);
+  return mix(fill, premultiply(item.stroke), stroke_coverage(d, px)) * coverage * opacity;
 }
 
 // Glyphs: instanced quads in the text node's units, sampled from the atlas's mask page (coverage,

@@ -17,7 +17,7 @@ const SIZE: (u32, u32) = (360, 240);
 fn desk(theme: ChromeTheme) -> (Scene, Chrome, WindowChrome) {
     let mut scene = Scene::new(SIZE.0, SIZE.1);
     let mut chrome = Chrome::new(theme);
-    scene.set_wallpaper(Wallpaper::Solid(chrome.theme().wallpaper));
+    scene.set_wallpaper(chrome.theme().wallpaper);
     let root = scene.root();
     let back = Rect::new(176.0, 12.0, 176.0, 118.0);
     let other = chrome
@@ -62,6 +62,14 @@ fn bytes(c: Color) -> [u8; 4] {
     [c.r, c.g, c.b, c.a].map(|v| (v * 255.0).round() as u8)
 }
 
+/// The wallpaper, where it is one colour.
+fn behind(theme: &ChromeTheme) -> [u8; 4] {
+    match theme.wallpaper {
+        Wallpaper::Solid(colour) => bytes(colour),
+        other => panic!("{other:?}"),
+    }
+}
+
 #[test]
 fn the_fallback_look_is_the_default_theme() {
     assert_eq!(ChromeTheme::from_tokens(&look("")), ChromeTheme::default());
@@ -75,7 +83,8 @@ fn the_fallback_look_is_the_default_theme() {
 fn the_chrome_takes_the_tokens_of_the_look_in_force() {
     let (dark, amber) = (look(""), look("-amber"));
     let theme = ChromeTheme::from_tokens(&amber);
-    assert_eq!(theme.wallpaper, amber.color("background").unwrap());
+    let background = amber.color("background").unwrap();
+    assert_eq!(theme.wallpaper, Wallpaper::Solid(background));
     assert_eq!(theme.window.radius, 0.0, "amber's shape is radius none");
     // The design system's toast recipe points at the theme's tokens; the compositor follows it.
     assert_eq!(theme.toast.radius, amber.length("radiusLg").unwrap());
@@ -268,18 +277,14 @@ fn chrome_in_the_endue_theme() {
     let (scene, _, front) = desk(theme.clone());
     let rgba = frame(&gpu, &mut compositor(&gpu), &scene);
     let at = |x, y| pixel(&rgba, SIZE.0, x, y);
-    assert!(
-        near(at(3, 3), bytes(theme.wallpaper)),
-        "wallpaper: {:?}",
-        at(3, 3)
-    );
+    assert!(near(at(3, 3), behind(&theme)), "wallpaper: {:?}", at(3, 3));
     assert!(
         near(at(100, 120), bytes(theme.window.fill)),
         "frame: {:?}",
         at(100, 120)
     );
     assert!(
-        near(at(14, 30), bytes(theme.wallpaper)),
+        near(at(14, 30), behind(&theme)),
         "a rounded corner: {:?}",
         at(14, 30)
     );
@@ -296,11 +301,7 @@ fn chrome_in_the_amber_theme() {
     let (scene, _, _) = desk(theme.clone());
     let rgba = frame(&gpu, &mut compositor(&gpu), &scene);
     let at = |x, y| pixel(&rgba, SIZE.0, x, y);
-    assert!(
-        near(at(3, 3), bytes(theme.wallpaper)),
-        "wallpaper: {:?}",
-        at(3, 3)
-    );
+    assert!(near(at(3, 3), behind(&theme)), "wallpaper: {:?}", at(3, 3));
     assert!(
         near(at(100, 120), bytes(theme.window.fill)),
         "frame: {:?}",

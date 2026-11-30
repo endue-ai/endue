@@ -23,10 +23,11 @@ fn wallpaper_and_rects() {
         return;
     };
     let mut scene = Scene::new(SIZE.0, SIZE.1);
-    scene.set_wallpaper(Wallpaper::Gradient {
-        top: Color::hex(0x1d2333),
-        bottom: Color::hex(0x3b2a4d),
-    });
+    scene.set_wallpaper(Wallpaper::Gradient(Gradient {
+        from: Color::hex(0x1d2333),
+        to: Color::hex(0x3b2a4d),
+        angle: 180.0,
+    }));
     let root = scene.root();
     scene
         .insert(

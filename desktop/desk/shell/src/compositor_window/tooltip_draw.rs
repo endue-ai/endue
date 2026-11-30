@@ -7,7 +7,7 @@
 
 use desk_compositor::glam::Vec2;
 use desk_compositor::{
-    Fonts, Node, Rect, RectNode, Scene, Shadow, TextNode, TextStyle, TooltipStyle,
+    Corners, Fonts, Node, Rect, RectNode, Scene, Shadow, TextNode, TextStyle, TooltipStyle,
 };
 
 use super::Tip;
@@ -93,10 +93,11 @@ pub fn draw(scene: &mut Scene, placed: &Placed, style: &TooltipStyle, scale: f32
     });
     let pill = RectNode {
         rect: placed.pill,
-        fill: style.fill,
+        fill: style.fill.into(),
         stroke: None,
         radius: style.radius * scale,
         shadow,
+        corners: Corners::ALL,
         backdrop: 0.0,
     };
     let text = TextNode::new(placed.inner, &placed.text, text_style(style, scale)).wrapped();

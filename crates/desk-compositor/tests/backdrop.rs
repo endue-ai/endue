@@ -13,8 +13,11 @@ use layers_support::{draw, faded, green, moved, red, shadow, things};
 use support::{FORMAT, SIZE, assert_snapshot, gpu};
 
 fn card(x: f32, y: f32, width: f32, height: f32, radius: f32) -> Card {
-    let rect = Rect::new(x, y, width, height);
-    Card { rect, radius }
+    Card {
+        rect: Rect::new(x, y, width, height),
+        radius,
+        corners: Corners::ALL,
+    }
 }
 
 /// Over a checkerboard of `cell` pixels, assert that `put`, which adds one backdrop to the scene,
@@ -40,7 +43,10 @@ fn a_backdrop_is_blurred_inside_its_rounded_box_and_sharp_outside_it() {
         return;
     };
     let on = |scene: &mut Scene, card: Card, backdrop: f32| {
-        let node = glass(card.rect, card.radius, backdrop);
+        let node = RectNode {
+            corners: card.corners,
+            ..glass(card.rect, card.radius, backdrop)
+        };
         scene.insert(scene.root(), node).unwrap();
     };
     for sigma in [0.6, 1.0, 1.7, 2.5, 4.0, 6.5, 10.0, 16.0, 25.0, 40.0] {
@@ -69,6 +75,13 @@ fn a_backdrop_is_blurred_inside_its_rounded_box_and_sharp_outside_it() {
             card(170.4, 100.7, 200.0, 200.0, 30.0),
         ),
         ("two pixels high", card(20.0, 70.0, 200.0, 2.0, 0.0)),
+        (
+            "with two square corners",
+            Card {
+                corners: Corners::new(true, false, false, true),
+                ..card(60.0, 36.0, 130.0, 90.0, 30.0)
+            },
+        ),
     ] {
         let shown = (at, 9.0, WHOLE);
         assert_over_checks(&gpu, name, 23, &|s| on(s, at, 9.0), shown);
@@ -125,7 +138,7 @@ fn a_backdrop_is_under_its_rectangles_own_shadow_and_fill_and_over_the_backdrop_
             color: Color::WHITE.fade(0.8),
         }),
         shadow: Some(shadow()),
-        fill: Color::WHITE.fade(0.35),
+        fill: Color::WHITE.fade(0.35).into(),
         ..glass(Rect::new(48.0, 30.0, 160.0, 100.0), 20.0, 6.0)
     };
     let mut scene = checks();
@@ -135,7 +148,7 @@ fn a_backdrop_is_under_its_rectangles_own_shadow_and_fill_and_over_the_backdrop_
     let bare = RectNode {
         stroke: None,
         shadow: None,
-        fill: Color::TRANSPARENT,
+        fill: Color::TRANSPARENT.into(),
         ..dressed
     };
     scene.set(card, bare).unwrap();
@@ -190,12 +203,19 @@ fn a_scene_without_a_backdrop_draws_as_it_did() {
     );
     let stroke = |width: f32, color: Color| Some(Stroke { width, color });
     let (none, lit) = (stroke(0.0, see_through), stroke(3.0, see_through));
+    let (clear, full) = (Fill::from(see_through), Fill::from(red()));
+    let into = |to: Color| {
+        let (from, angle) = (red(), 90.0);
+        Fill::from(Gradient { from, to, angle })
+    };
     for (name, at, fill, stroke, backdrops) in [
-        ("outside", away, see_through, None, 0),
-        ("hidden", here, red(), None, 0),
-        ("and by its stroke", here, red(), stroke(3.0, green()), 0),
-        ("a stroke of no width", here, red(), none, 0),
-        ("seen through its stroke", here, red(), lit, 1),
+        ("outside", away, clear, None, 0),
+        ("hidden", here, full, None, 0),
+        ("hidden by two colours", here, into(green()), None, 0),
+        ("seen through the second", here, into(see_through), None, 1),
+        ("and by its stroke", here, full, stroke(3.0, green()), 0),
+        ("a stroke of no width", here, full, none, 0),
+        ("seen through its stroke", here, full, lit, 1),
     ] {
         let mut scene = checks();
         let node = RectNode {
@@ -299,7 +319,7 @@ fn a_backdrop_in_a_layer_blurs_only_what_the_layer_drew() {
     let Some(gpu) = gpu("in a layer") else { return };
     let over = glass(Rect::new(-30.0, -10.0, 75.0, 60.0), 12.0, 5.0);
     let fill = RectNode {
-        fill: Color::WHITE.fade(0.3),
+        fill: Color::WHITE.fade(0.3).into(),
         ..over
     };
     let put = |scene: &mut Scene, parent: NodeId, group: GroupNode| {

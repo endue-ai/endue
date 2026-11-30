@@ -88,12 +88,16 @@ fn a_window_eris_is_at_glows_around_its_frame_and_the_others_do_not() {
         glow.rect,
         Rect::new(-2.0, -2.0, mail.width + 4.0, mail.height + 4.0)
     );
-    assert_eq!(glow.fill, Color::TRANSPARENT);
+    assert_eq!(glow.fill, Color::TRANSPARENT.into());
     assert_eq!(glow.stroke.unwrap().color, theme.window.glow.fade(0.75));
     assert_eq!(glow.shadow.unwrap().color, theme.window.glow.fade(0.42));
     assert!(!scene.node(node).unwrap().hit, "the pointer goes through");
     let (_, frame) = under(&scene, &windows, "endue.notes");
-    assert_eq!(frame.fill, theme.window.fill, "Notes starts with its frame");
+    assert_eq!(
+        frame.fill,
+        theme.window.fill.into(),
+        "Notes starts with its frame"
+    );
 }
 
 #[test]
@@ -110,6 +114,10 @@ fn it_glows_as_brightly_as_the_page_says_and_goes_dark_with_the_next_report() {
     let (scene, windows) = drawn(&hosted);
     for id in ["endue.notes", "endue.mail"] {
         let (_, first) = under(&scene, &windows, id);
-        assert_eq!(first.fill, ChromeTheme::default().window.fill, "{id}");
+        assert_eq!(
+            first.fill,
+            ChromeTheme::default().window.fill.into(),
+            "{id}"
+        );
     }
 }

@@ -115,6 +115,15 @@ fn a_translucent_cards_shadow_is_only_around_it() {
         ),
         ("two colours", card(see_through), 1.0),
         (
+            "two colours, and its shadow far to the right",
+            RectNode {
+                rect: Rect::new(50.5, 36.5, 60.0, 40.0),
+                shadow: shadowed(&|s| s.offset = Vec2::new(25.0, 0.0)),
+                ..card(see_through)
+            },
+            1.0,
+        ),
+        (
             "off whole pixels",
             RectNode {
                 rect: Rect::new(50.4, 36.7, 149.5, 80.2),
@@ -221,6 +230,9 @@ fn a_gradient_runs_along_its_angle_as_in_css() {
         let node = RectNode::new(CARD, Gradient { from, to, angle });
         assert_drawn(&gpu, &format!("see-through, at {scale}"), node, scale);
     }
+    // Past its ends it has its end colours: here, in the pixels that are partly covered.
+    let thin = Rect::new(50.75, 36.0, 1.5, 80.0);
+    assert_drawn(&gpu, "thin", RectNode::new(thin, bands(90.0)), 1.0);
     // The wallpaper's is the same, over the whole frame.
     let frame = Rect::new(0.0, 0.0, SIZE.0 as f32, SIZE.1 as f32);
     for angle in [180.0, 45.0] {
@@ -309,11 +321,33 @@ fn a_rectangle_with_a_shadow_is_two_draws_at_most() {
         color: Color::TRANSPARENT,
         ..shadow()
     };
+    let gone = |from, to| Gradient {
+        from,
+        to,
+        angle: 0.0,
+    };
     // (the rectangle, its draws)
     for (node, draws) in [
         (full, 2),
         (card(Color::WHITE.fade(0.5)), 2),
         (card(Color::TRANSPARENT), 1),
+        (card(gone(Color::TRANSPARENT, Color::BLACK)), 2),
+        (card(gone(Color::BLACK, Color::TRANSPARENT)), 2),
+        (card(gone(Color::TRANSPARENT, Color::TRANSPARENT)), 1),
+        (
+            RectNode {
+                stroke: stroke(1.0, 0.5),
+                ..card(Color::TRANSPARENT)
+            },
+            2,
+        ),
+        (
+            RectNode {
+                stroke: stroke(1.0, 0.0),
+                ..card(Color::TRANSPARENT)
+            },
+            1,
+        ),
         (
             RectNode {
                 shadow: None,

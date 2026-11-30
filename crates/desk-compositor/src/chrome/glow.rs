@@ -92,7 +92,11 @@ mod tests {
         // The rim is the 2 px around the frame, in the window's own units.
         assert_eq!(node.rect, Rect::new(-2.0, -2.0, 404.0, 304.0));
         assert_eq!(node.radius, chrome.theme().window.radius + 2.0);
-        assert_eq!(node.fill, Color::TRANSPARENT, "nothing over the window");
+        assert_eq!(
+            node.fill,
+            Color::TRANSPARENT.into(),
+            "nothing over the window"
+        );
         let rim = node.stroke.unwrap();
         assert_eq!((rim.width, rim.color), (2.0, brand.fade(0.75)));
         let halo = node.shadow.unwrap();

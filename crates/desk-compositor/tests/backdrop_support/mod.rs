@@ -60,6 +60,8 @@ pub fn blurred(picture: &Picture, (w, h): (u32, u32), sigma: f64) -> Picture {
 pub struct Card {
     pub rect: Rect,
     pub radius: f32,
+    /// Which corners take it.
+    pub corners: Corners,
 }
 
 impl Card {
@@ -67,9 +69,19 @@ impl Card {
     pub fn coverage(&self, x: u32, y: u32) -> f64 {
         let at = Vec2::new(x as f32 + 0.5, y as f32 + 0.5);
         let (min, max) = (self.rect.min(), self.rect.max());
-        let half = (max - min) / 2.0;
-        let r = self.radius.min(half.x).min(half.y);
-        let q = (at - (min + max) / 2.0).abs() - half + Vec2::splat(r);
+        let (middle, half) = ((min + max) / 2.0, (max - min) / 2.0);
+        let round = match (at.x > middle.x, at.y > middle.y) {
+            (false, false) => self.corners.top_left,
+            (true, false) => self.corners.top_right,
+            (true, true) => self.corners.bottom_right,
+            (false, true) => self.corners.bottom_left,
+        };
+        let r = if round {
+            self.radius.min(half.x).min(half.y)
+        } else {
+            0.0
+        };
+        let q = (at - middle).abs() - half + Vec2::splat(r);
         let d = q.max(Vec2::ZERO).length() + q.x.max(q.y).min(0.0) - r;
         f64::from((0.5 - d).clamp(0.0, 1.0))
     }

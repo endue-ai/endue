@@ -103,10 +103,11 @@ pub fn assert_mixed(gpu: &Headless, name: &str, opacity: f32, layers: usize, cas
     // Each frame by a compositor of its own, whose targets have nothing in them.
     let at = |opacity: f32| {
         let mut scene = Scene::new(SIZE.0, SIZE.1);
-        scene.set_wallpaper(Wallpaper::Gradient {
-            top: back(),
-            bottom: Color::rgba8(150, 120, 60, 255),
-        });
+        scene.set_wallpaper(Wallpaper::Gradient(Gradient {
+            from: back(),
+            to: Color::rgba8(150, 120, 60, 255),
+            angle: 180.0,
+        }));
         case(&mut scene, faded(opacity));
         draw(gpu, &mut with_page(gpu), &scene)
     };

@@ -4,7 +4,7 @@
 //! whole. Geometry stays the window manager's: it moves groups; the parts keep their boxes.
 
 use crate::node::{GroupNode, Node, NodeId, RectNode};
-use crate::scene::{Scene, SceneError, Wallpaper};
+use crate::scene::{Scene, SceneError};
 use crate::text::TextNode;
 use crate::theme::ChromeTheme;
 use crate::types::{Rect, Stroke};
@@ -240,11 +240,11 @@ impl Chrome {
         self.restyle(scene, &part)
     }
 
-    /// Give every part the look of `theme`, and the wallpaper its colour, in one pass: the next
+    /// Give every part the look of `theme`, and the scene its wallpaper, in one pass: the next
     /// frame draws the new look whole. Parts whose nodes are gone are forgotten.
     pub fn set_theme(&mut self, scene: &mut Scene, theme: ChromeTheme) {
         self.theme = theme;
-        scene.set_wallpaper(Wallpaper::Solid(self.theme.wallpaper));
+        scene.set_wallpaper(self.theme.wallpaper);
         self.parts.retain(|part| scene.node(part.node).is_some());
         for part in self.parts.clone() {
             let _ = self.restyle(scene, &part);

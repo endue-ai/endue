@@ -8,8 +8,9 @@ mod tokens;
 
 pub use tokens::Tokens;
 
+use crate::scene::Wallpaper;
 use crate::text::{FontStack, TextAlign, TextStyle};
-use crate::types::{Color, Shadow};
+use crate::types::{Color, Gradient, Shadow};
 use glam::Vec2;
 
 /// A window: its frame, its title bar and the bar's text.
@@ -138,7 +139,8 @@ pub struct MapStyle {
 /// Everything the compositor draws of its own, styled by one look.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChromeTheme {
-    pub wallpaper: Color,
+    /// The `backdrop`, where it is one gradient of two colours, over the `background`. Else that.
+    pub wallpaper: Wallpaper,
     pub window: WindowStyle,
     pub bar: BarStyle,
     pub snap: SnapStyle,
@@ -321,7 +323,7 @@ impl ChromeTheme {
             icon: color("iconButtonFg", muted_ink),
         };
         ChromeTheme {
-            wallpaper: color("background", hex(endue::BACKGROUND)),
+            wallpaper: wallpaper(tokens, color("background", hex(endue::BACKGROUND))),
             window,
             bar,
             snap,
@@ -333,4 +335,16 @@ impl ChromeTheme {
             blur: length("blur", 0.0).max(0.0),
         }
     }
+}
+
+/// A backdrop of one colour is written as that colour twice.
+fn wallpaper(tokens: &Tokens, background: Color) -> Wallpaper {
+    let Some(Gradient { from, to, angle }) = tokens.gradient("backdrop") else {
+        return Wallpaper::Solid(background);
+    };
+    let (from, to) = (from.over(background), to.over(background));
+    if from == to {
+        return Wallpaper::Solid(from);
+    }
+    Wallpaper::Gradient(Gradient { from, to, angle })
 }

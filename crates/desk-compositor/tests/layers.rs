@@ -355,10 +355,11 @@ fn a_window_fading_in_one_of_the_spreads_poses() {
     let mut chrome = Chrome::new(theme);
     let mut scene = Scene::new(SIZE.0, SIZE.1);
     scene.set_projection(stage_projection(APP.1));
-    scene.set_wallpaper(Wallpaper::Gradient {
-        top: Color::hex(0x3465a4),
-        bottom: Color::hex(0xd9a441),
-    });
+    scene.set_wallpaper(Wallpaper::Gradient(Gradient {
+        from: Color::hex(0x3465a4),
+        to: Color::hex(0xd9a441),
+        angle: 180.0,
+    }));
     // Two bands behind it, which show through all of it alike.
     for x in [40.0, 150.0] {
         let band = RectNode::new(Rect::new(x, 0.0, 34.0, 160.0), Color::hex(0xf5f5f0));

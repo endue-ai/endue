@@ -53,7 +53,10 @@ fn a_scrim_over_a_frame_lets_it_show_through_and_follows_the_theme() {
         .unwrap();
     assert_eq!(made.len(), 1 + 1 + 2 * 2, "no line part for an empty line");
     let fill = |scene: &Scene| match &scene.node(made[0]).unwrap().kind {
-        NodeKind::Rect(r) => r.fill,
+        NodeKind::Rect(RectNode {
+            fill: crate::Fill::Solid(fill),
+            ..
+        }) => *fill,
         _ => unreachable!(),
     };
     assert!(fill(&scene).a < 1.0, "see-through");

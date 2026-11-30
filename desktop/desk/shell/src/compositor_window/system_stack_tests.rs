@@ -109,7 +109,9 @@ fn a_modals_scrim_takes_the_themes_blur() {
         draw(&mut scene, theme, &hosted, &sources).unwrap();
         let hit = hit_test(&scene, Vec2::new(640.0, 400.0)).expect("the scrim is there");
         match scene.node(hit.node).map(|node| &node.kind) {
-            Some(NodeKind::Rect(scrim)) if scrim.fill == theme.spread.scrim => scrim.backdrop,
+            Some(NodeKind::Rect(scrim)) if scrim.fill == theme.spread.scrim.into() => {
+                scrim.backdrop
+            }
             other => panic!("{other:?}"),
         }
     };

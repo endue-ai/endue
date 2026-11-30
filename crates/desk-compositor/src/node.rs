@@ -1,7 +1,7 @@
 //! Scene nodes: plain data the window manager and system surfaces fill in without knowing wgpu.
 
 use crate::text::TextNode;
-use crate::types::{Color, Corners, Rect, Shadow, Stroke, TextureId};
+use crate::types::{Corners, Fill, Rect, Shadow, Stroke, TextureId};
 use glam::Mat4;
 
 /// A node's handle in its [`crate::Scene`]. Ids are never reused within one scene.
@@ -19,9 +19,11 @@ impl NodeId {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RectNode {
     pub rect: Rect,
-    pub fill: Color,
+    pub fill: Fill,
     pub stroke: Option<Stroke>,
     pub radius: f32,
+    /// Which corners take `radius`, its shadow's too: all of them unless it is joined to something.
+    pub corners: Corners,
     pub shadow: Option<Shadow>,
     /// How much what is behind it is blurred in its rounded box, under its shadow and its fill: the
     /// standard deviation in its units, as CSS's `blur()` takes it. 0 for not at all. In a layer
@@ -30,13 +32,15 @@ pub struct RectNode {
 }
 
 impl RectNode {
-    /// A filled rectangle with square corners, no stroke, no shadow and no backdrop.
-    pub fn new(rect: Rect, fill: Color) -> RectNode {
+    /// A rectangle filled with a colour or a gradient: square corners, no stroke, no shadow and no
+    /// backdrop.
+    pub fn new(rect: Rect, fill: impl Into<Fill>) -> RectNode {
         RectNode {
             rect,
-            fill,
+            fill: fill.into(),
             stroke: None,
             radius: 0.0,
+            corners: Corners::ALL,
             shadow: None,
             backdrop: 0.0,
         }

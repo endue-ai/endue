@@ -53,10 +53,11 @@ fn overlapping_translucent_items_keep_their_order() {
     let second = upload_rgba(&gpu.device, &gpu.queue, (64, 64), &second);
 
     let mut scene = scene();
-    scene.set_wallpaper(Wallpaper::Gradient {
-        top: Color::hex(0x1d2333),
-        bottom: Color::hex(0x3b2a4d),
-    });
+    scene.set_wallpaper(Wallpaper::Gradient(Gradient {
+        from: Color::hex(0x1d2333),
+        to: Color::hex(0x3b2a4d),
+        angle: 180.0,
+    }));
     let root = scene.root();
     let colours = [0xde4f4f, 0x4fde7a, 0x4f7ade, 0xdec84f, 0xc24fde, 0x4fd6de];
     for (i, colour) in colours.into_iter().enumerate() {

@@ -4,15 +4,16 @@
 
 use crate::blur::Blur;
 use crate::camera::Camera;
-use crate::node::{NodeId, NodeKind, RectNode};
+use crate::node::{NodeId, NodeKind};
 use crate::scene::{Scene, Wallpaper};
 use crate::smaller::Layout;
 use crate::text::{TextNode, TextSystem};
-use crate::types::{Color, Rect, TextureId};
+use crate::types::{Color, Corners, Rect, TextureId};
 use glam::Mat4;
 
 mod backdrop;
 mod layer;
+mod shape;
 mod surface;
 
 pub(crate) use layer::{DrawList, composite};
@@ -30,14 +31,21 @@ pub(crate) struct ItemUniform {
     shape: [f32; 4],
     /// The clip rectangle in the clip's space, `x0 y0 x1 y1`.
     clip: [f32; 4],
+    /// The colour, a gradient's first.
     fill: [f32; 4],
-    /// The stroke's colour, or the gradient's bottom colour.
     stroke: [f32; 4],
+    /// A gradient's second colour, or the only one again; what a surface shows of its texture.
     uv: [f32; 4],
     /// Corner radius, stroke width, opacity, shadow sigma (a surface's greying).
     params: [f32; 4],
-    /// Mode (see `MODE_*`); a surface's square corners (bit 0 the top left, then clockwise);
-    /// padding. A surface has no colours of its own: read texel for texel, `stroke.xy` is the
+    /// Mode (see `MODE_*`); the square corners (bit 0 the top left, then clockwise); the bits of
+    /// [`Fill::step`](crate::Fill)'s two numbers.
+    ///
+    /// A shadow is cut out by its rectangle (ADR 0426): `uv` is that one's box, `stroke` its
+    /// radius and the alphas of its first colour, its second and its stroke, `params.y` its
+    /// stroke's width, and `mode.zw` its gradient's.
+    ///
+    /// A surface has no colours of its own: read texel for texel, `stroke.xy` is the
     /// target pixel its first texel lands on (ADR 0209); filtered, `fill` is where in the texture
     /// or its copy it may be read, `x0 y0 x1 y1`, and `stroke.x` the copy's level. A backdrop is
     /// read as one: `stroke.xy` is the target pixel its blur's first texel lands on, and `stroke.z`
@@ -47,9 +55,8 @@ pub(crate) struct ItemUniform {
 
 pub(crate) const MODE_SHAPE: u32 = 0;
 pub(crate) const MODE_SHADOW: u32 = 1;
-pub(crate) const MODE_GRADIENT: u32 = 2;
-pub(crate) const MODE_SURFACE: u32 = 3;
-pub(crate) const MODE_TEXT: u32 = 4;
+pub(crate) const MODE_SURFACE: u32 = 2;
+pub(crate) const MODE_TEXT: u32 = 3;
 
 const NO_CLIP: [f32; 4] = [-1e9, -1e9, 1e9, 1e9];
 
@@ -160,14 +167,9 @@ fn wallpaper(scene: &Scene, camera: &Camera, textures: &Textures<'_>, out: &mut 
     let base = ItemUniform::new(camera.view_projection, full, full, None);
     match scene.wallpaper() {
         Wallpaper::Solid(_) => {}
-        Wallpaper::Gradient { top, bottom } => out.push(DrawItem {
+        Wallpaper::Gradient(gradient) => out.push(DrawItem {
             kind: ItemKind::Shape,
-            uniform: ItemUniform {
-                fill: top.to_array(),
-                stroke: bottom.to_array(),
-                mode: [MODE_GRADIENT, 0, 0, 0],
-                ..base
-            },
+            uniform: shape::filled(base, Corners::ALL, gradient.into(), full),
             scissor: None,
         }),
         Wallpaper::Texture(id) => {
@@ -236,42 +238,6 @@ impl Walk<'_, '_> {
             uniform,
             scissor: state.scissor,
         });
-    }
-
-    fn rect(&mut self, node: &RectNode, state: &State) {
-        let aa = antialias_margin(&state.world);
-        let mut drawn = self.backdrop(node, state);
-        if let Some(shadow) = node.shadow.filter(|s| s.color.a > 0.0) {
-            let shape = node.rect.translate(shadow.offset).inflate(shadow.spread);
-            let geometry = shape.inflate(shadow.blur * 1.5 + aa);
-            let uniform = ItemUniform {
-                fill: shadow.color.to_array(),
-                params: [
-                    (node.radius + shadow.spread).max(0.0),
-                    0.0,
-                    1.0,
-                    shadow.blur / 2.0,
-                ],
-                mode: [MODE_SHADOW, 0, 0, 0],
-                ..self.base(state, geometry, shape)
-            };
-            self.push(ItemKind::Shape, uniform, state);
-            drawn = true;
-        }
-        let stroke = node.stroke.filter(|s| s.width > 0.0 && s.color.a > 0.0);
-        if node.fill.a > 0.0 || stroke.is_some() {
-            let stroke = stroke.map_or((0.0, Color::TRANSPARENT), |s| (s.width, s.color));
-            let uniform = ItemUniform {
-                fill: node.fill.to_array(),
-                stroke: stroke.1.to_array(),
-                params: [node.radius.max(0.0), stroke.0, 1.0, 0.0],
-                mode: [MODE_SHAPE, 0, 0, 0],
-                ..self.base(state, node.rect.inflate(aa), node.rect)
-            };
-            self.push(ItemKind::Shape, uniform, state);
-            drawn = true;
-        }
-        self.counts.nodes_drawn += usize::from(drawn);
     }
 
     fn text(&mut self, node: &TextNode, state: &State) {
