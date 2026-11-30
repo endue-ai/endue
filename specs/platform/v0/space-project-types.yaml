@@ -1,0 +1,367 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Fields used by the Desk project and ticket client
+$defs:
+  AssigneeKind: { type: string, enum: [team, agent, member] }
+  ProjectRights:
+    type: object
+    required: [can_manage, can_create_ticket]
+    properties:
+      can_manage: { type: boolean }
+      can_close: { anyOf: [{ type: boolean }, { type: 'null' }] }
+      can_create_ticket: { type: boolean }
+      is_owner: { anyOf: [{ type: boolean }, { type: 'null' }] }
+  Counts:
+    type: object
+    required: [total]
+    properties:
+      total: { type: integer, minimum: 0 }
+      todo: { anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }] }
+      in_progress: { anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }] }
+      review: { anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }] }
+      done: { anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }] }
+      closed: { anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }] }
+      running: { anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }] }
+  Preview:
+    type: object
+    required: [key, state]
+    properties:
+      key: { type: string }
+      title: { anyOf: [{ type: string }, { type: 'null' }] }
+      state: { type: string }
+  Project:
+    type: object
+    required: [id, space_id, code, name, status, revision, is_default, code_provisional, created_at, updated_at]
+    properties:
+      id: { type: string }
+      space_id: { type: string }
+      code: { type: string }
+      name: { type: string }
+      description: { anyOf: [{ type: string }, { type: 'null' }] }
+      status: { type: string }
+      revision: { type: integer, minimum: 0 }
+      is_default: { type: boolean }
+      code_provisional: { type: boolean }
+      starts_on: { anyOf: [{ type: string }, { type: 'null' }] }
+      ends_on: { anyOf: [{ type: string }, { type: 'null' }] }
+      closed_at: { anyOf: [{ type: string }, { type: 'null' }] }
+      default_room_id: { anyOf: [{ type: string }, { type: 'null' }] }
+      default_team_id: { anyOf: [{ type: string }, { type: 'null' }] }
+      created_at: { type: string }
+      updated_at: { type: string }
+      next_number: { anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }] }
+      counts: { anyOf: [{ $ref: "#/$defs/Counts" }, { type: 'null' }] }
+      viewer: { anyOf: [{ $ref: "#/$defs/ProjectRights" }, { type: 'null' }] }
+      tickets_preview: { anyOf: [{ type: array, items: { $ref: "#/$defs/Preview" } }, { type: 'null' }] }
+      coordinator_space_agent_id: { anyOf: [{ type: string }, { type: 'null' }] }
+  Assignee:
+    type: object
+    required: [kind, id]
+    properties:
+      kind: { $ref: "#/$defs/AssigneeKind" }
+      id: { type: string }
+  TicketRights:
+    type: object
+    required: [can_start, can_close, can_assign]
+    properties:
+      can_start: { type: boolean }
+      can_close: { type: boolean }
+      can_assign: { type: boolean }
+      can_reorder: { anyOf: [{ type: boolean }, { type: 'null' }] }
+      can_amend: { anyOf: [{ type: boolean }, { type: 'null' }] }
+  RoomRef:
+    type: object
+    required: [id, name]
+    properties:
+      id: { type: string }
+      name: { type: string }
+      visibility: { anyOf: [{ type: string }, { type: 'null' }] }
+      joined: { anyOf: [{ type: boolean }, { type: 'null' }] }
+      can_post: { anyOf: [{ type: boolean }, { type: 'null' }] }
+      post_policy: { anyOf: [{ type: string }, { type: 'null' }] }
+  ProjectRef:
+    type: object
+    required: [id, code]
+    properties:
+      id: { type: string }
+      code: { type: string }
+      name: { anyOf: [{ type: string }, { type: 'null' }] }
+      status: { anyOf: [{ type: string }, { type: 'null' }] }
+  TicketRef:
+    type: object
+    required: [id, key]
+    properties:
+      id: { type: string }
+      key: { type: string }
+  Stage:
+    type: object
+    required: [key, title, kind, round, status, entered_at, self_checked]
+    properties:
+      key: { type: string }
+      title: { type: string }
+      kind: { type: string }
+      round: { type: integer, minimum: 0 }
+      status: { type: string }
+      entered_at: { type: string }
+      self_checked: { type: boolean }
+  StageLine:
+    type: object
+    required: [key, title, kind, state]
+    properties:
+      key: { type: string }
+      title: { type: string }
+      kind: { type: string }
+      state: { type: string }
+      run_id: { anyOf: [{ type: string }, { type: 'null' }] }
+      verdict: { anyOf: [{ type: string }, { type: 'null' }] }
+      skipped_reason: { anyOf: [{ type: string }, { type: 'null' }] }
+      self_checked: { anyOf: [{ type: boolean }, { type: 'null' }] }
+  Now:
+    type: object
+    properties:
+      text: { anyOf: [{ type: string }, { type: 'null' }] }
+      space_agent_id: { anyOf: [{ type: string }, { type: 'null' }] }
+      waiting_question: { anyOf: [{ type: string }, { type: 'null' }] }
+  Plan:
+    type: object
+    required: [revision, order, deps]
+    properties:
+      revision: { type: integer, minimum: 0 }
+      planned_at: { anyOf: [{ type: string }, { type: 'null' }] }
+      order: { type: array, items: { type: string } }
+      deps: { type: object, additionalProperties: { type: array, items: { type: string } } }
+  ChildTicket:
+    type: object
+    required: [id, key, column, entry, position, depends_on]
+    properties:
+      id: { type: string }
+      key: { type: string }
+      title: { anyOf: [{ type: string }, { type: 'null' }] }
+      column: { type: string }
+      assignee: { anyOf: [{ $ref: "#/$defs/Assignee" }, { type: 'null' }] }
+      entry: { type: string }
+      position: { type: integer, minimum: 0 }
+      depends_on: { type: array, items: { type: string } }
+      closed_at: { anyOf: [{ type: string }, { type: 'null' }] }
+      closed_reason: { anyOf: [{ type: string }, { type: 'null' }] }
+  Assumption:
+    type: object
+    required: [id, text, ticket_key, created_at]
+    properties:
+      id: { type: string }
+      text: { type: string }
+      stage_key: { anyOf: [{ type: string }, { type: 'null' }] }
+      ticket_key: { type: string }
+      created_at: { type: string }
+      disputed_at: { anyOf: [{ type: string }, { type: 'null' }] }
+  Hand:
+    type: object
+    required: [attention_id, kind, summary, ticket_key, opened_at]
+    properties:
+      attention_id: { type: string }
+      kind: { type: string }
+      summary: { type: string }
+      ticket_key: { type: string }
+      opened_at: { type: string }
+      reminded_at: { anyOf: [{ type: string }, { type: 'null' }] }
+  ReleaseTarget:
+    type: object
+    required: [name, purpose]
+    properties:
+      name: { type: string }
+      purpose: { type: string }
+  Release:
+    type: object
+    required: [deployment, release_id, commit_sha, status, at]
+    properties:
+      deployment: { $ref: "#/$defs/ReleaseTarget" }
+      release_id: { type: string }
+      commit_sha: { type: string }
+      status: { type: string }
+      at: { type: string }
+  Budget:
+    type: object
+    required: [used_credits, cap_credits]
+    properties:
+      used_credits: { type: integer, minimum: 0 }
+      cap_credits: { type: integer, minimum: 0 }
+  TicketSummary:
+    type: object
+    required: [id, key, number, project, column]
+    properties:
+      id: { type: string }
+      key: { type: string }
+      number: { type: integer, minimum: 0 }
+      project: { $ref: "#/$defs/ProjectRef" }
+      column: { type: string }
+      kind: { anyOf: [{ type: string }, { type: 'null' }] }
+      closed_at: { anyOf: [{ type: string }, { type: 'null' }] }
+  TicketContent:
+    type: object
+    required: [title]
+    properties:
+      title: { type: string }
+      description: { anyOf: [{ type: string }, { type: 'null' }] }
+      revision: { anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }] }
+      viewer: { anyOf: [{ $ref: "#/$defs/TicketRights" }, { type: 'null' }] }
+      room: { anyOf: [{ $ref: "#/$defs/RoomRef" }, { type: 'null' }] }
+      assignee: { anyOf: [{ $ref: "#/$defs/Assignee" }, { type: 'null' }] }
+      follows: { anyOf: [{ type: string }, { type: 'null' }] }
+      started_at: { anyOf: [{ type: string }, { type: 'null' }] }
+      stage: { anyOf: [{ $ref: "#/$defs/Stage" }, { type: 'null' }] }
+      now: { anyOf: [{ $ref: "#/$defs/Now" }, { type: 'null' }] }
+      entry: { anyOf: [{ type: string }, { type: 'null' }] }
+      parent: { anyOf: [{ $ref: "#/$defs/TicketRef" }, { type: 'null' }] }
+      plan: { anyOf: [{ $ref: "#/$defs/Plan" }, { type: 'null' }] }
+      children: { anyOf: [{ type: array, items: { $ref: "#/$defs/ChildTicket" } }, { type: 'null' }] }
+      stages: { anyOf: [{ type: array, items: { $ref: "#/$defs/StageLine" } }, { type: 'null' }] }
+      assumptions: { anyOf: [{ type: array, items: { $ref: "#/$defs/Assumption" } }, { type: 'null' }] }
+      hands: { anyOf: [{ type: array, items: { $ref: "#/$defs/Hand" } }, { type: 'null' }] }
+      acceptance: { anyOf: [{ type: array, items: { type: string } }, { type: 'null' }] }
+      releases: { anyOf: [{ type: array, items: { $ref: "#/$defs/Release" } }, { type: 'null' }] }
+      budget: { anyOf: [{ $ref: "#/$defs/Budget" }, { type: 'null' }] }
+      closed_reason: { anyOf: [{ type: string }, { type: 'null' }] }
+      queue_position: { anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }] }
+      workflow_revision: { anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }] }
+      open_attention_count: { anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }] }
+  QueueRights:
+    type: object
+    required: [can_reorder, can_create]
+    properties:
+      can_reorder: { type: boolean }
+      can_create: { type: boolean }
+  Queue:
+    type: object
+    required: [running, waiting, revision, viewer]
+    properties:
+      running: { type: array, items: { type: string } }
+      waiting: { type: array, items: { type: string } }
+      revision: { type: integer, minimum: 0 }
+      viewer: { $ref: "#/$defs/QueueRights" }
+  EventTicket:
+    type: object
+    required: [key, work_item_id, title]
+    properties:
+      key: { type: string }
+      work_item_id: { type: string }
+      title: { type: string }
+  EventStep:
+    type: object
+    required: [task_id]
+    properties:
+      task_id: { type: string }
+      title: { anyOf: [{ type: string }, { type: 'null' }] }
+      outcome: { anyOf: [{ type: string }, { type: 'null' }] }
+  EventResult:
+    type: object
+    required: [result_id, title]
+    properties:
+      result_id: { type: string }
+      title: { type: string }
+      version_no: { anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }] }
+  EventRun:
+    type: object
+    required: [sequence]
+    properties:
+      sequence: { type: integer, minimum: 0 }
+      outcome: { anyOf: [{ type: string }, { type: 'null' }] }
+  EventInfo:
+    type: object
+    required: [ticket, kind]
+    properties:
+      ticket: { $ref: "#/$defs/EventTicket" }
+      kind: { type: string }
+      to: { anyOf: [{ $ref: "#/$defs/Assignee" }, { type: 'null' }] }
+      text: { anyOf: [{ type: string }, { type: 'null' }] }
+      answer: { anyOf: [{ type: string }, { type: 'null' }] }
+      step: { anyOf: [{ $ref: "#/$defs/EventStep" }, { type: 'null' }] }
+      result: { anyOf: [{ $ref: "#/$defs/EventResult" }, { type: 'null' }] }
+      run: { anyOf: [{ $ref: "#/$defs/EventRun" }, { type: 'null' }] }
+  Event:
+    type: object
+    required: [event_id, type, occurred_at, ticket_event]
+    properties:
+      event_id: { type: string }
+      type: { type: string }
+      occurred_at: { type: string }
+      ticket_event: { $ref: "#/$defs/EventInfo" }
+  RoomMember:
+    type: object
+    required: [space_agent_id]
+    properties:
+      space_agent_id: { type: string }
+      role_label: { anyOf: [{ type: string }, { type: 'null' }] }
+  NewRoom:
+    type: object
+    required: [create, members]
+    properties:
+      create: { type: boolean }
+      members: { type: array, items: { $ref: "#/$defs/RoomMember" } }
+      visibility: { anyOf: [{ type: string }, { type: 'null' }] }
+  CreateProject:
+    type: object
+    required: [name, code]
+    properties:
+      name: { type: string }
+      code: { type: string }
+      description: { anyOf: [{ type: string }, { type: 'null' }] }
+      status: { anyOf: [{ type: string }, { type: 'null' }] }
+      starts_on: { anyOf: [{ type: string }, { type: 'null' }] }
+      ends_on: { anyOf: [{ type: string }, { type: 'null' }] }
+      room: { anyOf: [{ $ref: "#/$defs/NewRoom" }, { type: 'null' }] }
+      default_room_id: { anyOf: [{ type: string }, { type: 'null' }] }
+      default_team_id: { anyOf: [{ type: string }, { type: 'null' }] }
+  EditProject:
+    type: object
+    required: [expected_revision]
+    properties:
+      expected_revision: { type: integer, minimum: 0 }
+      name: { anyOf: [{ type: string }, { type: 'null' }] }
+      description: { anyOf: [{ type: string }, { type: 'null' }] }
+      starts_on: { anyOf: [{ type: string }, { type: 'null' }] }
+      ends_on: { anyOf: [{ type: string }, { type: 'null' }] }
+      default_room_id: { anyOf: [{ type: string }, { type: 'null' }] }
+      status: { anyOf: [{ type: string }, { type: 'null' }] }
+      code: { anyOf: [{ type: string }, { type: 'null' }] }
+  CreateTicket:
+    type: object
+    required: [client_request_id, title]
+    properties:
+      client_request_id: { type: string }
+      title: { type: string }
+      description: { anyOf: [{ type: string }, { type: 'null' }] }
+      room_id: { anyOf: [{ type: string }, { type: 'null' }] }
+      assignee: { anyOf: [{ $ref: "#/$defs/Assignee" }, { type: 'null' }] }
+      start: { anyOf: [{ type: boolean }, { type: 'null' }] }
+      follows: { anyOf: [{ type: string }, { type: 'null' }] }
+      workflow: { anyOf: [{ type: boolean }, { type: 'null' }] }
+      acceptance: { anyOf: [{ type: array, items: { type: string } }, { type: 'null' }] }
+      parent: { anyOf: [{ type: string }, { type: 'null' }] }
+  EditPlan:
+    type: object
+    required: [expected_plan_revision, order]
+    properties:
+      expected_plan_revision: { type: integer, minimum: 0 }
+      order: { type: array, items: { type: string } }
+      deps: { anyOf: [{ type: object, additionalProperties: { type: array, items: { type: string } } }, { type: 'null' }] }
+  SetQueue:
+    type: object
+    required: [expected_revision, waiting]
+    properties:
+      expected_revision: { type: integer, minimum: 0 }
+      waiting: { type: array, items: { type: string } }
+  Revision:
+    type: object
+    required: [expected_revision]
+    properties:
+      expected_revision: { type: integer, minimum: 0 }
+  SetAssignee:
+    type: object
+    required: [expected_revision, assignee]
+    properties:
+      expected_revision: { type: integer, minimum: 0 }
+      assignee: { anyOf: [{ $ref: "#/$defs/Assignee" }, { type: 'null' }] }
+  Dispute:
+    type: object
+    required: [assumption_id]
+    properties:
+      assumption_id: { type: string }

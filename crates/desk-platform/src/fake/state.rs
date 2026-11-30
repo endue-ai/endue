@@ -91,6 +91,8 @@ pub struct State {
     /// Bodies the board's reads answer, by path (`fake/board.rs`); a path without one answers
     /// what endue AI answers for an agent with nothing of the kind.
     pub answers: BTreeMap<String, Value>,
+    /// Authenticated responses keyed by HTTP verb and gateway path.
+    pub(super) replies: BTreeMap<(String, String), Value>,
     pub(super) clock: u64,
 }
 
@@ -127,6 +129,7 @@ impl State {
             delay: None,
             pictures: BTreeMap::new(),
             answers: BTreeMap::new(),
+            replies: BTreeMap::new(),
             clock: 0,
         }
     }
@@ -157,6 +160,12 @@ impl State {
     pub fn fail_at(&mut self, path: &str, status: u16, code: &str, message: &str) {
         let error = (status, code.to_owned(), message.to_owned());
         self.fail_at.insert(path.to_owned(), error);
+    }
+
+    /// Supply a successful response for one authenticated verb and path.
+    pub fn reply_to(&mut self, method: &str, path: &str, body: Value) {
+        self.replies
+            .insert((method.to_owned(), path.to_owned()), body);
     }
 
     /// Answer a GET of `path` (without query) with `body`, as endue AI would.
