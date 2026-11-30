@@ -1,4 +1,4 @@
-//! A rectangle that blurs what is behind it (#908, ADR 0425), held to a Gaussian on the CPU: inside
+//! A rectangle that blurs what is behind it (#908, ADR 0426), held to a Gaussian on the CPU: inside
 //! its rounded box, the frame drawn so far blurred by it, and outside, the frame as it was.
 
 mod backdrop_support;

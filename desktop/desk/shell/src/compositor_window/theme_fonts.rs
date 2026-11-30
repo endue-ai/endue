@@ -1,4 +1,4 @@
-//! The fonts of the theme in force, for the text the compositor draws (#910, ADR 0427). The theme's
+//! The fonts of the theme in force, for the text the compositor draws (#910, ADR 0428). The theme's
 //! manifest lists them, as it does for the pages. They are read and decoded on a thread of their
 //! own, which makes a set of the machine's fonts with them in it. The event loop's thread then puts
 //! it in place of the one in use, unless the theme has changed again. A font that cannot be read is

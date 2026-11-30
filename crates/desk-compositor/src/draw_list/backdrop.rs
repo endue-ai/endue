@@ -1,4 +1,4 @@
-//! What a rectangle blurs behind it as a draw item (ADR 0425), under its shadow and its fill. How it
+//! What a rectangle blurs behind it as a draw item (ADR 0426), under its shadow and its fill. How it
 //! is blurred is worked out once it is known whether the frame or a layer has it.
 
 use super::{DrawItem, ItemKind, ItemUniform, MODE_SURFACE, State, Walk, antialias_margin};

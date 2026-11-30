@@ -175,7 +175,7 @@ impl Atlas {
         let origin = alloc.rectangle.min;
         let (x, y) = (origin.x as u32, origin.y as u32);
         // The space around it is written too (zero): what was there before, an evicted glyph or
-        // one of the fonts before, never shows at an edge (ADR 0427).
+        // one of the fonts before, never shows at an edge (ADR 0428).
         let data = padded(&pixels(image, kind), w, h, bytes(kind));
         queue.write_texture(
             wgpu::TexelCopyTextureInfo {

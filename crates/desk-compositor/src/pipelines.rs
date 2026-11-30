@@ -2,13 +2,13 @@
 //! texel, backdrops, each of these three reading its texture once, and glyphs) and their bind group
 //! layouts: group 0 holds the item's uniform block (one buffer, dynamic offsets), group 1 a
 //! surface's texture and sampler, or the glyph atlas's two pages and sampler; glyphs come in as
-//! instances. One more halves a texture (ADR 0423), its group 0 that of a surface's texture, and
-//! one draws a pass of a blur (ADR 0425), its groups those of a surface.
+//! instances. One more halves a texture (ADR 0424), its group 0 that of a surface's texture, and
+//! one draws a pass of a blur (ADR 0426), its groups those of a surface.
 
 use crate::draw_list::ItemUniform;
 use crate::text::GLYPH_SIZE;
 
-/// The format of the smaller copies (ADR 0423).
+/// The format of the smaller copies (ADR 0424).
 pub(crate) const COPIES: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 pub(crate) struct Pipelines {
@@ -17,11 +17,11 @@ pub(crate) struct Pipelines {
     /// A surface read texel for texel (ADR 0209).
     pub surface_exact: wgpu::RenderPipeline,
     pub glyph: wgpu::RenderPipeline,
-    /// What shows a blur in a rectangle (ADR 0425).
+    /// What shows a blur in a rectangle (ADR 0426).
     pub backdrop: wgpu::RenderPipeline,
-    /// What draws a texture into one of half its size, of [`COPIES`] (ADR 0423).
+    /// What draws a texture into one of half its size, of [`COPIES`] (ADR 0424).
     pub halve: wgpu::RenderPipeline,
-    /// What draws a pass of a blur into a target of the frame's format (ADR 0425).
+    /// What draws a pass of a blur into a target of the frame's format (ADR 0426).
     pub blur: wgpu::RenderPipeline,
     pub items: wgpu::BindGroupLayout,
     pub texture: wgpu::BindGroupLayout,

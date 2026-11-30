@@ -190,12 +190,12 @@ impl Compositor {
     }
 
     /// How many textures have a smaller copy: those a scene's last frame showed at half their size
-    /// or less (ADR 0423).
+    /// or less (ADR 0424).
     pub fn smaller_copies(&self) -> usize {
         self.copies.len()
     }
 
-    /// How many targets fading groups (ADR 0424) and backdrops (ADR 0425) have to be drawn into.
+    /// How many targets fading groups (ADR 0425) and backdrops (ADR 0426) have to be drawn into.
     pub fn layer_targets(&self) -> LayerTargets {
         self.targets.count()
     }

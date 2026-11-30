@@ -1,4 +1,4 @@
-//! What a rectangle draws (#909, ADR 0426): its shadow only around it, each corner round or square,
+//! What a rectangle draws (#909, ADR 0427): its shadow only around it, each corner round or square,
 //! and one colour or two along an angle.
 
 mod shapes_support;

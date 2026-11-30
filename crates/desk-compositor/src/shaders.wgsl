@@ -89,7 +89,7 @@ fn stroke_coverage(d: f32, px: f32) -> f32 {
   return select(0.0, clamp(0.5 + (d + width) / px, 0.0, 1.0), width > 0.0);
 }
 
-// How much of a shadow is left at `p` once its rectangle is cut out of it (ADR 0426): none inside.
+// How much of a shadow is left at `p` once its rectangle is cut out of it (ADR 0427): none inside.
 // The rectangle is drawn over the pixels at its edge too, and takes away as much as it covers them
 // by its alpha, so there is more of the shadow there.
 fn outside_rectangle(p: vec2f, px: f32) -> f32 {
@@ -160,7 +160,7 @@ struct GlyphVaryings {
 }
 
 // Blended as encoded values, a glyph's soft edge is too thin in light text and too heavy in dark
-// text. This curve evens that out (ADR 0427, where its constant is measured).
+// text. This curve evens that out (ADR 0428, where its constant is measured).
 const TEXT_CURVE: f32 = 0.95;
 
 fn text_coverage(coverage: f32, colour: vec3f) -> f32 {
@@ -191,7 +191,7 @@ fn surface_colour(v: Varyings, sampled: vec4f) -> vec4f {
   return texel * coverage * item.params.z * clip;
 }
 
-// A surface filtered where it lands, from its texture or a smaller copy (ADR 0423), never reading
+// A surface filtered where it lands, from its texture or a smaller copy (ADR 0424), never reading
 // past the part `uv` cuts: `fill` is where it may be read, `stroke.x` the copy's level.
 @fragment fn fs_surface(v: Varyings) -> @location(0) vec4f {
   let size = max(item.shape.zw - item.shape.xy, vec2f(1e-5));
@@ -210,7 +210,7 @@ fn surface_colour(v: Varyings, sampled: vec4f) -> vec4f {
   return surface_colour(v, textureLoad(surface_texture, at, 0));
 }
 
-// What is behind a rectangle, blurred (ADR 0425), in its rounded box: `stroke.xy` is the target
+// What is behind a rectangle, blurred (ADR 0426), in its rounded box: `stroke.xy` is the target
 // pixel the blur's first texel lands on, and `stroke.z` how many of its texels a pixel is.
 @fragment fn fs_backdrop(v: Varyings) -> @location(0) vec4f {
   let at = (v.position.xy - item.stroke.xy) * item.stroke.z;

@@ -8,15 +8,15 @@ input too. No windowing, no CEF: it runs inside any shell and headless.
 
 - `Scene::new(w, h)` (target pixels, origin top-left): `insert(parent, node)`, `set`, `remove`, `reorder`,
   `set_wallpaper`, `set_projection` (or perspective for 3D), `set_animating`, `to_screen`, `damage_since(rev)`.
-- Nodes are data: `RectNode { rect, fill, stroke, radius, corners, shadow, backdrop }` (a colour or a gradient, its shadow only around it, ADR 0426; a blur of what is behind it, ADR 0425), `SurfaceNode { rect, texture, uv,
-  opacity, radius, corners, grey, whole_pixels }` (one texel a pixel at rest, ADR 0209; a smaller copy at half size or less, ADR 0423), `GroupNode { transform: Mat4, opacity, clip }` (fades as one picture, ADR 0424), `TextNode { rect, text, style, wrap }`
+- Nodes are data: `RectNode { rect, fill, stroke, radius, corners, shadow, backdrop }` (a colour or a gradient, its shadow only around it, ADR 0427; a blur of what is behind it, ADR 0426), `SurfaceNode { rect, texture, uv,
+  opacity, radius, corners, grey, whole_pixels }` (one texel a pixel at rest, ADR 0209; a smaller copy at half size or less, ADR 0424), `GroupNode { transform: Mat4, opacity, clip }` (fades as one picture, ADR 0425), `TextNode { rect, text, style, wrap }`
   (one line with an ellipsis, or wrapped); `Node::with_hit(false)` lets the pointer through a subtree.
 - `Compositor::new(&device, &queue, format)`; `register_texture` / `update_texture` / `remove_texture`;
-  `set_fonts(Fonts::system() | Fonts::from_data(..))`, with a theme's by `themed(&[ThemeFont])` (ADR 0427); `render(&scene, &view, size) -> FrameStats` draws
+  `set_fonts(Fonts::system() | Fonts::from_data(..))`, with a theme's by `themed(&[ThemeFont])` (ADR 0428); `render(&scene, &view, size) -> FrameStats` draws
   only when something was damaged or animates. One compositor can draw several scenes (one per display). `time_frame` and `gpu_times`: what a frame took the GPU (ADR 0417).
 - `Frames::attach(&mut compositor, id, &SurfaceAttach, Source)`: a `specs/surface` frame into its texture (or `submit`,
   then `Submitted::wait`, ADR 0416). `faults` (ADR 0415): errors told, waits; `remake`, `clear` after a lost device.
-- Text and look (ADR 0146): cosmic-text with Latin, Hangul, CJK and emoji fallback, glyphs in an atlas, about as heavy light on dark as dark on light (ADR 0427);
+- Text and look (ADR 0146): cosmic-text with Latin, Hangul, CJK and emoji fallback, glyphs in an atlas, about as heavy light on dark as dark on light (ADR 0428);
   `Tokens` is `theme.tokens`' flat table (follows `var()`), `ChromeTheme::from_tokens` maps it to parts;
   `Chrome` builds windows, bars, previews, toasts, cards, the spread's and the map's parts; `set_theme` restyles.
 - `hit_test(&scene, point) -> Option<Hit>`; `headless`: `headless_device()`, `Target`, `read_rgba`. `stage`

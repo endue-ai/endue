@@ -1,4 +1,4 @@
-//! A surface drawn at half its texture's size or less reads a smaller copy of it (#906, ADR 0423).
+//! A surface drawn at half its texture's size or less reads a smaller copy of it (#906, ADR 0424).
 
 mod shrunken_support;
 mod support;
@@ -54,7 +54,7 @@ fn draw(gpu: &Headless, compositor: &mut Compositor, placed: &Placed) -> Vec<u8>
 }
 
 /// Every bound here is halfway between what one read of the texture itself comes to (f38b9142a)
-/// and what the copy does, on an Apple M4 Max (ADR 0423). The whole-pixel half is as close without
+/// and what the copy does, on an Apple M4 Max (ADR 0424). The whole-pixel half is as close without
 /// a copy: its bound is 0.5 over both.
 #[test]
 fn a_shrunken_surface_is_close_to_its_area_average() {

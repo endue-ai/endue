@@ -4,7 +4,7 @@ date: 2026-12-01
 decision-makers: Team endue
 ---
 
-Part of what the compositor draws (#905, #908). It uses the targets of ADR 0424. A surface's
+Part of what the compositor draws (#905, #908). It uses the targets of ADR 0425. A surface's
 fragment still reads its texture once (ADR 0419), and a blur reads in passes of its own. Every
 window stays opaque (ADR 0184), and the page's `dialogScrimFilter` stays unread, as in ADR 0180.
 
@@ -70,12 +70,12 @@ Halves and a Gaussian, with `LEAST` = 3.
   one is drawn into another target of its size. The frame's pass then begins with that, texel for
   texel (`surface_exact`), and draws the rest over it. Each backdrop adds the passes of its blur,
   and one for what is drawn before it.
-* **In a layer** (ADR 0424), a backdrop sees only what the layer has drawn, so it blurs the layer
+* **In a layer** (ADR 0425), a backdrop sees only what the layer has drawn, so it blurs the layer
   and not what is behind the group. Backdrops that come first in a layer have nothing to blur and
   are left out. If that leaves one item, there is no layer. A group that fades with only a backdrop
   is no layer either. It sees the frame and fades by itself. A layer with a backdrop gets an empty
   pixel around it, so that what a blur repeats past its edge is empty, as it is outside the layer.
-* **Targets** are the shared ones of ADR 0424. A blur's targets can be used again by the next blur.
+* **Targets** are the shared ones of ADR 0425. A blur's targets can be used again by the next blur.
   If the GPU refuses a target, that backdrop is not drawn and the rest of its rectangle is. If it
   refuses the frame's own, none of the frame's is drawn. What is drawn into is only ever shown if a
   backdrop of the frame was drawn, so no earlier frame's picture shows.
@@ -123,7 +123,7 @@ below.
 #### The picture
 
 The worst differences in `tests/backdrop.rs`, of 255, at any pixel and in any channel. The tests
-allow 4 for the first table, which is also the rule's bound, and 3 for the second, as ADR 0424 does.
+allow 4 for the first table, which is also the rule's bound, and 3 for the second, as ADR 0425 does.
 
 | Blur | Worst difference |
 | --- | --- |
@@ -158,7 +158,7 @@ In a fading layer, held to the group drawn alone and then blended at its opacity
 **`backdrop.png`** is new: a rounded card with a shadow, a stroke and a white fill at 0.35, over a
 checkerboard that is blurred by 6 pixels inside it and sharp around it. No other snapshot was drawn
 again. The worst difference of each is 0, except `perspective_over_a_texture_wallpaper`, at 2, as it
-was before (ADR 0424).
+was before (ADR 0425).
 
 #### When the pipelines are made
 

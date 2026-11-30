@@ -1,4 +1,4 @@
-//! How a texture lies in its smaller copy, and which part of it a surface reads (#906, ADR 0423).
+//! How a texture lies in its smaller copy, and which part of it a surface reads (#906, ADR 0424).
 //! A surface drawn at two or more of its texture's texels a pixel is read from a copy halved until
 //! a pixel takes in all of them: one bilinear read of the texture itself skips some, and a line
 //! comes and goes as it moves. `compositor/copies.rs` draws the copies.

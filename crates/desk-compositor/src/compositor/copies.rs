@@ -1,4 +1,4 @@
-//! The smaller copies of textures ([`crate::smaller`], ADR 0423), in textures of the compositor's
+//! The smaller copies of textures ([`crate::smaller`], ADR 0424), in textures of the compositor's
 //! own: nothing is written to one that may be another process's. A copy is made by the first frame
 //! that shows its surface small, and drawn again where its texture changed, only by a frame that
 //! shows it. It is let go once the last frame of no scene shows it: an idle desk draws no more

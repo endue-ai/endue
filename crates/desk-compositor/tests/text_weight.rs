@@ -1,4 +1,4 @@
-//! Text of one style is about as heavy in white on black as in black on white (#910, ADR 0427). How
+//! Text of one style is about as heavy in white on black as in black on white (#910, ADR 0428). How
 //! heavy is how much light its pixels take from what is behind them, or add to it.
 
 mod support;

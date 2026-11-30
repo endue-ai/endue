@@ -1,4 +1,4 @@
-//! A fading group is drawn off screen and then as one (#907, ADR 0424). What it has to look like
+//! A fading group is drawn off screen and then as one (#907, ADR 0425). What it has to look like
 //! needs no reference of its own: a frame with the group at opacity `o` is the frame without it
 //! mixed with the frame that has it at 1, by `o`, at every pixel, whatever is clipped, tilted, in
 //! the group or over it.

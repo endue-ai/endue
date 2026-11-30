@@ -1,4 +1,4 @@
-//! A rectangle as draw items (ADR 0426): its shadow, which lies only around it, and its fill with
+//! A rectangle as draw items (ADR 0427): its shadow, which lies only around it, and its fill with
 //! its stroke. Both say which corners are square, and where its gradient runs.
 
 use super::{

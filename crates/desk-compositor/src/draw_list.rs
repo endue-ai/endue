@@ -1,6 +1,6 @@
 //! The scene flattened into draw items in paint order: one uniform block each, drawn by one of five
 //! pipelines (shapes, surfaces filtered or texel for texel, backdrops, glyphs). Group transforms and
-//! clips are folded in here, and a group's opacity too, or it is drawn as a layer (ADR 0424).
+//! clips are folded in here, and a group's opacity too, or it is drawn as a layer (ADR 0425).
 
 use crate::blur::Blur;
 use crate::camera::Camera;
@@ -41,7 +41,7 @@ pub(crate) struct ItemUniform {
     /// Mode (see `MODE_*`); the square corners (bit 0 the top left, then clockwise); the bits of
     /// [`Fill::step`](crate::Fill)'s two numbers.
     ///
-    /// A shadow is cut out by its rectangle (ADR 0426): `uv` is that one's box, `stroke` its
+    /// A shadow is cut out by its rectangle (ADR 0427): `uv` is that one's box, `stroke` its
     /// radius and the alphas of its first colour, its second and its stroke, `params.y` its
     /// stroke's width, and `mode.zw` its gradient's.
     ///
@@ -49,7 +49,7 @@ pub(crate) struct ItemUniform {
     /// target pixel its first texel lands on (ADR 0209); filtered, `fill` is where in the texture
     /// or its copy it may be read, `x0 y0 x1 y1`, and `stroke.x` the copy's level. A backdrop is
     /// read as one: `stroke.xy` is the target pixel its blur's first texel lands on, and `stroke.z`
-    /// how many of its texels a pixel is (ADR 0425).
+    /// how many of its texels a pixel is (ADR 0426).
     mode: [u32; 4],
 }
 
@@ -89,7 +89,7 @@ pub(crate) enum Read {
     Exact,
     /// Filtered where it lands.
     Filtered,
-    /// Filtered, from its smaller copy (ADR 0423).
+    /// Filtered, from its smaller copy (ADR 0424).
     Smaller,
 }
 

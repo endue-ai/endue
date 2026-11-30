@@ -52,7 +52,7 @@ impl Walk<'_, '_> {
     }
 
     /// The level of its texture's smaller copy `node` reads, drawn small enough, with its uv there
-    /// and where in it it may be read (ADR 0423).
+    /// and where in it it may be read (ADR 0424).
     fn smaller(
         &mut self,
         node: &SurfaceNode,

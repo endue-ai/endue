@@ -30,7 +30,7 @@ pub struct Outcome {
 }
 
 /// The chrome's look from the core's token table (ADR 0146). More contrast takes its blur away;
-/// less motion does not, as a blur has none of its own (ADR 0425).
+/// less motion does not, as a blur has none of its own (ADR 0426).
 pub fn look(table: &TokenTable) -> ChromeTheme {
     let tokens: Tokens = (table.tokens.iter())
         .map(|(k, v)| (k.clone(), v.clone()))

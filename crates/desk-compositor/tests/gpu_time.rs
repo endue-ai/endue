@@ -115,7 +115,7 @@ fn a_drawn_frame_says_which_it_is_and_what_it_took_the_gpu() {
     assert_eq!(desk.timed(), [42, 43, 44]);
 }
 
-/// The pass that begins such a frame is not the one that ends it (ADR 0424).
+/// The pass that begins such a frame is not the one that ends it (ADR 0425).
 #[test]
 fn a_frame_with_layers_has_a_time() {
     let _turn = turn();
@@ -137,7 +137,7 @@ fn a_frame_with_layers_has_a_time() {
     assert_eq!(desk.timed(), [3]);
 }
 
-/// Nor is it in one with a backdrop (ADR 0425).
+/// Nor is it in one with a backdrop (ADR 0426).
 #[test]
 fn a_frame_with_a_backdrop_has_a_time() {
     let _turn = turn();

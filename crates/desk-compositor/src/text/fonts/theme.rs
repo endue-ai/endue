@@ -1,4 +1,4 @@
-//! The fonts a theme brings (#910, ADR 0427). Each is among the fonts under a name of its own, and
+//! The fonts a theme brings (#910, ADR 0428). Each is among the fonts under a name of its own, and
 //! which of them a text is set in is chosen here, as CSS's font matching does. So they are found
 //! under the family the theme gives them, whatever the name in their file is, and ahead of a font
 //! of that family the machine has.

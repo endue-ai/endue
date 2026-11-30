@@ -1,4 +1,4 @@
-//! The fonts a theme brings (#910, ADR 0427): titles are set in them, what they lack falls back,
+//! The fonts a theme brings (#910, ADR 0428): titles are set in them, what they lack falls back,
 //! and they go with the theme, down to the last pixel.
 
 mod support;

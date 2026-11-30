@@ -55,7 +55,7 @@ fn a_surface_fragment_reads_its_texture_once() {
         .map(|name| (name, reads(&functions, name, "surface_texture")))
         .filter(|(_, reads)| *reads > 0)
         .collect();
-    // One filters, one reads texel for texel (ADR 0209), and one shows a blur (ADR 0425).
+    // One filters, one reads texel for texel (ADR 0209), and one shows a blur (ADR 0426).
     let once = ["fs_backdrop", "fs_surface", "fs_surface_exact"].map(|name| (name, 1));
     let once = BTreeMap::from(once);
     assert_eq!(surfaces, once);

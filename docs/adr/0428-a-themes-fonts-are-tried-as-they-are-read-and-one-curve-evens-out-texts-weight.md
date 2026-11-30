@@ -207,7 +207,7 @@ draws the same emoji in white and in black text. They may differ by 2 at most.
 
 As a control, the curve was put in with `K` = 0, and every snapshot was compared. Each differed by 0
 but `perspective_over_a_texture_wallpaper` (2) and `map_and_asleep` (1). Both also differed by that
-much before the curve. The 1 came with CL-04 (ADR 0426). The 2 was there before CL-02.
+much before the curve. The 1 came with CL-04 (ADR 0427). The 2 was there before CL-02.
 
 #### The space around a glyph
 

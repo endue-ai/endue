@@ -61,7 +61,7 @@ The shadow is cut out in its own fragment, and there is one fill for both.
   `from`, `to` and `angle`, which is CSS's, in degrees: 0 is up and 90 is to the right. The two
   colours are mixed premultiplied, as in CSS. An angle that is no number, or a box of no size, gives
   the colour halfway between them. `RectNode::corners` are the corners that take the radius, the
-  same type as a surface's, and all four unless it is said. The shadow and the backdrop (ADR 0425)
+  same type as a surface's, and all four unless it is said. The shadow and the backdrop (ADR 0426)
   have the same square corners.
 * **The shadow.** Its fragment is also given its rectangle's box, corners, radius, stroke's width
   and alphas, and works out how much of the pixel the rectangle covers (`coverage`) and how opaque
@@ -148,7 +148,7 @@ pixels of the first changed, by at most 37 of 255 in a channel, and 15,703 of th
 through, and none is darker in any channel. On these, the worst difference of every other snapshot
 is 0, but for two:
 
-* `perspective_over_a_texture_wallpaper`, at 2, as it was before (ADR 0424).
+* `perspective_over_a_texture_wallpaper`, at 2, as it was before (ADR 0425).
 * `map_and_asleep`, at 1. Blue goes from 38 to 39 in 24 pixels of one row, at the top edge of a
   window. The window's border covers three quarters of that row, so blue there works out to 25 + 18
   × 0.75 = 38.5, and either is as near. Most likely the shader's new form rounds it the other way,

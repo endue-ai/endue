@@ -29,7 +29,7 @@ fn label(x: f32, y: f32, text: &str) -> TextNode {
 
 /// Shapes, surfaces of both kinds and text, over each other, see-through and turned about, so that
 /// an item drawn out of order, or with another's numbers, shows. Each group fades as one picture:
-/// the snapshot is the mix of the 64 frames with each of the six groups at 0 or at 1 (ADR 0424).
+/// the snapshot is the mix of the 64 frames with each of the six groups at 0 or at 1 (ADR 0425).
 #[test]
 fn overlapping_translucent_items_keep_their_order() {
     let Some(gpu) = gpu("overlapping_translucent_items_keep_their_order") else {

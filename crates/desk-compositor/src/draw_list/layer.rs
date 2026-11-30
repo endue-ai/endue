@@ -1,4 +1,4 @@
-//! A group in the draw list, and the layers (ADR 0424). A group that fades and is more than one item
+//! A group in the draw list, and the layers (ADR 0425). A group that fades and is more than one item
 //! is drawn off screen first, at full opacity, and then as one item at the group's: what one of its
 //! items covers does not show through. It is drawn on the frame's own pixels, only moved by whole
 //! ones, so its items look as they would in the frame, and the layer is read texel for texel.
@@ -121,7 +121,7 @@ impl Walk<'_, '_> {
         };
         if (items.iter()).any(|item| matches!(item.kind, ItemKind::Backdrop { .. })) {
             // Past its edges a blur repeats what is at them, and a layer has nothing there: one
-            // empty pixel more, except where the frame ends (ADR 0425).
+            // empty pixel more, except where the frame ends (ADR 0426).
             let more = bounds.inflate(1.0).intersect(&self.camera.full());
             bounds = more.unwrap_or(bounds);
         }

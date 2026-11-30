@@ -1,4 +1,4 @@
-//! How what is behind a rectangle is blurred (ADR 0425): halved a few times, blurred at the smallest
+//! How what is behind a rectangle is blurred (ADR 0426): halved a few times, blurred at the smallest
 //! size by a Gaussian across and one down, and drawn up again by a half each time, the last of which
 //! is what reads it. Each step adds to the variance, and the Gaussian adds what is left of it, so the
 //! whole is a Gaussian of the radius asked for. What the halves meet at is fixed to the frame, so a

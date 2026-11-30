@@ -1,4 +1,4 @@
-// A texture drawn into one of half its size (ADR 0423): each texel the average of four. Past the
+// A texture drawn into one of half its size (ADR 0424): each texel the average of four. Past the
 // larger one's last texel the sampler repeats that texel.
 
 @group(0) @binding(0) var larger: texture_2d<f32>;

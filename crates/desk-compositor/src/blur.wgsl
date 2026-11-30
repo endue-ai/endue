@@ -1,4 +1,4 @@
-// A pass of a blur (ADR 0425): each texel read where `from` says, and along `along` at each side of
+// A pass of a blur (ADR 0426): each texel read where `from` says, and along `along` at each side of
 // it by the taps' weights. Without taps it is a texture drawn larger or smaller.
 
 struct Pass {

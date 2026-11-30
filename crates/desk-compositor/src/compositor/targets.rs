@@ -1,4 +1,4 @@
-//! The targets layers (ADR 0424) and backdrops (ADR 0425) are drawn into, kept from one frame to the
+//! The targets layers (ADR 0425) and backdrops (ADR 0426) are drawn into, kept from one frame to the
 //! next so that a long fade makes no texture a frame. Their sizes are rounded up, and one that is
 //! somewhat too large serves too: the bounds of what moves change by a pixel from frame to frame.
 //! Scenes are drawn one after another, so they share them. One is let go once the last frame of no

@@ -5,7 +5,7 @@ decision-makers: Team endue
 ---
 
 Part of what the compositor draws (#905, #907). Keeps the whole pixels of ADR 0209, the one read a
-fragment of ADR 0419 and the copies drawn before the frame (ADR 0423). Its bounds are not
+fragment of ADR 0419 and the copies drawn before the frame (ADR 0424). Its bounds are not
 `Scene::screen_bounds`, for the reason in ADR 0420.
 
 # A group that fades is drawn off screen and then as one
@@ -67,7 +67,7 @@ On the frame's pixels.
 * **Targets** are kept from one frame to the next and shared by all scenes, which are drawn one after
   another. A target's sides are multiples of 128, up to the device's limit. A layer takes the smallest
   free one it fits in, if that has at most twice the area a new one would have. Otherwise it gets a
-  new one. A target goes when the last frame of no scene used it, as the smaller copies do (ADR 0423).
+  new one. A target goes when the last frame of no scene used it, as the smaller copies do (ADR 0424).
   Once the GPU has refused one, no other is asked for in that frame.
 * **What is new in the API:** `FrameStats::layers` and `FrameStats::passes`, and
   `Compositor::layer_targets`, which says how many targets are held and how many were ever made.
