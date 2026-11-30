@@ -24,7 +24,7 @@ Cloud questions follow [ADR 0395](../adr/0395-desk-asks-endue-ai.md).
 `crates/desk-platform/tests/chat.rs` verifies the two conversation paths and terminal SSE handling.
 `crates/desk-core/tests/studio/chat.rs` verifies a changed target, a denied question, and the
 approved cloud reply reaching the same Eris turn. `just test-e2e endue-windows.spec.ts` covers
-the native agent and Front Desk question forms with a fake platform, and
+the Front Desk question form, native conversation follow-ups and room browsing with a fake platform, and
 `endue-commands.test.ts` checks their tools and current web links.
 
 The endue account's connectors follow [ADR 0407](../adr/0407-the-desk-uses-the-endue-accounts-connectors-with-a-key-of-its-own.md).

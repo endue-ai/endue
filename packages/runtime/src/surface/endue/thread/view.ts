@@ -16,7 +16,7 @@ export interface RowsOptions {
   open: Set<string>;
   toggle(id: string): void;
   retry(): void;
-  openWeb(): void;
+  openWeb?(): void;
   failure: string;
 }
 
@@ -191,13 +191,19 @@ export function runRow(ctx: ShellCtx, t: Thread, o: RowsOptions): Child {
             "div",
             { class: "thread-callout-body" },
             h("p", { class: "thread-callout-title" }, text(ctx, "threadNeedsYou")),
-            h("p", {}, run.message ?? text(ctx, "threadNeedsOpen")),
+            h("p", {}, run.message ?? (o.openWeb ? text(ctx, "threadNeedsOpen") : "")),
           ),
-          h(
-            "button",
-            { class: "btn btn-xs", type: "button", "data-action": "open-web", onClick: o.openWeb },
-            text(ctx, "threadOpenWeb"),
-          ),
+          o.openWeb &&
+            h(
+              "button",
+              {
+                class: "btn btn-xs",
+                type: "button",
+                "data-action": "open-web",
+                onClick: o.openWeb,
+              },
+              text(ctx, "threadOpenWeb"),
+            ),
         )
       : null,
     run.state === "failed"

@@ -7,8 +7,12 @@
 import type { ShellCtx } from "../../shell/context";
 import { type Child, h, render } from "../../shell/dom";
 import { ENDUE_SPACE_VIEW, openEndueAgent, readSpace } from "../../system/endue";
+import type { CloudAnswer } from "../../system/endue-commands";
 import type { Mounted } from "../views";
 import { flipCard } from "./flip";
+import { frontDeskConversation } from "./inside/conversation";
+import { roomsPanel } from "./inside/rooms";
+import { button, words } from "./inside/words";
 import { type SpaceMember, spaceFront, spaceStudio } from "./model";
 import {
   actions,
@@ -57,11 +61,44 @@ export function endueSpaceBody(ctx: ShellCtx, id: string): Mounted {
   const el = h("div", { class: "endue-view", "data-endue-space-view": id });
   const again = () => void readSpace(ctx, id, true);
   let was: boolean | undefined;
-  const question = cardQuestion(ctx, () => draw());
+  let rooms: ReturnType<typeof roomsPanel> | undefined;
+  let conversation: ReturnType<typeof frontDeskConversation> | undefined;
+  function closePanel() {
+    rooms = undefined;
+    conversation?.dispose();
+    conversation = undefined;
+  }
+  const back = () => {
+    closePanel();
+    draw();
+  };
+  const open = (answer: CloudAnswer) => {
+    const bridge = ctx.bridge.studio?.thread;
+    if (!bridge || answer.spaceId !== id) return;
+    closePanel();
+    conversation = frontDeskConversation(
+      ctx,
+      id,
+      answer.agentId,
+      answer.conversationId,
+      bridge,
+      back,
+    );
+    draw();
+  };
+  let question = cardQuestion(ctx, () => draw(), open);
+  const account = ctx.bridge.account?.onChange((status) => {
+    if (status.state !== "signed-out") return;
+    closePanel();
+    question.dispose();
+    question = cardQuestion(ctx, () => draw(), open);
+    el.replaceChildren();
+  });
   const draw = () => {
     const s = ctx.store.get();
     const space = s.endue.spaces.find((sp) => sp.id === id);
     if (!space) {
+      closePanel();
       was = undefined;
       render(el, () => [notice(ctx, s.endue, again)]);
       return;
@@ -74,7 +111,25 @@ export function endueSpaceBody(ctx: ShellCtx, id: string): Mounted {
     const front = spaceFront(s.lang, space, read, s.endue.agents, now);
     const studio = spaceStudio(s.lang, space, read, s.endue.agents, now);
     const current = read?.state === "ready" ? read.value.space : space;
-    // Nothing of endue.ai opens from the desk: the space is read here, in its window.
+    if (
+      conversation &&
+      (current.frontAgentId !== conversation.agentId || current.status !== "active")
+    )
+      closePanel();
+    if (rooms) {
+      rooms.draw(read);
+      if (el.firstChild !== rooms.el) el.replaceChildren(rooms.el);
+      return;
+    }
+    if (conversation) {
+      conversation.draw();
+      if (el.firstChild !== conversation.el) el.replaceChildren(conversation.el);
+      return;
+    }
+    const browse = () => {
+      rooms = roomsPanel(ctx, back, again);
+      draw();
+    };
     const pages: Page[] = [];
     const shown = front.members.slice(0, FACES);
     const more = front.members.length - shown.length;
@@ -132,6 +187,7 @@ export function endueSpaceBody(ctx: ShellCtx, id: string): Mounted {
               )
             : null,
           front.latest ? h("p", { class: "endue-latest" }, front.latest) : null,
+          button(words(ctx, "browse"), "browse-rooms", browse),
           actions(ctx, "front", pages, again),
           question.view(
             current.status === "active" && current.frontAgentId
@@ -189,6 +245,8 @@ export function endueSpaceBody(ctx: ShellCtx, id: string): Mounted {
     el,
     off: () => {
       off();
+      account?.();
+      closePanel();
       question.dispose();
     },
   };

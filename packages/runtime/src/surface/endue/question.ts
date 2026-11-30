@@ -3,8 +3,8 @@ import type { StudioQuestion } from "../../bridge/types";
 import type { ShellCtx } from "../../shell/context";
 import { h } from "../../shell/dom";
 import { ASK_ENDUE, type CloudAnswer } from "../../system/endue-commands";
-import { showOnDesk } from "../../system/endue-web";
 import type { EndueKey } from "./copy";
+import { words } from "./inside/words";
 import { text } from "./parts";
 
 type Target = Omit<StudioQuestion, "question">;
@@ -15,7 +15,11 @@ const unfinished = {
 } satisfies Record<Exclude<StudioChatAskResult["state"], "done">, EndueKey>;
 
 /** The draft and the answer belong to this card, including when it is turned over. */
-export function cardQuestion(ctx: ShellCtx, redraw: () => void) {
+export function cardQuestion(
+  ctx: ShellCtx,
+  redraw: () => void,
+  open: (answer: CloudAnswer) => void,
+) {
   let expanded = false;
   let disposed = false;
   let pending = false;
@@ -99,20 +103,19 @@ export function cardQuestion(ctx: ShellCtx, redraw: () => void) {
         ),
         status ? h("p", { class: "endue-reply", role: "status" }, status) : null,
         error ? h("p", { class: "endue-read is-failed", role: "alert" }, error) : null,
-        answer
+        answer &&
+          ctx.bridge.studio?.thread &&
+          answer.agentId === target.agentId &&
+          answer.spaceId === target.spaceId
           ? h(
               "button",
               {
                 class: "btn",
                 type: "button",
-                onClick: () => {
-                  void showOnDesk(ctx, answer.conversationUrl).catch((reason: unknown) => {
-                    error = reason instanceof Error ? reason.message : String(reason);
-                    if (!disposed) redraw();
-                  });
-                },
+                "data-action": "continue-conversation",
+                onClick: () => open(answer),
               },
-              text(ctx, "openConversation"),
+              words(ctx, "continue"),
             )
           : null,
       );
