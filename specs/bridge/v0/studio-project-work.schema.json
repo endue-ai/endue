@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-project-work.schema.json",
+  "title": "The space project and ticket workspace",
+  "$defs": {
+    "StudioProjectStage": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "type": "string"
+        },
+        "entered_at": {
+          "type": "string"
+        },
+        "self_checked": {
+          "type": "boolean"
+        }
+      },
+      "required": ["key", "title", "kind", "round", "status", "entered_at", "self_checked"],
+      "additionalProperties": false
+    },
+    "StudioProjectStageLine": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string"
+        },
+        "skipped_reason": {
+          "type": "string"
+        },
+        "self_checked": {
+          "type": "boolean"
+        }
+      },
+      "required": ["key", "title", "kind", "state"],
+      "additionalProperties": false
+    },
+    "StudioProjectPlan": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "planned_at": {
+          "type": "string"
+        },
+        "order": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deps": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "required": ["revision", "order", "deps"],
+      "additionalProperties": false
+    },
+    "StudioProjectChildTicket": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "column": {
+          "type": "string"
+        },
+        "assignee": {
+          "$ref": "studio-project-input.schema.json#/$defs/StudioProjectAssignee"
+        },
+        "entry": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "closed_at": {
+          "type": "string"
+        },
+        "closed_reason": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "key", "column", "entry", "position", "depends_on"],
+      "additionalProperties": false
+    },
+    "StudioProjectAssumption": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "stage_key": {
+          "type": "string"
+        },
+        "ticket_key": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "disputed_at": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "text", "ticket_key", "created_at"],
+      "additionalProperties": false
+    },
+    "StudioProjectHand": {
+      "type": "object",
+      "properties": {
+        "attention_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "ticket_key": {
+          "type": "string"
+        },
+        "opened_at": {
+          "type": "string"
+        },
+        "reminded_at": {
+          "type": "string"
+        }
+      },
+      "required": ["attention_id", "kind", "summary", "ticket_key", "opened_at"],
+      "additionalProperties": false
+    },
+    "StudioProjectReleaseTarget": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        }
+      },
+      "required": ["name", "purpose"],
+      "additionalProperties": false
+    },
+    "StudioProjectRelease": {
+      "type": "object",
+      "properties": {
+        "deployment": {
+          "$ref": "#/$defs/StudioProjectReleaseTarget"
+        },
+        "release_id": {
+          "type": "string"
+        },
+        "commit_sha": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        }
+      },
+      "required": ["deployment", "release_id", "commit_sha", "status", "at"],
+      "additionalProperties": false
+    },
+    "StudioProjectBudget": {
+      "type": "object",
+      "properties": {
+        "used_credits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cap_credits": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["used_credits", "cap_credits"],
+      "additionalProperties": false
+    },
+    "StudioProjectQueueRights": {
+      "type": "object",
+      "properties": {
+        "can_reorder": {
+          "type": "boolean"
+        },
+        "can_create": {
+          "type": "boolean"
+        }
+      },
+      "required": ["can_reorder", "can_create"],
+      "additionalProperties": false
+    },
+    "StudioProjectQueue": {
+      "type": "object",
+      "properties": {
+        "running": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "waiting": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "viewer": {
+          "$ref": "#/$defs/StudioProjectQueueRights"
+        }
+      },
+      "required": ["running", "waiting", "revision", "viewer"],
+      "additionalProperties": false
+    }
+  }
+}

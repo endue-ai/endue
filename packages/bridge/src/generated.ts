@@ -3699,6 +3699,22 @@ export type BridgeRequest =
   | StudioChatAttachRequest
   | StudioChatStopRequest
   | StudioConversationsReadRequest
+  | StudioProjectsListRequest
+  | StudioProjectsGetRequest
+  | StudioProjectsCreateRequest
+  | StudioProjectsUpdateRequest
+  | StudioProjectsCloseRequest
+  | StudioProjectsTicketsRequest
+  | StudioProjectsTicketRequest
+  | StudioProjectsCreateTicketRequest
+  | StudioProjectsStartTicketRequest
+  | StudioProjectsCloseTicketRequest
+  | StudioProjectsAssignTicketRequest
+  | StudioProjectsEventsRequest
+  | StudioProjectsQueueRequest
+  | StudioProjectsSetQueueRequest
+  | StudioProjectsSetPlanRequest
+  | StudioProjectsDisputeRequest
   | StudioLobbyViewRequest
   | StudioLobbyPostRequest
   | StudioLobbyReadRequest
@@ -7585,6 +7601,597 @@ export interface StudioDocumentsRemoveResult {
   removed: boolean;
 }
 
+export interface StudioProjectEventTicket {
+  key: string;
+  work_item_id: string;
+  title: string;
+}
+
+export interface StudioProjectEventStep {
+  task_id: string;
+  title?: string;
+  outcome?: string;
+}
+
+export interface StudioProjectEventResult {
+  result_id: string;
+  title: string;
+  version_no?: number;
+}
+
+export interface StudioProjectEventRun {
+  sequence: number;
+  outcome?: string;
+}
+
+export interface StudioProjectEventInfo {
+  ticket: StudioProjectEventTicket;
+  kind: string;
+  to?: StudioProjectAssignee;
+  text?: string;
+  answer?: string;
+  step?: StudioProjectEventStep;
+  result?: StudioProjectEventResult;
+  run?: StudioProjectEventRun;
+}
+
+export interface StudioProjectEvent {
+  event_id: string;
+  type: string;
+  occurred_at: string;
+  ticket_event: StudioProjectEventInfo;
+}
+
+export interface StudioProjectEventPage {
+  events: StudioProjectEvent[];
+  next_cursor: string;
+  has_more: boolean;
+}
+
+export interface StudioProjectChange {
+  updated: boolean;
+}
+
+export interface StudioProjectAssignee {
+  kind: StudioProjectAssigneeKind;
+  id: string;
+}
+
+export interface StudioProjectRoomMember {
+  space_agent_id: string;
+  role_label?: string;
+}
+
+export interface StudioProjectNewRoom {
+  create: boolean;
+  members: StudioProjectRoomMember[];
+  visibility?: string;
+}
+
+export interface StudioProjectCreateProject {
+  name: string;
+  code: string;
+  description?: string;
+  status?: string;
+  starts_on?: string;
+  ends_on?: string;
+  room?: StudioProjectNewRoom;
+  default_room_id?: string;
+  default_team_id?: string;
+}
+
+export interface StudioProjectEditProject {
+  expected_revision: number;
+  name?: string;
+  description?: string;
+  clearDescription?: boolean;
+  starts_on?: string;
+  clearStart?: boolean;
+  ends_on?: string;
+  clearEnd?: boolean;
+  default_room_id?: string;
+  clearRoom?: boolean;
+  status?: string;
+  code?: string;
+}
+
+export interface StudioProjectCreateTicket {
+  client_request_id: string;
+  title: string;
+  description?: string;
+  room_id?: string;
+  assignee?: StudioProjectAssignee;
+  start?: boolean;
+  follows?: string;
+  workflow?: boolean;
+  acceptance?: string[];
+  parent?: string;
+}
+
+export interface StudioProjectEditPlan {
+  expected_plan_revision: number;
+  order: string[];
+  deps?: Record<string, string[]>;
+}
+
+export type StudioProjectTicketState = "open" | "closed";
+
+export type StudioProjectTicketKind = "ticket" | "child" | "thread";
+
+export type StudioProjectFilterKind = "ticket" | "project";
+
+export type StudioProjectAssigneeKind = "member" | "team" | "agent";
+
+export interface StudioProjectProjectRights {
+  can_manage: boolean;
+  can_close?: boolean;
+  can_create_ticket: boolean;
+  is_owner?: boolean;
+}
+
+export interface StudioProjectCounts {
+  total: number;
+  todo?: number;
+  in_progress?: number;
+  review?: number;
+  done?: number;
+  closed?: number;
+  running?: number;
+}
+
+export interface StudioProjectPreview {
+  key: string;
+  title?: string;
+  state: string;
+}
+
+export interface StudioProjectRecord {
+  id: string;
+  space_id: string;
+  code: string;
+  name: string;
+  description?: string;
+  status: string;
+  revision: number;
+  is_default: boolean;
+  code_provisional: boolean;
+  starts_on?: string;
+  ends_on?: string;
+  closed_at?: string;
+  default_room_id?: string;
+  default_team_id?: string;
+  created_at: string;
+  updated_at: string;
+  next_number?: number;
+  counts?: StudioProjectCounts;
+  viewer?: StudioProjectProjectRights;
+  tickets_preview?: StudioProjectPreview[];
+  coordinator_space_agent_id?: string;
+}
+
+export interface StudioProjectCollection {
+  projects: StudioProjectRecord[];
+  can_create?: StudioProjectNullableBool;
+}
+
+export interface StudioProjectTicketRights {
+  can_start: boolean;
+  can_close: boolean;
+  can_assign: boolean;
+  can_reorder?: boolean;
+  can_amend?: boolean;
+}
+
+export interface StudioProjectRoomRef {
+  id: string;
+  name: string;
+  visibility?: string;
+  joined?: boolean;
+  can_post?: boolean;
+  post_policy?: string;
+}
+
+export interface StudioProjectProjectRef {
+  id: string;
+  code: string;
+  name?: string;
+  status?: string;
+}
+
+export interface StudioProjectTicketRef {
+  id: string;
+  key: string;
+}
+
+export interface StudioProjectNow {
+  text?: string;
+  space_agent_id?: string;
+  waiting_question?: string;
+}
+
+export interface StudioProjectTicketSummary {
+  id: string;
+  key: string;
+  number: number;
+  project: StudioProjectProjectRef;
+  column: string;
+  kind?: string;
+  closed_at?: string;
+}
+
+export interface StudioProjectTicketContent {
+  title: string;
+  description?: string;
+  revision?: number;
+  viewer?: StudioProjectTicketRights;
+  room?: StudioProjectRoomRef;
+  assignee?: StudioProjectAssignee;
+  follows?: string;
+  started_at?: string;
+  stage?: StudioProjectStage;
+  now?: StudioProjectNow;
+  entry?: string;
+  parent?: StudioProjectTicketRef;
+  plan?: StudioProjectPlan;
+  children?: StudioProjectChildTicket[];
+  stages?: StudioProjectStageLine[];
+  assumptions?: StudioProjectAssumption[];
+  hands?: StudioProjectHand[];
+  acceptance?: string[];
+  releases?: StudioProjectRelease[];
+  budget?: StudioProjectBudget;
+  closed_reason?: string;
+  queue_position?: number;
+  workflow_revision?: number;
+  open_attention_count?: number;
+}
+
+export interface StudioProjectTicket {
+  summary: StudioProjectTicketSummary;
+  content?: StudioProjectNullableContent;
+}
+
+export interface StudioProjectTicketPage {
+  items: StudioProjectTicket[];
+  next_cursor?: StudioProjectNullableString;
+}
+
+export type StudioProjectNullableContent = StudioProjectTicketContent | null;
+
+export type StudioProjectNullableString = string | null;
+
+export type StudioProjectNullableBool = boolean | null;
+
+export interface StudioProjectStage {
+  key: string;
+  title: string;
+  kind: string;
+  round: number;
+  status: string;
+  entered_at: string;
+  self_checked: boolean;
+}
+
+export interface StudioProjectStageLine {
+  key: string;
+  title: string;
+  kind: string;
+  state: string;
+  run_id?: string;
+  verdict?: string;
+  skipped_reason?: string;
+  self_checked?: boolean;
+}
+
+export interface StudioProjectPlan {
+  revision: number;
+  planned_at?: string;
+  order: string[];
+  deps: Record<string, string[]>;
+}
+
+export interface StudioProjectChildTicket {
+  id: string;
+  key: string;
+  title?: string;
+  column: string;
+  assignee?: StudioProjectAssignee;
+  entry: string;
+  position: number;
+  depends_on: string[];
+  closed_at?: string;
+  closed_reason?: string;
+}
+
+export interface StudioProjectAssumption {
+  id: string;
+  text: string;
+  stage_key?: string;
+  ticket_key: string;
+  created_at: string;
+  disputed_at?: string;
+}
+
+export interface StudioProjectHand {
+  attention_id: string;
+  kind: string;
+  summary: string;
+  ticket_key: string;
+  opened_at: string;
+  reminded_at?: string;
+}
+
+export interface StudioProjectReleaseTarget {
+  name: string;
+  purpose: string;
+}
+
+export interface StudioProjectRelease {
+  deployment: StudioProjectReleaseTarget;
+  release_id: string;
+  commit_sha: string;
+  status: string;
+  at: string;
+}
+
+export interface StudioProjectBudget {
+  used_credits: number;
+  cap_credits: number;
+}
+
+export interface StudioProjectQueueRights {
+  can_reorder: boolean;
+  can_create: boolean;
+}
+
+export interface StudioProjectQueue {
+  running: string[];
+  waiting: string[];
+  revision: number;
+  viewer: StudioProjectQueueRights;
+}
+
+export interface StudioProjectsListParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+}
+
+export interface StudioProjectsListRequest {
+  id: RequestId;
+  method: "studio.projects.list";
+  params: StudioProjectsListParams;
+}
+
+export type StudioProjectsListResult = StudioProjectCollection;
+
+export interface StudioProjectsGetParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  code: StudioSpaceId;
+}
+
+export interface StudioProjectsGetRequest {
+  id: RequestId;
+  method: "studio.projects.get";
+  params: StudioProjectsGetParams;
+}
+
+export type StudioProjectsGetResult = StudioProjectRecord;
+
+export interface StudioProjectsCreateParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  draft: StudioProjectCreateProject;
+}
+
+export interface StudioProjectsCreateRequest {
+  id: RequestId;
+  method: "studio.projects.create";
+  params: StudioProjectsCreateParams;
+}
+
+export type StudioProjectsCreateResult = StudioProjectRecord;
+
+export interface StudioProjectsUpdateParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  code: StudioSpaceId;
+  edit: StudioProjectEditProject;
+}
+
+export interface StudioProjectsUpdateRequest {
+  id: RequestId;
+  method: "studio.projects.update";
+  params: StudioProjectsUpdateParams;
+}
+
+export type StudioProjectsUpdateResult = StudioProjectRecord;
+
+export interface StudioProjectsCloseParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  code: StudioSpaceId;
+  revision: number;
+}
+
+export interface StudioProjectsCloseRequest {
+  id: RequestId;
+  method: "studio.projects.close";
+  params: StudioProjectsCloseParams;
+}
+
+export type StudioProjectsCloseResult = StudioProjectRecord;
+
+export interface StudioProjectsTicketsParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  code: StudioSpaceId;
+  state: StudioProjectTicketState;
+  kind?: StudioProjectTicketKind;
+  cursor?: string;
+  limit?: number;
+}
+
+export interface StudioProjectsTicketsRequest {
+  id: RequestId;
+  method: "studio.projects.tickets";
+  params: StudioProjectsTicketsParams;
+}
+
+export type StudioProjectsTicketsResult = StudioProjectTicketPage;
+
+export interface StudioProjectsTicketParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  key: StudioSpaceId;
+}
+
+export interface StudioProjectsTicketRequest {
+  id: RequestId;
+  method: "studio.projects.ticket";
+  params: StudioProjectsTicketParams;
+}
+
+export type StudioProjectsTicketResult = StudioProjectTicket;
+
+export interface StudioProjectsCreateTicketParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  code: StudioSpaceId;
+  draft: StudioProjectCreateTicket;
+}
+
+export interface StudioProjectsCreateTicketRequest {
+  id: RequestId;
+  method: "studio.projects.createTicket";
+  params: StudioProjectsCreateTicketParams;
+}
+
+export type StudioProjectsCreateTicketResult = StudioProjectTicket;
+
+export interface StudioProjectsStartTicketParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  key: StudioSpaceId;
+  revision: number;
+}
+
+export interface StudioProjectsStartTicketRequest {
+  id: RequestId;
+  method: "studio.projects.startTicket";
+  params: StudioProjectsStartTicketParams;
+}
+
+export type StudioProjectsStartTicketResult = StudioProjectChange;
+
+export interface StudioProjectsCloseTicketParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  key: StudioSpaceId;
+  revision: number;
+}
+
+export interface StudioProjectsCloseTicketRequest {
+  id: RequestId;
+  method: "studio.projects.closeTicket";
+  params: StudioProjectsCloseTicketParams;
+}
+
+export type StudioProjectsCloseTicketResult = StudioProjectChange;
+
+export interface StudioProjectsAssignTicketParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  key: StudioSpaceId;
+  revision: number;
+  assignee?: StudioProjectAssignee;
+}
+
+export interface StudioProjectsAssignTicketRequest {
+  id: RequestId;
+  method: "studio.projects.assignTicket";
+  params: StudioProjectsAssignTicketParams;
+}
+
+export type StudioProjectsAssignTicketResult = StudioProjectChange;
+
+export interface StudioProjectsEventsParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  filter: StudioProjectFilterKind;
+  target: StudioSpaceId;
+  after?: string;
+  limit?: number;
+}
+
+export interface StudioProjectsEventsRequest {
+  id: RequestId;
+  method: "studio.projects.events";
+  params: StudioProjectsEventsParams;
+}
+
+export type StudioProjectsEventsResult = StudioProjectEventPage;
+
+export interface StudioProjectsQueueParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  code: StudioSpaceId;
+}
+
+export interface StudioProjectsQueueRequest {
+  id: RequestId;
+  method: "studio.projects.queue";
+  params: StudioProjectsQueueParams;
+}
+
+export type StudioProjectsQueueResult = StudioProjectQueue;
+
+export interface StudioProjectsSetQueueParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  code: StudioSpaceId;
+  revision: number;
+  waiting: string[];
+}
+
+export interface StudioProjectsSetQueueRequest {
+  id: RequestId;
+  method: "studio.projects.setQueue";
+  params: StudioProjectsSetQueueParams;
+}
+
+export type StudioProjectsSetQueueResult = StudioProjectQueue;
+
+export interface StudioProjectsSetPlanParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  key: StudioSpaceId;
+  plan: StudioProjectEditPlan;
+}
+
+export interface StudioProjectsSetPlanRequest {
+  id: RequestId;
+  method: "studio.projects.setPlan";
+  params: StudioProjectsSetPlanParams;
+}
+
+export type StudioProjectsSetPlanResult = StudioProjectTicket;
+
+export interface StudioProjectsDisputeParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  key: StudioSpaceId;
+  assumption_id: StudioSpaceId;
+}
+
+export interface StudioProjectsDisputeRequest {
+  id: RequestId;
+  method: "studio.projects.dispute";
+  params: StudioProjectsDisputeParams;
+}
+
+export type StudioProjectsDisputeResult = StudioProjectTicket;
+
 /** A space's id on endue AI. */
 export type StudioSpaceId = string;
 
@@ -9510,6 +10117,58 @@ export interface BridgeMethodMap {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
   };
+  "studio.projects.list": { params: StudioProjectsListParams; result: StudioProjectsListResult };
+  "studio.projects.get": { params: StudioProjectsGetParams; result: StudioProjectsGetResult };
+  "studio.projects.create": {
+    params: StudioProjectsCreateParams;
+    result: StudioProjectsCreateResult;
+  };
+  "studio.projects.update": {
+    params: StudioProjectsUpdateParams;
+    result: StudioProjectsUpdateResult;
+  };
+  "studio.projects.close": { params: StudioProjectsCloseParams; result: StudioProjectsCloseResult };
+  "studio.projects.tickets": {
+    params: StudioProjectsTicketsParams;
+    result: StudioProjectsTicketsResult;
+  };
+  "studio.projects.ticket": {
+    params: StudioProjectsTicketParams;
+    result: StudioProjectsTicketResult;
+  };
+  "studio.projects.createTicket": {
+    params: StudioProjectsCreateTicketParams;
+    result: StudioProjectsCreateTicketResult;
+  };
+  "studio.projects.startTicket": {
+    params: StudioProjectsStartTicketParams;
+    result: StudioProjectsStartTicketResult;
+  };
+  "studio.projects.closeTicket": {
+    params: StudioProjectsCloseTicketParams;
+    result: StudioProjectsCloseTicketResult;
+  };
+  "studio.projects.assignTicket": {
+    params: StudioProjectsAssignTicketParams;
+    result: StudioProjectsAssignTicketResult;
+  };
+  "studio.projects.events": {
+    params: StudioProjectsEventsParams;
+    result: StudioProjectsEventsResult;
+  };
+  "studio.projects.queue": { params: StudioProjectsQueueParams; result: StudioProjectsQueueResult };
+  "studio.projects.setQueue": {
+    params: StudioProjectsSetQueueParams;
+    result: StudioProjectsSetQueueResult;
+  };
+  "studio.projects.setPlan": {
+    params: StudioProjectsSetPlanParams;
+    result: StudioProjectsSetPlanResult;
+  };
+  "studio.projects.dispute": {
+    params: StudioProjectsDisputeParams;
+    result: StudioProjectsDisputeResult;
+  };
   "studio.lobby.view": { params: StudioLobbyViewParams; result: StudioLobbyViewResult };
   "studio.lobby.post": { params: StudioLobbyPostParams; result: StudioLobbyPostResult };
   "studio.lobby.read": { params: StudioLobbyReadParams; result: StudioLobbyReadResult };
@@ -9755,6 +10414,22 @@ export const BRIDGE_METHODS = [
   "studio.chat.attach",
   "studio.chat.stop",
   "studio.conversations.read",
+  "studio.projects.list",
+  "studio.projects.get",
+  "studio.projects.create",
+  "studio.projects.update",
+  "studio.projects.close",
+  "studio.projects.tickets",
+  "studio.projects.ticket",
+  "studio.projects.createTicket",
+  "studio.projects.startTicket",
+  "studio.projects.closeTicket",
+  "studio.projects.assignTicket",
+  "studio.projects.events",
+  "studio.projects.queue",
+  "studio.projects.setQueue",
+  "studio.projects.setPlan",
+  "studio.projects.dispute",
   "studio.lobby.view",
   "studio.lobby.post",
   "studio.lobby.read",
