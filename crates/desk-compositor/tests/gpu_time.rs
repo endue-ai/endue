@@ -115,6 +115,28 @@ fn a_drawn_frame_says_which_it_is_and_what_it_took_the_gpu() {
     assert_eq!(desk.timed(), [42, 43, 44]);
 }
 
+/// The pass that begins such a frame is not the one that ends it (ADR 0424).
+#[test]
+fn a_frame_with_layers_has_a_time() {
+    let _turn = turn();
+    let Some(gpu) = timing("layers") else { return };
+    let mut desk = Desk::new(&gpu.device, &gpu.queue);
+    for y in [0.0, 60.0] {
+        let fading = GroupNode {
+            opacity: 0.5,
+            ..GroupNode::default()
+        };
+        let group = desk.scene.insert(desk.scene.root(), fading).unwrap();
+        for x in [0.0, 40.0] {
+            let rect = RectNode::new(Rect::new(x, y, 60.0, 50.0), Color::WHITE);
+            desk.scene.insert(group, rect).unwrap();
+        }
+    }
+    desk.compositor.time_frame(3);
+    desk.draw();
+    assert_eq!(desk.timed(), [3]);
+}
+
 #[test]
 fn a_frame_not_drawn_or_not_asked_about_has_no_time() {
     let _turn = turn();
