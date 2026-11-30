@@ -53,6 +53,10 @@ served as `account.settings.*` (`specs/bridge/v0/account.schema.json`) under `ac
 | 409 on set status (it already has it) | none: the call succeeds |
 | anything else | `io_error` |
 
+## Space documents
+
+The separate [space documents contract](space-documents.openapi.yaml) describes the document gateway. The Desk shell reads and writes through the account in the core, including revisions, access settings and archive or restore. Edits send the revision the person opened.
+
 ## Questions and threads
 
 One agent question opens a conversation with the agent and requests the `ask` approval level.

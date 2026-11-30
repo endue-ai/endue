@@ -322,6 +322,15 @@ export function spaceDocuments(space: string, api: DocumentClient, lang: () => L
   return {
     el,
     draw,
+    leave(done: () => void) {
+      if (busy) return;
+      if (
+        (screen === "edit" || screen === "settings" || screen === "create") &&
+        initial !== JSON.stringify(draft)
+      ) {
+        ask(t("unsaved"), t("discard"), done);
+      } else done();
+    },
     off: () => {
       live = false;
       generation++;

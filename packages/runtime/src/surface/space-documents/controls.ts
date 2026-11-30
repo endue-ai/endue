@@ -17,7 +17,7 @@ export function button(
   return h(
     "button",
     {
-      class: primary ? "btn btn-primary" : "btn btn-outline",
+      class: `btn ${primary ? "btn-primary" : "btn-outline"}`,
       type: "button",
       "data-action": action,
       "data-key": action,

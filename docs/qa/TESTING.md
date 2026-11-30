@@ -6,6 +6,8 @@ catch; until then they are marked "not yet".
 
 ## Layers
 
+Space documents use `crates/desk-platform/tests/space_documents.rs` for the eleven HTTP operations, `crates/desk-core/tests/studio/documents.rs` for caller and revision checks, and `just test-e2e documents-in-desk.spec.ts` for the desktop entry, a revision restore and permanent deletion in the local fixture.
+
 Image opening regressions: `just test-e2e image-files.spec.ts` loads the real Images and Explorer
 apps in the shell under the app CSP. It checks JPEG/PNG rendering, single-click opening while
 Images is off, reopening after close, and opening the same or another image from the drawer. The

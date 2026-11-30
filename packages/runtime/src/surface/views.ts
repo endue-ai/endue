@@ -19,7 +19,6 @@ import { endueAgentBody } from "./endue/agent";
 import { endueText } from "./endue/copy";
 import { presenceText } from "./endue/model";
 import { newSpaceBody } from "./endue/new-space";
-import { endueSpaceBody } from "./endue/space";
 import { localAgentBody } from "./local-agent/screen";
 import { agentBody } from "./samples/agent";
 import { calendarView } from "./samples/calendar";
@@ -28,6 +27,7 @@ import { launcherBody } from "./samples/launcher";
 import { notesBody } from "./samples/notes";
 import { tomorrowView } from "./samples/tomorrow";
 import { universalBody } from "./samples/universal";
+import { spaceWorkspace } from "./space-documents/workspace";
 import { shownTab } from "./tree";
 
 /** Where a view is shown: its surface and tab. */
@@ -168,7 +168,7 @@ export function viewOf(ctx: ShellCtx, view: string): View {
       title: space?.name || endueText(s.lang, "spaceBadge"),
       sub: space?.goal ?? "",
       byEris: false,
-      mount: () => endueSpaceBody(ctx, id),
+      mount: () => spaceWorkspace(ctx, id),
     };
   }
   if (view.startsWith("agent:")) {

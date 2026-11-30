@@ -10,6 +10,7 @@ use desk_platform::{Platform, Tokens};
 use crate::account::Account;
 
 mod chat;
+mod documents;
 pub(crate) mod map;
 pub(crate) mod map_catalog;
 mod picture;

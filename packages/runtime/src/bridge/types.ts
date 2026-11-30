@@ -275,6 +275,7 @@ export interface StudioSideBridge {
 }
 
 export interface StudioShellBridge {
+  documents?: import("../surface/space-documents/types").DocumentClient;
   /** Every agent of the person's that is not deleted, the newest first. */
   agents(): Promise<StudioAgent[]>;
   /** The most recently active conversations: which agents work, and which wait for the person. */

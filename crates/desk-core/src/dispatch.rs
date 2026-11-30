@@ -194,6 +194,19 @@ impl Core {
             R::StudioConversationsRead(r) => {
                 (r.id, self.studio_conversations_read(caller, r.params))
             }
+            R::StudioDocumentsList(r) => (r.id, self.documents_list(caller, r.params)),
+            R::StudioDocumentsGet(r) => (r.id, self.documents_get(caller, r.params)),
+            R::StudioDocumentsCreate(r) => (r.id, self.documents_create(caller, r.params)),
+            R::StudioDocumentsEdit(r) => (r.id, self.documents_edit(caller, r.params)),
+            R::StudioDocumentsSettings(r) => (r.id, self.documents_settings(caller, r.params)),
+            R::StudioDocumentsHistory(r) => (r.id, self.documents_history(caller, r.params)),
+            R::StudioDocumentsRevision(r) => (r.id, self.documents_revision(caller, r.params)),
+            R::StudioDocumentsRestoreRevision(r) => {
+                (r.id, self.documents_restore_revision(caller, r.params))
+            }
+            R::StudioDocumentsArchive(r) => (r.id, self.documents_archive(caller, r.params)),
+            R::StudioDocumentsRestore(r) => (r.id, self.documents_restore(caller, r.params)),
+            R::StudioDocumentsRemove(r) => (r.id, self.documents_remove(caller, r.params)),
             R::StudioSpacesCreate(r) => (r.id, self.studio_spaces_create(caller, r.params)),
             R::StudioSpacesList(r) => (r.id, self.studio_spaces_list(caller, r.params)),
             R::StudioSpacesGet(r) => (r.id, self.studio_spaces_get(caller, r.params)),
