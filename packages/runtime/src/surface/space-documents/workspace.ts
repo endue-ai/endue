@@ -5,6 +5,8 @@ import { text } from "../endue/parts";
 import { endueSpaceBody } from "../endue/space";
 import { communityText } from "../space-community/messages";
 import { communityPanel } from "../space-community/panel";
+import { projectText } from "../space-projects/controls";
+import { spaceProjects } from "../space-projects/panel";
 import type { Mounted } from "../views";
 import { button, messages } from "./controls";
 import { spaceDocuments } from "./documents";
@@ -19,8 +21,9 @@ interface Section {
 export function spaceWorkspace(ctx: ShellCtx, id: string): Mounted {
   const card = endueSpaceBody(ctx, id);
   const docs = ctx.bridge.studio?.documents,
-    community = ctx.bridge.studio?.community;
-  if (!docs && !community) return card;
+    community = ctx.bridge.studio?.community,
+    projects = ctx.bridge.studio?.projects;
+  if (!docs && !community && !projects) return card;
   const el = h("div", { class: "endue-view", "data-space-workspace": id });
   const nav = h("nav", { class: "endue-actions" });
   const panel = h("div", { class: "space-workspace-panel" });
@@ -52,6 +55,10 @@ export function spaceWorkspace(ctx: ShellCtx, id: string): Mounted {
           ),
         ];
       return [
+        projects &&
+          button(projectText(lang(), "projects"), "projects", () =>
+            open(() => spaceProjects(id, projects, lang)),
+          ),
         community &&
           button(communityText(lang(), "lobby"), "lobby", () =>
             open(() => communityPanel(id, "lobby", community, lang)),

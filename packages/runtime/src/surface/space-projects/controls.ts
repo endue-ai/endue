@@ -1,0 +1,67 @@
+import { moduleText } from "../../i18n/messages";
+import { h } from "../../shell/dom";
+import en from "./en.json";
+import ko from "./ko.json";
+
+export { button, select } from "../space-documents/controls";
+export const projectText = moduleText("projects", { en, ko });
+export type Words = (
+  key: Parameters<typeof projectText>[1],
+  params?: Record<string, string | number>,
+) => string;
+export function status(t: Words, s: string) {
+  const key = (
+    [
+      "planned",
+      "active",
+      "closed",
+      "todo",
+      "in_progress",
+      "review",
+      "done",
+      "running",
+      "waiting",
+    ] as const
+  ).find((k) => k === s);
+  return key ? t(key) : s;
+}
+export function input(
+  label: string,
+  name: string,
+  value: string,
+  set: (v: string) => void,
+  options: {
+    required?: boolean;
+    max?: number;
+    multi?: boolean;
+    type?: string;
+    pattern?: string;
+  } = {},
+) {
+  const attrs = {
+    name,
+    "data-key": name,
+    required: options.required,
+    maxlength: options.max,
+  };
+  const el = options.multi
+    ? h("textarea", { class: "desk-field", ...attrs, rows: 4 })
+    : h("input", {
+        class: "desk-field",
+        ...attrs,
+        type: options.type ?? "text",
+        pattern: options.pattern,
+      });
+  el.value = value;
+  el.addEventListener("input", () => set(el.value));
+  return h("label", {}, label, el);
+}
+export function checkbox(label: string, checked: boolean, set: (v: boolean) => void) {
+  const el = h("input", { class: "desk-check", type: "checkbox" });
+  el.checked = checked;
+  el.addEventListener("change", () => set(el.checked));
+  return h("label", {}, el, label);
+}
+export function submit(label: string) {
+  return h("button", { class: "btn btn-primary", type: "submit" }, label);
+}
