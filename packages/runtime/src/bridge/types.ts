@@ -275,6 +275,7 @@ export interface StudioSideBridge {
 }
 
 export interface StudioShellBridge {
+  community?: import("../surface/space-community/types").CommunityClient;
   documents?: import("../surface/space-documents/types").DocumentClient;
   /** Every agent of the person's that is not deleted, the newest first. */
   agents(): Promise<StudioAgent[]>;

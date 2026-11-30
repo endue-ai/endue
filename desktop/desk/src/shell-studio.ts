@@ -4,6 +4,7 @@
 import type { BridgeClient, ShellOpenPermission } from "@endue-ai/bridge";
 import type { StudioShellBridge } from "@endue-ai/runtime";
 
+import { communityClient } from "./shell-studio-community";
 import { documentClient } from "./shell-studio-documents";
 
 const STUDIO = { scope: { permission: "studio:manage" } } as const;
@@ -25,6 +26,7 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
         .conversations,
     facets: (agentId) => core.call("studio.agents.facets", { agentId, ...STUDIO }),
     picture: (agentId) => core.call("studio.agents.picture", { agentId, ...STUDIO }),
+    community: communityClient(core),
     documents: documentClient(core),
     spaces: async () => (await core.call("studio.spaces.list", STUDIO)).spaces,
     createSpace: async (draft) =>

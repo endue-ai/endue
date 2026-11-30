@@ -194,6 +194,13 @@ impl Core {
             R::StudioConversationsRead(r) => {
                 (r.id, self.studio_conversations_read(caller, r.params))
             }
+            R::StudioLobbyView(r) => (r.id, self.lobby_view(caller, r.params)),
+            R::StudioLobbyPost(r) => (r.id, self.lobby_post(caller, r.params)),
+            R::StudioLobbyRead(r) => (r.id, self.lobby_read(caller, r.params)),
+            R::StudioWallList(r) => (r.id, self.wall_list(caller, r.params)),
+            R::StudioWallPost(r) => (r.id, self.wall_post(caller, r.params)),
+            R::StudioWallModerate(r) => (r.id, self.wall_moderate(caller, r.params)),
+            R::StudioWallRemove(r) => (r.id, self.wall_remove(caller, r.params)),
             R::StudioDocumentsList(r) => (r.id, self.documents_list(caller, r.params)),
             R::StudioDocumentsGet(r) => (r.id, self.documents_get(caller, r.params)),
             R::StudioDocumentsCreate(r) => (r.id, self.documents_create(caller, r.params)),

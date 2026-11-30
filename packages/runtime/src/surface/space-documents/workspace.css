@@ -1,0 +1,35 @@
+[data-space-workspace] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+[data-space-workspace] > nav {
+  flex-wrap: wrap;
+  padding: var(--desk-space-2) var(--desk-space-3);
+}
+[data-space-workspace] > nav:empty { display: none; }
+.space-workspace-panel { min-width: 0; min-height: 0; }
+[data-space-documents], [data-space-community] {
+  height: 100%;
+  min-width: 0;
+  overflow: auto;
+  padding: var(--desk-space-3);
+  overflow-wrap: anywhere;
+}
+.space-workspace-panel .endue-actions { flex-wrap: wrap; }
+[data-space-documents] label, [data-space-community] label {
+  display: grid;
+  gap: var(--desk-space-1);
+}
+[data-space-documents] .desk-field, [data-space-community] .desk-field {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.document-body, .space-entry p { white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-space-community] fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+[data-space-community] form { display: grid; gap: var(--desk-space-2); }
+[data-space-community] form button { justify-self: start; }
+.space-entry { padding-block: var(--desk-space-3); border-block-end: 1px solid var(--desk-border); }
+.space-entry time { display: block; margin-block-start: var(--desk-space-1); }
+[data-space-documents] .endue-line { flex-wrap: wrap; }
+[data-space-documents] .endue-line-meta { min-width: 0; max-width: 100%; }

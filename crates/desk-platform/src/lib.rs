@@ -28,6 +28,7 @@ mod pictures;
 mod routines;
 mod run;
 mod schedule;
+pub mod space_community;
 mod space_documents;
 mod spaces;
 mod stream;

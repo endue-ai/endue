@@ -4,6 +4,7 @@ import { agentCard, type Directory, listAgents, listTasks, sampleDirectory } fro
 import userHello from "./envelopes/user-hello.json";
 import { type LocalStub, type LocalStubOptions, localAgentsStub } from "./local-agents";
 import type { StudioStub } from "./studio";
+import { fixtureCommunity } from "./studio-community";
 import { fixtureDocuments } from "./studio-documents";
 import { type ThreadStub, threadStub } from "./studio-thread";
 import type {
@@ -160,6 +161,9 @@ function studioShell(stub: StudioStub, opened: string[], thread: ThreadStub): St
       (await on("studio.conversations.list")({ limit: 50, scope }, "desk")).conversations,
     facets: async (agentId) => on("studio.agents.facets")({ agentId, scope }, "desk"),
     picture: async (agentId) => on("studio.agents.picture")({ agentId, scope }, "desk"),
+    community: fixtureCommunity(async (spaceId) => {
+      await on("studio.spaces.get")({ spaceId, scope }, "desk");
+    }),
     documents: fixtureDocuments(
       (spaceId) => {
         on("studio.spaces.get")({ spaceId, scope }, "desk");

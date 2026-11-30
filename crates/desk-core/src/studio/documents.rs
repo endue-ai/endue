@@ -1,44 +1,22 @@
 use super::spaces::id_of;
 use crate::{
     core_studio::{failed, invalid, words},
-    handler::{Answer, Core, error, json},
+    handler::{Answer, Core, json},
 };
 use desk_bridge::{
-    BridgeError, ErrorCode, StudioDocumentItemParams as Item, StudioDocumentPolicy,
-    StudioDocumentStatus, StudioDocumentVisibility, StudioDocumentsCreateParams,
-    StudioDocumentsEditParams, StudioDocumentsListParams, StudioDocumentsRestoreRevisionParams,
-    StudioDocumentsRevisionParams, StudioDocumentsSettingsParams, StudioManagePermission,
+    BridgeError, StudioDocumentItemParams as Item, StudioDocumentPolicy, StudioDocumentStatus,
+    StudioDocumentVisibility, StudioDocumentsCreateParams, StudioDocumentsEditParams,
+    StudioDocumentsListParams, StudioDocumentsRestoreRevisionParams, StudioDocumentsRevisionParams,
+    StudioDocumentsSettingsParams,
 };
-use desk_platform::{
-    Platform,
-    wire_documents::{
-        DocumentEdit, DocumentQuery, DocumentSettings, DocumentStatus, NewDocument, PostPolicy,
-        Visibility,
-    },
+use desk_platform::wire_documents::{
+    DocumentEdit, DocumentQuery, DocumentSettings, DocumentStatus, NewDocument, PostPolicy,
+    Visibility,
 };
-use std::sync::Arc;
 
 impl Core {
-    fn document_platform(
-        &self,
-        caller: &str,
-        scope: StudioManagePermission,
-        space: &str,
-        id: Option<&str>,
-    ) -> Result<Arc<Platform>, BridgeError> {
-        if caller != "desk" {
-            return Err(error(
-                ErrorCode::PermissionDenied,
-                "Only the signed-in Desk shell can open private space documents.".to_owned(),
-            ));
-        }
-        if id_of(space).is_none() || id.is_some_and(|id| id_of(id).is_none()) {
-            return Err(invalid("Choose a valid space and document."));
-        }
-        self.platform_for(caller, scope)
-    }
     pub(crate) fn documents_list(&self, caller: &str, p: StudioDocumentsListParams) -> Answer {
-        let api = self.document_platform(caller, p.scope, &p.space_id, None)?;
+        let api = self.private_space(caller, p.scope, &p.space_id, None)?;
         if p.q.as_ref().is_some_and(|q| q.chars().count() > 200)
             || p.limit.is_some_and(|n| !(1..=100).contains(&n))
         {
@@ -58,11 +36,11 @@ impl Core {
         json(api.documents(&p.space_id, &q).map_err(failed)?)
     }
     pub(crate) fn documents_get(&self, caller: &str, p: Item) -> Answer {
-        let api = self.document_platform(caller, p.scope, &p.space_id, Some(&p.document_id))?;
+        let api = self.private_space(caller, p.scope, &p.space_id, Some(&p.document_id))?;
         json(api.document(&p.space_id, &p.document_id).map_err(failed)?)
     }
     pub(crate) fn documents_create(&self, caller: &str, p: StudioDocumentsCreateParams) -> Answer {
-        let api = self.document_platform(caller, p.scope, &p.space_id, None)?;
+        let api = self.private_space(caller, p.scope, &p.space_id, None)?;
         let new = NewDocument {
             title: words(&p.title, "title", 120)?,
             body: body(p.body)?,
@@ -72,7 +50,7 @@ impl Core {
         json(api.create_document(&p.space_id, &new).map_err(failed)?)
     }
     pub(crate) fn documents_edit(&self, caller: &str, p: StudioDocumentsEditParams) -> Answer {
-        let api = self.document_platform(caller, p.scope, &p.space_id, Some(&p.document_id))?;
+        let api = self.private_space(caller, p.scope, &p.space_id, Some(&p.document_id))?;
         if p.base_revision == 0 || (p.clear_icon == Some(true) && p.icon.is_some()) {
             return Err(invalid("Choose the revision and one icon change."));
         }
@@ -101,7 +79,7 @@ impl Core {
         caller: &str,
         p: StudioDocumentsSettingsParams,
     ) -> Answer {
-        let api = self.document_platform(caller, p.scope, &p.space_id, Some(&p.document_id))?;
+        let api = self.private_space(caller, p.scope, &p.space_id, Some(&p.document_id))?;
         json(
             api.document_settings(
                 &p.space_id,
@@ -112,7 +90,7 @@ impl Core {
         )
     }
     pub(crate) fn documents_history(&self, caller: &str, p: Item) -> Answer {
-        let api = self.document_platform(caller, p.scope, &p.space_id, Some(&p.document_id))?;
+        let api = self.private_space(caller, p.scope, &p.space_id, Some(&p.document_id))?;
         json(
             api.document_history(&p.space_id, &p.document_id)
                 .map_err(failed)?,
@@ -123,7 +101,7 @@ impl Core {
         caller: &str,
         p: StudioDocumentsRevisionParams,
     ) -> Answer {
-        let api = self.document_platform(caller, p.scope, &p.space_id, Some(&p.document_id))?;
+        let api = self.private_space(caller, p.scope, &p.space_id, Some(&p.document_id))?;
         if p.revision == 0 {
             return Err(invalid("Choose a positive revision."));
         }
@@ -137,7 +115,7 @@ impl Core {
         caller: &str,
         p: StudioDocumentsRestoreRevisionParams,
     ) -> Answer {
-        let api = self.document_platform(caller, p.scope, &p.space_id, Some(&p.document_id))?;
+        let api = self.private_space(caller, p.scope, &p.space_id, Some(&p.document_id))?;
         if p.revision == 0 || p.base_revision == 0 {
             return Err(invalid("Choose the reviewed revisions."));
         }
@@ -147,21 +125,21 @@ impl Core {
         )
     }
     pub(crate) fn documents_archive(&self, caller: &str, p: Item) -> Answer {
-        let api = self.document_platform(caller, p.scope, &p.space_id, Some(&p.document_id))?;
+        let api = self.private_space(caller, p.scope, &p.space_id, Some(&p.document_id))?;
         json(
             api.archive_document(&p.space_id, &p.document_id)
                 .map_err(failed)?,
         )
     }
     pub(crate) fn documents_restore(&self, caller: &str, p: Item) -> Answer {
-        let api = self.document_platform(caller, p.scope, &p.space_id, Some(&p.document_id))?;
+        let api = self.private_space(caller, p.scope, &p.space_id, Some(&p.document_id))?;
         json(
             api.restore_document(&p.space_id, &p.document_id)
                 .map_err(failed)?,
         )
     }
     pub(crate) fn documents_remove(&self, caller: &str, p: Item) -> Answer {
-        let api = self.document_platform(caller, p.scope, &p.space_id, Some(&p.document_id))?;
+        let api = self.private_space(caller, p.scope, &p.space_id, Some(&p.document_id))?;
         api.remove_document(&p.space_id, &p.document_id)
             .map_err(failed)?;
         json(desk_bridge::StudioDocumentsRemoveResult { removed: true })
