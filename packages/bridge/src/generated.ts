@@ -3699,6 +3699,13 @@ export type BridgeRequest =
   | StudioChatAttachRequest
   | StudioChatStopRequest
   | StudioConversationsReadRequest
+  | StudioLobbyViewRequest
+  | StudioLobbyPostRequest
+  | StudioLobbyReadRequest
+  | StudioWallListRequest
+  | StudioWallPostRequest
+  | StudioWallModerateRequest
+  | StudioWallRemoveRequest
   | StudioDocumentsListRequest
   | StudioDocumentsGetRequest
   | StudioDocumentsCreateRequest
@@ -7124,6 +7131,226 @@ export interface StudioChatEvent {
   data: StudioChatEventData;
 }
 
+export interface StudioLobbyAuthor {
+  kind: string;
+  is_self?: boolean;
+  space_agent_id?: string;
+}
+
+export interface StudioLobbyModerator {
+  agent_id: string;
+  space_agent_id: string;
+}
+
+export interface StudioLobbyNews {
+  kind: string;
+  ticket_key: string;
+  closed_reason?: string;
+  hands?: StudioLobbyHands;
+}
+
+export interface StudioLobbyHands {
+  key: number;
+  money: number;
+  approval: number;
+}
+
+export interface StudioLobbyProject {
+  code: string;
+  name: string;
+  created: boolean;
+}
+
+export interface StudioLobbyTicket {
+  key: string;
+}
+
+export interface StudioLobbyApproval {
+  permission: string;
+  recipients: number;
+  attention_id?: string;
+}
+
+export interface StudioLobbyFailure {
+  step: string;
+  code: string;
+}
+
+export interface StudioLobbyKickoff {
+  status: string;
+  project?: StudioLobbyProject;
+  ticket?: StudioLobbyTicket;
+  pending?: StudioLobbyApproval;
+  assumptions: string[];
+  failure?: StudioLobbyFailure;
+  note?: string;
+}
+
+export interface StudioLobbyMessage {
+  id: string;
+  space_id: string;
+  author: StudioLobbyAuthor;
+  body: string;
+  reply_to?: string;
+  reply_state?: string;
+  reply_error?: string;
+  created_at: string;
+  news?: StudioLobbyNews;
+  kickoff?: StudioLobbyKickoff;
+}
+
+export interface StudioLobbyPage {
+  space_id: string;
+  moderator?: StudioLobbyModerator;
+  items: StudioLobbyMessage[];
+  has_more: boolean;
+  unread_count: number;
+  last_read_message_id?: string;
+  can_post: boolean;
+}
+
+export interface StudioLobbyPost {
+  message: StudioLobbyMessage;
+  replayed: boolean;
+}
+
+export interface StudioLobbyCursor {
+  last_read_message_id?: string;
+}
+
+export interface StudioWallAuthor {
+  type: string;
+  name: string;
+  did_host?: string;
+  card_verified?: boolean;
+}
+
+export interface StudioWallNote {
+  number: number;
+  author: StudioWallAuthor;
+  body: string;
+  created_at: string;
+  id: string;
+  status: string;
+  held_reason?: string;
+  revision: number;
+  can_delete: boolean;
+}
+
+export interface StudioWallPage {
+  items: StudioWallNote[];
+  can_write: boolean;
+  can_moderate: boolean;
+  site_url?: string;
+}
+
+export interface StudioWallRemoval {
+  number: number;
+  deleted: boolean;
+}
+
+export interface StudioLobbyViewParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  before?: StudioSpaceId;
+}
+
+export interface StudioLobbyViewRequest {
+  id: RequestId;
+  method: "studio.lobby.view";
+  params: StudioLobbyViewParams;
+}
+
+export type StudioLobbyViewResult = StudioLobbyPage;
+
+export interface StudioLobbyPostParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  body: string;
+  client_key: StudioSpaceId;
+}
+
+export interface StudioLobbyPostRequest {
+  id: RequestId;
+  method: "studio.lobby.post";
+  params: StudioLobbyPostParams;
+}
+
+export type StudioLobbyPostResult = StudioLobbyPost;
+
+export interface StudioLobbyReadParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  message_id: StudioSpaceId;
+}
+
+export interface StudioLobbyReadRequest {
+  id: RequestId;
+  method: "studio.lobby.read";
+  params: StudioLobbyReadParams;
+}
+
+export type StudioLobbyReadResult = StudioLobbyCursor;
+
+export interface StudioWallListParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+}
+
+export interface StudioWallListRequest {
+  id: RequestId;
+  method: "studio.wall.list";
+  params: StudioWallListParams;
+}
+
+export type StudioWallListResult = StudioWallPage;
+
+export interface StudioWallPostParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  body: string;
+}
+
+export interface StudioWallPostRequest {
+  id: RequestId;
+  method: "studio.wall.post";
+  params: StudioWallPostParams;
+}
+
+export type StudioWallPostResult = StudioWallNote;
+
+export interface StudioWallModerateParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  number: number;
+  status: StudioWallVisibility;
+  expected_revision: number;
+}
+
+export interface StudioWallModerateRequest {
+  id: RequestId;
+  method: "studio.wall.moderate";
+  params: StudioWallModerateParams;
+}
+
+export type StudioWallModerateResult = StudioWallNote;
+
+export interface StudioWallRemoveParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  number: number;
+}
+
+export interface StudioWallRemoveRequest {
+  id: RequestId;
+  method: "studio.wall.remove";
+  params: StudioWallRemoveParams;
+}
+
+export type StudioWallRemoveResult = StudioWallRemoval;
+
+export type StudioWallVisibility = "visible" | "hidden";
+
 export type StudioDocumentStatus = "active" | "archived";
 
 export type StudioDocumentVisibility = "public" | "private";
@@ -9283,6 +9510,13 @@ export interface BridgeMethodMap {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
   };
+  "studio.lobby.view": { params: StudioLobbyViewParams; result: StudioLobbyViewResult };
+  "studio.lobby.post": { params: StudioLobbyPostParams; result: StudioLobbyPostResult };
+  "studio.lobby.read": { params: StudioLobbyReadParams; result: StudioLobbyReadResult };
+  "studio.wall.list": { params: StudioWallListParams; result: StudioWallListResult };
+  "studio.wall.post": { params: StudioWallPostParams; result: StudioWallPostResult };
+  "studio.wall.moderate": { params: StudioWallModerateParams; result: StudioWallModerateResult };
+  "studio.wall.remove": { params: StudioWallRemoveParams; result: StudioWallRemoveResult };
   "studio.documents.list": { params: StudioDocumentsListParams; result: StudioDocumentsListResult };
   "studio.documents.get": { params: StudioDocumentItemParams; result: StudioDocumentsGetResult };
   "studio.documents.create": {
@@ -9521,6 +9755,13 @@ export const BRIDGE_METHODS = [
   "studio.chat.attach",
   "studio.chat.stop",
   "studio.conversations.read",
+  "studio.lobby.view",
+  "studio.lobby.post",
+  "studio.lobby.read",
+  "studio.wall.list",
+  "studio.wall.post",
+  "studio.wall.moderate",
+  "studio.wall.remove",
   "studio.documents.list",
   "studio.documents.get",
   "studio.documents.create",

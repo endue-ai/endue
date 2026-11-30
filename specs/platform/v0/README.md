@@ -57,6 +57,8 @@ served as `account.settings.*` (`specs/bridge/v0/account.schema.json`) under `ac
 
 The separate [space documents contract](space-documents.openapi.yaml) describes the document gateway. The Desk shell reads and writes through the account in the core, including revisions, access settings and archive or restore. Edits send the revision the person opened.
 
+The [space lobby and wall contract](space-community.openapi.yaml) covers shared messages, read cursors, public wall notes and moderation. The shell passes the reviewed note revision and retains a lobby retry key until the message is acknowledged.
+
 ## Questions and threads
 
 One agent question opens a conversation with the agent and requests the `ask` approval level.

@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-community-lobby.schema.json",
+  "title": "The account's space lobby fields shown by Desk",
+  "$defs": {
+    "StudioLobbyAuthor": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "is_self": {
+          "type": "boolean"
+        },
+        "space_agent_id": {
+          "type": "string"
+        }
+      },
+      "required": ["kind"],
+      "additionalProperties": false
+    },
+    "StudioLobbyModerator": {
+      "type": "object",
+      "properties": {
+        "agent_id": {
+          "type": "string"
+        },
+        "space_agent_id": {
+          "type": "string"
+        }
+      },
+      "required": ["agent_id", "space_agent_id"],
+      "additionalProperties": false
+    },
+    "StudioLobbyNews": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "ticket_key": {
+          "type": "string"
+        },
+        "closed_reason": {
+          "type": "string"
+        },
+        "hands": {
+          "$ref": "#/$defs/StudioLobbyHands"
+        }
+      },
+      "required": ["kind", "ticket_key"],
+      "additionalProperties": false
+    },
+    "StudioLobbyHands": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "money": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "approval": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["key", "money", "approval"],
+      "additionalProperties": false
+    },
+    "StudioLobbyProject": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "created": {
+          "type": "boolean"
+        }
+      },
+      "required": ["code", "name", "created"],
+      "additionalProperties": false
+    },
+    "StudioLobbyTicket": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        }
+      },
+      "required": ["key"],
+      "additionalProperties": false
+    },
+    "StudioLobbyApproval": {
+      "type": "object",
+      "properties": {
+        "permission": {
+          "type": "string"
+        },
+        "recipients": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "attention_id": {
+          "type": "string"
+        }
+      },
+      "required": ["permission", "recipients"],
+      "additionalProperties": false
+    },
+    "StudioLobbyFailure": {
+      "type": "object",
+      "properties": {
+        "step": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        }
+      },
+      "required": ["step", "code"],
+      "additionalProperties": false
+    },
+    "StudioLobbyKickoff": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "project": {
+          "$ref": "#/$defs/StudioLobbyProject"
+        },
+        "ticket": {
+          "$ref": "#/$defs/StudioLobbyTicket"
+        },
+        "pending": {
+          "$ref": "#/$defs/StudioLobbyApproval"
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "failure": {
+          "$ref": "#/$defs/StudioLobbyFailure"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": ["status", "assumptions"],
+      "additionalProperties": false
+    },
+    "StudioLobbyMessage": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "space_id": {
+          "type": "string"
+        },
+        "author": {
+          "$ref": "#/$defs/StudioLobbyAuthor"
+        },
+        "body": {
+          "type": "string"
+        },
+        "reply_to": {
+          "type": "string"
+        },
+        "reply_state": {
+          "type": "string"
+        },
+        "reply_error": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "news": {
+          "$ref": "#/$defs/StudioLobbyNews"
+        },
+        "kickoff": {
+          "$ref": "#/$defs/StudioLobbyKickoff"
+        }
+      },
+      "required": ["id", "space_id", "author", "body", "created_at"],
+      "additionalProperties": false
+    },
+    "StudioLobbyPage": {
+      "type": "object",
+      "properties": {
+        "space_id": {
+          "type": "string"
+        },
+        "moderator": {
+          "$ref": "#/$defs/StudioLobbyModerator"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioLobbyMessage"
+          }
+        },
+        "has_more": {
+          "type": "boolean"
+        },
+        "unread_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_read_message_id": {
+          "type": "string"
+        },
+        "can_post": {
+          "type": "boolean"
+        }
+      },
+      "required": ["space_id", "items", "has_more", "unread_count", "can_post"],
+      "additionalProperties": false
+    },
+    "StudioLobbyPost": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "$ref": "#/$defs/StudioLobbyMessage"
+        },
+        "replayed": {
+          "type": "boolean"
+        }
+      },
+      "required": ["message", "replayed"],
+      "additionalProperties": false
+    },
+    "StudioLobbyCursor": {
+      "type": "object",
+      "properties": {
+        "last_read_message_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+}

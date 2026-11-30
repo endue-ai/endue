@@ -5885,6 +5885,13 @@ pub enum BridgeRequest {
     StudioChatAttach(StudioChatAttachRequest),
     StudioChatStop(StudioChatStopRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
+    StudioLobbyView(StudioLobbyViewRequest),
+    StudioLobbyPost(StudioLobbyPostRequest),
+    StudioLobbyRead(StudioLobbyReadRequest),
+    StudioWallList(StudioWallListRequest),
+    StudioWallPost(StudioWallPostRequest),
+    StudioWallModerate(StudioWallModerateRequest),
+    StudioWallRemove(StudioWallRemoveRequest),
     StudioDocumentsList(StudioDocumentsListRequest),
     StudioDocumentsGet(StudioDocumentsGetRequest),
     StudioDocumentsCreate(StudioDocumentsCreateRequest),
@@ -11147,6 +11154,324 @@ pub struct StudioChatEvent {
     pub data: StudioChatEventData,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyAuthor {
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_self: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub space_agent_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyModerator {
+    pub agent_id: String,
+    pub space_agent_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyNews {
+    pub kind: String,
+    pub ticket_key: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub closed_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hands: Option<StudioLobbyHands>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyHands {
+    pub key: u64,
+    pub money: u64,
+    pub approval: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyProject {
+    pub code: String,
+    pub name: String,
+    pub created: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyTicket {
+    pub key: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyApproval {
+    pub permission: String,
+    pub recipients: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attention_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyFailure {
+    pub step: String,
+    pub code: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyKickoff {
+    pub status: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<StudioLobbyProject>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ticket: Option<StudioLobbyTicket>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending: Option<StudioLobbyApproval>,
+    pub assumptions: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failure: Option<StudioLobbyFailure>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyMessage {
+    pub id: String,
+    pub space_id: String,
+    pub author: StudioLobbyAuthor,
+    pub body: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reply_to: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reply_state: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reply_error: Option<String>,
+    pub created_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub news: Option<StudioLobbyNews>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kickoff: Option<StudioLobbyKickoff>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyPage {
+    pub space_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moderator: Option<StudioLobbyModerator>,
+    pub items: Vec<StudioLobbyMessage>,
+    pub has_more: bool,
+    pub unread_count: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_read_message_id: Option<String>,
+    pub can_post: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyPost {
+    pub message: StudioLobbyMessage,
+    pub replayed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyCursor {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_read_message_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWallAuthor {
+    pub r#type: String,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub did_host: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub card_verified: Option<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWallNote {
+    pub number: u64,
+    pub author: StudioWallAuthor,
+    pub body: String,
+    pub created_at: String,
+    pub id: String,
+    pub status: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_reason: Option<String>,
+    pub revision: u64,
+    pub can_delete: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWallPage {
+    pub items: Vec<StudioWallNote>,
+    pub can_write: bool,
+    pub can_moderate: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub site_url: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWallRemoval {
+    pub number: u64,
+    pub deleted: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyViewParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<StudioSpaceId>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyViewRequest {
+    pub id: RequestId,
+    pub method: StudioLobbyViewRequestMethod,
+    pub params: StudioLobbyViewParams,
+}
+
+pub type StudioLobbyViewResult = StudioLobbyPage;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyPostParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    pub body: String,
+    pub client_key: StudioSpaceId,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyPostRequest {
+    pub id: RequestId,
+    pub method: StudioLobbyPostRequestMethod,
+    pub params: StudioLobbyPostParams,
+}
+
+pub type StudioLobbyPostResult = StudioLobbyPost;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyReadParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    pub message_id: StudioSpaceId,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLobbyReadRequest {
+    pub id: RequestId,
+    pub method: StudioLobbyReadRequestMethod,
+    pub params: StudioLobbyReadParams,
+}
+
+pub type StudioLobbyReadResult = StudioLobbyCursor;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWallListParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWallListRequest {
+    pub id: RequestId,
+    pub method: StudioWallListRequestMethod,
+    pub params: StudioWallListParams,
+}
+
+pub type StudioWallListResult = StudioWallPage;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWallPostParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    pub body: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWallPostRequest {
+    pub id: RequestId,
+    pub method: StudioWallPostRequestMethod,
+    pub params: StudioWallPostParams,
+}
+
+pub type StudioWallPostResult = StudioWallNote;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWallModerateParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    pub number: u64,
+    pub status: StudioWallVisibility,
+    pub expected_revision: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWallModerateRequest {
+    pub id: RequestId,
+    pub method: StudioWallModerateRequestMethod,
+    pub params: StudioWallModerateParams,
+}
+
+pub type StudioWallModerateResult = StudioWallNote;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWallRemoveParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    pub number: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWallRemoveRequest {
+    pub id: RequestId,
+    pub method: StudioWallRemoveRequestMethod,
+    pub params: StudioWallRemoveParams,
+}
+
+pub type StudioWallRemoveResult = StudioWallRemoval;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioWallVisibility {
+    #[serde(rename = "visible")]
+    Visible,
+    #[serde(rename = "hidden")]
+    Hidden,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum StudioDocumentStatus {
     #[serde(rename = "active")]
@@ -16209,6 +16534,62 @@ pub enum StudioChatEventEvent {
     StudioChatEvent,
 }
 
+/// The `method` of [`StudioLobbyViewRequest`]: always `"studio.lobby.view"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioLobbyViewRequestMethod {
+    #[default]
+    #[serde(rename = "studio.lobby.view")]
+    StudioLobbyView,
+}
+
+/// The `method` of [`StudioLobbyPostRequest`]: always `"studio.lobby.post"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioLobbyPostRequestMethod {
+    #[default]
+    #[serde(rename = "studio.lobby.post")]
+    StudioLobbyPost,
+}
+
+/// The `method` of [`StudioLobbyReadRequest`]: always `"studio.lobby.read"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioLobbyReadRequestMethod {
+    #[default]
+    #[serde(rename = "studio.lobby.read")]
+    StudioLobbyRead,
+}
+
+/// The `method` of [`StudioWallListRequest`]: always `"studio.wall.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWallListRequestMethod {
+    #[default]
+    #[serde(rename = "studio.wall.list")]
+    StudioWallList,
+}
+
+/// The `method` of [`StudioWallPostRequest`]: always `"studio.wall.post"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWallPostRequestMethod {
+    #[default]
+    #[serde(rename = "studio.wall.post")]
+    StudioWallPost,
+}
+
+/// The `method` of [`StudioWallModerateRequest`]: always `"studio.wall.moderate"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWallModerateRequestMethod {
+    #[default]
+    #[serde(rename = "studio.wall.moderate")]
+    StudioWallModerate,
+}
+
+/// The `method` of [`StudioWallRemoveRequest`]: always `"studio.wall.remove"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWallRemoveRequestMethod {
+    #[default]
+    #[serde(rename = "studio.wall.remove")]
+    StudioWallRemove,
+}
+
 /// The `method` of [`StudioDocumentsListRequest`]: always `"studio.documents.list"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StudioDocumentsListRequestMethod {
@@ -17043,6 +17424,18 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio-chat.schema.json",
         include_str!("../../../specs/bridge/v0/studio-chat.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-community-lobby.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-community-lobby.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-community-wall.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-community-wall.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-community.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-community.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio-document-types.schema.json",
