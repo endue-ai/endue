@@ -6,12 +6,16 @@
 //! And what the GPU took for such a frame, where the adapter can time it (ADR 0417), kept for the
 //! trend: of frames of their own, so the timing costs the measured ones nothing.
 //!
+//! After it come a desk of fifty windows at 4K, drawn three ways, and what cloning a scene takes
+//! (`cases/mod.rs`, #901). They are printed and kept, and nothing judges them.
+//!
 //! `cargo bench -p desk-compositor --bench compose` measures 300 frames after 30 of warm-up and
 //! prints the numbers beside the budget in `e2e/perf/budgets.json` (`compose.budgetMs`). With
 //! `DESK_PERF_OUT=<dir>` it also writes `<dir>/compose.measured.json`, which `just perf-compositor`
 //! judges (`e2e/perf/lib/compositor.ts`): the p95 frame over the budget fails on a GPU and is
 //! reported on a software adapter. Under `cargo test` it renders a few frames as a smoke test.
 
+mod cases;
 #[path = "../examples/shared/mod.rs"]
 mod shared;
 
@@ -150,6 +154,7 @@ fn main() {
         ms(device_ready),
         ms(cold)
     );
+    let larger = cases::run(&gpu, &desk.scene, warmup, frames);
     if !benching {
         return;
     }
@@ -174,9 +179,12 @@ fn main() {
             measured["compose"]["gpuMedianMs"] = json!(round3(median));
             measured["compose"]["gpuP95Ms"] = json!(round3(p95));
         }
-        for section in ["compose", "composeStartup"] {
+        for (section, values) in larger {
+            measured[section] = values;
+        }
+        for (_, section) in measured.as_object_mut().unwrap() {
             for (key, value) in context.as_object().unwrap() {
-                measured[section][key] = value.clone();
+                section[key] = value.clone();
             }
         }
         let path = PathBuf::from(dir).join("compose.measured.json");
