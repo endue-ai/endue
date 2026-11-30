@@ -262,11 +262,29 @@ impl Core {
         }
         let platform = self.platform_for(caller, params.scope)?;
         let conversation = match (given, space_id.as_deref()) {
-            (Some(id), _) => ChatConversation {
+            (expected, Some(space_id)) => {
+                let space = platform.space(space_id).map_err(failed)?;
+                if space.id != space_id
+                    || space.status.as_deref() == Some("archived")
+                    || space.status.as_deref() == Some("deleted")
+                    || space.front_agent_id.as_deref() != Some(agent_id.as_str())
+                {
+                    return Err(invalid(
+                        "The space or its Front Desk changed. Read the space again.",
+                    ));
+                }
+                let front = platform.space_conversation(space_id).map_err(failed)?;
+                if expected.as_deref().is_some_and(|id| id != front.id) {
+                    return Err(invalid(
+                        "The Front Desk conversation changed. Open it again.",
+                    ));
+                }
+                front
+            }
+            (Some(id), None) => ChatConversation {
                 id,
                 agent_id: agent_id.clone(),
             },
-            (None, Some(space)) => platform.space_conversation(space).map_err(failed)?,
             (None, None) => {
                 active_agent(&platform, &agent_id)?;
                 match topic.as_deref() {

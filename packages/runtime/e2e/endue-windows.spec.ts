@@ -19,10 +19,15 @@ test.describe("endue agents and spaces as windows", () => {
     await view.getByRole("textbox", { name: "Question" }).fill("What is ready for review?");
     await view.getByRole("button", { name: "Send question" }).click();
     await expect(view.getByRole("status")).toContainText("The outline is ready.");
-    await view.getByRole("button", { name: "Open conversation on endue.ai" }).click();
-    await expect
-      .poll(() => page.evaluate(() => window.__shell.bridge.fake.opened.at(-1)))
-      .toBe("https://endue.ai/spaces/sp_sample001/admin");
+    await view.getByRole("button", { name: "Continue conversation" }).click();
+    await view.getByRole("textbox", { name: "Reply to Front Desk" }).fill("Which draft?");
+    await view.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(view.locator(".thread-prose")).toContainText("Here is what I found.");
+    await view.getByRole("button", { name: "Back to space" }).click();
+    await view.getByRole("button", { name: "Browse rooms" }).click();
+    await view.getByRole("searchbox").fill("launch mail");
+    await view.getByRole("button", { name: "Copy", exact: true }).click();
+    await expect(view.getByText("Unread threads", { exact: true })).toBeVisible();
   });
 
   test("appear in the agent bar once the desk signs in", async ({ page }) => {

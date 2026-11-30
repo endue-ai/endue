@@ -205,13 +205,33 @@ fn space_replies_check_the_live_front_desk_and_conversation_before_sending() {
     space.body["front_agent_id"] = json!("ag_front");
     fake.state().spaces.push(space);
     let core = shell("space-replies", &fake);
-    for (agent, conversation) in [("ag_front", "cnv_other"), ("ag_replaced", "cnv_desk_1")] {
-        let error = call(&core, "desk", "studio.chat.send", json!({
-            "scope":{"permission":"studio:manage"}, "agentId":agent,
-            "spaceId":"sp_launch","conversationId":conversation,
-            "text":"Reply","messageId":"desk_space_reply"
-        })).unwrap_err();
+    for (agent, conversation) in [("ag_front", "cnv_other"), ("ag_replaced", "cnv_sp_launch")] {
+        let error = call(
+            &core,
+            "desk",
+            "studio.chat.send",
+            json!({
+                "scope":{"permission":"studio:manage"}, "agentId":agent,
+                "spaceId":"sp_launch","conversationId":conversation,
+                "text":"Reply","messageId":"desk_space_reply"
+            }),
+        )
+        .unwrap_err();
         assert_eq!(error.code, ErrorCode::InvalidParams);
     }
     assert!(!fake.seen().iter().any(|r| r.path.ends_with("/runs")));
+    let events = core.events().subscribe_addressed();
+    let sent = call(
+        &core,
+        "desk",
+        "studio.chat.send",
+        json!({
+            "scope":{"permission":"studio:manage"}, "agentId":"ag_front",
+            "spaceId":"sp_launch","conversationId":"cnv_sp_launch",
+            "text":"Reply","messageId":"desk_space_reply"
+        }),
+    )
+    .unwrap();
+    assert_eq!(sent["conversationId"], "cnv_sp_launch");
+    assert_eq!(steps(&events).last().unwrap()["kind"], "completed");
 }
