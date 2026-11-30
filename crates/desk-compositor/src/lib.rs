@@ -66,7 +66,7 @@ pub use camera::{DEFAULT_FOV_Y, Projection};
 pub use chrome::{
     Chrome, MapChrome, MapPart, Role, SpreadChrome, SpreadPart, SpreadText, WindowChrome,
 };
-pub use compositor::{Compositor, FrameStats};
+pub use compositor::{Compositor, FrameStats, LayerTargets};
 pub use gpu_time::GpuTime;
 pub use hit::{Hit, hit_test};
 pub use icons::{ICON_IDS, Icons};

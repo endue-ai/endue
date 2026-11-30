@@ -170,7 +170,7 @@ impl Copies {
     }
 
     /// Draw the copies `scene` shows again where they are stale, with the pipeline `halve`. `timed`
-    /// is what the first pass writes when it begins; whether there was one.
+    /// is what the first pass writes when it begins. How many passes there were.
     pub fn draw(
         &mut self,
         scene: u64,
@@ -178,8 +178,8 @@ impl Copies {
         encoder: &mut wgpu::CommandEncoder,
         textures: &HashMap<TextureId, Registered>,
         mut timed: Option<wgpu::RenderPassTimestampWrites<'_>>,
-    ) -> bool {
-        let mut drawn = false;
+    ) -> usize {
+        let mut passes = 0;
         for (id, copy) in &mut self.held {
             if !copy.scenes.contains(&scene) {
                 continue;
@@ -219,9 +219,9 @@ impl Copies {
                 pass.draw(0..3, 0..1);
                 drop(pass);
                 from = &level.group;
-                drawn = true;
+                passes += 1;
             }
         }
-        drawn
+        passes
     }
 }

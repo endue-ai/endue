@@ -1,6 +1,6 @@
 //! The scene flattened into draw items in paint order: one uniform block each, drawn by one of four
-//! pipelines (shapes, surfaces filtered or texel for texel, glyphs). Group transforms, opacity and
-//! clips are folded in here.
+//! pipelines (shapes, surfaces filtered or texel for texel, glyphs). Group transforms and clips are
+//! folded in here, and a group's opacity too, or it is drawn as a layer (ADR 0424).
 
 use crate::camera::Camera;
 use crate::node::{NodeId, NodeKind, RectNode};
@@ -10,7 +10,10 @@ use crate::text::{TextNode, TextSystem};
 use crate::types::{Color, Rect, TextureId};
 use glam::Mat4;
 
+mod layer;
 mod surface;
+
+pub(crate) use layer::DrawList;
 
 /// The shader's per-item block (`Item` in `shaders.wgsl`): 256 bytes, the usual uniform offset
 /// alignment, so items sit back to back in one buffer.
@@ -58,6 +61,10 @@ pub(crate) enum ItemKind {
         first: u32,
         count: u32,
     },
+    /// A layer as it was drawn into target `target`, texel for texel.
+    Layer {
+        target: usize,
+    },
 }
 
 /// How a surface's texture is read.
@@ -71,12 +78,14 @@ pub(crate) enum Read {
     Smaller,
 }
 
-/// What [`build`] asks about the textures surfaces show.
+/// What [`build`] asks about the textures surfaces show, and for what to draw layers into.
 pub(crate) struct Textures<'a> {
     /// The size of a registered one.
     pub size: &'a dyn Fn(TextureId) -> Option<(u32, u32)>,
     /// Have the smaller copy of one: whether there is one.
     pub copy: &'a mut dyn FnMut(TextureId, Layout) -> bool,
+    /// Have a target at least this large for a layer, one no other layer of the frame has.
+    pub target: &'a mut dyn FnMut((u32, u32)) -> Option<usize>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -105,7 +114,6 @@ struct Clip {
 #[derive(Clone, Copy)]
 struct State {
     world: Mat4,
-    opacity: f32,
     clip: Option<Clip>,
     scissor: Option<Rect>,
 }
@@ -115,15 +123,14 @@ pub(crate) fn build(
     scene: &Scene,
     textures: &mut Textures<'_>,
     text: &mut TextSystem,
-    out: &mut Vec<DrawItem>,
+    out: &mut DrawList,
 ) -> BuildCounts {
     out.clear();
     let camera = scene.camera();
     let mut counts = BuildCounts::default();
-    wallpaper(scene, &camera, textures, out);
+    wallpaper(scene, &camera, textures, &mut out.items);
     let state = State {
         world: Mat4::IDENTITY,
-        opacity: 1.0,
         clip: None,
         scissor: None,
     };
@@ -136,6 +143,7 @@ pub(crate) fn build(
         counts: &mut counts,
     };
     walk.visit(scene.root(), state);
+    out.finish();
     counts
 }
 
@@ -188,7 +196,7 @@ struct Walk<'a, 't> {
     camera: &'a Camera,
     textures: &'a mut Textures<'t>,
     text: &'a mut TextSystem,
-    out: &'a mut Vec<DrawItem>,
+    out: &'a mut DrawList,
     counts: &'a mut BuildCounts,
 }
 
@@ -198,44 +206,7 @@ impl Walk<'_, '_> {
             return;
         };
         match &entry.node.kind {
-            NodeKind::Group(group) => {
-                let opacity = state.opacity * group.opacity;
-                if opacity <= 0.0 {
-                    return;
-                }
-                let world = state.world * group.transform;
-                let (clip, scissor) = match group.clip {
-                    Some(rect) => {
-                        let bounds = self.camera.screen_bounds(&world, &rect);
-                        let scissor = match (bounds, state.scissor) {
-                            (Some(b), Some(s)) => b.intersect(&s),
-                            (b, _) => b,
-                        };
-                        let Some(scissor) = scissor else { return };
-                        let clip = Clip {
-                            from_here: Mat4::IDENTITY,
-                            rect,
-                        };
-                        (Some(clip), Some(scissor))
-                    }
-                    None => {
-                        let clip = state.clip.map(|c| Clip {
-                            from_here: c.from_here * group.transform,
-                            ..c
-                        });
-                        (clip, state.scissor)
-                    }
-                };
-                let inner = State {
-                    world,
-                    opacity,
-                    clip,
-                    scissor,
-                };
-                for child in &entry.children {
-                    self.visit(*child, inner);
-                }
-            }
+            NodeKind::Group(group) => self.group(group, &entry.children, &state),
             NodeKind::Rect(rect) => self.rect(rect, &state),
             NodeKind::Surface(surface) => self.surface(surface, &state),
             NodeKind::Text(text) => self.text(text, &state),
@@ -252,7 +223,7 @@ impl Walk<'_, '_> {
     }
 
     fn push(&mut self, kind: ItemKind, uniform: ItemUniform, state: &State) {
-        self.out.push(DrawItem {
+        self.out.items.push(DrawItem {
             kind,
             uniform,
             scissor: state.scissor,
@@ -270,7 +241,7 @@ impl Walk<'_, '_> {
                 params: [
                     (node.radius + shadow.spread).max(0.0),
                     0.0,
-                    state.opacity,
+                    1.0,
                     shadow.blur / 2.0,
                 ],
                 mode: [MODE_SHADOW, 0, 0, 0],
@@ -285,7 +256,7 @@ impl Walk<'_, '_> {
             let uniform = ItemUniform {
                 fill: node.fill.to_array(),
                 stroke: stroke.1.to_array(),
-                params: [node.radius.max(0.0), stroke.0, state.opacity, 0.0],
+                params: [node.radius.max(0.0), stroke.0, 1.0, 0.0],
                 mode: [MODE_SHAPE, 0, 0, 0],
                 ..self.base(state, node.rect.inflate(aa), node.rect)
             };
@@ -296,9 +267,6 @@ impl Walk<'_, '_> {
     }
 
     fn text(&mut self, node: &TextNode, state: &State) {
-        if state.opacity <= 0.0 {
-            return;
-        }
         // Text no camera shows is neither laid out nor rasterised.
         if self
             .camera
@@ -311,7 +279,6 @@ impl Walk<'_, '_> {
             return;
         };
         let uniform = ItemUniform {
-            params: [0.0, 0.0, state.opacity, 0.0],
             mode: [MODE_TEXT, 0, 0, 0],
             ..self.base(state, node.rect, node.rect)
         };

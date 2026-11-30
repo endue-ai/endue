@@ -9,8 +9,7 @@ use glam::Vec2;
 
 impl Walk<'_, '_> {
     pub(super) fn surface(&mut self, node: &SurfaceNode, state: &State) {
-        let opacity = state.opacity * node.opacity;
-        if opacity <= 0.0 {
+        if node.opacity <= 0.0 {
             return;
         }
         let Some(size) = (self.textures.size)(node.texture) else {
@@ -41,7 +40,7 @@ impl Walk<'_, '_> {
             params: [
                 node.radius.max(0.0),
                 0.0,
-                opacity,
+                node.opacity,
                 node.grey.clamp(0.0, 1.0),
             ],
             mode: [MODE_SURFACE, node.corners.square_bits(), 0, 0],

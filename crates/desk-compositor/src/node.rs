@@ -77,8 +77,9 @@ impl SurfaceNode {
 
 /// A group of children drawn in order (the last on top) through one transform. The transform maps
 /// the children's units to the parent's: 2D (translate, scale, rotate about Z) or 3D (tilts, seen
-/// through a perspective camera). Opacity multiplies into every child. `clip`, in the children's
-/// units, hides what falls outside it. Children are kept by the scene ([`crate::Scene::children`]).
+/// through a perspective camera). It fades as one picture: what another child covers does not show
+/// through (ADR 0424). `clip`, in the children's units, hides what falls outside it. Children are
+/// kept by the scene ([`crate::Scene::children`]).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GroupNode {
     pub transform: Mat4,
