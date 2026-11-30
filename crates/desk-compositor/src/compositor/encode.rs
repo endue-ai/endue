@@ -1,6 +1,7 @@
-//! A frame's commands: the items' uniforms and the one pass that draws them.
+//! A frame's commands: the items' uniforms, the smaller copies its surfaces read, and the pass that
+//! draws the items.
 
-use crate::draw_list::ItemKind;
+use crate::draw_list::{ItemKind, Read};
 use crate::pipelines::ITEM_SIZE;
 use crate::scene::{Scene, Wallpaper};
 use crate::types::Rect;
@@ -26,9 +27,9 @@ impl Compositor {
         }
     }
 
-    /// Draw the items into `target` in one pass, timed in the timer's slot `timed`: the draw calls.
+    /// Draw the items into `target`, timed in the timer's slot `timed`: the draw calls.
     pub(super) fn encode(
-        &self,
+        &mut self,
         scene: &Scene,
         target: &wgpu::TextureView,
         size: (u32, u32),
@@ -49,6 +50,14 @@ impl Compositor {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("desk-compositor"),
             });
+        let first = timed.map(|(timer, slot)| timer.writes(slot, true, false));
+        let copied = (self.copies).draw(
+            scene.id(),
+            &self.pipelines.halve,
+            &mut encoder,
+            &self.textures,
+            first,
+        );
         let mut draws = 0;
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -62,7 +71,7 @@ impl Compositor {
                         store: wgpu::StoreOp::Store,
                     },
                 })],
-                timestamp_writes: timed.map(|(timer, slot)| timer.writes(slot)),
+                timestamp_writes: timed.map(|(timer, slot)| timer.writes(slot, !copied, true)),
                 ..Default::default()
             });
             let target_rect = Rect::new(0.0, 0.0, size.0 as f32, size.1 as f32);
@@ -77,11 +86,18 @@ impl Compositor {
                 };
                 let (pipeline, group, instances) = match item.kind {
                     ItemKind::Shape => (&self.pipelines.shape, None, 0..1),
-                    ItemKind::Surface { texture, exact } => match self.textures.get(&texture) {
-                        Some(t) if exact => (&self.pipelines.surface_exact, Some(&t.group), 0..1),
-                        Some(t) => (&self.pipelines.surface, Some(&t.group), 0..1),
-                        None => continue,
-                    },
+                    ItemKind::Surface { texture, read } => {
+                        let pipeline = match read {
+                            Read::Exact => &self.pipelines.surface_exact,
+                            Read::Filtered | Read::Smaller => &self.pipelines.surface,
+                        };
+                        let group = match read {
+                            Read::Smaller => self.copies.group(texture),
+                            _ => self.textures.get(&texture).map(|t| &t.group),
+                        };
+                        let Some(group) = group else { continue };
+                        (pipeline, Some(group), 0..1)
+                    }
                     ItemKind::Text { first, count } => match self.text.group() {
                         Some(atlas) => (&self.pipelines.glyph, Some(atlas), first..first + count),
                         None => continue,

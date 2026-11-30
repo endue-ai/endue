@@ -3,11 +3,14 @@
 //! clips are folded in here.
 
 use crate::camera::Camera;
-use crate::node::{NodeId, NodeKind, RectNode, SurfaceNode};
+use crate::node::{NodeId, NodeKind, RectNode};
 use crate::scene::{Scene, Wallpaper};
+use crate::smaller::Layout;
 use crate::text::{TextNode, TextSystem};
 use crate::types::{Color, Rect, TextureId};
 use glam::Mat4;
+
+mod surface;
 
 /// The shader's per-item block (`Item` in `shaders.wgsl`): 256 bytes, the usual uniform offset
 /// alignment, so items sit back to back in one buffer.
@@ -29,8 +32,9 @@ pub(crate) struct ItemUniform {
     /// Corner radius, stroke width, opacity, shadow sigma (a surface's greying).
     params: [f32; 4],
     /// Mode (see `MODE_*`); a surface's square corners (bit 0 the top left, then clockwise);
-    /// padding. Where a surface is read texel for texel, `stroke.xy` is the target pixel its first
-    /// texel lands on (ADR 0209).
+    /// padding. A surface has no colours of its own: read texel for texel, `stroke.xy` is the
+    /// target pixel its first texel lands on (ADR 0209); filtered, `fill` is where in the texture
+    /// or its copy it may be read, `x0 y0 x1 y1`, and `stroke.x` the copy's level.
     mode: [u32; 4],
 }
 
@@ -47,14 +51,32 @@ pub(crate) enum ItemKind {
     Shape,
     Surface {
         texture: TextureId,
-        /// Read texel for texel, not filtered (ADR 0209).
-        exact: bool,
+        read: Read,
     },
     /// Glyph instances `first..first + count` of the frame's text.
     Text {
         first: u32,
         count: u32,
     },
+}
+
+/// How a surface's texture is read.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Read {
+    /// Texel for texel (ADR 0209).
+    Exact,
+    /// Filtered where it lands.
+    Filtered,
+    /// Filtered, from its smaller copy (ADR 0423).
+    Smaller,
+}
+
+/// What [`build`] asks about the textures surfaces show.
+pub(crate) struct Textures<'a> {
+    /// The size of a registered one.
+    pub size: &'a dyn Fn(TextureId) -> Option<(u32, u32)>,
+    /// Have the smaller copy of one: whether there is one.
+    pub copy: &'a mut dyn FnMut(TextureId, Layout) -> bool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -88,18 +110,17 @@ struct State {
     scissor: Option<Rect>,
 }
 
-/// Flatten `scene` into `out` (cleared first). `texture_size` answers for registered textures;
-/// `text` lays out text nodes and queues their glyphs.
+/// Flatten `scene` into `out` (cleared first). `text` lays out text nodes and queues their glyphs.
 pub(crate) fn build(
     scene: &Scene,
-    texture_size: &dyn Fn(TextureId) -> Option<(u32, u32)>,
+    textures: &mut Textures<'_>,
     text: &mut TextSystem,
     out: &mut Vec<DrawItem>,
 ) -> BuildCounts {
     out.clear();
     let camera = scene.camera();
     let mut counts = BuildCounts::default();
-    wallpaper(scene, &camera, texture_size, out);
+    wallpaper(scene, &camera, textures, out);
     let state = State {
         world: Mat4::IDENTITY,
         opacity: 1.0,
@@ -109,7 +130,7 @@ pub(crate) fn build(
     let mut walk = Walk {
         scene,
         camera: &camera,
-        texture_size,
+        textures,
         text,
         out,
         counts: &mut counts,
@@ -118,12 +139,7 @@ pub(crate) fn build(
     counts
 }
 
-fn wallpaper(
-    scene: &Scene,
-    camera: &Camera,
-    texture_size: &dyn Fn(TextureId) -> Option<(u32, u32)>,
-    out: &mut Vec<DrawItem>,
-) {
+fn wallpaper(scene: &Scene, camera: &Camera, textures: &Textures<'_>, out: &mut Vec<DrawItem>) {
     let full = camera.full();
     let base = ItemUniform::new(camera.view_projection, full, full, None);
     match scene.wallpaper() {
@@ -139,7 +155,7 @@ fn wallpaper(
             scissor: None,
         }),
         Wallpaper::Texture(id) => {
-            let Some((tw, th)) = texture_size(id) else {
+            let Some((tw, th)) = (textures.size)(id) else {
                 return;
             };
             let (view, tex) = (full.width / full.height, tw as f32 / th.max(1) as f32);
@@ -153,10 +169,11 @@ fn wallpaper(
             out.push(DrawItem {
                 kind: ItemKind::Surface {
                     texture: id,
-                    exact: false,
+                    read: Read::Filtered,
                 },
                 uniform: ItemUniform {
                     uv: corners(&uv),
+                    fill: surface::inside(uv, (tw, th)),
                     mode: [MODE_SURFACE, 0, 0, 0],
                     ..base
                 },
@@ -166,16 +183,16 @@ fn wallpaper(
     }
 }
 
-struct Walk<'a> {
+struct Walk<'a, 't> {
     scene: &'a Scene,
     camera: &'a Camera,
-    texture_size: &'a dyn Fn(TextureId) -> Option<(u32, u32)>,
+    textures: &'a mut Textures<'t>,
     text: &'a mut TextSystem,
     out: &'a mut Vec<DrawItem>,
     counts: &'a mut BuildCounts,
 }
 
-impl Walk<'_> {
+impl Walk<'_, '_> {
     fn visit(&mut self, id: NodeId, state: State) {
         let Some(entry) = self.scene.entry_of(id) else {
             return;
@@ -276,44 +293,6 @@ impl Walk<'_> {
             drawn = true;
         }
         self.counts.nodes_drawn += usize::from(drawn);
-    }
-
-    fn surface(&mut self, node: &SurfaceNode, state: &State) {
-        let opacity = state.opacity * node.opacity;
-        if opacity <= 0.0 {
-            return;
-        }
-        let Some(size) = (self.texture_size)(node.texture) else {
-            self.counts.missing_textures += 1;
-            return;
-        };
-        // One texel a pixel: on whole pixels, read as it is (#250); else filtered where it lands.
-        // Both projections show the z = 0 plane one unit a pixel, so the world is the target's.
-        let whole = (node.whole_pixels)
-            .then(|| crate::pixels::whole(&state.world, node.rect, node.uv, size))
-            .flatten();
-        let (rect, uv, origin) =
-            whole.map_or((node.rect, node.uv, [0.0; 2]), |w| (w.rect, w.uv, w.origin));
-        let aa = antialias_margin(&state.world);
-        let uniform = ItemUniform {
-            uv: corners(&uv),
-            stroke: [origin[0], origin[1], 0.0, 0.0],
-            // A surface has no shadow: the last slot is how grey it is drawn.
-            params: [
-                node.radius.max(0.0),
-                0.0,
-                opacity,
-                node.grey.clamp(0.0, 1.0),
-            ],
-            mode: [MODE_SURFACE, node.corners.square_bits(), 0, 0],
-            ..self.base(state, rect.inflate(aa), rect)
-        };
-        let kind = ItemKind::Surface {
-            texture: node.texture,
-            exact: whole.is_some(),
-        };
-        self.push(kind, uniform, state);
-        self.counts.nodes_drawn += 1;
     }
 
     fn text(&mut self, node: &TextNode, state: &State) {

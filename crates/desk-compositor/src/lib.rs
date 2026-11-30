@@ -54,6 +54,7 @@ mod node;
 mod pipelines;
 mod pixels;
 mod scene;
+mod smaller;
 pub mod stage;
 mod text;
 mod theme;

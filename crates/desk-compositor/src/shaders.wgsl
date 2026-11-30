@@ -166,17 +166,13 @@ fn surface_colour(v: Varyings, sampled: vec4f) -> vec4f {
   return texel * coverage * item.params.z * clip;
 }
 
-// A surface filtered where it lands, never reading past the part `uv` cuts (half a texel in from
-// its edges).
+// A surface filtered where it lands, from its texture or a smaller copy (ADR 0423), never reading
+// past the part `uv` cuts: `fill` is where it may be read, `stroke.x` the copy's level.
 @fragment fn fs_surface(v: Varyings) -> @location(0) vec4f {
   let size = max(item.shape.zw - item.shape.xy, vec2f(1e-5));
   let along = (v.local - item.shape.xy) / size;
-  let middle = (item.uv.xy + item.uv.zw) * 0.5;
-  let inset = 0.5 / vec2f(textureDimensions(surface_texture));
-  let lo = min(item.uv.xy + inset, middle);
-  let hi = max(item.uv.zw - inset, middle);
-  let uv = clamp(mix(item.uv.xy, item.uv.zw, along), lo, hi);
-  return surface_colour(v, textureSample(surface_texture, surface_sampler, uv));
+  let uv = clamp(mix(item.uv.xy, item.uv.zw, along), item.fill.xy, item.fill.zw);
+  return surface_colour(v, textureSampleLevel(surface_texture, surface_sampler, uv, item.stroke.x));
 }
 
 // A surface laid one texel to a pixel on whole pixels (ADR 0209): each pixel's texel read as it is,

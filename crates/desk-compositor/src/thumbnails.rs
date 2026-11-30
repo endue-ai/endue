@@ -106,7 +106,7 @@ impl Thumbnails {
                     let _ = pass.scene.insert(root, quad);
                 }
             }
-            let stats = compositor.render(&pass.scene, &pass.target.view, pass.target.size);
+            let stats = compositor.render_pass(&pass.scene, &pass.target.view, pass.target.size);
             if stats.drawn {
                 // What samples this pass draws again.
                 compositor.update_texture(pass.id, &pass.target.texture);
@@ -208,7 +208,7 @@ pub fn draw_texture(
         let whole = Rect::new(0.0, 0.0, size.0 as f32, size.1 as f32);
         let _ = scene.insert(scene.root(), SurfaceNode::new(whole, id));
         let target = Target::new(compositor.device(), size, compositor.format());
-        compositor.render(&scene, &target.view, size);
+        compositor.render_pass(&scene, &target.view, size);
         compositor.forget(&scene);
         target
     } else {

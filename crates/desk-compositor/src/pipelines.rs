@@ -1,10 +1,14 @@
-//! The four render pipelines (shapes, surfaces filtered and surfaces texel for texel, each reading
-//! its texture once, and glyphs) and their bind group layouts: group 0 holds the item's uniform
-//! block (one buffer, dynamic offsets), group 1 a surface's texture and sampler, or the glyph
-//! atlas's two pages and sampler; glyphs come in as instances.
+//! The four render pipelines that draw items (shapes, surfaces filtered and surfaces texel for
+//! texel, each reading its texture once, and glyphs) and their bind group layouts: group 0 holds
+//! the item's uniform block (one buffer, dynamic offsets), group 1 a surface's texture and sampler,
+//! or the glyph atlas's two pages and sampler; glyphs come in as instances. A fifth halves a
+//! texture (ADR 0423), its group 0 that of a surface's texture.
 
 use crate::draw_list::ItemUniform;
 use crate::text::GLYPH_SIZE;
+
+/// The format of the smaller copies (ADR 0423).
+pub(crate) const COPIES: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 pub(crate) struct Pipelines {
     pub shape: wgpu::RenderPipeline,
@@ -12,6 +16,8 @@ pub(crate) struct Pipelines {
     /// A surface read texel for texel (ADR 0209).
     pub surface_exact: wgpu::RenderPipeline,
     pub glyph: wgpu::RenderPipeline,
+    /// What draws a texture into one of half its size, of [`COPIES`] (ADR 0423).
+    pub halve: wgpu::RenderPipeline,
     pub items: wgpu::BindGroupLayout,
     pub texture: wgpu::BindGroupLayout,
     pub atlas: wgpu::BindGroupLayout,
@@ -20,6 +26,7 @@ pub(crate) struct Pipelines {
 
 impl Pipelines {
     pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Pipelines {
+        let over = (format, Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING));
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("desk-compositor"),
             source: wgpu::ShaderSource::Wgsl(include_str!("shaders.wgsl").into()),
@@ -57,18 +64,11 @@ impl Pipelines {
             &[&items],
             ("vs_item", "fs_shape"),
             &[],
-            format,
+            over,
         );
         let [surface, surface_exact] = ["fs_surface", "fs_surface_exact"].map(|fragment| {
             let layouts = [&items, &texture];
-            pipeline(
-                device,
-                &shader,
-                &layouts,
-                ("vs_item", fragment),
-                &[],
-                format,
-            )
+            pipeline(device, &shader, &layouts, ("vs_item", fragment), &[], over)
         });
         let glyphs = [Some(wgpu::VertexBufferLayout {
             array_stride: GLYPH_SIZE,
@@ -83,13 +83,26 @@ impl Pipelines {
             &[&items, &atlas],
             ("vs_glyph", "fs_glyph"),
             &glyphs,
-            format,
+            over,
+        );
+        let halving = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("desk-compositor halve"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("halve.wgsl").into()),
+        });
+        let halve = pipeline(
+            device,
+            &halving,
+            &[&texture],
+            ("vs_whole", "fs_halve"),
+            &[],
+            (COPIES, None),
         );
         Pipelines {
             shape,
             surface,
             surface_exact,
             glyph,
+            halve,
             items,
             texture,
             atlas,
@@ -102,6 +115,7 @@ impl Pipelines {
         &self,
         device: &wgpu::Device,
         view: &wgpu::TextureView,
+        sampler: &wgpu::Sampler,
     ) -> wgpu::BindGroup {
         device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("desk-compositor texture"),
@@ -113,7 +127,7 @@ impl Pipelines {
                 },
                 wgpu::BindGroupEntry {
                     binding: 1,
-                    resource: wgpu::BindingResource::Sampler(&self.sampler),
+                    resource: wgpu::BindingResource::Sampler(sampler),
                 },
             ],
         })
@@ -194,7 +208,7 @@ fn pipeline(
     layouts: &[&wgpu::BindGroupLayout],
     (vertex, fragment): (&str, &str),
     buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
-    format: wgpu::TextureFormat,
+    (format, blend): (wgpu::TextureFormat, Option<wgpu::BlendState>),
 ) -> wgpu::RenderPipeline {
     let layouts: Vec<Option<&wgpu::BindGroupLayout>> = layouts.iter().copied().map(Some).collect();
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -216,7 +230,7 @@ fn pipeline(
             entry_point: Some(fragment),
             targets: &[Some(wgpu::ColorTargetState {
                 format,
-                blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+                blend,
                 write_mask: wgpu::ColorWrites::ALL,
             })],
             compilation_options: Default::default(),

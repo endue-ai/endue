@@ -1,7 +1,7 @@
 //! The compositor: draws a [`Scene`] into a texture view the caller owns (a swapchain image, an
 //! off-screen target), only when something changed or animates.
 
-use crate::draw_list::{self, DrawItem};
+use crate::draw_list::{self, DrawItem, Textures};
 use crate::faults::Health;
 use crate::gpu_time::{GpuTime, Timer};
 use crate::node::NodeKind;
@@ -12,8 +12,10 @@ use crate::types::{Rect, TextureId, union};
 use std::collections::{BTreeSet, HashMap};
 use std::time::{Duration, Instant};
 
+mod copies;
 mod encode;
 
+use copies::Copies;
 use encode::item_buffer;
 
 /// What one [`Compositor::render`] call did.
@@ -66,6 +68,7 @@ pub struct Compositor {
     uniforms_group: wgpu::BindGroup,
     capacity: usize,
     textures: HashMap<TextureId, Registered>,
+    copies: Copies,
     seen: HashMap<u64, Seen>,
     items: Vec<DrawItem>,
     staging: Vec<u8>,
@@ -95,6 +98,7 @@ impl Compositor {
             uniforms_group,
             capacity,
             textures: HashMap::new(),
+            copies: Copies::default(),
             seen: HashMap::new(),
             items: Vec::new(),
             staging: Vec::new(),
@@ -168,7 +172,7 @@ impl Compositor {
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
         Registered {
             texture: texture.clone(),
-            group: self.pipelines.texture_group(&self.device, &view),
+            group: (self.pipelines).texture_group(&self.device, &view, &self.pipelines.sampler),
         }
     }
 
@@ -181,13 +185,26 @@ impl Compositor {
     pub fn remove_texture(&mut self, id: TextureId) {
         if self.textures.remove(&id).is_some() {
             self.mark_dirty(id);
+            self.copies.remove(id);
         }
     }
 
     pub(crate) fn mark_dirty(&mut self, id: TextureId) {
+        self.repainted(id, None);
+    }
+
+    /// `id` has new pixels in `part` of its texture, or anywhere.
+    pub(crate) fn repainted(&mut self, id: TextureId, part: Option<Rect>) {
+        self.copies.changed(id, part);
         for seen in self.seen.values_mut() {
             seen.dirty.insert(id);
         }
+    }
+
+    /// How many textures have a smaller copy: those a scene's last frame showed at half their size
+    /// or less (ADR 0423).
+    pub fn smaller_copies(&self) -> usize {
+        self.copies.len()
     }
 
     pub fn textures_resident(&self) -> usize {
@@ -203,6 +220,8 @@ impl Compositor {
     /// snapshot's): its next frame, if any, is drawn whole.
     pub fn forget(&mut self, scene: &Scene) {
         self.seen.remove(&scene.id());
+        self.copies.leave(scene.id());
+        self.copies.trim();
     }
 
     /// Set text in `fonts` from now on; without, the machine's fonts load with the first text.
@@ -254,6 +273,26 @@ impl Compositor {
         target: &wgpu::TextureView,
         size: (u32, u32),
     ) -> FrameStats {
+        self.draw(scene, target, size, true)
+    }
+
+    /// [`render`](Self::render), its surfaces read from no smaller copy: for a pass that makes one.
+    pub(crate) fn render_pass(
+        &mut self,
+        scene: &Scene,
+        target: &wgpu::TextureView,
+        size: (u32, u32),
+    ) -> FrameStats {
+        self.draw(scene, target, size, false)
+    }
+
+    fn draw(
+        &mut self,
+        scene: &Scene,
+        target: &wgpu::TextureView,
+        size: (u32, u32),
+        smaller: bool,
+    ) -> FrameStats {
         let start = Instant::now();
         let asked = self.asked.take();
         let full = scene.camera().full();
@@ -282,8 +321,15 @@ impl Compositor {
             let t = &textures.get(&id)?.texture;
             Some((t.width(), t.height()))
         };
+        let (gpu, copies) = ((&self.device, &self.pipelines), &mut self.copies);
+        copies.leave(scene.id());
+        let mut textures = Textures {
+            size: &size_of,
+            copy: &mut |id, layout| smaller && copies.show(gpu, scene.id(), id, layout),
+        };
         self.text.begin();
-        let counts = draw_list::build(scene, &size_of, &mut self.text, &mut self.items);
+        let counts = draw_list::build(scene, &mut textures, &mut self.text, &mut self.items);
+        self.copies.trim();
         self.text.finish(&self.device, &self.queue);
         let pipelines = &self.pipelines;
         self.text.refresh_group(&self.device, |d, mask, color| {

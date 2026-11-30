@@ -5,6 +5,7 @@ use desk_surface::generated::SurfacePixelRect;
 
 use crate::compositor::Compositor;
 use crate::faults::{Given, submit};
+use crate::types::Rect;
 
 pub(super) fn whole(size: (u32, u32)) -> SurfacePixelRect {
     SurfacePixelRect {
@@ -34,6 +35,15 @@ pub(super) fn clamp(damage: &[SurfacePixelRect], size: (u32, u32)) -> Vec<Surfac
     } else {
         inside
     }
+}
+
+/// What holds all of `regions`.
+pub(super) fn bounds(regions: &[SurfacePixelRect]) -> Option<Rect> {
+    let rects = regions.iter().map(|r| {
+        let [x, y, width, height] = [r.x, r.y, r.width, r.height].map(|texels| texels as f32);
+        Rect::new(x, y, width, height)
+    });
+    rects.reduce(|a, b| a.union(&b))
 }
 
 pub(super) fn own_texture(
@@ -101,7 +111,7 @@ pub(super) fn copy(
 
 #[cfg(test)]
 mod tests {
-    use super::{SurfacePixelRect, clamp, whole};
+    use super::{Rect, SurfacePixelRect, bounds, clamp, whole};
 
     fn rect(x: u64, y: u64, width: u64, height: u64) -> SurfacePixelRect {
         SurfacePixelRect {
@@ -120,5 +130,12 @@ mod tests {
             vec![rect(6, 2, 2, 2)]
         );
         assert_eq!(clamp(&[rect(0, 0, 0, 3)], (8, 4)), vec![]);
+    }
+
+    #[test]
+    fn what_holds_the_damage_holds_all_of_it() {
+        let damage = [rect(6, 2, 2, 2), rect(1, 3, 2, 4)];
+        assert_eq!(bounds(&damage), Some(Rect::new(1.0, 2.0, 7.0, 5.0)));
+        assert_eq!(bounds(&[]), None);
     }
 }
