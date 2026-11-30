@@ -88,6 +88,7 @@ fn each_surface(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use desk_compositor::{Chrome, ChromeTheme};
 
     #[test]
     fn a_pane_under_the_title_bar_takes_the_frames_bottom_corners() {
@@ -116,6 +117,45 @@ mod tests {
         assert_eq!(corners_of(window, right, 12.0), Some((11.0, br)));
         let top = Rect::new(1.0, 37.0, 398.0, 100.0);
         assert_eq!(corners_of(window, top, 12.0), None);
+    }
+
+    #[test]
+    fn a_card_takes_the_windows_bottom_corners() {
+        let mut scene = Scene::new(800, 600);
+        let mut chrome = Chrome::new(ChromeTheme::default());
+        let root = scene.root();
+        let at = Rect::new(40.0, 30.0, 400.0, 300.0);
+        let window = chrome
+            .window(&mut scene, root, at, "Notes", None, true)
+            .unwrap();
+        let rect = |scene: &Scene, id| match scene.node(id).map(|node| &node.kind) {
+            Some(NodeKind::Rect(rect)) => *rect,
+            other => panic!("{other:?}"),
+        };
+        let body = window.content;
+        let half = Rect::new(body.x, body.y, body.width / 2.0, body.height);
+        let top = Rect::new(body.x, body.y, body.width, 100.0);
+        let round = |scene: &mut Scene, chrome: &mut Chrome, pane: Rect| {
+            let actions = ["Wait", "Stop"];
+            let card = chrome
+                .card(scene, window.group, pane, "Notes", "", &actions, true)
+                .unwrap();
+            inside_corners(scene, window.group, (400.0, 300.0), 12.0).unwrap();
+            for button in [card[2], card[4]].map(|id| rect(scene, id)) {
+                assert!(button.radius > 0.0 && button.corners == Corners::ALL);
+            }
+            let card = rect(scene, card[0]);
+            (card.radius, card.corners)
+        };
+        let left = Corners::new(false, false, false, true);
+        for (pane, own) in [(body, (11.0, Corners::BOTTOM)), (half, (11.0, left))] {
+            assert_eq!(round(&mut scene, &mut chrome, pane), own, "{pane:?}");
+        }
+        let (radius, _) = round(&mut scene, &mut chrome, top);
+        assert_eq!(radius, 0.0, "it reaches none");
+        // The frame keeps its own, all round.
+        let frame = rect(&scene, window.frame);
+        assert_eq!((frame.radius, frame.corners), (12.0, Corners::ALL));
     }
 
     #[test]
