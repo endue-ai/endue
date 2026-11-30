@@ -148,7 +148,7 @@ pub(crate) fn shown_again(browser: &Browser, view: SharedView) {
     post_task(ThreadId::UI, Some(&mut task));
 }
 
-wrap_task! {
+contained! { wrap_task [browser]:
     struct ShowAgain {
         browser: Browser,
         view: SharedView,

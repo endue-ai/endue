@@ -17,6 +17,7 @@ pub mod clock;
 mod copy_wake;
 pub mod cursor;
 pub mod drag;
+mod failed;
 pub mod field_menu;
 pub mod frame_asks;
 pub mod frames;
@@ -48,8 +49,8 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use cef::*;
 use desk_surface::generated::{
-    CompositorMessage, SurfaceDied, SurfaceDiedType, SurfaceMessage, SurfaceReady,
-    SurfaceReadyType, SurfaceTitle, SurfaceTitleType,
+    CompositorMessage, SurfaceMessage, SurfaceReady, SurfaceReadyType, SurfaceTitle,
+    SurfaceTitleType,
 };
 
 use crate::host::Desk;
@@ -58,6 +59,9 @@ use relay::Relay;
 use view::{Counts, SharedView, View};
 
 pub use app_surfaces::OutAsk;
+#[cfg(test)]
+pub(crate) use failed::Page;
+pub(crate) use failed::WeakHost;
 pub use sink::SurfaceSink;
 
 /// The most frames per second a surface paints until the compositor says otherwise.
@@ -109,13 +113,15 @@ impl WebHost {
         if let Some(desk) = &desk {
             crate::app_windows::know(&desk.core);
         }
-        WebHost {
+        let host = WebHost {
             inner: Arc::default(),
             sink,
             relay,
             desk,
             shared_textures: std::env::var_os("DESK_SURFACE_SOFTWARE").is_none(),
-        }
+        };
+        crate::contained::hosted(&host);
+        host
     }
 
     fn inner(&self) -> MutexGuard<'_, Inner> {
@@ -322,31 +328,6 @@ impl WebHost {
                 surface: surface.to_owned(),
                 title,
             }));
-    }
-
-    /// The renderer of browser `browser` of `surface` ended without being asked.
-    pub fn died(&self, surface: &str, browser: i32, status: TerminationStatus, code: i32) {
-        let died = {
-            let mut inner = self.inner();
-            let Some(record) = inner.records.get_mut(surface) else {
-                return;
-            };
-            let current = record
-                .browser
-                .as_ref()
-                .is_some_and(|b| b.identifier() == browser);
-            let was = record.state;
-            record.state = was.died();
-            current && record.state != was
-        };
-        if died {
-            self.sink.message(SurfaceMessage::SurfaceDied(SurfaceDied {
-                r#type: SurfaceDiedType::Died,
-                surface: surface.to_owned(),
-                reason: lifecycle::death_reason(status),
-                exit_code: Some(i64::from(code)),
-            }));
-        }
     }
 
     /// Browser `browser` of `surface` closed: a destroyed surface is gone with it.

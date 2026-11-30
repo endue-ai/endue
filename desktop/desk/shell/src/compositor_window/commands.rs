@@ -11,7 +11,8 @@
 //! painted), `compositor_input { events, logical? }` (events fed to the window's own input entry,
 //! `harness.rs`; `{ shake }` the motion gate's shake, `motion.rs`; `{ busy: ms }` a busy loop on the
 //! main thread after the next frame is handed, `frame.rs`; `{ lose: true }` the GPU's device lost,
-//! `recover.rs`), `compositor_input_state` (where input goes), `compositor_a11y` (the
+//! `recover.rs`), `compositor_input_state` (where input goes), `compositor_panic { surface, method }`
+//! (the next such callback of that surface's browser panics, `contained.rs`), `compositor_a11y` (the
 //! accessibility tree the adapter has, and a screen reader's request, `a11y_check.rs`) and
 //! `compositor_clock { hold?, at? }` (the window manager's clock held, so a check sees a motion at a
 //! time it chooses, ADR 0013) and `compositor_window { to } | { occluded } | { frame } | { sway } | { shortcut } | { seen }`
@@ -180,6 +181,7 @@ pub fn answer(desk: &Desk, cmd: &str, args: &Value) -> Result<Value, String> {
         | "compositor_stats"
         | "compositor_input"
         | "compositor_input_state"
+        | "compositor_panic"
         | "compositor_a11y"
         | "compositor_clock"
             if cfg!(debug_assertions) =>
@@ -209,6 +211,11 @@ pub fn answer(desk: &Desk, cmd: &str, args: &Value) -> Result<Value, String> {
                         })
                     }
                     ("compositor_input_state", _) => Ok(c.input_state()),
+                    ("compositor_panic", _) => {
+                        let named = |key| args.get(key).and_then(Value::as_str).unwrap_or("");
+                        let panics = c.host.panic_next(named("surface"), named("method"));
+                        panics.map(|()| Value::Null)
+                    }
                     ("compositor_a11y", _) => c.a11y_check(event_loop, &args),
                     ("compositor_clock", _) => Ok(c.clock_check(&args)),
                     _ => Ok(c.stats()),

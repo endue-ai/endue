@@ -118,6 +118,14 @@ impl View {
         self.popup = Default::default();
     }
 
+    /// The same for a browser after one that failed: nothing of that one's page stays but how far
+    /// its frames were counted, as the compositor saw them.
+    pub fn renew(&mut self) {
+        self.restart();
+        self.catch_up = Default::default();
+        self.skips = Default::default();
+    }
+
     /// Whether the scale changed since its browser last read its screen info, which it reads now.
     /// A new size alone needs no screen info: CEF holds a resize until the page painted the one
     /// before, and a screen info change lays the page out again past that hold, so a glide's

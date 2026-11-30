@@ -27,7 +27,7 @@ use super::SurfaceSink;
 use super::paint::{self, Painted};
 use super::view::SharedView;
 
-wrap_render_handler! {
+contained! { wrap_render_handler:
     pub struct SurfaceRender {
         view: SharedView,
         sink: Arc<dyn SurfaceSink>,

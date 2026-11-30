@@ -18,7 +18,7 @@ const CATEGORIES: &str = "cc,viz,gpu,gpu.capture,input,benchmark,toplevel,blink,
 /// The longest the probe waits for tracing to start or for its file.
 const WAIT: Duration = Duration::from_secs(60);
 
-wrap_completion_callback! {
+contained! { wrap_completion_callback:
     struct Started {
         done: Arc<AtomicBool>,
     }
@@ -30,7 +30,7 @@ wrap_completion_callback! {
     }
 }
 
-wrap_end_tracing_callback! {
+contained! { wrap_end_tracing_callback:
     struct Written {
         done: Arc<AtomicBool>,
     }

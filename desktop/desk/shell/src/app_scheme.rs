@@ -104,7 +104,7 @@ fn reply(response: http::Response<Vec<u8>>) -> Reply {
     }
 }
 
-wrap_scheme_handler_factory! {
+contained! { wrap_scheme_handler_factory:
     struct AppSchemeFactory {
         files: Files,
     }

@@ -42,6 +42,12 @@ impl Apps {
     pub(super) fn is_out(&self, surface: &str) -> bool {
         self.open.contains_key(surface) || self.out.contains_key(surface)
     }
+
+    /// The surface whose OS window shows the browser that `its` finds.
+    pub(super) fn shown_by(&self, its: &dyn Fn(&Option<Browser>) -> bool) -> Option<String> {
+        let mut open = self.open.iter();
+        open.find(|(_, held)| its(held)).map(|(s, _)| s.clone())
+    }
 }
 
 impl WebHost {
@@ -156,6 +162,15 @@ impl WebHost {
         self.on_event_loop(move |shell, event_loop, host| {
             app_windows::open(shell, event_loop, host, open);
         });
+    }
+
+    /// Surface `surface`'s OS window failed: one opens anew in its place, which closes it
+    /// (`app_windows::open`).
+    pub(super) fn app_again(&self, surface: &str) {
+        let ask = self.inner().apps.out.get(surface).cloned();
+        if let Some(ask) = ask {
+            self.open_app(surface, ask);
+        }
     }
 
     /// Close surface `surface`'s OS window; its posts no longer go there.

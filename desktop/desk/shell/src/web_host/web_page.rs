@@ -111,7 +111,7 @@ pub fn key_events(key: WebKeyName) -> [Value; 2] {
     [down, event("keyUp")]
 }
 
-wrap_dev_tools_message_observer! {
+contained! { wrap_dev_tools_message_observer:
     pub struct PageWatch {
         host: WebHost,
         surface: String,

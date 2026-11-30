@@ -16,7 +16,7 @@ pub const fn ends_unhandled_keys() -> bool {
     cfg!(target_os = "macos")
 }
 
-wrap_keyboard_handler! {
+contained! { wrap_keyboard_handler:
     pub struct PageKeys;
 
     impl KeyboardHandler {
@@ -31,7 +31,7 @@ wrap_keyboard_handler! {
     }
 }
 
-wrap_client! {
+contained! { wrap_client:
     pub struct WithMenu {
         inner: Client,
         menu: ContextMenuHandler,

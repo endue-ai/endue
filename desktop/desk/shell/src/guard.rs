@@ -9,7 +9,7 @@ use desk_core::Core;
 
 use crate::computer::{Ask, asked};
 
-wrap_resource_request_handler! {
+contained! { wrap_resource_request_handler:
     pub struct Guard;
 
     impl ResourceRequestHandler {
@@ -33,7 +33,7 @@ wrap_resource_request_handler! {
     }
 }
 
-wrap_request_handler! {
+contained! { wrap_request_handler:
     pub struct Requests {
         banner: Option<Arc<Core>>,
     }

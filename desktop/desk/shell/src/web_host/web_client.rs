@@ -21,7 +21,7 @@ fn text(value: Option<&CefString>) -> String {
     value.map(|t| t.to_string()).unwrap_or_default()
 }
 
-wrap_display_handler! {
+contained! { wrap_display_handler:
     pub struct WebDisplay {
         host: WebHost,
         surface: String,
@@ -70,7 +70,7 @@ wrap_display_handler! {
     }
 }
 
-wrap_life_span_handler! {
+contained! { wrap_life_span_handler [surface]:
     pub struct WebLifeSpan {
         host: WebHost,
         surface: String,
@@ -115,7 +115,7 @@ wrap_life_span_handler! {
     }
 }
 
-wrap_load_handler! {
+contained! { wrap_load_handler:
     pub struct WebLoad {
         host: WebHost,
         surface: String,
@@ -170,7 +170,7 @@ wrap_load_handler! {
     }
 }
 
-wrap_resource_request_handler! {
+contained! { wrap_resource_request_handler:
     pub struct WebLoads;
 
     impl ResourceRequestHandler {
@@ -194,7 +194,7 @@ wrap_resource_request_handler! {
     }
 }
 
-wrap_request_handler! {
+contained! { wrap_request_handler:
     pub struct WebRequests {
         host: WebHost,
         surface: String,
@@ -266,7 +266,7 @@ wrap_request_handler! {
     }
 }
 
-wrap_client! {
+contained! { wrap_client:
     pub struct WebClient {
         render: RenderHandler,
         display: DisplayHandler,

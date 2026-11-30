@@ -199,7 +199,7 @@ pub fn send_surface(frame: Frame, surface: &str, text: String) {
     post_task(ThreadId::UI, Some(&mut task));
 }
 
-wrap_task! {
+contained! { wrap_task [frame]:
     struct SendTask {
         frame: Frame,
         text: String,

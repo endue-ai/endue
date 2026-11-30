@@ -5,6 +5,10 @@
 //! desk, the palette, the floating Eris and the computer-use banner; and its own updates (#47). It
 //! speaks the desk's language (`language`, `words`, ADR 0276).
 
+// Its macros are for the modules after it.
+#[macro_use]
+mod contained;
+
 pub mod app;
 pub mod app_scheme;
 pub mod app_windows;

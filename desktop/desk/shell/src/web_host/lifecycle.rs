@@ -53,6 +53,19 @@ impl State {
     }
 }
 
+impl State {
+    /// A callback of its browser panicked (ADR 0429): that browser closes, and a wake opens a new
+    /// one. One that sleeps or is gone has none to close.
+    pub fn failed(self) -> (State, Vec<Action>) {
+        match self {
+            State::Live { hidden } | State::Dead { hidden } => {
+                (State::Asleep { hidden }, vec![Action::Close])
+            }
+            other => (other, vec![]),
+        }
+    }
+}
+
 /// The state after `message` and what to do; `None` is a surface not created yet.
 pub fn step(state: Option<State>, message: &CompositorMessage) -> (Option<State>, Vec<Action>) {
     use CompositorMessage as M;

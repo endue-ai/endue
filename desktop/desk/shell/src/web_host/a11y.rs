@@ -67,7 +67,7 @@ fn json_of(value: Option<&mut cef::Value>) -> Option<Value> {
     serde_json::from_str(&text).ok()
 }
 
-wrap_accessibility_handler! {
+contained! { wrap_accessibility_handler [exports]:
     pub struct SurfaceA11y {
         surface: String,
         view: SharedView,

@@ -15,7 +15,7 @@ use crate::renderer::{CALL, POST, WAKE};
 use crate::web_host::relay::Relay;
 use crate::web_host::{WebHost, window_pages};
 
-wrap_life_span_handler! {
+contained! { wrap_life_span_handler:
     pub struct ShellLifeSpan {
         role: Role,
         pump: Pump,
@@ -76,7 +76,7 @@ wrap_life_span_handler! {
     }
 }
 
-wrap_display_handler! {
+contained! { wrap_display_handler:
     // The main window's page renders off screen (#52), so its cursor and its hover titles go to
     // the compositor through the web host, as an app surface's do (`web_host/client.rs`, #156);
     // a window's browser shows its own.
@@ -128,7 +128,7 @@ wrap_display_handler! {
     }
 }
 
-wrap_client! {
+contained! { wrap_client:
     pub struct ShellClient {
         role: Role,
         life_span: LifeSpanHandler,

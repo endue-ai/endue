@@ -68,7 +68,7 @@ fn apply(acts: Vec<Act>, frame: &Frame, desk: &Arc<Desk>, drags: &Arc<Mutex<Drag
     }
 }
 
-wrap_drag_handler! {
+contained! { wrap_drag_handler:
     // Files dragged in from the OS: the browser takes the drag itself and says only that it
     // entered, with the files' paths, which the window's drags hold until a drop.
     pub struct AppDrops {
@@ -99,7 +99,7 @@ wrap_drag_handler! {
     }
 }
 
-wrap_keyboard_handler! {
+contained! { wrap_keyboard_handler:
     // The desk's keymap is asked before the page hears a key, as the compositor asks it.
     pub struct AppKeys {
         host: WebHost,
@@ -125,7 +125,7 @@ wrap_keyboard_handler! {
     }
 }
 
-wrap_life_span_handler! {
+contained! { wrap_life_span_handler:
     pub struct AppLifeSpan {
         host: WebHost,
         surface: String,
@@ -170,7 +170,7 @@ wrap_life_span_handler! {
     }
 }
 
-wrap_display_handler! {
+contained! { wrap_display_handler:
     pub struct AppDisplay {
         surface: String,
         pump: Pump,
@@ -200,7 +200,7 @@ wrap_display_handler! {
     }
 }
 
-wrap_load_handler! {
+contained! { wrap_load_handler:
     // A browser told to take the focus before its page loaded leaves the page without it, so the
     // keys went nowhere until the window lost and got the focus again.
     pub struct AppLoad {
@@ -226,7 +226,7 @@ wrap_load_handler! {
 /// A page whose renderer died loads again once; one that dies again this soon stays as it is.
 const CRASH_AGAIN: Duration = Duration::from_secs(30);
 
-wrap_request_handler! {
+contained! { wrap_request_handler:
     pub struct AppRequests {
         surface: String,
         // When its page last loaded again after its renderer died.
@@ -272,7 +272,7 @@ wrap_request_handler! {
     }
 }
 
-wrap_client! {
+contained! { wrap_client:
     pub struct AppClient {
         display: DisplayHandler,
         life_span: LifeSpanHandler,

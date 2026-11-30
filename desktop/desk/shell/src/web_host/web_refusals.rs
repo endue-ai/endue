@@ -5,7 +5,7 @@
 
 use cef::*;
 
-wrap_jsdialog_handler! {
+contained! { wrap_jsdialog_handler:
     pub struct WebDialogs;
 
     impl JsdialogHandler {
@@ -42,7 +42,7 @@ wrap_jsdialog_handler! {
     }
 }
 
-wrap_dialog_handler! {
+contained! { wrap_dialog_handler:
     pub struct WebFiles;
 
     impl DialogHandler {
@@ -66,7 +66,7 @@ wrap_dialog_handler! {
     }
 }
 
-wrap_permission_handler! {
+contained! { wrap_permission_handler:
     pub struct WebPermissions;
 
     impl PermissionHandler {
