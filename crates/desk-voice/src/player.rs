@@ -273,6 +273,24 @@ fn system_voice(lang: &str) -> Option<&'static str> {
 mod tests {
     use super::*;
     use std::{fs, os::unix::fs::PermissionsExt, sync::mpsc, time::Duration};
+    /// No process starts here: the request is put in place, and nothing plays it.
+    #[test]
+    fn a_poisoned_lock_still_answers() {
+        let (tx, rx) = mpsc::channel();
+        let player = Player::new("no-helper".into(), move |id, ok| tx.send((id, ok)).unwrap());
+        player.state.lock().unwrap().request = Some(Request {
+            id: "now".into(),
+            text: String::new(),
+            lang: String::new(),
+            audible: false,
+        });
+
+        crate::poison(&player.state);
+        player.stop(Some("before"));
+        assert!(rx.try_recv().is_err(), "a late stop ended another request");
+        player.stop(None);
+        assert_eq!(rx.try_recv(), Ok(("now".into(), true)));
+    }
     #[test]
     fn completed_turns_share_a_helper_and_late_stops_cannot_interrupt_the_next_request() {
         let dir = tempfile::tempdir().unwrap();

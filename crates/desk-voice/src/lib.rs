@@ -227,10 +227,44 @@ impl Voice {
     }
 }
 
+/// Poison `lock`, as a panic while it is held does.
+#[cfg(test)]
+fn poison<T>(lock: &Mutex<T>) {
+    let hold = std::panic::AssertUnwindSafe(|| {
+        let _held = lock.lock();
+        panic!("a panic while the lock is held, on purpose");
+    });
+    assert!(std::panic::catch_unwind(hold).is_err());
+    assert!(lock.is_poisoned());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     const GIB: u64 = 1024 * 1024 * 1024;
+    #[test]
+    fn a_poisoned_lock_still_answers() {
+        let dir = tempfile::tempdir().unwrap();
+        let hardware = Hardware {
+            apple_silicon: true,
+            memory: 8 * GIB,
+        };
+        let voice = Voice::open(dir.path().into(), hardware);
+        let rev = voice.status().version;
+        voice.choose(&rev, Some(true), None).unwrap();
+        voice.state.lock().unwrap().phase = Phase::Ready;
+        let approved = voice.approved_model();
+        assert!(approved.is_some());
+
+        poison(&voice.state);
+        assert!(voice.status().local);
+        assert_eq!(voice.approved_model(), approved);
+        // The person can still take the voice back. Then this hardware has nothing to fetch.
+        voice.choose(&rev, Some(false), None).unwrap();
+        assert_eq!(voice.approved_model(), None);
+        voice.prepare(true);
+        assert!(!voice.status().local);
+    }
     #[test]
     fn download_and_prompt_have_distinct_hardware_gates() {
         for (arm, gb, download, ask) in [
