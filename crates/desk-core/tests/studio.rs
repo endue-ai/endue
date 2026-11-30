@@ -10,6 +10,8 @@ mod support;
 mod board;
 #[path = "studio/chat.rs"]
 mod chat;
+#[path = "studio/documents.rs"]
+mod documents;
 #[path = "studio/faces.rs"]
 mod faces;
 #[path = "studio/rows.rs"]
