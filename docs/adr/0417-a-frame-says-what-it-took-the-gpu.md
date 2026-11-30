@@ -84,7 +84,9 @@ Measured on an M4 Max (macOS 26.5.1) with its one display, 4K at 60 Hz, on 2026-
 windows are pressed 24 times. Each row is two gates of three runs. The first and the third set ran
 one optimized build, with the display link (ADR 0418), that took its latency from its environment,
 which the desk itself cannot do. The second ran this change's own build. Each set's order and number
-of runs were fixed before it began:
+of runs were fixed before it began. But the second and the third were added once the results before
+them had been seen. The second was to run this change's own build beside `main`. One of those first
+results was a gap of 91.7 ms between two frames at 1 (ADR 0418). Why the third was added is below:
 
 * **First**: latency 1, 2, `main`, `main`, 2, 1
 * **Second**: this change (1), `main`, `main`, this change

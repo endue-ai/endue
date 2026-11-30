@@ -167,7 +167,12 @@ each setting: a window shaken for 18 s and 8 presses. A video was playing in a b
     `sway-smooth`, at 2.3 % and 1.5 %, in one run each. Why those frames waited for an image is not
     known (ADR 0417). So on a screen it is not shown that `sway-smooth` is no worse than `main`'s.
     Off screen it was no worse: 0 % against up to 0.21 % in the four gates above.
-  * The least `fps` is one run's, with one gap of 91.7 ms. The display link told one refresh in it,
-    where there were five. Its cause is not known, and no other of these runs had one over 33 ms.
-    The next least is 59.7.
+  * The least `fps` is one run's of the first set, with one gap of 91.7 ms. The display link told one
+    refresh in it, where there were about five. Its cause is not known. In the shake `fps` is taken
+    from, no other run of either tree had a gap over 33 ms (the next is 32.1 ms, on `main`), and this
+    change's next least is 59.7. Elsewhere there were a few: 39.3 ms in `busy` in that same run, and
+    38.2 ms in another run's sway. So on a screen it is not shown either that `fps` is no worse than
+    `main`'s.
+  * The most of `smooth` is one interval over 25 ms in a run, on both trees. 3 of this change's 18
+    runs had one, and 2 of `main`'s 12.
   * `sway-settled` fails in every gate on both trees.
