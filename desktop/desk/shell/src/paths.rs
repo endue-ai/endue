@@ -106,6 +106,7 @@ pub fn home_dir() -> PathBuf {
 mod tests {
     use super::{IDENTIFIER, bundled, bundled_apps, data_dir, dist_from};
     use std::fs;
+    use std::path::Path;
 
     #[test]
     fn a_package_carries_its_built_in_apps_beside_the_shell() {
@@ -171,13 +172,29 @@ mod tests {
         let development = dir.join("checkout/desktop/desk/shell");
         assert_eq!(
             dist_from(&exe, Some(&development)),
-            development.join("../dist")
+            Ok(development.join("../dist"))
         );
-        assert_eq!(dist_from(&exe, None), shell);
+        assert_eq!(dist_from(&exe, None), Ok(shell.clone()));
         fs::create_dir_all(&shell).unwrap();
         fs::write(shell.join("index.html"), "<!doctype html>").unwrap();
         assert_eq!(bundled(&exe), Some(shell));
         let _ = fs::remove_dir_all(dir);
+    }
+
+    /// The OS did not say where the program is: a packaged desk has no files to look for beside it.
+    #[test]
+    fn a_packaged_desk_that_cannot_find_its_files_says_so() {
+        for exe in ["", "/"] {
+            let why = dist_from(Path::new(exe), None).unwrap_err();
+            assert!(why.contains("its own files"), "{why}");
+            assert!(why.contains("Install endue again"), "{why}");
+        }
+        let development = Path::new("checkout/desktop/desk/shell");
+        assert_eq!(
+            dist_from(Path::new(""), Some(development)),
+            Ok(development.join("../dist")),
+            "a development build still has its checkout"
+        );
     }
 
     fn tempfile_dir() -> std::path::PathBuf {
