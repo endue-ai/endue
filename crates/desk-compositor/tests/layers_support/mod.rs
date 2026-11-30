@@ -1,4 +1,6 @@
-//! What `tests/layers.rs` draws, and the one rule it holds a fading group to.
+//! What `tests/layers.rs` draws, and `tests/backdrop.rs` too, and the one rule it holds a fading
+//! group to.
+#![allow(dead_code)]
 
 use desk_compositor::glam::{Mat4, Vec2, Vec3};
 use desk_compositor::headless::{Headless, Target, upload_rgba};

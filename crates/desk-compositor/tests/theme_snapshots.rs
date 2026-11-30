@@ -122,6 +122,91 @@ fn a_hover_title_takes_the_tooltip_tokens_as_the_shells_tooltip_does() {
     );
 }
 
+/// Every rectangle's blur of what is behind it, in a desk with each part the chrome draws.
+fn backdrops(tokens: &Tokens) -> (ChromeTheme, f32, f32, Vec<f32>) {
+    let theme = ChromeTheme::from_tokens(tokens);
+    let (mut scene, mut chrome, _) = desk(theme.clone());
+    let root = scene.root();
+    let all = Rect::new(0.0, 0.0, 360.0, 240.0);
+    let scrim = chrome.spread_scrim(&mut scene, root, all).unwrap();
+    let text = SpreadText {
+        empty: Some("Nothing"),
+        ..SpreadText::default()
+    };
+    chrome.spread_bar(&mut scene, root, all, &text).unwrap();
+    let box_ = Rect::new(200.0, 20.0, 120.0, 80.0);
+    let inner = box_.inflate(-4.0);
+    let map = chrome.map(&mut scene, root, box_, inner, false).unwrap();
+    let frame = map.frame.unwrap();
+    chrome.map(&mut scene, root, box_, inner, true).unwrap();
+    let mut others = Vec::new();
+    let mut left = vec![root];
+    while let Some(id) = left.pop() {
+        left.extend(scene.children(id));
+        if let Some(NodeKind::Rect(rect)) = scene.node(id).map(|node| &node.kind)
+            && id != scrim
+            && id != frame
+        {
+            others.push(rect.backdrop);
+        }
+    }
+    let of = |id| match scene.node(id).map(|node| &node.kind) {
+        Some(NodeKind::Rect(rect)) => rect.backdrop,
+        other => panic!("{other:?}"),
+    };
+    (theme, of(scrim), of(frame), others)
+}
+
+#[test]
+fn only_a_see_through_part_takes_the_blur_token() {
+    let with = |changes: &[(&str, &str)]| -> Tokens {
+        let names = [
+            "scrim",
+            "dialogScrim",
+            "card",
+            "surface",
+            "popover",
+            "muted",
+        ];
+        let dark = look("");
+        let kept = names.map(|name| (name, dark.raw(name).unwrap_or_default()));
+        let kept = kept.into_iter().filter(|(_, value)| !value.is_empty());
+        kept.chain(changes.iter().copied()).collect()
+    };
+    let glass = "rgba(20, 24, 40, 0.5)";
+    let blur = ("blur", "20px");
+    // (the changes, the scrim's blur, the map's)
+    for (changes, scrim, map) in [
+        // The endue theme's scrim is see-through, and its card is not.
+        (vec![blur], 20.0, 0.0),
+        (vec![blur, ("card", glass)], 20.0, 20.0),
+        (vec![blur, ("scrim", "#101014")], 0.0, 0.0),
+        (vec![blur, ("scrim", "#101014"), ("card", glass)], 0.0, 20.0),
+        (vec![("card", glass)], 0.0, 0.0),
+        (vec![("blur", "0px"), ("card", glass)], 0.0, 0.0),
+        // Not a length: none.
+        (vec![("blur", "much"), ("card", glass)], 0.0, 0.0),
+        (vec![("blur", "-4px"), ("card", glass)], 0.0, 0.0),
+        // The design system's filter for a dialog's scrim is not read (ADR 0180).
+        (vec![("dialogScrimFilter", "blur(8px)")], 0.0, 0.0),
+    ] {
+        // A window is opaque whatever its theme asks for (ADR 0184), and nothing else is blurred.
+        let see_through = [("surface", glass), ("popover", glass), ("muted", glass)];
+        let all: Vec<_> = changes.iter().copied().chain(see_through).collect();
+        let (theme, of_scrim, of_map, others) = backdrops(&with(&all));
+        assert_eq!((of_scrim, of_map), (scrim, map), "{changes:?}");
+        assert!(others.len() > 10, "{}", others.len());
+        assert!(others.iter().all(|b| *b == 0.0), "{changes:?}: {others:?}");
+        assert_eq!(theme.backdrop(theme.spread.scrim), scrim, "{changes:?}");
+        // What the shell does when the table asks for more contrast.
+        let plain = ChromeTheme { blur: 0.0, ..theme };
+        assert_eq!(plain.backdrop(plain.spread.scrim), 0.0, "{changes:?}");
+    }
+    for suffix in ["", "-light", "-amber"] {
+        assert_eq!(ChromeTheme::from_tokens(&look(suffix)).blur, 0.0);
+    }
+}
+
 #[test]
 fn chrome_in_the_endue_theme() {
     let Some(gpu) = gpu("chrome_in_the_endue_theme") else {

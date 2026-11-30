@@ -1,5 +1,8 @@
-use super::{Hosted, Outcome};
+use super::{Hosted, Outcome, look};
 use crate::compositor_window::report::DeskReport;
+use desk_bridge::ThemeContrast;
+use desk_compositor::ChromeTheme;
+use desk_core::TokenTable;
 use desk_wm::{Desk, Size, Step};
 use serde_json::{Value, json};
 use std::time::Instant;
@@ -222,4 +225,31 @@ fn a_desk_out_of_sight_keeps_only_the_live_budget_and_wakes_what_shows_again() {
     ];
     let out = budget(&mut hosted, 3, back);
     assert!(kinds(&out).contains(&format!("wake {NOTES}")));
+}
+
+#[test]
+fn more_contrast_takes_the_blur_away() {
+    let tokens = [("blur", "20px"), ("card", "rgba(20, 24, 40, 0.5)")];
+    let table = |contrast: ThemeContrast, reduced_motion: bool| TokenTable {
+        contrast,
+        reduced_motion,
+        tokens: tokens.map(|(k, v)| (k.into(), v.into())).into(),
+        ..TokenTable::default()
+    };
+    let blurred = look(&table(ThemeContrast::Normal, false));
+    assert_eq!(blurred.blur, 20.0);
+    for fill in [blurred.map.fill, blurred.spread.scrim] {
+        assert_eq!(blurred.backdrop(fill), 20.0, "{fill:?}");
+    }
+    // A blur moves nothing by itself.
+    assert_eq!(look(&table(ThemeContrast::Normal, true)), blurred);
+    for reduced_motion in [false, true] {
+        let plain = look(&table(ThemeContrast::High, reduced_motion));
+        for fill in [plain.map.fill, plain.spread.scrim] {
+            assert_eq!(plain.backdrop(fill), 0.0, "{fill:?}");
+        }
+        // Nothing else of the look changes: each part has its fill.
+        let blur = blurred.blur;
+        assert_eq!(ChromeTheme { blur, ..plain }, blurred);
+    }
 }

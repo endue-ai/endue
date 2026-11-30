@@ -4,7 +4,7 @@
 use std::time::Instant;
 
 use desk_compositor::glam::Vec2;
-use desk_compositor::{ChromeTheme, Scene, TextureId, hit_test};
+use desk_compositor::{ChromeTheme, NodeKind, Scene, TextureId, hit_test};
 use serde_json::{Value, json};
 
 use crate::compositor_window::draw::{Sources, Texture, draw};
@@ -83,4 +83,40 @@ fn an_overlay_shown_later_is_drawn_above_the_others_and_takes_the_pointer() {
     assert_eq!(order, ["desk", "endue.permissions", "desk.palette"]);
     // Neither raised yet: in the order the page names them, as its sections stack.
     assert_eq!(front(&hosted(0.0, 0.0)).0, QUESTION);
+}
+
+/// A modal's scrim asks for the theme's blur, as the spread's does, where its fill is see-through.
+#[test]
+fn a_modals_scrim_takes_the_themes_blur() {
+    let report: DeskReport = serde_json::from_value(json!({
+        "seq": 1, "width": 1280, "height": 800, "applied": 1, "frames": [],
+        "parts": [{ "id": "desk.scrim", "x": 0, "y": 0, "width": 1280, "height": 800 }]
+    }))
+    .unwrap();
+    let mut hosted = Hosted::new(1.0);
+    hosted.apply(report, Instant::now());
+    let sources = Sources {
+        scale: 1.0,
+        page: Some((TextureId(1), (1280, 800))),
+        surface: &textures,
+        popup: &crate::compositor_window::draw_popup::none,
+        web: &crate::compositor_window::draw_web::none,
+        spread: None,
+        map: None,
+    };
+    let backdrop = |theme: &ChromeTheme| {
+        let mut scene = Scene::new(1280, 800);
+        draw(&mut scene, theme, &hosted, &sources).unwrap();
+        let hit = hit_test(&scene, Vec2::new(640.0, 400.0)).expect("the scrim is there");
+        match scene.node(hit.node).map(|node| &node.kind) {
+            Some(NodeKind::Rect(scrim)) if scrim.fill == theme.spread.scrim => scrim.backdrop,
+            other => panic!("{other:?}"),
+        }
+    };
+    let mut theme = ChromeTheme::default();
+    assert_eq!(backdrop(&theme), 0.0);
+    theme.blur = 20.0;
+    assert_eq!(backdrop(&theme), 20.0);
+    theme.spread.scrim.a = 1.0;
+    assert_eq!(backdrop(&theme), 0.0, "its fill hides it all");
 }
