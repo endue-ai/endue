@@ -1,9 +1,11 @@
 // Scenes 8-10: the first task builds a screen that did not exist a second ago, the person names the
 // layout and it folds into the dock, and Eris settles into her slot at the top of the left bar.
+
 import { $, centre, element, FIRST_RUN, LAYOUTS } from "./director.js";
 import { orbScale } from "./fit.js";
 import { examplesFor, layoutName, matchExample } from "./flow.js";
 import { answer, folder, row, tomorrow, week } from "./panels.js";
+import { PERSONAL } from "./recordings.js";
 import { moveAfter } from "./samples.js";
 import { EXAMPLES, SAY } from "./script.js";
 
@@ -111,7 +113,8 @@ function converse(d, text, body) {
     turn ??= turnId; // Desk sends an app only its own turns
     if (turnId !== turn) return;
     if (kind === "delta") body.textContent += said ?? "";
-    if (kind === "offline") notice = d.say(said ?? SAY.offline, d.timeline.time, { stay: true });
+    if (kind === "offline")
+      notice = d.say(said ?? SAY.offline, d.timeline.time, { stay: true, recording: SAY.offline });
     if (kind === "online") d.drop(notice, d.timeline.time);
     if (kind === "error") body.textContent = said ?? FAILED;
   });
@@ -128,7 +131,10 @@ function converse(d, text, body) {
 /** Two events overlap: the gold face lifts and Eris asks whether to move one. */
 function discord(d, screen, at) {
   const [first, second] = screen.overlap;
-  const line = d.say(SAY.discord(first.start, second.start), at, { stay: true });
+  const line = d.say(SAY.discord(first.start, second.start), at, {
+    stay: true,
+    recording: PERSONAL.discord,
+  });
   d.orb.headsUp(at);
   const resolve = (move) => {
     const now = d.timeline.time;
@@ -177,7 +183,7 @@ export function layout(d, at) {
     }
     close(now);
     d.rise(given, now);
-    const saved = d.say(SAY.saved(given), now + 1300);
+    const saved = d.say(SAY.saved(given), now + 1300, { recording: PERSONAL.saved });
     fold(d, now + 1600, given);
     void keep(d, given);
     d.pose("centre", saved.out + 300);

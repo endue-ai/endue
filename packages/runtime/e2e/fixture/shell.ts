@@ -32,6 +32,7 @@ import erisReply from "../../src/bridge/envelopes/eris-reply.json";
 import userHello from "../../src/bridge/envelopes/user-hello.json";
 import { studioHandlers } from "../../src/bridge/studio";
 import { ManualClock } from "../../src/clock";
+import type { ErisVoiceHost, VoiceStatus } from "../../src/eris/local-voice";
 import { proposalFor } from "../../src/propose/fixtures";
 import { mountDesk } from "../../src/shell/Desk";
 import { sampleState } from "../../src/shell/state";
@@ -197,10 +198,28 @@ if (params.get("endue") === "signed-in")
 const lang = params.get("lang") === "en" ? "en" : "ko";
 // desk-wm as WebAssembly: this page has no compositor (#83).
 const windowManager = await pageWindowManager();
+function voiceFixture(): ErisVoiceHost {
+  let state: VoiceStatus = {
+    version: "test-model",
+    ask: true,
+    neverAsk: false,
+    local: false,
+    phase: "ready",
+  };
+  return {
+    status: async () => state,
+    retry: async () => state,
+    choose: async (_version, change) => {
+      state = { ...state, ...change, ask: false };
+      return state;
+    },
+    speak: () => ({ done: Promise.resolve(), stop() {} }),
+  };
+}
 const desk = mountDesk({
   windowManager,
   root,
-  bridge,
+  bridge: params.has("nativeVoice") ? { ...bridge, voice: voiceFixture() } : bridge,
   core: core.client,
   apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
   clock,

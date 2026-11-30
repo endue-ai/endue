@@ -4,9 +4,9 @@
 // script times decide when things happen, answers only choose branches.
 import { leave, REDUCED, renderLine, WISP, wordsFromText } from "eris/soul-text.js";
 import { Timeline } from "eris/timeline.js";
-import { createVoice } from "eris/voice.js";
 import { fittedTop, orbScale, TOP, watchFit } from "./fit.js";
 import { nextScene, RESUMABLE, RESUME_AT } from "./flow.js";
+import { recordedVoice } from "./recordings.js";
 import { SAY, TIMES } from "./script.js";
 import { createSound } from "./sound.js";
 
@@ -43,7 +43,8 @@ export class Director {
     this.ctx = ctx;
     this.scenes = scenes;
     this.timeline = new Timeline();
-    this.voice = createVoice(window);
+    this.voice = recordedVoice(ctx.commands);
+    window.addEventListener("pagehide", () => this.voice.cancel(), { once: true });
     this.sound = createSound(window);
     this.next = 10; // line index: seeds each line's scatter
     this.state = {
@@ -120,6 +121,7 @@ export class Director {
       out,
       into = $("cap"),
       speak = true,
+      recording = text,
       announce = true,
       who,
     } = options;
@@ -137,7 +139,7 @@ export class Director {
       this.lines.set(into, handle);
       into.append(handle.element);
       if (announce) this.announce(who ? `${who}: ${text}` : text);
-      if (speak) this.voice.speak(text);
+      if (speak) this.voice.speak(recording);
     });
     if (line.out !== null) {
       const gone = line.out + style.jitterMs + style.outMs + 50;
@@ -306,6 +308,7 @@ export class Director {
 
   /** Stop waiting for the current question and take its input away. */
   answered() {
+    this.voice.cancel();
     this.waiting += 1;
     $("formslot").replaceChildren();
   }

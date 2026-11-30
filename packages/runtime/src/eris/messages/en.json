@@ -30,5 +30,17 @@
   "eris.turn.endedFailed": "Could not finish · {steps} steps · {s} s",
   "eris.turn.stop": "Stop",
   "eris.turn.stopRun": "Stop this run",
-  "eris.turn.conversation": "Open conversation"
+  "eris.turn.conversation": "Open conversation",
+  "eris.voice.offer": "Use a local voice for Eris?",
+  "eris.voice.explain": "Qwen3-TTS 0.6B reads replies on this Mac. The model download is about 2.5 GB. macOS speaks while it is being prepared.",
+  "eris.voice.title": "Eris voice",
+  "eris.voice.useLocal": "Use local Qwen3-TTS",
+  "eris.voice.useSystem": "Use macOS voice",
+  "eris.voice.never": "Never ask about new voice models",
+  "eris.voice.retry": "Retry download",
+  "eris.voice.ready": "Local voice is ready.",
+  "eris.voice.idle": "The local model is available to download.",
+  "eris.voice.downloading": "Downloading the local voice.",
+  "eris.voice.error": "The download failed. macOS can still read replies.",
+  "eris.voice.saveError": "Could not save this choice. Try again."
 }

@@ -1,0 +1,135 @@
+//! Private commands of the main desktop page. No app frame can choose a model or send it text.
+use desk_voice::{Hardware, Player, Voice};
+use desk_web::sender::Role;
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::sync::Arc;
+
+pub struct ErisVoice {
+    model: Arc<Voice>,
+    player: Player,
+    downloads: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "action", rename_all = "camelCase", deny_unknown_fields)]
+enum Action {
+    Status,
+    Choose {
+        version: String,
+        local: Option<bool>,
+        #[serde(rename = "neverAsk")]
+        never_ask: Option<bool>,
+    },
+    Retry,
+    Warm,
+    Speak {
+        id: String,
+        text: String,
+        lang: String,
+    },
+    Recording {
+        id: String,
+        key: String,
+    },
+    Stop {
+        id: String,
+    },
+}
+
+impl ErisVoice {
+    pub fn start(pages: crate::host::Pages, automatic: bool) -> Self {
+        let model = Voice::open(crate::paths::data_dir().join("eris-voice"), Hardware::mac());
+        let exe = std::env::current_exe().unwrap_or_default();
+        let helper = crate::paths::resource(&exe, "eris-voice").unwrap_or_default();
+        let player = Player::new(helper, move |id, ok| {
+            pages.emit(Role::Main, "eris://voice-ended", json!({"id":id,"ok":ok}))
+        });
+        let offline = std::env::var("HF_HUB_OFFLINE").is_ok_and(|value| {
+            matches!(
+                value.to_ascii_lowercase().as_str(),
+                "1" | "true" | "yes" | "on"
+            )
+        });
+        let voice = Self {
+            model,
+            player,
+            downloads: automatic && !offline,
+        };
+        voice.prepare(false);
+        voice
+    }
+
+    fn prepare(&self, retry: bool) {
+        if self.downloads {
+            self.model.prepare(retry);
+        }
+    }
+
+    pub fn answer(&self, args: &Value) -> Result<Value, String> {
+        let action = serde_json::from_value(args.clone())
+            .map_err(|e| format!("invalid Eris voice request: {e}"))?;
+        match action {
+            Action::Status => self.prepare(false),
+            Action::Warm => {
+                if let Some(dir) = self.model.approved_model() {
+                    self.player.warm(&dir);
+                }
+                return Ok(Value::Null);
+            }
+            Action::Retry => self.prepare(true),
+            Action::Choose {
+                version,
+                local,
+                never_ask,
+            } => {
+                self.model
+                    .choose(&version, local, never_ask)
+                    .map_err(|e| e.to_string())?;
+                if local == Some(false) {
+                    self.player.stop(None);
+                }
+                if local == Some(true) {
+                    self.prepare(true);
+                }
+            }
+            Action::Speak { id, text, lang } => {
+                self.prepare(false);
+                self.player
+                    .start(self.model.approved_model().as_deref(), &id, &text, &lang)
+                    .map_err(|e| e.to_string())?;
+                return Ok(Value::Null);
+            }
+            Action::Recording { id, key } => {
+                if id.len() > 128
+                    || !id.starts_with("recording-")
+                    || key.is_empty()
+                    || key.len() > 64
+                    || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+                {
+                    return Err("invalid first-run recording".into());
+                }
+                let path = crate::paths::app_dirs()
+                    .into_iter()
+                    .map(|dir| {
+                        dir.join("onboarding/ui/recordings")
+                            .join(format!("{key}.wav"))
+                    })
+                    .find(|path| path.is_file())
+                    .ok_or("missing first-run recording")?;
+                self.player
+                    .recording(&path, &id)
+                    .map_err(|e| e.to_string())?;
+                return Ok(Value::Null);
+            }
+            Action::Stop { id } => {
+                self.player.stop(Some(&id));
+                return Ok(Value::Null);
+            }
+        }
+        serde_json::to_value(self.model.status()).map_err(|e| e.to_string())
+    }
+    pub fn stop(&self) {
+        self.player.stop(None);
+    }
+}

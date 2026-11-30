@@ -1,0 +1,319 @@
+//! A warm helper has a private pipe. Revoking the choice or interrupting a turn kills the process,
+//! including any audio queued at the device. Old process notifications cannot finish a newer turn.
+use std::{
+    io::{self, BufRead, BufReader, Write},
+    path::{Path, PathBuf},
+    process::{Child, ChildStdout, Command, Stdio},
+    sync::{Arc, Mutex, OnceLock, Weak},
+};
+
+type End = dyn Fn(String, bool) + Send + Sync;
+struct Request {
+    id: String,
+    text: String,
+    lang: String,
+    audible: bool,
+}
+#[derive(Default)]
+struct State {
+    epoch: u64,
+    child: Option<Child>,
+    model: Option<PathBuf>,
+    request: Option<Request>,
+}
+
+impl State {
+    fn retire(&mut self) {
+        self.epoch = self.epoch.wrapping_add(1);
+        self.model = None;
+        if let Some(mut child) = self.child.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+impl Drop for State {
+    fn drop(&mut self) {
+        self.retire();
+    }
+}
+
+pub struct Player {
+    helper: PathBuf,
+    state: Arc<Mutex<State>>,
+    end: Arc<End>,
+}
+
+impl Player {
+    pub fn new(helper: PathBuf, end: impl Fn(String, bool) + Send + Sync + 'static) -> Self {
+        Self {
+            helper,
+            state: Arc::default(),
+            end: Arc::new(end),
+        }
+    }
+
+    /// Load already-approved weights while the user speaks. No text or audio is sent to the helper.
+    pub fn warm(&self, dir: &Path) {
+        let mut s = self.state.lock().unwrap();
+        if s.request.is_some() || (s.child.is_some() && s.model.as_deref() == Some(dir)) {
+            return;
+        }
+        s.retire();
+        let _ = self.local(&mut s, dir);
+    }
+
+    fn local(&self, s: &mut State, dir: &Path) -> io::Result<()> {
+        let mut cmd = Command::new(&self.helper);
+        cmd.arg(dir);
+        self.spawn(s, cmd, true)?;
+        s.model = Some(dir.into());
+        Ok(())
+    }
+
+    pub fn start(&self, model: Option<&Path>, id: &str, text: &str, lang: &str) -> io::Result<()> {
+        if id.is_empty() || id.len() > 128 || text.trim().is_empty() || !matches!(lang, "ko" | "en")
+        {
+            return Err(io::Error::other("invalid voice request"));
+        }
+        let mut s = self.state.lock().unwrap();
+        let previous = s.request.take();
+        if previous.is_some() || s.model.as_deref() != model {
+            s.retire();
+        }
+        if let Some(old) = previous {
+            (self.end)(old.id, true);
+        }
+        s.request = Some(Request {
+            id: id.into(),
+            text: text.into(),
+            lang: lang.into(),
+            audible: false,
+        });
+        if let Some(dir) = model {
+            let result = (|| -> io::Result<()> {
+                if s.child.is_none() {
+                    self.local(&mut s, dir)?;
+                }
+                let input = s
+                    .child
+                    .as_mut()
+                    .and_then(|c| c.stdin.as_mut())
+                    .ok_or_else(|| io::Error::other("voice pipe closed"))?;
+                serde_json::to_writer(&mut *input, &serde_json::json!({"text":text,"lang":lang}))?;
+                input.write_all(b"\n")?;
+                input.flush()
+            })();
+            if result.is_ok() {
+                return Ok(());
+            }
+            s.retire();
+        }
+        if let Err(e) = self.system(&mut s) {
+            s.retire();
+            s.request.take();
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    /// A trusted packaged WAV shares interruption and completion with live speech.
+    pub fn recording(&self, path: &Path, id: &str) -> io::Result<()> {
+        let mut s = self.state.lock().unwrap();
+        s.retire();
+        if let Some(old) = s.request.take() {
+            (self.end)(old.id, true);
+        }
+        let mut cmd = Command::new("/usr/bin/afplay");
+        cmd.arg(path);
+        self.spawn(&mut s, cmd, false)?;
+        s.request = Some(Request {
+            id: id.into(),
+            text: String::new(),
+            lang: String::new(),
+            audible: false,
+        });
+        Ok(())
+    }
+
+    pub fn stop(&self, id: Option<&str>) {
+        let mut s = self.state.lock().unwrap();
+        if id.is_some() && id != s.request.as_ref().map(|r| r.id.as_str()) {
+            return;
+        }
+        s.retire();
+        if let Some(req) = s.request.take() {
+            (self.end)(req.id, true);
+        }
+    }
+
+    fn system(&self, s: &mut State) -> io::Result<()> {
+        let req = s
+            .request
+            .as_ref()
+            .ok_or_else(|| io::Error::other("voice turn ended"))?;
+        let mut cmd = Command::new("/usr/bin/say");
+        if let Some(name) = system_voice(&req.lang) {
+            cmd.args(["-v", name]);
+        }
+        self.spawn(s, cmd, false)?;
+        let mut input = s
+            .child
+            .as_mut()
+            .and_then(|c| c.stdin.take())
+            .ok_or_else(|| io::Error::other("system voice pipe closed"))?;
+        input.write_all(s.request.as_ref().unwrap().text.as_bytes())
+    }
+
+    fn spawn(&self, s: &mut State, mut cmd: Command, local: bool) -> io::Result<()> {
+        let mut child = cmd
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()?;
+        let out = child.stdout.take().unwrap();
+        s.epoch = s.epoch.wrapping_add(1);
+        s.child = Some(child);
+        let epoch = s.epoch;
+        let weak = Arc::downgrade(&self.state);
+        let helper = self.helper.clone();
+        let end = self.end.clone();
+        std::thread::spawn(move || watch(weak, helper, end, out, epoch, local));
+        Ok(())
+    }
+}
+
+fn watch(
+    state: Weak<Mutex<State>>,
+    helper: PathBuf,
+    end: Arc<End>,
+    out: ChildStdout,
+    epoch: u64,
+    local: bool,
+) {
+    for line in BufReader::new(out).lines().map_while(Result::ok) {
+        let Some(shared) = state.upgrade() else {
+            return;
+        };
+        let mut s = shared.lock().unwrap();
+        if s.epoch != epoch {
+            return;
+        }
+        match line.as_str() {
+            "playing" if local => {
+                if let Some(r) = s.request.as_mut() {
+                    r.audible = true;
+                }
+            }
+            "done" if local => {
+                if let Some(r) = s.request.take() {
+                    end(r.id, true);
+                }
+            }
+            _ => {}
+        }
+    }
+    let Some(shared) = state.upgrade() else {
+        return;
+    };
+    let player = Player {
+        helper,
+        state: shared,
+        end,
+    };
+    let mut s = player.state.lock().unwrap();
+    if s.epoch != epoch {
+        return;
+    }
+    let success = s
+        .child
+        .take()
+        .and_then(|mut c| c.wait().ok())
+        .is_some_and(|status| status.success());
+    s.model = None;
+    if local && s.request.as_ref().is_some_and(|r| !r.audible) {
+        if player.system(&mut s).is_ok() {
+            return;
+        }
+        s.retire();
+    }
+    if let Some(r) = s.request.take() {
+        (player.end)(r.id, r.audible || (!local && success));
+    }
+}
+
+fn system_voice(lang: &str) -> Option<&'static str> {
+    static VOICES: OnceLock<Vec<(String, String)>> = OnceLock::new();
+    let voices = VOICES.get_or_init(|| {
+        Command::new("/usr/bin/say")
+            .args(["-v", "?"])
+            .output()
+            .ok()
+            .into_iter()
+            .flat_map(|o| {
+                String::from_utf8_lossy(&o.stdout)
+                    .lines()
+                    .filter_map(|line| {
+                        let info = line.split_once('#')?.0.trim();
+                        let (name, locale) = info.rsplit_once(char::is_whitespace)?;
+                        Some((locale.to_owned(), name.trim().to_owned()))
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    });
+    let locale = if lang == "ko" { "ko_KR" } else { "en_US" };
+    voices
+        .iter()
+        .find(|(l, _)| l == locale)
+        .map(|(_, n)| n.as_str())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::{fs, os::unix::fs::PermissionsExt, sync::mpsc, time::Duration};
+    #[test]
+    fn completed_turns_share_a_helper_and_late_stops_cannot_interrupt_the_next_request() {
+        let dir = tempfile::tempdir().unwrap();
+        let helper = dir.path().join("helper");
+        fs::write(
+            &helper,
+            "#!/bin/sh
+while read -r line; do
+case \"$line\" in
+*wait*) echo playing ;;
+*) echo playing; echo done ;;
+esac
+done
+",
+        )
+        .unwrap();
+        fs::set_permissions(&helper, fs::Permissions::from_mode(0o700)).unwrap();
+        let (tx, rx) = mpsc::channel();
+        let player = Player::new(helper, move |id, ok| tx.send((id, ok)).unwrap());
+        let start = |id, text| player.start(Some(dir.path()), id, text, "ko").unwrap();
+        let ended = |id: &str| {
+            assert_eq!(
+                rx.recv_timeout(Duration::from_secs(5)).unwrap(),
+                (id.into(), true)
+            )
+        };
+        player.warm(dir.path());
+        let warmed = player.state.lock().unwrap().child.as_ref().unwrap().id();
+        start("first", "hello");
+        ended("first");
+        let pid = || player.state.lock().unwrap().child.as_ref().unwrap().id();
+        let first_pid = pid();
+        assert_eq!(first_pid, warmed);
+        start("second", "wait");
+        player.stop(Some("first"));
+        assert_eq!(pid(), first_pid);
+        start("third", "hello");
+        ended("second");
+        ended("third");
+        assert_ne!(pid(), first_pid);
+        player.stop(None);
+        assert!(player.state.lock().unwrap().child.is_none());
+    }
+}

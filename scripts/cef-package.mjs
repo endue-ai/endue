@@ -46,6 +46,7 @@ import {
   ROOT,
 } from "./cef-package/config.mjs";
 import { stageWindowsTemplates } from "./cef-package/windows.mjs";
+import { buildVoice } from "./eris-voice/build.mjs";
 
 const SIGN_MACOS = join(ROOT, "scripts/cef-sign-macos.sh");
 
@@ -253,6 +254,7 @@ export function packageCef(r) {
   if (r.os === "macos") {
     need(join(r.paths.binaries, HELPER), "the helper's release build");
     stageHelpers(r);
+    buildVoice(r.paths.stage, r.target.startsWith("aarch64") ? "arm64" : "x86_64");
     run("xcrun", [
       "clang",
       "-arch",

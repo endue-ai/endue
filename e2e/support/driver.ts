@@ -78,6 +78,8 @@ export function appEnv(
     ...env,
     HOME: appHome,
     DESK_INIT: join(root, "e2e/fixtures", init),
+    // Each spec starts in a new home without downloading live model weights.
+    HF_HUB_OFFLINE: "1",
     // The desk ships no dock (#276). The specs keep one on the bottom edge, installed as a
     // built-in app is (its manifest's permissions granted): the edge bar the window manager
     // keeps windows clear of, and the tiles a surface is put away and opened with.

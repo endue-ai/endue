@@ -321,3 +321,11 @@
 [data-motion="reduce"] .eris-signal, [data-motion="none"] .eris-signal { animation: none; }
 @keyframes eris-transmit { to { background-position-x: 8px; } }
 @media (prefers-reduced-motion: reduce) { .eris-signal { animation: none; } }
+
+.eris-voice-offer {
+  pointer-events: auto;
+  margin: auto;
+  max-inline-size: calc(100% - var(--desk-space-4));
+  color: var(--desk-text);
+}
+.eris-voice-offer .dialog-actions { flex-wrap: wrap; }

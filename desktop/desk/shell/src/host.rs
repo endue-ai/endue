@@ -33,6 +33,8 @@ use lanes::Lanes;
 /// The started desk and what the shell's own commands need.
 pub struct Desk {
     pub core: Arc<Core>,
+    #[cfg(target_os = "macos")]
+    pub(crate) voice: crate::eris_voice::ErisVoice,
     pub start: Start,
     pub crash: Crash,
     pub tracing: Tracing,
@@ -80,7 +82,12 @@ impl Desk {
         // Apps' dialog.open and dialog.save show the OS's dialogs over the main window (#308).
         let dialogs = crate::dialog::ShellDialogs::new(pump.clone(), crate::paths::home_dir());
         core.set_dialogs(Some(Arc::new(dialogs)));
+        let pages = Pages::default();
+        #[cfg(target_os = "macos")]
+        let voice = crate::eris_voice::ErisVoice::start(pages.clone(), core.safe_mode().is_none());
         let desk = Self {
+            #[cfg(target_os = "macos")]
+            voice,
             core,
             start,
             crash,
@@ -88,7 +95,7 @@ impl Desk {
             mcp,
             opened: queue,
             pump,
-            pages: Pages::default(),
+            pages,
             eris: OnceLock::new(),
             notices: OnceLock::new(),
             instance: Mutex::new(instance),
@@ -103,6 +110,8 @@ impl Desk {
     /// data folder, the desk socket and the watchers. Dropped here, so nothing of this desk's removes
     /// the next one's files later.
     pub fn let_go(&self) {
+        #[cfg(target_os = "macos")]
+        self.voice.stop();
         let instance = self
             .instance
             .lock()

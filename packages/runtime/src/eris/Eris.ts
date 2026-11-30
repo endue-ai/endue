@@ -16,6 +16,7 @@ import { erisText } from "./copy";
 import { BODY } from "./draw";
 import { audioContext, openMic } from "./ear";
 import { mountErrands } from "./errand";
+import { offerVoice, replyVoice } from "./local-voice";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
 import { voiceIf } from "./mouth";
@@ -136,14 +137,22 @@ export function mountEris(
   );
   const talk = new Talk({
     lang: () => ctx.store.get().lang,
-    openEar: async () => {
+    openEar: async (signal) => {
       // Made inside the click, so the page lets it run once the person allows the microphone.
       const audio = audioContext();
       const granted = await ctx.bridge.perm.request("mic").catch(() => false);
-      if (!granted) {
+      if (granted && ctx.bridge.voice)
+        await offerVoice(
+          ctx.bridge.voice,
+          root.closest<HTMLElement>(".shell") ?? root,
+          ctx.store.get().lang,
+          signal,
+        );
+      if (!granted || signal.aborted) {
         void audio?.close();
         return "refused";
       }
+      ctx.bridge.voice?.warm?.();
       return (await openMic(ctx.store.get().lang, audio, ctx.bridge.audio)) ?? "none";
     },
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
@@ -177,7 +186,7 @@ export function mountEris(
       const s = ctx.store.get();
       const mode = s.modes.find((m) => m.manifest.id === s.modeId) ?? s.modes[0];
       return mode?.eris.manner.voice ?? false;
-    }),
+    }, replyVoice(ctx.bridge.voice)),
     setState,
     hush: () => {
       const now = ctx.ticker.now();

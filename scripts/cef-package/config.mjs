@@ -150,6 +150,8 @@ export function packagerConfig({ base, pin, target, version, paths, signCommand 
     config.resources = [
       ...runtime,
       { src: join(paths.stage, "install-endue"), target: "install-endue" },
+      { src: join(paths.stage, "eris-voice"), target: "eris-voice" },
+      { src: join(paths.stage, "eris-voice-licenses.txt"), target: "licenses/eris-voice.txt" },
       ...licences(pin, paths.cef),
     ];
   } else {

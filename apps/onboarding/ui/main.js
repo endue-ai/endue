@@ -24,7 +24,8 @@ function firstRun(d) {
 function welcomeBack(d, saved) {
   d.scene("welcome-back");
   d.orb = buildOrb(document, d.timeline, $("sphere"), { assets: ASSETS, reduced, quick: true });
-  d.say(SAY.welcome(new Date().getHours(), saved.name), 1200, { stay: true });
+  const hour = new Date().getHours();
+  d.say(SAY.welcome(hour, saved.name), 1200, { stay: true, recording: SAY.welcome(hour, null) });
   d.timeline.at(4200, () => d.finish());
 }
 

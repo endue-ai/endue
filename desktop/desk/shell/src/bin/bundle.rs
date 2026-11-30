@@ -70,6 +70,13 @@ fn build() -> Result<std::path::PathBuf, Box<dyn std::error::Error>> {
         info,
     )?;
     let resources = staged.join("Contents/Resources");
+    let voice = std::process::Command::new("node")
+        .arg(workspace.join("scripts/eris-voice/build.mjs"))
+        .arg(&resources)
+        .status()?;
+    if !voice.success() {
+        return Err("could not build the Eris voice helper".into());
+    }
     let dist = workspace.join("desktop/desk/dist");
     if dist.join("index.html").is_file() {
         copy_dir(&dist, &resources.join("shell"))?;
