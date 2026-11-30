@@ -6,6 +6,7 @@
 use std::ops::Range;
 
 use super::{Clip, DrawItem, ItemKind, ItemUniform, MODE_SURFACE, Read, State, Walk};
+use crate::camera::Camera;
 use crate::node::{GroupNode, NodeId};
 use crate::types::Rect;
 use glam::{Mat4, Vec2};
@@ -90,6 +91,13 @@ impl Walk<'_, '_> {
             self.visit(*child, inner);
         }
         if group.opacity < OPAQUE && self.out.items.len() > first + 1 {
+            // Nothing is drawn before these in the layer, so they have nothing to blur.
+            let blurs = |item: &DrawItem| matches!(item.kind, ItemKind::Backdrop { .. });
+            while self.out.items.get(first).is_some_and(blurs) {
+                self.out.items.remove(first);
+            }
+        }
+        if group.opacity < OPAQUE && self.out.items.len() > first + 1 {
             self.layer(first, group.opacity);
         } else {
             self.fade(first, group.opacity);
@@ -108,9 +116,15 @@ impl Walk<'_, '_> {
     fn layer(&mut self, first: usize, opacity: f32) {
         let items = &self.out.items[first..];
         let shown = items.iter().filter_map(|item| self.bounds(item));
-        let Some(bounds) = shown.reduce(|a, b| a.union(&b)) else {
+        let Some(mut bounds) = shown.reduce(|a, b| a.union(&b)) else {
             return self.fade(first, opacity);
         };
+        if (items.iter()).any(|item| matches!(item.kind, ItemKind::Backdrop { .. })) {
+            // Past its edges a blur repeats what is at them, and a layer has nothing there: one
+            // empty pixel more, except where the frame ends (ADR 0425).
+            let more = bounds.inflate(1.0).intersect(&self.camera.full());
+            bounds = more.unwrap_or(bounds);
+        }
         let size = (bounds.width as u32, bounds.height as u32);
         let Some(target) = (self.textures.target)(size) else {
             return self.fade(first, opacity);
@@ -120,6 +134,7 @@ impl Walk<'_, '_> {
         for mut item in out.items.drain(first..) {
             // These say which of the frame's pixels they begin on, and not only where they are.
             if let ItemKind::Layer { .. }
+            | ItemKind::Backdrop { .. }
             | ItemKind::Surface {
                 read: Read::Exact, ..
             } = item.kind
@@ -134,29 +149,36 @@ impl Walk<'_, '_> {
             bounds,
             target,
         });
-        // The clips above it are on its items already. Both projections show the z = 0 plane one
-        // unit a pixel, and the box's own edges, a pixel out, are not seen.
-        let whole = bounds.inflate(1.0);
-        out.items.push(DrawItem {
-            kind: ItemKind::Layer { target },
-            uniform: ItemUniform {
-                stroke: [bounds.x, bounds.y, 0.0, 0.0],
-                params: [0.0, 0.0, opacity, 0.0],
-                mode: [MODE_SURFACE, 0, 0, 0],
-                ..ItemUniform::new(self.camera.view_projection, bounds, whole, None)
-            },
-            scissor: Some(bounds),
-        });
+        out.items
+            .push(composite(self.camera, target, bounds, opacity));
     }
 
     /// The frame's whole pixels `item` may be drawn on: those of its geometry, with the room its
     /// shadow and its soft edge take. A node's own bounds do not have that room at every scale and
     /// tilt (ADR 0420).
-    fn bounds(&self, item: &DrawItem) -> Option<Rect> {
+    pub(super) fn bounds(&self, item: &DrawItem) -> Option<Rect> {
         let [x0, y0, x1, y1] = item.uniform.geometry;
         let geometry = Rect::from_corners(Vec2::new(x0, y0), Vec2::new(x1, y1));
         let mvp = Mat4::from_cols_array_2d(&item.uniform.mvp);
         let bounds = self.camera.drawn_bounds(&mvp, &geometry)?;
         item.scissor.map_or(Some(bounds), |s| bounds.intersect(&s))
+    }
+}
+
+/// What shows `target`, drawn for the frame's whole pixels `bounds`, at `opacity`. The clips are on
+/// what was drawn into it already.
+pub(crate) fn composite(camera: &Camera, target: usize, bounds: Rect, opacity: f32) -> DrawItem {
+    // Both projections show the z = 0 plane one unit a pixel, and the box's own edges, a pixel out,
+    // are not seen.
+    let whole = bounds.inflate(1.0);
+    DrawItem {
+        kind: ItemKind::Layer { target },
+        uniform: ItemUniform {
+            stroke: [bounds.x, bounds.y, 0.0, 0.0],
+            params: [0.0, 0.0, opacity, 0.0],
+            mode: [MODE_SURFACE, 0, 0, 0],
+            ..ItemUniform::new(camera.view_projection, bounds, whole, None)
+        },
+        scissor: Some(bounds),
     }
 }

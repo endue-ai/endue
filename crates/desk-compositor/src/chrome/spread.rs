@@ -129,7 +129,11 @@ impl Chrome {
         let inset =
             |r: Rect, by: f32| Rect::new(r.x + by, r.y, (r.width - 2.0 * by).max(0.0), r.height);
         match part {
-            SpreadPart::Scrim => RectNode::new(base, s.scrim).into(),
+            SpreadPart::Scrim => RectNode {
+                backdrop: self.theme.backdrop(s.scrim),
+                ..RectNode::new(base, s.scrim)
+            }
+            .into(),
             SpreadPart::Field => RectNode {
                 stroke: Some(Stroke {
                     width: self.theme.window.border_width,

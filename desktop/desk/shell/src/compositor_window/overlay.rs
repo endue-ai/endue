@@ -67,6 +67,7 @@ pub fn drag_image(scene: &mut Scene, overlay: &DragOverlay, scale: f32) {
             spread: 0.0,
             color: Color::rgba8(0, 0, 0, 90),
         }),
+        backdrop: 0.0,
     };
     let root = scene.root();
     let _ = scene.insert(root, Node::from(pill).with_hit(false));

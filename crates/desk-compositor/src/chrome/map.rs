@@ -146,6 +146,7 @@ impl Chrome {
         let node = match part {
             MapPart::Frame => RectNode {
                 shadow: m.shadow,
+                backdrop: self.theme.backdrop(m.fill),
                 ..rect(m.fill, border(1.0, m.border), m.radius)
             },
             MapPart::Canvas => rect(m.canvas, None, m.canvas_radius),

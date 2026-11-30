@@ -147,6 +147,9 @@ pub struct ChromeTheme {
     pub placeholder: PlaceholderStyle,
     pub spread: SpreadStyle,
     pub map: MapStyle,
+    /// The theme's blur, for what is behind the parts that can be seen through
+    /// ([`backdrop`](Self::backdrop)). A scrim and the map's box have one.
+    pub blur: f32,
 }
 
 impl Default for ChromeTheme {
@@ -177,6 +180,14 @@ mod endue {
 }
 
 impl ChromeTheme {
+    /// How much what is behind a part filled with `fill` is blurred ([`RectNode::backdrop`]): not
+    /// at all where the fill hides it.
+    ///
+    /// [`RectNode::backdrop`]: crate::RectNode::backdrop
+    pub fn backdrop(&self, fill: Color) -> f32 {
+        if fill.a < 1.0 { self.blur } else { 0.0 }
+    }
+
     /// The chrome as `tokens` styles it.
     pub fn from_tokens(tokens: &Tokens) -> ChromeTheme {
         let color = |name: &str, fallback: Color| tokens.color(name).unwrap_or(fallback);
@@ -319,6 +330,7 @@ impl ChromeTheme {
             placeholder,
             spread,
             map,
+            blur: length("blur", 0.0).max(0.0),
         }
     }
 }

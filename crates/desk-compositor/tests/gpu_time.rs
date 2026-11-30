@@ -137,6 +137,24 @@ fn a_frame_with_layers_has_a_time() {
     assert_eq!(desk.timed(), [3]);
 }
 
+/// Nor is it in one with a backdrop (ADR 0425).
+#[test]
+fn a_frame_with_a_backdrop_has_a_time() {
+    let _turn = turn();
+    let Some(gpu) = timing("a backdrop") else {
+        return;
+    };
+    let mut desk = Desk::new(&gpu.device, &gpu.queue);
+    let glass = RectNode {
+        backdrop: 9.0,
+        ..RectNode::new(Rect::new(40.0, 30.0, 90.0, 70.0), Color::TRANSPARENT)
+    };
+    desk.scene.insert(desk.scene.root(), glass).unwrap();
+    desk.compositor.time_frame(5);
+    desk.draw();
+    assert_eq!(desk.timed(), [5]);
+}
+
 #[test]
 fn a_frame_not_drawn_or_not_asked_about_has_no_time() {
     let _turn = turn();

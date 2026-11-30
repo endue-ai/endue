@@ -240,8 +240,8 @@ fn whole(
 }
 
 /// A modal's scrim at `at`: the theme's dialog scrim (`dialogScrim`, the spread's too) over
-/// everything drawn so far. The page hears the pointer on it, where its own scrim lies unpainted:
-/// a press outside the modal is the modal's.
+/// everything drawn so far, blurred where the theme asks for it. The page hears the pointer on it,
+/// where its own scrim lies unpainted: a press outside the modal is the modal's.
 fn scrim(
     scene: &mut Scene,
     chrome: &Chrome,
@@ -249,7 +249,11 @@ fn scrim(
     at: desk_wm::Rect,
     shown: &mut Shown,
 ) -> Result<(), SceneError> {
-    let fill = RectNode::new(rect(at), chrome.theme().spread.scrim);
+    let theme = chrome.theme();
+    let fill = RectNode {
+        backdrop: theme.backdrop(theme.spread.scrim),
+        ..RectNode::new(rect(at), theme.spread.scrim)
+    };
     let node = scene.insert(desk, fill)?;
     shown.push((
         node,

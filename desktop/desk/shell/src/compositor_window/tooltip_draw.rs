@@ -97,6 +97,7 @@ pub fn draw(scene: &mut Scene, placed: &Placed, style: &TooltipStyle, scale: f32
         stroke: None,
         radius: style.radius * scale,
         shadow,
+        backdrop: 0.0,
     };
     let text = TextNode::new(placed.inner, &placed.text, text_style(style, scale)).wrapped();
     let root = scene.root();

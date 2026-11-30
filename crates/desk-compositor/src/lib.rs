@@ -39,6 +39,7 @@
 
 pub mod a11y;
 pub mod attach;
+mod blur;
 mod camera;
 mod chrome;
 mod compositor;

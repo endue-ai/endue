@@ -11,6 +11,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Instant;
 
+use desk_bridge::ThemeContrast;
 use desk_compositor::{ChromeTheme, Tokens};
 use desk_core::TokenTable;
 use desk_wm::interact::{Motion, Out, Wm};
@@ -28,14 +29,17 @@ pub struct Outcome {
     pub wm: Vec<Out>,
 }
 
-/// The chrome's look from the core's token table (ADR 0146).
+/// The chrome's look from the core's token table (ADR 0146). More contrast takes its blur away;
+/// less motion does not, as a blur has none of its own (ADR 0425).
 pub fn look(table: &TokenTable) -> ChromeTheme {
-    let tokens: Tokens = table
-        .tokens
-        .iter()
+    let tokens: Tokens = (table.tokens.iter())
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
-    ChromeTheme::from_tokens(&tokens)
+    let mut theme = ChromeTheme::from_tokens(&tokens);
+    if table.contrast == ThemeContrast::High {
+        theme.blur = 0.0;
+    }
+    theme
 }
 
 /// The window manager's motion from the core's token table: the glides and the snap preview.

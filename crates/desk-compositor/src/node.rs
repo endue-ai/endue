@@ -23,10 +23,14 @@ pub struct RectNode {
     pub stroke: Option<Stroke>,
     pub radius: f32,
     pub shadow: Option<Shadow>,
+    /// How much what is behind it is blurred in its rounded box, under its shadow and its fill: the
+    /// standard deviation in its units, as CSS's `blur()` takes it. 0 for not at all. In a layer
+    /// (ADR 0424) only what that layer drew is behind it (ADR 0425).
+    pub backdrop: f32,
 }
 
 impl RectNode {
-    /// A filled rectangle with square corners, no stroke and no shadow.
+    /// A filled rectangle with square corners, no stroke, no shadow and no backdrop.
     pub fn new(rect: Rect, fill: Color) -> RectNode {
         RectNode {
             rect,
@@ -34,6 +38,7 @@ impl RectNode {
             stroke: None,
             radius: 0.0,
             shadow: None,
+            backdrop: 0.0,
         }
     }
 }

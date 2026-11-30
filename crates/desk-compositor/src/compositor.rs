@@ -12,11 +12,13 @@ use crate::types::{Rect, TextureId, union};
 use std::collections::{BTreeSet, HashMap};
 use std::time::Instant;
 
+mod backdrops;
 mod copies;
 mod encode;
 mod stats;
 mod targets;
 
+use backdrops::Backdrops;
 use copies::Copies;
 use encode::item_buffer;
 pub use stats::FrameStats;
@@ -52,6 +54,7 @@ pub struct Compositor {
     textures: HashMap<TextureId, Registered>,
     copies: Copies,
     targets: Targets,
+    backdrops: Backdrops,
     seen: HashMap<u64, Seen>,
     list: DrawList,
     staging: Vec<u8>,
@@ -83,6 +86,7 @@ impl Compositor {
             textures: HashMap::new(),
             copies: Copies::default(),
             targets: Targets::default(),
+            backdrops: Backdrops::default(),
             seen: HashMap::new(),
             list: DrawList::default(),
             staging: Vec::new(),
@@ -191,7 +195,7 @@ impl Compositor {
         self.copies.len()
     }
 
-    /// How many targets fading groups have to be drawn into (ADR 0424).
+    /// How many targets fading groups (ADR 0424) and backdrops (ADR 0425) have to be drawn into.
     pub fn layer_targets(&self) -> LayerTargets {
         self.targets.count()
     }
@@ -323,6 +327,9 @@ impl Compositor {
         };
         self.text.begin();
         let counts = draw_list::build(scene, &mut textures, &mut self.text, &mut self.list);
+        let take = |targets: &mut Targets, need| targets.take(gpu, format, id, need);
+        (self.backdrops).plan(scene, &mut self.list, &mut self.targets, take);
+        let damage = self.backdrops.spread(damage);
         self.copies.trim();
         self.text.finish(&self.device, &self.queue);
         let pipelines = &self.pipelines;
@@ -348,6 +355,7 @@ impl Compositor {
             draw_calls,
             passes,
             layers: self.list.layers.len(),
+            backdrops: self.backdrops.all.len(),
             textures_resident: self.textures.len(),
             missing_textures: counts.missing_textures,
             glyphs: self.text.queued(),

@@ -1,8 +1,8 @@
-//! The targets layers are drawn into (ADR 0424), kept from one frame to the next so that a long fade
-//! makes no texture a frame. Their sizes are rounded up, and one that is somewhat too large serves
-//! too: the bounds of what moves change by a pixel from frame to frame. Scenes are drawn one after
-//! another, so they share them. One is let go once the last frame of no scene used it, as the
-//! smaller copies are.
+//! The targets layers (ADR 0424) and backdrops (ADR 0425) are drawn into, kept from one frame to the
+//! next so that a long fade makes no texture a frame. Their sizes are rounded up, and one that is
+//! somewhat too large serves too: the bounds of what moves change by a pixel from frame to frame.
+//! Scenes are drawn one after another, so they share them. One is let go once the last frame of no
+//! scene used it, as the smaller copies are.
 
 use std::collections::BTreeSet;
 
@@ -22,7 +22,8 @@ struct Target {
     taken: bool,
 }
 
-/// How many targets there are for layers ([`Compositor::layer_targets`](super::Compositor)).
+/// How many targets there are for layers and backdrops
+/// ([`Compositor::layer_targets`](super::Compositor)).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LayerTargets {
     /// Those the last frame of some scene used.
@@ -118,6 +119,14 @@ impl Targets {
         target.taken = true;
         target.scenes.insert(scene);
         Some(found)
+    }
+
+    /// The frame can [`take`](Self::take) target `n` again: what is drawn into it from here on
+    /// comes after all that reads it now.
+    pub fn give_back(&mut self, n: usize) {
+        if let Some(target) = self.held.get_mut(n) {
+            target.taken = false;
+        }
     }
 
     /// What is drawn into target `n`, and what reads it.

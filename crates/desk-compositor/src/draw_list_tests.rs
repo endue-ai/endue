@@ -211,3 +211,40 @@ fn a_layer_is_where_its_items_are_drawn_and_one_item_is_none() {
     assert_eq!(asked(away, &[a, b]), (vec![], vec![0.5, 0.5]));
     assert_eq!(asked(whole, &[a]), (vec![], vec![0.5]));
 }
+
+#[test]
+fn a_backdrop_is_worked_out_for_what_its_clips_leave_of_it() {
+    let shown = |clip: Rect| {
+        let mut scene = Scene::new(100, 100);
+        let clip = GroupNode {
+            clip: Some(clip),
+            ..GroupNode::default()
+        };
+        let group = scene.insert(scene.root(), clip).unwrap();
+        let node = RectNode {
+            backdrop: 4.0,
+            ..RectNode::new(Rect::new(20.0, 20.0, 60.0, 60.0), Color::TRANSPARENT)
+        };
+        scene.insert(group, node).unwrap();
+        let mut list = DrawList::default();
+        let mut textures = Textures {
+            size: &|_| None,
+            copy: &mut |_, _| false,
+            target: &mut |_| None,
+        };
+        build(&scene, &mut textures, &mut TextSystem::default(), &mut list);
+        let kinds = list.items.iter().map(|item| item.kind);
+        kinds.fold(Vec::new(), |mut shown, kind| {
+            if let ItemKind::Backdrop { blur } = kind {
+                shown.push(blur.shown);
+            }
+            shown
+        })
+    };
+    // With the room of its soft edges, as a layer's items have.
+    let whole = Rect::new(0.0, 0.0, 100.0, 100.0);
+    assert_eq!(shown(whole), [Rect::new(18.0, 18.0, 64.0, 64.0)]);
+    let part = Rect::new(30.0, 0.0, 20.0, 50.0);
+    assert_eq!(shown(part), [Rect::new(30.0, 18.0, 20.0, 32.0)]);
+    assert_eq!(shown(Rect::new(0.0, 0.0, 100.0, 10.0)), []);
+}

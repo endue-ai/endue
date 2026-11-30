@@ -8,7 +8,7 @@ input too. No windowing, no CEF: it runs inside any shell and headless.
 
 - `Scene::new(w, h)` (target pixels, origin top-left): `insert(parent, node)`, `set`, `remove`, `reorder`,
   `set_wallpaper`, `set_projection` (or perspective for 3D), `set_animating`, `to_screen`, `damage_since(rev)`.
-- Nodes are data: `RectNode { rect, fill, stroke, radius, shadow }`, `SurfaceNode { rect, texture, uv,
+- Nodes are data: `RectNode { rect, fill, stroke, radius, shadow, backdrop }` (a blur of what is behind it, ADR 0425), `SurfaceNode { rect, texture, uv,
   opacity, radius, corners, grey, whole_pixels }` (one texel a pixel at rest, ADR 0209; a smaller copy at half size or less, ADR 0423), `GroupNode { transform: Mat4, opacity, clip }` (fades as one picture, ADR 0424), `TextNode { rect, text, style, wrap }`
   (one line with an ellipsis, or wrapped); `Node::with_hit(false)` lets the pointer through a subtree.
 - `Compositor::new(&device, &queue, format)`; `register_texture` / `update_texture` / `remove_texture`;
@@ -25,7 +25,7 @@ input too. No windowing, no CEF: it runs inside any shell and headless.
   surfaces in their own pixels, the keymap (ADR 0118) first; `surface_message`; ADR 0119's broker; `decided`: the keys read the window manager's window in use (ADR 0230).
 - `a11y` (ADR 0155): `DeskA11y`, the chrome and each surface's `a11y.update` grafted where drawn; `flush`, `request`.
 
-Straight alpha, premultiplied textures. Not yet: D3D11/DMA-BUF import (#61), shadow knockout, blur, a theme's fonts.
+Straight alpha, premultiplied textures. Not yet: D3D11/DMA-BUF import (#61), shadow knockout, a theme's fonts.
 
 ## Test
 

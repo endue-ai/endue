@@ -18,11 +18,13 @@ pub struct FrameStats {
     pub nodes_drawn: usize,
     /// Of all its passes.
     pub draw_calls: usize,
-    /// Render passes: the frame's own, one for each layer, and one for each level of a smaller copy
-    /// that was drawn (ADR 0423).
+    /// Render passes: the frame's own, one for each layer, one for each level of a smaller copy
+    /// that was drawn (ADR 0423), and for each backdrop its blur's and one more (ADR 0425).
     pub passes: usize,
     /// Groups drawn off screen first, as they fade (ADR 0424).
     pub layers: usize,
+    /// Rectangles that show what is behind them blurred (ADR 0425).
+    pub backdrops: usize,
     pub textures_resident: usize,
     /// Surfaces skipped because their texture is not registered.
     pub missing_textures: usize,

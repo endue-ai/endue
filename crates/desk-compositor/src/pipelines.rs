@@ -1,8 +1,9 @@
-//! The four render pipelines that draw items (shapes, surfaces filtered and surfaces texel for
-//! texel, each reading its texture once, and glyphs) and their bind group layouts: group 0 holds
-//! the item's uniform block (one buffer, dynamic offsets), group 1 a surface's texture and sampler,
-//! or the glyph atlas's two pages and sampler; glyphs come in as instances. A fifth halves a
-//! texture (ADR 0423), its group 0 that of a surface's texture.
+//! The five render pipelines that draw items (shapes, surfaces filtered and surfaces texel for
+//! texel, backdrops, each of these three reading its texture once, and glyphs) and their bind group
+//! layouts: group 0 holds the item's uniform block (one buffer, dynamic offsets), group 1 a
+//! surface's texture and sampler, or the glyph atlas's two pages and sampler; glyphs come in as
+//! instances. One more halves a texture (ADR 0423), its group 0 that of a surface's texture, and
+//! one draws a pass of a blur (ADR 0425), its groups those of a surface.
 
 use crate::draw_list::ItemUniform;
 use crate::text::GLYPH_SIZE;
@@ -16,8 +17,12 @@ pub(crate) struct Pipelines {
     /// A surface read texel for texel (ADR 0209).
     pub surface_exact: wgpu::RenderPipeline,
     pub glyph: wgpu::RenderPipeline,
+    /// What shows a blur in a rectangle (ADR 0425).
+    pub backdrop: wgpu::RenderPipeline,
     /// What draws a texture into one of half its size, of [`COPIES`] (ADR 0423).
     pub halve: wgpu::RenderPipeline,
+    /// What draws a pass of a blur into a target of the frame's format (ADR 0425).
+    pub blur: wgpu::RenderPipeline,
     pub items: wgpu::BindGroupLayout,
     pub texture: wgpu::BindGroupLayout,
     pub atlas: wgpu::BindGroupLayout,
@@ -66,7 +71,8 @@ impl Pipelines {
             &[],
             over,
         );
-        let [surface, surface_exact] = ["fs_surface", "fs_surface_exact"].map(|fragment| {
+        let textured = ["fs_surface", "fs_surface_exact", "fs_backdrop"];
+        let [surface, surface_exact, backdrop] = textured.map(|fragment| {
             let layouts = [&items, &texture];
             pipeline(device, &shader, &layouts, ("vs_item", fragment), &[], over)
         });
@@ -97,12 +103,26 @@ impl Pipelines {
             &[],
             (COPIES, None),
         );
+        let blurring = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("desk-compositor blur"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("blur.wgsl").into()),
+        });
+        let blur = pipeline(
+            device,
+            &blurring,
+            &[&items, &texture],
+            ("vs_whole", "fs_blur"),
+            &[],
+            (format, None),
+        );
         Pipelines {
             shape,
             surface,
             surface_exact,
             glyph,
+            backdrop,
             halve,
+            blur,
             items,
             texture,
             atlas,

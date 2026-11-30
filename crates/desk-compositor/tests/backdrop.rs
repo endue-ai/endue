@@ -5,19 +5,12 @@ mod backdrop_support;
 mod layers_support;
 mod support;
 
-use backdrop_support::{Card, assert_blurred, checks, glass, over_checks, picture};
+use backdrop_support::{Card, WHOLE, assert_alone, assert_blurred, checks, glass, over_checks};
 use desk_compositor::glam::{Mat4, Vec3};
-use desk_compositor::headless::{Headless, Target, upload_rgba};
+use desk_compositor::headless::{Headless, Target};
 use desk_compositor::*;
-use layers_support::{draw, faded, green, moved, red, shadow, things, with_page};
-use support::{FORMAT, SIZE, assert_snapshot, checker, gpu};
-
-const WHOLE: Rect = Rect {
-    x: 0.0,
-    y: 0.0,
-    width: SIZE.0 as f32,
-    height: SIZE.1 as f32,
-};
+use layers_support::{draw, faded, green, moved, red, shadow, things};
+use support::{FORMAT, SIZE, assert_snapshot, gpu};
 
 fn card(x: f32, y: f32, width: f32, height: f32, radius: f32) -> Card {
     let rect = Rect::new(x, y, width, height);
@@ -191,30 +184,57 @@ fn a_scene_without_a_backdrop_draws_as_it_did() {
         assert_eq!((targets.held, targets.made), (0, 0), "{backdrop}");
     }
     // Nor does one that is not in the frame, or behind a fill that hides it all.
-    for (name, at, fill) in [
-        ("outside", Rect::new(300.0, 30.0, 120.0, 80.0), see_through),
-        ("hidden", Rect::new(40.0, 30.0, 120.0, 80.0), red()),
+    let (away, here) = (
+        Rect::new(300.0, 30.0, 120.0, 80.0),
+        Rect::new(40.0, 30.0, 120.0, 80.0),
+    );
+    let stroke = |width: f32, color: Color| Some(Stroke { width, color });
+    let (none, lit) = (stroke(0.0, see_through), stroke(3.0, see_through));
+    for (name, at, fill, stroke, backdrops) in [
+        ("outside", away, see_through, None, 0),
+        ("hidden", here, red(), None, 0),
+        ("and by its stroke", here, red(), stroke(3.0, green()), 0),
+        ("a stroke of no width", here, red(), none, 0),
+        ("seen through its stroke", here, red(), lit, 1),
     ] {
         let mut scene = checks();
         let node = RectNode {
+            stroke,
             backdrop: 8.0,
             ..RectNode::new(at, fill)
         };
         scene.insert(scene.root(), node).unwrap();
         let (stats, _) = draw(&gpu, &mut over_checks(&gpu, 16), &scene);
-        assert_eq!((stats.passes, stats.backdrops), (1, 0), "{name}");
+        assert_eq!(stats.backdrops, backdrops, "{name}");
+        assert_eq!(stats.passes == 1, backdrops == 0, "{name}");
     }
     // Targets are let go with the last frame that has a backdrop.
     let mut compositor = over_checks(&gpu, 16);
     let mut blurred = scene(Some(8.0), see_through);
     let (stats, _) = draw(&gpu, &mut compositor, &blurred);
-    assert!(stats.backdrops == 1 && compositor.layer_targets().held > 0);
+    // One half, so three passes, after one for what is behind it and before the frame's own, which
+    // draws that, the blur, and what is over it.
+    assert_eq!(took(&stats), (5, 1 + 3 + 5, 1), "{stats:?}");
+    assert!(compositor.layer_targets().held > 0);
     let root = blurred.root();
     let first = blurred.children(root)[1];
     blurred.remove(first).unwrap();
     let (stats, _) = draw(&gpu, &mut compositor, &blurred);
     assert_eq!((stats.passes, stats.backdrops), (1, 0), "{stats:?}");
     assert_eq!(compositor.layer_targets().held, 0);
+    // A blur's targets are used by the next.
+    let held = |count: usize| {
+        let mut scene = checks();
+        for n in 0..count {
+            let at = Rect::new(20.0 + 70.0 * n as f32, 40.0, 50.0, 50.0);
+            scene.insert(scene.root(), glass(at, 0.0, 8.0)).unwrap();
+        }
+        let mut compositor = over_checks(&gpu, 16);
+        let (stats, _) = draw(&gpu, &mut compositor, &scene);
+        assert_eq!(stats.backdrops, count);
+        compositor.layer_targets().held
+    };
+    assert_eq!(held(3), held(1));
 }
 
 #[test]
@@ -274,57 +294,6 @@ fn a_backdrop_is_of_the_frame_it_is_drawn_in() {
     assert!(damage.intersect(&small).is_none(), "{damage:?}");
 }
 
-/// Assert that a fading group in which something is blurred is drawn as it is alone over nothing,
-/// where no layer takes part in it, and then at its opacity over the checkerboard.
-fn assert_alone(
-    gpu: &Headless,
-    name: &str,
-    opacity: f32,
-    (layers, backdrops): (usize, usize),
-    case: &dyn Fn(&mut Scene, GroupNode),
-) {
-    let mut compositor = with_page(gpu);
-    let checks = checker(SIZE, 16, [250, 210, 40, 255], [20, 40, 160, 255]);
-    let checks = upload_rgba(&gpu.device, &gpu.queue, SIZE, &checks);
-    compositor.register_texture(TextureId(9), &checks);
-    let mut scene = Scene::new(SIZE.0, SIZE.1);
-    scene.set_wallpaper(Wallpaper::Solid(Color::TRANSPARENT));
-    case(&mut scene, faded(1.0));
-    let (stats, alone) = draw(gpu, &mut with_page(gpu), &scene);
-    assert_eq!(
-        (stats.layers, stats.backdrops),
-        (layers - 1, backdrops),
-        "{name}"
-    );
-    let frame = |compositor: &mut Compositor, opacity: f32| {
-        let mut scene = Scene::new(SIZE.0, SIZE.1);
-        let whole = SurfaceNode::new(WHOLE, TextureId(9));
-        scene.insert(scene.root(), whole).unwrap();
-        case(&mut scene, faded(opacity));
-        draw(gpu, compositor, &scene)
-    };
-    let (_, behind) = frame(&mut compositor, 0.0);
-    let (stats, got) = frame(&mut compositor, opacity);
-    assert_eq!(
-        (stats.layers, stats.backdrops),
-        (layers, backdrops),
-        "{name}"
-    );
-    let (alone, behind, got) = (picture(&alone), picture(&behind), picture(&got));
-    let o = f64::from(opacity);
-    let mut worst = (0.0, 0);
-    for (i, ((alone, behind), got)) in alone.iter().zip(&behind).zip(&got).enumerate() {
-        let through = 1.0 - alone[3] / 255.0 * o;
-        for ((alone, behind), got) in alone.iter().zip(behind).zip(got) {
-            let off = (got - (alone * o + behind * through)).abs();
-            worst = if off > worst.0 { (off, i) } else { worst };
-        }
-    }
-    let at = (worst.1 as u32 % SIZE.0, worst.1 as u32 / SIZE.0);
-    eprintln!("{name}: at most {:.2} off, at {at:?}", worst.0);
-    assert!(worst.0 <= 3.0, "{name}: {:.2} off at {at:?}", worst.0);
-}
-
 #[test]
 fn a_backdrop_in_a_layer_blurs_only_what_the_layer_drew() {
     let Some(gpu) = gpu("in a layer") else { return };
@@ -351,6 +320,15 @@ fn a_backdrop_in_a_layer_blurs_only_what_the_layer_drew() {
         let group = GroupNode {
             transform: moved(128.0, 80.0) * Mat4::from_rotation_z(0.3),
             clip: Some(Rect::new(-31.4, -27.2, 55.5, 49.3)),
+            ..group
+        };
+        put(s, s.root(), group);
+    });
+    // What is drawn ends with the layer, and past it there is nothing, not what is at its edge.
+    assert_alone(&gpu, "its clip, straight", 0.5, (1, 1), &|s, group| {
+        let group = GroupNode {
+            transform: moved(128.0, 80.0),
+            clip: Some(Rect::new(-40.0, -30.0, 70.0, 55.0)),
             ..group
         };
         put(s, s.root(), group);

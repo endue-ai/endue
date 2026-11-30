@@ -4,12 +4,21 @@ use desk_compositor::glam::Vec2;
 use desk_compositor::headless::{Headless, upload_rgba};
 use desk_compositor::*;
 
+use crate::layers_support::{draw, faded, with_page};
 use crate::support::{SIZE, checker, compositor};
 
 /// The most a blurred pixel may be off in one channel, of 255.
 pub const MOST: f64 = 4.0;
 
 const BEHIND: TextureId = TextureId(7);
+
+/// The whole frame.
+pub const WHOLE: Rect = Rect {
+    x: 0.0,
+    y: 0.0,
+    width: SIZE.0 as f32,
+    height: SIZE.1 as f32,
+};
 
 /// A frame's pixels, premultiplied, 0 to 255.
 pub type Picture = Vec<[f64; 4]>;
@@ -114,8 +123,7 @@ pub fn over_checks(gpu: &Headless, cell: u32) -> Compositor {
 /// A scene with that checkerboard all over it.
 pub fn checks() -> Scene {
     let mut scene = Scene::new(SIZE.0, SIZE.1);
-    let whole = Rect::new(0.0, 0.0, SIZE.0 as f32, SIZE.1 as f32);
-    let behind = SurfaceNode::new(whole, BEHIND);
+    let behind = SurfaceNode::new(WHOLE, BEHIND);
     scene.insert(scene.root(), behind).unwrap();
     scene
 }
@@ -127,4 +135,55 @@ pub fn glass(rect: Rect, radius: f32, backdrop: f32) -> RectNode {
         backdrop,
         ..RectNode::new(rect, Color::TRANSPARENT)
     }
+}
+
+/// Assert that a fading group in which something is blurred is drawn as it is alone over nothing,
+/// where no layer takes part in it, and then at its opacity over the checkerboard.
+pub fn assert_alone(
+    gpu: &Headless,
+    name: &str,
+    opacity: f32,
+    (layers, backdrops): (usize, usize),
+    case: &dyn Fn(&mut Scene, GroupNode),
+) {
+    let mut compositor = with_page(gpu);
+    let checks = checker(SIZE, 16, [250, 210, 40, 255], [20, 40, 160, 255]);
+    let checks = upload_rgba(&gpu.device, &gpu.queue, SIZE, &checks);
+    compositor.register_texture(TextureId(9), &checks);
+    let mut scene = Scene::new(SIZE.0, SIZE.1);
+    scene.set_wallpaper(Wallpaper::Solid(Color::TRANSPARENT));
+    case(&mut scene, faded(1.0));
+    let (stats, alone) = draw(gpu, &mut with_page(gpu), &scene);
+    assert_eq!(
+        (stats.layers, stats.backdrops),
+        (layers - 1, backdrops),
+        "{name}"
+    );
+    let frame = |compositor: &mut Compositor, opacity: f32| {
+        let mut scene = Scene::new(SIZE.0, SIZE.1);
+        let whole = SurfaceNode::new(WHOLE, TextureId(9));
+        scene.insert(scene.root(), whole).unwrap();
+        case(&mut scene, faded(opacity));
+        draw(gpu, compositor, &scene)
+    };
+    let (_, behind) = frame(&mut compositor, 0.0);
+    let (stats, got) = frame(&mut compositor, opacity);
+    assert_eq!(
+        (stats.layers, stats.backdrops),
+        (layers, backdrops),
+        "{name}"
+    );
+    let (alone, behind, got) = (picture(&alone), picture(&behind), picture(&got));
+    let o = f64::from(opacity);
+    let mut worst = (0.0, 0);
+    for (i, ((alone, behind), got)) in alone.iter().zip(&behind).zip(&got).enumerate() {
+        let through = 1.0 - alone[3] / 255.0 * o;
+        for ((alone, behind), got) in alone.iter().zip(behind).zip(got) {
+            let off = (got - (alone * o + behind * through)).abs();
+            worst = if off > worst.0 { (off, i) } else { worst };
+        }
+    }
+    let at = (worst.1 as u32 % SIZE.0, worst.1 as u32 / SIZE.0);
+    eprintln!("{name}: at most {:.2} off, at {at:?}", worst.0);
+    assert!(worst.0 <= 3.0, "{name}: {:.2} off at {at:?}", worst.0);
 }

@@ -1,6 +1,7 @@
 // desk-compositor: a vertex stage for shapes and surfaces and one for glyphs; a fragment stage for
 // shapes (rectangles, shadows, the gradient wallpaper), two for textured surfaces (filtered, and
-// texel for texel) and one for glyphs. Output is premultiplied alpha.
+// texel for texel), one for what is blurred behind a rectangle and one for glyphs. Output is
+// premultiplied alpha.
 
 struct Item {
   mvp: mat4x4f,
@@ -183,4 +184,12 @@ fn surface_colour(v: Varyings, sampled: vec4f) -> vec4f {
   let last = clamp(vec2i(ceil(item.uv.zw * dims - 1e-3)) - 1, first, vec2i(dims) - 1);
   let at = clamp(vec2i(floor(v.position.xy - item.stroke.xy)), first, last);
   return surface_colour(v, textureLoad(surface_texture, at, 0));
+}
+
+// What is behind a rectangle, blurred (ADR 0425), in its rounded box: `stroke.xy` is the target
+// pixel the blur's first texel lands on, and `stroke.z` how many of its texels a pixel is.
+@fragment fn fs_backdrop(v: Varyings) -> @location(0) vec4f {
+  let at = (v.position.xy - item.stroke.xy) * item.stroke.z;
+  let uv = at / vec2f(textureDimensions(surface_texture));
+  return surface_colour(v, textureSampleLevel(surface_texture, surface_sampler, uv, 0.0));
 }
