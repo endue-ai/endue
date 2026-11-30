@@ -23,8 +23,9 @@ once after 8 s, and three failed sign-ins add a help line.
 Progress is kept with `store.set("first-run", …)` at every scene from the microphone on, so a first run
 that was quit resumes there ("Where were we?"); a finished one only greets by the hour ("Morning,
 <name>.", Afternoon, Evening) after a 1.2 s assembly. Layouts are kept under `layouts.endue`. Reduced
-motion leaves out the warp and the floor and uses short fades. Eris speaks with a female system voice
-(`eris/voice.js`); automated browsers stay silent. The manifest declares `account:manage`.
+motion leaves out the warp and the floor and uses short fades. Eris speaks through bundled English
+Qwen3-TTS Sohee recordings in `ui/recordings/`. Names and private details appear in the captions.
+The Mac can play a bundled line through `desk.eris.play-recording` before the first browser gesture.
 
 Not yet: folder picker and connectors; hearing the person (a yes only changes how she asks); the
 account-name question after sign-in; the "new device" and later-visit introductions; "Keep captions longer".

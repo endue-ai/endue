@@ -40,7 +40,7 @@ fn bundled(exe: &Path) -> Option<PathBuf> {
 
 /// `name` among a package's resources around `exe`: `Contents/Resources/<name>` on macOS, beside
 /// the executable elsewhere (the install folder on Windows, `/usr/lib/endue-desk` on Linux).
-fn resource(exe: &Path, name: &str) -> Option<PathBuf> {
+pub(crate) fn resource(exe: &Path, name: &str) -> Option<PathBuf> {
     let dir = exe.parent()?;
     Some(if cfg!(target_os = "macos") {
         dir.parent()?.join("Resources").join(name)

@@ -27,6 +27,7 @@ function bundle(helpers = 5) {
   mkdirSync(join(contents, "MacOS"), { recursive: true });
   mkdirSync(join(contents, "Resources/cli"), { recursive: true });
   copyFileSync("/usr/bin/true", join(contents, "Resources/install-endue"));
+  copyFileSync("/usr/bin/true", join(contents, "Resources/eris-voice"));
   for (const name of ["endue", "desk"]) {
     copyFileSync("/usr/bin/true", join(contents, "Resources/cli", name));
   }
@@ -116,6 +117,7 @@ describe("cef-sign-macos", { skip }, () => {
     for (const path of [
       app,
       join(app, "Contents/Resources/install-endue"),
+      join(app, "Contents/Resources/eris-voice"),
       join(app, "Contents/Resources/cli/endue"),
       join(app, "Contents/Resources/cli/desk"),
       helper(" (Renderer)"),

@@ -102,6 +102,7 @@ sign_app() {
   done
   [ "$count" -eq 5 ] || fail "$app holds $count helper apps, CEF needs 5"
   sign "$app/Contents/Resources/install-endue"
+  sign "$app/Contents/Resources/eris-voice"
   for cli in "$app/Contents/Resources/cli/endue" "$app/Contents/Resources/cli/desk"; do
     if [ -f "$cli" ]; then sign "$cli"; fi
   done

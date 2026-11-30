@@ -10,6 +10,7 @@ import { mountAccountIdentity } from "./account-identity";
 import { type ConnectionsFocus, mountConnections } from "./connections";
 import { type SettingsLanguage, settingsText } from "./copy";
 import { appSettings, coreSettings, declaredSearch } from "./declared";
+import { voiceSettings } from "./eris-voice-row";
 import { FIND as FIND_SETTINGS, revealRow, settingsResults } from "./find";
 import { settingsIcon } from "./icons";
 import { initFileRow } from "./init-file";
@@ -55,6 +56,7 @@ export function installSettingsWindow(
     close();
     void commands.run(command, args).catch(() => {});
   };
+  let voice: ReturnType<typeof voiceSettings> | undefined;
   let keyboard: ReturnType<typeof mountKeyboard> | undefined;
   let connections: ReturnType<typeof mountConnections> | undefined;
   let market: ReturnType<typeof mountMarket> | undefined;
@@ -63,6 +65,8 @@ export function installSettingsWindow(
   // Who is signed in to endue, at the top of the sidebar; it leads to the account's settings.
   const identity = mountAccountIdentity(ctx.bridge, language, () => navigate("account"));
   const panels = () => {
+    voice?.dispose();
+    voice = undefined;
     keyboard?.dispose();
     keyboard = undefined;
     connections?.dispose();
@@ -217,10 +221,12 @@ export function installSettingsWindow(
       const declared = { hub, preferences, language };
       if (selected === "apps")
         return [appSettings({ ...declared, query: search.value, openApps: appList() })];
+      if (selected === "general" && ctx.voice) voice = voiceSettings(ctx.voice, language);
       const general =
         selected === "general"
           ? [
               languageRow({ settings, preferences, language }),
+              ...(voice ? [voice.el] : []),
               coreSettings(declared),
               initFileRow(ctx.bridge, language),
             ]

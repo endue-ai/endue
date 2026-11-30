@@ -23,6 +23,7 @@ pub fn for_path(path: &str) -> &'static str {
         "otf" => "font/otf",
         "wasm" => "application/wasm",
         "txt" | "md" => "text/plain",
+        "wav" => "audio/wav",
         "mp3" => "audio/mpeg",
         "mp4" => "video/mp4",
         "webm" => "video/webm",

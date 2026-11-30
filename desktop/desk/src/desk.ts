@@ -1,6 +1,7 @@
 // Bootstrap: mount the desk shell on the Rust core through the CEF shell's bridge. The runtime
 // under it hosts the core's UI apps; the shell reaches the brain and its agent directory through
 // the core.
+
 import { BridgeClient } from "@endue-ai/bridge";
 import {
   deskAppUrl,
@@ -14,6 +15,7 @@ import {
   type WindowPages,
   windowPages,
 } from "@endue-ai/runtime";
+import { firstRunVoice, nativeVoice } from "./eris-voice";
 import "@endue-ai/runtime/desk.css";
 import "@endue-ai/runtime/shell.css";
 import { startCompositorDesk } from "./compositor-desk";
@@ -89,7 +91,10 @@ const desk = mountDesk({
     return ownPages;
   },
   root,
-  bridge: shellBridge(core),
+  bridge: {
+    ...shellBridge(core),
+    ...(navigator.userAgent.includes("Macintosh") ? { voice: nativeVoice() } : {}),
+  },
   core,
   // Native apps draw only through the compositor (#59), which is the desk (#83).
   apps: { url: appUrl, native: true },
@@ -104,6 +109,9 @@ const desk = mountDesk({
     if (id === "desk.palette") void invoke("palette_reveal_main");
   },
 });
+if (navigator.userAgent.includes("Macintosh")) {
+  window.addEventListener("pagehide", firstRunVoice(desk.runtime.commands, lang), { once: true });
+}
 void desk.runtime.ready.then(() => phase("desk mount", booted));
 
 // Files opened from the OS (the command line, Finder, the Dock) and files dragged in from it and

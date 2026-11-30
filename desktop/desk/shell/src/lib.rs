@@ -17,6 +17,8 @@ pub mod crashes;
 pub mod dialog;
 pub mod displays;
 pub mod drops;
+#[cfg(target_os = "macos")]
+mod eris_voice;
 pub mod eris_window;
 pub mod features;
 pub mod float;

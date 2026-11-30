@@ -30,6 +30,13 @@ body {
   right: 24px;
 }
 
+#enable-narration {
+  position: absolute;
+  z-index: 3;
+  top: var(--desk-space-5);
+  left: var(--desk-space-6);
+}
+
 #stage {
   position: relative;
   z-index: 2;

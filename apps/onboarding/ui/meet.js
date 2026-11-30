@@ -1,9 +1,11 @@
 // Scenes 2-4: the greeting, the microphone and the name, plus Skip intro. Scene 5, endue ID, is in
 // account.js.
+
 import { buildOrb } from "eris/orb.js";
 import { floor } from "./arrival.js";
 import { $, ASSETS, element, reduced } from "./director.js";
 import { cleanName } from "./flow.js";
+import { PERSONAL } from "./recordings.js";
 import { ASK, GREETING, MIC, NAME_AT, NICE, SAY, TIMES } from "./script.js";
 
 /** Scene 2 from `shift` (the prototype's LINES, pushed back by the arrival). */
@@ -74,6 +76,7 @@ async function allow(d, open) {
 function answered(d, open, granted) {
   if (d.asking !== open) return; // answered already, or Skip intro was pressed meanwhile
   d.asking = null;
+  d.voice.cancel();
   $("edge").replaceChildren();
   const now = d.timeline.time;
   d.drop(open.question, now);
@@ -111,7 +114,11 @@ export function name(d, at) {
       ...NICE.map((word) => ({ t: word.t, at: now + word.at })),
       { t: `${given}.`, at: now + NAME_AT, user: true, plainLast: true },
     ];
-    d.say(`Nice to meet you, ${given}.`, now + NICE[0].at, { words: nice, out: now + 4300 });
+    d.say(`Nice to meet you, ${given}.`, now + NICE[0].at, {
+      words: nice,
+      out: now + 4300,
+      recording: PERSONAL.nice,
+    });
     d.advance(now + 4700);
   };
   d.ask(at, {

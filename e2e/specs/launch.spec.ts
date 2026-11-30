@@ -39,6 +39,45 @@ describe("launch: the desk shell on a fresh data folder", () => {
     );
   });
 
+  it("decodes the bundled Qwen greeting on a fresh offline home", async () => {
+    const greeting = await inFrame(ONBOARDING, () =>
+      browser.execute(async () => {
+        const url = new URL("./recordings/greeting-0.wav", location.href);
+        const response = await fetch(url);
+        if (!response.ok) throw Error("missing bundled greeting");
+        const context = new OfflineAudioContext(1, 1, 24000);
+        const audio = await context.decodeAudioData(await response.arrayBuffer());
+        return {
+          rate: audio.sampleRate,
+          duration: audio.duration,
+          audible: audio.getChannelData(0).some((n) => Math.abs(n) > 0.01),
+        };
+      }),
+    );
+    expect(greeting.rate).toBe(24000);
+    expect(greeting.duration).toBeGreaterThan(0);
+    expect(greeting.audible).toBe(true);
+  });
+
+  it("the Mac shell saves the model choice independently of the bundled greeting", async function () {
+    if (process.platform !== "darwin") return this.skip();
+    type Voice = {
+      version: string;
+      local: boolean;
+      ask: boolean;
+      neverAsk: boolean;
+      phase: string;
+    };
+    const call = (action: string, change = {}) =>
+      shellCommand<Voice>("eris_voice", { action, ...change });
+    const { version } = await call("status");
+    expect(version).toMatch(/^[a-f0-9]{40}$/);
+    expect((await call("choose", { version, local: false, neverAsk: true })).ask).toBe(false);
+    const manual = await call("choose", { version, local: true });
+    expect(manual.local && manual.neverAsk).toBe(true);
+    expect(manual.phase).toBe("idle");
+  });
+
   it("the first run lies over the canvas map", async () => {
     // The map is the compositor's, drawn under the overlays' surfaces (#161): a press on it is
     // the first run's.

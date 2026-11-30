@@ -71,6 +71,7 @@ function turn(
   };
   return {
     talk,
+    deps,
     states,
     lines,
     said,
@@ -105,6 +106,31 @@ function mic(from: number, to: number, words = ""): Ear {
 }
 
 describe("a spoken turn with Eris", () => {
+  test("native playback outlives the caption estimate and a new turn interrupts it immediately", async () => {
+    const t = turn();
+    let finished = false;
+    let finish!: () => void;
+    t.deps.voice = () => ({
+      waitForEnd: true,
+      done: new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+      stop() {
+        finished = true;
+        finish();
+      },
+    });
+    t.talk.toggle(0);
+    await flush();
+    t.talk.update(1);
+    t.talk.update(90000);
+    expect(t.talk.phase).toBe("speaking");
+    t.talk.toggle(90001);
+    expect(finished).toBe(true);
+    expect(t.talk.phase).toBe("asking");
+    t.talk.dispose();
+  });
+
   test("listens, thinks, then speaks what the brain answers", async () => {
     const t = turn({ ear: mic(100, 1200, "what's on today") });
     t.talk.toggle(0);

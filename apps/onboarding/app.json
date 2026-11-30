@@ -9,7 +9,8 @@
   "permissions": [
     { "permission": "audio:capture" },
     { "permission": "brain:converse" },
-    { "permission": "account:manage" }
+    { "permission": "account:manage" },
+    { "permission": "cmd:invoke", "ids": ["desk.eris.play-recording"] }
   ],
   "surfaces": [{ "id": "main", "title": "Welcome", "placement": "overlay" }]
 }

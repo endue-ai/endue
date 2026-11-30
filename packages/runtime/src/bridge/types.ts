@@ -297,6 +297,7 @@ export interface StudioShellBridge {
 }
 
 export interface ShellBridge {
+  voice?: import("../eris/local-voice").ErisVoiceHost;
   /** The local name collected during first run; hosts without user information may omit this. */
   user?: { info(): Promise<{ name?: string }> };
   storage: {

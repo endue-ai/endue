@@ -180,6 +180,7 @@ export function mountDesk(options: DeskOptions): Desk {
   ctx.runtime = createRuntime({
     root: deskRoot,
     bridge: options.core,
+    ...(options.bridge.voice ? { voice: options.bridge.voice } : {}),
     clock,
     platform,
     language: system,

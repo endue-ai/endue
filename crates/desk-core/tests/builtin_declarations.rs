@@ -171,7 +171,7 @@ const USES: &str = r#"{
     { "permission": "cmd:invoke", "ids": ["desk.files.changed", "desk.buffers.update",
       "desk.files.open", "desk.buffers.switch"] }],
   "endue.onboarding": [{ "permission": "account:manage" }, { "permission": "audio:capture" },
-    { "permission": "brain:converse" }],
+    { "permission": "brain:converse" }, { "permission": "cmd:invoke", "ids": ["desk.eris.play-recording"] }],
   "desk.palette": [{ "permission": "cmd:invoke", "ids": ["*"] },
     { "permission": "cmd:invoke", "ids": ["desk.views.open"] },
     { "permission": "search:read" }, { "permission": "search:system" },

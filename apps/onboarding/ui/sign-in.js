@@ -35,7 +35,7 @@ const NOTICES = {
 };
 
 /** What Eris says when a sign-in ends without a session, by reason. */
-const FAILURES = {
+export const FAILURES = {
   expired: SAY.failure,
   failed: SAY.failure,
   denied: "You turned it down in the browser. Open it again whenever you like.",

@@ -20,6 +20,7 @@ pub const PALETTE: &str = "palette";
 const MAIN_COMMANDS: &[&str] = &[
     "desk_ready",
     "desk_start",
+    "eris_voice",
     "desk_relaunch",
     "desk_trace",
     "take_open_files",
@@ -258,6 +259,7 @@ mod tests {
             "the frames' report is gone"
         );
         for cmd in [
+            "eris_voice",
             "compositor_desk",
             "compositor_capture",
             "compositor_stats",

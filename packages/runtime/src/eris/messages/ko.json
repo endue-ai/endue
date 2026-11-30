@@ -30,5 +30,17 @@
   "eris.turn.endedFailed": "끝내지 못했어요 · {steps}단계 · {s}초",
   "eris.turn.stop": "멈추기",
   "eris.turn.stopRun": "이 작업 멈추기",
-  "eris.turn.conversation": "대화 열기"
+  "eris.turn.conversation": "대화 열기",
+  "eris.voice.offer": "Eris가 로컬 음성 모델로 답변을 읽을까요?",
+  "eris.voice.explain": "Qwen3-TTS 0.6B가 이 Mac에서 답변을 음성으로 변환합니다. 모델은 약 2.5GB이며, 준비되는 동안에는 macOS 음성으로 읽습니다.",
+  "eris.voice.title": "Eris 음성",
+  "eris.voice.useLocal": "로컬 Qwen3-TTS 사용",
+  "eris.voice.useSystem": "macOS 음성 사용",
+  "eris.voice.never": "새 음성 모델에 대해 다시 묻지 않기",
+  "eris.voice.retry": "다운로드 다시 시도",
+  "eris.voice.ready": "로컬 음성 모델을 사용할 수 있습니다.",
+  "eris.voice.idle": "로컬 음성 모델을 다운로드할 수 있습니다.",
+  "eris.voice.downloading": "로컬 음성 모델을 다운로드하는 중입니다.",
+  "eris.voice.error": "모델 다운로드에 실패했습니다. macOS 음성으로 계속 읽을 수 있습니다.",
+  "eris.voice.saveError": "선택을 저장하지 못했습니다. 다시 시도해 주세요."
 }

@@ -20,7 +20,8 @@ export const description = (section: SettingsSection): SettingsCopy => `${sectio
 const TERMS: Record<SettingsSection, string> = {
   account:
     "account endue id profile name avatar picture email user language region time zone timezone notifications inbox sign in sign out login logout 계정 프로필 이름 아바타 사진 이메일 사용자 언어 지역 시간대 알림 인박스 로그인 로그아웃 회원가입",
-  general: "general desk preferences 일반 설정 정보",
+  general:
+    "general desk preferences Eris voice local Qwen3-TTS speech Mac 일반 설정 정보 에리스 음성 로컬 모델 다시 묻지 않기",
   appearance:
     "appearance theme light dark system dark mode wallpaper live pond aurora 화면 테마 라이트 다크 자동 배경화면 라이브 연못 오로라",
   keyboard: "keyboard keys shortcuts bindings 키보드 단축키 키바인딩",

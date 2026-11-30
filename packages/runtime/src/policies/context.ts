@@ -9,6 +9,7 @@ import type { ShortcutRouter } from "../input";
 import type { SurfaceHost } from "../surfaces";
 
 export interface DeskContext {
+  voice?: import("../eris/local-voice").ErisVoiceHost;
   hub: PolicyHub;
   root: HTMLElement;
   win: Window;

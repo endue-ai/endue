@@ -38,6 +38,8 @@ pub fn answer(desk: &Desk, sender: &Sender, call: Call) -> Result<Value, String>
             start,
             mcp
         ))),
+        #[cfg(target_os = "macos")]
+        "eris_voice" => desk.voice.answer(&call.args),
         "desk_start" => Ok(start.info()),
         "desk_relaunch" => {
             // A quit of its own: the new start has nothing to say about this run.

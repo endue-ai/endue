@@ -3,7 +3,9 @@
 // pages at auth.endue.ai in the browser, where the person signs in or signs up and confirms the
 // code; Eris moves up and waits with the code, and the desk finishes by itself on account.changed.
 // Every failure has Eris's line and a way to try again; three bring the help line.
+
 import { $, element } from "./director.js";
+import { PERSONAL } from "./recordings.js";
 import { SAY } from "./script.js";
 import { ACCOUNT, ENTRY, failure, needsHelp, step, WAITING } from "./sign-in.js";
 
@@ -15,7 +17,7 @@ export function signIn(d, at) {
   d.timeline.at(at, () => {
     $("skip").hidden = true;
   });
-  const yours = d.say(SAY.yours(d.state.name), at);
+  const yours = d.say(SAY.yours(d.state.name), at, { recording: PERSONAL.yours });
   const scene = {
     d,
     line: d.say(SAY.signIn, yours.out + 300, { stay: true }),

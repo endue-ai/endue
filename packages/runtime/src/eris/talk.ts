@@ -37,6 +37,7 @@ export interface Ear {
 /** The platform's voice saying a line. */
 export interface Speech {
   readonly done: Promise<void>;
+  readonly waitForEnd?: boolean;
   stop(): void;
 }
 
@@ -58,7 +59,7 @@ export type Opened = Ear | "none" | "refused" | "unheard" | "speech-refused";
 export interface TalkDeps {
   lang(): TalkLang;
   /** Ask for the microphone and open it once the person allows it. */
-  openEar(): Promise<Opened>;
+  openEar(signal: AbortSignal): Promise<Opened>;
   answer(heard: string): Promise<Reply>;
   /** The words heard so far, shown under her; "" when there are none. */
   hearing(words: string): void;
@@ -127,6 +128,7 @@ export class Talk {
   #reply: Reply | undefined;
   #voiceAt: { at: number; text: string } | undefined;
   #speech: Speech | undefined;
+  #opening?: AbortController;
   #until = 0;
 
   constructor(deps: TalkDeps) {
@@ -172,7 +174,8 @@ export class Talk {
     }
     if (this.#phase === "speaking") {
       if (this.#voiceAt && now >= this.#voiceAt.at) this.#say(this.#voiceAt.text);
-      const said = !this.#speech || now >= this.#until + SPEECH_GRACE_MS;
+      const said =
+        !this.#speech || (!this.#speech.waitForEnd && now >= this.#until + SPEECH_GRACE_MS);
       if (said && !this.#voiceAt && now >= this.#until) {
         this.#speech = undefined;
         this.#phase = "off";
@@ -207,7 +210,8 @@ export class Talk {
       this.#ear = opened;
       this.#deps.setState("listening");
     };
-    this.#deps.openEar().then(arrive, () => arrive("refused"));
+    this.#opening = new AbortController();
+    this.#deps.openEar(this.#opening.signal).then(arrive, () => arrive("refused"));
   }
 
   #listening(now: number): Bands {
@@ -286,6 +290,7 @@ export class Talk {
   }
 
   #stop(): void {
+    this.#opening?.abort();
     this.#turn++;
     void this.#ear?.close().catch(() => {});
     this.#ear = undefined;
