@@ -36,6 +36,9 @@
         },
         "agent_name": {
           "$ref": "#/$defs/StudioDocumentNullableText"
+        },
+        "user_id": {
+          "$ref": "#/$defs/StudioDocumentNullableText"
         }
       },
       "required": ["kind"],
@@ -166,8 +169,10 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/StudioDocumentPerson"
-          },
-          "maxItems": 50
+          }
+        },
+        "created_by": {
+          "$ref": "#/$defs/StudioDocumentOptionalAuthor"
         }
       },
       "required": [
@@ -326,6 +331,22 @@
         }
       },
       "required": ["scope", "spaceId"],
+      "additionalProperties": false
+    },
+    "StudioDocumentRoster": {
+      "type": "object",
+      "properties": {
+        "people": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioDocumentPerson"
+          }
+        },
+        "viewerId": {
+          "type": "string"
+        }
+      },
+      "required": ["people", "viewerId"],
       "additionalProperties": false
     }
   }

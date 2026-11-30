@@ -364,6 +364,25 @@
       },
       "required": ["removed"],
       "additionalProperties": false
+    },
+    "StudioDocumentsPeopleRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.documents.people"
+        },
+        "params": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsPeopleResult": {
+      "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentRoster"
     }
   }
 }

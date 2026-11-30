@@ -3722,6 +3722,7 @@ export type BridgeRequest =
   | StudioWallPostRequest
   | StudioWallModerateRequest
   | StudioWallRemoveRequest
+  | StudioDocumentsPeopleRequest
   | StudioDocumentsListRequest
   | StudioDocumentsGetRequest
   | StudioDocumentsCreateRequest
@@ -7379,6 +7380,7 @@ export interface StudioDocumentAuthor {
   kind: string;
   user_name?: StudioDocumentNullableText;
   agent_name?: StudioDocumentNullableText;
+  user_id?: StudioDocumentNullableText;
 }
 
 export type StudioDocumentOptionalAuthor = StudioDocumentAuthor | null;
@@ -7418,6 +7420,7 @@ export interface StudioDocumentDetail {
   body: string;
   can_manage: boolean;
   people?: StudioDocumentPerson[];
+  created_by?: StudioDocumentOptionalAuthor;
 }
 
 export interface StudioDocumentPage {
@@ -7463,6 +7466,11 @@ export interface StudioDocumentsListParams {
   status?: StudioDocumentStatus;
   limit?: number;
   offset?: number;
+}
+
+export interface StudioDocumentRoster {
+  people: StudioDocumentPerson[];
+  viewerId: string;
 }
 
 export interface StudioDocumentsListRequest {
@@ -7600,6 +7608,14 @@ export interface StudioDocumentsRemoveRequest {
 export interface StudioDocumentsRemoveResult {
   removed: boolean;
 }
+
+export interface StudioDocumentsPeopleRequest {
+  id: RequestId;
+  method: "studio.documents.people";
+  params: StudioSpaceParams;
+}
+
+export type StudioDocumentsPeopleResult = StudioDocumentRoster;
 
 export interface StudioProjectEventTicket {
   key: string;
@@ -10176,6 +10192,7 @@ export interface BridgeMethodMap {
   "studio.wall.post": { params: StudioWallPostParams; result: StudioWallPostResult };
   "studio.wall.moderate": { params: StudioWallModerateParams; result: StudioWallModerateResult };
   "studio.wall.remove": { params: StudioWallRemoveParams; result: StudioWallRemoveResult };
+  "studio.documents.people": { params: StudioSpaceParams; result: StudioDocumentsPeopleResult };
   "studio.documents.list": { params: StudioDocumentsListParams; result: StudioDocumentsListResult };
   "studio.documents.get": { params: StudioDocumentItemParams; result: StudioDocumentsGetResult };
   "studio.documents.create": {
@@ -10437,6 +10454,7 @@ export const BRIDGE_METHODS = [
   "studio.wall.post",
   "studio.wall.moderate",
   "studio.wall.remove",
+  "studio.documents.people",
   "studio.documents.list",
   "studio.documents.get",
   "studio.documents.create",

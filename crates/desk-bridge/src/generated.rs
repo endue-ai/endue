@@ -5908,6 +5908,7 @@ pub enum BridgeRequest {
     StudioWallPost(StudioWallPostRequest),
     StudioWallModerate(StudioWallModerateRequest),
     StudioWallRemove(StudioWallRemoveRequest),
+    StudioDocumentsPeople(StudioDocumentsPeopleRequest),
     StudioDocumentsList(StudioDocumentsListRequest),
     StudioDocumentsGet(StudioDocumentsGetRequest),
     StudioDocumentsCreate(StudioDocumentsCreateRequest),
@@ -11522,6 +11523,8 @@ pub struct StudioDocumentAuthor {
     pub user_name: Option<StudioDocumentNullableText>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_name: Option<StudioDocumentNullableText>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<StudioDocumentNullableText>,
 }
 
 pub type StudioDocumentOptionalAuthor = Option<StudioDocumentAuthor>;
@@ -11573,6 +11576,8 @@ pub struct StudioDocumentDetail {
     pub can_manage: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub people: Option<Vec<StudioDocumentPerson>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_by: Option<StudioDocumentOptionalAuthor>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -11639,6 +11644,14 @@ pub struct StudioDocumentsListParams {
     pub limit: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offset: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentRoster {
+    pub people: Vec<StudioDocumentPerson>,
+    #[serde(rename = "viewerId")]
+    pub viewer_id: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -11831,6 +11844,16 @@ pub struct StudioDocumentsRemoveRequest {
 pub struct StudioDocumentsRemoveResult {
     pub removed: bool,
 }
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsPeopleRequest {
+    pub id: RequestId,
+    pub method: StudioDocumentsPeopleRequestMethod,
+    pub params: StudioSpaceParams,
+}
+
+pub type StudioDocumentsPeopleResult = StudioDocumentRoster;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -17595,6 +17618,14 @@ pub enum StudioDocumentsRemoveRequestMethod {
     #[default]
     #[serde(rename = "studio.documents.remove")]
     StudioDocumentsRemove,
+}
+
+/// The `method` of [`StudioDocumentsPeopleRequest`]: always `"studio.documents.people"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioDocumentsPeopleRequestMethod {
+    #[default]
+    #[serde(rename = "studio.documents.people")]
+    StudioDocumentsPeople,
 }
 
 /// The `method` of [`StudioProjectsListRequest`]: always `"studio.projects.list"`.
