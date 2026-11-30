@@ -221,3 +221,7 @@ fn pipeline(
         cache: None,
     })
 }
+
+#[cfg(test)]
+#[path = "pipelines_tests.rs"]
+mod tests;
