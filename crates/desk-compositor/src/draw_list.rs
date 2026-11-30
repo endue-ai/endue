@@ -1,5 +1,6 @@
-//! The scene flattened into draw items in paint order: one uniform block each, drawn by one of two
-//! pipelines (shapes, textured surfaces). Group transforms, opacity and clips are folded in here.
+//! The scene flattened into draw items in paint order: one uniform block each, drawn by one of four
+//! pipelines (shapes, surfaces filtered or texel for texel, glyphs). Group transforms, opacity and
+//! clips are folded in here.
 
 use crate::camera::Camera;
 use crate::node::{NodeId, NodeKind, RectNode, SurfaceNode};
@@ -27,9 +28,9 @@ pub(crate) struct ItemUniform {
     uv: [f32; 4],
     /// Corner radius, stroke width, opacity, shadow sigma (a surface's greying).
     params: [f32; 4],
-    /// Mode (see `MODE_*`); a surface's square corners (bit 0 the top left, then clockwise) and
-    /// whether it is read texel for texel (`stroke.xy` is then the target pixel its first texel
-    /// lands on, ADR 0209); padding.
+    /// Mode (see `MODE_*`); a surface's square corners (bit 0 the top left, then clockwise);
+    /// padding. Where a surface is read texel for texel, `stroke.xy` is the target pixel its first
+    /// texel lands on (ADR 0209).
     mode: [u32; 4],
 }
 
@@ -44,7 +45,11 @@ const NO_CLIP: [f32; 4] = [-1e9, -1e9, 1e9, 1e9];
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum ItemKind {
     Shape,
-    Surface(TextureId),
+    Surface {
+        texture: TextureId,
+        /// Read texel for texel, not filtered (ADR 0209).
+        exact: bool,
+    },
     /// Glyph instances `first..first + count` of the frame's text.
     Text {
         first: u32,
@@ -146,7 +151,10 @@ fn wallpaper(
                 Rect::new(0.0, (1.0 - h) / 2.0, 1.0, h)
             };
             out.push(DrawItem {
-                kind: ItemKind::Surface(id),
+                kind: ItemKind::Surface {
+                    texture: id,
+                    exact: false,
+                },
                 uniform: ItemUniform {
                     uv: corners(&uv),
                     mode: [MODE_SURFACE, 0, 0, 0],
@@ -297,15 +305,14 @@ impl Walk<'_> {
                 opacity,
                 node.grey.clamp(0.0, 1.0),
             ],
-            mode: [
-                MODE_SURFACE,
-                node.corners.square_bits(),
-                u32::from(whole.is_some()),
-                0,
-            ],
+            mode: [MODE_SURFACE, node.corners.square_bits(), 0, 0],
             ..self.base(state, rect.inflate(aa), rect)
         };
-        self.push(ItemKind::Surface(node.texture), uniform, state);
+        let kind = ItemKind::Surface {
+            texture: node.texture,
+            exact: whole.is_some(),
+        };
+        self.push(kind, uniform, state);
         self.counts.nodes_drawn += 1;
     }
 

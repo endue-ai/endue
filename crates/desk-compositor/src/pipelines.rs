@@ -1,6 +1,7 @@
-//! The three render pipelines and their bind group layouts: group 0 holds the item's uniform block
-//! (one buffer, dynamic offsets), group 1 a surface's texture and sampler, or the glyph atlas's two
-//! pages and sampler; glyphs come in as instances.
+//! The four render pipelines (shapes, surfaces filtered and surfaces texel for texel, each reading
+//! its texture once, and glyphs) and their bind group layouts: group 0 holds the item's uniform
+//! block (one buffer, dynamic offsets), group 1 a surface's texture and sampler, or the glyph
+//! atlas's two pages and sampler; glyphs come in as instances.
 
 use crate::draw_list::ItemUniform;
 use crate::text::GLYPH_SIZE;
@@ -8,6 +9,8 @@ use crate::text::GLYPH_SIZE;
 pub(crate) struct Pipelines {
     pub shape: wgpu::RenderPipeline,
     pub surface: wgpu::RenderPipeline,
+    /// A surface read texel for texel (ADR 0209).
+    pub surface_exact: wgpu::RenderPipeline,
     pub glyph: wgpu::RenderPipeline,
     pub items: wgpu::BindGroupLayout,
     pub texture: wgpu::BindGroupLayout,
@@ -56,14 +59,17 @@ impl Pipelines {
             &[],
             format,
         );
-        let surface = pipeline(
-            device,
-            &shader,
-            &[&items, &texture],
-            ("vs_item", "fs_surface"),
-            &[],
-            format,
-        );
+        let [surface, surface_exact] = ["fs_surface", "fs_surface_exact"].map(|fragment| {
+            let layouts = [&items, &texture];
+            pipeline(
+                device,
+                &shader,
+                &layouts,
+                ("vs_item", fragment),
+                &[],
+                format,
+            )
+        });
         let glyphs = [Some(wgpu::VertexBufferLayout {
             array_stride: GLYPH_SIZE,
             step_mode: wgpu::VertexStepMode::Instance,
@@ -82,6 +88,7 @@ impl Pipelines {
         Pipelines {
             shape,
             surface,
+            surface_exact,
             glyph,
             items,
             texture,
