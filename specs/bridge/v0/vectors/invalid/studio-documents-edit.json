@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "An edit requires the revision the author saw",
+  "instance": {
+    "id": 1,
+    "method": "studio.documents.edit",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "sp_example",
+      "documentId": "doc_example",
+      "body": "Revised draft"
+    }
+  }
+}

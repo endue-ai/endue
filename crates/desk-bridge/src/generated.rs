@@ -5885,6 +5885,17 @@ pub enum BridgeRequest {
     StudioChatAttach(StudioChatAttachRequest),
     StudioChatStop(StudioChatStopRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
+    StudioDocumentsList(StudioDocumentsListRequest),
+    StudioDocumentsGet(StudioDocumentsGetRequest),
+    StudioDocumentsCreate(StudioDocumentsCreateRequest),
+    StudioDocumentsEdit(StudioDocumentsEditRequest),
+    StudioDocumentsSettings(StudioDocumentsSettingsRequest),
+    StudioDocumentsHistory(StudioDocumentsHistoryRequest),
+    StudioDocumentsRevision(StudioDocumentsRevisionRequest),
+    StudioDocumentsRestoreRevision(StudioDocumentsRestoreRevisionRequest),
+    StudioDocumentsArchive(StudioDocumentsArchiveRequest),
+    StudioDocumentsRestore(StudioDocumentsRestoreRequest),
+    StudioDocumentsRemove(StudioDocumentsRemoveRequest),
     StudioSpacesCreate(StudioSpacesCreateRequest),
     StudioSpacesList(StudioSpacesListRequest),
     StudioSpacesGet(StudioSpacesGetRequest),
@@ -11136,6 +11147,350 @@ pub struct StudioChatEvent {
     pub data: StudioChatEventData,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioDocumentStatus {
+    #[serde(rename = "active")]
+    Active,
+    #[serde(rename = "archived")]
+    Archived,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioDocumentVisibility {
+    #[serde(rename = "public")]
+    Public,
+    #[serde(rename = "private")]
+    Private,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioDocumentPolicy {
+    #[serde(rename = "members")]
+    Members,
+    #[serde(rename = "managers")]
+    Managers,
+}
+
+pub type StudioDocumentNullableText = Option<String>;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentAuthor {
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_name: Option<StudioDocumentNullableText>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent_name: Option<StudioDocumentNullableText>,
+}
+
+pub type StudioDocumentOptionalAuthor = Option<StudioDocumentAuthor>;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentPerson {
+    pub user_id: String,
+    pub display_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_owner: Option<StudioDocumentOptionalFlag>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentListItem {
+    pub id: String,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<StudioDocumentNullableText>,
+    pub updated_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_by: Option<StudioDocumentOptionalAuthor>,
+    pub status: StudioDocumentStatus,
+    pub visibility: StudioDocumentVisibility,
+    pub post_policy: StudioDocumentPolicy,
+    pub revision: u64,
+    pub can_edit: bool,
+    pub excerpt: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentDetail {
+    pub id: String,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<StudioDocumentNullableText>,
+    pub updated_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_by: Option<StudioDocumentOptionalAuthor>,
+    pub status: StudioDocumentStatus,
+    pub visibility: StudioDocumentVisibility,
+    pub post_policy: StudioDocumentPolicy,
+    pub revision: u64,
+    pub can_edit: bool,
+    pub space_id: StudioSpaceId,
+    pub body: String,
+    pub can_manage: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub people: Option<Vec<StudioDocumentPerson>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentPage {
+    pub items: Vec<StudioDocumentListItem>,
+    pub total: u64,
+    pub can_create: bool,
+    pub can_manage: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentRevisionRow {
+    pub revision: u64,
+    pub title: String,
+    pub created_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written_by: Option<StudioDocumentOptionalAuthor>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentRevisionView {
+    pub revision: u64,
+    pub title: String,
+    pub created_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written_by: Option<StudioDocumentOptionalAuthor>,
+    pub document_id: String,
+    pub body: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentHistory {
+    pub current_revision: u64,
+    pub items: Vec<StudioDocumentRevisionRow>,
+}
+
+pub type StudioDocumentOptionalFlag = Option<bool>;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentItemParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "documentId")]
+    pub document_id: StudioSpaceId,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsListParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub q: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<StudioDocumentStatus>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsListRequest {
+    pub id: RequestId,
+    pub method: StudioDocumentsListRequestMethod,
+    pub params: StudioDocumentsListParams,
+}
+
+pub type StudioDocumentsListResult = StudioDocumentPage;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsGetRequest {
+    pub id: RequestId,
+    pub method: StudioDocumentsGetRequestMethod,
+    pub params: StudioDocumentItemParams,
+}
+
+pub type StudioDocumentsGetResult = StudioDocumentDetail;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsCreateParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visibility: Option<StudioDocumentVisibility>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub post_policy: Option<StudioDocumentPolicy>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub people: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsCreateRequest {
+    pub id: RequestId,
+    pub method: StudioDocumentsCreateRequestMethod,
+    pub params: StudioDocumentsCreateParams,
+}
+
+pub type StudioDocumentsCreateResult = StudioDocumentDetail;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsEditParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "documentId")]
+    pub document_id: StudioSpaceId,
+    pub base_revision: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    #[serde(rename = "clearIcon", default, skip_serializing_if = "Option::is_none")]
+    pub clear_icon: Option<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsEditRequest {
+    pub id: RequestId,
+    pub method: StudioDocumentsEditRequestMethod,
+    pub params: StudioDocumentsEditParams,
+}
+
+pub type StudioDocumentsEditResult = StudioDocumentDetail;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsSettingsParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "documentId")]
+    pub document_id: StudioSpaceId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visibility: Option<StudioDocumentVisibility>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub post_policy: Option<StudioDocumentPolicy>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub people: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsSettingsRequest {
+    pub id: RequestId,
+    pub method: StudioDocumentsSettingsRequestMethod,
+    pub params: StudioDocumentsSettingsParams,
+}
+
+pub type StudioDocumentsSettingsResult = StudioDocumentDetail;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsHistoryRequest {
+    pub id: RequestId,
+    pub method: StudioDocumentsHistoryRequestMethod,
+    pub params: StudioDocumentItemParams,
+}
+
+pub type StudioDocumentsHistoryResult = StudioDocumentHistory;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsRevisionParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "documentId")]
+    pub document_id: StudioSpaceId,
+    pub revision: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsRevisionRequest {
+    pub id: RequestId,
+    pub method: StudioDocumentsRevisionRequestMethod,
+    pub params: StudioDocumentsRevisionParams,
+}
+
+pub type StudioDocumentsRevisionResult = StudioDocumentRevisionView;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsRestoreRevisionParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "documentId")]
+    pub document_id: StudioSpaceId,
+    pub revision: u64,
+    pub base_revision: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsRestoreRevisionRequest {
+    pub id: RequestId,
+    pub method: StudioDocumentsRestoreRevisionRequestMethod,
+    pub params: StudioDocumentsRestoreRevisionParams,
+}
+
+pub type StudioDocumentsRestoreRevisionResult = StudioDocumentDetail;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsArchiveRequest {
+    pub id: RequestId,
+    pub method: StudioDocumentsArchiveRequestMethod,
+    pub params: StudioDocumentItemParams,
+}
+
+pub type StudioDocumentsArchiveResult = StudioDocumentDetail;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsRestoreRequest {
+    pub id: RequestId,
+    pub method: StudioDocumentsRestoreRequestMethod,
+    pub params: StudioDocumentItemParams,
+}
+
+pub type StudioDocumentsRestoreResult = StudioDocumentDetail;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsRemoveRequest {
+    pub id: RequestId,
+    pub method: StudioDocumentsRemoveRequestMethod,
+    pub params: StudioDocumentItemParams,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocumentsRemoveResult {
+    pub removed: bool,
+}
+
 /// A space's id on endue AI.
 pub type StudioSpaceId = String;
 
@@ -15854,6 +16209,94 @@ pub enum StudioChatEventEvent {
     StudioChatEvent,
 }
 
+/// The `method` of [`StudioDocumentsListRequest`]: always `"studio.documents.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioDocumentsListRequestMethod {
+    #[default]
+    #[serde(rename = "studio.documents.list")]
+    StudioDocumentsList,
+}
+
+/// The `method` of [`StudioDocumentsGetRequest`]: always `"studio.documents.get"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioDocumentsGetRequestMethod {
+    #[default]
+    #[serde(rename = "studio.documents.get")]
+    StudioDocumentsGet,
+}
+
+/// The `method` of [`StudioDocumentsCreateRequest`]: always `"studio.documents.create"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioDocumentsCreateRequestMethod {
+    #[default]
+    #[serde(rename = "studio.documents.create")]
+    StudioDocumentsCreate,
+}
+
+/// The `method` of [`StudioDocumentsEditRequest`]: always `"studio.documents.edit"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioDocumentsEditRequestMethod {
+    #[default]
+    #[serde(rename = "studio.documents.edit")]
+    StudioDocumentsEdit,
+}
+
+/// The `method` of [`StudioDocumentsSettingsRequest`]: always `"studio.documents.settings"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioDocumentsSettingsRequestMethod {
+    #[default]
+    #[serde(rename = "studio.documents.settings")]
+    StudioDocumentsSettings,
+}
+
+/// The `method` of [`StudioDocumentsHistoryRequest`]: always `"studio.documents.history"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioDocumentsHistoryRequestMethod {
+    #[default]
+    #[serde(rename = "studio.documents.history")]
+    StudioDocumentsHistory,
+}
+
+/// The `method` of [`StudioDocumentsRevisionRequest`]: always `"studio.documents.revision"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioDocumentsRevisionRequestMethod {
+    #[default]
+    #[serde(rename = "studio.documents.revision")]
+    StudioDocumentsRevision,
+}
+
+/// The `method` of [`StudioDocumentsRestoreRevisionRequest`]: always `"studio.documents.restoreRevision"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioDocumentsRestoreRevisionRequestMethod {
+    #[default]
+    #[serde(rename = "studio.documents.restoreRevision")]
+    StudioDocumentsRestoreRevision,
+}
+
+/// The `method` of [`StudioDocumentsArchiveRequest`]: always `"studio.documents.archive"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioDocumentsArchiveRequestMethod {
+    #[default]
+    #[serde(rename = "studio.documents.archive")]
+    StudioDocumentsArchive,
+}
+
+/// The `method` of [`StudioDocumentsRestoreRequest`]: always `"studio.documents.restore"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioDocumentsRestoreRequestMethod {
+    #[default]
+    #[serde(rename = "studio.documents.restore")]
+    StudioDocumentsRestore,
+}
+
+/// The `method` of [`StudioDocumentsRemoveRequest`]: always `"studio.documents.remove"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioDocumentsRemoveRequestMethod {
+    #[default]
+    #[serde(rename = "studio.documents.remove")]
+    StudioDocumentsRemove,
+}
+
 /// The `method` of [`StudioSpacesCreateRequest`]: always `"studio.spaces.create"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StudioSpacesCreateRequestMethod {
@@ -16600,6 +17043,14 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio-chat.schema.json",
         include_str!("../../../specs/bridge/v0/studio-chat.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-document-types.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-document-types.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-documents.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-documents.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio-spaces.schema.json",

@@ -3699,6 +3699,17 @@ export type BridgeRequest =
   | StudioChatAttachRequest
   | StudioChatStopRequest
   | StudioConversationsReadRequest
+  | StudioDocumentsListRequest
+  | StudioDocumentsGetRequest
+  | StudioDocumentsCreateRequest
+  | StudioDocumentsEditRequest
+  | StudioDocumentsSettingsRequest
+  | StudioDocumentsHistoryRequest
+  | StudioDocumentsRevisionRequest
+  | StudioDocumentsRestoreRevisionRequest
+  | StudioDocumentsArchiveRequest
+  | StudioDocumentsRestoreRequest
+  | StudioDocumentsRemoveRequest
   | StudioSpacesCreateRequest
   | StudioSpacesListRequest
   | StudioSpacesGetRequest
@@ -7113,6 +7124,240 @@ export interface StudioChatEvent {
   data: StudioChatEventData;
 }
 
+export type StudioDocumentStatus = "active" | "archived";
+
+export type StudioDocumentVisibility = "public" | "private";
+
+export type StudioDocumentPolicy = "members" | "managers";
+
+export type StudioDocumentNullableText = string | null;
+
+export interface StudioDocumentAuthor {
+  kind: string;
+  user_name?: StudioDocumentNullableText;
+  agent_name?: StudioDocumentNullableText;
+}
+
+export type StudioDocumentOptionalAuthor = StudioDocumentAuthor | null;
+
+export interface StudioDocumentPerson {
+  user_id: string;
+  display_name: string;
+  is_owner?: StudioDocumentOptionalFlag;
+}
+
+export interface StudioDocumentListItem {
+  id: string;
+  title: string;
+  icon?: StudioDocumentNullableText;
+  updated_at: string;
+  updated_by?: StudioDocumentOptionalAuthor;
+  status: StudioDocumentStatus;
+  visibility: StudioDocumentVisibility;
+  post_policy: StudioDocumentPolicy;
+  revision: number;
+  can_edit: boolean;
+  excerpt: string;
+}
+
+export interface StudioDocumentDetail {
+  id: string;
+  title: string;
+  icon?: StudioDocumentNullableText;
+  updated_at: string;
+  updated_by?: StudioDocumentOptionalAuthor;
+  status: StudioDocumentStatus;
+  visibility: StudioDocumentVisibility;
+  post_policy: StudioDocumentPolicy;
+  revision: number;
+  can_edit: boolean;
+  space_id: StudioSpaceId;
+  body: string;
+  can_manage: boolean;
+  people?: StudioDocumentPerson[];
+}
+
+export interface StudioDocumentPage {
+  items: StudioDocumentListItem[];
+  total: number;
+  can_create: boolean;
+  can_manage: boolean;
+}
+
+export interface StudioDocumentRevisionRow {
+  revision: number;
+  title: string;
+  created_at: string;
+  written_by?: StudioDocumentOptionalAuthor;
+}
+
+export interface StudioDocumentRevisionView {
+  revision: number;
+  title: string;
+  created_at: string;
+  written_by?: StudioDocumentOptionalAuthor;
+  document_id: string;
+  body: string;
+}
+
+export interface StudioDocumentHistory {
+  current_revision: number;
+  items: StudioDocumentRevisionRow[];
+}
+
+export type StudioDocumentOptionalFlag = boolean | null;
+
+export interface StudioDocumentItemParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  documentId: StudioSpaceId;
+}
+
+export interface StudioDocumentsListParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  q?: string;
+  status?: StudioDocumentStatus;
+  limit?: number;
+  offset?: number;
+}
+
+export interface StudioDocumentsListRequest {
+  id: RequestId;
+  method: "studio.documents.list";
+  params: StudioDocumentsListParams;
+}
+
+export type StudioDocumentsListResult = StudioDocumentPage;
+
+export interface StudioDocumentsGetRequest {
+  id: RequestId;
+  method: "studio.documents.get";
+  params: StudioDocumentItemParams;
+}
+
+export type StudioDocumentsGetResult = StudioDocumentDetail;
+
+export interface StudioDocumentsCreateParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  title: string;
+  body?: string;
+  icon?: string;
+  visibility?: StudioDocumentVisibility;
+  post_policy?: StudioDocumentPolicy;
+  people?: string[];
+}
+
+export interface StudioDocumentsCreateRequest {
+  id: RequestId;
+  method: "studio.documents.create";
+  params: StudioDocumentsCreateParams;
+}
+
+export type StudioDocumentsCreateResult = StudioDocumentDetail;
+
+export interface StudioDocumentsEditParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  documentId: StudioSpaceId;
+  base_revision: number;
+  title?: string;
+  body?: string;
+  icon?: string;
+  clearIcon?: boolean;
+}
+
+export interface StudioDocumentsEditRequest {
+  id: RequestId;
+  method: "studio.documents.edit";
+  params: StudioDocumentsEditParams;
+}
+
+export type StudioDocumentsEditResult = StudioDocumentDetail;
+
+export interface StudioDocumentsSettingsParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  documentId: StudioSpaceId;
+  visibility?: StudioDocumentVisibility;
+  post_policy?: StudioDocumentPolicy;
+  people?: string[];
+}
+
+export interface StudioDocumentsSettingsRequest {
+  id: RequestId;
+  method: "studio.documents.settings";
+  params: StudioDocumentsSettingsParams;
+}
+
+export type StudioDocumentsSettingsResult = StudioDocumentDetail;
+
+export interface StudioDocumentsHistoryRequest {
+  id: RequestId;
+  method: "studio.documents.history";
+  params: StudioDocumentItemParams;
+}
+
+export type StudioDocumentsHistoryResult = StudioDocumentHistory;
+
+export interface StudioDocumentsRevisionParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  documentId: StudioSpaceId;
+  revision: number;
+}
+
+export interface StudioDocumentsRevisionRequest {
+  id: RequestId;
+  method: "studio.documents.revision";
+  params: StudioDocumentsRevisionParams;
+}
+
+export type StudioDocumentsRevisionResult = StudioDocumentRevisionView;
+
+export interface StudioDocumentsRestoreRevisionParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  documentId: StudioSpaceId;
+  revision: number;
+  base_revision: number;
+}
+
+export interface StudioDocumentsRestoreRevisionRequest {
+  id: RequestId;
+  method: "studio.documents.restoreRevision";
+  params: StudioDocumentsRestoreRevisionParams;
+}
+
+export type StudioDocumentsRestoreRevisionResult = StudioDocumentDetail;
+
+export interface StudioDocumentsArchiveRequest {
+  id: RequestId;
+  method: "studio.documents.archive";
+  params: StudioDocumentItemParams;
+}
+
+export type StudioDocumentsArchiveResult = StudioDocumentDetail;
+
+export interface StudioDocumentsRestoreRequest {
+  id: RequestId;
+  method: "studio.documents.restore";
+  params: StudioDocumentItemParams;
+}
+
+export type StudioDocumentsRestoreResult = StudioDocumentDetail;
+
+export interface StudioDocumentsRemoveRequest {
+  id: RequestId;
+  method: "studio.documents.remove";
+  params: StudioDocumentItemParams;
+}
+
+export interface StudioDocumentsRemoveResult {
+  removed: boolean;
+}
+
 /** A space's id on endue AI. */
 export type StudioSpaceId = string;
 
@@ -9038,6 +9283,41 @@ export interface BridgeMethodMap {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
   };
+  "studio.documents.list": { params: StudioDocumentsListParams; result: StudioDocumentsListResult };
+  "studio.documents.get": { params: StudioDocumentItemParams; result: StudioDocumentsGetResult };
+  "studio.documents.create": {
+    params: StudioDocumentsCreateParams;
+    result: StudioDocumentsCreateResult;
+  };
+  "studio.documents.edit": { params: StudioDocumentsEditParams; result: StudioDocumentsEditResult };
+  "studio.documents.settings": {
+    params: StudioDocumentsSettingsParams;
+    result: StudioDocumentsSettingsResult;
+  };
+  "studio.documents.history": {
+    params: StudioDocumentItemParams;
+    result: StudioDocumentsHistoryResult;
+  };
+  "studio.documents.revision": {
+    params: StudioDocumentsRevisionParams;
+    result: StudioDocumentsRevisionResult;
+  };
+  "studio.documents.restoreRevision": {
+    params: StudioDocumentsRestoreRevisionParams;
+    result: StudioDocumentsRestoreRevisionResult;
+  };
+  "studio.documents.archive": {
+    params: StudioDocumentItemParams;
+    result: StudioDocumentsArchiveResult;
+  };
+  "studio.documents.restore": {
+    params: StudioDocumentItemParams;
+    result: StudioDocumentsRestoreResult;
+  };
+  "studio.documents.remove": {
+    params: StudioDocumentItemParams;
+    result: StudioDocumentsRemoveResult;
+  };
   "studio.spaces.create": { params: StudioSpacesCreateParams; result: StudioSpacesCreateResult };
   "studio.spaces.list": { params: StudioSpacesListParams; result: StudioSpacesListResult };
   "studio.spaces.get": { params: StudioSpaceParams; result: StudioSpacesGetResult };
@@ -9241,6 +9521,17 @@ export const BRIDGE_METHODS = [
   "studio.chat.attach",
   "studio.chat.stop",
   "studio.conversations.read",
+  "studio.documents.list",
+  "studio.documents.get",
+  "studio.documents.create",
+  "studio.documents.edit",
+  "studio.documents.settings",
+  "studio.documents.history",
+  "studio.documents.revision",
+  "studio.documents.restoreRevision",
+  "studio.documents.archive",
+  "studio.documents.restore",
+  "studio.documents.remove",
   "studio.spaces.create",
   "studio.spaces.list",
   "studio.spaces.get",

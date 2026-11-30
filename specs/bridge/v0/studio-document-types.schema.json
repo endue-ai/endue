@@ -1,0 +1,332 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-document-types.schema.json",
+  "title": "Public document fields projected by the native space documents client",
+  "$defs": {
+    "StudioDocumentStatus": {
+      "type": "string",
+      "enum": ["active", "archived"]
+    },
+    "StudioDocumentVisibility": {
+      "type": "string",
+      "enum": ["public", "private"]
+    },
+    "StudioDocumentPolicy": {
+      "type": "string",
+      "enum": ["members", "managers"]
+    },
+    "StudioDocumentNullableText": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "StudioDocumentAuthor": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "user_name": {
+          "$ref": "#/$defs/StudioDocumentNullableText"
+        },
+        "agent_name": {
+          "$ref": "#/$defs/StudioDocumentNullableText"
+        }
+      },
+      "required": ["kind"],
+      "additionalProperties": false
+    },
+    "StudioDocumentOptionalAuthor": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/StudioDocumentAuthor"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "StudioDocumentPerson": {
+      "type": "object",
+      "properties": {
+        "user_id": {
+          "type": "string"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "is_owner": {
+          "$ref": "#/$defs/StudioDocumentOptionalFlag"
+        }
+      },
+      "required": ["user_id", "display_name"],
+      "additionalProperties": false
+    },
+    "StudioDocumentListItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "icon": {
+          "$ref": "#/$defs/StudioDocumentNullableText"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "updated_by": {
+          "$ref": "#/$defs/StudioDocumentOptionalAuthor"
+        },
+        "status": {
+          "$ref": "#/$defs/StudioDocumentStatus"
+        },
+        "visibility": {
+          "$ref": "#/$defs/StudioDocumentVisibility"
+        },
+        "post_policy": {
+          "$ref": "#/$defs/StudioDocumentPolicy"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "can_edit": {
+          "type": "boolean"
+        },
+        "excerpt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "updated_at",
+        "status",
+        "visibility",
+        "post_policy",
+        "revision",
+        "can_edit",
+        "excerpt"
+      ],
+      "additionalProperties": false
+    },
+    "StudioDocumentDetail": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "icon": {
+          "$ref": "#/$defs/StudioDocumentNullableText"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "updated_by": {
+          "$ref": "#/$defs/StudioDocumentOptionalAuthor"
+        },
+        "status": {
+          "$ref": "#/$defs/StudioDocumentStatus"
+        },
+        "visibility": {
+          "$ref": "#/$defs/StudioDocumentVisibility"
+        },
+        "post_policy": {
+          "$ref": "#/$defs/StudioDocumentPolicy"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "can_edit": {
+          "type": "boolean"
+        },
+        "space_id": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "can_manage": {
+          "type": "boolean"
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioDocumentPerson"
+          },
+          "maxItems": 50
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "updated_at",
+        "status",
+        "visibility",
+        "post_policy",
+        "revision",
+        "can_edit",
+        "space_id",
+        "body",
+        "can_manage"
+      ],
+      "additionalProperties": false
+    },
+    "StudioDocumentPage": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioDocumentListItem"
+          },
+          "maxItems": 100
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "can_create": {
+          "type": "boolean"
+        },
+        "can_manage": {
+          "type": "boolean"
+        }
+      },
+      "required": ["items", "total", "can_create", "can_manage"],
+      "additionalProperties": false
+    },
+    "StudioDocumentRevisionRow": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "written_by": {
+          "$ref": "#/$defs/StudioDocumentOptionalAuthor"
+        }
+      },
+      "required": ["revision", "title", "created_at"],
+      "additionalProperties": false
+    },
+    "StudioDocumentRevisionView": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "written_by": {
+          "$ref": "#/$defs/StudioDocumentOptionalAuthor"
+        },
+        "document_id": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 200000
+        }
+      },
+      "required": ["revision", "title", "created_at", "document_id", "body"],
+      "additionalProperties": false
+    },
+    "StudioDocumentHistory": {
+      "type": "object",
+      "properties": {
+        "current_revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioDocumentRevisionRow"
+          }
+        }
+      },
+      "required": ["current_revision", "items"],
+      "additionalProperties": false
+    },
+    "StudioDocumentOptionalFlag": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "StudioDocumentItemParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "documentId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        }
+      },
+      "required": ["scope", "spaceId", "documentId"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsListParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "q": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "status": {
+          "$ref": "#/$defs/StudioDocumentStatus"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["scope", "spaceId"],
+      "additionalProperties": false
+    }
+  }
+}
