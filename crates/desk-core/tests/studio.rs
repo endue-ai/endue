@@ -16,6 +16,8 @@ mod community;
 mod documents;
 #[path = "studio/faces.rs"]
 mod faces;
+#[path = "studio/projects.rs"]
+mod projects;
 #[path = "studio/rows.rs"]
 mod rows;
 #[path = "studio/side.rs"]

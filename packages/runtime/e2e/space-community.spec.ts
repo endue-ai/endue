@@ -37,9 +37,11 @@ test("the Korean space panels fit a narrow window with either colour scheme", as
   await page.evaluate((id) => window.__shell.wm.place(id, { x: 200, y: 100, w: 360, h: 420 }), id);
   for (const scheme of ["dark", "light"]) {
     await page.evaluate((s) => window.__shell.desk.runtime.commands.run(`desk.theme.${s}`), scheme);
-    for (const name of ["로비", "담벼락", "문서"]) {
+    for (const name of ["로비", "담벼락", "문서", "프로젝트"]) {
       await workspace.getByRole("button", { name, exact: true }).click();
-      const panel = workspace.locator("[data-space-community],[data-space-documents]");
+      const panel = workspace.locator(
+        "[data-space-community],[data-space-documents],[data-space-projects]",
+      );
       await expect(panel.getByRole("heading", { name, exact: true })).toBeVisible();
       expect(
         await panel.evaluate(
