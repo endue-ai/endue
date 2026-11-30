@@ -73,7 +73,7 @@ pub use hit::{Hit, hit_test};
 pub use icons::{ICON_IDS, Icons};
 pub use node::{GroupNode, Node, NodeId, NodeKind, RectNode, SurfaceNode};
 pub use scene::{Scene, SceneError, Wallpaper};
-pub use text::{FontStack, Fonts, TextAlign, TextNode, TextStyle};
+pub use text::{FontStack, Fonts, TextAlign, TextNode, TextStyle, ThemeFont};
 pub use theme::{
     BarStyle, ChromeTheme, MapStyle, PlaceholderStyle, SnapStyle, SpreadStyle, ToastStyle, Tokens,
     TooltipStyle, WindowStyle,

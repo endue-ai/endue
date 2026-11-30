@@ -53,6 +53,9 @@ png = "0.18"
 # desk-compositor chrome text (ADR 0146): shaping, fallback and system fonts; the atlas packer.
 cosmic-text = "0.19"
 etagere = "0.3"
+# A theme's fonts (#910, ADR 0427) are WOFF2 files, and cosmic-text reads only TrueType and
+# OpenType. This decodes them, with no unsafe code of its own.
+wuff = { version = "0.2.10", default-features = false, features = ["brotli"] }
 # desk-compositor line icons (the canvas map's windows, ADR 0273): SVG path data stroked into a mask
 # by the rasterizer cosmic-text's swash already builds, with the features it turns on.
 zeno = { version = "0.3", default-features = false, features = ["eval", "std"] }

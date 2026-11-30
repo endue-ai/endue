@@ -174,7 +174,8 @@ impl Atlas {
         let page = self.page(kind);
         let origin = alloc.rectangle.min;
         let (x, y) = (origin.x as u32, origin.y as u32);
-        // The padding texels are written too (zero), so an evicted glyph's never shows at an edge.
+        // The space around it is written too (zero): what was there before, an evicted glyph or
+        // one of the fonts before, never shows at an edge (ADR 0427).
         let data = padded(&pixels(image, kind), w, h, bytes(kind));
         queue.write_texture(
             wgpu::TexelCopyTextureInfo {
@@ -186,18 +187,18 @@ impl Atlas {
             &data,
             wgpu::TexelCopyBufferLayout {
                 offset: 0,
-                bytes_per_row: Some((w + 1) * bytes(kind)),
-                rows_per_image: Some(h + 1),
+                bytes_per_row: Some((w + 2) * bytes(kind)),
+                rows_per_image: Some(h + 2),
             },
             wgpu::Extent3d {
-                width: w + 1,
-                height: h + 1,
+                width: w + 2,
+                height: h + 2,
                 depth_or_array_layers: 1,
             },
         );
         let slot = Slot {
             kind,
-            texels: [x, y, w, h],
+            texels: [x + 1, y + 1, w, h],
             left: image.placement.left,
             top: image.placement.top,
         };
@@ -234,7 +235,7 @@ impl Atlas {
         frame: u64,
     ) -> Option<etagere::Allocation> {
         // A texel of space around each glyph keeps linear filtering from bleeding neighbours in.
-        let size = size2(w as i32 + 1, h as i32 + 1);
+        let size = size2(w as i32 + 2, h as i32 + 2);
         let mut evicted = false;
         loop {
             if let Some(alloc) = self.page_mut(kind).alloc.allocate(size) {
@@ -293,12 +294,13 @@ fn bytes(kind: Kind) -> u32 {
     }
 }
 
-/// `w` x `h` texels of `bytes` each, with a column and a row of zeros after them.
+/// `w` x `h` texels of `bytes` each, with a texel of zeros all around them.
 fn padded(texels: &[u8], w: u32, h: u32, bytes: u32) -> Vec<u8> {
     let row = (w * bytes) as usize;
-    let mut out = vec![0; ((w + 1) * (h + 1) * bytes) as usize];
+    let across = row + 2 * bytes as usize;
+    let mut out = vec![0; across * (h as usize + 2)];
     for (y, line) in texels.chunks_exact(row).take(h as usize).enumerate() {
-        let at = y * (row + bytes as usize);
+        let at = (y + 1) * across + bytes as usize;
         out[at..at + row].copy_from_slice(line);
     }
     out

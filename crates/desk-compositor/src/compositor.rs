@@ -220,10 +220,10 @@ impl Compositor {
     }
 
     /// Set text in `fonts` from now on; without, the machine's fonts load with the first text.
-    /// Every scene draws again.
-    pub fn set_fonts(&mut self, fonts: Fonts) {
-        self.text.set_fonts(fonts);
+    /// Every scene draws again. The fonts in use until now come back: they can take a moment to go.
+    pub fn set_fonts(&mut self, fonts: Fonts) -> Option<Fonts> {
         self.invalidate();
+        self.text.set_fonts(fonts)
     }
 
     /// The fonts text is set in (the machine's, loaded now, when none were set).

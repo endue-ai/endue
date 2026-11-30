@@ -1,11 +1,13 @@
 //! The fonts a theme brings (#910, ADR 0427): titles are set in them, what they lack falls back,
-//! and they go with the theme.
+//! and they go with the theme, down to the last pixel.
 
 mod support;
 
+use desk_compositor::glam::{Mat4, Vec3};
 use desk_compositor::headless::{Headless, Target};
 use desk_compositor::*;
 use std::path::PathBuf;
+use std::slice::from_ref;
 use support::{FORMAT, SIZE, assert_snapshot, compositor, gpu, test_fonts};
 
 const AMBER: &str = r#""IBM Plex Mono", monospace"#;
@@ -120,14 +122,16 @@ fn a_switch_and_back_drops_the_first_font_and_the_atlas_does_not_grow() {
     let themes = [vec![amber()], vec![paper()], vec![amber()], vec![]];
     let mut live = compositor(&gpu);
     live.set_fonts(base.themed(&[]));
-    let mut side = 0;
+    let (mut side, mut in_use) = (0, faces);
     for (n, fonts) in themes.iter().enumerate() {
         let themed = base.themed(fonts);
         assert_eq!(themed.faces(), faces + fonts.len());
         // From the one before too: its fonts are gone.
         let again = themed.themed(fonts);
         assert_eq!(again.faces(), faces + fonts.len());
-        live.set_fonts(themed);
+        let before = live.set_fonts(themed).map(|before| before.faces());
+        assert_eq!(before, Some(in_use), "{n}: those in use come back");
+        in_use = faces + fonts.len();
         let (_, got) = frame(&gpu, &mut live, &scene);
         let mut new = compositor(&gpu);
         new.set_fonts(base.themed(fonts));
@@ -139,5 +143,48 @@ fn a_switch_and_back_drops_the_first_font_and_the_atlas_does_not_grow() {
         }
         assert!(live.atlas_side() <= side.max(new.atlas_side()), "{n}");
         assert!(n != 2 || live.atlas_side() == side, "back again");
+    }
+}
+
+#[test]
+fn nothing_of_the_font_before_shows_at_the_edges_of_text() {
+    let Some(gpu) = gpu("nothing_of_the_font_before") else {
+        return;
+    };
+    let base = test_fonts();
+    // Not at whole pixels, so a glyph's edges are mixed with what is around it in the atlas.
+    let scaled = |font: &str, scale: f32, size: f32| {
+        let mut scene = Scene::new(SIZE.0, SIZE.1);
+        scene.set_wallpaper(Wallpaper::Solid(Color::hex(0x141416)));
+        let shift = Mat4::from_translation(Vec3::new(0.37, 0.21, 0.0));
+        let zoom = GroupNode {
+            transform: shift * Mat4::from_scale(Vec3::new(scale, scale, 1.0)),
+            ..GroupNode::default()
+        };
+        let root = scene.insert(scene.root(), zoom).unwrap();
+        for n in 0..4u8 {
+            let step = f32::from(n);
+            let mut text = line(step * 38.0, "Agjpq|{}[] Hh0123 ÂÊ", font, 500);
+            text.style.size = size + step * 3.0;
+            scene.insert(root, text).unwrap();
+        }
+        scene
+    };
+    for (before, after, font) in [(paper(), amber(), AMBER), (amber(), paper(), PAPER)] {
+        for scale in [0.71, 0.93, 1.07] {
+            let mut live = compositor(&gpu);
+            live.set_fonts(base.themed(from_ref(&before)));
+            let other = if font == AMBER { PAPER } else { AMBER };
+            frame(&gpu, &mut live, &scaled(other, 1.0, 13.0));
+            live.set_fonts(base.themed(from_ref(&after)));
+            let scene = scaled(font, scale, 12.0);
+            let (_, got) = frame(&gpu, &mut live, &scene);
+            let mut new = compositor(&gpu);
+            new.set_fonts(base.themed(from_ref(&after)));
+            let (_, want) = frame(&gpu, &mut new, &scene);
+            assert_eq!(live.atlas_side(), new.atlas_side(), "its glyphs lie alike");
+            let off = got.iter().zip(&want).map(|(a, b)| a.abs_diff(*b)).max();
+            assert_eq!(off, Some(0), "{font} at {scale}");
+        }
     }
 }

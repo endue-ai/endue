@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use desk_bridge::{AppInfo, AppStatus};
 use desk_compositor::{FontStack, Fonts};
 
-use super::{Brought, ThemeFonts, themed, weights};
+use super::{Brought, ThemeFonts, style, themed};
 
 const AMBER: &str = "endue.theme-amber";
 const PAPER: &str = "endue.theme-paper";
@@ -71,6 +71,7 @@ fn a_themes_fonts_come_and_go_with_it() {
     .enumerate()
     {
         let brought = brought(theme);
+        assert_eq!(brought.app, theme, "whose files they are");
         assert_eq!(asked.ask(&brought), Some(turn as u64 + 1), "{theme}");
         assert_eq!(asked.ask(&brought), None, "asked for already");
         let fonts = brought.read(file(theme));
@@ -91,16 +92,12 @@ fn a_themes_fonts_come_and_go_with_it() {
         Brought::of("endue.gone", vec![app(AMBER)]),
         Brought::default()
     );
-    let mut plain = app(AMBER);
-    plain
-        .manifest
-        .as_mut()
-        .unwrap()
-        .theme
-        .as_mut()
-        .unwrap()
-        .r#type = None;
-    assert_eq!(Brought::of(AMBER, vec![plain]), Brought::default());
+    for fonts in [None, Some(Vec::new())] {
+        let mut plain = app(AMBER);
+        let theme = plain.manifest.as_mut().and_then(|m| m.theme.as_mut());
+        theme.unwrap().r#type.as_mut().unwrap().fonts = fonts;
+        assert_eq!(Brought::of(AMBER, vec![plain]), Brought::default());
+    }
 
     // One that cannot be read leaves its text in the machine's fonts, and the others are read.
     let amber = brought(AMBER);
@@ -113,19 +110,26 @@ fn a_themes_fonts_come_and_go_with_it() {
     assert!(amber.read(junk).is_empty());
     let none = amber.read(empty);
     assert_eq!(families(&mut themed(&machine, &none)), ["Inter", "Inter"]);
-    let one = |src: &str| match src {
-        "fonts/ibm-plex-mono.woff2" => file(AMBER)(src),
-        _ => missing(src),
-    };
-    let one = amber.read(one);
-    assert_eq!(one.len(), 1);
-    let mut set = themed(&machine, &one);
-    assert_eq!(families(&mut set), ["IBM Plex Mono", "Inter"]);
+    for there in &amber.fonts {
+        let one = |src: &str| match src {
+            src if src == there.src => file(AMBER)(src),
+            _ => missing(src),
+        };
+        let one = amber.read(one);
+        assert_eq!(one.len(), 1, "{}", there.src);
+        let mut set = themed(&machine, &one);
+        assert_eq!(families(&mut set), ["IBM Plex Mono", "Inter"]);
+    }
 }
 
 #[test]
 fn a_fonts_weight_is_one_or_a_range() {
-    assert_eq!(weights(None), (400, 400));
-    assert_eq!(weights(Some("700")), (700, 700));
-    assert_eq!(weights(Some("200 900")), (200, 900));
+    let listed = brought(PAPER).fonts;
+    let styles: Vec<_> = listed.iter().map(style).collect();
+    assert_eq!(styles, [((200, 900), false), ((200, 900), true)]);
+    for (weight, weights) in [(None, (400, 400)), (Some("700"), (700, 700))] {
+        let mut font = listed[0].clone();
+        (font.weight, font.style) = (weight.map(str::to_owned), None);
+        assert_eq!(style(&font), (weights, false));
+    }
 }

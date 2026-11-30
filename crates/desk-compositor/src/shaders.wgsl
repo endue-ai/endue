@@ -159,13 +159,22 @@ struct GlyphVaryings {
   return out;
 }
 
+// Blended as encoded values, a glyph's soft edge is too thin in light text and too heavy in dark
+// text. This curve evens that out (ADR 0427, where its constant is measured).
+const TEXT_CURVE: f32 = 0.95;
+
+fn text_coverage(coverage: f32, colour: vec3f) -> f32 {
+  let luma = dot(colour, vec3f(0.2126, 0.7152, 0.0722));
+  return coverage + TEXT_CURVE * (2.0 * luma - 1.0) * coverage * (1.0 - coverage);
+}
+
 @fragment fn fs_glyph(v: GlyphVaryings) -> @location(0) vec4f {
   let clip = clip_coverage(v.clip_space, pixel_size(v.clip_space));
   let inside = all(v.local >= item.shape.xy) && all(v.local <= item.shape.zw);
   let opacity = item.params.z * clip * select(0.0, 1.0, inside);
   let coverage = textureSample(glyph_masks, glyph_sampler, v.uv).r;
   let colour = textureSample(glyph_colours, glyph_sampler, v.uv);
-  let mask = premultiply(v.colour) * coverage;
+  let mask = premultiply(v.colour) * text_coverage(coverage, v.colour.rgb);
   return select(mask, premultiply(colour), v.kind == 1u) * opacity;
 }
 
