@@ -8,11 +8,17 @@ import { viewIcon } from "../shell/app-icons";
 import type { ShellCtx } from "../shell/context";
 import { h } from "../shell/dom";
 import type { DeskState } from "../shell/state";
-import { ENDUE_AGENT_VIEW, ENDUE_SPACE_VIEW, enduePresence } from "../system/endue-ids";
+import {
+  ENDUE_AGENT_VIEW,
+  ENDUE_SPACE_VIEW,
+  enduePresence,
+  NEW_SPACE_VIEW,
+} from "../system/endue-ids";
 import { isLocalAgent, LOCAL_VIEW, localName } from "../system/local-ids";
 import { endueAgentBody } from "./endue/agent";
 import { endueText } from "./endue/copy";
 import { presenceText } from "./endue/model";
+import { newSpaceBody } from "./endue/new-space";
 import { endueSpaceBody } from "./endue/space";
 import { localAgentBody } from "./local-agent/screen";
 import { agentBody } from "./samples/agent";
@@ -83,6 +89,14 @@ export function viewOf(ctx: ShellCtx, view: string): View {
     };
   }
   switch (view) {
+    case NEW_SPACE_VIEW:
+      return {
+        icon: viewIcon(view),
+        title: endueText(s.lang, "newSpace"),
+        sub: "",
+        byEris: false,
+        mount: (where) => newSpaceBody(ctx, where),
+      };
     case "calendar":
       return {
         icon: viewIcon(view),

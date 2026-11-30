@@ -11,15 +11,16 @@ use desk_bridge::{
     ErrorCode, StudioSpace, StudioSpaceAgent, StudioSpaceAgentPermission, StudioSpaceCounts,
     StudioSpaceLatestResult, StudioSpaceParams, StudioSpacePart, StudioSpaceProblem,
     StudioSpaceResult, StudioSpaceRoom, StudioSpaceRoomThreads, StudioSpaceStatus,
-    StudioSpaceSummary, StudioSpaceWork, StudioSpaceWorkStatus, StudioSpacesGetResult,
-    StudioSpacesListParams, StudioSpacesListResult,
+    StudioSpaceSummary, StudioSpaceWork, StudioSpaceWorkStatus, StudioSpacesCreateParams,
+    StudioSpacesCreateResult, StudioSpacesGetResult, StudioSpacesListParams,
+    StudioSpacesListResult,
 };
 use desk_platform::Result as Platform;
 use desk_platform::wire_spaces::{Room, Space, SpaceAgent, SpaceOverview, WorkItem, WorkResult};
 
 use super::map::cut;
 use super::serve::joined;
-use crate::core_studio::failed;
+use crate::core_studio::{failed, invalid, words};
 use crate::handler::{Answer, Core, error, json};
 
 /// Work items and results a space's answer lists.
@@ -184,6 +185,44 @@ fn part<T>(
 }
 
 impl Core {
+    pub(crate) fn studio_spaces_create(
+        &self,
+        caller: &str,
+        params: StudioSpacesCreateParams,
+    ) -> Answer {
+        let platform = self.platform_for(caller, params.scope)?;
+        let name = words(&params.name, "name", 120)?;
+        let goal = params
+            .goal
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .map(|s| words(s, "goal", 300))
+            .transpose()?;
+        let participants = params.participant_agent_ids.unwrap_or_default();
+        let front = params.front_agent_id;
+        let mut unique = std::collections::HashSet::from([front.as_str()]);
+        if participants.len() > 9
+            || !participants
+                .iter()
+                .all(|p| unique.insert(p.as_str()) && id_of(p).is_some())
+            || id_of(&front).is_none()
+        {
+            return Err(invalid(
+                "Choose a Front Desk agent and up to nine distinct participants",
+            ));
+        }
+        let made = platform
+            .create_space(&name, goal.as_deref(), &front, &participants)
+            .map_err(failed)?;
+        let space = space(made).ok_or_else(|| {
+            error(
+                ErrorCode::IoError,
+                "Invalid space returned by endue AI".to_owned(),
+            )
+        })?;
+        json(StudioSpacesCreateResult { space })
+    }
+
     pub(crate) fn studio_spaces_list(
         &self,
         caller: &str,

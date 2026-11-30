@@ -147,6 +147,8 @@ fn valid_answers_read_into_the_client_types() {
             "TopicListEnvelope" => every_row::<TopicRow>(vector),
             "RoutineListEnvelope" => every_row::<RoutineRow>(vector),
             "AgentConversationDone" => reads::<ChatDone>(vector),
+            // Creation request bodies are checked against the outgoing POST in the studio tests.
+            "SpaceCreateRequest" => {}
             "SpaceListResponse" => reads::<Vec<Space>>(vector),
             "SpaceOverviewEnvelope" => reads::<Envelope<SpaceOverview>>(vector),
             "SpaceRoomListEnvelope" => reads::<Envelope<Vec<Room>>>(vector),

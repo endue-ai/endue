@@ -24,6 +24,8 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
     facets: (agentId) => core.call("studio.agents.facets", { agentId, ...STUDIO }),
     picture: (agentId) => core.call("studio.agents.picture", { agentId, ...STUDIO }),
     spaces: async () => (await core.call("studio.spaces.list", STUDIO)).spaces,
+    createSpace: async (draft) =>
+      (await core.call("studio.spaces.create", { ...draft, ...STUDIO })).space,
     space: (spaceId) => core.call("studio.spaces.get", { spaceId, ...STUDIO }),
     ask: (question) => core.call("studio.chat.ask", { ...question, ...STUDIO }),
     thread: {

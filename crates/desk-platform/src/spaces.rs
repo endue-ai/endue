@@ -1,5 +1,4 @@
-//! The spaces the person can open (`/api/v1/spaces`), read only: the list with each space's summary,
-//! one space, its overview and its rooms.
+//! Create a workspace and read the spaces the person can open, their summaries, overview and rooms.
 
 use desk_sys::net::Method;
 
@@ -14,6 +13,26 @@ pub(crate) fn space_path(id: &str) -> String {
 }
 
 impl Platform {
+    /// Create the workspace and its initial membership in one gateway transaction.
+    pub fn create_space(
+        &self,
+        name: &str,
+        goal: Option<&str>,
+        front: &str,
+        participants: &[String],
+    ) -> Result<Space> {
+        let mut body = serde_json::json!({
+            "type": "workspace", "name": name, "front_agent_id": front
+        });
+        if let Some(goal) = goal {
+            body["goal"] = goal.into();
+        }
+        if !participants.is_empty() {
+            body["participant_agent_ids"] = serde_json::json!(participants);
+        }
+        self.read(Method::Post, "/api/v1/spaces", Some(&body), "new space")
+    }
+
     /// Every space the person can open, with its summary: the active ones, or the archived ones.
     pub fn spaces(&self, archived: bool) -> Result<Vec<Space>> {
         let status = archived.then(|| "archived".to_owned());

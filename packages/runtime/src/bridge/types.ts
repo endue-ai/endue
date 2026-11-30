@@ -27,6 +27,7 @@ import type {
   StudioMessagesListResult,
   StudioRoutinesListResult,
   StudioSpace,
+  StudioSpacesCreateParams,
   StudioSpacesGetResult,
   StudioTopic,
 } from "@endue-ai/bridge";
@@ -282,9 +283,8 @@ export interface StudioShellBridge {
   facets(agentId: string): Promise<StudioAgentsFacetsResult>;
   /** An agent's face as a data: URL, read by the core (ADR 0232); absent on an older host. */
   picture?(agentId: string): Promise<StudioAgentsPictureResult>;
-  /** The spaces the person can open, the most recently active first. */
   spaces(): Promise<StudioSpace[]>;
-  /** What one space is doing. */
+  createSpace?(draft: Omit<StudioSpacesCreateParams, "scope">): Promise<StudioSpace>;
   space(spaceId: string): Promise<StudioSpacesGetResult>;
   /** Ask one agent or the selected space's Front Desk through the runtime. */
   ask?(question: StudioQuestion): Promise<StudioChatAskResult>;

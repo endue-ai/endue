@@ -160,6 +160,8 @@ function studioShell(stub: StudioStub, opened: string[], thread: ThreadStub): St
     facets: async (agentId) => on("studio.agents.facets")({ agentId, scope }, "desk"),
     picture: async (agentId) => on("studio.agents.picture")({ agentId, scope }, "desk"),
     spaces: async () => (await on("studio.spaces.list")({ scope }, "desk")).spaces,
+    createSpace: async (draft) =>
+      (await on("studio.spaces.create")({ ...draft, scope }, "desk")).space,
     space: async (spaceId) => on("studio.spaces.get")({ spaceId, scope }, "desk"),
     ask: async (question) => on("studio.chat.ask")({ ...question, scope }, "desk"),
     thread: thread.bridge,

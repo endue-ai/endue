@@ -231,3 +231,23 @@ fn creates_a_space_with_its_front_desk_and_participants_in_one_request() {
     );
     assert_eq!(fake.state().spaces.len(), 1);
 }
+
+#[test]
+fn creating_with_one_agent_omits_empty_optional_fields() {
+    let fake = FakePlatform::start();
+    let front = fake.state().add_agent("Front", "Coordinate");
+    let core = desk("studio-space-create-one", &fake);
+    studio(
+        &core,
+        "studio.spaces.create",
+        json!({
+            "name": "Solo", "frontAgentId": front, "goal": "  ", "participantAgentIds": []
+        }),
+    )
+    .unwrap();
+    let seen = fake.seen_at("POST", "/api/v1/spaces");
+    assert_eq!(
+        seen[0].body,
+        json!({ "name": "Solo", "type": "workspace", "front_agent_id": front })
+    );
+}
