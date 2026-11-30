@@ -1,0 +1,18 @@
+{
+  "spaceInside.browse": "방 둘러보기",
+  "spaceInside.search": "방 검색",
+  "spaceInside.empty": "방이 없습니다",
+  "spaceInside.noMatch": "검색 결과가 없습니다",
+  "spaceInside.last": "마지막 메시지",
+  "spaceInside.live": "논의 중",
+  "spaceInside.messages": "읽지 않은 메시지",
+  "spaceInside.active": "진행 중인 스레드",
+  "spaceInside.needs": "확인이 필요한 스레드",
+  "spaceInside.unread": "읽지 않은 스레드",
+  "spaceInside.continue": "대화 이어가기",
+  "spaceInside.back": "스페이스로 돌아가기",
+  "spaceInside.reply": "프런트 데스크에 답장",
+  "spaceInside.loadFailed": "대화를 읽지 못했습니다. {why}",
+  "spaceInside.awaiting": "답변을 기다리고 있습니다.",
+  "spaceInside.backRooms": "방 목록으로 돌아가기"
+}

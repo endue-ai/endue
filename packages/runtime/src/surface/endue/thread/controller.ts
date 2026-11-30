@@ -38,6 +38,7 @@ export function threadControl(
   agentId: string,
   bridge: StudioThreadBridge,
   changed: (what: "messages" | "run") => void,
+  spaceId?: string,
 ): ThreadControl {
   let t = emptyThread();
   let failure = "";
@@ -91,8 +92,9 @@ export function threadControl(
   }
 
   async function send(text: string) {
+    const mine = generation;
     const line = text.trim();
-    if (!line || (t.run && t.run.state !== "failed")) return;
+    if (disposed || !line || (t.run && t.run.state !== "failed")) return;
     failure = "";
     const id = messageId();
     const fresh = t.conversationId === undefined;
@@ -101,11 +103,13 @@ export function threadControl(
     try {
       const result = await bridge.send({
         agentId,
+        ...(spaceId ? { spaceId } : {}),
         ...(t.conversationId ? { conversationId: t.conversationId } : {}),
         ...(fresh && t.topicId ? { topicId: t.topicId } : {}),
         text: line,
         messageId: id,
       });
+      if (disposed || mine !== generation) return;
       if (fresh) {
         generation++;
         set({ ...t, conversationId: result.conversationId }, "messages");
@@ -113,9 +117,10 @@ export function threadControl(
         void loadEndue(ctx);
       }
     } catch (reason) {
+      if (disposed || mine !== generation) return;
       failure = reason instanceof Error ? reason.message : String(reason);
       const { run: _, ...rest } = t;
-      set(rest, "run");
+      set({ ...rest, messages: rest.messages.filter((m) => m.id !== `local_${id}`) }, "messages");
     } finally {
       if (fresh) early = undefined;
     }
@@ -159,6 +164,7 @@ export function threadControl(
     failure: () => failure,
     dispose() {
       disposed = true;
+      generation++;
       off();
     },
   };
