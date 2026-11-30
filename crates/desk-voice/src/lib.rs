@@ -1,4 +1,4 @@
-//! Eris's device-local model installation and consent (ADR 0415).
+//! Eris's device-local model installation and consent (ADR 0422).
 mod model;
 mod player;
 pub use player::Player;

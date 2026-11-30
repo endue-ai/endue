@@ -5,7 +5,7 @@ Only the main runtime can use it. First-run audio ships in the onboarding app.
 
 `Voice` checks the official 0.6B CustomVoice release and acquires it on eligible hardware or after
 manual activation. `Player` streams an approved reply locally and interrupts it when the turn ends.
-The bundled helper reuses its mapped weights between turns. See ADR 0415.
+The bundled helper reuses its mapped weights between turns. See ADR 0422.
 
 Run `cargo test -p desk-voice`. With the official weights, set `ERIS_TEST_MODEL` and add
 `-- --include-ignored` to verify the full offline installation. `just test-e2e eris-local-voice.spec.ts`

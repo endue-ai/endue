@@ -21,7 +21,8 @@ the platform. The first greeting has to work offline, even before a large local 
 
 Use Qwen3-TTS-12Hz-0.6B-CustomVoice and its Sohee preset. The Mac downloads the shared multilingual
 weights in the background at 16 GiB and above. Apple Silicon and the same memory threshold govern
-the automatic offer. Settings also permits an explicit choice on smaller and Intel Macs.
+the automatic offer. Settings also permits an explicit choice on smaller Macs and in source builds
+for Intel Macs. Official macOS releases target Apple Silicon (ADR 0402).
 The person's answer belongs to the model version. The separate “never ask” preference belongs to
 the device. Acquiring weights grants no permission to use them.
 
