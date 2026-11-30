@@ -56,6 +56,8 @@ pub mod quit;
 pub mod real_path;
 pub mod release;
 pub mod renderer;
+#[cfg(test)]
+mod reported;
 pub mod resident;
 pub mod run_event;
 pub mod sandbox;

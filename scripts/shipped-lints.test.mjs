@@ -7,6 +7,7 @@ import { test } from "node:test";
 
 const root = resolve(import.meta.dirname, "..");
 const LINTS = ["clippy::unwrap_used", "clippy::expect_used", "clippy::panic"];
+const PRINTS = "clippy::print_stderr";
 
 /** The commands of the justfile's recipe `name`. */
 function recipe(name) {
@@ -29,7 +30,8 @@ function sources() {
 /** The attributes in `text` that set the level of one of the lints. */
 function levels(text) {
   const attributes = text.match(/#!?\[(?:"(?:[^"\\]|\\.)*"|[^\]"])*\]/g) ?? [];
-  return attributes.filter((attribute) => LINTS.some((lint) => attribute.includes(lint)));
+  const lints = [...LINTS, PRINTS];
+  return attributes.filter((attribute) => lints.some((lint) => attribute.includes(lint)));
 }
 
 /** Whether `attribute` expects its lint and says why. */
@@ -117,4 +119,28 @@ test("no public function of the updater or the app host answers a text error", (
       own,
     );
   }
+});
+
+test("the shell and desk-boot do not print to stderr", () => {
+  // Without --no-deps it would lint the crates they need too, which are not part of this.
+  const command = (crate) =>
+    `cargo clippy -p ${crate} --no-deps --lib --bins --all-features -- -D warnings -D ${PRINTS}`;
+  for (const [name, crate] of [
+    ["check", "desk-boot"],
+    ["check-shell", "desk-shell"],
+  ]) {
+    assert.ok(
+      recipe(name).includes(command(crate)),
+      `just ${name} does not run: ${command(crate)}`,
+    );
+  }
+  // The lint sees the macros only. One function writes to it without them, for what must be there.
+  const folders = ["crates/desk-boot/src/", "desktop/desk/shell/src/"];
+  const direct = sources()
+    .filter(({ path }) => folders.some((folder) => path.startsWith(folder)))
+    .filter(({ text }) => /\bstderr\(\)/.test(text));
+  assert.deepEqual(
+    direct.map(({ path }) => path),
+    ["crates/desk-boot/src/report.rs"],
+  );
 });

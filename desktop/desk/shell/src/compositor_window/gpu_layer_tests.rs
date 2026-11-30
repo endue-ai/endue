@@ -330,5 +330,7 @@ fn a_frame_is_presented_while_another_thread_waits_for_the_gpu() {
     panic!("each frame was presented only as the wait ended: {turns:?}");
 }
 
+#[path = "gpu_late_tests.rs"]
+mod late;
 #[path = "gpu_resize_tests.rs"]
 mod resize;

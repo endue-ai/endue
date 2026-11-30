@@ -315,3 +315,7 @@ fn upload(
     queue.write_texture(texture.as_image_copy(), bgra, layout, extent);
     texture
 }
+
+#[cfg(test)]
+#[path = "render_tests.rs"]
+mod tests;
