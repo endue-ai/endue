@@ -109,8 +109,9 @@ each, as a first frame does.
   the same. With no wildcard arm, a new answer in a wgpu update does not compile until it is handled.
 * **A swapchain the GPU would not configure is asked again** (`Swapchain::fit`). wgpu configures a
   surface once the GPU is done, and refuses if another thread submitted meanwhile, as pages that paint
-  do. It takes the new size all the same, so the desk drew the next frame for a size its images did
-  not have, and nothing asked again. Now each ask is in an error scope and is made up to three times.
+  do. With wgpu's default handler that ended the render thread (below). With errors told instead,
+  wgpu had taken the new size all the same, so the desk drew the next frame for a size its images
+  did not have, and nothing asked again. Now each ask is in an error scope and is made up to three times.
   If all are refused, the render thread makes them once more with the compositor's lock, so that most
   others submit nothing. Until one is taken the window hands out no image, says why once and waits a
   second. A window refused its first configuration is a device that could not be made.
@@ -136,6 +137,13 @@ Three asks are enough beside pages that paint. Where the GPU never rests none ma
 the lock is for that. Before the asks were made again, 87 of 100 sizes were refused beside two pages
 that attach whole frames of 2048 px, in both of two runs. All 100 images were handed out as if they
 had the new size.
+
+On a screen it ended the desk's frames. `just perf-motion --screen` resizes the app window while its
+pages paint. It was run on `main` (`4c63c7bdd`) and on this change on 2026-11-30. In 11 of `main`'s
+12 runs a configure was refused ("Failed to wait for GPU to come idle before reconfiguring the
+Surface"), wgpu's default handler panicked on the render thread, and the desk drew nothing for the
+last 12 to 40 seconds of the run. Its process and its pages went on. In 30 runs of this change, 18
+with a latency of 1 and 12 of 2 (ADR 0417), nothing panicked and frames were drawn to the end.
 
 ### What a recovery loses
 

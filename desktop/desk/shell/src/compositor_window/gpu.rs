@@ -92,6 +92,11 @@ pub const PAUSED: Duration = Duration::from_secs(10);
 /// done, and is refused if another thread submits meanwhile, as pages that paint do. Beside two
 /// such threads three were enough, but not where the GPU never rests (ADR 0415).
 const ASKS: u32 = 3;
+/// How many frames may wait for the display. A frame that misses its refresh makes the rest of its
+/// run wait behind it, as far back as this allows. One on macOS, where a press was seen sooner than
+/// with two and no more refreshes were lost (ADR 0417). Two, wgpu's own, where that was not compared
+/// (#61).
+const LATENCY: u32 = if cfg!(target_os = "macos") { 1 } else { 2 };
 
 fn backends() -> wgpu::Backends {
     if cfg!(target_os = "macos") {
@@ -211,7 +216,7 @@ impl Gpu {
                     width: size.0.max(1),
                     height: size.1.max(1),
                     present_mode: wgpu::PresentMode::AutoVsync,
-                    desired_maximum_frame_latency: 2,
+                    desired_maximum_frame_latency: LATENCY,
                     alpha_mode,
                     view_formats: vec![],
                     color_space: wgpu::SurfaceColorSpace::Auto,
