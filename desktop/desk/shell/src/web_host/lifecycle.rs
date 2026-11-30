@@ -165,6 +165,22 @@ mod tests {
     }
 
     #[test]
+    fn a_failed_surface_closes_its_browser_and_a_wake_opens_a_new_one() {
+        for hidden in [false, true] {
+            let asleep = State::Asleep { hidden };
+            for was in [State::Live { hidden }, State::Dead { hidden }] {
+                assert_eq!(was.failed(), (asleep, vec![Action::Close]));
+            }
+            assert_eq!(asleep.failed(), (asleep, vec![]), "it closes already");
+            assert_eq!(
+                step(Some(asleep), &of("wake")),
+                (Some(State::Live { hidden }), vec![Action::Open { hidden }])
+            );
+        }
+        assert_eq!(State::Gone.failed(), (State::Gone, vec![]));
+    }
+
+    #[test]
     fn hide_and_show_tell_the_browser_and_only_change_a_live_one() {
         let (state, actions) = step(None, &of("create"));
         assert_eq!(
