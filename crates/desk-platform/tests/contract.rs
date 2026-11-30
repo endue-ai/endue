@@ -147,7 +147,7 @@ fn valid_answers_read_into_the_client_types() {
             "TopicListEnvelope" => every_row::<TopicRow>(vector),
             "RoutineListEnvelope" => every_row::<RoutineRow>(vector),
             "AgentConversationDone" => reads::<ChatDone>(vector),
-            // Creation request bodies are checked against the outgoing POST in the studio tests.
+            // The outgoing POST is checked in workspace_creation_sends_a_documented_body.
             "SpaceCreateRequest" => {}
             "SpaceListResponse" => reads::<Vec<Space>>(vector),
             "SpaceOverviewEnvelope" => reads::<Envelope<SpaceOverview>>(vector),
@@ -360,5 +360,38 @@ fn chat_vectors_read_into_the_clients_types() {
     ];
     for (target, body) in bodies {
         assert!(validator(target).is_valid(&body), "{target}: {body}");
+    }
+}
+
+#[test]
+fn workspace_creation_sends_a_documented_body() {
+    use desk_platform::{Platform, Tokens, fake::FakePlatform};
+    use std::sync::Arc;
+
+    struct Session;
+    impl Tokens for Session {
+        fn token(&self) -> Option<String> {
+            Some("token-1".into())
+        }
+        fn refresh(&self, _: &str) -> Option<String> {
+            None
+        }
+    }
+
+    let fake = FakePlatform::start();
+    let front = fake.state().add_agent("Front", "Coordinate");
+    let participant = fake.state().add_agent("Scout", "Research");
+    let platform = Platform::new(fake.url(), Arc::new(Session)).unwrap();
+    platform
+        .create_space("Planning", None, &front, &[])
+        .unwrap();
+    platform
+        .create_space("Delivery", Some("Ship"), &front, &[participant])
+        .unwrap();
+    let schema = validator("SpaceCreateRequest");
+    let posts = fake.seen_at("POST", "/api/v1/spaces");
+    assert_eq!(posts.len(), 2);
+    for post in posts {
+        assert!(schema.is_valid(&post.body), "{}", post.body);
     }
 }
