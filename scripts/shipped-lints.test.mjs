@@ -37,6 +37,26 @@ function reasoned(attribute) {
   return /^#!?\[expect\(/.test(attribute) && /\breason\s*=\s*"[^"]*\w{2}[^"]*"/.test(attribute);
 }
 
+/** Each `Result<…, String>` in `text`, whatever is in its first part and however it is laid out. */
+function textErrors(text) {
+  return [...text.matchAll(/\bResult\s*</g)].flatMap((open) => {
+    const start = open.index + open[0].length;
+    const parts = [""];
+    let depth = 1;
+    let at = start;
+    for (; at < text.length; at += 1) {
+      const char = text[at];
+      if ("<([{".includes(char)) depth += 1;
+      else if (")]}".includes(char) || (char === ">" && text[at - 1] !== "-")) depth -= 1;
+      if (depth === 0) break;
+      if (char === "," && depth === 1) parts.push("");
+      else parts[parts.length - 1] += char;
+    }
+    const error = parts[1]?.trim().split("::").at(-1);
+    return error === "String" ? [text.slice(open.index, at + 1)] : [];
+  });
+}
+
 test("the checks deny unwrap, expect and panic in code that ships", () => {
   const denied = ["warnings", ...LINTS].map((lint) => `-D ${lint}`).join(" ");
   // `check` names the workspace: cef-bzip2 is no default member, and only the shell needs it.
@@ -67,4 +87,34 @@ test("an expect that stays says why", () => {
   // DESK_E2E_PANIC panics on purpose, so a scan that finds none has read nothing.
   const onPurpose = found.filter(({ path }) => path === "crates/desk-boot/src/ready.rs");
   assert.equal(onPurpose.length, 1);
+});
+
+test("no public function of the updater or the app host answers a text error", () => {
+  assert.deepEqual(
+    textErrors(`Result<Vec<u8>, String> Result<(), UpdateError> Result<String, E>
+      Result<Box<dyn Fn(u8) -> Result<(), String>>, E> io::Result<String>
+      Result<
+        (String, u8),
+        std::string::String,
+      >`).map((found) => found.replace(/\s+/g, " ")),
+    [
+      "Result<Vec<u8>, String>",
+      "Result<(), String>",
+      "Result< (String, u8), std::string::String, >",
+    ],
+  );
+  // None of their functions does, public or not.
+  const crates = ["crates/desk-app-host/src/", "crates/desk-update/src/"];
+  const read = sources().filter(({ path }) => crates.some((crate) => path.startsWith(crate)));
+  const found = read.flatMap(({ path, text }) =>
+    textErrors(text).map((result) => `${path}: ${result}`),
+  );
+  assert.deepEqual(found, []);
+  // Each answers its own, so a scan without them has read nothing.
+  for (const own of ["Result<(), HarnessError>", "Result<(), UpdateError>"]) {
+    assert.ok(
+      read.some(({ text }) => text.includes(own)),
+      own,
+    );
+  }
 });

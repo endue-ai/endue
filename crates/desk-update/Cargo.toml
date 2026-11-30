@@ -47,6 +47,10 @@ name = "install_packages"
 required-features = ["install"]
 
 [[test]]
+name = "kinds"
+required-features = ["https", "install"]
+
+[[test]]
 name = "read_only"
 required-features = ["install"]
 
