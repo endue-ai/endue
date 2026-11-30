@@ -65,6 +65,7 @@ pub struct DocumentEdit {
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct DocumentAuthor {
+    pub user_id: Option<String>,
     pub user_name: Option<String>,
     pub agent_name: Option<String>,
     pub kind: String,
@@ -101,6 +102,7 @@ pub struct DocumentPage {
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct DocumentPerson {
+    #[serde(alias = "subject_id")]
     pub user_id: String,
     pub display_name: String,
     pub is_owner: Option<bool>,
@@ -113,6 +115,8 @@ pub struct SpaceDocument {
     pub space_id: String,
     pub body: String,
     pub can_manage: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created_by: Option<DocumentAuthor>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub people: Option<Vec<DocumentPerson>>,
 }

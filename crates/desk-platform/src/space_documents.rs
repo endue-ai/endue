@@ -15,6 +15,36 @@ fn item(space: &str, id: &str) -> String {
 }
 
 impl Platform {
+    /// Read people who can be granted document access. Only an unknown route tries the older API.
+    pub fn document_people(&self, space: &str) -> Result<Vec<DocumentPerson>> {
+        #[derive(serde::Deserialize)]
+        struct Roster {
+            people: Vec<DocumentPerson>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Membership {
+            members: Vec<DocumentPerson>,
+        }
+        let root = space_path(space);
+        match self.read::<Roster>(
+            Method::Get,
+            &format!("{root}/members"),
+            None,
+            "space members",
+        ) {
+            Ok(roster) => Ok(roster.people),
+            Err(e) if e.status == Some(404) => self
+                .read::<Membership>(
+                    Method::Get,
+                    &format!("{root}/membership"),
+                    None,
+                    "space membership",
+                )
+                .map(|roster| roster.members),
+            Err(e) => Err(e),
+        }
+    }
+
     pub fn documents(&self, space: &str, query: &DocumentQuery) -> Result<DocumentPage> {
         let status = query.status.map(|s| {
             match s {

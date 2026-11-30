@@ -3,6 +3,7 @@ import { type Child, h, render } from "../../shell/dom";
 import { button, messages, type Words } from "./controls";
 import { access, draftFrom, editForm } from "./forms";
 import { listRows, PAGE } from "./list";
+import { documentRoster, explicitGrants } from "./roster";
 import type {
   DocumentClient,
   DocumentPage,
@@ -111,10 +112,39 @@ export function spaceDocuments(space: string, api: DocumentClient, lang: () => L
         () => revision(n),
       );
   };
+  let prepared = false;
+  const roster = documentRoster(
+    () => api.people(space),
+    () => live,
+    () => {
+      preparePeople();
+      draw();
+    },
+  );
+  const creator = () =>
+    screen === "create" ? roster.state.value?.viewerId : doc?.created_by?.user_id;
+  function preparePeople() {
+    if (
+      prepared ||
+      !roster.state.value ||
+      draft.visibility !== "private" ||
+      (screen !== "settings" && screen !== "create")
+    )
+      return;
+    prepared = true;
+    draft.people = explicitGrants(draft.people, roster.state.value, creator());
+  }
+  function loadPeople() {
+    if (draft.visibility === "private" && !roster.state.value) void roster.load();
+    preparePeople();
+    draw();
+  }
   function edit(mode: "create" | "edit" | "settings") {
     draft = draftFrom(mode === "create" ? undefined : doc);
     initial = JSON.stringify(draft);
+    prepared = false;
     to(mode);
+    if (mode !== "edit" && draft.visibility === "private") void loadPeople();
   }
   function ask(description: string, action: string, run: () => void) {
     confirm = { description, action, run };
@@ -129,6 +159,7 @@ export function spaceDocuments(space: string, api: DocumentClient, lang: () => L
     else leave();
   };
   function save() {
+    if (screen !== "edit" && draft.visibility === "private" && !roster.state.value) return;
     if (screen === "create" && page?.can_create) {
       const title = draft.title.trim();
       if (!title) return;
@@ -158,7 +189,9 @@ export function spaceDocuments(space: string, api: DocumentClient, lang: () => L
       );
     } else if (doc && screen === "settings" && doc.can_manage) {
       const id = doc.id;
-      void request(() => api.settings(space, id, access(draft)), show);
+      const changes = access(draft, doc);
+      if (Object.keys(changes).length) void request(() => api.settings(space, id, changes), show);
+      else to("read");
     }
   }
   function readRows(d: SpaceDocument): Child[] {
@@ -234,7 +267,22 @@ export function spaceDocuments(space: string, api: DocumentClient, lang: () => L
     if (screen === "create" || screen === "edit" || screen === "settings")
       return [
         h("h2", {}, t(screen === "create" ? "new" : screen === "settings" ? "access" : "edit")),
-        editForm(t, draft, screen, page?.can_manage ?? false, save, cancelEdit),
+        editForm(
+          t,
+          draft,
+          screen,
+          page?.can_manage ?? false,
+          {
+            roster: roster.state.value,
+            creator: creator(),
+            previous: screen === "settings" ? (doc?.people ?? []) : [],
+            error: roster.state.error,
+            load: () => void loadPeople(),
+          },
+          () => void loadPeople(),
+          save,
+          cancelEdit,
+        ),
         issue &&
           doc &&
           screen === "edit" &&

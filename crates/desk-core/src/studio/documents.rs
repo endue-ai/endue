@@ -15,6 +15,17 @@ use desk_platform::wire_documents::{
 };
 
 impl Core {
+    pub(crate) fn documents_people(
+        &self,
+        caller: &str,
+        p: desk_bridge::StudioSpaceParams,
+    ) -> Answer {
+        let api = self.private_space(caller, p.scope, &p.space_id, None)?;
+        let people = api.document_people(&p.space_id).map_err(failed)?;
+        let viewer = api.me().map_err(failed)?.id;
+        json(serde_json::json!({"people":people,"viewerId":viewer}))
+    }
+
     pub(crate) fn documents_list(&self, caller: &str, p: StudioDocumentsListParams) -> Answer {
         let api = self.private_space(caller, p.scope, &p.space_id, None)?;
         if p.q.as_ref().is_some_and(|q| q.chars().count() > 200)

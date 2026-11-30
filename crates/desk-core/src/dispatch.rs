@@ -221,6 +221,7 @@ impl Core {
             R::StudioWallPost(r) => (r.id, self.wall_post(caller, r.params)),
             R::StudioWallModerate(r) => (r.id, self.wall_moderate(caller, r.params)),
             R::StudioWallRemove(r) => (r.id, self.wall_remove(caller, r.params)),
+            R::StudioDocumentsPeople(r) => (r.id, self.documents_people(caller, r.params)),
             R::StudioDocumentsList(r) => (r.id, self.documents_list(caller, r.params)),
             R::StudioDocumentsGet(r) => (r.id, self.documents_get(caller, r.params)),
             R::StudioDocumentsCreate(r) => (r.id, self.documents_create(caller, r.params)),

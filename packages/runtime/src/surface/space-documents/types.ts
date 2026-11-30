@@ -4,6 +4,7 @@ export type Visibility = "public" | "private";
 export type Policy = "members" | "managers";
 export interface Author {
   kind: string;
+  user_id?: string | null;
   user_name?: string | null;
   agent_name?: string | null;
 }
@@ -22,11 +23,21 @@ export interface DocumentRow {
 export interface ListedDocument extends DocumentRow {
   excerpt: string;
 }
+export interface DocumentPerson {
+  user_id: string;
+  display_name: string;
+  is_owner?: boolean | null;
+}
+export interface DocumentRoster {
+  viewerId: string;
+  people: DocumentPerson[];
+}
 export interface SpaceDocument extends DocumentRow {
   space_id: string;
   body: string;
   can_manage: boolean;
-  people?: { user_id: string; display_name: string; is_owner?: boolean | null }[];
+  created_by?: Author | null;
+  people?: DocumentPerson[];
 }
 export interface DocumentQuery {
   q?: string;
@@ -71,6 +82,7 @@ export interface History {
   items: Revision[];
 }
 export interface DocumentClient {
+  people(space: string): Promise<DocumentRoster>;
   list(space: string, query: DocumentQuery): Promise<DocumentPage>;
   get(space: string, id: string): Promise<SpaceDocument>;
   create(space: string, doc: NewDocument): Promise<SpaceDocument>;

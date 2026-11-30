@@ -26,7 +26,7 @@
   "spaceDocs.members": "Members",
   "spaceDocs.managers": "Managers",
   "spaceDocs.people": "People with access",
-  "spaceDocs.peopleHint": "Account IDs, one per line",
+  "spaceDocs.peopleHint": "The space owner and document creator always have access. Choose up to 50 additional people.",
   "spaceDocs.archive": "Archive document",
   "spaceDocs.restore": "Restore document",
   "spaceDocs.remove": "Delete permanently",
@@ -47,5 +47,8 @@
   "spaceDocs.noHistory": "No earlier versions",
   "spaceDocs.page": "{from}–{to} of {n}",
   "spaceDocs.updated": "Updated {at}",
-  "spaceDocs.clearIcon": "Clear icon"
+  "spaceDocs.clearIcon": "Clear icon",
+  "spaceDocs.choosePerson": "Choose a space member",
+  "spaceDocs.addPerson": "Add person",
+  "spaceDocs.removePerson": "Remove {name}"
 }

@@ -1,6 +1,7 @@
 import type { Child } from "../../shell/dom";
 import { h } from "../../shell/dom";
 import { button, field, select, type Words } from "./controls";
+import { type PeopleOptions, peopleField } from "./people";
 import type { Access, Policy, SpaceDocument, Visibility } from "./types";
 export interface Draft {
   title: string;
@@ -8,7 +9,7 @@ export interface Draft {
   icon: string;
   visibility: Visibility;
   policy: Policy;
-  people: string;
+  people: string[];
 }
 export const draftFrom = (d?: SpaceDocument): Draft => ({
   title: d?.title ?? "",
@@ -16,21 +17,21 @@ export const draftFrom = (d?: SpaceDocument): Draft => ({
   icon: d?.icon ?? "",
   visibility: d?.visibility ?? "public",
   policy: d?.post_policy ?? "members",
-  people: d?.people?.map((p) => p.user_id).join("\n") ?? "",
+  people:
+    d?.people
+      ?.filter((p) => !p.is_owner && p.user_id !== d.created_by?.user_id)
+      .map((p) => p.user_id) ?? [],
 });
-export function access(draft: Draft): Access {
-  const people = Array.from(
-    new Set(
-      draft.people
-        .split(/\r?\n/)
-        .map((p) => p.trim())
-        .filter(Boolean),
-    ),
-  );
+export function access(draft: Draft, previous?: SpaceDocument): Access {
+  const before = draftFrom(previous).people;
+  const changed =
+    before.length !== draft.people.length || draft.people.some((id) => !before.includes(id));
   return {
-    visibility: draft.visibility,
-    post_policy: draft.policy,
-    ...(draft.visibility === "private" ? { people } : {}),
+    ...(draft.visibility !== previous?.visibility ? { visibility: draft.visibility } : {}),
+    ...(draft.policy !== previous?.post_policy ? { post_policy: draft.policy } : {}),
+    ...(draft.visibility === "private" && (previous?.visibility !== "private" || changed)
+      ? { people: draft.people }
+      : {}),
   };
 }
 export function editForm(
@@ -38,6 +39,8 @@ export function editForm(
   d: Draft,
   mode: "create" | "edit" | "settings",
   canManage: boolean,
+  options: PeopleOptions,
+  visibilityChanged: () => void,
   save: () => void,
   cancel: () => void,
 ) {
@@ -56,9 +59,12 @@ export function editForm(
       field(t("body"), "body", d.body, true, 200000, (v) => (d.body = v)),
     );
   if (mode !== "edit") {
-    const people = field(t("people"), "people", d.people, true, 8192, (v) => (d.people = v));
-    people.append(h("small", {}, t("peopleHint")));
-    people.hidden = d.visibility !== "private";
+    const people =
+      d.visibility === "private"
+        ? peopleField(t, d.people, options, (ids) => {
+            d.people = ids;
+          })
+        : null;
     const choices: [Policy, string][] = [["members", t("members")]];
     if (canManage || d.policy === "managers") choices.push(["managers", t("managers")]);
     children.push(
@@ -72,7 +78,7 @@ export function editForm(
         ],
         (v) => {
           d.visibility = v;
-          people.hidden = v !== "private";
+          visibilityChanged();
         },
       ),
       select(t("policy"), "policy", d.policy, choices, (v) => (d.policy = v)),
@@ -81,7 +87,12 @@ export function editForm(
   }
   const submit = h(
     "button",
-    { class: "btn btn-primary", type: "submit", "data-action": "save" },
+    {
+      class: "btn btn-primary",
+      type: "submit",
+      "data-action": "save",
+      disabled: mode !== "edit" && d.visibility === "private" && !options.roster,
+    },
     t(mode === "create" ? "create" : "save"),
   );
   form.append(

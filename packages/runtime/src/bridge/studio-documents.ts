@@ -58,6 +58,16 @@ export function fixtureDocuments(
     return copy(row);
   };
   return {
+    async people(s) {
+      authorize(s);
+      return {
+        viewerId: "usr_fixture",
+        people: [
+          { user_id: "usr_fixture", display_name: "Desk member" },
+          { user_id: "usr_teammate", display_name: "Space teammate" },
+        ],
+      };
+    },
     async list(s, q) {
       const needle = q.q?.toLowerCase();
       const matching = [...rows(s).values()]
@@ -95,6 +105,7 @@ export function fixtureDocuments(
         updated_at: now(),
         can_edit: true,
         can_manage: true,
+        created_by: { kind: "user", user_id: "usr_fixture" },
         revision: 1,
       };
       apply(doc, fields);

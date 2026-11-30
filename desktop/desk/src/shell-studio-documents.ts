@@ -5,6 +5,7 @@ import type { StudioShellBridge } from "@endue-ai/runtime";
 export function documentClient(core: BridgeClient): NonNullable<StudioShellBridge["documents"]> {
   const scope = { permission: "studio:manage" } as const;
   return {
+    people: (spaceId) => core.call("studio.documents.people", { spaceId, scope }),
     list: (spaceId, q) => core.call("studio.documents.list", { spaceId, scope, ...q }),
     get: (spaceId, documentId) => core.call("studio.documents.get", { spaceId, documentId, scope }),
     create: (spaceId, fields) =>
