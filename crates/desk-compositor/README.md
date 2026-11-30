@@ -32,7 +32,7 @@ Straight alpha, premultiplied textures. Not yet: D3D11/DMA-BUF import (#61), sha
 ```bash
 cargo test -p desk-compositor   # unit, hit, snapshots (the spread's at 3.0, 8.8, 19.3 s), text, input, a11y, faults
 cargo run -p desk-compositor --release --example demo  # 15 titled windows, endue → amber live
-just perf-compositor            # 15 surfaces at 1440p within 4 ms, the starts (cargo bench --bench compose)
+just perf-compositor            # 15 surfaces at 1440p within 4 ms, 50 at 4K (a trend), the starts (the compose bench)
 ```
 
 Text tests use `tests/fonts` (OFL), looks the bridge's `theme-tokens-request*.json`; snapshots match per platform and

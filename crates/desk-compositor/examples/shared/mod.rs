@@ -25,10 +25,11 @@ const TITLES: &[&str] = &[
 ];
 
 pub struct Window {
-    group: NodeId,
-    home: Vec2,
+    /// What moves it. Its middle is the group's origin.
+    pub group: NodeId,
+    pub home: Vec2,
     phase: f32,
-    texture: TextureId,
+    pub texture: TextureId,
 }
 
 pub struct Desk {
@@ -60,16 +61,35 @@ pub fn build(
     compositor: &mut Compositor,
     theme: ChromeTheme,
 ) -> Desk {
+    let (_, cell) = grid(size, count);
+    let content = (cell * Vec2::new(0.78, 0.66)).floor();
+    build_sized(size, count, content, compositor, theme)
+}
+
+/// The columns of `count` windows in a grid, and the part of `size` each has.
+fn grid(size: (u32, u32), count: usize) -> (usize, Vec2) {
+    let columns = (count as f32).sqrt().ceil().max(1.0) as usize;
+    let rows = count.div_ceil(columns).max(1);
+    let cell = Vec2::new(size.0 as f32 / columns as f32, size.1 as f32 / rows as f32);
+    (columns, cell)
+}
+
+/// [`build`], each window's content `content` large: larger than its part of the grid, the windows
+/// lie over each other.
+pub fn build_sized(
+    size: (u32, u32),
+    count: usize,
+    content: Vec2,
+    compositor: &mut Compositor,
+    theme: ChromeTheme,
+) -> Desk {
     let (device, queue) = (compositor.device().clone(), compositor.queue().clone());
     let mut scene = Scene::new(size.0, size.1);
     scene.set_projection(Projection::perspective());
     let mut chrome = Chrome::new(theme);
     scene.set_wallpaper(Wallpaper::Solid(chrome.theme().wallpaper));
     let title = chrome.theme().window.title_height;
-    let columns = (count as f32).sqrt().ceil().max(1.0) as usize;
-    let rows = count.div_ceil(columns).max(1);
-    let cell = Vec2::new(size.0 as f32 / columns as f32, size.1 as f32 / rows as f32);
-    let content = (cell * Vec2::new(0.78, 0.66)).floor();
+    let (columns, cell) = grid(size, count);
     let (w, h) = (content.x as u32, content.y as u32);
     let mut windows = Vec::new();
     let mut textures = Vec::new();

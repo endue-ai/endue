@@ -77,7 +77,8 @@ impl Compositor {
                 };
                 let (pipeline, group, instances) = match item.kind {
                     ItemKind::Shape => (&self.pipelines.shape, None, 0..1),
-                    ItemKind::Surface(id) => match self.textures.get(&id) {
+                    ItemKind::Surface { texture, exact } => match self.textures.get(&texture) {
+                        Some(t) if exact => (&self.pipelines.surface_exact, Some(&t.group), 0..1),
                         Some(t) => (&self.pipelines.surface, Some(&t.group), 0..1),
                         None => continue,
                     },

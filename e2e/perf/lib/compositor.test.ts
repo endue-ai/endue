@@ -1,6 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { type Budgets, compare, failed, GATES, report, withBaselines } from "./compositor.ts";
+import {
+  type Budgets,
+  compare,
+  failed,
+  GATES,
+  report,
+  TRENDS,
+  withBaselines,
+} from "./compositor.ts";
 
 /** The compositor sections as committed: the budgets, #35's memory baseline, the starts open. */
 function budgets(): Budgets {
@@ -322,5 +330,67 @@ describe("compositor budgets", () => {
     // The desk's start is the median of ten starts again (#112), not the fastest of five.
     expect(committed.surfaceStartup).toMatchObject({ runs: 10, allowedRegression: 0.25 });
     expect(committed.surfaceStartup?.reason).toMatch(/median of ten/);
+  });
+});
+
+describe("the larger desks and the scene's copy (#901)", () => {
+  const on = { adapter: "Apple M4 Max (Metal)", software: false, ...reference };
+  const desk = { nodes: 450, drawCalls: 500, composeCpuP95Ms: 0.3, medianMs: 1, p95Ms: 1.2, ...on };
+  const larger = {
+    ...measured,
+    composeLarge: { ...desk, gpuP95Ms: 0.6 },
+    composeRest: desk,
+    composeCovered: desk,
+    sceneClone: {
+      todayMedianMs: 0.01,
+      todayP95Ms: 0.02,
+      largeMedianMs: 0.1,
+      largeP95Ms: 0.2,
+      ...on,
+    },
+  };
+
+  it("reports the large, rest and covered cases and the scene's clone, and never fails them", () => {
+    const sections = ["composeLarge", "composeRest", "composeCovered", "sceneClone"];
+    expect([...new Set(TRENDS.map((t) => t.section))]).toEqual(sections);
+    const slow = (value: object, software: boolean) => {
+      const huge = Object.entries(value).map(([k, v]) => [k, typeof v === "number" ? 9e6 : v]);
+      return { ...Object.fromEntries(huge), software };
+    };
+    for (const software of [false, true]) {
+      const run = {
+        ...larger,
+        composeLarge: slow(larger.composeLarge, software),
+        composeRest: slow(larger.composeRest, software),
+        composeCovered: slow(larger.composeCovered, software),
+        sceneClone: slow(larger.sceneClone, software),
+      };
+      const verdicts = compare(budgets(), run);
+      const trends = verdicts.filter((v) => sections.includes(v.section));
+      expect(new Set(trends.map((v) => v.section))).toEqual(new Set(sections));
+      expect(new Set(trends.map((v) => v.status))).toEqual(new Set(["reported"]));
+      expect(failed(verdicts)).toBe(false);
+    }
+    // Today's case is judged as before, beside them.
+    const over = { ...larger, compose: { ...larger.compose, p95Ms: 4.2 } };
+    expect(failed(compare(budgets(), over))).toBe(true);
+    expect(report(compare(budgets(), larger))).toMatch(/large desk.*draw calls +500 +/);
+    expect(compare(budgets(), measured)).toHaveLength(GATES.length);
+  });
+
+  it("records the new cases' values with their adapter, platform and date", () => {
+    const after = withBaselines(budgets(), larger, { recorded: "2026-11-30" });
+    const { software: _, ...kept } = larger.composeLarge;
+    expect(after.composeLarge).toEqual({ ...kept, recorded: "2026-11-30" });
+    expect(after.sceneClone).toMatchObject({ largeP95Ms: 0.2, recorded: "2026-11-30" });
+    const line = report(compare(after, larger));
+    expect(line).toMatch(/recorded 2026-11-30 on Apple M4 Max \(Metal\), darwin-arm64: 500/);
+    const committed = JSON.parse(
+      readFileSync(new URL("../budgets.json", import.meta.url), "utf8"),
+    ) as Budgets;
+    for (const { section, key } of TRENDS) {
+      expect(typeof committed[section]?.[key], `${section}.${key}`).toBe("number");
+      expect(typeof committed[section]?.reason, `${section}.reason`).toBe("string");
+    }
   });
 });

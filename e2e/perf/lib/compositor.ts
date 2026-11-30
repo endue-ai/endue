@@ -8,17 +8,18 @@
 // kinds of gate: a
 // budget the value stays under, a baseline it may regress past by `allowedRegression`, and a
 // baseline it stays within `band` of, either way. A budget on a software adapter, and a baseline
-// recorded on another platform or with another tool, are reported and never failed. Pure:
-// compositor.test.ts.
+// recorded on another platform or with another tool, are reported and never failed. Trends (the
+// bench's larger desks and what cloning a scene takes: #901) are only ever reported, beside what
+// was recorded. Pure: compositor.test.ts.
 import { round1 } from "./stats.ts";
 
-export type Kind = "budget" | "regression" | "band";
+export type Kind = "budget" | "regression" | "band" | "trend";
 
 export interface Gate {
   section: string;
   key: string;
   label: string;
-  unit: "ms" | "MB" | "/s" | "%";
+  unit: "ms" | "MB" | "/s" | "%" | "";
   kind: Kind;
   /** A budget's key in its section, `budgetMs` unless named. */
   budgetKey?: string;
@@ -119,6 +120,31 @@ export const GATES: readonly Gate[] = [
   },
 ];
 
+const trend = (section: string, key: string, label: string, unit: "ms" | "" = "ms"): Gate => ({
+  section,
+  key,
+  label,
+  unit,
+  kind: "trend",
+});
+
+/** What is reported where it was measured, and never judged: no case here can fail a run. */
+export const TRENDS: readonly Gate[] = [
+  ...(
+    [
+      ["composeLarge", "large desk"],
+      ["composeRest", "large desk at rest"],
+      ["composeCovered", "large desk, covered"],
+    ] as const
+  ).flatMap(([section, desk]) => [
+    trend(section, "drawCalls", `${desk}, draw calls`, ""),
+    trend(section, "composeCpuP95Ms", `${desk}, compose CPU, p95`),
+    trend(section, "p95Ms", `${desk}, frame, p95`),
+  ]),
+  trend("sceneClone", "todayP95Ms", "a clone of the 15-window scene, p95"),
+  trend("sceneClone", "largeP95Ms", "a clone of the large desk's scene, p95"),
+];
+
 /** What a gate's section keeps besides its value when a run is recorded as the baseline. */
 const RECORDED: Record<string, readonly string[]> = {
   compose: ["medianMs", "adapter", "platform"],
@@ -156,6 +182,14 @@ const num = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 const text = (value: unknown): string | null => (typeof value === "string" ? value : null);
 
+/** What `section` has recorded of a trend, and where: what a run's value is read beside. */
+function recordedAs(gate: Gate, section: Section): string | null {
+  const was = num(section[gate.key]);
+  if (was === null) return null;
+  const where = `${text(section.adapter) ?? "?"}, ${text(section.platform) ?? "?"}`;
+  return `recorded ${text(section.recorded) ?? "?"} on ${where}: ${was}`;
+}
+
 function judge(gate: Gate, budget: Section, measured: Section): Verdict {
   const value = num(measured[gate.key]);
   const verdict = (
@@ -171,6 +205,7 @@ function judge(gate: Gate, budget: Section, measured: Section): Verdict {
     status,
     note,
   });
+  if (gate.kind === "trend") return verdict("reported", null, null, recordedAs(gate, budget));
   if (value === null) {
     const waits = text(budget.waitsFor);
     return waits
@@ -216,8 +251,10 @@ function judge(gate: Gate, budget: Section, measured: Section): Verdict {
   return verdict("ok", low, high);
 }
 
+/** The gates' verdicts, then the trends that were measured. */
 export function compare(budgets: Budgets, measured: Measured): Verdict[] {
-  return GATES.map((gate) =>
+  const trends = TRENDS.filter((t) => num(measured[t.section]?.[t.key]) !== null);
+  return [...GATES, ...trends].map((gate) =>
     judge(gate, budgets[gate.section] ?? {}, measured[gate.section] ?? {}),
   );
 }
@@ -227,7 +264,8 @@ export function failed(verdicts: readonly Verdict[]): boolean {
   return verdicts.some((v) => v.status === "over" || v.status === "under");
 }
 
-/** budgets.json with this run's values as the compositor sections' baselines (budgets stay). */
+/** budgets.json with this run's values as the compositor sections' baselines (budgets stay), and
+ * all that was measured of the trends' sections. */
 export function withBaselines(
   budgets: Budgets,
   measured: Measured,
@@ -246,6 +284,11 @@ export function withBaselines(
     section.recorded = meta.recorded;
     next[gate.section] = section;
   }
+  for (const name of new Set(TRENDS.map((t) => t.section))) {
+    if (!measured[name]) continue;
+    const { software: _, ...values } = measured[name];
+    next[name] = { ...next[name], ...values, recorded: meta.recorded };
+  }
   return next;
 }
 
@@ -263,10 +306,14 @@ const STATUS: Record<Status, string> = {
 export function report(verdicts: readonly Verdict[]): string {
   const show = (value: number | null, unit: string) => (value === null ? "-" : `${value} ${unit}`);
   const lines = verdicts.map((v) => {
-    const range =
-      v.low === null ? `<= ${show(v.high, v.unit)}` : `${v.low} to ${show(v.high, v.unit)}`;
+    const passes =
+      v.low === null
+        ? `pass <= ${show(v.high, v.unit)}`
+        : `pass ${v.low} to ${show(v.high, v.unit)}`;
+    const range = v.kind === "trend" ? "a trend" : passes;
     const note = v.note ? ` (${v.note})` : "";
-    return `  ${v.label.padEnd(42)} ${show(v.value, v.unit).padStart(12)}  pass ${range.padEnd(20)} ${STATUS[v.status]}${note}`;
+    const value = show(v.value, v.unit).trimEnd();
+    return `  ${v.label.padEnd(42)} ${value.padStart(12)}  ${range.padEnd(25)} ${STATUS[v.status]}${note}`;
   });
   return ["compositor performance (e2e/perf/budgets.json)", ...lines].join("\n");
 }
