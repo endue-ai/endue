@@ -316,7 +316,12 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
       };
     },
     "studio.chat.ask": chatHandler(records, spaces, gate),
-    ...spaceHandlers(spaces, gate),
+    ...spaceHandlers(
+      spaces,
+      gate,
+      (id) => records.some(({ agent }) => agent.id === id && agent.status === "active"),
+      now,
+    ),
     ...sideHandlers(side, gate),
   };
 

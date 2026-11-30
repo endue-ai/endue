@@ -13,6 +13,7 @@ import type {
 } from "@endue-ai/bridge";
 
 export const ENDUE_AGENT_VIEW = "endue-agent:";
+export const NEW_SPACE_VIEW = "endue-new-space";
 export const ENDUE_SPACE_VIEW = "endue-space:";
 
 /** A read of one agent's facets or one space's detail. */

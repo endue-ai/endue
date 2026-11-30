@@ -194,6 +194,48 @@ impl Core {
             R::StudioConversationsRead(r) => {
                 (r.id, self.studio_conversations_read(caller, r.params))
             }
+            R::StudioProjectsList(r) => (r.id, self.projects_list(caller, r.params)),
+            R::StudioProjectsGet(r) => (r.id, self.projects_get(caller, r.params)),
+            R::StudioProjectsCreate(r) => (r.id, self.projects_create(caller, r.params)),
+            R::StudioProjectsUpdate(r) => (r.id, self.projects_update(caller, r.params)),
+            R::StudioProjectsClose(r) => (r.id, self.projects_close(caller, r.params)),
+            R::StudioProjectsTickets(r) => (r.id, self.projects_tickets(caller, r.params)),
+            R::StudioProjectsTicket(r) => (r.id, self.projects_ticket(caller, r.params)),
+            R::StudioProjectsCreateTicket(r) => {
+                (r.id, self.projects_create_ticket(caller, r.params))
+            }
+            R::StudioProjectsStartTicket(r) => (r.id, self.projects_start_ticket(caller, r.params)),
+            R::StudioProjectsCloseTicket(r) => (r.id, self.projects_close_ticket(caller, r.params)),
+            R::StudioProjectsAssignTicket(r) => {
+                (r.id, self.projects_assign_ticket(caller, r.params))
+            }
+            R::StudioProjectsEvents(r) => (r.id, self.projects_events(caller, r.params)),
+            R::StudioProjectsQueue(r) => (r.id, self.projects_queue(caller, r.params)),
+            R::StudioProjectsSetQueue(r) => (r.id, self.projects_set_queue(caller, r.params)),
+            R::StudioProjectsSetPlan(r) => (r.id, self.projects_set_plan(caller, r.params)),
+            R::StudioProjectsDispute(r) => (r.id, self.projects_dispute(caller, r.params)),
+            R::StudioLobbyView(r) => (r.id, self.lobby_view(caller, r.params)),
+            R::StudioLobbyPost(r) => (r.id, self.lobby_post(caller, r.params)),
+            R::StudioLobbyRead(r) => (r.id, self.lobby_read(caller, r.params)),
+            R::StudioWallList(r) => (r.id, self.wall_list(caller, r.params)),
+            R::StudioWallPost(r) => (r.id, self.wall_post(caller, r.params)),
+            R::StudioWallModerate(r) => (r.id, self.wall_moderate(caller, r.params)),
+            R::StudioWallRemove(r) => (r.id, self.wall_remove(caller, r.params)),
+            R::StudioDocumentsPeople(r) => (r.id, self.documents_people(caller, r.params)),
+            R::StudioDocumentsList(r) => (r.id, self.documents_list(caller, r.params)),
+            R::StudioDocumentsGet(r) => (r.id, self.documents_get(caller, r.params)),
+            R::StudioDocumentsCreate(r) => (r.id, self.documents_create(caller, r.params)),
+            R::StudioDocumentsEdit(r) => (r.id, self.documents_edit(caller, r.params)),
+            R::StudioDocumentsSettings(r) => (r.id, self.documents_settings(caller, r.params)),
+            R::StudioDocumentsHistory(r) => (r.id, self.documents_history(caller, r.params)),
+            R::StudioDocumentsRevision(r) => (r.id, self.documents_revision(caller, r.params)),
+            R::StudioDocumentsRestoreRevision(r) => {
+                (r.id, self.documents_restore_revision(caller, r.params))
+            }
+            R::StudioDocumentsArchive(r) => (r.id, self.documents_archive(caller, r.params)),
+            R::StudioDocumentsRestore(r) => (r.id, self.documents_restore(caller, r.params)),
+            R::StudioDocumentsRemove(r) => (r.id, self.documents_remove(caller, r.params)),
+            R::StudioSpacesCreate(r) => (r.id, self.studio_spaces_create(caller, r.params)),
             R::StudioSpacesList(r) => (r.id, self.studio_spaces_list(caller, r.params)),
             R::StudioSpacesGet(r) => (r.id, self.studio_spaces_get(caller, r.params)),
             r @ (R::ComputerPermissionsStatus(_)

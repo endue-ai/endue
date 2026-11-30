@@ -10,9 +10,12 @@ use desk_platform::{Platform, Tokens};
 use crate::account::Account;
 
 mod chat;
+mod community;
+mod documents;
 pub(crate) mod map;
 pub(crate) mod map_catalog;
 mod picture;
+mod projects;
 mod rows;
 mod serve;
 mod side;
@@ -70,5 +73,28 @@ impl Studio {
                     .map(Arc::new)
             })
             .clone()
+    }
+}
+
+impl crate::handler::Core {
+    pub(super) fn private_space(
+        &self,
+        caller: &str,
+        scope: desk_bridge::StudioManagePermission,
+        space: &str,
+        id: Option<&str>,
+    ) -> Result<Arc<Platform>, desk_bridge::BridgeError> {
+        if caller != "desk" {
+            return Err(crate::handler::error(
+                desk_bridge::ErrorCode::PermissionDenied,
+                "Only the signed-in Desk shell can access private space resources.".to_owned(),
+            ));
+        }
+        if spaces::id_of(space).is_none() || id.is_some_and(|id| spaces::id_of(id).is_none()) {
+            return Err(crate::core_studio::invalid(
+                "Choose a valid space and item.",
+            ));
+        }
+        self.platform_for(caller, scope)
     }
 }

@@ -4,6 +4,10 @@
 import type { BridgeClient, ShellOpenPermission } from "@endue-ai/bridge";
 import type { StudioShellBridge } from "@endue-ai/runtime";
 
+import { communityClient } from "./shell-studio-community";
+import { documentClient } from "./shell-studio-documents";
+import { projectClient } from "./shell-studio-projects";
+
 const STUDIO = { scope: { permission: "studio:manage" } } as const;
 const OPEN: ShellOpenPermission = { permission: "shell:open", schemes: ["https"] };
 /** The conversations read for presence: the most recently active ones. */
@@ -23,7 +27,12 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
         .conversations,
     facets: (agentId) => core.call("studio.agents.facets", { agentId, ...STUDIO }),
     picture: (agentId) => core.call("studio.agents.picture", { agentId, ...STUDIO }),
+    projects: projectClient(core),
+    community: communityClient(core),
+    documents: documentClient(core),
     spaces: async () => (await core.call("studio.spaces.list", STUDIO)).spaces,
+    createSpace: async (draft) =>
+      (await core.call("studio.spaces.create", { ...draft, ...STUDIO })).space,
     space: (spaceId) => core.call("studio.spaces.get", { spaceId, ...STUDIO }),
     ask: (question) => core.call("studio.chat.ask", { ...question, ...STUDIO }),
     thread: {

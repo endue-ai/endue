@@ -2,7 +2,7 @@
 
 `openapi.yaml` (OpenAPI 3.1) writes down the part of endue AI's own platform API (`/api/v1`, what
 endue.ai's web calls) that endue uses to create and manage the person's endue AI agents (ADR 0122)
-and to read the spaces they can open (ADR 0129). endue AI serves it; `crates/desk-platform` is endue's
+and to create and read their spaces (ADR 0129). endue AI serves it; `crates/desk-platform` is endue's
 client, and the core serves it on the bridge as `studio.*` (`specs/bridge/v0/studio.schema.json`,
 `studio-spaces.schema.json`) under `studio:manage`. The person's own account settings (ADR 0130) are
 served as `account.settings.*` (`specs/bridge/v0/account.schema.json`) under `account:manage`.
@@ -15,7 +15,7 @@ served as `account.settings.*` (`specs/bridge/v0/account.schema.json`) under `ac
 | Catalog | `listCatalogAgents`, `recommendCatalogAgents`, `useCatalogAgent` |
 | Conversations | `listConversations` (the Home board, or a topic's threads), `createAgentConversation`, `runAgentConversation`, `getConversation`, `listConversationMessages`, `markConversationRead`, `cancelConversationRun`, `attachConversationRun` |
 | An agent's side | `listAgentTopics`, `listRoutines` (of one agent) |
-| Spaces | `listSpaces` (with summaries), `getSpace`, `getSpaceOverview`, `listSpaceRooms`, `ensureSpaceConversation` |
+| Spaces | `createSpace`, `listSpaces` (with summaries), `getSpace`, `getSpaceOverview`, `listSpaceRooms`, `ensureSpaceConversation` |
 | Account | `getMe`, `updateMe`, `getMyPreferences`, `updateMyPreferences` (language, time zone), `getNotificationPreferences`, `updateNotificationPreferences` |
 | The desk's own key | `createApiKey`, `revokeApiKey` (with the session) |
 | Connectors | `listConnectors`, `listConnectorTools`, `callConnectorTool` (with the desk's own key, never the session) |
@@ -52,6 +52,12 @@ served as `account.settings.*` (`specs/bridge/v0/account.schema.json`) under `ac
 | 400, 422 | `invalid_params` |
 | 409 on set status (it already has it) | none: the call succeeds |
 | anything else | `io_error` |
+
+## Space documents
+
+The separate [space documents contract](space-documents.openapi.yaml) describes the document gateway. The Desk shell reads and writes through the account in the core, including revisions, access settings and archive or restore. Edits send the revision the person opened.
+
+The [space lobby and wall contract](space-community.openapi.yaml) covers shared messages, read cursors, public wall notes and moderation. The shell passes the reviewed note revision and retains a lobby retry key until the message is acknowledged.
 
 ## Questions and threads
 

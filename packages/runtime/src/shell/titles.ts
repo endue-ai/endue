@@ -2,8 +2,9 @@
  * What a surface is called where people read it: the drawer, the title bar, the launcher. One
  * place for the sample views, the launcher windows, the agent screens and the drawer's own items.
  */
+import { endueText } from "../surface/endue/copy";
 import { tabsOf } from "../surface/tree";
-import { ENDUE_AGENT_VIEW, ENDUE_SPACE_VIEW } from "../system/endue-ids";
+import { ENDUE_AGENT_VIEW, ENDUE_SPACE_VIEW, NEW_SPACE_VIEW } from "../system/endue-ids";
 import { LOCAL_VIEW, localName } from "../system/local-ids";
 import { type CopyKey, t } from "./copy";
 import type { Store } from "./state";
@@ -22,6 +23,7 @@ export function surfaceTitle(ctx: Titled, id: string): string {
   const tr = ctx.tr;
   if (!tr) return id;
   const s = ctx.store.get();
+  if (id === NEW_SPACE_VIEW) return endueText(s.lang, "newSpace");
   if (id === "calendar") return tr("surfaceCalendar");
   if (id === "tomorrow") return tr("surfaceTomorrow");
   if (id === "notes") return tr("surfaceNotes");

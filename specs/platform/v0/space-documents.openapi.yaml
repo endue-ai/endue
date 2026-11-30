@@ -1,0 +1,294 @@
+openapi: 3.1.0
+info:
+  title: endue AI space documents used by Desk
+  version: "0"
+  description: The signed-in account's document resources. The gateway decides access and rejects stale edits with HTTP 409.
+servers:
+  - url: https://platform.endue.ai
+security:
+  - account: []
+paths:
+  /api/v1/spaces/{space_id}/members:
+    parameters: [{ $ref: "#/components/parameters/Space" }]
+    get:
+      operationId: listSpacePeopleForDocumentAccess
+      summary: Read the people who can be selected for document access
+      responses:
+        "200":
+          description: Space membership visible to the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [people]
+                    properties:
+                      people: { type: array, items: { $ref: "#/components/schemas/Person" } }
+  /api/v1/spaces/{space_id}/membership:
+    parameters: [{ $ref: "#/components/parameters/Space" }]
+    get:
+      operationId: listLegacySpacePeopleForDocumentAccess
+      summary: Read membership on a gateway that returns 404 for the member roster
+      responses:
+        "200":
+          description: A membership overview with a members array whose subject_id identifies the account.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [members]
+                    properties:
+                      members:
+                        type: array
+                        items: { type: object, required: [subject_id, display_name], properties: { subject_id: { type: string }, display_name: { type: string }, is_owner: { type: boolean } } }
+  /api/v1/spaces/{space_id}/documents:
+    parameters:
+      - { $ref: "#/components/parameters/Space" }
+    get:
+      operationId: listSpaceDocuments
+      summary: List documents
+      parameters:
+        - { in: query, name: q, schema: { type: string, maxLength: 200 } }
+        - { in: query, name: status, schema: { $ref: "#/components/schemas/Status" } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { in: query, name: offset, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200": { $ref: "#/components/responses/Page" }
+    post:
+      operationId: createSpaceDocument
+      summary: Create a document
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/Create" } }
+      responses:
+        "2XX": { $ref: "#/components/responses/Document" }
+  /api/v1/spaces/{space_id}/documents/{document_id}:
+    parameters:
+      - { $ref: "#/components/parameters/Space" }
+      - { $ref: "#/components/parameters/Id" }
+    get:
+      operationId: getSpaceDocument
+      summary: Read a document
+      responses:
+        "200": { $ref: "#/components/responses/Document" }
+    patch:
+      operationId: updateSpaceDocument
+      summary: Save an edit at its base revision
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/Edit" } }
+      responses:
+        "200": { $ref: "#/components/responses/Document" }
+    delete:
+      operationId: removeSpaceDocument
+      summary: Permanently remove a document
+      responses:
+        "204": { description: Removed }
+  /api/v1/spaces/{space_id}/documents/{document_id}/settings:
+    parameters:
+      - { $ref: "#/components/parameters/Space" }
+      - { $ref: "#/components/parameters/Id" }
+    patch:
+      operationId: setSpaceDocumentSettings
+      summary: Change access and writing policy
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/Settings" } }
+      responses:
+        "200": { $ref: "#/components/responses/Document" }
+  /api/v1/spaces/{space_id}/documents/{document_id}/archive:
+    parameters:
+      - { $ref: "#/components/parameters/Space" }
+      - { $ref: "#/components/parameters/Id" }
+    post:
+      operationId: archiveSpaceDocument
+      summary: Archive a document
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/Empty" } }
+      responses:
+        "200": { $ref: "#/components/responses/Document" }
+  /api/v1/spaces/{space_id}/documents/{document_id}/restore:
+    parameters:
+      - { $ref: "#/components/parameters/Space" }
+      - { $ref: "#/components/parameters/Id" }
+    post:
+      operationId: restoreSpaceDocument
+      summary: Restore an archived document
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/Empty" } }
+      responses:
+        "200": { $ref: "#/components/responses/Document" }
+  /api/v1/spaces/{space_id}/documents/{document_id}/revisions:
+    parameters:
+      - { $ref: "#/components/parameters/Space" }
+      - { $ref: "#/components/parameters/Id" }
+    get:
+      operationId: listSpaceDocumentRevisions
+      summary: List document revisions
+      responses:
+        "200": { $ref: "#/components/responses/History" }
+  /api/v1/spaces/{space_id}/documents/{document_id}/revisions/{revision}:
+    parameters:
+      - { $ref: "#/components/parameters/Space" }
+      - { $ref: "#/components/parameters/Id" }
+      - { $ref: "#/components/parameters/Revision" }
+    get:
+      operationId: getSpaceDocumentRevision
+      summary: Read a revision
+      responses:
+        "200": { $ref: "#/components/responses/RevisionBody" }
+  /api/v1/spaces/{space_id}/documents/{document_id}/revisions/{revision}/restore:
+    parameters:
+      - { $ref: "#/components/parameters/Space" }
+      - { $ref: "#/components/parameters/Id" }
+      - { $ref: "#/components/parameters/Revision" }
+    post:
+      operationId: restoreSpaceDocumentRevision
+      summary: Restore a revision as a new edit
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/RestoreRevision" } }
+      responses:
+        "200": { $ref: "#/components/responses/Document" }
+components:
+  securitySchemes:
+    account: { type: http, scheme: bearer }
+  parameters:
+    Space: { name: space_id, in: path, required: true, schema: { type: string } }
+    Id: { name: document_id, in: path, required: true, schema: { type: string } }
+    Revision: { name: revision, in: path, required: true, schema: { type: integer, minimum: 1 } }
+  responses:
+    Page:
+      description: The document service data envelope
+      content:
+        application/json:
+          schema: { type: object, required: [data], properties: { data: { $ref: "#/components/schemas/Page" } } }
+    Document:
+      description: The document service data envelope
+      content:
+        application/json:
+          schema: { type: object, required: [data], properties: { data: { $ref: "#/components/schemas/Document" } } }
+    History:
+      description: The document service data envelope
+      content:
+        application/json:
+          schema: { type: object, required: [data], properties: { data: { $ref: "#/components/schemas/History" } } }
+    RevisionBody:
+      description: The document service data envelope
+      content:
+        application/json:
+          schema: { type: object, required: [data], properties: { data: { $ref: "#/components/schemas/RevisionBody" } } }
+  schemas:
+    Status: { type: string, enum: [active, archived] }
+    Visibility: { type: string, enum: [public, private] }
+    Policy: { type: string, enum: [members, managers] }
+    Title: { type: string, minLength: 1, maxLength: 120 }
+    Body: { type: string, maxLength: 200000 }
+    People: { type: array, maxItems: 50, items: { type: string } }
+    Settings:
+      type: object
+      properties:
+        visibility: { $ref: "#/components/schemas/Visibility" }
+        post_policy: { $ref: "#/components/schemas/Policy" }
+        people: { $ref: "#/components/schemas/People" }
+    Create:
+      allOf:
+        - { $ref: "#/components/schemas/Settings" }
+        - type: object
+          required: [title]
+          properties:
+            title: { $ref: "#/components/schemas/Title" }
+            body: { $ref: "#/components/schemas/Body" }
+            icon: { type: string }
+    Edit:
+      type: object
+      required: [base_revision]
+      properties:
+        base_revision: { type: integer, minimum: 1 }
+        title: { $ref: "#/components/schemas/Title" }
+        icon: { type: [string, "null"] }
+        body: { $ref: "#/components/schemas/Body" }
+    Empty: { type: object, maxProperties: 0 }
+    RestoreRevision: { type: object, properties: { base_revision: { type: integer, minimum: 1 } } }
+    Person:
+      type: object
+      required: [user_id, display_name]
+      properties:
+        user_id: { type: string }
+        display_name: { type: string }
+        is_owner: { type: boolean }
+    Byline:
+      type: object
+      properties:
+        kind: { type: string, enum: [user, agent] }
+        user_id: { type: [string, "null"] }
+        user_name: { type: [string, "null"] }
+        agent_name: { type: [string, "null"] }
+    Row:
+      type: object
+      required: [id, title, visibility, post_policy, revision, status, updated_at, can_edit]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        visibility: { $ref: "#/components/schemas/Visibility" }
+        post_policy: { $ref: "#/components/schemas/Policy" }
+        revision: { type: integer, minimum: 1 }
+        status: { $ref: "#/components/schemas/Status" }
+        icon: { type: [string, "null"] }
+        updated_at: { type: string }
+        updated_by: { $ref: "#/components/schemas/Byline" }
+        can_edit: { type: boolean }
+    ListItem:
+      allOf:
+        - { $ref: "#/components/schemas/Row" }
+        - { type: object, required: [excerpt], properties: { excerpt: { type: string } } }
+    Page:
+      type: object
+      required: [items, total, can_create, can_manage]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ListItem" } }
+        total: { type: integer, minimum: 0 }
+        can_create: { type: boolean }
+        can_manage: { type: boolean }
+    Document:
+      allOf:
+        - { $ref: "#/components/schemas/Row" }
+        - type: object
+          required: [space_id, body, can_manage]
+          properties:
+            space_id: { type: string }
+            body: { $ref: "#/components/schemas/Body" }
+            can_manage: { type: boolean }
+            created_by: { $ref: "#/components/schemas/Byline" }
+            people: { type: array, items: { $ref: "#/components/schemas/Person" } }
+    Revision:
+      type: object
+      required: [revision, title, created_at]
+      properties:
+        revision: { type: integer, minimum: 1 }
+        title: { type: string }
+        created_at: { type: string }
+        written_by: { $ref: "#/components/schemas/Byline" }
+    History:
+      type: object
+      required: [current_revision, items]
+      properties:
+        current_revision: { type: integer, minimum: 1 }
+        items: { type: array, items: { $ref: "#/components/schemas/Revision" } }
+    RevisionBody:
+      allOf:
+        - { $ref: "#/components/schemas/Revision" }
+        - { type: object, required: [body, document_id], properties: { body: { type: string }, document_id: { type: string } } }

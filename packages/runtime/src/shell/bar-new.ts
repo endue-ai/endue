@@ -4,10 +4,10 @@
  * spaces. Folded, each is a face with its name under it, so the bar says what they do without a
  * hover; unfolded (bar-unfold.ts), each is a row of the list (bar-list.ts), the rest's the list's own.
  * New agent opens the Agents app on its New agent page (`endue.agents.new`), or endue.ai's when
- * the desk has no Agents; New space opens endue.ai's own page for it in a desk window (ADR 0223),
- * as the desk makes no space of its own.
+ * the desk has no Agents; New space opens the desk's space creation form.
  */
-import { WEB } from "../system/endue";
+import { NEW_SPACE_VIEW, WEB } from "../system/endue";
+import { NEW_AGENT, runInAgents } from "../system/endue-studio";
 import { showOnDesk } from "../system/endue-web";
 import { type BarEntry, barControl } from "./bar-list";
 import { withTip } from "./bar-tip";
@@ -15,6 +15,7 @@ import type { ShellCtx } from "./context";
 import { type Lang, shellText } from "./copy";
 import { h } from "./dom";
 import { icon } from "./icons";
+import { openView } from "./windows";
 
 /** One of the bar's words in `lang`, `n` in place of `{n}` (the shell's catalog, `shell.bar.*`). The
  *  place of the rest's name holds what it shows (WCAG 2.5.3): its caption is the tail of its group's
@@ -26,14 +27,9 @@ export function barWord(lang: Lang, key: BarWord, n = 0): string {
 type BarWord = "more" | "moreEndue" | "newAgent" | "newAgentLabel" | "newSpace" | "newSpaceLabel";
 
 /** The Agents app, and its command that opens its New agent page. */
-export const AGENTS = "endue.agents";
-export const NEW_AGENT = "endue.agents.new";
-/** endue.ai's own pages for a new agent and a new space. */
+export { AGENTS, NEW_AGENT } from "../system/endue-studio";
+/** The new agent page for a host without the native Agents app. */
 export const NEW_AGENT_PAGE = `${WEB}/agents/new`;
-export const NEW_SPACE_PAGE = `${WEB}/spaces/new`;
-/** How often, and how far apart, the Agents app is asked while it is still starting. */
-const TRIES = 20;
-const APART_MS = 150;
 /** The faces the "more" place shows at most; its name says how many there are. */
 export const FACES = 4;
 
@@ -127,31 +123,16 @@ function newControl(
   );
 }
 
-const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 /**
  * Open the Agents app on its New agent page: its window first, then its command, asked again
  * while the app is still registering it. endue.ai's page when the desk has no Agents.
  */
 export async function openNewAgent(ctx: ShellCtx): Promise<void> {
-  const commands = ctx.runtime?.commands;
-  if (commands) {
-    try {
-      await commands.run("desk.apps.open", { app: AGENTS });
-      for (let tried = 1; ; tried++) {
-        try {
-          await commands.run(NEW_AGENT);
-          return;
-        } catch (error) {
-          if (tried >= TRIES) throw error;
-          await later(APART_MS);
-        }
-      }
-    } catch {
-      // No Agents here: endue.ai's page.
-    }
+  try {
+    await runInAgents(ctx, NEW_AGENT);
+  } catch {
+    await showOnDesk(ctx, NEW_AGENT_PAGE);
   }
-  await showOnDesk(ctx, NEW_AGENT_PAGE);
 }
 
 /** New agent, last in the agents' group, in the bar's form (`unfolded`). */
@@ -169,7 +150,7 @@ export function newAgentControl(ctx: ShellCtx, lang: Lang, unfolded = false): HT
   );
 }
 
-/** New space, last in the spaces' group: endue.ai's page, in a desk window. */
+/** New space, last in the spaces group, opens the native form. */
 export function newSpaceControl(ctx: ShellCtx, lang: Lang, unfolded = false): HTMLButtonElement {
   return newControl(
     "space",
@@ -179,7 +160,7 @@ export function newSpaceControl(ctx: ShellCtx, lang: Lang, unfolded = false): HT
     unfolded,
     () => {
       ctx.store.set({ popover: null });
-      void showOnDesk(ctx, NEW_SPACE_PAGE).catch(() => undefined);
+      void openView(ctx, NEW_SPACE_VIEW);
     },
   );
 }

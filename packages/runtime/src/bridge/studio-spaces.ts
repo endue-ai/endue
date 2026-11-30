@@ -122,8 +122,51 @@ export function sampleSpaces(epoch: number): StudioSpaceRecord[] {
 export function spaceHandlers(
   spaces: StudioSpaceRecord[],
   gate: (caller: string | undefined) => void,
+  activeAgent: (id: string) => boolean,
+  now: () => string,
 ): StubHandlers {
   return {
+    "studio.spaces.create": ({ name, goal, frontAgentId, participantAgentIds = [] }, caller) => {
+      gate(caller);
+      const members = [frontAgentId, ...participantAgentIds];
+      if (
+        !name.trim() ||
+        [...name.trim()].length > 120 ||
+        [...(goal ?? "")].length > 300 ||
+        members.length > 10 ||
+        new Set(members).size !== members.length ||
+        !members.every(activeAgent)
+      )
+        throw new StubError("invalid_params", "Choose a name and distinct active agents");
+      const createdAt = now();
+      const record: StudioSpaceRecord = {
+        space: {
+          id: `sp_created_${spaces.length + 1}`,
+          name: name.trim(),
+          key: name.trim().toLowerCase(),
+          status: "active",
+          ...(goal?.trim() ? { goal: goal.trim() } : {}),
+          frontAgentId,
+          createdAt,
+          updatedAt: createdAt,
+        },
+        detail: {
+          counts: { activeWorkItems: 0, openAttentionItems: 0, results: 0 },
+          agents: members.map((agentId) => ({
+            agentId,
+            front: agentId === frontAgentId,
+            roleKey: "generalist",
+            permission: agentId === frontAgentId ? "admin" : "participant",
+          })),
+          work: [],
+          results: [],
+          rooms: [],
+          problems: [],
+        },
+      };
+      spaces.unshift(record);
+      return { space: structuredClone(record.space) };
+    },
     "studio.spaces.list": ({ archived }, caller) => {
       gate(caller);
       const wanted = archived ? "archived" : "active";

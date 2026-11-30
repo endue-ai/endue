@@ -181,3 +181,73 @@ fn a_part_that_does_not_answer_is_a_problem_and_a_missing_space_is_not_found() {
         .fail_next(403, "FORBIDDEN", "Region not available");
     assert_eq!(get("sp_launch").unwrap_err().code, ErrorCode::Forbidden);
 }
+
+#[test]
+fn creates_a_space_with_its_front_desk_and_participants_in_one_request() {
+    let fake = FakePlatform::start();
+    let front = fake.state().add_agent("Front", "Coordinate");
+    let other = fake.state().add_agent("Other", "Write");
+    let core = desk("studio-space-create", &fake);
+    let params = json!({ "name": "  Launch  ", "goal": "  Publish  ", "frontAgentId": front,
+        "participantAgentIds": [other] });
+    let made = studio(&core, "studio.spaces.create", params).unwrap();
+    assert_eq!(made["space"]["name"], "Launch");
+    let seen = fake.seen_at("POST", "/api/v1/spaces");
+    assert_eq!(seen.len(), 1);
+    assert_eq!(
+        seen[0].body,
+        json!({ "name": "Launch", "type": "workspace",
+        "goal": "Publish", "front_agent_id": front, "participant_agent_ids": [other] })
+    );
+    let detail = studio(
+        &core,
+        "studio.spaces.get",
+        json!({ "spaceId": made["space"]["id"] }),
+    )
+    .unwrap();
+    assert_eq!(detail["agents"].as_array().unwrap().len(), 2);
+    for members in [json!([front]), json!([other, other])] {
+        assert!(
+            studio(
+                &core,
+                "studio.spaces.create",
+                json!({
+                    "name": "Again", "frontAgentId": front, "participantAgentIds": members
+                })
+            )
+            .is_err()
+        );
+    }
+    assert_eq!(fake.seen_at("POST", "/api/v1/spaces").len(), 1);
+    assert!(
+        studio(
+            &core,
+            "studio.spaces.create",
+            json!({
+                "name": "Gone", "frontAgentId": "ag_gone"
+            })
+        )
+        .is_err()
+    );
+    assert_eq!(fake.state().spaces.len(), 1);
+}
+
+#[test]
+fn creating_with_one_agent_omits_empty_optional_fields() {
+    let fake = FakePlatform::start();
+    let front = fake.state().add_agent("Front", "Coordinate");
+    let core = desk("studio-space-create-one", &fake);
+    studio(
+        &core,
+        "studio.spaces.create",
+        json!({
+            "name": "Solo", "frontAgentId": front, "goal": "  ", "participantAgentIds": []
+        }),
+    )
+    .unwrap();
+    let seen = fake.seen_at("POST", "/api/v1/spaces");
+    assert_eq!(
+        seen[0].body,
+        json!({ "name": "Solo", "type": "workspace", "front_agent_id": front })
+    );
+}

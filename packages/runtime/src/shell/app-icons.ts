@@ -4,7 +4,7 @@
  * surface shows the app's own; an app not named here, the box. The shell's own views keep
  * theirs: the samples', the launcher's, the agent screens' and the drawer's files'.
  */
-import { ENDUE_AGENT_VIEW, ENDUE_SPACE_VIEW } from "../system/endue-ids";
+import { ENDUE_AGENT_VIEW, ENDUE_SPACE_VIEW, NEW_SPACE_VIEW } from "../system/endue-ids";
 import { isLocalAgent, LOCAL_VIEW } from "../system/local-ids";
 import type { IconName } from "./icons";
 
@@ -56,6 +56,7 @@ export function appIcon(id: string): IconName {
 }
 
 const OWN: Record<string, IconName> = {
+  [NEW_SPACE_VIEW]: "target",
   calendar: "calendar",
   tomorrow: "list",
   notes: "note",

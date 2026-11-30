@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-project-events.schema.json",
+  "title": "The space project and ticket workspace",
+  "$defs": {
+    "StudioProjectEventTicket": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "work_item_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": ["key", "work_item_id", "title"],
+      "additionalProperties": false
+    },
+    "StudioProjectEventStep": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "outcome": {
+          "type": "string"
+        }
+      },
+      "required": ["task_id"],
+      "additionalProperties": false
+    },
+    "StudioProjectEventResult": {
+      "type": "object",
+      "properties": {
+        "result_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "version_no": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["result_id", "title"],
+      "additionalProperties": false
+    },
+    "StudioProjectEventRun": {
+      "type": "object",
+      "properties": {
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outcome": {
+          "type": "string"
+        }
+      },
+      "required": ["sequence"],
+      "additionalProperties": false
+    },
+    "StudioProjectEventInfo": {
+      "type": "object",
+      "properties": {
+        "ticket": {
+          "$ref": "#/$defs/StudioProjectEventTicket"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "to": {
+          "$ref": "studio-project-input.schema.json#/$defs/StudioProjectAssignee"
+        },
+        "text": {
+          "type": "string"
+        },
+        "answer": {
+          "type": "string"
+        },
+        "step": {
+          "$ref": "#/$defs/StudioProjectEventStep"
+        },
+        "result": {
+          "$ref": "#/$defs/StudioProjectEventResult"
+        },
+        "run": {
+          "$ref": "#/$defs/StudioProjectEventRun"
+        }
+      },
+      "required": ["ticket", "kind"],
+      "additionalProperties": false
+    },
+    "StudioProjectEvent": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "occurred_at": {
+          "type": "string"
+        },
+        "ticket_event": {
+          "$ref": "#/$defs/StudioProjectEventInfo"
+        }
+      },
+      "required": ["event_id", "type", "occurred_at", "ticket_event"],
+      "additionalProperties": false
+    },
+    "StudioProjectEventPage": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioProjectEvent"
+          }
+        },
+        "next_cursor": {
+          "type": "string"
+        },
+        "has_more": {
+          "type": "boolean"
+        }
+      },
+      "required": ["events", "next_cursor", "has_more"],
+      "additionalProperties": false
+    }
+  }
+}

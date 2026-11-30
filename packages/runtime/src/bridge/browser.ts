@@ -4,6 +4,9 @@ import { agentCard, type Directory, listAgents, listTasks, sampleDirectory } fro
 import userHello from "./envelopes/user-hello.json";
 import { type LocalStub, type LocalStubOptions, localAgentsStub } from "./local-agents";
 import type { StudioStub } from "./studio";
+import { fixtureCommunity } from "./studio-community";
+import { fixtureDocuments } from "./studio-documents";
+import { fixtureProjects } from "./studio-projects";
 import { type ThreadStub, threadStub } from "./studio-thread";
 import type {
   AccountStatus,
@@ -159,7 +162,21 @@ function studioShell(stub: StudioStub, opened: string[], thread: ThreadStub): St
       (await on("studio.conversations.list")({ limit: 50, scope }, "desk")).conversations,
     facets: async (agentId) => on("studio.agents.facets")({ agentId, scope }, "desk"),
     picture: async (agentId) => on("studio.agents.picture")({ agentId, scope }, "desk"),
+    projects: fixtureProjects(async (spaceId) => {
+      await on("studio.spaces.get")({ spaceId, scope }, "desk");
+    }),
+    community: fixtureCommunity(async (spaceId) => {
+      await on("studio.spaces.get")({ spaceId, scope }, "desk");
+    }),
+    documents: fixtureDocuments(
+      (spaceId) => {
+        on("studio.spaces.get")({ spaceId, scope }, "desk");
+      },
+      () => new Date().toISOString(),
+    ),
     spaces: async () => (await on("studio.spaces.list")({ scope }, "desk")).spaces,
+    createSpace: async (draft) =>
+      (await on("studio.spaces.create")({ ...draft, scope }, "desk")).space,
     space: async (spaceId) => on("studio.spaces.get")({ spaceId, scope }, "desk"),
     ask: async (question) => on("studio.chat.ask")({ ...question, scope }, "desk"),
     thread: thread.bridge,
