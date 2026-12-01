@@ -25,11 +25,10 @@ const SKIPPED: &[&str] = &[
 ];
 
 static PATCHED: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"\*\*\* (?:Update File|Add File|Delete File|Move to): ([^\n\\"'`]+)"#)
-        .expect("patch header")
+    crate::built_in_pattern(r#"\*\*\* (?:Update File|Add File|Delete File|Move to): ([^\n\\"'`]+)"#)
 });
 static TOOL: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\btools\.([A-Za-z0-9_]+)\s*\(").expect("tool call"));
+    LazyLock::new(|| crate::built_in_pattern(r"\btools\.([A-Za-z0-9_]+)\s*\("));
 
 /// Thread names by session id, the last one written winning.
 pub fn titles(codex_home: &Path) -> HashMap<String, String> {

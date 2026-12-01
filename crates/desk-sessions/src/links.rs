@@ -27,22 +27,21 @@ const NOT_TICKETS: &[&str] = &[
 ];
 
 static TICKET: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\b([A-Z][A-Z0-9]{1,9})-([0-9]{1,6})\b").expect("ticket"));
+    LazyLock::new(|| crate::built_in_pattern(r"\b([A-Z][A-Z0-9]{1,9})-([0-9]{1,6})\b"));
 static PULL: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(concat!(
+    crate::built_in_pattern(concat!(
         r"https?://([A-Za-z0-9.-]+)/([A-Za-z0-9_.~-]+(?:/[A-Za-z0-9_.~-]+)*?)/(?:-/)?",
         r"(pull|pulls|merge_requests|issues)/([0-9]+)"
     ))
-    .expect("pull request")
 });
 static HOST: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"https?://([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)").expect("host"));
+    LazyLock::new(|| crate::built_in_pattern(r"https?://([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)"));
 static ADR_NAME: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\bADR[ -]?0*([0-9]{1,4})\b").expect("adr"));
+    LazyLock::new(|| crate::built_in_pattern(r"\bADR[ -]?0*([0-9]{1,4})\b"));
 static ADR_FILE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"/docs/adr/0*([0-9]{1,4})-[^/]*\.md$").expect("adr file"));
+    LazyLock::new(|| crate::built_in_pattern(r"/docs/adr/0*([0-9]{1,4})-[^/]*\.md$"));
 static WORKTREE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"/(?:\.claude/worktrees|\.worktrees)/[^/]+").expect("worktree"));
+    LazyLock::new(|| crate::built_in_pattern(r"/(?:\.claude/worktrees|\.worktrees)/[^/]+"));
 
 /// Paths as the knowledge base keys them: `~` for `home`, a Claude worktree folded into its repo.
 #[derive(Debug, Clone)]

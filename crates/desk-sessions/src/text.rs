@@ -49,12 +49,12 @@ static INJECTED: LazyLock<Regex> = LazyLock::new(|| {
         .iter()
         .map(|tag| format!(r"<{tag}\b[^>]*>.*?</{tag}>"))
         .collect();
-    Regex::new(&format!("(?s){}", blocks.join("|"))).expect("injected-context pattern")
+    crate::built_in_pattern(&format!("(?s){}", blocks.join("|")))
 });
 
 /// Secrets by shape: private keys, vendor tokens, JWTs, credentials in URLs.
 static SECRET: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(concat!(
+    crate::built_in_pattern(concat!(
         r"(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----",
         r"|\b(?:sk|pk|rk)-[A-Za-z0-9_-]{20,}",
         r"|\bgh[pousr]_[A-Za-z0-9]{30,}",
@@ -65,18 +65,16 @@ static SECRET: LazyLock<Regex> = LazyLock::new(|| {
         r"|\bAIza[0-9A-Za-z_-]{35}",
         r"|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}",
     ))
-    .expect("secret pattern")
 });
 
 /// A secret by name: `api_key = …`, `"password": "…"`, `Bearer …`, `https://user:pass@host`.
 static ASSIGNED: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(concat!(
+    crate::built_in_pattern(concat!(
         r#"(?i)(\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|refresh[_-]?token|client[_-]?secret"#,
         r#"|secret[_-]?key|secret|password|passwd|private[_-]?key)["']?\s*[:=]\s*["']?)[^\s"',;]{6,}"#,
         r"|(?i)(\bbearer\s+)[A-Za-z0-9._~+/-]{16,}=*",
         r"|(https?://)[^/\s:@]+:[^/\s@]+@",
     ))
-    .expect("assigned-secret pattern")
 });
 
 /// `text` without the blocks a harness injected, trimmed.
