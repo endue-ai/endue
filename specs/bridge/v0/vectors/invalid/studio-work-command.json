@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "Signed-in space work command",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.command",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "bad/id",
+      "runId": "resource_1",
+      "command": "pause",
+      "revision": 2
+    }
+  }
+}

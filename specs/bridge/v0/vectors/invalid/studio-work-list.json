@@ -1,0 +1,18 @@
+{
+  "target": "BridgeRequest",
+  "description": "Signed-in space work list",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.list",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "bad/id",
+      "page": 1,
+      "limit": 20,
+      "status": "all",
+      "rooms": "all"
+    }
+  }
+}

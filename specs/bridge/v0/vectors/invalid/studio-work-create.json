@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "Signed-in space work create",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.create",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "bad/id",
+      "requestId": "request_001",
+      "goal": "Review the release",
+      "kind": "document"
+    }
+  }
+}

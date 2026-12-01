@@ -1,0 +1,18 @@
+{
+  "target": "BridgeRequest",
+  "description": "Signed-in space work version",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.version",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "bad/id",
+      "resultId": "resource_1",
+      "requestId": "request_001",
+      "baseVersionId": "resource_1",
+      "artifactId": "resource_1"
+    }
+  }
+}

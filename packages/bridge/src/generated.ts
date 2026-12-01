@@ -3768,6 +3768,24 @@ export type BridgeRequest =
   | StudioChatAttachRequest
   | StudioChatStopRequest
   | StudioConversationsReadRequest
+  | StudioWorkAccessRequest
+  | StudioWorkListRequest
+  | StudioWorkGetRequest
+  | StudioWorkCreateRequest
+  | StudioWorkStartRequest
+  | StudioWorkRunRequest
+  | StudioWorkCommandRequest
+  | StudioWorkCostRequest
+  | StudioWorkHistoryRequest
+  | StudioWorkAttentionRequest
+  | StudioWorkResolveRequest
+  | StudioWorkResultsRequest
+  | StudioWorkResultRequest
+  | StudioWorkVersionRequest
+  | StudioWorkAcceptRequest
+  | StudioWorkClearRequest
+  | StudioWorkAnalyticsRequest
+  | StudioWorkAuditRequest
   | StudioProjectsListRequest
   | StudioProjectsGetRequest
   | StudioProjectsCreateRequest
@@ -8506,6 +8524,498 @@ export interface StudioSpacesGetResult {
   problems: StudioSpaceProblem[];
 }
 
+export interface StudioWorkDeliverable {
+  key: string;
+  kind: string;
+}
+
+export interface StudioWorkRequestFields {
+  goal: string;
+  acceptance_criteria: string[];
+  deliverables: StudioWorkDeliverable[];
+}
+
+export interface StudioWorkItemDetail {
+  item: StudioWorkItem;
+  request: StudioWorkRequestFields;
+  results: StudioWorkResultRow[];
+  attention_items: StudioWorkAttentionRow[];
+}
+
+export type StudioWorkStatusFilter = "active" | "all";
+
+export type StudioWorkRoomFilter = "all" | "active" | "none";
+
+export type StudioWorkCommandKind = "pause" | "resume" | "cancel" | "conclude";
+
+export type StudioWorkNewRunReason = "retry" | "revise" | "amend" | "narrow_scope";
+
+export type StudioWorkDeliverableKind =
+  | "document"
+  | "report"
+  | "findings"
+  | "ticket_draft"
+  | "dataset";
+
+export type StudioWorkAttentionState = "open" | "resolved" | "expired";
+
+export interface StudioWorkTotals {
+  runs: number;
+  runs_succeeded: number;
+  runs_failed: number;
+  messages: number;
+}
+
+export interface StudioWorkRange {
+  days: number;
+  from: string;
+  to: string;
+}
+
+export interface StudioWorkAnalytics {
+  range: StudioWorkRange;
+  totals: StudioWorkTotals;
+  previous: StudioWorkTotals;
+}
+
+export interface StudioWorkActor {
+  kind: string;
+  name?: string;
+}
+
+export interface StudioWorkAuditEntry {
+  id: string;
+  at: string;
+  action: string;
+  actor: StudioWorkActor;
+}
+
+export interface StudioWorkAudit {
+  entries: StudioWorkAuditEntry[];
+  next_cursor?: string;
+}
+
+export interface StudioWorkHistoryCost {
+  state: string;
+  settled_credits?: number;
+}
+
+export interface StudioWorkHistoryRow {
+  id: string;
+  work_item_id: string;
+  status: string;
+  sequence: number;
+  created_at: string;
+  cost: StudioWorkHistoryCost;
+}
+
+export interface StudioWorkHistory {
+  cost_visible: boolean;
+  runs: StudioWorkHistoryRow[];
+  truncated: boolean;
+}
+
+export interface StudioWorkAccessParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+}
+
+export interface StudioWorkAccessRequest {
+  id: RequestId;
+  method: "studio.work.access";
+  params: StudioWorkAccessParams;
+}
+
+export type StudioWorkAccessResult = StudioWorkAccess;
+
+export interface StudioWorkListParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  page: number;
+  limit: number;
+  status: StudioWorkStatusFilter;
+  rooms: StudioWorkRoomFilter;
+}
+
+export interface StudioWorkListRequest {
+  id: RequestId;
+  method: "studio.work.list";
+  params: StudioWorkListParams;
+}
+
+export type StudioWorkListResult = StudioWorkItems;
+
+export interface StudioWorkGetParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  itemId: StudioSpaceId;
+}
+
+export interface StudioWorkGetRequest {
+  id: RequestId;
+  method: "studio.work.get";
+  params: StudioWorkGetParams;
+}
+
+export type StudioWorkGetResult = StudioWorkItemDetail;
+
+export interface StudioWorkCreateParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  requestId: string;
+  goal: string;
+  kind: StudioWorkDeliverableKind;
+  title?: string;
+}
+
+export interface StudioWorkCreateRequest {
+  id: RequestId;
+  method: "studio.work.create";
+  params: StudioWorkCreateParams;
+}
+
+export type StudioWorkCreateResult = StudioWorkItemDetail;
+
+export interface StudioWorkStartParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  itemId: StudioSpaceId;
+  requestId: string;
+  reason: StudioWorkNewRunReason;
+  instruction?: string;
+  excludedCriteria?: string[];
+  excludedDeliverables?: string[];
+}
+
+export interface StudioWorkStartRequest {
+  id: RequestId;
+  method: "studio.work.start";
+  params: StudioWorkStartParams;
+}
+
+export type StudioWorkStartResult = StudioWorkItemDetail;
+
+export interface StudioWorkRunParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  runId: StudioSpaceId;
+}
+
+export interface StudioWorkRunRequest {
+  id: RequestId;
+  method: "studio.work.run";
+  params: StudioWorkRunParams;
+}
+
+export type StudioWorkRunResult = StudioWorkRun;
+
+export interface StudioWorkCommandParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  runId: StudioSpaceId;
+  command: StudioWorkCommandKind;
+  revision: number;
+}
+
+export interface StudioWorkCommandRequest {
+  id: RequestId;
+  method: "studio.work.command";
+  params: StudioWorkCommandParams;
+}
+
+export type StudioWorkCommandResult = StudioWorkRunBrief;
+
+export interface StudioWorkCostParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  runId: StudioSpaceId;
+}
+
+export interface StudioWorkCostRequest {
+  id: RequestId;
+  method: "studio.work.cost";
+  params: StudioWorkCostParams;
+}
+
+export type StudioWorkCostResult = StudioWorkCost;
+
+export interface StudioWorkHistoryParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  itemId: StudioSpaceId;
+}
+
+export interface StudioWorkHistoryRequest {
+  id: RequestId;
+  method: "studio.work.history";
+  params: StudioWorkHistoryParams;
+}
+
+export type StudioWorkHistoryResult = StudioWorkHistory;
+
+export interface StudioWorkAttentionParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  state: StudioWorkAttentionState;
+}
+
+export interface StudioWorkAttentionRequest {
+  id: RequestId;
+  method: "studio.work.attention";
+  params: StudioWorkAttentionParams;
+}
+
+export type StudioWorkAttentionResult = StudioWorkAttentionList;
+
+export interface StudioWorkResolveParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  attentionId: StudioSpaceId;
+  optionKey: string;
+  revision: number;
+  input?: string;
+  excludedCriteria?: string[];
+  excludedDeliverables?: string[];
+}
+
+export interface StudioWorkResolveRequest {
+  id: RequestId;
+  method: "studio.work.resolve";
+  params: StudioWorkResolveParams;
+}
+
+export type StudioWorkResolveResult = StudioWorkAttentionRow;
+
+export interface StudioWorkResultsParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  page: number;
+  limit: number;
+  roomId?: StudioSpaceId;
+}
+
+export interface StudioWorkResultsRequest {
+  id: RequestId;
+  method: "studio.work.results";
+  params: StudioWorkResultsParams;
+}
+
+export type StudioWorkResultsResult = StudioWorkResults;
+
+export interface StudioWorkResultParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  resultId: StudioSpaceId;
+}
+
+export interface StudioWorkResultRequest {
+  id: RequestId;
+  method: "studio.work.result";
+  params: StudioWorkResultParams;
+}
+
+export type StudioWorkResultResult = StudioWorkResultDetail;
+
+export interface StudioWorkVersionParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  resultId: StudioSpaceId;
+  requestId: string;
+  baseVersionId: StudioSpaceId;
+  artifactId: StudioSpaceId;
+}
+
+export interface StudioWorkVersionRequest {
+  id: RequestId;
+  method: "studio.work.version";
+  params: StudioWorkVersionParams;
+}
+
+export type StudioWorkVersionResult = StudioWorkVersion;
+
+export interface StudioWorkAcceptParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  resultId: StudioSpaceId;
+  versionId: StudioSpaceId;
+  revision: number;
+}
+
+export interface StudioWorkAcceptRequest {
+  id: RequestId;
+  method: "studio.work.accept";
+  params: StudioWorkAcceptParams;
+}
+
+export type StudioWorkAcceptResult = StudioWorkResultRow;
+
+export interface StudioWorkClearParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  resultId: StudioSpaceId;
+  revision: number;
+}
+
+export interface StudioWorkClearRequest {
+  id: RequestId;
+  method: "studio.work.clear";
+  params: StudioWorkClearParams;
+}
+
+export type StudioWorkClearResult = StudioWorkResultRow;
+
+export interface StudioWorkAnalyticsParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  days: number;
+}
+
+export interface StudioWorkAnalyticsRequest {
+  id: RequestId;
+  method: "studio.work.analytics";
+  params: StudioWorkAnalyticsParams;
+}
+
+export type StudioWorkAnalyticsResult = StudioWorkAnalytics;
+
+export interface StudioWorkAuditParams {
+  scope: StudioManagePermission;
+  spaceId: StudioSpaceId;
+  cursor?: string;
+  limit: number;
+}
+
+export interface StudioWorkAuditRequest {
+  id: RequestId;
+  method: "studio.work.audit";
+  params: StudioWorkAuditParams;
+}
+
+export type StudioWorkAuditResult = StudioWorkAudit;
+
+export interface StudioWorkPage {
+  page: number;
+  limit: number;
+  total: number;
+  has_next_page: boolean;
+}
+
+export interface StudioWorkAccess {
+  create: boolean;
+  run: boolean;
+  update: boolean;
+  cancel: boolean;
+  submit: boolean;
+  accept: boolean;
+  audit: boolean;
+  cost: boolean;
+}
+
+export interface StudioWorkRunBrief {
+  id: string;
+  status: string;
+  revision: number;
+  cancel_requested: boolean;
+  pause_requested: boolean;
+  pattern?: string;
+}
+
+export interface StudioWorkItem {
+  id: string;
+  space_id: string;
+  title: string;
+  display_status: string;
+  revision: number;
+  room_id?: string;
+  latest_run?: StudioWorkRunBrief;
+  open_attention_count: number;
+}
+
+export interface StudioWorkItems {
+  items: StudioWorkItem[];
+  pagination: StudioWorkPage;
+}
+
+export interface StudioWorkTask {
+  id: string;
+  title: string;
+  status: string;
+  attempt_count: number;
+}
+
+export interface StudioWorkRun {
+  id: string;
+  space_id: string;
+  work_item_id: string;
+  pattern: string;
+  status: string;
+  revision: number;
+  tasks: StudioWorkTask[];
+}
+
+export interface StudioWorkCost {
+  run_id: string;
+  state: string;
+  settled_credits?: number;
+  active_attempts: boolean;
+}
+
+export interface StudioWorkVersion {
+  id: string;
+  result_id: string;
+  version_no: number;
+  artifact_id: string;
+  base_version_id?: string;
+  created_at: string;
+}
+
+export interface StudioWorkResultRow {
+  id: string;
+  space_id: string;
+  work_item_id: string;
+  title: string;
+  kind: string;
+  revision: number;
+  room_id?: string;
+  latest_version?: StudioWorkVersion;
+  accepted_version_id?: string;
+}
+
+export interface StudioWorkResults {
+  items: StudioWorkResultRow[];
+  pagination: StudioWorkPage;
+}
+
+export interface StudioWorkResultDetail {
+  result: StudioWorkResultRow;
+  versions: StudioWorkVersion[];
+}
+
+export interface StudioWorkOption {
+  key: string;
+  requires_input?: boolean;
+}
+
+export interface StudioWorkQuestion {
+  question?: string;
+}
+
+export interface StudioWorkAttentionRow {
+  id: string;
+  space_id: string;
+  work_item_id?: string;
+  kind: string;
+  reason: string;
+  state: string;
+  revision: number;
+  detail: StudioWorkQuestion;
+  options: StudioWorkOption[];
+}
+
+export interface StudioWorkAttentionList {
+  items: StudioWorkAttentionRow[];
+}
+
 /** An agent's id on endue AI (ag_ followed by a ULID today). */
 export type StudioAgentId = string;
 
@@ -10258,6 +10768,24 @@ export interface BridgeMethodMap {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
   };
+  "studio.work.access": { params: StudioWorkAccessParams; result: StudioWorkAccessResult };
+  "studio.work.list": { params: StudioWorkListParams; result: StudioWorkListResult };
+  "studio.work.get": { params: StudioWorkGetParams; result: StudioWorkGetResult };
+  "studio.work.create": { params: StudioWorkCreateParams; result: StudioWorkCreateResult };
+  "studio.work.start": { params: StudioWorkStartParams; result: StudioWorkStartResult };
+  "studio.work.run": { params: StudioWorkRunParams; result: StudioWorkRunResult };
+  "studio.work.command": { params: StudioWorkCommandParams; result: StudioWorkCommandResult };
+  "studio.work.cost": { params: StudioWorkCostParams; result: StudioWorkCostResult };
+  "studio.work.history": { params: StudioWorkHistoryParams; result: StudioWorkHistoryResult };
+  "studio.work.attention": { params: StudioWorkAttentionParams; result: StudioWorkAttentionResult };
+  "studio.work.resolve": { params: StudioWorkResolveParams; result: StudioWorkResolveResult };
+  "studio.work.results": { params: StudioWorkResultsParams; result: StudioWorkResultsResult };
+  "studio.work.result": { params: StudioWorkResultParams; result: StudioWorkResultResult };
+  "studio.work.version": { params: StudioWorkVersionParams; result: StudioWorkVersionResult };
+  "studio.work.accept": { params: StudioWorkAcceptParams; result: StudioWorkAcceptResult };
+  "studio.work.clear": { params: StudioWorkClearParams; result: StudioWorkClearResult };
+  "studio.work.analytics": { params: StudioWorkAnalyticsParams; result: StudioWorkAnalyticsResult };
+  "studio.work.audit": { params: StudioWorkAuditParams; result: StudioWorkAuditResult };
   "studio.projects.list": { params: StudioProjectsListParams; result: StudioProjectsListResult };
   "studio.projects.get": { params: StudioProjectsGetParams; result: StudioProjectsGetResult };
   "studio.projects.create": {
@@ -10559,6 +11087,24 @@ export const BRIDGE_METHODS = [
   "studio.chat.attach",
   "studio.chat.stop",
   "studio.conversations.read",
+  "studio.work.access",
+  "studio.work.list",
+  "studio.work.get",
+  "studio.work.create",
+  "studio.work.start",
+  "studio.work.run",
+  "studio.work.command",
+  "studio.work.cost",
+  "studio.work.history",
+  "studio.work.attention",
+  "studio.work.resolve",
+  "studio.work.results",
+  "studio.work.result",
+  "studio.work.version",
+  "studio.work.accept",
+  "studio.work.clear",
+  "studio.work.analytics",
+  "studio.work.audit",
   "studio.projects.list",
   "studio.projects.get",
   "studio.projects.create",

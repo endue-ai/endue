@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "Signed-in space work start",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.start",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "bad/id",
+      "itemId": "resource_1",
+      "requestId": "request_001",
+      "reason": "retry"
+    }
+  }
+}

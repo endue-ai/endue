@@ -1,0 +1,314 @@
+openapi: 3.1.0
+info:
+  title: Native space work, results and insights
+  version: "0"
+servers:
+  - url: https://platform.endue.ai
+security:
+  - account: []
+paths:
+  /api/v1/spaces/{space_id}:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+    get:
+      operationId: readWorkSpace
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-work-types.yaml#/Space" }
+  /api/v1/spaces/{space_id}/work-items:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+    get:
+      operationId: listWorkItems
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { in: query, name: status, schema: { enum: [active, all] } }
+        - { in: query, name: rooms, schema: { enum: [all, active, none] } }
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: "space-work-types.yaml#/Item" } }
+                  meta: { type: object, required: [pagination], properties: { pagination: { $ref: "space-work-types.yaml#/Page" } } }
+    post:
+      operationId: createWorkItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "space-work-types.yaml#/CreateRequest" }
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-work-types.yaml#/ItemDetail" }
+  /api/v1/work-items/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string } }
+    get:
+      operationId: readWorkItem
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-work-types.yaml#/ItemDetail" }
+  /api/v1/work-items/{id}/runs:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string } }
+    post:
+      operationId: startWorkRun
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "space-work-types.yaml#/StartRequest" }
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-work-types.yaml#/ItemDetail" }
+  /api/v1/work-runs/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string } }
+    get:
+      operationId: readWorkRun
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-work-types.yaml#/Run" }
+  /api/v1/work-runs/{id}/commands:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string } }
+    post:
+      operationId: commandWorkRun
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "space-work-types.yaml#/CommandRequest" }
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-work-types.yaml#/RunBrief" }
+  /api/v1/work-runs/{id}/cost:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string } }
+    get:
+      operationId: readRunCost
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-work-types.yaml#/Cost" }
+  /api/v1/spaces/{space_id}/run-history:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+    get:
+      operationId: readWorkHistory
+      parameters:
+        - { in: query, name: work_item_id, required: true, schema: { type: string } }
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-work-types.yaml#/History" }
+  /api/v1/spaces/{space_id}/attention-items:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+    get:
+      operationId: listWorkAttention
+      parameters:
+        - { in: query, name: state, schema: { type: string } }
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "space-work-types.yaml#/AttentionRow" } }
+  /api/v1/attention-items/{id}/resolve:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string } }
+    post:
+      operationId: resolveWorkAttention
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "space-work-types.yaml#/Resolution" }
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-work-types.yaml#/AttentionRow" }
+  /api/v1/spaces/{space_id}/results:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+    get:
+      operationId: listWorkResults
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { in: query, name: room_id, schema: { type: string } }
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: "space-work-types.yaml#/ResultRow" } }
+                  meta: { type: object, required: [pagination], properties: { pagination: { $ref: "space-work-types.yaml#/Page" } } }
+  /api/v1/work-results/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string } }
+    get:
+      operationId: readWorkResult
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-work-types.yaml#/ResultDetail" }
+  /api/v1/work-results/{id}/versions:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string } }
+    post:
+      operationId: createWorkVersion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "space-work-types.yaml#/NewVersion" }
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-work-types.yaml#/Version" }
+  /api/v1/work-results/{id}/accept:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string } }
+    post:
+      operationId: selectWorkVersion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "space-work-types.yaml#/Selection" }
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-work-types.yaml#/ResultRow" }
+  /api/v1/spaces/{space_id}/analytics:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+    get:
+      operationId: readWorkAnalytics
+      parameters:
+        - { in: query, name: days, schema: { enum: [7, 30, 90] } }
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-work-types.yaml#/Analytics" }
+  /api/v1/spaces/{space_id}/audit:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+    get:
+      operationId: readWorkAudit
+      parameters:
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { in: query, name: cursor, schema: { type: string } }
+      responses:
+        "2XX":
+          description: Account-scoped gateway response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-work-types.yaml#/Audit" }
+components:
+  securitySchemes:
+    account: { type: http, scheme: bearer }

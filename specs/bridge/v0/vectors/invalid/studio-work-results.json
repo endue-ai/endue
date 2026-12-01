@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "Signed-in space work results",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.results",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "bad/id",
+      "page": 1,
+      "limit": 20
+    }
+  }
+}

@@ -6010,6 +6010,24 @@ pub enum BridgeRequest {
     StudioChatAttach(StudioChatAttachRequest),
     StudioChatStop(StudioChatStopRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
+    StudioWorkAccess(StudioWorkAccessRequest),
+    StudioWorkList(StudioWorkListRequest),
+    StudioWorkGet(StudioWorkGetRequest),
+    StudioWorkCreate(StudioWorkCreateRequest),
+    StudioWorkStart(StudioWorkStartRequest),
+    StudioWorkRun(StudioWorkRunRequest),
+    StudioWorkCommand(StudioWorkCommandRequest),
+    StudioWorkCost(StudioWorkCostRequest),
+    StudioWorkHistory(StudioWorkHistoryRequest),
+    StudioWorkAttention(StudioWorkAttentionRequest),
+    StudioWorkResolve(StudioWorkResolveRequest),
+    StudioWorkResults(StudioWorkResultsRequest),
+    StudioWorkResult(StudioWorkResultRequest),
+    StudioWorkVersion(StudioWorkVersionRequest),
+    StudioWorkAccept(StudioWorkAcceptRequest),
+    StudioWorkClear(StudioWorkClearRequest),
+    StudioWorkAnalytics(StudioWorkAnalyticsRequest),
+    StudioWorkAudit(StudioWorkAuditRequest),
     StudioProjectsList(StudioProjectsListRequest),
     StudioProjectsGet(StudioProjectsGetRequest),
     StudioProjectsCreate(StudioProjectsCreateRequest),
@@ -13274,6 +13292,750 @@ pub struct StudioSpacesGetResult {
     pub problems: Vec<StudioSpaceProblem>,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkDeliverable {
+    pub key: String,
+    pub kind: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkRequestFields {
+    pub goal: String,
+    pub acceptance_criteria: Vec<String>,
+    pub deliverables: Vec<StudioWorkDeliverable>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkItemDetail {
+    pub item: StudioWorkItem,
+    pub request: StudioWorkRequestFields,
+    pub results: Vec<StudioWorkResultRow>,
+    pub attention_items: Vec<StudioWorkAttentionRow>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioWorkStatusFilter {
+    #[serde(rename = "active")]
+    Active,
+    #[serde(rename = "all")]
+    All,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioWorkRoomFilter {
+    #[serde(rename = "all")]
+    All,
+    #[serde(rename = "active")]
+    Active,
+    #[serde(rename = "none")]
+    None,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioWorkCommandKind {
+    #[serde(rename = "pause")]
+    Pause,
+    #[serde(rename = "resume")]
+    Resume,
+    #[serde(rename = "cancel")]
+    Cancel,
+    #[serde(rename = "conclude")]
+    Conclude,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioWorkNewRunReason {
+    #[serde(rename = "retry")]
+    Retry,
+    #[serde(rename = "revise")]
+    Revise,
+    #[serde(rename = "amend")]
+    Amend,
+    #[serde(rename = "narrow_scope")]
+    NarrowScope,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioWorkDeliverableKind {
+    #[serde(rename = "document")]
+    Document,
+    #[serde(rename = "report")]
+    Report,
+    #[serde(rename = "findings")]
+    Findings,
+    #[serde(rename = "ticket_draft")]
+    TicketDraft,
+    #[serde(rename = "dataset")]
+    Dataset,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioWorkAttentionState {
+    #[serde(rename = "open")]
+    Open,
+    #[serde(rename = "resolved")]
+    Resolved,
+    #[serde(rename = "expired")]
+    Expired,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkTotals {
+    pub runs: u64,
+    pub runs_succeeded: u64,
+    pub runs_failed: u64,
+    pub messages: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkRange {
+    pub days: u64,
+    pub from: String,
+    pub to: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAnalytics {
+    pub range: StudioWorkRange,
+    pub totals: StudioWorkTotals,
+    pub previous: StudioWorkTotals,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkActor {
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAuditEntry {
+    pub id: String,
+    pub at: String,
+    pub action: String,
+    pub actor: StudioWorkActor,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAudit {
+    pub entries: Vec<StudioWorkAuditEntry>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_cursor: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkHistoryCost {
+    pub state: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settled_credits: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkHistoryRow {
+    pub id: String,
+    pub work_item_id: String,
+    pub status: String,
+    pub sequence: u64,
+    pub created_at: String,
+    pub cost: StudioWorkHistoryCost,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkHistory {
+    pub cost_visible: bool,
+    pub runs: Vec<StudioWorkHistoryRow>,
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAccessParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAccessRequest {
+    pub id: RequestId,
+    pub method: StudioWorkAccessRequestMethod,
+    pub params: StudioWorkAccessParams,
+}
+
+pub type StudioWorkAccessResult = StudioWorkAccess;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkListParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    pub page: u64,
+    pub limit: u64,
+    pub status: StudioWorkStatusFilter,
+    pub rooms: StudioWorkRoomFilter,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkListRequest {
+    pub id: RequestId,
+    pub method: StudioWorkListRequestMethod,
+    pub params: StudioWorkListParams,
+}
+
+pub type StudioWorkListResult = StudioWorkItems;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkGetParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "itemId")]
+    pub item_id: StudioSpaceId,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkGetRequest {
+    pub id: RequestId,
+    pub method: StudioWorkGetRequestMethod,
+    pub params: StudioWorkGetParams,
+}
+
+pub type StudioWorkGetResult = StudioWorkItemDetail;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkCreateParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "requestId")]
+    pub request_id: String,
+    pub goal: String,
+    pub kind: StudioWorkDeliverableKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkCreateRequest {
+    pub id: RequestId,
+    pub method: StudioWorkCreateRequestMethod,
+    pub params: StudioWorkCreateParams,
+}
+
+pub type StudioWorkCreateResult = StudioWorkItemDetail;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkStartParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "itemId")]
+    pub item_id: StudioSpaceId,
+    #[serde(rename = "requestId")]
+    pub request_id: String,
+    pub reason: StudioWorkNewRunReason,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instruction: Option<String>,
+    #[serde(
+        rename = "excludedCriteria",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub excluded_criteria: Option<Vec<String>>,
+    #[serde(
+        rename = "excludedDeliverables",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub excluded_deliverables: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkStartRequest {
+    pub id: RequestId,
+    pub method: StudioWorkStartRequestMethod,
+    pub params: StudioWorkStartParams,
+}
+
+pub type StudioWorkStartResult = StudioWorkItemDetail;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkRunParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "runId")]
+    pub run_id: StudioSpaceId,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkRunRequest {
+    pub id: RequestId,
+    pub method: StudioWorkRunRequestMethod,
+    pub params: StudioWorkRunParams,
+}
+
+pub type StudioWorkRunResult = StudioWorkRun;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkCommandParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "runId")]
+    pub run_id: StudioSpaceId,
+    pub command: StudioWorkCommandKind,
+    pub revision: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkCommandRequest {
+    pub id: RequestId,
+    pub method: StudioWorkCommandRequestMethod,
+    pub params: StudioWorkCommandParams,
+}
+
+pub type StudioWorkCommandResult = StudioWorkRunBrief;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkCostParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "runId")]
+    pub run_id: StudioSpaceId,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkCostRequest {
+    pub id: RequestId,
+    pub method: StudioWorkCostRequestMethod,
+    pub params: StudioWorkCostParams,
+}
+
+pub type StudioWorkCostResult = StudioWorkCost;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkHistoryParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "itemId")]
+    pub item_id: StudioSpaceId,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkHistoryRequest {
+    pub id: RequestId,
+    pub method: StudioWorkHistoryRequestMethod,
+    pub params: StudioWorkHistoryParams,
+}
+
+pub type StudioWorkHistoryResult = StudioWorkHistory;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAttentionParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    pub state: StudioWorkAttentionState,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAttentionRequest {
+    pub id: RequestId,
+    pub method: StudioWorkAttentionRequestMethod,
+    pub params: StudioWorkAttentionParams,
+}
+
+pub type StudioWorkAttentionResult = StudioWorkAttentionList;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkResolveParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "attentionId")]
+    pub attention_id: StudioSpaceId,
+    #[serde(rename = "optionKey")]
+    pub option_key: String,
+    pub revision: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input: Option<String>,
+    #[serde(
+        rename = "excludedCriteria",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub excluded_criteria: Option<Vec<String>>,
+    #[serde(
+        rename = "excludedDeliverables",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub excluded_deliverables: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkResolveRequest {
+    pub id: RequestId,
+    pub method: StudioWorkResolveRequestMethod,
+    pub params: StudioWorkResolveParams,
+}
+
+pub type StudioWorkResolveResult = StudioWorkAttentionRow;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkResultsParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    pub page: u64,
+    pub limit: u64,
+    #[serde(rename = "roomId", default, skip_serializing_if = "Option::is_none")]
+    pub room_id: Option<StudioSpaceId>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkResultsRequest {
+    pub id: RequestId,
+    pub method: StudioWorkResultsRequestMethod,
+    pub params: StudioWorkResultsParams,
+}
+
+pub type StudioWorkResultsResult = StudioWorkResults;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkResultParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "resultId")]
+    pub result_id: StudioSpaceId,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkResultRequest {
+    pub id: RequestId,
+    pub method: StudioWorkResultRequestMethod,
+    pub params: StudioWorkResultParams,
+}
+
+pub type StudioWorkResultResult = StudioWorkResultDetail;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkVersionParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "resultId")]
+    pub result_id: StudioSpaceId,
+    #[serde(rename = "requestId")]
+    pub request_id: String,
+    #[serde(rename = "baseVersionId")]
+    pub base_version_id: StudioSpaceId,
+    #[serde(rename = "artifactId")]
+    pub artifact_id: StudioSpaceId,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkVersionRequest {
+    pub id: RequestId,
+    pub method: StudioWorkVersionRequestMethod,
+    pub params: StudioWorkVersionParams,
+}
+
+pub type StudioWorkVersionResult = StudioWorkVersion;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAcceptParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "resultId")]
+    pub result_id: StudioSpaceId,
+    #[serde(rename = "versionId")]
+    pub version_id: StudioSpaceId,
+    pub revision: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAcceptRequest {
+    pub id: RequestId,
+    pub method: StudioWorkAcceptRequestMethod,
+    pub params: StudioWorkAcceptParams,
+}
+
+pub type StudioWorkAcceptResult = StudioWorkResultRow;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkClearParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(rename = "resultId")]
+    pub result_id: StudioSpaceId,
+    pub revision: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkClearRequest {
+    pub id: RequestId,
+    pub method: StudioWorkClearRequestMethod,
+    pub params: StudioWorkClearParams,
+}
+
+pub type StudioWorkClearResult = StudioWorkResultRow;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAnalyticsParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    pub days: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAnalyticsRequest {
+    pub id: RequestId,
+    pub method: StudioWorkAnalyticsRequestMethod,
+    pub params: StudioWorkAnalyticsParams,
+}
+
+pub type StudioWorkAnalyticsResult = StudioWorkAnalytics;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAuditParams {
+    pub scope: StudioManagePermission,
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    pub limit: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAuditRequest {
+    pub id: RequestId,
+    pub method: StudioWorkAuditRequestMethod,
+    pub params: StudioWorkAuditParams,
+}
+
+pub type StudioWorkAuditResult = StudioWorkAudit;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkPage {
+    pub page: u64,
+    pub limit: u64,
+    pub total: u64,
+    pub has_next_page: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAccess {
+    pub create: bool,
+    pub run: bool,
+    pub update: bool,
+    pub cancel: bool,
+    pub submit: bool,
+    pub accept: bool,
+    pub audit: bool,
+    pub cost: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkRunBrief {
+    pub id: String,
+    pub status: String,
+    pub revision: u64,
+    pub cancel_requested: bool,
+    pub pause_requested: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pattern: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkItem {
+    pub id: String,
+    pub space_id: String,
+    pub title: String,
+    pub display_status: String,
+    pub revision: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub room_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub latest_run: Option<StudioWorkRunBrief>,
+    pub open_attention_count: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkItems {
+    pub items: Vec<StudioWorkItem>,
+    pub pagination: StudioWorkPage,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkTask {
+    pub id: String,
+    pub title: String,
+    pub status: String,
+    pub attempt_count: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkRun {
+    pub id: String,
+    pub space_id: String,
+    pub work_item_id: String,
+    pub pattern: String,
+    pub status: String,
+    pub revision: u64,
+    pub tasks: Vec<StudioWorkTask>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkCost {
+    pub run_id: String,
+    pub state: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settled_credits: Option<f64>,
+    pub active_attempts: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkVersion {
+    pub id: String,
+    pub result_id: String,
+    pub version_no: u64,
+    pub artifact_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_version_id: Option<String>,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkResultRow {
+    pub id: String,
+    pub space_id: String,
+    pub work_item_id: String,
+    pub title: String,
+    pub kind: String,
+    pub revision: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub room_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub latest_version: Option<StudioWorkVersion>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accepted_version_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkResults {
+    pub items: Vec<StudioWorkResultRow>,
+    pub pagination: StudioWorkPage,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkResultDetail {
+    pub result: StudioWorkResultRow,
+    pub versions: Vec<StudioWorkVersion>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkOption {
+    pub key: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requires_input: Option<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkQuestion {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAttentionRow {
+    pub id: String,
+    pub space_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub work_item_id: Option<String>,
+    pub kind: String,
+    pub reason: String,
+    pub state: String,
+    pub revision: u64,
+    pub detail: StudioWorkQuestion,
+    pub options: Vec<StudioWorkOption>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAttentionList {
+    pub items: Vec<StudioWorkAttentionRow>,
+}
+
 /// An agent's id on endue AI (ag_ followed by a ULID today).
 pub type StudioAgentId = String;
 
@@ -18019,6 +18781,150 @@ pub enum StudioSpacesGetRequestMethod {
     StudioSpacesGet,
 }
 
+/// The `method` of [`StudioWorkAccessRequest`]: always `"studio.work.access"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkAccessRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.access")]
+    StudioWorkAccess,
+}
+
+/// The `method` of [`StudioWorkListRequest`]: always `"studio.work.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkListRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.list")]
+    StudioWorkList,
+}
+
+/// The `method` of [`StudioWorkGetRequest`]: always `"studio.work.get"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkGetRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.get")]
+    StudioWorkGet,
+}
+
+/// The `method` of [`StudioWorkCreateRequest`]: always `"studio.work.create"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkCreateRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.create")]
+    StudioWorkCreate,
+}
+
+/// The `method` of [`StudioWorkStartRequest`]: always `"studio.work.start"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkStartRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.start")]
+    StudioWorkStart,
+}
+
+/// The `method` of [`StudioWorkRunRequest`]: always `"studio.work.run"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkRunRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.run")]
+    StudioWorkRun,
+}
+
+/// The `method` of [`StudioWorkCommandRequest`]: always `"studio.work.command"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkCommandRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.command")]
+    StudioWorkCommand,
+}
+
+/// The `method` of [`StudioWorkCostRequest`]: always `"studio.work.cost"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkCostRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.cost")]
+    StudioWorkCost,
+}
+
+/// The `method` of [`StudioWorkHistoryRequest`]: always `"studio.work.history"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkHistoryRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.history")]
+    StudioWorkHistory,
+}
+
+/// The `method` of [`StudioWorkAttentionRequest`]: always `"studio.work.attention"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkAttentionRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.attention")]
+    StudioWorkAttention,
+}
+
+/// The `method` of [`StudioWorkResolveRequest`]: always `"studio.work.resolve"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkResolveRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.resolve")]
+    StudioWorkResolve,
+}
+
+/// The `method` of [`StudioWorkResultsRequest`]: always `"studio.work.results"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkResultsRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.results")]
+    StudioWorkResults,
+}
+
+/// The `method` of [`StudioWorkResultRequest`]: always `"studio.work.result"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkResultRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.result")]
+    StudioWorkResult,
+}
+
+/// The `method` of [`StudioWorkVersionRequest`]: always `"studio.work.version"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkVersionRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.version")]
+    StudioWorkVersion,
+}
+
+/// The `method` of [`StudioWorkAcceptRequest`]: always `"studio.work.accept"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkAcceptRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.accept")]
+    StudioWorkAccept,
+}
+
+/// The `method` of [`StudioWorkClearRequest`]: always `"studio.work.clear"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkClearRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.clear")]
+    StudioWorkClear,
+}
+
+/// The `method` of [`StudioWorkAnalyticsRequest`]: always `"studio.work.analytics"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkAnalyticsRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.analytics")]
+    StudioWorkAnalytics,
+}
+
+/// The `method` of [`StudioWorkAuditRequest`]: always `"studio.work.audit"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioWorkAuditRequestMethod {
+    #[default]
+    #[serde(rename = "studio.work.audit")]
+    StudioWorkAudit,
+}
+
 /// The `method` of [`StudioAgentsListRequest`]: always `"studio.agents.list"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StudioAgentsListRequestMethod {
@@ -18801,6 +19707,42 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio-spaces.schema.json",
         include_str!("../../../specs/bridge/v0/studio-spaces.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-work-details.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-work-details.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-work-insights.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-work-insights.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-work-methods-1.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-work-methods-1.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-work-methods-2.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-work-methods-2.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-work-methods-3.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-work-methods-3.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-work-methods-4.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-work-methods-4.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-work-methods-5.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-work-methods-5.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-work-paging.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-work-paging.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-work-results.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-work-results.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio.schema.json",
