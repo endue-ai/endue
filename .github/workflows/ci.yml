@@ -85,9 +85,9 @@ jobs:
           else
             files="$(git ls-tree --name-only -r "$COMMIT")"
           fi
-          if grep -qE '^(apps/desk/shell/|crates/desk-web/|crates/desk-sys/|\.github/workflows/ci\.yml$)' <<<"$files"; then app=true; else app=false; fi
+          if grep -qE '^(desktop/desk/shell/|crates/desk-web/|crates/desk-sys/|\.github/workflows/ci\.yml$)' <<<"$files"; then app=true; else app=false; fi
           # The files the release dry run proves (including the CLI and installer smokes).
-          if grep -qE '^(\.github/workflows/(release|release-build|release-dry-run|release-final|canary)\.yml|\.github/release-shell|scripts/release-[^/]*\.mjs|scripts/(cef-|package-cli).*|crates/desk-cli/|e2e/smoke/(cli-|verify-signature\.sh|install-and-launch\.sh)|apps/desk/shell/packager/.*)$' <<<"$files"; then release=true; else release=false; fi
+          if grep -qE '^(\.github/workflows/(release|release-build|release-dry-run|release-final|canary)\.yml|\.github/release-shell|scripts/release-[^/]*\.mjs|scripts/(cef-|package-cli).*|crates/desk-cli/|e2e/smoke/(cli-|verify-signature\.sh|install-and-launch\.sh)|desktop/desk/shell/packager/.*)$' <<<"$files"; then release=true; else release=false; fi
           echo "app=$app" | tee -a "$GITHUB_OUTPUT"
           echo "release=$release" | tee -a "$GITHUB_OUTPUT"
 
