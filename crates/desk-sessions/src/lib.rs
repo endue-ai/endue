@@ -33,6 +33,15 @@ pub use seen::{Mark, Seen};
 pub use session::{CONNECTOR, INSTANCE, SCHEMA};
 pub use text::{MASK, redact, strip_injected};
 
+/// Compile the parser's own patterns, which never contain transcript text.
+#[expect(
+    clippy::expect_used,
+    reason = "the patterns contain only crate constants and are exercised by the session fixtures"
+)]
+fn built_in_pattern(pattern: &str) -> regex::Regex {
+    regex::Regex::new(pattern).expect("built-in session pattern must compile")
+}
+
 /// Transcripts read at once.
 const WORKERS: usize = 8;
 /// A line longer than this is a tool's output or a file's copy, never a prompt; it is skipped.
