@@ -11,6 +11,7 @@
 use std::sync::Arc;
 
 use cef::*;
+use desk_boot::report::Channel;
 
 use super::lifecycle::{Action, State};
 use super::render::popup_room::{Shown, look_later};
@@ -271,7 +272,12 @@ pub(super) fn forget(inner: &mut super::Inner, surface: &str, browser: i32) -> O
 /// Close window page `surface`'s `browser`, which stopped painting (`why`): the runtime hears its
 /// page go and opens its window's page anew (ADR 0201).
 pub(super) fn close_replaced(surface: &str, browser: &Browser, why: &str) {
-    eprintln!("endue: surface {surface} {why}; its window opens a page anew (ADR 0201)");
+    Channel::WebHost
+        .warn(format!(
+            "surface {surface} {why}; its window opens a page anew (ADR 0201)"
+        ))
+        .about("surface", surface)
+        .say();
     crate::frame_trace::line(
         "replaced",
         serde_json::json!({ "surface": surface, "why": why }),

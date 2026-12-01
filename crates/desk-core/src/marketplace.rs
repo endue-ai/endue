@@ -15,7 +15,7 @@ use desk_bridge::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::manifest::schema_registry;
+use crate::manifest::schema_validator;
 
 /// The endue index: what this repository's market folder serves. Code installs only from it.
 pub const ENDUE_MARKET: &str = "https://raw.githubusercontent.com/endue-ai/endue/main/market/";
@@ -89,11 +89,7 @@ fn validator(name: &str) -> &'static jsonschema::Validator {
     };
     cell.get_or_init(|| {
         let uri = format!("https://endue.ai/specs/market/v0/market.schema.json#/$defs/{name}");
-        jsonschema::options()
-            .with_registry(schema_registry())
-            .should_validate_formats(false)
-            .build(&json!({ "$ref": uri }))
-            .expect("the market schema compiles")
+        schema_validator(&uri)
     })
 }
 

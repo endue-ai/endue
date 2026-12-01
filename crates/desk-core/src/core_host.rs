@@ -325,22 +325,22 @@ impl Host for CoreHost {
 }
 
 impl IndexSink for CoreHost {
-    fn upsert(&self, items: &[Item]) -> Result<(), String> {
-        let core = self.core().map_err(|e| e.message)?;
-        let index = core.index().map_err(|e| e.message)?;
-        index.upsert(items).map_err(|e| e.message)
+    fn upsert(&self, items: &[Item]) -> Result<(), Error> {
+        let core = self.core()?;
+        let index = core.index().map_err(wit_error)?;
+        index.upsert(items).map_err(index_error)
     }
 
-    fn remove(&self, source: &ItemSource, ids: &[String]) -> Result<(), String> {
-        let core = self.core().map_err(|e| e.message)?;
-        let index = core.index().map_err(|e| e.message)?;
-        index.remove(source, ids).map(drop).map_err(|e| e.message)
+    fn remove(&self, source: &ItemSource, ids: &[String]) -> Result<(), Error> {
+        let core = self.core()?;
+        let index = core.index().map_err(wit_error)?;
+        index.remove(source, ids).map(drop).map_err(index_error)
     }
 
-    fn clear(&self, source: &ItemSource) -> Result<(), String> {
-        let core = self.core().map_err(|e| e.message)?;
-        let index = core.index().map_err(|e| e.message)?;
-        index.clear(source).map(drop).map_err(|e| e.message)
+    fn clear(&self, source: &ItemSource) -> Result<(), Error> {
+        let core = self.core()?;
+        let index = core.index().map_err(wit_error)?;
+        index.clear(source).map(drop).map_err(index_error)
     }
 }
 
@@ -350,6 +350,11 @@ fn grant(value: &Value) -> Grant {
         grant_id: value["grantId"].as_str().unwrap_or_default().to_owned(),
         permission: value["permission"].to_string(),
     }
+}
+
+/// An index error as the WIT's.
+fn index_error(e: desk_index::Error) -> Error {
+    wit_error(crate::core_data::index_error(e))
 }
 
 /// A bridge error as the WIT's.

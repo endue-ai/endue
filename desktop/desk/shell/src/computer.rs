@@ -11,6 +11,7 @@ use std::sync::mpsc::RecvTimeoutError;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use desk_boot::report::Channel;
 use desk_bridge::{BridgeEvent, BridgeRequest, BridgeResponse, ComputerActivityData};
 use desk_core::Core;
 use desk_web::sender::Role;
@@ -54,10 +55,10 @@ pub fn asked(url: &str) -> Option<Ask> {
 
 /// The banner's page, with the first activity in its fragment.
 pub fn banner_url(first: &Value) -> String {
-    let mut url = url::Url::parse(&format!(
-        "desk-app-surface://localhost/{APP}/ui/banner.html"
-    ))
-    .unwrap_or_else(|_| unreachable!("a constant URL parses"));
+    let page = format!("desk-app-surface://localhost/{APP}/ui/banner.html");
+    let Ok(mut url) = url::Url::parse(&page) else {
+        return page;
+    };
     url.set_fragment(Some(&first.to_string()));
     url.into()
 }
@@ -97,7 +98,9 @@ pub fn attach(core: &Arc<Core>, pump: &Pump, data: &Path) -> Arc<Mutex<Watch>> {
             }
         });
     if let Err(why) = spawned {
-        eprintln!("endue: computer use is not watched ({why})");
+        Channel::Shell
+            .warn(format!("computer use is not watched ({why})"))
+            .say();
     }
     watch
 }
@@ -200,7 +203,11 @@ fn hold_key(pump: &Pump, core: &Core, watch: &Arc<Mutex<Watch>>) {
     };
     pump.run(move |shell, _| {
         if let Err(why) = shell.hotkeys.register(Action::StopComputer, &key) {
-            eprintln!("endue: the stop key {key} is unavailable ({why}); use Stop");
+            Channel::Shell
+                .warn(format!(
+                    "the stop key {key} is unavailable ({why}); use Stop"
+                ))
+                .say();
         }
         if let Some(pane) = shell.pane(Role::Banner) {
             let text = serde_json::to_string(&label).unwrap_or_default();

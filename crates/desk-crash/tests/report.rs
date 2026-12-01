@@ -68,6 +68,30 @@ fn a_report_names_the_version_os_message_and_apps() {
 }
 
 #[test]
+fn a_start_that_cannot_go_on_is_a_report_of_its_own() {
+    let data = data("start");
+    let crashes = Crashes::in_data(&data);
+    let why = "endue cannot find its own files beside /srv/mira/Apps/endue-desk";
+    let path = crashes
+        .write(&Report::start(why, &context("/srv/mira")))
+        .unwrap();
+    let written: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    assert_eq!(written["kind"], "start");
+    assert_eq!(
+        written["message"],
+        "endue cannot find its own files beside ~/Apps/endue-desk"
+    );
+    assert_eq!(written["backtrace"], serde_json::json!([]));
+    assert!(
+        !crashes.panicked_since(std::time::UNIX_EPOCH),
+        "a start that could not go on is no panic"
+    );
+    assert_eq!(crashes.take_unseen().unwrap()["kind"], "start");
+    let _ = fs::remove_dir_all(data);
+}
+
+#[test]
 fn paths_under_home_are_redacted() {
     let report = Report::panic(
         "cannot open /srv/mira/Notes/secret.md and /Users/kai/a and C:\\Users\\Lena\\b",

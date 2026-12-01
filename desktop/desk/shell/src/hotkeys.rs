@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 
+use desk_boot::report::Channel;
 use global_hotkey::hotkey::HotKey;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 
@@ -82,7 +83,9 @@ impl Hotkeys {
         let manager = match GlobalHotKeyManager::new() {
             Ok(manager) => Some(manager),
             Err(why) => {
-                eprintln!("endue: no global shortcuts ({why}); use the tray");
+                Channel::Shell
+                    .warn(format!("no global shortcuts ({why}); use the tray"))
+                    .say();
                 None
             }
         };
@@ -115,7 +118,9 @@ impl Hotkeys {
         if let Some(before) = self.table.hold(action, key) {
             let _ = manager.unregister(before);
         }
-        eprintln!("endue: the shortcut {text} is held for {action:?}");
+        Channel::Shell
+            .info(format!("the shortcut {text} is held for {action:?}"))
+            .say();
         Ok(())
     }
 

@@ -10,6 +10,7 @@ pub(crate) const RENAMED_RELEASES: &str = "https://github.com/endue-ai/endue/rel
 /// New installations discover releases at the canonical repository.
 pub const GITHUB_RELEASES: &str = RENAMED_RELEASES;
 
+mod error;
 pub mod generated;
 #[cfg(feature = "https")]
 pub mod https;
@@ -25,6 +26,7 @@ mod time;
 mod updater;
 pub mod verify;
 
+pub use error::UpdateError;
 pub use ports::{Config, Installer, Prefs, Transport};
 pub use status::{Channel, Chosen, State, Status};
 pub use time::rfc3339;

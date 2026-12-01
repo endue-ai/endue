@@ -15,6 +15,8 @@ mod client;
 #[path = "field_menu_model.rs"]
 mod model;
 
+pub(crate) use client::ends_unhandled_keys;
+
 use std::cell::{Cell, RefCell};
 
 use cef::*;
@@ -46,7 +48,7 @@ pub fn client(inner: Client, view: SharedView) -> Client {
     client::WithMenu::new(inner, FieldMenus::new(view), client::PageKeys::new())
 }
 
-wrap_context_menu_handler! {
+contained! { wrap_context_menu_handler:
     pub struct FieldMenus {
         view: SharedView,
     }

@@ -6,7 +6,8 @@
 //! `DESK_E2E_PANIC=1` panics right after the ready line, so a live check can force a report on any
 //! build.
 
-use std::path::Path;
+use std::io;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use desk_bridge::BridgeEvent;
@@ -14,16 +15,32 @@ use desk_core::{Core, Unclean};
 use desk_crash::{Context, Crashes, Report};
 use serde_json::Value;
 
+use crate::report::Channel;
+
 /// What the commands need: the context the hook reads and the folder the reports go to.
 pub struct Crash {
     pub context: Arc<Context>,
     pub crashes: Crashes,
 }
 
+/// The commit this build was made from, when the build says it.
+const COMMIT: Option<&str> = option_env!("DESK_BUILD_COMMIT");
+
+/// Report a start that cannot go on, before there is a desk or a panic hook: a `start` report in
+/// `data`, which the next start shows. `why` says what is missing and what the person can do.
+pub fn start_failed(
+    version: &str,
+    data: &Path,
+    home: Option<&Path>,
+    why: &str,
+) -> io::Result<PathBuf> {
+    let context = Context::new(version, COMMIT, home);
+    Crashes::in_data(data).write(&Report::start(why, &context))
+}
+
 /// Install the panic hook for `data`; the returned state answers the window's commands.
 pub fn install(version: &str, data: &Path, home: Option<&Path>) -> Crash {
-    let commit = option_env!("DESK_BUILD_COMMIT");
-    let context = Arc::new(Context::new(version, commit, home));
+    let context = Arc::new(Context::new(version, COMMIT, home));
     desk_crash::install_hook(data.to_path_buf(), Arc::clone(&context));
     Crash {
         context,
@@ -66,7 +83,7 @@ impl Crash {
         match self.crashes.write(&report) {
             Ok(_) => true,
             Err(why) => {
-                eprintln!("endue: the crash report was not written ({why})");
+                not_written(&why);
                 false
             }
         }
@@ -80,18 +97,24 @@ impl Crash {
     /// The run before this one ended without quitting: an `exit` report says so, which the start
     /// shows like any other, unless that run panicked and its own report already does.
     pub fn ended_unclean(&self, run: &Unclean) {
-        eprintln!(
-            "endue: the run before this one (process {}, started {}) ended without quitting",
+        let said = format!(
+            "the run before this one (process {}, started {}) ended without quitting",
             run.pid, run.at
         );
+        Channel::Boot.warn(said).say();
         if self.crashes.panicked_since(run.started) {
             return;
         }
         let report = Report::exit(&run.at, run.pid, run.ready, &self.context);
         if let Err(why) = self.crashes.write(&report) {
-            eprintln!("endue: the crash report was not written ({why})");
+            not_written(&why);
         }
     }
+}
+
+fn not_written(why: &io::Error) {
+    let said = format!("the crash report was not written ({why})");
+    Channel::Boot.error(said).say();
 }
 
 /// Whether the environment asks the app to panic after its ready line (`DESK_E2E_PANIC=1` only).

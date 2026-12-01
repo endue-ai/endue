@@ -7,6 +7,8 @@ use std::sync::{Arc, Mutex};
 use desk_core::Core;
 use desk_ipc::{CALLER, Listener};
 
+use crate::report::Channel;
+
 /// Keeps the socket served for the life of the app; dropping it removes the socket file.
 pub struct Serving(#[allow(dead_code)] pub Mutex<Option<Listener>>);
 
@@ -17,20 +19,23 @@ pub fn serve(core: &Arc<Core>) -> Serving {
         core.grant(CALLER, permission);
     }
     let Some(path) = desk_ipc::socket_path() else {
-        eprintln!("endue: no data folder for the app socket; the endue CLI cannot reach the app");
+        let said = "no data folder for the app socket; the endue CLI cannot reach the app";
+        Channel::Boot.warn(said).say();
         return Serving(Mutex::new(None));
     };
     let listener = match Listener::bind(&path, Arc::clone(core)) {
         Ok(listener) => {
-            eprintln!("endue: the endue CLI reaches the app at {}", path.display());
+            let said = format!("the endue CLI reaches the app at {}", path.display());
+            Channel::Boot.info(said).say();
             Some(listener)
         }
         Err(why) if why.kind() == io::ErrorKind::Unsupported => {
-            eprintln!("endue: {why}");
+            Channel::Boot.warn(why.to_string()).say();
             None
         }
         Err(why) => {
-            eprintln!("endue: no app socket ({why}); the endue CLI cannot reach the app");
+            let said = format!("no app socket ({why}); the endue CLI cannot reach the app");
+            Channel::Boot.warn(said).say();
             None
         }
     };

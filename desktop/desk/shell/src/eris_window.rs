@@ -9,6 +9,7 @@ mod tests;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use desk_boot::report::Channel;
 use desk_bridge::{
     BridgeEvent, CmdInvokePermission, CommandChange, Permission, UiNotifyPermission,
 };
@@ -69,7 +70,9 @@ pub fn setup(shell: &mut Shell, _event_loop: &ActiveEventLoop) {
     let _ = shell.desk.eris.set(Arc::clone(&eris));
     register(shell);
     if let Err(why) = watch(&shell.desk, &eris) {
-        eprintln!("Eris: the settings are not followed ({why})");
+        Channel::Shell
+            .warn(format!("Eris: the settings are not followed ({why})"))
+            .say();
     }
 }
 
@@ -123,9 +126,11 @@ fn register(shell: &mut Shell) {
     }
     let problem = shell.hotkeys.register(Action::Eris, &wanted).err();
     if let Some(why) = &problem {
-        eprintln!(
-            "Eris: the shortcut {wanted} is unavailable ({why}); use Talk to Eris in the tray"
-        );
+        Channel::Shell
+            .warn(format!(
+                "Eris: the shortcut {wanted} is unavailable ({why}); use Talk to Eris in the tray"
+            ))
+            .say();
     }
     *lock(&state.shortcut) = Shortcut {
         registered: problem.is_none(),

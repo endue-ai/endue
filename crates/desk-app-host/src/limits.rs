@@ -1,5 +1,6 @@
 //! Per-instance limits: linear memory through a resource limiter, time through epoch interruption.
 
+use std::io;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
@@ -98,7 +99,8 @@ pub(crate) struct Ticker {
 }
 
 impl Ticker {
-    pub(crate) fn start(engine: Engine) -> Self {
+    /// An error when the OS does not start the thread: without it, no call has a time limit.
+    pub(crate) fn start(engine: Engine) -> io::Result<Self> {
         let stop = Arc::new(AtomicBool::new(false));
         let stopped = Arc::clone(&stop);
         let thread = thread::Builder::new()
@@ -108,12 +110,11 @@ impl Ticker {
                     thread::sleep(TICK);
                     engine.increment_epoch();
                 }
-            })
-            .expect("the epoch thread starts");
-        Self {
+            })?;
+        Ok(Self {
             stop,
             thread: Some(thread),
-        }
+        })
     }
 }
 

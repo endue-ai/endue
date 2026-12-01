@@ -15,7 +15,7 @@ struct Entries {
     entries: Vec<WebHistoryTarget>,
 }
 
-wrap_navigation_entry_visitor! {
+contained! { wrap_navigation_entry_visitor:
     struct HistoryVisitor {
         history: Arc<Mutex<Entries>>,
     }

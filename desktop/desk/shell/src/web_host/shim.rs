@@ -4,6 +4,7 @@
 //! off-screen surface's page is (app frames in the shell page are never the top).
 
 use cef::*;
+use desk_boot::report::Channel;
 
 use super::relay::surface_host;
 
@@ -29,7 +30,9 @@ pub fn install(context: &V8Context) {
         let why = exception
             .map(|e| CefString::from(&e.message()).to_string())
             .unwrap_or_default();
-        eprintln!("endue: the surface shim did not run ({why})");
+        Channel::WebHost
+            .warn(format!("the surface shim did not run ({why})"))
+            .say();
     }
 }
 

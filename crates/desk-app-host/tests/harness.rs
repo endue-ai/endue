@@ -43,7 +43,9 @@ fn a_logic_case_passes_when_its_calls_were_made_in_order() {
 fn a_logic_case_fails_naming_the_missing_call() {
     let mut wrong = greet();
     wrong["expect"]["calls"][2]["params"]["result"] = json!("Hello, Bob!");
-    let why = harness::run(&hello_wasm(), &case(wrong)).unwrap_err();
+    let why = harness::run(&hello_wasm(), &case(wrong))
+        .unwrap_err()
+        .to_string();
     // The call it waited for, and the calls the app made instead.
     assert!(
         why.contains("cmd.answer") && why.contains("Hello, Bob!"),
@@ -57,7 +59,9 @@ fn expected_calls_must_come_in_their_order() {
     let mut swapped = greet();
     let calls = swapped["expect"]["calls"].as_array_mut().unwrap();
     calls.swap(0, 2);
-    let why = harness::run(&hello_wasm(), &case(swapped)).unwrap_err();
+    let why = harness::run(&hello_wasm(), &case(swapped))
+        .unwrap_err()
+        .to_string();
     assert!(why.contains("cmd.register"), "{why}");
 }
 
@@ -67,7 +71,9 @@ fn a_scripted_error_reaches_the_guest_and_fails_the_step() {
     refused["answers"] = json!([
         { "method": "fs.read", "error": { "code": "not_found", "message": "hello.txt is gone" } }
     ]);
-    let why = harness::run(&hello_wasm(), &case(refused)).unwrap_err();
+    let why = harness::run(&hello_wasm(), &case(refused))
+        .unwrap_err()
+        .to_string();
     assert!(why.contains("start"), "{why}");
     assert!(
         why.contains("not-found") && why.contains("hello.txt is gone"),
@@ -128,7 +134,9 @@ fn a_connector_case_syncs_and_checks_its_items() {
 fn a_connector_case_fails_naming_the_missing_item() {
     let mut missing = notes();
     missing["expect"]["items"][0]["id"] = json!("missing.md");
-    let why = harness::run(&hello_connector(), &case(missing)).unwrap_err();
+    let why = harness::run(&hello_connector(), &case(missing))
+        .unwrap_err()
+        .to_string();
     assert!(
         why.contains("missing.md") && why.contains("welcome.md"),
         "{why}"
@@ -138,7 +146,9 @@ fn a_connector_case_fails_naming_the_missing_item() {
 #[test]
 fn a_step_for_another_kind_fails_the_case() {
     let sync = json!({ "steps": [{ "sync": { "instance": "default" } }] });
-    let why = harness::run(&hello_wasm(), &case(sync)).unwrap_err();
+    let why = harness::run(&hello_wasm(), &case(sync))
+        .unwrap_err()
+        .to_string();
     assert!(why.contains("sync") && why.contains("connector"), "{why}");
 }
 
@@ -173,7 +183,14 @@ fn run_folder_runs_every_test_file() {
     assert_eq!(names, ["broken", "greet", "wrong"]);
     assert!(ran[0].1.is_err(), "{:?}", ran[0].1);
     assert_eq!(ran[1].1, Ok(()));
-    assert!(ran[2].1.as_ref().unwrap_err().contains("Hello, Bob!"));
+    assert!(
+        ran[2]
+            .1
+            .as_ref()
+            .unwrap_err()
+            .to_string()
+            .contains("Hello, Bob!")
+    );
 }
 
 #[test]

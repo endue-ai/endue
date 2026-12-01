@@ -251,16 +251,16 @@ impl Conversation {
                     return;
                 }
                 Err(Stop::Again) if again < 3 => again += 1,
-                // The chosen brain is out of reach and a brain after it is not (ADR 0094, 0405).
-                Err(Stop::Unreachable) if fallback.and_then(|f| f.next()).is_some() => {
-                    let (_, to, rest) = fallback.and_then(Fallback::next).expect("checked above");
-                    sink.reached();
-                    drop(state);
-                    let first = !rest.said.swap(true, Ordering::SeqCst);
-                    to.run(turn, line, Some(&rest), first.then_some(FALLBACK_LINE));
-                    return;
-                }
                 Err(Stop::Unreachable) => {
+                    // The chosen brain is out of reach and a brain after it is not (ADR 0094,
+                    // 0405). One look: each asks the brains again, so a second can answer otherwise.
+                    if let Some((_, to, rest)) = fallback.and_then(Fallback::next) {
+                        sink.reached();
+                        drop(state);
+                        let first = !rest.said.swap(true, Ordering::SeqCst);
+                        to.run(turn, line, Some(&rest), first.then_some(FALLBACK_LINE));
+                        return;
+                    }
                     if !sink.offline {
                         sink.offline = true;
                         let reason = Some(BrainTurnReason::NoBrain);

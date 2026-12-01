@@ -4,6 +4,9 @@ date: 2026-10-31
 decision-makers: Team endue
 ---
 
+Status: amended by ADR 0431: the shell and desk-boot report to the log too, in the channels `boot`,
+`shell`, `compositor` and `web-host`, and a line of theirs that repeats is limited.
+
 # Settings resolve the manifest default, then init.yaml, then the set value; the log is a ring and two files
 
 ## Context and Problem Statement

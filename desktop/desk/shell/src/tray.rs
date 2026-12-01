@@ -5,6 +5,7 @@
 //! the desk's language (ADR 0276); a change of it sets the tray a new menu. On Linux the tray needs
 //! a GTK main loop the shell does not run yet: it is left out there and says so.
 
+use desk_boot::report::Channel;
 use tray_icon::menu::Menu;
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
@@ -44,7 +45,9 @@ pub fn menu(language: Language, staged: Option<&str>) -> tray_icon::menu::Result
 pub fn offer(tray: &TrayIcon, language: Language, staged: Option<&str>) {
     match menu(language, staged) {
         Ok(menu) => tray.set_menu(Some(Box::new(menu))),
-        Err(why) => eprintln!("endue: the tray's menu did not change ({why})"),
+        Err(why) => Channel::Shell
+            .warn(format!("the tray's menu did not change ({why})"))
+            .say(),
     }
 }
 
@@ -52,7 +55,9 @@ pub fn offer(tray: &TrayIcon, language: Language, staged: Option<&str>) {
 /// it runs; keep what it returns.
 pub fn setup(language: Language, staged: Option<&str>) -> Option<TrayIcon> {
     if cfg!(target_os = "linux") {
-        eprintln!("endue: no tray on Linux yet (it needs a GTK loop); use the shortcuts");
+        Channel::Shell
+            .warn("no tray on Linux yet (it needs a GTK loop); use the shortcuts")
+            .say();
         return None;
     }
     let built = menu(language, staged)
@@ -69,13 +74,13 @@ pub fn setup(language: Language, staged: Option<&str>) -> Option<TrayIcon> {
         });
     match built {
         Ok(tray) => {
-            eprintln!(
-                "endue: the tray is set (Search endue, Talk to Eris, Open endue, Quit endue)"
-            );
+            Channel::Shell
+                .info("the tray is set (Search endue, Talk to Eris, Open endue, Quit endue)")
+                .say();
             Some(tray)
         }
         Err(why) => {
-            eprintln!("endue: no tray ({why})");
+            Channel::Shell.warn(format!("no tray ({why})")).say();
             None
         }
     }

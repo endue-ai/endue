@@ -9,6 +9,10 @@ use crate::trace::Tracing;
 /// last-start.json: this start made it (ADR 0061). Answers
 /// whether that trace is on, so the runtime sends its phases (`desk_trace`) only then. The first ready
 /// line attaches init.yaml's MCP servers (ADR 0098): their grant prompts need the runtime.
+#[expect(
+    clippy::panic,
+    reason = "DESK_E2E_PANIC asks for a crash, to see its report (#322)"
+)]
 pub fn ready(status: &str, tracing: &Tracing, start: &Start, mcp: &McpServers) -> bool {
     println!("{status}");
     if is_ready_line(status) {

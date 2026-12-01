@@ -45,6 +45,39 @@ fn a_view_is_found_by_the_id_the_core_gave_it() {
 }
 
 #[test]
+fn a_view_that_fails_ends() {
+    use crate::contained::fakes::FakeBrowser;
+    use crate::web_host::{Page, failed::tests as host_tests};
+    const HOST: &str = "main.endue-browser";
+    let host = host_tests::quiet_host();
+    let browser = FakeBrowser::new(7);
+    // Its browser may fail as it is made, before the host has it.
+    for known in [true, false] {
+        let web = WebView {
+            id: "w-3".into(),
+            place: place(1.0, 1.0, true),
+            keys: false,
+            state: WebState::default(),
+            pending: None,
+            calls: Default::default(),
+        };
+        host.inner().web.by_host.insert(HOST.into(), web);
+        host_tests::show_live(&host, &surface_of(HOST), known.then_some(&browser));
+        let page = host.page_of(7, Some(surface_of(HOST))).unwrap();
+        let expected = if known {
+            Page::Web(HOST.into())
+        } else {
+            Page::Made(surface_of(HOST))
+        };
+        assert_eq!(page, expected);
+        host.fail(page, &browser.browser);
+        assert_eq!(browser.asked.taken(), ["close 1"]);
+        assert!(host.web_surfaces().is_empty());
+        assert!(host.surfaces().is_empty());
+    }
+}
+
+#[test]
 fn a_filling_view_reflows_with_the_requested_pane_size_and_hides_when_empty() {
     let fill = WebPlace {
         fill: true,

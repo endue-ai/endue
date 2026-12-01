@@ -14,7 +14,7 @@ use desk_bridge::{InitDocument, InitMcpServer, Permission};
 use serde::de::{self, DeserializeSeed, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 use serde_json::{Value, json};
 
-use crate::manifest::schema_registry;
+use crate::manifest::schema_validator;
 
 /// The init.yaml format this core reads.
 pub const INIT_VERSION: u64 = 0;
@@ -51,6 +51,7 @@ pub struct SyncSetup {
 }
 
 impl Default for Init {
+    #[expect(clippy::expect_used, reason = "the document is the constant {}")]
     fn default() -> Self {
         let empty = serde_json::from_value::<InitDocument>(json!({}));
         Self::from(empty.expect("{} is an init document"))
@@ -126,13 +127,7 @@ impl Init {
 
 fn validator() -> &'static jsonschema::Validator {
     static VALIDATOR: OnceLock<jsonschema::Validator> = OnceLock::new();
-    VALIDATOR.get_or_init(|| {
-        jsonschema::options()
-            .with_registry(schema_registry())
-            .should_validate_formats(false)
-            .build(&json!({ "$ref": INIT_SCHEMA_ID }))
-            .expect("the init schema compiles")
-    })
+    VALIDATOR.get_or_init(|| schema_validator(INIT_SCHEMA_ID))
 }
 
 /// init.yaml on disk, or in memory only, and the setup in force.

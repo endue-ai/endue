@@ -11,6 +11,7 @@
 use std::sync::Arc;
 
 use cef::*;
+use desk_boot::report::terminal;
 use desk_web::sender::Role;
 
 use super::WebHost;
@@ -18,7 +19,7 @@ use super::window_pages::is_window_page;
 use crate::host::{self, Desk};
 use crate::renderer::{CALL, POST, WAKE};
 
-wrap_display_handler! {
+contained! { wrap_display_handler:
     pub struct SurfaceDisplay {
         host: WebHost,
         surface: String,
@@ -63,14 +64,18 @@ wrap_display_handler! {
         ) -> ::std::os::raw::c_int {
             if cfg!(debug_assertions) && let Some(message) = message {
                 let source = source.map(|s| s.to_string()).unwrap_or_default();
-                eprintln!("surface console ({}): {message} ({source}:{line})", self.surface);
+                // What pages load and say is not for the log (ADR 0431).
+                terminal(format_args!(
+                    "surface console ({}): {message} ({source}:{line})",
+                    self.surface
+                ));
             }
             0
         }
     }
 }
 
-wrap_focus_handler! {
+contained! { wrap_focus_handler:
     // The page tabbed past its last control (`next`) or before its first (#123): the runtime page's
     // focus order goes on from the surface's place (`relay.rs`).
     pub struct SurfaceFocus {
@@ -85,7 +90,7 @@ wrap_focus_handler! {
     }
 }
 
-wrap_life_span_handler! {
+contained! { wrap_life_span_handler [surface]:
     pub struct SurfaceLifeSpan {
         host: WebHost,
         surface: String,
@@ -137,7 +142,7 @@ wrap_life_span_handler! {
     }
 }
 
-wrap_load_handler! {
+contained! { wrap_load_handler:
     pub struct SurfaceLoad {
         host: WebHost,
         surface: String,
@@ -168,7 +173,7 @@ wrap_load_handler! {
     }
 }
 
-wrap_request_handler! {
+contained! { wrap_request_handler:
     pub struct SurfaceRequests {
         host: WebHost,
         surface: String,
@@ -201,7 +206,7 @@ wrap_request_handler! {
     }
 }
 
-wrap_client! {
+contained! { wrap_client:
     pub struct SurfaceClient {
         render: RenderHandler,
         display: DisplayHandler,

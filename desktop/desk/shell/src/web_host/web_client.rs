@@ -9,6 +9,7 @@
 #![allow(clippy::too_many_arguments)]
 
 use cef::*;
+use desk_boot::report::Channel;
 use desk_core::WebState;
 
 use super::web_rules::{BLANK, address, failed_page, host_of, loads, shown_address};
@@ -21,7 +22,7 @@ fn text(value: Option<&CefString>) -> String {
     value.map(|t| t.to_string()).unwrap_or_default()
 }
 
-wrap_display_handler! {
+contained! { wrap_display_handler:
     pub struct WebDisplay {
         host: WebHost,
         surface: String,
@@ -70,7 +71,7 @@ wrap_display_handler! {
     }
 }
 
-wrap_life_span_handler! {
+contained! { wrap_life_span_handler [surface]:
     pub struct WebLifeSpan {
         host: WebHost,
         surface: String,
@@ -115,7 +116,7 @@ wrap_life_span_handler! {
     }
 }
 
-wrap_load_handler! {
+contained! { wrap_load_handler:
     pub struct WebLoad {
         host: WebHost,
         surface: String,
@@ -170,7 +171,7 @@ wrap_load_handler! {
     }
 }
 
-wrap_resource_request_handler! {
+contained! { wrap_resource_request_handler:
     pub struct WebLoads;
 
     impl ResourceRequestHandler {
@@ -185,16 +186,14 @@ wrap_resource_request_handler! {
             if loads(&url) {
                 ReturnValue::CONTINUE
             } else {
-                if cfg!(debug_assertions) {
-                    eprintln!("endue: a web view was refused a load of {url}");
-                }
+                crate::guard::refused(format_args!("a web view was refused a load of {url}"));
                 ReturnValue::CANCEL
             }
         }
     }
 }
 
-wrap_request_handler! {
+contained! { wrap_request_handler:
     pub struct WebRequests {
         host: WebHost,
         surface: String,
@@ -244,7 +243,8 @@ wrap_request_handler! {
             _error_code: ::std::os::raw::c_int,
             _error_string: Option<&CefString>,
         ) {
-            eprintln!("endue: the renderer of {} stopped", self.surface);
+            let said = Channel::WebHost.warn(format!("the renderer of {} stopped", self.surface));
+            said.about("surface", &self.surface).say();
             self.host.web_state(&self.surface, |state| {
                 state.loading = false;
                 state.title = "This page stopped".to_owned();
@@ -266,7 +266,7 @@ wrap_request_handler! {
     }
 }
 
-wrap_client! {
+contained! { wrap_client:
     pub struct WebClient {
         render: RenderHandler,
         display: DisplayHandler,

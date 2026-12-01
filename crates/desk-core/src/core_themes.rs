@@ -16,8 +16,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use desk_bridge::{
-    AppInfo, AppKind, AppManifest, BridgeError, BridgeEvent, ErrorCode, LogLevel, Permission,
-    ThemeBundle, ThemeExportParams, ThemeImportParams, ThemeManagePermission, ThemeRemoveParams,
+    AppChange, AppChangedData, AppChangedEvent, AppInfo, AppKind, AppManagePermission, AppManifest,
+    BridgeError, BridgeEvent, ErrorCode, EventName, LogLevel, Permission, ThemeBundle,
+    ThemeExportParams, ThemeImportParams, ThemeManagePermission, ThemeRemoveParams,
     ThemeSaveParams,
 };
 use desk_sys::fs::{WatchOptions, watch_debounced};
@@ -285,12 +286,16 @@ impl Core {
         let mut registry = self.apps.lock().unwrap_or_else(PoisonError::into_inner);
         registry.remove(id);
         drop(registry);
-        let manage = serde_json::from_value(json!({ "permission": "app:manage" }));
-        let managers = self.holders(&manage.expect("app:manage is a permission"));
-        let to = self.recipients(desk_bridge::EventName::AppChanged, managers);
-        let data = json!({ "app": id, "change": "removed", "revision": revision });
-        let event = json!({ "event": "app.changed", "data": data });
-        let event: BridgeEvent = serde_json::from_value(event).expect("app.changed is an event");
+        let permission = Default::default();
+        let managers = self.holders(&Permission::AppManage(AppManagePermission { permission }));
+        let to = self.recipients(EventName::AppChanged, managers);
+        let (app, change, event) = (id.to_owned(), AppChange::Removed, Default::default());
+        let data = AppChangedData {
+            app,
+            change,
+            revision,
+        };
+        let event = BridgeEvent::AppChanged(AppChangedEvent { event, data });
         self.events().publish_to(to, event);
     }
 
@@ -370,12 +375,13 @@ pub(crate) fn extension(kind: AppKind) -> &'static str {
 
 /// `<dir>/<id>.<ext>`, or `<id>-2.<ext>` and on when that is taken.
 fn free_name(dir: &Path, id: &str, ext: &str) -> PathBuf {
-    let name = |n: u32| match n {
-        1 => dir.join(format!("{id}.{ext}")),
-        n => dir.join(format!("{id}-{n}.{ext}")),
-    };
-    let mut names = (1..).map(name);
-    names.find(|path| !path.exists()).expect("a free name")
+    let mut path = dir.join(format!("{id}.{ext}"));
+    let mut n = 1;
+    while path.exists() {
+        n += 1;
+        path = dir.join(format!("{id}-{n}.{ext}"));
+    }
+    path
 }
 
 pub(crate) fn invalid(why: String) -> BridgeError {

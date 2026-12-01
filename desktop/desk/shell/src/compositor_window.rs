@@ -68,6 +68,7 @@ use std::sync::{Arc, mpsc::Receiver};
 use std::time::{Duration, Instant};
 
 use cef::*;
+use desk_boot::report::Channel;
 use desk_compositor::input::keymap::Platform;
 use desk_compositor::input::{InputRouter, PointerSettings};
 use desk_compositor::{ChromeTheme, Compositor, Scene};
@@ -336,7 +337,10 @@ impl CompositorWindow {
                 self.hosted.died(&died.surface);
                 self.shared.lock().dirty = true;
                 if let Some((app, _)) = owner(&died.surface) {
-                    eprintln!("endue: the renderer of {app} stopped ({:?})", died.reason);
+                    Channel::Compositor
+                        .warn(format!("the renderer of {app} stopped ({:?})", died.reason))
+                        .about("app", &app)
+                        .say();
                     let event = json!({ "app": app });
                     self.desk
                         .pages

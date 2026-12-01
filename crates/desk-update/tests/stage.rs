@@ -43,17 +43,21 @@ fn rejects_bytes_whose_size_or_sha256_differs() {
     let stage = Stage::open(&folder).unwrap();
     let bytes = artifact("0.2.0", LINUX);
     let build = chosen("0.2.0", &bytes);
-    let short = stage.put(&build, &bytes[1..]).unwrap_err();
+    let short = stage.put(&build, &bytes[1..]).unwrap_err().to_string();
     assert!(short.contains("bytes"), "{short}");
     let mut other = bytes.clone();
     other[0] ^= 1;
-    let digest = stage.put(&build, &other).unwrap_err();
+    let digest = stage.put(&build, &other).unwrap_err().to_string();
     assert!(digest.contains("sha256"), "{digest}");
     assert_eq!(stage.staged(), None);
     stage.put(&build, &bytes).unwrap();
     fs::write(folder.join("0.2.0/desk.bin"), &other).unwrap();
     assert!(
-        stage.read(&build).unwrap_err().contains("sha256"),
+        stage
+            .read(&build)
+            .unwrap_err()
+            .to_string()
+            .contains("sha256"),
         "changed on disk"
     );
 }

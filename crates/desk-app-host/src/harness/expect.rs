@@ -3,8 +3,8 @@
 
 use serde_json::Value;
 
-use super::Expected;
 use super::scripted::Call;
+use super::{Expected, HarnessError};
 
 /// How much of one call or item a failure message shows.
 const SHOWN: usize = 160;
@@ -65,7 +65,7 @@ fn listing(what: &str, lines: Vec<String>) -> String {
 }
 
 /// `wanted` made in this order among `made`.
-pub(super) fn calls(wanted: &[Expected], made: &[Call]) -> Result<(), String> {
+pub(super) fn calls(wanted: &[Expected], made: &[Call]) -> Result<(), HarnessError> {
     let matches = |wanted: &Expected, made: &Call| {
         wanted.method == made.method
             && wanted
@@ -84,15 +84,15 @@ pub(super) fn calls(wanted: &[Expected], made: &[Call]) -> Result<(), String> {
         format!(" after call {from}")
     };
     let lines = made.iter().map(call).collect();
-    Err(format!(
+    Err(HarnessError::Missing(format!(
         "expect.calls[{index}]: no call {} {params}{after}; {}",
         expected.method,
         listing("calls", lines)
-    ))
+    )))
 }
 
 /// `wanted` among the items the syncs brought, in this order.
-pub(super) fn items(wanted: &[Value], brought: &[Value]) -> Result<(), String> {
+pub(super) fn items(wanted: &[Value], brought: &[Value]) -> Result<(), HarnessError> {
     let Some((index, from)) = first_missing(wanted, brought, |w, b| contains(b, w)) else {
         return Ok(());
     };
@@ -102,9 +102,9 @@ pub(super) fn items(wanted: &[Value], brought: &[Value]) -> Result<(), String> {
         format!(" after item {from}")
     };
     let lines = brought.iter().map(shown).collect();
-    Err(format!(
+    Err(HarnessError::Missing(format!(
         "expect.items[{index}]: no item {}{after}; {}",
         shown(&wanted[index]),
         listing("items", lines)
-    ))
+    )))
 }

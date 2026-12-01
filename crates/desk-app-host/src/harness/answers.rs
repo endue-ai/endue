@@ -8,6 +8,7 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+use super::HarnessError;
 use crate::bindings::{Command, CommandInfo, Decision, DirEntry, Duration, EntryKind, ErrorCode};
 use crate::bindings::{Grant, LogEntry, LogLevel, NotifyLevel, Response, Setting};
 
@@ -43,27 +44,28 @@ impl Code {
 }
 
 /// `value` read as `T`, or why not (`takes` says what the method takes).
-fn shape<T: DeserializeOwned>(value: Value, takes: &str) -> Result<T, String> {
-    serde_json::from_value(value).map_err(|e| format!("it takes {takes} ({e})"))
+fn shape<T: DeserializeOwned>(value: Value, takes: &str) -> Result<T, HarnessError> {
+    serde_json::from_value(value)
+        .map_err(|e| HarnessError::Answer(format!("it takes {takes} ({e})")))
 }
 
 /// fs.read: the file's text.
-pub(super) fn bytes(value: Value) -> Result<Vec<u8>, String> {
+pub(super) fn bytes(value: Value) -> Result<Vec<u8>, HarnessError> {
     shape::<String>(value, "the file's text").map(String::into_bytes)
 }
 
 /// cmd.invoke, events.subscribe: an id.
-pub(super) fn id(value: Value) -> Result<String, String> {
+pub(super) fn id(value: Value) -> Result<String, HarnessError> {
     shape(value, "an id string")
 }
 
 /// fs.write: the bytes written.
-pub(super) fn count(value: Value) -> Result<u64, String> {
+pub(super) fn count(value: Value) -> Result<u64, HarnessError> {
     shape(value, "a byte count")
 }
 
 /// store.get, settings.get: any JSON value; `null` is never set.
-pub(super) fn optional(value: Value) -> Result<Option<Value>, String> {
+pub(super) fn optional(value: Value) -> Result<Option<Value>, HarnessError> {
     Ok(Some(value).filter(|value| !value.is_null()))
 }
 
@@ -87,7 +89,7 @@ enum Kind {
 }
 
 /// fs.list: `[{ name, kind, size?, modifiedAt? }]`.
-pub(super) fn entries(value: Value) -> Result<Vec<DirEntry>, String> {
+pub(super) fn entries(value: Value) -> Result<Vec<DirEntry>, HarnessError> {
     let entries: Vec<Entry> = shape(value, "[{ name, kind, size?, modifiedAt? }]")?;
     let entry = |e: Entry| DirEntry {
         name: e.name,
@@ -113,7 +115,7 @@ struct Fetched {
 }
 
 /// net.fetch: `{ status, headers?, body? }`, headers by name and the body as text.
-pub(super) fn response(value: Value) -> Result<Response, String> {
+pub(super) fn response(value: Value) -> Result<Response, HarnessError> {
     let fetched: Fetched = shape(value, "{ status, headers?, body? }")?;
     Ok(Response {
         status: fetched.status,
@@ -139,7 +141,7 @@ impl From<GivenGrant> for Grant {
 }
 
 /// perm.query: `[{ grantId, permission }]`.
-pub(super) fn grants(value: Value) -> Result<Vec<Grant>, String> {
+pub(super) fn grants(value: Value) -> Result<Vec<Grant>, HarnessError> {
     let grants: Vec<GivenGrant> = shape(value, "[{ grantId, permission }]")?;
     Ok(grants.into_iter().map(Grant::from).collect())
 }
@@ -153,7 +155,7 @@ struct Decided {
 }
 
 /// perm.request: `{ granted, grant? }`.
-pub(super) fn decision(value: Value) -> Result<Decision, String> {
+pub(super) fn decision(value: Value) -> Result<Decision, HarnessError> {
     let decided: Decided = shape(value, "{ granted, grant?: { grantId, permission } }")?;
     Ok(Decision {
         granted: decided.granted,
@@ -174,7 +176,7 @@ struct Listed {
 }
 
 /// cmd.list: `[{ id, title, provider, description?, keywords? }]`.
-pub(super) fn commands(value: Value) -> Result<Vec<CommandInfo>, String> {
+pub(super) fn commands(value: Value) -> Result<Vec<CommandInfo>, HarnessError> {
     let listed: Vec<Listed> = shape(value, "[{ id, title, provider, description?, keywords? }]")?;
     let info = |c: Listed| CommandInfo {
         command: Command {
@@ -199,7 +201,7 @@ struct GivenSetting {
 }
 
 /// settings.list: `[{ owner, key, value }]`.
-pub(super) fn settings(value: Value) -> Result<Vec<Setting>, String> {
+pub(super) fn settings(value: Value) -> Result<Vec<Setting>, HarnessError> {
     let given: Vec<GivenSetting> = shape(value, "[{ owner, key, value }]")?;
     let setting = |s: GivenSetting| Setting {
         owner: s.owner,
@@ -221,7 +223,7 @@ struct Line {
 }
 
 /// log.tail: `[{ at, channel, level, message, fields? }]`.
-pub(super) fn lines(value: Value) -> Result<Vec<LogEntry>, String> {
+pub(super) fn lines(value: Value) -> Result<Vec<LogEntry>, HarnessError> {
     let takes = "[{ at, channel, level, message, fields? }]";
     let lines: Vec<Line> = shape(value, takes)?;
     let entry = |line: Line| {
@@ -230,7 +232,10 @@ pub(super) fn lines(value: Value) -> Result<Vec<LogEntry>, String> {
             "info" => LogLevel::Info,
             "warn" => LogLevel::Warn,
             "error" => LogLevel::Error,
-            other => return Err(format!("it takes {takes} (level {other})")),
+            other => {
+                let why = format!("it takes {takes} (level {other})");
+                return Err(HarnessError::Answer(why));
+            }
         };
         Ok(LogEntry {
             at: line.at,

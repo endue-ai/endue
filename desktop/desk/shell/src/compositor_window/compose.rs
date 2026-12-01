@@ -10,6 +10,8 @@
 
 use std::time::Instant;
 
+use desk_boot::report::Channel;
+
 use super::composed::window::{Paned, waits_for};
 use super::hosted::Hosted;
 use super::{CompositorWindow, PAGE, draw, draw_map};
@@ -101,7 +103,9 @@ impl CompositorWindow {
             }
         };
         let drawn = drawn.unwrap_or_else(|why| {
-            eprintln!("endue: the compositor's scene did not build ({why:?})");
+            Channel::Compositor
+                .error(format!("the compositor's scene did not build ({why:?})"))
+                .say();
             draw::Drawn::default()
         });
         // What changed until now is in this scene; what changes from here on, the next one's.

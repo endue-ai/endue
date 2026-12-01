@@ -90,7 +90,7 @@ impl Room {
     }
 }
 
-wrap_task! {
+contained! { wrap_task:
     struct GiveBack {
         inner: Weak<Mutex<Inner>>,
         hidden: Vec<(String, Browser)>,
@@ -184,7 +184,7 @@ pub(in crate::web_host) fn look_later(
 }
 
 // The window pages shown again, `LOOK` on.
-wrap_task! {
+contained! { wrap_task:
     struct Look {
         inner: Weak<Mutex<Inner>>,
         pages: Vec<Shown>,

@@ -13,6 +13,7 @@ use std::os::unix::net::UnixStream;
 use std::sync::mpsc::Receiver;
 use std::thread;
 
+use desk_boot::report::Channel;
 use desk_compositor::{AttachError, Source};
 use desk_surface::generated::{SurfaceAttach, SurfaceMessage};
 use desk_surface::native::lines::{LineReader, Next, surface_message};
@@ -173,10 +174,13 @@ impl Reader {
     fn refuse(&mut self, why: &str) {
         self.refused += 1;
         if self.refused == 1 || self.refused.is_power_of_two() {
-            eprintln!(
-                "endue: a frame of native app {} was refused ({} so far): {why}",
-                self.app, self.refused
-            );
+            Channel::Shell
+                .warn(format!(
+                    "a frame of native app {} was refused ({} so far): {why}",
+                    self.app, self.refused
+                ))
+                .about("app", &self.app)
+                .say();
         }
     }
 

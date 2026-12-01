@@ -127,7 +127,7 @@ pub fn activate(browser: &Browser) {
 }
 
 // The lent focus goes back, unless the compositor gave the surface the keys or lent it again.
-wrap_task! {
+contained! { wrap_task [browser]:
     struct LendEnds {
         browser: Browser,
         lend: u64,
@@ -144,7 +144,7 @@ wrap_task! {
     }
 }
 
-wrap_permission_handler! {
+contained! { wrap_permission_handler:
     pub struct SurfacePermissions;
 
     impl PermissionHandler {

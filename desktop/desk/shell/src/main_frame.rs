@@ -11,6 +11,7 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
+use desk_boot::report::Channel;
 use desk_web::sender::Role;
 use serde::{Deserialize, Serialize};
 use winit::dpi::{LogicalPosition, LogicalSize};
@@ -155,10 +156,12 @@ pub fn keep(shell: &Shell) {
         });
     match saved {
         Ok(()) => *kept = Some(frame),
-        Err(why) => eprintln!(
-            "endue: the window's frame was not kept in {} ({why})",
-            path.display()
-        ),
+        Err(why) => Channel::Shell
+            .warn(format!(
+                "the window's frame was not kept in {} ({why})",
+                path.display()
+            ))
+            .say(),
     }
 }
 
@@ -240,7 +243,9 @@ pub(crate) fn debounce(run: impl Fn() + Send + 'static) -> Sender<()> {
             }
         });
     if let Err(why) = spawned {
-        eprintln!("endue: the window's frame is not kept ({why})");
+        Channel::Shell
+            .warn(format!("the window's frame is not kept ({why})"))
+            .say();
     }
     nudge
 }

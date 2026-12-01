@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 
 use base64::Engine as _;
 use desk_update::verify::sha256_hex;
-use desk_update::{Chosen, Config, Installer, Transport};
+use desk_update::{Chosen, Config, Installer, Transport, UpdateError};
 use serde_json::{Value, json};
 
 pub const BASE: &str = "https://releases.example.test/desk";
@@ -143,16 +143,17 @@ impl Origin {
 }
 
 impl Transport for Origin {
-    fn get(&self, url: &str) -> Result<Vec<u8>, String> {
+    fn get(&self, url: &str) -> Result<Vec<u8>, UpdateError> {
         let files = self.files.lock().unwrap();
-        files.get(url).cloned().ok_or_else(|| format!("404 {url}"))
+        let found = files.get(url).cloned();
+        found.ok_or_else(|| UpdateError::Network(format!("404 {url}")))
     }
 
     fn download(
         &self,
         url: &str,
         progress: &mut dyn FnMut(u64, Option<u64>),
-    ) -> Result<Vec<u8>, String> {
+    ) -> Result<Vec<u8>, UpdateError> {
         self.downloads.lock().unwrap().push(url.to_owned());
         let bytes = self.get(url)?;
         let total = bytes.len() as u64;
@@ -172,14 +173,14 @@ pub struct Recorder {
 }
 
 impl Installer for Recorder {
-    fn prepare(&self, chosen: &Chosen) -> Result<(), String> {
+    fn prepare(&self, chosen: &Chosen) -> Result<(), UpdateError> {
         self.prepared.lock().unwrap().push(chosen.version.clone());
         Ok(())
     }
 
-    fn install(&self, chosen: &Chosen, bytes: &[u8]) -> Result<(), String> {
+    fn install(&self, chosen: &Chosen, bytes: &[u8]) -> Result<(), UpdateError> {
         if let Some(why) = self.refuse.lock().unwrap().clone() {
-            return Err(why);
+            return Err(UpdateError::Refused(why));
         }
         let entry = (chosen.version.clone(), bytes.to_vec());
         self.installed.lock().unwrap().push(entry);

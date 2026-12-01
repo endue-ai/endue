@@ -13,6 +13,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use cef::*;
+use desk_boot::report::Channel;
 use desk_surface::generated::{CompositorMessage, SurfaceCreate};
 
 use super::WebHost;
@@ -41,6 +42,12 @@ impl Apps {
     /// Whether the surface with host `surface` is out of the canvas, in an OS window of its own.
     pub(super) fn is_out(&self, surface: &str) -> bool {
         self.open.contains_key(surface) || self.out.contains_key(surface)
+    }
+
+    /// The surface whose OS window shows the browser that `its` finds.
+    pub(super) fn shown_by(&self, its: &dyn Fn(&Option<Browser>) -> bool) -> Option<String> {
+        let mut open = self.open.iter();
+        open.find(|(_, held)| its(held)).map(|(s, _)| s.clone())
     }
 }
 
@@ -140,7 +147,10 @@ impl WebHost {
         let url = {
             let mut inner = self.inner();
             let Some(url) = inner.sources.get(surface).cloned() else {
-                eprintln!("endue: surface {surface} has no document to show");
+                Channel::WebHost
+                    .error(format!("surface {surface} has no document to show"))
+                    .about("surface", surface)
+                    .say();
                 return;
             };
             inner.apps.open.insert(surface.to_owned(), None);
@@ -156,6 +166,15 @@ impl WebHost {
         self.on_event_loop(move |shell, event_loop, host| {
             app_windows::open(shell, event_loop, host, open);
         });
+    }
+
+    /// Surface `surface`'s OS window failed: one opens anew in its place, which closes it
+    /// (`app_windows::open`).
+    pub(super) fn app_again(&self, surface: &str) {
+        let ask = self.inner().apps.out.get(surface).cloned();
+        if let Some(ask) = ask {
+            self.open_app(surface, ask);
+        }
     }
 
     /// Close surface `surface`'s OS window; its posts no longer go there.

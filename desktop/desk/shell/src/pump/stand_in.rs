@@ -11,6 +11,8 @@
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
+use desk_boot::report::Channel;
+
 /// The frame clock's look at a moment: the begin frames due go out; when it wants its next look.
 pub type Look = Arc<dyn Fn(Instant) -> Option<Instant> + Send + Sync>;
 /// Whether the clock wants a look at once (input whose paint should follow, not looked at yet).
@@ -63,7 +65,9 @@ impl StandIn {
                 .name("desk-clock-stand-in".to_owned())
                 .spawn(move || shared.run());
             if let Err(why) = spawned {
-                eprintln!("endue: no stand-in for the frame clock ({why})");
+                Channel::Shell
+                    .warn(format!("no stand-in for the frame clock ({why})"))
+                    .say();
             }
         }
     }

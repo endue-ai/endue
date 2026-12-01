@@ -31,6 +31,10 @@ struct Earlier {
     failures: String,
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "the dictionary comes with the build, whatever the desk is given"
+)]
 static EARLIER: LazyLock<Earlier> = LazyLock::new(|| {
     serde_json::from_str(include_str!(
         "../../../specs/init/migrations/app-names-v0.json"

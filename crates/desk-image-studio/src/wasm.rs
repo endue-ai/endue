@@ -40,6 +40,7 @@ struct State {
 }
 
 impl State {
+    #[expect(clippy::expect_used, reason = "a JSON value always serializes")]
     fn respond(&mut self, result: Result<Value, String>) -> u32 {
         let value = result.unwrap_or_else(|error| json!({ "error": error }));
         self.answer = serde_json::to_vec(&value).expect("a JSON value serializes");
@@ -131,6 +132,7 @@ extern "C" fn call() -> u32 {
 }
 
 #[unsafe(no_mangle)]
+#[expect(clippy::expect_used, reason = "writing to a string never fails")]
 extern "C" fn digest() -> u32 {
     STATE.with_borrow_mut(|state| {
         let mut hash = String::with_capacity(64);

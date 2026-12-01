@@ -32,9 +32,13 @@ fn refuses_another_key_and_tampered_bytes() {
     let (key, other) = (Key::new(), Key::new());
     let data = b"endue Desk 0.2.0";
     let signature = key.sign(data, None);
-    let wrong_key = verify(data, &signature, &other.public(), None).unwrap_err();
+    let wrong_key = verify(data, &signature, &other.public(), None)
+        .unwrap_err()
+        .to_string();
     assert!(wrong_key.contains("does not match"), "{wrong_key}");
-    let tampered = verify(b"endue Desk 0.2.1", &signature, &key.public(), None).unwrap_err();
+    let tampered = verify(b"endue Desk 0.2.1", &signature, &key.public(), None)
+        .unwrap_err()
+        .to_string();
     assert!(tampered.contains("does not match"), "{tampered}");
     assert!(verify(data, "not base64!", &key.public(), None).is_err());
     assert!(verify(data, &signature, "", None).is_err());
@@ -45,12 +49,16 @@ fn refuses_an_artifact_signed_for_another_version() {
     let key = Key::new();
     let artifact = b"endue Desk 0.1.0";
     let old = key.sign(artifact, Some("0.1.0"));
-    let replayed = verify(artifact, &old, &key.public(), Some("0.2.0")).unwrap_err();
+    let replayed = verify(artifact, &old, &key.public(), Some("0.2.0"))
+        .unwrap_err()
+        .to_string();
     assert!(
         replayed.contains("signed for 0.1.0, not 0.2.0"),
         "{replayed}"
     );
     let unnamed = key.sign(artifact, None);
-    let missing = verify(artifact, &unnamed, &key.public(), Some("0.2.0")).unwrap_err();
+    let missing = verify(artifact, &unnamed, &key.public(), Some("0.2.0"))
+        .unwrap_err()
+        .to_string();
     assert!(missing.contains("does not name a version"), "{missing}");
 }

@@ -20,12 +20,12 @@ use desk_bridge::{
 };
 use desk_update::verify::sha256_hex;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::apps::{Landing, land_folder};
 use crate::core_themes::{decode, invalid, parse, too_big};
 use crate::handler::{Answer, Core, error, io_error, json as answer};
-use crate::manifest::schema_registry;
+use crate::manifest::schema_validator;
 
 const INDEX: &str = "https://endue.ai/specs/app/v0/theme-index.schema.json#/$defs/ThemeIndex";
 /// Where a market theme's record lives in the user themes folder: hidden, so never a theme.
@@ -311,13 +311,7 @@ impl Core {
 
 fn index_validator() -> &'static jsonschema::Validator {
     static VALIDATOR: OnceLock<jsonschema::Validator> = OnceLock::new();
-    VALIDATOR.get_or_init(|| {
-        jsonschema::options()
-            .with_registry(schema_registry())
-            .should_validate_formats(false)
-            .build(&json!({ "$ref": INDEX }))
-            .expect("the theme index schema compiles")
-    })
+    VALIDATOR.get_or_init(|| schema_validator(INDEX))
 }
 
 /// An index entry's bundle url made absolute: an https one as it is, a relative one against the

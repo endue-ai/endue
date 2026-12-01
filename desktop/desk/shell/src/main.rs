@@ -4,6 +4,7 @@ use std::process::ExitCode;
 
 use cef::{CefString, ImplCommandLine};
 use desk_boot::BootInput;
+use desk_boot::report::{self, Channel, reports, terminal};
 use desk_shell::host::{self, Desk};
 use desk_shell::instance::{self, Claim, Handoff, Instance};
 use desk_shell::{app::ShellApp, computer, open_files, paths, pump::Pump, window::Shell};
@@ -14,13 +15,17 @@ fn main() -> ExitCode {
     // Process start for the start-up trace (DESK_TRACE=1): its clock reads 0 when the OS started
     // this process, so what comes before `main` counts too (#112).
     let origin = desk_shell::process_start::origin();
+    // What is said from here on waits for the core's log, or a start that fails leaves it in a file
+    // (ADR 0431). The surface probe starts no desk and never opens the person's data folder.
+    let probe = desk_shell::probe::requested();
+    let starting = probe.is_none().then(|| reports().start(&paths::data_dir()));
     #[cfg(target_os = "macos")]
     let _framework = {
         let exe = std::env::current_exe().unwrap_or_default();
         let loader = cef::library_loader::LibraryLoader::new(&exe, false);
         if !loader.load() {
-            eprintln!("endue: the CEF framework did not load (run the bundle: just dev)");
-            return ExitCode::FAILURE;
+            let why = "the CEF framework did not load (run the bundle: just dev)";
+            return failed(why);
         }
         loader
     };
@@ -30,6 +35,9 @@ fn main() -> ExitCode {
         .as_cmd_line()
         .is_some_and(|cmd| cmd.has_switch(Some(&CefString::from("type"))) != 1);
     if !is_browser {
+        if let Some(starting) = starting {
+            starting.no_desk();
+        }
         let mut app = ShellApp::subprocess();
         let code = cef::execute_process(
             Some(args.as_main_args()),
@@ -39,7 +47,7 @@ fn main() -> ExitCode {
         return ExitCode::from(code.clamp(0, 255) as u8);
     }
     // The surface probe (#52): the web host and the compositor's import without a desk or a window.
-    if let Some(scenario) = desk_shell::probe::requested() {
+    if let Some(scenario) = probe {
         return desk_shell::probe::run(&args, &scenario);
     }
 
@@ -58,8 +66,7 @@ fn main() -> ExitCode {
     let event_loop = match builder.build() {
         Ok(event_loop) => event_loop,
         Err(why) => {
-            eprintln!("endue: no event loop ({why})");
-            return ExitCode::FAILURE;
+            return failed(&format!("no event loop ({why})"));
         }
     };
     #[cfg(target_os = "macos")]
@@ -71,9 +78,14 @@ fn main() -> ExitCode {
     // whose profile only one process can hold.
     let instance = match claim(&pump) {
         Ok(Some(instance)) => Some(instance),
-        Ok(None) => return ExitCode::SUCCESS,
+        Ok(None) => {
+            if let Some(starting) = starting {
+                starting.no_desk();
+            }
+            return ExitCode::SUCCESS;
+        }
         Err(why) => {
-            eprintln!("endue: {why}; starting anyway");
+            Channel::Shell.warn(format!("{why}; starting anyway")).say();
             None
         }
     };
@@ -84,11 +96,14 @@ fn main() -> ExitCode {
     if let Err(why) =
         desk_core::app_upgrade::prepare(&home.join(".desk"), &init, &paths::data_dir())
     {
-        eprintln!("endue: cannot upgrade this desk: {why}");
-        return ExitCode::FAILURE;
+        return failed(&format!("cannot upgrade this desk: {why}"));
     }
+    let dist = match paths::dist() {
+        Ok(dist) => dist,
+        Err(why) => return cannot_start(&why),
+    };
     desk_shell::run_event::listen(&pump);
-    let mut app = ShellApp::browser(pump.clone(), paths::dist());
+    let mut app = ShellApp::browser(pump.clone(), dist);
     let _ = cef::execute_process(
         Some(args.as_main_args()),
         Some(&mut app),
@@ -114,11 +129,8 @@ fn main() -> ExitCode {
         std::ptr::null_mut(),
     ) != 1
     {
-        eprintln!(
-            "endue: CEF did not start (another desk may hold {})",
-            root.display()
-        );
-        return ExitCode::FAILURE;
+        let root = root.display();
+        return failed(&format!("CEF did not start (another desk may hold {root})"));
     }
     let (desk, events, watch) = boot(origin, pump, instance);
     desk_shell::app_scheme::register(std::sync::Arc::clone(&desk.core));
@@ -147,13 +159,32 @@ fn main() -> ExitCode {
     if restart && !updated && outcome.is_ok() {
         desk_shell::stall_restart::relaunch(|| kept.let_go());
     }
-    match outcome {
+    let ended = match outcome {
         Ok(()) => ExitCode::SUCCESS,
-        Err(why) => {
-            eprintln!("endue: the event loop failed ({why})");
-            ExitCode::FAILURE
-        }
+        Err(why) => failed(&format!("the event loop failed ({why})")),
+    };
+    // The core goes with `kept`, so what was said is in its log before that.
+    reports().flush(report::END);
+    ended
+}
+
+/// Say `why` as the last line of a process that failed.
+fn failed(why: &str) -> ExitCode {
+    Channel::Shell.error(why).fatal().say();
+    ExitCode::FAILURE
+}
+
+/// End a start that cannot go on: say `why`, and leave it as a crash report.
+fn cannot_start(why: &str) -> ExitCode {
+    let ended = failed(why);
+    let home = paths::home_dir();
+    let written =
+        desk_boot::crash::start_failed(release::version(), &paths::data_dir(), Some(&home), why);
+    if let Err(why) = written {
+        let said = format!("the crash report was not written ({why})");
+        Channel::Shell.error(said).fatal().say();
     }
+    ended
 }
 
 /// Be the desk for the data folder, or hand this start's arguments to the one that is (`None`).
@@ -169,7 +200,9 @@ fn claim(pump: &Pump) -> std::io::Result<Option<Instance>> {
     match claimed {
         Claim::First(instance) => Ok(Some(instance)),
         Claim::HandedOff => {
-            eprintln!("endue: the desk already running took this start's files");
+            // This start is no desk, so it has no log, and a check of a package looks for this
+            // line (`scripts/cef-package/upgrade-smoke.sh`).
+            terminal("endue: the desk already running took this start's files");
             Ok(None)
         }
     }

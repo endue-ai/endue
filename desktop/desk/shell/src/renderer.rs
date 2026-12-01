@@ -75,7 +75,7 @@ fn waited_ms(arguments: Option<&[Option<V8Value>]>) -> i32 {
         })
 }
 
-wrap_v8_handler! {
+contained! { wrap_v8_handler:
     pub struct SendHandler;
 
     impl V8Handler {
@@ -125,7 +125,7 @@ wrap_v8_handler! {
     }
 }
 
-wrap_render_process_handler! {
+contained! { wrap_render_process_handler:
     pub struct ShellRenderer;
 
     impl RenderProcessHandler {

@@ -8,11 +8,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::core_views::{ViewFile, read_view};
 use crate::init::{Step, line_of};
-use crate::manifest::schema_registry;
+use crate::manifest::schema_validator;
 
 /// The desk folder's single files an export carries, by path under `~/.desk`.
 pub const DESK_FILES: [&str; 3] = ["init.yaml", "keys.yaml", "apps.lock"];
@@ -215,13 +215,7 @@ fn validator(schema: &str) -> &'static jsonschema::Validator {
     } else {
         &INIT
     };
-    cell.get_or_init(|| {
-        jsonschema::options()
-            .with_registry(schema_registry())
-            .should_validate_formats(false)
-            .build(&json!({ "$ref": schema }))
-            .expect("the desk folder's schemas compile")
-    })
+    cell.get_or_init(|| schema_validator(schema))
 }
 
 /// A data folder entry: JSON state files parse, the rest are unchecked.

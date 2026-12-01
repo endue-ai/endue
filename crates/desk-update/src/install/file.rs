@@ -4,23 +4,27 @@
 //! the desk may not replace is never elevated: the reason says how to update it by hand (#99).
 
 use std::fs;
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use super::elevate::{Elevate, Refusal, Step, declined};
 use super::{Relaunch, beside, io_error};
+use crate::error::UpdateError;
 use crate::status::Chosen;
 
 /// Replace the AppImage `file` with `bytes`; answers it to start again.
-pub fn install_appimage(file: &Path, chosen: &Chosen, bytes: &[u8]) -> Result<Relaunch, String> {
+pub fn install_appimage(
+    file: &Path,
+    chosen: &Chosen,
+    bytes: &[u8],
+) -> Result<Relaunch, UpdateError> {
     if !bytes.starts_with(b"\x7fELF") {
-        return Err(format!(
+        return Err(UpdateError::Package(format!(
             "the update for {} is not an AppImage",
             chosen.target
-        ));
+        )));
     }
     let temp = beside(file, &chosen.version)
-        .ok_or_else(|| format!("{} is not an AppImage", file.display()))?;
+        .ok_or_else(|| UpdateError::Package(format!("{} is not an AppImage", file.display())))?;
     let dir = file.parent().unwrap_or(file);
     fs::write(&temp, bytes).map_err(|e| appimage_error("write to", dir, file, chosen, &e))?;
     let renamed = keep_mode(file, &temp).and_then(|()| fs::rename(&temp, file));
@@ -38,15 +42,14 @@ fn appimage_error(
     file: &Path,
     chosen: &Chosen,
     error: &std::io::Error,
-) -> String {
-    let said = io_error(what, path, error);
-    match error.kind() {
-        ErrorKind::PermissionDenied | ErrorKind::ReadOnlyFilesystem => format!(
+) -> UpdateError {
+    match io_error(what, path, error) {
+        UpdateError::Refused(said) => UpdateError::Refused(format!(
             "{said}. To update by hand, download {} and put it in place of {}, or move the AppImage to a folder you can write, such as ~/Applications, and start it from there",
             chosen.url,
             file.display()
-        ),
-        _ => said,
+        )),
+        other => other,
     }
 }
 
@@ -71,9 +74,12 @@ pub fn install_deb(
     bytes: &[u8],
     scratch: &Path,
     elevate: &dyn Elevate,
-) -> Result<Relaunch, String> {
+) -> Result<Relaunch, UpdateError> {
     if !(bytes.starts_with(b"!<arch>\n") && bytes.get(8..21) == Some(b"debian-binary")) {
-        return Err(format!("the update for {} is not a .deb", chosen.target));
+        let target = &chosen.target;
+        return Err(UpdateError::Package(format!(
+            "the update for {target} is not a .deb"
+        )));
     }
     let package = package_path(scratch, chosen, "deb");
     write(&package, bytes)?;
@@ -81,11 +87,11 @@ pub fn install_deb(
     let _ = fs::remove_file(&package);
     match ran {
         Ok(()) => Ok(Relaunch::program(exe.to_path_buf())),
-        Err(Refusal::Declined) => Err(declined("install the package")),
-        Err(Refusal::Failed(said)) => Err(format!(
+        Err(Refusal::Declined) => Err(UpdateError::Refused(declined("install the package"))),
+        Err(Refusal::Failed(said)) => Err(UpdateError::Refused(format!(
             "the package was not installed ({said}). To install it by hand, download {} and run sudo dpkg -i on it",
             chosen.url
-        )),
+        ))),
     }
 }
 
@@ -104,7 +110,7 @@ pub fn package_path(scratch: &Path, chosen: &Chosen, ext: &str) -> PathBuf {
 }
 
 /// Write `bytes` to `path`, its folder made first.
-pub fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
+pub fn write(path: &Path, bytes: &[u8]) -> Result<(), UpdateError> {
     let dir = path.parent().unwrap_or(path);
     fs::create_dir_all(dir)
         .and_then(|()| fs::write(path, bytes))

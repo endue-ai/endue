@@ -29,7 +29,7 @@ fn scheme_options() -> i32 {
         .fold(0, |all, flag| all | *flag.as_ref() as i32)
 }
 
-wrap_browser_process_handler! {
+contained! { wrap_browser_process_handler:
     pub struct ShellBrowserProcess {
         pump: Pump,
         dist: PathBuf,
@@ -56,7 +56,7 @@ wrap_browser_process_handler! {
     }
 }
 
-wrap_app! {
+contained! { wrap_app:
     pub struct ShellApp {
         browser: Option<(Pump, PathBuf)>,
     }
@@ -161,8 +161,10 @@ impl ShellApp {
         ShellApp::new(None)
     }
 
-    /// The application object of the browser process, which pumps and serves the schemes.
+    /// The application object of the browser process, which pumps and serves the schemes. From
+    /// here on, a callback that panics costs its page and not this process (`contained.rs`).
     pub fn browser(pump: Pump, dist: PathBuf) -> App {
+        crate::contained::begin();
         ShellApp::new(Some((pump, dist)))
     }
 }

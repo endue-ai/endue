@@ -9,6 +9,7 @@
 
 use std::path::{Path, PathBuf};
 
+use desk_boot::report::Channel;
 use desk_compositor::input::Input;
 use desk_surface::generated::{SurfaceDropAnswer, SurfaceDropEffect};
 use winit::window::Window;
@@ -91,19 +92,23 @@ pub fn hand_off(
 ) {
     #[cfg(target_os = "macos")]
     if let Err(ended) = macos::hand_off(window, paths, operation_mask(allowed), Box::new(ended)) {
-        eprintln!(
-            "endue: the OS drag of {} file(s) did not start",
-            paths.len()
-        );
+        Channel::Shell
+            .warn(format!(
+                "the OS drag of {} file(s) did not start",
+                paths.len()
+            ))
+            .say();
         ended(None);
     }
     #[cfg(not(target_os = "macos"))]
     {
         let _ = (window, allowed);
-        eprintln!(
-            "endue: dragging {} file(s) out of the desk is not supported on this OS yet",
-            paths.len()
-        );
+        Channel::Shell
+            .warn(format!(
+                "dragging {} file(s) out of the desk is not supported on this OS yet",
+                paths.len()
+            ))
+            .say();
         ended(None);
     }
 }

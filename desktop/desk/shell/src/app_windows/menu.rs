@@ -42,7 +42,7 @@ pub fn removed(items: &[Item]) -> Vec<usize> {
     gone
 }
 
-wrap_context_menu_handler! {
+contained! { wrap_context_menu_handler:
     pub struct AppMenu;
 
     impl ContextMenuHandler {

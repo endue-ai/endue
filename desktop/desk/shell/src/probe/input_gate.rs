@@ -53,7 +53,7 @@ pub fn to_paint(probe: &mut Probe, desk: &DeskLoop, surfaces: &[&str], surface: 
     paint_after(probe, desk, surfaces, surface, false)
 }
 
-wrap_task! {
+contained! { wrap_task:
     struct Nap;
 
     impl Task {

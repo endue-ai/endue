@@ -21,6 +21,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use desk_boot::report::Channel;
 use desk_compositor::headless::Target as Offscreen;
 use desk_compositor::{Scene, faults};
 
@@ -123,8 +124,9 @@ impl RenderThread {
                 interactive();
                 Drawer::new(target, shared).run(&theirs)
             });
+        let said = |why: std::io::Error| format!("no render thread ({why}): nothing is drawn");
         let thread = spawned
-            .map_err(|why| eprintln!("endue: no render thread ({why}): nothing is drawn"))
+            .map_err(|why| Channel::Compositor.error(said(why)).say())
             .ok();
         RenderThread { mail, thread }
     }
@@ -290,9 +292,11 @@ impl Drawer {
                 if self.slow >= SLOW_IMAGES {
                     // A locked screen, a display going off: the images come late, each holding this
                     // thread. The frame in hand went out first; its surface stays (`gpu.rs`).
-                    eprintln!(
-                        "endue: the window cannot present; composing off screen only for {PAUSED:?}"
-                    );
+                    Channel::Compositor
+                        .warn(format!(
+                            "the window cannot present; composing off screen only for {PAUSED:?}"
+                        ))
+                        .say();
                     chain.stop_presenting(Instant::now());
                 }
                 shown

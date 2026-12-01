@@ -141,7 +141,7 @@ fn remember(backends: &mut HashMap<i64, i64>, result: &Value) {
     }
 }
 
-wrap_dev_tools_message_observer! {
+contained! { wrap_dev_tools_message_observer:
     pub struct DevToolsWatch {
         export: Weak<Mutex<Export>>,
         sink: Arc<dyn SurfaceSink>,

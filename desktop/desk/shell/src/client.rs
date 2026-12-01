@@ -7,6 +7,7 @@
 use std::sync::Arc;
 
 use cef::*;
+use desk_boot::report::terminal;
 use desk_web::sender::{Role, System};
 
 use crate::host::{self, Desk};
@@ -15,7 +16,7 @@ use crate::renderer::{CALL, POST, WAKE};
 use crate::web_host::relay::Relay;
 use crate::web_host::{WebHost, window_pages};
 
-wrap_life_span_handler! {
+contained! { wrap_life_span_handler:
     pub struct ShellLifeSpan {
         role: Role,
         pump: Pump,
@@ -76,7 +77,7 @@ wrap_life_span_handler! {
     }
 }
 
-wrap_display_handler! {
+contained! { wrap_display_handler:
     // The main window's page renders off screen (#52), so its cursor and its hover titles go to
     // the compositor through the web host, as an app surface's do (`web_host/client.rs`, #156);
     // a window's browser shows its own.
@@ -121,14 +122,18 @@ wrap_display_handler! {
                 && let Some(message) = message
             {
                 let source = source.map(|s| s.to_string()).unwrap_or_default();
-                eprintln!("shell console ({:?}): {message} ({source}:{line})", self.role);
+                // What pages load and say is not for the log (ADR 0431).
+                terminal(format_args!(
+                    "shell console ({:?}): {message} ({source}:{line})",
+                    self.role
+                ));
             }
             0
         }
     }
 }
 
-wrap_client! {
+contained! { wrap_client:
     pub struct ShellClient {
         role: Role,
         life_span: LifeSpanHandler,

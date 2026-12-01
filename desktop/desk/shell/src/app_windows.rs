@@ -38,6 +38,7 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use cef::{ImplBrowser, ImplBrowserHost};
+use desk_boot::report::Channel;
 use desk_web::sender::Role;
 use desk_wm::Rect;
 use desk_wm::interact::Op;
@@ -122,7 +123,10 @@ pub fn open(shell: &mut Shell, event_loop: &ActiveEventLoop, host: &WebHost, ask
     let pane = match Pane::open(event_loop, attributes, &ask.url, client) {
         Ok(pane) => pane,
         Err(why) => {
-            eprintln!("endue: {}'s window did not open ({why})", ask.app);
+            Channel::Shell
+                .error(format!("{}'s window did not open ({why})", ask.app))
+                .about("app", &ask.app)
+                .say();
             return;
         }
     };

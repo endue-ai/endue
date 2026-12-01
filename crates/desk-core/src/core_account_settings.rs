@@ -61,7 +61,8 @@ fn settings_of(
     notifications_now: Option<Notifications>,
 ) -> Result<AccountSettings, BridgeError> {
     let (me, preferences, notifications) = thread::scope(|s| {
-        let me = user_now.is_none().then(|| s.spawn(|| platform.me()));
+        // Read only when no change gave it.
+        let me = user_now.ok_or_else(|| s.spawn(|| platform.me()));
         let preferences = preferences_now
             .is_none()
             .then(|| s.spawn(|| platform.preferences()));
@@ -69,16 +70,12 @@ fn settings_of(
             .is_none()
             .then(|| s.spawn(|| platform.notifications()));
         (
-            me.map(joined),
+            me.or_else(joined),
             preferences.map(joined),
             notifications.map(joined),
         )
     });
-    let me = match (user_now, me) {
-        (Some(given), _) => given,
-        (None, Some(answer)) => answer.map_err(failed)?,
-        (None, None) => unreachable!("the account is read when no change gave it"),
-    };
+    let me = me.map_err(failed)?;
     let mut problems = Vec::new();
     let preferences = preferences_now.or_else(|| {
         let answer = preferences?;

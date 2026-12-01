@@ -3,9 +3,10 @@
 
 use std::time::SystemTime;
 
+use crate::error::UpdateError;
 use crate::manifest::{self, Index, Listed};
 use crate::policy;
-use crate::status::{Channel, Chosen, State, Status};
+use crate::status::{Channel, Chosen, State};
 use crate::time::rfc3339;
 use crate::verify::verify;
 
@@ -17,17 +18,18 @@ impl Updater {
             s.channel = prefs.channel;
             s.state = State::Checking;
             s.reason = None;
+            s.failure = None;
         });
     }
 
     pub(super) fn check_step(&self, prefs: Prefs) {
         match self.read_index(prefs.channel) {
             Ok(index) => self.decide(&index, prefs),
-            Err(reason) => self.failed(None, reason),
+            Err(why) => self.failed(None, why),
         }
     }
 
-    fn read_index(&self, channel: Channel) -> Result<Index, String> {
+    fn read_index(&self, channel: Channel) -> Result<Index, UpdateError> {
         let base = self.inner.config.base.trim_end_matches('/');
         if let Some(api) = super::github::release_api(base) {
             return self.github_index(channel, base, api);
@@ -43,26 +45,29 @@ impl Updater {
         url: &str,
         channel: Channel,
         serial_key: &str,
-    ) -> Result<Index, String> {
-        let bytes = self
-            .signed(url)
-            .map_err(|e| format!("the channel index: {e}"))?;
+    ) -> Result<Index, UpdateError> {
+        let bytes = self.signed(url).map_err(|e| e.about("the channel index"))?;
         let index = manifest::index(&bytes)?;
         if index.channel.name() != channel.name() {
             let named = index.channel.name();
-            return Err(format!("the {} index says it is {named}'s", channel.name()));
+            return Err(UpdateError::Manifest(format!(
+                "the {} index says it is {named}'s",
+                channel.name()
+            )));
         }
         if index.serial == 0 {
-            return Err(format!("{url} has no positive index serial"));
+            return Err(UpdateError::Manifest(format!(
+                "{url} has no positive index serial"
+            )));
         }
         if let Some(seen) = self.inner.stage.seen(serial_key)
             && index.serial < seen
         {
             let serial = index.serial;
-            return Err(format!(
+            return Err(UpdateError::Manifest(format!(
                 "the {} index is older than one already seen ({serial} < {seen})",
                 channel.name()
-            ));
+            )));
         }
         Ok(index)
     }
@@ -114,31 +119,32 @@ impl Updater {
                     self.download_step(chosen);
                 }
             }
-            Err(reason) => self.failed(None, reason),
+            Err(why) => self.failed(None, why),
         }
     }
 
-    fn read_release(&self, listed: &Listed) -> Result<Chosen, String> {
+    fn read_release(&self, listed: &Listed) -> Result<Chosen, UpdateError> {
         let base = &self.inner.config.base;
         let url = manifest::resolve(base, &listed.release);
         let bytes = self
             .signed(&url)
-            .map_err(|e| format!("the manifest of {}: {e}", listed.version))?;
+            .map_err(|e| e.about(format!("the manifest of {}", listed.version)))?;
         let release = manifest::release(&bytes)?;
         if release.version != listed.version {
             let (has, wants) = (&release.version, &listed.version);
-            return Err(format!(
+            return Err(UpdateError::Manifest(format!(
                 "the manifest is for {has}, the index lists {wants}"
-            ));
+            )));
         }
         if !policy::reachable(release.desk.min_from.as_deref(), &self.inner.current) {
-            return Err(format!(
+            return Err(UpdateError::Version(format!(
                 "{} requires a newer installed version",
                 release.version
-            ));
+            )));
         }
-        let target = policy::target(&release, &self.inner.config.targets)
-            .ok_or_else(|| format!("{} has no artifact for this desk", release.version))?;
+        let target = policy::target(&release, &self.inner.config.targets).ok_or_else(|| {
+            UpdateError::Version(format!("{} has no artifact for this desk", release.version))
+        })?;
         let platform = &release.platforms[target];
         let artifact = &release.desk.artifacts[target];
         let artifact_url = manifest::resolve(base, &platform.url);
@@ -162,10 +168,11 @@ impl Updater {
     }
 
     /// The document at `url`, checked against its `.sig`.
-    fn signed(&self, url: &str) -> Result<Vec<u8>, String> {
+    fn signed(&self, url: &str) -> Result<Vec<u8>, UpdateError> {
         let bytes = self.inner.transport.get(url)?;
         let signature = self.inner.transport.get(&format!("{url}.sig"))?;
-        let signature = String::from_utf8(signature).map_err(|_| "the signature is not text")?;
+        let signature = String::from_utf8(signature)
+            .map_err(|_| UpdateError::Signature("the signature is not text".to_owned()))?;
         verify(&bytes, &signature, &self.inner.config.pubkey, None)?;
         Ok(bytes)
     }
@@ -189,7 +196,7 @@ impl Updater {
         let kept = fetched.and_then(|bytes| {
             let pubkey = &self.inner.config.pubkey;
             verify(&bytes, &chosen.signature, pubkey, Some(&chosen.version))
-                .map_err(|e| format!("the update: {e}"))?;
+                .map_err(|e| e.about("the update"))?;
             self.inner.stage.put(&chosen, &bytes)
         });
         match kept {
@@ -197,48 +204,39 @@ impl Updater {
                 self.prepare(&chosen);
                 self.update(|s| *s = s.at(State::Staged, Some(chosen), true));
             }
-            Err(reason) => self.failed(Some(chosen), reason),
+            Err(why) => self.failed(Some(chosen), why),
         }
     }
 
     pub(super) fn apply_step(&self, staged: Chosen) {
         if self.inner.stage.staged().as_ref() != Some(&staged) {
-            return self.failed(None, "the chosen update is no longer staged".to_owned());
+            let gone = "the chosen update is no longer staged".to_owned();
+            return self.failed(None, UpdateError::Nothing(gone));
         }
         let pubkey = &self.inner.config.pubkey;
         let checked = self.inner.stage.read(&staged).and_then(|bytes| {
             verify(&bytes, &staged.signature, pubkey, Some(&staged.version))
                 .map(|()| bytes)
-                .map_err(|e| format!("the staged update: {e}"))
+                .map_err(|e| e.about("the staged update"))
         });
         let bytes = match checked {
             Ok(bytes) => bytes,
-            Err(reason) => {
+            Err(why) => {
                 self.inner.stage.discard();
-                let failed = |s: &mut Status| {
-                    *s = s.at(State::Failed, Some(staged.clone()), false);
-                    s.reason = Some(reason.clone());
-                };
-                return self.update(failed);
+                return self.update(|s| *s = s.at(State::Failed, Some(staged), false).because(why));
             }
         };
-        if let Err(reason) = self.inner.installer.install(&staged, &bytes) {
-            self.update(|s| {
-                *s = s.at(State::Failed, Some(staged), true);
-                s.reason = Some(reason);
-            });
+        if let Err(why) = self.inner.installer.install(&staged, &bytes) {
+            self.update(|s| *s = s.at(State::Failed, Some(staged), true).because(why));
         }
     }
 
     /// A step failed: back to a staged build when there is one, else `failed`.
-    fn failed(&self, release: Option<Chosen>, reason: String) {
+    fn failed(&self, release: Option<Chosen>, why: UpdateError) {
         let current = &self.inner.current;
         match self.inner.stage.staged().filter(|c| newer(c, current)) {
             Some(staged) => self.update(|s| *s = s.at(State::Staged, Some(staged), true)),
-            None => self.update(|s| {
-                *s = s.at(State::Failed, release, false);
-                s.reason = Some(reason);
-            }),
+            None => self.update(|s| *s = s.at(State::Failed, release, false).because(why)),
         }
     }
 

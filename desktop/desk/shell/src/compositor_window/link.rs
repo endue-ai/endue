@@ -162,6 +162,7 @@ mod mac {
     use std::thread::JoinHandle;
     use std::time::{Duration, Instant};
 
+    use desk_boot::report::Channel;
     use objc2::rc::{Allocated, Retained, autoreleasepool};
     use objc2::runtime::{NSObject, NSObjectProtocol};
     use objc2::{AnyThread, DefinedClass, define_class, msg_send, sel};
@@ -258,7 +259,13 @@ mod mac {
         let named = std::thread::Builder::new().name("desk-refreshes".to_owned());
         named
             .spawn(move || run(link, &heard))
-            .map_err(|why| eprintln!("endue: no display link ({why}): the desk keeps its own beat"))
+            .map_err(|why| {
+                Channel::Compositor
+                    .warn(format!(
+                        "no display link ({why}): the desk keeps its own beat"
+                    ))
+                    .say()
+            })
             .ok()
     }
 
@@ -279,7 +286,9 @@ mod mac {
                     here.runMode_beforeDate(unsafe { NSDefaultRunLoopMode }, &until)
                 });
                 if !ran {
-                    eprintln!("endue: the display link cannot run: the desk keeps its own beat");
+                    Channel::Compositor
+                        .warn("the display link cannot run: the desk keeps its own beat")
+                        .say();
                     link.invalidate();
                     heard.end();
                     return;

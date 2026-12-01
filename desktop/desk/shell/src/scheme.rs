@@ -99,7 +99,7 @@ pub fn split_mime(value: &str) -> (&str, Option<&str>) {
     (mime, charset)
 }
 
-wrap_scheme_handler_factory! {
+contained! { wrap_scheme_handler_factory:
     struct AppSchemeFactory {
         dist: Arc<PathBuf>,
     }
@@ -125,7 +125,7 @@ pub struct Sending {
     pub sent: usize,
 }
 
-wrap_resource_handler! {
+contained! { wrap_resource_handler:
     pub struct ReplyHandler {
         state: Arc<Mutex<Sending>>,
     }

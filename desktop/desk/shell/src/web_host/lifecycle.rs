@@ -53,6 +53,19 @@ impl State {
     }
 }
 
+impl State {
+    /// A callback of its browser panicked (ADR 0429): that browser closes, and a wake opens a new
+    /// one. One that sleeps or is gone has none to close.
+    pub fn failed(self) -> (State, Vec<Action>) {
+        match self {
+            State::Live { hidden } | State::Dead { hidden } => {
+                (State::Asleep { hidden }, vec![Action::Close])
+            }
+            other => (other, vec![]),
+        }
+    }
+}
+
 /// The state after `message` and what to do; `None` is a surface not created yet.
 pub fn step(state: Option<State>, message: &CompositorMessage) -> (Option<State>, Vec<Action>) {
     use CompositorMessage as M;
@@ -162,6 +175,22 @@ mod tests {
             "pace" => message(json!({ "type": "pace", "surface": "s", "fps": 500 })),
             other => message(json!({ "type": other, "surface": "s" })),
         }
+    }
+
+    #[test]
+    fn a_failed_surface_closes_its_browser_and_a_wake_opens_a_new_one() {
+        for hidden in [false, true] {
+            let asleep = State::Asleep { hidden };
+            for was in [State::Live { hidden }, State::Dead { hidden }] {
+                assert_eq!(was.failed(), (asleep, vec![Action::Close]));
+            }
+            assert_eq!(asleep.failed(), (asleep, vec![]), "it closes already");
+            assert_eq!(
+                step(Some(asleep), &of("wake")),
+                (Some(State::Live { hidden }), vec![Action::Open { hidden }])
+            );
+        }
+        assert_eq!(State::Gone.failed(), (State::Gone, vec![]));
     }
 
     #[test]

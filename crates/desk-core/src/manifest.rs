@@ -10,6 +10,10 @@ use serde_json::{Value, json};
 const MANIFEST_ID: &str = "https://endue.ai/specs/app/v0/app.schema.json";
 
 /// Every schema embedded in desk-bridge (bridge, app and init), for `$ref`s between them.
+#[expect(
+    clippy::expect_used,
+    reason = "the schemas come with the build, whatever the desk is given"
+)]
 pub(crate) fn schema_registry() -> &'static jsonschema::Registry<'static> {
     static REGISTRY: OnceLock<jsonschema::Registry<'static>> = OnceLock::new();
     REGISTRY.get_or_init(|| {
@@ -24,15 +28,22 @@ pub(crate) fn schema_registry() -> &'static jsonschema::Registry<'static> {
     })
 }
 
+/// The validator of the embedded schema at `uri`.
+#[expect(
+    clippy::expect_used,
+    reason = "the schemas come with the build, whatever the desk is given"
+)]
+pub(crate) fn schema_validator(uri: &str) -> jsonschema::Validator {
+    jsonschema::options()
+        .with_registry(schema_registry())
+        .should_validate_formats(false)
+        .build(&json!({ "$ref": uri }))
+        .expect("an embedded schema compiles")
+}
+
 fn validator() -> &'static jsonschema::Validator {
     static VALIDATOR: OnceLock<jsonschema::Validator> = OnceLock::new();
-    VALIDATOR.get_or_init(|| {
-        jsonschema::options()
-            .with_registry(schema_registry())
-            .should_validate_formats(false)
-            .build(&json!({ "$ref": MANIFEST_ID }))
-            .expect("the manifest schema compiles")
-    })
+    VALIDATOR.get_or_init(|| schema_validator(MANIFEST_ID))
 }
 
 /// Validate the app folder `dir`: app.json must match the schema, its entry, when it has one

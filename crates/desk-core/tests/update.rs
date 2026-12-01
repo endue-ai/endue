@@ -13,7 +13,7 @@ use desk_bridge::{BridgeError, ErrorCode};
 use desk_core::Core;
 use desk_update::stage::Stage;
 use desk_update::verify::sha256_hex;
-use desk_update::{Chosen, Config, Installer, Prefs, Transport, Updater};
+use desk_update::{Chosen, Config, Installer, Prefs, Transport, UpdateError, Updater};
 use serde_json::{Value, json};
 use support::*;
 
@@ -22,12 +22,16 @@ use support::*;
 struct Offline(Mutex<Vec<String>>);
 
 impl Transport for Offline {
-    fn get(&self, url: &str) -> Result<Vec<u8>, String> {
+    fn get(&self, url: &str) -> Result<Vec<u8>, UpdateError> {
         self.0.lock().unwrap().push(url.to_owned());
-        Err("offline".to_owned())
+        Err(UpdateError::Network("offline".to_owned()))
     }
 
-    fn download(&self, url: &str, _: &mut dyn FnMut(u64, Option<u64>)) -> Result<Vec<u8>, String> {
+    fn download(
+        &self,
+        url: &str,
+        _: &mut dyn FnMut(u64, Option<u64>),
+    ) -> Result<Vec<u8>, UpdateError> {
         self.get(url)
     }
 }
@@ -35,8 +39,8 @@ impl Transport for Offline {
 struct Never;
 
 impl Installer for Never {
-    fn install(&self, _: &Chosen, _: &[u8]) -> Result<(), String> {
-        Err("no installs in tests".to_owned())
+    fn install(&self, _: &Chosen, _: &[u8]) -> Result<(), UpdateError> {
+        Err(UpdateError::Refused("no installs in tests".to_owned()))
     }
 }
 

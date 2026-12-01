@@ -20,7 +20,7 @@
 //! Tab in the page (`desk:surface-tab`), which leaves the place by the page's own focus order.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use cef::*;
 use desk_web::app_scheme::hosts::Host;
@@ -41,6 +41,15 @@ struct Tables {
 /// The relay's tables, shared by the runtime page's client and every surface's.
 #[derive(Clone, Default)]
 pub struct Relay(Arc<Mutex<Tables>>);
+
+/// The relay's tables, for one that does not keep them.
+pub(super) struct WeakRelay(Weak<Mutex<Tables>>);
+
+impl WeakRelay {
+    pub fn upgrade(&self) -> Option<Relay> {
+        self.0.upgrade().map(Relay)
+    }
+}
 
 /// Where the runtime's messages for a native app's surface go: its process (`native_host`).
 pub type NativeDown = Arc<dyn Fn(String) + Send + Sync>;
@@ -71,6 +80,10 @@ fn is_surface(host: &str) -> bool {
 }
 
 impl Relay {
+    pub(super) fn downgrade(&self) -> WeakRelay {
+        WeakRelay(Arc::downgrade(&self.0))
+    }
+
     fn tables(&self) -> MutexGuard<'_, Tables> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }

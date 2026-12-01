@@ -14,8 +14,8 @@ Layer: Rust core (see `docs/architecture.md`). Decisions: ADR 0019, ADR 0034.
   `instanceSettings`, secrets never kept), `remove_instance`, `instances`, `status`, `pause`, `resume`;
   `tick` (every due sync: the interval, rounds while not `done`, backoff 30 s doubling to 1 h),
   `sync_now`, `query`, `act` (declared actions only), `watch_status`, `start_scheduler(period)`.
-- `IndexSink`: `upsert`, `remove`, `clear`; every item stamped with its `source` and checked against
-  specs/item/v0. `Clock` (`SystemClock`, `rfc3339`): when syncs are due.
+- `IndexSink`: `upsert`, `remove`, `clear`, with the WIT's `Error`; every item is stamped with
+  its `source` and checked by specs/item/v0. `Clock` (`SystemClock`, `rfc3339`): when syncs are due.
 - `Host`: the desk side of every import, one method per bridge method, called with the app's id.
 - `Imports`: one app's imports, refused (`permission-denied`) for what the manifest does not
   declare and for store keys under `desk.`, which hold a connector's instances and cursors. JSON
@@ -27,8 +27,8 @@ Layer: Rust core (see `docs/architecture.md`). Decisions: ADR 0019, ADR 0034.
   `NotInstalled`, `NoInstance`, `Paused`, `Host` (the host refused), `Setup`; and the WIT types.
 - `harness` (`desk app test`): `run(dir, &case)` runs one `Case` (a `tests/<name>.test.json`:
   `steps`, scripted `answers`, `expect`ed calls and items) on a fresh host whose desk is a script;
-  `run_folder(dir)` runs every test, in name order. Every import is recorded as `{ method, params }`
-  and answered by the first matching answer, else the empty one. Format: `docs/apps/authoring.md`.
+  `run_folder(dir)` runs every test, by name. Both fail with a `HarnessError`. Every import, as
+  `{ method, params }`, gets its first matching answer, or the empty one (`docs/apps/authoring.md`).
 
 Each logic app and each connector has its own store, so a trap or a limit stops it alone (every
 instance of a connector goes to `error` until a reload). Guests get WASI 0.2 with nothing behind it.

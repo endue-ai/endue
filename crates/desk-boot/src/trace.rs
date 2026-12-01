@@ -8,6 +8,8 @@ use std::time::Instant;
 
 use desk_trace::{Origin, RuntimePhase, Trace};
 
+use crate::report::Channel;
+
 /// The trace of this start, when there is one.
 #[derive(Clone, Default)]
 pub struct Tracing(Option<Arc<Trace>>);
@@ -50,10 +52,11 @@ impl Tracing {
             && let Err(why) = trace.write()
         {
             let file = trace.file().unwrap_or(Path::new(desk_trace::FILE));
-            eprintln!(
-                "endue: the start-up trace was not written to {} ({why})",
+            let said = format!(
+                "the start-up trace was not written to {} ({why})",
                 file.display()
             );
+            Channel::Boot.warn(said).say();
         }
     }
 }

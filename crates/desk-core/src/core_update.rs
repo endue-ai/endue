@@ -11,7 +11,7 @@ use desk_bridge::{
     UpdateChangedEvent, UpdateChannel, UpdateManagePermission, UpdateParams, UpdateRelease,
     UpdateSetChannelParams, UpdateState, UpdateStatus,
 };
-use desk_update::{Channel, Prefs, State, Status, Updater};
+use desk_update::{Channel, Prefs, State, Status, UpdateError, Updater};
 use serde_json::Value;
 
 use crate::handler::{Answer, Core, error, json};
@@ -163,8 +163,8 @@ impl Core {
     }
 }
 
-fn invalid(reason: String) -> BridgeError {
-    error(ErrorCode::InvalidParams, reason)
+fn invalid(why: UpdateError) -> BridgeError {
+    error(ErrorCode::InvalidParams, why.to_string())
 }
 
 /// The bridge's shape of the updater's status.

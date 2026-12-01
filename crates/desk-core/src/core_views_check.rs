@@ -9,9 +9,9 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use desk_bridge::{AnyView, View, ViewSource, ViewSummary, view_problems};
-use serde_json::{Value, json};
+use serde_json::Value;
 
-use crate::manifest::schema_registry;
+use crate::manifest::schema_validator;
 
 const VIEW_SCHEMA: &str = "https://endue.ai/specs/view/v0/view.schema.json#/$defs/View";
 const UNIVERSAL_SCHEMA: &str =
@@ -212,13 +212,7 @@ fn schema_problems(value: &Value, language: Language) -> Vec<String> {
         Language::Universal => (&UNIVERSAL, UNIVERSAL_SCHEMA),
         Language::Page => (&PAGE, PAGE_SCHEMA),
     };
-    let validator = cell.get_or_init(|| {
-        jsonschema::options()
-            .with_registry(schema_registry())
-            .should_validate_formats(false)
-            .build(&json!({ "$ref": schema }))
-            .expect("the view schemas compile")
-    });
+    let validator = cell.get_or_init(|| schema_validator(schema));
     validator
         .iter_errors(value)
         .map(|e| format!("{}: {e}", e.instance_path()))

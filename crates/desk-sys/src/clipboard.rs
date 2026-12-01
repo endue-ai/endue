@@ -140,6 +140,10 @@ impl Drop for Watch {
 /// interval; `on_change` runs on the watch's thread.
 ///
 /// Panics if the OS cannot start a thread, as `thread::spawn` does.
+#[expect(
+    clippy::expect_used,
+    reason = "a `Watch` cannot say that it hears nothing, and the panic is documented above"
+)]
 pub fn watch(
     clipboard: Arc<dyn Clipboard>,
     every: Duration,

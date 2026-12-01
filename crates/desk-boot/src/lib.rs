@@ -11,6 +11,7 @@ pub mod events;
 pub mod grants;
 pub mod mcp;
 pub mod ready;
+pub mod report;
 pub mod socket;
 pub mod start;
 pub mod trace;

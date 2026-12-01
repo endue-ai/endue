@@ -14,9 +14,10 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use desk_boot::report::{self, Channel, reports};
 use desk_update::https::Https;
 use desk_update::install::{self, Layout, PackageInstaller, Relaunch, Running, SystemPrompt};
-use desk_update::{Config, Prefs, State, Status, Updater};
+use desk_update::{Config, Prefs, State, Status, UpdateError, Updater};
 
 use crate::menu::Choice;
 use crate::pump::Pump;
@@ -29,7 +30,9 @@ static RESTART: Mutex<Option<Relaunch>> = Mutex::new(None);
 pub fn updater(data: &Path, pump: &Pump) -> Option<Updater> {
     let (pubkey, base) = release::origin()?;
     let Some(layout) = layout() else {
-        eprintln!("endue: not installed from a package, so it does not update itself");
+        Channel::Shell
+            .info("not installed from a package, so it does not update itself")
+            .say();
         return None;
     };
     let targets = layout.targets(&install::base_target()?);
@@ -54,7 +57,9 @@ pub fn updater(data: &Path, pump: &Pump) -> Option<Updater> {
     match Updater::new(config, transport, Arc::new(installer), Prefs::default()) {
         Ok(updater) => Some(updater),
         Err(why) => {
-            eprintln!("endue: this desk will not update itself ({why})");
+            Channel::Shell
+                .warn(format!("this desk will not update itself ({why})"))
+                .say();
             None
         }
     }
@@ -74,7 +79,7 @@ fn layout() -> Option<Layout> {
 }
 
 /// Keep `relaunch` and quit the desk; the restart is under way once the quit is asked.
-fn restart(pump: &Pump, relaunch: Relaunch) -> Result<(), String> {
+fn restart(pump: &Pump, relaunch: Relaunch) -> Result<(), UpdateError> {
     *lock(&RESTART) = Some(relaunch);
     pump.run(|shell, event_loop| shell.menu(event_loop, Choice::Quit));
     Ok(())
@@ -86,15 +91,19 @@ pub fn relaunch_if_asked(data: &Path, let_go: impl FnOnce()) -> bool {
     let Some(relaunch) = lock(&RESTART).take() else {
         return false;
     };
-    let_go();
     let log = data.join("updates").join("restart.log");
-    match relaunch.spawn(Some(&log)) {
-        Ok(_) => eprintln!(
-            "endue: starting the updated desk ({}; its output in {})",
-            relaunch.program.display(),
-            log.display()
-        ),
-        Err(why) => eprintln!("endue: the updated desk did not start ({why}): start it again"),
+    let (program, output) = (relaunch.program.display(), log.display());
+    Channel::Shell
+        .info(format!(
+            "starting the updated desk ({program}; its output in {output})"
+        ))
+        .say();
+    // This desk's last lines go into its log before another desk may write there.
+    reports().flush(report::END);
+    let_go();
+    if let Err(why) = relaunch.spawn(Some(&log)) {
+        let said = format!("the updated desk did not start ({why}): start it again");
+        Channel::Shell.error(said).fatal().say();
     }
     true
 }
@@ -159,6 +168,7 @@ mod tests {
             received: None,
             total: None,
             reason: None,
+            failure: None,
         }
     }
 

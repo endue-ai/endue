@@ -14,10 +14,10 @@
 //! unsaved (`quit::stalled`, ADR 0202). A desk that does not start again draws nothing until
 //! `STEADY` later, when it tries for a device once more.
 
-use std::io::Write;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use desk_boot::report::Channel;
 use desk_compositor::Icons;
 use desk_compositor::faults::{self, Fault, FaultKind};
 use serde_json::{Value, json};
@@ -114,8 +114,8 @@ impl Default for Recovery {
 pub fn tell(pump: &Pump) -> impl Fn(&Fault) + Clone + Send + Sync + 'static {
     let pump = pump.clone();
     move |fault| {
-        // No `eprintln!`: it panics where the log is closed, and nothing here may.
-        let _ = writeln!(std::io::stderr(), "endue: the GPU: {fault}");
+        // Nothing here may panic or wait, and a report does neither.
+        Channel::Compositor.error(format!("the GPU: {fault}")).say();
         if fault.kind == FaultKind::Lost {
             pump.run(|_, _| {});
         }
@@ -144,14 +144,18 @@ impl CompositorWindow {
                 Step::Remake => Adapter::Any,
                 Step::Software => Adapter::Software,
                 Step::Restart => {
-                    eprintln!("endue: the GPU was lost again; the desk starts again if it can");
+                    Channel::Compositor
+                        .error("the GPU was lost again; the desk starts again if it can")
+                        .say();
                     self.desk.pump.run(crate::quit::stalled);
                     return;
                 }
             };
             match self.remake(adapter) {
                 Ok(()) => return,
-                Err(why) => eprintln!("endue: no device to go on with: {why}"),
+                Err(why) => Channel::Compositor
+                    .error(format!("no device to go on with: {why}"))
+                    .say(),
             }
         }
     }
@@ -185,7 +189,9 @@ impl CompositorWindow {
         }
         self.native.repaint();
         let ms = frame_trace::ms(started);
-        eprintln!("endue: the GPU's device was made again in {ms:.0} ms");
+        Channel::Compositor
+            .info(format!("the GPU's device was made again in {ms:.0} ms"))
+            .say();
         frame_trace::line("device", json!({ "made": self.recovery.made, "ms": ms }));
         Ok(())
     }
@@ -207,7 +213,9 @@ impl CompositorWindow {
         self.gpu.device.destroy();
         // Its loss is told once the GPU has nothing of it left to do.
         if let Err(why) = faults::wait(&self.gpu.device) {
-            eprintln!("endue: the device that is to be lost: {why}");
+            Channel::Compositor
+                .warn(format!("the device that is to be lost: {why}"))
+                .say();
         }
     }
 }
