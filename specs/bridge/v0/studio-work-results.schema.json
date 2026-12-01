@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-work-results.schema.json",
+  "title": "Native space work, results and insights",
+  "$defs": {
+    "StudioWorkVersion": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "result_id": {
+          "type": "string"
+        },
+        "version_no": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "artifact_id": {
+          "type": "string"
+        },
+        "base_version_id": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "result_id", "version_no", "artifact_id", "created_at"],
+      "additionalProperties": false
+    },
+    "StudioWorkResultRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "space_id": {
+          "type": "string"
+        },
+        "work_item_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "room_id": {
+          "type": "string"
+        },
+        "latest_version": {
+          "$ref": "studio-work-results.schema.json#/$defs/StudioWorkVersion"
+        },
+        "accepted_version_id": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "space_id", "work_item_id", "title", "kind", "revision"],
+      "additionalProperties": false
+    },
+    "StudioWorkResults": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-results.schema.json#/$defs/StudioWorkResultRow"
+          }
+        },
+        "pagination": {
+          "$ref": "studio-work-paging.schema.json#/$defs/StudioWorkPage"
+        }
+      },
+      "required": ["items", "pagination"],
+      "additionalProperties": false
+    },
+    "StudioWorkResultDetail": {
+      "type": "object",
+      "properties": {
+        "result": {
+          "$ref": "studio-work-results.schema.json#/$defs/StudioWorkResultRow"
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-results.schema.json#/$defs/StudioWorkVersion"
+          }
+        }
+      },
+      "required": ["result", "versions"],
+      "additionalProperties": false
+    },
+    "StudioWorkOption": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "requires_input": {
+          "type": "boolean"
+        }
+      },
+      "required": ["key"],
+      "additionalProperties": false
+    },
+    "StudioWorkQuestion": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "StudioWorkAttentionRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "space_id": {
+          "type": "string"
+        },
+        "work_item_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "detail": {
+          "$ref": "studio-work-results.schema.json#/$defs/StudioWorkQuestion"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-results.schema.json#/$defs/StudioWorkOption"
+          }
+        }
+      },
+      "required": ["id", "space_id", "kind", "reason", "state", "revision", "detail", "options"],
+      "additionalProperties": false
+    },
+    "StudioWorkAttentionList": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-results.schema.json#/$defs/StudioWorkAttentionRow"
+          }
+        }
+      },
+      "required": ["items"],
+      "additionalProperties": false
+    }
+  }
+}

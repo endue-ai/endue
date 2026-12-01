@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-work-details.schema.json",
+  "title": "Native space work, results and insights",
+  "$defs": {
+    "StudioWorkDeliverable": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        }
+      },
+      "required": ["key", "kind"],
+      "additionalProperties": false
+    },
+    "StudioWorkRequestFields": {
+      "type": "object",
+      "properties": {
+        "goal": {
+          "type": "string"
+        },
+        "acceptance_criteria": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deliverables": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-details.schema.json#/$defs/StudioWorkDeliverable"
+          }
+        }
+      },
+      "required": ["goal", "acceptance_criteria", "deliverables"],
+      "additionalProperties": false
+    },
+    "StudioWorkItemDetail": {
+      "type": "object",
+      "properties": {
+        "pending_change": { "type": "boolean" },
+        "item": {
+          "$ref": "studio-work-paging.schema.json#/$defs/StudioWorkItem"
+        },
+        "request": {
+          "$ref": "studio-work-details.schema.json#/$defs/StudioWorkRequestFields"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-results.schema.json#/$defs/StudioWorkResultRow"
+          }
+        },
+        "attention_items": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-results.schema.json#/$defs/StudioWorkAttentionRow"
+          }
+        }
+      },
+      "required": ["item", "request", "results", "attention_items", "pending_change"],
+      "additionalProperties": false
+    },
+    "StudioWorkStatusFilter": {
+      "type": "string",
+      "enum": ["active", "all"]
+    },
+    "StudioWorkRoomFilter": {
+      "type": "string",
+      "enum": ["all", "active", "none"]
+    },
+    "StudioWorkCommandKind": {
+      "type": "string",
+      "enum": ["pause", "resume", "cancel", "conclude"]
+    },
+    "StudioWorkNewRunReason": {
+      "type": "string",
+      "enum": ["retry", "revise", "amend", "narrow_scope"]
+    },
+    "StudioWorkDeliverableKind": {
+      "type": "string",
+      "enum": ["document", "report", "findings", "ticket_draft", "dataset"]
+    },
+    "StudioWorkAttentionState": {
+      "type": "string",
+      "enum": ["open", "resolved", "dismissed", "expired"]
+    }
+  }
+}

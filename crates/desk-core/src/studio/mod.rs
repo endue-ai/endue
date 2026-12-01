@@ -21,6 +21,7 @@ mod serve;
 mod side;
 mod spaces;
 mod thread;
+mod work;
 
 /// The account's token as the platform client takes it.
 struct AccountTokens(Arc<Account>);

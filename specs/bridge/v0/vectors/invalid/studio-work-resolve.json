@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "A reviewed revision cannot be negative",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.resolve",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "sp_one",
+      "attentionId": "resource_1",
+      "optionKey": "answer",
+      "revision": -1
+    }
+  }
+}

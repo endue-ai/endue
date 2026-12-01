@@ -30,6 +30,7 @@ mod run;
 mod schedule;
 pub mod space_community;
 mod space_documents;
+pub mod space_work;
 mod spaces;
 mod stream;
 mod topics;

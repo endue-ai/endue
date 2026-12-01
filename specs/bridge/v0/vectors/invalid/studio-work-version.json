@@ -1,0 +1,18 @@
+{
+  "target": "BridgeRequest",
+  "description": "The reviewed base is required",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.version",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "sp_one",
+      "resultId": "resource_1",
+      "requestId": "request_001",
+      "baseVersionId": "",
+      "artifactId": "resource_1"
+    }
+  }
+}

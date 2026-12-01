@@ -1,0 +1,12 @@
+[data-space-work] {
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: var(--desk-space-3);
+}
+[data-space-work] > :where(label, article, details, p) { margin-block: var(--desk-space-2); }
+[data-space-work] label { display: grid; gap: var(--desk-space-1); }
+[data-space-work] .desk-field { min-width: 0; max-width: 100%; box-sizing: border-box; }
+[data-space-work] .desk-row { flex-wrap: wrap; gap: var(--desk-space-2); }

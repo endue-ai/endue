@@ -26,6 +26,8 @@ mod side;
 mod spaces;
 #[path = "studio/thread.rs"]
 mod thread;
+#[path = "studio/work.rs"]
+mod work;
 
 use std::fs;
 use std::sync::Arc;

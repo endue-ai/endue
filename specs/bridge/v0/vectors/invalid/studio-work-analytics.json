@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "Unsupported analytics interval",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.analytics",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "sp_one",
+      "days": 100
+    }
+  }
+}

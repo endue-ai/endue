@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "Clear takes no version selection",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.clear",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "sp_one",
+      "resultId": "resource_1",
+      "revision": 2,
+      "versionId": "v1"
+    }
+  }
+}

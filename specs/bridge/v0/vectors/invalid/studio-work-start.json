@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "A command is not a new run reason",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.start",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "sp_one",
+      "itemId": "resource_1",
+      "requestId": "request_001",
+      "reason": "pause"
+    }
+  }
+}

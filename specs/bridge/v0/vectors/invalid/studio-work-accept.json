@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "Adoption requires an explicitly chosen version",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.accept",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "sp_one",
+      "resultId": "resource_1",
+      "versionId": null,
+      "revision": 2
+    }
+  }
+}

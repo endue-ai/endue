@@ -8,6 +8,7 @@ import { fixtureCommunity } from "./studio-community";
 import { fixtureDocuments } from "./studio-documents";
 import { fixtureProjects } from "./studio-projects";
 import { type ThreadStub, threadStub } from "./studio-thread";
+import { fixtureWork } from "./studio-work";
 import type {
   AccountStatus,
   AudioLevels,
@@ -149,7 +150,12 @@ export function wordTimes(text: string, msPerChar = 55): WordTime[] {
 }
 
 /** studio.* as the shell calls it, answered by the studio stub as the runtime (`desk`). */
-function studioShell(stub: StudioStub, opened: string[], thread: ThreadStub): StudioShellBridge {
+function studioShell(
+  stub: StudioStub,
+  opened: string[],
+  thread: ThreadStub,
+  account: () => string,
+): StudioShellBridge {
   const scope = { permission: "studio:manage" } as const;
   const on = <M extends keyof StudioStub["handlers"]>(method: M) => {
     const handler = stub.handlers[method];
@@ -162,6 +168,9 @@ function studioShell(stub: StudioStub, opened: string[], thread: ThreadStub): St
       (await on("studio.conversations.list")({ limit: 50, scope }, "desk")).conversations,
     facets: async (agentId) => on("studio.agents.facets")({ agentId, scope }, "desk"),
     picture: async (agentId) => on("studio.agents.picture")({ agentId, scope }, "desk"),
+    work: fixtureWork(async (spaceId) => {
+      await on("studio.spaces.get")({ spaceId, scope }, "desk");
+    }, account),
     projects: fixtureProjects(async (spaceId) => {
       await on("studio.spaces.get")({ spaceId, scope }, "desk");
     }),
@@ -211,9 +220,11 @@ export function browserBridge(options: BrowserBridgeOptions): BrowserBridge {
   let brain: BrainStatus = options.brain ?? { mode: "local", model: "llama-3.2-3b" };
   const directory = sampleDirectory(options.epoch ?? Date.now());
   let account: AccountStatus = { state: "signed-out" };
+  let accountGeneration = 0;
   const accountListeners = new Set<(status: AccountStatus) => void>();
   const opened: string[] = [];
   const changed = (next: AccountStatus) => {
+    accountGeneration++;
     account = next;
     // The core answers studio.* only while the account is signed in.
     options.studio?.setSignedIn(next.state === "signed-in");
@@ -245,7 +256,16 @@ export function browserBridge(options: BrowserBridgeOptions): BrowserBridge {
 
   return {
     ...(local ? { localAgents: local } : {}),
-    ...(options.studio ? { studio: studioShell(options.studio, opened, thread) } : {}),
+    ...(options.studio
+      ? {
+          studio: studioShell(
+            options.studio,
+            opened,
+            thread,
+            () => account.profile?.email ?? String(accountGeneration),
+          ),
+        }
+      : {}),
     storage: {
       async get<T>(key: string) {
         const raw = store.getItem(PREFIX + key);

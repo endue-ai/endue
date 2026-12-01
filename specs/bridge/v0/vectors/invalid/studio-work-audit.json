@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "The page limit is at most 100",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.audit",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "sp_one",
+      "limit": 101
+    }
+  }
+}
