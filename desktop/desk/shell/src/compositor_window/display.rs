@@ -6,6 +6,7 @@
 //! refreshes the display link tells come at another interval (`beat.rs`, #899). Other platforms
 //! keep 60 a second until they are measured (#61).
 
+use desk_boot::report::Channel;
 use winit::window::Window;
 
 use super::CompositorWindow;
@@ -42,7 +43,12 @@ impl CompositorWindow {
         if rate == self.rate {
             return;
         }
-        eprintln!("endue: the compositor draws {rate} frames a second, its display's");
+        Channel::Compositor
+            .info(format!(
+                "the compositor draws {rate} frames a second, its display's"
+            ))
+            .field("rate", rate)
+            .say();
         self.rate = rate;
         self.host.set_display(rate);
         self.render_rate();

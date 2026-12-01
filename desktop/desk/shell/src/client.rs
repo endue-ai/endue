@@ -7,6 +7,7 @@
 use std::sync::Arc;
 
 use cef::*;
+use desk_boot::report::terminal;
 use desk_web::sender::{Role, System};
 
 use crate::host::{self, Desk};
@@ -121,7 +122,11 @@ contained! { wrap_display_handler:
                 && let Some(message) = message
             {
                 let source = source.map(|s| s.to_string()).unwrap_or_default();
-                eprintln!("shell console ({:?}): {message} ({source}:{line})", self.role);
+                // What pages load and say is not for the log (ADR 0431).
+                terminal(format_args!(
+                    "shell console ({:?}): {message} ({source}:{line})",
+                    self.role
+                ));
             }
             0
         }

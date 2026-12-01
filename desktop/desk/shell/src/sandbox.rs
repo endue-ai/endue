@@ -57,15 +57,19 @@ pub fn ignored(switches: &[String], release: bool, sandboxed: bool) -> Vec<&str>
 }
 
 /// Drop from the browser process's command line, before Chromium reads it, the switches `ignored`
-/// names, each with a line on stderr. CEF has already added what its settings ask for.
+/// names, each with a line in the log. CEF has already added what its settings ask for.
 pub fn drop_weakening(command_line: &mut cef::CommandLine) {
     use cef::ImplCommandLine;
+    use desk_boot::report::Channel;
     let mut map = cef::CefStringMap::new();
     command_line.switches(Some(&mut map));
     let given: Vec<String> = map.into_iter().map(|(name, _)| name).collect();
     for name in ignored(&given, RELEASE, no_sandbox() == 0) {
         command_line.remove_switch(Some(&name.into()));
-        eprintln!("endue: a release build ignores --{name} (ADR 0148)");
+        Channel::Shell
+            .warn(format!("a release build ignores --{name} (ADR 0148)"))
+            .about("switch", name)
+            .say();
     }
 }
 

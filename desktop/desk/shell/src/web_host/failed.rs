@@ -12,6 +12,7 @@
 use std::sync::{Arc, Mutex, TryLockError, Weak};
 
 use cef::*;
+use desk_boot::report::Channel;
 use desk_surface::generated::{SurfaceDeathReason, SurfaceDied, SurfaceDiedType, SurfaceMessage};
 
 use super::lifecycle::{self, Action, State};
@@ -103,7 +104,9 @@ impl WebHost {
     /// A callback of `browser`, which shows `page`, panicked: it closes.
     pub(crate) fn fail(&self, page: Page, browser: &Browser) {
         let (id, open) = (browser.identifier(), browser.is_valid() == 1);
-        eprintln!("endue: a callback of {page:?} panicked; its browser closes (ADR 0429)");
+        let said = format!("a callback of {page:?} panicked; its browser closes (ADR 0429)");
+        let said = Channel::WebHost.error(said);
+        said.about("page", &format!("{page:?}")).say();
         match page {
             Page::Surface(surface) if open => self.fail_surface(&surface, browser),
             Page::Surface(surface) => self.closed(&surface, id),

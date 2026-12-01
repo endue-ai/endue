@@ -18,6 +18,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use desk_boot::report::Channel;
 use desk_compositor::faults::{self, Fault, Health};
 use wgpu::{CompositeAlphaMode, TextureFormat};
 use winit::window::Window;
@@ -183,7 +184,9 @@ impl Gpu {
         let adapter = match adapter {
             Adapter::Software => request(true),
             Adapter::Any => request(false).or_else(|first| {
-                eprintln!("endue: no GPU adapter ({first}); trying a software one");
+                Channel::Compositor
+                    .warn(format!("no GPU adapter ({first}); trying a software one"))
+                    .say();
                 request(true)
             }),
         }
@@ -209,7 +212,11 @@ impl Gpu {
                 let caps = surface.get_capabilities(&adapter);
                 let format = format(&caps.formats).ok_or(format!("{on} cannot present here"))?;
                 let alpha_mode = alpha(&caps.alpha_modes);
-                eprintln!("endue: compositor mode on {on}: {format:?}, {alpha_mode:?}");
+                Channel::Compositor
+                    .info(format!(
+                        "compositor mode on {on}: {format:?}, {alpha_mode:?}"
+                    ))
+                    .say();
                 let config = wgpu::SurfaceConfiguration {
                     usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
                     format,
@@ -238,7 +245,9 @@ impl Gpu {
                 (Some(swapchain), format)
             }
             None => {
-                eprintln!("endue: compositor mode on {on}, off screen");
+                Channel::Compositor
+                    .info(format!("compositor mode on {on}, off screen"))
+                    .say();
                 (None, TextureFormat::Bgra8Unorm)
             }
         };
@@ -284,7 +293,11 @@ impl Swapchain {
         if let Some(fault) = &self.stale {
             if self.refused.first(Some("it is of another size")) {
                 let (width, height) = (self.config.width, self.config.height);
-                eprintln!("endue: the window is not drawn to at {width}x{height}: {fault}");
+                Channel::Compositor
+                    .warn(format!(
+                        "the window is not drawn to at {width}x{height}: {fault}"
+                    ))
+                    .say();
             }
             self.withheld = Some(Instant::now() + WITHHELD);
             return None;
@@ -307,7 +320,9 @@ impl Swapchain {
         };
         if self.refused.first(refused) {
             let why = refused.unwrap_or_default();
-            eprintln!("endue: the window handed out no image: {why}");
+            Channel::Compositor
+                .warn(format!("the window handed out no image: {why}"))
+                .say();
         }
         self.configure();
         None

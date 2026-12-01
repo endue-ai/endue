@@ -8,6 +8,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use desk_boot::report::Channel;
 use desk_sys::notification::{Authorization, Click, Notification, Notifier};
 use desk_web::sender::Role;
 use serde_json::{Value, json};
@@ -133,7 +134,9 @@ fn made(pump: &Pump) -> SystemNotices {
     let notifier = match desk_sys::notification::os(crate::paths::IDENTIFIER, "endue") {
         Ok(notifier) => Some(Arc::from(notifier)),
         Err(why) => {
-            eprintln!("notices: no OS notifications ({})", why.message);
+            Channel::Shell
+                .warn(format!("notices: no OS notifications ({})", why.message))
+                .say();
             None
         }
     };
@@ -165,11 +168,18 @@ pub fn answer(desk: &Desk, args: &Value) -> Result<Value, String> {
             .name("desk-notice-post".to_owned())
             .spawn(move || {
                 if let Outcome::Refused(why) = notices.post(&post, front) {
-                    eprintln!("notices: {} not posted: {why}", post.notification.id);
+                    Channel::Shell
+                        .warn(format!(
+                            "notices: {} not posted: {why}",
+                            post.notification.id
+                        ))
+                        .say();
                 }
             });
         if let Err(why) = spawned {
-            eprintln!("notices: no thread to post on ({why})");
+            Channel::Shell
+                .warn(format!("notices: no thread to post on ({why})"))
+                .say();
         }
     });
     Ok(Value::Null)

@@ -20,6 +20,7 @@ pub mod popup_screen;
 use std::sync::Arc;
 
 use cef::*;
+use desk_boot::report::Channel;
 use desk_compositor::{Source, faults};
 use desk_surface::generated::{SurfaceFormat, SurfaceReleaseWhen};
 
@@ -244,12 +245,9 @@ impl SurfaceRender {
     fn failed(&self, why: String) {
         let mut view = self.view.lock();
         view.counts.import_errors += 1;
-        if view.counts.import_errors <= 3 {
-            eprintln!(
-                "endue: surface {} did not import a frame ({why})",
-                view.surface
-            );
-        }
+        let said = format!("surface {} did not import a frame ({why})", view.surface);
+        let said = Channel::WebHost.warn(said);
+        said.about("surface", &view.surface).say();
         view.counts.last_error = Some(why);
     }
 }

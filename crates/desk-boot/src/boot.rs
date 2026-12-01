@@ -16,6 +16,7 @@ use desk_trace::Origin;
 
 use crate::crash::{self, Crash};
 use crate::mcp::McpServers;
+use crate::report::{Channel, reports, terminal};
 use crate::socket::{self, Serving};
 use crate::start::{self, Start};
 use crate::trace::Tracing;
@@ -108,13 +109,15 @@ pub fn boot(input: BootInput) -> Booted {
     // install (ADR 0061).
     let (mut core, last) = start::begin(&data, core, &crash);
     if let Some(problem) = core.init_problem() {
-        eprintln!("endue: init.yaml is not in force ({problem}); using the defaults");
+        let said = format!("init.yaml is not in force ({problem}); using the defaults");
+        Channel::Boot.warn(said).say();
     }
     // The item index (ADR 0033): without it data.* answers io_error and syncs fail. An index that
     // cannot be opened is kept as index.sqlite.broken and opened fresh.
     core = core.with_index_file(data.join("index.sqlite"));
     if let Some(why) = core.index_problem() {
-        eprintln!("endue: no item index ({why}); data.* is unavailable");
+        let said = format!("no item index ({why}); data.* is unavailable");
+        Channel::Boot.error(said).say();
     }
     // The OS calendar makes the built-in connectors desk.calendar and desk.reminders. It is macOS
     // only for now; elsewhere there is none, and nothing asks the OS until connect.
@@ -145,9 +148,9 @@ pub fn boot(input: BootInput) -> Booted {
         match desk_sys::keychain::os(desk_sys::keychain::SERVICE) {
             Ok(keychain) => Some(Arc::new(keychain)),
             Err(err) => {
-                eprintln!(
-                    "desk: account: no OS keychain ({err}); the session stays in account.json"
-                );
+                let said = "the account's session stays in account.json";
+                let said = format!("no OS keychain ({err}); {said}");
+                Channel::Boot.warn(said).say();
                 None
             }
         };
@@ -171,6 +174,8 @@ pub fn boot(input: BootInput) -> Booted {
         core = core.with_updater(updater);
     }
     let core = Arc::new(core);
+    // What was said until now waited for its log.
+    reports().connect(&core);
     // Tool calls run as the agent that asks (ADR 0072, 0089).
     core.route_tools();
     // A key a turn-off or sign-out could not revoke is revoked now (ADR 0407).
@@ -195,7 +200,10 @@ pub fn boot(input: BootInput) -> Booted {
     let apps = core.watch_apps().ok();
     let themes = core
         .watch_themes()
-        .map_err(|why| eprintln!("endue: the themes folder is not watched ({why})"))
+        .map_err(|why| {
+            let said = format!("the themes folder is not watched ({why})");
+            Channel::Boot.warn(said).say();
+        })
         .ok();
     tracing.phase("app registry", started);
 
@@ -209,12 +217,14 @@ pub fn boot(input: BootInput) -> Booted {
     crash::follow_apps(&core, Arc::clone(&crash.context));
     let views = core.watch_views().ok();
     for problem in core.view_problems() {
-        eprintln!("endue: a view is left out ({problem})");
+        let said = Channel::Boot.warn(format!("a view is left out ({problem})"));
+        said.about("problem", &problem).say();
     }
     // Setting values that fail their declarations (ADR 0080): the core logs each one and sends it to
-    // the runtime, which tells the person; the terminal and the e2e log name them too.
+    // the runtime, which tells the person. Its log has them, so only the terminal and the e2e log
+    // name them here.
     for problem in core.settings_problems() {
-        eprintln!("endue: {problem}");
+        terminal(format_args!("endue: {problem}"));
     }
     tracing.phase("connectors and views", started);
     // Subscribing also tells the core a router listens: without one it never sends a prompt and the
@@ -243,14 +253,21 @@ fn sync_init(core: &Core) {
     match core.sync_init() {
         Ok(SyncOutcome::Conflict { revision }) => {
             let copy = core.init_remote_copy().unwrap_or_default();
-            eprintln!(
-                "endue: init.yaml changed here and on endue (revision {revision}); endue's copy is in {}",
+            let said = format!(
+                "init.yaml changed here and on endue (revision {revision}); endue's copy is in {}",
                 copy.display()
             );
+            Channel::Boot.warn(said).say();
         }
-        Ok(outcome) => eprintln!("endue: init.yaml sync: {outcome:?}"),
+        Ok(outcome) => {
+            let said = Channel::Boot.info(format!("init.yaml sync: {outcome:?}"));
+            said.say();
+        }
         Err(SyncError::Off) => {}
-        Err(why) => eprintln!("endue: init.yaml not synced ({why})"),
+        Err(why) => {
+            let said = Channel::Boot.warn(format!("init.yaml not synced ({why})"));
+            said.say();
+        }
     }
 }
 

@@ -20,6 +20,7 @@ use std::collections::HashMap;
 use std::sync::mpsc::{self, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use desk_boot::report::Channel;
 use desk_bridge::AppKind;
 use desk_core::native::{Ended, Exit, NativeProcess};
 use desk_surface::generated::{
@@ -228,7 +229,10 @@ impl NativeHost {
             matches!(running.queue.try_send(bytes), Err(TrySendError::Full(_)))
         };
         if full {
-            eprintln!("endue: native app {app} stopped reading; it is stopped");
+            Channel::Shell
+                .warn(format!("native app {app} stopped reading; it is stopped"))
+                .about("app", app)
+                .say();
             if let Some(running) = self.inner().running.get(app) {
                 running.process.kill();
             }
@@ -241,7 +245,10 @@ impl NativeHost {
             return;
         }
         if let Err(why) = self.start(app) {
-            eprintln!("endue: native app {app} did not start: {why}");
+            Channel::Shell
+                .error(format!("native app {app} did not start: {why}"))
+                .about("app", app)
+                .say();
             self.died(surface, SurfaceDeathReason::LaunchFailed, None);
         }
     }

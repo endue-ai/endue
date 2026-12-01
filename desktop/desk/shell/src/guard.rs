@@ -5,9 +5,18 @@
 use std::sync::Arc;
 
 use cef::*;
+use desk_boot::report::terminal;
 use desk_core::Core;
 
 use crate::computer::{Ask, asked};
+
+/// Says in a development build that a load was refused, on stderr only: what pages load and say is
+/// not for the log (ADR 0431).
+pub(crate) fn refused(said: std::fmt::Arguments<'_>) {
+    if cfg!(debug_assertions) {
+        terminal(format_args!("endue: {said}"));
+    }
+}
 
 contained! { wrap_resource_request_handler:
     pub struct Guard;
@@ -24,9 +33,7 @@ contained! { wrap_resource_request_handler:
             if desk_web::guard::allows(&url) {
                 ReturnValue::CONTINUE
             } else {
-                if cfg!(debug_assertions) {
-                    eprintln!("endue: refused a load of {url}");
-                }
+                refused(format_args!("refused a load of {url}"));
                 ReturnValue::CANCEL
             }
         }

@@ -12,6 +12,9 @@ use desk_bridge::{LogEntry, LogLevel};
 use desk_core::{Core, Roots};
 use serde_json::json;
 
+#[path = "reports/bounds.rs"]
+mod bounds;
+
 const SOON: Duration = Duration::from_secs(10);
 const MINUTE: Duration = Duration::from_secs(60);
 
@@ -215,6 +218,30 @@ fn a_line_that_repeats_is_counted() {
 }
 
 #[test]
+fn only_the_first_core_gets_the_lines() {
+    let (data, other) = (Data::new("first"), Data::new("second"));
+    let (core, second, reports) = (data.core(), other.core(), Reports::new(false));
+    reports.connect(&core);
+    reports.connect(&second);
+    let start = Instant::now();
+    for n in 0..30 {
+        let line = reports.line(Channel::Boot, LogLevel::Info, format!("line {n}"));
+        line.say_at(start + MINUTE * n);
+        assert!(reports.flush(SOON));
+    }
+    assert_eq!(data.entries("desk.log").len(), 30);
+    assert_eq!(other.text("desk.log"), "");
+}
+
+/// An app's id has a dot.
+#[test]
+fn no_channel_has_an_apps_name() {
+    use Channel::{Boot, Compositor, Shell, WebHost};
+    let names = [Boot, Shell, Compositor, WebHost].map(Channel::name);
+    assert_eq!(names, ["boot", "shell", "compositor", "web-host"]);
+}
+
+#[test]
 fn a_secret_field_is_masked() {
     for fails in [false, true] {
         let data = Data::new(if fails { "secret-start" } else { "secret-log" });
@@ -246,6 +273,60 @@ fn a_secret_field_is_masked() {
     }
 }
 
+/// The log's disk does not answer: `desk.log` is a pipe, and nothing reads it at first. A line that
+/// waited for it would wait for good, and this test with it.
+#[cfg(unix)]
+#[test]
+fn a_line_never_waits_for_the_log() {
+    use std::io::{BufRead as _, BufReader};
+
+    let data = Data::new("waits");
+    let core = data.core();
+    let pipe = data.0.join("logs/desk.log");
+    fs::create_dir_all(data.0.join("logs")).unwrap();
+    let made = Command::new("mkfifo").arg(&pipe).status().unwrap();
+    assert!(made.success());
+    let reports = Reports::new(false);
+    reports.connect(&core);
+    let start = Instant::now();
+    let say = |n: u32| {
+        let line = reports.line(Channel::Compositor, LogLevel::Info, format!("line {n}"));
+        line.say_at(start + MINUTE * n);
+    };
+    say(0);
+    assert!(
+        !reports.flush(Duration::from_millis(300)),
+        "nothing reads it"
+    );
+    (1..=1_500).for_each(say);
+    assert!(!reports.flush(Duration::from_millis(1_100)));
+
+    // A thousand wait at most. The oldest of the others are not there, and are counted.
+    let lines = BufReader::new(fs::File::open(&pipe).unwrap()).lines();
+    let mut log: Vec<LogEntry> = Vec::new();
+    for line in lines {
+        log.push(serde_json::from_str(&line.unwrap()).unwrap());
+        if log.last().unwrap().message == "line 1500" {
+            break;
+        }
+    }
+    assert!(reports.flush(SOON));
+    let counts = |entry: &&LogEntry| entry.channel == "boot";
+    let counted: Vec<_> = log.iter().filter(counts).collect();
+    assert_eq!(counted.len(), 1);
+    let left_out = counted[0].fields.as_ref().unwrap()["leftOut"].as_u64();
+    let heard = log.len() - 1;
+    assert!((1_000..=1_001).contains(&heard), "{heard} lines");
+    assert_eq!(left_out, Some(1_501 - heard as u64));
+    assert_eq!(counted[0].level, LogLevel::Warn);
+    // What waited for long says when it was said.
+    let newest = log[log.len() - 1]
+        .fields
+        .as_ref()
+        .expect("when it was said");
+    assert!(newest["saidAt"].is_string());
+}
+
 /// stderr is the process's, so each case runs in one of its own.
 #[test]
 fn only_what_it_should_is_on_stderr() {
@@ -269,19 +350,30 @@ fn only_what_it_should_is_on_stderr() {
     assert_eq!(stderr("no desk"), [line, fatal]);
     assert_eq!(stderr("a desk"), [fatal], "a release build");
     assert_eq!(stderr("a desk with an echo"), [line, fatal]);
+    assert_eq!(stderr("a desk that ends five times"), [fatal; 5]);
     assert_eq!(stderr("no desk after all"), [fatal, line]);
     assert_eq!(stderr("no desk after all, with an echo"), [line, fatal]);
+    assert_eq!(
+        stderr("a desk that ended"),
+        [line, fatal],
+        "its core is gone"
+    );
 }
 
 fn say_to_stderr(case: &str) {
     let data = Data::new("stderr");
     let reports = Reports::new(case.ends_with("echo"));
     let starting = (case != "no desk").then(|| reports.start(&data.0));
+    if case == "a desk that ended" {
+        reports.connect(&data.core());
+    }
     reports.line(Channel::Shell, LogLevel::Info, "a line").say();
-    reports
-        .line(Channel::Shell, LogLevel::Error, "the last line")
-        .fatal()
-        .say();
+    assert!(reports.flush(SOON));
+    let times = if case.ends_with("five times") { 5 } else { 1 };
+    for _ in 0..times {
+        let line = reports.line(Channel::Shell, LogLevel::Error, "the last line");
+        line.fatal().say();
+    }
     if case.starts_with("no desk")
         && let Some(starting) = starting
     {

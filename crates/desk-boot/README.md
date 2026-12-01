@@ -2,8 +2,9 @@
 
 The desk's composition root apart from any shell (ADR 0143): the core with its files, the start
 record and safe mode (ADR 0061), crash reports, the start-up trace, the brains, the runtime's grants,
-the apps, watchers, connectors and views, the desk socket and the MCP servers. The shell
-(`desktop/desk/shell`) starts the desk through it, as the Tauri shell did until Stage 1 of #32 ended.
+the apps, watchers, connectors and views, the desk socket, the MCP servers, and what the shell and
+the boot report to the log (ADR 0431). The shell (`desktop/desk/shell`) starts the desk through it,
+as the Tauri shell did until Stage 1 of #32 ended.
 
 ## Public API
 
@@ -14,6 +15,11 @@ the apps, watchers, connectors and views, the desk socket and the MCP servers. T
   the runtime's own commands (`desk_ready`, `desk_relaunch`, `desk_crash`, `take_last_crash`,
   `desk_trace`) do.
 - `grants::RUNTIME_CALLER` (`desk`) and `grants::grant_runtime`.
+- `report::Channel::{Boot, Shell, Compositor, WebHost}`, each with `info`, `warn` and `error`: a line
+  for the log, said with `say`. It never waits for the disk. `about` names its subject, for the limit
+  on lines that repeat, and `fatal` marks the last line of a process.
+- `report::reports()`: the process's own, with `start` for a desk that starts, `connect` for its core
+  and `flush` for the end. `report::terminal` is for what must be on stderr, or not in the log.
 
 ## Test
 

@@ -13,6 +13,7 @@ use std::time::SystemTime;
 use desk_core::{Core, LastStart, SafeReason};
 
 use crate::crash::Crash;
+use crate::report::{self, Channel, reports};
 use serde_json::{Value, json};
 
 /// The flag that asks for safe mode, and the environment variable that does the same.
@@ -54,7 +55,8 @@ pub fn begin(data: &Path, core: Core, crash: &Crash) -> (Core, LastStart) {
     }
     match reason {
         Some(reason) => {
-            eprintln!("endue: safe mode ({reason:?}): only the desk.* policy apps run");
+            let said = format!("safe mode ({reason:?}): only the desk.* policy apps run");
+            Channel::Boot.warn(said).say();
             (core.with_safe_mode(reason), last)
         }
         None => (core, last),
@@ -119,13 +121,16 @@ pub fn relaunch(release: impl FnOnce()) {
 /// [`relaunch`], the new desk hearing `env` as well (a start for a stall says when it was, ADR 0202).
 pub fn relaunch_with(release: impl FnOnce(), env: &[(&str, String)]) {
     let Ok(binary) = std::env::current_exe() else {
-        eprintln!("endue: cannot find its own binary to start again");
+        let said = "cannot find its own binary to start again";
+        Channel::Boot.error(said).say();
         return;
     };
     let args: Vec<OsString> = std::env::args_os()
         .skip(1)
         .filter(|arg| arg != SAFE_FLAG)
         .collect();
+    // This desk's last lines go into its log before another desk may write there.
+    reports().flush(report::END);
     release();
     let started = std::process::Command::new(binary)
         .args(args)
@@ -133,7 +138,9 @@ pub fn relaunch_with(release: impl FnOnce(), env: &[(&str, String)]) {
         .envs(env.iter().map(|(key, value)| (key, value)))
         .spawn();
     if let Err(why) = started {
-        eprintln!("endue: could not start again ({why})");
+        let said = format!("could not start again ({why})");
+        Channel::Boot.error(said).fatal().say();
+        reports().flush(report::END);
     }
     std::process::exit(0);
 }

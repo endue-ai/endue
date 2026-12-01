@@ -8,6 +8,8 @@
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use desk_boot::report::Channel;
+
 /// The environment variable a desk started for a stall hears: when that start was, in seconds since
 /// the Unix epoch.
 pub const ENV: &str = "DESK_STALL_RESTART";
@@ -34,7 +36,9 @@ pub fn mark(now: SystemTime) -> String {
 
 /// Start a new desk for a stall, once `release` let go of what it needs first, and end this one.
 pub fn relaunch(release: impl FnOnce()) {
-    eprintln!("endue: starting a new desk, as this one's page stopped painting (ADR 0202)");
+    Channel::Shell
+        .error("starting a new desk, as this one's page stopped painting (ADR 0202)")
+        .say();
     desk_boot::start::relaunch_with(release, &[(ENV, mark(SystemTime::now()))]);
 }
 

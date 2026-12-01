@@ -14,6 +14,7 @@ use desk_boot::Booted;
 use desk_boot::boot::Keep;
 use desk_boot::crash::Crash;
 use desk_boot::mcp::McpServers;
+use desk_boot::report::Channel;
 use desk_boot::start::Start;
 use desk_boot::trace::Tracing;
 use desk_core::{Core, Delivery};
@@ -270,7 +271,9 @@ pub fn forward_events(events: std::sync::mpsc::Receiver<Delivery>, pages: Pages)
             }
         });
     if let Err(why) = spawned {
-        eprintln!("endue: no thread for core events ({why})");
+        Channel::Shell
+            .error(format!("no thread for core events ({why})"))
+            .say();
     }
 }
 

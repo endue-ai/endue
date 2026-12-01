@@ -72,6 +72,7 @@ check:
     cargo fmt --all -- --check
     cargo clippy --all-targets --all-features -- -D warnings
     cargo clippy --workspace --exclude desk-shell --lib --bins --all-features -- -D warnings -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic
+    cargo clippy -p desk-boot --no-deps --lib --bins --all-features -- -D warnings -D clippy::print_stderr
     pnpm exec biome ci .
     pnpm exec tsc -p tsconfig.json
     @if command -v actionlint >/dev/null; then actionlint; else echo "actionlint not installed: skipped here, CI runs it"; fi
@@ -97,6 +98,7 @@ build-shell: build-sdk build-ui
 check-shell: build-sdk build-ui
     cargo clippy -p desk-shell --all-targets --all-features -- -D warnings
     cargo clippy -p desk-shell --lib --bins --all-features -- -D warnings -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic
+    cargo clippy -p desk-shell --no-deps --lib --bins --all-features -- -D warnings -D clippy::print_stderr
     cargo test -p desk-shell
 
 # App e2e: WebdriverIO on the CEF desk (`just build-shell` first) through chromedriver on its remote

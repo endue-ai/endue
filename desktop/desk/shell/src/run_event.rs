@@ -31,6 +31,7 @@ pub fn listen(_pump: &crate::pump::Pump) {}
 mod mac {
     use std::sync::OnceLock;
 
+    use desk_boot::report::Channel;
     use objc2::runtime::{AnyClass, AnyObject, Bool, Imp, Sel};
     use objc2::{ffi, sel};
     use objc2_app_kit::NSApplication;
@@ -79,7 +80,9 @@ mod mac {
         let _ = PUMP.set(pump.clone());
         let app = NSApplication::sharedApplication(mtm);
         let Some(delegate) = app.delegate() else {
-            eprintln!("endue: no application delegate; Finder's and the Dock's events are lost");
+            Channel::Shell
+                .error("no application delegate; Finder's and the Dock's events are lost")
+                .say();
             return;
         };
         let class: &AnyClass = AnyObject::class(delegate.as_ref());

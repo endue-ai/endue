@@ -11,6 +11,7 @@ pub mod shortcut;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use desk_boot::report::Channel;
 use desk_bridge::{
     BridgeEvent, CmdInvokePermission, CommandChange, Permission, SearchReadPermission,
     SearchSystemPermission, UiNotifyPermission,
@@ -79,7 +80,11 @@ pub fn setup(shell: &mut Shell, event_loop: &ActiveEventLoop) {
     }
     register(shell);
     if let Err(why) = watch(&shell.desk) {
-        eprintln!("Search endue: its key's setting is not followed ({why})");
+        Channel::Shell
+            .warn(format!(
+                "Search endue: its key's setting is not followed ({why})"
+            ))
+            .say();
     }
 }
 
@@ -111,7 +116,11 @@ fn register(shell: &mut Shell) {
             None
         }
         Err(why) => {
-            eprintln!("Search endue shortcut unavailable ({wanted}): {why}. Use the tray menu.");
+            Channel::Shell
+                .warn(format!(
+                    "Search endue shortcut unavailable ({wanted}): {why}. Use the tray menu."
+                ))
+                .say();
             if before.is_none()
                 && wanted != PALETTE_DEFAULT
                 && shell
@@ -130,7 +139,9 @@ fn register(shell: &mut Shell) {
         let request = json!({ "id": 0, "method": "settings.set",
                               "params": { "key": shortcut::KEY, "value": before } });
         if let Err(why) = call(&shell.desk.core, shortcut::OWNER, request) {
-            eprintln!("Search endue: the refused key stays saved ({why})");
+            Channel::Shell
+                .warn(format!("Search endue: the refused key stays saved ({why})"))
+                .say();
         }
     }
     let held = lock(&HELD).clone();
@@ -142,7 +153,11 @@ fn register(shell: &mut Shell) {
     let request = json!({ "id": 0, "method": "settings.set",
                           "params": { "key": shortcut::HELD_KEY, "value": report } });
     if let Err(why) = call(&shell.desk.core, shortcut::OWNER, request) {
-        eprintln!("Search endue: what its key is was not said to Settings ({why})");
+        Channel::Shell
+            .warn(format!(
+                "Search endue: what its key is was not said to Settings ({why})"
+            ))
+            .say();
     }
     if let Some(why) = refused {
         let language = crate::language::in_force();
@@ -165,7 +180,9 @@ fn notice(core: &Core) {
                     "scope": { "permission": "ui:notify" } },
     });
     if let Err(why) = call(core, PALETTE, request) {
-        eprintln!("Search endue: the notice was not shown ({why})");
+        Channel::Shell
+            .warn(format!("Search endue: the notice was not shown ({why})"))
+            .say();
     }
 }
 

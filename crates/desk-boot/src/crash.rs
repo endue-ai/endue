@@ -15,6 +15,8 @@ use desk_core::{Core, Unclean};
 use desk_crash::{Context, Crashes, Report};
 use serde_json::Value;
 
+use crate::report::Channel;
+
 /// What the commands need: the context the hook reads and the folder the reports go to.
 pub struct Crash {
     pub context: Arc<Context>,
@@ -81,7 +83,7 @@ impl Crash {
         match self.crashes.write(&report) {
             Ok(_) => true,
             Err(why) => {
-                eprintln!("endue: the crash report was not written ({why})");
+                not_written(&why);
                 false
             }
         }
@@ -95,18 +97,24 @@ impl Crash {
     /// The run before this one ended without quitting: an `exit` report says so, which the start
     /// shows like any other, unless that run panicked and its own report already does.
     pub fn ended_unclean(&self, run: &Unclean) {
-        eprintln!(
-            "endue: the run before this one (process {}, started {}) ended without quitting",
+        let said = format!(
+            "the run before this one (process {}, started {}) ended without quitting",
             run.pid, run.at
         );
+        Channel::Boot.warn(said).say();
         if self.crashes.panicked_since(run.started) {
             return;
         }
         let report = Report::exit(&run.at, run.pid, run.ready, &self.context);
         if let Err(why) = self.crashes.write(&report) {
-            eprintln!("endue: the crash report was not written ({why})");
+            not_written(&why);
         }
     }
+}
+
+fn not_written(why: &io::Error) {
+    let said = format!("the crash report was not written ({why})");
+    Channel::Boot.error(said).say();
 }
 
 /// Whether the environment asks the app to panic after its ready line (`DESK_E2E_PANIC=1` only).

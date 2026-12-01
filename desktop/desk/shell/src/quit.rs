@@ -14,6 +14,7 @@
 
 use std::time::Duration;
 
+use desk_boot::report::Channel;
 use desk_web::sender::Role;
 use serde_json::{Value, json};
 use winit::event_loop::ActiveEventLoop;
@@ -169,11 +170,13 @@ pub fn requested(shell: &mut Shell, event_loop: &ActiveEventLoop) {
 pub fn stalled(shell: &mut Shell, event_loop: &ActiveEventLoop) {
     let last = std::env::var(crate::stall_restart::ENV).ok();
     if !crate::stall_restart::may(last.as_deref(), std::time::SystemTime::now()) {
-        eprintln!(
-            "endue: this desk started for a stall less than {} min ago, so it does not start again: \
-             quit and start it by hand",
-            crate::stall_restart::BETWEEN.as_secs() / 60
-        );
+        Channel::Shell
+            .error(format!(
+                "this desk started for a stall less than {} min ago, so it does not start again: \
+                 quit and start it by hand",
+                crate::stall_restart::BETWEEN.as_secs() / 60
+            ))
+            .say();
         return;
     }
     ask(shell, event_loop, Why::Stalled);

@@ -9,6 +9,7 @@
 #![allow(clippy::too_many_arguments)]
 
 use cef::*;
+use desk_boot::report::Channel;
 use desk_core::WebState;
 
 use super::web_rules::{BLANK, address, failed_page, host_of, loads, shown_address};
@@ -185,9 +186,7 @@ contained! { wrap_resource_request_handler:
             if loads(&url) {
                 ReturnValue::CONTINUE
             } else {
-                if cfg!(debug_assertions) {
-                    eprintln!("endue: a web view was refused a load of {url}");
-                }
+                crate::guard::refused(format_args!("a web view was refused a load of {url}"));
                 ReturnValue::CANCEL
             }
         }
@@ -244,7 +243,8 @@ contained! { wrap_request_handler:
             _error_code: ::std::os::raw::c_int,
             _error_string: Option<&CefString>,
         ) {
-            eprintln!("endue: the renderer of {} stopped", self.surface);
+            let said = Channel::WebHost.warn(format!("the renderer of {} stopped", self.surface));
+            said.about("surface", &self.surface).say();
             self.host.web_state(&self.surface, |state| {
                 state.loading = false;
                 state.title = "This page stopped".to_owned();

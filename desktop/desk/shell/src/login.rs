@@ -11,6 +11,7 @@
 
 use std::path::Path;
 
+use desk_boot::report::Channel;
 use desk_sys::login::{self, Change, LoginItems};
 use serde_json::{Value, json};
 
@@ -34,7 +35,9 @@ pub fn answer(args: &Value) -> Result<Value, String> {
         Change::Unchanged => "unchanged",
     };
     if change != "unchanged" {
-        eprintln!("endue: start at login {change} ({})", items.location());
+        Channel::Shell
+            .info(format!("start at login {change} ({})", items.location()))
+            .say();
     }
     Ok(json!({ "change": change }))
 }
@@ -56,7 +59,11 @@ fn items() -> Option<Box<dyn LoginItems>> {
         return Some(Box::new(login::LaunchAgent::in_dir(dir, login::ID)));
     }
     login::os(login::ID)
-        .map_err(|why| eprintln!("endue: no login items ({})", why.message))
+        .map_err(|why| {
+            Channel::Shell
+                .warn(format!("no login items ({})", why.message))
+                .say()
+        })
         .ok()
 }
 

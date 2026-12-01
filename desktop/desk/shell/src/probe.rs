@@ -13,6 +13,11 @@
 //! `DESK_PROBE_TRACE=<file>` writes Chromium's trace of any run (#117, `trace.rs`). Development use
 //! only; it never opens the person's data folder.
 
+#![expect(
+    clippy::print_stderr,
+    reason = "a run that a developer starts in a terminal, without a core to log to"
+)]
+
 mod a11y;
 mod desk_loop;
 mod gates;

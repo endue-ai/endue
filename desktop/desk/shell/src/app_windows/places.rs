@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 
+use desk_boot::report::Channel;
 use serde::{Deserialize, Serialize};
 use winit::event_loop::ActiveEventLoop;
 use winit::monitor::MonitorHandle;
@@ -129,10 +130,12 @@ pub fn keep(window: &str, os: &Window) {
             std::fs::write(&partial, text).and_then(|()| std::fs::rename(&partial, &path))
         });
     if let Err(why) = saved {
-        eprintln!(
-            "endue: the app windows' places were not kept in {} ({why})",
-            path.display()
-        );
+        Channel::Shell
+            .warn(format!(
+                "the app windows' places were not kept in {} ({why})",
+                path.display()
+            ))
+            .say();
     }
 }
 

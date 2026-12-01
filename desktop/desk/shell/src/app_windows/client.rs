@@ -18,6 +18,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use cef::*;
+use desk_boot::report::{Channel, terminal};
 use desk_web::sender::Role;
 use serde_json::Value;
 
@@ -193,7 +194,11 @@ contained! { wrap_display_handler:
         ) -> ::std::os::raw::c_int {
             if cfg!(debug_assertions) && let Some(message) = message {
                 let source = source.map(|s| s.to_string()).unwrap_or_default();
-                eprintln!("app window console ({}): {message} ({source}:{line})", self.surface);
+                // What pages load and say is not for the log (ADR 0431).
+                terminal(format_args!(
+                    "app window console ({}): {message} ({source}:{line})",
+                    self.surface
+                ));
             }
             0
         }
@@ -246,11 +251,14 @@ contained! { wrap_request_handler:
             let now = Instant::now();
             let mut revived = self.revived.lock().unwrap_or_else(|e| e.into_inner());
             let again = revived.is_none_or(|at| now.duration_since(at) >= CRASH_AGAIN);
-            eprintln!(
-                "endue: the renderer of app window {} ended ({status:?}, {error_code}){}",
-                self.surface,
-                if again { "; its page loads again" } else { "" }
-            );
+            let then = if again { "; its page loads again" } else { "" };
+            Channel::Shell
+                .warn(format!(
+                    "the renderer of app window {} ended ({status:?}, {error_code}){then}",
+                    self.surface
+                ))
+                .about("surface", &self.surface)
+                .say();
             if again && let Some(browser) = browser {
                 *revived = Some(now);
                 browser.reload();

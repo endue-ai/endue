@@ -2,6 +2,7 @@
 //! allowed to the windows its capability named (`desk_web::sender::Sender::may`). `bridge_call` goes
 //! to the core as the caller the window and the frame are; the rest are the shell's own.
 
+use desk_boot::report::terminal;
 use desk_bridge::BridgeRequest;
 use desk_web::sender::Sender;
 use desk_web::wire::Call;
@@ -122,7 +123,8 @@ fn bridge_call(desk: &Desk, sender: &Sender, args: &Value) -> Result<Value, Stri
     let request: BridgeRequest =
         serde_json::from_value(raw).map_err(|why| format!("not a bridge request: {why}"))?;
     if cfg!(debug_assertions) && caller != desk_web::sender::RUNTIME {
-        eprintln!("bridge: {caller} {method}");
+        // What apps call is not for the log (ADR 0431).
+        terminal(format_args!("bridge: {caller} {method}"));
     }
     let response = desk.core.handle(&caller, request);
     serde_json::to_value(response).map_err(|why| why.to_string())

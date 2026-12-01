@@ -11,6 +11,7 @@
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use cef::*;
+use desk_boot::report::terminal;
 use desk_surface::generated::{CompositorMessage, SurfaceA11yAction, SurfaceMessage};
 use serde_json::Value;
 
@@ -62,7 +63,8 @@ fn json_of(value: Option<&mut cef::Value>) -> Option<Value> {
     let text = cef::write_json(value, JsonWriterOptions::default());
     let text = CefString::from(&text).to_string();
     if std::env::var_os("DESK_A11Y_DUMP").is_some() {
-        eprintln!("A11Y-DUMP {text}");
+        // What a page says is not for the log (ADR 0431).
+        terminal(format_args!("A11Y-DUMP {text}"));
     }
     serde_json::from_str(&text).ok()
 }

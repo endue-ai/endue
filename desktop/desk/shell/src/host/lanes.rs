@@ -17,6 +17,8 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
 use std::time::Duration;
 
+use desk_boot::report::Channel;
+
 type Job = Box<dyn FnOnce() + Send + 'static>;
 
 /// Jobs by lane, each lane run in order.
@@ -68,10 +70,14 @@ impl<K: Eq + Hash + Clone + Send + 'static> Lanes<K> {
             .spawn(move || shared.drive(&lane));
         if let Err(why) = spawned {
             let dropped = self.shared.lock().remove(&key).map_or(0, |q| q.len());
-            eprintln!(
-                "endue: no thread for a lane of {} ({why}); {dropped} dropped",
-                self.shared.name
-            );
+            Channel::Shell
+                .error(format!(
+                    "no thread for a lane of {} ({why}); {dropped} dropped",
+                    self.shared.name
+                ))
+                .about("lane", self.shared.name)
+                .field("dropped", dropped)
+                .say();
         }
     }
 
@@ -125,7 +131,10 @@ impl<K: Eq + Hash> Shared<K> {
                     let _ = watched.recv_timeout(hold);
                 }
             }
-            Err(why) => eprintln!("endue: no thread for a job of {} ({why})", self.name),
+            Err(why) => Channel::Shell
+                .error(format!("no thread for a job of {} ({why})", self.name))
+                .about("lane", self.name)
+                .say(),
         }
     }
 }

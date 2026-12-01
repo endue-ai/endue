@@ -11,6 +11,7 @@
 //! desk, unless the page says something is unsaved (ADR 0202, `quit.rs`, `stall_restart.rs`).
 
 use cef::*;
+use desk_boot::report::Channel;
 use desk_web::app_scheme::hosts::Host;
 use desk_web::sender::Role;
 use serde_json::{Value, json};
@@ -58,15 +59,20 @@ impl WebHost {
         );
         let (secs, fed) = (found.waited.as_secs_f32(), found.fed);
         let said = format!(
-            "endue: {what} stopped painting: its page waited {secs:.1} s for a frame \
+            "{what} stopped painting: its page waited {secs:.1} s for a frame \
              through {fed} begin frames (#157)"
         );
         let Some(surface) = surface else {
-            eprintln!("{said}; the desk quits to start again unless something is unsaved");
+            let then = "the desk quits to start again unless something is unsaved";
+            Channel::WebHost.error(format!("{said}; {then}")).say();
             if let Some(desk) = &self.desk {
                 desk.pump.run(crate::quit::stalled);
             }
             return;
+        };
+        let tell = |then: &str| {
+            let said = Channel::WebHost.warn(format!("{said}; {then}"));
+            said.about("surface", surface).say();
         };
         let live = self.inner().records.get(surface).and_then(|r| {
             let shown = r.state == State::Live { hidden: false };
@@ -79,7 +85,7 @@ impl WebHost {
                 self.replace_window_page(surface, &format!("stopped painting: its page waited {secs:.1} s for a frame through {fed} begin frames (#157)"));
             }
             (Verdict::Reload, Some((view, browser))) => {
-                eprintln!("{said}; loading it again");
+                tell("loading it again");
                 view.lock().counts.stall_reloads += 1;
                 // Told before the load, so the old page's captures end before the new page starts.
                 if let (Some(desk), Some(payload)) = (&self.desk, reloaded(surface)) {
@@ -87,11 +93,11 @@ impl WebHost {
                 }
                 self.load_again(surface, &view, browser.as_ref());
             }
-            (Verdict::Reload, None) => eprintln!("{said}; it is no longer shown"),
-            (Verdict::Report, _) => eprintln!(
-                "{said}; it was loaded again less than {} s ago, so it waits",
+            (Verdict::Reload, None) => tell("it is no longer shown"),
+            (Verdict::Report, _) => tell(&format!(
+                "it was loaded again less than {} s ago, so it waits",
                 AGAIN.as_secs()
-            ),
+            )),
         }
     }
 }

@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use cef::*;
+use desk_boot::report::Channel;
 use desk_web::sender::{Role, System};
 use serde_json::Value;
 use winit::application::ApplicationHandler;
@@ -99,7 +100,9 @@ impl Shell {
                 self.panes.get(&role)
             }
             Err(why) => {
-                eprintln!("endue: the {role:?} window did not open ({why})");
+                Channel::Shell
+                    .error(format!("the {role:?} window did not open ({why})"))
+                    .say();
                 None
             }
         }
@@ -127,7 +130,9 @@ impl Shell {
         let mut compositor = match opened {
             Ok(compositor) => compositor,
             Err(why) => {
-                eprintln!("endue: the compositor window did not open ({why})");
+                Channel::Shell
+                    .error(format!("the compositor window did not open ({why})"))
+                    .say();
                 return None;
             }
         };
@@ -204,7 +209,9 @@ impl Shell {
             // The person's own click: it applies without asking (ADR 0054).
             Choice::Update => {
                 if let Some(Err(why)) = self.desk.updater.as_ref().map(|u| u.apply()) {
-                    eprintln!("endue: no update to restart into ({why})");
+                    Channel::Shell
+                        .warn(format!("no update to restart into ({why})"))
+                        .say();
                 }
             }
             Choice::Quit => crate::quit::requested(self, event_loop),

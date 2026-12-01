@@ -7,6 +7,7 @@
 use std::io;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use desk_boot::report::Channel;
 use desk_bridge::{AppInfo, ThemeFont as Listed, ThemeFontStyle};
 use desk_compositor::{Fonts, ThemeFont};
 use desk_core::TokenTable;
@@ -47,7 +48,10 @@ impl Brought {
         let told = |font: &Listed| {
             let left_out = |why| {
                 let (app, src) = (&self.app, &*font.src);
-                eprintln!("endue: {app}'s font {src} is left out: {why}");
+                Channel::Compositor
+                    .warn(format!("{app}'s font {src} is left out: {why}"))
+                    .about("font", src)
+                    .say();
             };
             read(font).map_err(left_out).ok()
         };
@@ -117,7 +121,9 @@ impl CompositorWindow {
             .name("desk-fonts".to_owned())
             .spawn(make);
         if let Err(why) = spawned {
-            eprintln!("endue: the theme's fonts are not read: {why}");
+            Channel::Compositor
+                .warn(format!("the theme's fonts are not read: {why}"))
+                .say();
         }
     }
 

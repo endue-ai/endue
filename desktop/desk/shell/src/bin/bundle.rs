@@ -6,6 +6,11 @@
 //! apps as a package does. `just dev` runs it.
 //! usage: desk-shell-bundle [out-dir] [debug|release]
 
+#![expect(
+    clippy::print_stderr,
+    reason = "a command that a developer runs in a terminal, and no desk"
+)]
+
 #[cfg(target_os = "macos")]
 fn main() -> std::process::ExitCode {
     match build() {

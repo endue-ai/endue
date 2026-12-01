@@ -3,6 +3,7 @@
 
 use std::sync::atomic::Ordering::Relaxed;
 
+use desk_boot::report::Channel;
 use desk_bridge::{BridgeRequest, BridgeResponse};
 use desk_core::Core;
 use serde_json::{Value, json};
@@ -27,7 +28,9 @@ pub(super) fn notice(state: &Eris) {
                     "scope": { "permission": "ui:notify" } },
     });
     if let Err(why) = call(&state.core, CALLER, request) {
-        eprintln!("Eris: the notice was not shown ({why})");
+        Channel::Shell
+            .warn(format!("Eris: the notice was not shown ({why})"))
+            .say();
     }
 }
 
@@ -40,7 +43,9 @@ pub(super) fn talk_in_desk(state: &Eris, toggle: bool) {
                     "scope": { "permission": "cmd:invoke", "ids": [SUMMON] } },
     });
     if let Err(why) = call(&state.core, CALLER, request) {
-        eprintln!("Eris: {SUMMON} did not run ({why})");
+        Channel::Shell
+            .warn(format!("Eris: {SUMMON} did not run ({why})"))
+            .say();
     }
 }
 

@@ -11,6 +11,7 @@
 use std::sync::Arc;
 
 use cef::*;
+use desk_boot::report::terminal;
 use desk_web::sender::Role;
 
 use super::WebHost;
@@ -63,7 +64,11 @@ contained! { wrap_display_handler:
         ) -> ::std::os::raw::c_int {
             if cfg!(debug_assertions) && let Some(message) = message {
                 let source = source.map(|s| s.to_string()).unwrap_or_default();
-                eprintln!("surface console ({}): {message} ({source}:{line})", self.surface);
+                // What pages load and say is not for the log (ADR 0431).
+                terminal(format_args!(
+                    "surface console ({}): {message} ({source}:{line})",
+                    self.surface
+                ));
             }
             0
         }

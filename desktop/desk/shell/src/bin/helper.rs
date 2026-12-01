@@ -3,6 +3,9 @@
 
 use std::process::ExitCode;
 
+#[cfg(target_os = "macos")]
+use desk_boot::report::terminal;
+
 fn main() -> ExitCode {
     let args = cef::args::Args::new();
     // Dropped last, after the framework: CEF destroys the sandbox context just before the end.
@@ -10,7 +13,10 @@ fn main() -> ExitCode {
     let _sandbox = match desk_shell::sandbox::enter(&args) {
         Ok(sandbox) => sandbox,
         Err(why) => {
-            eprintln!("endue helper: Chromium's sandbox did not start: {why}");
+            // A helper has no core, so this goes nowhere else (ADR 0431).
+            terminal(format_args!(
+                "endue helper: Chromium's sandbox did not start: {why}"
+            ));
             return ExitCode::FAILURE;
         }
     };

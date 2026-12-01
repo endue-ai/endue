@@ -7,6 +7,7 @@
 use std::sync::{Arc, Mutex};
 
 use cef::*;
+use desk_boot::report::terminal;
 use desk_core::Core;
 use desk_web::Reply;
 use desk_web::app_scheme::{self, Bundled};
@@ -74,11 +75,12 @@ fn answer(files: &Files, method: &str, url: &str, range: Option<&str>) -> Reply 
         Files::Probe => app_scheme::respond(&request, &crate::probe::pages::Pages, &BUNDLED),
     };
     if cfg!(debug_assertions) {
-        eprintln!(
+        // What pages load and say is not for the log (ADR 0431).
+        terminal(format_args!(
             "desk-app-surface: {} {url} {}",
             response.status().as_u16(),
             range.unwrap_or("-")
-        );
+        ));
     }
     reply(response)
 }

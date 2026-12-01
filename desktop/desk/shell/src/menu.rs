@@ -13,6 +13,8 @@ mod model;
 
 pub use model::{APP, Entry, Section, Standard, bar, texts};
 
+#[cfg(target_os = "macos")]
+use desk_boot::report::Channel;
 use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem};
 
 use crate::pump::Pump;
@@ -111,7 +113,8 @@ impl MenuBar {
 pub fn app_menu(language: Language) -> Option<MenuBar> {
     #[cfg(target_os = "macos")]
     {
-        let made = mac_menu(language).map_err(|why| eprintln!("endue: no menu bar ({why})"));
+        let made = mac_menu(language)
+            .map_err(|why| Channel::Shell.warn(format!("no menu bar ({why})")).say());
         let (bar, window) = made.ok()?;
         bar._menu.init_for_nsapp();
         // AppKit lists the desk's window and its windows out of the canvas under Window (#235);
@@ -119,7 +122,9 @@ pub fn app_menu(language: Language) -> Option<MenuBar> {
         if let Some(window) = window {
             window.set_as_windows_menu_for_nsapp();
         }
-        eprintln!("endue: the menu bar is set (Edit: Undo, Redo, Cut, Copy, Paste, Select All)");
+        Channel::Shell
+            .info("the menu bar is set (Edit: Undo, Redo, Cut, Copy, Paste, Select All)")
+            .say();
         Some(bar)
     }
     #[cfg(not(target_os = "macos"))]

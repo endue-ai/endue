@@ -7,6 +7,7 @@
 
 use std::sync::LazyLock;
 
+use desk_boot::report::Channel;
 use desk_bridge::{Message, MessageCatalog};
 
 /// The languages the desk speaks. English comes first: it is the fallback.
@@ -44,7 +45,11 @@ static CATALOGS: LazyLock<[MessageCatalog; 2]> = LazyLock::new(|| [parse(EN), pa
 
 fn parse(text: &str) -> MessageCatalog {
     serde_json::from_str(text).unwrap_or_else(|why| {
-        eprintln!("endue: a catalog of the shell's words does not read ({why})");
+        Channel::Shell
+            .error(format!(
+                "a catalog of the shell's words does not read ({why})"
+            ))
+            .say();
         MessageCatalog::new()
     })
 }

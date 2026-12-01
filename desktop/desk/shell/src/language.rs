@@ -9,6 +9,7 @@
 use std::sync::atomic::{AtomicU8, Ordering::Relaxed};
 use std::sync::{Arc, Weak};
 
+use desk_boot::report::Channel;
 use desk_bridge::BridgeEvent;
 use desk_core::Core;
 use serde_json::json;
@@ -135,7 +136,9 @@ pub fn start(core: &Arc<Core>, pump: &Pump) {
         }
     });
     if let Err(why) = followed {
-        eprintln!("endue: desk.language is not followed ({why})");
+        Channel::Shell
+            .warn(format!("desk.language is not followed ({why})"))
+            .say();
     }
 }
 

@@ -32,21 +32,23 @@ impl SurfaceSink for Unused {
 #[test]
 fn a_frame_that_is_not_imported_is_in_the_log() {
     reported::start();
-    let surface = "main.tests-not-imported";
-    let view = SharedView::new(View::new(surface, (4, 4), 1.0, false));
-    let render = SurfaceRender::new(view.clone(), Arc::new(Unused), Room::none());
-    // Painted without a texture, frame after frame, as a page whose GPU process is gone may be.
-    let painted = AcceleratedPaintInfo::default();
-    for _ in 0..120 {
-        render.on_accelerated_paint(None, PaintElementType::VIEW, None, Some(&painted));
+    // One surface's frames do not hold back what is said of another's.
+    for surface in ["main.tests-not-imported", "main.tests-nor-this-one"] {
+        let view = SharedView::new(View::new(surface, (4, 4), 1.0, false));
+        let render = SurfaceRender::new(view.clone(), Arc::new(Unused), Room::none());
+        // Painted without a texture, frame after frame, as a page whose GPU process is gone may be.
+        let painted = AcceleratedPaintInfo::default();
+        for _ in 0..120 {
+            render.on_accelerated_paint(None, PaintElementType::VIEW, None, Some(&painted));
+        }
+        let said = reported::lines("web-host", surface);
+        assert_eq!(said.len(), 3, "a few lines a minute: {said:?}");
+        for line in said {
+            assert_eq!(line.level, LogLevel::Warn);
+            assert!(line.message.contains("did not import a frame"));
+            assert!(line.message.contains("without a shared texture"));
+            assert_eq!(line.fields.unwrap()["surface"], surface);
+        }
+        assert_eq!(view.lock().counts.import_errors, 120, "each is counted");
     }
-    let said = reported::lines("web-host", surface);
-    assert_eq!(said.len(), 3, "a few lines a minute: {said:?}");
-    for line in said {
-        assert_eq!(line.level, LogLevel::Warn);
-        assert!(line.message.contains("did not import a frame"));
-        assert!(line.message.contains("without a shared texture"));
-        assert_eq!(line.fields.unwrap()["surface"], surface);
-    }
-    assert_eq!(view.lock().counts.import_errors, 120, "each is counted");
 }

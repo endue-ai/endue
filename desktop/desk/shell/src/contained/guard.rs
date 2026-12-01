@@ -15,6 +15,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 use cef::*;
+use desk_boot::report::{self, Channel, reports};
 
 use super::Owner;
 use super::fault::Faults;
@@ -78,7 +79,11 @@ pub(super) fn end(why: &str) -> ! {
 
 /// A panic that reaches the C boundary ends the process the same way (`abort`).
 fn end_process(why: &str) -> ! {
-    eprintln!("endue: {why}; the process ends");
+    Channel::Shell
+        .error(format!("{why}; the process ends"))
+        .fatal()
+        .say();
+    reports().flush(report::END);
     std::process::abort()
 }
 
@@ -120,7 +125,8 @@ impl Guard {
     fn heard(&'static self, at: &'static str, owner: Owner, now: Instant) -> Result<(), String> {
         let id = owner.id();
         let whose = id.map_or_else(String::new, |id| format!(" for browser {id}"));
-        eprintln!("endue: {at} panicked{whose}");
+        let said = Channel::Shell.error(format!("{at} panicked{whose}"));
+        said.about("callback", at).say();
         if self.last(at, now) {
             return Err(format!("{at} panicked {LAST} times within {WITHIN:?}"));
         }
@@ -216,7 +222,9 @@ contained! { wrap_task:
 fn on_ui_thread(job: Job) {
     let mut task = Later::new(Arc::new(Mutex::new(Some(job))));
     if post_task(ThreadId::UI, Some(&mut task)) == 0 {
-        eprintln!("endue: CEF takes no task, so the page that failed stays open");
+        Channel::Shell
+            .error("CEF takes no task, so the page that failed stays open")
+            .say();
     }
 }
 

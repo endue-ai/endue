@@ -15,6 +15,8 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
+use desk_boot::report::Channel;
+
 use super::SurfaceSink;
 use super::frames::Copies;
 
@@ -36,7 +38,9 @@ pub fn start(sink: Arc<dyn SurfaceSink>) {
         .spawn(move || run(&*sink, &wakes));
     match spawned {
         Ok(_) => *wake() = Some((Copies::default(), send)),
-        Err(why) => eprintln!("endue: no wake-ups for the GPU's copies ({why})"),
+        Err(why) => Channel::WebHost
+            .warn(format!("no wake-ups for the GPU's copies ({why})"))
+            .say(),
     }
 }
 

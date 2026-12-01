@@ -1,10 +1,12 @@
-//! The log side of `Core`: log.write to the caller's own channel, log.tail under `log:read`, and
-//! `Core::log` for desk-core's own channel, `core`. The core stamps each entry with its clock and
-//! masks secret-looking fields before the entry reaches the ring, the file (`log.rs`) or the bus,
-//! where `log.entry` goes to the subscribers that hold `log:read`.
+//! The log side of `Core`: log.write to the caller's own channel, log.tail under `log:read`,
+//! `Core::log` for desk-core's own channel, `core`, and `Core::log_from` for the desk's other ones
+//! (ADR 0431). The core stamps each entry with its clock and masks secret-looking fields before the
+//! entry reaches the ring, the file (`log.rs`) or the bus, where `log.entry` goes to the subscribers
+//! that hold `log:read`.
 
 use std::path::PathBuf;
 use std::sync::MutexGuard;
+use std::time::SystemTime;
 
 use desk_bridge::{
     BridgeEvent, ErrorCode, EventName, LogEntry, LogEntryEvent, LogLevel, LogReadPermission,
@@ -43,6 +45,41 @@ impl Core {
         fields: Option<Map<String, Value>>,
     ) {
         self.append(CORE_CHANNEL, level, message.into(), fields);
+    }
+
+    /// Write to `channel`, one of the desk's own: its name has no dot, so it is no app's. An entry is
+    /// stamped as it is written, and one that had to wait says in `saidAt` when it was `said`.
+    pub fn log_from(
+        &self,
+        channel: &str,
+        level: LogLevel,
+        message: impl Into<String>,
+        mut fields: Map<String, Value>,
+        said: Option<SystemTime>,
+    ) {
+        if let Some(said) = said {
+            fields.insert("saidAt".to_owned(), rfc3339_millis(said).into());
+        }
+        let fields = (!fields.is_empty()).then_some(fields);
+        self.append(channel, level, message.into(), fields);
+    }
+
+    /// The entry that the log would keep, were it written at `at`: for a start that ends without a
+    /// core, which keeps its own.
+    pub fn log_entry(
+        at: SystemTime,
+        channel: &str,
+        level: LogLevel,
+        message: impl Into<String>,
+        fields: Option<Map<String, Value>>,
+    ) -> LogEntry {
+        LogEntry {
+            at: rfc3339_millis(at),
+            channel: channel.to_owned(),
+            level,
+            message: message.into(),
+            fields: fields.map(mask),
+        }
     }
 
     pub(crate) fn log_write(&self, caller: &str, params: LogWriteParams) -> Answer {

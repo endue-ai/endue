@@ -14,6 +14,7 @@
 use std::time::Duration;
 
 use cef::*;
+use desk_boot::report::Channel;
 
 const ASKS: &str = include_str!("frame_asks.js");
 
@@ -43,6 +44,8 @@ pub fn install(context: &V8Context) {
         let why = exception
             .map(|e| CefString::from(&e.message()).to_string())
             .unwrap_or_default();
-        eprintln!("endue: a page cannot ask for frames ({why})");
+        Channel::WebHost
+            .warn(format!("a page cannot ask for frames ({why})"))
+            .say();
     }
 }

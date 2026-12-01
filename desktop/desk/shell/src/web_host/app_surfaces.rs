@@ -13,6 +13,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use cef::*;
+use desk_boot::report::Channel;
 use desk_surface::generated::{CompositorMessage, SurfaceCreate};
 
 use super::WebHost;
@@ -146,7 +147,10 @@ impl WebHost {
         let url = {
             let mut inner = self.inner();
             let Some(url) = inner.sources.get(surface).cloned() else {
-                eprintln!("endue: surface {surface} has no document to show");
+                Channel::WebHost
+                    .error(format!("surface {surface} has no document to show"))
+                    .about("surface", surface)
+                    .say();
                 return;
             };
             inner.apps.open.insert(surface.to_owned(), None);

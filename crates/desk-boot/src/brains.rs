@@ -18,6 +18,7 @@ use desk_core::{Brains, studio_tokens};
 use desk_platform::Platform;
 
 use crate::endue_eris::EndueEris;
+use crate::report::Channel;
 
 /// examples/brain-echo (`just brain-echo`) unless `DESK_ECHO_URL` says otherwise.
 pub const DEFAULT_ECHO_URL: &str = "http://127.0.0.1:8787/v0";
@@ -31,11 +32,11 @@ pub fn brains(data: &Path, home: &Path, account: Arc<Account>) -> Brains {
     let mut brains = Brains::default().with_folder(data);
     match endue(data, account) {
         Ok(brain) => brains = brains.with_endue(brain),
-        Err(why) => eprintln!("endue: no endue AI brain ({why})"),
+        Err(why) => no_brain("endue AI", &why),
     }
     match HttpBrain::new(&url("DESK_ECHO_URL", DEFAULT_ECHO_URL)) {
         Ok(brain) => brains = brains.with_echo(Arc::new(brain)),
-        Err(why) => eprintln!("endue: no echo brain ({why})"),
+        Err(why) => no_brain("echo", &why),
     }
     let path = std::env::var_os("PATH");
     // A Codex or Claude Code not found now still answers as the name on PATH, or is unreachable,
@@ -50,7 +51,7 @@ pub fn brains(data: &Path, home: &Path, account: Arc<Account>) -> Brains {
     }
     match LocalBrain::codex(data.join("codex-brain"), options) {
         Ok(brain) => brains = brains.with_codex(Arc::new(brain)),
-        Err(why) => eprintln!("endue: no Codex brain ({why})"),
+        Err(why) => no_brain("Codex", &why),
     }
     let program = std::env::var_os("DESK_CLAUDE_PATH")
         .map(PathBuf::from)
@@ -62,7 +63,7 @@ pub fn brains(data: &Path, home: &Path, account: Arc<Account>) -> Brains {
     }
     match LocalBrain::claude_code(data.join("claude-brain"), claude) {
         Ok(brain) => brains = brains.with_claude(Arc::new(brain)),
-        Err(why) => eprintln!("endue: no Claude Code brain ({why})"),
+        Err(why) => no_brain("Claude Code", &why),
     }
     // The model the person chose for Eris (`brain.claude-model`, ADR 0296), each in a folder of its own.
     let claude_models = data.join("claude-brain-models");
@@ -95,6 +96,11 @@ fn endue(data: &Path, account: Arc<Account>) -> Result<Arc<dyn Brain>, String> {
     let eris = EndueEris::new(Box::new(platform));
     let brain = LocalBrain::with_model(data.join("endue-brain"), "endue", Box::new(eris))?;
     Ok(Arc::new(brain))
+}
+
+fn no_brain(name: &str, why: &impl std::fmt::Display) {
+    let said = Channel::Boot.warn(format!("no {name} brain ({why})"));
+    said.about("brain", name).say();
 }
 
 fn url(variable: &str, default: &str) -> String {
