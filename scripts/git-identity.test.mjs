@@ -228,6 +228,20 @@ test("ensure installs on a team machine for this repository, then stays quiet", 
   assert.equal(m.run("1").stdout, "");
 });
 
+test("install migrates its own absolute include while preserving other includes for the repository", () => {
+  const m = machine();
+  const repository = m.git(["rev-parse", "--show-toplevel"]);
+  const legacyKey = `includeIf.gitdir:${repository}/.path`;
+  m.git(["config", "--global", "--add", legacyKey, "~/.config/git/endue.gitconfig"]);
+  m.git(["config", "--global", "--add", legacyKey, "~/.config/git/other.gitconfig"]);
+  m.git(["config", "--global", "--add", legacyKey, join(m.home, ".config/git/endue.gitconfig")]);
+  assert.match(m.run("1").stdout, /installed for this repository/);
+  assert.equal(
+    m.git(["config", "--global", "--get-all", legacyKey]),
+    "~/.config/git/other.gitconfig",
+  );
+});
+
 test("ensure puts a newer check in place of an older one, never the other way", () => {
   const m = machine();
   m.run("1");
