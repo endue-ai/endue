@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -186,8 +186,11 @@ const ensure = fileURLToPath(new URL("./git-identity/ensure.sh", import.meta.url
 
 /** A machine of its own: a HOME, a global config with a personal identity, and an endue checkout. */
 function machine() {
-  const home = mkdtempSync(join(tmpdir(), "git-identity-home-"));
-  dirs.push(home);
+  const root = mkdtempSync(join(tmpdir(), "git-identity-home-"));
+  dirs.push(root);
+  const home = join(root, "home");
+  mkdirSync(join(root, "physical-home"));
+  symlinkSync("physical-home", home, "dir");
   const env = { ...process.env, HOME: home, GIT_CONFIG_NOSYSTEM: "1" };
   env.GIT_CONFIG_GLOBAL = join(home, ".gitconfig");
   writeFileSync(
@@ -218,6 +221,10 @@ test("ensure installs on a team machine for this repository, then stays quiet", 
     join(m.home, ".config/git/endue-hooks"),
   );
   assert.ok(!m.git(["config", "--global", "--list"]).includes(m.home));
+  assert.equal(
+    m.git(["config", "--global", "--get", "includeIf.gitdir:~/work/endue/.path"]),
+    "~/.config/git/endue.gitconfig",
+  );
   assert.equal(m.run("1").stdout, "");
 });
 
