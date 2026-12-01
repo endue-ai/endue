@@ -105,7 +105,8 @@ The default value is not safe. The headers of CEF 156.0.26 say that `0` lets a p
      that. For an app's surface, the runtime holds the window after the second death within a
      minute. Nothing holds the other kinds of page, which open again each time.
 
-  In each case the desk says why on stderr and calls `abort`, as a panic at the C boundary does.
+  In each case the desk says why in its log and on stderr, and waits up to 500 ms for its log (ADR
+  0431). Then it calls `abort`, as a panic at the C boundary does.
 * **Only in the browser process.** The guard is on once `ShellApp::browser` is made. Without it, as
   in the renderer's process, a panic ends the process it is in, as it does today.
 * **For checks,** `compositor_panic { surface, method }` makes the next such call for a surface's
@@ -164,9 +165,11 @@ was measured on a desk, and the test that made these numbers is not kept.
 
 ### What is not known
 
-* The e2e spec has not run, `compositor_panic` has not been used, and nothing here has run with the
-  real CEF or on a desk. The motion gate has not run either, so what the guard costs a frame was not
-  measured.
+* Nothing here has run on a desk. The e2e spec has not run and `compositor_panic` has not been
+  used, so no panic has been caught under the real CEF. The surface probe runs the guarded blocks
+  with the real CEF and with the guard on, but nothing panics there. Its tests and
+  `just perf-compositor` run it. The motion gate has not run, so what the guard costs a frame was
+  not measured.
 * The answers are what the headers say. What CEF itself then does was not looked at: not for a
   callback object that a body ended before it panicked, so that it is ended twice, and not for an
   empty or a 1×1 `view_rect`.
@@ -176,7 +179,7 @@ was measured on a desk, and the test that made these numbers is not kept.
   `0` after a panic. The header says that `0` sends the window the standard close notice. Nothing
   tried what comes of it.
 * If CEF takes no task, the failed page stays open and shows its last picture, and the desk says so
-  on stderr. The header does not say when that is. A desk that is quitting is one guess, and the
+  in its log. The header does not say when that is. A desk that is quitting is one guess, and the
   reason why the process does not end there.
 * The code for Linux and Windows was only read.
 
