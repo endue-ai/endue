@@ -5,6 +5,11 @@ import type { SurfacePages } from "./pages/types";
 
 /** The stacking level of overlays in desk.css; one shown later is raised above it. */
 const OVERLAY_Z = 10;
+/**
+ * Where the overlays of the app that asks the person (perm:manage) stand: above every other
+ * overlay however often that one is shown later (ADR 0438).
+ */
+const ASKS_Z = 1_000_000;
 
 /** A surface to show: an app's page with a title. */
 export interface SurfaceSpec {
@@ -24,6 +29,8 @@ export interface SurfaceSpec {
   hidden?: boolean;
   /** What the app's manifest asks of its window (ADR 0226); the window host reads it. */
   window?: SurfaceWindow;
+  /** The surface is the app's that asks the person (its manifest declares perm:manage). */
+  asks?: boolean;
 }
 
 /**
@@ -80,6 +87,7 @@ export class SurfaceHost {
           ? "desk-surface desk-surface--windowed"
           : "desk-surface";
     if (spec.hidden) section.classList.add("desk-surface--transient");
+    if (spec.asks) section.dataset.asks = "";
     section.dataset.surface = spec.id;
     section.tabIndex = -1;
     section.hidden = spec.hidden === true;
@@ -190,10 +198,20 @@ export class SurfaceHost {
       if (front) this.#focusView(front);
       return;
     }
-    // An overlay shown over another (the palette over a view) is drawn above it.
+    // An overlay shown over another (the palette over a view) is drawn above it; the asking
+    // app's stays above every other, and while one of its shows, another takes no focus.
+    const asks = section.dataset.asks !== undefined;
     if (section.classList.contains("desk-surface--overlay"))
-      section.style.zIndex = String(OVERLAY_Z + ++this.#raised);
+      section.style.zIndex = String((asks ? ASKS_Z : OVERLAY_Z) + ++this.#raised);
+    if (!asks && this.#asking()) return;
     this.#focusView(id);
+  }
+
+  /** Whether an overlay of the app that asks the person shows now. */
+  #asking(): boolean {
+    for (const [id, section] of this.#surfaces)
+      if (section.dataset.asks !== undefined && this.visible(id)) return true;
+    return false;
   }
 
   #focusView(id: string): void {

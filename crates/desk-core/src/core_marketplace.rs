@@ -68,6 +68,15 @@ impl Core {
         };
         let _hold = self.hold_lock();
         for folder in crate::apps::app_dirs(&dir) {
+            // A market folder never takes a built-in's place, nor its grants.
+            let (id, _) = crate::apps::declared(&folder).unwrap_or_default();
+            if self.apps().iter().any(|p| p.id == id && p.built_in) {
+                eprintln!(
+                    "endue Desk: {} is built in; its market copy is not installed",
+                    id
+                );
+                continue;
+            }
             let info = self.install_app(&folder, false);
             let granted = self.market_record(&info.id).map(|r| r.permissions);
             let granted = granted.unwrap_or_default();
@@ -135,14 +144,21 @@ impl Core {
         let (bundle, files) =
             read_bundle(&bytes).map_err(|why| error(ErrorCode::InvalidParams, why))?;
         let manifest = &bundle.manifest;
+        let mut ids = vec![entry.id.clone()];
         if manifest.kind == desk_bridge::AppKind::Pack {
-            let nested = crate::core_packs::nested_manifests(&files);
+            let nested = crate::core_packs::nested_manifests(&files)?;
             crate::core_packs::check_nested_code(
                 &entry.id,
                 &found.market,
                 found.verified,
                 &nested,
             )?;
+            ids.extend(nested.iter().map(|m| m.id.clone()));
+        }
+        // No id the desk holds already from elsewhere: a built-in's, another app's, or one of the
+        // desk's own names from a market that is not endue's (ADR 0433).
+        for id in &ids {
+            self.id_free_for_market(id, &dir.join(&entry.id), found.verified)?;
         }
         let same = manifest.id == entry.id && manifest.version == entry.version;
         if !same || kind_of(manifest.kind) != entry.kind {

@@ -7,6 +7,7 @@
 
 import { createAccounts } from "./accounts.js";
 import { build, queryOf, scopeOf, settle, settleAll } from "./components.js";
+import { madeFor, wireOwnCommands } from "./own-commands.js";
 import { keyOf } from "./present.js";
 import { itemParams, readSavedView } from "./read.js";
 import { fill, fillValue } from "./template.js";
@@ -53,10 +54,11 @@ export function createEngine(ctx, screen, options) {
   const locale = options.locale ?? Intl.DateTimeFormat().resolvedOptions().locale;
   /** @type {ConnectorInfo[]} */
   let connectors = [];
-  /** The view on screen, or null; `inline` a view not read from a file, `owner` what opened it.
+  /** The view on screen, or null; `inline` a view not read from a file, `owner` what opened it,
+   * `made` the caller it was opened for when not the desk (its actions run made for that caller).
    * @type {{ id: string, view: View, given: Record<string, unknown>, params: Record<string,
    *   unknown>, bound: Record<string, Bound>, live: Map<string, Live>, model: ViewModel,
-   *   inline?: View, owner?: unknown } | null} */
+   *   inline?: View, owner?: unknown, made?: string } | null} */
   let current = null;
   let opens = 0;
   /** Told when the view on screen goes (closed, or another opened). @type {Set<(left: typeof current) => void>} */
@@ -129,6 +131,7 @@ export function createEngine(ctx, screen, options) {
    * @param {Invocation} [invocation]
    */
   const open = async (args, invocation) => {
+    const made = madeFor(invocation, ctx.appId);
     const {
       view: inline,
       params = {},
@@ -158,7 +161,10 @@ export function createEngine(ctx, screen, options) {
     // A universal view or page (ADR 0102, ADR 0103) is desk.universal's to draw, with its params.
     if (!("layout" in found)) {
       const given = Object.keys(params ?? {}).length ? { id, params } : { id };
-      await ctx.commands.run("desk.universal.open", { ...given, ...(notice ? { notice } : {}) });
+      const handed = { ...given, ...(notice ? { notice } : {}) };
+      await (made
+        ? ctx.commands.run("desk.universal.open", handed, { onBehalfOf: made })
+        : ctx.commands.run("desk.universal.open", handed));
       return { id, universal: true };
     }
     const view = /** @type {View} */ (found);
@@ -196,6 +202,7 @@ export function createEngine(ctx, screen, options) {
       model,
       inline,
       owner,
+      ...(made ? { made } : {}),
     };
     settleAll(live, connectors, env, ago, listed ? { view, bound: choice.bound } : undefined);
     screen.draw(model);
@@ -228,9 +235,13 @@ export function createEngine(ctx, screen, options) {
     /** @type {string} */ id,
     /** @type {Record<string, unknown>} */ args,
     /** @type {string} */ failed,
+    /** The caller the run is made for: the view's, for its actions. */
+    /** @type {string | undefined} */ made = undefined,
   ) => {
     try {
-      return await ctx.commands.run(id, args);
+      return await (made
+        ? ctx.commands.run(id, args, { onBehalfOf: made })
+        : ctx.commands.run(id, args));
     } catch (error) {
       screen.toast(failed || said(error));
       return undefined;
@@ -258,38 +269,17 @@ export function createEngine(ctx, screen, options) {
     const named = /** @type {Record<string, unknown>} */ (
       args && typeof args === "object" ? args : { value: args }
     );
-    await run(action.command, named, `${shown} did not work.`);
+    await run(action.command, named, `${shown} did not work.`, current.made);
   };
 
   ctx.commands.on("desk.views.open", open);
   ctx.commands.on("desk.views.list", async () => ({ views: await ctx.views.list() }));
   ctx.commands.on("desk.views.read", readSavedView(ctx, accounts, envOf, options.readTools));
   ctx.commands.on("desk.views.close", (args) => close(args));
-  ctx.commands.on("desk.views.reconnect", async (args) => {
-    const { connector, instance } = /** @type {{ connector?: string, instance?: string }} */ (
-      args ?? {}
-    );
-    if (!connector || !instance)
-      throw new Error("desk.views.reconnect needs a connector and an instance.");
-    return ctx.bridge.call("connector.sync", { connector, instance, scope: CONNECTORS });
-  });
-  ctx.commands.on("desk.views.request-access", async (args) => {
-    const { kinds, sources } = /** @type {{ kinds?: string[], sources?: string[] }} */ (args ?? {});
-    const permission = /** @type {import("@endue-ai/bridge").DataReadPermission} */ ({
-      permission: "data:read",
-      ...(kinds ? { kinds } : {}),
-      ...(sources ? { sources } : {}),
-    });
-    const title = current?.model.title ?? "this view";
-    const { granted } = await ctx.perm.request(permission, `To show its items in ${title}`);
-    if (granted)
-      await Promise.all([...(current?.live.values() ?? [])].filter((e) => e.refused).map(refresh));
-    return { granted };
-  });
-  ctx.commands.on("desk.views.open-original", async (args) => {
-    const { url } = /** @type {{ url?: unknown }} */ (args ?? {});
-    if (typeof url !== "string" || !url) throw new Error("desk.views.open-original needs a url.");
-    return ctx.bridge.call("shell.open", { target: url, scope: LINKS });
+  wireOwnCommands(ctx, {
+    title: () => current?.model.title ?? "this view",
+    refreshRefused: () =>
+      Promise.all([...(current?.live.values() ?? [])].filter((e) => e.refused).map(refresh)),
   });
 
   ctx.bridge.onEvent((/** @type {BridgeEvent} */ event) => {
@@ -324,7 +314,7 @@ export function createEngine(ctx, screen, options) {
     noticeAction: async () => {
       const action = current?.model.notice?.action;
       const args = /** @type {Record<string, unknown>} */ (action?.args ?? {});
-      if (action) await run(action.command, args, `${action.title} did not work.`);
+      if (action) await run(action.command, args, `${action.title} did not work.`, current?.made);
     },
     /** Reconnect the source a component reads (the Reconnect button). */
     reconnect: async (/** @type {string} */ path) => {

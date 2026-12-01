@@ -15,6 +15,7 @@ import {
   type StatusView,
   type View,
 } from "../ui/git.js";
+import { LIST_SETTINGS } from "../ui/own-settings.js";
 import { GIT_FLAGS } from "../ui/run.js";
 
 type Options = Parameters<typeof createTestHost>[0];
@@ -41,8 +42,10 @@ export type Script = (call: GitCall) => Reply | undefined;
 
 export interface FakeGit {
   handlers: Handlers;
-  /** Every git run, in order. */
+  /** Every git run, in order, but the runner's reads of a folder's settings. */
   calls: GitCall[];
+  /** The runs that read a folder's settings, with everything before them. */
+  reads: GitCall[];
   killed: Array<{ procId: string; signal: Signal | undefined }>;
   /** The arguments of every run of one subcommand. */
   of(sub: string): string[][];
@@ -50,10 +53,11 @@ export interface FakeGit {
 }
 
 /** git behind proc.spawn: each spawn answers from the script, as output events and an exit. */
-export function fakeGit(script: Script): FakeGit {
+export function fakeGit(script: Script, options: { settings?: string } = {}): FakeGit {
   let host: TestHost | undefined;
   let n = 0;
   const calls: GitCall[] = [];
+  const reads: GitCall[] = [];
   const hanging = new Set<string>();
   const killed: FakeGit["killed"] = [];
   const emit = (event: Parameters<TestHost["emit"]>[0]) => host?.emit(event);
@@ -62,10 +66,25 @@ export function fakeGit(script: Script): FakeGit {
       if (params.command !== "git") throw new Error(`not git: ${params.command}`);
       const prefix = (params.args ?? []).slice(0, GIT_FLAGS.length);
       if (prefix.join(" ") !== GIT_FLAGS.join(" ")) throw new Error("the fixed flags are missing");
+      const args = (params.args ?? []).slice(GIT_FLAGS.length);
+      if (args.join(" ") === LIST_SETTINGS.join(" ")) {
+        // The runner reads a folder's settings before it first runs git there (own-settings.js).
+        const procId = `s${reads.length + 1}`;
+        reads.push({ procId, args, ...(params.cwd ? { cwd: params.cwd } : {}) });
+        setTimeout(() => {
+          if (options.settings)
+            emit({
+              event: "proc.output",
+              data: { procId, stream: "stdout", data: options.settings, encoding: "utf8" },
+            });
+          emit({ event: "proc.exit", data: { procId, code: 0 } });
+        }, 0);
+        return { procId, pid: 1 };
+      }
       const procId = `p${++n}`;
       const call: GitCall = {
         procId,
-        args: (params.args ?? []).slice(GIT_FLAGS.length),
+        args,
         ...(params.cwd ? { cwd: params.cwd } : {}),
         ...(params.env ? { env: params.env } : {}),
       };
@@ -102,6 +121,7 @@ export function fakeGit(script: Script): FakeGit {
   return {
     handlers,
     calls,
+    reads,
     killed,
     of: (sub) => calls.filter((c) => c.args[0] === sub).map((c) => c.args),
     attach: (h) => {

@@ -52,6 +52,25 @@ pub(crate) struct Watches {
 }
 
 impl Core {
+    /// Whether `caller` holds a grant that lets it read `path` (a bridge path, or an absolute one
+    /// under the home folder), asking nobody and spending nothing: which of the files an app drags
+    /// out of the desk the OS may carry (ADR 0436).
+    pub fn may_read(&self, caller: &str, path: &str) -> bool {
+        let home = self.home().to_string_lossy().into_owned();
+        let bridge = match path.strip_prefix(home.as_str()) {
+            Some(rest) if rest.is_empty() || rest.starts_with('/') => format!("~{rest}"),
+            _ => path.to_owned(),
+        };
+        let scope = Permission::FsRead(desk_bridge::FsReadPermission {
+            permission: Default::default(),
+            paths: vec![bridge.clone()],
+        });
+        let target = Target::Path(&bridge);
+        self.permissions()
+            .authorize(caller, &scope, &target)
+            .is_ok()
+    }
+
     pub(crate) fn fs_write(&self, caller: &str, mut params: FsWriteParams) -> Answer {
         match params.invocation_id.take() {
             Some(id) => self.sheets_save(caller, &id, params),
@@ -141,6 +160,10 @@ impl Core {
     pub(crate) fn fs_watch(&self, caller: &str, params: FsWatchParams) -> Answer {
         let scope = Permission::FsRead(params.scope);
         let resolved = self.authorize(caller, &scope, &params.path)?;
+        if params.recursive == Some(true) {
+            // Sub-folders are watched only where the scope reaches all of them.
+            ops::subtree(&scope, &params.path)?;
+        }
         let base = normalize(&params.path).unwrap_or(params.path.clone());
         let mut watches = self.watches();
         watches.next += 1;
@@ -225,8 +248,14 @@ pub(crate) fn read_range(
     length: Option<u64>,
 ) -> io::Result<(Vec<u8>, u64)> {
     // Before opening: Windows cannot open a folder as a file, and would call it access denied.
-    if std::fs::metadata(path)?.is_dir() {
+    let kind = std::fs::metadata(path)?;
+    if kind.is_dir() {
         return Err(io::Error::from(io::ErrorKind::IsADirectory));
+    }
+    // A pipe, a device or a socket has no end to read to (/dev/zero) or waits forever (a FIFO).
+    if !kind.is_file() {
+        let why = format!("{} is not a regular file", path.display());
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, why));
     }
     let mut file = File::open(path)?;
     let size = file.metadata()?.len();

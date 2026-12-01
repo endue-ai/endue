@@ -22,7 +22,8 @@ impl Core {
         if approval.is_none() && change.is_none() {
             return;
         }
-        let approval_id = approval.unwrap_or_else(|| format!("a-{}", self.next_approval()));
+        let approval_id =
+            approval.unwrap_or_else(|| crate::unguessable::id("a", self.next_approval()));
         let undoable = change.is_some().then_some(true);
         let (kind, path) = if let Some(change) = change {
             let (kind, path) = change.notice();
@@ -85,9 +86,9 @@ impl Core {
         action: &Action<'_>,
         choices: Choices<'_>,
     ) -> (String, Verdict) {
-        let holders = self.holders(&perm_manage());
+        let holders = self.answerers();
         let seq = self.next_approval();
-        let id = format!("a-{seq}");
+        let id = crate::unguessable::id("a", seq);
         if holders.is_empty() || !self.events().has_router() {
             return (id, Verdict::Unheard);
         }

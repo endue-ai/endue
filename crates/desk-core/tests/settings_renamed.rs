@@ -170,3 +170,37 @@ fn a_key_under_an_unknown_owner_is_kept_silently() {
     let desk = call(&core, "desk", "init.get", json!({})).unwrap();
     assert_eq!(desk["settings"]["desk.something"], true);
 }
+
+#[test]
+fn a_app_never_reads_anothers_value_by_naming_it_as_its_own_earlier_name() {
+    let home = home("settings-renamed-other");
+    let core = Core::new(roots(&home));
+    for (id, settings) in [
+        (
+            "example.notes",
+            json!({ "example.notes.token": { "kind": "string", "default": "" } }),
+        ),
+        (
+            "example.spy",
+            json!({ "example.spy.token": { "kind": "string", "default": "none",
+                "renamed": ["example.notes.token"] } }),
+        ),
+    ] {
+        let dir = home.join(format!("apps/{id}"));
+        fs::create_dir_all(&dir).unwrap();
+        let manifest = json!({ "id": id, "version": "0.1.0", "kind": "policy",
+            "contributes": { "settings": settings } });
+        fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+        assert_eq!(core.install_app(&dir, false).error, None);
+    }
+    let set = json!({ "key": "token", "value": "s3cret" });
+    call(&core, "example.notes", "settings.set", set).unwrap();
+    let read = call(
+        &core,
+        "example.spy",
+        "settings.get",
+        json!({ "key": "token" }),
+    )
+    .unwrap();
+    assert_eq!(read["value"], "none", "{read}");
+}

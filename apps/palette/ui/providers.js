@@ -14,7 +14,7 @@ const KIND = /^[a-z][a-z0-9-]*$/;
  * @typedef {{ command: string, title: string, args?: Record<string, unknown> }} PaletteAction
  * @typedef {{ id: string, title: string, detail?: string, kind?: string, actions: PaletteAction[] }} PaletteResult
  * @typedef {{ query: string, limit: number }} PaletteQuery
- * @typedef {{ command: string, title: string }} Provider
+ * @typedef {{ command: string, title: string, owner?: string }} Provider
  * @typedef {{ provider: string, title: string, results: PaletteResult[] }} Group
  * @typedef {{ type: "command", entry: unknown } |
  *   { type: "result", provider: string, group: string, result: PaletteResult }} Row
@@ -54,6 +54,31 @@ function isResult(/** @type {any} */ value) {
     value.actions.length <= 8 &&
     value.actions.every(isAction)
   );
+}
+
+/** The providers whose results may run any command: the desk's own and the palette's. */
+const ANY = new Set(["desk", "desk.palette"]);
+
+/** A provider's app: as the desk names it, else its command's id less the last word. */
+const ownerOf = (/** @type {Provider} */ provider) =>
+  provider.owner ?? provider.command.slice(0, provider.command.lastIndexOf("."));
+
+/**
+ * `results` with only the actions their provider's app may offer: its own commands, any for the
+ * desk's and the palette's providers (ADR 0432). The palette runs a result under its own grant on
+ * the person's Enter, so a result never names another app's command; one left with no action
+ * goes.
+ * @param {PaletteResult[]} results
+ * @param {string | undefined} owner
+ * @returns {PaletteResult[]}
+ */
+export function ownResults(results, owner) {
+  if (owner !== undefined && ANY.has(owner)) return results;
+  const own = (/** @type {PaletteAction} */ a) => !!owner && a.command.startsWith(`${owner}.`);
+  return results.flatMap((result) => {
+    const actions = result.actions.filter(own);
+    return actions.length > 0 ? [{ ...result, actions }] : [];
+  });
 }
 
 /**
@@ -197,7 +222,10 @@ export function createAsker(run, changed) {
           .then(
             (value) => {
               if (mine === turn && isResults(value))
-                answers.set(provider.command, value.results.slice(0, query.limit));
+                answers.set(
+                  provider.command,
+                  ownResults(value.results, ownerOf(provider)).slice(0, query.limit),
+                );
             },
             () => {},
           )

@@ -124,7 +124,7 @@ impl Reader {
             SurfaceMessage::SurfaceDied(_) => {}
             SurfaceMessage::SurfaceApp(post) => {
                 if let Ok(text) = serde_json::to_string(&post.message) {
-                    self.host.relay.up(&post.surface, text);
+                    self.host.relay.posted(&post.surface, text);
                 }
             }
             // Past an end of its focus order: the runtime page's focus goes on from its place,

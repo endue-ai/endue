@@ -64,8 +64,11 @@ describe("app.json", () => {
     // What cannot be taken back, or runs an image's code, waits for the person when an agent asks.
     expect(contributes?.commands?.filter((c) => c.irreversible).map((c) => c.id)).toEqual(
       [
-        ...["kill", "remove", "run", "remove-image", "prune-images", "remove-volume"],
-        ...["prune-volumes", "remove-network", "prune-networks", "down", "prune"],
+        // A shell runs what it is given inside a container; up and compose start or restart what a
+        // Compose file describes, its mounts and privileges included.
+        ...["kill", "remove", "shell", "run", "remove-image", "prune-images", "remove-volume"],
+        ...["prune-volumes", "remove-network", "prune-networks", "up", "down", "compose-start"],
+        ...["compose-restart", "prune"],
         // A build runs the Dockerfile's steps; a copy writes files on this computer or in a container.
         ...["build", "copy-out", "copy-in"],
       ].map((name) => `endue.docker.${name}`),

@@ -47,6 +47,22 @@ pub(super) fn fetch(bff: &Bff, access_token: &str) -> Option<Profile> {
     (profile != Profile::default()).then_some(profile)
 }
 
+/// Whether a picture's address may be fetched: https, or http to this computer itself with its
+/// host named whole (`127.0.0.1.example` is not it).
+fn fetchable(url: &str) -> bool {
+    let Some((scheme, authority)) = origin_of(url).and_then(|o| {
+        o.split_once("://")
+            .map(|(s, a)| (s.to_owned(), a.to_owned()))
+    }) else {
+        return false;
+    };
+    let host = authority
+        .rsplit_once(':')
+        .filter(|(_, port)| port.chars().all(|c| c.is_ascii_digit()))
+        .map_or(authority.as_str(), |(host, _)| host);
+    scheme == "https" || (scheme == "http" && ["127.0.0.1", "localhost", "[::1]"].contains(&host))
+}
+
 fn text(body: &Value, key: &str, max: usize) -> Option<String> {
     let value = body.get(key)?.as_str()?.trim();
     (!value.is_empty() && value.chars().count() <= max).then(|| value.to_owned())
@@ -54,9 +70,7 @@ fn text(body: &Value, key: &str, max: usize) -> Option<String> {
 
 /// The picture at `url` as a data: URL: https only (http on this computer), an image, 64 KB at most.
 fn picture(bff: &Bff, url: &str) -> Option<String> {
-    let origin = origin_of(url)?;
-    let local = origin.starts_with("http://127.0.0.1") || origin.starts_with("http://localhost");
-    if !origin.starts_with("https://") && !local {
+    if !fetchable(url) {
         return None;
     }
     let reply = bff.picture(url)?;

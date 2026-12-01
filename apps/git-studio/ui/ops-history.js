@@ -2,6 +2,8 @@
 // rebase, cherry-pick, revert, reset, the operation in progress (continue, skip, abort) and undo
 // through the reflog. Nothing asks the person here; actions-history.js does.
 
+import { word } from "./run.js";
+
 /** @typedef {import("./repo.js").Runner} Runner */
 
 /** @param {Runner} git @param {string} root */
@@ -12,6 +14,9 @@ export function createHistoryOps(git, root) {
   const run = (args, options = at) => git.run(args, options);
   /** Git's editor is never opened: sequences and messages take git's defaults. */
   const quiet = ["-c", "core.editor=true", "-c", "sequence.editor=true"];
+  /** A merge commit's parent to follow, as `-m <n>`. */
+  const parent = (/** @type {number} */ mainline) =>
+    mainline ? ["-m", String(Math.trunc(Number(mainline)) || 1)] : [];
 
   return {
     /** Whether `name` is a valid new branch name (git check-ref-format --branch). */
@@ -26,46 +31,64 @@ export function createHistoryOps(git, root) {
       /** @type {string} */ name,
       /** @type {string} */ start,
       { checkout = false } = {},
-    ) => run(checkout ? ["switch", "-c", name, start] : ["branch", name, start]),
+    ) => {
+      const [named, from] = [word(name, "branch"), word(start, "start point")];
+      return run(checkout ? ["switch", "-c", named, from] : ["branch", named, from]);
+    },
     renameBranch: (/** @type {string} */ from, /** @type {string} */ to) =>
-      run(["branch", "-m", from, to]),
+      run(["branch", "-m", word(from, "branch"), word(to, "branch")]),
     deleteBranch: (/** @type {string} */ name, { force = false } = {}) =>
-      run(["branch", force ? "-D" : "-d", name]),
+      run(["branch", force ? "-D" : "-d", word(name, "branch")]),
     deleteRemoteBranch: (/** @type {string} */ remote, /** @type {string} */ branch) =>
-      run(["push", remote, "--delete", branch], net),
+      run(["push", word(remote, "remote"), "--delete", word(branch, "branch")], net),
     setUpstream: (/** @type {string} */ branch, /** @type {string} */ upstream) =>
-      run(["branch", `--set-upstream-to=${upstream}`, branch]),
+      run(["branch", `--set-upstream-to=${upstream}`, word(branch, "branch")]),
     /** Move a branch that is not checked out to a commit (a fast-forward from the sidebar). */
     moveBranch: (/** @type {string} */ name, /** @type {string} */ to) =>
-      run(["branch", "-f", name, to]),
-    fetchRemote: (/** @type {string} */ remote) => run(["fetch", "--prune", remote], net),
+      run(["branch", "-f", word(name, "branch"), word(to, "commit")]),
+    fetchRemote: (/** @type {string} */ remote) =>
+      run(["fetch", "--prune", word(remote, "remote")], net),
     /** Switch to a branch by name, or detach at a commit id. */
     switchTo: (/** @type {string} */ ref) =>
-      run(/^[0-9a-f]{7,64}$/.test(ref) ? ["switch", "--detach", ref] : ["switch", ref]),
+      run(
+        /^[0-9a-f]{7,64}$/.test(ref)
+          ? ["switch", "--detach", ref]
+          : ["switch", word(ref, "branch")],
+      ),
 
     createTag: (
       /** @type {string} */ name,
       /** @type {string} */ sha,
       /** @type {string} */ message = "",
-    ) => run(message ? ["tag", "-a", name, "-m", message, sha] : ["tag", name, sha]),
-    deleteTag: (/** @type {string} */ name) => run(["tag", "-d", name]),
+    ) => {
+      const [tag, at] = [word(name, "tag"), word(sha, "commit")];
+      return run(message ? ["tag", "-a", tag, "-m", message, at] : ["tag", tag, at]);
+    },
+    deleteTag: (/** @type {string} */ name) => run(["tag", "-d", word(name, "tag")]),
     pushTag: (/** @type {string} */ remote, /** @type {string} */ name) =>
-      run(["push", remote, `refs/tags/${name}`], net),
+      run(["push", word(remote, "remote"), `refs/tags/${name}`], net),
 
     /** Merge `ref` into the current branch. */
     merge: (
       /** @type {string} */ ref,
       /** @type {{ mode?: "auto" | "no-ff" | "ff-only" | "squash" }} */ { mode = "auto" } = {},
-    ) => run([...quiet, "merge", ...(mode === "auto" ? [] : [`--${mode}`]), "--no-edit", ref]),
+    ) =>
+      run([
+        ...quiet,
+        "merge",
+        ...(mode === "auto" ? [] : [`--${mode}`]),
+        "--no-edit",
+        word(ref, "ref"),
+      ]),
     /** Replay the current branch on top of `onto`. */
-    rebase: (/** @type {string} */ onto) => run([...quiet, "rebase", onto]),
+    rebase: (/** @type {string} */ onto) => run([...quiet, "rebase", word(onto, "ref")]),
     cherryPick: (/** @type {string} */ sha, { mainline = 0 } = {}) =>
-      run([...quiet, "cherry-pick", ...(mainline ? ["-m", String(mainline)] : []), sha]),
+      run([...quiet, "cherry-pick", ...parent(mainline), word(sha, "commit")]),
     revert: (/** @type {string} */ sha, { mainline = 0 } = {}) =>
-      run([...quiet, "revert", "--no-edit", ...(mainline ? ["-m", String(mainline)] : []), sha]),
+      run([...quiet, "revert", "--no-edit", ...parent(mainline), word(sha, "commit")]),
     /** Move the current branch to `sha`: soft keeps the index, mixed the working copy, hard nothing. */
     reset: (/** @type {string} */ sha, /** @type {"soft" | "mixed" | "hard" | "keep"} */ mode) =>
-      run(["reset", `--${mode}`, sha]),
+      run(["reset", `--${mode}`, word(sha, "commit")]),
 
     /** Go on with, skip a step of, or give up the merge, rebase, cherry-pick or revert in progress. */
     proceed: (

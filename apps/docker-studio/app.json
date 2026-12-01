@@ -273,6 +273,7 @@
       },
       {
         "id": "endue.docker-studio.compose",
+        "irreversible": true,
         "title": "Docker Studio: up, start, stop, restart or pull a stack",
         "keywords": ["docker", "compose", "up"],
         "description": "Run docker compose up, start, stop, restart or pull on a stack by its project name.",

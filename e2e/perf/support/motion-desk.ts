@@ -60,6 +60,8 @@ export async function startDesk(opts: {
     DESK_APP_DIRS: join(root, "apps"),
     DESK_INIT: join(root, "e2e/fixtures/init-no-first-run.yaml"),
     DESK_FRAME_TRACE: trace,
+    // The runner answers the opened files' prompts over the desk socket (openers.ts).
+    DESK_SOCKET_ANSWERS: "1",
     ...(opts.screen ? {} : { DESK_COMPOSITOR_HEADLESS: "1" }),
     // Another choice of Chromium's full pipeline (`pipeline.rs`), or the desk without its catch-up
     // (`catch_up.rs`), measured against the desk's (ADR 0210).

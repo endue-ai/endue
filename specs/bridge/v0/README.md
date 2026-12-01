@@ -42,7 +42,10 @@ grants cover.
 the core; an app with several windows (ADR 0212) publishes every window's last set together.
 `search.query` needs `search:read`; disabled apps' documents are excluded. `search.system`
 needs `search:system` and queries the OS index. `search.open` uses the same permission and accepts only
-a recent OS result id belonging to that caller (five-minute expiry), never a supplied path.
+a recent OS result id belonging to that caller (five-minute expiry), never a supplied path. It opens
+a document (a text, an office file, a picture, sound or film) in its default application and shows
+anything else (a program, a script, a folder, a web page) in the file manager; an agent's or an MCP
+server's open only shows it.
 
 ## Callers and events
 
@@ -63,7 +66,8 @@ anything: a call or `perm.request` outside it is refused at once (`perm.request`
 `reason: "outside-allowlist"`, any other call `permission_denied`), whatever the agent holds, and the
 runtime hears a `ui.notified` from `core` naming the agent. Inside it, or with an empty list, an agent's
 call without a grant asks the person for the call's scope, as `shell.open` does; `cmd.invoke` of a
-command an installed app provides needs no grant and asks nothing (ADR 0268).
+command an installed app offers to agents (registered `agent`) needs no grant and asks nothing (ADR
+0268, ADR 0432). An agent never runs a command of an app whose manifest declares `perm:manage`.
 
 An agent's irreversible call waits for the person's approval even when a grant covers it (ADR 0078):
 `fs.write` to a path, and `net.fetch` to a host, that no `always` grant of the agent allows;
@@ -169,7 +173,11 @@ change goes back through cmd.undo or the OS trash (ADR 0125).
 environment, and returns a `procId`. With `pty` it runs in a pseudo-terminal of that size and the scope
 must allow `pty`. Output arrives as `proc.output` events and the end as `proc.exit`. A caller that
 unloads, or loses the grant that covers the command, has its processes killed and reaped; their
-`proc.exit` still arrives.
+`proc.exit` still arrives. A bare program name is looked up on the desk's PATH first, then on a PATH
+the call sets, so a call finds a program the desk's PATH lacks but never replaces one it has; the
+dynamic loader's variables (`DYLD_*`, `LD_*`) are `invalid_params`. An agent's spawn shows its
+folder and variables on the approval card, and "Allow for this task" covers only spawns with the same
+ones.
 
 **proc.write** writes data to the process's stdin, or to its PTY. It needs the same `proc:spawn` scope
 the process was started with. With `close: true` it closes stdin after the data (which may be empty), so a
@@ -186,7 +194,11 @@ reports `proc.exit` when it ends.
 to hosts outside it, and returns status, headers and the whole body. Non-2xx statuses are results, not
 errors; a missed `timeoutMs` is `timeout`. A redirect outside the scope is `permission_denied` before it
 is connected to. Header names come back lowercase; `bodyEncoding` is `utf8` for a body that is UTF-8 text
-and `base64` otherwise. More than 10 redirects or a body over 64 MiB is `io_error`.
+and `base64` otherwise. More than 10 redirects or a body over 64 MiB is `io_error`. A redirect from https
+to http is `permission_denied`; one to another origin keeps only the headers that say nothing of who
+asks (`accept*`, `cache-control`, `content-*`, `pragma`, `user-agent`); a `Host` or framing header is
+`invalid_params`. A name the network answers with this computer's own or a link-local address is
+refused for every name but `localhost`, here and for `net.connect`: write the address to reach it.
 
 **net.connect** opens a TCP connection to a `host` (a name or an IPv4 address) and `port` inside a
 `net:connect` scope and returns a `socketId` once it is connected; `timeoutMs` (10 s by default) missed is
@@ -541,7 +553,10 @@ absent, 200 at most. It needs no scope and spends no grant.
 must match the command's argument schema (`invalid_params` otherwise). It returns an `invocationId` at
 once; the provider receives `cmd.invoked` with the id, the args and the caller, which the core records,
 runs the command and answers with `cmd.answer`; the caller hears the answer as `cmd.answered`. Clicks,
-keys, the palette, Eris, agents and the CLI all invoke the same way.
+keys, the palette, Eris, agents and the CLI all invoke the same way. A caller that runs a command on
+another's word (a view an agent opened runs its source) names that caller in `onBehalfOf`: the core
+checks it too, holds an agent's irreversible call for the person, and tells the provider in
+`cmd.invoked`'s `onBehalfOf`, so naming one only ever narrows what runs (ADR 0433).
 
 **cmd.answer** answers one invocation of a command the caller provides: a `result` (any JSON value) or an
 `error` (`failed`, or `cancelled` when the person or the provider gave up), not both. An invocation is

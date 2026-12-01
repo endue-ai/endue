@@ -109,6 +109,14 @@ fn run(
         return;
     };
     let log = Logger::new(core, &caller);
+    // The person allowed one command line on this computer: another one (init.yaml edited, or
+    // synced from elsewhere) is asked about again, whatever the grant says of the program.
+    let setup = json!({ "command": config.command, "args": config.args, "env": config.env });
+    let allowed = call(core, &caller, "store.get", json!({ "key": ALLOWED }))
+        .is_ok_and(|answer| answer["value"] == setup);
+    if !allowed {
+        forget(core, &caller, &config.command);
+    }
     if !ask(core, &caller, config) {
         log.write(
             "warn",
@@ -119,6 +127,12 @@ fn run(
         );
         return;
     }
+    let _ = call(
+        core,
+        &caller,
+        "store.set",
+        json!({ "key": ALLOWED, "value": setup }),
+    );
     let stderr = log.clone();
     let spawned = Server::spawn(config, &cwd, move |line| stderr.write("info", line));
     let (server, stdout, stdin) = match spawned {
@@ -184,6 +198,22 @@ fn ask(core: &Core, caller: &str, config: &ServerConfig) -> bool {
     let params = json!({ "permission": spawn_scope(&config.command), "reason": reason,
         "duration": "always" });
     call(core, caller, "perm.request", params).is_ok_and(|answer| answer["granted"] == true)
+}
+
+/// Where the command line the person allowed is kept, in the server's own store.
+const ALLOWED: &str = "allowed-setup";
+
+/// Give back `caller`'s grants to run `command`, so the person is asked again.
+fn forget(core: &Core, caller: &str, command: &str) {
+    let params = json!({ "permission": spawn_scope(command) });
+    let Ok(answer) = call(core, caller, "perm.query", params) else {
+        return;
+    };
+    for grant in answer["grants"].as_array().into_iter().flatten() {
+        if let Some(id) = grant["grantId"].as_str() {
+            let _ = call(core, caller, "perm.revoke", json!({ "grantId": id }));
+        }
+    }
 }
 
 /// Whether a grant of `caller` still covers running `command`.

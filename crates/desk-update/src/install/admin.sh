@@ -21,6 +21,8 @@ work=$(/usr/bin/mktemp -d "$(/usr/bin/dirname "$app")/.endue-desk-update.XXXXXX"
 	fail "no folder could be made beside $app" 73
 trap '/bin/rm -rf "$work"' EXIT
 cd "$work" || fail "the folder beside $app cannot be entered" 73
+# The folder is its runner's (root's) alone, whatever the folder it is in lets others do.
+[ "$(/usr/bin/stat -f '%u %Lp' .)" = "$(/usr/bin/id -u) 700" ] || fail "the folder beside $app is not root's alone" 73
 /bin/cp -X "$archive" update.tar.gz 2>/dev/null || fail "the update cannot be read at $archive" 66
 digest=$(/usr/bin/openssl dgst -sha256 -r update.tar.gz | /usr/bin/cut -d ' ' -f 1)
 [ "$digest" = "$sha256" ] || fail "the update changed after Desk checked it" 65

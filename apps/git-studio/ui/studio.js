@@ -7,9 +7,10 @@ import { createHistoryActions } from "./actions-history.js";
 import { createApp, WIP } from "./app.js";
 import { createBanner } from "./banner.js";
 import { createCenter } from "./center.js";
-import { fill } from "./dom.js";
+import { fill, h } from "./dom.js";
 import { createMenus } from "./menus.js";
-import { menu } from "./overlay.js";
+import { confirm, menu } from "./overlay.js";
+import { shown } from "./own-settings.js";
 import { createStatusbar, createToolbar, welcome } from "./view-chrome.js";
 import { createDetail } from "./view-detail.js";
 import { createDiffView } from "./view-diff.js";
@@ -31,6 +32,21 @@ export function createStudio(ctx, doc) {
   const layer = $("layer");
   const detailPage = $("detail");
   const wipPage = $("wip");
+  app.trustWith((cwd, programs) =>
+    confirm(layer, {
+      title: "Let this folder's git settings run their programs?",
+      icon: "alert",
+      body: h(
+        "span",
+        null,
+        `The git settings in ${cwd} start programs of their own. Without them git still reads and `,
+        "changes the repository.",
+        h("ul", null, ...programs.map((s) => h("li", null, h("code", null, shown(s))))),
+      ),
+      confirm: "Trust this folder",
+      cancel: "Run git without them",
+    }),
+  );
   const actions = createActions(app, layer);
   const history = createHistoryActions(app, layer);
   const snap = () => app.get().snapshot;

@@ -206,6 +206,17 @@ contained! { wrap_request_handler:
     }
 }
 
+/// Why a call from a page that is not its surface's own app page is refused.
+const NOT_OWN: &str = "this page is not its surface's own: it may not use the bridge";
+
+impl SurfaceClient {
+    /// Whether `frame` is the surface's own app page at the top of its browser.
+    fn own(&self, frame: &Frame) -> bool {
+        let url = CefString::from(&frame.url()).to_string();
+        frame.is_main() == 1 && self.host.own_page(&self.surface, &url)
+    }
+}
+
 contained! { wrap_client:
     pub struct SurfaceClient {
         render: RenderHandler,
@@ -272,14 +283,17 @@ contained! { wrap_client:
             match name.as_str() {
                 // Straight to the core, as the app the frame's URL names (never as another).
                 CALL => match &self.desk {
-                    Some(desk) => host::receive(desk, Role::Main, frame.clone(), text),
+                    Some(desk) if self.own(frame) => {
+                        host::receive(desk, Role::Main, frame.clone(), text)
+                    }
+                    Some(_) => host::refuse(frame.clone(), &text, NOT_OWN),
                     None => return 0,
                 },
                 // Only the surface's page itself speaks for it; its drags go to the compositor's
                 // broker (#56), the rest to the runtime.
-                POST if frame.is_main() == 1 && !is_window_page(&self.surface) => {
+                POST if self.own(frame) && !is_window_page(&self.surface) => {
                     if !self.host.drag_up(&self.surface, &text) {
-                        self.host.relay().up(&self.surface, text);
+                        self.host.relay().posted(&self.surface, text);
                     }
                 }
                 _ => return 0,

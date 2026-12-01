@@ -9,12 +9,14 @@ pub const IDENTIFIER: &str = "ai.endue.desktop";
 /// The page the main window opens unless `DESK_SHELL_URL` names another.
 pub const START_URL: &str = "desk-app://app/index.html";
 
-/// The built web runtime the `desk-app` scheme serves: `DESK_SHELL_DIST`, else the bundle's copy
-/// (`Contents/Resources/shell` on macOS, `shell/` beside the binary elsewhere), else the repository's
-/// `desktop/desk/dist` for development builds. The built-in apps sit beside it (`app_dirs`). An
-/// error says what is missing and what the person can do: without these files there is no desk.
+/// The built web runtime the `desk-app` scheme serves: `DESK_SHELL_DIST` in a development build,
+/// else the bundle's copy (`Contents/Resources/shell` on macOS, `shell/` beside the binary
+/// elsewhere), else the repository's `desktop/desk/dist` for development builds. A release build
+/// serves only its own copy: the runtime's files hold every grant the desk gives itself. The
+/// built-in apps sit beside it (`app_dirs`). An error says what is missing and what the person can
+/// do: without these files there is no desk.
 pub fn dist() -> Result<PathBuf, String> {
-    if let Some(dir) = std::env::var_os("DESK_SHELL_DIST") {
+    if let Some(dir) = std::env::var_os("DESK_SHELL_DIST").filter(|_| cfg!(debug_assertions)) {
         return Ok(PathBuf::from(dir));
     }
     let exe = std::env::current_exe().unwrap_or_default();
@@ -60,7 +62,7 @@ pub(crate) fn resource(exe: &Path, name: &str) -> Option<PathBuf> {
 /// the e2e point it at the repository's `apps/`), else the package's own copy of `apps/`
 /// (#47; in the development bundle a link to the repository's), else none.
 pub fn app_dirs() -> Vec<PathBuf> {
-    if std::env::var_os("DESK_APP_DIRS").is_some() {
+    if desk_boot::boot::dev_var("DESK_APP_DIRS").is_some() {
         return desk_boot::boot::env_paths("DESK_APP_DIRS");
     }
     bundled_apps(&std::env::current_exe().unwrap_or_default())
@@ -73,9 +75,12 @@ fn bundled_apps(exe: &Path) -> Option<PathBuf> {
     resource(exe, "apps").filter(|dir| dir.is_dir())
 }
 
-/// The URL the main window opens.
+/// The URL the main window opens: `DESK_SHELL_URL` in a development build, else the desk's own.
 pub fn start_url() -> String {
-    std::env::var("DESK_SHELL_URL").unwrap_or_else(|_| START_URL.to_owned())
+    std::env::var("DESK_SHELL_URL")
+        .ok()
+        .filter(|_| cfg!(debug_assertions))
+        .unwrap_or_else(|| START_URL.to_owned())
 }
 
 /// The per-user data folder, as Tauri's `app_data_dir`: Application Support on macOS, the roaming

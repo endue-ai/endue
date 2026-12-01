@@ -15,6 +15,7 @@ import {
   text,
 } from "./ai.js";
 import { h, icon } from "./dom.js";
+import { masked } from "./masked.js";
 import { ask } from "./overlay.js";
 
 /**
@@ -48,13 +49,13 @@ export function installAi(studio, bridge, conflictLabels) {
     app.say("Writing the message…");
     try {
       const [diff, stat, recent] = await Promise.all([
-        git(["diff", "--cached", "--no-color", "--no-ext-diff", "-U2"]),
+        git(["diff", "--cached", "--no-color", "--no-ext-diff", "--no-textconv", "-U2"]),
         git(["diff", "--cached", "--stat=100"]),
         git(["log", "-12", "--format=%s"]).catch(() => ""),
       ]);
       const answer = await asker.ask(
         commitPrompt({
-          diff,
+          diff: masked(diff),
           stat,
           branch: s.status.branch,
           recent: recent.split("\n").filter(Boolean),
@@ -81,10 +82,23 @@ export function installAi(studio, bridge, conflictLabels) {
       try {
         const [message, show] = await Promise.all([
           git(["show", "-s", "--format=%B", sha]),
-          git(["show", "--no-color", "--stat=100", "--patch", "-U2", "--format=", sha]),
+          git([
+            "show",
+            "--no-color",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--stat=100",
+            "--patch",
+            "-U2",
+            "--format=",
+            sha,
+          ]),
         ]);
         const author = app.get().snapshot?.commits.find((c) => c.sha === sha)?.author ?? "";
-        const answer = await asker.ask(explainPrompt({ message, author, show }), EXPLAIN_TOOL);
+        const answer = await asker.ask(
+          explainPrompt({ message, author, show: masked(show) }),
+          EXPLAIN_TOOL,
+        );
         if (!answer) throw new Error("The brain answered without an explanation.");
         const points = Array.isArray(answer.points) ? answer.points.map(text).filter(Boolean) : [];
         explained.set(sha, {
@@ -200,10 +214,13 @@ export function installAi(studio, bridge, conflictLabels) {
       const [log, stat, diff] = await Promise.all([
         git(["log", "--no-merges", "--format=- %s (%an)", `${base}..HEAD`]),
         git(["diff", "--stat=100", range]),
-        git(["diff", "--no-color", "-U2", range]),
+        git(["diff", "--no-color", "--no-ext-diff", "--no-textconv", "-U2", range]),
       ]);
       if (!log.trim()) return app.say(`${branch} has no commits that ${base} lacks.`);
-      const answer = await asker.ask(branchPrompt({ branch, base, log, stat, diff }), BRANCH_TOOL);
+      const answer = await asker.ask(
+        branchPrompt({ branch, base, log, stat, diff: masked(diff) }),
+        BRANCH_TOOL,
+      );
       if (!answer) throw new Error("The brain answered without a description.");
       const values = await ask(layer, {
         title: `Pull request: ${branch} → ${base}`,

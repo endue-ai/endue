@@ -187,6 +187,12 @@ pub fn receive(desk: &Arc<Desk>, role: Role, frame: Frame, text: String) {
     });
 }
 
+/// Refuse the call `text` that `frame` sent, saying `why`, without reading it further.
+pub fn refuse(frame: Frame, text: &str, why: &str) {
+    let id = Call::parse(text).map_or(0, |call| call.id);
+    send(frame, wire::reply(id, Err(why.to_owned())));
+}
+
 /// Hand `text` to `frame`'s page on CEF's UI thread.
 pub fn send(frame: Frame, text: String) {
     let mut task = SendTask::new(frame, text, None);

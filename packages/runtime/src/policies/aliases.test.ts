@@ -79,7 +79,7 @@ const today = (enabled = true) =>
   );
 
 describe("aliases", () => {
-  it("a contributed command with runs is the desk's while its app is on, and runs its target with its args, the caller's merged over them", async () => {
+  it("a contributed command with runs is the desk's while its app is on, and runs its target with its args, the caller's merged over them but for what opens", async () => {
     const { hub, registry, opened } = await setup();
     hub.apply([today()]);
     await hub.commands.settled();
@@ -95,9 +95,12 @@ describe("aliases", () => {
     await hub.commands.run("desk.today.open", { params: { days: 3 }, focus: true });
     // Not an object: the alias's own args.
     await hub.commands.run("desk.today.open", "today");
+    // What opens is the alias's to say: a caller's id or view is dropped.
+    await hub.commands.run("desk.today.open", { id: "desk.other", view: { id: "x" } });
     expect(opened).toEqual([
       { args: { id: "desk.today", params: { days: 1 } }, caller: "desk" },
       { args: { id: "desk.today", params: { days: 3 }, focus: true }, caller: "desk" },
+      { args: { id: "desk.today", params: { days: 1 } }, caller: "desk" },
       { args: { id: "desk.today", params: { days: 1 } }, caller: "desk" },
     ]);
   });

@@ -130,8 +130,8 @@ fn a_structured_call_goes_to_the_desk_and_its_result_back_to_claude_code() {
     assert_eq!(text(&events), "You are on main; nothing changed.");
     let stdin = read(&program, "stdin-1");
     assert!(stdin.contains("\n\nEris called endue_git_state with {\"path\":\".\"}\n\n"));
-    let answered = "Tool endue_git_state answered: {\"branch\":\"main\",\"changed\":[]}";
-    let other_order = "Tool endue_git_state answered: {\"changed\":[],\"branch\":\"main\"}";
+    let answered = "Tool endue_git_state answered:\n| {\"branch\":\"main\",\"changed\":[]}";
+    let other_order = "Tool endue_git_state answered:\n| {\"changed\":[],\"branch\":\"main\"}";
     assert!(
         stdin.contains(answered) || stdin.contains(other_order),
         "{stdin}"

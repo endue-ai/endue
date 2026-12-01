@@ -191,7 +191,8 @@ export function messageNode(doc, m, o) {
             doc,
             "li",
             {},
-            a.url
+            // Only a web or mail address is a link: any other scheme shows as a name alone.
+            a.url && /^(https?|mailto):/i.test(a.url.trim())
               ? h(doc, "a", { href: a.url, "data-act": "link", "data-href": a.url, text: a.name })
               : h(doc, "span", { text: a.name }),
             a.size ? h(doc, "span", { class: "muted", text: ` ${a.size}` }) : null,

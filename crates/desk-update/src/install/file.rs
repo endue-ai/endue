@@ -83,7 +83,8 @@ pub fn install_deb(
     }
     let package = package_path(scratch, chosen, "deb");
     write(&package, bytes)?;
-    let ran = elevate.run(&deb_step(&package, chosen));
+    let sha256 = crate::verify::sha256_hex(bytes);
+    let ran = elevate.run(&deb_step(&package, chosen, &sha256));
     let _ = fs::remove_file(&package);
     match ran {
         Ok(()) => Ok(Relaunch::program(exe.to_path_buf())),
@@ -95,12 +96,23 @@ pub fn install_deb(
     }
 }
 
-/// The step that installs `package` as root: `dpkg -i <package>`.
-pub fn deb_step(package: &Path, chosen: &Chosen) -> Step {
+/// The root step that installs a .deb: `deb.sh`, handed the package and its SHA-256 as arguments,
+/// never as script text. It copies the package where only root can write, checks the copy and
+/// installs that, so the file the person's account can change is never what dpkg reads.
+const DEB_STEP: &str = include_str!("deb.sh");
+
+/// The step that installs `package` (whose bytes have `sha256`) as root through `deb.sh`.
+pub fn deb_step(package: &Path, chosen: &Chosen, sha256: &str) -> Step {
     Step {
         why: format!("endue wants to install its update to {}.", chosen.version),
-        program: "dpkg".to_owned(),
-        args: vec!["-i".to_owned(), package.to_string_lossy().into_owned()],
+        program: "/bin/sh".to_owned(),
+        args: vec![
+            "-c".to_owned(),
+            DEB_STEP.to_owned(),
+            "desk-update".to_owned(),
+            package.to_string_lossy().into_owned(),
+            sha256.to_owned(),
+        ],
     }
 }
 
@@ -140,8 +152,13 @@ mod tests {
         };
         let package = package_path(Path::new("/u"), &chosen, "deb");
         assert_eq!(package, Path::new("/u/0.6.0/install.deb"));
-        let step = deb_step(&package, &chosen);
-        assert_eq!(step.program, "dpkg");
-        assert_eq!(step.args, ["-i", "/u/0.6.0/install.deb"]);
+        let step = deb_step(&package, &chosen, "ab12");
+        assert_eq!(step.program, "/bin/sh");
+        assert_eq!(step.args[0], "-c");
+        assert!(step.args[1].contains("dpkg -i -- \"$work/install.deb\""));
+        assert_eq!(
+            step.args[2..],
+            ["desk-update", "/u/0.6.0/install.deb", "ab12"]
+        );
     }
 }

@@ -37,6 +37,8 @@ issue body, nothing else. Do not write code, create branches or open PRs.
    `_No response_` there). Save the full body to a temp file and run
    `gh issue edit <N> --body-file <file>`. Then `gh issue view <N>` and check the headings survived.
 6. `gh issue edit <N> --add-label ai:ready`, and report the Scope and assumptions in one short message.
+   The body as it is at that label is the contract: an edit after it takes the task off the ready
+   list (`just lanes`) and fails its scope check until it is labelled again (`scripts/contract.mjs`).
 
 ## Rules
 

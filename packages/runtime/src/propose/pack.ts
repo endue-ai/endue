@@ -10,6 +10,7 @@
  */
 import type { AppInfo, AppManifest, BridgeClient, MarketListing } from "@endue-ai/bridge";
 import type { NoticeInput } from "../notify";
+import { aliasAllowed } from "../policy";
 import type { Card, CardContent } from "./card";
 import { enabledOn, takeBack } from "./pack-undo";
 
@@ -188,7 +189,19 @@ async function applyPack(deps: PackDeps, found: Found): Promise<PackOutcome> {
   const connector = block.apps.find(
     (id) => all.find((p) => p.id === id)?.manifest?.kind === "connector",
   );
-  const opens = block.opens ?? [];
+  // A pack opens what it or an app it brings provides, or the desk's opener of one of them
+  // (ADR 0432): never another app's command, which would run on the desk's word.
+  const mine = [pack.id, ...block.apps];
+  const opens = (block.opens ?? []).filter((open) =>
+    mine.some(
+      (owner) =>
+        open.command.startsWith(`${owner}.`) ||
+        aliasAllowed(owner, false, {
+          command: open.command,
+          ...(open.args ? { args: open.args } : {}),
+        }),
+    ),
+  );
   const runOpen = (open: (typeof opens)[number]) =>
     open.args === undefined ? commands.run(open.command) : commands.run(open.command, open.args);
   const token = connector !== undefined && !(await hasAccount(bridge, connector));

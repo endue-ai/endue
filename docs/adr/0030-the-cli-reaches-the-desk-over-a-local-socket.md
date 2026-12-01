@@ -7,7 +7,8 @@ decision-makers: Team endue
 # The CLI reaches a running desk over a same-user local socket, as the caller `cli`
 
 Status: amended by ADR 0262: a connection hears only the events for its caller, for its own calls
-and for nobody in particular, not every core event.
+and for nobody in particular, not every core event; and by ADR 0434: the socket grants nothing and
+answers no question for the person, and a line that is not JSON ends a connection.
 
 ## Context and Problem Statement
 

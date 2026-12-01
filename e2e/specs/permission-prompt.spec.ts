@@ -86,6 +86,9 @@ const buttonsOf = (panel: string) =>
     }, panel),
   );
 
+/** A question's allowing buttons wait this long after it comes (ADR 0438, ARM_MS). */
+const ARMED = async () => browser.pause(700);
+
 /** A real Tab reaches the next button once the overlay's renderer receives it. */
 async function tabToAllowOnce(): Promise<void> {
   await feed(keyPress("Tab", "Tab", "\t"));
@@ -158,6 +161,7 @@ describe("a permission question always reaches the person", () => {
     );
     await armed();
     await tabToAllowOnce();
+    await ARMED();
     await feed(keyPress("Enter", "Enter", "\r"));
     expect(await asked).toMatchObject({ granted: true, grant: { duration: "once" } });
   });
@@ -268,6 +272,7 @@ describe("every card answers, the first or the seventh, by pointer and by keys",
 
   it("a press on a button over the window's edge answers the card", async () => {
     const { answer } = await card("two.example");
+    await ARMED();
     await pressOverEdge("Allow once");
     expect(await within(answer, "the press never reached the card")).toMatchObject({
       granted: true,
@@ -283,6 +288,7 @@ describe("every card answers, the first or the seventh, by pointer and by keys",
     await until("the palette kept the keys", async () => (await focused()) !== PALETTE);
     const { answer } = await card("three.example");
     await tabToAllowOnce();
+    await ARMED();
     await feed(keyPress("Enter", "Enter", "\r"));
     expect(await within(answer, "Enter never answered")).toMatchObject({ granted: true });
   });
@@ -304,6 +310,7 @@ describe("every card answers, the first or the seventh, by pointer and by keys",
     const { answer: fifth } = await card("five.example");
     const sixth = ask("six.example");
     await until("the sixth never waited", async () => (await asking()).includes("1 more"));
+    await ARMED();
     await pressOverEdge("Allow once");
     expect(await within(fifth, "the press never reached the card")).toMatchObject({
       granted: true,

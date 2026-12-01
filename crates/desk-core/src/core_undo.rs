@@ -16,7 +16,7 @@ use std::sync::MutexGuard;
 use desk_app_host::rfc3339;
 use desk_bridge::{
     BridgeError, BridgeEvent, CmdRedoParams, CmdRedoResult, CmdUndoParams, CmdUndoResult,
-    CmdUndoneData, CmdUndoneEvent, ErrorCode, EventName, Permission, UndoEntry,
+    CmdUndoneData, CmdUndoneEvent, ErrorCode, EventName, FsWritePermission, Permission, UndoEntry,
 };
 use serde_json::{Map, Value, json};
 
@@ -117,6 +117,7 @@ impl Core {
             });
         };
         self.check(caller, &scope, &Target::CommandId(&top.inverse))?;
+        self.may_change(caller, &top)?;
         let Some(entry) = self.stacks().undo.pop_back() else {
             return answer(CmdUndoResult {
                 undone: None,
@@ -165,6 +166,7 @@ impl Core {
             &top.command
         };
         self.check(caller, &scope, &Target::CommandId(target))?;
+        self.may_change(caller, &top)?;
         let Some(entry) = self.stacks().redo.pop() else {
             return answer(CmdRedoResult {
                 undone: None,
@@ -218,6 +220,7 @@ impl Core {
                 return Ok(());
             };
             self.check(caller, scope, &Target::CommandId(&next.inverse))?;
+            self.may_change(caller, &next)?;
             let Some(entry) = self.stacks().undo.pop_back() else {
                 return Ok(());
             };
@@ -244,6 +247,7 @@ impl Core {
                 return Ok(());
             };
             self.check(caller, scope, &Target::CommandId(&next.command))?;
+            self.may_change(caller, &next)?;
             let Some(entry) = self.stacks().redo.pop() else {
                 return Ok(());
             };
@@ -322,6 +326,30 @@ impl Core {
                 },
             }),
         );
+    }
+
+    /// Refuse to undo or redo a change of files that `caller` did not make and may not write: the
+    /// stack is the desk's, but a file is changed only by one who may change it. The runtime (the
+    /// person's Undo) and the CLI may, and so may the caller that made the change.
+    fn may_change(&self, caller: &str, entry: &UndoEntry) -> Result<(), BridgeError> {
+        if ["desk", "cli"].contains(&caller) || entry.caller == caller {
+            return Ok(());
+        }
+        if !is_write(entry) && !is_fs_op(entry) {
+            return Ok(());
+        }
+        let args = entry.args.as_ref();
+        let paths = ["path", "from", "to"]
+            .iter()
+            .filter_map(|key| args.and_then(|a| a.get(*key)).and_then(Value::as_str));
+        for path in paths {
+            let scope = Permission::FsWrite(FsWritePermission {
+                permission: Default::default(),
+                paths: vec![path.to_owned()],
+            });
+            self.check(caller, &scope, &Target::Path(path))?;
+        }
+        Ok(())
     }
 
     fn stacks(&self) -> MutexGuard<'_, Stacks> {

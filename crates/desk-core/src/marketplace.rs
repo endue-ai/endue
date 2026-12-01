@@ -127,14 +127,30 @@ pub(crate) fn theme_entry(theme: ThemeIndexEntry) -> MarketEntry {
     }
 }
 
-/// Whether an index is the endue market's (`endue` is its URL prefix).
+/// Whether an index is the endue market's (`endue` is its URL prefix): under the prefix, with no
+/// step that leaves it (`..`, an encoded dot or slash, a backslash, an empty segment) and no query.
 pub(crate) fn verified(market: &str, endue: &str) -> bool {
-    market.starts_with(endue)
+    under(market, endue)
         || (endue == ENDUE_MARKET
             && matches!(
                 market.strip_prefix(DESK_MARKET),
                 Some("views/index.json" | "themes/index.json" | "design-systems/index.json")
             ))
+}
+
+/// Whether `market` sits under `prefix` with no step that leaves it.
+fn under(market: &str, prefix: &str) -> bool {
+    let Some(rest) = market.strip_prefix(prefix) else {
+        return false;
+    };
+    let lower = rest.to_ascii_lowercase();
+    let leaves = ["%2e", "%2f", "%5c", "\\", "//", "?", "#", "@"]
+        .iter()
+        .any(|bad| lower.contains(bad));
+    !leaves
+        && !rest
+            .split('/')
+            .any(|segment| segment == ".." || segment == ".")
 }
 
 /// Read historical first-party indexes and bundles from the canonical source while retaining
@@ -178,6 +194,26 @@ pub(crate) fn describe(permission: &Permission) -> String {
 #[cfg(test)]
 mod tests {
     use super::{ENDUE_MARKET, verified};
+
+    const ENDUE: &str = ENDUE_MARKET;
+
+    #[test]
+    fn an_index_is_endues_only_under_its_prefix_with_no_way_out() {
+        assert!(verified(&format!("{ENDUE}index.json"), ENDUE));
+        assert!(verified(&format!("{ENDUE}views/index.json"), ENDUE));
+        for out in [
+            "https://raw.githubusercontent.com/someone/else/main/market/index.json".to_owned(),
+            format!("{ENDUE}../../../../someone/else/main/index.json"),
+            format!("{ENDUE}%2e%2e/%2E%2E/index.json"),
+            format!("{ENDUE}a/..%2Findex.json"),
+            format!("{ENDUE}a\\..\\index.json"),
+            format!("{ENDUE}./index.json"),
+            format!("{ENDUE}a//index.json"),
+            format!("{ENDUE}index.json?x=../.."),
+        ] {
+            assert!(!verified(&out, ENDUE), "{out}");
+        }
+    }
 
     #[test]
     fn stored_official_indexes_keep_their_trust_only_in_the_official_market() {

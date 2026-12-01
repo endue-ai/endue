@@ -10,13 +10,34 @@ export const OSC_COPY = 52;
 /** The selections xterm names: clipboard, primary, secondary, select, cut buffers 0 to 7. */
 const SELECTIONS = /^[cpqs0-7]*$/u;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/u;
+/** The most a program may copy at once, as base64: 1 MiB, about 768 KiB of text. */
+const COPY_MAX = 1024 * 1024;
+
+const ESC = String.fromCharCode(27);
+const BEL = String.fromCharCode(7);
+
+/** `text` without its OSC 52 sequences: a replayed screen copies nothing (restore.js). */
+export function withoutCopies(/** @type {string} */ text) {
+  const start = `${ESC}]52;`;
+  let out = "";
+  let at = 0;
+  for (let found = text.indexOf(start); found >= 0; found = text.indexOf(start, at)) {
+    out += text.slice(at, found);
+    const bell = text.indexOf(BEL, found);
+    const st = text.indexOf(`${ESC}\\`, found);
+    const ends = [bell < 0 ? -1 : bell + 1, st < 0 ? -1 : st + 2].filter((n) => n > 0);
+    // An unfinished sequence is dropped with the rest of the text it would swallow.
+    at = ends.length > 0 ? Math.min(...ends) : text.length;
+  }
+  return out + text.slice(at);
+}
 
 /** The text an OSC 52 payload copies, or null: a query, a clear, or anything but base64 text. */
 export function copied(/** @type {string} */ data) {
   const at = data.indexOf(";");
   if (at < 0 || !SELECTIONS.test(data.slice(0, at))) return null;
   const payload = data.slice(at + 1).replace(/\s+/gu, "");
-  if (!BASE64.test(payload)) return null;
+  if (payload.length > COPY_MAX || !BASE64.test(payload)) return null;
   let bytes;
   try {
     bytes = Uint8Array.from(atob(payload), (c) => c.charCodeAt(0));

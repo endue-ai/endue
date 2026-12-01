@@ -142,6 +142,19 @@ describe("startSession", () => {
     expect(session.state).toMatchObject({ phase: "ended", detail: "Disconnected from Studio." });
   });
 
+  it("never sends a password in clear text over the network", async () => {
+    const { session } = start(async () => channel(), {
+      answer: { username: "ada", password: "fixture" },
+    });
+    await settle();
+    const rfb = FakeRfb.last as FakeRfb & { _rfbAuthScheme?: number };
+    rfb._rfbAuthScheme = 256;
+    rfb.fire("credentialsrequired", { types: ["username", "password"] });
+    await settle();
+    expect(rfb.calls).toEqual(["disconnect"]);
+    expect(session.state.detail).toMatch(/clear text over the network, so it was not sent/);
+  });
+
   it("sends the answer, and names the refusal when the Mac says no", async () => {
     const { session, states } = start(async () => channel(), {
       answer: { username: "ada", password: "fixture" },

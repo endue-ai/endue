@@ -87,6 +87,8 @@ export function curlConfig(prep, options = {}) {
     lines.push('dump-header = "-"');
     lines.push(`request = ${quote(prep.method.toUpperCase())}`);
   }
+  // The URL is the one asked for: curl never expands [1-9] or {a,b} into many requests.
+  lines.push("globoff");
   lines.push(`proto = ${quote(PROTOCOLS)}`);
   lines.push(`proto-redir = ${quote(PROTOCOLS)}`);
   lines.push(`url = ${quote(prep.url)}`);

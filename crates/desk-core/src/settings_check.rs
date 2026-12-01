@@ -157,7 +157,8 @@ impl Layers {
         let declared = self.schemas.get(owner, key).filter(|d| d.owner == owner);
         let names = declared.map_or_else(|| vec![format!("{owner}.{key}")], Declared::names);
         // A set value belongs to the caller that set it: under the own name only that caller's
-        // counts; an earlier name is matched whole, whoever owned it then.
+        // counts, and under an earlier name only a value that caller set too. An app never reads
+        // another's value by naming it as its own earlier one.
         let own = (owner.to_owned(), key.to_owned());
         let set = self
             .set
@@ -166,7 +167,9 @@ impl Layers {
             .or_else(|| {
                 let joined = |(o, k): &(String, String)| format!("{o}.{k}");
                 names.iter().enumerate().skip(1).find_map(|(index, name)| {
-                    let value = self.set.iter().find(|(at, _)| joined(at) == *name)?.1;
+                    let value = (self.set.iter())
+                        .find(|(at, _)| at.0 == owner && joined(at) == *name)?
+                        .1;
                     Some((index, name, value))
                 })
             });

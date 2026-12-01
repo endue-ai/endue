@@ -165,6 +165,9 @@ export function createExtractor({ bridge, commands }, files, out) {
     /** @param {{ entry: Entry, path: string }} item @param {Uint8Array} data */
     const put = async (item, data) => {
       if (stopping) throw STOP;
+      const said = item.entry.size < 0 ? EXTRACT_LIMIT : item.entry.size;
+      if (data.length > Math.min(said, EXTRACT_LIMIT))
+        throw new Error(`${item.entry.path} holds more than the archive says: it is damaged.`);
       if (await there.has(item.path)) {
         if (!existing) {
           const choice = await pick({
@@ -231,7 +234,11 @@ export function createExtractor({ bridge, commands }, files, out) {
           else
             for (const item of plan) {
               if (stopping) throw STOP;
-              await put(item, await archive.read(item.entry, undefined, read));
+              // Never more than the archive says it holds: an entry that inflates past its size
+              // stops there and fails as damaged, however much it would make.
+              const said = item.entry.size < 0 ? EXTRACT_LIMIT : item.entry.size;
+              const most = Math.min(said, EXTRACT_LIMIT) + 1;
+              await put(item, await archive.read(item.entry, most, read));
             }
         },
         { cancel: () => stop() },

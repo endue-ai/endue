@@ -177,6 +177,11 @@ fn validate(options: &SpawnOptions) -> Result<(), Error> {
         if key.is_empty() || key.contains(['=', '\0']) || value.contains('\0') {
             return invalid(format!("bad environment variable {key:?}"));
         }
+        if loads_code(key) {
+            return invalid(format!(
+                "{key} makes the program load other code: a spawn may not set it"
+            ));
+        }
     }
     if let Some(size) = options.pty {
         check_size(size)?;
@@ -185,6 +190,13 @@ fn validate(options: &SpawnOptions) -> Result<(), Error> {
         check_cwd(cwd)?;
     }
     Ok(())
+}
+
+/// Whether an environment variable makes the system's loader put other code into the program: the
+/// dynamic loader's own (macOS `DYLD_*`, Linux and the BSDs `LD_*`), whatever the program is.
+fn loads_code(key: &str) -> bool {
+    let upper = key.to_ascii_uppercase();
+    upper.starts_with("DYLD_") || upper.starts_with("LD_")
 }
 
 fn check_size(size: PtySize) -> Result<(), Error> {

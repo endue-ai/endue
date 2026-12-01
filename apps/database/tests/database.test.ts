@@ -264,6 +264,8 @@ describe("agents", () => {
       statements: [{ ran: true, results: [{ columns: ["n"], rows: [["42"]] }] }],
     });
     expect(m.picks).toHaveLength(0);
+    // The engine itself holds the read to reading: sqlite3 opens the file read-only.
+    expect(sqliteRuns(m.clients.spawned).at(-1)?.args).toContain("-readonly");
   });
 
   it("never shows an agent's request a password prompt", async () => {

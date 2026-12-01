@@ -333,3 +333,36 @@ fn import_of_a_file_that_is_no_zip_says_so() {
     ok(&to.run(&["import", renamed.to_str().unwrap()], None));
     assert_eq!(to.read("keys.yaml"), from.read("keys.yaml"));
 }
+
+#[test]
+fn import_of_data_keeps_the_apps_grants_and_says_which_it_left() {
+    let from = Desk::full("grants-from");
+    let held = |caller: &str, id: &str| {
+        json!({ "caller": caller, "grant": { "grantId": id, "permission":
+            { "permission": "proc:spawn", "commands": ["sh"] }, "duration": "always" } })
+    };
+    let file = json!({ "version": 1, "nextId": 4, "grants": [
+        held("example.notes", "g1"), held("agent:mira", "g2"), held("mcp:files", "g3"),
+        held("cli", "g4") ] });
+    from.put_data("grants.json", &file.to_string());
+    let out = from.root().join("out");
+    ok(&from.run(&["export", out.to_str().unwrap(), "--with-data"], None));
+    let to = Desk::new("grants-to");
+    let said = ok(&to.run(&["import", out.to_str().unwrap(), "--with-data"], None));
+    let grants: Value =
+        serde_json::from_slice(&fs::read(to.data.join("grants.json")).unwrap()).unwrap();
+    let callers: Vec<&str> = grants["grants"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|g| g["caller"].as_str().unwrap())
+        .collect();
+    assert_eq!(callers, ["example.notes"]);
+    assert!(said.contains("granted example.notes proc:spawn"), "{said}");
+    for caller in ["agent:mira", "mcp:files", "cli"] {
+        assert!(
+            said.contains(&format!("to {caller}: give it again")),
+            "{said}"
+        );
+    }
+}

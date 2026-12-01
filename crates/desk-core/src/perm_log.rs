@@ -149,9 +149,10 @@ pub(crate) fn target_text(target: &Target<'_>) -> Option<String> {
         Target::Path(text)
         | Target::Command(text)
         | Target::Host(text)
-        | Target::Url(text)
         | Target::CommandId(text)
         | Target::Setting(text) => Some((*text).to_owned()),
+        // A URL without its query and fragment, where tokens and personal data are carried.
+        Target::Url(text) => Some(text.split(['?', '#']).next().unwrap_or_default().to_owned()),
         Target::Events(names) => Some(
             names
                 .iter()

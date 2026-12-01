@@ -4084,6 +4084,8 @@ export interface CmdInvokeParams {
   id: CommandId;
   args?: Record<string, unknown>;
   scope: CmdInvokePermission;
+  /** The caller this call is made for, when the caller runs it on another's word (a view an agent opened, an action it named). The core checks that caller too, and holds an agent's irreversible call for the person, so naming one only ever narrows what runs. */
+  onBehalfOf?: CallerId;
 }
 
 /** Result of cmd.invoke: the provider receives a cmd.invoked event with this id, and its answer reaches the caller as cmd.answered. */
@@ -4218,6 +4220,8 @@ export interface CmdInvokedData {
   id: CommandId;
   args?: Record<string, unknown>;
   caller: CallerId;
+  /** The caller the invocation was made for (cmd.invoke's onBehalfOf), when that was not the caller: a provider that runs commands on its asker's word makes them for this one in turn. */
+  onBehalfOf?: CallerId;
   /** True when the pending invocation carries approval of its provider operation. Pass its invocationId only to the matching provider request. */
   approved?: boolean;
   /** Set by the core when a person's turn lets Eris pass its readable file to the desk-selected opener. The caller cannot set it. */

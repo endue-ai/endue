@@ -2,7 +2,9 @@
 import { describe, expect, it } from "vitest";
 import { checkSuggested } from "../ui/ai-commands.js";
 import { containerFacts, diagnosePrompt, engineFacts, TOOLS } from "../ui/ai-prompts.js";
+import { stacksOf } from "../ui/model.js";
 import * as parse from "../ui/parse.js";
+import { ownPath } from "../ui/run.js";
 
 describe("suggested commands", () => {
   it("runs docker's own reads and changes, asking first", () => {
@@ -37,6 +39,49 @@ describe("suggested commands", () => {
     expect(checkSuggested(["swarm", "leave"]).ok).toBe(false);
     expect(checkSuggested("rm -rf /").ok).toBe(false);
     expect(checkSuggested([]).ok).toBe(false);
+  });
+
+  it("runs only the flags it knows, and folders of the person's own written in full", () => {
+    const ok = (...args: string[]) => checkSuggested(args).ok;
+    expect(
+      ok(
+        "run",
+        "-d",
+        "--name",
+        "web",
+        "-p",
+        "8080:80",
+        "-v",
+        "~/site:/usr/share/nginx/html",
+        "nginx",
+      ),
+    ).toBe(true);
+    expect(
+      ok("run", "-v", "data:/var/lib/db", "--mount", "type=volume,src=x,dst=/x", "postgres"),
+    ).toBe(true);
+    expect(ok("run", "--rm", "alpine", "ls", "-la", "--privileged")).toBe(true);
+    expect(ok("logs", "--tail=50", "-f", "web")).toBe(true);
+    expect(ok("ps", "--format", "{{json .}}")).toBe(true);
+    expect(ok("build", "-t", "app", "/Users/me/app")).toBe(true);
+    expect(ok("cp", "web:/var/log/app.log", "/Users/me/Downloads/app.log")).toBe(true);
+    expect(ok("compose", "-f", "/Users/me/shop/compose.yaml", "up", "-d")).toBe(true);
+    expect(ok("container", "stop", "-t", "5", "web")).toBe(true);
+
+    expect(ok("run", "--mount", "type=bind,source=/etc,target=/x", "alpine")).toBe(false);
+    expect(ok("run", "-v", "~/.ssh:/keys", "alpine")).toBe(false);
+    expect(ok("run", "-v", "/Users/me/Library/Keychains:/k", "alpine")).toBe(false);
+    expect(ok("run", "-v", "/Users/me/../../etc:/e", "alpine")).toBe(false);
+    expect(ok("run", "--volume=/etc:/e", "alpine")).toBe(false);
+    expect(ok("run", "--cap-add", "SYS_ADMIN", "alpine")).toBe(false);
+    expect(ok("run", "--env-file", "/Users/me/secrets", "alpine")).toBe(false);
+    expect(ok("exec", "--privileged", "web", "sh")).toBe(false);
+    expect(ok("volume", "create", "--opt", "device=/", "x")).toBe(false);
+    expect(ok("cp", "web:/x", "/etc/x")).toBe(false);
+    expect(ok("build", ".")).toBe(false);
+    expect(ok("build", "--secret", "id=k,src=/Users/me/k", "/Users/me/app")).toBe(false);
+    expect(ok("compose", "-f", "/etc/compose.yaml", "up")).toBe(false);
+    expect(ok("ps", "-H", "tcp://elsewhere:2375")).toBe(false);
+    expect(checkSuggested(["run", "--privileged", "alpine"]).why).toMatch(/Copy the command/);
   });
 });
 
@@ -79,5 +124,39 @@ describe("prompts", () => {
       expect(Array.isArray(tool.schema.required)).toBe(true);
       expect(tool.name).toMatch(/^[a-z_]+$/);
     }
+  });
+});
+
+describe("a compose stack's folder and files", () => {
+  it("come from a container's labels only when written in full", () => {
+    const labelled = (dir: string, files: string) =>
+      parse.container({
+        Id: "d".repeat(64),
+        Name: "/shop-web-1",
+        State: { Status: "running" },
+        Config: {
+          Image: "app",
+          Labels: {
+            "com.docker.compose.project": "shop",
+            "com.docker.compose.project.working_dir": dir,
+            "com.docker.compose.project.config_files": files,
+          },
+        },
+      });
+    const [plain] = stacksOf([labelled("/Users/me/shop", "/Users/me/shop/compose.yaml")], []);
+    expect(plain).toMatchObject({ dir: "/Users/me/shop", files: ["/Users/me/shop/compose.yaml"] });
+    const [crooked] = stacksOf([labelled("shop", "compose.yaml,/Users/me/../../etc/x.yaml")], []);
+    expect(crooked).toMatchObject({ dir: "", files: [] });
+    const [listed] = stacksOf([], [{ name: "shop", status: "running(1)", files: ["x.yaml"] }]);
+    expect(listed?.files).toEqual([]);
+  });
+});
+
+describe("the PATH setting", () => {
+  it("keeps only folders written in full", () => {
+    expect(ownPath("/opt/docker/bin:bin:./x:/a/../b:/usr/local/bin")).toBe(
+      "/opt/docker/bin:/usr/local/bin",
+    );
+    expect(ownPath("")).toBe("");
   });
 });

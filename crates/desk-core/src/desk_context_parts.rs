@@ -11,6 +11,7 @@ use desk_bridge::{
 };
 
 use super::{current, line};
+use crate::prompt_text::quoted;
 
 /// Each part's share of the budget, in the order they are said after the screen's.
 const DESKTOPS: usize = 1_536;
@@ -77,9 +78,9 @@ fn clip(line: &str) -> String {
 /// What a window shows, for people: its title and app, or either.
 pub(super) fn what(title: Option<&str>, app: Option<&str>) -> Option<String> {
     match (title.filter(|t| !t.is_empty()), app) {
-        (Some(title), Some(app)) => Some(format!("{title} ({app})")),
+        (Some(title), Some(app)) => Some(format!("{} ({app})", quoted(title))),
         (None, Some(app)) => Some(app.to_owned()),
-        (Some(title), None) => Some(title.to_owned()),
+        (Some(title), None) => Some(quoted(title)),
         (None, None) => None,
     }
 }
@@ -88,8 +89,8 @@ pub(super) fn what(title: Option<&str>, app: Option<&str>) -> Option<String> {
 fn desktop_name(desk: &BrainDesk, id: &str) -> (String, Option<usize>) {
     let list = desk.desktops.as_deref().unwrap_or_default();
     match list.iter().position(|d| d.id == id) {
-        Some(at) => (list[at].name.clone(), Some(at + 1)),
-        None => (id.to_owned(), None),
+        Some(at) => (quoted(&list[at].name), Some(at + 1)),
+        None => (quoted(id), None),
     }
 }
 
@@ -145,8 +146,8 @@ pub(super) fn elsewhere(desk: &BrainDesk) -> String {
     let mut part = Part::new(DESKTOPS, "On the other desktops:".to_owned());
     for id in ids {
         let label = match desktop_name(desk, id) {
-            (name, Some(at)) => format!("- \"{name}\" (desktop {at}): "),
-            (name, None) => format!("- \"{name}\": "),
+            (name, Some(at)) => format!("- {name} (desktop {at}): "),
+            (name, None) => format!("- {name}: "),
         };
         let on: Vec<&BrainDeskWindow> = (desk.windows.iter())
             .filter(|w| w.hidden != Some(true) && w.out.is_none())
@@ -186,7 +187,7 @@ fn closed_line(desk: &BrainDesk, window: &BrainDeskClosed) -> String {
         text.push_str(", floating");
     }
     if let Some(id) = window.desktop.as_deref() {
-        text.push_str(&format!(", on \"{}\"", desktop_name(desk, id).0));
+        text.push_str(&format!(", on {}", desktop_name(desk, id).0));
     }
     let (x, y, w, h) = (window.x, window.y, window.w, window.h);
     text.push_str(&format!(
@@ -218,7 +219,7 @@ pub(super) fn capabilities(summary: Option<&BrainDeskCapabilities>) -> String {
     let mut part = Part::new(CAPABILITIES, head);
     for app in &c.apps {
         let name = match app.title.as_deref().filter(|t| !t.is_empty()) {
-            Some(title) => format!("{title} ({})", app.id),
+            Some(title) => format!("{} ({})", quoted(title), app.id),
             None => app.id.clone(),
         };
         let (n, a) = (app.commands, app.available);
@@ -292,7 +293,7 @@ fn to_i64(value: u64) -> i64 {
 pub(super) fn pane(pane: &BrainDeskPane) -> String {
     let mut text = match (pane.title.as_deref(), pane.app.as_deref()) {
         (title, Some(app)) => what(title, Some(app)).unwrap_or_default(),
-        (Some(title), None) if !title.is_empty() => format!("{title} [{}]", pane.view),
+        (Some(title), None) if !title.is_empty() => format!("{} [{}]", quoted(title), pane.view),
         _ => pane.view.clone(),
     };
     if pane.focused == Some(true) {

@@ -44,8 +44,8 @@ const INSTRUCTIONS: &str = "endue is a desktop app built of apps: files, notes, 
 calendar, git, docker, a terminal and more. list-apps and list-commands show what the running \
 desk has; run-command runs any app's command; call-bridge calls the bridge methods \
 (specs/bridge/v0), such as data.query for the items connectors bring in. Every call runs as one \
-agent of the person's: endue asks them the first time, holds irreversible actions for their \
-approval and logs each call.";
+agent of the person's: a command an app offers agents runs at once, anything else asks them \
+the first time, irreversible actions wait for their approval, and each call is logged.";
 
 /// Serve one MCP client until it closes `input`. `Err` when `output` cannot be written.
 pub fn serve(

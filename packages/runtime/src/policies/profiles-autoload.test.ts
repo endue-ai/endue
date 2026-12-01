@@ -10,10 +10,12 @@ const SHEETS = "example.sheets";
 const NOTES = "example.notes";
 const MANAGE = { permission: "app:manage" } as const;
 
+const ASKER = "example.asker";
 const PROFILES: ProfileContribution[] = [
   { id: "plain", name: "Plain" },
   { id: "all", name: "All", apps: { enabled: [SHEETS, NOTES] } },
   { id: "quiet", name: "Quiet", apps: { disabled: [SHEETS, NOTES] } },
+  { id: "silent", name: "Silent", apps: { disabled: [NOTES, ASKER] } },
 ];
 
 const ui = (id: string, autoload = false): AppManifest => ({
@@ -40,6 +42,8 @@ async function desk(off: string[], store: Record<string, unknown> = {}, on: stri
       },
       ui(SHEETS, true),
       ui(NOTES),
+      // The app that asks the person (perm:manage), as endue.permissions is.
+      { ...ui(ASKER), permissions: [{ permission: "perm:manage" }] },
     ],
     off,
     store: memoryStore(store),
@@ -97,8 +101,16 @@ describe("desk.profiles leaves autoload apps as they are", () => {
       checkProfileFile,
     );
     expect(read.ok && read.value.apps).toEqual({
-      enabled: ["desk.profiles", NOTES],
+      enabled: ["desk.profiles", NOTES, ASKER],
       disabled: [],
     });
+  });
+
+  it("never turns off the app that asks the person", async () => {
+    const d = await desk([SHEETS]);
+    expect(d.enabled(ASKER)).toBe(true);
+    await d.switchTo("silent");
+    expect(d.enabled(NOTES)).toBe(false);
+    expect(d.enabled(ASKER)).toBe(true);
   });
 });

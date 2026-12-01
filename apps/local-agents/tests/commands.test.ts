@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import manifest from "../app.json";
+import { wireCommands } from "../ui/commands.js";
 import { COMMANDS } from "../ui/schemas.js";
 import { CLAUDE_STREAM, CODEX_STREAM } from "./fixtures";
 import { computer, mount } from "./harness";
@@ -278,5 +279,33 @@ describe("commands for agents (ADR 0088, 0099)", () => {
       .catch(() => undefined);
     await m.settle();
     expect(m.programs.asked("claude")).toHaveLength(0);
+  });
+});
+
+describe("an agent's question", () => {
+  it("goes only to a program held read-only; one that is not waits for the person through work", async () => {
+    const m = await mount({
+      script: computer({ codex: { stdout: CODEX_STREAM }, grok: { stdout: "hi\n" } }),
+    });
+    const handlers = new Map<string, (args: unknown, from?: unknown) => Promise<unknown>>();
+    wireCommands(
+      {
+        commands: { on: (id: string, fn: never) => handlers.set(id, fn) } as never,
+        bridge: { call: async () => ({}) } as never,
+      },
+      m.app,
+      m.talk,
+      m.tasks,
+    );
+    const ask = handlers.get("endue.local-agents.ask");
+    const mira = { caller: "agent:mira" };
+    await expect(ask?.({ prompt: "x", agent: "grok" }, mira)).rejects.toThrow(
+      /cannot be held read-only: ask it with endue.local-agents.work/,
+    );
+    const made = { caller: "endue.chat", onBehalfOf: "agent:mira" };
+    await expect(ask?.({ prompt: "x", agent: "opencode" }, made)).rejects.toThrow(/read-only/);
+    await expect(ask?.({ prompt: "x", agent: "codex" }, mira)).resolves.toMatchObject({
+      agent: "codex",
+    });
   });
 });

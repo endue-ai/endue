@@ -7,7 +7,8 @@ import { createActions } from "./actions.js";
 import { readCommits, readStatus, repositoryAt, wireRepositoryTools } from "./agent.js";
 import { findBranches, listBranches } from "./branches.js";
 import { hints } from "./keys.js";
-import { parseDiff } from "./parse-diff.js";
+import { trustByPick } from "./own-settings.js";
+import { diffArgs, parseDiff } from "./parse-diff.js";
 import { layoutGraph } from "./parse-log.js";
 import { emptyStatus } from "./parse-status.js";
 import { createPick } from "./pick.js";
@@ -54,7 +55,11 @@ import { DEFAULTS, loadSettings } from "./settings.js";
  */
 export function createGit({ bridge, commands, state }, view, options = {}) {
   const runner =
-    options.runner ?? createRunner(bridge, { onBusy: (running) => view.busy(running) });
+    options.runner ??
+    createRunner(bridge, {
+      onBusy: (running) => view.busy(running),
+      trust: (cwd, programs) => trustByPick(pick)(cwd, programs),
+    });
   let settings = DEFAULTS;
   /** @type {Repo | null} */
   let repo = null;
@@ -155,17 +160,7 @@ export function createGit({ bridge, commands, state }, view, options = {}) {
 
   /** @param {DiffTarget} target */
   const loadDiff = async (target) => {
-    const context = `-U${settings.diffContext}`;
-    const args = target.sha
-      ? ["show", "--format=", context, target.sha, "--"]
-      : [
-          "diff",
-          ...(target.staged ? ["--cached"] : []),
-          context,
-          "--",
-          ...(target.path ? [target.path] : []),
-        ];
-    const { stdout } = await git(args);
+    const { stdout } = await git(diffArgs(target, settings.diffContext));
     const title = target.sha
       ? target.sha.slice(0, 7)
       : `${target.staged ? "staged" : "unstaged"}${target.path ? ` ${target.path}` : ""}`;

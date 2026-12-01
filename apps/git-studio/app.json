@@ -122,6 +122,7 @@
       },
       {
         "id": "endue.git-studio.pull",
+        "irreversible": true,
         "title": "Git Studio: pull",
         "keywords": ["git", "remote", "fast-forward", "rebase"],
         "description": "Pull the current branch from its upstream. Agents pass a strategy or default to fast-forward only, without a dialog.",
@@ -167,6 +168,7 @@
       },
       {
         "id": "endue.git-studio.commit",
+        "irreversible": true,
         "title": "Git Studio: commit",
         "keywords": ["git", "amend", "sign-off", "message"],
         "description": "Commit what is staged with message (without one, the composer takes the focus); all stages every change first, amend rewrites the last commit, signOff adds a Signed-off-by line.",
@@ -184,6 +186,7 @@
       },
       {
         "id": "endue.git-studio.branch",
+        "irreversible": true,
         "title": "Git Studio: create a branch",
         "keywords": ["git", "branch", "new"],
         "description": "Create a branch named name at start (HEAD when absent) and switch to it unless checkout is false; without a name, a dialog asks.",
@@ -200,6 +203,7 @@
       },
       {
         "id": "endue.git-studio.switch",
+        "irreversible": true,
         "title": "Git Studio: switch branch",
         "keywords": ["git", "checkout", "branch"],
         "description": "Switch to the branch, remote branch or tag named ref; git refuses to overwrite uncommitted changes.",

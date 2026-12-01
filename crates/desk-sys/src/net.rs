@@ -14,6 +14,7 @@ use url::Url;
 use crate::{Error, ErrorCode};
 
 mod hosts;
+pub mod own;
 pub mod proxy;
 pub mod sse;
 mod tunnel;
@@ -95,6 +96,13 @@ pub fn fetch_at_most(request: &Request, max: u64) -> Result<Response, Error> {
             body = None;
             headers.retain(|name, _| !is_one_of(name, &["content-type", "content-length"]));
         }
+        if url.scheme() == "https" && next.scheme() == "http" {
+            let why = format!(
+                "{}: a redirect from https to http ({next}) is not followed",
+                request.url
+            );
+            return Err(Error::new(ErrorCode::PermissionDenied, why));
+        }
         redirect_headers(&mut headers, &url, &next);
         url = next;
     }
@@ -162,14 +170,28 @@ fn left(deadline: Option<Instant>, requested: &str) -> Result<Option<Duration>, 
     }
 }
 
-/// Headers sent along to the next URL: no credentials when it is another origin.
+/// Headers sent along to the next URL: to another origin only those that say nothing of who asks
+/// (a custom key header is a credential as much as `Authorization` is).
 fn redirect_headers(headers: &mut BTreeMap<String, String>, from: &Url, to: &Url) {
     if to.origin() != from.origin() {
-        headers.retain(|name, _| {
-            !is_one_of(name, &["authorization", "cookie", "proxy-authorization"])
-        });
+        headers.retain(|name, _| is_one_of(name, PLAIN_HEADERS));
     }
 }
+
+/// The headers a redirect to another origin keeps.
+const PLAIN_HEADERS: &[&str] = &[
+    "accept",
+    "accept-language",
+    "accept-encoding",
+    "cache-control",
+    "content-type",
+    "content-length",
+    "pragma",
+    "user-agent",
+];
+
+/// Headers a caller never sets: the host is the URL's, and the framing is the client's.
+const OWN_HEADERS: &[&str] = &["host", "transfer-encoding", "connection", "te", "upgrade"];
 
 fn send(
     url: &Url,
@@ -184,6 +206,9 @@ fn send(
         .uri(url.as_str());
     for (name, value) in headers {
         let invalid = || Error::new(ErrorCode::InvalidParams, format!("bad header {name:?}"));
+        if is_one_of(name, OWN_HEADERS) {
+            return Err(invalid());
+        }
         let name = http::HeaderName::from_bytes(name.as_bytes()).map_err(|_| invalid())?;
         let value = http::HeaderValue::from_str(value).map_err(|_| invalid())?;
         builder = builder.header(name, value);
@@ -243,7 +268,10 @@ fn send(
 /// against the OS trust store; each request names its proxy (`ureq_proxy`).
 fn agent() -> &'static ureq::Agent {
     static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
-    AGENT.get_or_init(|| agent_config().build().into())
+    AGENT.get_or_init(|| {
+        let connector = ureq::unversioned::transport::DefaultConnector::new();
+        ureq::Agent::with_parts(agent_config().build(), connector, own::Guarded::default())
+    })
 }
 
 fn agent_config() -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {

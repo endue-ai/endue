@@ -41,11 +41,53 @@ pub(crate) fn write_preview(name: &str, file: &Path, bytes: &[u8]) -> Option<App
     Some(preview(ApprovalPreviewKind::Diff, diff, cut, MAX_TEXT))
 }
 
-/// A spawn's command line, each word quoted for a POSIX shell where it needs it.
-pub(crate) fn command_preview(command: &str, args: &[String]) -> ApprovalPreview {
+/// A spawn's command line, each word quoted for a POSIX shell where it needs it, after the folder it
+/// starts in and the variables it sets (`cd <folder> && NAME=value command ...`); the value of a
+/// variable whose name says it is secret shows as `…`.
+pub(crate) fn command_preview(
+    command: &str,
+    args: &[String],
+    cwd: Option<&str>,
+    env: Option<&std::collections::BTreeMap<String, String>>,
+) -> ApprovalPreview {
     let words = std::iter::once(command).chain(args.iter().map(String::as_str));
-    let line = words.map(quote).collect::<Vec<_>>().join(" ");
+    let mut line = words.map(quote).collect::<Vec<_>>().join(" ");
+    let set: Vec<String> = env
+        .iter()
+        .flat_map(|e| e.iter())
+        .map(|(name, value)| {
+            if secret_name(name) {
+                format!("{name}=…")
+            } else {
+                format!("{name}={}", quote(value))
+            }
+        })
+        .collect();
+    if !set.is_empty() {
+        line = format!("{} {line}", set.join(" "));
+    }
+    if let Some(cwd) = cwd {
+        line = format!("cd {} && {line}", quote(cwd));
+    }
     preview(ApprovalPreviewKind::Command, line, false, MAX_SHORT)
+}
+
+/// Whether a variable's name says its value is secret: it holds PASSWORD, PASSWD, TOKEN, SECRET or
+/// CREDENTIAL, or its last word is KEY or PWD after another (`API_KEY`, `MYSQL_PWD`; not
+/// `GIT_CONFIG_KEY_0`, nor the shell's own `PWD`).
+fn secret_name(name: &str) -> bool {
+    let upper = name.to_ascii_uppercase();
+    let holds = [
+        "PASSWORD",
+        "PASSWD",
+        "TOKEN",
+        "SECRET",
+        "CREDENTIAL",
+        "APIKEY",
+    ];
+    let words: Vec<&str> = upper.split(['_', '-']).collect();
+    holds.iter().any(|word| upper.contains(word))
+        || (words.len() > 1 && matches!(words.last(), Some(&"KEY" | &"PWD")))
 }
 
 /// A command's args as JSON (`{}` without any).
@@ -282,8 +324,21 @@ mod tests {
     fn words_are_quoted_only_where_a_shell_needs_it() {
         let args = ["-m".to_owned(), "it's done".to_owned(), String::new()];
         assert_eq!(
-            command_preview("git", &args).text,
+            command_preview("git", &args, None, None).text,
             "git -m 'it'\\''s done' ''"
+        );
+    }
+
+    #[test]
+    fn a_spawn_shows_its_folder_and_variables_and_hides_a_secrets_value() {
+        let env = std::collections::BTreeMap::from([
+            ("GIT_CONFIG_KEY_0".to_owned(), "core.pager".to_owned()),
+            ("PGPASSWORD".to_owned(), "hunter2".to_owned()),
+        ]);
+        let args = ["status".to_owned()];
+        assert_eq!(
+            command_preview("git", &args, Some("~/my repo"), Some(&env)).text,
+            "cd '~/my repo' && GIT_CONFIG_KEY_0=core.pager PGPASSWORD=… git status"
         );
     }
 }

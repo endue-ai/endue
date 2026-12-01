@@ -3,9 +3,30 @@
 // resizes, in the tabs and splits the snapshot kept. After a restart (issue 315) only the layout the store
 // kept is left (keep.js): the same tabs and splits come back, each pane a fresh shell in its folder.
 // With neither, one terminal opens. No DOM.
+
+import { withoutCopies } from "./clipboard.js";
 import { KEY, readKept } from "./keep.js";
 import { leaf, panesOf } from "./layout.js";
 import { decode } from "./output.js";
+
+/**
+ * A kept tail as one text, without what a program copied: showing the screen again copies nothing.
+ * @param {import("./types.js").Saved["tail"]} tail
+ */
+export function replayed(tail) {
+  const parts = tail.map((chunk) => {
+    const data = decode(chunk);
+    return typeof data === "string" ? new TextEncoder().encode(data) : data;
+  });
+  const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const part of parts) {
+    all.set(part, at);
+    at += part.length;
+  }
+  return withoutCopies(new TextDecoder().decode(all));
+}
+
 import { candidates } from "./shell.js";
 import { blankSession, restoredSession } from "./snapshot.js";
 
@@ -57,7 +78,7 @@ export function createRestore(deps) {
         const session = restoredSession(kept, programs);
         sessions.set(session.id, session);
         sizes.set(session.id, view.open(session.id, session.title, tab.id));
-        for (const chunk of kept.tail) view.write(session.id, decode(chunk));
+        if (kept.tail.length > 0) view.write(session.id, replayed(kept.tail));
       }
       view.layout(tab.id, tab.layout);
     }

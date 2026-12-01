@@ -93,6 +93,41 @@ function ordered(apps: readonly AppInfo[], keep: (p: AppInfo) => boolean): AppIn
 }
 
 const owns = (app: string, id: string) => id.startsWith(`${app}.`);
+const ownsOrIs = (app: string, id: unknown) =>
+  typeof id === "string" && (id === app || owns(app, id));
+
+/**
+ * The desk's commands an alias (`runs`) may name besides its app's own, each with the arg that
+ * picks what it opens: the alias opens its app's own window, view or connector, and that arg is
+ * the alias's to set, never its caller's (ADR 0432).
+ */
+export const ALIAS_OPENERS: Readonly<Record<string, string>> = {
+  "desk.apps.open": "app",
+  "desk.views.open": "id",
+  "desk.connectors.open": "connector",
+  "desk.universal.open": "id",
+};
+
+/**
+ * Whether `owner` may run `runs` from an alias: one of its own commands, or a desk opener of its
+ * own window, view or connector. A universal view drawn inline (`view`) is a built-in's alone: its
+ * sources and actions run on the desk's word.
+ */
+export function aliasAllowed(
+  owner: string,
+  builtIn: boolean,
+  runs: { command: string; args?: Record<string, unknown> },
+): boolean {
+  if (owns(owner, runs.command)) return true;
+  const key = ALIAS_OPENERS[runs.command];
+  if (!key) return false;
+  const args = runs.args ?? {};
+  if (runs.command === "desk.universal.open" && args.view !== undefined) {
+    const view = args.view as { id?: unknown } | null;
+    return builtIn && ownsOrIs(owner, view?.id);
+  }
+  return ownsOrIs(owner, args[key]);
+}
 
 export function collect(apps: readonly AppInfo[]): PolicySet {
   const set = emptyPolicy();
@@ -100,19 +135,35 @@ export function collect(apps: readonly AppInfo[]): PolicySet {
   for (const app of ordered(apps, (p) => p.enabled || autoloads(p))) {
     const owner = app.id;
     const c = app.manifest?.contributes;
+    // Another app's opener rule names that app itself: it never sends a kind of file, and
+    // the read access its opening brings, to someone else (ADR 0437).
+    const openers = (c?.files ?? []).filter((opener) => {
+      if (app.builtIn || opener.app === owner) return true;
+      set.ignored.push(`${owner}: files ${opener.pattern} open in ${opener.app}, not ${owner}`);
+      return false;
+    });
     if (!app.enabled) {
-      set.files.unshift(...(c?.files ?? []).map((opener) => ({ ...opener, owner })));
+      set.files.unshift(...openers.map((opener) => ({ ...opener, owner })));
       continue;
     }
     set.apps.push(owner);
     if (!c) continue;
     for (const command of c.commands ?? []) {
-      if (owns(owner, command.id)) set.commands.push({ ...command, owner });
-      else set.ignored.push(`${owner}: command ${command.id} is outside ${owner}`);
+      if (!owns(owner, command.id))
+        set.ignored.push(`${owner}: command ${command.id} is outside ${owner}`);
+      else if (command.runs && !aliasAllowed(owner, app.builtIn, command.runs))
+        set.ignored.push(`${owner}: ${command.id} runs ${command.runs.command}, not its own`);
+      else set.commands.push({ ...command, owner });
     }
-    for (const key of c.keys ?? []) set.keys.push({ ...key, owner });
+    // Another app's key runs its own command; a built-in's may run any, or take a key away
+    // ("command": "").
+    for (const key of c.keys ?? []) {
+      if (app.builtIn || owns(owner, key.command)) set.keys.push({ ...key, owner });
+      else
+        set.ignored.push(`${owner}: key ${key.key} runs ${key.command || "nothing"}, not its own`);
+    }
     set.display.unshift(...(c.display ?? []).map((rule) => ({ ...rule, owner })));
-    set.files.unshift(...(c.files ?? []).map((opener) => ({ ...opener, owner })));
+    set.files.unshift(...openers.map((opener) => ({ ...opener, owner })));
     for (const theme of c.themes ?? []) {
       if (owns(owner, theme.id)) set.themes.push({ ...theme, owner });
       else set.ignored.push(`${owner}: theme ${theme.id} is outside ${owner}`);
@@ -121,7 +172,12 @@ export function collect(apps: readonly AppInfo[]): PolicySet {
       if (owns(owner, key)) set.settings[key] = { ...setting, owner };
       else set.ignored.push(`${owner}: setting ${key} is outside ${owner}`);
     }
-    for (const profile of c.profiles ?? []) profiles.set(profile.id, { ...profile, owner });
+    // A built-in names its profiles as it likes; another app's carry its own id, so none
+    // takes the place of the desk's (default, focus, ...).
+    for (const profile of c.profiles ?? []) {
+      if (app.builtIn || owns(owner, profile.id)) profiles.set(profile.id, { ...profile, owner });
+      else set.ignored.push(`${owner}: profile ${profile.id} is outside ${owner}`);
+    }
     for (const provider of c.paletteProviders ?? []) {
       if (owns(owner, provider.command)) set.paletteProviders.push({ ...provider, owner });
       else set.ignored.push(`${owner}: palette provider ${provider.command} is outside ${owner}`);

@@ -24,7 +24,7 @@ use desk_core::{BrainOptions, Core, Delivery};
 use serde_json::{Value, json};
 use support::*;
 
-const NOTES_ONLY: &str = "agents:\n  mira:\n    allow:\n      - { permission: fs:write, paths: [\"~/Notes/**\"] }\n      - { permission: cmd:invoke, ids: [\"notes.*\"] }\n";
+const NOTES_ONLY: &str = "agents:\n  mira:\n    allow:\n      - { permission: fs:write, paths: [\"~/Notes/**\"] }\n      - { permission: cmd:invoke, ids: [\"example.notes.*\"] }\n";
 
 /// A shared core on brain-echo whose tool calls it routes, with `desk` talking to the brain,
 /// answering prompts and reading the log, and a router listening.
@@ -176,15 +176,15 @@ fn cmd_invoke_from_a_tool_call_carries_the_agent() {
     let echo = Echo::start();
     let home = home("tools-cmd");
     let (core, deliveries) = core(&echo, &home);
-    let registered = json!({ "id": "notes.add", "title": "Add a note" });
+    let registered = json!({ "id": "example.notes.add", "title": "Add a note" });
     call(&core, NOTES, "cmd.register", registered).unwrap();
     grant(
         &core,
         "agent:mira",
-        json!({ "permission": "cmd:invoke", "ids": ["notes.*"] }),
+        json!({ "permission": "cmd:invoke", "ids": ["example.notes.*"] }),
     );
-    let arguments = json!({ "id": "notes.add", "args": { "text": "milk" },
-        "scope": { "permission": "cmd:invoke", "ids": ["notes.add"] } });
+    let arguments = json!({ "id": "example.notes.add", "args": { "text": "milk" },
+        "scope": { "permission": "cmd:invoke", "ids": ["example.notes.add"] } });
     let turn = say(&core, &format!("tool cmd.invoke as mira: {arguments}"));
 
     let invoked = wait_for(&deliveries, "cmd.invoked");

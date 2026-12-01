@@ -7,7 +7,9 @@ use std::path::{Path, PathBuf};
 use crate::{Error, ErrorCode};
 
 /// A program with a folder separator is a path (relative ones start from `cwd`); a bare name is looked
-/// up on PATH, the spawn's own PATH if `env` sets one. Windows also tries each PATHEXT extension.
+/// up on the desk's PATH, then on the spawn's own PATH when `env` sets one, so a spawn finds a program
+/// the desk's PATH lacks (an app launched from the Dock has a short one) but never takes the place of
+/// one the desk's PATH has. Windows also tries each PATHEXT extension.
 pub(super) fn resolve(
     program: &str,
     cwd: &Path,
@@ -26,13 +28,14 @@ pub(super) fn resolve(
             .find(|c| c.is_file())
             .ok_or_else(not_found);
     }
-    let path_var: Option<OsString> = match env.get("PATH") {
-        Some(path) => Some(path.into()),
-        None => std::env::var_os("PATH"),
-    };
-    let path_var = path_var.ok_or_else(not_found)?;
-    std::env::split_paths(&path_var)
-        .filter(|dir| !dir.as_os_str().is_empty())
+    let own = std::env::var_os("PATH");
+    let given: Option<OsString> = env.get("PATH").map(Into::into);
+    [own, given]
+        .into_iter()
+        .flatten()
+        .flat_map(|path| std::env::split_paths(&path).collect::<Vec<_>>())
+        // Only absolute folders: a relative one would name a folder under the spawn's `cwd`.
+        .filter(|dir| dir.is_absolute())
         .flat_map(|dir| candidates(&dir.join(program)).collect::<Vec<_>>())
         .find(|candidate| runnable(candidate))
         .ok_or_else(not_found)

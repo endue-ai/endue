@@ -6,6 +6,7 @@
 import { listBranches } from "./branches.js";
 import { createDiscard } from "./discard.js";
 import { createHunkActions, isPart } from "./hunks.js";
+import { word } from "./run.js";
 
 /**
  * @typedef {import("./parse-status.js").StatusModel} StatusModel
@@ -229,7 +230,8 @@ export function createActions(deps) {
   /** @param {{ remote?: string }} [args] */
   const fetch = async (args) => {
     say("Fetching…");
-    await git(["fetch", "--prune", ...(args?.remote ? [args.remote] : [])], { timeoutMs: 0 });
+    const remote = args?.remote ? [word(args.remote, "remote")] : [];
+    await git(["fetch", "--prune", ...remote], { timeoutMs: 0 });
     await done("Fetched.");
   };
 
@@ -250,10 +252,12 @@ export function createActions(deps) {
     if (upstream === null) {
       const remote = args?.remote ?? (await pickRemote());
       if (remote === undefined) return;
-      await git(["push", "-u", ...force, remote, "HEAD"], { timeoutMs: 0 });
+      await git(["push", "-u", ...force, word(remote, "remote"), "HEAD"], { timeoutMs: 0 });
       return done(`Pushed ${branch} to ${remote} and set it as the upstream.`);
     }
-    await git(["push", ...force, ...(args?.remote ? [args.remote] : [])], { timeoutMs: 0 });
+    await git(["push", ...force, ...(args?.remote ? [word(args.remote, "remote")] : [])], {
+      timeoutMs: 0,
+    });
     await done(`Pushed ${branch}.`);
   };
 
@@ -287,11 +291,12 @@ export function createActions(deps) {
     if (ref === undefined) return;
     const found = known.find((b) => b.name === ref);
     if (!found) {
-      await git(["check-ref-format", "--branch", ref]);
+      await git(["check-ref-format", "--branch", word(ref, "branch")]);
       await git(["switch", "-q", "-c", ref]);
       return done(`Created and switched to ${ref}.`);
     }
-    await git(found.remote ? ["switch", "-q", "--track", ref] : ["switch", "-q", ref]);
+    const named = word(ref, "branch");
+    await git(found.remote ? ["switch", "-q", "--track", named] : ["switch", "-q", named]);
     await done(`Switched to ${ref}.`);
   };
 

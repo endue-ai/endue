@@ -454,3 +454,39 @@ fn a_surface_loads_the_files_of_an_app_its_manifest_imports_and_no_other() {
         );
     }
 }
+
+#[test]
+fn every_document_kind_runs_under_the_app_policy_and_hidden_files_are_nobodys() {
+    let svg = get("/example.hello/ui/logo.svg", None);
+    assert_eq!(
+        header_of(&svg, header::CONTENT_SECURITY_POLICY),
+        app_csp(&Host::Shared)
+    );
+    // What the scheme names no type of is a download, never sniffed into a page.
+    for path in ["/example.hello/ui/page.xhtml", "/example.hello/ui/feed.xml"] {
+        let served = get(path, None);
+        assert_eq!(
+            header_of(&served, header::CONTENT_TYPE),
+            "application/octet-stream"
+        );
+        assert_eq!(
+            header_of(&served, header::X_CONTENT_TYPE_OPTIONS),
+            "nosniff"
+        );
+    }
+    // A script or an image is no document: no policy of its own.
+    let script = get("/example.hello/ui/main.js", None);
+    assert!(
+        script
+            .headers()
+            .get(header::CONTENT_SECURITY_POLICY)
+            .is_none()
+    );
+    for path in [
+        "/example.hello/.env",
+        "/example.hello/.git/config",
+        "/example.hello/ui/.x/a.js",
+    ] {
+        assert_eq!(get(path, None).status(), StatusCode::NOT_FOUND, "{path}");
+    }
+}

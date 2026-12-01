@@ -305,3 +305,38 @@ fn no_agent_operates_the_desk_itself() {
     grant(&core, APP, control(None));
     call(&core, APP, "computer.input.type", text).unwrap();
 }
+
+#[test]
+fn an_approved_act_runs_only_where_it_was_allowed_even_if_another_app_came_to_the_front() {
+    let (home, fake) = (home("computer-moved"), fake());
+    let core = core(&home, &fake);
+    let deliveries = core.events().subscribe_addressed();
+    grant(&core, MIRA, control(None));
+    let keys = json!({ "keys": ["cmd+t"], "scope": control(None) });
+    let done = std::thread::scope(|s| {
+        let acting = s.spawn(|| call(&core, MIRA, "computer.input.keys", keys.clone()));
+        let approval = wait_for(&deliveries, "perm.approval");
+        assert_eq!(approval.data()["target"], "Safari (com.apple.Safari)");
+        // The person brings TextEdit to the front while the card waits.
+        fake.bring_to_front(530);
+        approve_as_desk(&core, &approval, "once");
+        acting.join().unwrap()
+    });
+    let refused = done.unwrap_err();
+    assert_eq!(refused.code, ErrorCode::Cancelled);
+    // The approval's own app check refuses first; the per-step check stands behind it.
+    assert!(
+        refused.message.contains("TextEdit") || refused.message.contains("changed before input"),
+        "{}",
+        refused.message
+    );
+    assert!(fake.posted().is_empty(), "nothing reached TextEdit");
+
+    // Back on Safari, the same act runs.
+    fake.bring_to_front(412);
+    let again = approved_once(&core, &deliveries, || {
+        call(&core, MIRA, "computer.input.keys", keys.clone())
+    });
+    assert!(again.is_ok(), "{again:?}");
+    assert!(!fake.posted().is_empty());
+}

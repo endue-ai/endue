@@ -53,6 +53,8 @@ impl Core {
         let spawn = Action::Spawn {
             command: &params.command,
             args,
+            cwd: params.cwd.as_deref(),
+            env: params.env.as_ref(),
         };
         let approved = if let Some(invocation) = &params.invocation_id {
             if self.undeclared(caller, &scope)

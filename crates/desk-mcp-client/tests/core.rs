@@ -192,3 +192,40 @@ fn a_changed_tool_list_is_registered_again() {
         fixture_commands(&core).contains(&"mcp.fixture.extra".into())
     });
 }
+
+/// Says yes, and counts how often it was asked.
+struct Counting(Arc<std::sync::atomic::AtomicUsize>);
+
+impl Prompter for Counting {
+    fn ask(&self, _: &str, _: &Permission, _: &str) -> bool {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        true
+    }
+}
+
+#[test]
+fn another_command_line_for_the_same_program_is_asked_about_again() {
+    let asked = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let (core, home) = core("setup", Counting(Arc::clone(&asked)));
+    let count = || asked.load(std::sync::atomic::Ordering::SeqCst);
+    let start = |args: Vec<String>| {
+        let config = ServerConfig {
+            name: "fixture".to_owned(),
+            command: env!("CARGO_BIN_EXE_desk-mcp-fixture").to_owned(),
+            args,
+            env: Vec::new(),
+        };
+        let host = Host::attach(&core, vec![config], home.clone());
+        until("the tools are registered", || {
+            fixture_commands(&core).len() == 5
+        });
+        host.stop();
+        until("the tools are gone", || fixture_commands(&core).is_empty());
+    };
+    start(Vec::new());
+    assert_eq!(count(), 1);
+    start(Vec::new());
+    assert_eq!(count(), 1, "the same command line runs on the grant");
+    start(vec!["--another".to_owned()]);
+    assert_eq!(count(), 2, "another command line is asked about");
+}

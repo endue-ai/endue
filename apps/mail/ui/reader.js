@@ -171,7 +171,8 @@ export function createReader(doc, root, actions) {
           }),
         );
       }
-      if (message.deepLink) {
+      // Only a web address opens its app: any other scheme is no link at all.
+      if (message.deepLink && /^https?:/i.test(message.deepLink.trim())) {
         const link = doc.createElement("a");
         link.href = message.deepLink;
         link.target = "_blank";

@@ -28,9 +28,13 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
 const BUDGETS = join(here, "budgets.json");
 
-/** The app's variables per spec file: the start-up spec keeps a trace of every start. */
+/**
+ * The app's variables per spec file: the start-up spec keeps a trace of every start, and its runner
+ * answers the restored files' prompts over the desk socket, which the desk allows only when started
+ * with DESK_SOCKET_ANSWERS=1.
+ */
 const ENV: Record<string, Record<string, string | undefined>> = {
-  "startup.perf.ts": { DESK_DEV_APPS: undefined, DESK_TRACE: "1" },
+  "startup.perf.ts": { DESK_DEV_APPS: undefined, DESK_TRACE: "1", DESK_SOCKET_ANSWERS: "1" },
 };
 const DEFAULT_ENV = { DESK_DEV_APPS: undefined };
 /** The init.yaml in e2e/fixtures per spec file: the rest spec goes through the first run. */

@@ -23,7 +23,9 @@ impl Core {
             .as_str()
             .unwrap_or_default()
             .to_owned();
-        let target = action.target_text();
+        // As every log line names a target: a URL without its query and fragment (perm_log.rs).
+        let target = crate::perm_log::target_text(&action.target())
+            .unwrap_or_else(|| action.target_text().to_owned());
         let mut fields = Map::new();
         fields.insert("caller".to_owned(), json!(caller));
         fields.insert("permission".to_owned(), json!(name));

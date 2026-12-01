@@ -86,8 +86,13 @@ export function installProfiles(
     for (const app of profile.apps?.enabled ?? []) {
       if (!lazy.has(app) && installed.get(app) === false) await setEnabled(app, true);
     }
+    // The app that asks the person (perm:manage) stays on: with it off, nobody is asked.
+    const asks = (id: string) =>
+      hub.apps
+        .find((p) => p.id === id)
+        ?.manifest?.permissions?.some((q) => q.permission === "perm:manage") === true;
     for (const app of disabled) {
-      if (installed.get(app) === true && !KEEP_ON.has(app)) {
+      if (installed.get(app) === true && !KEEP_ON.has(app) && !asks(app)) {
         await setEnabled(app, false);
         off.add(app);
       }

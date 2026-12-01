@@ -185,7 +185,9 @@ export function connect(transport: Transport = windowTransport()): Promise<AppCo
       const universal = universalFor({
         appId,
         call: (method, params) => bridge.call(method, params),
-        run: (id, args) => commands.api.run(id, args),
+        // A run made for nobody else stays a two-argument run, as it always was.
+        run: (id, args, options) =>
+          options ? commands.api.run(id, args, options) : commands.api.run(id, args),
         query: (query) => data.query(query),
         subscribe: (query, listener) => data.subscribe(query, () => listener()),
       });

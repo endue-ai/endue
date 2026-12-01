@@ -118,6 +118,8 @@ describe("curl's config", () => {
     expect(missing).toEqual([]);
     const config = curlConfig(prep);
     expect(config).toContain('url = "https://api.test/login"');
+    // One URL is one request: curl's [1-9] and {a,b} patterns stay as they are written.
+    expect(config.split("\n")).toContain("globoff");
     expect(config).toContain('request = "POST"');
     expect(config).toContain('header = "Authorization: Bearer s3cret"');
     expect(config).toContain('header = "Content-Type: application/json"');

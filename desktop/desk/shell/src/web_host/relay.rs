@@ -57,6 +57,21 @@ pub type NativeDown = Arc<dyn Fn(String) + Send + Sync>;
 /// What the runtime's page hears when a surface's page tabbed past an end (#123).
 const LEAVE: &str = "desk:surface-leave";
 
+/// What only the shell says up for a surface, never its page: a key the desk's keymap took
+/// (`compositor_window/input.rs`, `app_windows/keys.rs`) runs a desk binding as the person's own
+/// press, and a Tab past an end moves the runtime page's focus (ADR 0432).
+const SHELL_ONLY: [&str; 2] = ["desk:key", LEAVE];
+
+/// Whether a page's post says what only the shell may: its `type`, as JSON reads it (an escaped
+/// spelling reads the same), is one of `SHELL_ONLY`.
+fn shells_only(text: &str) -> bool {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(text) else {
+        return false;
+    };
+    let kind = value.get("type").and_then(serde_json::Value::as_str);
+    kind.is_some_and(|kind| SHELL_ONLY.contains(&kind))
+}
+
 /// The runtime page's own `desk:surface-tab`: the Tab it wants pressed, `Some(true)` for Shift+Tab.
 fn surface_tab(text: &str) -> Option<bool> {
     if !text.contains("desk:surface-tab") {
@@ -145,7 +160,16 @@ impl Relay {
         }
     }
 
-    /// The page of surface `host` posted `text` to its parent: to the runtime's page.
+    /// The page (or the native app) of surface `host` posted `text` to its parent: to the
+    /// runtime's page, unless it says what only the shell may (`SHELL_ONLY`), which is dropped.
+    pub fn posted(&self, host: &str, text: String) {
+        if shells_only(&text) {
+            return;
+        }
+        self.up(host, text);
+    }
+
+    /// The shell says `text` up for surface `host`: to the runtime's page.
     pub fn up(&self, host: &str, text: String) {
         let page = {
             let mut tables = self.tables();
@@ -176,7 +200,26 @@ impl Relay {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_surface, surface_host, surface_tab};
+    use super::{is_surface, shells_only, surface_host, surface_tab};
+
+    #[test]
+    fn a_page_never_says_a_key_or_a_tab_only_the_shell_says() {
+        for text in [
+            r#"{"type":"desk:key","key":{"key":"k","metaKey":true}}"#,
+            r#"{ "type" : "desk:key" }"#,
+            r#"{"type":"desk\u003akey"}"#,
+            r#"{"type":"desk:surface-leave","next":true}"#,
+        ] {
+            assert!(shells_only(text), "{text}");
+        }
+        for text in [
+            r#"{"type":"desk:ready"}"#,
+            r#"{"type":"desk:call","note":"desk:key"}"#,
+            "not json",
+        ] {
+            assert!(!shells_only(text), "{text}");
+        }
+    }
 
     #[test]
     fn only_the_runtime_pages_own_tab_is_pressed_in_the_page() {

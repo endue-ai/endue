@@ -200,6 +200,9 @@ fn connect(host: &str, port: u16, timeout: Duration) -> Result<TcpStream, Bridge
         .to_socket_addrs()
         .map_err(|e| error(ErrorCode::IoError, format!("cannot resolve {host}: {e}")))?
         .collect();
+    if let Some(why) = desk_sys::net::own::refused(host, &addresses) {
+        return Err(error(ErrorCode::PermissionDenied, why));
+    }
     let mut last = io::Error::new(io::ErrorKind::NotFound, format!("{host} has no address"));
     for address in addresses {
         match TcpStream::connect_timeout(&address, timeout) {

@@ -92,6 +92,12 @@ fn run_command_is_the_agents_call_and_waits_for_the_person() {
     assert_eq!(ran["result"]["args"], json!({ "path": "a.md" }));
     assert_eq!(ran["result"]["caller"], format!("agent:{AGENT}"));
 
+    // One the app did not offer agents asks; nobody answers here, so it is refused.
+    let status = json!({ "command": "example.git.status" });
+    let (asked, is_error) = mcp.tool(RUN_COMMAND, status);
+    assert!(is_error, "{asked}");
+    assert_eq!(asked["error"]["code"], "permission_denied");
+
     // The desk's own command is no app's: it asks. Nobody holds perm:manage here, so the
     // default prompter answers the prompt: no.
     let toggle = json!({ "command": "desk.theme.toggle" });

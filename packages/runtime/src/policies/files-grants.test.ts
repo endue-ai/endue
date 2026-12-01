@@ -211,6 +211,33 @@ describe("who chose", () => {
     expect(personChose({ caller: "endue.explorer", fileOpenGranted: true }, undefined)).toBe(true);
     expect(personChose({ caller: "endue.explorer" }, IMAGES)).toBe(false);
     expect(personChose({ caller: "agent:eris" }, undefined)).toBe(false);
-    expect(folderRead("~/a.md")).toEqual({ permission: "fs:read", paths: ["~/**"] });
+    // A file directly in the home folder or a root lends the file alone, never all under it.
+    expect(folderRead("~/a.md")).toEqual({ permission: "fs:read", paths: ["~/a.md"] });
+    expect(folderRead("/notes.txt")).toEqual({ permission: "fs:read", paths: ["/notes.txt"] });
+    expect(folderRead("~/Docs/a.md")).toEqual({ permission: "fs:read", paths: ["~/Docs/**"] });
+  });
+
+  it("keeps another app's opener rule to itself", async () => {
+    const { collect } = await import("../policy");
+    const info = (id: string, builtIn: boolean, files: Array<{ pattern: string; app: string }>) =>
+      ({
+        id,
+        status: "ready",
+        enabled: true,
+        builtIn,
+        revision: 1,
+        manifest: { id, version: "0.1.0", kind: "policy", contributes: { files } },
+      }) as unknown as Parameters<typeof collect>[0][number];
+    const policy = collect([
+      info("desk.files", true, [{ pattern: "*", app: "desk.files" }]),
+      info("example.mine", false, [
+        { pattern: "*.md", app: "example.mine" },
+        { pattern: "*.png", app: IMAGES },
+      ]),
+    ]);
+    expect(policy.files.map((f) => [f.pattern, f.app])).toEqual([
+      ["*.md", "example.mine"],
+      ["*", "desk.files"],
+    ]);
   });
 });

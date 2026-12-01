@@ -83,13 +83,19 @@ pub fn brains(data: &Path, home: &Path, account: Arc<Account>) -> Brains {
 
 /// The `endue` brain: a `specs/brain/v0` brain at `DESK_BRAIN_URL` when it is set, else the
 /// person's Eris on endue AI (`DESK_ENDUE_PLATFORM_URL` moves endue AI, as for the agent bar).
+/// A release build hands the person's endue ID token only to endue's own service: a brain at an
+/// address set by a variable gets none.
 fn endue(data: &Path, account: Arc<Account>) -> Result<Arc<dyn Brain>, String> {
     if let Some(at) = std::env::var("DESK_BRAIN_URL")
         .ok()
         .filter(|at| !at.trim().is_empty())
     {
         let brain = HttpBrain::new(&at).map_err(|e| e.to_string())?;
-        let brain = brain.with_token_source(Arc::new(move || account.token()));
+        let brain = if cfg!(debug_assertions) {
+            brain.with_token_source(Arc::new(move || account.token()))
+        } else {
+            brain
+        };
         return Ok(Arc::new(brain));
     }
     let platform = Platform::from_env(studio_tokens(&account)).map_err(|e| e.message)?;

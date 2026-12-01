@@ -159,3 +159,28 @@ describe("desk.universal's page", () => {
       expect(failureText(bridge(code), file)).not.toMatch(/fs\.read|_|os error/);
   });
 });
+
+describe("a view opened for another caller", () => {
+  beforeEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("runs its command source made for that caller, and the desk's own view as itself", async () => {
+    const m = await mount();
+    const view = {
+      id: "eris.mail",
+      type: "list" as const,
+      source: { command: "example.mail.latest" },
+    };
+    m.screen.open(view, { onBehalfOf: "agent:mira" });
+    await m.settle();
+    const invoked = () =>
+      m.host.calls
+        .filter((c) => c.method === "cmd.invoke")
+        .map((c) => (c.params as { onBehalfOf?: string }).onBehalfOf);
+    expect(invoked()).toEqual(["agent:mira"]);
+    m.screen.open({ ...view, id: "desk.mail" });
+    await m.settle();
+    expect(invoked()).toEqual(["agent:mira", undefined]);
+  });
+});

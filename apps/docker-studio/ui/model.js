@@ -47,6 +47,14 @@ export function problemOf(/** @type {Container} */ c) {
 }
 
 /** The Compose stacks: from `compose ls` and from the containers' labels, with their containers. */
+/** A compose label's path as the studio takes it: written in full, with no step up; else none. */
+const local = (/** @type {string | undefined} */ path) =>
+  path?.startsWith("/") && !path.split("/").includes("..") ? path : "";
+
+/** A compose label's files, each written in full: a label is the container's, not the person's. */
+const filesOf = (/** @type {Container} */ c) =>
+  (c.labels["com.docker.compose.project.config_files"] ?? "").split(",").map(local).filter(Boolean);
+
 export function stacksOf(
   /** @type {Container[]} */ containers,
   /** @type {import("./parse.js").ProjectRow[]} */ projects,
@@ -54,21 +62,24 @@ export function stacksOf(
   /** @type {Map<string, { name: string, files: string[], dir: string, containers: Container[], status: string }>} */
   const map = new Map();
   for (const p of projects)
-    map.set(p.name, { name: p.name, files: p.files, dir: "", containers: [], status: p.status });
+    map.set(p.name, {
+      name: p.name,
+      files: p.files.map(local).filter(Boolean),
+      dir: "",
+      containers: [],
+      status: p.status,
+    });
   for (const c of containers) {
     if (!c.project) continue;
     const entry = map.get(c.project) ?? {
       name: c.project,
-      files: (c.labels["com.docker.compose.project.config_files"] ?? "").split(",").filter(Boolean),
+      files: filesOf(c),
       dir: "",
       containers: [],
       status: "",
     };
-    entry.dir ||= c.labels["com.docker.compose.project.working_dir"] ?? "";
-    if (entry.files.length === 0)
-      entry.files = (c.labels["com.docker.compose.project.config_files"] ?? "")
-        .split(",")
-        .filter(Boolean);
+    entry.dir ||= local(c.labels["com.docker.compose.project.working_dir"]);
+    if (entry.files.length === 0) entry.files = filesOf(c);
     entry.containers.push(c);
     map.set(c.project, entry);
   }

@@ -4,15 +4,23 @@
  * preset arguments. Palette callers can still supply overrides.
  */
 import type { CommandCall } from "@endue-ai/bridge";
-import type { PolicySet } from "../policy";
+import { ALIAS_OPENERS, type PolicySet } from "../policy";
 import type { DeskContext, Installed } from "./context";
 
-/** The args an alias passes: its own, with the caller's top-level keys over them. */
+/**
+ * The args an alias passes: its own, with the caller's top-level keys over them, but for the ones
+ * that pick what opens (`ALIAS_OPENERS`' arg and an inline `view`): those stay the alias's.
+ */
 export function aliasArgs(call: CommandCall, args: unknown): Record<string, unknown> {
   const given =
     typeof args === "object" && args !== null && !Array.isArray(args)
-      ? (args as Record<string, unknown>)
+      ? { ...(args as Record<string, unknown>) }
       : {};
+  const fixed = ALIAS_OPENERS[call.command];
+  if (fixed) {
+    delete given[fixed];
+    delete given.view;
+  }
   return { ...(call.args ?? {}), ...given };
 }
 

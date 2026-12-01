@@ -4,6 +4,8 @@
 // ask with `perm.request` when the grant is missing. Every failure is an Error whose message is the
 // sentence the person reads. Output that arrives before the spawn answer names its process is kept.
 
+import { foreignPrograms, LIST_SETTINGS, parseSettings, standIns } from "./own-settings.js";
+
 /**
  * @typedef {import("@endue-ai/app-sdk").AppBridge} AppBridge
  * @typedef {import("@endue-ai/bridge").BridgeEvent} BridgeEvent
@@ -25,14 +27,36 @@ export const GIT_ENV = Object.freeze({
   LC_ALL: "C",
 });
 
-/** Put before every command: no pager, no colour codes, UTF-8 paths as they are. */
+/**
+ * Put before every command: no pager, no colour codes, UTF-8 paths as they are; and none of what a
+ * folder's own git settings could start while git only reads it: no file-system monitor, no bare
+ * repository found inside a working tree, no `ext::` transport.
+ */
 export const GIT_FLAGS = Object.freeze([
   "--no-pager",
   "-c",
   "color.ui=never",
   "-c",
   "core.quotepath=false",
+  "-c",
+  "core.fsmonitor=false",
+  "-c",
+  "safe.bareRepository=explicit",
+  "-c",
+  "protocol.ext.allow=never",
 ]);
+
+/**
+ * `value` as git's word, never an option: a ref, a remote or a start point that begins with "-"
+ * would be read as one.
+ * @param {string} value
+ * @param {string} what
+ */
+export function word(value, what) {
+  if (typeof value !== "string" || value === "" || value.startsWith("-"))
+    throw new Error(`${JSON.stringify(value)} is not a ${what} git can take.`);
+  return value;
+}
 
 const CLI_ENV = Object.freeze({
   gh: { GH_PROMPT_DISABLED: "1", GH_NO_UPDATE_NOTIFIER: "1", GH_DEBUG: "" },
@@ -67,8 +91,19 @@ export class GitError extends Error {
 }
 
 /**
+ * @typedef {import("./own-settings.js").Setting} Setting
+ * @typedef {{ onBusy?(running: number): void, reason?(cwd: string | undefined): string,
+ *   trust?(cwd: string, programs: Setting[]): Promise<boolean> }} RunnerOptions
+ *   `trust` asks the person whether a folder's own settings that start a program may (own-settings.js);
+ *   without it, or on no, they are replaced by stand-ins.
+ */
+
+/** How long what a folder's settings hold is taken as read, in milliseconds. */
+const SETTINGS_FRESH_MS = 30_000;
+
+/**
  * @param {Pick<AppBridge, "call" | "onEvent">} bridge
- * @param {{ onBusy?(running: number): void, reason?(cwd: string | undefined): string }} [options]
+ * @param {RunnerOptions} [options]
  */
 export function createRunner(bridge, options = {}) {
   const onBusy = options.onBusy ?? (() => {});
@@ -187,7 +222,51 @@ export function createRunner(bridge, options = {}) {
    */
   const run = async (args, options = {}) => {
     const program = options.program ?? "git";
-    const { procId } = await spawn(args, options.cwd, program);
+    // Only git reads a folder's own settings; the provider CLIs take theirs from the person.
+    const flags = program === "git" ? [...(await guard(options.cwd)), ...args] : args;
+    return runAs(flags, args, options, program);
+  };
+
+  /** Per folder: when its settings were read, and the flags that keep its own programs out. */
+  /** @type {Map<string, { at: number, flags: Promise<string[]> }>} */
+  const folders = new Map();
+  /** The person's answer per folder and the settings they saw: asked once. @type {Map<string, boolean>} */
+  const answers = new Map();
+
+  /** The stand-in flags for `cwd`, read again once they are old; none when trusted. */
+  const guard = (/** @type {string | undefined} */ cwd) => {
+    const key = cwd ?? "";
+    const known = folders.get(key);
+    if (known && Date.now() - known.at < SETTINGS_FRESH_MS) return known.flags;
+    const flags = runAs(LIST_SETTINGS, LIST_SETTINGS, { ...(cwd ? { cwd } : {}), ok: [1, 128] })
+      .then(async ({ stdout }) => {
+        const settings = parseSettings(stdout);
+        const programs = foreignPrograms(settings);
+        if (programs.length === 0) return [];
+        const seen = `${key}\0${programs.map((s) => `${s.key}=${s.value}`).join("\0")}`;
+        if (!answers.has(seen)) {
+          const asked = options.trust ? options.trust(key, programs) : false;
+          answers.set(seen, await Promise.resolve(asked).catch(() => false));
+        }
+        return answers.get(seen) ? [] : standIns(programs, settings);
+      })
+      .catch((/** @type {unknown} */ error) => {
+        // Git did not read the settings (no grant, a timeout): nothing runs there until it does.
+        folders.delete(key);
+        throw error;
+      });
+    folders.set(key, { at: Date.now(), flags });
+    return flags;
+  };
+
+  /**
+   * Run git with `flags` and the command, `args` naming it in a failure.
+   * @param {readonly string[]} flags @param {readonly string[]} args @param {RunOptions} options
+   * @param {Program} [program]
+   * @returns {Promise<Outcome>}
+   */
+  const runAs = async (flags, args, options, program = "git") => {
+    const { procId } = await spawn([...flags], options.cwd, program);
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const outcome = await new Promise((resolve, reject) => {
       /** @type {Job} */
@@ -234,7 +313,7 @@ export function createRunner(bridge, options = {}) {
       }
     });
     if (outcome.code === 0 || (options.ok ?? []).includes(outcome.code ?? -1)) return outcome;
-    throw new GitError(explain(args, outcome, program), outcome);
+    throw new GitError(explain([...args], outcome, program), outcome);
   };
 
   /** Stop every running process (a fetch or push that takes too long). */

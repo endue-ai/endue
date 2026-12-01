@@ -169,9 +169,15 @@ fn a_deb_asks_once_through_pkexec_and_says_so_when_declined() {
     let asked = declines.asked.lock().unwrap();
     assert_eq!(asked.len(), 1);
     assert_eq!(asked[0].why, "endue wants to install its update to 0.6.0.");
+    assert_eq!(asked[0].program, "/bin/sh");
+    let sha256 = desk_update::verify::sha256_hex(&deb);
     assert_eq!(
-        (asked[0].program.as_str(), asked[0].args.clone()),
-        ("dpkg", vec!["-i".to_owned(), package.display().to_string()])
+        asked[0].args[2..],
+        [
+            "desk-update".to_owned(),
+            package.display().to_string(),
+            sha256
+        ]
     );
     assert!(!package.exists(), "the package goes either way");
     let approves = Records::default();

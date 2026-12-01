@@ -143,6 +143,8 @@ impl Core {
     /// person pressed the caller's Allow, ADR 0335) a refusal earlier in the session is forgotten
     /// first, so the person is asked once more.
     pub(crate) fn perm_request(&self, caller: &str, params: PermRequestParams) -> Answer {
+        // What the person reads is what is granted (ADR 0438).
+        crate::prompt_text::plain_scope(&params.permission)?;
         if let Some(invocation) = &params.invocation_id {
             let granted = !self.undeclared(caller, &params.permission)
                 && self.with_provider_approval(caller, invocation, |approval| {
@@ -164,7 +166,8 @@ impl Core {
             (None, None) => {
                 let asked = params.duration.unwrap_or(GrantDuration::Session);
                 let reason = params.reason.as_deref().unwrap_or_default();
-                self.ask(caller, &params.permission, reason, asked)?
+                let reason = crate::prompt_text::plain_reason(reason);
+                self.ask(caller, &params.permission, &reason, asked)?
             }
         };
         if let Decision::Refused(why) = &decided {
@@ -262,6 +265,7 @@ impl Core {
     /// access to its folder. Needs perm:manage. A lasting grant that already covers it is answered
     /// as it is; an agent gets nothing outside its allowlist, an app nothing it does not declare.
     pub(crate) fn perm_grant(&self, caller: &str, params: PermGrantParams) -> Answer {
+        self.may_answer(caller)?;
         self.check(caller, &Permission::PermManage(params.scope), &Target::None)?;
         let holder = params.caller.as_str();
         if let Some(why) = self.capped(holder, &params.permission) {

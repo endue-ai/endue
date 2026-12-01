@@ -35,6 +35,9 @@ pub struct Run<'a> {
     pub pid: u32,
     pub elevated: bool,
     pub outcome: &'a Path,
+    /// The SHA-256 of the installer Desk checked: the script checks the file again just before it
+    /// runs it, so a file changed in the meantime is not what UAC is asked about.
+    pub sha256: &'a str,
 }
 
 /// Keep the installer in `bytes` for the desk at `exe`; answers the script that runs it once the
@@ -66,6 +69,7 @@ pub fn stage(
     let outcome = outcome_path(scratch, chosen);
     let _ = fs::remove_file(&outcome);
     let elevated = kind == Kind::Msi || !writable(exe.parent().unwrap_or(exe));
+    let sha256 = crate::verify::sha256_hex(bytes);
     let script = script(&Run {
         kind,
         installer: &installer,
@@ -73,6 +77,7 @@ pub fn stage(
         pid: std::process::id(),
         elevated,
         outcome: &outcome,
+        sha256: &sha256,
     });
     Ok(Relaunch::new(powershell(), encoded(&script)))
 }
@@ -123,6 +128,14 @@ pub fn script(run: &Run) -> String {
         "$ErrorActionPreference = 'Continue'".to_owned(),
         format!("Wait-Process -Id {} -ErrorAction SilentlyContinue", run.pid),
         "try {".to_owned(),
+        format!(
+            "$hash = (Get-FileHash -LiteralPath {} -Algorithm SHA256).Hash.ToLowerInvariant()",
+            quote(run.installer.display())
+        ),
+        format!(
+            "if ($hash -ne {}) {{ throw 'the update changed after Desk checked it' }}",
+            quote(run.sha256)
+        ),
         format!(
             "$run = Start-Process -FilePath {program} -ArgumentList {args}{verb} -Wait -PassThru -ErrorAction Stop"
         ),
@@ -207,6 +220,7 @@ mod tests {
             outcome: Path::new(
                 r"C:\endue\fixture's\AppData\Roaming\ai.endue.desktop\updates\0.6.0\install.outcome",
             ),
+            sha256: "ab12",
         }
     }
 
@@ -224,6 +238,14 @@ mod tests {
         );
         assert_eq!(
             lines[3],
+            r"$hash = (Get-FileHash -LiteralPath 'C:\endue\fixture''s\AppData\Roaming\ai.endue.desktop\updates\0.6.0\install.exe' -Algorithm SHA256).Hash.ToLowerInvariant()"
+        );
+        assert_eq!(
+            lines[4],
+            "if ($hash -ne 'ab12') { throw 'the update changed after Desk checked it' }"
+        );
+        assert_eq!(
+            lines[5],
             r"$run = Start-Process -FilePath 'C:\endue\fixture''s\AppData\Roaming\ai.endue.desktop\updates\0.6.0\install.exe' -ArgumentList '/S','/D=C:\endue\fixture''s\AppData\Local\endue Desk' -Wait -PassThru -ErrorAction Stop"
         );
         assert_eq!(

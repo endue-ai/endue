@@ -58,8 +58,9 @@ impl Broker {
             return Vec::new();
         };
         let mut out: Vec<DndOut> = drag.over.iter().map(|(s, _)| leave(s)).collect();
-        self.handed = Some((source, drag.allowed.clone()));
+        self.handed = Some((source.clone(), drag.allowed.clone()));
         out.push(DndOut::HandOff {
+            source,
             paths,
             allowed: drag.allowed,
         });

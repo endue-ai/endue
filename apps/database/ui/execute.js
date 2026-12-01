@@ -97,6 +97,10 @@ export function createExecutor(deps) {
     const copy =
       step && (options.copy ?? (await deps.copies?.ask(conn, step.statement, step.direction)));
     if (step && !copy) throw deps.cancelled(t("execute.notCopied"));
+    // An agent's read, which nobody was asked about, runs in the engine's own read-only session:
+    // a statement that reads as a read but would change something is refused by the engine.
+    const session =
+      options.agent === true && readsOnly(classes) ? { ...conn, readOnly: true } : conn;
     const settings = deps.settings();
     const maxRows = options.maxRows ?? settings.maxRows;
     const timeoutMs = settings.timeoutSeconds * 1000;
@@ -133,7 +137,7 @@ export function createExecutor(deps) {
       }
       try {
         const client = await deps.clients.get(conn.engine);
-        const invocation = engine.plan(conn, {
+        const invocation = engine.plan(session, {
           statements,
           maxRows,
           timeoutMs,

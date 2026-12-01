@@ -5,7 +5,7 @@
 // desk.universal.folder { path } answers a folder as universal data. The overlay covers the desk, so
 // it always shows its way out: Close, Escape, a press beside the view (leave.js).
 import "@endue-ai/ui";
-import { defineUiApp, parseYaml } from "@endue-ai/app-sdk";
+import { defineUiApp, madeFor, parseYaml } from "@endue-ai/app-sdk";
 import { refuseAgentCommandSource } from "./agents.js";
 import { createBuilder } from "./builder.js";
 import { folderData } from "./folder.js";
@@ -62,9 +62,14 @@ defineUiApp({
     /** @param {unknown} args */
     const argsOf = (args) => /** @type {Record<string, any>} */ (args ?? {});
 
+    /** The caller a view runs its commands for: whoever it was opened for, unless the desk. */
+    const forWhom = (/** @type {import("@endue-ai/app-sdk").CommandFrom} */ from) =>
+      madeFor(from, ctx.appId);
+
     ctx.commands.on("desk.universal.open", async (args, invocation) => {
       const given = argsOf(args);
       refuseAgentCommandSource(invocation, given.view);
+      const made = forWhom(invocation);
       // Opened again under the id it is drawn with (Apply): keep what is drawn, read nothing.
       const view =
         given.id !== undefined && screen.view?.id === given.id && !given.view
@@ -75,6 +80,7 @@ defineUiApp({
       screen.open(view, {
         ...(given.notice ? { notice: given.notice } : {}),
         ...(params ? { params } : {}),
+        ...(made ? { onBehalfOf: made } : {}),
       });
       ctx.surface.show();
       return {
@@ -98,11 +104,12 @@ defineUiApp({
     ctx.commands.on("desk.universal.preview", async (args, invocation) => {
       const { view, note } = argsOf(args);
       refuseAgentCommandSource(invocation, view);
+      const made = forWhom(invocation);
       if (!isView(view))
         throw new Error("view: not a universal view (it needs a type and a source)");
       mode(false);
       ctx.surface.show();
-      const choice = await screen.preview(view, String(note ?? "Eris made this."));
+      const choice = await screen.preview(view, String(note ?? "Eris made this."), made);
       // Discarded (the button, Escape, a newer preview): nothing stays drawn.
       if (choice.choice === "discard" && !screen.bar.waiting) close();
       return choice;

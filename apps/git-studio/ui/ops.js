@@ -2,6 +2,8 @@
 // so the commands, menus, toolbar and agents run the same ones. Network operations wait as long as
 // they take (timeoutMs 0) and can be cancelled; nothing here asks the person, the callers do.
 
+import { word } from "./run.js";
+
 /**
  * @typedef {import("./repo.js").Runner} Runner
  * @typedef {{ remote?: string, prune?: boolean }} FetchOptions
@@ -23,7 +25,7 @@ export function createOps(git, root) {
         [
           "fetch",
           ...(options.prune === false ? [] : ["--prune"]),
-          ...(options.remote ? [options.remote] : ["--all"]),
+          ...(options.remote ? [word(options.remote, "remote")] : ["--all"]),
         ],
         net,
       ),
@@ -47,21 +49,22 @@ export function createOps(git, root) {
       if (options.setUpstream) args.push("-u");
       if (options.tags) args.push("--tags");
       if (options.refspec) args.push("--no-follow-tags");
-      if (options.remote) args.push("--", options.remote);
-      if (options.remote && options.refspec) args.push(options.refspec);
-      if (options.remote && options.branch) args.push(options.branch);
+      if (options.remote) args.push("--", word(options.remote, "remote"));
+      if (options.remote && options.refspec) args.push(word(options.refspec, "refspec"));
+      if (options.remote && options.branch) args.push(word(options.branch, "branch"));
       return run(args, net);
     },
     /** Switch to a local branch, a remote one (tracked under its own name) or a commit. */
     checkout: (
       /** @type {{ ref: string, remote?: boolean, detach?: boolean }} */ { ref, remote, detach },
     ) => {
+      const named = word(ref, "ref");
       if (remote) {
-        const local = ref.replace(/^[^/]+\//, "");
-        return run(["switch", "--track", "-c", local, ref]);
+        const local = word(named.replace(/^[^/]+\//, ""), "branch");
+        return run(["switch", "--track", "-c", local, named]);
       }
-      if (detach) return run(["switch", "--detach", ref]);
-      return run(["switch", ref]);
+      if (detach) return run(["switch", "--detach", named]);
+      return run(["switch", named]);
     },
 
     /** Put files into the index; every change when `paths` is empty. */
@@ -119,9 +122,9 @@ export function createOps(git, root) {
       if (options.message) args.push("-m", options.message);
       return run(args);
     },
-    stashPop: (index = 0) => run(["stash", "pop", "--index", `stash@{${index}}`]),
-    stashApply: (index = 0) => run(["stash", "apply", "--index", `stash@{${index}}`]),
-    stashDrop: (index = 0) => run(["stash", "drop", `stash@{${index}}`]),
+    stashPop: (index = 0) => run(["stash", "pop", "--index", stash(index)]),
+    stashApply: (index = 0) => run(["stash", "apply", "--index", stash(index)]),
+    stashDrop: (index = 0) => run(["stash", "drop", stash(index)]),
 
     /** The last commit's message, for amending it. */
     lastMessage: async () => (await run(["log", "-1", "--format=%B"])).stdout.replace(/\s+$/, ""),
@@ -146,5 +149,9 @@ export function createOps(git, root) {
       ),
   };
 }
+
+/** The stash entry at `index`, a whole number. */
+const stash = (/** @type {number} */ index) =>
+  `stash@{${Math.max(0, Math.trunc(Number(index)) || 0)}}`;
 
 /** @typedef {ReturnType<typeof createOps>} Ops */

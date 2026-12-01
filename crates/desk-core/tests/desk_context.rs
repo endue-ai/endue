@@ -185,7 +185,7 @@ fn a_line_with_the_desk_goes_after_the_desk_in_words_with_each_apps_tools() {
     assert_eq!(lines[1], "Screen 1440×900, 2 window(s), front to back:");
     assert_eq!(
         lines[2],
-        "- w1: example.git (example.git) (focused), right, at 760,40 size 640×800"
+        "- w1: \"example.git\" (example.git) (focused), right, at 760,40 size 640×800"
     );
     assert_eq!(
         lines[3],
@@ -193,7 +193,7 @@ fn a_line_with_the_desk_goes_after_the_desk_in_words_with_each_apps_tools() {
     );
     assert_eq!(
         lines[4],
-        "- w2: example.notes (example.notes) (floating), top left, at 40,40 size 600×400"
+        "- w2: \"example.notes\" (example.notes) (floating), top left, at 40,40 size 600×400"
     );
     assert_eq!(lines[5], "  example.notes tools: example_notes_c0");
     assert_eq!(lines[6], "[The person says:]");
@@ -305,20 +305,20 @@ fn the_words_name_the_other_desktops_the_closed_windows_and_what_the_person_can_
         &lines[1..],
         [
             "Screen 1440×900, desktop \"Code\" (2 of 3) in front, 2 window(s), front to back:",
-            "- w1: Git (example.git) (focused), right, at 760,40 size 640×800",
+            "- w1: \"Git\" (example.git) (focused), right, at 760,40 size 640×800",
             "  example.git tools: example_git_c0, example_git_c1",
-            "- mail: Mail (example.mail) (put away in the drawer), at 200,120 size 560×400",
+            "- mail: \"Mail\" (example.mail) (put away in the drawer), at 200,120 size 560×400",
             "On the other desktops:",
-            "- \"Writing\" (desktop 1): w2: Notes (example.notes), at 40,40 size 600×400",
+            "- \"Writing\" (desktop 1): w2: \"Notes\" (example.notes), at 40,40 size 600×400",
             "- \"3\" (desktop 3): no windows",
             "Closed recently, the last first (desk.windows.reopen brings one back where it was):",
-            "- term: Terminal (example.terminal), on \"Code\", at 80,480 size 720×360, closed \
+            "- term: \"Terminal\" (example.terminal), on \"Code\", at 80,480 size 720×360, closed \
              2026-11-08T09:12:30.000Z",
             "What the person can do: 142 commands, 118 available now, 40 with keys \
              (desk.capabilities lists each with its title, owner, keys and whether it is \
              available now). Apps that are on:",
-            "- Git (example.git): 2 commands, window open",
-            "- Terminal (example.terminal): 6 commands, none available now",
+            "- \"Git\" (example.git): 2 commands, window open",
+            "- \"Terminal\" (example.terminal): 6 commands, none available now",
             "[The person says:]",
         ]
     );

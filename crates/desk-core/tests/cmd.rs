@@ -61,9 +61,25 @@ fn a_command_belongs_to_the_caller_that_registered_it() {
     };
     assert_eq!(register("desk", "Switch theme"), Ok(json!({})));
     assert_eq!(register("desk", "Light or dark"), Ok(json!({})));
+    // An app registers only its own ids: neither a taken one nor a free one outside them.
     assert_eq!(
         register("example.theft", "Mine now"),
-        Err(ErrorCode::AlreadyExists)
+        Err(ErrorCode::InvalidParams)
+    );
+    let free = json!({ "id": "desk.theme.other", "title": "Mine" });
+    assert_eq!(
+        call(&core, "example.theft", "cmd.register", free),
+        Err(ErrorCode::InvalidParams)
+    );
+    let own = json!({ "id": "example.theft.mine", "title": "Mine" });
+    assert_eq!(
+        call(&core, "example.theft", "cmd.register", own),
+        Ok(json!({}))
+    );
+    let agent = json!({ "id": "agent.tool", "title": "A tool" });
+    assert_eq!(
+        call(&core, "agent:mira", "cmd.register", agent),
+        Err(ErrorCode::PermissionDenied)
     );
     assert_eq!(
         call(
@@ -78,7 +94,10 @@ fn a_command_belongs_to_the_caller_that_registered_it() {
         .into_iter()
         .map(|d| d["change"].clone())
         .collect();
-    assert_eq!(changes, vec![json!("registered"), json!("updated")]);
+    assert_eq!(
+        changes,
+        vec![json!("registered"), json!("updated"), json!("registered")]
+    );
 }
 
 #[test]

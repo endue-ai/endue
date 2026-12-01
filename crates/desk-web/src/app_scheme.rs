@@ -136,6 +136,10 @@ pub fn respond(
             Ok((bundled.extra)(&path).unwrap_or_default().to_vec())
         }
         _ => match path.split_once('/') {
+            // A hidden file or folder of an app (`.git`, `.env`) is nobody's to read.
+            Some((_, file)) if file.split('/').any(|part| part.starts_with('.')) => {
+                Err(io::Error::from(io::ErrorKind::NotFound))
+            }
             Some((id, file))
                 if host.serves(id) || source.library(id) || imported(&host, id, source) =>
             {
@@ -147,11 +151,14 @@ pub fn respond(
     };
     let mut response = Response::builder()
         .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
-        .header(header::CACHE_CONTROL, "no-store");
+        .header(header::CACHE_CONTROL, "no-store")
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff");
     match body {
         Ok(bytes) => {
             let mime = mime_type(&path);
-            if mime.starts_with("text/html") {
+            // Every kind a frame can show as a document runs under the app's policy, not HTML
+            // alone: an SVG or XML page scripts too.
+            if is_document(mime) {
                 response = response.header(header::CONTENT_SECURITY_POLICY, app_csp(&host));
             }
             response
@@ -192,6 +199,15 @@ fn preflight() -> Response<Vec<u8>> {
         .header(header::ACCESS_CONTROL_MAX_AGE, "600")
         .body(Vec::new())
         .unwrap_or_default()
+}
+
+/// Whether a response of `mime` can be a document a frame shows and scripts: HTML, SVG and XML.
+pub fn is_document(mime: &str) -> bool {
+    let kind = mime.split(';').next().unwrap_or_default().trim();
+    matches!(
+        kind,
+        "text/html" | "image/svg+xml" | "application/xhtml+xml" | "text/xml" | "application/xml"
+    ) || kind.ends_with("+xml")
 }
 
 /// An app file's type: the web's own types here, media and documents as fs.url types them.

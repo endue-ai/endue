@@ -318,3 +318,31 @@ fn brain_ask_theme_manage_and_update_manage_are_capped_like_any_other() {
         "the grants it holds count"
     );
 }
+
+#[test]
+fn while_init_yaml_has_never_parsed_no_agent_is_granted_anything() {
+    let home = home("agents-never-parsed");
+    fs::create_dir_all(home.join(".desk")).unwrap();
+    let file = home.join(".desk/init.yaml");
+    fs::write(&file, "agents: [ this is not yaml").unwrap();
+    let core = Core::new(roots(&home))
+        .with_prompter(SayYes)
+        .with_init_file(file.clone());
+    let read = json!({ "permission": "fs:read", "paths": ["~/Notes/**"] });
+    let ask = |core: &Core| {
+        call(
+            core,
+            "agent:mira",
+            "perm.request",
+            json!({ "permission": read }),
+        )
+    };
+    assert_eq!(ask(&core).unwrap()["granted"], false);
+    // Once it parses, the person's allowlists (none here) apply again.
+    fs::write(&file, desk_core::INIT_TEMPLATE).unwrap();
+    let fixed = Core::new(roots(&home))
+        .with_prompter(SayYes)
+        .with_init_file(file);
+    let answer = ask(&fixed).unwrap();
+    assert_eq!(answer["granted"], true, "{answer}");
+}

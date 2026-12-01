@@ -503,3 +503,59 @@ fn app_remove_drops_a_market_app_its_folder_and_its_lock_line() {
         "a built-in stays"
     );
 }
+
+#[test]
+fn a_market_install_never_takes_an_id_the_desk_holds_or_keeps() {
+    let (home, web) = (home("market-ids"), Web::default());
+    let core = desk(&home, &web);
+    // A built-in view the desk ships.
+    let dir = home.join("builtin/today");
+    fs::create_dir_all(&dir).unwrap();
+    let today = json!({ "id": "acme.today", "name": "Today", "version": "1.0.0", "kind": "view",
+        "view": { "id": "acme.today", "version": "1.0.0", "title": "Today",
+            "requires": { "tasks": { "kinds": ["task"] } },
+            "layout": { "type": "list", "binding": { "kinds": ["task"], "sources": ["$tasks"] } } } });
+    fs::write(dir.join("app.json"), today.to_string()).unwrap();
+    core.install_app(&dir, true);
+    web.put(VIEWS, index(vec![]));
+    publish(
+        &web,
+        ACME,
+        &[
+            (
+                "acme.today",
+                "view",
+                "9.0.0",
+                "https://market.acme.test/today.desk-app",
+                json!([]),
+            ),
+            (
+                "endue.board",
+                "view",
+                "1.0.0",
+                "https://market.acme.test/eb.desk-app",
+                json!([]),
+            ),
+            (
+                "desk.board",
+                "view",
+                "1.0.0",
+                "https://market.acme.test/db.desk-app",
+                json!([]),
+            ),
+        ],
+    );
+    let taken = install(&core, "acme.today", json!([])).unwrap_err();
+    assert_eq!(taken.code, ErrorCode::AlreadyExists, "{}", taken.message);
+    assert_eq!(installed(&core, "acme.today").as_deref(), Some("1.0.0"));
+    for id in ["endue.board", "desk.board"] {
+        let kept = install(&core, id, json!([])).unwrap_err();
+        assert_eq!(
+            kept.code,
+            ErrorCode::PermissionDenied,
+            "{id}: {}",
+            kept.message
+        );
+        assert_eq!(installed(&core, id), None);
+    }
+}

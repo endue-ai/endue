@@ -300,3 +300,63 @@ fn bad_urls_and_schemes_are_invalid_params() {
     let err = fetch(&request).unwrap_err();
     assert_eq!(err.code, ErrorCode::InvalidParams, "{err}");
 }
+
+#[test]
+fn a_redirect_to_another_origin_keeps_only_headers_that_say_nothing_of_who_asks() {
+    let (final_port, final_seen) = serve(|_, _| response("200 OK", &[], "arrived"));
+    let (port, _seen) = serve(|_, seen| {
+        let to = seen.target.trim_start_matches("/to/");
+        let location = format!("http://127.0.0.1:{to}/end");
+        response("307 Temporary Redirect", &[("location", &location)], "")
+    });
+    let mut request = local(format!("http://127.0.0.1:{port}/to/{final_port}"));
+    for (name, value) in [
+        ("x-api-key", "k"),
+        ("private-token", "t"),
+        ("accept", "text/plain"),
+    ] {
+        request.headers.insert(name.to_owned(), value.to_owned());
+    }
+    assert_eq!(fetch(&request).unwrap().status, 200);
+    let seen = final_seen.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert_eq!(
+        seen.headers.get("accept").map(String::as_str),
+        Some("text/plain")
+    );
+    assert!(!seen.headers.contains_key("x-api-key"));
+    assert!(!seen.headers.contains_key("private-token"));
+}
+
+#[test]
+fn a_caller_never_sets_the_host_or_the_framing() {
+    let (listener, port) = untouched();
+    for name in ["Host", "transfer-encoding"] {
+        let mut request = local(format!("http://127.0.0.1:{port}/"));
+        request.headers.insert(name.to_owned(), "x".to_owned());
+        assert_eq!(
+            fetch(&request).unwrap_err().code,
+            ErrorCode::InvalidParams,
+            "{name}"
+        );
+    }
+    assert_no_connection(&listener);
+}
+
+#[test]
+fn a_name_that_leads_to_this_computer_is_refused_and_localhost_is_not() {
+    let (port, _seen) = serve(|_, _| response("200 OK", &[], "here"));
+    let request = Request {
+        url: format!("http://localhost:{port}/"),
+        allowed_hosts: vec!["localhost".to_owned()],
+        timeout: Some(Duration::from_secs(10)),
+        ..Request::default()
+    };
+    assert_eq!(fetch(&request).unwrap().body, b"here");
+    assert!(
+        desk_sys::net::own::refused(
+            "evil.example",
+            &[format!("127.0.0.1:{port}").parse().unwrap()]
+        )
+        .is_some()
+    );
+}

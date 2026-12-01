@@ -9,7 +9,7 @@
 //! ends what that caller started there (`Core::caller_left`).
 
 use std::collections::{HashSet, VecDeque};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::Shutdown;
 use std::os::unix::net::UnixStream;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -265,8 +265,19 @@ fn read(
     let mut caller = CALLER.to_owned();
     loop {
         line.clear();
-        match reader.read_until(b'\n', &mut line) {
+        // One line holds one request: a longer one ends the connection before it fills the desk.
+        match Read::by_ref(&mut reader)
+            .take(LINE_MAX + 1)
+            .read_until(b'\n', &mut line)
+        {
             Ok(0) | Err(_) => break,
+            Ok(read) if read as u64 > LINE_MAX => {
+                let long = wire::invalid(0, format!("a line is {LINE_MAX} bytes at most"));
+                if let Some(answer) = wire::answer_line(&long) {
+                    let _ = queue.try_send(Line::from(answer));
+                }
+                break;
+            }
             Ok(_) => {}
         }
         let answer = match wire::request(&line) {
@@ -286,6 +297,13 @@ fn read(
                 answer
             }
             Some(Asked::Invalid(invalid)) => invalid,
+            Some(Asked::Foreign(invalid)) => {
+                // The writer sends what is queued, this answer last, then ends the connection.
+                if let Some(answer) = wire::answer_line(&invalid) {
+                    let _ = queue.try_send(Line::from(answer));
+                }
+                break;
+            }
         };
         let Some(answer) = wire::answer_line(&answer) else {
             continue;
@@ -298,12 +316,22 @@ fn read(
     }
 }
 
+/// The longest request line the socket reads, as the native apps' bridge (16 MiB).
+const LINE_MAX: u64 = 16 * 1024 * 1024;
+
+/// The desk's own agent, whose id no socket connection takes.
+const ERIS: &str = "eris";
+
 /// `socket.agent`: from now on the connection calls as `agent:<agent>`, with that agent's grants,
 /// allowlist, prompts and approvals (ADR 0072, 0078). Only a `cli` connection may: an agent stays the
 /// agent it became, so a connection can narrow what it may do but never widen it.
 fn become_agent(caller: &mut String, id: RequestId, agent: &str) -> BridgeResponse {
     if caller != CALLER {
         return wire::invalid(id, format!("this connection already calls as {caller}"));
+    }
+    // Eris is the desk's own (ADR 0027): no program on the socket speaks as her.
+    if agent == ERIS {
+        return wire::invalid(id, format!("{ERIS} is the desk's own agent"));
     }
     let Some(named) = desk_core::agent_caller(agent) else {
         let why = format!(

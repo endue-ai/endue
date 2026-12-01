@@ -120,16 +120,20 @@ function run(command: string, args: string[]): void {
   }
 }
 
-/** The shell as measured: optimized with debug assertions (its development commands), or debug. */
+/** The shell as measured: optimized with debug assertions (its development commands, and the boot's
+ * development variables that point it at this checkout's apps and init.yaml), or debug. */
 function build(): void {
   run("pnpm", ["--filter", "@endue-ai/desk-app", "build"]);
-  const assertions = "profile.release.package.desk-shell.debug-assertions=true";
+  const assertions = ["desk-shell", "desk-boot"].flatMap((crate) => [
+    "--config",
+    `profile.release.package.${crate}.debug-assertions=true`,
+  ]);
   run("cargo", [
     "build",
     "-p",
     "desk-shell",
     "--bins",
-    ...(debug ? [] : ["--release", "--config", assertions]),
+    ...(debug ? [] : ["--release", ...assertions]),
   ]);
   rmSync(BUNDLE, { recursive: true, force: true });
   const bundle = ["--features", "bundle", "--bin", "desk-shell-bundle", "--", BUNDLE];

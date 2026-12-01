@@ -253,6 +253,10 @@
         },
         "scope": {
           "$ref": "../../app/v0/permission.schema.json#/$defs/CmdInvokePermission"
+        },
+        "onBehalfOf": {
+          "description": "The caller this call is made for, when the caller runs it on another's word (a view an agent opened, an action it named). The core checks that caller too, and holds an agent's irreversible call for the person, so naming one only ever narrows what runs.",
+          "$ref": "bridge.schema.json#/$defs/CallerId"
         }
       },
       "required": ["id", "scope"],
@@ -580,6 +584,10 @@
           "type": "object"
         },
         "caller": {
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "onBehalfOf": {
+          "description": "The caller the invocation was made for (cmd.invoke's onBehalfOf), when that was not the caller: a provider that runs commands on its asker's word makes them for this one in turn.",
           "$ref": "bridge.schema.json#/$defs/CallerId"
         },
         "approved": {

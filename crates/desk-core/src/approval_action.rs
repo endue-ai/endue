@@ -2,6 +2,7 @@
 //! `cmd.invoke`, `memory.remember`, `computer.*`), its target, what a `task` answer approves for the rest of the task, and the
 //! `perm.approval` it shows, with its preview (`approval_preview`).
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use desk_bridge::{
@@ -26,6 +27,10 @@ pub(crate) enum Action<'a> {
     Spawn {
         command: &'a str,
         args: &'a [String],
+        /// The folder it starts in, as the call names it; the home folder when absent.
+        cwd: Option<&'a str>,
+        /// The variables the call sets on top of the desk's.
+        env: Option<&'a BTreeMap<String, String>>,
     },
     Fetch {
         method: &'a str,
@@ -160,6 +165,21 @@ impl<'a> Action<'a> {
         }
     }
 
+    /// What else a `task` answer holds to besides its scope: a spawn's folder and the variables it
+    /// sets, so "Allow for this task" never covers a spawn in another folder or with other variables
+    /// than the one the person saw.
+    pub(crate) fn context(&self) -> Option<String> {
+        let Self::Spawn { cwd, env, .. } = self else {
+            return None;
+        };
+        let set: Vec<String> = env
+            .iter()
+            .flat_map(|e| e.iter())
+            .map(|(name, value)| format!("{name}={value}"))
+            .collect();
+        Some(format!("{}\0{}", cwd.unwrap_or("~"), set.join("\0")))
+    }
+
     /// What a `task` answer approves for the rest of the task: a write's or a fetch's scope, the one
     /// command of a spawn, the one id of a command, the one app of a computer act.
     pub(crate) fn task_scope(&self, scope: &Permission) -> Permission {
@@ -193,7 +213,12 @@ impl<'a> Action<'a> {
             Self::Write { path, file, bytes } => {
                 (write_preview(path, file, bytes), Some(bytes.len() as u64))
             }
-            Self::Spawn { command, args } => (Some(command_preview(command, args)), None),
+            Self::Spawn {
+                command,
+                args,
+                cwd,
+                env,
+            } => (Some(command_preview(command, args, cwd, env)), None),
             Self::Fetch { method, url } => (Some(url_preview(method, url)), None),
             Self::Invoke { args, .. } => (Some(args_preview(args)), None),
             Self::Remember { text } => (Some(fact_preview(text)), None),
@@ -217,5 +242,33 @@ impl<'a> Action<'a> {
             task: task.map(str::to_owned),
             until_stop_app: None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::Action;
+
+    #[test]
+    fn a_task_holds_a_spawn_to_its_folder_and_its_variables() {
+        let args = ["status".to_owned()];
+        let env = BTreeMap::from([("GIT_DIR".to_owned(), ".git".to_owned())]);
+        let other = BTreeMap::from([("GIT_DIR".to_owned(), "elsewhere".to_owned())]);
+        let spawn = |cwd: Option<&'static str>, env| Action::Spawn {
+            command: "git",
+            args: &args,
+            cwd,
+            env,
+        };
+        let seen = spawn(Some("~/repo"), Some(&env)).context();
+        // Another value, another folder or no variables at all is another action.
+        assert_ne!(spawn(Some("~/repo"), Some(&other)).context(), seen);
+        assert_eq!(spawn(Some("~/repo"), Some(&env)).context(), seen);
+        assert_ne!(spawn(Some("~/else"), Some(&env)).context(), seen);
+        assert_ne!(spawn(Some("~/repo"), None).context(), seen);
+        let write = Action::Remember { text: "x" };
+        assert_eq!(write.context(), None);
     }
 }

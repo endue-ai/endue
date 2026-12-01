@@ -14,6 +14,8 @@ use desk_bridge::{BrainDesk, BrainDeskDesktop, BrainDeskWindow};
 mod parts;
 use parts::{Part, about, capabilities, closed, elsewhere, pane, place, placed};
 
+use crate::prompt_text::quoted;
+
 /// The most tool names said beside one app; desk-tools lists the rest.
 const NAMES: usize = 12;
 /// The most characters the desk's words take (ADR 0124): about 2,000 tokens.
@@ -126,8 +128,8 @@ fn screen(desk: &BrainDesk, tools_of: &dyn Fn(&str) -> Vec<String>) -> String {
     if let Some((at, d)) = here {
         let count = desk.desktops.as_ref().map_or(0, Vec::len);
         head.push_str(&format!(
-            ", desktop \"{}\" ({at} of {count}) in front",
-            d.name
+            ", desktop {} ({at} of {count}) in front",
+            quoted(&d.name)
         ));
     }
     head.push_str(&match windows.len() {
@@ -271,11 +273,11 @@ mod tests {
             &lines[1..],
             [
                 "Screen 1440×900, 4 window(s), front to back:",
-                "- git: git (endue.git) [in use] (focused), right, at 720,60 size 680×760",
+                "- git: \"git\" (endue.git) [in use] (focused), right, at 720,60 size 680×760",
                 "  endue.git tools: endue_git_state, endue_git_diff",
-                "- notes: notes (endue.notes) (floating), top left, at 40,60 size 600×400",
-                "- git-2: git (endue.git), off screen, at 2000,0 size 300×300",
-                "- mail: mail (endue.mail) (put away in the drawer), at 200,120 size 560×400",
+                "- notes: \"notes\" (endue.notes) (floating), top left, at 40,60 size 600×400",
+                "- git-2: \"git\" (endue.git), off screen, at 2000,0 size 300×300",
+                "- mail: \"mail\" (endue.mail) (put away in the drawer), at 200,120 size 560×400",
                 "  endue.mail tools: endue_mail_latest",
                 "[The person says:]",
             ]
@@ -291,7 +293,8 @@ mod tests {
         let two = r#"[{"id":"1","name":"1"},{"id":"2","name":"2","current":true}]"#;
         d.desktops = serde_json::from_str(two).ok();
         let text = render(&d, &|_| Vec::new());
-        let line = "- terminal: terminal (endue.terminal) (popped out into its own OS window), at";
+        let line =
+            "- terminal: \"terminal\" (endue.terminal) (popped out into its own OS window), at";
         assert!(text.contains(line), "{text}");
         assert!(text.contains("- \"1\" (desktop 1): no windows"), "{text}");
         assert_eq!(apps(&d), ["endue.terminal"]);
@@ -316,9 +319,9 @@ mod tests {
         git.panes[0].responsiveness = Some(BrainDeskResponsiveness::Stopped);
         let text = render(&desk(vec![notes, git]), &|_| Vec::new());
         assert!(text.contains(
-            "- notes: notes (endue.notes) [not responding: desk.frames.wait or desk.frames.stop], "
+            "- notes: \"notes\" (endue.notes) [not responding: desk.frames.wait or desk.frames.stop], "
         ));
-        assert!(text.contains("- git: git (endue.git) [stopped: desk.frames.reload], "));
+        assert!(text.contains("- git: \"git\" (endue.git) [stopped: desk.frames.reload], "));
     }
 
     #[test]
@@ -354,7 +357,7 @@ mod tests {
         assert_eq!(apps(&desk), ["endue.git", "endue.notes"]);
         let text = render(&desk, &|_| Vec::new());
         assert!(text.contains("desktop \"Code\" (2 of 2) in front, 1 window(s), front to back:\n"));
-        assert!(text.contains("- \"Mail\" (desktop 1): notes: notes (endue.notes), at 40,60 "));
+        assert!(text.contains("- \"Mail\" (desktop 1): notes: \"notes\" (endue.notes), at 40,60 "));
     }
 
     #[test]
@@ -369,10 +372,10 @@ mod tests {
         let mut notes = window("notes", (40, 60, 600, 400), Some("endue.notes"));
         notes.state = Some(State::Normal);
         let text = render(&desk(vec![git, mail, notes]), &|_| Vec::new());
-        assert!(text.contains("- git: git (endue.git) (filling the screen, pinned), "));
+        assert!(text.contains("- git: \"git\" (endue.git) (filling the screen, pinned), "));
         assert!(text.contains(
-            "- mail: mail (endue.mail) [asleep until shown] (snapped to the left half), right, "
+            "- mail: \"mail\" (endue.mail) [asleep until shown] (snapped to the left half), right, "
         ));
-        assert!(text.contains("- notes: notes (endue.notes), top left, "));
+        assert!(text.contains("- notes: \"notes\" (endue.notes), top left, "));
     }
 }

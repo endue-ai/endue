@@ -21,6 +21,24 @@ fn on_surface_host(url: &str) -> bool {
     relay::surface_host(url).is_some()
 }
 
+/// Whether `url`, asked for as a page (a browser's or a frame's), is a file of another app than
+/// its surface host's: a library or an import serves a surface as a script or a sheet, never as the
+/// page whose calls run as the surface's app. The desk's own `_desk/` files are no app's.
+fn foreign_page(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("desk-app-surface://") else {
+        return false;
+    };
+    let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
+    let host = host.split(':').next();
+    let Some(desk_web::app_scheme::hosts::Host::Surface { app, .. }) =
+        desk_web::app_scheme::hosts::Host::parse(host)
+    else {
+        return false;
+    };
+    let id = path.split(['/', '?', '#']).next().unwrap_or_default();
+    !id.starts_with('_') && (id.contains('%') || id != app)
+}
+
 /// The SDK, the UI bundle and the shared sheets (`just build-sdk build-ui`, which `just build-shell`
 /// runs first), and the palette's own files (`palette_assets.rs`).
 static BUNDLED: Bundled = Bundled {
@@ -125,7 +143,10 @@ contained! { wrap_scheme_handler_factory:
             let main = frame.is_some_and(|f| f.is_main() == 1);
             let surface = on_surface_host(&url);
             let browser = browser.map(|b| b.identifier()).unwrap_or(-1);
-            let reply = if top::framed_in_page(browser, main, kind == ResourceType::SUB_FRAME, surface) {
+            let page = kind == ResourceType::MAIN_FRAME || kind == ResourceType::SUB_FRAME;
+            let reply = if top::framed_in_page(browser, main, kind == ResourceType::SUB_FRAME, surface)
+                || (page && foreign_page(&url))
+            {
                 top::refused()
             } else {
                 let method = CefString::from(&request.method()).to_string();
@@ -145,7 +166,21 @@ contained! { wrap_scheme_handler_factory:
 
 #[cfg(test)]
 mod tests {
-    use super::reply;
+    use super::{foreign_page, reply};
+
+    #[test]
+    fn a_surface_shows_only_its_own_apps_pages() {
+        let on = "desk-app-surface://main.endue-notes";
+        assert!(!foreign_page(&format!("{on}/endue.notes/ui/index.html")));
+        assert!(!foreign_page(&format!("{on}/_desk/sdk.js")));
+        assert!(foreign_page(&format!("{on}/endue.formats/lib/page.html")));
+        assert!(foreign_page(&format!("{on}/%65ndue.notes/ui/index.html")));
+        // The shared host and other schemes are another check's.
+        assert!(!foreign_page(
+            "desk-app-surface://localhost/_desk/palette/index.html"
+        ));
+        assert!(!foreign_page("desk-app://app/index.html"));
+    }
 
     #[test]
     fn a_response_becomes_a_reply_with_its_type_apart() {

@@ -206,6 +206,13 @@ impl FakeComputer {
         self.state().trees.get(&pid).cloned()
     }
 
+    /// Bring the running app `pid` to the front, as the person would by clicking it.
+    pub fn bring_to_front(&self, pid: i32) {
+        for app in &mut self.state().apps {
+            app.active = app.pid == pid;
+        }
+    }
+
     /// The running apps as they are now.
     pub fn running(&self) -> Vec<App> {
         self.state().apps.clone()

@@ -56,8 +56,15 @@ const BLOCK = words(
 
 const escapeText = (/** @type {string} */ s) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// Every character that could end a value or a tag, so the string reads back as the same tree
+// whatever element it sits in.
 const escapeAttribute = (/** @type {string} */ s) =>
-  s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  s
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 
 /** Only internal fragments: `url(#id)` keeps SVG paints and clips working, nothing else loads. */
 const svgValue = (/** @type {string} */ value) =>
@@ -141,8 +148,15 @@ export function sanitizeHtml(root, resolve) {
           : ns === MATH_NS || lower === "math"
             ? "math"
             : "html";
+      // An SVG or MathML element is written only inside its own root: read back as HTML, one
+      // outside it (an SVG title) would be an HTML element that takes its content as text.
+      const rooted =
+        inner === "html" ||
+        inner === space ||
+        (inner === "svg" ? lower === "svg" : lower === "math");
       const allowed =
-        inner === "svg" ? SVG.has(local) : inner === "math" ? MATH.has(lower) : HTML.has(lower);
+        rooted &&
+        (inner === "svg" ? SVG.has(local) : inner === "math" ? MATH.has(lower) : HTML.has(lower));
       if (DROP.has(lower) && !(inner === "svg" && lower === "title")) continue;
       if (!allowed) {
         walk(element, space);

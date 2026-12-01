@@ -76,6 +76,11 @@ the act and the app it reaches, and the card the person already answers can say 
 
 ## More Information
 
+Since 2026-11-21 an act that finds its app under the pointer or in front checks again before each
+of its steps that it still finds the app it was checked and approved for; when another app came to
+the front meanwhile, nothing more runs and the act ends `cancelled`, naming where it would have
+acted (`computer/act.rs`, `tests/computer/agents.rs`).
+
 Issue #548; desk-computer is #545 (ADR 0120); the floating Eris is #546 (ADR 0121). Code:
 `crates/desk-core/src/core_computer.rs`, `crates/desk-core/src/computer/`, `apps/computer/`,
 `desktop/desk/src-tauri/src/computer.rs`. Follow-ups: an AX `set` tool, Linux and Windows drivers.

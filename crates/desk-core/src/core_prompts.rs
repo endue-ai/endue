@@ -58,6 +58,9 @@ pub(crate) struct Prompts {
     policy: Policy,
 }
 
+/// The desk socket's caller (`desk-ipc`): every program the person runs that opens the socket.
+const SOCKET: &str = "cli";
+
 impl Core {
     /// Prompt the perm:manage holders and wait for the first answer.
     pub(crate) fn prompt(
@@ -72,7 +75,7 @@ impl Core {
             if prompts.policy.refused_earlier(caller, permission) {
                 return Outcome::RefusedEarlier;
             }
-            let holders = self.holders(&perm_manage());
+            let holders = self.answerers();
             if holders.is_empty() || !self.events().has_router() {
                 return Outcome::Unheard;
             }
@@ -91,7 +94,7 @@ impl Core {
                         // Never beyond an agent's allowlist (ADR 0072).
                         .filter(|offer| self.capped(caller, offer).is_none());
                     prompts.next += 1;
-                    let prompt_id = format!("p-{}", prompts.next);
+                    let prompt_id = crate::unguessable::id("p", prompts.next);
                     let data = PermPromptData {
                         prompt_id: prompt_id.clone(),
                         caller: caller.to_owned(),
@@ -124,7 +127,49 @@ impl Core {
     /// The person's decision, from a perm:manage holder, for every request waiting on the prompt.
     /// The grants are made before this returns: one for all, or one each for a `once` answer, so
     /// every call the requests were made for can run. A refusal is remembered.
+    /// Let the desk socket's caller (`cli`) grant, answer prompts and approve: what a test harness
+    /// that started the desk asks for (`DESK_SOCKET_ANSWERS=1`, `desk-boot`). Off, any program the
+    /// person runs reaches the socket, so none of them answers for the person.
+    pub fn with_socket_answers(self, on: bool) -> Self {
+        self.socket_answers
+            .store(on, std::sync::atomic::Ordering::Relaxed);
+        self
+    }
+
+    /// Refuse `caller` an answer only the person gives (perm.grant, perm.answer, perm.approve) when
+    /// it is the desk socket's and the desk was not started to let it.
+    /// Who answers the person's questions and approvals: the holders of perm:manage, the desk
+    /// socket among them only when the desk was started to let it answer (`may_answer`). A holder
+    /// that may not answer is never waited on.
+    pub(crate) fn answerers(&self) -> Vec<String> {
+        let mut holders = self.holders(&perm_manage());
+        if !self
+            .socket_answers
+            .load(std::sync::atomic::Ordering::Relaxed)
+        {
+            holders.retain(|caller| caller != SOCKET);
+        }
+        holders
+    }
+
+    pub(crate) fn may_answer(&self, caller: &str) -> Result<(), desk_bridge::BridgeError> {
+        let socket = caller == SOCKET;
+        if socket
+            && !self
+                .socket_answers
+                .load(std::sync::atomic::Ordering::Relaxed)
+        {
+            let why = "the desk socket grants nothing and answers no question for the person";
+            return Err(crate::handler::error(
+                desk_bridge::ErrorCode::PermissionDenied,
+                why.to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
     pub(crate) fn perm_answer(&self, caller: &str, params: PermAnswerParams) -> Answer {
+        self.may_answer(caller)?;
         self.check(caller, &Permission::PermManage(params.scope), &Target::None)?;
         let widen = params.granted && params.parent == Some(true);
         let waiting = {

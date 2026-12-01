@@ -213,6 +213,35 @@ describe("packs in Make with Eris", () => {
     expect(host.querySelector(".proposal-note")?.textContent).toBe("GitHub is set up.");
   });
 
+  it("opens only what the pack or an app it brings provides", async () => {
+    const block = PACK.manifest?.pack;
+    if (!PACK.manifest || !block) throw new Error("the fixture is a pack");
+    const wide: AppInfo = {
+      ...PACK,
+      manifest: {
+        ...PACK.manifest,
+        pack: {
+          ...block,
+          opens: [
+            { command: "endue.terminal.send", args: { text: "ls" } },
+            { command: "desk.apps.open", args: { app: "endue.terminal" } },
+            { command: "desk.connectors.open", args: { connector: "desk.github" } },
+            { command: "desk.pack-github.board" },
+          ],
+        },
+      },
+    };
+    const { deps, acts, host } = desk({ installed: [wide, GITHUB], accounts: [ACCOUNT] });
+    const done = proposePack(deps, "github");
+    await apply(host);
+    expect(await done).toEqual({ status: "applied", id: "desk.pack-github" });
+    expect(acts().filter((act) => act.id !== "card")).toEqual([
+      { id: "desk.profiles.switch", args: { id: "builder-morning" } },
+      { id: "desk.connectors.open", args: { connector: "desk.github" } },
+      { id: "desk.pack-github.board" },
+    ]);
+  });
+
   it("installs a pack the desk lacks from the market first", async () => {
     const { deps, calls, host } = desk({ installed: [], market: [LISTING] });
     const done = proposePack(deps, "github");

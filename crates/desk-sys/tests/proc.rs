@@ -389,3 +389,53 @@ fn spawn_rejects_a_missing_cwd_and_an_empty_pty_size() {
     let err = spawn(&options, |_| {}).err().expect("an empty PTY fails");
     assert_eq!(err.code, ErrorCode::InvalidParams, "{err}");
 }
+
+#[cfg(unix)]
+#[test]
+fn a_spawn_may_not_set_the_loaders_variables() {
+    for key in ["DYLD_INSERT_LIBRARIES", "LD_PRELOAD", "ld_library_path"] {
+        let mut options = child_options("args");
+        options.env.insert(key.to_owned(), "/tmp/x".to_owned());
+        let refused = spawn(&options, |_| {}).err().expect("refused");
+        assert_eq!(refused.code, ErrorCode::InvalidParams, "{key}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_spawns_path_finds_a_program_the_desks_lacks_but_never_takes_one_it_has() {
+    use std::os::unix::fs::PermissionsExt;
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!("desk-sys-path-{}-{stamp}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    // A script named like a program on the desk's PATH, and one under a name nothing else has.
+    let script = "#!/bin/sh\necho shadow\n";
+    let only = format!("desk-sys-only-{stamp}");
+    for name in ["sh", only.as_str()] {
+        let path = dir.join(name);
+        std::fs::write(&path, script).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let env = BTreeMap::from([("PATH".to_owned(), dir.display().to_string())]);
+    let sh = SpawnOptions {
+        program: "sh".to_owned(),
+        args: vec!["-c".to_owned(), "echo system".to_owned()],
+        env: env.clone(),
+        ..SpawnOptions::default()
+    };
+    let (_process, events) = start(&sh);
+    let (output, _) = finish(&events);
+    assert!(output.stdout.contains("system"), "{:?}", output.stdout);
+    let found = SpawnOptions {
+        program: only.clone(),
+        env,
+        ..SpawnOptions::default()
+    };
+    let (_process, events) = start(&found);
+    let (output, _) = finish(&events);
+    assert!(output.stdout.contains("shadow"), "{:?}", output.stdout);
+    let _ = std::fs::remove_dir_all(&dir);
+}

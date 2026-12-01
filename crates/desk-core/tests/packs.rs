@@ -292,3 +292,65 @@ fn a_pack_installs_from_the_market() {
 fn home_again(tag: &str) -> PathBuf {
     home(tag)
 }
+
+/// app.install of acme.pack from a market serving `bundle`.
+fn install_pack_bundle(tag: &str, bundle: &[u8]) -> Result<Value, desk_bridge::BridgeError> {
+    let home = home_again(tag);
+    let core = market_desk(&home, &Web::default(), bundle, &json!([]));
+    call(
+        &core,
+        RUNTIME,
+        "app.install",
+        json!({ "id": "acme.pack", "accept": [], "scope": app_manage() }),
+    )
+}
+
+#[test]
+fn a_market_pack_hides_no_app_from_its_check() {
+    let ui =
+        json!({ "id": "acme.panel", "version": "0.1.0", "kind": "ui", "entry": "ui/index.html" });
+    let library = json!({ "id": "acme.lib", "version": "0.1.0", "kind": "library" });
+    let nested_pack = pack("acme.inner", &[]);
+    let encode =
+        |value: &Value| json!(base64::engine::general_purpose::STANDARD.encode(value.to_string()));
+    let manifest = pack("acme.pack", &[]);
+    let with = |files: serde_json::Map<String, Value>| {
+        serde_json::to_vec(&json!({ "format": "desk-app/1", "manifest": manifest, "files": files }))
+            .unwrap()
+    };
+    let one = |path: &str, value: Value| {
+        let mut files = serde_json::Map::new();
+        files.insert(path.to_owned(), value);
+        with(files)
+    };
+    for (tag, bundle) in [
+        // Code under another spelling of the manifest's name, or deeper than one folder.
+        ("pack-case", one("apps/acme.panel/App.json", encode(&ui))),
+        (
+            "pack-deep",
+            one("apps/a/apps/acme.panel/app.json", encode(&ui)),
+        ),
+        // A manifest that does not read, a pack in the pack, a library's scripts.
+        (
+            "pack-unread",
+            one("apps/acme.panel/app.json", json!("bm90IGpzb24=")),
+        ),
+        (
+            "pack-nested",
+            one("apps/acme.inner/app.json", encode(&nested_pack)),
+        ),
+        (
+            "pack-library",
+            one("apps/acme.lib/app.json", encode(&library)),
+        ),
+    ] {
+        let refused = install_pack_bundle(tag, &bundle).unwrap_err();
+        assert!(
+            matches!(
+                refused.code,
+                ErrorCode::PermissionDenied | ErrorCode::InvalidParams
+            ),
+            "{tag}: {refused:?}"
+        );
+    }
+}

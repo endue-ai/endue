@@ -15,6 +15,7 @@ use desk_bridge::{
 use serde_json::{Map, Value, json};
 
 use crate::agents::agent_of;
+use crate::cmd_ids::{mcp_server_of, own_ids};
 use crate::desk_context;
 use crate::handler::{Answer, Core, error, json};
 use crate::perm::{Target, covers};
@@ -41,6 +42,7 @@ impl Core {
         caller: &str,
         params: CmdRegisterParams,
     ) -> Result<CommandInfo, BridgeError> {
+        own_ids(caller, &params.id)?;
         let (built_in, declared) = self.manifest_command(caller, &params.id);
         let declared = declared.as_ref();
         if built_in {
@@ -256,23 +258,6 @@ fn check_agent_contract(
     }
     let why = format!("{} must use the agent metadata in its manifest", params.id);
     Err(error(ErrorCode::InvalidParams, why))
-}
-
-/// What an MCP server's caller id starts with (ADR 0098).
-const MCP: &str = "mcp:";
-
-/// The caller an MCP server named in init.yaml (`mcp.servers.<name>`) runs as, when the name is
-/// one Desk can use: a letter, then lowercase letters, digits or dashes, 32 characters at most.
-pub fn mcp_caller(server: &str) -> Option<String> {
-    let mut chars = server.chars();
-    let first = chars.next().is_some_and(|c| c.is_ascii_lowercase());
-    let rest = chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
-    (first && rest && server.len() <= 32).then(|| format!("{MCP}{server}"))
-}
-
-/// The server name of an `mcp:<name>` caller.
-fn mcp_server_of(caller: &str) -> Option<&str> {
-    caller.strip_prefix(MCP)
 }
 
 /// The `cmd:invoke` scope of one command.

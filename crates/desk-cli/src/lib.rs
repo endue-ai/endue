@@ -13,6 +13,7 @@ mod health;
 mod lock;
 mod open;
 mod remote;
+mod shown;
 mod theme;
 mod undo;
 mod usage;

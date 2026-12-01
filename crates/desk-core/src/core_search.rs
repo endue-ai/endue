@@ -209,7 +209,13 @@ impl Core {
                     "Search again: this result expired".into(),
                 )
             })?;
-        desk_sys::search::open(&path).map_err(io_error)?;
+        // An agent's or an MCP server's open only shows the file: the person opens it.
+        let how = if crate::agents::agent_of(caller).is_some() || caller.starts_with("mcp:") {
+            desk_sys::search::Opening::Reveal
+        } else {
+            desk_sys::search::opening(&path)
+        };
+        desk_sys::search::open(&path, how).map_err(io_error)?;
         json(serde_json::json!({}))
     }
 }

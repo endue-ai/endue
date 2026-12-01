@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { $, expect } from "@wdio/globals";
+import { $, browser, expect } from "@wdio/globals";
 import { dataDir } from "../support/cef";
 import { expectSurface, inFrame, press, shellReady } from "../support/desk";
 import { appPid, HOME_VAR } from "../support/driver";
@@ -110,6 +110,8 @@ describe("sandbox: Chromium's sandbox on the CEF desk (macOS)", () => {
     await inFrame(APP, () => press("#range"));
     await inFrame(PERMISSIONS, async () => {
       await $("button[data-answer=always]").waitForDisplayed({ timeout: 15_000 });
+      // The allowing buttons wait a moment after the question comes (ADR 0438).
+      await browser.pause(700);
       await press("button[data-answer=always]");
     });
     await passes("range", "206 04 05 06 07 08 09 0a 0b");

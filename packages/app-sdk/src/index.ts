@@ -38,8 +38,12 @@ export { BridgeCallError } from "@endue-ai/bridge";
 export {
   type AppCommands,
   CommandFailed,
+  type CommandFrom,
   type CommandInfo,
+  fromAnAgent,
   type Invocation,
+  madeFor,
+  type RunOptions,
 } from "./commands";
 export type {
   AppEvents,

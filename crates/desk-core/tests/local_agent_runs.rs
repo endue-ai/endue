@@ -173,3 +173,30 @@ fn a_run_that_is_stopped_ends_stopped_and_one_that_fails_says_why() {
     assert_eq!(end.data()["kind"], "failed");
     assert_eq!(end.data()["run"]["error"], "quota reached");
 }
+
+#[test]
+fn an_agents_ask_runs_read_only_in_a_folder_it_names() {
+    let home = home("agents-ask-agent");
+    let bin = home.join("bin");
+    program(&bin, "claude", "#!/bin/sh\necho '{}'\n");
+    fs::create_dir_all(home.join("work")).unwrap();
+    let core = desk(&home, bin);
+    grant(
+        &core,
+        "agent:mira",
+        json!({ "permission": "agents:manage" }),
+    );
+    let ask = |params: Value| {
+        let mut params = params;
+        params["scope"] = json!({ "permission": "agents:manage" });
+        call(&core, "agent:mira", "agents.ask", params)
+    };
+    let changes =
+        json!({ "agent": "claude", "prompt": "fix it", "cwd": "~/work", "access": "agent" });
+    let refused = ask(changes).unwrap_err();
+    assert_eq!(refused.code, desk_bridge::ErrorCode::PermissionDenied);
+    let anywhere = ask(json!({ "agent": "claude", "prompt": "what is here?" })).unwrap_err();
+    assert_eq!(anywhere.code, desk_bridge::ErrorCode::InvalidParams);
+    let named = ask(json!({ "agent": "claude", "prompt": "what is here?", "cwd": "~/work" }));
+    assert_eq!(named.unwrap()["run"]["access"], "read-only");
+}
