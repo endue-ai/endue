@@ -1,0 +1,14 @@
+{
+  "target": "StudioSpacesArchiveRequest",
+  "description": "Archive a space",
+  "instance": {
+    "id": "r1",
+    "method": "studio.spaces.archive",
+    "params": {
+      "spaceId": "",
+      "scope": {
+        "permission": "studio:manage"
+      }
+    }
+  }
+}

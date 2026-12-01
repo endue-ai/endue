@@ -6045,6 +6045,9 @@ pub enum BridgeRequest {
     StudioDocumentsArchive(StudioDocumentsArchiveRequest),
     StudioDocumentsRestore(StudioDocumentsRestoreRequest),
     StudioDocumentsRemove(StudioDocumentsRemoveRequest),
+    StudioSpacesUpdate(StudioSpacesUpdateRequest),
+    StudioSpacesArchive(StudioSpacesArchiveRequest),
+    StudioSpacesRestore(StudioSpacesRestoreRequest),
     StudioSpacesCreate(StudioSpacesCreateRequest),
     StudioSpacesList(StudioSpacesListRequest),
     StudioSpacesGet(StudioSpacesGetRequest),
@@ -12939,6 +12942,11 @@ pub struct StudioSpace {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub goal: Option<String>,
     pub status: StudioSpaceStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<u64>,
+    /// The current viewer may manage this space. Absent until the gateway supplies the viewer projection.
+    #[serde(rename = "canManage", default, skip_serializing_if = "Option::is_none")]
+    pub can_manage: Option<bool>,
     #[serde(
         rename = "frontAgentId",
         default,
@@ -12963,6 +12971,76 @@ pub struct StudioSpace {
     pub created_at: String,
     #[serde(rename = "updatedAt")]
     pub updated_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSpacesUpdateParams {
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    pub scope: StudioManagePermission,
+    #[serde(rename = "expectedRevision")]
+    pub expected_revision: u64,
+    pub name: String,
+    pub goal: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSpacesUpdateRequest {
+    pub id: RequestId,
+    pub method: StudioSpacesUpdateRequestMethod,
+    pub params: StudioSpacesUpdateParams,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSpacesUpdateResult {
+    pub space: StudioSpace,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSpacesArchiveParams {
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    pub scope: StudioManagePermission,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSpacesArchiveRequest {
+    pub id: RequestId,
+    pub method: StudioSpacesArchiveRequestMethod,
+    pub params: StudioSpacesArchiveParams,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSpacesArchiveResult {
+    pub space: StudioSpace,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSpacesRestoreParams {
+    #[serde(rename = "spaceId")]
+    pub space_id: StudioSpaceId,
+    pub scope: StudioManagePermission,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSpacesRestoreRequest {
+    pub id: RequestId,
+    pub method: StudioSpacesRestoreRequestMethod,
+    pub params: StudioSpacesRestoreParams,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSpacesRestoreResult {
+    pub space: StudioSpace,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -17879,6 +17957,30 @@ pub enum StudioProjectsDisputeRequestMethod {
     #[default]
     #[serde(rename = "studio.projects.dispute")]
     StudioProjectsDispute,
+}
+
+/// The `method` of [`StudioSpacesUpdateRequest`]: always `"studio.spaces.update"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioSpacesUpdateRequestMethod {
+    #[default]
+    #[serde(rename = "studio.spaces.update")]
+    StudioSpacesUpdate,
+}
+
+/// The `method` of [`StudioSpacesArchiveRequest`]: always `"studio.spaces.archive"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioSpacesArchiveRequestMethod {
+    #[default]
+    #[serde(rename = "studio.spaces.archive")]
+    StudioSpacesArchive,
+}
+
+/// The `method` of [`StudioSpacesRestoreRequest`]: always `"studio.spaces.restore"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioSpacesRestoreRequestMethod {
+    #[default]
+    #[serde(rename = "studio.spaces.restore")]
+    StudioSpacesRestore,
 }
 
 /// The `method` of [`StudioSpacesCreateRequest`]: always `"studio.spaces.create"`.

@@ -3803,6 +3803,9 @@ export type BridgeRequest =
   | StudioDocumentsArchiveRequest
   | StudioDocumentsRestoreRequest
   | StudioDocumentsRemoveRequest
+  | StudioSpacesUpdateRequest
+  | StudioSpacesArchiveRequest
+  | StudioSpacesRestoreRequest
   | StudioSpacesCreateRequest
   | StudioSpacesListRequest
   | StudioSpacesGetRequest
@@ -8306,12 +8309,63 @@ export interface StudioSpace {
   description?: string;
   goal?: string;
   status: StudioSpaceStatus;
+  revision?: number;
+  /** The current viewer may manage this space. Absent until the gateway supplies the viewer projection. */
+  canManage?: boolean;
   frontAgentId?: StudioAgentId;
   avatarColor?: string;
   avatarGlyph?: string;
   summary?: StudioSpaceSummary;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface StudioSpacesUpdateParams {
+  spaceId: StudioSpaceId;
+  scope: StudioManagePermission;
+  expectedRevision: number;
+  name: string;
+  goal: string;
+}
+
+export interface StudioSpacesUpdateRequest {
+  id: RequestId;
+  method: "studio.spaces.update";
+  params: StudioSpacesUpdateParams;
+}
+
+export interface StudioSpacesUpdateResult {
+  space: StudioSpace;
+}
+
+export interface StudioSpacesArchiveParams {
+  spaceId: StudioSpaceId;
+  scope: StudioManagePermission;
+}
+
+export interface StudioSpacesArchiveRequest {
+  id: RequestId;
+  method: "studio.spaces.archive";
+  params: StudioSpacesArchiveParams;
+}
+
+export interface StudioSpacesArchiveResult {
+  space: StudioSpace;
+}
+
+export interface StudioSpacesRestoreParams {
+  spaceId: StudioSpaceId;
+  scope: StudioManagePermission;
+}
+
+export interface StudioSpacesRestoreRequest {
+  id: RequestId;
+  method: "studio.spaces.restore";
+  params: StudioSpacesRestoreParams;
+}
+
+export interface StudioSpacesRestoreResult {
+  space: StudioSpace;
 }
 
 export interface StudioSpacesCreateRequest {
@@ -10297,6 +10351,9 @@ export interface BridgeMethodMap {
     params: StudioDocumentItemParams;
     result: StudioDocumentsRemoveResult;
   };
+  "studio.spaces.update": { params: StudioSpacesUpdateParams; result: StudioSpacesUpdateResult };
+  "studio.spaces.archive": { params: StudioSpacesArchiveParams; result: StudioSpacesArchiveResult };
+  "studio.spaces.restore": { params: StudioSpacesRestoreParams; result: StudioSpacesRestoreResult };
   "studio.spaces.create": { params: StudioSpacesCreateParams; result: StudioSpacesCreateResult };
   "studio.spaces.list": { params: StudioSpacesListParams; result: StudioSpacesListResult };
   "studio.spaces.get": { params: StudioSpaceParams; result: StudioSpacesGetResult };
@@ -10535,6 +10592,9 @@ export const BRIDGE_METHODS = [
   "studio.documents.archive",
   "studio.documents.restore",
   "studio.documents.remove",
+  "studio.spaces.update",
+  "studio.spaces.archive",
+  "studio.spaces.restore",
   "studio.spaces.create",
   "studio.spaces.list",
   "studio.spaces.get",

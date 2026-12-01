@@ -1,0 +1,14 @@
+{
+  "target": "StudioSpacesRestoreRequest",
+  "description": "Restore a space",
+  "instance": {
+    "id": "r1",
+    "method": "studio.spaces.restore",
+    "params": {
+      "spaceId": "",
+      "scope": {
+        "permission": "studio:manage"
+      }
+    }
+  }
+}

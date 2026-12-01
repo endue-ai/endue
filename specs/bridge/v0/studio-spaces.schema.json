@@ -47,6 +47,11 @@
         "description": { "type": "string", "maxLength": 2000 },
         "goal": { "type": "string", "maxLength": 2000 },
         "status": { "$ref": "#/$defs/StudioSpaceStatus" },
+        "revision": { "type": "integer", "minimum": 1 },
+        "canManage": {
+          "type": "boolean",
+          "description": "The current viewer may manage this space. Absent until the gateway supplies the viewer projection."
+        },
         "frontAgentId": { "$ref": "studio.schema.json#/$defs/StudioAgentId" },
         "avatarColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
         "avatarGlyph": { "type": "string", "minLength": 1, "maxLength": 16 },
@@ -55,6 +60,136 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "key", "name", "status", "createdAt", "updatedAt"],
+      "additionalProperties": false
+    },
+    "StudioSpacesUpdateParams": {
+      "type": "object",
+      "properties": {
+        "spaceId": {
+          "$ref": "#/$defs/StudioSpaceId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "goal": {
+          "type": "string",
+          "maxLength": 300
+        }
+      },
+      "required": ["spaceId", "scope", "expectedRevision", "name", "goal"],
+      "additionalProperties": false
+    },
+    "StudioSpacesUpdateRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.spaces.update"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioSpacesUpdateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioSpacesUpdateResult": {
+      "type": "object",
+      "properties": {
+        "space": {
+          "$ref": "#/$defs/StudioSpace"
+        }
+      },
+      "required": ["space"],
+      "additionalProperties": false
+    },
+    "StudioSpacesArchiveParams": {
+      "type": "object",
+      "properties": {
+        "spaceId": {
+          "$ref": "#/$defs/StudioSpaceId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["spaceId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioSpacesArchiveRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.spaces.archive"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioSpacesArchiveParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioSpacesArchiveResult": {
+      "type": "object",
+      "properties": {
+        "space": {
+          "$ref": "#/$defs/StudioSpace"
+        }
+      },
+      "required": ["space"],
+      "additionalProperties": false
+    },
+    "StudioSpacesRestoreParams": {
+      "type": "object",
+      "properties": {
+        "spaceId": {
+          "$ref": "#/$defs/StudioSpaceId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["spaceId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioSpacesRestoreRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.spaces.restore"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioSpacesRestoreParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioSpacesRestoreResult": {
+      "type": "object",
+      "properties": {
+        "space": {
+          "$ref": "#/$defs/StudioSpace"
+        }
+      },
+      "required": ["space"],
       "additionalProperties": false
     },
     "StudioSpacesCreateRequest": {

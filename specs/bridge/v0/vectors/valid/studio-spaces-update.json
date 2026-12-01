@@ -1,0 +1,17 @@
+{
+  "target": "StudioSpacesUpdateRequest",
+  "description": "Update a space",
+  "instance": {
+    "id": "r1",
+    "method": "studio.spaces.update",
+    "params": {
+      "spaceId": "sp_launch",
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "expectedRevision": 2,
+      "name": "Launch",
+      "goal": "Publish"
+    }
+  }
+}

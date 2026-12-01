@@ -875,6 +875,53 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SpaceGetResponse" }
         default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateSpace
+      tags: [spaces]
+      summary: Update the space profile at the reviewed revision
+      description: Update the space profile at the reviewed revision. The gateway checks the current account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SpaceProfilePatch" }
+      responses:
+        "200":
+          description: Updated space.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceMutationEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/spaces/{space_id}/archive:
+    parameters:
+      - $ref: "#/components/parameters/SpaceId"
+    post:
+      operationId: archiveSpace
+      tags: [spaces]
+      summary: Archive a space when no run is active
+      description: Archive a space when no run is active. The gateway checks the current account.
+      responses:
+        "200":
+          description: Updated space.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceMutationEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/spaces/{space_id}/unarchive:
+    parameters:
+      - $ref: "#/components/parameters/SpaceId"
+    post:
+      operationId: restoreSpace
+      tags: [spaces]
+      summary: Restore an archived space
+      description: Restore an archived space. The gateway checks the current account.
+      responses:
+        "200":
+          description: Updated space.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceMutationEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/spaces/{space_id}/conversation:
     post:
       operationId: ensureSpaceConversation
@@ -2363,6 +2410,19 @@ components:
           maxItems: 9
           uniqueItems: true
           items: { type: string, minLength: 1, maxLength: 128 }
+    SpaceProfilePatch:
+      type: object
+      additionalProperties: false
+      required: [expected_revision, name, goal]
+      properties:
+        expected_revision: { type: integer, minimum: 1 }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        goal: { type: string, maxLength: 300 }
+    SpaceMutationEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/SpaceGetResponse" }
     SpaceGetResponse:
       description: >-
         One space: its name and goal, how it looks (a colour as #rrggbb and a glyph of one or two
@@ -2376,6 +2436,12 @@ components:
         description: { type: [string, "null"] }
         type: { type: string }
         goal: { type: [string, "null"] }
+        revision: { type: integer, minimum: 1 }
+        viewer:
+          type: object
+          properties:
+            capabilities: { type: array, items: { type: string } }
+            permission_keys: { type: array, items: { type: string } }
         status: { $ref: "#/components/schemas/SpaceStatus" }
         front_agent_id: { type: [string, "null"] }
         avatar_color: { type: [string, "null"] }
