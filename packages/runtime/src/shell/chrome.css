@@ -288,3 +288,9 @@
   display: grid;
   gap: 2px;
 }
+/* A segment is one line high, so a brain's name never breaks: the popover is as wide as they need. */
+.rail-popover[data-popover="brain"] {
+  width: min-content;
+  min-width: 280px;
+}
+.rail-popover .segment { white-space: nowrap; }

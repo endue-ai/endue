@@ -52,6 +52,11 @@
   display: none;
 }
 
+/* A segment is one line high, so a mode's name never breaks. */
+.sweep-bar .segment {
+  white-space: nowrap;
+}
+
 .sweep-count {
   color: var(--desk-text-muted);
   white-space: nowrap;

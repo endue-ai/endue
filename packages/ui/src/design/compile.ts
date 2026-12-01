@@ -157,7 +157,8 @@ function tabs(r: FullRecipe["tabs"], out: Tokens) {
   out.tabsBg = track ? v("muted") : NONE;
   out.tabsRadius = pill ? v("radius-full") : segment ? (RADIUS[r.shape] as string) : "0";
   out.tabsGap = underline ? v("space-4") : segment ? "2px" : v("space-1");
-  out.tabsPadding = segment ? v("space-1") : "0";
+  // A length even for none: a bare 0 is a number in calc(), which leaves a tab's height invalid.
+  out.tabsPadding = segment ? v("space-1") : "0px";
   out.tabRadius = pill
     ? v("radius-full")
     : underline

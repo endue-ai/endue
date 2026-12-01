@@ -90,6 +90,20 @@ describe("compileDesignSystem", () => {
     }
   });
 
+  // A tab's height takes the padding off in calc(), where a bare 0 is a number and makes it invalid.
+  it("gives the tabs' padding as a length in every style", () => {
+    const padding = optionsOf("tabs", "style").map((style) => [
+      style,
+      compileDesignSystem({ tabs: { style } }).tabsPadding,
+    ]);
+    expect(Object.fromEntries(padding)).toEqual({
+      segment: "var(--desk-space-1)",
+      boxed: "0px",
+      pill: "0px",
+      underline: "0px",
+    });
+  });
+
   it("changes only what a recipe names", () => {
     const sharp = compileDesignSystem({ button: { shape: "none", case: "uppercase" } });
     expect(sharp.buttonRadius).toBe("0");
