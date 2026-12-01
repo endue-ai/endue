@@ -21,7 +21,7 @@ import {
   openEndueSpace,
 } from "../system/endue";
 import { type BarEntry, barCaption, barControl, oneLine } from "./bar-list";
-import { barMore, barWord, newAgentControl, newSpaceControl } from "./bar-new";
+import { barMore, barWord, browseSpacesControl, newAgentControl, newSpaceControl } from "./bar-new";
 import { workLine } from "./bar-tip";
 import type { ShellCtx } from "./context";
 import { type Child, h } from "./dom";
@@ -200,6 +200,7 @@ export function endueGroups(ctx: ShellCtx, s: DeskState, unfolded: boolean): Bar
       },
       barCaption(unfolded, ctx.tr("spaces")),
       s.endue.spaces.map((sp) => barControl(spaceEntry(ctx, s, sp), unfolded, now)),
+      browseSpacesControl(ctx, s.lang, unfolded),
       newSpaceControl(ctx, s.lang, unfolded),
     ),
   ];

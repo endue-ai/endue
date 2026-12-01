@@ -286,7 +286,14 @@ export interface StudioShellBridge {
   facets(agentId: string): Promise<StudioAgentsFacetsResult>;
   /** An agent's face as a data: URL, read by the core (ADR 0232); absent on an older host. */
   picture?(agentId: string): Promise<StudioAgentsPictureResult>;
-  spaces(): Promise<StudioSpace[]>;
+  spaces(archived?: boolean): Promise<StudioSpace[]>;
+  updateSpace?(
+    spaceId: string,
+    expectedRevision: number,
+    name: string,
+    goal: string,
+  ): Promise<StudioSpace>;
+  setSpaceArchived?(spaceId: string, archived: boolean): Promise<StudioSpace>;
   createSpace?(draft: Omit<StudioSpacesCreateParams, "scope">): Promise<StudioSpace>;
   space(spaceId: string): Promise<StudioSpacesGetResult>;
   /** Ask one agent or the selected space's Front Desk through the runtime. */

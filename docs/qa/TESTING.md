@@ -4,6 +4,10 @@ Which tests run for which change, and where they live. The layers come from the 
 (`docs/ko/desk-structure.md`, "QA: 테스트 층"). Layers are switched on when they have something real to
 catch; until then they are marked "not yet".
 
+The native Spaces directory is covered by `space-directory.test.ts`, the core studio spaces tests and
+`just test-e2e space-directory.spec.ts`. They exercise search, permissions, revision conflicts, profile
+edits and the archive and restore sequence from the sidebar.
+
 ## Layers
 
 Space documents use `crates/desk-platform/tests/space_documents.rs` for the eleven HTTP operations, `crates/desk-core/tests/studio/documents.rs` for caller and revision checks, and `just test-e2e documents-in-desk.spec.ts` for the desktop entry, a revision restore and permanent deletion in the local fixture.

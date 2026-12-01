@@ -12944,6 +12944,18 @@ pub struct StudioSpace {
     pub status: StudioSpaceStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub revision: Option<u64>,
+    #[serde(
+        rename = "canArchive",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub can_archive: Option<bool>,
+    #[serde(
+        rename = "canRestore",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub can_restore: Option<bool>,
     /// The current viewer may manage this space. Absent until the gateway supplies the viewer projection.
     #[serde(rename = "canManage", default, skip_serializing_if = "Option::is_none")]
     pub can_manage: Option<bool>,

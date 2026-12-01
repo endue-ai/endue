@@ -235,6 +235,15 @@ impl Core {
             R::StudioDocumentsArchive(r) => (r.id, self.documents_archive(caller, r.params)),
             R::StudioDocumentsRestore(r) => (r.id, self.documents_restore(caller, r.params)),
             R::StudioDocumentsRemove(r) => (r.id, self.documents_remove(caller, r.params)),
+            R::StudioSpacesUpdate(r) => (r.id, self.studio_spaces_update(caller, r.params)),
+            R::StudioSpacesArchive(r) => (
+                r.id,
+                self.studio_spaces_archive(caller, r.params.scope, &r.params.space_id, true),
+            ),
+            R::StudioSpacesRestore(r) => (
+                r.id,
+                self.studio_spaces_archive(caller, r.params.scope, &r.params.space_id, false),
+            ),
             R::StudioSpacesCreate(r) => (r.id, self.studio_spaces_create(caller, r.params)),
             R::StudioSpacesList(r) => (r.id, self.studio_spaces_list(caller, r.params)),
             R::StudioSpacesGet(r) => (r.id, self.studio_spaces_get(caller, r.params)),

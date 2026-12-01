@@ -20,5 +20,31 @@ test("browse, edit, archive and restore a space from the sidebar", async ({ page
   await dir.getByRole("button", { name: "Restore", exact: true }).click();
   await dir.getByLabel("Filter").selectOption("all");
   await dir.getByRole("button", { name: "Reading group" }).click();
-  await expect(page.locator('[data-endue-space-view] .endue-title').first()).toHaveText("Reading group");
+  await expect(page.locator("[data-endue-space-view] .endue-title").first()).toHaveText(
+    "Reading group",
+  );
+});
+
+test("the Korean directory remains usable in a narrow window across appearance settings", async ({
+  page,
+}) => {
+  const init = encodeURIComponent(
+    JSON.stringify({ "desk.theme.contrast": "high", "desk.theme.motion": "reduce" }),
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openShell(page, `?lang=ko&endue=signed-in&init=${init}`);
+  await page.getByRole("button", { name: "스페이스 둘러보기" }).click();
+  const dir = page.locator("[data-space-directory]");
+  const id = await dir.evaluate((el) =>
+    el.closest("section.surface")?.getAttribute("data-surface"),
+  );
+  if (!id) throw new Error("Missing directory window");
+  await page.evaluate((id) => window.__shell.wm.place(id, { x: 600, y: 200, w: 360, h: 500 }), id);
+  for (const scheme of ["dark", "light"]) {
+    await page.evaluate((s) => window.__shell.desk.runtime.commands.run(`desk.theme.${s}`), scheme);
+    await expect(dir.getByRole("textbox", { name: "스페이스 검색" })).toBeVisible();
+    expect(
+      await dir.evaluate((el) => el.scrollWidth <= el.clientWidth && el.clientWidth <= 360),
+    ).toBe(true);
+  }
 });

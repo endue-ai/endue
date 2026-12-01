@@ -27,6 +27,10 @@ export function sampleSpaces(epoch: number): StudioSpaceRecord[] {
   const launch: StudioSpaceRecord = {
     space: {
       id: SP(1),
+      revision: 1,
+      canManage: true,
+      canArchive: true,
+      canRestore: true,
       key: "launch",
       name: "Launch",
       description: "Everything for the autumn launch",
@@ -88,6 +92,10 @@ export function sampleSpaces(epoch: number): StudioSpaceRecord[] {
   const reading: StudioSpaceRecord = {
     space: {
       id: SP(2),
+      revision: 1,
+      canManage: true,
+      canArchive: true,
+      canRestore: true,
       key: "reading",
       name: "Reading club",
       description: "Books we read together",
@@ -125,7 +133,41 @@ export function spaceHandlers(
   activeAgent: (id: string) => boolean,
   now: () => string,
 ): StubHandlers {
+  function editable(
+    spaceId: string,
+    caller: string | undefined,
+    permission: "canManage" | "canArchive" | "canRestore" = "canManage",
+  ) {
+    gate(caller);
+    if (caller !== "desk")
+      throw new StubError("permission_denied", "Only the Desk shell can manage a space");
+    const found = spaces.find((row) => row.space.id === spaceId);
+    if (!found) throw new StubError("not_found", "Space not found");
+    if (!found.space[permission]) throw new StubError("forbidden", "Permission denied");
+    return found;
+  }
+  function save(found: StudioSpaceRecord, patch: Partial<StudioSpace>) {
+    Object.assign(found.space, patch, {
+      updatedAt: now(),
+      revision: (found.space.revision ?? 0) + 1,
+    });
+    return { space: structuredClone(found.space) };
+  }
   return {
+    "studio.spaces.update": ({ spaceId, expectedRevision, name, goal }, caller) => {
+      const found = editable(spaceId, caller);
+      if (found.space.revision !== expectedRevision)
+        throw new StubError("already_exists", "Reload the current space");
+      return save(found, { name, goal });
+    },
+    "studio.spaces.archive": ({ spaceId }, caller) => {
+      const found = editable(spaceId, caller, "canArchive");
+      if (found.detail.work.some((item) => item.status === "in_progress"))
+        throw new StubError("already_exists", "A run is active");
+      return save(found, { status: "archived" });
+    },
+    "studio.spaces.restore": ({ spaceId }, caller) =>
+      save(editable(spaceId, caller, "canRestore"), { status: "active" }),
     "studio.spaces.create": ({ name, goal, frontAgentId, participantAgentIds = [] }, caller) => {
       gate(caller);
       const members = [frontAgentId, ...participantAgentIds];
@@ -142,6 +184,10 @@ export function spaceHandlers(
       const record: StudioSpaceRecord = {
         space: {
           id: `sp_created_${spaces.length + 1}`,
+          revision: 1,
+          canManage: true,
+          canArchive: true,
+          canRestore: true,
           name: name.trim(),
           key: name.trim().toLowerCase(),
           status: "active",

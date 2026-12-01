@@ -48,6 +48,8 @@
         "goal": { "type": "string", "maxLength": 2000 },
         "status": { "$ref": "#/$defs/StudioSpaceStatus" },
         "revision": { "type": "integer", "minimum": 1 },
+        "canArchive": { "type": "boolean" },
+        "canRestore": { "type": "boolean" },
         "canManage": {
           "type": "boolean",
           "description": "The current viewer may manage this space. Absent until the gateway supplies the viewer projection."

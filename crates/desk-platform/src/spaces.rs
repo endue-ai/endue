@@ -43,6 +43,23 @@ impl Platform {
         self.read(Method::Get, &path, None, "space list")
     }
 
+    /// Update only the name and goal against the revision the person reviewed.
+    pub fn update_space(&self, id: &str, revision: u64, name: &str, goal: &str) -> Result<Space> {
+        let body = serde_json::json!({"expected_revision":revision, "name":name, "goal":goal});
+        self.read(Method::Patch, &space_path(id), Some(&body), "updated space")
+    }
+
+    /// The gateway checks access and refuses to archive while a run is active.
+    pub fn set_space_archived(&self, id: &str, archived: bool) -> Result<Space> {
+        let action = if archived { "archive" } else { "unarchive" };
+        self.read(
+            Method::Post,
+            &format!("{}/{action}", space_path(id)),
+            None,
+            "space status",
+        )
+    }
+
     pub fn space(&self, id: &str) -> Result<Space> {
         self.read(Method::Get, &space_path(id), None, "space")
     }

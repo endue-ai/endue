@@ -30,7 +30,22 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
     projects: projectClient(core),
     community: communityClient(core),
     documents: documentClient(core),
-    spaces: async () => (await core.call("studio.spaces.list", STUDIO)).spaces,
+    spaces: async (archived) =>
+      (await core.call("studio.spaces.list", { ...(archived && { archived }), ...STUDIO })).spaces,
+    updateSpace: async (spaceId, expectedRevision, name, goal) =>
+      (
+        await core.call("studio.spaces.update", {
+          spaceId,
+          expectedRevision,
+          name,
+          goal,
+          ...STUDIO,
+        })
+      ).space,
+    setSpaceArchived: async (spaceId, archived) =>
+      archived
+        ? (await core.call("studio.spaces.archive", { spaceId, ...STUDIO })).space
+        : (await core.call("studio.spaces.restore", { spaceId, ...STUDIO })).space,
     createSpace: async (draft) =>
       (await core.call("studio.spaces.create", { ...draft, ...STUDIO })).space,
     space: (spaceId) => core.call("studio.spaces.get", { spaceId, ...STUDIO }),

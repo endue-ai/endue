@@ -148,7 +148,7 @@ fn valid_answers_read_into_the_client_types() {
             "RoutineListEnvelope" => every_row::<RoutineRow>(vector),
             "AgentConversationDone" => reads::<ChatDone>(vector),
             // The outgoing POST is checked in workspace_creation_sends_a_documented_body.
-            "SpaceCreateRequest" => {}
+            "SpaceCreateRequest" | "SpaceProfilePatch" => {}
             "SpaceListResponse" => reads::<Vec<Space>>(vector),
             "SpaceOverviewEnvelope" => reads::<Envelope<SpaceOverview>>(vector),
             "SpaceRoomListEnvelope" => reads::<Envelope<Vec<Room>>>(vector),

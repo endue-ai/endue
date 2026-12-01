@@ -8310,6 +8310,8 @@ export interface StudioSpace {
   goal?: string;
   status: StudioSpaceStatus;
   revision?: number;
+  canArchive?: boolean;
+  canRestore?: boolean;
   /** The current viewer may manage this space. Absent until the gateway supplies the viewer projection. */
   canManage?: boolean;
   frontAgentId?: StudioAgentId;
