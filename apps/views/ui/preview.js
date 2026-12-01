@@ -32,7 +32,7 @@ export function createPreview(ctx, engine) {
     if (waiting && left?.owner === waiting.token) settle(DISCARD);
   });
 
-  ctx.commands.on("desk.views.preview", async (args) => {
+  ctx.commands.on("desk.views.preview", async (args, from) => {
     const { view, note = "" } = /** @type {{ view?: unknown, note?: unknown }} */ (args ?? {});
     const id = /** @type {{ id?: unknown } | null} */ (view)?.id;
     if (typeof view !== "object" || view === null || typeof id !== "string")
@@ -45,7 +45,10 @@ export function createPreview(ctx, engine) {
     });
     const mine = () => waiting?.token === token;
     try {
-      const shown = await engine.open({ view, preview: { note: String(note) }, owner: token });
+      const shown = await engine.open(
+        { view, preview: { note: String(note) }, owner: token },
+        from,
+      );
       // Something else was opened before this preview showed: it never will.
       if (/** @type {{ replaced?: boolean }} */ (shown).replaced && mine()) settle(DISCARD);
     } catch (error) {

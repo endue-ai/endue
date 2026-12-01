@@ -161,7 +161,11 @@ export function entriesFromItems(items: readonly Item[]): UniversalEntry[] {
 export interface UniversalHost {
   appId: string;
   call<M extends BridgeMethod>(method: M, params: ParamsOf<M>): Promise<ResultOf<M>>;
-  run(command: string, args?: Record<string, unknown>): Promise<unknown>;
+  run(
+    command: string,
+    args?: Record<string, unknown>,
+    options?: { onBehalfOf?: string },
+  ): Promise<unknown>;
   query(query: ItemQuery): Promise<ItemPage>;
   /** Hear changes to what a query selects; resolves the function that stops. */
   subscribe?(query: ItemQuery, listener: () => void): Promise<() => void>;
@@ -191,6 +195,8 @@ function decode(body: string, encoding: string | undefined): string {
 export async function loadUniversal(
   host: UniversalHost,
   source: UniversalSource,
+  /** The caller a command source runs for: the one that opened the view (`onBehalfOf`). */
+  made?: { onBehalfOf?: string },
 ): Promise<UniversalData> {
   if ("data" in source) return universalData(source.data);
   if ("items" in source) {
@@ -198,7 +204,9 @@ export async function loadUniversal(
     return { entries: entriesFromItems(page.items) };
   }
   if ("command" in source) {
-    const answer = await host.run(source.command, source.args);
+    const answer = made?.onBehalfOf
+      ? await host.run(source.command, source.args, made)
+      : await host.run(source.command, source.args);
     return typeof answer === "string" ? parseUniversal(answer) : universalData(answer);
   }
   if ("file" in source) {

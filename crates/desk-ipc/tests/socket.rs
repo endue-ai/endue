@@ -1,7 +1,7 @@
 //! The desk socket (ADR 0030): an in-process `Core` behind `Listener::bind`, spoken to in raw
 //! newline-delimited JSON over a `UnixStream`. Every request is the caller `cli`; an event for `cli`
-//! reaches every `cli` connection (who hears what else: `addressed.rs`, ADR 0262); a malformed line
-//! is answered and the connection stays open.
+//! reaches every `cli` connection (who hears what else: `addressed.rs`, ADR 0262); a malformed request
+//! is answered and the connection stays open, a line that is not JSON ends it after its answer.
 
 #[cfg(windows)]
 #[test]
@@ -80,6 +80,12 @@ mod unix {
                 reader: BufReader::new(stream.try_clone().unwrap()),
                 writer: stream,
             }
+        }
+
+        /// Whether the desk ended the connection: the next read finds its end.
+        fn closed(&mut self) -> bool {
+            let mut line = String::new();
+            matches!(self.reader.read_line(&mut line), Ok(0) | Err(_))
         }
 
         fn send(&mut self, line: &str) {
@@ -216,13 +222,6 @@ mod unix {
     fn a_malformed_line_is_answered_invalid_params_and_the_connection_stays_open() {
         let (_core, _listener, path) = serve();
         let mut conn = Conn::open(&path);
-        conn.send("not json");
-        let unreadable = conn.line();
-        assert_eq!(unreadable["id"], 0);
-        assert_eq!(unreadable["ok"], false);
-        assert_eq!(unreadable["error"]["code"], "invalid_params");
-        assert!(unreadable["error"]["message"].is_string());
-
         conn.send(r#"{"id":5,"method":"nope","params":{}}"#);
         let unknown = conn.line();
         assert_eq!(unknown["id"], 5);
@@ -234,6 +233,33 @@ mod unix {
         let answer = conn.line();
         assert_eq!(answer["id"], 6, "an empty line gets nothing: {answer}");
         assert_eq!(answer["ok"], true);
+    }
+
+    #[test]
+    fn a_line_that_is_not_json_is_answered_and_ends_the_connection() {
+        let (_core, _listener, path) = serve();
+        let mut conn = Conn::open(&path);
+        conn.send("POST / HTTP/1.1");
+        let unreadable = conn.line();
+        assert_eq!(unreadable["id"], 0);
+        assert_eq!(unreadable["ok"], false);
+        assert_eq!(unreadable["error"]["code"], "invalid_params");
+        // Nothing after it is read: the connection is gone.
+        assert!(conn.closed(), "the connection ends");
+    }
+
+    #[test]
+    fn a_line_longer_than_sixteen_mib_ends_the_connection() {
+        let (_core, _listener, path) = serve();
+        let mut conn = Conn::open(&path);
+        let long = format!(
+            r#"{{"id":1,"method":"init.get","params":{{"x":"{}"}}}}"#,
+            "a".repeat(16 * 1024 * 1024)
+        );
+        conn.send(&long);
+        let refused = conn.line();
+        assert_eq!(refused["error"]["code"], "invalid_params", "{refused}");
+        assert!(conn.closed(), "the connection ends");
     }
 
     #[test]

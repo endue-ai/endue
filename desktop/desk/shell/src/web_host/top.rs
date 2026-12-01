@@ -42,7 +42,7 @@ pub fn refused() -> Reply {
 /// Sandbox an HTML `reply` for the top of a browser: its CSP gains `sandbox allow-scripts` (one CSP
 /// header, since the shell sets headers by name).
 pub fn sandbox_top(reply: &mut Reply) {
-    if !reply.mime.starts_with("text/html") {
+    if !desk_web::app_scheme::is_document(&reply.mime) {
         return;
     }
     let csp = reply

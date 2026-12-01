@@ -18,18 +18,16 @@ use std::sync::MutexGuard;
 use desk_bridge::{
     BridgeEvent, CmdAnswerParams, CmdAnswerResult, CmdAnsweredData, CmdAnsweredEvent,
     CmdChangedData, CmdChangedEvent, CmdInvokeParams, CmdInvokeResult, CmdInvokedData,
-    CmdListParams, CmdListResult, CmdRegisterParams, CmdRegisterResult, CmdUnregisterParams,
-    CmdUnregisterResult, CommandChange, CommandFailure, CommandFailureCode, CommandInfo, ErrorCode,
-    EventName, Permission,
+    CmdRegisterParams, CmdRegisterResult, CmdUnregisterParams, CmdUnregisterResult, CommandChange,
+    CommandFailure, CommandFailureCode, CommandInfo, ErrorCode, EventName, Permission,
 };
 use serde_json::{Map, Value};
 
+use crate::agents::agent_of;
 use crate::approval_provider::ProviderApproval;
 use crate::approvals::{Action, current_task};
 use crate::core_cmd_args::check_args;
 use crate::handler::{Answer, Core, error, json};
-use crate::paths::star_match;
-use crate::perm::Target;
 
 /// Why an invocation runs: asked for, or the undo stack's inverse or redo (`core_undo`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -105,42 +103,23 @@ impl Core {
         json(CmdUnregisterResult {})
     }
 
-    pub(crate) fn cmd_list(&self, caller: &str, params: CmdListParams) -> Answer {
-        let scope = Permission::CmdInvoke(params.scope.clone());
-        self.check(caller, &scope, &Target::None)?;
-        let commands = self.commands();
-        let listed = commands
-            .order
-            .iter()
-            .filter_map(|id| commands.by_id.get(id))
-            .filter(|c| params.scope.ids.iter().any(|p| star_match(p, &c.id)))
-            .cloned()
-            .collect();
-        json(CmdListResult { commands: listed })
-    }
-
-    /// The registered commands a `cmd:invoke` grant of the caller covers, in registration order,
-    /// as cmd.list lists them. No grant is spent.
-    pub(crate) fn commands_covered(&self, caller: &str) -> Vec<CommandInfo> {
-        let registered = self.registered();
-        let permissions = self.permissions();
-        registered
-            .into_iter()
-            .filter(|c| {
-                let scope = Permission::CmdInvoke(desk_bridge::CmdInvokePermission {
-                    permission: Default::default(),
-                    ids: vec![c.id.clone()],
-                });
-                let target = Target::CommandId(&c.id);
-                permissions.authorize(caller, &scope, &target).is_ok()
-            })
-            .collect()
-    }
-
     pub(crate) fn cmd_invoke(&self, caller: &str, params: CmdInvokeParams) -> Answer {
         let scope = Permission::CmdInvoke(params.scope);
-        let invocation_id =
-            self.start_invocation(caller, &scope, &params.id, params.args, Kind::Command)?;
+        // Made for another caller (a view an agent opened runs its source): that caller is checked
+        // too, as if it called, and an agent's irreversible call waits for the person, so an app
+        // that runs commands on another's word never lends it grants of its own.
+        let made_for = match params.on_behalf_of.as_deref() {
+            Some(other) if other != caller => other,
+            _ => caller,
+        };
+        let invocation_id = self.start_invocation_for(
+            caller,
+            made_for,
+            &scope,
+            &params.id,
+            params.args,
+            Kind::Command,
+        )?;
         json(CmdInvokeResult { invocation_id })
     }
 
@@ -153,9 +132,37 @@ impl Core {
         args: Option<Map<String, Value>>,
         kind: Kind,
     ) -> Result<String, desk_bridge::BridgeError> {
+        self.start_invocation_for(caller, caller, scope, id, args, kind)
+    }
+
+    /// `start_invocation`, the call made by `caller` for `made_for`: the run and the hold are
+    /// `made_for`'s, the answer goes back to `caller`.
+    fn start_invocation_for(
+        &self,
+        caller: &str,
+        made_for: &str,
+        scope: &Permission,
+        id: &str,
+        args: Option<Map<String, Value>>,
+        kind: Kind,
+    ) -> Result<String, desk_bridge::BridgeError> {
         let (info, review) = match kind {
-            Kind::Command => self.checked_command(caller, scope, id, args.as_ref())?,
+            Kind::Command => {
+                let (info, held) = self.checked_command(caller, scope, id, args.as_ref())?;
+                if made_for == caller {
+                    (info, held)
+                } else {
+                    let (_, also) = self.checked_command(made_for, scope, id, args.as_ref())?;
+                    (info, held || also)
+                }
+            }
             Kind::Undo | Kind::Redo => (self.command(id), false),
+        };
+        // The run and the hold are the agent's the call was made for, else the caller's.
+        let made_for = if agent_of(made_for).is_some() {
+            made_for
+        } else {
+            caller
         };
         let info = info.ok_or_else(|| error(ErrorCode::NotFound, format!("no command {id}")))?;
         if let Some(schema) = &info.args_schema {
@@ -169,10 +176,10 @@ impl Core {
             args: args.as_ref(),
         };
         // An agent's call is a run from here on (ADR 0100), waiting while it is held.
-        let run = self.run_started(caller, id, args.as_ref());
+        let run = self.run_started(made_for, id, args.as_ref());
         let held = self.held_as(run.as_deref(), || match kind {
-            Kind::Command => self.hold_checked(caller, scope, invoke, review),
-            Kind::Undo | Kind::Redo => self.hold(caller, scope, invoke),
+            Kind::Command => self.hold_checked(made_for, scope, invoke, review),
+            Kind::Undo | Kind::Redo => self.hold(made_for, scope, invoke),
         });
         let held = held.and_then(|()| {
             if review && self.command(id).as_ref() != Some(&info) {
@@ -205,7 +212,7 @@ impl Core {
                     kind,
                     approval,
                     agent: run.as_ref().map(|run| AgentInvocation {
-                        caller: caller.to_owned(),
+                        caller: made_for.to_owned(),
                         run: run.clone(),
                         turn: current_task(),
                     }),
@@ -223,6 +230,7 @@ impl Core {
             id: id.to_owned(),
             args,
             caller: caller.to_owned(),
+            on_behalf_of: (made_for != caller).then(|| made_for.to_owned()),
             approved,
             file_open_granted,
         };

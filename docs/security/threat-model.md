@@ -329,6 +329,40 @@ Gaps:
 - Desk writes its files with the default umask, so another local user can read `init.yaml`,
   `store.json` and the transcript in `brain.json` wherever the home folder lets them. No issue yet.
 
+## What the 2026-11-21 hardening put on main
+
+These stand on top of what each section above says (ADR 0432 to ADR 0440 record why):
+
+- Agents: an agent runs unasked only a command its provider offers to agents; others ask the person
+  first, the commands of an app that answers for the person are never an agent's, and a call made
+  for another caller is checked as that caller. Approval and prompt ids cannot be guessed.
+- Commands, keys and profiles: an app registers only its own command ids; manifest keys, aliases,
+  palette results and profiles stay within the app that declares them.
+- The desk socket: it answers prompts and approvals only when the desk was started to allow it; a line
+  that is not JSON, or longer than 16 MiB, ends the connection.
+- Processes: a program is found on the desk's PATH first; loader variables are refused; the approval
+  card shows a spawn's folder and variables, and "for this task" covers only what it showed.
+- Installs: a market install never takes an id the desk holds; a theme bundle carries no manifest of
+  its own; nested manifests in a pack are read as strictly as the pack's.
+- Pages: a surface's browser answers only its own app's pages; every app document is served with
+  its policy and `nosniff`, hidden files never; drops and drags go through the source's file grants.
+- Files: a call reaches only where its scope really is, links resolved; the desk's own folders are
+  the runtime's and the CLI's; a call on a whole folder needs a scope over all of it; undoing another
+  caller's file change needs write access to it.
+- Prompts: what the person reads is the scope that is granted; the asking app's dialog is in front;
+  allowing answers wait a moment after a question appears.
+- Text from others: book markup and links are drawn as text; titles and tool answers reach a brain
+  marked as data.
+- Programs a folder brings: Git and Git Studio run no program a folder's own git settings name unless
+  the person trusts the folder; Docker Studio runs a suggested command only with flags it knows.
+- Network: a name never leads to this computer's own address (except `localhost`); a redirect to
+  another origin keeps only headers that say nothing of who asks, and never goes from https to http.
+- Computer use: every step of an act reaches the app it was allowed for.
+- MCP servers: the person's yes holds for the command line they saw.
+- Releases: actions are pinned to commits, a channel index is checked against the updater key before
+  it is re-signed, and an administrator's install reads only bytes the person's account cannot
+  change. Signing and storage keys are still set for a whole release job (a gap).
+
 ## Keeping this page true
 
 Change this page in the PR that moves a boundary: a mitigation that lands moves from Gaps to On main,

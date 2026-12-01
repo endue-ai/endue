@@ -35,6 +35,8 @@ pub enum DndOut {
     /// A surface's drag of these paths left the window: the shell starts an OS drag with them,
     /// offering these effects, and says how it ended (`Broker::os_ended`, #309).
     HandOff {
+        /// The surface whose drag it is: the shell hands the OS only paths its app may read.
+        source: String,
         paths: Vec<String>,
         allowed: Vec<SurfaceDropEffect>,
     },

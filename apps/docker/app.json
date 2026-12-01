@@ -425,6 +425,7 @@
       },
       {
         "id": "endue.docker.shell",
+        "irreversible": true,
         "title": "Docker: open a shell in the container",
         "keywords": ["exec", "attach", "terminal"],
         "description": "Open a terminal running a shell (or command) inside a running container.",
@@ -610,6 +611,7 @@
       },
       {
         "id": "endue.docker.up",
+        "irreversible": true,
         "title": "Docker: Compose up",
         "keywords": ["compose", "start", "deploy"],
         "description": "Create and start a Compose project's services in the background.",
@@ -656,6 +658,7 @@
       },
       {
         "id": "endue.docker.compose-start",
+        "irreversible": true,
         "title": "Docker: start the Compose project",
         "keywords": ["compose"],
         "description": "Start a project's stopped services.",
@@ -698,6 +701,7 @@
       },
       {
         "id": "endue.docker.compose-restart",
+        "irreversible": true,
         "title": "Docker: restart the Compose project",
         "keywords": ["compose"],
         "description": "Restart a project's services.",

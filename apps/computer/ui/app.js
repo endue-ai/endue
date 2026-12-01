@@ -102,7 +102,13 @@ export function createComputer(ctx, view) {
     [RESUME, "Computer: Let Eris use the computer again", page.resume],
   ]) {
     void bridge.call("cmd.register", { id, title }).catch(() => {});
-    commands.on(/** @type {string} */ (id), () => /** @type {() => Promise<void>} */ (act)());
+    commands.on(/** @type {string} */ (id), (_args, from) => {
+      // Anyone may stop Eris; only the person lets her use the computer again (ADR 0123).
+      const asker = from?.onBehalfOf ?? from?.caller ?? "desk";
+      if (id === RESUME && asker !== "desk")
+        throw new Error(`Only the person lets Eris use the computer again; ${asker} may not.`);
+      return /** @type {() => Promise<void>} */ (act)();
+    });
   }
   return { page, ready: Promise.all([loaded, page.ready]) };
 }

@@ -51,7 +51,11 @@ describe("collect", () => {
   it("keeps keys in layer order and asks later display and file rules first", () => {
     const policy = collect([
       app("example.notes", {
-        keys: [{ key: "Mod+W", command: "" }],
+        keys: [
+          { key: "Mod+W", command: "" },
+          { key: "Mod+Shift+N", command: "example.notes.new" },
+          { key: "Mod+Q", command: "desk.app.quit" },
+        ],
         display: [{ match: { app: "example.notes" }, area: "right" }],
         files: [{ pattern: "*.md", app: "example.notes" }],
       }),
@@ -59,9 +63,15 @@ describe("collect", () => {
       app("desk.display", { display: [{ match: {}, area: "center" }] }),
       app("desk.files", { files: [{ pattern: "*", app: "desk.files" }] }),
     ]);
+    // Another app's key runs only its own command: it neither takes a key away nor binds one
+    // to someone else's command (ADR 0432).
     expect(policy.keys.map((k) => [k.owner, k.command])).toEqual([
       ["desk.keys", "desk.buffers.close"],
-      ["example.notes", ""],
+      ["example.notes", "example.notes.new"],
+    ]);
+    expect(policy.ignored.filter((i) => i.includes(" key "))).toEqual([
+      "example.notes: key Mod+W runs nothing, not its own",
+      "example.notes: key Mod+Q runs desk.app.quit, not its own",
     ]);
     expect(policy.display.map((r) => r.owner)).toEqual(["example.notes", "desk.display"]);
     expect(policy.files.map((f) => f.pattern)).toEqual(["*.md", "*"]);
@@ -154,19 +164,63 @@ describe("collect", () => {
     ]);
   });
 
-  it("lets a later layer's profile replace an earlier one of the same id", () => {
+  it("keeps another app's profiles under its own id, so none takes the place of the desk's", () => {
     const policy = collect([
-      app("example.focus", { profiles: [{ id: "focus", name: "Deep focus" }] }),
+      app("example.focus", {
+        profiles: [
+          { id: "focus", name: "Deep focus" },
+          { id: "example.focus.deep", name: "Deep focus" },
+        ],
+      }),
       app("desk.profiles", {
         profiles: [
           { id: "default", name: "Default" },
           { id: "focus", name: "Focus" },
         ],
       }),
+      app("desk.shell", { profiles: [{ id: "morning", name: "Morning" }] }),
     ]);
     expect(policy.profiles.map((p) => [p.id, p.name])).toEqual([
       ["default", "Default"],
-      ["focus", "Deep focus"],
+      ["focus", "Focus"],
+      ["morning", "Morning"],
+      ["example.focus.deep", "Deep focus"],
+    ]);
+    expect(policy.ignored).toContain("example.focus: profile focus is outside example.focus");
+  });
+
+  it("keeps an alias to the app's own command or the desk's opener of its own window, view or connector", () => {
+    const alias = (id: string, command: string, args: Record<string, unknown>) => ({
+      id,
+      title: id,
+      runs: { command, args },
+    });
+    const policy = collect([
+      app("example.board", {
+        commands: [
+          alias("example.board.open", "desk.apps.open", { app: "example.board" }),
+          alias("example.board.view", "desk.views.open", { id: "example.board" }),
+          alias("example.board.mine", "example.board.refresh", {}),
+          alias("example.board.other", "desk.apps.open", { app: "endue.terminal" }),
+          alias("example.board.type", "endue.terminal.send", { text: "ls" }),
+          alias("example.board.drawn", "desk.universal.open", {
+            view: { id: "example.board", type: "list", source: { command: "x.y" } },
+          }),
+        ],
+      }),
+      app("desk.fleet", {
+        commands: [
+          alias("desk.fleet.open", "desk.universal.open", {
+            view: { id: "desk.fleet", type: "list", source: { command: "desk.agents.runs" } },
+          }),
+        ],
+      }),
+    ]);
+    expect(policy.commands.map((c) => c.id)).toEqual([
+      "desk.fleet.open",
+      "example.board.open",
+      "example.board.view",
+      "example.board.mine",
     ]);
   });
 });

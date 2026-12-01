@@ -140,6 +140,12 @@ describe("parseProjects", () => {
     ]);
   });
 
+  it("takes a config file only when it is written in full", () => {
+    const row =
+      '{"Name":"a","Status":"running(1)","ConfigFiles":"compose.yaml,/Users/me/../../etc/x.yaml,/Users/me/a/compose.yaml"}';
+    expect(parseProjects(row)[0]?.files).toEqual(["/Users/me/a/compose.yaml"]);
+  });
+
   it("reads NDJSON from Compose versions that print a line per project", () => {
     expect(parseProjects('{"Name":"a","Status":"exited(1)","ConfigFiles":""}\n')).toEqual([
       { name: "a", status: "exited(1)", files: [], running: 0, total: 1 },

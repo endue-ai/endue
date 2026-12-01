@@ -1,6 +1,8 @@
-// Running a docker command AI suggested: only docker's own subcommands on a short list, no
-// argument that could reach the host (privileged, the host's namespaces, the Docker socket),
-// always shown in full and asked first, its output said where the suggestion stood.
+// Running a docker command AI suggested: only docker's own subcommands on a short list, with only
+// the flags the studio knows and folders of the person's own (suggested-flags.js), always shown in
+// full and asked first, its output said where the suggestion stood.
+
+import { readFlags } from "./suggested-flags.js";
 
 /** Subcommands AI may suggest, and those that change something (asked with a warning). */
 const READS = new Set([
@@ -74,77 +76,64 @@ const GROUPS = /** @type {Record<string, Set<string>>} */ ({
     "ls",
   ]),
 });
-const UNSAFE =
-  /^--(privileged|pid|ipc|uts|userns|cgroupns|cap-add|security-opt|device)(=|$)|^--net(work)?=host$|docker\.sock/;
 const DESTRUCTIVE = /^(rm|rmi|kill|prune|down)$/;
+/** What reads and changes nothing, as a verb or a group's verb. */
+const LOOKS = new Set([
+  "ls",
+  "inspect",
+  "logs",
+  "history",
+  "df",
+  "ps",
+  "config",
+  "top",
+  "stats",
+  "port",
+  "info",
+  "du",
+]);
+
+/** No suggestion names the Docker socket, whatever the flag. */
+const SOCKET = /docker\.sock/;
 
 /**
- * Whether AI's command may run, and how it reads: { ok, why, changes, destructive, line }.
+ * Whether AI's command may run, and how it reads: { ok, why, changes, destructive, line }. Only the
+ * subcommands above, with the flags the studio knows (suggested-flags.js); anything else is still
+ * the person's to copy and run.
  * @param {unknown} args
  */
 export function checkSuggested(args) {
+  const no = (/** @type {string} */ why, line = "", changes = false) => ({
+    ok: false,
+    why,
+    changes,
+    destructive: changes,
+    line,
+  });
   if (
     !Array.isArray(args) ||
     args.length === 0 ||
     !args.every((a) => typeof a === "string" && !a.includes("\0"))
   )
-    return {
-      ok: false,
-      why: "It is not a list of arguments.",
-      changes: false,
-      destructive: false,
-      line: "",
-    };
+    return no("It is not a list of arguments.");
   const list = /** @type {string[]} */ (args[0] === "docker" ? args.slice(1) : args);
   const line = `docker ${list.join(" ")}`;
   const [first = "", second = ""] = list;
-  const sub = GROUPS[first]
-    ? (list.find((a, i) => i > 0 && !a.startsWith("-") && GROUPS[first]?.has(a)) ?? "")
-    : "";
-  const known = READS.has(first) || CHANGES.has(first) || (GROUPS[first] && sub !== "");
-  if (!known)
-    return {
-      ok: false,
-      why: `docker ${first} ${second} is not one the studio runs from a suggestion.`,
-      changes: false,
-      destructive: false,
-      line,
-    };
-  if (
-    list.some((a) => UNSAFE.test(a)) ||
-    (list.includes("--network") && list[list.indexOf("--network") + 1] === "host") ||
-    list.some(
-      (a, i) => (a === "-v" || a === "--volume") && /^\/(?!Users|home|tmp)/.test(list[i + 1] ?? ""),
-    )
-  )
-    return {
-      ok: false,
-      why: "It reaches into this computer (privileged, the host's network or files outside the home folder).",
-      changes: true,
-      destructive: true,
-      line,
-    };
-  const verb = GROUPS[first] ? sub : first;
+  const group = GROUPS[first] !== undefined;
+  if (!group && !READS.has(first) && !CHANGES.has(first))
+    return no(`docker ${first} ${second} is not one the studio runs from a suggestion.`, line);
+  if (list.some((a) => SOCKET.test(a)))
+    return no("It reaches into this computer (the Docker socket).", line, true);
+  const { verb, why } = readFlags(list, group);
+  const sub = group ? verb.slice(first.length + 1) : first;
+  if (group && !GROUPS[first]?.has(sub))
+    return no(`docker ${first} ${sub} is not one the studio runs from a suggestion.`, line);
+  if (why) return no(`${why} Copy the command to run it yourself.`, line, true);
   return {
     ok: true,
     why: "",
-    changes:
-      !READS.has(first) &&
-      ![
-        "ls",
-        "inspect",
-        "logs",
-        "history",
-        "df",
-        "ps",
-        "config",
-        "top",
-        "stats",
-        "port",
-        "info",
-        "du",
-      ].includes(verb),
-    destructive: DESTRUCTIVE.test(verb),
+    changes: !READS.has(first) && !LOOKS.has(sub),
+    destructive: DESTRUCTIVE.test(sub),
     line,
     args: list,
   };

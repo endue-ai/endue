@@ -4,6 +4,7 @@
 // go (only their names), since they hold secrets. Pure.
 
 import { clip } from "./ai-ask.js";
+import { masked } from "./masked.js";
 import { problemOf, stateLabel } from "./model.js";
 
 const COMMAND = {
@@ -14,7 +15,7 @@ const COMMAND = {
       type: "array",
       items: { type: "string" },
       description:
-        'The docker command\'s arguments after `docker`, one per item, e.g. ["restart", "web"]',
+        'The docker command\'s arguments after `docker`, one per item, e.g. ["restart", "web"]. Common flags only; a folder written in full, never relative or hidden',
     },
   },
   required: ["title", "args"],
@@ -177,7 +178,7 @@ export function containerFacts(/** @type {import("./parse.js").Container} */ c) 
     `Networks: ${c.networks.map((n) => `${n.name} ${n.ip}`).join(", ") || "none"}.`,
     `Environment variable names (values withheld): ${c.env.map((e) => e.split("=")[0]).join(", ")}.`,
     health
-      ? `Health: ${health.Status}, failing streak ${health.FailingStreak}; last check output: ${clip(String(health.Log?.at(-1)?.Output ?? ""), 600)}`
+      ? `Health: ${health.Status}, failing streak ${health.FailingStreak}; last check output: ${clip(masked(String(health.Log?.at(-1)?.Output ?? "")), 600)}`
       : "",
     c.labels["com.docker.compose.depends_on"]
       ? `Depends on: ${c.labels["com.docker.compose.depends_on"]}.`
@@ -189,12 +190,12 @@ export function containerFacts(/** @type {import("./parse.js").Container} */ c) 
 
 /** @param {import("./parse.js").Container} c @param {string[]} lines */
 export function diagnosePrompt(c, lines) {
-  return `${ROLE}\n\nDiagnose this container: ${problemOf(c)?.text ?? stateLabel(c)}.\n\n${containerFacts(c)}\n\nIts last log lines:\n${clip(lines.join("\n"), 14_000)}`;
+  return `${ROLE}\n\nDiagnose this container: ${problemOf(c)?.text ?? stateLabel(c)}.\n\n${containerFacts(c)}\n\nIts last log lines:\n${clip(masked(lines.join("\n")), 14_000)}`;
 }
 
 /** @param {string} name @param {string[]} lines */
 export function logsPrompt(name, lines) {
-  return `${ROLE}\n\nExplain these log lines of ${name}: what is happening, what is wrong, what to do. Group repeated lines into one issue.\n\n${clip(lines.join("\n"), 20_000)}`;
+  return `${ROLE}\n\nExplain these log lines of ${name}: what is happening, what is wrong, what to do. Group repeated lines into one issue.\n\n${clip(masked(lines.join("\n")), 20_000)}`;
 }
 
 /** @param {import("./parse.js").Image} image @param {import("./images.js").Layer[]} layers */

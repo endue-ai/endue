@@ -12,7 +12,7 @@ use input_desk::*;
 fn hand_offs(out: &[Out]) -> Vec<(Vec<String>, Vec<SurfaceDropEffect>)> {
     out.iter()
         .filter_map(|o| match o {
-            Out::HandOff { paths, allowed } => Some((paths.clone(), allowed.clone())),
+            Out::HandOff { paths, allowed, .. } => Some((paths.clone(), allowed.clone())),
             _ => None,
         })
         .collect()

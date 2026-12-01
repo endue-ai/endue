@@ -82,7 +82,16 @@ describe("endue.git.state, for agents (ADR 0088)", () => {
       "endue.git.commits",
       "endue.git.diff-text",
     ]);
-    expect(marked("irreversible")).toEqual(["endue.git.push", "endue.git.stash-drop"]);
+    // A commit, a pull and a checkout change history or the work tree and run the repository's
+    // hooks; restoring a patch writes files. Each waits for the person when an agent asks.
+    expect(marked("irreversible")).toEqual([
+      "endue.git.restore-patch",
+      "endue.git.commit",
+      "endue.git.pull",
+      "endue.git.push",
+      "endue.git.checkout",
+      "endue.git.stash-drop",
+    ]);
     expect(commands.find(({ id }) => id === "endue.git.stash-drop")?.args?.required).toEqual([
       "ref",
     ]);

@@ -129,21 +129,34 @@ impl CompositorWindow {
                     self.desk.pages.emit(Role::Main, event, Value::Null);
                 }
             }
-            Out::HandOff { paths, allowed } => self.hand_off(&paths, &allowed),
+            Out::HandOff {
+                source,
+                paths,
+                allowed,
+            } => self.hand_off(&source, &paths, &allowed),
             Out::Redraw => self.shared.lock().dirty = true,
         }
         None
     }
 
-    /// A desk drag of `paths` left the window: the OS drags them now, and says how it ended (#309).
+    /// A desk drag of `paths` from surface `source` left the window: the OS drags them now, and
+    /// says how it ended (#309). Only the paths the source's app may read go (ADR 0436): the OS
+    /// copies or moves them with the person's rights, which a drag never lends an app.
     fn hand_off(
         &mut self,
+        source: &str,
         paths: &[String],
         allowed: &[desk_surface::generated::SurfaceDropEffect],
     ) {
         let home = crate::paths::home_dir();
+        let app = self.host.counts(source).map(|(_, _, app)| app);
+        let readable = |path: &&String| {
+            app.as_deref()
+                .is_some_and(|app| self.desk.core.may_read(app, path))
+        };
         let local: Vec<std::path::PathBuf> = paths
             .iter()
+            .filter(readable)
             .map(|p| crate::os_dnd::local_path(p, &home))
             .collect();
         let pump = self.desk.pump.clone();

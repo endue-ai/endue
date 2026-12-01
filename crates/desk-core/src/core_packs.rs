@@ -105,16 +105,39 @@ impl Core {
     }
 }
 
-/// A market pack's nested app manifests, by the files of its bundle.
-pub(crate) fn nested_manifests(files: &BTreeMap<String, Vec<u8>>) -> Vec<AppManifest> {
-    files
-        .iter()
-        .filter(|(path, _)| {
-            let parts: Vec<&str> = path.split('/').collect();
-            parts.len() == 3 && parts[0] == "apps" && parts[2] == "app.json"
-        })
-        .filter_map(|(_, bytes)| serde_json::from_slice(bytes).ok())
-        .collect()
+/// A market pack's nested app manifests, by the files of its bundle: every `app.json` under
+/// `apps/`, at any depth and in any spelling a case-insensitive disk reads as that name, read as
+/// the installer reads one. One that does not read, or a pack nested in the pack, refuses it.
+pub(crate) fn nested_manifests(
+    files: &BTreeMap<String, Vec<u8>>,
+) -> Result<Vec<AppManifest>, BridgeError> {
+    let invalid = |why: String| Err(error(ErrorCode::InvalidParams, why));
+    let mut found = Vec::new();
+    for (path, bytes) in files {
+        let parts: Vec<&str> = path.split('/').collect();
+        let manifest = parts.len() >= 3
+            && parts[0].eq_ignore_ascii_case("apps")
+            && parts
+                .last()
+                .is_some_and(|p| p.eq_ignore_ascii_case("app.json"));
+        if !manifest {
+            continue;
+        }
+        if parts.len() != 3 || parts[0] != "apps" || parts[2] != "app.json" {
+            return invalid(format!("{path}: a pack's app is apps/<folder>/app.json"));
+        }
+        let read = serde_json::from_slice::<serde_json::Value>(bytes)
+            .ok()
+            .and_then(|value| serde_json::from_value::<AppManifest>(value).ok());
+        let Some(read) = read else {
+            return invalid(format!("{path}: not an app manifest"));
+        };
+        if read.kind == AppKind::Pack {
+            return invalid(format!("{path}: a pack brings apps, not packs"));
+        }
+        found.push(read);
+    }
+    Ok(found)
 }
 
 /// Refused unless every nested app runs no code, when the pack is not from the endue index.
@@ -140,11 +163,11 @@ pub(crate) fn check_nested_code(
     }
 }
 
-/// Whether an app runs code of its own: ui, logic, tool and native apps, and connectors that
-/// are not http blocks.
+/// Whether an app runs code of its own: ui, logic, tool and native apps, a library (whose
+/// scripts other apps run), and connectors that are not http blocks.
 fn runs_code(manifest: &AppManifest) -> bool {
     match manifest.kind {
-        AppKind::Ui | AppKind::Logic | AppKind::Tool | AppKind::Native => true,
+        AppKind::Ui | AppKind::Logic | AppKind::Tool | AppKind::Native | AppKind::Library => true,
         AppKind::Connector => manifest
             .connector
             .as_ref()

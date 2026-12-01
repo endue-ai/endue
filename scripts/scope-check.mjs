@@ -8,6 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { CONTRACT_QUERY, contractStands, EDITED } from "./contract.mjs";
 
 const LINK = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b/i;
 const TABLE_HEADING = /^#{2,3}\s+As-is\s*(?:→|->)\s*To-be\b/i;
@@ -107,7 +108,7 @@ export function matchesAny(file, globs) {
  * Decide the gate. Input: { prBody, author, issueNumber, issueBody, files }.
  * Output: { ok, notes: string[], problems: string[] }.
  */
-export function evaluate({ prBody, author, issueNumber, issueBody, files }) {
+export function evaluate({ prBody, author, issueNumber, issueBody, files, standing = true }) {
   const notes = [];
   const problems = [];
   if (BOT_AUTHORS.has(author)) {
@@ -134,6 +135,10 @@ export function evaluate({ prBody, author, issueNumber, issueBody, files }) {
 
   if (issueNumber == null) {
     problems.push('No linked issue. Add "Closes #<issue>" to the PR body.');
+    return { ok: false, notes, problems };
+  }
+  if (!standing) {
+    problems.push(EDITED(issueNumber));
     return { ok: false, notes, problems };
   }
   const globs = parseScope(issueBody);
@@ -201,7 +206,29 @@ async function fromGitHub() {
     }
     if (batch.length < 100) break;
   }
-  return { prBody: pr.body ?? "", author: pr.user?.login ?? "", issueNumber, issueBody, files };
+  const standing = issueNumber == null || (await stands(repo, issueNumber, token));
+  return {
+    prBody: pr.body ?? "",
+    author: pr.user?.login ?? "",
+    issueNumber,
+    issueBody,
+    files,
+    standing,
+  };
+}
+
+/** Whether issue `number`'s contract still stands (contract.mjs), through the GraphQL API. */
+async function stands(repo, number, token) {
+  const [owner, name] = repo.split("/");
+  const api = process.env.GITHUB_GRAPHQL_URL ?? "https://api.github.com/graphql";
+  const response = await fetch(api, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify({ query: CONTRACT_QUERY, variables: { owner, name, number } }),
+  });
+  if (!response.ok) throw new Error(`GraphQL: ${response.status} ${await response.text()}`);
+  const { data } = await response.json();
+  return contractStands(data?.repository?.issue);
 }
 
 function fromLocal(args) {

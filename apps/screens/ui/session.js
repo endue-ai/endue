@@ -5,6 +5,13 @@
 import { scopeOf } from "./channel.js";
 import { addressOf } from "./computers.js";
 
+/** The sign-ins that send the password as it is: VeNCrypt's Plain (256), Tight's Unix logon (129). */
+const CLEAR_TEXT = new Set([256, 129]);
+
+/** Whether `host` is this computer, as an SSH tunnel's end is. */
+const onThisComputer = (/** @type {string} */ host) =>
+  ["localhost", "127.0.0.1", "::1", "[::1]"].includes(host.toLowerCase());
+
 /**
  * @typedef {import("./computers.js").Computer} Computer
  * @typedef {"connecting" | "signing-in" | "connected" | "ended"} Phase
@@ -123,6 +130,19 @@ export function startSession(options) {
       if (typeof name === "string" && name) report({ ...state, desktop: name });
     });
     on("credentialsrequired", async ({ types }) => {
+      // A sign-in that would send the password as it is over the network (VeNCrypt's Plain,
+      // Tight's Unix logon) is not answered, unless the connection stays on this computer (an
+      // SSH tunnel to localhost).
+      const scheme = /** @type {{ _rfbAuthScheme?: number }} */ (r)._rfbAuthScheme;
+      if (scheme !== undefined && CLEAR_TEXT.has(scheme) && !onThisComputer(computer.host)) {
+        stopped = true;
+        end(
+          `${computer.name} asks for the password in clear text over the network, so it was not sent. ` +
+            "Turn on its VNC password or Apple sign-in, or reach it through an SSH tunnel.",
+        );
+        r.disconnect();
+        return;
+      }
       report({ phase: "signing-in", detail: `${computer.name} asks you to sign in.` });
       const ask = { types: Array.isArray(types) ? types : ["password"] };
       const answer = await options.credentials(

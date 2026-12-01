@@ -349,7 +349,7 @@ fn name(code: serde_json::Result<Value>) -> String {
 }
 
 fn out(line: &str) {
-    let _ = writeln!(io::stdout().lock(), "{line}");
+    let _ = writeln!(io::stdout().lock(), "{}", crate::shown::shown(line));
 }
 
 fn unreachable(path: &Path, why: &io::Error) -> String {

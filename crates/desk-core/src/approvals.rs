@@ -59,6 +59,8 @@ struct ForTask {
     caller: String,
     task: String,
     scope: Permission,
+    /// What else the approved action held to (`Action::context`): a spawn's folder and variables.
+    context: Option<String>,
     approval_id: String,
     page: Option<(String, String)>,
 }
@@ -154,7 +156,7 @@ impl Core {
             self.log_approval(caller, scope, &action, &earlier, task.as_deref(), given);
             if matches!(action, Action::Write { .. }) {
                 // Each write under a task approval can keep a different filesystem version.
-                let id = format!("a-{}", self.next_approval());
+                let id = crate::unguessable::id("a", self.next_approval());
                 CALL.with(|c| c.borrow_mut().approved = Some(id));
             }
             return Ok(());
@@ -179,6 +181,7 @@ impl Core {
                     caller: caller.to_owned(),
                     task: task.clone().unwrap_or_default(),
                     scope: action.task_scope(scope),
+                    context: action.context(),
                     approval_id: id.clone(),
                     page: action.page().map(|(v, s)| (v.to_owned(), s.to_owned())),
                 };
@@ -228,6 +231,7 @@ impl Core {
 
     /// perm.approve: the person's answer to a waiting approval, from a perm:manage holder.
     pub(crate) fn perm_approve(&self, caller: &str, params: PermApproveParams) -> Answer {
+        self.may_answer(caller)?;
         self.check(caller, &Permission::PermManage(params.scope), &Target::None)?;
         let id = params.approval_id;
         let waiting = {
@@ -287,7 +291,7 @@ impl Core {
 
     /// With no perm:manage holder left, the Prompter decides every waiting approval.
     pub(crate) fn settle_approvals(&self) {
-        if !self.holders(&perm_manage()).is_empty() {
+        if !self.answerers().is_empty() {
             return;
         }
         for (_, waiting) in std::mem::take(&mut self.approvals().waiting) {
@@ -318,6 +322,7 @@ impl Core {
         action: &Action<'_>,
     ) -> Option<String> {
         let target = action.target();
+        let context = action.context();
         self.approvals()
             .tasks
             .iter()
@@ -327,6 +332,7 @@ impl Core {
                     && a.task == task
                     && page == action.page()
                     && std::mem::discriminant(&a.scope) == std::mem::discriminant(scope)
+                    && a.context == context
                     && scope_allows(&a.scope, &target)
             })
             .map(|a| a.approval_id.clone())

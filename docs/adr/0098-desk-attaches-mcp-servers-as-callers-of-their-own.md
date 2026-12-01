@@ -79,6 +79,11 @@ child's environment; a separate tool list would bypass the registry, undo and ap
 
 ## More Information
 
+Since 2026-11-21 the person's yes holds for the command line they saw: the server keeps the command,
+its arguments and the names of the variables it is given in its own store, and when init.yaml names
+another (edited by hand, or synced from another computer) its grant to run the program is given back
+and the person is asked again before it starts (`host.rs`, `tests/core.rs`).
+
 Issue #471. Code: `crates/desk-mcp-client` (`rpc`, `session`, `process`, `tools`, `host`), the
 `mcp:` rule in `crates/desk-core/src/core_tools.rs`, `desktop/desk/src-tauri/src/mcp.rs`. Specs:
 `specs/init/v0/init.schema.json` (`InitMcp`), `specs/bridge/v0/bridge.schema.json` (`CallerId`).

@@ -2,12 +2,27 @@ import { describe, expect, it } from "vitest";
 import { type AppContext, defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost } from "../../../packages/app-sdk/src/testing/index";
 import { StubError } from "../../../packages/bridge/src/index";
-import { createRunner, explain, GIT_ENV, GIT_FLAGS, GIT_SCOPE, GitError } from "../ui/run.js";
+import {
+  createRunner,
+  explain,
+  GIT_ENV,
+  GIT_FLAGS,
+  GIT_SCOPE,
+  GitError,
+  type RunnerOptions,
+} from "../ui/run.js";
 import { fakeGit, type Handlers } from "./harness";
 
 /** A runner on a test host whose git is the scripted one (or the handlers given). */
-async function runner(options: { script?: Parameters<typeof fakeGit>[0]; handlers?: Handlers }) {
-  const git = fakeGit(options.script ?? (() => ({ stdout: "" })));
+async function runner(options: {
+  script?: Parameters<typeof fakeGit>[0];
+  handlers?: Handlers;
+  settings?: string;
+  trust?: RunnerOptions["trust"];
+}) {
+  const git = fakeGit(options.script ?? (() => ({ stdout: "" })), {
+    ...(options.settings ? { settings: options.settings } : {}),
+  });
   const host = createTestHost({
     appId: "endue.git",
     handlers: { ...git.handlers, ...options.handlers },
@@ -25,7 +40,10 @@ async function runner(options: { script?: Parameters<typeof fakeGit>[0]; handler
   await host.settle();
   if (!ctx) throw new Error("no ctx");
   const busy: number[] = [];
-  const run = createRunner(ctx.bridge, { onBusy: (n) => busy.push(n) });
+  const run = createRunner(ctx.bridge, {
+    onBusy: (n) => busy.push(n),
+    ...(options.trust ? { trust: options.trust } : {}),
+  });
   return { host, git, run, busy, ctx };
 }
 
@@ -39,7 +57,7 @@ describe("createRunner", () => {
     });
     const outcome = await run.run(["status", "-sb"], { cwd: "~/repo" });
     expect(outcome).toEqual({ code: 0, signal: null, stdout: "## main\n", stderr: "warning: x\n" });
-    expect(host.calls.find((c) => c.method === "proc.spawn")?.params).toEqual({
+    expect(host.calls.filter((c) => c.method === "proc.spawn").at(-1)?.params).toEqual({
       command: "git",
       args: [...GIT_FLAGS, "status", "-sb"],
       cwd: "~/repo",
@@ -47,7 +65,7 @@ describe("createRunner", () => {
       scope: { ...GIT_SCOPE, commands: ["git"] },
     });
     expect(GIT_ENV.GIT_TERMINAL_PROMPT).toBe("0");
-    expect(busy).toEqual([1, 0]);
+    expect(busy).toEqual([1, 0, 1, 0]);
     expect(run.running()).toBe(0);
   });
 
@@ -150,7 +168,8 @@ describe("createRunner", () => {
     expect(host.calls.filter((c) => c.method === "perm.request").map((c) => c.params)).toEqual([
       { permission: { ...GIT_SCOPE, commands: ["git"] }, reason: "To run git in ~/repo" },
     ]);
-    expect(host.calls.filter((c) => c.method === "proc.spawn")).toHaveLength(2);
+    // The settings read is refused, asked for, and run; then status runs on the grant.
+    expect(host.calls.filter((c) => c.method === "proc.spawn")).toHaveLength(3);
 
     const refused = await runner({
       handlers: {
@@ -161,6 +180,8 @@ describe("createRunner", () => {
       },
     });
     await expect(refused.run.run(["status"])).rejects.toThrow("Not allowed to run git.");
+    // One refusal is the answer: the person is not asked again for the command itself.
+    expect(refused.host.calls.filter((c) => c.method === "perm.request")).toHaveLength(1);
 
     const unsupported = await runner({
       handlers: {
@@ -172,5 +193,44 @@ describe("createRunner", () => {
     await expect(unsupported.run.run(["status"])).rejects.toThrow(
       "This desk cannot run programs yet: proc.spawn is unsupported.",
     );
+  });
+
+  it("runs none of the programs a folder's own settings name unless the person trusts it", async () => {
+    const entry = (scope: string, key: string, value: string) => `${scope}\0${key}\n${value}\0`;
+    const settings = [
+      entry("global", "credential.helper", "osxkeychain"),
+      entry("global", "filter.lfs.clean", "git-lfs clean -- %f"),
+      entry("local", "filter.lfs.clean", "git-lfs clean -- %f"),
+      entry("local", "filter.x.clean", "./run-me"),
+      entry("local", "credential.helper", "./helper"),
+      entry("local", "core.sshcommand", "./ssh"),
+      entry("local", "user.name", "someone"),
+    ].join("");
+    const asked: string[][] = [];
+    const declined = await runner({
+      settings,
+      trust: async (_cwd, programs) => {
+        asked.push(programs.map((s) => s.key));
+        return false;
+      },
+    });
+    await declined.run.run(["status"], { cwd: "~/repo" });
+    await declined.run.run(["log"], { cwd: "~/repo" });
+    expect(asked).toEqual([["filter.x.clean", "credential.helper", "core.sshcommand"]]);
+    const flags = declined.git.calls.map((c) => c.args.slice(0, -1));
+    expect(flags[0]).toEqual([
+      ...["-c", "filter.x.clean=", "-c", "filter.x.required=false"],
+      ...["-c", "credential.helper=", "-c", "credential.helper=osxkeychain"],
+      ...["-c", "core.sshcommand=ssh"],
+    ]);
+    expect(flags[1]).toEqual(flags[0]);
+
+    const trusting = await runner({ settings, trust: async () => true });
+    await trusting.run.run(["status"], { cwd: "~/repo" });
+    expect(trusting.git.calls[0]?.args).toEqual(["status"]);
+
+    const plain = await runner({ settings });
+    await plain.run.run(["status"], { cwd: "~/repo" });
+    expect(plain.git.calls[0]?.args[0]).toBe("-c");
   });
 });

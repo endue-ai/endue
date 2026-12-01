@@ -36,11 +36,12 @@ const FILES = { command: "example.files.find", title: "Files" };
 const MARKET = { command: "example.market.find", title: "Market" };
 
 /** A result with one action, as a provider would answer it. */
-const result = (id: string): PaletteResult => ({
+const resultOf = (id: string, command: string): PaletteResult => ({
   id,
   title: `Result ${id}`,
-  actions: [{ command: "example.files.open", title: "Open", args: { id } }],
+  actions: [{ command, title: "Open", args: { id } }],
 });
+const result = (id: string): PaletteResult => resultOf(id, "example.files.open");
 
 /** A run whose answers the test hands back one by one, by provider command and query. */
 function deferred() {
@@ -144,7 +145,9 @@ describe("palette providers", () => {
     asker.reset([ITEMS, FILES, MARKET]);
     asker.ask("report");
     // Answers arrive out of order; the groups keep the providers' order.
-    await answer("example.market.find", "report", { results: [result("m1")] });
+    await answer("example.market.find", "report", {
+      results: [resultOf("m1", "example.market.open")],
+    });
     await answer("example.files.find", "report", { results: [] });
     await answer("desk.palette.items", "report", {
       results: ["a", "b", "c", "d", "e", "f"].map(result),
@@ -172,7 +175,7 @@ describe("palette providers", () => {
       type: "result",
       provider: "example.market.find",
       group: "Market",
-      result: result("m1"),
+      result: resultOf("m1", "example.market.open"),
     });
   });
 
@@ -209,9 +212,10 @@ describe("palette providers", () => {
     await answer("example.files.find", "lunch", {
       results: [{ id: "x", title: "No actions", actions: [] }],
     });
-    await answer("example.market.find", "lunch", { results: [result("m1")] });
+    const m1 = resultOf("m1", "example.market.open");
+    await answer("example.market.find", "lunch", { results: [m1] });
     expect(asker.groups()).toEqual([
-      { provider: "example.market.find", title: "Market", results: [result("m1")] },
+      { provider: "example.market.find", title: "Market", results: [m1] },
     ]);
     asker.reset([FILES]);
     asker.ask("menu");
@@ -235,6 +239,43 @@ describe("palette providers", () => {
       { permission: "search:system" },
       { permission: "data:read" },
       { permission: "ui:notify" },
+    ]);
+  });
+
+  it("keeps only the actions a provider's app may offer: its own commands, any for the desk's", async () => {
+    const { run, answer } = deferred();
+    const asker = createAsker(run, () => {});
+    const desk = { command: "desk.windows.find", title: "Windows", owner: "desk" };
+    asker.reset([ITEMS, FILES, MARKET, desk]);
+    asker.ask("report");
+    await answer("desk.palette.items", "report", {
+      results: [resultOf("i1", "desk.views.open")],
+    });
+    await answer("example.files.find", "report", {
+      results: [
+        result("f1"),
+        resultOf("f2", "endue.terminal.send"),
+        {
+          id: "f3",
+          title: "Both",
+          actions: [
+            { command: "endue.permissions.approve", title: "Approve" },
+            { command: "example.files.show", title: "Show" },
+          ],
+        },
+      ],
+    });
+    await answer("example.market.find", "report", { results: [result("m1")] });
+    await answer("desk.windows.find", "report", {
+      results: [resultOf("w1", "desk.windows.focus")],
+    });
+    const groups = asker.groups();
+    expect(groups.map((g: { title: string }) => g.title)).toEqual(["Items", "Files", "Windows"]);
+    expect(
+      groups[1]?.results.map((r: PaletteResult) => [r.id, r.actions.map((a) => a.command)]),
+    ).toEqual([
+      ["f1", ["example.files.open"]],
+      ["f3", ["example.files.show"]],
     ]);
   });
 });

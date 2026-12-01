@@ -30,6 +30,7 @@ mod frames;
 mod hints;
 mod keys;
 mod menu;
+mod os_buttons;
 mod places;
 mod registry;
 mod switch;

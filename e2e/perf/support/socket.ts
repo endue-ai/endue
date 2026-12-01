@@ -122,7 +122,8 @@ export class DeskSocket {
     }
   }
 
-  /** Answer every permission prompt from now on: granted, `always`. */
+  /** Answer every permission prompt from now on: granted, `always` (a desk started with
+   * DESK_SOCKET_ANSWERS=1 takes the answer). */
   answerPrompts(): void {
     this.#listen((line) => {
       if (line.event !== "perm.prompt") return;

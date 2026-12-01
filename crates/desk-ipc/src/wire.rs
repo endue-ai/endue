@@ -1,5 +1,6 @@
 //! The wire (ADR 0030): one compact JSON document per `\n`-terminated UTF-8 line, no handshake and no
-//! wrapper. A request line is a `BridgeRequest`, an answer line a `BridgeResponse`, an event line a
+//! wrapper. A line that is not JSON ends the connection after its answer: whatever sent it speaks
+//! another protocol. A request line is a `BridgeRequest`, an answer line a `BridgeResponse`, an event line a
 //! `BridgeEvent`; a reader tells the last two apart by `id` versus `event`. One request is the
 //! socket's own, not the bridge's: [`AGENT_METHOD`] makes the connection call as an agent (ADR 0086).
 
@@ -23,6 +24,9 @@ pub(crate) enum Asked {
     },
     /// The `invalid_params` answer for a line that is not a request.
     Invalid(BridgeResponse),
+    /// The `invalid_params` answer for a line that is not JSON at all: the connection speaks
+    /// something else (an HTTP request, a shell's text), so it ends after this answer.
+    Foreign(BridgeResponse),
 }
 
 /// The request on one line, or the `invalid_params` answer for a line that is not one (with the
@@ -36,7 +40,7 @@ pub(crate) fn request(line: &[u8]) -> Option<Asked> {
         Ok(value) => value,
         Err(why) => {
             let invalid = invalid(0, format!("not a JSON line: {why}"));
-            return Some(Asked::Invalid(invalid));
+            return Some(Asked::Foreign(invalid));
         }
     };
     let id = value.get("id").and_then(Value::as_u64).unwrap_or(0);

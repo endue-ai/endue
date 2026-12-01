@@ -4,6 +4,7 @@
 //! entry reaches the ring, the file (`log.rs`) or the bus, where `log.entry` goes to the subscribers
 //! that hold `log:read`.
 
+use crate::perm_log::PERM_CHANNEL;
 use std::path::PathBuf;
 use std::sync::MutexGuard;
 use std::time::SystemTime;
@@ -103,6 +104,25 @@ impl Core {
             ));
         }
         self.check(caller, &Permission::LogRead(params.scope), &Target::None)?;
+        // The permission log names every caller's grants and calls: it is the person's to read,
+        // through the app that answers for them (perm:manage), the runtime or the CLI.
+        let everything = params.channel.is_none();
+        if (everything || params.channel.as_deref() == Some(PERM_CHANNEL))
+            && !["desk", "cli"].contains(&caller)
+            && (self.permissions())
+                .authorize(caller, &crate::core_perm::perm_manage(), &Target::None)
+                .is_err()
+        {
+            if !everything {
+                let why = "the permission log is read through the person's permissions app";
+                return Err(error(ErrorCode::PermissionDenied, why.to_owned()));
+            }
+            let mut entries: Vec<_> = (self.log_book().tail(None, TAIL_MAX as usize).into_iter())
+                .filter(|entry| entry.channel != PERM_CHANNEL)
+                .collect();
+            entries.drain(..entries.len().saturating_sub(count as usize));
+            return json(LogTailResult { entries });
+        }
         let entries = self
             .log_book()
             .tail(params.channel.as_deref(), count as usize);

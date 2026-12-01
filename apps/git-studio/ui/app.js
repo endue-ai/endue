@@ -52,7 +52,15 @@ export function createApp(ctx, options = {}) {
   };
   /** @type {Set<(state: State, previous: State) => void>} */
   const listeners = new Set();
-  const git = options.runner ?? createRunner(ctx.bridge, { onBusy: (busy) => set({ busy }) });
+  /** Asks whether a folder's own program settings may run; studio.js puts its dialog here. */
+  /** @type {NonNullable<import("./run.js").RunnerOptions["trust"]>} */
+  let trust = async () => false;
+  const git =
+    options.runner ??
+    createRunner(ctx.bridge, {
+      onBusy: (busy) => set({ busy }),
+      trust: (cwd, programs) => trust(cwd, programs),
+    });
   let loadSeq = 0;
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let noticeTimer;
@@ -138,6 +146,10 @@ export function createApp(ctx, options = {}) {
 
   return {
     git,
+    /** @param {typeof trust} ask */
+    trustWith(ask) {
+      trust = ask;
+    },
     get: () => state,
     set,
     say,

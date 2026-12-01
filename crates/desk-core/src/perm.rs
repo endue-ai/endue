@@ -384,6 +384,6 @@ fn apps_cover(granted: &Option<Vec<String>>, asked: &Option<Vec<String>>) -> boo
     narrows(granted.as_deref(), asked.as_deref(), |g, a| g == a)
 }
 
-fn path_in(patterns: &[String], path: &str) -> bool {
+pub(crate) fn path_in(patterns: &[String], path: &str) -> bool {
     normalize(path).is_some_and(|path| patterns.iter().any(|p| glob_match(p, &path)))
 }

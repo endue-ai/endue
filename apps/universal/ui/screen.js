@@ -24,8 +24,10 @@ import { failureText } from "./words.js";
  *   readonly view: UniversalView | UniversalPage | undefined,
  *   readonly bar: ReturnType<typeof createBar>,
  *   open(view: UniversalView | UniversalPage,
- *     options?: { notice?: Notice, params?: Record<string, unknown>, ask?: boolean }): UniversalHandle,
- *   drafting(note: string): void, preview(view: UniversalView | UniversalPage, note: string): Promise<Choice>,
+ *     options?: { notice?: Notice, params?: Record<string, unknown>, ask?: boolean,
+ *       onBehalfOf?: string }): UniversalHandle,
+ *   drafting(note: string): void,
+ *   preview(view: UniversalView | UniversalPage, note: string, onBehalfOf?: string): Promise<Choice>,
  *   allow(): Promise<{ granted: boolean }>, close(id?: string): boolean }} Screen
  */
 
@@ -65,9 +67,15 @@ export function createScreen(host, ctx, options = {}) {
   const allow = el("button", { class: "desk-btn", type: "button" });
   allow.textContent = "Allow";
   notice.append(text, allow);
+  /** The caller the drawn view was opened for, when that was not the desk (ADR 0432). */
+  /** @type {string | undefined} */
+  let made;
   const bar = createBar(doc, (action) => {
     const args = action.args && typeof action.args === "object" ? action.args : {};
-    void ctx.commands.run(action.command, /** @type {Record<string, unknown>} */ (args));
+    const given = /** @type {Record<string, unknown>} */ (args);
+    void (made
+      ? ctx.commands.run(action.command, given, { onBehalfOf: made })
+      : ctx.commands.run(action.command, given));
   });
   // What shows while Eris drafts and nothing is drawn yet: rows of the shape to come.
   const ghost = doc.createElement("div");
@@ -144,11 +152,16 @@ export function createScreen(host, ctx, options = {}) {
     if (!permission) return;
     needed = permission;
     retryNeeded = retry;
-    if (ask && retry) {
+    // A view opened for another caller reads what that caller may; this app's Allow is no help.
+    allow.hidden = made !== undefined;
+    if (made === undefined && ask && retry) {
       requestPreview(permission, retry);
       return;
     }
-    text.textContent = "endue needs your permission to read this view's source.";
+    text.textContent =
+      made === undefined
+        ? "endue needs your permission to read this view's source."
+        : `${made} may not read this view's source.`;
     notice.hidden = false;
   };
   const settled = () => {
@@ -170,10 +183,11 @@ export function createScreen(host, ctx, options = {}) {
       const same =
         view !== undefined &&
         (next === view || canonical(next) === canonical(view)) &&
-        canonical(options.params ?? {}) === canonical(params);
+        canonical(options.params ?? {}) === canonical(params) &&
+        options.onBehalfOf === made;
       if (handle && same) {
         ask = options.ask === true;
-        if (ask && needed && retryNeeded) {
+        if (ask && needed && retryNeeded && made === undefined) {
           notice.hidden = true;
           requestPreview(needed, retryNeeded);
         }
@@ -191,12 +205,14 @@ export function createScreen(host, ctx, options = {}) {
       retryNeeded = undefined;
       notice.hidden = true;
       clock.reset();
+      made = options.onBehalfOf;
       handle = ctx.universal.open(host, next, {
         onError(error, source, retry) {
           if (mine === generation) failed(error, source, retry);
         },
         params,
         now: clock.now,
+        ...(made ? { onBehalfOf: made } : {}),
       });
       if (options.notice) bar.notice(options.notice);
       else bar.hide();
@@ -207,8 +223,8 @@ export function createScreen(host, ctx, options = {}) {
       ghost.hidden = handle !== undefined;
       bar.drafting(note);
     },
-    preview(next, note) {
-      screen.open(next, { ask: true });
+    preview(next, note, onBehalfOf) {
+      screen.open(next, { ask: true, ...(onBehalfOf ? { onBehalfOf } : {}) });
       return bar.preview(note);
     },
     async allow() {

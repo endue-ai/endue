@@ -167,7 +167,12 @@ impl Core {
         let mut events = 0;
         let mut last: Option<Done> = None;
         for action in act.actions {
-            match run(&control, action) {
+            // Each step reaches the app that was checked and approved, or none runs: the person
+            // may have brought another app to the front while the card waited, or an earlier
+            // step may have.
+            let moved = still(computer.as_ref(), &act.reach, (&app, &end))
+                .and_then(|()| run(&control, action));
+            match moved {
                 Ok(done) => {
                     events += u64::from(done.events);
                     last = Some(done);
@@ -274,6 +279,29 @@ fn identity(app: Option<&App>) -> Option<(i32, Option<&str>)> {
 
 /// The app an act reaches (`None`: the screen) and, for a drag, the one it ends on.
 type Reached = (Option<App>, Option<Option<App>>);
+
+/// Whether an act that finds its app where the pointer or the focus is (`reach`) still finds the
+/// one it was checked against (`then`); an act on a named app finds the same app every time.
+fn still(
+    computer: &dyn Computer,
+    reach: &Reach,
+    then: (&Option<App>, &Option<Option<App>>),
+) -> Result<(), BridgeError> {
+    if !matches!(reach, Reach::Point(_) | Reach::Drag(..) | Reach::Frontmost) {
+        return Ok(());
+    }
+    let (app, end) = self::reach(computer, reach)?;
+    let pid = |app: &Option<App>| app.as_ref().map(|a| a.pid);
+    let ends = |end: &Option<Option<App>>| end.as_ref().map(pid);
+    if pid(&app) == pid(then.0) && ends(&end) == ends(then.1) {
+        return Ok(());
+    }
+    let now = app.as_ref().map_or("the screen", |a| a.name.as_str());
+    Err(error(
+        ErrorCode::Cancelled,
+        format!("{now} is where it would act now, not the app it was allowed for: ask again"),
+    ))
+}
 
 fn reach(computer: &dyn Computer, reach: &Reach) -> Result<Reached, BridgeError> {
     Ok(match reach {

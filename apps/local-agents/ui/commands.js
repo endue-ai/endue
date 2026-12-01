@@ -6,6 +6,12 @@ import { agentById } from "./catalog.js";
 import { chatModel } from "./model.js";
 import { registerSchemas } from "./schemas.js";
 
+/** Whether a command came from an agent or an MCP server, or was made for one (ADR 0433). */
+const fromAnAgent = (/** @type {{ caller?: string, onBehalfOf?: string } | undefined} */ from) =>
+  [from?.caller, from?.onBehalfOf].some(
+    (caller) => !!caller && (caller.startsWith("agent:") || caller.startsWith("mcp:")),
+  );
+
 /**
  * @typedef {import("@endue-ai/app-sdk").AppCommands} AppCommands
  * @typedef {import("@endue-ai/app-sdk").AppBridge} AppBridge
@@ -99,9 +105,21 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
     await app.ready;
     return app.statuses();
   });
-  answer(`${p}.ask`, async ({ prompt, agent, model, folder }) =>
-    talk.ask(await textOr(prompt, `Local agents: ask ${nameOf(agent)}`), agent, model, folder),
-  );
+  answer(`${p}.ask`, async ({ prompt, agent, model, folder }, invocation) => {
+    // A question is read-only and runs unasked; a program nothing holds read-only would not keep
+    // to that, so an agent's question to it goes through work, which waits for the person.
+    const chosen = agentById(agent ?? app.ui.chatAgent);
+    if (fromAnAgent(invocation) && chosen?.guard === "none")
+      throw new Error(
+        `${chosen.name} cannot be held read-only: ask it with ${p}.work, which the person approves, or ask an agent that can.`,
+      );
+    return talk.ask(
+      await textOr(prompt, `Local agents: ask ${nameOf(agent)}`),
+      agent,
+      model,
+      folder,
+    );
+  });
   answer(`${p}.work`, async ({ prompt, agent, model, folder }, invocation) =>
     talk.work(
       await textOr(prompt, `Local agents: a task for ${nameOf(agent)}`),

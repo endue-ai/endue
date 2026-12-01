@@ -103,7 +103,11 @@ const core = browserCore({
       const procId = `p-${++next}`;
       let data = "";
       let code = 0;
-      const git = args.slice(5);
+      // Past the flags the runner puts before every git command (`--no-pager`, `-c name=value`).
+      let first = 0;
+      while (args[first] === "--no-pager" || args[first] === "-c")
+        first += args[first] === "-c" ? 2 : 1;
+      const git = args.slice(first);
       if (command === "git") {
         if (git[1] === "--show-toplevel") data = `${cwd}\n`;
         else if (git[0] === "rev-parse") code = 1;

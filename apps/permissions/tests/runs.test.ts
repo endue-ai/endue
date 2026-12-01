@@ -62,3 +62,43 @@ describe("the fleet board's actions", () => {
     await expect(host.invoke("endue.permissions.cancel-run", {})).rejects.toThrow(/Which run/);
   });
 });
+
+describe("who may answer", () => {
+  /** The three handlers as wireRuns registers them, called straight. */
+  function handlers() {
+    const on = new Map<string, (args: unknown, from: { caller: string }) => unknown>();
+    const calls: string[] = [];
+    type Handler = (args: unknown, from: { caller: string }) => unknown;
+    wireRuns({
+      commands: {
+        on: (name: string, handler: Handler) => {
+          on.set(name, handler);
+          return () => {};
+        },
+      },
+      bridge: {
+        call: async (method: string) => {
+          calls.push(method);
+          return {};
+        },
+      },
+    } as unknown as Parameters<typeof wireRuns>[0]);
+    return { on, calls };
+  }
+
+  it("refuses an agent and an MCP server, and answers for the person's own route", async () => {
+    const { on, calls } = handlers();
+    for (const caller of ["agent:eris", "agent:mira", "mcp:files"])
+      for (const [name, args] of [
+        ["endue.permissions.approve", { approval: "a-1-00" }],
+        ["endue.permissions.deny", { approval: "a-1-00" }],
+        ["endue.permissions.cancel-run", { run: "run-1" }],
+      ] as const)
+        await expect(async () => on.get(name)?.(args, { caller })).rejects.toThrow(
+          /Only the person/,
+        );
+    expect(calls).toEqual([]);
+    await on.get("endue.permissions.approve")?.({ approval: "a-1-00" }, { caller: "desk.views" });
+    expect(calls).toEqual(["perm.approve"]);
+  });
+});

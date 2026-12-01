@@ -115,10 +115,10 @@ pub fn import(source: &Path, with_data: bool, data: Option<PathBuf>) -> ExitCode
                 lines.push(format!("skipped {path}: not a data file an export carries"));
                 continue;
             }
-            let bytes = if name == "brain.json" {
-                transcript_only(bytes)
-            } else {
-                bytes.clone()
+            let bytes = match name {
+                "brain.json" => transcript_only(bytes),
+                "grants.json" => apps_grants(bytes, &mut lines),
+                _ => bytes.clone(),
             };
             (data.join(name), bytes)
         } else if !desk_file(path) {
@@ -204,6 +204,33 @@ fn transcript_only(bytes: &[u8]) -> Vec<u8> {
     let saved: Value = serde_json::from_slice(bytes).unwrap_or(Value::Null);
     let transcript = saved.get("transcript").cloned().unwrap_or(json!([]));
     pretty(&json!({ "deskId": "", "transcript": transcript }))
+}
+
+/// An export's grant file with the apps' grants only, each said on a line: an agent's, an MCP
+/// server's (whose grant starts its program) or the socket's are the person's to give again on this
+/// desk, never carried in a file.
+fn apps_grants(bytes: &[u8], lines: &mut Vec<String>) -> Vec<u8> {
+    let mut file: Value = serde_json::from_slice(bytes).unwrap_or(Value::Null);
+    let Some(grants) = file.get_mut("grants").and_then(Value::as_array_mut) else {
+        lines.push("skipped data/grants.json: not a grant file".to_owned());
+        return pretty(&json!({ "version": 1, "nextId": 1, "grants": [] }));
+    };
+    grants.retain(|held| {
+        let caller = held
+            .get("caller")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let what = held.pointer("/grant/permission/permission");
+        let what = what.and_then(Value::as_str).unwrap_or("?");
+        let app = !caller.is_empty() && !caller.contains(':') && caller != "cli";
+        lines.push(if app {
+            format!("granted {caller} {what}, as the export held it")
+        } else {
+            format!("skipped the grant of {what} to {caller}: give it again on this desk")
+        });
+        app
+    });
+    pretty(&file)
 }
 
 /// Whether a desk answers on its socket now.

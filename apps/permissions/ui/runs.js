@@ -21,16 +21,30 @@ function approvalOf(/** @type {Args} */ args) {
 }
 
 /**
+ * Refuse an agent or an MCP server: these commands carry the person's answer, so the caller that
+ * waits for one never gives it (ADR 0078). The core refuses them to agents as well; this keeps a
+ * app's own route the same.
+ * @param {{ caller?: string, onBehalfOf?: string } | undefined} from
+ */
+function personOnly(from) {
+  for (const caller of [from?.caller ?? "", from?.onBehalfOf ?? ""])
+    if (caller.startsWith("agent:") || caller.startsWith("mcp:"))
+      throw new Error(`Only the person answers this; ${caller} may not.`);
+}
+
+/**
  * Answer `endue.permissions.approve`, `.deny` and `.cancel-run`.
  * @param {{ commands: Pick<AppCommands, "on">, bridge: Pick<AppBridge, "call"> }} ctx
  */
 export function wireRuns({ commands, bridge }) {
-  commands.on("endue.permissions.approve", async (/** @type {Args} */ args) => {
+  commands.on("endue.permissions.approve", async (/** @type {Args} */ args, from) => {
+    personOnly(from);
     const answer = args?.answer === "task" ? "task" : "once";
     await bridge.call("perm.approve", { approvalId: approvalOf(args), answer, scope: MANAGE });
     return { approved: true };
   });
-  commands.on("endue.permissions.deny", async (/** @type {Args} */ args) => {
+  commands.on("endue.permissions.deny", async (/** @type {Args} */ args, from) => {
+    personOnly(from);
     await bridge.call("perm.approve", {
       approvalId: approvalOf(args),
       answer: "deny",
@@ -38,7 +52,8 @@ export function wireRuns({ commands, bridge }) {
     });
     return { denied: true };
   });
-  commands.on("endue.permissions.cancel-run", async (/** @type {Args} */ args) => {
+  commands.on("endue.permissions.cancel-run", async (/** @type {Args} */ args, from) => {
+    personOnly(from);
     const run = args?.run;
     if (typeof run !== "string" || run === "") throw new Error("Which run? Give its id as run.");
     const source = /** @type {{ connector?: unknown, instance?: unknown } | undefined} */ (

@@ -103,31 +103,47 @@ fn output(mut command: Command) -> io::Result<Vec<u8>> {
     result.map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "The OS search index timed out"))?
 }
 
-/// Only the core calls this, with a path from a recent index result owned by the caller.
-pub fn open(path: &Path) -> io::Result<()> {
+/// What a search result does when it is opened: a document opens in its default application, and
+/// anything else (a program, a script, a folder, a page a browser would run) is shown in the file
+/// manager, where the person opens it themselves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Opening {
+    Open,
+    Reveal,
+}
+
+/// The kinds of file that open in their default application: documents, pictures, sound and film.
+/// A web page, an SVG, a macro-enabled office file, a script or an app is revealed instead.
+const DOCUMENTS: &[&str] = &[
+    "pdf", "txt", "md", "markdown", "rtf", "csv", "tsv", "log", "json", "yaml", "yml", "doc",
+    "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "pages", "numbers", "key", "epub",
+    "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "tif", "tiff", "bmp", "mp3", "m4a", "wav",
+    "aac", "flac", "mp4", "mov", "m4v", "avi", "mkv", "webm",
+];
+
+/// How `path` opens: a regular file of a document kind opens, the rest is revealed.
+pub fn opening(path: &Path) -> Opening {
+    let kind = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase);
+    let file = std::fs::metadata(path).is_ok_and(|m| m.is_file());
+    match kind {
+        Some(kind) if file && DOCUMENTS.contains(&kind.as_str()) => Opening::Open,
+        _ => Opening::Reveal,
+    }
+}
+
+/// Only the core calls this, with a path from a recent index result owned by the caller: open it
+/// in its default application, or show it in the file manager (`how`).
+pub fn open(path: &Path, how: Opening) -> io::Result<()> {
     if !path.is_absolute() || !path.exists() {
         return Err(io::Error::new(
             io::ErrorKind::NotFound,
             "The result no longer exists",
         ));
     }
-    #[cfg(target_os = "macos")]
-    let mut cmd = Command::new("/usr/bin/open");
-    #[cfg(target_os = "windows")]
-    let mut cmd = {
-        let mut cmd = Command::new("powershell.exe");
-        cmd.env("DESK_OPEN_PATH", path).args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-Command",
-            "Invoke-Item -LiteralPath $env:DESK_OPEN_PATH",
-        ]);
-        cmd
-    };
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    let mut cmd = Command::new("xdg-open");
-    #[cfg(not(target_os = "windows"))]
-    cmd.arg(path);
+    let mut cmd = command(path, how);
     let mut child = cmd.stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
     // Reap without blocking the bridge while the default application runs.
     std::thread::spawn(move || {
@@ -136,9 +152,72 @@ pub fn open(path: &Path) -> io::Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "macos")]
+fn command(path: &Path, how: Opening) -> Command {
+    let mut cmd = Command::new("/usr/bin/open");
+    if how == Opening::Reveal {
+        cmd.arg("-R");
+    }
+    cmd.arg("--").arg(path);
+    cmd
+}
+
+#[cfg(target_os = "windows")]
+fn command(path: &Path, how: Opening) -> Command {
+    let mut cmd = Command::new("powershell.exe");
+    let script = match how {
+        Opening::Open => "Invoke-Item -LiteralPath $env:DESK_OPEN_PATH",
+        Opening::Reveal => {
+            "Start-Process explorer.exe -ArgumentList ('/select,\"' + $env:DESK_OPEN_PATH + '\"')"
+        }
+    };
+    cmd.env("DESK_OPEN_PATH", path)
+        .args(["-NoProfile", "-NonInteractive", "-Command", script]);
+    cmd
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+fn command(path: &Path, how: Opening) -> Command {
+    let mut cmd = Command::new("xdg-open");
+    match (how, path.parent()) {
+        (Opening::Reveal, Some(folder)) => cmd.arg(folder),
+        _ => cmd.arg(path),
+    };
+    cmd
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_document_opens_and_anything_else_is_revealed() {
+        let dir = std::env::temp_dir().join(format!("desk-opening-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("Tool.app")).unwrap();
+        for name in [
+            "notes.MD",
+            "plan.pdf",
+            "run.command",
+            "page.html",
+            "macro.xlsm",
+            "plain",
+        ] {
+            std::fs::write(dir.join(name), "x").unwrap();
+        }
+        let how = |name: &str| opening(&dir.join(name));
+        assert_eq!(how("notes.MD"), Opening::Open);
+        assert_eq!(how("plan.pdf"), Opening::Open);
+        for revealed in [
+            "run.command",
+            "page.html",
+            "macro.xlsm",
+            "plain",
+            "Tool.app",
+        ] {
+            assert_eq!(how(revealed), Opening::Reveal, "{revealed}");
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn invalid_queries_never_start_an_index_process() {

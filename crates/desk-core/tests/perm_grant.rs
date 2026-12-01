@@ -109,3 +109,26 @@ fn an_agent_is_never_granted_outside_its_allowlist() {
     let notes = json!({ "permission": "fs:read", "paths": ["~/Notes/**"] });
     give(&core, "desk", "agent:mira", notes).unwrap();
 }
+
+#[test]
+fn the_desk_socket_grants_nothing_unless_the_desk_was_started_to_let_it() {
+    let (core, _home) = with_picture("perm-grant-socket");
+    grant(&core, "cli", manage());
+    let refused = give(&core, "cli", IMAGES, pictures()).unwrap_err();
+    assert_eq!(refused.code, ErrorCode::PermissionDenied);
+    assert!(read_beach(&core, IMAGES).is_err());
+    let answer = json!({ "promptId": "p-1-00", "granted": true, "scope": manage() });
+    let answered = call(&core, "cli", "perm.answer", answer).unwrap_err();
+    assert_eq!(answered.code, ErrorCode::PermissionDenied);
+    let approve = json!({ "approvalId": "a-1-00", "answer": "once", "scope": manage() });
+    let approved = call(&core, "cli", "perm.approve", approve).unwrap_err();
+    assert_eq!(approved.code, ErrorCode::PermissionDenied);
+    // Listing and taking back stay the socket's.
+    assert!(call(&core, "cli", "perm.list", json!({ "scope": manage() })).is_ok());
+
+    let (core, _home) = with_picture("perm-grant-socket-on");
+    let core = core.with_socket_answers(true);
+    grant(&core, "cli", manage());
+    give(&core, "cli", IMAGES, pictures()).unwrap();
+    read_beach(&core, IMAGES).unwrap();
+}

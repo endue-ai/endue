@@ -123,3 +123,20 @@ describe("the tools", () => {
     expect(explain(new StubError("unsupported", "no driver"))).toMatch(/not available/);
   });
 });
+
+describe("stop and resume", () => {
+  it("lets anyone stop Eris, and only the person let her go on", async () => {
+    const { invokeAs, computer, host } = await mount();
+    await invokeAs("agent:eris", "endue.computer.stop");
+    const control = { permission: "computer:control" };
+    expect(computer("computer.stop").map((c) => c.params)).toEqual([{ scope: control }]);
+    await invokeAs("agent:eris", "endue.computer.resume");
+    expect(computer("computer.stop")).toHaveLength(1);
+    await host.invoke("endue.computer.resume");
+    await host.settle();
+    expect(computer("computer.stop").map((c) => c.params)).toEqual([
+      { scope: control },
+      { resume: true, scope: control },
+    ]);
+  });
+});

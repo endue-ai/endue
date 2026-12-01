@@ -249,11 +249,13 @@
       },
       {
         "id": "endue.git.restore-patch",
+        "irreversible": true,
         "title": "Git: put back a discarded part of a file",
         "keywords": ["undo", "hunk"]
       },
       {
         "id": "endue.git.commit",
+        "irreversible": true,
         "title": "Git: commit",
         "keywords": ["amend", "sign-off"],
         "description": "Commit what is staged in the open repository with message (without one, the commit editor opens); amend rewrites the last commit, signOff adds a Signed-off-by line.",
@@ -302,6 +304,7 @@
       },
       {
         "id": "endue.git.pull",
+        "irreversible": true,
         "title": "Git: pull",
         "keywords": ["remote", "fast-forward"],
         "description": "Pull the open repository's branch from its upstream.",
@@ -333,6 +336,7 @@
       },
       {
         "id": "endue.git.checkout",
+        "irreversible": true,
         "title": "Git: switch branch",
         "keywords": ["branch", "switch", "create"],
         "description": "Switch the open repository to the branch or commit ref (without one, a pick offers the branches).",

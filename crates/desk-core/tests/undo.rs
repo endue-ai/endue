@@ -144,6 +144,43 @@ fn a_write_then_undo_restores_the_bytes_and_redo_puts_them_back() {
 }
 
 #[test]
+fn another_caller_undoes_a_files_change_only_where_it_may_write() {
+    let (core, _, home) = desk("undo-write-other");
+    let write = json!({ "permission": "fs:write", "paths": ["~/Documents/**"] });
+    grant(&core, NOTES, write.clone());
+    let file = home.join("Documents/hello.md");
+    let params = json!({ "path": "~/Documents/hello.md", "content": "# Changed", "scope": write });
+    call(&core, NOTES, "fs.write", params).unwrap();
+    let restore = json!({ "permission": "cmd:invoke", "ids": ["fs.restore"] });
+    grant(&core, "example.two", restore.clone());
+    let refused = call(
+        &core,
+        "example.two",
+        "cmd.undo",
+        json!({ "scope": restore.clone() }),
+    );
+    assert_eq!(refused.unwrap_err().code, ErrorCode::PermissionDenied);
+    assert_eq!(
+        fs::read_to_string(&file).unwrap(),
+        "# Changed",
+        "nothing was undone"
+    );
+    grant(
+        &core,
+        "example.two",
+        json!({ "permission": "fs:write", "paths": ["~/Documents/**"] }),
+    );
+    call(
+        &core,
+        "example.two",
+        "cmd.undo",
+        json!({ "scope": restore }),
+    )
+    .unwrap();
+    assert_eq!(fs::read_to_string(&file).unwrap(), "# Hello");
+}
+
+#[test]
 fn the_stack_is_the_desks_not_the_callers() {
     let (core, deliveries, _) = desk("undo-desk");
     grant(

@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -201,6 +209,16 @@ function machine() {
   execFileSync("git", ["init", "-q", "-b", "main", dir], { env });
   execFileSync("git", ["remote", "add", "origin", GITHUB], { cwd: dir, env });
   const git = (args) => execFileSync("git", args, { cwd: dir, env, encoding: "utf8" }).trim();
+  // main as this clone last fetched it, holding the identity scripts: ensure installs from there.
+  mkdirSync(join(dir, "scripts/git-identity"), { recursive: true });
+  for (const name of ["check.sh", "install.sh"])
+    copyFileSync(
+      new URL(`./git-identity/${name}`, import.meta.url),
+      join(dir, "scripts/git-identity", name),
+    );
+  git(["add", "scripts"]);
+  git(["commit", "-q", "-m", "main"]);
+  git(["update-ref", "refs/remotes/origin/main", "HEAD"]);
   const run = (team, extra = {}) =>
     spawnSync("bash", [ensure], {
       cwd: dir,
@@ -250,6 +268,16 @@ test("ensure puts a newer check in place of an older one, never the other way", 
   assert.match(m.run("1").stdout, /now run version \d+/);
   writeFileSync(installed, "IDENTITY_VERSION=999\n");
   assert.equal(m.run("1").stdout, "");
+});
+
+test("ensure installs main's check, never the one of the branch checked out", () => {
+  const m = machine();
+  const branch = join(m.home, "work/endue/scripts/git-identity/check.sh");
+  writeFileSync(branch, "IDENTITY_VERSION=999\n# the branch's own\n");
+  m.run("1");
+  const installed = readFileSync(join(m.home, ".config/git/endue-hooks/check.sh"), "utf8");
+  assert.doesNotMatch(installed, /the branch's own/);
+  assert.match(m.run("1").stdout, /^$/);
 });
 
 test("ensure on a machine outside the team only says how and changes nothing", () => {

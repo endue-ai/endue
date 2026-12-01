@@ -33,6 +33,12 @@ export interface UniversalOpenOptions {
   zone?: string;
   /** A load or command failed. A load includes its source and a retry of that section only. */
   onError?(error: unknown, source?: UniversalSource, retry?: () => Promise<void>): void;
+  /**
+   * The caller the view was opened for (an agent, another app): its command source and actions
+   * run made for that caller (`ctx.commands.run`'s `onBehalfOf`), never on this app's grants
+   * alone.
+   */
+  onBehalfOf?: string;
 }
 
 /** An open universal view. */
@@ -119,10 +125,13 @@ const refused = (error: unknown) =>
   (error as Partial<BridgeCallError> | null)?.code === "permission_denied";
 
 export function universalFor(host: UniversalHost): AppUniversal {
-  const run = (action: ViewAction, scope: Record<string, unknown>) => {
+  const run = (action: ViewAction, scope: Record<string, unknown>, made?: string) => {
     const args = fillArgs(action.args ?? {}, scope);
     const object = args !== null && typeof args === "object" && !Array.isArray(args);
-    return host.run(action.command, object ? (args as Record<string, unknown>) : { value: args });
+    const given = object ? (args as Record<string, unknown>) : { value: args };
+    return made
+      ? host.run(action.command, given, { onBehalfOf: made })
+      : host.run(action.command, given);
   };
   const universal: AppUniversal = {
     parse: parseUniversal,
@@ -150,7 +159,10 @@ export function universalFor(host: UniversalHost): AppUniversal {
         let input = source;
         try {
           input = filled();
-          const loaded = await universal.load(input);
+          const made = options.onBehalfOf;
+          const loaded = made
+            ? await loadUniversal(host, input, { onBehalfOf: made })
+            : await universal.load(input);
           if (!open || mine !== loads) return;
           data = loaded;
           element.data = loaded;
@@ -167,7 +179,7 @@ export function universalFor(host: UniversalHost): AppUniversal {
       element.addEventListener("desk-select", (event) => {
         const { entry } = (event as CustomEvent<{ entry: UniversalEntry }>).detail;
         const first = view.actions?.[0];
-        if (first) run(first, { ...entry }).catch(fail);
+        if (first) run(first, { ...entry }, options.onBehalfOf).catch(fail);
       });
       element.addEventListener("desk-move", (event) => {
         const { entry, from, to } = (
@@ -178,7 +190,7 @@ export function universalFor(host: UniversalHost): AppUniversal {
           data = element.data;
         });
         if (!view.move) return;
-        run(view.move, { ...entry, move: { from, to } }).catch((error) => {
+        run(view.move, { ...entry, move: { from, to } }, options.onBehalfOf).catch((error) => {
           if (open && before) {
             element.data = before;
             data = before;
@@ -189,7 +201,7 @@ export function universalFor(host: UniversalHost): AppUniversal {
       element.addEventListener("desk-send", (event) => {
         const { text } = (event as CustomEvent<{ text: string }>).detail;
         if (!view.send) return;
-        run(view.send, { send: { text } })
+        run(view.send, { send: { text } }, options.onBehalfOf)
           .then(() => (open ? reload() : undefined))
           .catch((error) => {
             if (open && !element.draft) element.draft = text;

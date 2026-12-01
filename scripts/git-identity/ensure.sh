@@ -3,7 +3,7 @@
 # Boundaries), at the start of work: Claude Code runs it at every session start (.claude/settings.json)
 # and `just task-start` before a task.
 #
-# - Installed: silent, except that it puts this checkout's check.sh in place of an older one.
+# - Installed: silent, except that it puts main's check.sh in place of an older one.
 # - Not installed, on a team machine (gh's account can push to endue-ai/endue, or
 #   ENDUE_IDENTITY_TEAM=1): install for this repository and its worktrees only.
 # - Not installed otherwise: only say how. A contributor's commits stay their own; they never become
@@ -12,8 +12,19 @@
 # usage: scripts/git-identity/ensure.sh   (never fails the session or the task it starts)
 set -uo pipefail
 
-here="$(cd "$(dirname "$0")" && pwd)"
 version() { sed -n 's/^IDENTITY_VERSION=\([0-9][0-9]*\).*/\1/p' "$1" 2>/dev/null | head -1; }
+
+# The hooks come from main as this clone last fetched it, never from the branch checked out: a
+# branch's check.sh would run for every commit and push in every worktree. No origin/main: nothing
+# is installed or updated.
+here="$(mktemp -d "${TMPDIR:-/tmp}/git-identity.XXXXXX")" || exit 0
+trap 'rm -rf "$here"' EXIT
+for name in check.sh install.sh; do
+  if ! git show "origin/main:scripts/git-identity/$name" >"$here/$name" 2>/dev/null; then
+    echo "git-identity: origin/main is not here yet; fetch it, then run 'just identity'"
+    exit 0
+  fi
+done
 
 hooks="$(git config --path --get core.hooksPath || true)"
 if [ "$(git config --get user.email)" = team@endue.ai ] && [ -n "$hooks" ] && [ -f "$hooks/check.sh" ]; then

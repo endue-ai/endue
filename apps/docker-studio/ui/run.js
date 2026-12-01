@@ -36,6 +36,14 @@ export const FALLBACK_PATH = [
   "/snap/bin",
 ].join(":");
 
+/** The setting's folders that are written in full, with no step up: a relative one would be looked
+ * up from wherever docker starts. */
+export const ownPath = (/** @type {string} */ value) =>
+  value
+    .split(":")
+    .filter((dir) => dir.startsWith("/") && !dir.split("/").includes(".."))
+    .join(":");
+
 export const TIMEOUT_MS = 20_000;
 const OUTPUT_LIMIT = 16 * 1024 * 1024;
 const LINE_LIMIT = 64 * 1024;
@@ -89,7 +97,7 @@ export function createRunner(bridge, options = {}) {
 
   /** @param {string[]} args @param {string | undefined} cwd @param {string} [only] Another context, for this call alone. */
   const spawn = async (args, cwd, only) => {
-    const chosen = path() || (fallback ? FALLBACK_PATH : "");
+    const chosen = ownPath(path()) || (fallback ? FALLBACK_PATH : "");
     const use = only ?? context();
     const flags = use ? ["--context", use] : [];
     const params = {

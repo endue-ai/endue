@@ -92,6 +92,9 @@ fn connect(host: &str, port: u16, deadline: Option<Instant>) -> Result<TcpStream
             .map_err(|err| Error::io(&err, &target))?
             .collect(),
     };
+    if let Some(why) = super::own::refused(host, &addrs) {
+        return Err(Error::new(crate::ErrorCode::PermissionDenied, why));
+    }
     let mut last = io::Error::new(io::ErrorKind::NotFound, "no address");
     for addr in addrs {
         let attempt = match super::left(deadline, &target)? {

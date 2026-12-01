@@ -387,6 +387,16 @@ impl WebHost {
         Some((counts, record.state, record.app.clone()))
     }
 
+    /// Whether `url` is the page of surface `surface`'s own app: what a surface's browser shows
+    /// as its app, and the only page there whose calls and posts the desk takes (ADR 0436).
+    pub fn own_page(&self, surface: &str, url: &str) -> bool {
+        let app = self.inner().records.get(surface).map(|r| r.app.clone());
+        matches!(
+            (app, desk_web::sender::Sender::of(url)),
+            (Some(mine), desk_web::sender::Sender::App(theirs)) if mine == theirs
+        )
+    }
+
     /// Every surface's id.
     pub fn surfaces(&self) -> Vec<String> {
         self.inner().records.keys().cloned().collect()

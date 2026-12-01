@@ -27,7 +27,10 @@ pub const fn no_sandbox() -> i32 {
 /// every subprocess or the GPU process, the web's origin checks or site isolation off, every page
 /// in one process, the GPU in the browser process, or DevTools open to anything on the machine
 /// (the shell opens DevTools only through `DESK_REMOTE_DEBUGGING_PORT`, in a development build).
-pub const WEAKENING: [&str; 8] = [
+/// So do switches that turn a page's certificate or file checks off, send the engine's names to
+/// other addresses, start its subprocesses through another program, hand V8 flags, or turn Linux's
+/// sandbox layers off one by one.
+pub const WEAKENING: [&str; 22] = [
     "no-sandbox",
     "disable-web-security",
     "remote-debugging-port",
@@ -36,6 +39,20 @@ pub const WEAKENING: [&str; 8] = [
     "disable-site-isolation-trials",
     "disable-gpu-sandbox",
     "in-process-gpu",
+    "ignore-certificate-errors",
+    "ignore-certificate-errors-spki-list",
+    "allow-file-access-from-files",
+    "allow-running-insecure-content",
+    "unsafely-treat-insecure-origin-as-secure",
+    "host-rules",
+    "host-resolver-rules",
+    "renderer-cmd-prefix",
+    "gpu-launcher",
+    "utility-cmd-prefix",
+    "disable-setuid-sandbox",
+    "disable-namespace-sandbox",
+    "disable-seccomp-filter-sandbox",
+    "js-flags",
 ];
 
 /// Whether this is a release build, whose own command line cannot weaken its isolation.

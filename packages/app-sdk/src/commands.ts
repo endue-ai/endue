@@ -34,7 +34,37 @@ export interface Invocation {
   approved?: boolean;
   /** `desk` (the person), an app's id, `agent:<id>` or `mcp:<name>`. */
   caller: string;
+  /**
+   * The caller the invocation was made for, when the caller ran it on another's word (a view an
+   * agent opened): a handler that runs commands in turn makes them for this one.
+   */
+  onBehalfOf?: string;
 }
+
+/** Who runs a command, as a handler hears it: the invocation, absent for the desk's requests. */
+export type CommandFrom = Invocation;
+
+/** The caller a handler's own runs are made for: whoever the call was ultimately for, unless that is
+ * the desk (the person) or the app itself. */
+export const madeFor = (
+  from: Pick<Invocation, "caller" | "onBehalfOf"> | undefined,
+  self: string,
+): string | undefined => {
+  const asker = from?.onBehalfOf ?? from?.caller;
+  return asker && asker !== "desk" && asker !== self ? asker : undefined;
+};
+
+/** How a run is made (`ctx.commands.run`). */
+export interface RunOptions {
+  /** The caller the run is made for; the app's own when absent or `desk`. */
+  onBehalfOf?: string;
+}
+
+/** Whether `from` is an agent (`agent:<id>`) or an MCP server (`mcp:<name>`), never the person. */
+export const fromAnAgent = (from: Pick<Invocation, "caller" | "onBehalfOf"> | undefined): boolean =>
+  [from?.caller, from?.onBehalfOf].some(
+    (caller) => !!caller && (caller.startsWith("agent:") || caller.startsWith("mcp:")),
+  );
 
 type Handler = (args: unknown, invocation?: Invocation) => unknown;
 
@@ -44,8 +74,12 @@ export interface AppCommands {
    * hears who invoked it (cmd.invoked); a request the desk sends has no invocation.
    */
   on(name: string, handler: Handler): () => void;
-  /** Run any registered command (needs a `cmd:invoke` grant covering it) and get its answer. */
-  run<T = unknown>(name: string, args?: Record<string, unknown>): Promise<T>;
+  /**
+   * Run any registered command (needs a `cmd:invoke` grant covering it) and get its answer. With
+   * `onBehalfOf`, the run is made for that caller (a view an agent opened): the core checks it too
+   * and holds an agent's irreversible call for the person, so it only ever narrows what runs.
+   */
+  run<T = unknown>(name: string, args?: Record<string, unknown>, options?: RunOptions): Promise<T>;
   list(): Promise<CommandInfo[]>;
   /** The commands offered to agents as tools that this app's grants cover (cmd.tools). */
   tools(query?: string): Promise<CommandTool[]>;
@@ -107,13 +141,15 @@ export function commandsFor(
       handlers.set(name, set);
       return () => set.delete(handler);
     },
-    run: async <T>(name: string, args?: Record<string, unknown>) => {
+    run: async <T>(name: string, args?: Record<string, unknown>, options?: RunOptions) => {
       let invocationId: string;
+      const made = options?.onBehalfOf;
       try {
         ({ invocationId } = await bridge.call("cmd.invoke", {
           id: name,
           ...(args ? { args } : {}),
           scope: { permission: "cmd:invoke", ids: [name] },
+          ...(made && made !== "desk" ? { onBehalfOf: made } : {}),
         }));
       } catch (error) {
         const code = (error as { code?: string }).code;
@@ -152,11 +188,12 @@ export function commandsFor(
     /** cmd.invoked for this app's commands, cmd.answered for its runs. */
     event: (event: BridgeEvent) => {
       if (event.event === "cmd.invoked") {
-        const { invocationId, id, args, caller, approved } = event.data;
+        const { invocationId, id, args, caller, approved, onBehalfOf } = event.data;
         void handle(id, args ?? {}, {
           invocationId,
           caller,
           ...(approved ? { approved } : {}),
+          ...(onBehalfOf ? { onBehalfOf } : {}),
         }).then((outcome) => {
           const params = outcome.ok
             ? { invocationId, ...(outcome.result === undefined ? {} : { result: outcome.result }) }

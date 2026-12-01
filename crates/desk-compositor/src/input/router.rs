@@ -47,6 +47,8 @@ pub enum Out {
     /// A surface's drag of these paths left the window: start an OS drag with them, offering these
     /// effects, and send `Input::HandOffEnded` once it ends (#309).
     HandOff {
+        /// The surface whose drag it is (`DndOut::HandOff`).
+        source: String,
         paths: Vec<String>,
         allowed: Vec<desk_surface::generated::SurfaceDropEffect>,
     },
@@ -391,7 +393,15 @@ pub(super) fn dnd_outs(dnd: Vec<DndOut>) -> Vec<Out> {
         .map(|d| match d {
             DndOut::Send(m) => Out::Send(m),
             DndOut::Open(paths) => Out::OpenFiles(paths),
-            DndOut::HandOff { paths, allowed } => Out::HandOff { paths, allowed },
+            DndOut::HandOff {
+                source,
+                paths,
+                allowed,
+            } => Out::HandOff {
+                source,
+                paths,
+                allowed,
+            },
         })
         .collect()
 }

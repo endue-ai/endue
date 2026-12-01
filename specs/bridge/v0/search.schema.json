@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/search.schema.json",
   "title": "endue bridge v0: search",
-  "description": "Caller-owned searchable documents, installed app launchers and the host OS index. Replacement is atomic, persists across restarts, and an empty list clears it. Only ready, enabled apps contribute documents. Native paths are kept in the core; search.open accepts only a recent result id issued to that caller.",
+  "description": "Caller-owned searchable documents, installed app launchers and the host OS index. Replacement is atomic, persists across restarts, and an empty list clears it. Only ready, enabled apps contribute documents. Native paths are kept in the core; search.open accepts only a recent result id issued to that caller; it opens a document in its default application and shows anything else (a program, a script, a folder, a web page) in the file manager, and for an agent or an MCP server it only shows the file.",
   "$defs": {
     "SearchDocument": {
       "type": "object",

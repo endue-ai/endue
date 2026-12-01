@@ -14,6 +14,7 @@ use desk_bridge::{
     ErrorCode, LocalAgentAccess, LocalAgentId, LocalAgentSource, Permission,
 };
 
+use crate::agents::agent_of;
 use crate::handler::{Answer, Core, error, json};
 use crate::local_agents::{AskPlan, Found, LocalAgents, TURNS_MAX, agent_name, program_for};
 use crate::perm::Target;
@@ -206,8 +207,20 @@ impl Core {
             let why = format!("{name} has no program on this computer the desk can run");
             return Err(error(ErrorCode::Unsupported, why));
         };
-        let cwd = self.ask_folder(agents, agent, &params)?;
         let access = params.access.unwrap_or(LocalAgentAccess::ReadOnly);
+        // An agent or an MCP server asks read-only, in a folder it names: a program that may change
+        // files, or one that starts in the home folder, is the person's to run.
+        if agent_of(caller).is_some() || caller.starts_with("mcp:") {
+            if access != LocalAgentAccess::ReadOnly {
+                let why =
+                    "an agent's ask runs read-only: the person starts one that may change files";
+                return Err(error(ErrorCode::PermissionDenied, why.to_owned()));
+            }
+            if params.cwd.is_none() && params.session_id.is_none() {
+                return invalid("an agent's ask names the folder it is about (cwd)");
+            }
+        }
+        let cwd = self.ask_folder(agents, agent, &params)?;
         let read_only = access == LocalAgentAccess::ReadOnly;
         let args = crate::local_agents::run_args(
             agent,

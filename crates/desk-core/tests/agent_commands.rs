@@ -198,3 +198,127 @@ fn a_tool_goes_when_its_provider_unregisters_it() {
     let shown = tools(&core, MIRA, json!({}));
     assert_eq!(commands_of(&shown), ["example.git.state"]);
 }
+
+/// What `caller`'s cmd.invoke of `id` answers.
+fn invoke(core: &Core, caller: &str, id: &str) -> Result<Value, desk_bridge::BridgeError> {
+    let scope = json!({ "permission": "cmd:invoke", "ids": [id] });
+    call(
+        core,
+        caller,
+        "cmd.invoke",
+        json!({ "id": id, "scope": scope }),
+    )
+}
+
+#[test]
+fn an_agent_is_asked_for_a_command_its_app_did_not_offer_to_agents() {
+    let home = home("agent-cmd-not-offered");
+    // The prompter refuses: had the call passed without a question, it would not have been asked.
+    let file = home.join("init.yaml");
+    fs::write(&file, "").unwrap();
+    let core = Core::new(roots(&home))
+        .with_prompter(desk_core::RefuseAll)
+        .with_init_file(file);
+    git_app(&core, &home);
+    assert!(invoke(&core, MIRA, "example.git.state").is_ok());
+    let refused = invoke(&core, MIRA, "example.git.open").unwrap_err();
+    assert_eq!(refused.code, ErrorCode::PermissionDenied);
+
+    // Asked and allowed, it runs.
+    let yes = support::home("agent-cmd-not-offered-yes");
+    let file = yes.join("init.yaml");
+    fs::write(&file, "").unwrap();
+    let core = Core::new(roots(&yes))
+        .with_prompter(SayYes)
+        .with_init_file(file);
+    git_app(&core, &yes);
+    assert!(invoke(&core, MIRA, "example.git.open").is_ok());
+}
+
+#[test]
+fn an_agent_never_runs_a_command_of_the_app_that_asks_the_person() {
+    let home = home("agent-cmd-asker");
+    let file = home.join("init.yaml");
+    fs::write(&file, "").unwrap();
+    let core = Core::new(roots(&home))
+        .with_prompter(SayYes)
+        .with_init_file(file);
+    let dir = home.join("apps/asker");
+    fs::create_dir_all(dir.join("ui")).unwrap();
+    fs::write(dir.join("ui/index.html"), "<p>asker</p>").unwrap();
+    let manifest = json!({ "id": "example.asker", "version": "0.1.0", "kind": "ui",
+        "entry": "ui/index.html", "permissions": [{ "permission": "perm:manage" }],
+        "contributes": { "commands": [
+            { "id": "example.asker.approve", "title": "Approve", "description": "Approve a run.",
+              "agent": true } ] } });
+    fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
+    core.install_app(&dir, false);
+    let registered = json!({ "id": "example.asker.approve", "title": "Approve" });
+    call(&core, "example.asker", "cmd.register", registered).unwrap();
+    // Not even a grant of its own lets an agent run it, and the person is not asked.
+    grant(&core, MIRA, every_command());
+    let refused = invoke(&core, MIRA, "example.asker.approve").unwrap_err();
+    assert_eq!(refused.code, ErrorCode::PermissionDenied);
+    assert!(
+        refused.message.contains("answers the person"),
+        "{}",
+        refused.message
+    );
+    // Another caller with the grant still runs it.
+    grant(&core, "example.board", every_command());
+    assert!(invoke(&core, "example.board", "example.asker.approve").is_ok());
+}
+
+/// What `caller`'s cmd.invoke of `id`, made for `made_for`, answers.
+fn invoke_for(
+    core: &Core,
+    caller: &str,
+    made_for: &str,
+    id: &str,
+) -> Result<Value, desk_bridge::BridgeError> {
+    let scope = json!({ "permission": "cmd:invoke", "ids": [id] });
+    let params = json!({ "id": id, "scope": scope, "onBehalfOf": made_for });
+    call(core, caller, "cmd.invoke", params)
+}
+
+#[test]
+fn a_call_made_for_another_caller_is_checked_as_that_caller_too() {
+    let home = home("agent-cmd-for");
+    let capped = "agents:\n  mira:\n    allow:\n      - { permission: cmd:invoke, ids: [\"example.git.state\"] }\n";
+    let core = core_with(&home, capped);
+    git_app(&core, &home);
+    let board = "example.board";
+    grant(&core, board, every_command());
+    // The board may run both itself; made for mira, only what mira may run.
+    assert!(invoke(&core, board, "example.git.open").is_ok());
+    assert!(invoke_for(&core, board, MIRA, "example.git.state").is_ok());
+    let capped = invoke_for(&core, board, MIRA, "example.git.open").unwrap_err();
+    assert_eq!(capped.code, ErrorCode::PermissionDenied);
+    // Made for a caller with no grant, it runs for nobody.
+    let nobody = invoke_for(&core, board, "example.nobody", "example.git.open").unwrap_err();
+    assert_eq!(nobody.code, ErrorCode::PermissionDenied);
+    // Naming itself changes nothing.
+    assert!(invoke_for(&core, board, board, "example.git.open").is_ok());
+}
+
+#[test]
+fn an_irreversible_call_made_for_an_agent_waits_for_the_person() {
+    let home = home("agent-cmd-for-held");
+    let core = core_with(&home, "");
+    grant(&core, "desk", manage());
+    let deliveries = core.events().subscribe_addressed();
+    git_app(&core, &home);
+    let board = "example.board";
+    grant(&core, board, every_command());
+    // The board's own call is never held; made for mira, it waits for the person's approval.
+    assert!(invoke(&core, board, "example.git.push").is_ok());
+    let (approval, ran) = held(&core, &deliveries, "deny", || {
+        invoke_for(&core, board, MIRA, "example.git.push")
+    });
+    assert_eq!(approval.data()["caller"], MIRA);
+    assert_eq!(ran.unwrap_err().code, ErrorCode::PermissionDenied);
+    let ran = approved_once(&core, &deliveries, || {
+        invoke_for(&core, board, MIRA, "example.git.push")
+    });
+    assert!(ran.is_ok(), "{ran:?}");
+}

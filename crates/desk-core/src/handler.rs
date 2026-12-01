@@ -134,6 +134,10 @@ pub struct Core {
     /// The OS dialogs the shell shows for dialog.* (#308).
     pub(crate) dialogs: crate::core_dialog::DialogHost,
     pub(crate) start: Mutex<crate::core_state::StartState>,
+    /// Whether the desk socket (`cli`) may grant, answer a prompt and approve (`with_socket_answers`).
+    pub(crate) socket_answers: std::sync::atomic::AtomicBool,
+    /// The desk's own folders, as the disk resolves them (`fs_reach`, `with_private_dirs`).
+    pub(crate) private_dirs: Vec<PathBuf>,
 }
 
 impl Core {
@@ -199,6 +203,8 @@ impl Core {
             web: Default::default(),
             dialogs: Default::default(),
             start: Mutex::default(),
+            socket_answers: std::sync::atomic::AtomicBool::new(false),
+            private_dirs: Vec::new(),
         }
     }
 
@@ -237,7 +243,9 @@ impl Core {
         path: &str,
     ) -> Result<PathBuf, BridgeError> {
         self.check(caller, scope, &Target::Path(path))?;
-        self.resolve(path)
+        let resolved = self.resolve(path)?;
+        self.reach(caller, scope, path, &resolved)?;
+        Ok(resolved)
     }
 
     /// A bridge path on the file system: `~` and `${home}` are the home folder.

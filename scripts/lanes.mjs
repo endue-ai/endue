@@ -9,6 +9,7 @@
 
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { CONTRACT_QUERY, contractStands, EDITED } from "./contract.mjs";
 import { parseLinkedIssue, parseScope } from "./scope-check.mjs";
 
 /** Parallel tasks at once (ADR 0015); each one still ends in a PR a person approves. */
@@ -117,6 +118,24 @@ function gh(...args) {
   return JSON.parse(execFileSync("gh", args, { encoding: "utf8" }) || "null");
 }
 
+/** Whether issue `number`'s contract still stands (contract.mjs): its body is the one labelled ready. */
+function stands(number) {
+  const [owner, name] = gh("repo", "view", "--json", "nameWithOwner").nameWithOwner.split("/");
+  const answer = gh(
+    "api",
+    "graphql",
+    "-f",
+    `query=${CONTRACT_QUERY}`,
+    "-f",
+    `owner=${owner}`,
+    "-f",
+    `name=${name}`,
+    "-F",
+    `number=${number}`,
+  );
+  return contractStands(answer?.data?.repository?.issue);
+}
+
 function task(issue) {
   return {
     number: issue.number,
@@ -151,13 +170,16 @@ function board() {
   const inFlight = open.filter(
     (t) => t.labels.includes("ai:in-progress") || branches.has(t.number),
   );
-  const ready = open.filter(
+  const labelled = open.filter(
     (t) =>
       t.labels.includes("ai:ready") &&
       !t.labels.includes("ai:needs-human") &&
       !inFlight.includes(t),
   );
-  return { ready, inFlight, branches, byNumber, openIssues: new Set(byNumber.keys()) };
+  // A body edited after ai:ready is not a contract until a maintainer labels it again.
+  const edited = labelled.filter((t) => !stands(t.number));
+  const ready = labelled.filter((t) => !edited.includes(t));
+  return { ready, edited, inFlight, branches, byNumber, openIssues: new Set(byNumber.keys()) };
 }
 
 function remoteBranches(number) {
@@ -176,7 +198,7 @@ function maxArg(args, inFlight) {
 }
 
 function status() {
-  const { inFlight, branches, ready } = board();
+  const { inFlight, branches, ready, edited } = board();
   console.log(`In flight: ${inFlight.length} (max ${MAX_IN_FLIGHT})`);
   for (const t of inFlight) {
     const human = t.labels.includes("ai:needs-human") ? "  [ai:needs-human]" : "";
@@ -185,11 +207,13 @@ function status() {
     console.log(`    scope:  ${t.scope.join(", ") || "(none)"}`);
   }
   console.log(`Ready: ${ready.map((t) => `#${t.number}`).join(" ") || "none"}`);
+  for (const t of edited) console.log(`  not ready: ${EDITED(t.number)}`);
 }
 
 function next(args) {
-  const { ready, inFlight, openIssues } = board();
+  const { ready, edited, inFlight, openIssues } = board();
   const result = plan({ ready, inFlight, openIssues, max: maxArg(args, inFlight.length) });
+  for (const t of edited) console.log(`  not ready: ${EDITED(t.number)}`);
   console.log(`Start: ${result.start.map((n) => `#${n}`).join(" ") || "none"}`);
   for (const { number, reason } of result.waiting) console.log(`  wait #${number}: ${reason}`);
 }

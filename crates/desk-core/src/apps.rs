@@ -68,7 +68,13 @@ impl AppRegistry {
     /// Install (or reinstall) the app in `dir`. Invalid apps are recorded as failed.
     pub fn install(&mut self, dir: &Path, built_in: bool) -> AppInfo {
         let (id, manifest, error) = load(dir);
-        let revision = match self.entries.iter().position(|e| e.id == id) {
+        let index = self.entries.iter().position(|e| e.id == id);
+        // An app that is not built in never takes a built-in's place (and so its grants): the
+        // built-in stays as it is.
+        if let Some(index) = index.filter(|&i| self.entries[i].built_in && !built_in) {
+            return self.info(index);
+        }
+        let revision = match index {
             Some(index) => self.entries.remove(index).revision + 1,
             None => 1,
         };

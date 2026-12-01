@@ -17,7 +17,7 @@ use desk_sys::fs as sysfs;
 use super::moves::sys;
 use super::undo::checked_group;
 use crate::handler::{Answer, Core, denied, error, json};
-use crate::paths::normalize;
+use crate::paths::{normalize, pattern_covers};
 use crate::perm::{Denied, Target, scope_allows};
 
 impl Core {
@@ -72,6 +72,11 @@ impl Core {
         let from_scope = params.from_scope.map(Permission::FsWrite);
         let source = (from_scope.as_ref().unwrap_or(&scope), params.from.as_str());
         let (from, to) = self.authorize_ends(caller, source, (&scope, &params.to))?;
+        if from.is_dir() {
+            // A folder moves with all it holds: both scopes cover all of it.
+            subtree(source.0, &params.from)?;
+            subtree(&scope, &params.to)?;
+        }
         let crossed_devices = self.move_path(&from, &to)?;
         self.push_rename(caller, (&params.from, &params.to), crossed_devices, group);
         json(FsRenameResult { crossed_devices })
@@ -83,6 +88,11 @@ impl Core {
         let from_scope = Permission::FsRead(params.from_scope);
         let source = (&from_scope, params.from.as_str());
         let (from, to) = self.authorize_ends(caller, source, (&scope, &params.to))?;
+        if from.is_dir() {
+            // A folder is copied with all it holds: it is read, and written, all of it.
+            subtree(&from_scope, &params.from)?;
+            subtree(&scope, &params.to)?;
+        }
         let bytes_copied = sysfs::copy(&from, &to).map_err(sys)?;
         self.push_copy(caller, (&params.from, &params.to), bytes_copied, group);
         json(FsCopyResult { bytes_copied })
@@ -90,7 +100,11 @@ impl Core {
 
     fn fs_trash(&self, caller: &str, params: FsTrashParams) -> Answer {
         not_a_root(&params.path)?;
-        let path = self.authorize(caller, &Permission::FsWrite(params.scope), &params.path)?;
+        let scope = Permission::FsWrite(params.scope);
+        let path = self.authorize(caller, &scope, &params.path)?;
+        if path.is_dir() {
+            subtree(&scope, &params.path)?;
+        }
         self.trash_path(&path)?;
         json(FsTrashResult {})
     }
@@ -139,6 +153,24 @@ fn covers(scope: &Permission, path: &str) -> Result<(), BridgeError> {
     }
     Err(denied(Denied {
         reason: format!("the scope does not cover {target:?}"),
+        permission: scope.clone(),
+    }))
+}
+
+/// Refuse a call on a whole folder (a copy, a move, a trash, a watch of its sub-folders) whose scope
+/// covers the folder's path but not everything in it (`dir` rather than `dir/**`).
+pub(crate) fn subtree(scope: &Permission, path: &str) -> Result<(), BridgeError> {
+    let patterns = match scope {
+        Permission::FsRead(s) => s.paths.as_slice(),
+        Permission::FsWrite(s) => s.paths.as_slice(),
+        _ => &[],
+    };
+    let all = format!("{}/**", normalize(path).unwrap_or_else(|| path.to_owned()));
+    if patterns.iter().any(|pattern| pattern_covers(pattern, &all)) {
+        return Ok(());
+    }
+    Err(denied(Denied {
+        reason: format!("{path} is a folder: the scope must cover all it holds ({all})"),
         permission: scope.clone(),
     }))
 }

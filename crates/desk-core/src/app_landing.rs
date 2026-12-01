@@ -47,6 +47,12 @@ fn write_folder(dir: &Path, manifest: &AppManifest, files: &Files) -> io::Result
     text.push('\n');
     fs::write(dir.join("app.json"), text)?;
     for (path, bytes) in files {
+        // The manifest is the one written above: no file of the bundle takes its place, in any
+        // spelling a case-insensitive disk reads as the same name.
+        if path.eq_ignore_ascii_case("app.json") {
+            let why = "a file of the bundle is named app.json: the manifest is the bundle's own";
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, why));
+        }
         let leaves = io::Error::new(io::ErrorKind::InvalidInput, "a file leaves the folder");
         let file = inside(dir, path).ok_or(leaves)?;
         fs::create_dir_all(file.parent().unwrap_or(dir))?;

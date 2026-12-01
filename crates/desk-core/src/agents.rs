@@ -81,10 +81,19 @@ impl Core {
     /// `agents.<agent>.allow` as init.yaml says it now. The file is read again at every call, so an
     /// edit applies to the agent's next call; one that does not parse leaves the setup in force.
     pub(crate) fn allowlist(&self, agent: &str) -> Vec<Permission> {
+        self.allowlist_or_none(agent).unwrap_or_default()
+    }
+
+    /// `allowlist`, or none while init.yaml has never parsed: the person's allowlists are not
+    /// known then, so no agent is taken as having none.
+    fn allowlist_or_none(&self, agent: &str) -> Option<Vec<Permission>> {
         let file = lock(&self.init);
         let fresh = file.read().ok().and_then(|text| Init::parse(&text).ok());
+        if fresh.is_none() && !file.parsed() {
+            return None;
+        }
         let init = fresh.as_ref().unwrap_or_else(|| file.init());
-        init.agents.get(agent).cloned().unwrap_or_default()
+        Some(init.agents.get(agent).cloned().unwrap_or_default())
     }
 
     /// Why `caller` may never be granted `permission`: it is an agent whose allowlist holds
@@ -95,7 +104,11 @@ impl Core {
             let undeclared = self.undeclared(caller, permission);
             return undeclared.then_some(RefusalReason::Undeclared);
         };
-        let allow = self.allowlist(agent);
+        // While init.yaml has never parsed, nothing is granted to an agent: its allowlist may hold
+        // less than the defaults would let it have.
+        let Some(allow) = self.allowlist_or_none(agent) else {
+            return Some(RefusalReason::OutsideAllowlist);
+        };
         let outside = !allow.is_empty() && !allow.iter().any(|a| covers(a, permission));
         outside.then_some(RefusalReason::OutsideAllowlist)
     }

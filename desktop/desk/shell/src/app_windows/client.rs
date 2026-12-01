@@ -280,6 +280,14 @@ contained! { wrap_request_handler:
     }
 }
 
+impl AppClient {
+    /// Whether `frame` is the window's own app page at the top of its browser.
+    fn own(&self, frame: &Frame) -> bool {
+        let url = CefString::from(&frame.url()).to_string();
+        frame.is_main() == 1 && self.host.own_page(&self.surface, &url)
+    }
+}
+
 contained! { wrap_client:
     pub struct AppClient {
         display: DisplayHandler,
@@ -341,16 +349,27 @@ contained! { wrap_client:
                 // A windowed browser paints on the display's clock: it never waits for the desk's.
                 WAKE => {}
                 // Straight to the core, as the app the frame's URL names (never as another).
-                CALL => host::receive(&self.desk, Role::Main, frame.clone(), text),
+                CALL if self.own(frame) => host::receive(&self.desk, Role::Main, frame.clone(), text),
+                CALL => host::refuse(
+                    frame.clone(),
+                    &text,
+                    "this page is not its window's own: it may not use the bridge",
+                ),
                 // Only the surface's page itself speaks for it, to the runtime; what it says of
                 // drags is the window's drags'.
-                POST if frame.is_main() == 1 => {
+                POST if self.own(frame) => {
                     let about = text.contains("\"desk:d") || text.contains("\"desk:os-")
                         || text.contains("\"desk:hello");
                     let m = about.then(|| serde_json::from_str::<Value>(&text).ok()).flatten();
+                    // A drop is the person letting go: while a mouse button is still held, a page
+                    // that says the OS's drag dropped is not heard (ADR 0436).
+                    let dropped = m.as_ref().and_then(|m| m.get("type")).and_then(Value::as_str);
+                    if dropped == Some("desk:os-drop") && super::os_buttons::held() {
+                        return 1;
+                    }
                     match m.and_then(|m| lock(&self.drags).up(&m)) {
                         Some(acts) => apply(acts, frame, &self.desk, &self.drags),
-                        None => self.host.relay().up(&self.surface, text),
+                        None => self.host.relay().posted(&self.surface, text),
                     }
                 }
                 _ => return 0,

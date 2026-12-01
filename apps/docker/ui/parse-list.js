@@ -280,7 +280,8 @@ export function parseProjects(/** @type {string} */ stdout) {
     const files = str(r.ConfigFiles ?? r.configFiles)
       .split(",")
       .map((file) => file.trim())
-      .filter((file) => file !== "");
+      // A project's files come from its containers' labels: only one written in full is taken.
+      .filter((file) => file.startsWith("/") && !file.split("/").includes(".."));
     return { name: str(r.Name ?? r.name), status, files, running, total };
   });
 }

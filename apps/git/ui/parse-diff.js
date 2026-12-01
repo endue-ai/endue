@@ -1,5 +1,8 @@
 // A unified diff (`git diff`, `git show --format=`) into files, hunks and lines with their numbers,
-// and one hunk back into a patch `git apply` takes. Pure functions over the program's output.
+// and one hunk back into a patch `git apply` takes. Pure functions over the program's output, and
+// the arguments that ask git for one.
+
+import { word } from "./run.js";
 
 /**
  * @typedef {"modified" | "added" | "deleted" | "renamed" | "copied"} FileStatus
@@ -150,4 +153,18 @@ export function stats(/** @type {DiffFile[]} */ files) {
         else if (line.kind === "del") deletions++;
       }
   return { files: files.length, additions, deletions };
+}
+
+/**
+ * What git runs for a diff of `target`: a commit's, the staged set's or the working copy's, with
+ * `context` lines around each change. Another program never draws it: no external diff, no text
+ * conversion.
+ * @param {{ staged?: boolean, path?: string, sha?: string }} target @param {number} context
+ */
+export function diffArgs(target, context) {
+  const around = `-U${context}`;
+  const own = ["--no-ext-diff", "--no-textconv"];
+  if (target.sha) return ["show", ...own, "--format=", around, word(target.sha, "commit"), "--"];
+  const paths = target.path ? [target.path] : [];
+  return ["diff", ...own, ...(target.staged ? ["--cached"] : []), around, "--", ...paths];
 }

@@ -3,8 +3,14 @@
 //! Paths use forward slashes and start at a root token: `/`, a drive (`C:`), `~` or `${...}`.
 //! `${home}` is the same root as `~`.
 
-/// Collapse `.`, `..` and empty segments. `None` when `..` would leave the root or there is no root.
+/// Collapse `.`, `..` and empty segments. `None` when `..` would leave the root or there is no root,
+/// for a path holding a NUL, and on Windows for one holding a backslash or a drive after its root
+/// (`/x/C:y`): Windows reads a backslash as a separator and a drive as a root, so the path would
+/// not name what it reads as.
 pub fn normalize(path: &str) -> Option<String> {
+    if path.contains('\0') || (cfg!(windows) && windows_escape(path)) {
+        return None;
+    }
     let (root, rest) = split_root(path)?;
     let mut segments: Vec<&str> = Vec::new();
     for segment in rest.split('/') {
@@ -24,6 +30,15 @@ pub fn normalize(path: &str) -> Option<String> {
         out.push_str(segment);
     }
     Some(out)
+}
+
+/// A backslash, or a segment after the root that Windows reads as a drive.
+fn windows_escape(path: &str) -> bool {
+    let drive = |segment: &str| {
+        let bytes = segment.as_bytes();
+        bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':'
+    };
+    path.contains('\\') || path.split('/').skip(1).any(drive)
 }
 
 fn split_root(path: &str) -> Option<(&str, &str)> {
@@ -228,6 +243,16 @@ fn split_port(pattern: &str) -> (&str, Option<u16>) {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_path_with_a_nul_never_normalizes_and_windows_separators_count_on_windows() {
+        assert_eq!(normalize("/a\0b"), None);
+        assert!(super::windows_escape("~/a\\..\\b"));
+        assert!(super::windows_escape("/x/C:y"));
+        assert!(!super::windows_escape("C:/Users/me"));
+        assert!(!super::windows_escape("~/Notes/Re: plan.md"));
+    }
+
     use super::*;
 
     #[test]

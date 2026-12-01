@@ -10,7 +10,7 @@ pub const SHELL_CSP: &str = "default-src 'self'; script-src 'self'; \
     style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: desk-app-surface:; \
     font-src 'self' data: desk-app-surface:; media-src 'self' blob: desk-app-surface:; \
     frame-src 'self' data: blob: desk-app-surface:; connect-src 'self' desk-app-surface:; \
-    worker-src 'self' blob:; object-src 'none'; base-uri 'none'";
+    worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
 
 /// Answer `path` (the URL path, `/` or `/assets/x.js`) from the files under `root`.
 pub fn serve(root: &Path, path: &str) -> Reply {

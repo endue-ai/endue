@@ -145,6 +145,7 @@ impl Core {
             (None, None, Some(url)) => parse(&self.download(&url, sha256)?)?,
             _ => return Err(invalid(SOURCES.into())),
         };
+        crate::install_guard::check_theme_bundle(&bundle)?;
         let mut manifest = bundle.manifest;
         if !is_look(manifest.kind) {
             return Err(invalid(format!(

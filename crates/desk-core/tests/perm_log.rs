@@ -120,3 +120,41 @@ fn an_apps_refused_request_is_logged() {
         "apps' calls are not logged"
     );
 }
+
+#[test]
+fn the_permission_log_is_the_persons_and_keeps_no_query_of_a_url() {
+    let home = home("perm-log-reader");
+    // Nobody holds perm:manage, so the Prompter approves the agent's fetch (ADR 0078).
+    let core = Core::new(roots(&home)).with_prompter(SayYes);
+    grant(&core, "desk", json!({ "permission": "log:read" }));
+    grant(
+        &core,
+        "example.inspector",
+        json!({ "permission": "log:read" }),
+    );
+    let hosts = json!({ "permission": "net:fetch", "hosts": ["127.0.0.1"] });
+    grant(&core, MIRA, hosts.clone());
+    let fetch = json!({ "url": "http://127.0.0.1:9/a?token=s3cret#x", "scope": hosts });
+    let _ = call(&core, MIRA, "net.fetch", fetch);
+    let logged = serde_json::to_string(&perm_log(&core)).unwrap();
+    assert!(logged.contains("http://127.0.0.1:9/a"), "{logged}");
+    assert!(!logged.contains("s3cret"), "{logged}");
+
+    let scope = json!({ "permission": "log:read" });
+    let own = |channel: Option<&str>| {
+        let mut params = json!({ "count": 1000, "scope": scope });
+        if let Some(channel) = channel {
+            params["channel"] = json!(channel);
+        }
+        call(&core, "example.inspector", "log.tail", params)
+    };
+    assert!(own(Some("perm")).is_err());
+    let all = own(None).unwrap();
+    let channels: Vec<&str> = all["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|e| e["channel"].as_str())
+        .collect();
+    assert!(!channels.contains(&"perm"), "{channels:?}");
+}

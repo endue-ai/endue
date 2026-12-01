@@ -124,7 +124,14 @@ fn an_id_desk_cannot_name_is_refused_and_the_connection_stays_cli() {
     let (core, _listener, path) = serve();
     core.grant(CALLER, invoke_all());
     let mut conn = Conn::open(&path);
-    for (id, agent) in [(1, ""), (2, "-dash"), (3, "has space"), (4, "agent:x")] {
+    // "eris" is the desk's own agent: no socket connection speaks as her.
+    for (id, agent) in [
+        (1, ""),
+        (2, "-dash"),
+        (3, "has space"),
+        (4, "agent:x"),
+        (8, "eris"),
+    ] {
         let refused = conn.become_agent(id, agent);
         assert_eq!(
             refused["error"]["code"], "invalid_params",

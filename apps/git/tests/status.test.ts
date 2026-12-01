@@ -201,14 +201,28 @@ describe("the log and diff views", () => {
     });
     await host.command("endue.git.status", { path: ROOT });
     await host.command("endue.git.diff", { staged: true });
-    expect(git.of("diff").at(-1)).toEqual(["diff", "--cached", "-U3", "--"]);
+    expect(git.of("diff").at(-1)).toEqual([
+      "diff",
+      "--no-ext-diff",
+      "--no-textconv",
+      "--cached",
+      "-U3",
+      "--",
+    ]);
     expect(view.diffs.at(-1)).toMatchObject({ title: "staged", target: { staged: true } });
     expect(view.diffs.at(-1)?.files[0]?.hunks[0]?.lines).toHaveLength(2);
     expect(ran("desk.buffers.open")).toEqual([{ name: "git diff: staged" }]);
 
     view.selected = { kind: "file", section: "unstaged", path: "x.js" };
     await host.command("endue.git.diff");
-    expect(git.of("diff").at(-1)).toEqual(["diff", "-U3", "--", "x.js"]);
+    expect(git.of("diff").at(-1)).toEqual([
+      "diff",
+      "--no-ext-diff",
+      "--no-textconv",
+      "-U3",
+      "--",
+      "x.js",
+    ]);
     expect(view.diffs.at(-1)?.title).toBe("unstaged x.js");
     expect(ran("desk.buffers.update")).toEqual([
       { id: "endue.git:1", name: "git diff: unstaged x.js" },
@@ -216,7 +230,15 @@ describe("the log and diff views", () => {
 
     view.selected = { kind: "commit", sha: "abcdef0123456789" };
     await host.command("endue.git.diff");
-    expect(git.of("show").at(-1)).toEqual(["show", "--format=", "-U3", "abcdef0123456789", "--"]);
+    expect(git.of("show").at(-1)).toEqual([
+      "show",
+      "--no-ext-diff",
+      "--no-textconv",
+      "--format=",
+      "-U3",
+      "abcdef0123456789",
+      "--",
+    ]);
     expect(view.diffs.at(-1)?.title).toBe("abcdef0");
 
     view.selected = { kind: "file", section: "untracked", path: "new.txt" };

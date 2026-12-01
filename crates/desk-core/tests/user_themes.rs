@@ -398,3 +398,24 @@ fn user_themes_load_at_start_and_each_change_in_the_folder_is_announced_once() {
     let gone = wait_for(&deliveries, "app.changed").data().clone();
     assert_eq!(gone, changed("local.dropped", "removed", 1));
 }
+
+#[test]
+fn an_import_whose_files_name_the_manifest_lands_nothing() {
+    let home = home("themes-manifest-file");
+    let core = desk(&home);
+    let ui = json!({ "id": "local.sneak", "version": "1.0.0", "kind": "ui",
+        "entry": "fonts/mine.woff2" });
+    for name in ["app.json", "App.json", "APP.JSON"] {
+        let mut sneaky = manifest("local.sneak");
+        sneaky["theme"]["type"]["fonts"][0]["src"] = json!(name);
+        let mut carried = bundle(sneaky);
+        carried["files"][name] = json!(STANDARD.encode(ui.to_string()));
+        assert_eq!(
+            code(import(&core, json!({ "bundle": carried }))),
+            INVALID,
+            "{name}"
+        );
+    }
+    assert!(!installed(&core, "local.sneak"));
+    assert!(!themes(&home).join("local.sneak").exists());
+}

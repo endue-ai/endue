@@ -2,7 +2,8 @@
 
 Date: 2026-11-01
 
-Status: Accepted
+Status: Accepted. Since 2026-11-21 `search.open` opens only a document in its default application
+and shows anything else in the file manager, and only shows it for an agent or an MCP server.
 
 ## Context
 

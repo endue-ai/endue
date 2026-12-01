@@ -75,6 +75,10 @@ pub struct Keep {
 }
 
 /// Start the desk.
+/// Set to `1` by whoever starts the desk to let the desk socket grant, answer prompts and approve
+/// (`e2e/perf` does); unset, the socket answers for nobody.
+pub const SOCKET_ANSWERS_ENV: &str = "DESK_SOCKET_ANSWERS";
+
 pub fn boot(input: BootInput) -> Booted {
     let BootInput {
         data,
@@ -91,7 +95,8 @@ pub fn boot(input: BootInput) -> Booted {
     let tracing = Tracing::from_env(origin, &data);
     tracing.phase("shell start", origin.instant());
     let started = Instant::now();
-    let init = std::env::var_os("DESK_INIT")
+    own_folders(&[&data, &home.join(".desk")]);
+    let init = dev_var("DESK_INIT")
         .map(PathBuf::from)
         .unwrap_or_else(|| home.join(INIT_FILE));
     // endue does not serve sync yet: until it does, a stand-in keeps endue's copy of init.yaml in the
@@ -99,10 +104,17 @@ pub fn boot(input: BootInput) -> Booted {
     let remote = MockRemote::with_file(data.join("sync-mock.json"));
     // apps.lock: the app set, rewritten on every install and turn on or off (ADR 0079).
     let lock = home.join(".desk").join("apps.lock");
+    // The desk socket answers for the person only when whoever started the desk asks it to (a test
+    // harness): every program the person runs can open the socket.
+    let socket_answers = std::env::var(SOCKET_ANSWERS_ENV).as_deref() == Ok("1");
     let core = Core::new(Roots { home: home.clone() })
         .with_init_file(init)
         .with_lock_file(lock)
-        .with_sync(Arc::new(remote), Some(data.join("sync.json")));
+        .with_sync(Arc::new(remote), Some(data.join("sync.json")))
+        .with_socket_answers(socket_answers)
+        // Grants, secrets, stores, the market folder and init.yaml are the desk's own: no app or
+        // agent reaches them through fs.*, whatever folder it holds (ADR 0437).
+        .with_private_dirs(vec![data.to_path_buf(), home.join(".desk")]);
     // Everything that outlives a quit: grants, settings, the log and the rest (#351).
     let core = core_files::open(core, &data);
     // Safe mode, asked for or after two starts that never got ready, holds apps off as they
@@ -276,9 +288,33 @@ fn sync_init(core: &Core) {
 
 /// Folders from a PATH-style environment variable (`:` on Unix, `;` on Windows).
 pub fn env_paths(name: &str) -> Vec<PathBuf> {
-    std::env::var_os(name)
+    dev_var(name)
         .map(|value| std::env::split_paths(&value).collect())
         .unwrap_or_default()
+}
+
+/// A development variable (`DESK_INIT`, `DESK_APP_DIRS`, `DESK_DEV_APPS`): read in a
+/// development build, never in a release, where whoever starts the desk could otherwise load
+/// apps or settings from anywhere.
+pub fn dev_var(name: &str) -> Option<std::ffi::OsString> {
+    if cfg!(debug_assertions) {
+        std::env::var_os(name)
+    } else {
+        None
+    }
+}
+
+/// The desk's own folders (the data folder, `~/.desk`), made when missing and kept to their owner
+/// alone, so another account on the computer reads none of what they hold.
+fn own_folders(folders: &[&std::path::Path]) {
+    for folder in folders {
+        let _ = std::fs::create_dir_all(folder);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o700));
+        }
+    }
 }
 
 /// The person's home folder.

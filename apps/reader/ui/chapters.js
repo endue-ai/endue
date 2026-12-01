@@ -136,11 +136,14 @@ export function createChapters(host, scroller, hooks) {
       showing = next;
       displayedGeneration = mine;
       // The book's own body rules apply to its .body; the reading column around it is the reader's.
+      // A book's style text never holds "<": an escape stands for it, which CSS reads the same,
+      // so no sheet can end its element.
       root.innerHTML = [
         `<style>${BASE}</style>`,
-        ...chapter.css.map((css) => `<style>${css.replace(/<\/style/gi, "")}</style>`),
+        ...chapter.css.map((css) => `<style>${css.replace(/</g, "\\3c ")}</style>`),
         `<div class="reader-column">${chapter.html}</div>`,
       ].join("");
+      inert(root);
       place(to);
       return root;
     },
@@ -159,4 +162,22 @@ export function createChapters(host, scroller, hooks) {
     current: () => (displayedGeneration === generation ? { unit, offset: offset() } : requested),
     root: () => root,
   };
+}
+
+/**
+ * What a chapter draws keeps nothing that runs: no script, frame or embed, and no event handler or
+ * script URL on any element, whatever the book's markup became when it was read back.
+ * @param {ShadowRoot | Element} root
+ */
+export function inert(root) {
+  for (const element of [
+    ...root.querySelectorAll("script, iframe, frame, object, embed, base, meta, form"),
+  ])
+    element.remove();
+  const scripted = (/** @type {string} */ name, /** @type {string} */ value) =>
+    /^on/i.test(name) ||
+    (/href|src|action/i.test(name) && /^\s*(javascript|vbscript):/i.test(value));
+  for (const element of root.querySelectorAll("*"))
+    for (const { name, value } of [...element.attributes])
+      if (scripted(name, value)) element.removeAttribute(name);
 }

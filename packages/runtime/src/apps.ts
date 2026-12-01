@@ -277,6 +277,9 @@ export class AppHost {
         ...(surface ? { surface: surface.id, placement: surface.placement } : {}),
         ...(this.#background.delete(key) || surface?.hidden ? { hidden: true } : {}),
         ...(surface?.window ? { window: surface.window } : {}),
+        ...(manifest?.permissions?.some((p) => p.permission === "perm:manage") && info.builtIn
+          ? { asks: true }
+          : {}),
       });
     };
     if (asleep) this.#sleepers.doze(key, open);

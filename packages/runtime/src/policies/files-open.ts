@@ -75,11 +75,19 @@ export function personChose(from: CommandCaller, named: string | undefined): boo
   return from.fileOpenGranted === true && named === undefined;
 }
 
-/** The read scope an opener carries for a file: its whole folder, as the openers ask. */
-export const folderRead = (path: string) => ({
-  permission: "fs:read" as const,
-  paths: [`${path.slice(0, path.lastIndexOf("/"))}/**`],
-});
+/**
+ * The read scope an opener carries for a file: its whole folder, as the openers ask; the file alone
+ * when that folder is a root or the home folder (ADR 0437), so opening a file there never lends a
+ * app every file under it.
+ */
+export const folderRead = (path: string) => {
+  const folder = path.slice(0, path.lastIndexOf("/"));
+  const wide = /^(~|\$\{home\}|[A-Za-z]:)?$/.test(folder) || folder === "/";
+  return {
+    permission: "fs:read" as const,
+    paths: [wide ? path : `${folder}/**`],
+  };
+};
 
 /** What agents read of desk.files.open (ADR 0088). */
 export const OPEN_FOR_AGENTS: AgentSpec = {
