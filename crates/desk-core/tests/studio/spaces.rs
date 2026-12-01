@@ -251,3 +251,30 @@ fn creating_with_one_agent_omits_empty_optional_fields() {
         json!({ "name": "Solo", "type": "workspace", "front_agent_id": front })
     );
 }
+
+#[test]
+fn edits_the_reviewed_revision_and_archives_and_restores_the_same_space() {
+    let fake = FakePlatform::start();
+    seed(&fake);
+    let core = desk("studio-directory", &fake);
+    let update = || studio(&core, "studio.spaces.update", json!({
+        "spaceId":"sp_launch", "expectedRevision":1, "name":"Ready", "goal":"Ship"
+    }));
+    fake.state().fail_next(403, "FORBIDDEN", "Not allowed");
+    assert_eq!(update().unwrap_err().code, ErrorCode::Forbidden);
+    let edited = update().unwrap();
+    assert_eq!(edited["space"]["name"], "Ready");
+    assert_eq!(edited["space"]["frontAgentId"], "ag_front");
+    assert_eq!(edited["space"]["revision"], 2);
+    assert_eq!(update().unwrap_err().code, ErrorCode::AlreadyExists);
+    let change = |method| studio(&core, method, json!({"spaceId":"sp_launch"}));
+    fake.state().fail_next(409, "WORK_RUN_ACTIVE", "Active run");
+    assert_eq!(change("studio.spaces.archive").unwrap_err().code, ErrorCode::AlreadyExists);
+    let listed = |archived| studio(&core, "studio.spaces.list", json!({"archived":archived})).unwrap()["spaces"]
+        .as_array().unwrap().iter().any(|s| s["id"] == "sp_launch");
+    assert!(listed(false));
+    change("studio.spaces.archive").unwrap();
+    assert!(!listed(false) && listed(true));
+    change("studio.spaces.restore").unwrap();
+    assert!(listed(false) && !listed(true));
+}
