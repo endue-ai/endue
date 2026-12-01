@@ -1,4 +1,4 @@
-name: plugin-validate
+name: app-validate
 
 on:
   workflow_dispatch:
@@ -7,12 +7,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: plugin-validate-${{ github.ref }}
+  group: app-validate-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  plugin-validate:
-    name: plugin-validate
+  app-validate:
+    name: app-validate
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -30,18 +30,18 @@ jobs:
 
       - name: Build native examples for this platform
         run: |
-          for manifest in examples/*/plugin.json; do
+          for manifest in examples/*/app.json; do
             [ -f "$manifest" ] || continue
             name="${manifest#examples/}"
-            node scripts/example.mjs build "${name%/plugin.json}"
+            node scripts/example.mjs build "${name%/app.json}"
           done
 
-      - name: Validate plugin manifests with endue
+      - name: Validate app manifests with endue
         run: |
           status=0
-          for manifest in plugins/*/plugin.json examples/*/plugin.json; do
+          for manifest in apps/*/app.json examples/*/app.json; do
             [ -f "$manifest" ] || continue
             dir="$(dirname "$manifest")"
-            if ./target/debug/endue plugin validate "$dir"; then :; else status=1; fi
+            if ./target/debug/endue app validate "$dir"; then :; else status=1; fi
           done
           exit "$status"
