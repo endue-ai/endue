@@ -1,8 +1,8 @@
 {
-  "target": "StudioSpacesArchiveRequest",
+  "target": "BridgeRequest",
   "description": "Archive a space",
   "instance": {
-    "id": "r1",
+    "id": 2,
     "method": "studio.spaces.archive",
     "params": {
       "spaceId": "",
