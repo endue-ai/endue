@@ -2081,6 +2081,7 @@ dependencies = [
  "desk-memory",
  "desk-pg",
  "desk-platform",
+ "desk-sessions",
  "desk-ssh",
  "desk-surface",
  "desk-sys",
@@ -2199,6 +2200,17 @@ dependencies = [
  "serde_json",
  "ureq",
  "yaml_serde",
+]
+
+[[package]]
+name = "desk-sessions"
+version = "0.0.0"
+dependencies = [
+ "desk-bridge",
+ "regex",
+ "ruzstd",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
