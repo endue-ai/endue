@@ -14,6 +14,7 @@ RunBrief:
     id: { type: string }
     status: { type: string }
     revision: { type: integer, minimum: 0 }
+    status_reason: { type: string }
     cancel_requested: { type: boolean }
     pause_requested: { type: boolean }
     pattern: { type: string }
@@ -120,6 +121,11 @@ Totals:
   type: object
   required: [runs, runs_succeeded, runs_failed, messages]
   properties:
+    active_people: { type: integer, minimum: 0 }
+    active_agents: { type: integer, minimum: 0 }
+    reactions: { type: integer, minimum: 0 }
+    median_first_reply_seconds: { type: number }
+    credits_spent: { type: number }
     runs: { type: integer, minimum: 0 }
     runs_succeeded: { type: integer, minimum: 0 }
     runs_failed: { type: integer, minimum: 0 }
@@ -135,6 +141,10 @@ Analytics:
   type: object
   required: [range, totals, previous]
   properties:
+    daily: { type: array, items: { $ref: "#/Daily" } }
+    agents: { type: array, items: { $ref: "#/AgentMetric" } }
+    rooms: { type: array, items: { $ref: "#/RoomMetric" } }
+    people: { type: array, items: { $ref: "#/PersonMetric" } }
     range: { $ref: "#/Range" }
     totals: { $ref: "#/Totals" }
     previous: { $ref: "#/Totals" }
@@ -168,6 +178,10 @@ HistoryRow:
   type: object
   required: [id, work_item_id, status, sequence, created_at, cost]
   properties:
+    reason: { type: string }
+    active_ms: { type: integer, minimum: 0 }
+    tokens: { $ref: "#/TokensMetric" }
+    models: { type: array, items: { type: string } }
     id: { type: string }
     work_item_id: { type: string }
     status: { type: string }
@@ -178,6 +192,7 @@ History:
   type: object
   required: [cost_visible, runs, truncated]
   properties:
+    summary: { $ref: "#/HistorySummary" }
     cost_visible: { type: boolean }
     runs: { type: array, items: { $ref: "#/HistoryRow" } }
     truncated: { type: boolean }
@@ -206,6 +221,7 @@ ItemDetail:
     room_id: { type: string }
     latest_run: { $ref: "#/RunBrief" }
     open_attention_count: { type: integer, minimum: 0 }
+    pending_run: { type: [object, "null"] }
     request: { $ref: "#/RequestFields" }
     results: { type: array, items: { $ref: "#/ResultRow" } }
     attention_items: { type: array, items: { $ref: "#/AttentionRow" } }
@@ -236,7 +252,7 @@ NewRequest:
     acceptance_criteria: { type: array, items: { type: string } }
     deliverables: { type: array, items: { $ref: "#/Deliverable" } }
     assumptions: { type: array, items: { type: string } }
-    input_refs: { type: array, items: { type: string } }
+    input_refs: { type: array, maxItems: 0, description: Desk creates work with no input references. }
 StartRequest:
   type: object
   required: [client_request_id, reason]
@@ -284,3 +300,48 @@ Selection:
   properties:
     version_id: { type: [string, "null"] }
     expected_revision: { type: integer, minimum: 0 }
+Daily:
+  type: object
+  required: [date, user_messages, agent_messages, runs]
+  properties:
+    date: { type: string }
+    user_messages: { type: integer, minimum: 0 }
+    agent_messages: { type: integer, minimum: 0 }
+    runs: { type: integer, minimum: 0 }
+AgentMetric:
+  type: object
+  required: [messages, runs, runs_failed]
+  properties:
+    name: { type: string }
+    messages: { type: integer, minimum: 0 }
+    runs: { type: integer, minimum: 0 }
+    runs_failed: { type: integer, minimum: 0 }
+RoomMetric:
+  type: object
+  required: [name, messages, threads]
+  properties:
+    name: { type: string }
+    messages: { type: integer, minimum: 0 }
+    threads: { type: integer, minimum: 0 }
+PersonMetric:
+  type: object
+  required: [messages, reactions]
+  properties:
+    name: { type: string }
+    messages: { type: integer, minimum: 0 }
+    reactions: { type: integer, minimum: 0 }
+TokensMetric:
+  type: object
+  required: [total, prompt, completion]
+  properties:
+    total: { type: integer, minimum: 0 }
+    prompt: { type: integer, minimum: 0 }
+    completion: { type: integer, minimum: 0 }
+HistorySummary:
+  type: object
+  required: [run_count, active_ms, tokens]
+  properties:
+    run_count: { type: integer, minimum: 0 }
+    active_ms: { type: integer, minimum: 0 }
+    elapsed_ms: { type: integer, minimum: 0 }
+    tokens: { $ref: "#/TokensMetric" }

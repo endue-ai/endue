@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "Signed-in space work create",
+  "description": "Too short for an idempotency key",
   "instance": {
     "id": 1,
     "method": "studio.work.create",
@@ -8,8 +8,8 @@
       "scope": {
         "permission": "studio:manage"
       },
-      "spaceId": "bad/id",
-      "requestId": "request_001",
+      "spaceId": "sp_one",
+      "requestId": "a",
       "goal": "Review the release",
       "kind": "document"
     }

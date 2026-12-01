@@ -13310,6 +13310,7 @@ pub struct StudioWorkRequestFields {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StudioWorkItemDetail {
+    pub pending_change: bool,
     pub item: StudioWorkItem,
     pub request: StudioWorkRequestFields,
     pub results: Vec<StudioWorkResultRow>,
@@ -13378,6 +13379,8 @@ pub enum StudioWorkAttentionState {
     Open,
     #[serde(rename = "resolved")]
     Resolved,
+    #[serde(rename = "dismissed")]
+    Dismissed,
     #[serde(rename = "expired")]
     Expired,
 }
@@ -13389,6 +13392,16 @@ pub struct StudioWorkTotals {
     pub runs_succeeded: u64,
     pub runs_failed: u64,
     pub messages: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active_people: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active_agents: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reactions: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub median_first_reply_seconds: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credits_spent: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -13405,6 +13418,14 @@ pub struct StudioWorkAnalytics {
     pub range: StudioWorkRange,
     pub totals: StudioWorkTotals,
     pub previous: StudioWorkTotals,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub daily: Option<Vec<StudioWorkDaily>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agents: Option<Vec<StudioWorkAgentMetric>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rooms: Option<Vec<StudioWorkRoomMetric>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub people: Option<Vec<StudioWorkPersonMetric>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -13449,6 +13470,14 @@ pub struct StudioWorkHistoryRow {
     pub sequence: u64,
     pub created_at: String,
     pub cost: StudioWorkHistoryCost,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active_ms: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tokens: Option<StudioWorkTokensMetric>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub models: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -13457,6 +13486,8 @@ pub struct StudioWorkHistory {
     pub cost_visible: bool,
     pub runs: Vec<StudioWorkHistoryRow>,
     pub truncated: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<StudioWorkHistorySummary>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -13872,6 +13903,60 @@ pub type StudioWorkAuditResult = StudioWorkAudit;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct StudioWorkDaily {
+    pub date: String,
+    pub user_messages: u64,
+    pub agent_messages: u64,
+    pub runs: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkAgentMetric {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    pub messages: u64,
+    pub runs: u64,
+    pub runs_failed: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkRoomMetric {
+    pub name: String,
+    pub messages: u64,
+    pub threads: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkPersonMetric {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    pub messages: u64,
+    pub reactions: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkTokensMetric {
+    pub total: u64,
+    pub prompt: u64,
+    pub completion: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioWorkHistorySummary {
+    pub run_count: u64,
+    pub active_ms: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub elapsed_ms: Option<u64>,
+    pub tokens: StudioWorkTokensMetric,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StudioWorkPage {
     pub page: u64,
     pub limit: u64,
@@ -13898,6 +13983,8 @@ pub struct StudioWorkRunBrief {
     pub id: String,
     pub status: String,
     pub revision: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status_reason: Option<String>,
     pub cancel_requested: bool,
     pub pause_requested: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -19735,6 +19822,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio-work-methods-5.schema.json",
         include_str!("../../../specs/bridge/v0/studio-work-methods-5.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-work-metrics.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-work-metrics.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio-work-paging.schema.json",

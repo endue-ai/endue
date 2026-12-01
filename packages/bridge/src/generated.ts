@@ -8536,6 +8536,7 @@ export interface StudioWorkRequestFields {
 }
 
 export interface StudioWorkItemDetail {
+  pending_change: boolean;
   item: StudioWorkItem;
   request: StudioWorkRequestFields;
   results: StudioWorkResultRow[];
@@ -8557,13 +8558,18 @@ export type StudioWorkDeliverableKind =
   | "ticket_draft"
   | "dataset";
 
-export type StudioWorkAttentionState = "open" | "resolved" | "expired";
+export type StudioWorkAttentionState = "open" | "resolved" | "dismissed" | "expired";
 
 export interface StudioWorkTotals {
   runs: number;
   runs_succeeded: number;
   runs_failed: number;
   messages: number;
+  active_people?: number;
+  active_agents?: number;
+  reactions?: number;
+  median_first_reply_seconds?: number;
+  credits_spent?: number;
 }
 
 export interface StudioWorkRange {
@@ -8576,6 +8582,10 @@ export interface StudioWorkAnalytics {
   range: StudioWorkRange;
   totals: StudioWorkTotals;
   previous: StudioWorkTotals;
+  daily?: StudioWorkDaily[];
+  agents?: StudioWorkAgentMetric[];
+  rooms?: StudioWorkRoomMetric[];
+  people?: StudioWorkPersonMetric[];
 }
 
 export interface StudioWorkActor {
@@ -8607,12 +8617,17 @@ export interface StudioWorkHistoryRow {
   sequence: number;
   created_at: string;
   cost: StudioWorkHistoryCost;
+  reason?: string;
+  active_ms?: number;
+  tokens?: StudioWorkTokensMetric;
+  models?: string[];
 }
 
 export interface StudioWorkHistory {
   cost_visible: boolean;
   runs: StudioWorkHistoryRow[];
   truncated: boolean;
+  summary?: StudioWorkHistorySummary;
 }
 
 export interface StudioWorkAccessParams {
@@ -8893,6 +8908,45 @@ export interface StudioWorkAuditRequest {
 
 export type StudioWorkAuditResult = StudioWorkAudit;
 
+export interface StudioWorkDaily {
+  date: string;
+  user_messages: number;
+  agent_messages: number;
+  runs: number;
+}
+
+export interface StudioWorkAgentMetric {
+  name?: string;
+  messages: number;
+  runs: number;
+  runs_failed: number;
+}
+
+export interface StudioWorkRoomMetric {
+  name: string;
+  messages: number;
+  threads: number;
+}
+
+export interface StudioWorkPersonMetric {
+  name?: string;
+  messages: number;
+  reactions: number;
+}
+
+export interface StudioWorkTokensMetric {
+  total: number;
+  prompt: number;
+  completion: number;
+}
+
+export interface StudioWorkHistorySummary {
+  run_count: number;
+  active_ms: number;
+  elapsed_ms?: number;
+  tokens: StudioWorkTokensMetric;
+}
+
 export interface StudioWorkPage {
   page: number;
   limit: number;
@@ -8915,6 +8969,7 @@ export interface StudioWorkRunBrief {
   id: string;
   status: string;
   revision: number;
+  status_reason?: string;
   cancel_requested: boolean;
   pause_requested: boolean;
   pattern?: string;

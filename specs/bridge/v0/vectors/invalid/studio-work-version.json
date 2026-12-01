@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "Signed-in space work version",
+  "description": "The reviewed base is required",
   "instance": {
     "id": 1,
     "method": "studio.work.version",
@@ -8,10 +8,10 @@
       "scope": {
         "permission": "studio:manage"
       },
-      "spaceId": "bad/id",
+      "spaceId": "sp_one",
       "resultId": "resource_1",
       "requestId": "request_001",
-      "baseVersionId": "resource_1",
+      "baseVersionId": "",
       "artifactId": "resource_1"
     }
   }

@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "Signed-in space work resolve",
+  "description": "A reviewed revision cannot be negative",
   "instance": {
     "id": 1,
     "method": "studio.work.resolve",
@@ -8,10 +8,10 @@
       "scope": {
         "permission": "studio:manage"
       },
-      "spaceId": "bad/id",
+      "spaceId": "sp_one",
       "attentionId": "resource_1",
       "optionKey": "answer",
-      "revision": 2
+      "revision": -1
     }
   }
 }

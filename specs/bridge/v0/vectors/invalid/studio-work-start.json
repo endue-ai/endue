@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "Signed-in space work start",
+  "description": "A command is not a new run reason",
   "instance": {
     "id": 1,
     "method": "studio.work.start",
@@ -8,10 +8,10 @@
       "scope": {
         "permission": "studio:manage"
       },
-      "spaceId": "bad/id",
+      "spaceId": "sp_one",
       "itemId": "resource_1",
       "requestId": "request_001",
-      "reason": "retry"
+      "reason": "pause"
     }
   }
 }

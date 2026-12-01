@@ -21,6 +21,24 @@
         "messages": {
           "type": "integer",
           "minimum": 0
+        },
+        "active_people": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "active_agents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reactions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "median_first_reply_seconds": {
+          "type": "number"
+        },
+        "credits_spent": {
+          "type": "number"
         }
       },
       "required": ["runs", "runs_succeeded", "runs_failed", "messages"],
@@ -54,6 +72,30 @@
         },
         "previous": {
           "$ref": "studio-work-insights.schema.json#/$defs/StudioWorkTotals"
+        },
+        "daily": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-metrics.schema.json#/$defs/StudioWorkDaily"
+          }
+        },
+        "agents": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-metrics.schema.json#/$defs/StudioWorkAgentMetric"
+          }
+        },
+        "rooms": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-metrics.schema.json#/$defs/StudioWorkRoomMetric"
+          }
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-metrics.schema.json#/$defs/StudioWorkPersonMetric"
+          }
         }
       },
       "required": ["range", "totals", "previous"],
@@ -141,6 +183,22 @@
         },
         "cost": {
           "$ref": "studio-work-insights.schema.json#/$defs/StudioWorkHistoryCost"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "active_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens": {
+          "$ref": "studio-work-metrics.schema.json#/$defs/StudioWorkTokensMetric"
+        },
+        "models": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": ["id", "work_item_id", "status", "sequence", "created_at", "cost"],
@@ -160,6 +218,9 @@
         },
         "truncated": {
           "type": "boolean"
+        },
+        "summary": {
+          "$ref": "studio-work-metrics.schema.json#/$defs/StudioWorkHistorySummary"
         }
       },
       "required": ["cost_visible", "runs", "truncated"],

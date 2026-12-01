@@ -41,6 +41,7 @@
     "StudioWorkItemDetail": {
       "type": "object",
       "properties": {
+        "pending_change": { "type": "boolean" },
         "item": {
           "$ref": "studio-work-paging.schema.json#/$defs/StudioWorkItem"
         },
@@ -60,7 +61,7 @@
           }
         }
       },
-      "required": ["item", "request", "results", "attention_items"],
+      "required": ["item", "request", "results", "attention_items", "pending_change"],
       "additionalProperties": false
     },
     "StudioWorkStatusFilter": {
@@ -85,7 +86,7 @@
     },
     "StudioWorkAttentionState": {
       "type": "string",
-      "enum": ["open", "resolved", "expired"]
+      "enum": ["open", "resolved", "dismissed", "expired"]
     }
   }
 }

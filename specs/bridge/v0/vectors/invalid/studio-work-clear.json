@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "Signed-in space work clear",
+  "description": "Clear takes no version selection",
   "instance": {
     "id": 1,
     "method": "studio.work.clear",
@@ -8,9 +8,10 @@
       "scope": {
         "permission": "studio:manage"
       },
-      "spaceId": "bad/id",
+      "spaceId": "sp_one",
       "resultId": "resource_1",
-      "revision": 2
+      "revision": 2,
+      "versionId": "v1"
     }
   }
 }

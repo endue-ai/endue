@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "Signed-in space work command",
+  "description": "Unknown run command",
   "instance": {
     "id": 1,
     "method": "studio.work.command",
@@ -8,9 +8,9 @@
       "scope": {
         "permission": "studio:manage"
       },
-      "spaceId": "bad/id",
+      "spaceId": "sp_one",
       "runId": "resource_1",
-      "command": "pause",
+      "command": "delete",
       "revision": 2
     }
   }

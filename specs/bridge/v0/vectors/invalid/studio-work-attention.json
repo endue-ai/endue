@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "Signed-in space work attention",
+  "description": "Unknown attention state",
   "instance": {
     "id": 1,
     "method": "studio.work.attention",
@@ -8,8 +8,8 @@
       "scope": {
         "permission": "studio:manage"
       },
-      "spaceId": "bad/id",
-      "state": "open"
+      "spaceId": "sp_one",
+      "state": "pending"
     }
   }
 }

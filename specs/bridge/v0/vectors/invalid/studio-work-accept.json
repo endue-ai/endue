@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "Signed-in space work accept",
+  "description": "Adoption requires an explicitly chosen version",
   "instance": {
     "id": 1,
     "method": "studio.work.accept",
@@ -8,9 +8,9 @@
       "scope": {
         "permission": "studio:manage"
       },
-      "spaceId": "bad/id",
+      "spaceId": "sp_one",
       "resultId": "resource_1",
-      "versionId": "resource_1",
+      "versionId": null,
       "revision": 2
     }
   }

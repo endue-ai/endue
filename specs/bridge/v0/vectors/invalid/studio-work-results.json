@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "Signed-in space work results",
+  "description": "Paging starts at one",
   "instance": {
     "id": 1,
     "method": "studio.work.results",
@@ -8,8 +8,8 @@
       "scope": {
         "permission": "studio:manage"
       },
-      "spaceId": "bad/id",
-      "page": 1,
+      "spaceId": "sp_one",
+      "page": 0,
       "limit": 20
     }
   }

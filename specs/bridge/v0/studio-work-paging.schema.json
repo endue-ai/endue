@@ -69,6 +69,7 @@
           "type": "integer",
           "minimum": 0
         },
+        "status_reason": { "type": "string" },
         "cancel_requested": {
           "type": "boolean"
         },
