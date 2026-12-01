@@ -19,6 +19,8 @@ const SIDE = 50;
 /** The only pages the shell opens: endue.ai's. */
 const WEB = "https://endue.ai/";
 
+import { workClient } from "./shell-studio-work";
+
 export function studioShell(core: BridgeClient): StudioShellBridge {
   return {
     agents: async () => (await core.call("studio.agents.list", STUDIO)).agents,
@@ -27,6 +29,7 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
         .conversations,
     facets: (agentId) => core.call("studio.agents.facets", { agentId, ...STUDIO }),
     picture: (agentId) => core.call("studio.agents.picture", { agentId, ...STUDIO }),
+    work: workClient(core),
     projects: projectClient(core),
     community: communityClient(core),
     documents: documentClient(core),

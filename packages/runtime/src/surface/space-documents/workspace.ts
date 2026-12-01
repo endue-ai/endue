@@ -7,6 +7,8 @@ import { communityText } from "../space-community/messages";
 import { communityPanel } from "../space-community/panel";
 import { projectText } from "../space-projects/controls";
 import { spaceProjects } from "../space-projects/panel";
+import { workText } from "../space-work/controls";
+import { spaceWork } from "../space-work/panel";
 import type { Mounted } from "../views";
 import { button, messages } from "./controls";
 import { spaceDocuments } from "./documents";
@@ -22,8 +24,9 @@ export function spaceWorkspace(ctx: ShellCtx, id: string): Mounted {
   const card = endueSpaceBody(ctx, id);
   const docs = ctx.bridge.studio?.documents,
     community = ctx.bridge.studio?.community,
-    projects = ctx.bridge.studio?.projects;
-  if (!docs && !community && !projects) return card;
+    projects = ctx.bridge.studio?.projects,
+    work = ctx.bridge.studio?.work;
+  if (!docs && !community && !projects && !work) return card;
   const el = h("div", { class: "endue-view", "data-space-workspace": id });
   const nav = h("nav", { class: "endue-actions" });
   const panel = h("div", { class: "space-workspace-panel" });
@@ -55,6 +58,15 @@ export function spaceWorkspace(ctx: ShellCtx, id: string): Mounted {
           ),
         ];
       return [
+        work &&
+          button(workText(lang(), "work"), "work", () =>
+            open(() =>
+              spaceWork(id, work, lang, () => {
+                const detail = ctx.store.get().endue.details[id];
+                return detail?.state === "ready" ? detail.value.rooms : [];
+              }),
+            ),
+          ),
         projects &&
           button(projectText(lang(), "projects"), "projects", () =>
             open(() => spaceProjects(id, projects, lang)),

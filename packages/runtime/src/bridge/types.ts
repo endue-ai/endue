@@ -275,6 +275,7 @@ export interface StudioSideBridge {
 }
 
 export interface StudioShellBridge {
+  work?: import("../surface/space-work/types").WorkClient;
   projects?: import("../surface/space-projects/types").ProjectClient;
   community?: import("../surface/space-community/types").CommunityClient;
   documents?: import("../surface/space-documents/types").DocumentClient;

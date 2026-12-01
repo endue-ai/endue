@@ -4,6 +4,12 @@ Which tests run for which change, and where they live. The layers come from the 
 (`docs/ko/desk-structure.md`, "QA: 테스트 층"). Layers are switched on when they have something real to
 catch; until then they are marked "not yet".
 
+The native Work tab exercises paged work and results, run controls, attention, version selection,
+settled costs, analytics, audit and run history. The Rust `space_work` and studio `work` tests cover
+gateway routes, room access and stale revisions. Run `just test-e2e space-work.spec.ts` for the English
+and Korean lifecycle and `just test-app-e2e --spec e2e/specs/space-workspace.spec.ts` after building
+the shell for the installed workspace regression.
+
 The native Spaces directory is covered by `space-directory.test.ts`, the core studio spaces tests and
 `just test-e2e space-directory.spec.ts`. They exercise search, permissions, revision conflicts, profile
 edits and the archive and restore sequence from the sidebar.
