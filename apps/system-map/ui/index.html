@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/_desk/tokens.css" />
     <link rel="stylesheet" href="/_desk/base.css" />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./map.css" />
     <script type="importmap">
       { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
     </script>
@@ -17,11 +18,48 @@
         <h1 class="desk-header-title" id="title"></h1>
         <p id="status" class="desk-header-desc" role="status"></p>
       </div>
-      <button id="refresh" class="desk-btn desk-btn-primary" type="button"></button>
+      <div class="desk-header-actions">
+        <div id="views" class="desk-tabs" role="group" hidden>
+          <button type="button" class="desk-tab" data-view="map"></button>
+          <button type="button" class="desk-tab" data-view="list"></button>
+        </div>
+        <button id="refresh" class="desk-btn desk-btn-primary" type="button"></button>
+      </div>
     </header>
-    <main id="map" hidden>
-      <nav id="hierarchy"></nav>
-      <section id="details" aria-labelledby="detail-title"></section>
+    <main>
+      <div id="map" hidden>
+        <div id="bar">
+          <div id="paths" class="desk-chips" role="group"></div>
+          <ul id="legend">
+            <li data-key="member">
+              <svg class="key" viewBox="0 0 28 14" aria-hidden="true"><path class="member" d="M1 7h26" /></svg>
+              <span></span>
+            </li>
+            <li data-key="use">
+              <svg class="key" viewBox="0 0 28 14" aria-hidden="true">
+                <g class="use"><path class="line" d="M4 7h14" /><path class="head" d="M28 7L16 12V2z" /><circle class="start" cx="4" cy="7" r="3" /></g>
+              </svg>
+              <span></span>
+            </li>
+            <li data-key="link">
+              <svg class="key" viewBox="0 0 28 14" aria-hidden="true"><g class="link"><path class="line" d="M1 7h26" /></g></svg>
+              <span></span>
+            </li>
+            <li data-key="outside">
+              <svg class="key" viewBox="0 0 28 14" aria-hidden="true"><path class="outside" d="M14 1l7 3v6l-7 3l-7-3V4z" /></svg>
+              <span></span>
+            </li>
+          </ul>
+        </div>
+        <div id="board">
+          <div id="stage"></div>
+          <aside id="panel"></aside>
+        </div>
+      </div>
+      <div id="list" hidden>
+        <nav id="hierarchy"></nav>
+        <section id="details" aria-labelledby="detail-title"></section>
+      </div>
     </main>
     <script type="module" src="./main.js"></script>
   </body>

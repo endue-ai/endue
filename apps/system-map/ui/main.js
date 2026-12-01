@@ -1,6 +1,6 @@
 import "@endue-ai/ui";
 import { defineUiApp } from "@endue-ai/app-sdk";
-import { collect } from "./collect.js";
+import { allowed, collect } from "./collect.js";
 import { mountPage } from "./page.js";
 
 defineUiApp({
@@ -8,7 +8,8 @@ defineUiApp({
     const page = mountPage(document, {
       supported: /mac/i.test(navigator.userAgentData?.platform ?? navigator.platform),
       t: (key, params) => ctx.messages.t(key, params),
-      collect: (signal, askAgain) => collect(ctx, signal, askAgain),
+      allowed: () => allowed(ctx),
+      collect: (signal, askAgain, early) => collect(ctx, signal, askAgain, early),
     });
     const words = () => {
       document.documentElement.lang = ctx.messages.language();

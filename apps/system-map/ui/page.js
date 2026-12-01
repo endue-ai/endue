@@ -1,125 +1,274 @@
-// The operator can select containers as well as leaves. Stable IDs preserve the open path on refresh.
-export function mountPage(doc, { collect, supported, t }) {
+// The page: one snapshot, shown as a map or as a list, with the same item chosen in both. Stable IDs
+// keep the choice and the open branches across a refresh.
+import { h } from "./dom.js";
+import { fields, hierarchy } from "./hierarchy.js";
+import { mountMap } from "./map.js";
+import { itemDetails, pathList } from "./panel.js";
+
+// What the largest map needs to be seen whole, under the header. Below this the list comes first.
+const ROOMY = "(min-width: 1140px) and (min-height: 660px)";
+const ALL = "";
+// The least height of the panel: enough to read what is known of an item.
+const PANEL = 240;
+
+/**
+ * @param {Document} doc
+ * @param {{collect: (signal: AbortSignal, askAgain: boolean, early: (root: any) => void) =>
+ *   Promise<any>, supported: boolean, t: (key: string, params?: Record<string, unknown>) => string,
+ *   allowed?: () => Promise<boolean>}} desk
+ */
+export function mountPage(doc, { collect, supported, t, allowed = async () => false }) {
   const get = (id) => doc.getElementById(id);
-  const el = (tag, text) => {
-    const element = doc.createElement(tag);
-    if (text !== undefined) element.textContent = text;
-    return element;
-  };
+  const win = doc.defaultView;
+  const say = (label) =>
+    typeof label === "object"
+      ? t(label.message, label.params && spoken(label.params))
+      : String(label);
+  const spoken = (params) =>
+    Object.fromEntries(Object.entries(params).map(([key, value]) => [key, say(value)]));
+  const roomy = win.matchMedia?.(ROOMY);
+  const expanded = new Set(["computer"]);
+  const index = new Map();
+  const controller = new AbortController();
+  const refresh = get("refresh");
   let root;
   let selected = "computer";
+  let spot;
+  let path = ALL;
+  let view;
   let updated;
   let state = supported ? "ready" : "unsupported";
-  const expanded = new Set(["computer"]);
-  const local = (value) => (typeof value === "object" ? t(value.message) : String(value));
-  const refreshButton = get("refresh");
-  const controller = new AbortController();
-  const index = new Map();
 
-  function indexNode(n, parents) {
-    index.set(n.id, { n, parents });
-    for (const child of n.children) indexNode(child, [...parents, n]);
+  // While an item is chosen the panel keeps the room its paths took, so the map stands still.
+  let room = { width: 0, height: PANEL };
+  function panelSize() {
+    if (spot) return room;
+    const [board, panel] = ["board", "panel"].map((id) => get(id).getBoundingClientRect());
+    const height = Math.max(board.bottom - panel.top, PANEL);
+    room = { width: board.right - panel.left, height };
+    return room;
   }
-  function select(id, toggle) {
+
+  const map = mountMap(doc, get("stage"), {
+    say,
+    panelSize,
+    choose(node, id) {
+      selected = node;
+      spot = id;
+      for (const parent of index.get(node)?.parents ?? []) expanded.add(parent.id);
+      draw();
+    },
+  });
+
+  function take(next) {
+    root = next;
+    index.clear();
+    const add = (item, parents) => {
+      index.set(item.id, { item, parents });
+      for (const child of item.children) add(child, [...parents, item]);
+    };
+    add(root, []);
+    for (const id of expanded) if (!index.has(id)) expanded.delete(id);
+    if (!root.map.paths.some(({ id }) => id === path)) path = ALL;
+    map.show(root.map);
+  }
+
+  function chooseInList(id) {
     selected = id;
-    if (toggle) {
-      if (expanded.has(id)) expanded.delete(id);
-      else expanded.add(id);
-    }
+    spot = undefined;
+    if (expanded.has(id)) expanded.delete(id);
+    else expanded.add(id);
     draw();
-    Array.from(get("hierarchy").querySelectorAll("button"))
-      .find((b) => b.dataset.id === id)
+    [...get("hierarchy").querySelectorAll("button")]
+      .find((button) => button.dataset.id === id)
       ?.focus({ preventScroll: true });
   }
-  function row(n) {
-    const item = el("li");
-    const button = el("button");
-    button.type = "button";
-    button.className = "desk-btn desk-btn-quiet node";
-    button.dataset.id = n.id;
-    button.setAttribute("aria-current", String(n.id === selected));
-    const branch = n.children.length > 0;
-    if (branch) button.setAttribute("aria-expanded", String(expanded.has(n.id)));
-    const marker = el("span", branch ? (expanded.has(n.id) ? "▾" : "▸") : "·");
-    marker.className = "marker";
-    marker.setAttribute("aria-hidden", "true");
-    const label = el("span", local(n.label));
-    label.className = "node-label";
-    button.title = label.textContent;
-    button.append(marker, label);
-    if (branch) {
-      const count = el("span", String(n.children.length));
-      count.className = "count";
-      button.append(count);
-    }
-    button.onclick = () => select(n.id, branch);
-    item.append(button);
-    if (branch && expanded.has(n.id)) {
-      const list = el("ul");
-      list.append(...n.children.map(row));
-      item.append(list);
-    }
-    return item;
+
+  function status() {
+    const words = [];
+    if (root && state !== "loading") {
+      const { paths } = root.map;
+      const out = paths.filter((it) => it.leaves).length;
+      if (state !== "updated" && state !== "scanning") words.push(t(`status.${state}`));
+      else if (paths.length) words.push(t("status.paths", { count: paths.length, out }));
+      else words.push(t("path.none"));
+      if (state === "scanning") words.push(t("status.scanning"));
+      else
+        words.push(
+          t("status.updated", {
+            time: updated.toLocaleTimeString(doc.documentElement.lang || undefined),
+          }),
+        );
+    } else words.push(t(`status.${state}`));
+    get("status").textContent = words.join(" ");
   }
-  function draw() {
-    doc.title = get("title").textContent = t("title");
-    get("hierarchy").setAttribute("aria-label", t("hierarchy"));
-    refreshButton.textContent = t(state === "denied" ? "allow" : root ? "refresh" : "collect");
-    refreshButton.disabled = !supported || state === "loading";
-    get("status").textContent =
-      state === "updated"
-        ? t("status.updated", { time: updated.toLocaleTimeString() })
-        : t(`status.${state}`);
-    if (!root) return;
-    if (state === "failed" || state === "denied") {
-      get("status").textContent +=
-        ` ${t("status.updated", { time: updated.toLocaleTimeString() })}`;
-    }
+
+  function drawList() {
     const record = index.get(selected) ?? index.get("computer");
-    selected = record.n.id;
-    const list = el("ul");
-    list.append(row(root));
-    get("hierarchy").replaceChildren(list);
-    get("map").hidden = false;
-    const path = el("p", record.parents.map((n) => local(n.label)).join(" › ") || t("hierarchy"));
-    path.id = "path";
-    const heading = el("h2", local(record.n.label));
-    heading.id = "detail-title";
-    const fields = el("dl");
-    const values = Object.entries(record.n.fields);
-    if (record.n.children.length) values.unshift(["items", record.n.children.length]);
-    for (const [key, value] of values) {
-      if (value == null || value === "") continue;
-      const line = el("div");
-      line.className = "field";
-      line.append(el("dt", t(`field.${key}`)), el("dd", local(value)));
-      fields.append(line);
-    }
-    get("details").replaceChildren(path, heading, fields);
+    const { item, parents } = record;
+    selected = item.id;
+    get("hierarchy").setAttribute("aria-label", t("hierarchy"));
+    get("hierarchy").replaceChildren(
+      hierarchy(doc, root, { selected, expanded, say, choose: chooseInList }),
+    );
+    get("details").replaceChildren(
+      h(doc, "p", { id: "path" }, parents.map((n) => say(n.label)).join(" › ") || t("hierarchy")),
+      h(doc, "h2", { id: "detail-title" }, say(item.label)),
+      fields(doc, item, { t, say }),
+    );
   }
-  refreshButton.onclick = async () => {
-    if (!supported || state === "loading") return;
+
+  function drawPanel() {
+    const { item } = index.get(selected);
+    const back = () => {
+      const last = spot;
+      spot = undefined;
+      draw();
+      map.focus(last);
+    };
+    // A path chosen in the panel is let go by choosing it again.
+    const pick = (id) => choosePath("panel", id, id === path ? ALL : id);
+    const words = { t, say, back, path, pick };
+    const panel = get("panel");
+    panel.setAttribute("aria-label", t(spot ? "details" : "path.title"));
+    panel.style.setProperty("--room", spot ? `${room.height}px` : "100%");
+    panel.replaceChildren(
+      ...(spot ? itemDetails(doc, root.map, item, spot, words) : pathList(doc, root.map, words)),
+    );
+  }
+
+  function choosePath(place, id, next = id) {
+    path = next;
+    draw();
+    [...get(place).querySelectorAll("button")]
+      .find((button) => button.dataset.pathId === id)
+      ?.focus({ preventScroll: true });
+  }
+
+  function drawChips() {
+    const choices = [ALL, ...root.map.paths.map(({ id }) => id)];
+    const chips = choices.map((id) => {
+      const pressed = String(id === path);
+      const attrs = { type: "button", class: "desk-chip", "data-path-id": id };
+      const chip = h(
+        doc,
+        "button",
+        { ...attrs, "aria-pressed": pressed },
+        t(`path.${id || "all"}`),
+      );
+      chip.onclick = () => choosePath("paths", id);
+      return chip;
+    });
+    get("paths").setAttribute("aria-label", t("path.title"));
+    get("paths").replaceChildren(...chips);
+  }
+
+  function draw() {
+    const shown = view ?? (roomy && !roomy.matches ? "list" : "map");
+    doc.title = t("title");
+    get("title").textContent = root ? say(root.map.mac.label) : t("title");
+    refresh.textContent = t(state === "denied" ? "allow" : root ? "refresh" : "collect");
+    refresh.disabled = !supported || state === "loading" || state === "scanning";
+    status();
+    get("views").hidden = !root;
+    get("map").hidden = !root || shown !== "map";
+    get("list").hidden = !root || shown !== "list";
+    if (!root) return;
+    get("views").setAttribute("aria-label", t("views"));
+    for (const tab of get("views").children) {
+      tab.textContent = t(`view.${tab.dataset.view}`);
+      tab.setAttribute("aria-pressed", String(tab.dataset.view === shown));
+    }
+    for (const key of get("legend").children)
+      key.lastElementChild.textContent = t(`legend.${key.dataset.key}`);
+    drawList();
+    if (spot && !root.map.branches.some(({ cells, id }) => holds(spot, id, cells)))
+      spot = undefined;
+    drawChips();
+    drawPanel();
+    map.mark({ spot, path });
+  }
+
+  const holds = (id, branch, cells) =>
+    id === root.map.mac.id ||
+    id === `hub.${branch}` ||
+    [...cells, ...root.map.outside].some((it) => it.id === id);
+
+  async function read() {
+    if (!supported || state === "loading" || state === "scanning") return;
     const askAgain = state === "denied";
     state = "loading";
     draw();
+    const early = (next) => {
+      if (controller.signal.aborted) return;
+      state = "scanning";
+      // The last scan's networks stay until this one is done, and so does the one that is chosen.
+      const { children = [] } = index.get("wifi")?.item ?? {};
+      const network = next.children.find((item) => item.id === "network");
+      network?.children.find((item) => item.id === "wifi")?.children.push(...children);
+      take(next);
+      redraw();
+    };
     try {
-      root = await collect(controller.signal, askAgain);
-      index.clear();
-      indexNode(root, []);
-      for (const id of expanded) if (!index.has(id)) expanded.delete(id);
+      take(await collect(controller.signal, askAgain, early));
       updated = new Date();
       state = "updated";
     } catch (error) {
       state = error.message === "denied" ? "denied" : "failed";
+      updated ??= root && new Date();
     }
-    if (!controller.signal.aborted) draw();
+    if (!controller.signal.aborted) redraw();
+  }
+
+  /** The map is drawn for the room it has, and has none while it is hidden. */
+  function redraw() {
+    draw();
+    map.draw();
+  }
+
+  let due;
+  const resized = () => {
+    if (due) return;
+    due = win.requestAnimationFrame(() => {
+      due = undefined;
+      map.draw();
+    });
   };
+  // With the panel below it the stage keeps its height, so it does not tell the window's.
+  const observer = win.ResizeObserver && new win.ResizeObserver(resized);
+  observer?.observe(get("stage"));
+  win.addEventListener("resize", resized);
+  roomy?.addEventListener("change", redraw);
+  for (const tab of get("views").children)
+    tab.onclick = () => {
+      view = tab.dataset.view;
+      redraw();
+    };
+  const onKey = (event) => {
+    if (event.key !== "Escape" || !spot || get("map").hidden) return;
+    const last = spot;
+    spot = undefined;
+    draw();
+    map.focus(last);
+  };
+  doc.addEventListener("keydown", onKey);
+  refresh.onclick = read;
   draw();
+  if (supported)
+    allowed().then(
+      (may) => may && !controller.signal.aborted && state === "ready" && read(),
+      () => {},
+    );
   return {
-    draw,
-    dispose: () => {
+    draw: redraw,
+    dispose() {
       controller.abort();
-      refreshButton.onclick = null;
+      observer?.disconnect();
+      win.removeEventListener("resize", resized);
+      roomy?.removeEventListener("change", redraw);
+      doc.removeEventListener("keydown", onKey);
+      if (due) win.cancelAnimationFrame(due);
+      refresh.onclick = null;
     },
   };
 }

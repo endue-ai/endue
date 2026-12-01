@@ -1,21 +1,38 @@
 import { idFor, msg, node, profile } from "./model.js";
 
+/** The machine, then the parts of it that other things use or measure. */
 export function hardware(text) {
-  return profile(text, "SPHardwareDataType").map((r, index) =>
-    node(idFor("hardware", index), r.machine_name || msg("group.hardware"), {
-      model: r.machine_model,
-      chip: r.chip_type ?? r.cpu_type,
-      memory: r.physical_memory,
-      cores: r.number_processors,
-      firmware: r.boot_rom_version,
-    }),
-  );
+  return profile(text, "SPHardwareDataType").flatMap((r, index) => {
+    const chip = r.chip_type ?? r.cpu_type;
+    const parts = [
+      node(idFor("hardware", index), r.machine_name || msg("group.hardware"), {
+        model: r.machine_model,
+        chip,
+        memory: r.physical_memory,
+        cores: r.number_processors,
+        firmware: r.boot_rom_version,
+      }),
+    ];
+    if (index) return parts;
+    if (chip) parts.push(node("part.cpu", msg("part.cpu"), { chip, cores: r.number_processors }));
+    if (r.physical_memory)
+      parts.push(node("part.memory", msg("part.memory"), { memory: r.physical_memory }));
+    return parts;
+  });
 }
+
+/** What macOS calls each power source. Any other keeps the name macOS gives it. */
+const SOURCES = {
+  "AC Power": "power.ac",
+  "Battery Power": "power.battery",
+  "UPS Power": "power.ups",
+};
 
 export function power(text) {
   const source = /drawing from '([^']+)'/.exec(text)?.[1];
   if (!source) throw Error();
-  const values = [node("power.source", msg("field.powerSource"), { powerSource: source })];
+  const powerSource = Object.hasOwn(SOURCES, source) ? msg(SOURCES[source]) : source;
+  const values = [node("power.source", msg("field.powerSource"), { powerSource })];
   for (const line of text.split("\n")) {
     const match = /^\s*-([^\s]+).*?(\d+%);\s*([^;]+);?\s*([^;]*)/.exec(line);
     if (match)
@@ -31,6 +48,8 @@ export function power(text) {
 }
 
 export function batterySensors(text) {
+  // A desktop Mac has the battery controller without a battery, and reads zero from it.
+  if (/"BatteryInstalled" = No/.test(text)) return [];
   const fields = {};
   for (const [property, key, unit] of [
     ["Voltage", "voltage", "mV"],

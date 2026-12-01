@@ -1,8 +1,19 @@
 import { batterySensors, hardware, power, processes, thermal } from "./host.js";
 import { group, idFor, msg, node, source } from "./model.js";
-import { interfaces, peers, socketNode, sockets, vpn } from "./network.js";
+import { interfaces, peers, routers, services, socketNode, sockets, vpn } from "./network.js";
 import { physicalSensors, usb } from "./peripherals.js";
-import { bluetooth, wifi } from "./radios.js";
+import { bluetooth, bluetoothOutput, wifi } from "./radios.js";
+import { systemMap } from "./relations.js";
+import { internalDisk, usbDrives } from "./volumes.js";
+
+/** What a report adds to another branch. Without the report, that branch stays as it is. */
+function extra(text, parse, missing) {
+  try {
+    return typeof text === "string" ? parse(text) : missing;
+  } catch {
+    return missing;
+  }
+}
 
 function appsTree(reports, entries) {
   const byPid = new Map();
@@ -35,9 +46,22 @@ function appsTree(reports, entries) {
   });
 }
 
-/** One in-memory snapshot. Missing reports and successful empty reports have different states. */
-export function snapshot(reports) {
+/** Mark the Bluetooth device that sound goes to. */
+function markOutput(radios, name) {
+  const devices = radios.children.flatMap((controller) => controller.children);
+  const output = devices.find((device) => device.label === name);
+  if (output) output.fields.audio = msg("audio.output");
+}
+
+/**
+ * One in-memory snapshot. Missing reports and successful empty reports have different states, and
+ * `reading` names the groups whose report is still on its way.
+ * @param {Record<string, any>} reports @param {string[]} reading
+ */
+export function snapshot(reports, reading = []) {
   const host = source("hardware", reports.hardware, hardware);
+  const [machine] = host.children;
+  host.children.push(...extra(reports.storage, internalDisk, []));
   const sensorNodes = [
     source("physicalSensors", reports.physicalSensors, physicalSensors),
     source("power", reports.battery, power),
@@ -49,8 +73,11 @@ export function snapshot(reports) {
     source(id, reports.sockets, () => entries.filter(predicate).map((s) => socketNode(s, id)));
   const network = group("network", [
     source("interfaces", reports.interfaces, interfaces),
+    source("routers", reports.services, routers),
     source("vpn", reports.vpn, vpn),
-    source("wifi", reports.wifi, wifi),
+    reading.includes("wifi")
+      ? group("wifi", [], { status: msg("status.reading") })
+      : source("wifi", reports.wifi, wifi),
     source("peers", reports.peers, peers),
     source("neighbors6", reports.neighbors6, peers),
     socketGroup("listeners", (s) => s.state === "LISTEN"),
@@ -60,17 +87,19 @@ export function snapshot(reports) {
   network.children.find((n) => n.id === "listeners").fields.note = msg("network.reachability");
   const apps = appsTree(reports, entries);
   if (typeof reports.sockets !== "string") apps.fields.connections = msg("status.unavailable");
-  return node(
-    "computer",
-    host.children[0]?.label ?? msg("group.computer"),
-    host.children[0]?.fields ?? {},
-    [
-      host,
-      source("usb", reports.usb, usb),
-      group("sensors", sensorNodes),
-      network,
-      source("bluetooth", reports.bluetooth, bluetooth),
-      apps,
-    ],
-  );
+  const devices = source("usb", reports.usb, usb);
+  const drives = source("drives", reports.storage, (text) => usbDrives(text, reports.files));
+  if (typeof reports.storage === "string") devices.children.push(drives);
+  const radios = source("bluetooth", reports.bluetooth, bluetooth);
+  markOutput(radios, extra(reports.audio, bluetoothOutput, undefined));
+  const tree = node("computer", machine?.label ?? msg("group.computer"), machine?.fields ?? {}, [
+    host,
+    devices,
+    group("sensors", sensorNodes),
+    network,
+    radios,
+    apps,
+  ]);
+  const found = extra(reports.services, services, []);
+  return { ...tree, map: systemMap(tree, { entries, services: found }) };
 }
