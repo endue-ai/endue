@@ -13,6 +13,7 @@ import type {
 } from "@endue-ai/bridge";
 
 export const ENDUE_AGENT_VIEW = "endue-agent:";
+export const SPACE_DIRECTORY_VIEW = "endue-spaces-directory";
 export const NEW_SPACE_VIEW = "endue-new-space";
 export const ENDUE_SPACE_VIEW = "endue-space:";
 

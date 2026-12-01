@@ -15,7 +15,7 @@ served as `account.settings.*` (`specs/bridge/v0/account.schema.json`) under `ac
 | Catalog | `listCatalogAgents`, `recommendCatalogAgents`, `useCatalogAgent` |
 | Conversations | `listConversations` (the Home board, or a topic's threads), `createAgentConversation`, `runAgentConversation`, `getConversation`, `listConversationMessages`, `markConversationRead`, `cancelConversationRun`, `attachConversationRun` |
 | An agent's side | `listAgentTopics`, `listRoutines` (of one agent) |
-| Spaces | `createSpace`, `listSpaces` (with summaries), `getSpace`, `getSpaceOverview`, `listSpaceRooms`, `ensureSpaceConversation` |
+| Spaces | `createSpace`, `updateSpace`, `archiveSpace`, `restoreSpace`, `listSpaces` (with summaries), `getSpace`, `getSpaceOverview`, `listSpaceRooms`, `ensureSpaceConversation` |
 | Account | `getMe`, `updateMe`, `getMyPreferences`, `updateMyPreferences` (language, time zone), `getNotificationPreferences`, `updateNotificationPreferences` |
 | The desk's own key | `createApiKey`, `revokeApiKey` (with the session) |
 | Connectors | `listConnectors`, `listConnectorTools`, `callConnectorTool` (with the desk's own key, never the session) |
@@ -37,7 +37,7 @@ served as `account.settings.*` (`specs/bridge/v0/account.schema.json`) under `ac
   answer 404 `FEATURE_DISABLED` while endue AI has them turned off, which endue reads as none.
 - Bodies are snake_case. Readers ignore fields this document does not name and read `null` as absent,
   so endue AI can add fields without breaking endue.
-- Only what a card shows is named. People's ids, room members, a viewer's capabilities, attention
+- Only what a card shows is named. People's ids, room members, attention
   items' reasons and anything about billing stay unnamed and unread, and nothing here names a host or
   a route other than the public gateway's.
 

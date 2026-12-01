@@ -181,3 +181,7 @@
 /* The agent bar: an endue space shows its glyph on its colour. */
 .space[data-endue-space] { background: color-mix(in srgb, var(--endue-accent, transparent) 18%, transparent); }
 .avatar[data-endue-agent].is-paused { border: 2px dashed var(--desk-input); opacity: 0.5; }
+
+.space-directory-list { display: grid; gap: var(--desk-space-2); }
+.space-directory-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--desk-space-2); }
+.space-directory-row > :first-child { margin-inline-end: auto; overflow-wrap: anywhere; }

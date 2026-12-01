@@ -174,7 +174,15 @@ function studioShell(stub: StudioStub, opened: string[], thread: ThreadStub): St
       },
       () => new Date().toISOString(),
     ),
-    spaces: async () => (await on("studio.spaces.list")({ scope }, "desk")).spaces,
+    spaces: async (archived) =>
+      (await on("studio.spaces.list")({ ...(archived && { archived }), scope }, "desk")).spaces,
+    updateSpace: async (spaceId, expectedRevision, name, goal) =>
+      (await on("studio.spaces.update")({ spaceId, expectedRevision, name, goal, scope }, "desk"))
+        .space,
+    setSpaceArchived: async (spaceId, archived) =>
+      archived
+        ? (await on("studio.spaces.archive")({ spaceId, scope }, "desk")).space
+        : (await on("studio.spaces.restore")({ spaceId, scope }, "desk")).space,
     createSpace: async (draft) =>
       (await on("studio.spaces.create")({ ...draft, scope }, "desk")).space,
     space: async (spaceId) => on("studio.spaces.get")({ spaceId, scope }, "desk"),

@@ -65,8 +65,18 @@ pub(crate) fn space(space: Space) -> Option<StudioSpace> {
         }),
         last_activity_at: s.last_activity_at.filter(|t| !t.is_empty()),
     });
+    let grant = |key: &str| {
+        space.viewer.as_ref().map(|v| match &v.permission_keys {
+            Some(keys) => keys.iter().any(|k| k == key),
+            None => v.capabilities.iter().any(|k| k == "space.manage"),
+        })
+    };
     Some(StudioSpace {
         id: id_of(&space.id)?,
+        revision: space.revision,
+        can_manage: grant("space.settings.manage"),
+        can_archive: grant("space.archive"),
+        can_restore: grant("space.restore"),
         key: cut(&space.key, 128),
         name: cut(&space.name, 200),
         description: some_text(space.description, 2000),
@@ -184,7 +194,40 @@ fn part<T>(
     }
 }
 
+fn mutation_result(updated: Platform<Space>) -> Answer {
+    let found = space(updated.map_err(failed)?)
+        .ok_or_else(|| error(ErrorCode::NotFound, "Space is unavailable".to_owned()))?;
+    json(desk_bridge::StudioSpacesUpdateResult { space: found })
+}
+
 impl Core {
+    pub(crate) fn studio_spaces_update(
+        &self,
+        caller: &str,
+        params: desk_bridge::StudioSpacesUpdateParams,
+    ) -> Answer {
+        let platform = self.private_space(caller, params.scope, &params.space_id, None)?;
+        let name = words(&params.name, "name", 120)?;
+        let updated = platform.update_space(
+            &params.space_id,
+            params.expected_revision,
+            &name,
+            params.goal.trim(),
+        );
+        mutation_result(updated)
+    }
+
+    pub(crate) fn studio_spaces_archive(
+        &self,
+        caller: &str,
+        scope: desk_bridge::StudioManagePermission,
+        id: &str,
+        archived: bool,
+    ) -> Answer {
+        let platform = self.private_space(caller, scope, id, None)?;
+        mutation_result(platform.set_space_archived(id, archived))
+    }
+
     pub(crate) fn studio_spaces_create(
         &self,
         caller: &str,

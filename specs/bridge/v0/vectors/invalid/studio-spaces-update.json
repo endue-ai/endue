@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "Update a space",
+  "instance": {
+    "id": 2,
+    "method": "studio.spaces.update",
+    "params": {
+      "spaceId": "",
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "expectedRevision": 2,
+      "name": "Launch",
+      "goal": "Publish"
+    }
+  }
+}

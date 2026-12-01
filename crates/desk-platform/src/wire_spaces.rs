@@ -32,9 +32,19 @@ pub struct SpaceSummary {
     pub last_activity_at: Option<String>,
 }
 
+/// The current viewer's grants on the gateway.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct SpaceViewer {
+    #[serde(default)]
+    pub capabilities: Vec<String>,
+    pub permission_keys: Option<Vec<String>>,
+}
+
 /// `SpaceGetResponse`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Space {
+    pub revision: Option<u64>,
+    pub viewer: Option<SpaceViewer>,
     pub id: String,
     #[serde(default, deserialize_with = "nullable")]
     pub key: String,

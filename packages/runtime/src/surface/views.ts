@@ -13,12 +13,14 @@ import {
   ENDUE_SPACE_VIEW,
   enduePresence,
   NEW_SPACE_VIEW,
+  SPACE_DIRECTORY_VIEW,
 } from "../system/endue-ids";
 import { isLocalAgent, LOCAL_VIEW, localName } from "../system/local-ids";
 import { endueAgentBody } from "./endue/agent";
 import { endueText } from "./endue/copy";
 import { presenceText } from "./endue/model";
 import { newSpaceBody } from "./endue/new-space";
+import { spaceDirectory } from "./endue/space-directory";
 import { localAgentBody } from "./local-agent/screen";
 import { agentBody } from "./samples/agent";
 import { calendarView } from "./samples/calendar";
@@ -89,6 +91,14 @@ export function viewOf(ctx: ShellCtx, view: string): View {
     };
   }
   switch (view) {
+    case SPACE_DIRECTORY_VIEW:
+      return {
+        icon: viewIcon(view),
+        title: endueText(s.lang, "dirTitle"),
+        sub: "",
+        byEris: false,
+        mount: () => spaceDirectory(ctx),
+      };
     case NEW_SPACE_VIEW:
       return {
         icon: viewIcon(view),

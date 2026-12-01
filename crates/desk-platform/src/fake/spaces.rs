@@ -29,7 +29,7 @@ impl FakeSpace {
             body: json!({
                 "id": id, "key": name.to_lowercase(), "name": name, "type": "workspace",
                 "status": "active", "created_at": at, "updated_at": at,
-                "unnamed": { "kept": "on endue AI" }, "revision": 1,
+                "viewer":{"capabilities":["space.manage"]}, "unnamed": { "kept": "on endue AI" }, "revision": 1,
                 "summary": { "active_work_items": 0, "open_attention_items": 0 }
             }),
             overview: json!({
@@ -84,6 +84,32 @@ fn create(state: &mut State, body: &Value) -> Answer {
 pub(super) fn answer(state: &mut State, seen: &Seen, rest: &[&str]) -> Answer {
     if seen.method == "POST" && rest.is_empty() {
         return create(state, &seen.body);
+    }
+    if let [id, tail @ ..] = rest
+        && seen.method != "GET"
+    {
+        let Some(space) = state
+            .spaces
+            .iter_mut()
+            .find(|s| s.id() == *id && !s.foreign)
+        else {
+            return error(404, "NOT_FOUND", "Space not found");
+        };
+        let rev = space.body["revision"].as_u64().unwrap_or(1);
+        match (seen.method.as_str(), tail) {
+            ("PATCH", []) => {
+                if seen.body["expected_revision"] != rev {
+                    return error(409, "REVISION_CONFLICT", "Reload the current space");
+                }
+                space.body["name"] = seen.body["name"].clone();
+                space.body["goal"] = seen.body["goal"].clone();
+            }
+            ("POST", ["archive"]) => space.body["status"] = json!("archived"),
+            ("POST", ["unarchive"]) => space.body["status"] = json!("active"),
+            _ => return error(405, "METHOD_NOT_ALLOWED", "Unknown space operation"),
+        }
+        space.body["revision"] = json!(rev + 1);
+        return data(space.body.clone());
     }
     if seen.method != "GET" {
         return error(

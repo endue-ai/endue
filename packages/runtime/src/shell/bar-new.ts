@@ -6,7 +6,8 @@
  * New agent opens the Agents app on its New agent page (`endue.agents.new`), or endue.ai's when
  * the desk has no Agents; New space opens the desk's space creation form.
  */
-import { NEW_SPACE_VIEW, WEB } from "../system/endue";
+import { endueText } from "../surface/endue/copy";
+import { NEW_SPACE_VIEW, SPACE_DIRECTORY_VIEW, WEB } from "../system/endue";
 import { NEW_AGENT, runInAgents } from "../system/endue-studio";
 import { showOnDesk } from "../system/endue-web";
 import { type BarEntry, barControl } from "./bar-list";
@@ -90,10 +91,11 @@ function newControl(
   caption: string,
   unfolded: boolean,
   onClick: () => void,
+  glyph: "plus" | "target" = "plus",
 ): HTMLButtonElement {
   // The face in either form: the list's row face (bar-list.ts) or the place's.
   const face = (form: string, size: number) =>
-    h("span", { class: `${form} bar-new-face`, "aria-hidden": "true" }, icon("plus", size));
+    h("span", { class: `${form} bar-new-face`, "aria-hidden": "true" }, icon(glyph, size));
   if (unfolded) {
     const space = kind === "space" ? " bar-row-space" : "";
     return h(
@@ -162,5 +164,25 @@ export function newSpaceControl(ctx: ShellCtx, lang: Lang, unfolded = false): HT
       ctx.store.set({ popover: null });
       void openView(ctx, NEW_SPACE_VIEW);
     },
+  );
+}
+
+export function browseSpacesControl(
+  ctx: ShellCtx,
+  lang: Lang,
+  unfolded: boolean,
+): HTMLButtonElement {
+  const label = endueText(lang, "dirBrowse");
+  return newControl(
+    "space",
+    "spaces-browse",
+    label,
+    label,
+    unfolded,
+    () => {
+      ctx.store.set({ popover: null });
+      void openView(ctx, SPACE_DIRECTORY_VIEW);
+    },
+    "target",
   );
 }
