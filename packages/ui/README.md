@@ -12,7 +12,7 @@ properties; a theme restyles both. See [the guide](../../docs/design-system.md) 
   block into tokens, fonts and preview colours; `gate(tokens, { high?, fallback? })` fixes contrast by
   OKLCH lightness; `parseColor`, `contrast`, presets; `extractColors({ width, height, data })` (k-means in
   OKLab) and `paletteFrom(colors, scheme)` make a gated palette, the most saturated as primary.
-- `@endue-ai/ui/tokens.css`: default values; `@endue-ai/ui/base.css`: the kit, then `patterns.css`.
+- `@endue-ai/ui/tokens.css`: defaults; `@endue-ai/ui/base.css`: the kit, then `patterns.css`, `forced-colors.css`.
 - `@endue-ai/ui/elements`: `defineElements()`, `elements` (by tag name) and their classes:
   `desk-button`, `desk-input`, `desk-list`, `desk-dialog`, `desk-menu`, `desk-toast`, `desk-table`,
   `desk-agenda`, `desk-stat`, `desk-card`, `desk-markdown`, `desk-progress`, `desk-edit-tier`,
@@ -37,4 +37,4 @@ properties; a theme restyles both. See [the guide](../../docs/design-system.md) 
 
 `pnpm exec vitest run packages/ui` checks tokens, the theme compiler and gate, sheets, builds, the
 universal models and elements on a small DOM fake. `just test-e2e packages/runtime/e2e/design-system.spec.ts`
-checks the sheets and live preferences in a Notes frame. `demo/index.html` shows the elements built.
+checks the sheets and live preferences in Notes, `forced-colors.spec.ts` the kit. `demo/index.html`: the elements.

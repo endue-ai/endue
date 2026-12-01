@@ -175,7 +175,7 @@ export function appFiles() {
         if (source?.endsWith(".css")) {
           res.setHeader("Content-Type", "text/css");
           res.setHeader("Cache-Control", "no-store");
-          // base.css is served joined with the page patterns, as the build writes it.
+          // base.css is served joined with the kit's other sheets, as the build writes it.
           res.end(
             source === baseSheet
               ? joinSheets((name) => readFileSync(join(repo, "packages/ui/src", name), "utf8"))

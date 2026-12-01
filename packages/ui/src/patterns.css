@@ -1,6 +1,6 @@
 /*
  * @endue-ai/ui page patterns (endue.ai/design, ADR 0265): the layouts and the feedback an app page
- * repeats, drawn from the theme's tokens alone. The build joins this sheet to the end of base.css, so
+ * repeats, drawn from the theme's tokens alone. The build joins this sheet to base.css (sheets.ts), so
  * a page still links one sheet, /_desk/base.css. Pick a pattern for what it says, not for how it
  * looks: a callout asks the person to act, a star says an agent is at work, a dot is a still state.
  * Only floating things get a surface; lists and sections are divided by space and hairlines.

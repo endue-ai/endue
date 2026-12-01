@@ -51,7 +51,8 @@ placeholder is an example, never the label. The name is always lowercase "endue"
 | Semantic colors and scale | `packages/ui/src/tokens.ts` | DOM-free `tokens`, `colors`, `scale`, `cssVariables` |
 | Generated defaults | `packages/ui/src/tokens.css` | Shell import and `/_desk/tokens.css` in app pages |
 | Base and kit | `packages/ui/src/base.css` | `/_desk/base.css`, after the default tokens |
-| Page patterns | `packages/ui/src/patterns.css` | Joined to the end of `/_desk/base.css` (`src/sheets.ts`) |
+| Page patterns | `packages/ui/src/patterns.css` | Joined to `/_desk/base.css` after the kit (`src/sheets.ts`) |
+| Forced colours | `packages/ui/src/forced-colors.css` | Joined last, so it wins over the kit and the patterns |
 | Interactive elements | `packages/ui/src/elements/` | `@endue-ai/ui` via `/_desk/ui.js` in a frame |
 | Default theme | `apps/theme/app.json` | Light, dark and high-contrast color contributions |
 
@@ -100,6 +101,15 @@ told apart by their underline (base.css draws it), not by colour; text is never 
 (use `text-muted`); a control's edge is `input`, a divider's `border`. The default
 theme tests check text at 4.5:1, controls at 3:1, and key text at 7:1 in high contrast. Theme authors
 must check their own pairs in both schemes. Status needs a label or icon as well as color.
+
+**Forced colours** (Windows contrast themes) are the person's own few colours, not a theme's high
+contrast: the browser drops every shadow and replaces every colour of ours. `forced-colors.css` draws
+again, in system colours, what the kit classes show only with those. The chosen chip or tab, a pressed
+or open icon button, the active row and the key to press now get a 2px `Highlight` edge, a chip its own
+edge, and a dot, the star, a skeleton and a progress bar something to see. The edge is never a fill,
+which would hide the words on it, and choosing a control moves nothing. The focus ring stays apart from
+the choice; a row with the focus shows the ring. Page CSS that gives a kit control its own border, or
+marks a choice of its own with a shadow or a colour, needs the same in `@media (forced-colors: active)`.
 
 ## Shared scale
 
@@ -296,7 +306,7 @@ names the desk's design system opens Describe with it.
 
 ## Page and feedback patterns
 
-`packages/ui/src/patterns.css` (served at the end of `/_desk/base.css`) holds them, on theme tokens
+`packages/ui/src/patterns.css` (served in `/_desk/base.css`, after the kit) holds them, on theme tokens
 alone. Use `.desk-bar`, `.desk-bar-title` and `.desk-bar-spacer` for a common toolbar; `.desk-header`
 (`-text`, `-title`, `-desc`, `-actions`) for a page header, a title of a word or two and one sentence;
 `.desk-pane` for a scrolling flex/grid pane and `.desk-details` for its details column. These classes
@@ -356,4 +366,6 @@ re-announcing the entire page. Controls retain visible focus and work with keybo
 Run `pnpm exec vitest run packages/ui packages/runtime/src/theme.test.ts apps/theme`, `just check`,
 `just check-shell`, and `just test-e2e packages/runtime/e2e/design-system.spec.ts`. The browser test loads
 Notes with the served shared sheets and checks live light/dark and reduced-motion changes inside its
-sandbox. Use `just test-e2e` only: on macOS it runs the supported Linux container.
+sandbox. `forced-colors.spec.ts`, beside it, turns each kit state on in forced colours, in dark and
+light, and compares pictures: the state shows and nothing moves. Use `just test-e2e` only: on macOS it
+runs the supported Linux container.

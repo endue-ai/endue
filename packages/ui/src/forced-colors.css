@@ -1,0 +1,77 @@
+/*
+ * @endue-ai/ui forced colours: what the kit shows with a shadow, a surface or a theme colour, drawn
+ * again for a person who picked their own few colours (Windows contrast themes). There the browser
+ * drops every shadow and swaps every colour of ours for one of theirs, so a chosen chip looked like
+ * the others and a dot was not there at all. Only system colours survive, so this sheet uses nothing
+ * else. The build joins it last, to the end of base.css, and everything in it is inside this one
+ * query: the normal look does not read it.
+ *
+ * Chosen is an edge, never a fill. A fill would need HighlightText on every word inside, and the
+ * browser paints its own block behind words, which hides them. The edge is a border, not an outline:
+ * the outline is the focus ring, and a control can be chosen and focused at once. The padding gives
+ * up what the border takes, so choosing a control moves nothing.
+ */
+@media (forced-colors: active) {
+  /* A chip's edge is a shadow, so it needs a border here even when it is not chosen. */
+  .desk-chip {
+    padding: 0 calc(var(--desk-space-3) - 1px);
+    border: 1px solid ButtonBorder;
+  }
+  .desk-chip[aria-pressed="true"],
+  .desk-chip[aria-selected="true"],
+  .desk-chip.is-selected {
+    padding: 0 calc(var(--desk-space-3) - 2px);
+    border: 2px solid Highlight;
+  }
+
+  /* A tab is as high as its words, so every tab keeps the room that the chosen one's edge takes. */
+  .desk-tab {
+    padding-block: 1px;
+  }
+  .desk-tab[aria-selected="true"],
+  .desk-tab[aria-pressed="true"],
+  .desk-tab.is-selected {
+    padding: 0 calc(var(--desk-tab-padding-x) - 1px);
+    border: 2px solid Highlight;
+  }
+
+  .desk-icon-btn[aria-pressed="true"],
+  .desk-icon-btn[aria-expanded="true"] {
+    border: 2px solid Highlight;
+  }
+
+  .desk-kbd.is-hot {
+    padding: 0 calc(var(--desk-space-1) * 1.5 - 1px);
+    border: 2px solid Highlight;
+  }
+
+  /* A row has no border, and one would move its words, so the active row's edge is an outline drawn
+     inside it. With the focus on it, it keeps the focus ring. */
+  .desk-row:hover:not(:focus-visible),
+  .desk-row.is-active:not(:focus-visible),
+  .desk-row[data-active]:not(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  /* Marks that are nothing but a background. A dot's tone is in the word beside it. */
+  .desk-dot,
+  .desk-dot[data-tone],
+  .desk-star {
+    background: CanvasText;
+  }
+  /* Dashed, so it is not taken for a field; GrayText can be a bright red or green. */
+  .desk-skeleton {
+    outline: 1px dashed CanvasText;
+    outline-offset: -1px;
+  }
+  .desk-progress {
+    outline: 1px solid CanvasText;
+  }
+  .desk-progress::-webkit-progress-bar {
+    background: Canvas;
+  }
+  .desk-progress::-webkit-progress-value {
+    background: Highlight;
+  }
+}
