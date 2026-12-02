@@ -5,6 +5,7 @@
  */
 import type { SurfacePlacement } from "@endue-ai/bridge";
 import { type DisplayDecision, decide } from "../display";
+import { appOf } from "../instances";
 import type { SurfaceSpec } from "../surfaces";
 import { type DeskContext, disposer, type Installed } from "./context";
 
@@ -81,7 +82,7 @@ export function installDisplay(ctx: DeskContext, actions: DisplayActions): Displ
   return {
     decide: (spec) =>
       decide(hub.policy.display, {
-        app: spec.id,
+        app: appOf(spec.id),
         surface: spec.surface ?? "main",
         placement: spec.placement as SurfacePlacement | undefined,
       }),

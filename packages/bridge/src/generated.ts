@@ -107,7 +107,7 @@ export interface Surface {
   window?: SurfaceWindow;
 }
 
-/** How many windows of a surface the desk opens (ADR 0212, ADR 0226). one: a single window, which shows every file the app opens (the default). per-file: a file opener's first surface opens a window of its own for each file the desk opens in it, each its own page with the app's permissions; the desk.files.window setting can keep one window. many: the first surface opens in a further window, a page of its own with the app's permissions, each time desk.apps.open is run for the app with another: true. */
+/** How files open in an app (ADR 0212, ADR 0226, ADR 0441). one (default) and many reuse a window for files. per-file opens a window for each file unless desk.files.window overrides it. Every windowed app can open additional independent windows with desk.apps.open, regardless of this setting. */
 export type SurfaceInstances = "one" | "per-file" | "many";
 
 /** What an app's first surface asks of its window, on the canvas and in an OS window of its own alike (ADR 0226). Hints: a place a profile or a session saved, and the person's own arranging (a fill, a snap, tile), size the window on the canvas whatever they say. A surface placed left, right, bottom or overlay is no window, and its hints are not read. size: the app's page the first time its window opens; without it the window takes its slot's size on the canvas and the desk's own first size out of it. minSize: the smallest the person can make the page; without it, the desk's own minimum. */

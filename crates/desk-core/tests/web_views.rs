@@ -141,6 +141,27 @@ fn a_view_opens_in_the_callers_window_and_takes_its_calls() {
 }
 
 #[test]
+fn each_open_browser_window_can_keep_its_page() {
+    let shown = Arc::new(Shown::default());
+    let core = core_with(&shown);
+    grant(&core, BROWSER, any());
+    let mut views = Vec::new();
+    for n in 1..=20 {
+        let surface = if n == 1 {
+            SURFACE.to_owned()
+        } else {
+            format!("main--{n}.endue-browser")
+        };
+        let params = json!({ "surface": surface, "url": "https://example.com/", "scope": any() });
+        views.push(call(&core, BROWSER, "web.open", params).unwrap()["viewId"].clone());
+    }
+    assert_eq!(core.web_view_count(), views.len());
+    for view in &views {
+        call(&core, BROWSER, "web.focus", json!({ "viewId": view })).unwrap();
+    }
+}
+
+#[test]
 fn it_needs_web_browse_and_an_address_its_hosts_cover() {
     let shown = Arc::new(Shown::default());
     let core = core_with(&shown);

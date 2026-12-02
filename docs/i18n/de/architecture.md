@@ -90,8 +90,8 @@ hinaus lädt die Seite der App mit dem Zustand neu, den sie behalten hat. Das Ma
 sagt, wie sich sein Fenster öffnet (ADR 0226, #239): Der Block `window` einer Oberfläche nennt die
 erste und die kleinste Größe der Seite, ob die Person sie in der Größe ändern kann und ob sie sich auf
 dem Canvas oder außerhalb öffnet. Der Fenstermanager und die Shell lesen dieselben Hinweise, also
-öffnet sich eine App in beiden gleich, und `instances: "many"` lässt eine App mehrere Fenster auf den
-Schlüsseln öffnen, die die Fenster eines Datei-Öffners haben (ADR 0212). Die Seite einer App und
+öffnet sich eine App in beiden gleich, und jede App mit einem Fenster kann weitere Fenster mit denselben
+Schlüsseln wie ein Datei-Öffner öffnen (ADR 0212, ADR 0441). Die Seite einer App und
 ihre Bridge-Aufrufe sind auf dem Canvas und außerhalb gleich; nur ein Ziehen endet am Rand eines
 Betriebssystemfensters.
 

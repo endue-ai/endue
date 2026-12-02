@@ -15,7 +15,7 @@ import {
   shellCommand,
 } from "../support/compositor";
 import { shellReady } from "../support/desk";
-import { run, windowUntil } from "../support/windows";
+import { run, until, windowUntil } from "../support/windows";
 
 const BROWSER = "endue.browser";
 const HOST = "main.endue-browser";
@@ -174,6 +174,29 @@ describe("the Browser: a live web page in a desk window (#273)", () => {
         (await inPage<string>(origin, `document.getElementById("echo").textContent`)) === "hi",
       { timeoutMsg: "what was typed did not reach the page" },
     );
+  });
+
+  it("opens ten additional Browser windows and browses in the last one", async () => {
+    await run("endue.browser.go", { url: `${origin}/` });
+    const { windows } = (await run("desk.apps.open", {
+      app: BROWSER,
+      count: 10,
+      waitForReady: true,
+    })) as { windows: string[] };
+    expect(windows).toHaveLength(10);
+    expect(new Set([BROWSER, ...windows]).size).toBe(11);
+    await until(
+      (desk) => [BROWSER, ...windows].every((id) => desk.windows.some((w) => w.id === id)),
+      "the original Browser and all ten new windows are on the desk",
+    );
+    const last = windows[9];
+    if (!last) throw new Error("missing tenth window");
+    await windowUntil(last, (w) => w.focused === true, "the newest Browser has focus");
+    const page = (await run("endue.browser.go", { url: `${origin}/b` })) as { title: string };
+    expect(page.title).toBe("Page B");
+    for (const window of windows.reverse()) await run("desk.windows.close", { window });
+    await run("desk.windows.focus", { window: BROWSER });
+    await browser.waitUntil(async () => (await address()) === `${origin}/`);
   });
 
   it("ends its view with its window", async () => {

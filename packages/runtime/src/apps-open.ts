@@ -3,12 +3,11 @@
  * frame (apps.ts). A data-only app, a view or a policy, has no frame: it opens what its own
  * `<id>.open` command shows (desk.today's day, desk.fleet's board). That command is an alias
  * (policies/aliases.ts), run here by its target, since an app just turned on has no alias yet. An
- * app with neither has nothing to show, and the answer says so. With `another: true` an app
- * whose first surface says `instances: "many"` opens in a further window, a page of its own (ADR
- * 0212's windows, ADR 0226), and the answer names it; its first window opens as always.
+ * app with neither has nothing to show. Every windowed app can open a fresh window (ADR 0441).
  */
 import type { AppInfo, BridgeClient, CommandCall } from "@endue-ai/bridge";
 import { OPEN_APP } from "./agent-specs";
+import { hasSurface } from "./apps-launch";
 import { CommandError, type Commands } from "./commands";
 
 const MANAGE = { permission: "app:manage" } as const;
@@ -38,21 +37,46 @@ export interface OpenAppDeps {
   bridge: BridgeClient;
   /** Launch a UI app (AppHost.launch); it says when there is no such app. */
   launch(id: string, waitForReady: boolean, beforeEnable?: () => Promise<void>): Promise<void>;
-  focus(id: string): void;
-  /** Another window of a running app (AppHost.another): its key; undefined: none runs. */
-  another?(id: string, waitForReady: boolean): Promise<string | undefined>;
+  focus(id: string): unknown;
+  /** Whether the desk places this app's surface in a window. */
+  windowed(info: AppInfo): boolean;
+  openWindow(
+    id: string,
+    waitForReady: boolean,
+    beforeEnable?: () => Promise<void>,
+  ): Promise<string | undefined>;
 }
 
-/** `OpenAppDeps.another` over an app host: a running app's next window, once asked for. */
-export function anotherWindow(host: {
-  instances(app: string): string[];
-  another(app: string): string;
-  whenReady(key: string): Promise<void>;
-}): NonNullable<OpenAppDeps["another"]> {
-  return async (id, waitForReady) => {
-    if (host.instances(id).length === 0) return undefined;
-    const key = host.another(id);
-    if (waitForReady) await host.whenReady(key);
+/** Open an independent window. The first launch keeps its existing undefined result. */
+export function anotherWindow(
+  host: {
+    instances(app: string): string[];
+    another(app: string): string;
+    launch: OpenAppDeps["launch"];
+    whenReady(key: string): Promise<void>;
+  },
+  focus: OpenAppDeps["focus"],
+): OpenAppDeps["openWindow"] {
+  const starting = new Map<string, Promise<void>>();
+  return async (id, waitForReady, beforeEnable) => {
+    const pending = starting.get(id);
+    if (pending) await pending;
+    let key: string | undefined;
+    if (host.instances(id).length > 0) {
+      key = host.another(id);
+    } else {
+      // Concurrent requests must let the first one mount the app before minting more windows.
+      const launch = host.launch(id, false, beforeEnable);
+      starting.set(id, launch);
+      try {
+        await launch;
+      } finally {
+        starting.delete(id);
+      }
+    }
+    // A window outside the live set can only greet the host after it comes into view.
+    await focus(key ?? id);
+    if (waitForReady) await host.whenReady(key ?? id);
     return key;
   };
 }
@@ -68,29 +92,44 @@ export function defineOpenApp(deps: OpenAppDeps): () => void {
         app: id,
         waitForReady,
         another,
+        count,
       } = (args ?? {}) as {
         app?: unknown;
         waitForReady?: unknown;
         another?: unknown;
+        count?: unknown;
       };
       if (typeof id !== "string") throw new Error("Choose an app to open");
+      if (
+        count !== undefined &&
+        (typeof count !== "number" || !Number.isSafeInteger(count) || count < 1)
+      )
+        throw new CommandError("failed", "Window count must be a positive integer");
       const askScope = caller === ERIS ? () => requestOpenScope(bridge, id) : undefined;
       const { apps } = await bridge.call("app.list", { scope: MANAGE });
       const info = apps.find((p) => p.id === id);
-      if (another === true) {
-        if (info?.manifest?.surfaces?.[0]?.instances !== "many")
-          throw new CommandError(
-            "failed",
-            `${id} opens in one window: its manifest's first surface does not say instances: "many"`,
-          );
+      if (another === true || count !== undefined) {
+        if (!info || !hasSurface(info, true) || !deps.windowed(info))
+          throw new CommandError("failed", `${id} has no app window to open independently`);
         if (!info.enabled) await askScope?.();
-        const window = await deps.another?.(id, waitForReady === true);
-        if (window !== undefined) {
-          focus(window);
-          return { window };
+        const openOne = () => deps.openWindow(id, waitForReady === true, askScope);
+        if (count === undefined) {
+          const window = await openOne();
+          return window === undefined ? undefined : { window };
         }
+        const windows: string[] = [];
+        try {
+          while (windows.length < count) windows.push((await openOne()) ?? id);
+        } catch (error) {
+          if (windows.length === 0) throw error;
+          throw new CommandError(
+            error instanceof CommandError ? error.code : "failed",
+            `Opened ${windows.length} of ${count} windows of ${id}. ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+        return { windows };
       }
-      if (info?.status !== "ready" || !info.manifest || info.manifest.kind === "ui") {
+      if (info?.status !== "ready" || !info.manifest || hasSurface(info, true)) {
         await launch(id, waitForReady === true, askScope);
         focus(id);
         return;

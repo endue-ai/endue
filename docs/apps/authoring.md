@@ -220,9 +220,9 @@ A move out or back loads your page again, as a wake does: `state` comes back, an
 `desk.files.*` and `desk.buffers.*` work as on the canvas: a file opened in your opener, or a buffer
 shown, goes to the OS window where it is and puts it in use.
 
-An app that is not a file opener can have several windows: give its first surface
-`"instances": "many"`, and run `desk.apps.open` with `{ app: ctx.appId, another: true }`
-(it needs `cmd:invoke` for that id). The answer names the new window, `{ window: "<app id>@<n>" }`.
+Any windowed app can open another window by running `desk.apps.open` with
+`{ app: ctx.appId, another: true }` under its `cmd:invoke` grant for that command.
+To open several, pass `{ app: ctx.appId, count: 10 }`. The answer lists the new IDs in `windows`.
 Each is a page of its own, as a file opener's windows are (see `per-file` under Contributions): it
 calls as your app, keeps its own `state`, reads its name in `ctx.instance` and closes on its own.
 The desk does not open them again after a restart.

@@ -215,9 +215,9 @@ ID 순서로 읽습니다. `ctx.messages.language()` 는 언어를 알려 주고
 `desk.files.*` 와 `desk.buffers.*` 는 캔버스에서와 같이 동작합니다. 오프너에서 연 파일이나 보여 준 버퍼는
 OS 창이 있는 그 자리로 가서 그 창을 사용 중인 창으로 만듭니다.
 
-파일 오프너가 아닌 앱도 창을 여러 개 가질 수 있습니다. 첫 서피스에 `"instances": "many"` 를 주고,
-`desk.apps.open` 을 `{ app: ctx.appId, another: true }` 로 실행하세요 (그 id 에 대한 `cmd:invoke` 가
-필요합니다). 답은 새 창의 이름입니다: `{ window: "<app id>@<n>" }`. 각 창은 파일 오프너의 창들처럼
+창이 있는 앱은 모두 `desk.apps.open`에 `{ app: ctx.appId, another: true }`를 전달해 새 창을 열 수 있습니다.
+이 명령에 대한 `cmd:invoke` 권한이 필요합니다. 창 10개를 열려면 `{ app: ctx.appId, count: 10 }`을
+전달하세요. 응답의 `windows`에 새 창의 ID가 들어 있습니다. 각 창은 파일 오프너의 창들처럼
 (기여 항목의 `per-file` 참고) 별도 페이지입니다. 앱으로서 호출하고, 자기 `state` 를 갖고,
 `ctx.instance` 에서 자기 이름을 읽고, 따로 닫힙니다. 데스크는 다시 시작한 뒤 이 창들을 다시 열지 않습니다.
 

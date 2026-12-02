@@ -170,9 +170,9 @@ SDK 从加载那一刻起就自行回应 endue 的 ping（`desk:ping`），所�
 `desk.files.*` 和 `desk.buffers.*` 与在画布上一样工作：在你的打开器里打开的文件，或被显示的缓冲区，
 会到达操作系统窗口所在的位置，并让它成为正在使用的窗口。
 
-不是文件打开器的应用也可以有多个窗口：给它的第一个界面加上 `"instances": "many"`，然后用
-`{ app: ctx.appId, another: true }` 运行 `desk.apps.open`（需要对该 ID 的 `cmd:invoke`）。
-答案是新窗口的名字：`{ window: "<app id>@<n>" }`。每个窗口都是独立的页面，和文件打开器的窗口一样
+任何带窗口的应用都可以调用 `desk.apps.open` 并传入 `{ app: ctx.appId, another: true }` 打开新窗口。
+应用需要对该命令的 `cmd:invoke` 权限。传入 `{ app: ctx.appId, count: 10 }` 可打开十个窗口，返回值的 `windows` 字段列出它们的 ID。
+每个窗口都是独立的页面，和文件打开器的窗口一样
 （见贡献项里的 `per-file`）：它以你的应用身份调用，保留自己的 `state`，在 `ctx.instance` 里读到自己的
 名字，并单独关闭。重启之后桌面不会重新打开它们。
 

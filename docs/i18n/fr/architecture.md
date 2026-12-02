@@ -92,8 +92,8 @@ qu'elle a gardé. Le manifeste d'une app dit comment sa fenêtre s'ouvre (ADR 02
 `window` d'une surface donne la première taille de la page et sa plus petite, si la personne peut la
 redimensionner, et si elle s'ouvre sur le canevas ou dehors. Le gestionnaire de fenêtres et le shell
 lisent les mêmes indications, donc une application s'ouvre de la même façon dans les deux, et
-`instances: "many"` laisse une application ouvrir plusieurs fenêtres sur les clés qu'ont les fenêtres
-d'un ouvreur de fichiers (ADR 0212). La page d'une app et ses appels au pont sont les mêmes sur le
+toute application dotée d’une fenêtre peut en ouvrir d’autres avec les mêmes clés qu’un ouvreur
+de fichiers (ADR 0212, ADR 0441). La page d'une app et ses appels au pont sont les mêmes sur le
 canevas et hors de lui ; seul un glisser s'arrête au bord d'une fenêtre du système.
 
 ```text

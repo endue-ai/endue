@@ -10,12 +10,8 @@
  * session to put back nothing starts asleep.
  */
 import type { AppInfo } from "@endue-ai/bridge";
+import { windowPlacement } from "../display";
 import { autoloads } from "../policy";
-
-/** Placements of a surface that is a window: what a restored layout shows, or does not. */
-const WINDOWS = new Set([undefined, "center", "floating"]);
-/** What a window host leaves the runtime (`openSurface`): every other placement is a window. */
-const NOT_WINDOWS = new Set(["overlay", "bottom"]);
 
 export interface AsleepOptions {
   /** The desk has a window host: its side surfaces are windows too. */
@@ -29,15 +25,13 @@ export function startsAsleep(
   options: AsleepOptions = {},
 ): Set<string> {
   if (!shown) return new Set();
-  const windowed = (placement: string | undefined) =>
-    options.windows ? !NOT_WINDOWS.has(placement ?? "center") : WINDOWS.has(placement);
   const asleep = apps.filter(
     (p) =>
       p.status === "ready" &&
       p.enabled &&
       p.manifest?.kind === "ui" &&
       !autoloads(p) &&
-      windowed(p.manifest.surfaces?.[0]?.placement) &&
+      windowPlacement(p.manifest.surfaces?.[0]?.placement, options.windows) &&
       !shown.has(p.id),
   );
   return new Set(asleep.map((p) => p.id));

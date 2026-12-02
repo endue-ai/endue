@@ -86,8 +86,8 @@ place per display and leaves tile, cascade, the spread and the map. A move in or
 page again with the state it kept. An app's manifest says how its window opens (ADR 0226, #239): a
 surface's `window` block gives the page's first and smallest size, whether the person can resize it,
 and whether it opens on the canvas or out. The window manager and the shell read the same hints, so an
-app opens alike in both, and `instances: "many"` lets an app open several windows on the keys a file
-opener's windows have (ADR 0212). An app's page and its bridge calls are the same on the canvas and
+app opens alike in both, and every windowed app can open additional windows on the same keys as a file
+opener (ADR 0212, ADR 0441). An app's page and its bridge calls are the same on the canvas and
 out of it; only a drag stops at an OS window's edge.
 
 ```text

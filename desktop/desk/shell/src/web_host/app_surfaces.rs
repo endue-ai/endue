@@ -52,6 +52,21 @@ impl Apps {
 }
 
 impl WebHost {
+    /// Only the app page at this window's assigned surface may post or call (ADR 0436).
+    /// The creation record follows a window from the canvas into its own OS window and back.
+    pub fn own_page(&self, surface: &str, url: &str) -> bool {
+        if super::relay::surface_host(url).as_deref() != Some(surface) {
+            return false;
+        }
+        let inner = self.inner();
+        let owner = inner
+            .apps
+            .creates
+            .get(surface)
+            .map(|c| desk_wm::app_of(&c.app));
+        matches!(desk_web::sender::Sender::of(url), desk_web::sender::Sender::App(id) if owner == Some(id.as_str()))
+    }
+
     /// Take compositor message `message` about surface `surface` if it is an out window's: whether
     /// it was taken (a `create` of a surface that is out, or anything about one whose OS window is
     /// open).

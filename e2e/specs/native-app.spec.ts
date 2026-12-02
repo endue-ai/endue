@@ -278,4 +278,30 @@ describe("native app: a process of its own draws a window like any other (#59)",
     );
     await until(inChrome, "the page's focus stayed in the app's place");
   });
+  it("opens another native window and keeps the original drawing after it closes", async () => {
+    await run("desk.windows.focus", { window: APP });
+    const first = await running();
+    const { window } = (await run("desk.apps.open", {
+      app: APP,
+      another: true,
+      waitForReady: true,
+    })) as { window: string };
+    try {
+      expect(window).toBe(`${APP}@2`);
+      await until(async () => {
+        const { native, surfaces } = await stats();
+        return (
+          (surfaces["main--2.example-native--wgpu"]?.attached ?? 0) > 1 &&
+          !!native[window]?.pid &&
+          native[window]?.pid !== first?.pid
+        );
+      }, "the new window never drew from its own native process");
+    } finally {
+      await run("desk.windows.close", { window });
+    }
+    await run("desk.windows.focus", { window: APP });
+    const before = await frames();
+    await until(async () => (await frames()) > before, "the original window stopped drawing");
+    expect((await running())?.pid).toBe(first?.pid);
+  });
 });

@@ -15,7 +15,13 @@ export const OPEN_APP: AgentSpec = {
       another: {
         type: "boolean",
         description:
-          "Open one more window of an app that has several (its manifest says instances: many) and answer its id; any other app refuses.",
+          "Open one new independent window of any windowed app, even when the app is already open.",
+      },
+      count: {
+        type: "integer",
+        minimum: 1,
+        description:
+          "When asked for several new windows, open this many in one call and return their window IDs. Existing windows stay open.",
       },
     },
     additionalProperties: false,

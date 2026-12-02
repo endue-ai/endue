@@ -7,9 +7,11 @@ import {
   stubCommands,
 } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
+import browser from "../../../apps/browser/app.json";
 import fleet from "../../../apps/fleet/app.json";
 import today from "../../../apps/today/app.json";
-import { defineOpenApp } from "./apps-open";
+import { anotherWindow, defineOpenApp } from "./apps-open";
+import { appWindowed } from "./display";
 import { PolicyHub } from "./hub";
 
 const installed = (manifest: AppManifest, enabled = true): AppInfo => ({
@@ -66,21 +68,31 @@ async function setup(apps: AppInfo[], disabledAtLaunch = false, granted = false)
   /** The windows each running app has, as AppHost numbers them (ADR 0212). */
   const windows = new Map<string, number>();
   const define = vi.spyOn(hub.commands, "define");
+  const launch = async (id: string, wait: boolean, beforeEnable?: () => Promise<void>) => {
+    if (disabledAtLaunch) await beforeEnable?.();
+    launched.push({ id, wait });
+    windows.set(id, Math.max(1, windows.get(id) ?? 0));
+  };
+  const focus = (id: string) => focused.push(id);
   defineOpenApp({
     commands: hub.commands,
     bridge: client,
-    launch: async (id: string, wait: boolean, beforeEnable?: () => Promise<void>) => {
-      if (disabledAtLaunch) await beforeEnable?.();
-      launched.push({ id, wait });
-      windows.set(id, Math.max(1, windows.get(id) ?? 0));
-    },
-    focus: (id) => focused.push(id),
-    another: async (id) => {
-      const open = windows.get(id);
-      if (open === undefined) return undefined;
-      windows.set(id, open + 1);
-      return `${id}@${open + 1}`;
-    },
+    launch,
+    focus,
+    windowed: (info) => appWindowed(info, [], true),
+    openWindow: anotherWindow(
+      {
+        launch,
+        instances: (id) => (windows.has(id) ? [id] : []),
+        another: (id) => {
+          const next = (windows.get(id) ?? 0) + 1;
+          windows.set(id, next);
+          return `${id}@${next}`;
+        },
+        whenReady: async () => {},
+      },
+      focus,
+    ),
   });
   await hub.commands.settled();
   const open = (args: unknown) => hub.commands.run("desk.apps.open", args);
@@ -184,12 +196,83 @@ describe("desk.apps.open", () => {
     expect(launched).toHaveLength(1);
   });
 
-  it("refuses one more window of an app that has one, and says why", async () => {
-    const { open, launched } = await setup([installed(git)]);
-    await expect(open({ app: "endue.git", another: true })).rejects.toThrow(
-      'endue.git opens in one window: its manifest\'s first surface does not say instances: "many"',
-    );
-    expect(launched).toEqual([]);
+  it("opens ten new Browser windows for Eris alongside the original", async () => {
+    const { open, openAsEris, launched, focused } = await setup([
+      installed(browser as AppManifest),
+    ]);
+    await open({ app: browser.id });
+    const windows = Array.from({ length: 10 }, (_, i) => `${browser.id}@${i + 2}`);
+    expect(await openAsEris({ app: browser.id, count: 10 })).toEqual({ windows });
+    expect(focused).toEqual([browser.id, ...windows]);
+    expect(launched).toHaveLength(1);
+  });
+
+  it.each(["one", "per-file"] as const)(
+    "opens a new window with the %s file policy",
+    async (instances) => {
+      const manifest = {
+        ...git,
+        surfaces: [{ id: "main", placement: "floating" as const, instances }],
+      };
+      const { open } = await setup([installed(manifest)]);
+      await open({ app: git.id });
+      expect(await open({ app: git.id, another: true })).toEqual({ window: `${git.id}@2` });
+    },
+  );
+
+  it("counts the first window of a cold app in a batch", async () => {
+    const { openAsEris, launched } = await setup([installed(git)]);
+    expect(await openAsEris({ app: git.id, count: 2 })).toEqual({
+      windows: [git.id, `${git.id}@2`],
+    });
+    expect(launched).toHaveLength(1);
+  });
+
+  it("gives overlapping requests for a closed app separate windows", async () => {
+    const { openAsEris, launched, focused } = await setup([installed(git)]);
+    await Promise.all(Array.from({ length: 3 }, () => openAsEris({ app: git.id, another: true })));
+    expect(launched).toHaveLength(1);
+    expect(new Set(focused)).toEqual(new Set([git.id, `${git.id}@2`, `${git.id}@3`]));
+  });
+
+  it("opens independent windows of a native app on a supporting host", async () => {
+    const native: AppManifest = {
+      id: "test.native",
+      version: "0.1.0",
+      kind: "native",
+      native: { binaries: { "macos-aarch64": "bin/app" } },
+      surfaces: [{ id: "main", placement: "center" }],
+    };
+    const { open } = await setup([installed(native)]);
+    expect(await open({ app: native.id, count: 2 })).toEqual({
+      windows: [native.id, "test.native@2"],
+    });
+  });
+
+  it("refuses a batch before opening windows when enabling the app needs permission", async () => {
+    const { openAsEris, launched, focused } = await setup([installed(git, false)]);
+    await expect(openAsEris({ app: git.id, count: 10 })).rejects.toThrow(/scope/);
+    expect([launched, focused]).toEqual([[], []]);
+  });
+
+  it.each([0, -1, 1.5, "3", null])(
+    "rejects an invalid count %s before opening anything",
+    async (count) => {
+      const { openAsEris, launched, focused } = await setup([installed(git)]);
+      await expect(openAsEris({ app: git.id, count })).rejects.toThrow(/count/);
+      expect([launched, focused]).toEqual([[], []]);
+    },
+  );
+
+  it("only opens additional windows for apps with window surfaces", async () => {
+    const overlay: AppManifest = { ...git, surfaces: [{ id: "main", placement: "overlay" }] };
+    const { openAsEris, launched, opened } = await setup([
+      installed(overlay),
+      installed(today as AppManifest),
+    ]);
+    for (const app of [overlay.id, today.id])
+      await expect(openAsEris({ app, count: 2 })).rejects.toThrow(/window/);
+    expect([launched, opened]).toEqual([[], []]);
   });
 
   it("leaves an app it does not know to the launcher, which says so", async () => {
