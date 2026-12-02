@@ -3,7 +3,7 @@
 //! the compositor's `SurfaceSink`, each answered with its `release`s; page messages go up to the
 //! runtime through the relay, and so does the focus it hands back (`focus.leave`, as a web page's
 //! `OnTakeFocus`); `died` is the desk's to say and is dropped; a message about a surface
-//! of another app is dropped. On macOS a frame's IOSurface comes as a Mach send right from the
+//! outside that process is dropped. On macOS a frame's IOSurface comes as a Mach send right from the
 //! process the desk started, and only an IOSurface it sent can be named (`desk_surface::native::
 //! mach`): an app cannot show another surface's pixels.
 
@@ -47,11 +47,11 @@ impl Connection {
         Ok((Connection {}, Vec::new()))
     }
 
-    /// Serve `stream` for `app`'s process `pid`: write what comes on `lines`, read what it says.
+    /// Serve process `pid` for `key` on `stream`: write what comes on `lines` and read its messages.
     pub(super) fn serve(
         self,
         host: NativeHost,
-        app: String,
+        key: String,
         pid: u32,
         stream: UnixStream,
         lines: Receiver<Vec<u8>>,
@@ -71,7 +71,7 @@ impl Connection {
             .spawn(move || {
                 let mut reader = Reader {
                     host,
-                    app,
+                    key,
                     pid,
                     connection: self,
                     kept: VecDeque::new(),
@@ -92,7 +92,7 @@ impl Connection {
 
 struct Reader {
     host: NativeHost,
-    app: String,
+    key: String,
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pid: u32,
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -114,7 +114,8 @@ impl Reader {
             Ok(value) => value["surface"].as_str().unwrap_or_default().to_owned(),
             Err(_) => return,
         };
-        let mine = (self.host.inner().surfaces.get(&surface)).is_some_and(|s| s.app == self.app);
+        let mine =
+            (self.host.inner().surfaces.get(&surface)).is_some_and(|s| s.process_key == self.key);
         if !mine {
             return;
         }
@@ -166,7 +167,7 @@ impl Reader {
         for frame in released {
             let release = json!({ "type": "release", "surface": attach.surface, "frame": frame });
             if let Ok(message) = serde_json::from_value(release) {
-                self.host.write(&self.app, &message);
+                self.host.write(&self.key, &message);
             }
         }
     }
@@ -176,10 +177,10 @@ impl Reader {
         if self.refused == 1 || self.refused.is_power_of_two() {
             Channel::Shell
                 .warn(format!(
-                    "a frame of native app {} was refused ({} so far): {why}",
-                    self.app, self.refused
+                    "a frame of native window {} was refused ({} so far): {why}",
+                    self.key, self.refused
                 ))
-                .about("app", &self.app)
+                .about("window", &self.key)
                 .say();
         }
     }

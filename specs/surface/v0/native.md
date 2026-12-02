@@ -9,8 +9,11 @@ caller.
 ## Start
 
 The desk starts the program its manifest names for this OS and processor (`native.binaries`), in the
-app's folder, with `native.args`, when the app's surface is created or woken; one process
-serves the app. Its standard input is empty, its output and errors go to the desk's. The
+app's folder, with `native.args`, when the app's surface is created or woken. Each additional window
+gets its own process so a program that draws one window can run unchanged (ADR 0441). Apps that
+declare `instances: "many"` or `"per-file"` already handle multiple surfaces in one process and
+continue to share it. Every process calls the bridge as the manifest's app ID.
+Its standard input is empty, its output and errors go to the desk's. The
 environment names its connections:
 
 | Variable | Holds |

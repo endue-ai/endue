@@ -35,6 +35,8 @@ without spending a tool call per window. A cold launch supplies the first reques
   Existing manifests, including ones declaring `one` or `many`, continue to load.
 * The shell checks each window's page against its assigned surface and the app that owns the window.
 * Each browser window can hold one web view. The shell ties it to the lifetime of its surface.
+* A native program that draws one window runs once per window. Programs that already declared
+  `many` or `per-file` keep their shared process (ADR 0154). All retain their app's bridge identity.
 * Additional live windows consume renderer resources. The desk's existing sleep and wake rules apply.
 
 ## More Information
