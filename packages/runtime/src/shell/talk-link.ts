@@ -115,14 +115,23 @@ export function mountTalkLink(host: HTMLElement, ctx: ShellCtx, talk: Talk) {
     const s = ctx.store.get();
     const ids = windowsOf(address);
     const strength = strengthOf(linkMode(settings.get(LINK, "always")), talk.lit());
-    const target =
-      ids.length && strength !== "hidden" && !elsewhere(s, address)
-        ? windowBox(host, ids[0] as string, ctx)
-        : undefined;
-    // SVG has no `hidden` property; the attribute hides it (errand.css).
-    svg.toggleAttribute("hidden", !target || talk.pill.getClientRects().length === 0);
-    if (!target || svg.hasAttribute("hidden")) return;
-    svg.dataset.strength = strength;
+    const id = ids[0];
+    const visible =
+      id &&
+      strength !== "hidden" &&
+      !elsewhere(s, address) &&
+      talk.pill.getClientRects().length > 0;
+    const native = host.ownerDocument.documentElement.classList.contains("desk-compositor");
+    // The compositor anchors the ring to the window texture it draws in this very frame.
+    const target = visible && !native ? windowBox(host, id, ctx) : undefined;
+    svg.toggleAttribute("hidden", !visible || (!native && !target));
+    if (!visible) return;
+    if (svg.dataset.strength !== strength) svg.dataset.strength = strength;
+    if (native) {
+      if (svg.dataset.window !== id) svg.dataset.window = id;
+      return;
+    }
+    if (!target) return;
     const f = host.getBoundingClientRect();
     const r = talk.pill.getBoundingClientRect();
     const pill = { x: r.left - f.left, y: r.top - f.top, w: r.width, h: r.height };
@@ -141,6 +150,7 @@ export function mountTalkLink(host: HTMLElement, ctx: ShellCtx, talk: Talk) {
   const offs = [
     ctx.ticker.add(tick),
     ctx.store.watch((s) => [s.wm, s.pan, s.focused, s.sweep.selected, s.desktop], draw),
+    ctx.held?.onChange(() => ctx.ticker.wake()) ?? (() => {}),
     settings.onChange((keys) => {
       if (keys.includes(LINK)) draw();
     }),

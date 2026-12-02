@@ -65,3 +65,5 @@ html.desk-compositor dialog::backdrop {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+/* The native scene draws this curve from the pill to the pictured window edge. */
+html.desk-compositor .talk-link { display: none; }

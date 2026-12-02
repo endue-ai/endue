@@ -3,6 +3,10 @@
 The desktop host owns the local voice assets and the person's choice on this computer. Its private
 voice operations are available to the main runtime. The browser runtime can omit them.
 
+* Eris uses the resolved desk language for microphone recognition, spoken playback and her default
+  reply language. Following the system uses the first supported OS language (Korean or English),
+  with English as the fallback. A language chosen in Settings takes precedence.
+* During system playback, prefer a conversational voice in the requested language.
 * A Mac with at least 16 GiB physical memory stages the 0.6B CustomVoice model in the background.
   Only Apple Silicon Macs meeting that memory threshold offer it during a spoken request.
 * The first microphone request for each model version offers local synthesis, the system voice,

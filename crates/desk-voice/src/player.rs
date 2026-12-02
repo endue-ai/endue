@@ -5,7 +5,7 @@ use std::{
     io::{self, BufRead, BufReader, Write},
     path::{Path, PathBuf},
     process::{Child, ChildStdout, Command, Stdio},
-    sync::{Arc, Mutex, OnceLock, Weak},
+    sync::{Arc, Mutex, Weak},
     thread,
 };
 
@@ -156,8 +156,9 @@ impl Player {
             .ok_or_else(|| io::Error::other("voice turn ended"))?;
         let text = req.text.clone();
         let mut cmd = Command::new("/usr/bin/say");
-        if let Some(name) = system_voice(&req.lang) {
-            cmd.args(["-v", name]);
+        // With no recognised voice installed, leave the Mac's chosen default in effect.
+        if let Some(voice) = crate::system_voice::for_language(&req.lang) {
+            cmd.args(["-v", voice]);
         }
         self.spawn(s, cmd, false)?;
         let mut input = s
@@ -247,33 +248,6 @@ fn watch(
     if let Some(r) = s.request.take() {
         (player.end)(r.id, r.audible || (!local && success));
     }
-}
-
-fn system_voice(lang: &str) -> Option<&'static str> {
-    static VOICES: OnceLock<Vec<(String, String)>> = OnceLock::new();
-    let voices = VOICES.get_or_init(|| {
-        Command::new("/usr/bin/say")
-            .args(["-v", "?"])
-            .output()
-            .ok()
-            .into_iter()
-            .flat_map(|o| {
-                String::from_utf8_lossy(&o.stdout)
-                    .lines()
-                    .filter_map(|line| {
-                        let info = line.split_once('#')?.0.trim();
-                        let (name, locale) = info.rsplit_once(char::is_whitespace)?;
-                        Some((locale.to_owned(), name.trim().to_owned()))
-                    })
-                    .collect::<Vec<_>>()
-            })
-            .collect()
-    });
-    let locale = if lang == "ko" { "ko_KR" } else { "en_US" };
-    voices
-        .iter()
-        .find(|(l, _)| l == locale)
-        .map(|(_, n)| n.as_str())
 }
 
 #[cfg(all(test, unix))]

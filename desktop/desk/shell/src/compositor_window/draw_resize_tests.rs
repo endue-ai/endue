@@ -273,3 +273,54 @@ fn a_window_with_its_own_page_is_placed_where_its_dom_has_it_without_waiting_for
         drawn.page_parts
     );
 }
+
+/// The page has reported one resize while the window texture alternates between older sizes.
+#[test]
+fn the_talk_link_ring_lands_on_the_pictured_edge_through_each_resize() {
+    let mut hosted = hosted_at("live", f64::from(SCALE));
+    place_notes(
+        &mut hosted,
+        2,
+        desk_wm::Rect::new(400.0, 160.0, 500.0, 360.0),
+    );
+    let mut report = hosted.report().unwrap().clone();
+    report.seq += 1;
+    report.talk_link = Some(crate::compositor_window::report::TalkLink {
+        window: "endue.notes".into(),
+        pill: desk_wm::Rect::new(500.0, 800.0, 200.0, 40.0),
+        lit: false,
+    });
+    hosted.apply(report, Instant::now());
+    let theme = ChromeTheme::default();
+    for h in [260, 420, 210, 360] {
+        let texture = |host: &str| (host == "window:endue.notes").then_some((OWN, (1000, h * 2)));
+        let source = Sources {
+            scale: SCALE,
+            ..sources(&texture)
+        };
+        let mut scene = Scene::new(2880, 1800);
+        let drawn = draw(&mut scene, &theme, &hosted, &source).unwrap();
+        let frame = drawn
+            .windows
+            .iter()
+            .find(|(id, _)| id == "endue.notes")
+            .unwrap()
+            .1;
+        let desk = scene.children(scene.root())[0];
+        let ring = scene
+            .children(desk)
+            .iter()
+            .find_map(|id| {
+                let node = scene.node(*id)?;
+                match &node.kind {
+                    NodeKind::Rect(r) if !node.hit && r.radius == 4.0 && r.stroke.is_some() => {
+                        Some(r.rect)
+                    }
+                    _ => None,
+                }
+            })
+            .expect("visible talk link ring");
+        assert_eq!(ring.y + ring.height / 2.0, frame.y + frame.height);
+        assert_eq!(frame.height, h as f32);
+    }
+}

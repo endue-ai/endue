@@ -1,6 +1,7 @@
 //! The leased brain.say session, streamed turns and their desk tools (ADR 0088).
 //! Turns wait while the brain is offline and report completion after memory (ADR 0096).
 
+mod attempt;
 mod held;
 
 use std::mem;
@@ -9,15 +10,11 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 use std::thread;
 use std::time::Duration;
 
-use desk_brain::{
-    Brain, BrainErrorCode, BrainFailure, ClientInfo, CreateSessionRequest, LeaseHolder,
-    ToolResultRequest, TurnRequest,
-};
-use desk_bridge::{BrainDesk, BrainName, BrainTurnKind, BrainTurnReason, BrainTurnTool};
+use desk_brain::{Brain, BrainErrorCode, BrainFailure, LeaseHolder};
+use desk_bridge::{BrainDesk, BrainName, BrainTurnKind, BrainTurnReason};
 
-use crate::agent_tools::echo;
 use crate::conversation_sink::Sink;
-use crate::desk_context::{self, Line};
+use crate::desk_context::Line;
 use crate::events::EventBus;
 use crate::lease::{LeaseClient, LeaseError};
 use crate::sessions::{SessionStore, Speaker};
@@ -137,6 +134,7 @@ impl Conversation {
         desk: Option<BrainDesk>,
         fallback: Option<Fallback>,
         person: bool,
+        language: Option<desk_bridge::AudioLang>,
     ) -> String {
         let turn = format!("t{}", self.turns.fetch_add(1, Ordering::Relaxed) + 1);
         let (this, id, text) = (Arc::clone(self), turn.clone(), text.to_owned());
@@ -147,6 +145,7 @@ impl Conversation {
                 let line = Line {
                     text: &text,
                     desk: desk.as_ref(),
+                    language,
                 };
                 this.run(&id, line, fallback.as_ref(), None);
                 if let Some(tools) = this.tools.get().and_then(Weak::upgrade) {
@@ -154,7 +153,8 @@ impl Conversation {
                 }
             });
         if spawned.is_err() {
-            Sink::new(&self.events, &turn).publish(BrainTurnKind::Error, Some(FAILED_LINE));
+            Sink::new(&self.events, &turn)
+                .publish(BrainTurnKind::Error, Some(localized(FAILED_LINE, language)));
         }
         turn
     }
@@ -258,17 +258,31 @@ impl Conversation {
                         sink.reached();
                         drop(state);
                         let first = !rest.said.swap(true, Ordering::SeqCst);
-                        to.run(turn, line, Some(&rest), first.then_some(FALLBACK_LINE));
+                        to.run(
+                            turn,
+                            line,
+                            Some(&rest),
+                            first.then(|| localized(FALLBACK_LINE, line.language)),
+                        );
                         return;
                     }
                     if !sink.offline {
                         sink.offline = true;
                         let reason = Some(BrainTurnReason::NoBrain);
-                        sink.publish_why(BrainTurnKind::Offline, Some(OFFLINE_LINE), reason);
+                        sink.publish_why(
+                            BrainTurnKind::Offline,
+                            Some(localized(OFFLINE_LINE, line.language)),
+                            reason,
+                        );
                     }
                     // No brain answers for this long: the turn ends and says so, once (FT-01).
                     if waited >= self.options.give_up {
-                        self.failed(&mut state, &sink, BrainTurnReason::NoBrain, OFFLINE_LINE);
+                        self.failed(
+                            &mut state,
+                            &sink,
+                            BrainTurnReason::NoBrain,
+                            localized(OFFLINE_LINE, line.language),
+                        );
                         return;
                     }
                     // Wait without the lock, so other calls are not held up by an absent brain.
@@ -282,7 +296,12 @@ impl Conversation {
                     state = self.lock();
                 }
                 Err(Stop::ReadOnly) => {
-                    self.failed(&mut state, &sink, BrainTurnReason::ReadOnly, READ_ONLY_LINE);
+                    self.failed(
+                        &mut state,
+                        &sink,
+                        BrainTurnReason::ReadOnly,
+                        localized(READ_ONLY_LINE, line.language),
+                    );
                     return;
                 }
                 Err(Stop::TooMany) => {
@@ -290,17 +309,27 @@ impl Conversation {
                         &mut state,
                         &sink,
                         BrainTurnReason::TooManySteps,
-                        TOO_MANY_LINE,
+                        localized(TOO_MANY_LINE, line.language),
                     );
                     return;
                 }
                 Err(Stop::SignedOut) => {
-                    self.failed(&mut state, &sink, BrainTurnReason::SignedOut, SIGN_IN_LINE);
+                    self.failed(
+                        &mut state,
+                        &sink,
+                        BrainTurnReason::SignedOut,
+                        localized(SIGN_IN_LINE, line.language),
+                    );
                     return;
                 }
                 Err(Stop::Stopped) => return,
                 Err(Stop::Again | Stop::Failed) => {
-                    self.failed(&mut state, &sink, BrainTurnReason::Failed, FAILED_LINE);
+                    self.failed(
+                        &mut state,
+                        &sink,
+                        BrainTurnReason::Failed,
+                        localized(FAILED_LINE, line.language),
+                    );
                     return;
                 }
             }
@@ -316,144 +345,11 @@ impl Conversation {
         sink.publish_why(BrainTurnKind::Error, Some(line), Some(reason));
     }
 
-    fn attempt(
-        &self,
-        state: &mut State,
-        sink: &mut Sink<'_>,
-        held: &mut Held,
-        line: Line<'_>,
-    ) -> Result<(), Stop> {
-        let session = match state.store.session_id() {
-            Some(id) => id.to_owned(),
-            None => {
-                let request = CreateSessionRequest {
-                    title: None,
-                    client: ClientInfo {
-                        name: "endue".to_owned(),
-                        version: env!("CARGO_PKG_VERSION").to_owned(),
-                    },
-                };
-                let session = self
-                    .brain
-                    .create_session(&request)
-                    .map_err(|f| stop(state, f))?;
-                sink.reached();
-                state.store.set_session(Some(session.id.clone()));
-                state.opened = false;
-                session.id
-            }
-        };
-        let lease = if state.opened {
-            state.lease.ensure()
-        } else {
-            state
-                .lease
-                .acquire(&session, true)
-                .map(|lease| lease.lease_id.clone())
-        };
-        let lease_id = lease.map_err(|e| lease_stop(state, e))?;
-        state.opened = true;
-        sink.reached();
-
-        let routed = self.tools.get().and_then(Weak::upgrade);
-        if let Some(tools) = &routed {
-            tools.session(sink.turn, &self.options.mode, &session);
-        }
-        let said = line.desk.map(|desk| match &routed {
-            Some(tools) => tools.describe(desk),
-            None => desk_context::render(desk, &|_| Vec::new()),
-        });
-        let request = TurnRequest {
-            lease_id: lease_id.clone(),
-            message: desk_context::message(line.text, said),
-            tools: routed.as_ref().and_then(|tools| tools.offer(line.desk)),
-            tool_choice: None,
-            context: routed.as_ref().and_then(|tools| tools.context(line.text)),
-        };
-        self.brain
-            .create_turn(&session, &request, &mut |event| held.on(sink, event))
-            .map_err(|f| stop(state, f))?;
-        // Eris's agentic loop: each call runs on the desk and its result goes back to the brain,
-        // until the brain answers in words or the turn has made MAX_STEPS calls.
-        let mut steps = 0;
-        while let Some((turn_id, call)) = sink.pending.take() {
-            if sink.stopped() {
-                return Err(Stop::Stopped);
-            }
-            steps += 1;
-            if steps > MAX_STEPS {
-                return Err(Stop::TooMany);
-            }
-            let step = routed.as_ref().and_then(|tools| tools.step(&call));
-            if let Some(tool) = &step {
-                sink.step(BrainTurnKind::Tool, tool.clone());
-            }
-            let (output, failed) = routed
-                .as_ref()
-                .map_or_else(|| echo(&call), |tools| tools.run(sink.turn, &call));
-            if let Some(tool) = step {
-                let ok = Some(!failed);
-                let message = failed.then(|| failure_line(&output)).flatten();
-                sink.step(
-                    BrainTurnKind::ToolResult,
-                    BrainTurnTool {
-                        ok,
-                        message,
-                        ..tool
-                    },
-                );
-            }
-            if sink.stopped() {
-                return Err(Stop::Stopped);
-            }
-            let request = |lease_id| ToolResultRequest {
-                lease_id,
-                call_id: call.call_id.clone(),
-                output: output.clone(),
-                is_error: failed.then_some(true),
-            };
-            // A tool may wait for the person (a prompt, an approval) longer than the lease lasts:
-            // its result then goes back under the lease acquired again, not by running the turn again.
-            for again in [false, true] {
-                let lease_id = state.lease.ensure().map_err(|e| lease_stop(state, e))?;
-                match self.brain.submit_tool_result(
-                    &session,
-                    &turn_id,
-                    &request(lease_id),
-                    &mut |event| held.on(sink, event),
-                ) {
-                    Ok(_) => break,
-                    Err(f) if !again && f.code() == Some(BrainErrorCode::LeaseExpired) => {
-                        state.lease.refused(f);
-                    }
-                    Err(f) => return Err(stop(state, f)),
-                }
-            }
-        }
-        if sink.completed && !sink.failed {
-            Ok(())
-        } else {
-            Err(Stop::Failed)
-        }
-    }
-
     fn lock(&self) -> MutexGuard<'_, State> {
         self.state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
-}
-
-/// The first line of a failed call's error, for people (FT-06): at most 200 characters, never its
-/// arguments or its result.
-fn failure_line(output: &serde_json::Value) -> Option<String> {
-    let error = output.get("error")?;
-    let text = error
-        .get("message")
-        .and_then(|m| m.as_str())
-        .or(error.as_str())?;
-    let line = text.lines().map(str::trim).find(|l| !l.is_empty())?;
-    Some(line.chars().take(200).collect())
 }
 
 /// Map a refused call onto what the turn does next.

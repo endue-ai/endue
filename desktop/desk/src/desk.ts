@@ -67,7 +67,7 @@ const appUrl = deskAppUrl(false);
 const core = new BridgeClient(adapter());
 // Safe mode and the state files kept broken (ADR 0061), known before the shell mounts.
 const start = await readStart(invoke);
-const lang = navigator.language.startsWith("ko") ? "ko" : "en";
+const lang = start.systemLanguage;
 // The CEF shell's compositor draws the windows from desk-wm, which holds them, drags, resizes,
 // snaps and pans them on the compositor's input and keeps the live budget (#52, #81, #80, #83); it
 // is the only desk.

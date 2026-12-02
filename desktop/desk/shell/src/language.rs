@@ -55,18 +55,54 @@ pub fn resolve(choice: Option<&str>, preferred: &[String]) -> Language {
         .unwrap_or_default()
 }
 
-/// The OS's languages, the person's first: macOS's preferred languages; elsewhere `LANGUAGE`
+/// The OS's languages, the person's first: macOS and Windows UI preferences; elsewhere `LANGUAGE`
 /// (a `:` list), `LC_ALL`, `LC_MESSAGES` and `LANG`.
 pub fn os_languages() -> Vec<String> {
     #[cfg(target_os = "macos")]
     return mac_languages();
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    return windows_languages();
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         let var = |name: &str| std::env::var(name).unwrap_or_default();
         let listed = var("LANGUAGE");
         (listed.split(':').map(str::to_owned))
             .chain(["LC_ALL", "LC_MESSAGES", "LANG"].map(var))
             .filter(|tag| !tag.is_empty())
+            .collect()
+    }
+}
+
+#[cfg(target_os = "windows")]
+#[allow(unsafe_code)]
+fn windows_languages() -> Vec<String> {
+    use windows_sys::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
+    let (mut count, mut size) = (0, 0);
+    // SAFETY: the first call sizes the UTF-16 list; the second fills the allocated buffer.
+    unsafe {
+        if GetUserPreferredUILanguages(
+            MUI_LANGUAGE_NAME,
+            &mut count,
+            std::ptr::null_mut(),
+            &mut size,
+        ) == 0
+        {
+            return Vec::new();
+        }
+        let mut buffer = vec![0; size as usize];
+        if GetUserPreferredUILanguages(
+            MUI_LANGUAGE_NAME,
+            &mut count,
+            buffer.as_mut_ptr(),
+            &mut size,
+        ) == 0
+        {
+            return Vec::new();
+        }
+        buffer
+            .split(|ch| *ch == 0)
+            .take_while(|tag| !tag.is_empty())
+            .map(String::from_utf16_lossy)
             .collect()
     }
 }
@@ -128,6 +164,11 @@ pub fn follow(core: &Arc<Core>, heard: impl Fn(Language) + Send + 'static) -> st
 /// Read the language in force and follow it: a change re-words the menu bar and the tray on the
 /// event loop's thread. Call once the core is up, before anything is worded.
 pub fn start(core: &Arc<Core>, pump: &Pump) {
+    let system = resolve(None, &os_languages());
+    core.set_system_language(match system {
+        Language::Ko => desk_bridge::AudioLang::Ko,
+        Language::En => desk_bridge::AudioLang::En,
+    });
     speak(read(core));
     let pump = pump.clone();
     let followed = follow(core, move |language| {

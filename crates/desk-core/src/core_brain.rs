@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use desk_brain::Brain;
-use desk_bridge::{BrainSayParams, BrainSayResult, ErrorCode, Permission};
+use desk_bridge::{AudioLang, BrainSayParams, BrainSayResult, ErrorCode, Permission};
 
 use crate::conversation::{BrainOptions, Conversation};
 use crate::handler::{Answer, Core, error, json};
@@ -12,6 +12,23 @@ use crate::lease::LeaseError;
 use crate::perm::Target;
 
 impl Core {
+    /// The desktop host supplies the OS language at startup. Explicit desk settings override it.
+    pub fn set_system_language(&self, lang: AudioLang) {
+        let _ = self.system_language.set(lang);
+    }
+
+    fn eris_language(&self) -> Option<AudioLang> {
+        match self
+            .setting_in_force("desk", "language")
+            .as_ref()
+            .and_then(|v| v.as_str())
+        {
+            Some("ko") => Some(AudioLang::Ko),
+            Some("en") => Some(AudioLang::En),
+            _ => self.system_language.get().copied(),
+        }
+    }
+
     /// Answer brain.say with `brain`. The session store lives in `options.state_file`.
     pub fn with_brain(mut self, brain: Arc<dyn Brain>, options: BrainOptions) -> Self {
         if let Some(path) = &options.state_file {
@@ -54,11 +71,13 @@ impl Core {
                 "brain.say needs some text".to_owned(),
             ));
         }
+        let person = caller == "desk" || self.trusted_builtin(caller, "endue.eris");
         let turn_id = picked.conversation.say(
             text,
             params.desk,
             picked.fallback,
-            caller == "desk" || self.trusted_builtin(caller, "endue.eris"),
+            person,
+            if person { self.eris_language() } else { None },
         );
         self.turn_stops.said(&turn_id, caller);
         json(BrainSayResult { turn_id })

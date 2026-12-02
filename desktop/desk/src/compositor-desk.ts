@@ -16,7 +16,7 @@
 import { messageText } from "@endue-ai/bridge";
 import type { Desk, RemotePages, RemoteSurface } from "@endue-ai/runtime";
 import { spreadCopy, viewIcons, viewTitles } from "@endue-ai/runtime";
-import { type PartReport, systemParts } from "./compositor-system";
+import { type PartReport, systemParts, talkLink } from "./compositor-system";
 import en from "./messages/en.json";
 import ko from "./messages/ko.json";
 
@@ -84,6 +84,8 @@ export interface DeskReport {
    * compositor draws the glow around the window where it is (ADR 0271).
    */
   lit: { window: string; level: number }[];
+  /** The addressed window and the talk pill that points at it. */
+  talkLink?: ReturnType<typeof talkLink>;
   /** The last desk desk-wm published that the page took. */
   applied: number;
   /** The window the page lays out where desk-wm's gesture holds it. */
@@ -240,6 +242,7 @@ export function startCompositorDesk(
       height: win.innerHeight,
       frames: reports,
       parts: systemParts(doc),
+      talkLink: talkLink(doc),
       titles: viewTitles(desk.store),
       icons: viewIcons(desk.store),
       top: { ...(left === undefined ? {} : { left }), ...(right === undefined ? {} : { right }) },

@@ -48,43 +48,56 @@ describe("the talk link", () => {
     expect(strengthOf("off", true)).toBe("hidden");
   });
 
-  it("no_link_for_a_window_on_another_desktop", () => {
-    const host = document.createElement("div");
-    host.className = "shell";
-    document.body.append(host);
-    const pill = document.createElement("div");
-    host.append(pill);
-    pill.getClientRects = () => [new DOMRect(500, 840, 440, 40)] as unknown as DOMRectList;
-    pill.getBoundingClientRect = () => new DOMRect(500, 840, 440, 40);
-    const win = (id: string) => ({ id, app: id, x: 0, y: 0, w: 1, h: 1 }) as SurfacePlacement;
-    const s = emptyState("en");
-    const store = new Store({
-      ...s,
-      wm: {
-        ...s.wm,
-        windows: { "1": [win("notes")], "2": [win("files")] },
-        front: [{ id: "notes", z: 0, rect: { x: 100, y: 100, w: 400, h: 300 } }],
-      },
-    } as unknown as typeof s);
-    const ticker = new Ticker(new ManualClock());
-    const settings = new Settings();
-    const ctx = { store, ticker, runtime: { settings } } as unknown as ShellCtx;
-    let address: TalkAddress = { kind: "window", id: "notes" };
-    const link = mountTalkLink(host, ctx, { pill, address: () => address, lit: () => false });
-    cleanups.push(link.dispose, () => ticker.dispose());
-    const svg = host.querySelector<SVGSVGElement>(".talk-link");
-    link.draw();
-    ticker.add(() => {});
-    expect(svg?.hasAttribute("hidden")).toBe(false);
-    expect(svg?.dataset.strength).toBe("rest");
+  it.each([false, true])(
+    "follows the addressed window and its visibility (compositor %s)",
+    (native) => {
+      if (native) {
+        document.documentElement.classList.add("desk-compositor");
+        cleanups.push(() => document.documentElement.classList.remove("desk-compositor"));
+      }
+      const host = document.createElement("div");
+      host.className = "shell";
+      document.body.append(host);
+      const pill = document.createElement("div");
+      host.append(pill);
+      pill.getClientRects = () => [new DOMRect(500, 840, 440, 40)] as unknown as DOMRectList;
+      pill.getBoundingClientRect = () => new DOMRect(500, 840, 440, 40);
+      const win = (id: string) => ({ id, app: id, x: 0, y: 0, w: 1, h: 1 }) as SurfacePlacement;
+      const s = emptyState("en");
+      const store = new Store({
+        ...s,
+        wm: {
+          ...s.wm,
+          windows: { "1": [win("notes")], "2": [win("files")] },
+          front: [{ id: "notes", z: 0, rect: { x: 100, y: 100, w: 400, h: 300 } }],
+        },
+      } as unknown as typeof s);
+      const ticker = new Ticker(new ManualClock());
+      const settings = new Settings();
+      const ctx = { store, ticker, runtime: { settings } } as unknown as ShellCtx;
+      let address: TalkAddress = { kind: "window", id: "notes" };
+      const link = mountTalkLink(host, ctx, { pill, address: () => address, lit: () => false });
+      cleanups.push(link.dispose, () => ticker.dispose());
+      const svg = host.querySelector<SVGSVGElement>(".talk-link");
+      link.draw();
+      ticker.add(() => {});
+      expect(svg?.hasAttribute("hidden")).toBe(false);
+      expect(svg?.dataset.strength).toBe("rest");
+      if (native) {
+        expect(svg?.dataset.window).toBe("notes");
+        expect(svg?.querySelector("path")?.hasAttribute("d")).toBe(false);
+      } else {
+        expect(svg?.querySelector("path")?.hasAttribute("d")).toBe(true);
+      }
 
-    address = { kind: "window", id: "files" };
-    store.set({ focused: "files" });
-    expect(svg?.hasAttribute("hidden")).toBe(true);
+      address = { kind: "window", id: "files" };
+      store.set({ focused: "files" });
+      expect(svg?.hasAttribute("hidden")).toBe(true);
 
-    address = { kind: "window", id: "notes" };
-    settings.set(LINK, "off");
-    store.set({ focused: "notes" });
-    expect(svg?.hasAttribute("hidden")).toBe(true);
-  });
+      address = { kind: "window", id: "notes" };
+      settings.set(LINK, "off");
+      store.set({ focused: "notes" });
+      expect(svg?.hasAttribute("hidden")).toBe(true);
+    },
+  );
 });

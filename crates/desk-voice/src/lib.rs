@@ -1,6 +1,7 @@
 //! Eris's device-local model installation and consent (ADR 0422).
 mod model;
 mod player;
+mod system_voice;
 pub use player::Player;
 
 use model::Release;

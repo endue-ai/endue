@@ -62,6 +62,33 @@ fn a_first_size_larger_than_the_slot_stays_inside_the_free_area() {
 }
 
 #[test]
+fn a_resizable_first_window_fits_the_area_except_for_its_minimum() {
+    let area = desk_wm::Rect::new(104.0, 190.0, 1050.0, 498.0);
+    let slot = desk_wm::slot_rect_in(2, area);
+    let hints = WindowHints {
+        size: Some(Size {
+            w: 1080.0,
+            h: 720.0,
+        }),
+        ..WindowHints::default()
+    };
+    assert_eq!(hints.first(slot, area, MIN), area);
+    let fixed = WindowHints {
+        fixed: true,
+        ..hints
+    };
+    assert_eq!(fixed.first(slot, area, MIN).h, 720.0 + TITLE + 2.0 * BORDER);
+    let minimum = WindowHints {
+        min: Some(Size { w: 400.0, h: 600.0 }),
+        ..hints
+    };
+    assert_eq!(
+        minimum.first(slot, area, MIN).h,
+        600.0 + TITLE + 2.0 * BORDER
+    );
+}
+
+#[test]
 fn a_first_size_under_the_minimum_asked_opens_at_the_minimum() {
     let desk = desk_with(json!({
         "size": { "w": 300.0, "h": 200.0 },

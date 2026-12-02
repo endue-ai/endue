@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { PARTS, systemParts } from "./compositor-system";
+import { PARTS, systemParts, talkLink } from "./compositor-system";
 
 const RUST = join(import.meta.dirname, "../../../crates/desk-web/src/sender/system.rs");
 
@@ -145,4 +145,20 @@ describe("the desk's system parts", () => {
       box,
     ]);
   });
+});
+
+it("reports only the visible link's address and pill, leaving the window bounds to the compositor", () => {
+  const doc = document.implementation.createHTMLDocument();
+  doc.body.innerHTML =
+    '<div class="talk-pill"></div><svg class="talk-link" data-window="notes" data-strength="full"></svg>';
+  const pill = doc.querySelector(".talk-pill");
+  if (!pill) throw Error("missing pill");
+  pill.getBoundingClientRect = () => new DOMRect(100, 600, 440, 40);
+  expect(talkLink(doc)).toEqual({
+    window: "notes",
+    pill: { x: 100, y: 600, w: 440, h: 40 },
+    lit: true,
+  });
+  doc.querySelector(".talk-link")?.setAttribute("hidden", "");
+  expect(talkLink(doc)).toBeUndefined();
 });

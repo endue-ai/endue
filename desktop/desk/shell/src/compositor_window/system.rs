@@ -194,6 +194,11 @@ pub fn draw(
     }
     let (front, under): (Vec<_>, Vec<_>) =
         (split.parts.iter()).partition(|(id, _)| level(id) == Level::Front);
+    if let Some(link) = hosted.report().and_then(|r| r.talk_link.as_ref())
+        && let Some((_, at)) = drawn.windows.iter().find(|(id, _)| id == &link.window)
+    {
+        talk_link::draw(scene, desk, chrome.theme(), link, *at)?;
+    }
     for (id, boxes) in under {
         whole(scene, desk, id, boxes, from, drawn)?;
     }
@@ -319,3 +324,6 @@ mod tests;
 #[cfg(test)]
 #[path = "system_stack_tests.rs"]
 mod stack_tests;
+
+#[path = "talk_link.rs"]
+mod talk_link;

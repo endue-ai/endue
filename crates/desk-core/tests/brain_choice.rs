@@ -4,6 +4,9 @@
 //! here are examples/brain-echo with a name in their answers; the local one is desk-brain-local's
 //! `LocalBrain` on a fake Ollama (std's TcpListener, no network).
 
+#[path = "brain_choice/language.rs"]
+mod language;
+
 mod common;
 mod ollama;
 mod support;
@@ -32,6 +35,7 @@ struct Named {
     name: &'static str,
     inner: HttpBrain,
     turns: AtomicUsize,
+    last_context: Mutex<Option<desk_brain::TurnContext>>,
 }
 
 macro_rules! pass {
@@ -58,6 +62,7 @@ impl Brain for Named {
         on: &mut dyn FnMut(TurnEvent),
     ) -> Result<(), BrainFailure> {
         self.turns.fetch_add(1, Ordering::SeqCst);
+        *self.last_context.lock().unwrap() = request.context.clone();
         let text = request.message.content[0].text.clone();
         on(TurnEvent::TurnStarted(TurnStartedEvent {
             r#type: Default::default(),
@@ -91,6 +96,7 @@ fn named(name: &'static str, url: &str) -> Arc<Named> {
         name,
         inner: HttpBrain::new(url).unwrap(),
         turns: AtomicUsize::new(0),
+        last_context: Mutex::default(),
     })
 }
 
