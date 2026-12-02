@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest";
-import { syllablePulses, syllables, voiceIf } from "./mouth";
+import { describe, expect, test, vi } from "vitest";
+import { speakAloud, syllablePulses, syllables, voiceIf } from "./mouth";
 import type { Speech } from "./talk";
 
 describe("one pulse per syllable", () => {
@@ -39,4 +39,26 @@ describe("her voice as the profile allows it", () => {
     expect(say("Good morning", "en")).toBe(speech);
     expect(spoken).toEqual(["Good morning"]);
   });
+});
+
+test("the first system reply uses a conversational voice for the requested language", () => {
+  const character = { name: "Albert", lang: "en-US", localService: true };
+  const korean = { name: "Yuna", lang: "ko_KR", localService: true };
+  const english = { name: "Samantha", lang: "en-US", localService: true };
+  const voices = vi.fn(() => [character, korean, english]);
+  const speak = vi.fn();
+  vi.stubGlobal("SpeechSynthesisUtterance", class {});
+  vi.stubGlobal("speechSynthesis", { getVoices: voices, cancel: vi.fn(), speak });
+  try {
+    speakAloud("Hello", "en");
+    expect(speak.mock.lastCall?.[0]).toMatchObject({ lang: "en-US", voice: english });
+    speakAloud("안녕하세요", "ko");
+    expect(speak.mock.lastCall?.[0]).toMatchObject({ lang: "ko-KR", voice: korean });
+    voices.mockReturnValue([character]);
+    speakAloud("Hello", "en");
+    expect(speak.mock.lastCall?.[0].lang).toBe("en-US");
+    expect(speak.mock.lastCall?.[0].voice).toBeUndefined();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

@@ -41,7 +41,12 @@ pub fn answer(desk: &Desk, sender: &Sender, call: Call) -> Result<Value, String>
         ))),
         #[cfg(target_os = "macos")]
         "eris_voice" => desk.voice.answer(&call.args),
-        "desk_start" => Ok(start.info()),
+        "desk_start" => {
+            let mut info = start.info();
+            let system = crate::language::resolve(None, &crate::language::os_languages());
+            info["systemLanguage"] = json!(system.code());
+            Ok(info)
+        }
         "desk_relaunch" => {
             // A quit of its own: the new start has nothing to say about this run.
             start.quit();

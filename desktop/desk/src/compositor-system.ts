@@ -85,8 +85,15 @@ function boxOf(el: HTMLElement, found: Found | undefined): DOMRectReadOnly | und
   return el.getBoundingClientRect();
 }
 
-/** The parts the page shows now, in `PARTS`' order. */
-export function systemParts(doc: Document): PartReport[] {
+export interface TalkLinkReport {
+  window: string;
+  pill: { x: number; y: number; w: number; h: number };
+  lit: boolean;
+}
+
+/** Report the visible system parts and the exact bounds of the addressed talk pill in one pass. */
+export function systemParts(doc: Document) {
+  let talkLink: TalkLinkReport | undefined;
   const parts: PartReport[] = [];
   for (const [id, selector, found] of PARTS) {
     const all = found
@@ -102,7 +109,14 @@ export function systemParts(doc: Document): PartReport[] {
       const width = Math.ceil(r.x + r.width) - x;
       const height = Math.ceil(r.y + r.height) - y;
       parts.push({ id, x, y, width, height });
+      if (id === "desk.bottom" && el.dataset.talkWindow) {
+        talkLink = {
+          window: el.dataset.talkWindow,
+          pill: { x: r.x, y: r.y, w: r.width, h: r.height },
+          lit: el.dataset.talkStrength === "full",
+        };
+      }
     }
   }
-  return parts;
+  return { parts, talkLink };
 }

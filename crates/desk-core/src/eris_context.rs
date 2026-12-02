@@ -21,6 +21,28 @@ const EPISODES: usize = 3;
 const COMMANDS: usize = 5;
 const SURFACES: usize = 32;
 
+/// A device preference belongs to this request's context, alongside memory and outside its transcript.
+pub(crate) fn reply_language(
+    mut context: Option<TurnContext>,
+    language: Option<desk_bridge::AudioLang>,
+) -> Option<TurnContext> {
+    let preference = match language {
+        Some(desk_bridge::AudioLang::Ko) => "The person's default reply language is Korean.",
+        Some(desk_bridge::AudioLang::En) => "The person's default reply language is English.",
+        None => return context,
+    };
+    let turn = context.get_or_insert(TurnContext {
+        facts: None,
+        episodes: None,
+        working: None,
+    });
+    turn.facts.get_or_insert_with(Vec::new).push(ContextFact {
+        id: "desk.language".into(),
+        text: preference.into(),
+    });
+    context
+}
+
 impl Core {
     /// The context of a turn on `line`; none on a desk that keeps no memory and has nothing open.
     pub(crate) fn turn_context(&self, line: &str) -> Option<TurnContext> {

@@ -203,6 +203,16 @@ pub struct DeskReport {
     /// The windows Eris looks at or uses now (ADR 0271).
     #[serde(default)]
     pub lit: Vec<Lit>,
+    #[serde(default, rename = "talkLink")]
+    pub talk_link: Option<TalkLink>,
+}
+
+/// The page supplies the source of the curve. The compositor owns its destination.
+#[derive(Clone, Debug, Deserialize)]
+pub struct TalkLink {
+    pub window: String,
+    pub pill: desk_wm::Rect,
+    pub lit: bool,
 }
 
 /// A window Eris is at, and how brightly its frame glows: softly while she looks at it, fully

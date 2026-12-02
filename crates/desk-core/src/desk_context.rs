@@ -28,6 +28,7 @@ const SCREEN: usize = 3_840;
 #[derive(Clone, Copy)]
 pub(crate) struct Line<'a> {
     pub text: &'a str,
+    pub language: Option<desk_bridge::AudioLang>,
     pub desk: Option<&'a BrainDesk>,
 }
 

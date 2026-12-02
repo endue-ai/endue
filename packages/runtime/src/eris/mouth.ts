@@ -32,6 +32,10 @@ export function syllablePulses(words: readonly WordTime[], msPerChar: number): n
 }
 
 const LOCALE: Record<TalkLang, string> = { ko: "ko-KR", en: "en-US" };
+const VOICES: Record<TalkLang, readonly string[]> = {
+  ko: ["Yuna", "유나", "Microsoft Heami"],
+  en: ["Samantha", "Ava", "Microsoft Aria", "Microsoft Zira", "Karen", "Serena"],
+};
 
 /**
  * Her voice as the profile allows it: `speak` while `allowed()` (the profile's `eris.manner.voice`),
@@ -50,8 +54,17 @@ export function speakAloud(text: string, lang: TalkLang): Speech | null {
   if (!synth || typeof SpeechSynthesisUtterance === "undefined") return null;
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = LOCALE[lang];
-  const voice = synth.getVoices().find((v) => v.lang.replace("_", "-").startsWith(LOCALE[lang]));
-  if (voice) utterance.voice = voice;
+  const voices = synth
+    .getVoices()
+    .filter((v) => v.lang.toLowerCase().split(/[-_]/)[0] === lang && v.localService);
+  // For other catalogs, utterance.lang selects the engine's default voice for the language.
+  for (const name of VOICES[lang]) {
+    const voice = voices.find((v) => v.name === name || v.name.startsWith(`${name} `));
+    if (voice) {
+      utterance.voice = voice;
+      break;
+    }
+  }
   const done = new Promise<void>((resolve) => {
     utterance.onend = () => resolve();
     utterance.onerror = () => resolve();

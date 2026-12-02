@@ -44,14 +44,19 @@ impl WindowHints {
         }
     }
 
-    /// Where the window first opens: at its slot `slot` with the hinted page's size, never under
-    /// `least`, moved up and left as far as it takes to stay inside `area` where it fits.
+    /// Open at the slot, fitting a resizable window's preferred size in the available area.
+    /// A fixed size or an explicit minimum still takes precedence.
     pub fn first(&self, slot: Rect, area: Rect, least: Size) -> Rect {
         let Some(size) = self.size.map(framed) else {
             return slot;
         };
         let least = self.least(least);
-        let (w, h) = (size.w.max(least.w), size.h.max(least.h));
+        let (w, h) = if self.fixed {
+            (size.w, size.h)
+        } else {
+            (size.w.min(area.w), size.h.min(area.h))
+        };
+        let (w, h) = (w.max(least.w), h.max(least.h));
         let x = slot.x.min(area.right() - w).max(area.x);
         let y = slot.y.min(area.bottom() - h).max(area.y);
         Rect::new(x, y, w, h)

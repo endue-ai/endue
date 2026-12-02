@@ -104,9 +104,12 @@ interface Talk {
 
 /** Mount the link on `host` (the shell); call the returned `draw` when the talk line changed. */
 export function mountTalkLink(host: HTMLElement, ctx: ShellCtx, talk: Talk) {
-  const svg = linkOf(host.ownerDocument);
-  svg.setAttribute("hidden", "");
-  host.append(svg);
+  const doc = host.ownerDocument;
+  const svg = doc.documentElement.classList.contains("desk-compositor") ? null : linkOf(doc);
+  if (svg) {
+    svg.setAttribute("hidden", "");
+    host.append(svg);
+  }
   const settings = ctx.runtime.settings;
   /** Keep laying it until then: the pill grows over `motion-base`. */
   let until = 0;
@@ -115,14 +118,25 @@ export function mountTalkLink(host: HTMLElement, ctx: ShellCtx, talk: Talk) {
     const s = ctx.store.get();
     const ids = windowsOf(address);
     const strength = strengthOf(linkMode(settings.get(LINK, "always")), talk.lit());
+    const id = ids[0];
+    const visible = id && strength !== "hidden" && !elsewhere(s, address);
+    if (!svg) {
+      // The compositor already measures the pill and draws the target window every frame.
+      const data = talk.pill.dataset;
+      if (visible) {
+        if (data.talkWindow !== id) data.talkWindow = id;
+        if (data.talkStrength !== strength) data.talkStrength = strength;
+      } else {
+        delete data.talkWindow;
+        delete data.talkStrength;
+      }
+      return;
+    }
     const target =
-      ids.length && strength !== "hidden" && !elsewhere(s, address)
-        ? windowBox(host, ids[0] as string, ctx)
-        : undefined;
-    // SVG has no `hidden` property; the attribute hides it (errand.css).
-    svg.toggleAttribute("hidden", !target || talk.pill.getClientRects().length === 0);
-    if (!target || svg.hasAttribute("hidden")) return;
-    svg.dataset.strength = strength;
+      visible && talk.pill.getClientRects().length ? windowBox(host, id, ctx) : undefined;
+    svg.toggleAttribute("hidden", !target);
+    if (!target) return;
+    if (svg.dataset.strength !== strength) svg.dataset.strength = strength;
     const f = host.getBoundingClientRect();
     const r = talk.pill.getBoundingClientRect();
     const pill = { x: r.left - f.left, y: r.top - f.top, w: r.width, h: r.height };
@@ -135,22 +149,30 @@ export function mountTalkLink(host: HTMLElement, ctx: ShellCtx, talk: Talk) {
   };
   const draw = () => {
     lay();
-    until = ctx.ticker.now() + 400;
-    ctx.ticker.wake();
+    if (svg) {
+      until = ctx.ticker.now() + 400;
+      ctx.ticker.wake();
+    }
   };
   const offs = [
-    ctx.ticker.add(tick),
     ctx.store.watch((s) => [s.wm, s.pan, s.focused, s.sweep.selected, s.desktop], draw),
     settings.onChange((keys) => {
       if (keys.includes(LINK)) draw();
     }),
-    listen(window, "resize", draw),
   ];
+  if (svg) {
+    offs.push(ctx.ticker.add(tick), listen(window, "resize", draw));
+    if (ctx.held) offs.push(ctx.held.onChange(() => ctx.ticker.wake()));
+  } else {
+    draw();
+  }
   return {
     draw,
     dispose: () => {
       for (const off of offs) off();
-      svg.remove();
+      svg?.remove();
+      delete talk.pill.dataset.talkWindow;
+      delete talk.pill.dataset.talkStrength;
     },
   };
 }
