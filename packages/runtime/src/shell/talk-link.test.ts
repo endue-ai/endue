@@ -60,7 +60,10 @@ describe("the talk link", () => {
       document.body.append(host);
       const pill = document.createElement("div");
       host.append(pill);
-      pill.getClientRects = () => [new DOMRect(500, 840, 440, 40)] as unknown as DOMRectList;
+      pill.getClientRects = () => {
+        if (native) throw Error("the native link must reuse the compositor's measurement");
+        return [new DOMRect(500, 840, 440, 40)] as unknown as DOMRectList;
+      };
       pill.getBoundingClientRect = () => new DOMRect(500, 840, 440, 40);
       const win = (id: string) => ({ id, app: id, x: 0, y: 0, w: 1, h: 1 }) as SurfacePlacement;
       const s = emptyState("en");
@@ -79,25 +82,26 @@ describe("the talk link", () => {
       const link = mountTalkLink(host, ctx, { pill, address: () => address, lit: () => false });
       cleanups.push(link.dispose, () => ticker.dispose());
       const svg = host.querySelector<SVGSVGElement>(".talk-link");
+      const hidden = () => (native ? !pill.dataset.talkWindow : svg?.hasAttribute("hidden"));
       link.draw();
       ticker.add(() => {});
-      expect(svg?.hasAttribute("hidden")).toBe(false);
-      expect(svg?.dataset.strength).toBe("rest");
+      expect(hidden()).toBe(false);
+      expect(native ? pill.dataset.talkStrength : svg?.dataset.strength).toBe("rest");
       if (native) {
-        expect(svg?.dataset.window).toBe("notes");
-        expect(svg?.querySelector("path")?.hasAttribute("d")).toBe(false);
+        expect(pill.dataset.talkWindow).toBe("notes");
+        expect(svg).toBeNull();
       } else {
         expect(svg?.querySelector("path")?.hasAttribute("d")).toBe(true);
       }
 
       address = { kind: "window", id: "files" };
       store.set({ focused: "files" });
-      expect(svg?.hasAttribute("hidden")).toBe(true);
+      expect(hidden()).toBe(true);
 
       address = { kind: "window", id: "notes" };
       settings.set(LINK, "off");
       store.set({ focused: "notes" });
-      expect(svg?.hasAttribute("hidden")).toBe(true);
+      expect(hidden()).toBe(true);
     },
   );
 });

@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { PARTS, systemParts, talkLink } from "./compositor-system";
+import { PARTS, systemParts } from "./compositor-system";
 
 const RUST = join(import.meta.dirname, "../../../crates/desk-web/src/sender/system.rs");
 
@@ -36,7 +36,7 @@ describe("the desk's system parts", () => {
     at("rail", [1200, 60, 56, 300]).hidden = true;
     at("desk-status", [400, 8, 0, 24]);
     at("eris", [656, 40, 128, 138]);
-    expect(systemParts(document)).toEqual([
+    expect(systemParts(document).parts).toEqual([
       { id: "desk.agents", x: 24, y: 300, width: 56, height: 200 },
       { id: "desk.eris", x: 656, y: 40, width: 128, height: 138 },
     ]);
@@ -60,7 +60,7 @@ describe("the desk's system parts", () => {
     system.dataset.layer = "system";
     document.body.append(system);
     at("safe-badge", [552, 24, 175, 35], system);
-    expect(systemParts(document)).toEqual([
+    expect(systemParts(document).parts).toEqual([
       { id: "desk.bottom", x: 548, y: 732, width: 184, height: 48 },
       { id: "desk.canvas", x: 1054, y: 736, width: 202, height: 32 },
       { id: "desk.safe", x: 552, y: 24, width: 175, height: 35 },
@@ -72,7 +72,7 @@ describe("the desk's system parts", () => {
     const line = at("desk-status has-actions", [400, 8, 480, 28]);
     at("desk-status-action", [700, 10, 60, 24], line);
     at("desk-status-dismiss", [770, 10, 20, 24], line);
-    expect(systemParts(document)).toEqual([
+    expect(systemParts(document).parts).toEqual([
       { id: "desk.notices", x: 400, y: 8, width: 480, height: 28 },
       { id: "desk.notice-actions", x: 700, y: 10, width: 60, height: 24 },
       { id: "desk.notice-actions", x: 770, y: 10, width: 20, height: 24 },
@@ -84,7 +84,7 @@ describe("the desk's system parts", () => {
     at("desk-status", [600, 8, 200, 28]);
     at("btn btn-xs desk-notify-bell", [804, 8, 40, 28]);
     at("popover desk-notify-centre", [530, 44, 380, 300]);
-    expect(systemParts(document)).toEqual([
+    expect(systemParts(document).parts).toEqual([
       { id: "desk.notices", x: 600, y: 8, width: 200, height: 28 },
       { id: "desk.notice-actions", x: 804, y: 8, width: 40, height: 28 },
       { id: "desk.overlays", x: 530, y: 44, width: 380, height: 300 },
@@ -100,7 +100,7 @@ describe("the desk's system parts", () => {
     at("desk-which-key", [360, 600, 560, 120]);
     // The crash report overlaps the map, so it belongs to the front layer.
     at("crash-card", [816, 688, 448, 96]);
-    expect(systemParts(document)).toEqual([
+    expect(systemParts(document).parts).toEqual([
       { id: "desk.overlays", x: 900, y: 300, width: 280, height: 181 },
       { id: "desk.overlays", x: 40, y: 640, width: 121, height: 24 },
       { id: "desk.overlays", x: 360, y: 72, width: 560, height: 300 },
@@ -117,7 +117,7 @@ describe("the desk's system parts", () => {
     at("scrim theme-studio-scrim is-editing", [0, 0, 1280, 800]);
     // The description's scrim and its panel.
     at("desk-describe", [0, 0, 1280, 800]).append(at("desk-describe-panel", [320, 200, 640, 300]));
-    expect(systemParts(document)).toEqual([
+    expect(systemParts(document).parts).toEqual([
       { id: "desk.scrim", x: 0, y: 0, width: 1280, height: 800 },
       { id: "desk.scrim", x: 0, y: 0, width: 1280, height: 800 },
       { id: "desk.overlays", x: 420, y: 304, width: 440, height: 192 },
@@ -130,17 +130,17 @@ describe("the desk's system parts", () => {
     settings.className = "desk-settings";
     settings.getBoundingClientRect = () => ({ x: 190, y: 65, width: 900, height: 670 }) as DOMRect;
     document.body.append(settings);
-    expect(systemParts(document)).toEqual([]);
+    expect(systemParts(document).parts).toEqual([]);
     // Open as `show()` opens it: no backdrop.
     settings.setAttribute("open", "");
     const box = { id: "desk.settings", x: 190, y: 65, width: 900, height: 670 };
-    expect(systemParts(document)).toEqual([box]);
+    expect(systemParts(document).parts).toEqual([box]);
     // Modal, as `showModal()` opens it (jsdom has no top layer): its backdrop over the whole app.
     const matches = settings.matches.bind(settings);
     Object.defineProperty(settings, "matches", {
       value: (selector: string) => selector === ":modal" || matches(selector),
     });
-    expect(systemParts(document)).toEqual([
+    expect(systemParts(document).parts).toEqual([
       { id: "desk.scrim", x: 0, y: 0, width: window.innerWidth, height: window.innerHeight },
       box,
     ]);
@@ -150,15 +150,15 @@ describe("the desk's system parts", () => {
 it("reports only the visible link's address and pill, leaving the window bounds to the compositor", () => {
   const doc = document.implementation.createHTMLDocument();
   doc.body.innerHTML =
-    '<div class="talk-pill"></div><svg class="talk-link" data-window="notes" data-strength="full"></svg>';
+    '<footer class="bottom"><div class="talk-pill" data-talk-window="notes" data-talk-strength="full"></div></footer>';
   const pill = doc.querySelector(".talk-pill");
   if (!pill) throw Error("missing pill");
   pill.getBoundingClientRect = () => new DOMRect(100, 600, 440, 40);
-  expect(talkLink(doc)).toEqual({
+  expect(systemParts(doc).talkLink).toEqual({
     window: "notes",
     pill: { x: 100, y: 600, w: 440, h: 40 },
     lit: true,
   });
-  doc.querySelector(".talk-link")?.setAttribute("hidden", "");
-  expect(talkLink(doc)).toBeUndefined();
+  pill.setAttribute("hidden", "");
+  expect(systemParts(doc).talkLink).toBeUndefined();
 });

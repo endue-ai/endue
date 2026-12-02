@@ -82,6 +82,8 @@ const pages = remotePages(window, shellSurfaces(), (id) => void desk.runtime.foc
 // Each window lies in a page of its own, which the compositor draws from a texture of its own (ADR
 // 0201): no window's picture is cut out of this page's, so a move repaints nothing.
 let ownPages: WindowPages | undefined;
+// Shell parts choose their renderer when they mount.
+document.documentElement.classList.add("desk-compositor");
 const desk = mountDesk({
   windowManager: seam.host,
   pages,
