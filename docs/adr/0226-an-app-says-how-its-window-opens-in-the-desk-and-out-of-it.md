@@ -5,7 +5,7 @@ decision-makers: Team endue
 ---
 
 Amends ADR 0205 (`DESK_APP_WINDOWS` no longer alone decides which apps open out) and ADR 0212 (a
-surface's `instances` takes a third value).
+surface's `instances` takes a third value). ADR 0441 amends the several-windows decision.
 
 # An app says how its window opens, in the desk and out of it
 

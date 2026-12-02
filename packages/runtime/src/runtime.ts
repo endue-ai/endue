@@ -4,6 +4,7 @@ import { AppHost, type AppHostOptions } from "./apps";
 import { anotherWindow, defineOpenApp } from "./apps-open";
 import { type Clock, realClock, tween } from "./clock";
 import { installDescribe } from "./describe/install";
+import { appWindowed } from "./display";
 import { Edges, edgeOf } from "./edges";
 import { surfaceFocus } from "./focus-surface";
 import { installFrames } from "./frames/install";
@@ -319,7 +320,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       bridge,
       launch: (id, waitForReady, mayEnable) => host.launch(id, { waitForReady, mayEnable }),
       focus: focusSurface,
-      another: anotherWindow(host),
+      windowed: (info) => appWindowed(info, hub.policy.display, windows !== undefined),
+      openWindow: anotherWindow(host, focusSurface),
     });
     apps = {
       // A desk without app:manage still works: it shows no apps and says why (start.failed).

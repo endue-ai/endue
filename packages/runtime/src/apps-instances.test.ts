@@ -91,8 +91,8 @@ describe("AppHost with an app's window hints (ADR 0226)", () => {
       "app.list": () => ({ apps: [{ ...app, manifest }] }),
     });
     expect(frames.get(IMAGES)?.spec.window).toEqual(window);
-    const second = anotherWindow(host);
-    expect(await second("endue.gone", false)).toBeUndefined();
+    const second = anotherWindow(host, host.focused);
+    await expect(second("endue.gone", false)).rejects.toThrow(/No launchable app/);
     const key = await second(IMAGES, false);
     expect(key).toBe(`${IMAGES}@2`);
     expect(frames.get(`${IMAGES}@2`)?.spec.window).toEqual(window);

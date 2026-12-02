@@ -26,9 +26,6 @@ mod views;
 
 pub use views::{WebError, WebHistoryTarget, WebViews};
 
-/// How many web views one caller holds at once.
-pub const MAX_WEB_VIEWS: usize = 16;
-
 /// Where a view lies in its window's surface, in CSS pixels from the surface's top left.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WebPlace {
@@ -187,15 +184,6 @@ impl Core {
                 .collect();
             for id in &before {
                 web.entries.remove(id);
-            }
-            let held = (web.entries.values())
-                .filter(|e| e.caller == caller)
-                .count();
-            if held >= MAX_WEB_VIEWS {
-                return Err(error(
-                    ErrorCode::InvalidValue,
-                    format!("{caller} already holds {MAX_WEB_VIEWS} web views"),
-                ));
             }
             web.next += 1;
             let view_id = format!("w-{}", web.next);

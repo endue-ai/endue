@@ -3,7 +3,7 @@
  * big it is, and whether it takes the focus. Rules are asked in layer order, later layers first; the
  * first that matches decides. Without a matching rule, the manifest's placement stands.
  */
-import type { SurfacePlacement } from "@endue-ai/bridge";
+import type { AppInfo, SurfacePlacement } from "@endue-ai/bridge";
 import { globMatch, type PolicySet } from "./policy";
 
 /** What a rule is asked about. */
@@ -46,4 +46,28 @@ export function decide(rules: PolicySet["display"], request: DisplayRequest): Di
     focus: rule?.focus ?? false,
     rule: rule?.owner,
   };
+}
+
+/** Placements of a surface that is a window: what a restored layout shows, or does not. */
+const WINDOWS = new Set([undefined, "center", "floating"]);
+/** What a window host leaves the runtime (`openSurface`): every other placement is a window. */
+const NOT_WINDOWS = new Set(["overlay", "bottom"]);
+
+export function windowPlacement(placement: string | undefined, windowHost = false): boolean {
+  return windowHost ? !NOT_WINDOWS.has(placement ?? "center") : WINDOWS.has(placement);
+}
+
+/** Whether the app's first surface opens as a window under the current display rules. */
+export function appWindowed(
+  info: AppInfo,
+  rules: PolicySet["display"],
+  windowHost: boolean,
+): boolean {
+  const first = info.manifest?.surfaces?.[0];
+  const { area } = decide(rules, {
+    app: info.id,
+    surface: first?.id ?? "main",
+    placement: first?.placement,
+  });
+  return windowPlacement(area, windowHost);
 }

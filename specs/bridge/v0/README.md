@@ -897,8 +897,9 @@ that shows a remote page, which the desk draws over the caller's surface. It nee
 with a `url` (http or https only) the scope's `hosts`, when it has any, must cover the address's host,
 or the call is `permission_denied` at once. The view is hidden until `web.place` gives it a box. `surface`
 is the host of the calling window's surface: the runtime, which forwards an app's calls, sets it, and
-a call without one is `invalid_params`. A window has one view: opening another closes the first. A desk
-with no compositor, and a window out of the canvas in an OS window of its own, answer `unsupported`. The
+a call without one is `invalid_params`. Each window can hold its own web view. Opening a replacement in that window
+closes its previous view. A desk with no compositor, and a window out of the canvas in an OS window
+of its own, answer `unsupported`. The
 page gets nothing of the desk: no bridge, no desk scheme, no file; its cookies, cache and storage live
 apart from the desk's own pages. Downloads, permission prompts, file choosers and script dialogs are
 refused, and a link that asks for a new window loads in the same view.

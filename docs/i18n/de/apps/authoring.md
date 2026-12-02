@@ -232,10 +232,10 @@ ebenso, was `surface.onUnload` behalten hat. Außerhalb des Canvas ist dreierlei
 geöffnet wird, oder ein gezeigter Puffer geht zum Betriebssystemfenster, wo es ist, und macht es zum
 Fenster in Benutzung.
 
-Eine App, die kein Datei-Öffner ist, kann mehrere Fenster haben: Geben Sie ihrer ersten Oberfläche
-`"instances": "many"` und führen Sie `desk.apps.open` mit `{ app: ctx.appId, another: true }`
-aus (dafür braucht es `cmd:invoke` für diese ID). Die Antwort nennt das neue Fenster,
-`{ window: "<app id>@<n>" }`. Jedes ist eine eigene Seite, wie die Fenster eines Datei-Öffners
+Jede App mit einem Fenster kann über `desk.apps.open` mit `{ app: ctx.appId, another: true }`
+ein weiteres Fenster öffnen. Dafür braucht sie die Berechtigung `cmd:invoke` für diesen Befehl.
+Mit `{ app: ctx.appId, count: 10 }` öffnet sie zehn Fenster. Die Antwort enthält deren IDs in `windows`.
+Jedes ist eine eigene Seite, wie die Fenster eines Datei-Öffners
 (siehe `per-file` unter Beiträge): Es ruft als Ihr App auf, behält seinen eigenen `state`, liest
 seinen Namen in `ctx.instance` und schließt für sich. Nach einem Neustart öffnet der Desktop sie nicht
 wieder.

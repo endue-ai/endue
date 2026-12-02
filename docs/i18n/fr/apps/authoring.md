@@ -229,10 +229,10 @@ Une sortie ou un retour recharge votre page, comme un réveil : `state` revient,
 ouvreur, ou un tampon affiché, va à la fenêtre du système là où elle est et en fait la fenêtre en
 cours d'utilisation.
 
-Une application qui n'est pas un ouvreur de fichiers peut avoir plusieurs fenêtres : donnez à sa
-première surface `"instances": "many"`, et lancez `desk.apps.open` avec
-`{ app: ctx.appId, another: true }` (il faut `cmd:invoke` pour cet id). La réponse nomme la
-nouvelle fenêtre, `{ window: "<app id>@<n>" }`. Chacune est une page à part, comme les fenêtres
+Toute application dotée d’une fenêtre peut en ouvrir une autre en appelant `desk.apps.open` avec
+`{ app: ctx.appId, another: true }` et la permission `cmd:invoke` pour cette commande.
+Pour ouvrir dix fenêtres, passez `{ app: ctx.appId, count: 10 }`. Le champ `windows` contient leurs identifiants.
+Chacune est une page à part, comme les fenêtres
 d'un ouvreur de fichiers (voir `per-file` sous Contributions) : elle appelle en tant que votre app,
 garde son propre `state`, lit son nom dans `ctx.instance` et se ferme seule. Le bureau ne les rouvre
 pas après un redémarrage.
