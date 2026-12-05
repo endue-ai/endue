@@ -126,6 +126,12 @@ function report(transport: Transport, failure?: unknown): void {
   else transport.send({ type: "desk:failed", message });
 }
 
+/** Set `<html lang>` to the desk's language, where there is a page. */
+function pageLanguage(language: string): void {
+  const root = typeof document === "undefined" ? undefined : document.documentElement;
+  if (root) root.lang = language;
+}
+
 /** Called by defineUiApp once `mount` has finished, so commands that came early get answered. */
 const mountedHooks = new WeakMap<AppContext, () => void>();
 const usedByDefine = new WeakSet<AppContext>();
@@ -242,6 +248,9 @@ export function connect(transport: Transport = windowTransport()): Promise<AppCo
             folder: message.messages,
             load: transport.catalog && ((path) => transport.catalog?.(message.appId, path)),
           });
+          // The page says its language, for screen readers and @endue-ai/ui's own words (DS-25).
+          pageLanguage(messages.language());
+          messages.onChange(pageLanguage);
           ctx = ctxFor(message.appId, message.restored, message.instance);
           mountedHooks.set(ctx, markMounted);
           // Without defineUiApp, handlers registered right after connect() count as mounted.

@@ -62,6 +62,17 @@ describe("the runtime's catalogs", () => {
     }
   });
 
+  it("a module with Korean words has every id English has (DS-03)", () => {
+    for (const folder of found) {
+      const ko = join(folder, "ko.json");
+      if (!existsSync(ko)) continue;
+      const missing = Object.keys(read(join(folder, "en.json"))).filter(
+        (id) => !Object.hasOwn(read(ko), id),
+      );
+      expect(missing, `${relative(repo, folder)}/ko.json lacks these ids`).toEqual([]);
+    }
+  });
+
   it("an id lives in one module and starts with that module's name", () => {
     const ids = new Map<string, string>();
     for (const folder of found.filter((f) => f.includes(join("packages", "runtime")))) {

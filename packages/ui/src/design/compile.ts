@@ -102,7 +102,8 @@ function button(r: FullRecipe["button"], out: Tokens) {
       ? [v("muted"), v("text"), NONE, v("hover"), v("text"), NONE]
       : r.secondary === "ghost"
         ? quiet
-        : [NONE, v("text"), v("border"), v("hover"), v("text"), v("hover")];
+        : // An outline button's edge is the input colour, 3:1 against the surface (DS-19).
+          [NONE, v("text"), v("input"), v("hover"), v("text"), v("hover")];
   put(out, "button", secondary);
   put(out, "buttonPrimary", tone("primary", r.primary));
   put(out, "buttonDanger", tone("danger", r.primary));

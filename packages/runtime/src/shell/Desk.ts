@@ -222,7 +222,13 @@ export function mountDesk(options: DeskOptions): Desk {
   // A window that fills the app sends the desk's chrome past its edges (ADR 0221).
   parts.push(mountAway(root, ctx));
   // desk.language chosen while the desk runs: the shell's words follow at once.
-  parts.push(followLanguage(runtime.settings, system, (lang) => store.set({ lang })));
+  // The page says it too, for screen readers and @endue-ai/ui's own words (DS-25).
+  parts.push(
+    followLanguage(runtime.settings, system, (lang) => {
+      store.set({ lang });
+      document.documentElement.lang = lang;
+    }),
+  );
 
   const restored = keepShell(ctx);
   // An app that started asleep (ADR 0070) wakes when a window of the desktop in front places it.

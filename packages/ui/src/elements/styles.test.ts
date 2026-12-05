@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { cssVariables } from "../tokens";
+import { cssVariables, layers, tokens } from "../tokens";
 import { elements } from "./index";
 import { parseRules } from "./test-css";
 
-const known = new Set(Object.keys(cssVariables()));
+const known = new Set(Object.keys(cssVariables({ ...tokens, ...layers })));
 // Properties that take a colour, and what may sit next to a token in them.
 const COLOURED =
   /^(color|background(-color)?|border(-[a-z]+)?(-color)?|outline(-color)?|box-shadow)$/;

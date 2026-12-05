@@ -298,5 +298,4 @@
   height: 7px;
   border-radius: 50%;
   background: var(--ds-ok);
-  animation: ds-pulse calc(var(--desk-motion-slow) * 6) ease-in-out infinite;
 }

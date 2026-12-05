@@ -130,15 +130,11 @@ kbd {
   background: var(--ds-bad);
 }
 
+/* Running is a still ring, not a pulse: only the star moves on its own (C-08). */
 .dot.st-running.pulse {
-  animation: ds-pulse calc(var(--desk-motion-slow) * 6) ease-in-out infinite;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-ok) 25%, transparent);
 }
 
-@keyframes ds-pulse {
-  50% {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ds-ok) 25%, transparent);
-  }
-}
 
 .pill {
   display: inline-flex;

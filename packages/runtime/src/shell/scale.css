@@ -95,14 +95,14 @@
   --motion-theme: var(--desk-motion-theme);
   --ease-out-expo: var(--desk-easing);
 
-  --z-float: 20;
+  --z-float: var(--desk-z-float, 20);
   --z-float-top: 30;
   /* The system layer (mode switcher, desktops, agent bar) sits above everything a mode lays out. */
-  --z-system: 30;
-  --z-modal-scrim: 1059;
-  --z-modal: 1060;
-  --z-popover: 1070;
-  --z-tooltip: 1080;
+  --z-system: var(--desk-z-system, 30);
+  --z-modal-scrim: var(--desk-z-modal-scrim, 1059);
+  --z-modal: var(--desk-z-modal, 1060);
+  --z-popover: var(--desk-z-popover, 1070);
+  --z-tooltip: var(--desk-z-tooltip, 1080);
 }
 
 /* desk.theme sets data-motion from desk.theme.motion (or the OS when it says "system"); the runtime

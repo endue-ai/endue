@@ -33,12 +33,10 @@ body {
   height: var(--desk-space-2);
   border-radius: var(--desk-radius-full);
   background: var(--desk-accent);
-  animation: pulse calc(var(--desk-motion-slow) * 4) ease-in-out infinite;
 }
 
 #banner[data-stopped="true"] .dot {
   background: var(--desk-text-muted);
-  animation: none;
 }
 
 .words {
@@ -56,14 +54,4 @@ body {
   white-space: nowrap;
 }
 
-@keyframes pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .dot {
-    animation: none;
-  }
-}

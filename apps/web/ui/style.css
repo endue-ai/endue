@@ -74,7 +74,8 @@ button {
 
 button[aria-pressed="true"],
 button[aria-current="true"] {
-  border-color: var(--desk-accent);
+  border-color: var(--desk-input);
+  background: var(--desk-hover);
 }
 
 :focus-visible {
@@ -133,8 +134,8 @@ button.entry {
 }
 
 button.entry[aria-current="true"] {
-  border-color: var(--desk-accent);
-  background: var(--desk-background);
+  border-color: var(--desk-input);
+  background: var(--desk-hover);
 }
 
 .entry-title {
