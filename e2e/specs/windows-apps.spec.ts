@@ -7,6 +7,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { $, browser, expect } from "@wdio/globals";
+import { feed } from "../support/compositor";
 import { inFrame, press, shellReady } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
 import {
@@ -21,6 +22,7 @@ import {
   titleAt,
   toolAt,
 } from "../support/gestures";
+import { inWindowPage } from "../support/pages";
 import { difference, settled } from "../support/pixels";
 import {
   byId,
@@ -268,9 +270,29 @@ describe("apps: app windows in the window manager (#82)", () => {
     await run("desk.display.new-tab");
     const second = `app:${HELLO}@2`;
     const third = `${HELLO}@3`;
-    const withTabs = await windowUntil(HELLO, (w) => w.panes.length === 2, "both tabs");
-    const grab = { x: withTabs.x + 200, y: withTabs.y + TITLE_BAR + 14 };
-    await drag(grab, { x: grab.x - 145, y: grab.y + 110 });
+    const placed = await windowUntil(HELLO, (w) => w.panes.length === 2, "both tabs");
+    const grab = await browser.waitUntil(
+      async () => {
+        const local = await inWindowPage(HELLO, () =>
+          browser.execute(() => {
+            const tab = document.querySelector('.tab[data-tab="p2"] .tab-name');
+            const r = tab?.getBoundingClientRect();
+            return r && r.width && r.height ? [r.x + r.width / 2, r.y + r.height / 2] : null;
+          }),
+        );
+        if (!local) return false;
+        const [x = 0, y = 0] = local;
+        return { x: Math.round(placed.x + x), y: Math.round(placed.y + y) };
+      },
+      { timeoutMsg: "the second tab must be painted and exposed to input" },
+    );
+    const { x, y } = grab;
+    await feed([
+      { type: "pointerMoved", x, y },
+      { type: "pointerButton", button: "left", pressed: true },
+    ]);
+    await feed([{ type: "pointerMoved", x, y: y + 110 }]);
+    await feed([{ type: "pointerButton", button: "left", pressed: false }]);
 
     const split = await until(
       (d) => inUse(d)?.panes[0]?.view === second && inUse(d)?.id !== HELLO,
