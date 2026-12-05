@@ -96,6 +96,7 @@ export function createMail({ bridge, commands, settings, surface }, view, option
       s.messages = [];
       s.cursor = undefined;
       s.threads = [];
+      s.failed = null;
       render();
       return true;
     }

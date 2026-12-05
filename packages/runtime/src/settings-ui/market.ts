@@ -325,10 +325,12 @@ export function mountMarket(options: MarketOptions): {
         ];
       if (entries.length === 0) return [h("p", { class: "settings-footnote" }, tr("empty"))];
       const wanted = find.value.trim().toLowerCase();
-      const shown = entries.filter(({ entry }) =>
-        [entry.name, entry.publisher, entry.description ?? ""].some((v) =>
-          v.toLowerCase().includes(wanted),
-        ),
+      const shown = entries.filter(
+        ({ entry }) =>
+          entry.id === asking?.id ||
+          [entry.name, entry.publisher, entry.description ?? ""].some((v) =>
+            v.toLowerCase().includes(wanted),
+          ),
       );
       if (shown.length === 0)
         return [

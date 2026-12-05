@@ -115,8 +115,9 @@ export function createCsvDoc(file) {
       const step = [];
       for (const { r, c, text } of cells) {
         const f = field(r, c);
+        if (f < 0) continue;
         const before = shown(f);
-        if (f < 0 || text === before) continue;
+        if (text === before) continue;
         put(f, text);
         step.push({ r, c, before, after: text });
       }
@@ -142,7 +143,11 @@ export function createCsvDoc(file) {
         bytes,
         commit() {
           syntax = parseSyntax(bytes, String.fromCharCode(syntax.delimiter));
-          for (const [f, raw] of written) if (pending.get(f) === raw) pending.delete(f);
+          // Edits, undos and redos made while it was written are measured against the new file.
+          pending.clear();
+          for (const [f, text] of texts)
+            if (text !== fieldText(syntax, f))
+              pending.set(f, fieldBytes(text, isQuoted(syntax, f), syntax.delimiter));
         },
       };
     },

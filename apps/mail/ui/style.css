@@ -72,6 +72,16 @@ h3 {
 }
 
 /* Controls are the kit's (base.css, CT-01); the page only places them. */
+#mailboxes button:hover {
+  background: var(--desk-hover);
+}
+
+/* The invitation answer already given. */
+.answers .desk-btn[aria-pressed="true"] {
+  border-color: var(--desk-accent);
+  font-weight: 600;
+}
+
 #mailboxes button[aria-current="true"] {
   background: var(--desk-hover);
   font-weight: 600;
@@ -84,6 +94,8 @@ h3 {
 }
 
 #mailboxes button {
+  border: 0;
+  background: transparent;
   display: flex;
   justify-content: space-between;
   width: 100%;

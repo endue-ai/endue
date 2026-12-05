@@ -24,6 +24,8 @@ export function createComposer(doc, root, actions) {
     input.addEventListener("input", () => actions.edit({ [input.name]: input.value }));
   const sendButton = /** @type {HTMLButtonElement} */ (root.querySelector("[type=submit]"));
   let sending = false;
+  /** Whether the problems list holds the composer's own "Not sent" line. */
+  let notSent = false;
   /** Send once: Send waits as "Sending…" until it went or failed; a failure keeps the draft (CT-10). */
   const send = async () => {
     if (sending) return;
@@ -35,7 +37,8 @@ export function createComposer(doc, root, actions) {
       await actions.send();
     } catch (error) {
       // Problems found before the send are listed already; anything else is said here.
-      if (problems.hidden) {
+      if (problems.hidden || notSent) {
+        notSent = true;
         const why = error instanceof Error ? error.message : String(error);
         const li = doc.createElement("li");
         li.textContent = `Not sent: ${why.replace(/\.$/u, "")}. Your message is kept; Send tries again.`;
@@ -89,6 +92,7 @@ export function createComposer(doc, root, actions) {
         for (const input of fields)
           input.value = /** @type {Record<string, string>} */ (draft)[input.name] ?? "";
       shownId = draft.id;
+      notSent = false;
       problems.replaceChildren(
         ...items.map((text) => {
           const li = doc.createElement("li");

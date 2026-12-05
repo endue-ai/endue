@@ -36,8 +36,10 @@ defineUiApp({
         return;
       const at = /** @type {Element | null} */ (event.target);
       if (at?.closest?.("input:not([readonly]), textarea, [contenteditable]")) return;
+      const way = event.shiftKey ? "redo" : "undo";
+      if (!app?.history()[way]) return;
       event.preventDefault();
-      step(event.shiftKey ? "redo" : "undo");
+      step(way);
     });
     // Whatever the app draws may change what can be undone: the buttons follow each drawing.
     const drawn = new Proxy(view, {

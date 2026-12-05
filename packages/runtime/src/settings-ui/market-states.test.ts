@@ -92,7 +92,12 @@ it("search_narrows_the_rows_and_says_when_nothing_matches", async () => {
   find.value = "zzz";
   find.dispatchEvent(new Event("input"));
   expect(panel.el.textContent).toContain('Nothing in the markets matches "zzz".');
+  // An agent's install question shows its row whatever the search says.
+  const install = panel.requestInstall({ kind: "view", id: "acme.board" });
+  await expect.poll(() => panel.el.querySelector(".market-ask")).not.toBeNull();
+  expect(rows(panel.el)).toEqual(["acme.board"]);
   panel.dispose();
+  await expect(install).rejects.toThrow(/cancel/i);
 });
 
 it("remove_is_asked_with_a_danger_button_and_the_row_says_it_is_working", async () => {

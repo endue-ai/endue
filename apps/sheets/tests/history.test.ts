@@ -35,6 +35,18 @@ describe("the edit history", () => {
     expect(d.redo()).toBeNull();
   });
 
+  it("an_undo_while_a_save_is_written_stays_unsaved", () => {
+    const d = doc();
+    d.set(1, 0, "10");
+    const save = d.save();
+    d.undo();
+    save.commit();
+    // The file now holds "10"; the grid shows "1", which a save still has to write.
+    expect(shown(d)).toEqual(["1", "2"]);
+    expect(d.modified).toBe(true);
+    expect(d.edits()).toEqual([[1, 0, "1"]]);
+  });
+
   it("an_agents_range_is_one_step_and_a_kept_edit_is_none", () => {
     const d = doc();
     d.setMany([
