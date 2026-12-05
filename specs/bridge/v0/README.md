@@ -735,9 +735,11 @@ asks for and for the brain directory's tasks. Each time a run is kept, waits, go
 desk grants to the runtime only. `agents.list` names each program whose data folder (`~/.claude`,
 `~/.codex`, or `CLAUDE_CONFIG_DIR` and `CODEX_HOME`) or program is there, with its counts; finding one
 never starts it, and `program` is absent when it is not on the PATH or in a folder its installer uses.
-`agents.sessions` reads the sessions from the program's own files, newest first: `from: local` (the
+`agents.sessions` reads the sessions from the program's own files, newest first by default: `from: local` (the
 default) the ones not archived, `archive` the archived ones (Codex's `archived_sessions`, and the Claude
-Code sessions the Claude app marks archived), `desk` the ones imported. `agents.transcript` reads one
+Code sessions the Claude app marks archived), `desk` the ones imported. `sortBy` and `direction` order
+matching sessions before pagination. Claude sessions carry `originCwd` and `parentSessionId` when
+available from the desktop metadata. `agents.transcript` reads one
 session's last turns, from the program's file while it is there, else from the desk's copy.
 `agents.import` copies sessions, with their last 1000 turns, into the desk's own folder and sends
 `agents.changed`; a copy whose source did not change since is `unchanged`. `agents.ask` runs the

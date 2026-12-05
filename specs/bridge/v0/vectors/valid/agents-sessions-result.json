@@ -9,6 +9,8 @@
         "agent": "claude",
         "title": "Fix the flaky upload test",
         "cwd": "/home/person/work/app",
+        "originCwd": "/home/person/work",
+        "parentSessionId": "5b1c2d3e-0f1a-4b2c-9d3e-4f5a6b7c8d9f",
         "branch": "main",
         "startedAt": "2026-11-04T10:00:00Z",
         "updatedAt": "2026-11-04T11:30:00Z",
