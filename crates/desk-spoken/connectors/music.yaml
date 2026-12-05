@@ -1,0 +1,12 @@
+app: com.apple.Music
+names: [Music, 음악]
+verbs:
+  play:
+    paths:
+      - keys: "space"
+  next:
+    paths:
+      - keys: "cmd+right"
+  previous:
+    paths:
+      - keys: "cmd+left"
