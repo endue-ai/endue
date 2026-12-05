@@ -67,3 +67,20 @@ it("identifies unsupported platforms before requesting access", () => {
   expect(document.querySelector("#status")?.textContent).toBe("status.unsupported");
   expect(collect).not.toHaveBeenCalled();
 });
+
+it("keeps the selected spatial branch when switching to the list", async () => {
+  const page = mountPage(document, {
+    collect: async () => snapshot({}),
+    supported: true,
+    t: (key: string) => key,
+  });
+  document.querySelector<HTMLButtonElement>("#refresh")?.click();
+  await vi.waitFor(() => expect(document.getElementById("views")?.hidden).toBe(false));
+  const spatial = document.querySelector<HTMLButtonElement>('[data-view="spatial"]');
+  expect(spatial).toBeTruthy();
+  spatial?.click();
+  document.querySelector<HTMLButtonElement>('[data-map-node="network"]')?.click();
+  document.querySelector<HTMLButtonElement>('[data-view="list"]')?.click();
+  expect(document.querySelector("#detail-title")?.textContent).toBe("group.network");
+  page.dispose();
+});
