@@ -38,8 +38,13 @@ pub enum Route {
     Eris(String),
     /// Type these dictated words.
     Text(String),
-    /// No app has the name heard; show these to pick from by number.
-    Choose(Vec<AppRef>),
+    /// No app has the name heard (`said`); show these to pick from by number.
+    Choose {
+        /// The word that was heard for the app.
+        said: String,
+        /// The closest apps.
+        apps: Vec<AppRef>,
+    },
     /// The answer to the question that waits. It never reaches a model.
     Answer(Answer),
     /// The line is still being said.
@@ -231,9 +236,9 @@ impl Router {
                 Route::Ignore
             }
             Parsed::Command(command) => self.run(command),
-            Parsed::Choose(apps) => {
+            Parsed::Choose(said, apps) => {
                 self.picking = true;
-                Route::Choose(apps)
+                Route::Choose { said, apps }
             }
             Parsed::Unknown => Route::Eris(text.trim().to_owned()),
         }
