@@ -84,6 +84,40 @@ describe("Close others and Close all", () => {
     expect(app.state.tabs).toHaveLength(3);
   });
 
+  it("ask about a tab opened and changed while a question was open", async () => {
+    const { S, app, a, b } = studio();
+    b.req.name = "B, changed";
+    const asked: string[] = [];
+    S.askUnsaved = vi.fn(async (tab) => {
+      asked.push(tab.req.name);
+      if (tab === b) {
+        // Meanwhile a request opens in a new tab and is changed.
+        const d = app.open(newRequest({ name: "D", url: "https://d" }), {
+          collection: "c",
+          path: "d",
+        });
+        d.req.name = "D, changed";
+        return "discard";
+      }
+      return undefined;
+    });
+    await S.closeTabs(a);
+    expect(asked).toEqual(["B, changed", "D, changed"]);
+    // Cancel on the new tab closes nothing.
+    expect(app.state.tabs.map((t) => t.req.name)).toContain("D, changed");
+  });
+
+  it("close everything when the kept tab was closed meanwhile", async () => {
+    const { S, app, a, b } = studio();
+    b.req.name = "B, changed";
+    S.askUnsaved = vi.fn(async () => {
+      app.close(a.id);
+      return "discard";
+    });
+    await S.closeTabs(a);
+    expect(app.state.tabs).toEqual([]);
+  });
+
   it("save or discard each, then close every tab but the one kept", async () => {
     const { S, app, a, b, c } = studio();
     b.req.name = "B, changed";

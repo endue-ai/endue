@@ -99,14 +99,17 @@ export function ask(layer, spec) {
         event.preventDefault();
         event.stopPropagation();
         done(null);
-      } else if (
-        event.key === "Enter" &&
-        // A focused button answers Enter itself: Cancel cancels (C-02).
-        !(event.target instanceof HTMLButtonElement) &&
-        !(event.target instanceof HTMLTextAreaElement && !event.metaKey && !event.ctrlKey)
-      ) {
+      } else if (event.key === "Enter") {
+        const target = event.target;
+        const inside = target instanceof Node && dialog.contains(target);
+        // A focused button of the dialog answers Enter itself: Cancel cancels (C-02).
+        if (inside && target instanceof HTMLButtonElement) return;
+        if (target instanceof HTMLTextAreaElement && !event.metaKey && !event.ctrlKey) return;
+        // Nothing behind the dialog answers Enter while it is open, and a danger dialog submits
+        // only from one of its own fields.
         event.preventDefault();
-        submit();
+        event.stopPropagation();
+        if (!spec.danger || (inside && !(target instanceof HTMLButtonElement))) submit();
       }
     };
     const confirm = h(

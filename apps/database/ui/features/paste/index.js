@@ -78,6 +78,7 @@ async function paste(/** @type {Deps} */ deps, /** @type {unknown} */ given) {
           added: String(added),
         }),
       ],
+      t("ask.paste"),
     );
     if (!ok) throw deps.cancelled(t("features.paste.index.notPastedNothingChanged"));
   }

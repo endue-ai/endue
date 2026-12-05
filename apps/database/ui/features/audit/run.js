@@ -108,6 +108,7 @@ export function createAgentRuns(deps) {
     return deps.confirm(
       t("features.audit.run.runOn", { count: String(count), name: String(conn.name) }),
       reasons,
+      t("ask.run"),
     );
   };
 

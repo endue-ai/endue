@@ -200,6 +200,7 @@ export function createCopyStarts(deps) {
               name: String(t.conn.name),
             }),
             reasons,
+            messageText("ask.import"),
           ))
         )
           return undefined;

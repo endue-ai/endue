@@ -136,7 +136,7 @@ describe("the value search", () => {
     expect(asked).toEqual(["Search 7 tables on ledger-prod?"]);
     expect(m.picks[0]?.items.map((i) => i.label)).toEqual([
       "Keep everything as it is",
-      "Yes",
+      "Search",
       expect.stringMatching(/^Reads 7 tables, about 80 thousand rows/u),
     ]);
     expect(m.picks[0]?.items[1]).toMatchObject({ detail: "ledger-prod is tagged production." });

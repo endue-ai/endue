@@ -22,6 +22,23 @@ describe("a confirmation", () => {
     await expect(answer).resolves.toBe(false);
   });
 
+  it("keeps Enter from a button behind it, and never discards from there", async () => {
+    const page = document.createElement("button");
+    let pressed = 0;
+    page.addEventListener("keydown", () => {
+      pressed += 1;
+    });
+    const layer = document.createElement("div");
+    document.body.append(page, layer);
+    const answer = confirm(layer, { title: "Discard changes?", confirm: "Discard", danger: true });
+    page.focus();
+    enter(page);
+    expect(pressed).toBe(0);
+    expect(layer.querySelector(".dialog")).not.toBeNull();
+    (layer.querySelector(".dialog-actions button") as HTMLButtonElement).click();
+    await expect(answer).resolves.toBe(false);
+  });
+
   it("that discards nothing starts on its action, and Enter in a field submits", async () => {
     const layer = document.createElement("div");
     document.body.append(layer);

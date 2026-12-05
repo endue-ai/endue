@@ -65,10 +65,14 @@ export function createHelper(deps) {
     const given = await approvals();
     if (given[conn.id] === command) return true;
     const yes = await deps
-      .confirm(t("auth.helper.databaseRunAProgramToGet", { name: String(conn.name) }), [
-        command,
-        "It runs without a shell each time a session of this connection signs in; what it prints is the password, never kept",
-      ])
+      .confirm(
+        t("auth.helper.databaseRunAProgramToGet", { name: String(conn.name) }),
+        [
+          command,
+          "It runs without a shell each time a session of this connection signs in; what it prints is the password, never kept",
+        ],
+        t("ask.runProgram"),
+      )
       .catch(() => false);
     if (!yes) return false;
     await keep(conn, command);

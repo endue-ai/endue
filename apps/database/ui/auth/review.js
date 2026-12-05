@@ -36,9 +36,11 @@ export async function reviewConnection(bridge, conn, remembered, confirm) {
     return (
       !command ||
       remembered ||
-      confirm(t("auth.review.databaseAllowThePasswordCommandFor", { name: String(conn.name) }), [
-        purpose,
-      ])
+      confirm(
+        t("auth.review.databaseAllowThePasswordCommandFor", { name: String(conn.name) }),
+        [purpose],
+        t("ask.allow"),
+      )
     );
   }
   const reason =

@@ -188,13 +188,18 @@ export function createActions(S) {
    * @param {Tab} [keep]
    */
   const closeTabs = async (keep) => {
-    for (const tab of [...app.state.tabs]) {
-      if (tab === keep || !app.dirty(tab)) continue;
+    // The tabs are read again after each question: one opened or changed meanwhile is asked too.
+    const asked = new Set();
+    for (;;) {
+      const tab = app.state.tabs.find((t) => t !== keep && !asked.has(t.id) && app.dirty(t));
+      if (!tab) break;
+      asked.add(tab.id);
       const choice = await S.askUnsaved(tab);
       if (choice === undefined) return;
       if (choice === "save" && !(await S.save(tab))) return;
     }
-    app.closeOthers(keep?.id);
+    // A kept tab closed meanwhile keeps nothing: every tab closes.
+    app.closeOthers(keep && app.state.tabs.includes(keep) ? keep.id : undefined);
   };
 
   /** @param {Tab} tab */

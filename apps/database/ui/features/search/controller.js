@@ -159,6 +159,7 @@ export function createSearchPanels(deps) {
             }),
             text,
           ],
+          messageText("ask.search"),
         );
         if (!ok) throw deps.cancelled(messageText("features.search.controller.notSearched2"));
       }

@@ -25,6 +25,7 @@ export const feature = {
           t("features.tunnel.index.theNextConnectShowsTheServer"),
           t("features.tunnel.index.doThisOnlyWhenYouKnow"),
         ],
+        t("ask.forgetKey"),
       );
       if (!yes) throw deps.cancelled(t("features.tunnel.index.keptTheSshHostKey"));
       for (const hop of hops)
