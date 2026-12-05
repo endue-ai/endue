@@ -171,7 +171,7 @@
   --desk-button-shadow: none;
   --desk-button-bg: transparent;
   --desk-button-fg: var(--desk-text);
-  --desk-button-border: var(--desk-border);
+  --desk-button-border: var(--desk-input);
   --desk-button-hover-bg: var(--desk-hover);
   --desk-button-hover-fg: var(--desk-text);
   --desk-button-hover-border: var(--desk-hover);
@@ -272,6 +272,17 @@
   --desk-progress-radius: var(--desk-radius-full);
   --desk-focus-width: 2px;
   --desk-focus-offset: 2px;
+  --desk-z-raised: 1;
+  --desk-z-sticky: 10;
+  --desk-z-float: 20;
+  --desk-z-system: 30;
+  --desk-z-dialog: 1000;
+  --desk-z-menu: 1001;
+  --desk-z-toast: 1002;
+  --desk-z-modal-scrim: 1059;
+  --desk-z-modal: 1060;
+  --desk-z-popover: 1070;
+  --desk-z-tooltip: 1080;
 }
 
 /* The engine's own parts follow the theme: its scheme, the scrollbars and the check accent. */

@@ -46,7 +46,7 @@
 [data-docked] > #stage { flex: none; }
 #scene { position: relative; overflow: hidden; }
 #scene > svg { position: absolute; inset: 0; pointer-events: none; }
-#scene > .over { z-index: 3000; }
+#scene > .over { z-index: var(--desk-z-float); }
 
 /* Lines */
 .member, .line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -165,7 +165,7 @@
 
 .tag {
   position: absolute;
-  z-index: 3001;
+  z-index: calc(var(--desk-z-float) + 1);
   display: inline-flex;
   align-items: center;
   gap: calc(var(--desk-space-1) * 1.5);

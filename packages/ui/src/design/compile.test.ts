@@ -26,7 +26,7 @@ describe("compileDesignSystem", () => {
       buttonPrimaryBg: "var(--desk-primary)",
       buttonPrimaryFg: "var(--desk-primary-foreground)",
       // An outline is a hairline that turns into the hover surface.
-      buttonBorder: "var(--desk-border)",
+      buttonBorder: "var(--desk-input)",
       buttonHoverBorder: "var(--desk-hover)",
       // A field is sunken, its border the control's; focus turns the border into a 2px ring.
       fieldBg: "var(--desk-background)",

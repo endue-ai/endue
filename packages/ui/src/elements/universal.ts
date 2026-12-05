@@ -30,6 +30,7 @@ import {
 } from "./universal-draw";
 import { drawChart, drawDetail, drawStat, LABELS } from "./universal-figures";
 import { keyMove } from "./universal-keys";
+import { uiWord } from "./words";
 
 /** A view as the element reads it: everything a UniversalView says but where the entries come from. */
 export type DeskUniversalViewSpec = Omit<UniversalView, "source"> &
@@ -207,7 +208,7 @@ export class DeskUniversalView extends Base {
     this.#drawStatus(type);
     const talk = TALK.has(type) && (!!view?.send || this.hasAttribute("compose"));
     this.#compose.hidden = !talk;
-    const hint = view?.options?.placeholder ?? "Write a message";
+    const hint = view?.options?.placeholder ?? uiWord(this, "write");
     this.#input.setAttribute("placeholder", hint);
     this.#input.setAttribute("aria-label", hint);
     const active =
@@ -300,7 +301,7 @@ export class DeskUniversalView extends Base {
     const text = busy
       ? (this.getAttribute("message") ?? MESSAGES[state] ?? "")
       : empty
-        ? (this.#view?.empty ?? "Nothing here")
+        ? (this.#view?.empty ?? uiWord(this, "nothing"))
         : "";
     this.#status.textContent = text;
     this.#status.hidden = !text;

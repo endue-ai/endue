@@ -41,6 +41,22 @@ describe("the theme gate", () => {
     for (const [fg, bg] of NON_TEXT_PAIRS) expect(ratio(tokens, fg, bg)).toBeGreaterThanOrEqual(3);
   });
 
+  it("moves a primary fill that blends into the page to 3:1, and its label after it (CT-25)", () => {
+    // Amber light as it was: #f0a020 on #fff4dc is about 2:1.
+    const faint = {
+      ...colors,
+      background: "#fff4dc",
+      card: "#fffaee",
+      primary: "#f0a020",
+      primaryForeground: "#2a1a04",
+    };
+    const { tokens, fixes } = gate(faint);
+    expect(fixes.map((f) => f.token)).toContain("primary");
+    expect(ratio(tokens, "primary", "background")).toBeGreaterThanOrEqual(3);
+    expect(ratio(tokens, "primary", "card")).toBeGreaterThanOrEqual(3);
+    expect(ratio(tokens, "primaryForeground", "primary")).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("never changes a ground", () => {
     const light = {
       ...colors,

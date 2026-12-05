@@ -71,20 +71,14 @@
 .ai-shimmer {
   height: 12px;
   border-radius: var(--desk-radius-sm);
-  background: linear-gradient(90deg, var(--gs-softer), var(--desk-primary-soft), var(--gs-softer));
-  background-size: 200% 100%;
-  animation: ai-shimmer var(--desk-motion-slow) linear infinite;
+  /* A still placeholder while the answer is written: only the star moves on its own (C-08). */
+  background: var(--gs-softer);
 }
 
 .ai-shimmer.short {
   width: 60%;
 }
 
-@keyframes ai-shimmer {
-  to {
-    background-position: -200% 0;
-  }
-}
 
 .dialog .dialog-field textarea.desk-field {
   min-height: 180px;

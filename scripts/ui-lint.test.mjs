@@ -51,6 +51,16 @@ test("fonts, sizes, radii and durations come from tokens", () => {
   assert.deepEqual(checkDeclaration("transition", "none 0s"), []);
 });
 
+test("layers above a component's own come from --desk-z-* (DS-10)", () => {
+  assert.deepEqual(checkDeclaration("z-index", "20"), ["layer"]);
+  assert.deepEqual(checkDeclaration("z-index", "3000"), ["layer"]);
+  assert.deepEqual(checkDeclaration("z-index", "-5"), []);
+  assert.deepEqual(checkDeclaration("z-index", "10"), []);
+  assert.deepEqual(checkDeclaration("z-index", "0"), []);
+  assert.deepEqual(checkDeclaration("z-index", "var(--desk-z-float)"), []);
+  assert.deepEqual(checkDeclaration("z-index", "auto"), []);
+});
+
 test("the scheme is the theme's: a page sets color-scheme only under the data-scheme it names", () => {
   // tokens.css sets it from data-scheme; a fixed scheme draws the engine's parts in the other one.
   assert.deepEqual(checkDeclaration("color-scheme", "dark light", ":root"), ["scheme"]);

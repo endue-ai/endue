@@ -3,6 +3,7 @@ import {
   colors,
   components,
   cssVariables,
+  layers,
   material,
   propertyOf,
   scale,
@@ -15,13 +16,20 @@ const RGBA = /^rgba\(\d{1,3}, \d{1,3}, \d{1,3}, 0(\.\d+)?\)$/;
 const SHADOW = /^0 \d+px \d+px rgba\(0, 0, 0, 0\.\d+\)$/;
 
 describe("design tokens", () => {
-  it("are the scale, the role colours, the material, the terminal and the component tokens, under distinct names", () => {
+  it("are the scale, the role colours, the material, the terminal and the component tokens, under distinct names (and the layers' names are their own)", () => {
     expect(tokens).toEqual({ ...scale, ...colors, ...material, ...terminal, ...components });
-    const groups = [scale, colors, material, terminal, components].map((group) =>
+    const groups = [scale, colors, material, layers, terminal, components].map((group) =>
       Object.keys(group),
     );
     const all = groups.flat();
     expect(new Set(all).size).toBe(all.length);
+  });
+
+  it("stack the layers low to high, each its own number (DS-10)", () => {
+    const values = Object.values(layers).map(Number);
+    expect(values).toEqual([...values].sort((a, b) => a - b));
+    expect(new Set(values).size).toBe(values.length);
+    expect(propertyOf("zModalScrim")).toBe("--desk-z-modal-scrim");
   });
 
   it("keep today's look in the material and give the terminal sixteen colours", () => {

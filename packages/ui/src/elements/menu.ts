@@ -3,7 +3,7 @@ import { activeIn, Base, childOf, type DeskSelectDetail, reflect, shadow, step, 
 const css = `
 :host {
   position: fixed;
-  z-index: 1001;
+  z-index: var(--desk-z-menu, 1001);
   display: none;
   box-sizing: border-box;
   min-width: 160px;

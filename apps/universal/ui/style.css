@@ -91,7 +91,6 @@ desk-universal-view {
   margin-right: 8px;
   border-radius: var(--desk-radius-full);
   background: var(--desk-primary);
-  animation: pulse var(--desk-motion-slow) ease-in-out infinite alternate;
 }
 
 .bar-buttons {
@@ -123,7 +122,6 @@ desk-universal-view {
   height: 44px;
   border-radius: var(--desk-radius-md);
   background: var(--desk-muted);
-  animation: pulse var(--desk-motion-slow) ease-in-out infinite alternate;
 }
 
 .ghost span:nth-child(2n) {
@@ -135,14 +133,6 @@ desk-universal-view {
   transition: opacity var(--desk-motion-base) ease;
 }
 
-@keyframes pulse {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.45;
-  }
-}
 
 /* The view builder: the steps on the left, the live preview on the right. */
 .builder {
@@ -262,12 +252,6 @@ desk-universal-view {
   flex: 1 1 auto;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ghost span,
-  .bar[data-mode="drafting"] .bar-text::before {
-    animation: none;
-  }
-}
 
 @media (max-width: 720px) {
   #root {

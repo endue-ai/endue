@@ -1,4 +1,5 @@
 import { Base, element, shadow } from "./base";
+import { uiWord } from "./words";
 
 const DURATION = 5000;
 
@@ -7,7 +8,7 @@ const css = `
   position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 1002;
+  z-index: var(--desk-z-toast, 1002);
   display: none;
   align-items: center;
   gap: 12px;
@@ -114,6 +115,9 @@ export class DeskToast extends Base {
 
   connectedCallback(): void {
     this.#role();
+    // The page's language is known once the toast is in it.
+    if (!this.hasAttribute("dismiss-label"))
+      this.#dismiss.setAttribute("aria-label", uiWord(this, "dismiss"));
     if (this.open) this.#arm();
   }
 
@@ -123,7 +127,8 @@ export class DeskToast extends Base {
 
   attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     if (name === "tone") this.#role();
-    else if (name === "dismiss-label") this.#dismiss.setAttribute("aria-label", value ?? "Dismiss");
+    else if (name === "dismiss-label")
+      this.#dismiss.setAttribute("aria-label", value ?? uiWord(this, "dismiss"));
     else if ((old === null) !== (value === null)) {
       if (value !== null) {
         this.#arm();

@@ -4,7 +4,7 @@ const css = `
 :host {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--desk-z-dialog, 1000);
   display: none;
   align-items: center;
   justify-content: center;

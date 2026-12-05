@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cssVariables, tokensCss } from "./index";
+import { cssVariables, layers, tokens, tokensCss } from "./index";
 import { NATIVE_CSS } from "./native-css";
 
 const uncommented = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "").trim();
@@ -19,7 +19,7 @@ describe("tokensCss", () => {
         return [match?.[1], match?.[2]];
       }),
     );
-    expect(declared).toEqual(cssVariables());
+    expect(declared).toEqual(cssVariables({ ...tokens, ...layers }));
     // Every page links this sheet, so it brings the theme's scheme and scrollbars too (#156).
     expect(uncommented(css.slice(end + 3))).toBe(uncommented(NATIVE_CSS));
   });
