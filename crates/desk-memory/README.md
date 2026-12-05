@@ -15,6 +15,10 @@ files' fingerprint (name, size, time) differs from the one it was built from. La
   kind, limit)` (any word of the query as a prefix, best first, with a snippet).
 - `forget(id)` and `forget_all(kind)`: gone from the file and the index in the same call; they
   answer how many went.
+- `learned::Lessons` (trait) and `LocalLessons::open(dir)`: `learn(Lesson, by)`, `lessons(kind)`,
+  `judge(id, worked)`, `forget_lesson(id)`, `score(..)`, `ranking(app, verb)`, `compact()`. Versions
+  append to `lessons/<device>.jsonl` and merge with another computer's files (ADR 0443); scores stay
+  in `local/`. `forgotten(dir)` lists the tombstones `forget` leaves in `gone/`.
 - `MemoryError`: `NotFound`, `Invalid`, `Io`.
 
 desk-core serves it on the bridge (`Core::with_memory_dir`, `memory.*`, `record_episode`).
@@ -27,3 +31,4 @@ cargo test -p desk-memory
 
 `tests/store.rs` covers remember, list, edit, forget (disk and search), forget everything, a reopened
 store, a hand edit of `facts.yaml`, episodes by month and a lost index rebuilt from the files.
+`tests/learned.rs` covers lessons, trust, tombstones, a merge of two folders and path rankings.

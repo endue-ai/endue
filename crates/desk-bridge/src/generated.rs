@@ -3645,6 +3645,105 @@ pub struct MemoryFactsFile {
     pub facts: Option<Vec<MemoryFactLine>>,
 }
 
+/// dev_ and a random suffix, made once per memory folder on a computer and kept in local/device. It says which computer wrote a record, never who.
+pub type MemoryDeviceId = String;
+
+/// What a lesson is: a word heard wrongly and what was meant, a phrase the person named for a run of lines, a recipe (a path that worked for a verb in an app) or a preference (a default the person keeps choosing).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum MemoryLessonKind {
+    #[serde(rename = "word")]
+    Word,
+    #[serde(rename = "phrase")]
+    Phrase,
+    #[serde(rename = "recipe")]
+    Recipe,
+    #[serde(rename = "preference")]
+    Preference,
+}
+
+/// Whether a record may leave this computer once sync exists: portable, or device for what only means something here (a screen position, a path by element index).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum MemoryScope {
+    #[serde(rename = "portable")]
+    Portable,
+    #[serde(rename = "device")]
+    Device,
+}
+
+/// One version of something Eris learned. A device appends versions to its own file; for an id the version with the highest clock stands, then the latest updated, then the greater device id, so two computers that merge their files agree. gone marks a forgotten lesson, which stays as a tombstone so it does not come back from another computer.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MemoryLesson {
+    /// les_ and a time-ordered random suffix.
+    pub id: String,
+    pub what: MemoryLessonKind,
+    /// What brings the lesson up: the heard word, the phrase, the verb, or the preference's name.
+    pub key: String,
+    /// What it stands for: the word meant, the path as written in a connector, or the preferred value. Empty for a phrase, whose steps say it.
+    pub value: String,
+    /// A phrase's lines, each a command of the grammar.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steps: Option<Vec<String>>,
+    /// The bundle id of the app the lesson holds in; absent when it holds everywhere.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
+    /// The language it was heard in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lang: Option<String>,
+    pub by: MemoryWriter,
+    pub device: MemoryDeviceId,
+    /// When it was first learned.
+    pub at: String,
+    /// When this version was written.
+    pub updated: String,
+    /// A logical clock: one more than the highest clock this device had seen when it wrote the version, so order holds when wall clocks disagree.
+    pub clock: u64,
+    pub scope: MemoryScope,
+    /// How far it is believed, 0 to 100: it rises when the lesson works again and falls when it fails or the person corrects it; at 0 it is not used.
+    pub trust: u64,
+    /// True once forgotten.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gone: Option<bool>,
+}
+
+/// The kind of path a try took: one of the ladder's deterministic kinds, or eris when a model found the way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum MemoryPathKind {
+    #[serde(rename = "api")]
+    Api,
+    #[serde(rename = "menu")]
+    Menu,
+    #[serde(rename = "element")]
+    Element,
+    #[serde(rename = "keys")]
+    Keys,
+    #[serde(rename = "point")]
+    Point,
+    #[serde(rename = "eris")]
+    Eris,
+}
+
+/// How one try of a path went: which app and verb, which kind of path, whether it worked and how long it took. Kept on this computer only, to try the path that works first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MemoryScore {
+    pub app: String,
+    pub verb: String,
+    pub path: MemoryPathKind,
+    pub ok: bool,
+    pub ms: u64,
+    pub at: String,
+}
+
+/// A fact or an episode that was forgotten, kept so it does not come back from another computer once sync exists.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MemoryTombstone {
+    pub id: MemoryId,
+    pub device: MemoryDeviceId,
+    pub at: String,
+}
+
 /// An agent's id in the registry: eris, the agent id of an agent:<id> caller or of the brain's directory, or <app>/<id> for an agent an app runs (endue.local-agents/claude).
 pub type AgentId = String;
 

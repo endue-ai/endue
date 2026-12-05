@@ -7,12 +7,15 @@ mod facts;
 mod files;
 mod ids;
 mod index;
+pub mod learned;
 mod time;
 
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::SystemTime;
+
+pub use learned::{Lesson, Lessons, LocalLessons, forgotten};
 
 pub use desk_bridge::{MemoryEntry, MemoryEpisode, MemoryFact, MemoryHit, MemoryKind, MemoryStep};
 use desk_bridge::{MemoryEpisodeKind, MemoryFactKind};
@@ -222,6 +225,7 @@ impl Memory {
         let seen = files::fingerprint(&self.dir);
         state.index.remove(&[id.to_owned()], &seen)?;
         state.seen = seen;
+        learned::tombstone(&self.dir, &[id.to_owned()], (self.clock)())?;
         Ok(1)
     }
 
@@ -240,6 +244,7 @@ impl Memory {
         let seen = files::fingerprint(&self.dir);
         state.index.remove(&gone, &seen)?;
         state.seen = seen;
+        learned::tombstone(&self.dir, &gone, (self.clock)())?;
         Ok(gone.len())
     }
 
