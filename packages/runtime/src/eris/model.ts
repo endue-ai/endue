@@ -7,6 +7,7 @@
  * next turn already uses the new one. `desk.eris.models` says what is in force and what she can use.
  */
 import type { BrainName, BrainStatus } from "../bridge/types";
+import { layoutOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 
 export const MODEL = "desk.eris.model";
@@ -114,13 +115,22 @@ export function defineModelCommands(ctx: ShellCtx): () => void {
       title: () => "Use model…",
       keywords: ["model", "brain", "eris", "claude", "opus", "sonnet", "haiku", "ollama", "모델"],
       owner: "desk",
-      run: async (args) => {
+      run: async (args, from) => {
         const { model, brain } = (args ?? {}) as { model?: unknown; brain?: unknown };
         const choice = modelChoiceOf(
           typeof model === "string" ? model : "",
           typeof brain === "string" ? brain : undefined,
         );
-        if (!choice) throw new Error("Name a model or a brain: sonnet, endue, local:qwen2.5.");
+        if (!choice) {
+          // Nothing named by the person (the palette, her "Choose a brain" button): the rail's
+          // brain list opens, where they pick one. A desk without the rail, or a call from Eris or
+          // an app, is told what can be named; no list opens without the person asking.
+          if (!from?.caller && layoutOf(ctx.store.get()).rail.visible) {
+            ctx.store.set({ popover: "brain" });
+            return { ...(await inForce(ctx)), said: "Pick the brain Eris thinks with." };
+          }
+          throw new Error("Name a model or a brain: sonnet, endue, local:qwen2.5.");
+        }
         await useModel(ctx, choice);
         const now = await inForce(ctx);
         return { ...now, said: `Eris now thinks with ${modelName(now.brain, now)}.` };

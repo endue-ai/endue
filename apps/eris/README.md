@@ -27,8 +27,8 @@ Attach open text file uses the saved file; unsaved edits are excluded. Its visib
 only with the next message, up to the bridge's 8,000-character message limit. Failed sends retain
 the question. Conversation history is local SDK frame state, not account history or model memory;
 answers over 20,000 characters display a labelled excerpt in the history. No model tools execute.
-Stop ends the window's wait and drops the rest of that turn; the bridge has no call that stops the
-brain's turn itself.
+Stop (or Escape in the field) stops the turn in the core with `brain.stop` and drops the rest of
+what it streams; a tool call already sent runs on.
 
 ```bash
 pnpm exec vitest run apps/eris

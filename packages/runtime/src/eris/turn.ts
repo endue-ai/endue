@@ -32,6 +32,8 @@ export interface Turns {
   begin(line: string, about?: string[]): TurnHandle;
   /** What her card keeps clear of now, in `root`'s coordinates. */
   avoid(root: HTMLElement, resting: boolean): Avoid;
+  /** Ask the core to stop the turn in flight; false when none runs. */
+  stop(): boolean;
   dispose(): void;
 }
 
@@ -45,6 +47,8 @@ const boxIn = (el: Element | null, root: HTMLElement): Box | null => {
 /** Turns on `ctx`'s desk; `announce` says a change of the card politely (her live region). */
 export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Turns {
   let turnId: string | undefined;
+  /** Stop was asked before the core named the turn: it is stopped once named. */
+  let stopAsked = false;
   /** Where each endue agent's row continues: the conversation its answer names. */
   const urls = new Map<string, string>();
   const titled = (id: string) => ({ id, title: surfaceTitle(ctx, id) });
@@ -63,14 +67,18 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
     const url = urls.get(row.key) ?? (row.agent ? agentHome(row.agent) : undefined);
     if (url) void ctx.bridge.studio?.open(url);
   };
+  const stop = (): boolean => {
+    if (!card.running()) return false;
+    if (turnId) void ctx.bridge.brain.stop?.(turnId);
+    else stopAsked = true;
+    return true;
+  };
   const card = mountTurnCard(
     document,
     () => ctx.store.get().lang,
     () => ctx.ticker.now(),
     {
-      stop: () => {
-        if (turnId) void ctx.bridge.brain.stop?.(turnId);
-      },
+      stop: () => void stop(),
       press,
       // The approval's card is the permissions overlay's, in front of everything: its first button.
       review: () =>
@@ -120,6 +128,7 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
     card,
     begin(line, about = []) {
       turnId = undefined;
+      stopAsked = false;
       urls.clear();
       const open = new Set(windowsOf(ctx.store.get()).map((w) => w.id));
       const waiting: Component[] = about
@@ -136,6 +145,7 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
         hooks: {
           started: (id) => {
             turnId = id;
+            if (stopAsked) void ctx.bridge.brain.stop?.(id);
           },
           answer: (soFar) => card.answer(soFar),
           needs: (approvalId, waiting) => card.needs(approvalId, waiting),
@@ -146,6 +156,7 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
         },
       };
     },
+    stop,
     avoid(root, resting) {
       const doc = root.ownerDocument;
       const line = boxIn(doc.querySelector(".composer"), root);

@@ -31,8 +31,11 @@ export interface ShellCtx extends Ctx {
   /** Eris's controls for parts that make her react (the composer, the rail). */
   eris: {
     say(text: string, words?: { word: string; at: number }[]): void;
-    /** A turn that failed: her sentence, kept with what fixes it, and her oops (FT-01). */
-    fail?(text: string, reason: BrainTurnReason): void;
+    /**
+     * A turn that failed: her sentence, kept with what fixes it, and her oops (FT-01); `again`
+     * sends the same line once more (her card's Try again).
+     */
+    fail?(text: string, reason: BrainTurnReason, again?: () => void): void;
     setState(state: ErisState): void;
     /** Start or end a spoken turn (FT-02), as a click on her does; the talk line's microphone. */
     talk?(): void;

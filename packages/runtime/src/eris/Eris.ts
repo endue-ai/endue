@@ -26,6 +26,7 @@ import { mountSaid } from "./said";
 import { fleetOf } from "./satellites";
 import { createScene } from "./scene";
 import { type ErisState, REST_MS } from "./states";
+import { defineStop, endSpoken, stopAll, watchListening } from "./stop";
 import { defineSummon } from "./summon";
 import { Talk } from "./talk";
 import { mountTurns, type TurnHandle } from "./turn";
@@ -43,7 +44,7 @@ function louder(host: Bands, heard: Bands): number[] {
 export interface ErisHandle {
   say(text: string, words?: WordTime[]): void;
   /** A failed turn (FT-01): her sentence, kept with what fixes it, and her oops. */
-  fail(text: string, reason: BrainTurnReason): void;
+  fail(text: string, reason: BrainTurnReason, again?: () => void): void;
   setState(state: ErisState): void;
   /** A typed line's turn: its card (FT-06), fed as the line goes; `about`, the windows it names. */
   turn(line: string, about?: string[]): TurnHandle;
@@ -120,13 +121,13 @@ export function mountEris(
     ctx.store.set((s) => ({ eris: { ...s.eris, state } }));
   };
   /** A failed turn (FT-01): her sentence, kept with what fixes it, and her oops. */
-  const fail = (text: string, reason: BrainTurnReason) => {
+  const fail = (text: string, reason: BrainTurnReason, again?: () => void) => {
     // The person stopped it (FT-06): a plain line, no oops; her turn's card says how it ended.
     if (reason === "stopped") {
       speakLine(text, undefined);
       return;
     }
-    said.fail(text, reason);
+    said.fail(text, reason, again);
     soul.stop(ctx.ticker.now());
     soul.live.textContent = text;
     setState("oops");
@@ -158,6 +159,7 @@ export function mountEris(
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
+      said.began();
       const turn = turns.begin(text);
       try {
         const step = (s: Parameters<typeof errands.step>[0]) => {
@@ -195,8 +197,8 @@ export function mountEris(
     },
     // Hands-free use is the rail's Listening, wherever the desk can act on the computer.
     handsFree: () => (ctx.store.get().listening ? ctx.bridge.handsFree : undefined),
-    // The one line a heard line ended with, where the words she hears show.
-    shown: (line) => said.hearing(line),
+    // The one line a heard line ended with and its mark, kept until the person speaks again.
+    shown: (line, mark) => said.shown(line, mark),
   });
 
   const size = () => ({
@@ -311,20 +313,13 @@ export function mountEris(
     ctx.store.watch((s) => s.eris, wake),
     ctx.store.watch(() => layout(), wake),
     ctx.store.watch((s) => fleetOf(s.localRuns, s.erisRuns), wake),
-    // Listening turned on starts hands-free use; turned off, it ends where it is.
-    ctx.store.watch(
-      (s) => s.listening && ctx.bridge.handsFree !== undefined,
-      (on) => {
-        wake();
-        if (on && talk.phase === "off") talk.toggle(ctx.ticker.now());
-        else if (!on && talk.phase !== "speaking") talk.cancel();
-      },
-    ),
+    watchListening(ctx, talk, wake),
     listen(document, "visibilitychange", wake),
     listen(window, "resize", wake),
     listen(el, "pointerenter", wake),
     watchCard(said.el, wake),
     defineSummon(ctx),
+    defineStop(ctx, () => stopAll(ctx, talk, turns)),
     defineModelCommands(ctx),
     // Every theme applied: a desk.theme.* setting, a preview, a theme app installed or edited, the
     // OS's scheme. The theme system calls this after it has set the new tokens.
@@ -373,7 +368,9 @@ export function mountEris(
       if (k.key === "Escape" && talk.phase !== "off") {
         k.preventDefault();
         k.stopPropagation();
-        talk.cancel();
+        // A spoken turn she is thinking about stops in the core too, not only on screen.
+        if (talk.phase === "thinking") turns.stop();
+        endSpoken(ctx, talk);
         return;
       }
       const step = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[
@@ -392,7 +389,10 @@ export function mountEris(
     },
     fail,
     setState,
-    turn: (line, about) => turns.begin(line, about),
+    turn: (line, about) => {
+      said.began();
+      return turns.begin(line, about);
+    },
     talk() {
       wake();
       talk.toggle(ctx.ticker.now());

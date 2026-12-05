@@ -13,6 +13,7 @@ import { h, listen } from "../shell/dom";
 import { icon } from "../shell/icons";
 import { erisText } from "./copy";
 import { prose } from "./prose";
+import type { HandsFreeHeard } from "./talk";
 import type { TurnCard } from "./turn-card";
 
 /** A line longer than this, or of more than one line, is kept in the card as text. */
@@ -130,10 +131,23 @@ export interface Said {
   readonly el: HTMLElement;
   /** Her new line; true when it is kept in the card as text (the soul text is for the others). */
   say(text: string): boolean;
-  /** A failed turn's sentence, kept as text with the command that fixes it (FT-01). */
-  fail(text: string, reason: BrainTurnReason): void;
+  /**
+   * A failed turn's sentence, kept as text with the command that fixes it (FT-01), and Try again
+   * when `again` is given.
+   */
+  fail(text: string, reason: BrainTurnReason, again?: () => void): void;
   /** The person's words she heard so far, muted under her (FT-02); "" hides them. */
   hearing(words: string): void;
+  /**
+   * Hands-free: the one line a heard line ended with and its mark (ADR 0444). It stays until the
+   * person's next words begin; a question that waits for them stays until the next line ends.
+   */
+  shown(line: string, mark: Mark): void;
+  /**
+   * A turn begins: what the last line left (a result that waited for an answer, a failure's
+   * buttons) makes room, so Try again never starts a second turn beside it.
+   */
+  began(): void;
   /** Show the card while it keeps text or `soul` (a soul line is on screen). */
   update(soul: boolean): void;
   place(eris: Box, size: { width: number; height: number }, avoid?: Avoid): void;
@@ -154,14 +168,25 @@ export const FIXES: Partial<
  * Her card in `root`, with the soul text `soul` and, when given, the card of her turn in flight
  * (`turn-card.ts`, FT-06): while that card shows, her answer is in it, not kept again as text.
  */
+type Mark = NonNullable<HandsFreeHeard["mark"]>;
+
+/** Each mark's words, read after the line and kept with it in her last lines. */
+const MARK_KEY = {
+  done: "heard.done",
+  working: "heard.working",
+  asking: "heard.asking",
+  problem: "heard.problem",
+} as const;
+
 export function mountSaid(
   root: HTMLElement,
   ctx: ShellCtx,
   soul: HTMLElement,
   turn?: TurnCard,
 ): Said {
-  const tr = (key: "label" | "close" | "title" | "none" | "chooseBrain" | "signIn") =>
+  const tr = (key: "label" | "close" | "title" | "none" | "chooseBrain" | "signIn" | "again") =>
     erisText(ctx.store.get().lang, `said.${key}`);
+  const markWord = (mark: Mark) => erisText(ctx.store.get().lang, MARK_KEY[mark]);
   const text = h("div", { class: "eris-said-text", hidden: true });
   const close = h(
     "button",
@@ -177,9 +202,19 @@ export function mountSaid(
   );
   const fixes = h("div", { class: "eris-said-fixes", hidden: true });
   const heard = h("p", { class: "eris-said-heard", "aria-live": "polite", hidden: true });
+  // What a heard line did, with its mark after the words (status is a sentence, then a mark).
+  const resultText = h("span", { class: "eris-said-shown-text" });
+  const resultMark = h("span", { class: "eris-said-shown-mark" });
+  const result = h(
+    "p",
+    { class: "eris-said-shown", role: "status", hidden: true },
+    resultText,
+    resultMark,
+  );
   const el = h(
     "section",
     { class: "popover eris-said", "aria-label": tr("label"), hidden: true },
+    result,
     heard,
     soul,
     text,
@@ -200,8 +235,8 @@ export function mountSaid(
       if (card) heard.after(turn.el);
       else turn.el.remove();
     }
-    el.hidden = !kept && !soulShown && heard.hidden && !card;
-    close.hidden = !kept && !card;
+    el.hidden = !kept && !soulShown && heard.hidden && result.hidden && !card;
+    close.hidden = !kept && !card && result.hidden;
   };
   /** Keep `next` as text: an answer read from its start, her last lines from the newest. */
   const keep = (next: string[] | null, newest = false) => {
@@ -216,14 +251,19 @@ export function mountSaid(
   /** The person closed her card: its text and the turn's card. */
   const closeAll = () => {
     turn?.close();
+    clearResult();
     keep(null);
+  };
+  const clearResult = () => {
+    result.hidden = true;
+    delete result.dataset.mark;
   };
   const recall = () => keep(lines.length ? lines.slice(-RECALL_LINES) : [tr("none")], true);
 
   const offs = [
     listen(el, "keydown", (e) => {
       const k = e as KeyboardEvent;
-      if (k.key !== "Escape" || (!kept && !turn?.showing())) return;
+      if (k.key !== "Escape" || (!kept && !turn?.showing() && result.hidden)) return;
       k.preventDefault();
       k.stopPropagation();
       closeAll();
@@ -255,34 +295,59 @@ export function mountSaid(
       keep(long ? [said] : null);
       return long;
     },
-    fail(line, reason) {
+    fail(line, reason, again) {
       const said = line.trim();
       if (said) lines = [...lines, said].slice(-RECALL_LINES);
       keep([said]);
       const fix = FIXES[reason];
-      if (!fix) return;
-      fixes.append(
+      const button = (label: string, data: string, run: () => void) =>
         h(
           "button",
           {
             class: "btn btn-outline",
             type: "button",
-            "data-fix": reason,
+            "data-fix": data,
             onClick: () => {
               keep(null);
-              void ctx.runtime?.commands.run(fix.command);
+              run();
             },
           },
-          tr(fix.label),
-        ),
-      );
-      fixes.hidden = false;
+          label,
+        );
+      if (fix)
+        fixes.append(
+          button(tr(fix.label), reason, () => void ctx.runtime?.commands.run(fix.command)),
+        );
+      if (again) fixes.append(button(tr("again"), "again", again));
+      fixes.hidden = fixes.childElementCount === 0;
     },
     hearing(words) {
       const line = words.trim();
-      if (heard.textContent === line) return;
+      // The person speaks again: what the last line did makes room, unless it asks them something.
+      if (line && !result.hidden && result.dataset.mark !== "asking") clearResult();
+      if (heard.textContent === line) return update(showing);
       heard.textContent = line;
       heard.hidden = !line;
+      update(showing);
+    },
+    shown(line, mark) {
+      const said = line.trim();
+      if (!said) return;
+      const word = markWord(mark);
+      lines = [...lines, `${said} · ${word}`].slice(-RECALL_LINES);
+      resultText.textContent = said;
+      resultMark.replaceChildren(
+        mark === "done" ? icon("check", 14) : h("span", { class: "eris-said-dot" }),
+        h("span", { class: "sr-only" }, word),
+      );
+      result.dataset.mark = mark;
+      result.hidden = false;
+      update(showing);
+    },
+    began() {
+      clearResult();
+      fixes.hidden = true;
+      fixes.replaceChildren();
       update(showing);
     },
     update,

@@ -167,6 +167,32 @@
   line-height: 1.5;
 }
 .eris-said-heard[hidden] { display: none; }
+/* What a heard line did (hands-free, ADR 0444): its sentence, then its mark. A done line has a
+   check, one that waits for the person a warning dot, one that failed its words in danger text,
+   one at work the star. */
+.eris-said-shown {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding-right: var(--space-6);
+  color: var(--desk-text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.eris-said-shown[hidden] { display: none; }
+.eris-said-shown-mark { display: inline-flex; flex: none; color: var(--desk-text-muted); }
+.eris-said-dot { width: var(--space-2); height: var(--space-2); border-radius: 50%; }
+.eris-said-shown[data-mark="asking"] .eris-said-dot { background: var(--desk-warning); }
+.eris-said-shown[data-mark="problem"] { color: var(--desk-danger-text); }
+.eris-said-shown[data-mark="problem"] .eris-said-dot { display: none; }
+.eris-said-shown[data-mark="working"] .eris-said-dot {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: 0;
+  background: var(--desk-star);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
 .eris-said-close { position: absolute; top: var(--space-1); right: var(--space-1); }
 
 /* The card of her turn in flight (FT-06, ADR 0409): the line, a row per component, her answer, the
