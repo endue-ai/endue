@@ -8,8 +8,12 @@
 //! `walk` visits a `Source` breadth first within a `Budget` of depth and nodes, so the shallow
 //! structure of a large app comes back before its depths; the OS walker and the fake share it.
 
+mod menu;
+mod press;
 mod walker;
 
+pub use menu::menu_item;
+pub use press::{MAX_NUMBERED, Numbered, numbered, pressable};
 pub use walker::{Source, find, tree, walk};
 
 use crate::Rect;

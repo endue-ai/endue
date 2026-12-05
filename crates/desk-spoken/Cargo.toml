@@ -1,0 +1,16 @@
+[package]
+name = "desk-spoken"
+description = "What a heard line means (ADR 0442): the command grammar, the router between the deterministic path and Eris, app connectors and approval tiers. Knows no OS."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+yaml_serde.workspace = true
+
+[lints]
+workspace = true

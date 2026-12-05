@@ -1,0 +1,10 @@
+app: com.apple.iCal
+names: [Calendar, 캘린더, 달력]
+verbs:
+  new:
+    paths:
+      - keys: "cmd+n"
+  find:
+    paths:
+      - keys: "cmd+f"
+        then: type

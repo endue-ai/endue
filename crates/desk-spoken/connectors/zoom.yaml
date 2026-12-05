@@ -1,0 +1,12 @@
+app: us.zoom.xos
+names: [Zoom, 줌]
+verbs:
+  mute:
+    paths:
+      - keys: "cmd+shift+a"
+  camera:
+    paths:
+      - keys: "cmd+shift+v"
+  leave:
+    paths:
+      - keys: "cmd+w"

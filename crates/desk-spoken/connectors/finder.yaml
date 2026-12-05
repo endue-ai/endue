@@ -1,0 +1,20 @@
+app: com.apple.finder
+names: [Finder, 파인더]
+verbs:
+  back:
+    paths:
+      - keys: "cmd+["
+  forward:
+    paths:
+      - keys: "cmd+]"
+  new:
+    paths:
+      - keys: "cmd+n"
+  go:
+    paths:
+      - keys: "cmd+shift+g"
+        then: type-enter
+  find:
+    paths:
+      - keys: "cmd+f"
+        then: type

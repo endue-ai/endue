@@ -1,0 +1,12 @@
+app: com.spotify.client
+names: [Spotify, 스포티파이]
+verbs:
+  play:
+    paths:
+      - keys: "space"
+  next:
+    paths:
+      - keys: "cmd+right"
+  previous:
+    paths:
+      - keys: "cmd+left"

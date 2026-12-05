@@ -1,0 +1,13 @@
+app: com.apple.MobileSMS
+names: [Messages, 메시지]
+verbs:
+  new:
+    paths:
+      - keys: "cmd+n"
+  send:
+    paths:
+      - keys: "enter"
+  find:
+    paths:
+      - keys: "cmd+f"
+        then: type
