@@ -79,16 +79,20 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
     target,
     (run) => {
       if (disposed) return;
+      const key = target();
+      selection++;
       following = run.runId;
+      currentSession = undefined;
       v.source = "local";
       v.selected = {
-        key: target(),
+        key,
         title: run.prompt,
         agent,
         agentName: localName(ctx.store.get().localAgents, agent),
         workspace: workspacePath(run.cwd),
         sources: ["local"],
       };
+      history.clear();
       if (!live.has(run.runId)) live.set(run.runId, []);
       draw();
       if (run.state !== "running") void load();
@@ -103,7 +107,7 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
     reload: () => void load(),
     notice,
     changed: (session) => {
-      currentSession = session;
+      if (currentSession?.id === session.id) currentSession = session;
       void load();
     },
   });
@@ -253,6 +257,7 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
         v.projects = page.projects ?? [];
       }
       const id = v.selected?.nativeId;
+      if (following && id) currentSession = v.sessions.find((s) => s.id === id) ?? currentSession;
       if (
         following &&
         id &&

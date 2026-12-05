@@ -7,7 +7,7 @@ const turnStep = Math.PI / 12;
 export function mountScene(doc, { local, select, t }) {
   const win = doc.defaultView;
   const get = (id) => doc.getElementById(id);
-  const stage = get("scene");
+  const stage = get("spatial-scene");
   const canvas = stage.querySelector("canvas");
   const labels = get("scene-nodes");
   const topButton = get("top-view");
