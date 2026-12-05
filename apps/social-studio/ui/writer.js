@@ -62,10 +62,10 @@ export function createWriter(ctx, deps) {
   /** The deleted draft waiting for its Undo window to end. */
   /** @type {{ id: string, timer: ReturnType<typeof setTimeout> } | null} */
   let removing = null;
-  /** Its Undo window ended: the draft's folder goes to the trash. */
-  const trashNow = async () => {
+  /** Its Undo window ended: the draft's folder goes to the trash; `only` names whose window. */
+  const trashNow = async (/** @type {typeof removing} */ only = removing) => {
     const r = removing;
-    if (!r) return;
+    if (!r || r !== only) return;
     clearTimeout(r.timer);
     removing = null;
     w.removed = false;
@@ -296,10 +296,14 @@ export function createWriter(ctx, deps) {
     /** Delete a draft: it leaves at once and goes to the trash once Undo is no longer offered. */
     async remove(/** @type {string} */ id) {
       // What was typed is saved first, so Undo brings it back as it was.
+      // A second press on the same draft (a double click) changes nothing.
+      if (removing?.id === id) return;
       await flush().catch(fail);
       await trashNow();
       if (w.current?.id === id) w.current = null;
-      removing = { id, timer: setTimeout(() => void trashNow(), UNDO_MS) };
+      /** @type {NonNullable<typeof removing>} */
+      const entry = { id, timer: setTimeout(() => void trashNow(entry), UNDO_MS) };
+      removing = entry;
       w.removed = true;
       await actions.refresh();
     },
@@ -357,8 +361,9 @@ export function createWriter(ctx, deps) {
         id: post.id,
       });
     },
-    /** Save what was typed, and trash a deleted draft whose Undo is still offered. */
-    flush: async () => {
+    flush,
+    /** The window goes: save what was typed, and trash a deleted draft whose Undo is still offered. */
+    leave: async () => {
       await flush();
       await trashNow();
     },

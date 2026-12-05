@@ -238,6 +238,7 @@ export function createCalendar(ctx, view, options = {}) {
     visible,
     writable,
     change,
+    say,
     show: (state) => view.editor(state),
     display: () => display,
     now,

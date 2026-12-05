@@ -164,8 +164,15 @@ export function createShelf({ bridge, commands }, app, library, view, options = 
         await actions.trash(note.path, note.buffer);
         // Undo writes the text on screen back, unless something took the name since (CT-22).
         const back = async () => {
-          if ((await app.grants.quietly(note.path)) !== undefined)
-            return app.say(`${note.name} is there again; nothing was restored.`);
+          // Only "not found" means the name is free; any other answer leaves the file alone.
+          const scope = app.grants.scopeFor("fs:read", note.path);
+          const free = await bridge
+            .call("fs.read", { path: note.path, encoding: "utf8", scope })
+            .then(
+              () => false,
+              (/** @type {{ code?: string }} */ e) => e?.code === "not_found",
+            );
+          if (!free) return app.say(`${note.name} is there again; nothing was restored.`);
           await app.grants.write(note.path, note.text, { ask: true, exact: false });
           await actions.show(note.path);
           await refresh();

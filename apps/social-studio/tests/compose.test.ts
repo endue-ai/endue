@@ -105,6 +105,17 @@ describe("Social Studio drafts", () => {
 
       click(again.$(".draft"));
       await again.settle();
+      // A double click deletes once, and its Undo still works.
+      click(again.$(".compose-trash"));
+      click(again.$(".compose-trash"));
+      await again.settle();
+      expect(again.trashed).toEqual([]);
+      click(button(again, "Undo"));
+      await again.settle();
+      expect(text(again, ".draft .draft-line")).toEqual(["Autumn drop"]);
+
+      click(again.$(".draft"));
+      await again.settle();
       click(again.$(".compose-trash"));
       await again.settle();
       vi.advanceTimersByTime(UNDO_MS);

@@ -19,6 +19,7 @@ import { DAY, HOUR, MINUTE } from "./ical/values.js";
  * @property {(cal: Cal) => Occurrence[]} visible the occurrences the view shows
  * @property {(cal: Cal) => Cal} writable
  * @property {(cal: Cal, doc: Document, message: string, act?: { label: string, run(): void }) => void} change
+ * @property {(text: string) => void} say put words on the status line, changing nothing
  * @property {(state: EditorState | null) => void} show draw the editor, or close it
  * @property {() => Zone} display
  * @property {() => number} now
@@ -119,7 +120,7 @@ export function createEditing(host) {
     const undo = () =>
       host.calendars.get(cal.buffer) === cal && cal.doc === doc
         ? host.change(cal, before, `Restored ${occ.title}.`)
-        : host.change(cal, cal.doc, "The calendar changed since; nothing was restored.");
+        : host.say("The calendar changed since; nothing was restored.");
     host.change(cal, doc, `Deleted ${occ.title}.`, { label: "Undo", run: undo });
   };
 

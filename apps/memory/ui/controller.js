@@ -180,6 +180,8 @@ export function createMemory(ctx, view, ask) {
       // The kind the question named, whatever the list shows by the time the person answers.
       const asked = filter;
       const params = { all: true, ...kind(filter) };
+      // A forget still waiting for its Undo goes through first, so the count and Undo stay true.
+      await Promise.all([...pending.keys()].map(commit));
       if (!(await ask(forgetAllQuestion({ filter, count: shown.length, more, query })))) return;
       await write("memory.forget", params, (answer) => forgotText(asked, answer.forgotten));
     },
