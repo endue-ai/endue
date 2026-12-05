@@ -142,7 +142,13 @@ export function gate(input: Readonly<Record<string, string>>, options: GateOptio
       const shift = toOklch(fixed)[0] - toOklch(color)[0];
       const [L, C, H] = toOklch(hover);
       const moved = formatColor([...fromOklch(L + shift, C, H), hover[3]]);
-      fixes.push({ token: "primaryHover", from: tokens.primaryHover ?? "", to: moved, against: "primary", ratio: 0 });
+      fixes.push({
+        token: "primaryHover",
+        from: tokens.primaryHover ?? "",
+        to: moved,
+        against: "primary",
+        ratio: 0,
+      });
       tokens.primaryHover = moved;
     }
   }
