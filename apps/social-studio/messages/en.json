@@ -80,6 +80,8 @@
   "publish": "Publish…",
   "publishing": "Publishing…",
   "deleteDraft": "Delete draft",
+  "draftTrashed": "Moved the draft to the trash.",
+  "undo": "Undo",
   "previews": "How each account receives it",
   "count.limit": "{count} of {max} characters",
   "count.free": {

@@ -94,6 +94,11 @@
             <label class="check"><input type="radio" name="scope" value="following" class="desk-check" /> This and following events</label>
             <label class="check"><input type="radio" name="scope" value="all" class="desk-check" /> All events</label>
           </fieldset>
+          <div id="editor-discard" class="discard" role="group" aria-label="Discard changes?" hidden="">
+            <span>Discard your changes?</span>
+            <button type="button" id="editor-keep" class="desk-btn desk-btn-quiet">Keep editing</button>
+            <button type="button" id="editor-drop" class="desk-btn desk-btn-danger">Discard changes</button>
+          </div>
           <div class="actions">
             <button type="button" id="editor-delete" class="desk-btn desk-btn-danger danger">Delete</button>
             <span class="spacer"></span>

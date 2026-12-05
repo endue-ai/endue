@@ -171,10 +171,20 @@ export function createView(doc, actions) {
       /** @type {HTMLButtonElement} */ (pick("#forget-all")).disabled =
         !shown.rows.length && !shown.query;
     },
-    /** Say `text` on the status line: for a few seconds, or until the next one when `lasting`. */
-    status(text, lasting = false) {
+    /**
+     * Say `text` on the status line: for a few seconds, or until the next one when `lasting`; with
+     * `act`, a button after the sentence for as long as it shows (Undo, ER-15).
+     */
+    status(text, lasting = false, act = undefined) {
       clearTimeout(clearing);
       status.textContent = text;
+      if (act) {
+        const run = () => {
+          status.textContent = "";
+          act.run();
+        };
+        status.append(" ", button(act.label, run, { class: "desk-btn desk-btn-quiet" }));
+      }
       if (text && !lasting) clearing = setTimeout(() => (status.textContent = ""), STATUS_MS);
     },
   };

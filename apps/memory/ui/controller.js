@@ -7,12 +7,15 @@ const READ = { permission: "memory:read" };
 const WRITE = { permission: "memory:write" };
 /** The most entries a page of the list shows. */
 export const PAGE = 200;
+/** How long a forgotten entry can be taken back before it is forgotten for good (ER-15). */
+export const UNDO_MS = 6000;
 
 /**
  * @typedef {import("./model.js").Filter} Filter
  * @typedef {import("./model.js").Row} Row
  * @typedef {{ rows: Row[], filter: Filter, query: string, editing: string | null, empty: string, more: boolean }} Shown
- * @typedef {{ show(shown: Shown): void, status(text: string, lasting?: boolean): void }} View
+ * @typedef {{ show(shown: Shown): void,
+ *   status(text: string, lasting?: boolean, act?: { label: string, run(): void }): void }} View
  * @typedef {{ call(method: string, params: unknown): Promise<any>, onEvent(listener: (event: any) => void): () => void }} Bridge
  */
 
@@ -32,6 +35,8 @@ export function createMemory(ctx, view, ask) {
   let shown = [];
   let more = false;
   let generation = 0;
+  /** Entries forgotten on screen whose forget waits for the Undo window to end. */
+  const pending = new Map();
 
   const kind = (/** @type {Filter} */ value) => (value === "all" ? {} : { kind: value });
 
@@ -65,7 +70,7 @@ export function createMemory(ctx, view, ask) {
     try {
       const page = await read(filter, query, query ? 100 : PAGE);
       if (mine !== generation) return;
-      shown = page.entries;
+      shown = page.entries.filter((row) => !pending.has(row.id));
       more = page.more;
       if (editing && !shown.some((row) => row.id === editing)) editing = null;
       draw();
@@ -82,6 +87,25 @@ export function createMemory(ctx, view, ask) {
     } catch (error) {
       view.status(`That did not go through: ${message(error)}`, true);
     }
+    await load();
+  };
+
+  /** The Undo window ended: forget the entry for good. */
+  const commit = async (/** @type {string} */ id) => {
+    clearTimeout(pending.get(id));
+    if (!pending.delete(id)) return;
+    try {
+      await bridge.call("memory.forget", { id, scope: WRITE });
+    } catch (error) {
+      view.status(`That did not go through: ${message(error)}`, true);
+    }
+    await load();
+  };
+  /** Undo: the entry was never forgotten, so it simply comes back. */
+  const undo = async (/** @type {string} */ id) => {
+    clearTimeout(pending.get(id));
+    if (!pending.delete(id)) return;
+    view.status("Kept.");
     await load();
   };
 
@@ -138,10 +162,18 @@ export function createMemory(ctx, view, ask) {
       if (!text.trim()) return Promise.resolve();
       return write("memory.remember", { text: text.trim() }, () => "Eris will remember that.");
     },
+    /**
+     * Forget one entry: it leaves the list at once with Undo on the status line, and is forgotten
+     * for good (a tombstone, ADR 0443) only when the Undo window ends (ER-15).
+     */
     forget(id) {
-      return write("memory.forget", { id }, (answer) =>
-        answer.forgotten ? "Forgotten." : "That was already forgotten.",
-      );
+      if (pending.has(id)) return Promise.resolve();
+      const timer = setTimeout(() => void commit(id), UNDO_MS);
+      pending.set(id, timer);
+      shown = shown.filter((row) => row.id !== id);
+      draw();
+      view.status("Forgotten.", false, { label: "Undo", run: () => void undo(id) });
+      return Promise.resolve();
     },
     /** Forget every entry of the kind shown, once the person says yes in the page's dialog. */
     async forgetAll() {
@@ -151,7 +183,9 @@ export function createMemory(ctx, view, ask) {
       if (!(await ask(forgetAllQuestion({ filter, count: shown.length, more, query })))) return;
       await write("memory.forget", params, (answer) => forgotText(asked, answer.forgotten));
     },
+    /** The page closes: what was forgotten on screen is forgotten for good, as the person saw. */
     dispose() {
+      for (const id of [...pending.keys()]) void commit(id);
       off();
       stopFind?.();
       stopForget?.();

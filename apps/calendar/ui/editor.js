@@ -201,12 +201,38 @@ export function createEditor(doc, actions) {
     if (fields) actions.save(fields, state?.recurring ? scope() : "all");
   });
   remove.addEventListener("click", () => actions.remove(state?.recurring ? scope() : "all"));
-  /** @type {HTMLElement} */ (doc.getElementById("editor-cancel")).addEventListener("click", () =>
-    actions.close(),
-  );
+
+  // Closing with changes asks first; keeping them is the focused answer (CT-07).
+  const snapshot = () =>
+    JSON.stringify(
+      [...form.querySelectorAll("input, select, textarea")].map((e) => {
+        const input = /** @type {HTMLInputElement} */ (e);
+        return input.type === "checkbox" || input.type === "radio" ? input.checked : input.value;
+      }),
+    );
+  /** @type {string | null} */
+  let opened = null;
+  const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
+  const discard = byId("editor-discard");
+  const keep = byId("editor-keep");
+  const drop = byId("editor-drop");
+  keep.addEventListener("click", () => {
+    discard.hidden = true;
+    field("title").focus();
+  });
+  drop.addEventListener("click", () => {
+    discard.hidden = true;
+    actions.close();
+  });
+  const leave = () => {
+    if (opened === null || snapshot() === opened) return actions.close();
+    discard.hidden = false;
+    keep.focus();
+  };
+  /** @type {HTMLElement} */ (doc.getElementById("editor-cancel")).addEventListener("click", leave);
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
-    actions.close();
+    leave();
   });
 
   let zonesFilled = false;
@@ -255,6 +281,8 @@ export function createEditor(doc, actions) {
         form.querySelector('input[name="scope"][value="one"]')
       );
       if (one) one.checked = true;
+      discard.hidden = true;
+      opened = snapshot();
       if (!dialog.open) dialog.showModal();
       field("title").focus();
     },

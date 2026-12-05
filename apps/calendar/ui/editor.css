@@ -116,6 +116,22 @@ dialog [aria-invalid="true"] {
   gap: 6px;
 }
 
+/* Closing with changes: the question and its two answers, above the actions (CT-07). */
+.discard {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.discard[hidden] {
+  display: none;
+}
+
+.discard > span {
+  flex: 1;
+}
+
 .spacer {
   flex: 1;
 }

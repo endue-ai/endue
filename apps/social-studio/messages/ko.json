@@ -75,6 +75,8 @@
   "publish": "게시…",
   "publishing": "게시하는 중…",
   "deleteDraft": "초안 삭제",
+  "draftTrashed": "초안을 휴지통으로 옮겼습니다.",
+  "undo": "되돌리기",
   "previews": "계정마다 받는 모습",
   "count.limit": "{count}/{max}자",
   "count.free": {

@@ -20,6 +20,8 @@ const PICK = [
   { name: "Pictures and videos", extensions: ["jpg", "jpeg", "png", "webp", "gif", "mp4", "mov"] },
 ];
 const SAVE_MS = 300;
+/** How long a deleted draft can be taken back before it goes to the trash (CT-22). */
+export const UNDO_MS = 6000;
 /** Errors after which the post may be up: the answer was lost on the way. */
 const LOST = ["timeout", "io_error", "unavailable", "cancelled"];
 const codeOf = (/** @type {unknown} */ e) =>
@@ -50,11 +52,26 @@ export function createWriter(ctx, deps) {
     /** @type {string[] | null} */ may: null,
     busy: false,
     error: "",
+    /** A draft was just deleted: the drafts view offers Undo until it goes to the trash. */
+    removed: false,
     /** @type {{ what: string, network: string, state: "asking" | "ready" | "failed", text: string } | null} */
     help: null,
   };
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let timer;
+  /** The deleted draft waiting for its Undo window to end. */
+  /** @type {{ id: string, timer: ReturnType<typeof setTimeout> } | null} */
+  let removing = null;
+  /** Its Undo window ended: the draft's folder goes to the trash. */
+  const trashNow = async () => {
+    const r = removing;
+    if (!r) return;
+    clearTimeout(r.timer);
+    removing = null;
+    w.removed = false;
+    await store.remove(r.id).catch(fail);
+    await actions.refresh();
+  };
 
   /** `call`, and once more after asking the person for `scope` with the reason for `why`. */
   const granted = async (
@@ -175,10 +192,11 @@ export function createWriter(ctx, deps) {
 
   const actions = {
     async refresh() {
-      w.drafts = await store.list().catch((e) => {
+      const listed = await store.list().catch((e) => {
         fail(e);
         return w.drafts;
       });
+      w.drafts = listed.filter((d) => d.id !== removing?.id);
       deps.redraw();
     },
     async create(/** @type {Partial<Draft>} */ init = {}) {
@@ -275,10 +293,22 @@ export function createWriter(ctx, deps) {
         await actions.refresh();
       }
     },
+    /** Delete a draft: it leaves at once and goes to the trash once Undo is no longer offered. */
     async remove(/** @type {string} */ id) {
-      clearTimeout(timer);
-      await store.remove(id).catch(fail);
+      // What was typed is saved first, so Undo brings it back as it was.
+      await flush().catch(fail);
+      await trashNow();
       if (w.current?.id === id) w.current = null;
+      removing = { id, timer: setTimeout(() => void trashNow(), UNDO_MS) };
+      w.removed = true;
+      await actions.refresh();
+    },
+    /** Undo: the draft was never moved, so it is listed again. */
+    async undoRemove() {
+      if (!removing) return;
+      clearTimeout(removing.timer);
+      removing = null;
+      w.removed = false;
       await actions.refresh();
     },
     async help(
@@ -327,7 +357,11 @@ export function createWriter(ctx, deps) {
         id: post.id,
       });
     },
-    flush,
+    /** Save what was typed, and trash a deleted draft whose Undo is still offered. */
+    flush: async () => {
+      await flush();
+      await trashNow();
+    },
   };
 
   /** What the account's record lets the person do with a post open in the detail. */
@@ -350,6 +384,7 @@ export function createWriter(ctx, deps) {
       may: w.may,
       busy: w.busy,
       error: w.error,
+      removed: w.removed,
       help: w.help,
     };
   }

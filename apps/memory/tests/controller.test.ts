@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { UNDO_MS } from "../ui/controller.js";
 import { fixture, mount } from "./harness";
 
 const ids = (rows: Array<{ id: string }>) => rows.map((row) => row.id);
@@ -85,14 +86,48 @@ describe("the memory inspector", () => {
     expect(statuses.at(-1)).toBe("A fact needs words.");
   });
 
-  it("forgets one entry", async () => {
-    const { app, last, host } = await mount();
+  afterEach(() => vi.useRealTimers());
+
+  it("forgets one entry once its Undo window ends", async () => {
+    const { app, last, host, acts, statuses } = await mount();
+    vi.useFakeTimers();
     await app.forget("ep_0002");
+    // It leaves the list at once, with Undo; nothing is forgotten yet.
+    expect(ids(last().rows)).toEqual(["fact_0003", "fact_0001"]);
+    expect(statuses.at(-1)).toBe("Forgotten.");
+    expect(acts.at(-1)?.label).toBe("Undo");
+    expect(host.calls.some((c) => c.method === "memory.forget")).toBe(false);
+    await vi.advanceTimersByTimeAsync(UNDO_MS);
+    vi.useRealTimers();
+    await host.settle();
     expect(host.calls.find((c) => c.method === "memory.forget")?.params).toEqual({
       id: "ep_0002",
       scope: { permission: "memory:write" },
     });
     expect(ids(last().rows)).toEqual(["fact_0003", "fact_0001"]);
+  });
+
+  it("undo_brings_back_a_forgotten_entry_and_forgets_nothing", async () => {
+    const { app, last, host, acts, statuses } = await mount();
+    vi.useFakeTimers();
+    await app.forget("ep_0002");
+    acts.at(-1)?.run();
+    await vi.advanceTimersByTimeAsync(UNDO_MS * 2);
+    vi.useRealTimers();
+    await host.settle();
+    expect(statuses.at(-1)).toBe("Kept.");
+    expect(ids(last().rows)).toEqual(["fact_0003", "ep_0002", "fact_0001"]);
+    expect(host.calls.some((c) => c.method === "memory.forget")).toBe(false);
+  });
+
+  it("closing the page forgets for good what was forgotten on screen", async () => {
+    const { app, host } = await mount();
+    vi.useFakeTimers();
+    await app.forget("ep_0002");
+    app.dispose();
+    vi.useRealTimers();
+    await host.settle();
+    expect(host.calls.filter((c) => c.method === "memory.forget")).toHaveLength(1);
   });
 
   it("forgets everything only once the person says yes", async () => {

@@ -176,9 +176,23 @@ export function createView(doc, actions) {
       }
     },
 
-    /** @param {string} words */
-    status(words) {
+    /**
+     * Say `words`; with `act`, a button after them (Undo) until the next words.
+     * @param {string} words @param {{ label: string, run(): void }} [act]
+     */
+    status(words, act) {
       status.textContent = words;
+      if (!act) return;
+      const button = h(doc, "button", {
+        type: "button",
+        class: "desk-btn desk-btn-quiet",
+        text: act.label,
+      });
+      button.addEventListener("click", () => {
+        status.textContent = "";
+        act.run();
+      });
+      status.append(" ", button);
     },
 
     focus() {

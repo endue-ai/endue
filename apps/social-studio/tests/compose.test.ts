@@ -2,8 +2,9 @@
 // The writing side on the SDK's test host: drafts as files, the composer's previews against each
 // account's capabilities, the review, publishing account by account, writing help, and Reply and
 // Delete in a post's detail.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Item } from "../../../packages/bridge/src/index";
+import { UNDO_MS } from "../ui/writer.js";
 import { mount, RD, sample, vector } from "./harness";
 
 const ROOT = "~/Documents/Social Studio/Drafts";
@@ -89,10 +90,31 @@ describe("Social Studio drafts", () => {
     click(again.$(".draft"));
     await again.settle();
     expect(again.$<HTMLTextAreaElement>(".compose-text")?.value).toBe("Autumn drop");
-    click(again.$(".compose-trash"));
-    await again.settle();
-    expect(again.trashed).toEqual([(folder ?? "").replace("/post.md", "")]);
-    expect(text(again, ".draft")).toEqual([]);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      // Deleting takes the draft off the list at once and offers Undo before the trash (CT-22).
+      click(again.$(".compose-trash"));
+      await again.settle();
+      expect(text(again, ".draft")).toEqual([]);
+      expect(again.trashed).toEqual([]);
+      expect(again.$("#status")?.textContent).toContain("Moved the draft to the trash.");
+      click(button(again, "Undo"));
+      await again.settle();
+      expect(text(again, ".draft .draft-line")).toEqual(["Autumn drop"]);
+      expect(button(again, "Undo")).toBeUndefined();
+
+      click(again.$(".draft"));
+      await again.settle();
+      click(again.$(".compose-trash"));
+      await again.settle();
+      vi.advanceTimersByTime(UNDO_MS);
+      await again.settle();
+      expect(again.trashed).toEqual([(folder ?? "").replace("/post.md", "")]);
+      expect(text(again, ".draft")).toEqual([]);
+      expect(button(again, "Undo")).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("each chosen account previews the draft against what it takes", async () => {

@@ -164,4 +164,32 @@ describe("the shelf", () => {
     expect(m.ran("desk.buffers.close")).toEqual([{ id: "file:~/Notes/a.md" }]);
     expect(m.app.current()).toBeUndefined();
   });
+
+  it("undo_after_delete_writes_the_note_back_and_opens_it", async () => {
+    const files: Record<string, string> = { "~/Notes/a.md": "text" };
+    const { m, shelf } = await shelved(files);
+    await m.host.command("desk.files.visit", note("~/Notes/a.md"));
+    await shelf.remove();
+    await shelf.remove();
+    expect(m.view.statuses.at(-1)).toBe("a.md was moved to the Trash.");
+    expect(m.view.acts.at(-1)?.label).toBe("Undo");
+    m.view.acts.at(-1)?.run();
+    await vi.waitFor(() => expect(m.view.statuses.at(-1)).toBe("a.md is back."));
+    expect(files["~/Notes/a.md"]).toBe("text");
+    expect(m.app.current()?.path).toBe("~/Notes/a.md");
+  });
+
+  it("undo_refuses_when_the_name_was_taken_since", async () => {
+    const files: Record<string, string> = { "~/Notes/a.md": "text" };
+    const { m, shelf } = await shelved(files);
+    await m.host.command("desk.files.visit", note("~/Notes/a.md"));
+    await shelf.remove();
+    await shelf.remove();
+    files["~/Notes/a.md"] = "someone else's";
+    m.view.acts.at(-1)?.run();
+    await vi.waitFor(() =>
+      expect(m.view.statuses.at(-1)).toBe("a.md is there again; nothing was restored."),
+    );
+    expect(files["~/Notes/a.md"]).toBe("someone else's");
+  });
 });

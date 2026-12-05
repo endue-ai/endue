@@ -12,7 +12,7 @@ export { fileNameOf };
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
  * @typedef {{ path: string, name: string, title: string, modifiedAt?: string }} Shelved
  * @typedef {{ list(items: Shelved[], current: string | undefined, filter: string): void, confirming(on: boolean): void }} ShelfView
- * @typedef {{ save(buffer: string, ask?: boolean): Promise<unknown>, current(): { buffer: string, path: string, name: string, modified: boolean } | undefined, grants: ReturnType<typeof import("./grants.js").createGrants>, say(text: string): void }} NotesApp
+ * @typedef {{ save(buffer: string, ask?: boolean): Promise<unknown>, current(): { buffer: string, path: string, name: string, text: string, modified: boolean } | undefined, grants: ReturnType<typeof import("./grants.js").createGrants>, say(text: string, act?: { label: string, run(): void }): void }} NotesApp
  * @typedef {{ shelved(): Promise<Shelved[]> }} Library
  */
 
@@ -162,7 +162,19 @@ export function createShelf({ bridge, commands }, app, library, view, options = 
         clear(saving);
         saving = undefined;
         await actions.trash(note.path, note.buffer);
-        app.say(`${note.name} was moved to the Trash.`);
+        // Undo writes the text on screen back, unless something took the name since (CT-22).
+        const back = async () => {
+          if ((await app.grants.quietly(note.path)) !== undefined)
+            return app.say(`${note.name} is there again; nothing was restored.`);
+          await app.grants.write(note.path, note.text, { ask: true, exact: false });
+          await actions.show(note.path);
+          await refresh();
+          app.say(`${note.name} is back.`);
+        };
+        app.say(`${note.name} was moved to the Trash.`, {
+          label: "Undo",
+          run: () => void attempt(back),
+        });
         await refresh();
       }),
     flush,
