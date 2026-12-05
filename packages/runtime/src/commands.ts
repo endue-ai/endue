@@ -173,10 +173,10 @@ export class Commands {
   }
 
   /** Run a command and await its answer. An alias can forward its authenticated agent caller. */
-  async run(id: string, args?: unknown, caller?: string): Promise<unknown> {
+  async run(id: string, args?: unknown, caller?: string, started?: () => void): Promise<unknown> {
     let ok = false;
     try {
-      const answer = await this.#invoke(id, args, caller);
+      const answer = await this.#invoke(id, args, caller, started);
       if (!answer.ok) {
         const code = answer.error?.code === "cancelled" ? "cancelled" : "failed";
         throw new CommandError(code, `${id}: ${answer.error?.message ?? "failed"}`);
@@ -213,7 +213,12 @@ export class Commands {
     return result.undone;
   }
 
-  async #invoke(id: string, args: unknown, caller?: string): Promise<CmdAnsweredData> {
+  async #invoke(
+    id: string,
+    args: unknown,
+    caller?: string,
+    started?: () => void,
+  ): Promise<CmdAnsweredData> {
     const objectArgs =
       typeof args === "object" && args !== null && !Array.isArray(args)
         ? { args: args as Record<string, unknown> }
@@ -226,6 +231,7 @@ export class Commands {
         { id, ...objectArgs, scope: { permission: "cmd:invoke", ids: [id] } },
         caller ? { caller } : {},
       );
+      started?.();
       return this.#answerFor(invocationId);
     } catch (error) {
       const code = (error as { code?: string }).code;

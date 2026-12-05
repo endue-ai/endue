@@ -1,12 +1,4 @@
-/**
- * Eris on the desk: the mesh body, the core glow, Dysnomia, her words under her (a card: soul text,
- * or a long line kept as text, said.ts), and the sound rings. Draggable anywhere (the position is
- * saved in the current mode); a click (or Enter) starts a spoken turn (talk.ts), a drag never does.
- * The visible figure turns on the shared ticker. A hidden, docked or reduced-motion figure can
- * sleep once quiet (ADR 0164). Delegated work brings her out of the talk line while its moons
- * are present and she docks again once the last one leaves (rest.ts, ADR 0254).
- */
-import type { Bands, BrainTurnReason, WordTime } from "../bridge/types";
+import type { BrainTurnReason, WordTime } from "../bridge/types";
 import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { h, listen } from "../shell/dom";
@@ -16,6 +8,7 @@ import { erisText } from "./copy";
 import { BODY } from "./draw";
 import { audioContext, openMic } from "./ear";
 import { mountErrands } from "./errand";
+import { wantsHelpers } from "./helper-intent";
 import { offerVoice, replyVoice } from "./local-voice";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
@@ -23,23 +16,18 @@ import { voiceIf } from "./mouth";
 import { atWork, homeOf, pillOf, Rest, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
 import { mountSaid } from "./said";
-import { fleetOf } from "./satellites";
+import { workingMoons } from "./satellites";
 import { createScene } from "./scene";
 import { type ErisState, REST_MS } from "./states";
 import { defineStop, endSpoken, stopAll, watchListening } from "./stop";
 import { defineSummon } from "./summon";
 import { Talk } from "./talk";
 import { mountTurns, type TurnHandle } from "./turn";
-import { type Cue, PULSE_TO_RIM_MS, Voice } from "./voice";
+import { type Cue, louder, PULSE_TO_RIM_MS, Voice } from "./voice";
 
 const DEFAULT_TOP = 40;
 const CUES: Partial<Record<ErisState, Cue>> = { listening: "listen", thinking: "think" };
 const SYLLABLE_PULSE = 0.75;
-
-/** The user's bands: the host's capture, or the turn's own ear where it is louder. */
-function louder(host: Bands, heard: Bands): number[] {
-  return Array.from({ length: 9 }, (_, k) => Math.max(host[k] ?? 0, heard[k] ?? 0));
-}
 
 export interface ErisHandle {
   say(text: string, words?: WordTime[]): void;
@@ -94,10 +82,7 @@ export function mountEris(
     ctx.ticker.wake();
   };
 
-  /**
-   * Her line plus her pulses (ms after the line starts); returns when the line starts. A long line
-   * is kept in her card as text, any soul line scattering; a short one is soul text.
-   */
+  /** Speak her line and time the pulses on the rim to its words. */
   const speakLine = (text: string, words: WordTime[] | undefined, pulses?: number[]) => {
     const now = ctx.ticker.now();
     const voiced = words !== undefined;
@@ -159,6 +144,10 @@ export function mountEris(
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
+      if (wantsHelpers(text)) {
+        await ctx.runtime.commands.run("desk.eris.helpers");
+        return { text: erisText(ctx.store.get().lang, "helpers.title") };
+      }
       said.began();
       const turn = turns.begin(text);
       try {
@@ -202,8 +191,8 @@ export function mountEris(
   });
 
   const size = () => ({
-    width: root.clientWidth || window.innerWidth,
-    height: root.clientHeight || window.innerHeight,
+    width: Math.min(root.clientWidth || window.innerWidth, window.innerWidth),
+    height: Math.min(root.clientHeight || window.innerHeight, window.innerHeight),
   });
   const position = () => {
     const { width: vw, height: vh } = size();
@@ -259,7 +248,7 @@ export function mountEris(
     const shown = soul.visible(now);
     const words = shown || said.kept() !== "";
     const work = { state, phase: talk.phase, words, dragging: dragging !== null };
-    const helpers = fleetOf(s.localRuns, s.erisRuns);
+    const helpers = workingMoons(s);
     const resting = rest.resting(
       layout() !== null,
       pill() !== null,
@@ -312,7 +301,7 @@ export function mountEris(
     // What wakes her from rest: her state, a line, her place, the window's size, a pointer on her.
     ctx.store.watch((s) => s.eris, wake),
     ctx.store.watch(() => layout(), wake),
-    ctx.store.watch((s) => fleetOf(s.localRuns, s.erisRuns), wake),
+    ctx.store.watch(workingMoons, wake),
     watchListening(ctx, talk, wake),
     listen(document, "visibilitychange", wake),
     listen(window, "resize", wake),

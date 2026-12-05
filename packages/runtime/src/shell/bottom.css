@@ -7,11 +7,8 @@
 .bottom {
   --running-right: calc(var(--map-right) + var(--map-width) + var(--space-3));
   --talk-rest-width: calc(var(--desk-control-md) * 11);
-  --talk-rest-shown: min(
-    var(--talk-rest-width),
-    calc(100vw - 280px),
-    calc(100vw - 2 * var(--running-right))
-  );
+  --talk-room: min(calc(100vw - 280px), calc(100vw - 2 * var(--running-right)));
+  --talk-rest-shown: min(var(--talk-rest-width), var(--talk-room));
   --talk-rest-height: var(--desk-control-md);
   --talk-orb: var(--desk-space-6);
   position: absolute;
@@ -180,7 +177,7 @@
 .talk-pill:not(.is-open) { overflow: hidden; }
 .talk-pill[data-state="hover"] {
   z-index: var(--z-float-top);
-  width: min(var(--talk-hover-width), calc(100vw - 280px), calc(100vw - 2 * var(--running-right)));
+  width: min(var(--talk-hover-width), var(--talk-room));
   border-color: var(--desk-accent);
 }
 .talk-pill.is-open {
@@ -189,7 +186,7 @@
   grid-template-rows: var(--space-6) var(--desk-control-md);
   grid-template-areas: "grip chip who who who" "orb field agents mic key";
   gap: var(--space-2);
-  width: min(640px, calc(100vw - 280px), calc(100vw - 2 * var(--running-right)));
+  width: min(640px, var(--talk-room));
   height: auto;
   /* 96 high with its border: 11 + 24 + 8 + 40 + 11, and 1 + 1. */
   padding: calc(var(--space-3) - 1px) var(--space-3);
@@ -387,4 +384,10 @@
   white-space: nowrap;
   pointer-events: none;
   transform: translate(-50%, -50%);
+}
+
+/* On a narrow screen the open composer takes the available width above the map strip. */
+@media (max-width: 480px) {
+  .bottom { --talk-room: calc(100vw - 2 * var(--space-2)); }
+  .talk-pill:not(.is-placed) { left: 50vw; bottom: calc(var(--map-strip-bottom) + var(--map-strip) + var(--space-2)); }
 }

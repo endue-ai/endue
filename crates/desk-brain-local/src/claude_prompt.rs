@@ -43,8 +43,10 @@ pub fn system(tools: &[Value]) -> String {
     if tools.is_empty() {
         return format!("{WHO}\n\n{PLAIN}");
     }
-    let mut text =
-        format!("{WHO}\n\n{HOW}\n\nTools (name: what it does; arguments as JSON Schema):");
+    let coordination = crate::tools::orchestration(tools);
+    let mut text = format!(
+        "{WHO}\n\n{HOW}\n{coordination}\nTools (name: what it does; arguments as JSON Schema):"
+    );
     for tool in tools {
         let function = &tool["function"];
         let name = function["name"].as_str().unwrap_or_default();

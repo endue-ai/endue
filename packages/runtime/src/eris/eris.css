@@ -355,3 +355,21 @@
   color: var(--desk-text);
 }
 .eris-voice-offer .dialog-actions { flex-wrap: wrap; }
+
+.eris-helpers-panel {
+  pointer-events: auto;
+  margin: auto;
+  inline-size: min(32rem, calc(100% - var(--desk-space-4)));
+  max-block-size: 80vh;
+  overflow: auto;
+  color: var(--desk-text);
+}
+.eris-helper-list { list-style: none; padding: 0; }
+.eris-helper-list li {
+  display: grid;
+  gap: var(--desk-space-1);
+  padding-block: var(--desk-space-2);
+  border-block-start: 1px solid var(--desk-border);
+  overflow-wrap: anywhere;
+}
+.eris-helper-list p { margin: 0; white-space: pre-wrap; }

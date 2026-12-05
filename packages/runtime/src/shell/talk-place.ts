@@ -35,7 +35,10 @@ const besideStrip = (vh: number) => (vh < 734 ? 92 : 24) + 202 + 12;
  * 280 counts.
  */
 export function pillSize(state: State, vw: number, vh?: number): { w: number; h: number } {
-  const room = Math.min(vw - 280, vh === undefined ? Infinity : vw - 2 * besideStrip(vh));
+  const room =
+    vw <= 480
+      ? Math.max(0, vw - 2 * MARGIN)
+      : Math.min(vw - 280, vh === undefined ? Infinity : vw - 2 * besideStrip(vh));
   // Open, two rows (ADR 0407); under the pointer one row, wider; at rest the orb, hint, chip and key.
   if (state === "edit") return { w: Math.min(640, room), h: 96 };
   return { w: Math.min(state === "hover" ? 560 : 440, room), h: 40 };

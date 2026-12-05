@@ -24,6 +24,7 @@ describe("where the pill is drawn", () => {
     expect(pillSize("idle", 600)).toEqual({ w: 320, h: 40 });
     expect(pillSize("hover", 600)).toEqual({ w: 320, h: 40 });
     expect(pillSize("edit", 1440)).toEqual({ w: 640, h: 96 });
+    expect(pillSize("edit", 360, 700)).toEqual({ w: 344, h: 96 });
     expect(pillSize("edit", 800)).toEqual({ w: 520, h: 96 });
   });
 
