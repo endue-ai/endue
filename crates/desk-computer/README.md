@@ -21,7 +21,8 @@ authorizes callers and supplies the guard. Errors are desk-sys's `Error { code, 
   `Action::describe` says an action in words before it runs, for the core's approval card.
 - `ax`: `Element`, `Node`, `Tree`, `ElementRef` (pid + child-index path + expected role), `Budget`
   (depth, nodes; capped at 64 and 5000), `Query` (role, title, exact, limit), `walk`/`tree`/`find`
-  over any `Source`, breadth first.
+  over any `Source`, breadth first. `numbered(&tree, within)` numbers what can be pressed in reading
+  order; `menu_item(&node, titles)` finds a menu bar item by the titles down to it.
 - `input`: `Mouse`, `Event`, `plan_mouse`, `plan_chord`, `plan_text`, `chunks` (≤ 20 UTF-16 units on
   grapheme boundaries); `keys`: `Chord::parse("cmd+shift+t")`, `Key`, `Modifiers`, `mac_code`.
 
@@ -29,6 +30,6 @@ authorizes callers and supplies the guard. Errors are desk-sys's `Error { code, 
 
 `cargo test -p desk-computer`: `tests/fake.rs` and `tests/control.rs` (`Control` over the fake:
 order, scripted screens and trees, permissions, guard, stop flag, rate limit), `tests/api.rs`
-(budgets, finder, chunking, chords, capture sizes), `tests/unsupported.rs` (off macOS).
+(budgets, finder, chunking, chords, capture sizes), `tests/unsupported.rs` (off macOS), `tests/voice.rs` (numbers, menu items, both pressed through `Control`).
 `tests/macos.rs` is ignored: read-only checks of the real OS, run on a Mac with
 `cargo test -p desk-computer --test macos -- --ignored`; it never posts input.
