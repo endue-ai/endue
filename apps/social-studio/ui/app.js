@@ -74,7 +74,7 @@ export async function mountStudio(ctx, doc, options = {}) {
     posts: () => snapshot().posts,
     known: (key) => snapshot().accounts.some((a) => a.key === key),
   });
-  doc.defaultView?.addEventListener("pagehide", () => void writer.actions.flush().catch(() => {}));
+  doc.defaultView?.addEventListener("pagehide", () => void writer.actions.leave().catch(() => {}));
   const words = () => {
     doc.documentElement.lang = ctx.messages.language();
     studio?.redraw();

@@ -99,9 +99,19 @@ export function createView(doc, actions, counter) {
       }
     },
 
-    /** @param {string} words */
-    status(words) {
+    /** `words`, and with `act` a button after them (Undo, CT-22). @param {string} words @param {{ label: string, run(): void }} [act] */
+    status(words, act) {
       status.textContent = words;
+      if (!act) return;
+      const button = doc.createElement("button");
+      button.type = "button";
+      button.className = "desk-btn desk-btn-quiet";
+      button.textContent = act.label;
+      button.addEventListener("click", () => {
+        status.textContent = "";
+        act.run();
+      });
+      status.append(" ", button);
     },
 
     focus() {

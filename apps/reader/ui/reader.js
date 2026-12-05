@@ -20,7 +20,8 @@ import { emptyMarks, loadMarks, saveMarks } from "./marks.js";
  * @typedef {import("./marks.js").At} At
  * @typedef {import("./marks.js").Marks} Marks
  * @typedef {{ buffer: string, path: string, name: string, size: number, book: Book } & Marks} ShownModel
- * @typedef {{ show(model: ShownModel | null): void, marks(model: ShownModel): void, status(text: string): void,
+ * @typedef {{ show(model: ShownModel | null): void, marks(model: ShownModel): void,
+ *   status(text: string, act?: { label: string, run(): void }): void,
  *   focus(): void, progress?(value: import("./progress.js").Progress | null): void,
  *   go?(at: At): Promise<unknown>, zoom?(level: number | "fit"): number }} View
  * @typedef {ShownModel & { cancel(): void, watchId?: string, password?: string }} Open

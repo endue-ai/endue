@@ -18,7 +18,8 @@ import { DAY, HOUR, MINUTE } from "./ical/values.js";
  * @property {() => Cal | undefined} current the calendar on screen
  * @property {(cal: Cal) => Occurrence[]} visible the occurrences the view shows
  * @property {(cal: Cal) => Cal} writable
- * @property {(cal: Cal, doc: Document, message: string) => void} change
+ * @property {(cal: Cal, doc: Document, message: string, act?: { label: string, run(): void }) => void} change
+ * @property {(text: string) => void} say put words on the status line, changing nothing
  * @property {(state: EditorState | null) => void} show draw the editor, or close it
  * @property {() => Zone} display
  * @property {() => number} now
@@ -112,9 +113,15 @@ export function createEditing(host) {
     const occ = editing?.occurrence;
     if (!cal || !occ) throw new Error("There is no event to delete.");
     host.writable(cal);
+    const before = cal.doc;
     const doc = deleteEvent(cal.doc, occ, scope, context());
     close();
-    host.change(cal, doc, `Deleted ${occ.title}.`);
+    // Undo puts the calendar back as it was, unless it changed again since (CT-07).
+    const undo = () =>
+      host.calendars.get(cal.buffer) === cal && cal.doc === doc
+        ? host.change(cal, before, `Restored ${occ.title}.`)
+        : host.say("The calendar changed since; nothing was restored.");
+    host.change(cal, doc, `Deleted ${occ.title}.`, { label: "Undo", run: undo });
   };
 
   return {

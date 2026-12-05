@@ -15,10 +15,12 @@ export interface RecordingView {
   states: CalendarState[];
   editors: Array<EditorState | null>;
   statuses: string[];
+  /** The buttons a status offered (Undo), newest last. */
+  acts: Array<{ label: string; run(): void }>;
   focused: number;
   render(state: CalendarState): void;
   editor(state: EditorState | null): void;
-  status(text: string): void;
+  status(text: string, act?: { label: string; run(): void }): void;
   focus(): void;
   /** The last state drawn. */
   readonly last: CalendarState;
@@ -29,10 +31,14 @@ export function recordingView(): RecordingView {
     states: [],
     editors: [],
     statuses: [],
+    acts: [],
     focused: 0,
     render: (state) => view.states.push(state),
     editor: (state) => view.editors.push(state),
-    status: (text) => view.statuses.push(text),
+    status: (text, act) => {
+      view.statuses.push(text);
+      if (act) view.acts.push(act);
+    },
     focus: () => {
       view.focused++;
     },

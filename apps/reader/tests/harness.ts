@@ -19,7 +19,7 @@ export type Reader = ReturnType<typeof createReader>;
 export interface View {
   show(model: ShownModel | null): void;
   marks(model: ShownModel): void;
-  status(text: string): void;
+  status(text: string, act?: { label: string; run(): void }): void;
   focus(): void;
 }
 

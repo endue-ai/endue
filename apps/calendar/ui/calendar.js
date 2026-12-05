@@ -114,10 +114,10 @@ export function createCalendar(ctx, view, options = {}) {
   /** @type {At | undefined} where New event asked for one while no file was open */
   let composing;
 
-  const say = (/** @type {string} */ text) => {
-    if (text === said) return;
+  const say = (/** @type {string} */ text, /** @type {{ label: string, run(): void }} */ act) => {
+    if (text === said && !act) return;
     said = text;
-    view.status(text);
+    view.status(text, act);
   };
   const current = () => (shown === null ? undefined : calendars.get(shown));
   const keep = (/** @type {object} */ part) =>
@@ -221,6 +221,7 @@ export function createCalendar(ctx, view, options = {}) {
     /** @type {Cal} */ cal,
     /** @type {Document} */ doc,
     /** @type {string} */ message,
+    /** @type {{ label: string, run(): void } | undefined} */ act = undefined,
   ) => {
     cal.doc = doc;
     cal.model = buildModel(doc, display, cal.model.name);
@@ -228,7 +229,7 @@ export function createCalendar(ctx, view, options = {}) {
     files.report(cal);
     reminders.changed();
     if (cal.buffer === shown) render();
-    say(message);
+    say(message, act);
   };
 
   const editing = createEditing({
@@ -237,6 +238,7 @@ export function createCalendar(ctx, view, options = {}) {
     visible,
     writable,
     change,
+    say,
     show: (state) => view.editor(state),
     display: () => display,
     now,
