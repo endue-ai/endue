@@ -118,6 +118,8 @@ fn a_plain_account_json_moves_into_the_keychain() {
         "profile": { "displayName": "Ada" } });
     fs::write(home.join("account.json"), plain.to_string()).unwrap();
     let account = Account::open(options(&bff, &home, &keychain, &lines), NetIdClient);
+    // Constructing the account on the shell thread must not trigger a keychain prompt.
+    assert!(keychain.secrets().is_empty());
     let status = account.status();
     assert_eq!(status.state, State::SignedIn);
     assert_eq!(status.profile.unwrap().display_name.as_deref(), Some("Ada"));
@@ -143,6 +145,59 @@ fn a_reopened_desk_reads_the_session_from_the_keychain() {
         Some("Ada Lovelace")
     );
     assert_eq!(again.token().as_deref(), Some("access1"));
+}
+
+#[test]
+fn opening_the_desk_leaves_the_keychain_read_to_account_workers() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[derive(Debug)]
+    struct SessionKeychain {
+        shell: thread::ThreadId,
+        reads: AtomicUsize,
+    }
+
+    impl Keychain for SessionKeychain {
+        fn get(&self, _: &str) -> Result<Option<String>, desk_sys::Error> {
+            assert_ne!(thread::current().id(), self.shell);
+            self.reads.fetch_add(1, Ordering::SeqCst);
+            Ok(Some(
+                json!({ "accessToken": "access1", "refreshCookie": "rt1" }).to_string(),
+            ))
+        }
+
+        fn set(&self, _: &str, _: &str) -> Result<(), desk_sys::Error> {
+            panic!("restoring a current session should not write it");
+        }
+
+        fn delete(&self, _: &str) -> Result<(), desk_sys::Error> {
+            panic!("restoring a current session should not delete it");
+        }
+    }
+
+    let home = home("kc-worker");
+    let keychain = Arc::new(SessionKeychain {
+        shell: thread::current().id(),
+        reads: AtomicUsize::new(0),
+    });
+    let mut options = AccountOptions::new("http://localhost", "http://localhost");
+    let path = home.join("account.json");
+    fs::write(
+        &path,
+        r#"{"version":3,"issuedAt":1,"expiresAt":4000000000}"#,
+    )
+    .unwrap();
+    options.file = Some(path);
+    options.keychain = Some(keychain.clone());
+    let account = Account::open(options, NetIdClient);
+    account.keep_alive();
+    thread::scope(|scope| {
+        let status = scope.spawn(|| account.status());
+        let token = scope.spawn(|| account.token());
+        assert_eq!(status.join().unwrap().state, State::SignedIn);
+        assert_eq!(token.join().unwrap().as_deref(), Some("access1"));
+    });
+    assert_eq!(keychain.reads.load(Ordering::SeqCst), 1);
 }
 
 #[test]

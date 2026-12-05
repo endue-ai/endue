@@ -32,7 +32,9 @@ it("a_language_change_redraws_the_words", async () => {
   document.documentElement.lang = "ko";
   await Promise.resolve();
   expect(progress.shadowRoot?.querySelector("button")?.textContent).toBe("취소");
-  expect(toast.shadowRoot?.querySelector("[part=dismiss]")?.getAttribute("aria-label")).toBe("닫기");
+  expect(toast.shadowRoot?.querySelector("[part=dismiss]")?.getAttribute("aria-label")).toBe(
+    "닫기",
+  );
 });
 
 it("progress_and_toast_say_their_defaults_in_korean", () => {
