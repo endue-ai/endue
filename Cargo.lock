@@ -2107,6 +2107,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "desk-handsfree"
+version = "0.0.0"
+dependencies = [
+ "desk-computer",
+ "desk-memory",
+ "desk-spoken",
+ "getrandom 0.4.3",
+]
+
+[[package]]
 name = "desk-image-studio"
 version = "0.0.0"
 dependencies = [
