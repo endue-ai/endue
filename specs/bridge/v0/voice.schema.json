@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/voice.schema.json",
+  "title": "endue bridge v0: voice",
+  "description": "Hands-free use (ADR 0444): voice.hear takes each heard line, voice.mode reads or sets how it listens, and voice.numbers and voice.list tell the runtime what to draw. The runtime alone calls and hears them.",
+  "$defs": {
+    "VoiceHearRequest": {
+      "description": "Hand a heard line to hands-free use (ADR 0444). A line that fits the command grammar acts on this computer at once, with no model; an act that matters waits for the person's spoken answer; a line the grammar does not cover comes back as eris, for the caller to run as a turn. Only the runtime may call it, which does while the person has hands-free use on: forbidden to every other caller, unsupported where no computer driver serves.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "voice.hear"
+        },
+        "params": {
+          "$ref": "#/$defs/VoiceHearParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "VoiceHearParams": {
+      "description": "Parameters of voice.hear.",
+      "type": "object",
+      "properties": {
+        "text": {
+          "description": "The words heard, as the recogniser wrote them.",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "final": {
+          "description": "False while the line is still being said: then only a command no longer line can change runs. Pass a partial line once it stood unchanged for the hold time.",
+          "type": "boolean"
+        },
+        "lang": {
+          "$ref": "audio.schema.json#/$defs/AudioLang"
+        }
+      },
+      "required": ["text", "final", "lang"],
+      "additionalProperties": false
+    },
+    "VoiceHeard": {
+      "description": "What became of a heard line: quiet (nothing to show: still being said, typed as dictation, or not meant for Eris), shown (handled; line and mark say how it ended) or eris (run a turn with text).",
+      "type": "string",
+      "enum": ["quiet", "shown", "eris"]
+    },
+    "VoiceMark": {
+      "description": "The mark beside the line: done, working (Eris is on it), asking (it waits for the person's answer) or problem.",
+      "type": "string",
+      "enum": ["done", "working", "asking", "problem"]
+    },
+    "VoiceMode": {
+      "description": "How hands-free use listens: command (every line is a command or goes to Eris), dictation (lines are typed), resting (only the wake word and stop) or named (only lines that begin with her name, as during a call).",
+      "type": "string",
+      "enum": ["command", "dictation", "resting", "named"]
+    },
+    "VoiceHearResult": {
+      "description": "Result of voice.hear. The person is shown line and mark, never the steps behind them.",
+      "type": "object",
+      "properties": {
+        "heard": {
+          "$ref": "#/$defs/VoiceHeard"
+        },
+        "line": {
+          "description": "The one line to show; absent when quiet.",
+          "type": "string",
+          "maxLength": 200
+        },
+        "mark": {
+          "$ref": "#/$defs/VoiceMark"
+        },
+        "text": {
+          "description": "The words for Eris's turn; only with eris.",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "mode": {
+          "$ref": "#/$defs/VoiceMode"
+        }
+      },
+      "required": ["heard", "mode"],
+      "additionalProperties": false
+    },
+    "VoiceModeRequest": {
+      "description": "Read how hands-free use listens, or set it: the runtime sets named while a call holds the microphone and command when it ends. Only the runtime may call it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "voice.mode"
+        },
+        "params": {
+          "$ref": "#/$defs/VoiceModeParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "VoiceModeParams": {
+      "description": "Parameters of voice.mode.",
+      "type": "object",
+      "properties": {
+        "lang": {
+          "$ref": "audio.schema.json#/$defs/AudioLang"
+        },
+        "mode": {
+          "description": "The mode to set; absent to read.",
+          "$ref": "#/$defs/VoiceMode"
+        }
+      },
+      "required": ["lang"],
+      "additionalProperties": false
+    },
+    "VoiceModeResult": {
+      "description": "Result of voice.mode.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/VoiceMode"
+        }
+      },
+      "required": ["mode"],
+      "additionalProperties": false
+    },
+    "VoiceNumbersEvent": {
+      "description": "Numbers to draw over what can be pressed, or over the cells of the grid, for the runtime alone. Empty takes them away.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "voice.numbers"
+        },
+        "data": {
+          "$ref": "#/$defs/VoiceNumbersData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "VoiceNumbersData": {
+      "description": "Payload of voice.numbers.",
+      "type": "object",
+      "properties": {
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/VoiceTag"
+          },
+          "maxItems": 300
+        }
+      },
+      "required": ["tags"],
+      "additionalProperties": false
+    },
+    "VoiceTag": {
+      "description": "A number and the rectangle it stands on, in global display points.",
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["number", "x", "y", "width", "height"],
+      "additionalProperties": false
+    },
+    "VoiceListEvent": {
+      "description": "A short list to show numbered, for the runtime alone: the apps a misheard name could be, or what can be said.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "voice.list"
+        },
+        "data": {
+          "$ref": "#/$defs/VoiceListData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "VoiceListData": {
+      "description": "Payload of voice.list.",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "maxItems": 200
+        }
+      },
+      "required": ["items"],
+      "additionalProperties": false
+    }
+  }
+}

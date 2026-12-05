@@ -1,0 +1,10 @@
+{
+  "target": "BridgeEvent",
+  "description": "the apps a misheard name could be",
+  "instance": {
+    "event": "voice.list",
+    "data": {
+      "items": ["Slack", "Stocks"]
+    }
+  }
+}
