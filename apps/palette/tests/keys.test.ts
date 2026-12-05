@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chordsOf, keyHint } from "../ui/keys.js";
+import { chordsOf, keyHint, modeKeys } from "../ui/keys.js";
 
 describe("the palette's key hints", () => {
   it("reads each key's chords: a sequence is chords a space apart (ADR 0118)", () => {
@@ -13,5 +13,27 @@ describe("the palette's key hints", () => {
       "<kbd>⌘K</kbd> <kbd>⌘S</kbd>, <kbd>⇧⌘P</kbd>",
     );
     expect(keyHint([], make)).toEqual([]);
+  });
+
+  it("says what Enter and Escape do in each mode (SH-10)", () => {
+    expect(modeKeys({ kind: "commands" })).toEqual([
+      ["↑↓", "Move"],
+      ["↵", "Run"],
+      ["Esc", "Close"],
+    ]);
+    expect(modeKeys({ kind: "pick" })[1]).toEqual(["↵", "Choose"]);
+    const asking = (at: number) => ({
+      kind: "args",
+      asking: { at, questions: [{}, { pick: [] }] },
+    });
+    expect(modeKeys(asking(0))).toEqual([
+      ["↵", "Next"],
+      ["Esc", "Back"],
+    ]);
+    expect(modeKeys(asking(1))).toEqual([
+      ["↑↓", "Move"],
+      ["↵", "Run"],
+      ["Esc", "Back"],
+    ]);
   });
 });

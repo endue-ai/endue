@@ -22,7 +22,7 @@ import { createRefusals, refusalItems } from "./refusals.js";
  * @typedef {import("./refusals.js").RefusalItem} RefusalItem
  * @typedef {{ grants(list: GrantList): void, refusals(items: RefusalItem[]): void,
  *   sheet(open: boolean): void, prompt(model: PromptModel | null): void,
- *   approval(model: CardModel | null): void, status(text: string): void }} View
+ *   approval(model: CardModel | null): void, status(text: string, act?: { label: string, run(): void }): void }} View
  * @typedef {"once" | "session" | "always" | "parent" | "refuse" | "task" | "app" | "deny"}
  *   Choice
  * @typedef {{ kind: "prompt", data: PermPromptData } | { kind: "approval", data: PermApprovalData }} Card
@@ -202,7 +202,24 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state }, view)
       view.status(`Could not revoke ${label} from ${name}: ${codeOf(error)}.`);
       return;
     }
-    view.status(`Revoked ${label} from ${name}.`);
+    // Undo grants the same permission again, for as long as it was held (SH-13).
+    const undo = async () => {
+      try {
+        await bridge.call("perm.grant", {
+          caller: held.caller,
+          permission: held.grant.permission,
+          duration: held.grant.duration,
+          reason: "The person undid revoking it in Permissions",
+          scope: MANAGE,
+        });
+      } catch (error) {
+        view.status(`Could not give ${label} back to ${name}: ${codeOf(error)}.`);
+        return;
+      }
+      view.status(`Gave ${label} back to ${name}.`);
+      await refresh();
+    };
+    view.status(`Revoked ${label} from ${name}.`, { label: "Undo", run: () => void undo() });
     await refresh();
   };
 

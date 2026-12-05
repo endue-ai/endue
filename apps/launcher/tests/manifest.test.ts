@@ -39,10 +39,11 @@ describe("app.json", () => {
     expect(manifest.autoload).toBeUndefined();
   });
 
-  it("asks to list the apps and to open one, and nothing more", () => {
+  it("asks to list the apps, to open one and to say when one did not open, and nothing more", () => {
     expect(manifest.permissions).toEqual([
       { permission: "app:manage" },
       { permission: "cmd:invoke", ids: ["desk.apps.open"] },
+      { permission: "ui:notify" },
     ]);
   });
 

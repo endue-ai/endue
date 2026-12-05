@@ -17,7 +17,8 @@ const appInfo = (id: string, name: string, more: object = {}) => ({
   ...more,
 });
 
-function mount(kept: unknown = ["endue.notes"], listed = true) {
+function mount(kept: unknown = ["endue.notes"], listed = true, opens = true) {
+  const answers = { listed, opens };
   document.documentElement.innerHTML = html.replace(/<script[\s\S]*?<\/script>/g, "");
   const calls: Array<[string, any]> = [];
   const ran: Array<[string, any]> = [];
@@ -36,7 +37,7 @@ function mount(kept: unknown = ["endue.notes"], listed = true) {
       call: async (method, params) => {
         calls.push([method, params]);
         if (method === "app.list") {
-          if (!listed) throw new Error("permission_denied");
+          if (!answers.listed) throw new Error("permission_denied");
           return {
             apps: [
               appInfo("endue.terminal", "Terminal"),
@@ -50,7 +51,10 @@ function mount(kept: unknown = ["endue.notes"], listed = true) {
         if (method === "store.get") return { value: kept };
         return {};
       },
-      run: async (command, args) => void ran.push([command, args]),
+      run: async (command, args) => {
+        ran.push([command, args]);
+        if (!answers.opens) throw new Error("The app's entry did not load.");
+      },
       show: () => {
         visible = true;
       },
@@ -68,7 +72,7 @@ function mount(kept: unknown = ["endue.notes"], listed = true) {
     );
   const key = (name: string) =>
     document.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true }));
-  return { app, calls, ran, names, selected, key, visible: () => visible };
+  return { app, answers, calls, ran, names, selected, key, visible: () => visible };
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -148,11 +152,49 @@ describe("the launcher", () => {
     expect(visible()).toBe(false);
   });
 
-  it("still shows, and says so, when the apps cannot be listed", async () => {
-    const { app, names, visible } = mount([], false);
+  it("still shows when the apps cannot be listed, says why, and Try again lists them", async () => {
+    const { app, answers, names, visible } = mount([], false);
     await app.toggle();
     expect(visible()).toBe(true);
     expect(names("all")).toEqual([]);
-    expect(document.getElementById("status")?.textContent).toBe("Could not list apps.");
+    const failed = document.getElementById("failed") as HTMLElement;
+    expect(failed.hidden).toBe(false);
+    expect(failed.textContent).toContain("Could not list the apps: permission_denied.");
+    answers.listed = true;
+    document.getElementById("retry")?.click();
+    await settle();
+    expect(names("all")).toEqual(["Browser", "Calendar", "Git", "Notes", "Terminal"]);
+    expect(failed.hidden).toBe(true);
+    expect(visible()).toBe(true);
+  });
+
+  it("an app that does not open is said on the desk, with why (SH-05)", async () => {
+    const { app, calls } = mount([], true, false);
+    await app.toggle();
+    (document.querySelector('#all [data-app="endue.notes"]') as HTMLElement).click();
+    await settle();
+    await settle();
+    expect(calls.find(([method]) => method === "ui.notify")?.[1]).toEqual({
+      title: "Notes did not open",
+      body: "The app's entry did not load. Try again from the launcher or the palette.",
+      level: "error",
+      scope: { permission: "ui:notify" },
+    });
+  });
+
+  it("the field is a combobox that names the selected option; a failed app says why in text", async () => {
+    const { app, key } = mount([]);
+    await app.toggle();
+    const find = document.getElementById("find") as HTMLElement;
+    expect(find.getAttribute("role")).toBe("combobox");
+    expect(document.getElementById("all")?.getAttribute("role")).toBe("listbox");
+    expect(find.getAttribute("aria-activedescendant")).toBe("all-endue.browser");
+    key("ArrowRight");
+    const chosen = document.getElementById(find.getAttribute("aria-activedescendant") ?? "");
+    expect(chosen?.getAttribute("role")).toBe("option");
+    expect(chosen?.dataset.app).toBe("endue.calendar");
+    const git = document.querySelector('#all [data-app="endue.git"]') as HTMLElement;
+    expect(git.querySelector(".reason")?.textContent).toBe("Cannot open: entry is missing");
+    expect(git.title).toBe("");
   });
 });

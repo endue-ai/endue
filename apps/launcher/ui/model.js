@@ -19,7 +19,7 @@ export const KEPT = 24;
  * @param {string} [self] the launcher's own id
  * @returns {Tile[]}
  */
-export function tiles(apps, self = "endue.launcher") {
+export function tiles(apps, self = "endue.launcher", language = "en") {
   return apps
     .filter((app) => app.id !== self && opensOnDesk(app))
     .map((app) => {
@@ -28,14 +28,27 @@ export function tiles(apps, self = "endue.launcher") {
       return {
         id: app.id,
         name,
-        initial: ([...name][0] ?? "?").toUpperCase(),
+        initial: initialsOf(name),
         open: ready && app.enabled,
         available: ready,
         ...(ready ? {} : { reason: app.error ?? "failed" }),
       };
     })
-    .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+    .sort((a, b) => a.name.localeCompare(b.name, language, { sensitivity: "base" }));
 }
+
+/**
+ * The letters a tile shows until apps report icons: one for a one-word name, two for more, so
+ * Git and Git Studio differ (SH-08).
+ */
+export const initialsOf = (/** @type {string} */ name) =>
+  name
+    .split(/\s+/u)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => [...word][0] ?? "")
+    .join("")
+    .toUpperCase() || "?";
 
 /** @param {import("@endue-ai/bridge").AppInfo} app */
 function opensOnDesk(app) {

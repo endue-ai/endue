@@ -18,12 +18,14 @@ export interface RecordingView {
   prompts: Array<PromptModel | null>;
   approvals: Array<CardModel | null>;
   statuses: string[];
+  /** The buttons the status line offered (Undo), newest last. */
+  acts: Array<{ label: string; run(): void }>;
   grants(list: GrantList): void;
   refusals(items: RefusalItem[]): void;
   sheet(open: boolean): void;
   prompt(model: PromptModel | null): void;
   approval(model: CardModel | null): void;
-  status(text: string): void;
+  status(text: string, act?: { label: string; run(): void }): void;
 }
 
 export function recordingView(): RecordingView {
@@ -34,12 +36,16 @@ export function recordingView(): RecordingView {
     prompts: [],
     approvals: [],
     statuses: [],
+    acts: [],
     grants: (list) => view.lists.push(list),
     refusals: (items) => view.refused.push(items),
     sheet: (open) => view.sheets.push(open),
     prompt: (model) => view.prompts.push(model),
     approval: (model) => view.approvals.push(model),
-    status: (text) => view.statuses.push(text),
+    status: (text, act) => {
+      view.statuses.push(text);
+      if (act) view.acts.push(act);
+    },
   };
   return view;
 }

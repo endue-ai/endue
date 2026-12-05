@@ -6,10 +6,25 @@
   "entry": "ui/index.html",
   "description": "Find and open Desk apps, with your recent apps first.",
   "permissions": [
-    { "permission": "app:manage" },
-    { "permission": "cmd:invoke", "ids": ["desk.apps.open"] }
+    {
+      "permission": "app:manage"
+    },
+    {
+      "permission": "cmd:invoke",
+      "ids": ["desk.apps.open"]
+    },
+    {
+      "permission": "ui:notify"
+    }
   ],
-  "surfaces": [{ "id": "main", "title": "Launcher", "placement": "overlay", "hidden": true }],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Launcher",
+      "placement": "overlay",
+      "hidden": true
+    }
+  ],
   "contributes": {
     "commands": [
       {
@@ -23,6 +38,11 @@
         "keywords": ["launcher", "close", "런처", "닫기"]
       }
     ],
-    "keys": [{ "key": "Mod+Alt+L", "command": "endue.launcher.open" }]
+    "keys": [
+      {
+        "key": "Mod+Alt+L",
+        "command": "endue.launcher.open"
+      }
+    ]
   }
 }

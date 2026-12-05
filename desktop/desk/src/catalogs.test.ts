@@ -32,4 +32,11 @@ describe("the app's catalogs", () => {
     );
     expect(aboutText(status, "en").body).toContain("stable");
   });
+
+  it("every English line has a Korean one (SH-02)", () => {
+    const en = read("desktop/desk/src/messages/en.json") as Record<string, unknown>;
+    const ko = read("desktop/desk/src/messages/ko.json") as Record<string, unknown>;
+    const missing = Object.keys(en).filter((id) => id !== "$schema" && !(id in ko));
+    expect(missing).toEqual([]);
+  });
 });

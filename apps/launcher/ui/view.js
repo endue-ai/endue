@@ -9,13 +9,17 @@
 export function createView(doc, on) {
   const el = (id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const find = /** @type {HTMLInputElement} */ (el("find"));
-  const [recentGroup, recent, all, none, status] = [
+  const [recentGroup, recent, all, none, status, failed] = [
     "recent-group",
     "recent",
     "all",
     "none",
     "status",
+    "failed",
   ].map(el);
+  /** @type {(() => void) | undefined} */
+  let retry;
+  el("retry").addEventListener("click", () => retry?.());
   const hint = status.textContent ?? "";
   const ARROWS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
 
@@ -41,18 +45,18 @@ export function createView(doc, on) {
     if (!at?.closest("button, input, label")) on.close();
   });
 
-  /** @param {Tile} tile @param {string | undefined} selected */
-  const button = (tile, selected) => {
+  /** @param {Tile} tile @param {string | undefined} selected @param {string} where */
+  const button = (tile, selected, where) => {
     const b = doc.createElement("button");
     b.type = "button";
     b.className = "desk-btn tile";
     b.dataset.app = tile.id;
     b.tabIndex = -1;
+    // An option of the grid's listbox; the field points at the selected one (SH-06).
+    b.id = `${where}-${tile.id}`;
+    b.setAttribute("role", "option");
     b.setAttribute("aria-selected", String(tile.id === selected));
-    if (!tile.available) {
-      b.setAttribute("aria-disabled", "true");
-      b.title = tile.reason ?? "";
-    }
+    if (!tile.available) b.setAttribute("aria-disabled", "true");
     const initial = doc.createElement("span");
     initial.className = "initial";
     initial.setAttribute("aria-hidden", "true");
@@ -61,6 +65,12 @@ export function createView(doc, on) {
     name.className = "name";
     name.textContent = tile.name;
     b.append(initial, name);
+    if (!tile.available) {
+      const reason = doc.createElement("span");
+      reason.className = "reason";
+      reason.textContent = `Cannot open: ${tile.reason ?? "it failed to load"}`;
+      b.append(reason);
+    }
     b.addEventListener("click", () => on.launch(tile.id));
     return b;
   };
@@ -70,15 +80,24 @@ export function createView(doc, on) {
     draw(s) {
       if (find.value !== s.typed) find.value = s.typed;
       recentGroup.hidden = s.recent.length === 0;
-      recent.replaceChildren(...s.recent.map((t) => button(t, s.selected)));
+      recent.replaceChildren(...s.recent.map((t) => button(t, s.selected, "recent")));
       // An app in the Recent row is selected there, not a second time below.
       const below = s.recent.some((t) => t.id === s.selected) ? undefined : s.selected;
-      all.replaceChildren(...s.all.map((t) => button(t, below)));
+      all.replaceChildren(...s.all.map((t) => button(t, below, "all")));
       none.hidden = s.all.length > 0;
-      doc.querySelector('.tile[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest" });
+      const chosen = doc.querySelector('.tile[aria-selected="true"]');
+      if (chosen) find.setAttribute("aria-activedescendant", chosen.id);
+      else find.removeAttribute("aria-activedescendant");
+      chosen?.scrollIntoView?.({ block: "nearest" });
     },
     status(text) {
       status.textContent = text || hint;
+    },
+    /** Why the list is missing, with Try again; null hides it. */
+    failed(text, again) {
+      failed.hidden = text === null;
+      el("failed-text").textContent = text ?? "";
+      retry = again;
     },
     focus() {
       find.focus();

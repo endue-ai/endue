@@ -1,7 +1,7 @@
 // What the launcher lists and in which order (ui/model.js).
 import { describe, expect, it } from "vitest";
 import type { AppInfo } from "../../../packages/bridge/src/index";
-import { KEPT, matching, moved, opened, RECENT, recent, tiles } from "../ui/model.js";
+import { initialsOf, KEPT, matching, moved, opened, RECENT, recent, tiles } from "../ui/model.js";
 
 const ui = (id: string, name: string, placement?: string, more: Partial<AppInfo> = {}) =>
   ({
@@ -51,6 +51,17 @@ describe("the launcher's tiles", () => {
       available: false,
       reason: "entry is missing",
     });
+  });
+
+  it("show two initials for a name of two words, and sort in the desk's language (SH-08)", () => {
+    expect(initialsOf("Git")).toBe("G");
+    expect(initialsOf("Git Studio")).toBe("GS");
+    expect(initialsOf("  ")).toBe("?");
+    const named = (id: string, name: string) => ui(id, name, "center");
+    const swedish = tiles([named("a.z", "Zebra"), named("a.o", "Ödla")], "x", "sv");
+    expect(swedish.map((t) => t.name)).toEqual(["Zebra", "Ödla"]);
+    const german = tiles([named("a.z", "Zebra"), named("a.o", "Ödla")], "x", "de");
+    expect(german.map((t) => t.name)).toEqual(["Ödla", "Zebra"]);
   });
 
   it("are filtered by what is typed: names that start with it, then hold it, then ids", () => {

@@ -18,19 +18,27 @@
           class="desk-field"
           id="find"
           type="text"
+          role="combobox"
+          aria-expanded="true"
+          aria-autocomplete="list"
+          aria-controls="recent all"
           spellcheck="false"
           autocomplete="off"
           autocapitalize="off"
           placeholder="Type a name"
         />
       </label>
+      <div class="desk-error" id="failed" role="alert" hidden>
+        <span id="failed-text"></span>
+        <button class="desk-btn desk-btn-secondary" id="retry" type="button">Try again</button>
+      </div>
       <section class="group" id="recent-group" aria-labelledby="recent-title" hidden>
         <h2 id="recent-title">Recent</h2>
-        <div class="grid" id="recent"></div>
+        <div class="grid" id="recent" role="listbox" aria-labelledby="recent-title"></div>
       </section>
       <section class="group" aria-labelledby="all-title">
         <h2 id="all-title">All</h2>
-        <div class="grid" id="all"></div>
+        <div class="grid" id="all" role="listbox" aria-labelledby="all-title"></div>
         <p class="desk-empty" id="none" hidden>No app has that name.</p>
       </section>
       <p class="desk-muted hint" role="status" id="status">Enter opens, the arrows move, Escape closes.</p>

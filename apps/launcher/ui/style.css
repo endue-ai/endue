@@ -92,6 +92,23 @@ body {
   background: var(--desk-primary-soft);
 }
 
+.tile .reason {
+  max-width: 100%;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#failed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--desk-space-3);
+}
+
+#failed[hidden] {
+  display: none;
+}
+
 .tile[aria-disabled="true"] {
   border-style: dashed;
   color: var(--desk-text-muted);
