@@ -973,3 +973,11 @@ as for `dialog.open`.
 `vectors/valid` and `vectors/invalid` hold `{ target, description, instance }` files. Rust
 (`crates/desk-bridge/tests/contract.rs`) and TypeScript (`packages/bridge/src/contract.test.ts`) must
 judge each one as its folder says.
+
+**voice.hear** (ADR 0444) hands a heard line to hands-free use: `text`, `final` and `lang`. A line
+that fits the command grammar acts on this computer at once, with no model and no approval card: a
+spoken command is the person's own act. What matters waits for their spoken answer, a yes or the
+number shown. The answer says what became of the line: `quiet`, `shown` with the one `line` and
+`mark` the person sees, or `eris` with the `text` to run as a turn. **voice.mode** reads or sets how
+it listens (`command`, `dictation`, `resting`, `named`). `voice.numbers` and `voice.list` tell the
+runtime what to draw. Only the runtime calls and hears them; every other caller is refused.

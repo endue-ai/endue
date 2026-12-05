@@ -271,7 +271,9 @@
         { "$ref": "web.schema.json#/$defs/WebReadRequest" },
         { "$ref": "web.schema.json#/$defs/WebActRequest" },
         { "$ref": "dialog.schema.json#/$defs/DialogOpenRequest" },
-        { "$ref": "dialog.schema.json#/$defs/DialogSaveRequest" }
+        { "$ref": "dialog.schema.json#/$defs/DialogSaveRequest" },
+        { "$ref": "voice.schema.json#/$defs/VoiceHearRequest" },
+        { "$ref": "voice.schema.json#/$defs/VoiceModeRequest" }
       ]
     },
     "BridgeResponse": {
@@ -348,6 +350,8 @@
         { "$ref": "audio.schema.json#/$defs/AudioEndedEvent" },
         { "$ref": "audio.schema.json#/$defs/AudioCapturingEvent" },
         { "$ref": "audio.schema.json#/$defs/AudioWakeEvent" },
+        { "$ref": "voice.schema.json#/$defs/VoiceNumbersEvent" },
+        { "$ref": "voice.schema.json#/$defs/VoiceListEvent" },
         { "$ref": "perm.schema.json#/$defs/PermChangedEvent" },
         { "$ref": "perm.schema.json#/$defs/PermPromptEvent" },
         { "$ref": "perm.schema.json#/$defs/PermApprovalEvent" },

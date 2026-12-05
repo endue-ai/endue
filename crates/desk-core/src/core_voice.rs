@@ -1,0 +1,220 @@
+//! voice.* (ADR 0444): hands-free use. The runtime hands each heard line to `voice.hear`, and a
+//! desk-handsfree session acts on the computer: a spoken command is the person's own act, as a
+//! key they press is, so it takes no approval card; what matters waits for their spoken answer
+//! inside the session. Only the runtime may call, which does while the person has hands-free use
+//! on. "Stop" also raises the desk's stop flag, so agents stop too; the person's next line for
+//! Eris lowers it again, since a person without hands cannot press Resume.
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+use desk_bridge::{
+    AudioLang, BridgeError, BridgeEvent, ErrorCode, VoiceHearParams, VoiceHearResult, VoiceHeard,
+    VoiceListData, VoiceListEvent, VoiceMark, VoiceMode, VoiceModeParams, VoiceModeResult,
+    VoiceNumbersData, VoiceNumbersEvent, VoiceTag,
+};
+use desk_computer::{Action, Control, Verdict};
+use desk_handsfree::{Heard, OsSystem, Screen, Session, System, Tag};
+use desk_memory::MemoryError;
+use desk_memory::learned::{
+    Lesson, Lessons, LocalLessons, MemoryLesson, MemoryLessonKind, MemoryPathKind,
+};
+use desk_spoken::{Lang, Mark, Mode, Shown, builtin};
+
+use crate::events::EventBus;
+use crate::handler::{Answer, Core, error, json};
+
+const RUNTIME: &str = "desk";
+
+/// The sessions, one per language heard, and what runs system acts (the OS; a recorder in tests).
+#[derive(Default)]
+pub(crate) struct Voice {
+    sessions: Mutex<HashMap<Lang, Arc<Session>>>,
+    system: Mutex<Option<Arc<dyn System>>>,
+}
+
+/// Draws by telling the runtime: numbers and lists are its to show.
+struct Events(EventBus);
+
+impl Screen for Events {
+    // The line goes back as voice.hear's answer.
+    fn show(&self, _: &Shown) {}
+
+    fn numbers(&self, tags: &[Tag]) {
+        let tags = tags
+            .iter()
+            .map(|tag| VoiceTag {
+                number: u64::from(tag.number),
+                x: tag.frame.x,
+                y: tag.frame.y,
+                width: tag.frame.width,
+                height: tag.frame.height,
+            })
+            .collect();
+        let event = VoiceNumbersEvent {
+            event: Default::default(),
+            data: VoiceNumbersData { tags },
+        };
+        self.0
+            .publish_to(vec![RUNTIME.to_owned()], BridgeEvent::VoiceNumbers(event));
+    }
+
+    fn list(&self, items: &[String]) {
+        let items = items.iter().take(200).cloned().collect();
+        let event = VoiceListEvent {
+            event: Default::default(),
+            data: VoiceListData { items },
+        };
+        self.0
+            .publish_to(vec![RUNTIME.to_owned()], BridgeEvent::VoiceList(event));
+    }
+}
+
+/// A desk without a memory folder learns nothing and still acts.
+struct NoLessons;
+
+impl Lessons for NoLessons {
+    fn learn(&self, _: Lesson, _: &str) -> Result<MemoryLesson, MemoryError> {
+        Err(MemoryError::Io("this desk keeps no memory".to_owned()))
+    }
+    fn lessons(&self, _: Option<MemoryLessonKind>) -> Result<Vec<MemoryLesson>, MemoryError> {
+        Ok(Vec::new())
+    }
+    fn judge(&self, id: &str, _: bool) -> Result<MemoryLesson, MemoryError> {
+        Err(MemoryError::NotFound(format!("no lesson {id}")))
+    }
+    fn forget_lesson(&self, _: &str) -> Result<bool, MemoryError> {
+        Ok(false)
+    }
+    fn score(
+        &self,
+        _: &str,
+        _: &str,
+        _: MemoryPathKind,
+        _: bool,
+        _: u64,
+    ) -> Result<(), MemoryError> {
+        Ok(())
+    }
+    fn ranking(&self, _: &str, _: &str) -> Result<Vec<MemoryPathKind>, MemoryError> {
+        Ok(Vec::new())
+    }
+}
+
+fn lang(lang: AudioLang) -> Lang {
+    match lang {
+        AudioLang::Ko => Lang::Ko,
+        AudioLang::En => Lang::En,
+    }
+}
+
+fn mode_out(mode: Mode) -> VoiceMode {
+    match mode {
+        Mode::Command => VoiceMode::Command,
+        Mode::Dictation => VoiceMode::Dictation,
+        Mode::Resting => VoiceMode::Resting,
+        Mode::Named => VoiceMode::Named,
+    }
+}
+
+fn mode_in(mode: VoiceMode) -> Mode {
+    match mode {
+        VoiceMode::Command => Mode::Command,
+        VoiceMode::Dictation => Mode::Dictation,
+        VoiceMode::Resting => Mode::Resting,
+        VoiceMode::Named => Mode::Named,
+    }
+}
+
+fn mark(mark: Mark) -> VoiceMark {
+    match mark {
+        Mark::Done => VoiceMark::Done,
+        Mark::Working => VoiceMark::Working,
+        Mark::Asking => VoiceMark::Asking,
+        Mark::Problem => VoiceMark::Problem,
+    }
+}
+
+impl Core {
+    /// Run hands-free system acts (sound, appearance, the lock) through `system` instead of the
+    /// OS's own tools, for tests.
+    pub fn with_voice_system(self, system: Arc<dyn System>) -> Self {
+        *self.voice.system.lock().unwrap_or_else(|e| e.into_inner()) = Some(system);
+        self
+    }
+
+    fn voice_session(&self, caller: &str, lang: Lang) -> Result<Arc<Session>, BridgeError> {
+        if caller != RUNTIME {
+            let only = "only the desk itself hands heard lines to hands-free use";
+            return Err(error(ErrorCode::PermissionDenied, only.to_owned()));
+        }
+        let mut sessions = self
+            .voice
+            .sessions
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if let Some(session) = sessions.get(&lang) {
+            return Ok(Arc::clone(session));
+        }
+        // The session's own control and stop flag: a spoken command is the person's act, so its
+        // guard allows it, and the person's next line may run after their own "stop".
+        let computer = self.computer.computer()?;
+        let control = Arc::new(Control::new(computer, |_: &Action| Verdict::Allow));
+        let connectors = builtin().map_err(|why| error(ErrorCode::Internal, why.to_string()))?;
+        let lessons: Arc<dyn Lessons> = self
+            .memory()
+            .and_then(|memory| LocalLessons::open(memory.dir()).ok())
+            .map_or_else(
+                || Arc::new(NoLessons) as Arc<dyn Lessons>,
+                |found| Arc::new(found),
+            );
+        let system = self
+            .voice
+            .system
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        let system = system.unwrap_or_else(|| Arc::new(OsSystem));
+        let screen = Arc::new(Events(self.events().clone()));
+        let session = Arc::new(Session::new(
+            lang, control, connectors, lessons, system, screen,
+        ));
+        sessions.insert(lang, Arc::clone(&session));
+        Ok(session)
+    }
+
+    pub(crate) fn voice_hear(&self, caller: &str, params: VoiceHearParams) -> Answer {
+        let session = self.voice_session(caller, lang(params.lang))?;
+        let heard = session.hear(&params.text, params.r#final);
+        if session.took_stop() {
+            self.stop_computer();
+        }
+        let shown = |shown: Shown| (Some(shown.line), Some(mark(shown.mark)));
+        let (heard, (line, mark), text) = match heard {
+            Heard::Quiet => (VoiceHeard::Quiet, (None, None), None),
+            Heard::Shown(line) => (VoiceHeard::Shown, shown(line), None),
+            Heard::Eris { text, shown: line } => {
+                // The person asks Eris for something: she may use the computer again.
+                self.resume_computer();
+                (VoiceHeard::Eris, shown(line), Some(text))
+            }
+        };
+        json(VoiceHearResult {
+            heard,
+            line,
+            mark,
+            text,
+            mode: mode_out(session.mode()),
+        })
+    }
+
+    pub(crate) fn voice_mode(&self, caller: &str, params: VoiceModeParams) -> Answer {
+        let session = self.voice_session(caller, lang(params.lang))?;
+        if let Some(mode) = params.mode {
+            session.set_mode(mode_in(mode));
+        }
+        json(VoiceModeResult {
+            mode: mode_out(session.mode()),
+        })
+    }
+}

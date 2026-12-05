@@ -105,6 +105,7 @@ mod core_undo;
 mod core_update;
 mod core_views;
 mod core_views_check;
+mod core_voice;
 mod core_wasm;
 mod core_web;
 mod core_web_control;

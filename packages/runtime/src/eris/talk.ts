@@ -56,8 +56,26 @@ export interface Reply {
  */
 export type Opened = Ear | "none" | "refused" | "unheard" | "speech-refused";
 
+/** What hands-free use made of a heard line (voice.hear, ADR 0444). */
+export interface HandsFreeHeard {
+  /** `quiet`: nothing to show; `shown`: handled; `eris`: run a turn with `text`. */
+  heard: "quiet" | "shown" | "eris";
+  line?: string;
+  mark?: "done" | "working" | "asking" | "problem";
+  text?: string;
+}
+
+/** Hands-free use: every heard line goes to it first, and she listens again after each. */
+export interface HandsFree {
+  hear(text: string, final: boolean, lang: TalkLang): Promise<HandsFreeHeard>;
+}
+
 export interface TalkDeps {
   lang(): TalkLang;
+  /** Hands-free use while the person has it on; undefined otherwise. */
+  handsFree?(): HandsFree | undefined;
+  /** The one line and mark a heard line ended with. */
+  shown?(line: string, mark: NonNullable<HandsFreeHeard["mark"]>): void;
   /** Ask for the microphone and open it once the person allows it. */
   openEar(signal: AbortSignal): Promise<Opened>;
   answer(heard: string): Promise<Reply>;
@@ -86,6 +104,8 @@ export const END_SILENCE_MS = 1100;
 /** Nothing heard for this long ends listening. */
 export const NO_SPEECH_MS = 8000;
 export const MAX_LISTEN_MS = 15000;
+/** Hands-free: words that stood unchanged this long are tried as a command before the line ends. */
+export const HOLD_MS = 350;
 /** Thinking shows at least this long, so it reads even when the answer is instant. */
 export const MIN_THINK_MS = 1100;
 /** Speaking time per character when the answer has no timestamps (and to time syllables). */
@@ -130,6 +150,8 @@ export class Talk {
   #speech: Speech | undefined;
   #opening?: AbortController;
   #until = 0;
+  /** Hands-free: the words so far, since when they stand, and whether they were tried. */
+  #partial = { text: "", since: 0, tried: false };
 
   constructor(deps: TalkDeps) {
     this.#deps = deps;
@@ -179,6 +201,7 @@ export class Talk {
       if (said && !this.#voiceAt && now >= this.#until) {
         this.#speech = undefined;
         this.#phase = "off";
+        this.#again();
       }
     }
     return SILENT;
@@ -188,6 +211,7 @@ export class Talk {
     const turn = ++this.#turn;
     this.#phase = "asking";
     this.#heard = false;
+    this.#partial = { text: "", since: this.#now, tried: false };
     this.#deps.hearing("");
     const arrive = (opened: Opened) => {
       if (turn !== this.#turn || this.#phase !== "asking") {
@@ -227,7 +251,45 @@ export class Talk {
       (!this.#heard && now - this.#since > NO_SPEECH_MS) ||
       now - this.#since > MAX_LISTEN_MS;
     if (ended) this.#think(now);
+    else this.#early(now);
     return bands;
+  }
+
+  /**
+   * Hands-free: once the words so far stood for `HOLD_MS`, they are tried as a command; one that
+   * ran ends this line, and she listens for the next.
+   */
+  #early(now: number): void {
+    const free = this.#deps.handsFree?.();
+    const text = this.#ear?.interim().trim() ?? "";
+    if (!free || !text) return;
+    if (text !== this.#partial.text) {
+      this.#partial = { text, since: now, tried: false };
+      return;
+    }
+    if (this.#partial.tried || now - this.#partial.since < HOLD_MS) return;
+    this.#partial.tried = true;
+    const turn = this.#turn;
+    void free.hear(text, false, this.#deps.lang()).then(
+      (made) => {
+        if (made.heard !== "shown" || turn !== this.#turn || this.#phase !== "listening") return;
+        this.#show(made);
+        this.#stop();
+        this.#again();
+      },
+      () => {},
+    );
+  }
+
+  #show(made: HandsFreeHeard): void {
+    if (made.line && made.mark) this.#deps.shown?.(made.line, made.mark);
+  }
+
+  /** Hands-free: a line ended, so she listens for the next one. */
+  #again(): void {
+    if (this.#phase !== "off" || !this.#deps.handsFree?.()) return;
+    this.#deps.setState("idle");
+    this.#listen(this.#now);
   }
 
   #think(now: number): void {
@@ -244,9 +306,25 @@ export class Talk {
       if (turn !== this.#turn) return;
       // The final words stay under her as the turn's first line.
       this.#deps.hearing(text);
-      const reply: Reply = text
+      const free = this.#deps.handsFree?.();
+      let said = text;
+      if (free) {
+        // Hands-free: a command runs with no turn of hers, and silence is not an answer.
+        const made: HandsFreeHeard = text
+          ? await free.hear(text, true, lang).catch((): HandsFreeHeard => ({ heard: "eris", text }))
+          : { heard: "quiet" };
+        if (turn !== this.#turn || this.#phase !== "thinking") return;
+        if (made.heard !== "eris") {
+          this.#show(made);
+          this.#phase = "off";
+          this.#again();
+          return;
+        }
+        said = made.text ?? text;
+      }
+      const reply: Reply = said
         ? await this.#deps
-            .answer(text)
+            .answer(said)
             .catch((): Reply => ({ text: FAILED_LINES[lang], reason: "failed" }))
         : { text: NOTHING_LINES[lang] };
       if (turn === this.#turn && this.#phase === "thinking") this.#reply = reply;
@@ -267,6 +345,7 @@ export class Talk {
       this.#phase = "off";
       this.#reply = undefined;
       this.#deps.failed(reply.text, reply.reason);
+      this.#again();
       return;
     }
     const ms = MS_PER_CHAR[this.#deps.lang()];

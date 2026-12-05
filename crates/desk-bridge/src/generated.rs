@@ -6197,6 +6197,8 @@ pub enum BridgeRequest {
     WebAct(WebActRequest),
     DialogOpen(DialogOpenRequest),
     DialogSave(DialogSaveRequest),
+    VoiceHear(VoiceHearRequest),
+    VoiceMode(VoiceModeRequest),
 }
 
 /// The answer to one request: a result, or an error.
@@ -6287,6 +6289,8 @@ pub enum BridgeEvent {
     AudioEnded(AudioEndedEvent),
     AudioCapturing(AudioCapturingEvent),
     AudioWake(AudioWakeEvent),
+    VoiceNumbers(VoiceNumbersEvent),
+    VoiceList(VoiceListEvent),
     PermChanged(PermChangedEvent),
     PermPrompt(PermPromptEvent),
     PermApproval(PermApprovalEvent),
@@ -16261,6 +16265,146 @@ pub enum ViewChange {
     Removed,
 }
 
+/// Hand a heard line to hands-free use (ADR 0444). A line that fits the command grammar acts on this computer at once, with no model; an act that matters waits for the person's spoken answer; a line the grammar does not cover comes back as eris, for the caller to run as a turn. Only the runtime may call it, which does while the person has hands-free use on: forbidden to every other caller, unsupported where no computer driver serves.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoiceHearRequest {
+    pub id: RequestId,
+    pub method: VoiceHearRequestMethod,
+    pub params: VoiceHearParams,
+}
+
+/// Parameters of voice.hear.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoiceHearParams {
+    /// The words heard, as the recogniser wrote them.
+    pub text: String,
+    /// False while the line is still being said: then only a command no longer line can change runs. Pass a partial line once it stood unchanged for the hold time.
+    pub r#final: bool,
+    pub lang: AudioLang,
+}
+
+/// What became of a heard line: quiet (nothing to show: still being said, typed as dictation, or not meant for Eris), shown (handled; line and mark say how it ended) or eris (run a turn with text).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum VoiceHeard {
+    #[serde(rename = "quiet")]
+    Quiet,
+    #[serde(rename = "shown")]
+    Shown,
+    #[serde(rename = "eris")]
+    Eris,
+}
+
+/// The mark beside the line: done, working (Eris is on it), asking (it waits for the person's answer) or problem.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum VoiceMark {
+    #[serde(rename = "done")]
+    Done,
+    #[serde(rename = "working")]
+    Working,
+    #[serde(rename = "asking")]
+    Asking,
+    #[serde(rename = "problem")]
+    Problem,
+}
+
+/// How hands-free use listens: command (every line is a command or goes to Eris), dictation (lines are typed), resting (only the wake word and stop) or named (only lines that begin with her name, as during a call).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum VoiceMode {
+    #[serde(rename = "command")]
+    Command,
+    #[serde(rename = "dictation")]
+    Dictation,
+    #[serde(rename = "resting")]
+    Resting,
+    #[serde(rename = "named")]
+    Named,
+}
+
+/// Result of voice.hear. The person is shown line and mark, never the steps behind them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoiceHearResult {
+    pub heard: VoiceHeard,
+    /// The one line to show; absent when quiet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark: Option<VoiceMark>,
+    /// The words for Eris's turn; only with eris.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    pub mode: VoiceMode,
+}
+
+/// Read how hands-free use listens, or set it: the runtime sets named while a call holds the microphone and command when it ends. Only the runtime may call it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoiceModeRequest {
+    pub id: RequestId,
+    pub method: VoiceModeRequestMethod,
+    pub params: VoiceModeParams,
+}
+
+/// Parameters of voice.mode.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoiceModeParams {
+    pub lang: AudioLang,
+    /// The mode to set; absent to read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<VoiceMode>,
+}
+
+/// Result of voice.mode.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoiceModeResult {
+    pub mode: VoiceMode,
+}
+
+/// Numbers to draw over what can be pressed, or over the cells of the grid, for the runtime alone. Empty takes them away.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoiceNumbersEvent {
+    pub event: VoiceNumbersEventEvent,
+    pub data: VoiceNumbersData,
+}
+
+/// Payload of voice.numbers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoiceNumbersData {
+    pub tags: Vec<VoiceTag>,
+}
+
+/// A number and the rectangle it stands on, in global display points.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoiceTag {
+    pub number: u64,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// A short list to show numbered, for the runtime alone: the apps a misheard name could be, or what can be said.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoiceListEvent {
+    pub event: VoiceListEventEvent,
+    pub data: VoiceListData,
+}
+
+/// Payload of voice.list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoiceListData {
+    pub items: Vec<String>,
+}
+
 /// A web view of the caller's, as web.open named it.
 pub type WebViewId = String;
 
@@ -19461,6 +19605,38 @@ pub enum ViewChangedEventEvent {
     ViewChanged,
 }
 
+/// The `method` of [`VoiceHearRequest`]: always `"voice.hear"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum VoiceHearRequestMethod {
+    #[default]
+    #[serde(rename = "voice.hear")]
+    VoiceHear,
+}
+
+/// The `method` of [`VoiceModeRequest`]: always `"voice.mode"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum VoiceModeRequestMethod {
+    #[default]
+    #[serde(rename = "voice.mode")]
+    VoiceMode,
+}
+
+/// The `event` of [`VoiceNumbersEvent`]: always `"voice.numbers"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum VoiceNumbersEventEvent {
+    #[default]
+    #[serde(rename = "voice.numbers")]
+    VoiceNumbers,
+}
+
+/// The `event` of [`VoiceListEvent`]: always `"voice.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum VoiceListEventEvent {
+    #[default]
+    #[serde(rename = "voice.list")]
+    VoiceList,
+}
+
 /// The `method` of [`WebOpenRequest`]: always `"web.open"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum WebOpenRequestMethod {
@@ -19967,6 +20143,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/view.schema.json",
         include_str!("../../../specs/bridge/v0/view.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/voice.schema.json",
+        include_str!("../../../specs/bridge/v0/voice.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/web.schema.json",

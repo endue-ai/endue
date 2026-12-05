@@ -309,6 +309,11 @@ export interface StudioShellBridge {
 
 export interface ShellBridge {
   voice?: import("../eris/local-voice").ErisVoiceHost;
+  /**
+   * Hands-free use (voice.hear, ADR 0444): every heard line goes to it while the person has
+   * Listening on. Hosts without a computer to act on leave it out.
+   */
+  handsFree?: import("../eris/talk").HandsFree;
   /** The local name collected during first run; hosts without user information may omit this. */
   user?: { info(): Promise<{ name?: string }> };
   storage: {

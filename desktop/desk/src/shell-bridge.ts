@@ -314,6 +314,10 @@ export function shellBridge(core: BridgeClient): ShellBridge {
       levels: () => ({ user: SILENT, eris: SILENT }),
       ...microphone(core),
     },
+    // Hands-free use (ADR 0444): the core acts on the computer for each heard line.
+    handsFree: {
+      hear: (text, final, lang) => core.call("voice.hear", { text, final, lang }),
+    },
     brain: {
       status,
       // The choice is the runtime's own setting, which the core reads every turn (ADR 0094).

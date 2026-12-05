@@ -3914,7 +3914,9 @@ export type BridgeRequest =
   | WebReadRequest
   | WebActRequest
   | DialogOpenRequest
-  | DialogSaveRequest;
+  | DialogSaveRequest
+  | VoiceHearRequest
+  | VoiceModeRequest;
 
 /** The answer to one request: a result, or an error. */
 export type BridgeResponse = BridgeSuccess | BridgeFailure;
@@ -3975,6 +3977,8 @@ export type BridgeEvent =
   | AudioEndedEvent
   | AudioCapturingEvent
   | AudioWakeEvent
+  | VoiceNumbersEvent
+  | VoiceListEvent
   | PermChangedEvent
   | PermPromptEvent
   | PermApprovalEvent
@@ -10401,6 +10405,92 @@ export interface ViewChangedData {
 /** What happened to the view. */
 export type ViewChange = "saved" | "removed";
 
+/** Hand a heard line to hands-free use (ADR 0444). A line that fits the command grammar acts on this computer at once, with no model; an act that matters waits for the person's spoken answer; a line the grammar does not cover comes back as eris, for the caller to run as a turn. Only the runtime may call it, which does while the person has hands-free use on: forbidden to every other caller, unsupported where no computer driver serves. */
+export interface VoiceHearRequest {
+  id: RequestId;
+  method: "voice.hear";
+  params: VoiceHearParams;
+}
+
+/** Parameters of voice.hear. */
+export interface VoiceHearParams {
+  /** The words heard, as the recogniser wrote them. */
+  text: string;
+  /** False while the line is still being said: then only a command no longer line can change runs. Pass a partial line once it stood unchanged for the hold time. */
+  final: boolean;
+  lang: AudioLang;
+}
+
+/** What became of a heard line: quiet (nothing to show: still being said, typed as dictation, or not meant for Eris), shown (handled; line and mark say how it ended) or eris (run a turn with text). */
+export type VoiceHeard = "quiet" | "shown" | "eris";
+
+/** The mark beside the line: done, working (Eris is on it), asking (it waits for the person's answer) or problem. */
+export type VoiceMark = "done" | "working" | "asking" | "problem";
+
+/** How hands-free use listens: command (every line is a command or goes to Eris), dictation (lines are typed), resting (only the wake word and stop) or named (only lines that begin with her name, as during a call). */
+export type VoiceMode = "command" | "dictation" | "resting" | "named";
+
+/** Result of voice.hear. The person is shown line and mark, never the steps behind them. */
+export interface VoiceHearResult {
+  heard: VoiceHeard;
+  /** The one line to show; absent when quiet. */
+  line?: string;
+  mark?: VoiceMark;
+  /** The words for Eris's turn; only with eris. */
+  text?: string;
+  mode: VoiceMode;
+}
+
+/** Read how hands-free use listens, or set it: the runtime sets named while a call holds the microphone and command when it ends. Only the runtime may call it. */
+export interface VoiceModeRequest {
+  id: RequestId;
+  method: "voice.mode";
+  params: VoiceModeParams;
+}
+
+/** Parameters of voice.mode. */
+export interface VoiceModeParams {
+  lang: AudioLang;
+  /** The mode to set; absent to read. */
+  mode?: VoiceMode;
+}
+
+/** Result of voice.mode. */
+export interface VoiceModeResult {
+  mode: VoiceMode;
+}
+
+/** Numbers to draw over what can be pressed, or over the cells of the grid, for the runtime alone. Empty takes them away. */
+export interface VoiceNumbersEvent {
+  event: "voice.numbers";
+  data: VoiceNumbersData;
+}
+
+/** Payload of voice.numbers. */
+export interface VoiceNumbersData {
+  tags: VoiceTag[];
+}
+
+/** A number and the rectangle it stands on, in global display points. */
+export interface VoiceTag {
+  number: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** A short list to show numbered, for the runtime alone: the apps a misheard name could be, or what can be said. */
+export interface VoiceListEvent {
+  event: "voice.list";
+  data: VoiceListData;
+}
+
+/** Payload of voice.list. */
+export interface VoiceListData {
+  items: string[];
+}
+
 /** A web view of the caller's, as web.open named it. */
 export type WebViewId = string;
 
@@ -11043,6 +11133,8 @@ export interface BridgeMethodMap {
   "web.act": { params: WebActParams; result: WebActResult };
   "dialog.open": { params: DialogOpenParams; result: DialogOpenResult };
   "dialog.save": { params: DialogSaveParams; result: DialogSaveResult };
+  "voice.hear": { params: VoiceHearParams; result: VoiceHearResult };
+  "voice.mode": { params: VoiceModeParams; result: VoiceModeResult };
 }
 
 /** A bridge method name. */
@@ -11293,4 +11385,6 @@ export const BRIDGE_METHODS = [
   "web.act",
   "dialog.open",
   "dialog.save",
+  "voice.hear",
+  "voice.mode",
 ] as const satisfies readonly BridgeMethod[];

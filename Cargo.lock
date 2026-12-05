@@ -2077,11 +2077,13 @@ dependencies = [
  "desk-brain-local",
  "desk-bridge",
  "desk-computer",
+ "desk-handsfree",
  "desk-index",
  "desk-memory",
  "desk-pg",
  "desk-platform",
  "desk-sessions",
+ "desk-spoken",
  "desk-ssh",
  "desk-surface",
  "desk-sys",
@@ -2104,6 +2106,16 @@ version = "0.0.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "desk-handsfree"
+version = "0.0.0"
+dependencies = [
+ "desk-computer",
+ "desk-memory",
+ "desk-spoken",
+ "getrandom 0.4.3",
 ]
 
 [[package]]

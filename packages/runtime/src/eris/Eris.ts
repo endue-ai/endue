@@ -193,6 +193,10 @@ export function mountEris(
       soul.stop(now);
       voice.hush(now);
     },
+    // Hands-free use is the rail's Listening, wherever the desk can act on the computer.
+    handsFree: () => (ctx.store.get().listening ? ctx.bridge.handsFree : undefined),
+    // The one line a heard line ended with, where the words she hears show.
+    shown: (line) => said.hearing(line),
   });
 
   const size = () => ({
@@ -307,6 +311,15 @@ export function mountEris(
     ctx.store.watch((s) => s.eris, wake),
     ctx.store.watch(() => layout(), wake),
     ctx.store.watch((s) => fleetOf(s.localRuns, s.erisRuns), wake),
+    // Listening turned on starts hands-free use; turned off, it ends where it is.
+    ctx.store.watch(
+      (s) => s.listening && ctx.bridge.handsFree !== undefined,
+      (on) => {
+        wake();
+        if (on && talk.phase === "off") talk.toggle(ctx.ticker.now());
+        else if (!on && talk.phase !== "speaking") talk.cancel();
+      },
+    ),
     listen(document, "visibilitychange", wake),
     listen(window, "resize", wake),
     listen(el, "pointerenter", wake),

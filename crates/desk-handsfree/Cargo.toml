@@ -1,0 +1,18 @@
+[package]
+name = "desk-handsfree"
+description = "Hands-free use (ADR 0444): a session that turns each heard line into acts on this computer through desk-spoken, desk-computer and what Eris learned, and says what to show."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+desk-computer = { path = "../desk-computer" }
+desk-memory.workspace = true
+desk-spoken = { path = "../desk-spoken" }
+getrandom = "0.4"
+
+[lints]
+workspace = true
