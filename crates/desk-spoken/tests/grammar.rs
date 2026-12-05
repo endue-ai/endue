@@ -100,7 +100,7 @@ fn a_slip_in_an_apps_name_offers_the_closest_apps() {
     let context = context();
     assert_eq!(
         parse("스택 열어", Lang::Ko, &context),
-        Parsed::Choose(vec![slack()])
+        Parsed::Choose("스택".into(), vec![slack()])
     );
     // Switching and quitting never guess: the name must be an app's.
     assert_eq!(parse("스택 종료", Lang::Ko, &context), Parsed::Unknown);

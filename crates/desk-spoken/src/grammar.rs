@@ -28,8 +28,8 @@ pub struct Context {
 pub enum Parsed {
     /// A command.
     Command(Command),
-    /// A command about an app no app is called; these are the closest names.
-    Choose(Vec<AppRef>),
+    /// A command about an app no app is called: the word heard, and the closest apps.
+    Choose(String, Vec<AppRef>),
     /// Nothing the grammar covers.
     Unknown,
 }
@@ -97,7 +97,7 @@ pub fn parse(line: &str, lang: Lang, context: &Context) -> Parsed {
                 if !strict && choose.is_none() {
                     let near = near_apps(slot, context);
                     if !near.is_empty() {
-                        choose = Some(near);
+                        choose = Some((slot.to_owned(), near));
                     }
                 }
             }
@@ -106,7 +106,7 @@ pub fn parse(line: &str, lang: Lang, context: &Context) -> Parsed {
     if let Some(chord) = keys::chord(&line, lang) {
         return Parsed::Command(Command::Keys(chord));
     }
-    choose.map_or(Parsed::Unknown, Parsed::Choose)
+    choose.map_or(Parsed::Unknown, |(said, apps)| Parsed::Choose(said, apps))
 }
 
 /// Whether the line is a command no longer line can turn into another: it has no slot, and
