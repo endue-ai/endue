@@ -294,6 +294,8 @@ impl Core {
             R::WebAct(r) => (r.id, self.web_act(caller, r.params)),
             R::DialogOpen(r) => (r.id, self.dialog_open(caller, r.params)),
             R::DialogSave(r) => (r.id, self.dialog_save(caller, r.params)),
+            R::VoiceHear(r) => (r.id, self.voice_hear(caller, r.params)),
+            R::VoiceMode(r) => (r.id, self.voice_mode(caller, r.params)),
         }
     }
 }

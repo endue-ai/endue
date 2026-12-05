@@ -14,6 +14,8 @@ desk-brain.workspace = true
 desk-bridge.workspace = true
 # computer.*: the app injects the OS driver; tests use its fake (ADR 0120, ADR 0123).
 desk-computer = { path = "../desk-computer" }
+desk-handsfree = { path = "../desk-handsfree" }
+desk-spoken = { path = "../desk-spoken" }
 desk-index.workspace = true
 desk-memory.workspace = true
 desk-pg.workspace = true

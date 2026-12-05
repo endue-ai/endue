@@ -74,6 +74,8 @@ pub struct Session {
     state: Mutex<State>,
     /// One act at a time; "stop" does not wait for it.
     acting: Mutex<()>,
+    /// Whether "stop" was heard since the caller last asked.
+    stopped: std::sync::atomic::AtomicBool,
 }
 
 impl Session {
@@ -119,6 +121,7 @@ impl Session {
                 heard: String::new(),
             }),
             acting: Mutex::new(()),
+            stopped: std::sync::atomic::AtomicBool::new(false),
         }
     }
 
@@ -136,6 +139,13 @@ impl Session {
     /// How the session listens; the caller sets `Named` while a call holds the microphone.
     pub fn set_mode(&self, mode: desk_spoken::Mode) {
         self.state().router.set_mode(mode);
+    }
+
+    /// Whether "stop" was heard since this was last asked, so the caller can stop what else
+    /// acts on the computer.
+    pub fn took_stop(&self) -> bool {
+        self.stopped
+            .swap(false, std::sync::atomic::Ordering::SeqCst)
     }
 
     pub fn mode(&self) -> desk_spoken::Mode {
@@ -252,6 +262,8 @@ impl Session {
 
     fn stop(&self, heard: &str) -> Heard {
         self.control.stop_flag().raise();
+        self.stopped
+            .store(true, std::sync::atomic::Ordering::SeqCst);
         self.forget_marks();
         Heard::Shown(self.show(heard, &Outcome::Done))
     }
