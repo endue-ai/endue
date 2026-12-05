@@ -25,6 +25,15 @@ fn a_partial_commits_only_a_command_no_longer_line_can_change() {
         router.hear("아래로", true, &context),
         Route::Run(Command::Scroll(Dir::Down, Amount::Step))
     );
+    // When the final words never come, the next line is heard as itself.
+    assert!(matches!(
+        router.hear("아래로", false, &context),
+        Route::Run(_)
+    ));
+    assert_eq!(
+        router.hear("번호", true, &context),
+        Route::Run(Command::ShowNumbers)
+    );
     // A line with a slot waits for its end.
     assert_eq!(router.hear("슬랙 열", false, &context), Route::Wait);
     assert_eq!(router.hear("어제 지민이", false, &context), Route::Wait);
