@@ -152,16 +152,16 @@ test("the 3D camera turns and its selected branch opens in the list", async ({ p
   const network = scene.locator('[data-map-node="network"]');
   await expect(network).toBeVisible();
   await settled(page);
-  const x = await network.evaluate((label) => (label as HTMLElement).style.left);
+  const opening = await network.getAttribute("style");
+  expect(opening).toMatch(/left:/);
   await page.getByRole("button", { name: "Rotate right" }).click();
-  await expect
-    .poll(() => network.evaluate((label) => (label as HTMLElement).style.left))
-    .not.toBe(x);
+  await expect(network).not.toHaveAttribute("style", opening ?? "");
   const top = page.getByRole("button", { name: "Top view" });
   await top.click();
   await expect(top).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Reset view" }).click();
   await expect(top).toHaveAttribute("aria-pressed", "false");
+  await expect(network).toHaveAttribute("style", opening ?? "");
   await network.click();
   await page.getByRole("button", { name: "List", exact: true }).click();
   await expect(page.locator("#detail-title")).toHaveText("Network");
