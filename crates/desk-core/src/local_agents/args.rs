@@ -3,7 +3,15 @@
 //! Codex's read-only sandbox; no flag that widens a program's permissions is ever passed, and
 //! nothing the caller gives can become an option.
 
-use desk_bridge::LocalAgentId;
+use desk_bridge::{CodexEffort, LocalAgentId};
+use std::path::PathBuf;
+
+#[derive(Default)]
+pub(crate) struct CodexInput<'a> {
+    pub(crate) fork: bool,
+    pub(crate) effort: Option<CodexEffort>,
+    pub(crate) images: &'a [PathBuf],
+}
 
 /// The arguments of one ask: `prompt` as one argument, `session` resumed, `model` as --model.
 pub(crate) fn args(
@@ -12,6 +20,7 @@ pub(crate) fn args(
     session: Option<&str>,
     model: Option<&str>,
     read_only: bool,
+    codex: CodexInput<'_>,
 ) -> Vec<String> {
     let owned = |words: &[&str]| words.iter().map(|w| (*w).to_owned()).collect::<Vec<_>>();
     let mut args = match agent {
@@ -24,19 +33,31 @@ pub(crate) fn args(
             LocalAgentId::Codex => owned(&["--sandbox", "read-only"]),
         });
     }
+    if agent == LocalAgentId::Codex
+        && let Some(effort) = codex.effort
+    {
+        let effort = serde_json::json!(effort);
+        args.extend(owned(&["-c", &format!("model_reasoning_effort={effort}")]));
+    }
     if let Some(model) = model.filter(|m| is_value(m)) {
         args.extend(owned(&["--model", model]));
     }
     if let Some(id) = session.filter(|s| super::is_session_id(s)) {
         args.push(
-            if agent == LocalAgentId::Claude {
-                "--resume"
-            } else {
-                "resume"
+            match agent {
+                LocalAgentId::Claude => "--resume",
+                LocalAgentId::Codex if codex.fork => "fork",
+                LocalAgentId::Codex => "resume",
             }
             .to_owned(),
         );
         args.push(id.to_owned());
+    }
+    if agent == LocalAgentId::Codex && !codex.images.is_empty() {
+        for path in codex.images {
+            args.push(format!("--image={}", path.display()));
+        }
+        args.push("--".to_owned());
     }
     args.push(prompt_arg(prompt));
     args
@@ -65,6 +86,35 @@ mod tests {
     use super::*;
 
     #[test]
+    fn codex_gets_only_the_selected_model_and_reasoning_effort() {
+        let words = args(
+            LocalAgentId::Codex,
+            "Hi",
+            Some("thread"),
+            Some("fixture-codex"),
+            true,
+            CodexInput {
+                effort: Some(CodexEffort::Xhigh),
+                ..CodexInput::default()
+            },
+        );
+        assert_eq!(
+            &words[3..],
+            [
+                "--sandbox",
+                "read-only",
+                "-c",
+                r#"model_reasoning_effort="xhigh""#,
+                "--model",
+                "fixture-codex",
+                "resume",
+                "thread",
+                "Hi"
+            ]
+        );
+    }
+
+    #[test]
     fn claude_runs_read_only_in_plan_mode_and_resumes_its_session() {
         let args = args(
             LocalAgentId::Claude,
@@ -72,6 +122,7 @@ mod tests {
             Some("s-1"),
             Some("opus"),
             true,
+            CodexInput::default(),
         );
         assert_eq!(
             args,
@@ -99,9 +150,17 @@ mod tests {
             Some("-x"),
             Some("--yolo"),
             false,
+            CodexInput::default(),
         );
         assert_eq!(args, ["exec", "--json", "--skip-git-repo-check", "hi"]);
-        let read_only = super::args(LocalAgentId::Codex, "hi", Some("t-1"), None, true);
+        let read_only = super::args(
+            LocalAgentId::Codex,
+            "hi",
+            Some("t-1"),
+            None,
+            true,
+            CodexInput::default(),
+        );
         assert_eq!(
             read_only,
             [

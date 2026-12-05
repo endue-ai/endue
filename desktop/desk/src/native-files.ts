@@ -25,6 +25,16 @@ export async function realNativePath(path: string): Promise<string> {
   return typeof real === "string" && real !== "" ? real : path;
 }
 
+export async function pickNativeImages(): Promise<string[]> {
+  const options = {
+    multiple: true,
+    directory: false,
+    filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp"] }],
+  };
+  const paths = await invoke<string[] | null>("app:dialog|open", { options });
+  return Array.isArray(paths) ? paths.flatMap((path) => localPath(path) ?? []) : [];
+}
+
 export async function pickNativeFile(): Promise<string | null> {
   const options = { multiple: false, directory: false };
   const path = await invoke<string | string[] | null>("app:dialog|open", { options });

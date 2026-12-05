@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { localAgentsStub } from "../../bridge/local-agents";
+import { Settings } from "../../settings";
 import type { ShellCtx } from "../../shell/context";
 import { emptyState, Store } from "../../shell/state";
 import { loadLocalAgents, watchLocalAgents } from "../../system/local-agents";
@@ -14,10 +15,16 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-async function mount(agent: "claude" | "codex" = "claude") {
+async function mount(
+  agent: "claude" | "codex" = "claude",
+  configure?: (local: ReturnType<typeof localAgentsStub>) => void,
+) {
   const store = new Store(emptyState("en"));
   const local = localAgentsStub({ epoch: EPOCH, stepMs: 0 });
+  configure?.(local);
+  const settings = new Settings();
   const ctx = {
+    runtime: { settings, preferences: settings, notify: vi.fn() },
     store,
     bridge: { localAgents: local },
     wall: () => EPOCH,
@@ -133,6 +140,53 @@ describe("a local agent's screen", () => {
       access: "read-only",
       cwd: "~",
     });
+  });
+
+  it("attaches images and resends a busy chat in a new session with the same request", async () => {
+    const { el, local } = await mount("codex", (stub) => {
+      stub.pickImages = async () => ["/tmp/screen one.png", "/tmp/screen two.png"];
+    });
+    const session = local.fixture.sessions.find((s) => s.agent === "codex");
+    if (!session) throw new Error("no Codex fixture");
+    const ask = vi.spyOn(local, "ask").mockResolvedValueOnce({
+      agent: "codex",
+      runId: "run-busy",
+      caller: "desk",
+      prompt: "Use the screenshot",
+      cwd: session.cwd ?? "",
+      sessionId: session.id,
+      access: "read-only",
+      state: "failed",
+      startedAt: session.updatedAt,
+      endedAt: session.updatedAt,
+      text: "",
+      tools: 0,
+      sessionBusy: true,
+    });
+    workspace(el).querySelector<HTMLButtonElement>("[data-session-key]")?.click();
+    await settle();
+    click(el, '[aria-label="Attach images"]');
+    await settle();
+    expect(el.querySelectorAll(".local-attachments button")).toHaveLength(2);
+    click(el, '[aria-label="Remove screen two.png"]');
+    const prompt = el.querySelector<HTMLTextAreaElement>(".local-prompt");
+    if (!prompt) throw new Error("no composer");
+    prompt.value = "Use the screenshot";
+    el.querySelector("form")?.dispatchEvent(new Event("submit", { cancelable: true }));
+    await settle();
+    const request = {
+      agent: "codex",
+      prompt: "Use the screenshot",
+      sessionId: session.id,
+      access: "read-only",
+      images: ["/tmp/screen one.png"],
+    };
+    expect(ask).toHaveBeenLastCalledWith(request);
+    expect(el.querySelector(".local-run-recovery")?.textContent).toMatch(/open in another Codex/);
+    click(el, ".local-run-recovery button");
+    await settle();
+    expect(ask).toHaveBeenLastCalledWith({ ...request, fork: true });
+    expect(workspace(el).querySelector("h2")?.textContent).toBe("Use the screenshot");
   });
 
   it("hands a new session work in a folder, with changes allowed when the person says so", async () => {

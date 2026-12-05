@@ -14,7 +14,7 @@ import type { WindowManagerHost } from "../wm/host";
 
 export interface AppWindows extends WindowHost {
   /** The element a pane shows for app surface `id`: the runtime's section, once it arrived. */
-  body(id: string): HTMLElement;
+  body(id: string, parent?: HTMLElement): HTMLElement;
   /** Whether the runtime handed surface `id` over (its window shows the app, not "off"). */
   has(id: string): boolean;
 }
@@ -42,11 +42,20 @@ export function appWindows(
       containers.delete(id);
       void wm().edit([{ op: "release", id }]);
     },
-    body(id) {
+    body(id, parent) {
       const el = h("div", { class: "app-pane" });
       containers.set(id, el);
+      parent?.append(el);
       const section = sections.get(id);
-      if (section) el.append(section);
+      if (
+        section?.isConnected &&
+        el.isConnected &&
+        section.ownerDocument === el.ownerDocument &&
+        el.moveBefore
+      ) {
+        // Moving an iframe within a connected document keeps its running page.
+        el.moveBefore(section, null);
+      } else if (section) el.append(section);
       return el;
     },
     has: (id) => sections.has(id),

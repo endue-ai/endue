@@ -10,7 +10,7 @@ import { desktopsOf } from "./actions";
 import type { ShellCtx } from "./context";
 import type { CopyKey } from "./copy";
 import { defineWindowCommands } from "./window-commands";
-import { closeTab, newTab, newWindow, openView, stepTab } from "./windows";
+import { closeTab, newFocusedWindow, newTab, openView, stepTab } from "./windows";
 
 const VIEWS: [string, CopyKey, string[]][] = [
   ["calendar", "surfaceCalendar", ["calendar", "캘린더", "일정"]],
@@ -75,7 +75,7 @@ export function defineCommands(ctx: ShellCtx): () => void {
     "new-surface",
     () => ctx.tr("cmdNewSurface"),
     ["new", "window", "surface", "새", "표면", "창"],
-    () => newWindow(ctx),
+    () => newFocusedWindow(ctx),
   );
   // Tabs (ADR 0270): another window of the app the focused window shows, in that window.
   display(

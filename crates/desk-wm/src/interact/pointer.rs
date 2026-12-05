@@ -100,7 +100,7 @@ impl Wm {
     /// The page found that the press at `at` starts `kind`: the gesture runs from that press, and
     /// what followed it so far plays into it.
     pub fn grab(&mut self, kind: Kind, at: Point, now: f64) -> Vec<Out> {
-        if let Some(id) = Self::window_of(&kind)
+        if let Some(id) = Gesture::window_of(&kind)
             && self.drawn.window(id).is_none()
         {
             // The desk that has the window is on its way.
@@ -129,13 +129,6 @@ impl Wm {
         out
     }
 
-    fn window_of(kind: &Kind) -> Option<&str> {
-        match kind {
-            Kind::Move { window } | Kind::Resize { window, .. } => Some(window),
-            Kind::Pan => None,
-        }
-    }
-
     /// Wait for window `window` to run `op` on it.
     pub(super) fn wait_for(&mut self, op: Op, window: &str) {
         let (op, window) = (op, window.to_owned());
@@ -151,7 +144,9 @@ impl Wm {
         let mut out = Vec::new();
         for waiting in std::mem::take(&mut self.waiting) {
             let id = match &waiting {
-                Waiting::Grab { kind, .. } => Self::window_of(kind).unwrap_or_default().to_owned(),
+                Waiting::Grab { kind, .. } => {
+                    Gesture::window_of(kind).unwrap_or_default().to_owned()
+                }
                 Waiting::Op { window, .. } => window.clone(),
             };
             if self.drawn.window(&id).is_some() {
@@ -195,12 +190,14 @@ impl Wm {
         let Some(mut gesture) = self.gesture.take() else {
             return Vec::new();
         };
+        let had_preview = self.preview.target().is_some();
         self.preview.hide();
         // A window the press stopped mid-glide glides on from there.
         self.resume_glide(self.clock);
         match gesture.cancel() {
             Some(Done::Back { .. }) => vec![Out::Held(None), Out::Redraw],
             Some(Done::Pan { desktop, pan }) => vec![self.change(Change::Pan { desktop, pan })],
+            _ if had_preview => vec![Out::Redraw],
             _ => Vec::new(),
         }
     }
@@ -218,6 +215,17 @@ impl Wm {
                 let shown = gesture.sized(rect, now, self.motion);
                 self.preview.show(part, shown, now, self.motion);
                 out.push(Out::Held(Some((id, rect))));
+                out.push(Out::Redraw);
+            }
+            Some(Live::Tab { rect, .. }) => {
+                // This is a new window's outline and follows the drop point directly.
+                let rect = rect.map(|r| self.in_reach(r));
+                self.preview.show(
+                    rect,
+                    rect.unwrap_or_default(),
+                    now,
+                    super::motion::Motion::none(),
+                );
                 out.push(Out::Redraw);
             }
             Some(Live::Pan { desktop, pan }) if self.drawn.pan_of(&desktop) != pan => {
@@ -270,6 +278,15 @@ impl Wm {
                 out.extend(self.publish_window(&id));
                 // From where the drop left it into its part.
                 self.glide(&id, from, now);
+            }
+            Some(Done::DetachTab { window, tab, at }) => {
+                if self
+                    .drawn
+                    .detach_tab(&window, &tab, at, self.screen, &self.edges)
+                    .is_some()
+                {
+                    out.push(self.publish(None));
+                }
             }
             Some(Done::Pan { desktop, pan }) => {
                 if self.drawn.pan_of(&desktop) != pan {

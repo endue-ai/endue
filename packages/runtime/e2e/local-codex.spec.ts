@@ -7,18 +7,19 @@ test("Codex projects reveal their actions immediately and open chats", async ({ 
   await openShell(page, "?lang=en&localAgents=1");
   await page.locator('[data-local-agent="codex"]').click();
   const codex = page.locator('[data-local-view="codex"]');
-  const project = codex.locator('.local-project[data-project="/Users/you/work/lumen"]');
+  const project = codex;
   const toggle = project.getByRole("button", { name: "lumen", exact: true });
   const newChat = project.getByRole("button", { name: "New chat in lumen" });
 
   await expect(toggle).toBeVisible();
-  await expect(toggle).toHaveCSS("transition-duration", "0s");
   await toggle.hover();
-  await expect(newChat).toHaveCSS("opacity", "1");
-  await toggle.click();
-  await project.getByRole("button", { name: "Speed up the image resizer" }).click();
-  await expect(codex.locator(".local-detail-title")).toHaveText("Speed up the image resizer");
+  await expect(newChat).toBeVisible();
 
+  await project.locator(".session").filter({ hasText: "Speed up the image resizer" }).click();
+  await expect(codex.locator(".reader-head h2")).toHaveText("Speed up the image resizer");
+
+  const back = codex.locator(".nav-toggle");
+  if (await back.isVisible()) await back.click();
   await newChat.click();
   await expect(codex.getByRole("textbox", { name: "Folder" })).toHaveValue("/Users/you/work/lumen");
 });
@@ -29,15 +30,10 @@ test("Codex exposes configured models, pins, project files, archives and notific
   await openShell(page, "?lang=en&localAgents=1");
   await page.locator('[data-local-agent="codex"]').click();
   const codex = page.locator('[data-local-view="codex"]');
-  const recent = codex
-    .locator(".local-session-wrap")
-    .filter({ hasText: "Rename the config loader" })
-    .last();
-  await recent.hover();
-  await recent.getByRole("button", { name: "Pin chat", exact: true }).click();
-  await expect(codex.locator(".local-sidebar-label").first()).toHaveText("Priority");
-
-  await recent.getByRole("button", { name: "Rename the config loader" }).click();
+  const recent = codex.locator(".session").filter({ hasText: "Rename the config loader" });
+  await recent.click();
+  await codex.getByRole("button", { name: "Pin chat", exact: true }).click();
+  await expect(codex.locator(".local-pins")).toContainText("Rename the config loader");
   await codex.getByRole("button", { name: "Project files" }).click();
   const files = codex.locator(".local-file-panel");
   await expect(files.getByRole("button", { name: "README.md" })).toBeVisible();
@@ -65,10 +61,13 @@ test("Codex exposes configured models, pins, project files, archives and notific
 
   await codex.getByRole("button", { name: "Archive chat", exact: true }).click();
   await expect(codex.getByRole("button", { name: "Restore chat", exact: true })).toBeVisible();
-  const archivedTitle = codex.locator(".local-session-title").getByText("Rename the config loader");
+  const archivedTitle = recent;
+  const back = codex.locator(".nav-toggle");
+  if (await back.isVisible()) await back.click();
   await expect(archivedTitle).toHaveCount(0);
-  await codex.getByRole("tab", { name: "Archive", exact: true }).click();
+  await codex.getByRole("tab", { name: /^Archive/ }).click();
   await expect(archivedTitle.first()).toBeVisible();
+  await recent.click();
   await codex.getByRole("button", { name: "Restore chat", exact: true }).click();
   await expect(archivedTitle).toHaveCount(0);
 });

@@ -5,7 +5,7 @@
  * the focus moves to the face now in front. With reduced motion the turn is instant (the motion
  * tokens are zero).
  */
-import { type Child, h } from "../../shell/dom";
+import { type Child, h, render } from "../../shell/dom";
 
 export interface FlipFaces {
   /** The view the card belongs to (`endue-agent:<id>`), named on the element for tests. */
@@ -21,42 +21,38 @@ export interface FlipFaces {
   colour?: string;
 }
 
-const face = (side: "front" | "back", away: boolean, label: string, children: Child[]) =>
-  h(
-    "section",
-    {
-      class: `endue-face endue-${side}`,
-      "data-face": side,
-      "aria-label": label,
-      "aria-hidden": away ? "true" : undefined,
-      inert: away,
-    },
-    ...children,
-  );
-
-export function flipCard(faces: FlipFaces): HTMLElement {
+/** Keep the rotor connected so CSS can transition between the two faces. */
+export function mountedCard(view: string) {
+  const front = h("section", { class: "endue-face endue-front", "data-face": "front" });
+  const back = h("section", { class: "endue-face endue-back", "data-face": "back" });
   const card = h(
     "div",
-    {
-      class: `endue-flip${faces.flipped ? " is-flipped" : ""}`,
-      "data-flip": faces.view,
-      ...(faces.colour ? { style: { "--endue-accent": faces.colour } } : {}),
-    },
-    h(
-      "div",
-      { class: "endue-flip-inner" },
-      face("front", faces.flipped, faces.frontLabel, faces.front),
-      face("back", !faces.flipped, faces.backLabel, faces.back),
-    ),
+    { class: "endue-flip", "data-flip": view },
+    h("div", { class: "endue-flip-inner" }, front, back),
   );
-  if (faces.turned) {
-    // After the element is in the document: the first control of the face now in front.
-    queueMicrotask(() => {
-      const shown = card.querySelector<HTMLElement>(
-        `[data-face="${faces.flipped ? "back" : "front"}"] [data-flip-focus]`,
-      );
-      shown?.focus({ preventScroll: true });
-    });
-  }
-  return card;
+  return {
+    el: card,
+    update(faces: Omit<FlipFaces, "view">) {
+      card.classList.toggle("is-flipped", faces.flipped);
+      if (faces.colour) card.style.setProperty("--endue-accent", faces.colour);
+      else card.style.removeProperty("--endue-accent");
+      for (const [face, away, label, children] of [
+        [front, faces.flipped, faces.frontLabel, faces.front],
+        [back, !faces.flipped, faces.backLabel, faces.back],
+      ] as const) {
+        face.inert = away;
+        face.toggleAttribute("inert", away);
+        if (away) face.setAttribute("aria-hidden", "true");
+        else face.removeAttribute("aria-hidden");
+        face.setAttribute("aria-label", label);
+        render(face, () => children);
+      }
+      if (faces.turned)
+        queueMicrotask(() => {
+          const active = faces.flipped ? back : front;
+          if (card.isConnected && !active.inert)
+            active.querySelector<HTMLElement>("[data-flip-focus]")?.focus({ preventScroll: true });
+        });
+    },
+  };
 }

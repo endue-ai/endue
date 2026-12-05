@@ -1,15 +1,8 @@
-//! The window manager on the compositor's input (#80, ADR 0153): every pointer event and Escape of
-//! the window reach `desk-wm`'s [`desk_wm::interact::Wm`] before the router. The page still finds
-//! what a press lands on: a press on a window's grip goes to the page, not to the app surface
-//! the grip lies over, unless a part or a surface of the system layer lies over the grip (an
-//! overlay hears its own presses, `system::on_grip`); the page says with `compositor_grab` that the
-//! press starts a move, a resize or a pan; on a window still gliding, which the page lays out where
-//! the glide ends, the window manager finds that itself where the window is drawn (#124). The
-//! window manager runs the gesture; the runtime hears each change it makes (`desk://compositor-wm`)
-//! and takes it as the truth, and the page lays a held window out where it is held
-//! (`desk://compositor-held`), so what it draws of the window follows. A card's buttons are the
-//! compositor's own: they run `desk.frames.wait`, `stop` and `reload` in the page
-//! (`desk://compositor-run`). The desk's window commands come as `compositor_wm`.
+//! The compositor offers pointer and Escape events to the window manager before routing (ADR 0153).
+//! The page identifies grips and title bars, unless a system overlay covers the press. On a gliding
+//! window the compositor hit-tests its drawn bounds. It publishes changes through compositor-wm
+//! and held bounds through compositor-held. Native card buttons dispatch desk.frames commands
+//! through compositor-run. Page window commands arrive as compositor_wm.
 
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -139,6 +132,16 @@ impl CompositorWindow {
                     let page = match under {
                         Some((surface, local)) if surface == PAGE && !grip => {
                             Point::new(f64::from(local.x), f64::from(local.y))
+                        }
+                        Some((surface, local)) if !grip => {
+                            let own = surface.strip_prefix(crate::web_host::window_pages::SURFACE);
+                            own.and_then(|id| self.hosted.plan()?.window(id))
+                                .map_or(at, |w| {
+                                    Point::new(
+                                        w.heard.x + f64::from(local.x),
+                                        w.heard.y + f64::from(local.y),
+                                    )
+                                })
                         }
                         _ => at,
                     };

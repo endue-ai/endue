@@ -43,6 +43,7 @@ export function threadControl(
   let t = emptyThread();
   let failure = "";
   let disposed = false;
+  let unconfirmed: { line: string; id: string; generation: number } | undefined;
   /** Which selection a read answers; a later select makes an earlier read stale. */
   let generation = 0;
 
@@ -96,7 +97,9 @@ export function threadControl(
     const line = text.trim();
     if (disposed || !line || (t.run && t.run.state !== "failed")) return;
     failure = "";
-    const id = messageId();
+    const id =
+      unconfirmed?.line === line && unconfirmed.generation === mine ? unconfirmed.id : messageId();
+    unconfirmed = { line, id, generation: mine };
     const fresh = t.conversationId === undefined;
     if (fresh) early = [];
     set(sent(t, line, `local_${id}`, iso(ctx.wall())), "messages");
@@ -110,6 +113,7 @@ export function threadControl(
         messageId: id,
       });
       if (disposed || mine !== generation) return;
+      unconfirmed = undefined;
       if (fresh) {
         generation++;
         set({ ...t, conversationId: result.conversationId }, "messages");

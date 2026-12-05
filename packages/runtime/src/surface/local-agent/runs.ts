@@ -27,6 +27,7 @@ export function runsStrip(
   agent: string,
   open: (sessionId: string) => void,
   notice: (line: string) => void,
+  recover: (run: LocalAgentRun) => (() => void) | undefined,
 ): Child[] {
   const s = ctx.store.get();
   const runs = runsOf(s.localRuns, agent).slice(0, SHOWN);
@@ -38,6 +39,7 @@ export function runsStrip(
     void local.stop(run.runId).catch((error: unknown) => notice(why(ctx.store.get().lang, error)));
   };
   const row = (run: LocalAgentRun) => {
+    const retry = recover(run);
     const excerpt =
       run.text.length > EXCERPT ? `${run.text.slice(0, EXCERPT).trimEnd()}…` : run.text;
     const fromEris = s.erisRuns.includes(run.runId);
@@ -85,9 +87,22 @@ export function runsStrip(
               )
             : null,
       ),
-      excerpt || run.error
-        ? h("p", { class: "local-run-text" }, run.error && !excerpt ? run.error : excerpt)
-        : null,
+      run.sessionBusy
+        ? h(
+            "div",
+            { class: "local-run-recovery" },
+            h("p", { class: "local-run-text" }, localText(lang, "sessionBusy")),
+            retry
+              ? h(
+                  "button",
+                  { class: "btn btn-xs btn-outline", type: "button", onClick: retry },
+                  localText(lang, "forkAndSend"),
+                )
+              : null,
+          )
+        : excerpt || run.error
+          ? h("p", { class: "local-run-text" }, run.error && !excerpt ? run.error : excerpt)
+          : null,
     );
   };
   return [

@@ -174,7 +174,7 @@
 .float-bar.sidebar {
   align-items: flex-start;
   padding-inline: calc((var(--bar-width) - var(--bar-button)) / 2 - 1px);
-  transition: width var(--motion-base) var(--ease-out-expo);
+  transition: width var(--motion-fast) var(--ease-out-expo);
 }
 .sidebar .bar-divider { margin-inline: calc((var(--bar-button) - var(--bar-divider)) / 2); }
 /* A part that slides away names its own transitions over the bar's (away.css, which has the bar
@@ -183,13 +183,13 @@
   transition:
     translate var(--motion-base) var(--ease-out-expo),
     visibility 0s,
-    width var(--motion-base) var(--ease-out-expo);
+    width var(--motion-fast) var(--ease-out-expo);
 }
 .shell .sidebar[data-away].is-out {
   transition:
     translate var(--motion-base) var(--ease-out-expo),
     visibility 0s linear var(--motion-base),
-    width var(--motion-base) var(--ease-out-expo);
+    width var(--motion-fast) var(--ease-out-expo);
 }
 
 /* The unfold control (bar-unfold.ts), the bar's first: out of sight and out of the bar's column

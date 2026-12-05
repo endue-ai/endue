@@ -152,21 +152,68 @@ export function localAgentsStub(options: LocalStubOptions): LocalStub {
   return {
     fixture,
     list: async () => wire(fixture.agents.map(counted)),
+    async archive(sessionId, archived) {
+      const row = fixture.sessions.find((s) => s.id === sessionId && s.agent === "codex");
+      if (!row) throw new StubError("not_found", "No Codex chat");
+      row.archived = archived;
+      emit({ kind: "changed", agent: "codex" });
+    },
+    models: async () =>
+      wire([
+        {
+          id: "fixture-codex",
+          label: "Fixture Codex",
+          efforts: ["medium", "high"],
+          defaultEffort: "medium",
+          isDefault: true,
+          images: true,
+        },
+      ]),
+    projectFiles: async (root, directory) =>
+      wire({
+        entries: directory
+          ? [{ name: "main.ts", path: `${directory}/main.ts`, directory: false }]
+          : [
+              { name: "src", path: `${root}/src`, directory: true },
+              { name: "README.md", path: `${root}/README.md`, directory: false },
+            ],
+        truncated: false,
+      }),
     async sessions(agent, query = {}) {
       agentOf(agent);
       const from = query.from ?? "local";
       const words = (query.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
       const matching = fixture.sessions
-        .filter((s) => s.agent === agent)
+        .filter((s) => s.agent === agent && (!query.hideReviews || s.model !== "codex-auto-review"))
+        .filter((s) => !query.project || (s.projectRoot ?? s.cwd) === query.project)
         .filter((s) => (from === "desk" ? s.imported : s.archived === (from === "archive")))
         .filter((s) => {
-          const text = `${s.title} ${s.cwd ?? ""} ${s.branch ?? ""}`.toLowerCase();
+          const text = [s.title, s.cwd, s.projectRoot, s.originCwd, s.branch]
+            .join(" ")
+            .toLowerCase();
           return words.every((w) => text.includes(w));
-        })
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+        });
+      const key = (s: LocalAgentSession) => {
+        if (query.sortBy === "title") return (s.title.trim() || s.id.slice(0, 8)).toLowerCase();
+        if (query.sortBy === "created") return s.startedAt ?? s.updatedAt;
+        return s.updatedAt;
+      };
+      const compare = (a: string, b: string) => (a < b ? -1 : Number(a > b));
+      const direction = query.direction === "asc" ? 1 : -1;
+      matching.sort((a, b) => direction * (compare(key(a), key(b)) || compare(a.id, b.id)));
       const offset = query.offset ?? 0;
       const sessions = matching.slice(offset, offset + (query.limit ?? 50));
-      return wire({ sessions, total: matching.length });
+      const counts = new Map<string, number>();
+      for (const row of matching) {
+        const root = row.projectRoot ?? row.cwd;
+        if (root) counts.set(root, (counts.get(root) ?? 0) + 1);
+      }
+      const projects = Array.from(counts, ([root, count]) => ({ root, count }));
+      return wire({
+        sessions,
+        total: matching.length,
+        ...(agent === "codex" && !query.project ? { projects } : {}),
+      });
     },
     async transcript(agent, sessionId, limit = 200) {
       const found = fixture.sessions.find((s) => s.agent === agent && s.id === sessionId);
@@ -197,16 +244,17 @@ export function localAgentsStub(options: LocalStubOptions): LocalStub {
     },
     async ask(ask) {
       const agent = agentOf(ask.agent);
-      const resumed = ask.sessionId
+      const source = ask.sessionId
         ? fixture.sessions.find((s) => s.agent === ask.agent && s.id === ask.sessionId)
         : undefined;
+      const resumed = ask.fork ? undefined : source;
       next += 1;
       const run: LocalAgentRun = {
         runId: `run-${next}`,
         agent: agent.id,
         caller: "desk",
         prompt: ask.prompt.slice(0, 500),
-        cwd: resumed?.cwd ?? ask.cwd?.replace(/^~/, HOME) ?? HOME,
+        cwd: ask.cwd?.replace(/^~/, HOME) ?? source?.cwd ?? HOME,
         ...(resumed ? { sessionId: resumed.id } : {}),
         access: ask.access ?? "read-only",
         state: "running",
@@ -235,6 +283,25 @@ export function localAgentsStub(options: LocalStubOptions): LocalStub {
         if (run.state !== "running") return;
         run.state = "done";
         run.endedAt = now();
+        if (ask.agent === "codex") {
+          if (!resumed) {
+            fixture.sessions.unshift({
+              ...session(options.epoch, ask.agent, Number(run.runId.slice(4)), ask.prompt, "", 0),
+              id: sessionId,
+              cwd: run.cwd,
+              updatedAt: run.endedAt,
+              ...(source?.projectRoot ? { projectRoot: source.projectRoot } : {}),
+            });
+          } else {
+            resumed.updatedAt = run.endedAt;
+          }
+          const prior = fixture.messages[source?.id ?? sessionId] ?? [];
+          fixture.messages[sessionId] = [
+            ...prior,
+            { role: "user", text: ask.prompt },
+            { role: "assistant", text: answer },
+          ];
+        }
         send(run, { kind: "done", sessionId, run: structuredClone(run) });
       }, 3);
       return structuredClone(run);

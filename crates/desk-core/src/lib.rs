@@ -36,6 +36,7 @@ mod core_account_connectors;
 mod core_account_settings;
 mod core_agents;
 mod core_cmd_list;
+mod core_codex;
 mod desk_context;
 mod fs_reach;
 mod install_guard;

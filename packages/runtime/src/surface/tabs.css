@@ -43,7 +43,8 @@
   min-width: 0;
   padding: 0 var(--space-1) 0 var(--space-3);
   border-right: 1px solid var(--desk-border);
-  cursor: default;
+  cursor: grab;
+  touch-action: none;
   user-select: none;
   outline-offset: -2px;
   transition: background-color var(--motion-fast) ease;

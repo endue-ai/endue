@@ -9,7 +9,7 @@ import { type Child, h, render } from "../../shell/dom";
 import { ENDUE_SPACE_VIEW, openEndueAgent, readSpace } from "../../system/endue";
 import type { CloudAnswer } from "../../system/endue-commands";
 import type { Mounted } from "../views";
-import { flipCard } from "./flip";
+import { mountedCard } from "./flip";
 import { frontDeskConversation } from "./inside/conversation";
 import { roomsPanel } from "./inside/rooms";
 import { button, words } from "./inside/words";
@@ -58,6 +58,7 @@ function member(ctx: ShellCtx, m: SpaceMember, detailed: boolean): HTMLElement {
 
 export function endueSpaceBody(ctx: ShellCtx, id: string): Mounted {
   const view = `${ENDUE_SPACE_VIEW}${id}`;
+  const card = mountedCard(view);
   const el = h("div", { class: "endue-view", "data-endue-space-view": id });
   const again = () => void readSpace(ctx, id, true);
   let was: boolean | undefined;
@@ -133,100 +134,98 @@ export function endueSpaceBody(ctx: ShellCtx, id: string): Mounted {
     const pages: Page[] = [];
     const shown = front.members.slice(0, FACES);
     const more = front.members.length - shown.length;
-    render(el, () => [
-      flipCard({
-        view,
-        flipped,
-        turned,
-        frontLabel: front.name,
-        backLabel: text(ctx, "studioTitle"),
-        ...(front.colour ? { colour: front.colour } : {}),
-        front: [
+    if (card.el.parentElement !== el) el.replaceChildren(card.el);
+    card.update({
+      flipped,
+      turned,
+      frontLabel: front.name,
+      backLabel: text(ctx, "studioTitle"),
+      ...(front.colour ? { colour: front.colour } : {}),
+      front: [
+        h(
+          "header",
+          { class: "endue-head" },
+          avatar(front.glyph, front.colour, true),
           h(
-            "header",
-            { class: "endue-head" },
-            avatar(front.glyph, front.colour, true),
+            "div",
+            { class: "endue-who" },
             h(
-              "div",
-              { class: "endue-who" },
-              h(
-                "h2",
-                { class: "endue-name" },
-                h("span", { class: "endue-title" }, front.name),
-                h("span", { class: "endue-badge" }, text(ctx, "spaceBadge")),
-              ),
-              front.frontDesk ? h("p", { class: "endue-handle" }, front.frontDesk) : null,
+              "h2",
+              { class: "endue-name" },
+              h("span", { class: "endue-title" }, front.name),
+              h("span", { class: "endue-badge" }, text(ctx, "spaceBadge")),
             ),
-            flipButton(ctx, "front", view),
+            front.frontDesk ? h("p", { class: "endue-handle" }, front.frontDesk) : null,
           ),
-          readLine(ctx, read, again),
-          h(
-            "p",
-            { class: `endue-desc${front.goal ? "" : " is-empty"}` },
-            front.goal || text(ctx, "noGoal"),
-          ),
-          shown.length
-            ? h(
-                "div",
-                { class: "endue-members", "aria-label": text(ctx, "agents") },
-                shown.map((m) => member(ctx, m, false)),
-                more ? h("span", { class: "endue-more" }, `+${more}`) : null,
-              )
-            : null,
-          front.chips.length
-            ? h(
-                "ul",
-                { class: "endue-chips" },
-                front.chips.map((chip) =>
-                  h(
-                    "li",
-                    { class: "tag", ...(chip.tone ? { "data-tone": chip.tone } : {}) },
-                    chip.text,
-                  ),
-                ),
-              )
-            : null,
-          front.latest ? h("p", { class: "endue-latest" }, front.latest) : null,
-          button(words(ctx, "browse"), "browse-rooms", browse),
-          actions(ctx, "front", pages, again),
-          question.view(
-            current.status === "active" && current.frontAgentId
-              ? { spaceId: id, agentId: current.frontAgentId }
-              : undefined,
-          ),
-        ],
-        back: [
-          h(
-            "header",
-            { class: "endue-head" },
-            h(
+          flipButton(ctx, "front", view),
+        ),
+        readLine(ctx, read, again),
+        h(
+          "p",
+          { class: `endue-desc${front.goal ? "" : " is-empty"}` },
+          front.goal || text(ctx, "noGoal"),
+        ),
+        shown.length
+          ? h(
               "div",
-              { class: "endue-who" },
-              h("h2", { class: "endue-name" }, text(ctx, "studioTitle")),
-              h("p", { class: "endue-handle" }, front.name),
-            ),
-            flipButton(ctx, "back", view),
-          ),
-          readLine(ctx, read, again),
-          studio.problems.map((p) => h("p", { class: "endue-read is-failed", role: "alert" }, p)),
-          facts(studio.facts),
-          studio.members.length
-            ? [
-                h("h3", { class: "endue-section" }, text(ctx, "agents")),
+              { class: "endue-members", "aria-label": text(ctx, "agents") },
+              shown.map((m) => member(ctx, m, false)),
+              more ? h("span", { class: "endue-more" }, `+${more}`) : null,
+            )
+          : null,
+        front.chips.length
+          ? h(
+              "ul",
+              { class: "endue-chips" },
+              front.chips.map((chip) =>
                 h(
-                  "div",
-                  { class: "endue-members is-list", "data-list": "agents" },
-                  studio.members.map((m) => member(ctx, m, true)),
+                  "li",
+                  { class: "tag", ...(chip.tone ? { "data-tone": chip.tone } : {}) },
+                  chip.text,
                 ),
-              ]
-            : null,
-          lines(text(ctx, "goingOn"), studio.work, "work"),
-          lines(text(ctx, "newest"), studio.results, "results"),
-          lines(text(ctx, "roomsList"), studio.rooms, "rooms"),
-          actions(ctx, "back", pages, again),
-        ],
-      }),
-    ]);
+              ),
+            )
+          : null,
+        front.latest ? h("p", { class: "endue-latest" }, front.latest) : null,
+        button(words(ctx, "browse"), "browse-rooms", browse),
+        actions(ctx, "front", pages, again),
+        question.view(
+          current.status === "active" && current.frontAgentId
+            ? { spaceId: id, agentId: current.frontAgentId }
+            : undefined,
+        ),
+      ],
+      back: [
+        h(
+          "header",
+          { class: "endue-head" },
+          h(
+            "div",
+            { class: "endue-who" },
+            h("h2", { class: "endue-name" }, text(ctx, "studioTitle")),
+            h("p", { class: "endue-handle" }, front.name),
+          ),
+          flipButton(ctx, "back", view),
+        ),
+        readLine(ctx, read, again),
+        studio.problems.map((p) => h("p", { class: "endue-read is-failed", role: "alert" }, p)),
+        facts(studio.facts),
+        studio.members.length
+          ? [
+              h("h3", { class: "endue-section" }, text(ctx, "agents")),
+              h(
+                "div",
+                { class: "endue-members is-list", "data-list": "agents" },
+                studio.members.map((m) => member(ctx, m, true)),
+              ),
+            ]
+          : null,
+        lines(text(ctx, "goingOn"), studio.work, "work"),
+        lines(text(ctx, "newest"), studio.results, "results"),
+        lines(text(ctx, "roomsList"), studio.rooms, "rooms"),
+        actions(ctx, "back", pages, again),
+      ],
+    });
   };
   draw();
   void readSpace(ctx, id);

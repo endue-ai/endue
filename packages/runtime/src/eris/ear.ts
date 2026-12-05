@@ -44,6 +44,8 @@ function recognition(): (new () => Recognition) | undefined {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
 }
 
+export const hasSpeechRecognition = () => Boolean(recognition());
+
 /** The platform's speech recognition, listening in `lang`; null when the page has none. */
 function recognise(lang: TalkLang): { stop(): Promise<string>; interim(): string } | null {
   const Make = recognition();

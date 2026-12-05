@@ -189,5 +189,17 @@
   "sensor.physicalSensors": "측정 센서",
   "sensor.thermal": "발열",
   "sensor.power": "전원",
-  "sensor.batterySensors": "배터리"
+  "sensor.batterySensors": "배터리",
+  "view.spatial": "3D 지도",
+  "view.camera": "지도 조작",
+  "view.left": "왼쪽으로 회전",
+  "view.right": "오른쪽으로 회전",
+  "view.top": "위에서 보기",
+  "view.fit": "시점 초기화",
+  "view.scene": "시스템 개요",
+  "view.groups": "시스템 항목 그룹",
+  "view.hint": "드래그하거나 좌우 방향키를 눌러 회전하세요.",
+  "map.usb": "USB",
+  "map.sensors": "센서",
+  "map.apps": "앱"
 }

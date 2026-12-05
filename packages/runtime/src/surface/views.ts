@@ -48,7 +48,7 @@ export interface View {
   title: string;
   sub: string;
   byEris: boolean;
-  mount(where: Where): Mounted;
+  mount(where: Where, parent?: HTMLElement): Mounted;
 }
 
 const still = (el: HTMLElement): Mounted => ({ el });
@@ -82,10 +82,10 @@ export function viewOf(ctx: ShellCtx, view: string): View {
       title: name,
       sub: "",
       byEris: false,
-      mount: () =>
+      mount: (_, parent) =>
         still(
           ctx.windows.has(id)
-            ? ctx.windows.body(id)
+            ? ctx.windows.body(id, parent)
             : h("p", { class: "app-off" }, ctx.tr("appOff", { name })),
         ),
     };

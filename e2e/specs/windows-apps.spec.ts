@@ -15,6 +15,7 @@ import {
   drag,
   gripAt,
   KEY,
+  MOD,
   menuRowAt,
   TITLE_BAR,
   titleAt,
@@ -261,5 +262,28 @@ describe("apps: app windows in the window manager (#82)", () => {
     await browser.waitUntil(async () => (await count().catch(() => "")) === kept, {
       timeoutMsg: `Hello's count is not ${kept} after it woke`,
     });
+  });
+  it("a tab dragged out keeps its app instance and Mod+N opens a fresh one", async () => {
+    await show(HELLO);
+    await run("desk.display.new-tab");
+    const second = `app:${HELLO}@2`;
+    const third = `${HELLO}@3`;
+    const withTabs = await windowUntil(HELLO, (w) => w.panes.length === 2, "both tabs");
+    const grab = { x: withTabs.x + 200, y: withTabs.y + TITLE_BAR + 14 };
+    await drag(grab, { x: grab.x - 145, y: grab.y + 110 });
+
+    const split = await until(
+      (d) => inUse(d)?.panes[0]?.view === second && inUse(d)?.id !== HELLO,
+      "the detached tab in use",
+    );
+    const id = inUse(split)?.id;
+    if (!id) throw new Error("The detached tab has no window");
+    expect(byId(split, HELLO)?.panes.map((p) => p.app)).toEqual([HELLO]);
+    await chord(MOD, "n");
+    await until((d) => inUse(d)?.panes[0]?.view === `app:${third}`, "a new Hello window in use");
+    expect((await windowNow(id)).panes.map((p) => p.view)).toEqual([second]);
+
+    await run("desk.windows.close", { window: third });
+    await run("desk.windows.close", { window: id });
   });
 });

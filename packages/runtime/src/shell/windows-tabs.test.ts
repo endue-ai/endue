@@ -9,7 +9,7 @@ import { testWindowManager } from "../wm/testing";
 import { takeDesk } from "../wm/view";
 import { settled, windowsOf } from "./actions";
 import { Store, sampleState } from "./state";
-import { closeTab, focusTab, newTab, newWindow, stepTab } from "./windows";
+import { closeTab, focusTab, newFocusedWindow, newTab, newWindow, stepTab } from "./windows";
 
 const epoch = Date.parse("2026-10-28T09:00:00.000Z");
 
@@ -89,6 +89,18 @@ describe("a window's tabs (ADR 0270)", () => {
     expect(await newTab(c)).toBeUndefined();
     expect(c.another).not.toHaveBeenCalled();
     expect(tabs(c, id)).toEqual(["launcher"]);
+  });
+
+  it("a new window of the focused app is a separate instance", async () => {
+    const c = await ctx();
+    await focusTab(c, "p.a");
+    await newTab(c);
+    const id = await newFocusedWindow(c);
+    expect(id).toBe("p.a@3");
+    expect(c.another).toHaveBeenLastCalledWith("p.a");
+    expect(tabs(c, "p.a")).toEqual(["app:p.a", "app:p.a@2"]);
+    expect(tabs(c, id)).toEqual(["app:p.a@3"]);
+    expect(c.shortcuts.focused).toBe("p.a@3");
   });
 
   it("stepping shows the tab beside, whose app takes the keys", async () => {

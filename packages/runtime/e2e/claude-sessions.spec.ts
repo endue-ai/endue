@@ -8,7 +8,7 @@ test("Claude session groups work in a narrow window and the layout survives a re
 }) => {
   const url = "?lang=en&local-agents=1&persist=1";
   const view = page.locator('[data-local-view="claude"]');
-  const group = view.getByRole("button", { name: "work/atlas", exact: true });
+  const group = view.getByRole("button", { name: "atlas", exact: true });
   await openShell(page, url);
   await page.locator('[data-local-agent="claude"]').click();
   await expect(group).toHaveAttribute("aria-expanded", "true");
@@ -37,15 +37,11 @@ test("Claude session groups work in a narrow window and the layout survives a re
   await view.getByLabel("Group by").selectOption("none");
   await view.getByLabel("Sort by").selectOption("title");
   await view.getByLabel("Order", { exact: true }).selectOption("asc");
-  await expect(view.locator(".local-session-title").first()).toHaveText(
-    "Add dark mode to the settings page",
-  );
+  await expect(view.locator(".row-title").first()).toHaveText("Add dark mode to the settings page");
   await page.evaluate(() => window.__shell.desk.runtime.preferences.settled());
 
   await openShell(page, url);
   if (!(await view.isVisible())) await page.locator('[data-local-agent="claude"]').click();
   await expect(group).toHaveCount(0);
-  await expect(view.locator(".local-session-title").first()).toHaveText(
-    "Add dark mode to the settings page",
-  );
+  await expect(view.locator(".row-title").first()).toHaveText("Add dark mode to the settings page");
 });

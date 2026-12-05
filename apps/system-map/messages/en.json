@@ -189,5 +189,17 @@
   "sensor.physicalSensors": "Sensors",
   "sensor.thermal": "Thermal",
   "sensor.power": "Power",
-  "sensor.batterySensors": "Battery"
+  "sensor.batterySensors": "Battery",
+  "view.spatial": "3D map",
+  "view.camera": "Map controls",
+  "view.left": "Rotate left",
+  "view.right": "Rotate right",
+  "view.top": "Top view",
+  "view.fit": "Reset view",
+  "view.scene": "System overview",
+  "view.groups": "System groups",
+  "view.hint": "Drag or use the arrow keys to rotate.",
+  "map.usb": "USB",
+  "map.sensors": "Sensors",
+  "map.apps": "Apps"
 }

@@ -96,6 +96,9 @@ read the same files and follow the steps.
 - `design-ui <path>`: build or change UI on the endue design system (endue.ai/design) and run its checks
   (`.claude/skills/design-ui/SKILL.md`).
 
+- `release-macos-local <version>`: build and verify the Apple silicon first-install image locally
+  (`.claude/skills/release-macos-local/SKILL.md`).
+
 Budgets per issue: 3 CI failures, 2 review rounds, 24 hours. Past any of them, stop and label
 `ai:needs-human`. Which tests run for which change: `docs/qa/TESTING.md`.
 

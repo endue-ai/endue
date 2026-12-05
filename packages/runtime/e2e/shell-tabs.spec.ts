@@ -58,6 +58,46 @@ test.describe("a window's tabs", () => {
     await expect(shown(page)).toHaveAttribute("data-tab", "p2");
   });
 
+  test("dragging a tab out gives its running page a window of its own", async ({ page }) => {
+    await newTab(page);
+    const button = frame(page, SECOND).getByRole("button");
+    await button.click();
+    const count = frame(page, SECOND).getByTestId("count");
+    await expect(count).toHaveText("1");
+    const tab = tabs(page).last();
+    const box = await tab.boundingBox();
+    if (!box) throw new Error("Tab was not laid out");
+    const start = { x: box.x + 20, y: box.y + box.height / 2 };
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 16, start.y, { steps: 4 });
+    await page.mouse.up();
+    await expect(tabs(page)).toHaveCount(2);
+
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 110, start.y + 100, { steps: 8 });
+    await page.mouse.up();
+
+    const detached = page.locator("section.surface.is-focused");
+    await expect(detached).not.toHaveAttribute("data-surface", COUNTER);
+    await expect(detached.locator(`[data-view="app:${SECOND}"]`)).toBeVisible();
+    await expect(window_(page).locator(".tab-strip")).toBeHidden();
+    await expect(detached.locator(".tab-strip")).toBeHidden();
+    await expect(count).toHaveText("1");
+  });
+
+  test("⌘N from inside an app opens a separate window of that app", async ({ page }) => {
+    const hello = "example.hello-ui";
+    const other = `${hello}@2`;
+    await frame(page, hello).getByRole("button", { name: "Count" }).click();
+    await page.keyboard.press("Meta+n");
+    await expect(window_(page, other)).toHaveClass(/is-focused/);
+    await expect(frame(page, other).getByTestId("count")).toHaveText("0");
+    await expect(frame(page, hello).getByTestId("count")).toHaveText("1");
+    await expect(tabs(page)).toHaveCount(1);
+  });
+
   test("closing a tab closes its page alone, and the last tab leaves no strip", async ({
     page,
   }) => {

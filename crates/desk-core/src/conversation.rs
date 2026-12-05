@@ -68,7 +68,7 @@ struct State {
     /// Whether this run has opened its session yet: the first opening takes the lease over.
     opened: bool,
     /// What the brain said when it last refused or failed, for the log (never the person's line).
-    why: Option<String>,
+    why: Option<BrainFailure>,
 }
 
 /// Why an attempt at a turn stopped.
@@ -324,11 +324,18 @@ impl Conversation {
                 }
                 Err(Stop::Stopped) => return,
                 Err(Stop::Again | Stop::Failed) => {
+                    let message = state
+                        .why
+                        .as_ref()
+                        .and_then(crate::eris_lines::limit_message)
+                        .map(str::to_owned);
                     self.failed(
                         &mut state,
                         &sink,
                         BrainTurnReason::Failed,
-                        localized(FAILED_LINE, line.language),
+                        message
+                            .as_deref()
+                            .unwrap_or(localized(FAILED_LINE, line.language)),
                     );
                     return;
                 }
@@ -345,6 +352,17 @@ impl Conversation {
         sink.publish_why(BrainTurnKind::Error, Some(line), Some(reason));
     }
 
+    pub(crate) fn log_ask_failure(&self, turn: &str, failure: BrainFailure) {
+        if let Some(tools) = self.tools.get().and_then(Weak::upgrade) {
+            tools.failed(
+                turn,
+                &self.options.mode,
+                BrainTurnReason::Failed,
+                Some(failure),
+            );
+        }
+    }
+
     fn lock(&self) -> MutexGuard<'_, State> {
         self.state
             .lock()
@@ -354,7 +372,7 @@ impl Conversation {
 
 /// Map a refused call onto what the turn does next.
 fn stop(state: &mut State, failure: BrainFailure) -> Stop {
-    state.why = Some(failure.to_string());
+    state.why = Some(failure.clone());
     match failure.code() {
         None if matches!(failure, BrainFailure::Unreachable(_)) => Stop::Unreachable,
         Some(BrainErrorCode::NotFound) => {

@@ -196,7 +196,7 @@ export function defineControlCommands(ctx: ShellCtx): () => void {
       },
       agent: {
         description:
-          "Open a new window on the current desktop with one launcher tab, cascading from the middle of what is in sight, and give it the focus, as Mod+N does. To show an app, desk.apps.open is the way.",
+          "Open a new window on the current desktop with one launcher tab, cascading from the middle of what is in sight, and give it the focus. Use desk.apps.open to show a app.",
         args: { type: "object", properties: {}, additionalProperties: false },
         result: FRAME,
       },

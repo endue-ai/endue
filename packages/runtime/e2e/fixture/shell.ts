@@ -191,7 +191,9 @@ const endue = params.has("endue") ? studioHandlers({ epoch }) : undefined;
 const bridge = browserBridge({
   now: () => clock.now(),
   epoch,
+  ...(params.has("local-agents") ? { localAgents: {} } : {}),
   ...(endue ? { studio: endue } : {}),
+  ...(params.has("localAgents") ? { localAgents: {} } : {}),
 });
 if (params.get("endue") === "signed-in")
   bridge.fake.setAccount({ state: "signed-in", profile: { ...SAMPLE_PROFILE } });

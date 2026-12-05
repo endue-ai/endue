@@ -14,6 +14,14 @@ The native Spaces directory is covered by `space-directory.test.ts`, the core st
 `just test-e2e space-directory.spec.ts`. They exercise search, permissions, revision conflicts, profile
 edits and the archive and restore sequence from the sidebar.
 
+The local agent session tests cover Claude folder grouping and sort order, Codex model and file
+selection, and turns resumed or forked with images. Run `just test-e2e claude-sessions.spec.ts
+local-codex.spec.ts` and the desk-core `local_agents`, `local_agent_runs`, `local_codex` and
+`brain_failures` tests. The tab drag tests are `detaching_tabs` in desk-wm and
+`just test-e2e shell-tabs.spec.ts`. System Map's page tests exercise the spatial view and shared
+selection. To compare full-frame and damage-only copies under the same motion trace, set
+`DESK_COPY_WHOLE=1` for the full-copy measurement and unset it for the normal gate.
+
 ## Layers
 
 Space documents use `crates/desk-platform/tests/space_documents.rs` for the eleven HTTP operations, `crates/desk-core/tests/studio/documents.rs` for caller and revision checks, and `just test-e2e documents-in-desk.spec.ts` for the desktop entry, a revision restore and permanent deletion in the local fixture.
