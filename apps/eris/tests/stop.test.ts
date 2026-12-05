@@ -30,6 +30,17 @@ describe("stopping Eris while she answers", () => {
     expect(h.saved()).toMatchObject({ conversation: { version: 1 } });
   });
 
+  it("Stop asks the core to stop the turn, not only the wait for it", async () => {
+    const h = mounted();
+    await h.send("a long question");
+    h.emit("started");
+    await h.click("stop");
+    const stops = h.calls.filter((c) => c.method === "brain.stop");
+    expect(stops).toEqual([
+      { method: "brain.stop", params: { turnId: "t1", scope: { permission: "brain:converse" } } },
+    ]);
+  });
+
   it("Escape in the field stops her too, and the next question is answered", async () => {
     const h = mounted();
     await h.send("first");

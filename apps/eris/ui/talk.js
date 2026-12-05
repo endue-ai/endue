@@ -1,7 +1,7 @@
 // Talking to Eris: what the person types rises into her centre and is absorbed, and the brain's
 // answer comes back as soul text under her, word by word while it streams (brain.say, brain.turn).
 // A long answer is read in the history alone, so it is never shown twice (#161, finding 12); Stop,
-// or Escape in the field, ends the wait for an answer while it streams.
+// or Escape in the field, stops her turn in the core (brain.stop) and ends the wait for it.
 
 import { createContext } from "./context.js";
 import { createConversation } from "./conversation.js";
@@ -84,11 +84,17 @@ export class Talk {
     this.#bridge.onEvent((event) => this.#onEvent(event));
   }
 
-  /** Stop waiting for her answer: what came stays, marked stopped, and the field is free again. */
+  /**
+   * Stop her turn: the core stops it (brain.stop), what came stays, marked stopped, and the field
+   * is free again. A turn the desk has not named yet is stopped once its id arrives.
+   */
   stop() {
     if (!this.#busy) return;
     this.#ticket += 1;
-    if (this.#turn !== null) this.#stopped.add(this.#turn);
+    if (this.#turn !== null) {
+      this.#stopped.add(this.#turn);
+      this.#halt(this.#turn);
+    }
     this.#turn = null;
     this.#conversation.notice(STOPPED, true);
     this.#drop(this.#line);
@@ -123,8 +129,9 @@ export class Talk {
       const { turnId } = await this.#bridge.call("brain.say", { text: message, scope: CONVERSE });
       this.#context.clear();
       if (ticket !== this.#ticket) {
-        // Stopped before the desk named the turn.
+        // Stopped before the desk named the turn: it stops now.
         this.#stopped.add(turnId);
+        this.#halt(turnId);
         if (this.#turn === turnId) this.#turn = null;
         return;
       }
@@ -132,6 +139,11 @@ export class Talk {
     } catch {
       if (ticket === this.#ticket) this.#fail(FAILED);
     }
+  }
+
+  /** Ask the core to stop the turn; one that already ended answers stopped: false. */
+  #halt(turnId) {
+    void this.#bridge.call("brain.stop", { turnId, scope: CONVERSE }).catch(() => {});
   }
 
   showExchange(prompt, answer) {

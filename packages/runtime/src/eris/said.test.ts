@@ -151,6 +151,60 @@ describe("her card", () => {
     d.said.dispose();
   });
 
+  it("a_heard_line_result_stays_until_the_person_speaks_again", () => {
+    const d = desk();
+    const result = () => d.card()?.querySelector<HTMLElement>(".eris-said-shown");
+    d.said.shown("“Scroll down”", "done");
+    expect(d.card()?.hidden).toBe(false);
+    expect(result()?.hidden).toBe(false);
+    expect(result()?.dataset.mark).toBe("done");
+    expect(result()?.textContent).toBe("“Scroll down”Done");
+    expect(result()?.querySelector("svg")).not.toBeNull();
+    // She listens again: the empty words of the next line do not clear it.
+    d.said.hearing("");
+    expect(result()?.hidden).toBe(false);
+    // The person speaks: it makes room.
+    d.said.hearing("open");
+    expect(result()?.hidden).toBe(true);
+    d.said.dispose();
+  });
+
+  it("a_question_that_waits_for_the_person_stays_while_they_answer", () => {
+    const d = desk();
+    const result = () => d.card()?.querySelector<HTMLElement>(".eris-said-shown");
+    d.said.shown("“Restart”? Say “yes” or “cancel”.", "asking");
+    d.said.hearing("yes");
+    expect(result()?.hidden).toBe(false);
+    expect(result()?.dataset.mark).toBe("asking");
+    expect(result()?.querySelector(".eris-said-dot")).not.toBeNull();
+    // The answer's own result takes its place.
+    d.said.shown("“Restart”", "done");
+    expect(result()?.dataset.mark).toBe("done");
+    // Both are in her last lines, with their marks in words.
+    d.commands.get(SAID)?.();
+    expect(d.text()).toContain("“Restart”? Say “yes” or “cancel”. · Waiting for your answer");
+    expect(d.text()).toContain("“Restart” · Done");
+    d.said.dispose();
+  });
+
+  it("a_failed_turn_offers_try_again_when_it_can_be_sent_again", () => {
+    const d = desk();
+    let again = 0;
+    d.said.fail("I couldn't finish that.", "failed", () => {
+      again += 1;
+    });
+    const button = d.card()?.querySelector<HTMLButtonElement>("[data-fix=again]");
+    expect(button?.textContent).toBe("Try again");
+    button?.click();
+    expect(again).toBe(1);
+    expect(d.card()?.querySelector("[data-fix]")).toBeNull();
+    // No brain: both what fixes it and Try again.
+    d.said.fail("I can't reach endue right now.", "no_brain", () => {});
+    const fixes = [...(d.card()?.querySelectorAll<HTMLElement>("[data-fix]") ?? [])];
+    expect(fixes.map((b) => b.dataset.fix)).toEqual(["no_brain", "again"]);
+    d.said.dispose();
+  });
+
   it("a_signed_out_line_offers_sign_in_and_other_failures_only_their_sentence", () => {
     const d = desk();
     d.said.fail("Sign in to endue so I can think with it.", "signed_out");

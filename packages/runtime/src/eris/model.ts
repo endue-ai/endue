@@ -7,6 +7,7 @@
  * next turn already uses the new one. `desk.eris.models` says what is in force and what she can use.
  */
 import type { BrainName, BrainStatus } from "../bridge/types";
+import { layoutOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 
 export const MODEL = "desk.eris.model";
@@ -120,7 +121,15 @@ export function defineModelCommands(ctx: ShellCtx): () => void {
           typeof model === "string" ? model : "",
           typeof brain === "string" ? brain : undefined,
         );
-        if (!choice) throw new Error("Name a model or a brain: sonnet, endue, local:qwen2.5.");
+        if (!choice) {
+          // Nothing named (the palette, her "Choose a brain" button): the rail's brain list opens,
+          // where the person picks one. A desk without the rail says what can be named.
+          if (layoutOf(ctx.store.get()).rail.visible) {
+            ctx.store.set({ popover: "brain" });
+            return { ...(await inForce(ctx)), said: "Pick the brain Eris thinks with." };
+          }
+          throw new Error("Name a model or a brain: sonnet, endue, local:qwen2.5.");
+        }
         await useModel(ctx, choice);
         const now = await inForce(ctx);
         return { ...now, said: `Eris now thinks with ${modelName(now.brain, now)}.` };

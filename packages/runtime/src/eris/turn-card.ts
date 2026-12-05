@@ -49,6 +49,12 @@ export interface TurnCard {
 
 const seconds = (ms: number) => Math.max(0, Math.round(ms / 1000));
 
+/**
+ * A turn with no step yet shows the card this long after it began: "Eris is thinking" with Stop,
+ * so a slow answer can always be stopped (ER-05).
+ */
+export const THINKING_MS = 1500;
+
 export function mountTurnCard(
   doc: Document,
   lang: () => Lang,
@@ -167,6 +173,7 @@ export function mountTurnCard(
   const footText = (t: TurnModel) => {
     const c = t.counts();
     const s = seconds((t.ended ?? now()) - t.started);
+    if (!t.outcome && c.total === 0) return tr("turn.thinking", { s });
     if (!t.outcome) return tr("turn.working", { over: c.over, total: c.total, s });
     if (t.outcome === "stopped") return tr("turn.endedStopped", { steps: c.steps, s });
     if (t.outcome === "failed") return tr("turn.endedFailed", { steps: c.steps, s });
@@ -176,8 +183,9 @@ export function mountTurnCard(
   };
   const visible = (t: TurnModel | undefined): t is TurnModel => {
     if (!t || closed) return false;
-    // A turn with no step is her card's text and soul text, as before: the card is for the work.
-    return t.rows().length > 0;
+    // A turn with no step is her card's text and soul text, as before: the card is for the work,
+    // and for a turn that runs long before its first step, so it can be stopped.
+    return t.rows().length > 0 || (!t.outcome && now() - t.started >= THINKING_MS);
   };
 
   /** Draw what changed: rows on a state change, the answer as it fills, the foot's words. */
@@ -265,7 +273,7 @@ export function mountTurnCard(
       draw();
     },
     tick() {
-      if (turn && !turn.outcome && !el.hidden) draw();
+      if (turn && !turn.outcome) draw();
     },
   };
 }

@@ -74,7 +74,7 @@
   "shell.vmResting": "도구 격리 · 쉬는 중",
   "shell.vmOn": "도구 격리 · 켜짐",
   "shell.vmNone": "도구 격리 · 격리 없음",
-  "shell.listenOn": "듣기 · Hey Eris 듣는 중",
+  "shell.listenOn": "듣기 · 핸즈프리, 말로 이 컴퓨터를 조작",
   "shell.listenOff": "듣기 · 꺼짐",
   "shell.drawer": "서랍 · {n}",
   "shell.drawerTitle": "서랍",
@@ -86,7 +86,7 @@
   "shell.sayTo": "Eris 에게 말하기 · {x}",
   "shell.makeWith": "Eris 에게 만들기 · {x}",
   "shell.received": "{n}개를 받았습니다. 서랍에 두었습니다.",
-  "shell.composerHint": "Hey Eris 라고 말하거나 바로 입력하세요",
+  "shell.composerHint": "Eris에게 입력하거나, 눌러서 말하세요",
   "shell.composerLabel": "Eris 에게 말하기",
   "shell.cmdOpen": "열기 · {x}",
   "shell.cmdMode": "프로필 · {x}",
@@ -197,5 +197,6 @@
   "shell.talkClear": "대신 Eris에게 말하기",
   "shell.talkMic": "Eris에게 말로 하기",
   "shell.talkAnswers": "답하는 곳: {x}",
-  "shell.talkAgentLater": "{x}의 창이 대화를 받게 되면 말하는 줄에서 보낼 수 있어요. 지금은 {x}의 창에서 써 주세요."
+  "shell.talkAgentLater": "{x}의 창이 대화를 받게 되면 말하는 줄에서 보낼 수 있어요. 지금은 {x}의 창에서 써 주세요.",
+  "shell.handsFreeOn": "핸즈프리가 켜졌습니다. 말한 것이 이 컴퓨터에서 실행됩니다. 끄려면 듣기를 다시 누르세요."
 }

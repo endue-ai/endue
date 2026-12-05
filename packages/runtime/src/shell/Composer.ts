@@ -26,6 +26,8 @@ import { bend } from "./talk-link";
 
 /** The sent line fades where it stands. */
 const GHOST_MS = 200;
+/** A failed turn her card offers to send again: one that could not finish as it was. */
+const AGAIN = new Set<string>(["failed", "too_many_steps"]);
 
 /**
  * Where a sent line flies: along the talk line's link (ADR 0407) to the border of window `id`, which
@@ -151,6 +153,13 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
     return options;
   };
 
+  /** A line that went nowhere back in the talk line, unless the person already typed another. */
+  const giveBack = (text: string) => {
+    if (input.value.trim()) return;
+    input.value = text;
+    ctx.store.set({ composer: { open: true, text, selected: 0 } });
+  };
+
   const close = () => {
     input.value = "";
     ctx.store.set({ composer: { open: false, text: "", selected: 0 } });
@@ -181,6 +190,8 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
     });
     document.dispatchEvent(line);
     if (!line.defaultPrevented) {
+      // Nothing took it: the line stays in the talk line, to write in the agent's window.
+      giveBack(text);
       const x = addressName(ctx, address);
       ctx.runtime.notify({ caller: "desk", title: ctx.tr("talkAgentLater", { x }), level: "info" });
     }
@@ -275,13 +286,19 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
       // An errand left out comes home.
       await errands.finish();
       ctx.eris.setState("idle");
+      // The line comes back to the talk line, so nothing typed is lost (ER-08).
+      giveBack(text);
       ctx.runtime.notify({ caller: "desk", title: ctx.tr("brainFailed"), level: "error" });
       return;
     }
     turn?.end(reply);
     await errands.finish();
-    if (reply.reason && ctx.eris.fail) ctx.eris.fail(reply.text, reply.reason);
-    else ctx.eris.say(reply.text, reply.words);
+    if (reply.reason && ctx.eris.fail) {
+      // A turn that could not finish can be sent again as it was; one the person stopped, or that
+      // waits for a brain or a sign-in, has its own way on.
+      const again = AGAIN.has(reply.reason) ? () => void converse(text) : undefined;
+      ctx.eris.fail(reply.text, reply.reason, again);
+    } else ctx.eris.say(reply.text, reply.words);
   };
 
   const offs = [

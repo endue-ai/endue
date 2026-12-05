@@ -42,5 +42,14 @@
   "eris.voice.idle": "The local model is available to download.",
   "eris.voice.downloading": "Downloading the local voice.",
   "eris.voice.error": "The download failed. macOS can still read replies.",
-  "eris.voice.saveError": "Could not save this choice. Try again."
+  "eris.voice.saveError": "Could not save this choice. Try again.",
+  "eris.said.again": "Try again",
+  "eris.heard.done": "Done",
+  "eris.heard.working": "Working",
+  "eris.heard.asking": "Waiting for your answer",
+  "eris.heard.problem": "Could not do it",
+  "eris.turn.thinking": "Eris is thinking · {s} s",
+  "eris.stop.title": "Stop Eris",
+  "eris.stop.none": "Eris is not working on anything.",
+  "eris.talk.speechRefused": "macOS did not allow speech recognition. Turn it on for endue in System Settings, under Privacy & Security, Speech Recognition, or type to me."
 }

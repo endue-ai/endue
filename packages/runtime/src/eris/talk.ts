@@ -116,7 +116,7 @@ const TAIL_MS = 400;
 export const SPEECH_GRACE_MS = 6000;
 
 /** One of her lines in both languages, from Eris's catalogs (`eris.talk.*`). */
-const both = (key: "nothing" | "refused" | "unheard" | "failed") => ({
+const both = (key: "nothing" | "refused" | "unheard" | "speechRefused" | "failed") => ({
   ko: erisText("ko", `talk.${key}`),
   en: erisText("en", `talk.${key}`),
 });
@@ -127,6 +127,8 @@ export const NOTHING_LINES: Record<TalkLang, string> = both("nothing");
 export const REFUSED_LINES: Record<TalkLang, string> = both("refused");
 /** What she says, once a session, when this computer cannot turn speech into words. */
 export const UNHEARD_LINES: Record<TalkLang, string> = both("unheard");
+/** What she says when the OS refused speech recognition: where to turn it on, or type. */
+export const SPEECH_REFUSED_LINES: Record<TalkLang, string> = both("speechRefused");
 /** What she says when the answer itself could not be had (the bridge failed). */
 export const FAILED_LINES: Record<TalkLang, string> = both("failed");
 
@@ -331,13 +333,19 @@ export class Talk {
     })();
   }
 
-  /** She cannot hear words here: once a session she says so; the talk line opens every time. */
+  /**
+   * She cannot hear words here: once a session she says so; the talk line opens every time. When
+   * the OS refused speech recognition she says that, and where to allow it, every time.
+   */
   #typeInstead(refused: boolean): void {
     const told = this.#toldUnheard && !refused;
     this.#toldUnheard = true;
     this.#phase = "off";
     this.#deps.setState("idle");
-    this.#deps.typeInstead(told ? null : UNHEARD_LINES[this.#deps.lang()]);
+    const lang = this.#deps.lang();
+    this.#deps.typeInstead(
+      told ? null : refused ? SPEECH_REFUSED_LINES[lang] : UNHEARD_LINES[lang],
+    );
   }
 
   #speak(reply: Reply): void {

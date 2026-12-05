@@ -74,7 +74,7 @@
   "shell.vmResting": "Tool sandbox · resting",
   "shell.vmOn": "Tool sandbox · on",
   "shell.vmNone": "Tool sandbox · not isolated",
-  "shell.listenOn": "Listening · for Hey Eris",
+  "shell.listenOn": "Listening · hands-free, speech acts on this computer",
   "shell.listenOff": "Listening · off",
   "shell.drawer": "Drawer · {n}",
   "shell.drawerTitle": "Drawer",
@@ -86,7 +86,7 @@
   "shell.sayTo": "Tell Eris · {x}",
   "shell.makeWith": "Make with Eris · {x}",
   "shell.received": "Got {n}. They are in the drawer.",
-  "shell.composerHint": "Say Hey Eris or just type",
+  "shell.composerHint": "Type to Eris, or press her to talk",
   "shell.composerLabel": "Talk to Eris",
   "shell.cmdOpen": "Open · {x}",
   "shell.cmdMode": "Profile · {x}",
@@ -197,5 +197,6 @@
   "shell.talkClear": "Talk to Eris instead",
   "shell.talkMic": "Speak to Eris",
   "shell.talkAnswers": "{x} answers",
-  "shell.talkAgentLater": "{x}'s window takes lines from the talk line once it can hold a conversation. Write to {x} in its window for now."
+  "shell.talkAgentLater": "{x}'s window takes lines from the talk line once it can hold a conversation. Write to {x} in its window for now.",
+  "shell.handsFreeOn": "Hands-free is on: what you say acts on this computer. Press Listening again to turn it off."
 }
