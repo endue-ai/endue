@@ -32,6 +32,9 @@ export function createView(doc, on) {
       event.preventDefault();
       on.move(step);
     } else if (event.key === "Enter" && !event.isComposing) {
+      // Enter on a button of its own (Try again) is that button's, not the selected tile's.
+      const at = event.target;
+      if (at instanceof HTMLButtonElement && !at.classList.contains("tile")) return;
       event.preventDefault();
       on.launch();
     } else if (event.key === "Escape") {

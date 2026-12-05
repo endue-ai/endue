@@ -140,6 +140,19 @@ describe("the launcher", () => {
     expect(ran).toEqual([["desk.apps.open", { app: "endue.browser" }]]);
   });
 
+  it("a reopened launcher says its hint again, not the last failure", async () => {
+    const { app, key } = mount();
+    await app.toggle();
+    (document.querySelector('#all [data-app="endue.git"]') as HTMLElement).click();
+    await settle();
+    expect(document.getElementById("status")?.textContent).toContain("Git cannot open");
+    key("Escape");
+    await app.toggle();
+    expect(document.getElementById("status")?.textContent).toBe(
+      "Enter opens, the arrows move, Escape closes.",
+    );
+  });
+
   it("goes away on Escape and on a press on the ground, not on a press on the field", async () => {
     const { app, key, visible } = mount();
     await app.toggle();
@@ -161,7 +174,12 @@ describe("the launcher", () => {
     expect(failed.hidden).toBe(false);
     expect(failed.textContent).toContain("Could not list the apps: permission_denied.");
     answers.listed = true;
-    document.getElementById("retry")?.click();
+    // Enter on Try again is Try again's, not the (absent) selected tile's.
+    const retry = document.getElementById("retry") as HTMLButtonElement;
+    retry.focus();
+    retry.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(names("all")).toEqual([]);
+    retry.click();
     await settle();
     expect(names("all")).toEqual(["Browser", "Calendar", "Git", "Notes", "Terminal"]);
     expect(failed.hidden).toBe(true);

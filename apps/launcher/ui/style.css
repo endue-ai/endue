@@ -93,7 +93,13 @@ body {
 }
 
 .tile .reason {
+  display: -webkit-box;
+  overflow: hidden;
   max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }

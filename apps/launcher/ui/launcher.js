@@ -68,9 +68,9 @@ export function createLauncher(desk, view) {
     ]);
     all = tiles(listed?.apps ?? [], undefined, desk.language?.() ?? "en");
     kept = stored?.value;
+    view.status("");
     // A list that could not be read says why and can be asked for again (SH-05).
     view.failed(listed ? null : `Could not list the apps: ${reasonOf(failure)}.`, () => {
-      shown = false;
       void open();
     });
     draw();
