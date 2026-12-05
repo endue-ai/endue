@@ -2185,6 +2185,65 @@ export interface MemoryFactsFile {
   facts?: MemoryFactLine[];
 }
 
+/** dev_ and a random suffix, made once per memory folder on a computer and kept in local/device. It says which computer wrote a record, never who. */
+export type MemoryDeviceId = string;
+
+/** What a lesson is: a word heard wrongly and what was meant, a phrase the person named for a run of lines, a recipe (a path that worked for a verb in an app) or a preference (a default the person keeps choosing). */
+export type MemoryLessonKind = "word" | "phrase" | "recipe" | "preference";
+
+/** Whether a record may leave this computer once sync exists: portable, or device for what only means something here (a screen position, a path by element index). */
+export type MemoryScope = "portable" | "device";
+
+/** One version of something Eris learned. A device appends versions to its own file; for an id the version with the highest clock stands, then the latest updated, then the greater device id, so two computers that merge their files agree. gone marks a forgotten lesson, which stays as a tombstone so it does not come back from another computer. */
+export interface MemoryLesson {
+  /** les_ and a time-ordered random suffix. */
+  id: string;
+  what: MemoryLessonKind;
+  /** What brings the lesson up: the heard word, the phrase, the verb, or the preference's name. */
+  key: string;
+  /** What it stands for: the word meant, the path as written in a connector, or the preferred value. Empty for a phrase, whose steps say it. */
+  value: string;
+  /** A phrase's lines, each a command of the grammar. */
+  steps?: string[];
+  /** The bundle id of the app the lesson holds in; absent when it holds everywhere. */
+  app?: string;
+  /** The language it was heard in. */
+  lang?: string;
+  by: MemoryWriter;
+  device: MemoryDeviceId;
+  /** When it was first learned. */
+  at: string;
+  /** When this version was written. */
+  updated: string;
+  /** A logical clock: one more than the highest clock this device had seen when it wrote the version, so order holds when wall clocks disagree. */
+  clock: number;
+  scope: MemoryScope;
+  /** How far it is believed, 0 to 100: it rises when the lesson works again and falls when it fails or the person corrects it; at 0 it is not used. */
+  trust: number;
+  /** True once forgotten. */
+  gone?: boolean;
+}
+
+/** The kind of path a try took: one of the ladder's deterministic kinds, or eris when a model found the way. */
+export type MemoryPathKind = "api" | "menu" | "element" | "keys" | "point" | "eris";
+
+/** How one try of a path went: which app and verb, which kind of path, whether it worked and how long it took. Kept on this computer only, to try the path that works first. */
+export interface MemoryScore {
+  app: string;
+  verb: string;
+  path: MemoryPathKind;
+  ok: boolean;
+  ms: number;
+  at: string;
+}
+
+/** A fact or an episode that was forgotten, kept so it does not come back from another computer once sync exists. */
+export interface MemoryTombstone {
+  id: MemoryId;
+  device: MemoryDeviceId;
+  at: string;
+}
+
 /** An agent's id in the registry: eris, the agent id of an agent:<id> caller or of the brain's directory, or <app>/<id> for an agent an app runs (endue.local-agents/claude). */
 export type AgentId = string;
 

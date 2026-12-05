@@ -1,0 +1,12 @@
+{
+  "target": "MemoryScore",
+  "description": "a shortcut that worked in 38 ms",
+  "instance": {
+    "app": "com.apple.Safari",
+    "verb": "back",
+    "path": "keys",
+    "ok": true,
+    "ms": 38,
+    "at": "2026-12-05T06:00:00Z"
+  }
+}

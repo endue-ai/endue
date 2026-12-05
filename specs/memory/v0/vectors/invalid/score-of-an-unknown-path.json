@@ -1,0 +1,12 @@
+{
+  "target": "MemoryScore",
+  "description": "a path is one of the ladder's kinds",
+  "instance": {
+    "app": "a.b",
+    "verb": "back",
+    "path": "shell",
+    "ok": true,
+    "ms": 1,
+    "at": "2026-12-05T06:00:00Z"
+  }
+}

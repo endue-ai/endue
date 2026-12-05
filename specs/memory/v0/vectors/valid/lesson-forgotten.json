@@ -1,0 +1,19 @@
+{
+  "target": "MemoryLesson",
+  "description": "a forgotten lesson stays as a tombstone",
+  "instance": {
+    "id": "les_01jc8x7p2q8r",
+    "what": "word",
+    "key": "스택",
+    "value": "Slack",
+    "lang": "ko",
+    "by": "eris",
+    "device": "dev_4k2m9x7p1qzt",
+    "at": "2026-12-05T06:00:00Z",
+    "updated": "2026-12-05T06:00:00Z",
+    "clock": 4,
+    "scope": "portable",
+    "trust": 0,
+    "gone": true
+  }
+}

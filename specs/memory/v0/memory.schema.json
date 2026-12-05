@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/memory/v0/memory.schema.json",
   "title": "endue memory v0",
-  "description": "Eris's memory on this computer (ADR 0095): facts and preferences a person can read and edit, and episodes (what was asked, done and answered) kept beyond a session. Working context is assembled for each turn and never stored. The memory folder holds facts.yaml (MemoryFactsFile), episodes/<YYYY-MM>.jsonl (one MemoryEpisode per line) and a search index derived from both.",
+  "description": "Eris's memory on this computer (ADR 0095): facts and preferences a person can read and edit, and episodes (what was asked, done and answered) kept beyond a session. Working context is assembled for each turn and never stored. The memory folder holds facts.yaml (MemoryFactsFile), episodes/<YYYY-MM>.jsonl (one MemoryEpisode per line) and a search index derived from both. What Eris learns while she works is kept beside them in a form two computers can merge: lessons/<device>.jsonl (one MemoryLesson version per line, the newest per id standing), gone/<device>.jsonl (one MemoryTombstone per forgotten fact or episode) and, never synced, local/scores.jsonl (one MemoryScore per line).",
   "$defs": {
     "MemoryKind": {
       "description": "A fact or preference, or an episode.",
@@ -30,11 +30,25 @@
       "description": "A fact or preference, in words a person reads: \"Reviews PRs in the morning\". updated is there once it was edited.",
       "type": "object",
       "properties": {
-        "kind": { "const": "fact" },
-        "id": { "$ref": "#/$defs/MemoryId" },
-        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
-        "by": { "$ref": "#/$defs/MemoryWriter" },
-        "at": { "description": "When it was first kept.", "type": "string", "format": "date-time" },
+        "kind": {
+          "const": "fact"
+        },
+        "id": {
+          "$ref": "#/$defs/MemoryId"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "by": {
+          "$ref": "#/$defs/MemoryWriter"
+        },
+        "at": {
+          "description": "When it was first kept.",
+          "type": "string",
+          "format": "date-time"
+        },
         "updated": {
           "description": "When it was last edited.",
           "type": "string",
@@ -42,7 +56,9 @@
         },
         "tags": {
           "type": "array",
-          "items": { "$ref": "#/$defs/MemoryTag" },
+          "items": {
+            "$ref": "#/$defs/MemoryTag"
+          },
           "maxItems": 16,
           "uniqueItems": true
         }
@@ -54,8 +70,14 @@
       "description": "One hand-off of the turn an episode records: the command Eris ran and whether it answered (ADR 0089).",
       "type": "object",
       "properties": {
-        "command": { "type": "string", "minLength": 1, "maxLength": 200 },
-        "ok": { "type": "boolean" }
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "ok": {
+          "type": "boolean"
+        }
       },
       "required": ["command", "ok"],
       "additionalProperties": false
@@ -64,27 +86,61 @@
       "description": "What was asked, what was done and what was answered in one turn, kept beyond its session.",
       "type": "object",
       "properties": {
-        "kind": { "const": "episode" },
-        "id": { "$ref": "#/$defs/MemoryId" },
-        "at": { "description": "When the turn ended.", "type": "string", "format": "date-time" },
-        "by": { "$ref": "#/$defs/MemoryWriter" },
-        "asked": { "type": "string", "minLength": 1, "maxLength": 8000 },
-        "answered": { "type": "string", "maxLength": 16000 },
-        "steps": { "type": "array", "items": { "$ref": "#/$defs/MemoryStep" }, "maxItems": 64 }
+        "kind": {
+          "const": "episode"
+        },
+        "id": {
+          "$ref": "#/$defs/MemoryId"
+        },
+        "at": {
+          "description": "When the turn ended.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "$ref": "#/$defs/MemoryWriter"
+        },
+        "asked": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "answered": {
+          "type": "string",
+          "maxLength": 16000
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MemoryStep"
+          },
+          "maxItems": 64
+        }
       },
       "required": ["kind", "id", "at", "by", "asked", "answered"],
       "additionalProperties": false
     },
     "MemoryEntry": {
       "description": "A fact or an episode.",
-      "oneOf": [{ "$ref": "#/$defs/MemoryFact" }, { "$ref": "#/$defs/MemoryEpisode" }]
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MemoryFact"
+        },
+        {
+          "$ref": "#/$defs/MemoryEpisode"
+        }
+      ]
     },
     "MemoryHit": {
       "description": "An entry search found, with the words around the match.",
       "type": "object",
       "properties": {
-        "entry": { "$ref": "#/$defs/MemoryEntry" },
-        "snippet": { "type": "string" }
+        "entry": {
+          "$ref": "#/$defs/MemoryEntry"
+        },
+        "snippet": {
+          "type": "string"
+        }
       },
       "required": ["entry", "snippet"],
       "additionalProperties": false
@@ -93,14 +149,30 @@
       "description": "A fact as facts.yaml holds it. Only text is needed: a fact a person adds by hand gets an id, a writer (person) and a time when the desk next reads the file, and is written back with them.",
       "type": "object",
       "properties": {
-        "id": { "$ref": "#/$defs/MemoryId" },
-        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
-        "by": { "$ref": "#/$defs/MemoryWriter" },
-        "at": { "type": "string", "format": "date-time" },
-        "updated": { "type": "string", "format": "date-time" },
+        "id": {
+          "$ref": "#/$defs/MemoryId"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "by": {
+          "$ref": "#/$defs/MemoryWriter"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated": {
+          "type": "string",
+          "format": "date-time"
+        },
         "tags": {
           "type": "array",
-          "items": { "$ref": "#/$defs/MemoryTag" },
+          "items": {
+            "$ref": "#/$defs/MemoryTag"
+          },
           "maxItems": 16,
           "uniqueItems": true
         }
@@ -118,9 +190,178 @@
           "minimum": 0,
           "maximum": 0
         },
-        "facts": { "type": "array", "items": { "$ref": "#/$defs/MemoryFactLine" } }
+        "facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MemoryFactLine"
+          }
+        }
       },
       "required": ["version"],
+      "additionalProperties": false
+    },
+    "MemoryDeviceId": {
+      "description": "dev_ and a random suffix, made once per memory folder on a computer and kept in local/device. It says which computer wrote a record, never who.",
+      "type": "string",
+      "pattern": "^dev_[0-9a-z]{8,40}$"
+    },
+    "MemoryLessonKind": {
+      "description": "What a lesson is: a word heard wrongly and what was meant, a phrase the person named for a run of lines, a recipe (a path that worked for a verb in an app) or a preference (a default the person keeps choosing).",
+      "type": "string",
+      "enum": ["word", "phrase", "recipe", "preference"]
+    },
+    "MemoryScope": {
+      "description": "Whether a record may leave this computer once sync exists: portable, or device for what only means something here (a screen position, a path by element index).",
+      "type": "string",
+      "enum": ["portable", "device"]
+    },
+    "MemoryLesson": {
+      "description": "One version of something Eris learned. A device appends versions to its own file; for an id the version with the highest clock stands, then the latest updated, then the greater device id, so two computers that merge their files agree. gone marks a forgotten lesson, which stays as a tombstone so it does not come back from another computer.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "les_ and a time-ordered random suffix.",
+          "type": "string",
+          "pattern": "^les_[0-9a-z]{8,40}$"
+        },
+        "what": {
+          "$ref": "#/$defs/MemoryLessonKind"
+        },
+        "key": {
+          "description": "What brings the lesson up: the heard word, the phrase, the verb, or the preference's name.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "value": {
+          "description": "What it stands for: the word meant, the path as written in a connector, or the preferred value. Empty for a phrase, whose steps say it.",
+          "type": "string",
+          "maxLength": 8000
+        },
+        "steps": {
+          "description": "A phrase's lines, each a command of the grammar.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "maxItems": 16
+        },
+        "app": {
+          "description": "The bundle id of the app the lesson holds in; absent when it holds everywhere.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "lang": {
+          "description": "The language it was heard in.",
+          "type": "string",
+          "pattern": "^[a-z]{2}$"
+        },
+        "by": {
+          "$ref": "#/$defs/MemoryWriter"
+        },
+        "device": {
+          "$ref": "#/$defs/MemoryDeviceId"
+        },
+        "at": {
+          "description": "When it was first learned.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated": {
+          "description": "When this version was written.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "clock": {
+          "description": "A logical clock: one more than the highest clock this device had seen when it wrote the version, so order holds when wall clocks disagree.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "scope": {
+          "$ref": "#/$defs/MemoryScope"
+        },
+        "trust": {
+          "description": "How far it is believed, 0 to 100: it rises when the lesson works again and falls when it fails or the person corrects it; at 0 it is not used.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "gone": {
+          "description": "True once forgotten.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "what",
+        "key",
+        "value",
+        "by",
+        "device",
+        "at",
+        "updated",
+        "clock",
+        "scope",
+        "trust"
+      ],
+      "additionalProperties": false
+    },
+    "MemoryPathKind": {
+      "description": "The kind of path a try took: one of the ladder's deterministic kinds, or eris when a model found the way.",
+      "type": "string",
+      "enum": ["api", "menu", "element", "keys", "point", "eris"]
+    },
+    "MemoryScore": {
+      "description": "How one try of a path went: which app and verb, which kind of path, whether it worked and how long it took. Kept on this computer only, to try the path that works first.",
+      "type": "object",
+      "properties": {
+        "app": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "verb": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "path": {
+          "$ref": "#/$defs/MemoryPathKind"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["app", "verb", "path", "ok", "ms", "at"],
+      "additionalProperties": false
+    },
+    "MemoryTombstone": {
+      "description": "A fact or an episode that was forgotten, kept so it does not come back from another computer once sync exists.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/MemoryId"
+        },
+        "device": {
+          "$ref": "#/$defs/MemoryDeviceId"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "device", "at"],
       "additionalProperties": false
     }
   }
