@@ -2,7 +2,7 @@
 //! that waits, or handed to Eris. The router keeps the listening mode and the learned phrases.
 
 use crate::grammar::{self, Context, Parsed};
-use crate::text::{normalize, same};
+use crate::text::{normalize, same, squeeze};
 use crate::{AppRef, Command, Lang, ListenOp, numbers};
 
 /// How Eris listens.
@@ -82,7 +82,8 @@ pub struct Router {
     mode: Mode,
     asking: bool,
     picking: bool,
-    committed: bool,
+    /// The partial line that already ran, until its final words come.
+    committed: Option<String>,
     learned: Vec<Learned>,
 }
 
@@ -94,7 +95,7 @@ impl Router {
             mode: Mode::Command,
             asking: false,
             picking: false,
-            committed: false,
+            committed: None,
             learned: Vec::new(),
         }
     }
@@ -164,10 +165,14 @@ impl Router {
         if !done {
             return self.hear_partial(text);
         }
-        if std::mem::take(&mut self.committed) {
+        let line = normalize(text);
+        // The final words of a line that already ran as a partial. A recogniser that starts
+        // over never sends them, so another line is heard as itself.
+        if let Some(ran) = self.committed.take()
+            && squeeze(&line).starts_with(&ran)
+        {
             return Route::Ignore;
         }
-        let line = normalize(text);
         if line.is_empty() {
             return Route::Ignore;
         }
@@ -216,7 +221,7 @@ impl Router {
         if !heard {
             return Route::Wait;
         }
-        self.committed = true;
+        self.committed = Some(squeeze(&normalize(text)));
         self.run(command)
     }
 
