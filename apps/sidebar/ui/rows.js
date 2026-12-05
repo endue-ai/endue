@@ -37,7 +37,7 @@ export function row(doc, app, { self, toggle }) {
   item.append(label);
   const note =
     app.status === "failed"
-      ? (app.error ?? "failed")
+      ? loadFailure(app.error)
       : !app.enabled && app.heldOff
         ? HOLDS[app.heldOff]
         : undefined;
@@ -47,6 +47,25 @@ export function row(doc, app, { self, toggle }) {
     item.append(small);
   }
   return item;
+}
+
+/** A failed app's note, in a sentence (SH-17). */
+export const loadFailure = (/** @type {string | undefined} */ error) =>
+  error ? `Did not load: ${error.replace(/\.$/u, "")}.` : "Did not load.";
+
+/**
+ * Why turning an app on or off did not go through, in a sentence (SH-17).
+ * @param {string} name
+ * @param {boolean} on
+ * @param {unknown} error
+ */
+export function toggleFailure(name, on, error) {
+  const code = /** @type {{ code?: string }} */ (error)?.code;
+  const why =
+    code === "permission_denied"
+      ? "this list may not manage apps"
+      : (error instanceof Error && error.message) || code || "the desk did not answer";
+  return `Could not turn ${name} ${on ? "on" : "off"}: ${why.replace(/\.$/u, "")}.`;
 }
 
 /**

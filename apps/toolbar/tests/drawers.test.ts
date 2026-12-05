@@ -42,7 +42,7 @@ describe("the Apps drawer", () => {
       warning: true,
     });
     expect(drawer.rows).toEqual([
-      { label: "Broken", detail: "entry is missing", warning: true },
+      { label: "Broken", detail: "Did not load: entry is missing.", warning: true },
       { label: "Quiet", detail: "Off" },
     ]);
   });
@@ -57,7 +57,9 @@ describe("the Apps drawer", () => {
       { id: "example.gone", status: "failed", enabled: true, builtIn: false, revision: 1 },
     ]);
     expect(drawer.summary).toBe("0 on · 1 failed");
-    expect(drawer.rows).toEqual([{ label: "example.gone", detail: "failed", warning: true }]);
+    expect(drawer.rows).toEqual([
+      { label: "example.gone", detail: "Did not load.", warning: true },
+    ]);
   });
 });
 

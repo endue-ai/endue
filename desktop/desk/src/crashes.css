@@ -9,11 +9,16 @@
   width: min(28rem, calc(100vw - 2 * var(--desk-space-4)));
   max-height: 70vh;
   padding: var(--desk-space-3) var(--desk-space-4);
-  border: var(--desk-border-width) solid var(--desk-border);
-  border-radius: var(--desk-radius-lg);
-  background: var(--desk-card);
+  /* The desk's one floating surface, as the palette and the permission panel (SH-09). */
+  border: var(--desk-border-width) solid var(--desk-dialog-border);
+  border-radius: var(--desk-dialog-radius);
+  background: var(--desk-dialog-bg);
   color: var(--desk-text);
-  box-shadow: var(--desk-shadow-lg);
+  box-shadow: var(--desk-dialog-shadow);
+}
+
+.crash-detail:empty {
+  display: none;
 }
 
 .crash-title {

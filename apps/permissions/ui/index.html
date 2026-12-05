@@ -19,6 +19,15 @@
       </header>
       <div class="panel-body">
         <p id="grants-summary"></p>
+        <input
+          id="grants-filter"
+          class="desk-field"
+          type="search"
+          aria-label="Filter by app, agent or permission"
+          placeholder="Terminal, files"
+          hidden
+        />
+        <p id="grants-empty" class="desk-empty" hidden></p>
         <section id="refused" aria-labelledby="refused-title" hidden>
           <h2 id="refused-title">Refused this session</h2>
           <p class="kind">These are refused again without asking until you allow them here.</p>

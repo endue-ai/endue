@@ -14,21 +14,23 @@ body {
   background: var(--desk-scrim);
 }
 
+/* The same floating surface as every desk dialog: card, border and shadow (SH-09). */
 .box {
   position: fixed;
   top: 12vh;
   left: 50%;
-  width: min(640px, calc(100vw - 32px));
+  width: min(640px, calc(100vw - var(--desk-space-8)));
   transform: translateX(-50%);
-  background: var(--desk-card);
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-lg);
+  background: var(--desk-dialog-bg);
+  border: 1px solid var(--desk-dialog-border);
+  border-radius: var(--desk-dialog-radius);
+  box-shadow: var(--desk-dialog-shadow);
   overflow: hidden;
 }
 
 .title {
   margin: 0;
-  padding: 10px 14px 0;
+  padding: var(--desk-space-3) var(--desk-space-4) 0;
   color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
@@ -101,8 +103,8 @@ li[role="group"] > ul {
 /* The selected result's actions, in the order Enter and Mod+Enter run them. */
 .actions {
   display: flex;
-  gap: 16px;
-  padding: 8px 14px;
+  gap: var(--desk-space-4);
+  padding: var(--desk-space-2) var(--desk-space-4);
   border-top: 1px solid var(--desk-border);
   color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
@@ -110,11 +112,6 @@ li[role="group"] > ul {
 
 .actions[hidden] {
   display: none;
-}
-
-kbd {
-  font: inherit;
-  color: var(--desk-text);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -131,10 +128,10 @@ kbd {
 }
 
 .detail { max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.status { margin: 0; padding: 0 14px; color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+.status { margin: 0; padding: 0 var(--desk-space-4); color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
 .status:empty { display: none; }
-footer { padding: 8px 14px; border-top: 1px solid var(--desk-border); font-size: var(--desk-text-2xs); color: var(--desk-text-muted); }
-footer span { margin-left: 16px; }
+footer { display: flex; gap: var(--desk-space-4); padding: var(--desk-space-2) var(--desk-space-4); border-top: 1px solid var(--desk-border); font-size: var(--desk-text-xs); color: var(--desk-text-muted); }
+footer .hint { display: inline-flex; gap: var(--desk-space-1); align-items: center; }
 .native .scrim { display: none; }
 .native .box { inset: 0; width: auto; transform: none; border-radius: 0; display: flex; flex-direction: column; animation: none; }
 .native ul { flex: 1; min-height: 0; max-height: none; }

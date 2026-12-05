@@ -4,7 +4,7 @@
 // mode, a quarantine), with the box still ticked to turn it on. The status line says how to get the
 // list back once its window is closed (Mod+Shift+X, the desk's own key).
 import { describe, expect, it } from "vitest";
-import { HOLDS, row, status } from "../ui/rows.js";
+import { HOLDS, row, status, toggleFailure } from "../ui/rows.js";
 
 type Info = {
   id: string;
@@ -56,7 +56,7 @@ describe("a row of the Apps list", () => {
     });
     const item = row(document, failed, { self: "endue.sidebar", toggle: () => {} });
     expect(box(item).disabled).toBe(true);
-    expect(item.textContent).toContain("no entry");
+    expect(item.textContent).toContain("Did not load: no entry.");
   });
 
   it("says why an app is off for this start, and its box still turns it on", () => {
@@ -80,5 +80,17 @@ describe("the status line", () => {
   it("counts the apps and names the key that brings the list back", () => {
     expect(status(58, "mac")).toBe("58 installed · ⇧⌘X opens this list");
     expect(status(1, "other")).toBe("1 installed · Ctrl+Shift+X opens this list");
+  });
+
+  it("says in a sentence why turning an app on or off failed (SH-17)", () => {
+    expect(toggleFailure("Notes", true, { code: "permission_denied" })).toBe(
+      "Could not turn Notes on: this list may not manage apps.",
+    );
+    expect(toggleFailure("Notes", false, new Error("The app is busy."))).toBe(
+      "Could not turn Notes off: The app is busy.",
+    );
+    expect(toggleFailure("Notes", false, undefined)).toBe(
+      "Could not turn Notes off: the desk did not answer.",
+    );
   });
 });

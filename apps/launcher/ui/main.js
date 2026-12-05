@@ -21,6 +21,7 @@ defineUiApp({
         run: (command, args) => ctx.commands.run(command, args),
         show: () => ctx.surface.show(),
         hide: () => ctx.surface.hide(),
+        language: () => ctx.messages.language(),
       },
       view,
     );

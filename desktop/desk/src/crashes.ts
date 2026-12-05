@@ -6,6 +6,8 @@
 // before the desk is ready is not a crash (#566): it goes to the console, the app's dev log; a start
 // that never gets ready says so itself, and a process that dies leaves its exit report.
 
+import { type Lang, words } from "./words";
+
 /** The app commands this module calls. */
 export type Invoke = (command: string, args?: Record<string, unknown>) => Promise<unknown>;
 
@@ -53,15 +55,22 @@ export function reportCrashes(win: Window, invoke: Invoke, ready?: Promise<unkno
   };
 }
 
+/** How long Copy says Copied before it is Copy again. */
+export const COPIED_MS = 2000;
+
 /**
- * The card for last time's crash, when there is a report not shown yet: "Desk crashed last time."
- * with Show report (the redacted JSON), Copy and a close button. Resolves with whether it showed.
+ * The card for last time's crash, when there is a report not shown yet, in the desk's language:
+ * Show report (the redacted JSON), Copy and Close. It is a dialog (SH-14): focus goes to it, Escape
+ * closes it and focus goes back where it was. Resolves with whether it showed.
  */
 export async function showLastCrash(
   root: HTMLElement,
   invoke: Invoke,
   copy: (text: string) => Promise<void>,
+  lang: Lang = "en",
 ): Promise<boolean> {
+  const say = (id: string, params?: Record<string, string>) =>
+    words(lang, `desk.crash.${id}`, params);
   const report = await invoke("take_last_crash").catch(() => null);
   if (!report) return false;
   const doc = root.ownerDocument;
@@ -81,44 +90,65 @@ export async function showLastCrash(
     role: "alertdialog",
     "aria-labelledby": "crash-title",
   });
-  const title = el("p", { id: "crash-title", class: "crash-title" }, "Desk crashed last time.");
-  const detail = el(
-    "p",
-    { class: "crash-detail" },
-    "A report is kept on this computer. Nothing was sent.",
-  );
+  card.setAttribute("aria-describedby", "crash-detail");
+  const title = el("p", { id: "crash-title", class: "crash-title" }, say("title"));
+  const detail = el("p", { id: "crash-detail", class: "crash-detail" }, say("detail"));
   const show = el(
     "button",
     { type: "button", class: "btn btn-outline", "aria-expanded": "false" },
-    "Show report",
+    say("show"),
   );
-  const copyButton = el("button", { type: "button", class: "btn btn-outline" }, "Copy");
-  const close = el(
-    "button",
-    { type: "button", class: "icon-button crash-close", "aria-label": "Close" },
-    "×",
-  );
+  const copyButton = el("button", { type: "button", class: "btn btn-outline" }, say("copy"));
+  const close = el("button", {
+    type: "button",
+    class: "icon-button crash-close",
+    "aria-label": say("close"),
+  });
+  close.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
+  const copyNote = el("p", { class: "crash-detail", role: "status" });
   const body = el("pre", { class: "crash-report", tabindex: "0" }, json);
   body.hidden = true;
   show.addEventListener("click", () => {
     body.hidden = !body.hidden;
     show.setAttribute("aria-expanded", String(!body.hidden));
-    show.textContent = body.hidden ? "Show report" : "Hide report";
+    show.textContent = say(body.hidden ? "show" : "hide");
   });
+  // Copied for a moment, then Copy again; a failure says why and what to do instead.
+  let reset: ReturnType<typeof setTimeout> | undefined;
   copyButton.addEventListener("click", () => {
+    clearTimeout(reset);
     void copy(json).then(
       () => {
-        copyButton.textContent = "Copied";
+        copyNote.textContent = "";
+        copyButton.textContent = say("copied");
+        reset = setTimeout(() => {
+          copyButton.textContent = say("copy");
+        }, COPIED_MS);
       },
-      () => {
-        copyButton.textContent = "Copy failed";
+      (error: unknown) => {
+        const r = error instanceof Error ? error.message : String(error);
+        copyNote.textContent = say("copyFailed", { r: r.replace(/\.$/u, "") });
       },
     );
   });
-  close.addEventListener("click", () => card.remove());
+  const before = doc.activeElement instanceof HTMLElement ? doc.activeElement : null;
+  const dismiss = () => {
+    clearTimeout(reset);
+    card.remove();
+    if (before?.isConnected) before.focus();
+  };
+  close.addEventListener("click", dismiss);
+  card.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    dismiss();
+  });
   const actions = el("div", { class: "crash-actions" });
   actions.append(show, copyButton);
-  card.append(close, title, detail, actions, body);
+  card.append(close, title, detail, actions, copyNote, body);
   root.append(card);
+  show.focus();
   return true;
 }

@@ -13,8 +13,48 @@ export function keyHint(keys, make) {
     if (i > 0) nodes.push(", ");
     for (const [j, chord] of chords.entries()) {
       if (j > 0) nodes.push(" ");
-      nodes.push(make("kbd", {}, chord));
+      nodes.push(make("kbd", { class: "desk-kbd" }, chord));
     }
   }
   return nodes;
+}
+
+/**
+ * The keys the palette answers in `mode`, as [key, what it does] (SH-10): Enter runs a command,
+ * chooses in a pick, and goes to the next question or runs while asking; Escape goes back a
+ * question while asking and closes otherwise.
+ * @param {{ kind: string, asking?: { at: number, questions: Array<{ pick?: unknown }> } } | null} mode
+ * @returns {Array<[string, string]>}
+ */
+export function modeKeys(mode) {
+  if (mode?.kind === "args") {
+    const asking = mode.asking;
+    const last = !asking || asking.at + 1 >= asking.questions.length;
+    const picks = Boolean(asking?.questions[asking.at]?.pick);
+    return [
+      ...(picks ? [/** @type {[string, string]} */ (["↑↓", "Move"])] : []),
+      ["↵", last ? "Run" : "Next"],
+      ["Esc", "Back"],
+    ];
+  }
+  return [
+    ["↑↓", "Move"],
+    ["↵", mode?.kind === "pick" ? "Choose" : "Run"],
+    ["Esc", "Close"],
+  ];
+}
+
+/** Draw `modeKeys(mode)` into `footer`, each key a keycap. */
+export function drawModeKeys(
+  /** @type {HTMLElement} */ footer,
+  /** @type {Parameters<typeof modeKeys>[0]} */ mode,
+  /** @type {(tag: string, attributes?: Record<string, string>, text?: string) => HTMLElement} */ make,
+) {
+  footer.replaceChildren(
+    ...modeKeys(mode).map(([key, word]) => {
+      const hint = make("span", { class: "hint" });
+      hint.append(make("kbd", { class: "desk-kbd" }, key), ` ${word}`);
+      return hint;
+    }),
+  );
 }
