@@ -42,7 +42,7 @@ import { t } from "./strings/index.js";
  *   settings(): import("./settings.js").Settings,
  *   onSettings(listener: (settings: import("./settings.js").Settings) => void): () => void,
  *   pick: import("./ask.js").Pick,
- *   confirm(title: string, reasons: string[]): Promise<boolean>,
+ *   confirm(title: string, reasons: string[], act?: string): Promise<boolean>,
  *   say(text: string): void,
  *   guard: ReturnType<typeof import("./answer.js").guarded>,
  *   cancelled(message: string): Error,

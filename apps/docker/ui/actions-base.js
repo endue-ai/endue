@@ -53,7 +53,8 @@ export function names(/** @type {string[]} */ list) {
 export function basics(/** @type {Deps} */ deps) {
   /**
    * Ask before something that cannot be undone; `confirm: false` in the settings skips the ask.
-   * `detail` says under the yes what it takes away.
+   * `detail` says under the yes what it takes away. Keeping things as they are is the first row,
+   * the one the palette selects, so Enter alone never takes anything away.
    */
   const confirm = async (
     /** @type {string} */ question,
@@ -62,8 +63,8 @@ export function basics(/** @type {Deps} */ deps) {
   ) => {
     if (!deps.settings().confirm) return true;
     const answer = await deps.pick(question, [
-      { id: "yes", label: yes, ...(detail ? { detail } : {}) },
       { id: "no", label: "Keep everything as it is" },
+      { id: "yes", label: yes, ...(detail ? { detail } : {}) },
     ]);
     return answer === "yes";
   };

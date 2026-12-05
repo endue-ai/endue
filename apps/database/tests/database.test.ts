@@ -128,7 +128,8 @@ describe("consoles", () => {
     m.view.text = "update orders set paid = true where id = 7";
     await expect(m.host.command("endue.database.run-all")).rejects.toThrow(/Not run/u);
     expect(m.picks.at(-1)?.title).toBe("Run this statement on Shop?");
-    expect(m.picks.at(-1)?.items.map((i) => i.label)).toContain("No");
+    expect(m.picks.at(-1)?.items[0]).toMatchObject({ id: "no", label: "Keep everything as it is" });
+    expect(m.picks.at(-1)?.items[1]).toMatchObject({ id: "yes", label: "Run it" });
     expect(m.sessions()).toHaveLength(0);
   });
 
@@ -141,7 +142,7 @@ describe("consoles", () => {
     await asked.host.command("endue.database.console", { connection: "Notes" });
     asked.view.text = "delete from notes";
     await asked.host.command("endue.database.run-all");
-    expect(asked.picks.at(-1)?.items[0]).toMatchObject({
+    expect(asked.picks.at(-1)?.items[1]).toMatchObject({
       detail: "Statement 1: DELETE without WHERE changes every row.",
     });
     expect(asked.shown()?.shown?.tabs.at(-1)?.lines?.[0]?.text).toBe("DELETE: 3 rows affected");
@@ -291,7 +292,7 @@ describe("agents", () => {
         sql: "insert into notes values (1)",
       }),
     ).rejects.toThrow(/Not run/u);
-    expect(m.picks.at(-1)?.items[0]).toMatchObject({ detail: "An agent asks to change data." });
+    expect(m.picks.at(-1)?.items[1]).toMatchObject({ detail: "An agent asks to change data." });
     expect(sqliteRuns(m.clients.spawned)).toHaveLength(0);
   });
 });

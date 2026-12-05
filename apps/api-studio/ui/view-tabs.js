@@ -52,8 +52,8 @@ export function tabStrip(S) {
               showMenu(
                 [
                   { label: "Close", icon: "close", run: () => S.closeTab(tab) },
-                  { label: "Close others", run: () => S.app.closeOthers(tab.id) },
-                  { label: "Close all", run: () => S.app.closeOthers() },
+                  { label: "Close others", run: () => S.closeTabs(tab) },
+                  { label: "Close all", run: () => S.closeTabs() },
                   "-",
                   { label: "Duplicate", icon: "plus", run: () => S.duplicate(tab) },
                   { label: "Rename…", icon: "edit", run: () => S.rename(tab) },

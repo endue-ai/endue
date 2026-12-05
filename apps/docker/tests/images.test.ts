@@ -235,14 +235,15 @@ describe("prune with a preview", () => {
     const asked = m.ran("desk.palette.pick").at(-1) as {
       items: Array<{ id: string; detail?: string }>;
     };
-    expect(asked.items[0]).toEqual({
+    expect(asked.items[0]).toMatchObject({ id: "no" });
+    expect(asked.items[1]).toEqual({
       id: "yes",
       label: "Remove them",
       detail: "1 image, 394 MB: 0e4a9e06ad09",
     });
     await m.host.invoke("endue.docker.prune", {});
     const system = m.ran("desk.palette.pick").at(-1) as { items: Array<{ detail?: string }> };
-    expect(system.items[0]?.detail).toBe(
+    expect(system.items[1]?.detail).toBe(
       "1 stopped container, 1 dangling image (394 MB), 2 unused networks, 17.7 GB of build cache",
     );
   });

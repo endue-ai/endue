@@ -70,7 +70,7 @@ import { show, summaryOf } from "./tabs.js";
  *   catalog: Pick<ReturnType<typeof import("./catalog.js").createCatalog>, "columns">,
  *   settings(): import("./settings.js").Settings,
  *   remember(conn: Connection, execution: Execution, target: Console): void,
- *   confirm(title: string, reasons: string[]): Promise<boolean>,
+ *   confirm(title: string, reasons: string[], act?: string): Promise<boolean>,
  *   ask(title: string, placeholder: string): Promise<string | undefined>,
  *   flavor(conn: Connection): Promise<string>,
  *   cancelled(message: string): Error,

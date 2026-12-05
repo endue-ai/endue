@@ -216,7 +216,7 @@ describe("the objects feature", () => {
     });
     const confirm = p.picks.slice(before).find((a) => a.title.startsWith("Run "));
     expect(confirm?.title).toBe("Run this statement on Shop?");
-    expect(confirm?.items[0]).toMatchObject({ id: "yes", detail: "Shop is tagged production." });
+    expect(confirm?.items[1]).toMatchObject({ id: "yes", detail: "Shop is tagged production." });
     expect(prod.ran).toEqual([`COMMENT ON TABLE "public"."orders" IS 'Paid ones'`]);
     expect(dialogs(p).at(-1)?.tag).toBe("production");
   });

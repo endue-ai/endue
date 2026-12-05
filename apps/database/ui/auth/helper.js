@@ -39,7 +39,7 @@ const failed = (/** @type {string} */ message) => ({ error: { kind: "connect", m
  * @param {{
  *   bridge: Pick<import("@endue-ai/app-sdk").AppBridge, "call">,
  *   runner: { run(invocation: Invocation, options?: { timeoutMs?: number, quiet?: boolean }): Promise<Outcome> },
- *   confirm(title: string, reasons: string[]): Promise<boolean>,
+ *   confirm(title: string, reasons: string[], act?: string): Promise<boolean>,
  * }} deps
  * @returns {Helper & { review(conn: Connection): Promise<boolean> }}
  */

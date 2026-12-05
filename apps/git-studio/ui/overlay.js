@@ -101,6 +101,8 @@ export function ask(layer, spec) {
         done(null);
       } else if (
         event.key === "Enter" &&
+        // A focused button answers Enter itself: Cancel cancels (C-02).
+        !(event.target instanceof HTMLButtonElement) &&
         !(event.target instanceof HTMLTextAreaElement && !event.metaKey && !event.ctrlKey)
       ) {
         event.preventDefault();
@@ -111,6 +113,11 @@ export function ask(layer, spec) {
       `button.desk-btn.${spec.danger ? "desk-btn-danger" : "desk-btn-primary"}`,
       { type: "button", onClick: submit },
       spec.confirm,
+    );
+    const cancel = h(
+      "button.desk-btn.desk-btn-quiet",
+      { type: "button", onClick: () => done(null) },
+      spec.cancel ?? "Cancel",
     );
     const dialog = h(
       "div.desk-dialog.dialog",
@@ -126,16 +133,7 @@ export function ask(layer, spec) {
       spec.body ? h("div.dialog-body", null, spec.body) : null,
       fields.length ? h("div.dialog-fields", null, ...fields) : null,
       error,
-      h(
-        "div.dialog-actions",
-        null,
-        h(
-          "button.desk-btn.desk-btn-quiet",
-          { type: "button", onClick: () => done(null) },
-          spec.cancel ?? "Cancel",
-        ),
-        confirm,
-      ),
+      h("div.dialog-actions", null, cancel, confirm),
     );
     const scrim = h(
       "div.desk-scrim.dialog-scrim",
@@ -145,7 +143,8 @@ export function ask(layer, spec) {
     layer.append(scrim);
     document.addEventListener("keydown", onKey, true);
     const first = inputs.values().next().value;
-    (first ?? confirm).focus();
+    // What takes something away without a typed answer starts on Cancel, so Enter never does it.
+    (first ?? (spec.danger ? cancel : confirm)).focus();
     if (first instanceof HTMLInputElement && first.type === "text") first.select();
   });
 }

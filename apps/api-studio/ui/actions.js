@@ -182,6 +182,21 @@ export function createActions(S) {
     app.close(tab.id);
   };
 
+  /**
+   * Close every tab but `keep` (all when none is given). Each tab with unsaved changes is asked
+   * about first, as closing one is (DV-02); Cancel on any of them closes nothing.
+   * @param {Tab} [keep]
+   */
+  const closeTabs = async (keep) => {
+    for (const tab of [...app.state.tabs]) {
+      if (tab === keep || !app.dirty(tab)) continue;
+      const choice = await S.askUnsaved(tab);
+      if (choice === undefined) return;
+      if (choice === "save" && !(await S.save(tab))) return;
+    }
+    app.closeOthers(keep?.id);
+  };
+
   /** @param {Tab} tab */
   const clearResponse = (tab) => {
     tab.response = undefined;
@@ -251,6 +266,7 @@ export function createActions(S) {
     duplicate,
     rename,
     closeTab,
+    closeTabs,
     clearResponse,
     saveBody,
     askUnsaved,
