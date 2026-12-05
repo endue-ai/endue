@@ -1,0 +1,16 @@
+app: com.apple.mail
+names: [Mail, 메일]
+verbs:
+  new:
+    paths:
+      - keys: "cmd+n"
+  reply:
+    paths:
+      - keys: "cmd+r"
+  send:
+    paths:
+      - keys: "cmd+shift+d"
+  find:
+    paths:
+      - keys: "cmd+alt+f"
+        then: type

@@ -15,23 +15,15 @@ Layer: Rust core. It knows no OS: callers hear the words, act on the computer an
   holds learned phrases (`teach`, `forget`, `expand`).
 - `Connector::parse(yaml)` and `Connectors::resolve(front, verb) -> Resolution`: a verb's `Ladder`
   of `Path`s (`Api`, `Menu`, `Element`, `Keys`, the most direct first) in the app in front, the
-  general ladder for an app without a connector, or `Eris`.
+  general ladder for an app without a connector, or `Eris`. `Ladder::about(said)` puts what the verb
+  was said about into its paths; `builtin()` is the connectors in `connectors/`.
 - `tier(&Command, Facts) -> Tier` (`Now`, `Confirm`, `Code`), `tier_all`, `verb_tier`: what an act
-  waits for. The table decides; a connector may raise a shared verb's tier, never lower it.
+  waits for. The table decides; a connector may raise a shared verb's tier, never lower it;
+  `press_tier(title)` makes pressing what sends, pays or destroys take the number.
 - `shown(heard, &Outcome, lang) -> Shown`: the one line and mark the person sees.
 
-A connector file:
-
-```yaml
-app: com.apple.Safari
-names: [Safari, 사파리]
-verbs:
-  back:
-    paths:
-      - api: history.back
-      - menu: [History, Back]
-      - keys: "cmd+["
-```
+Connector files are in `connectors/`: `app`, `names` and, per verb, `paths` (`api` with `args`, `menu`,
+`element` with `role`, `keys` with `then: type|type-enter`) and an optional `tier`.
 
 ## Testing
 

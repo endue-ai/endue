@@ -4,6 +4,7 @@
 
 use serde::Deserialize;
 
+use crate::text::normalize;
 use crate::{Command, SystemOp};
 
 /// What an act waits for before it runs.
@@ -47,6 +48,52 @@ const VERBS: [(&str, Tier); 18] = [
     ("previous", Tier::Now),
 ];
 
+/// Words on a control that sends, pays, publishes or destroys. Pressing one takes the number,
+/// whoever presses and however it was found (by name or by its number on screen).
+const CRITICAL: [&str; 26] = [
+    "보내",
+    "전송",
+    "결제",
+    "구매",
+    "주문",
+    "송금",
+    "이체",
+    "게시",
+    "올리기",
+    "삭제",
+    "지우기",
+    "비우기",
+    "초기화",
+    "send",
+    "pay",
+    "buy",
+    "purchase",
+    "order",
+    "transfer",
+    "post",
+    "publish",
+    "delete",
+    "erase",
+    "empty trash",
+    "reset",
+    "submit",
+];
+
+/// The tier of pressing a control with this title.
+pub fn press_tier(title: &str) -> Tier {
+    let title = normalize(title);
+    let hit = CRITICAL.iter().any(|word| {
+        if word.is_ascii() {
+            // A whole word: "Post" but not "Postpone".
+            let spaced = format!(" {title} ");
+            spaced.contains(&format!(" {word} "))
+        } else {
+            title.contains(word)
+        }
+    });
+    if hit { Tier::Code } else { Tier::Now }
+}
+
 /// The tier of a shared verb, or `None` for a verb only a connector knows.
 pub fn verb_tier(verb: &str) -> Option<Tier> {
     VERBS
@@ -56,7 +103,8 @@ pub fn verb_tier(verb: &str) -> Option<Tier> {
 }
 
 /// The tier of one command. A learned phrase confirms until its steps are read: use [`tier_all`]
-/// on what it expands to.
+/// on what it expands to. A pick by number runs now here; its caller asks [`press_tier`] with the
+/// title of what the number stands on.
 pub fn tier(command: &Command, facts: Facts) -> Tier {
     match command {
         Command::QuitApp(_) => match facts.unsaved {
@@ -66,6 +114,7 @@ pub fn tier(command: &Command, facts: Facts) -> Tier {
         Command::System(SystemOp::Restart | SystemOp::LogOut) => Tier::Confirm,
         Command::Verb(verb, _) => verb_tier(verb).unwrap_or(Tier::Confirm),
         Command::Learned(..) => Tier::Confirm,
+        Command::Press(title) => press_tier(title),
         _ => Tier::Now,
     }
 }

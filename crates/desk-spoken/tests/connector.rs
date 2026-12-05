@@ -1,6 +1,6 @@
 //! Acceptance tests of #967: a connector file's ladder, the general ladder, invalid files refused.
 
-use desk_spoken::{Connector, Connectors, Ladder, Path, Resolution, Tier};
+use desk_spoken::{Connector, Connectors, Ladder, Path, Resolution, Then, Tier};
 
 const SAFARI: &str = r#"
 app: com.apple.Safari
@@ -14,6 +14,12 @@ verbs:
   tab.new:
     paths:
       - keys: cmd+t
+  go:
+    paths:
+      - keys: cmd+l
+        then: type-enter
+      - api: open.location
+        args: { url: "{}" }
   reader:
     tier: now
     paths:
@@ -43,7 +49,7 @@ fn a_connectors_paths_are_tried_from_the_most_direct() {
                 args: Default::default()
             },
             Path::Menu(vec!["History".into(), "Back".into()]),
-            Path::Keys("cmd+[".into()),
+            Path::Keys("cmd+[".into(), Then::Nothing),
         ]
     );
 }
@@ -52,7 +58,7 @@ fn a_connectors_paths_are_tried_from_the_most_direct() {
 fn an_app_without_a_connector_gets_the_general_ladder_and_then_eris() {
     let connectors = connectors();
     let general = Resolution::Ladder(Ladder {
-        paths: vec![Path::Keys("cmd+t".into())],
+        paths: vec![Path::Keys("cmd+t".into(), Then::Nothing)],
         tier: Tier::Now,
     });
     assert_eq!(
@@ -64,7 +70,7 @@ fn an_app_without_a_connector_gets_the_general_ladder_and_then_eris() {
     assert_eq!(
         connectors.resolve(Some("com.apple.Safari"), "reload"),
         Resolution::Ladder(Ladder {
-            paths: vec![Path::Keys("cmd+r".into())],
+            paths: vec![Path::Keys("cmd+r".into(), Then::Nothing)],
             tier: Tier::Now
         })
     );
@@ -77,6 +83,33 @@ fn an_app_without_a_connector_gets_the_general_ladder_and_then_eris() {
         connectors.resolve(Some("org.mozilla.firefox"), "reader"),
         Resolution::Eris
     );
+}
+
+#[test]
+fn what_a_verb_was_said_about_goes_into_its_paths() {
+    let connectors = connectors();
+    let ladder =
+        |verb: &str, said: Option<&str>| match connectors.resolve(Some("com.apple.Safari"), verb) {
+            Resolution::Ladder(ladder) => ladder.about(said).paths,
+            Resolution::Eris => panic!("{verb} has a ladder"),
+        };
+    assert_eq!(
+        ladder("go", Some("endue.ai")),
+        vec![
+            Path::Api {
+                name: "open.location".into(),
+                args: [("url".to_owned(), "endue.ai".to_owned())].into(),
+            },
+            Path::Keys("cmd+l".into(), Then::TypeEnter),
+        ]
+    );
+    // Without words there is nothing to type or to send: no path is left, so Eris asks.
+    assert_eq!(ladder("go", None), vec![]);
+    assert_eq!(
+        ladder("find", Some("견적서")),
+        vec![Path::Keys("cmd+f".into(), Then::Type)]
+    );
+    assert_eq!(ladder("back", None).len(), 3);
 }
 
 #[test]
@@ -107,6 +140,10 @@ fn a_file_that_does_not_say_exactly_what_to_do_is_refused() {
     );
     assert!(
         refused("app: a.b\nverbs: { Back!: { paths: [{ keys: cmd+t }] } }").contains("verb name")
+    );
+    assert!(
+        refused("app: a.b\nverbs: { back: { paths: [{ menu: [File], then: type }] } }")
+            .contains("field")
     );
     assert!(!refused("app: a.b\nverbs: { back: { paths: [{ shell: rm }] } }").is_empty());
     assert!(

@@ -76,6 +76,7 @@ pub struct Router {
     lang: Lang,
     mode: Mode,
     asking: bool,
+    picking: bool,
     committed: bool,
     learned: Vec<Learned>,
 }
@@ -87,6 +88,7 @@ impl Router {
             lang,
             mode: Mode::Command,
             asking: false,
+            picking: false,
             committed: false,
             learned: Vec::new(),
         }
@@ -100,6 +102,12 @@ impl Router {
     /// Change how it listens: the caller does when a call starts or ends.
     pub fn set_mode(&mut self, mode: Mode) {
         self.mode = mode;
+    }
+
+    /// Say whether numbers are on screen to pick from. Without them a number alone is nothing
+    /// to act on and is ignored; "number 12" still picks. Offering a choice turns it on.
+    pub fn set_picking(&mut self, picking: bool) {
+        self.picking = picking;
     }
 
     /// Say whether a question waits for the person's answer.
@@ -145,6 +153,8 @@ impl Router {
 
     /// Route what was heard. `done` is false while the line is still being said: then only a
     /// command no longer line can change runs, and the final words of that line are ignored.
+    /// A recogniser's partial words flicker, so the caller passes a partial only once it has
+    /// stood unchanged for its hold time.
     pub fn hear(&mut self, text: &str, done: bool, context: &Context) -> Route {
         if !done {
             return self.hear_partial(text);
@@ -215,8 +225,16 @@ impl Router {
             return Route::Run(Command::Learned(known.phrase.clone(), known.steps.clone()));
         }
         match grammar::parse(&line, self.lang, context) {
+            Parsed::Command(Command::Pick(_))
+                if !self.picking && numbers::number(&line, self.lang).is_some() =>
+            {
+                Route::Ignore
+            }
             Parsed::Command(command) => self.run(command),
-            Parsed::Choose(apps) => Route::Choose(apps),
+            Parsed::Choose(apps) => {
+                self.picking = true;
+                Route::Choose(apps)
+            }
             Parsed::Unknown => Route::Eris(text.trim().to_owned()),
         }
     }

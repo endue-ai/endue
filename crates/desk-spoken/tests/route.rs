@@ -92,6 +92,26 @@ fn a_learned_phrase_runs_as_a_command_and_expands_to_its_steps() {
 }
 
 #[test]
+fn a_number_alone_picks_only_while_numbers_are_on_screen() {
+    let (mut router, context) = ko();
+    assert_eq!(router.hear("네", true, &context), Route::Ignore);
+    assert_eq!(router.hear("십사", true, &context), Route::Ignore);
+    assert_eq!(
+        router.hear("14번", true, &context),
+        Route::Run(Command::Pick(14))
+    );
+    router.set_picking(true);
+    assert_eq!(
+        router.hear("십사", true, &context),
+        Route::Run(Command::Pick(14))
+    );
+    assert_eq!(
+        router.hear("네", true, &context),
+        Route::Run(Command::Pick(4))
+    );
+}
+
+#[test]
 fn resting_hears_only_the_wake_word_and_stop() {
     let (mut router, context) = ko();
     assert_eq!(

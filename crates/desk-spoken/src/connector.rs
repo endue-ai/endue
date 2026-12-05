@@ -29,8 +29,8 @@ pub enum Path {
         /// The accessibility role it must have.
         role: Option<String>,
     },
-    /// A key or chord, such as `cmd+t`.
-    Keys(String),
+    /// A key or chord, such as `cmd+t`, and what follows it.
+    Keys(String, Then),
 }
 
 impl Path {
@@ -39,9 +39,22 @@ impl Path {
             Self::Api { .. } => 0,
             Self::Menu(_) => 1,
             Self::Element { .. } => 2,
-            Self::Keys(_) => 3,
+            Self::Keys(..) => 3,
         }
     }
+}
+
+/// What follows a chord: nothing, or what the verb was said about, typed.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Then {
+    /// Nothing.
+    #[default]
+    Nothing,
+    /// Type what was said.
+    Type,
+    /// Type what was said, then Return.
+    TypeEnter,
 }
 
 /// The paths to try for a verb, in order, and what the verb waits for.
@@ -51,6 +64,27 @@ pub struct Ladder {
     pub paths: Vec<Path>,
     /// What the act waits for.
     pub tier: Tier,
+}
+
+impl Ladder {
+    /// The ladder with what the verb was said about put where an api argument says `{}`.
+    /// Paths that need words (`{}`, or typing after a chord) are dropped when there are none.
+    pub fn about(mut self, said: Option<&str>) -> Self {
+        self.paths.retain_mut(|path| match path {
+            Path::Api { args, .. } => {
+                let wants = args.values().any(|value| value.contains("{}"));
+                if let Some(said) = said {
+                    for value in args.values_mut() {
+                        *value = value.replace("{}", said);
+                    }
+                }
+                said.is_some() || !wants
+            }
+            Path::Keys(_, then) => said.is_some() || *then == Then::Nothing,
+            Path::Menu(_) | Path::Element { .. } => true,
+        });
+        self
+    }
 }
 
 /// Where a verb goes.
@@ -110,6 +144,7 @@ struct PathFile {
     element: Option<String>,
     role: Option<String>,
     keys: Option<String>,
+    then: Option<Then>,
 }
 
 const MAX_PATHS: usize = 8;
@@ -173,7 +208,9 @@ fn read_path(verb: &str, path: PathFile) -> Result<Path, ConnectorError> {
             "a path of `{verb}` is one of api, menu, element or keys"
         )));
     }
-    if path.api.is_none() && !path.args.is_empty() || path.element.is_none() && path.role.is_some()
+    if path.api.is_none() && !path.args.is_empty()
+        || path.element.is_none() && path.role.is_some()
+        || path.keys.is_none() && path.then.is_some()
     {
         return Err(refuse(format!(
             "a path of `{verb}` has a field its kind does not take"
@@ -210,7 +247,7 @@ fn read_path(verb: &str, path: PathFile) -> Result<Path, ConnectorError> {
     if !crate::keys::well_formed(&chord) {
         return Err(refuse(format!("`{chord}` is not a chord")));
     }
-    Ok(Path::Keys(chord))
+    Ok(Path::Keys(chord, path.then.unwrap_or_default()))
 }
 
 fn refuse(why: impl Into<String>) -> ConnectorError {
@@ -255,8 +292,8 @@ impl Connectors {
             return Resolution::Ladder(ladder.clone());
         }
         match (general(verb), verb_tier(verb)) {
-            (Some(chord), Some(tier)) => Resolution::Ladder(Ladder {
-                paths: vec![Path::Keys(chord.to_owned())],
+            (Some((chord, then)), Some(tier)) => Resolution::Ladder(Ladder {
+                paths: vec![Path::Keys(chord.to_owned(), then)],
                 tier,
             }),
             _ => Resolution::Eris,
@@ -265,8 +302,8 @@ impl Connectors {
 }
 
 /// The shortcut most Mac apps share for a verb: the general ladder.
-fn general(verb: &str) -> Option<&'static str> {
-    Some(match verb {
+fn general(verb: &str) -> Option<(&'static str, Then)> {
+    let chord = match verb {
         "tab.new" => "cmd+t",
         "tab.close" => "cmd+w",
         "tab.next" => "ctrl+tab",
@@ -275,6 +312,8 @@ fn general(verb: &str) -> Option<&'static str> {
         "forward" => "cmd+]",
         "reload" => "cmd+r",
         "new" => "cmd+n",
+        "find" => return Some(("cmd+f", Then::Type)),
         _ => return None,
-    })
+    };
+    Some((chord, Then::Nothing))
 }

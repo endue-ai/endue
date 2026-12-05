@@ -1,0 +1,32 @@
+app: com.apple.Safari
+names: [Safari, 사파리]
+verbs:
+  back:
+    paths:
+      - keys: "cmd+["
+  forward:
+    paths:
+      - keys: "cmd+]"
+  reload:
+    paths:
+      - keys: "cmd+r"
+  tab.new:
+    paths:
+      - keys: "cmd+t"
+  tab.close:
+    paths:
+      - keys: "cmd+w"
+  tab.next:
+    paths:
+      - keys: "ctrl+tab"
+  tab.previous:
+    paths:
+      - keys: "ctrl+shift+tab"
+  go:
+    paths:
+      - keys: "cmd+l"
+        then: type-enter
+  find:
+    paths:
+      - keys: "cmd+f"
+        then: type

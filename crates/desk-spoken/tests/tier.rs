@@ -2,7 +2,7 @@
 
 use desk_spoken::{
     Command, Connector, Connectors, Context, Facts, Lang, Parsed, Resolution, SystemOp, Tier,
-    parse, tier, tier_all, verb_tier,
+    parse, press_tier, tier, tier_all, verb_tier,
 };
 
 fn of(line: &str) -> Tier {
@@ -26,7 +26,7 @@ fn most_commands_run_now() {
         "새 탭",
         "답장",
         "입력 안녕하세요",
-        "보내기 눌러",
+        "답장 눌러",
     ] {
         assert_eq!(of(line), Tier::Now, "{line}");
     }
@@ -58,6 +58,25 @@ fn a_few_confirm_and_what_leaves_the_computer_takes_the_number() {
         ),
         Tier::Now
     );
+}
+
+#[test]
+fn pressing_what_sends_pays_or_destroys_takes_the_number() {
+    assert_eq!(of("보내기 눌러"), Tier::Code);
+    assert_eq!(of("결제하기 눌러"), Tier::Code);
+    for title in [
+        "Send",
+        "Send Message",
+        "Empty Trash",
+        "Delete…",
+        "Post",
+        "지금 구매",
+    ] {
+        assert_eq!(press_tier(title), Tier::Code, "{title}");
+    }
+    for title in ["Reply", "Postpone", "Resend later", "닫기", "Sender"] {
+        assert_eq!(press_tier(title), Tier::Now, "{title}");
+    }
 }
 
 #[test]
