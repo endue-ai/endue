@@ -29,13 +29,27 @@ function desk(handsFree = true) {
 
 describe("Stop Eris", () => {
   it("stops a typed turn in the core and a spoken one where it is", () => {
+    const d = desk();
     const talk = { phase: "thinking" as const, cancel: vi.fn() };
     const turns = { stop: vi.fn(() => true) };
-    expect(stopAll(talk, turns)).toBe(true);
+    expect(stopAll(d.ctx, talk, turns)).toBe(true);
     expect(turns.stop).toHaveBeenCalledOnce();
     expect(talk.cancel).toHaveBeenCalledOnce();
     // Nothing in flight: nothing to stop.
-    expect(stopAll({ phase: "off", cancel: vi.fn() }, { stop: () => false })).toBe(false);
+    expect(stopAll(d.ctx, { phase: "off", cancel: vi.fn() }, { stop: () => false })).toBe(false);
+  });
+
+  it("stopping her while Listening is on turns the switch off, so it says what is so", () => {
+    const d = desk();
+    d.store.set({ listening: true });
+    const talk = { phase: "listening" as const, cancel: vi.fn() };
+    expect(stopAll(d.ctx, talk, { stop: () => false })).toBe(true);
+    expect(talk.cancel).toHaveBeenCalledOnce();
+    expect(d.store.get().listening).toBe(false);
+    // A typed turn stopped while she does not listen leaves the switch as it is.
+    d.store.set({ listening: true });
+    stopAll(d.ctx, { phase: "off", cancel: vi.fn() }, { stop: () => true });
+    expect(d.store.get().listening).toBe(true);
   });
 
   it("says when she is not working on anything", () => {

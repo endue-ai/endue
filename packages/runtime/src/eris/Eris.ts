@@ -26,7 +26,7 @@ import { mountSaid } from "./said";
 import { fleetOf } from "./satellites";
 import { createScene } from "./scene";
 import { type ErisState, REST_MS } from "./states";
-import { defineStop, stopAll, watchListening } from "./stop";
+import { defineStop, endSpoken, stopAll, watchListening } from "./stop";
 import { defineSummon } from "./summon";
 import { Talk } from "./talk";
 import { mountTurns, type TurnHandle } from "./turn";
@@ -159,6 +159,7 @@ export function mountEris(
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
+      said.began();
       const turn = turns.begin(text);
       try {
         const step = (s: Parameters<typeof errands.step>[0]) => {
@@ -318,7 +319,7 @@ export function mountEris(
     listen(el, "pointerenter", wake),
     watchCard(said.el, wake),
     defineSummon(ctx),
-    defineStop(ctx, () => stopAll(talk, turns)),
+    defineStop(ctx, () => stopAll(ctx, talk, turns)),
     defineModelCommands(ctx),
     // Every theme applied: a desk.theme.* setting, a preview, a theme app installed or edited, the
     // OS's scheme. The theme system calls this after it has set the new tokens.
@@ -369,7 +370,7 @@ export function mountEris(
         k.stopPropagation();
         // A spoken turn she is thinking about stops in the core too, not only on screen.
         if (talk.phase === "thinking") turns.stop();
-        talk.cancel();
+        endSpoken(ctx, talk);
         return;
       }
       const step = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[
@@ -388,7 +389,10 @@ export function mountEris(
     },
     fail,
     setState,
-    turn: (line, about) => turns.begin(line, about),
+    turn: (line, about) => {
+      said.began();
+      return turns.begin(line, about);
+    },
     talk() {
       wake();
       talk.toggle(ctx.ticker.now());

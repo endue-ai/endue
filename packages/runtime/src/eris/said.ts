@@ -143,6 +143,11 @@ export interface Said {
    * person's next words begin; a question that waits for them stays until the next line ends.
    */
   shown(line: string, mark: Mark): void;
+  /**
+   * A turn begins: what the last line left (a result that waited for an answer, a failure's
+   * buttons) makes room, so Try again never starts a second turn beside it.
+   */
+  began(): void;
   /** Show the card while it keeps text or `soul` (a soul line is on screen). */
   update(soul: boolean): void;
   place(eris: Box, size: { width: number; height: number }, avoid?: Avoid): void;
@@ -337,6 +342,12 @@ export function mountSaid(
       );
       result.dataset.mark = mark;
       result.hidden = false;
+      update(showing);
+    },
+    began() {
+      clearResult();
+      fixes.hidden = true;
+      fixes.replaceChildren();
       update(showing);
     },
     update,

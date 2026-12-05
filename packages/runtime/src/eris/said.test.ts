@@ -205,6 +205,17 @@ describe("her card", () => {
     d.said.dispose();
   });
 
+  it("a_new_turn_clears_what_the_last_line_left", () => {
+    const d = desk();
+    const result = () => d.card()?.querySelector<HTMLElement>(".eris-said-shown");
+    d.said.shown("“Restart”? Say “yes” or “cancel”.", "asking");
+    d.said.fail("I couldn't finish that.", "failed", () => {});
+    d.said.began();
+    expect(result()?.hidden).toBe(true);
+    expect(d.card()?.querySelector("[data-fix]")).toBeNull();
+    d.said.dispose();
+  });
+
   it("a_signed_out_line_offers_sign_in_and_other_failures_only_their_sentence", () => {
     const d = desk();
     d.said.fail("Sign in to endue so I can think with it.", "signed_out");

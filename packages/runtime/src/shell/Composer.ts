@@ -20,6 +20,7 @@ import { match } from "./commands";
 import type { ShellCtx } from "./context";
 import { deskSnapshot } from "./desk-view";
 import { h, listen, render } from "./dom";
+import type { DeskState } from "./state";
 import { AGENT_LINE, addressBook, type TalkAddress, windowsOf } from "./talk-address";
 import { addressName } from "./talk-chip";
 import { bend } from "./talk-link";
@@ -28,6 +29,8 @@ import { bend } from "./talk-link";
 const GHOST_MS = 200;
 /** A failed turn her card offers to send again: one that could not finish as it was. */
 const AGAIN = new Set<string>(["failed", "too_many_steps"]);
+/** What a line went with, so Try again sends it as it was. */
+type Sent = { about: ReturnType<typeof windowsOf>; context: DeskState["sweep"]["context"] };
 
 /**
  * Where a sent line flies: along the talk line's link (ADR 0407) to the border of window `id`, which
@@ -153,12 +156,16 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
     return options;
   };
 
-  /** A line that went nowhere back in the talk line, unless the person already typed another. */
-  const giveBack = (text: string) => {
-    if (input.value.trim()) return;
-    input.value = text;
-    ctx.store.set({ composer: { open: true, text, selected: 0 } });
-  };
+  /** A line that went nowhere back in the talk line (unless another is typed), once its send ends. */
+  const giveBack = (text: string) =>
+    queueMicrotask(() => {
+      if (input.value.trim()) return;
+      input.value = text;
+      ctx.store.set({ composer: { open: true, text, selected: 0 } });
+    });
+
+  /** Turns to the brain in flight; Try again waits for none. */
+  let inFlight = 0;
 
   const close = () => {
     input.value = "";
@@ -257,12 +264,23 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
    * commands on the desk, each one an errand on screen once she has read the line, and she says
    * the answer once the line is in her and every errand is back (ADR 0275).
    */
-  const converse = async (text: string, arrived: Promise<void> = Promise.resolve()) => {
+  const converse = async (
+    text: string,
+    arrived: Promise<void> = Promise.resolve(),
+    first?: Sent,
+  ) => {
     ctx.eris.setState("thinking");
     errands.ask(arrived);
+    inFlight += 1;
     let reply: Awaited<ReturnType<typeof ctx.bridge.brain.say>>;
     // What the line is about: "this" is that window, and its app's tools come first (ADR 0407).
-    const about = windowsOf(addressBook(ctx.store).current(ctx.store.get())).slice(0, 16);
+    // Sent again, it is about what it was about the first time.
+    const about =
+      first?.about ?? windowsOf(addressBook(ctx.store).current(ctx.store.get())).slice(0, 16);
+    // What a sweep handed her goes with this line, once (ADR 0296); sent again, it goes again.
+    const context = first ? first.context : ctx.store.get().sweep.context;
+    if (!first && context) ctx.store.set((s) => ({ sweep: { ...s.sweep, context: null } }));
+    const sent: Sent = { about, context };
     // Its turn's card (FT-06): a row per component she goes to, her answer as it comes, Stop.
     const turn = ctx.eris.turn?.(text, about);
     try {
@@ -270,9 +288,6 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
         ...(await deskSnapshot(ctx)),
         ...(about.length ? { about: { windows: about } } : {}),
       };
-      // What a sweep handed her goes with this line, once (ADR 0296).
-      const context = ctx.store.get().sweep.context;
-      if (context) ctx.store.set((s) => ({ sweep: { ...s.sweep, context: null } }));
       const line = context ? `${context.text}\n\n${text}` : text;
       const step = (s: Parameters<typeof errands.step>[0]) => {
         errands.step(s);
@@ -282,21 +297,29 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
         ? await errands.say(line, step, desk, turn.hooks)
         : await errands.say(line, step, desk);
     } catch {
+      inFlight -= 1;
       turn?.end({ text: "", reason: "failed" });
       // An errand left out comes home.
       await errands.finish();
       ctx.eris.setState("idle");
-      // The line comes back to the talk line, so nothing typed is lost (ER-08).
+      // The line comes back to the talk line, with what a sweep handed it, so nothing is lost (ER-08).
+      if (context && !ctx.store.get().sweep.context)
+        ctx.store.set((s) => ({ sweep: { ...s.sweep, context } }));
       giveBack(text);
       ctx.runtime.notify({ caller: "desk", title: ctx.tr("brainFailed"), level: "error" });
       return;
     }
+    inFlight -= 1;
     turn?.end(reply);
     await errands.finish();
     if (reply.reason && ctx.eris.fail) {
-      // A turn that could not finish can be sent again as it was; one the person stopped, or that
-      // waits for a brain or a sign-in, has its own way on.
-      const again = AGAIN.has(reply.reason) ? () => void converse(text) : undefined;
+      // A turn that could not finish can be sent again as it was, once no other turn runs; one the
+      // person stopped, or that waits for a brain or a sign-in, has its own way on.
+      const again = AGAIN.has(reply.reason)
+        ? () => {
+            if (inFlight === 0) void converse(text, undefined, sent);
+          }
+        : undefined;
       ctx.eris.fail(reply.text, reply.reason, again);
     } else ctx.eris.say(reply.text, reply.words);
   };

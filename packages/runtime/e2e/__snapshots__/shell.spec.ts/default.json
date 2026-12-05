@@ -996,6 +996,31 @@
      "children": [
       {
        "tag": "p",
+       "class": "eris-said-shown",
+       "role": "status",
+       "hidden": "",
+       "style": {
+        "display": "none"
+       },
+       "children": [
+        {
+         "tag": "span",
+         "class": "eris-said-shown-text",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "eris-said-shown-mark",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         }
+        }
+       ]
+      },
+      {
+       "tag": "p",
        "class": "eris-said-heard",
        "aria-live": "polite",
        "hidden": "",
@@ -1215,7 +1240,7 @@
       {
        "tag": "button",
        "class": "icon-button rail-button is-on",
-       "aria-label": "듣기 · Hey Eris 듣는 중",
+       "aria-label": "듣기 · 핸즈프리, 말로 이 컴퓨터를 조작",
        "aria-pressed": "true",
        "data-rail": "listen",
        "box": [
@@ -1327,7 +1352,7 @@
           "display": "none",
           "color": "rgb(179, 175, 165)"
          },
-         "text": "Hey Eris 라고 말하거나 바로 입력하세요"
+         "text": "Eris에게 입력하거나, 눌러서 말하세요"
         },
         {
          "tag": "button",

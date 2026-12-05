@@ -86,7 +86,7 @@ describe("useModel", () => {
 
 describe("Use model… with nothing named", () => {
   /** The command as the palette or her "Choose a brain" button runs it: with no arguments. */
-  function run(railVisible: boolean) {
+  function run(railVisible: boolean, caller?: string) {
     const base = emptyState("en");
     // Every desktop's layout, with the rail shown or hidden.
     const layouts = new Proxy(
@@ -100,14 +100,17 @@ describe("Use model… with nothing named", () => {
         if ("popover" in patch) popover = patch.popover;
       },
     };
-    const defined = new Map<string, (args: unknown) => unknown>();
+    const defined = new Map<string, (args: unknown, from: { caller?: string }) => unknown>();
     const { ctx } = fakeCtx();
     const desk = {
       ...ctx,
       store,
       runtime: {
         commands: {
-          define: (id: string, spec: { run: (args: unknown) => unknown }) => {
+          define: (
+            id: string,
+            spec: { run: (args: unknown, from: { caller?: string }) => unknown },
+          ) => {
             defined.set(id, spec.run);
             return () => defined.delete(id);
           },
@@ -115,7 +118,8 @@ describe("Use model… with nothing named", () => {
       },
     } as unknown as ShellCtx;
     defineModelCommands(desk);
-    const answer = defined.get(MODEL)?.(undefined) as Promise<{ said?: string }>;
+    const from = caller ? { caller } : {};
+    const answer = defined.get(MODEL)?.(undefined, from) as Promise<{ said?: string }>;
     return { answer, popover: () => popover };
   }
 
@@ -123,6 +127,12 @@ describe("Use model… with nothing named", () => {
     const { answer, popover } = run(true);
     await expect(answer).resolves.toMatchObject({ said: "Pick the brain Eris thinks with." });
     expect(popover()).toBe("brain");
+  });
+
+  it("a_call_from_eris_or_an_app_opens_nothing_and_is_told_what_to_name", async () => {
+    const { answer, popover } = run(true, "endue.eris");
+    await expect(answer).rejects.toThrow("Name a model or a brain");
+    expect(popover()).toBeNull();
   });
 
   it("without_the_rail_says_what_can_be_named", async () => {

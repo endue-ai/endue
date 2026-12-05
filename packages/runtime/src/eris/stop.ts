@@ -26,11 +26,24 @@ export function defineStop(ctx: ShellCtx, stop: () => boolean): () => void {
 }
 
 /** Stop the turn in the core and her spoken turn; true when either was in flight. */
-export function stopAll(talk: Pick<Talk, "phase" | "cancel">, turns: Pick<Turns, "stop">): boolean {
+export function stopAll(
+  ctx: Pick<ShellCtx, "store">,
+  talk: Pick<Talk, "phase" | "cancel">,
+  turns: Pick<Turns, "stop">,
+): boolean {
   const spoken = talk.phase !== "off";
   const stopped = turns.stop();
-  if (spoken) talk.cancel();
+  if (spoken) endSpoken(ctx, talk);
   return stopped || spoken;
+}
+
+/**
+ * End her spoken turn where it is. Stopping her ends hands-free use too, so the Listening switch
+ * turns off and says what is so, instead of showing on while nothing listens.
+ */
+export function endSpoken(ctx: Pick<ShellCtx, "store">, talk: Pick<Talk, "cancel">): void {
+  talk.cancel();
+  if (ctx.store.get().listening) ctx.store.set({ listening: false });
 }
 
 /**

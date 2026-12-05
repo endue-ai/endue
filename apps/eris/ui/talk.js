@@ -129,9 +129,11 @@ export class Talk {
       const { turnId } = await this.#bridge.call("brain.say", { text: message, scope: CONVERSE });
       this.#context.clear();
       if (ticket !== this.#ticket) {
-        // Stopped before the desk named the turn: it stops now.
-        this.#stopped.add(turnId);
-        this.#halt(turnId);
+        // Stopped before the desk named the turn: it stops now, unless Stop already reached it.
+        if (!this.#stopped.has(turnId)) {
+          this.#stopped.add(turnId);
+          this.#halt(turnId);
+        }
         if (this.#turn === turnId) this.#turn = null;
         return;
       }
