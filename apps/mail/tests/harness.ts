@@ -27,7 +27,7 @@ import type { Nav, ReaderModel, Row } from "../ui/present.js";
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
 export type Commands = NonNullable<Options["commands"]>;
-type ListState = { more: boolean; loading: boolean; empty: string };
+type ListState = { more: boolean; loading: boolean; empty: string; failed?: string | null };
 
 export const ACCOUNT = `${CONNECTOR}/work`;
 /** The test's today: Friday 30 October 2026, 9 in the morning in Seoul. */

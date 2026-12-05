@@ -22,9 +22,36 @@ export function createComposer(doc, root, actions) {
 
   for (const input of fields)
     input.addEventListener("input", () => actions.edit({ [input.name]: input.value }));
+  const sendButton = /** @type {HTMLButtonElement} */ (root.querySelector("[type=submit]"));
+  let sending = false;
+  /** Send once: Send waits as "Sending…" until it went or failed; a failure keeps the draft (CT-10). */
+  const send = async () => {
+    if (sending) return;
+    sending = true;
+    sendButton.disabled = true;
+    sendButton.textContent = "Sending…";
+    root.setAttribute("aria-busy", "true");
+    try {
+      await actions.send();
+    } catch (error) {
+      // Problems found before the send are listed already; anything else is said here.
+      if (problems.hidden) {
+        const why = error instanceof Error ? error.message : String(error);
+        const li = doc.createElement("li");
+        li.textContent = `Not sent: ${why.replace(/\.$/u, "")}. Your message is kept; Send tries again.`;
+        problems.replaceChildren(li);
+        problems.hidden = false;
+      }
+    } finally {
+      sending = false;
+      sendButton.disabled = false;
+      sendButton.textContent = "Send";
+      root.removeAttribute("aria-busy");
+    }
+  };
   root.addEventListener("submit", (event) => {
     event.preventDefault();
-    void actions.send();
+    void send();
   });
   /** @type {HTMLElement} */ (root.querySelector("[data-discard]")).addEventListener("click", () =>
     actions.discard(),
@@ -36,7 +63,7 @@ export function createComposer(doc, root, actions) {
     // Mod+Enter sends; Escape puts the composer away. Other chords reach the desk.
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
-      void actions.send();
+      void send();
     } else if (event.key === "Escape") {
       event.preventDefault();
       actions.close();

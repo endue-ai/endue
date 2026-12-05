@@ -198,6 +198,8 @@ export function createView(doc, actions = {}) {
         ? `${deck.slides.length} ${deck.slides.length === 1 ? "slide" : "slides"}`
         : "";
       badge.hidden = !deck?.textOnly;
+      // Slides opens decks for reading only (CT-21), as the edit tier says beside the format.
+      byId("deck-tier").hidden = !opened;
       play.hidden = !deck || deck.slides.length === 0;
       main.hidden = !deck;
       details.hidden = !model || Boolean(deck);

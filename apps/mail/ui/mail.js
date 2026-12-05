@@ -35,7 +35,7 @@ import { createWriting } from "./writing.js";
  * @typedef {import("./present.js").ReaderModel} ReaderModel
  * @typedef {{
  *   nav(nav: Nav): void,
- *   list(rows: Row[], selected: string | null, state: { more: boolean, loading: boolean, empty: string }): void,
+ *   list(rows: Row[], selected: string | null, state: { more: boolean, loading: boolean, empty: string, failed?: string | null }): void,
  *   reader(model: ReaderModel | null): void,
  *   composer(draft: Draft | null, problems: string[]): void,
  *   status(text: string): void,
@@ -78,6 +78,7 @@ export function createMail({ bridge, commands, settings, surface }, view, option
     view.list(rows, s.selected, {
       more: s.cursor !== undefined,
       loading: s.loading,
+      failed: s.failed,
       empty: emptyText(s),
     });
   };
@@ -112,10 +113,12 @@ export function createMail({ bridge, commands, settings, surface }, view, option
       s.messages = merged(more ? s.messages : [], items);
       s.cursor = result.cursor;
       s.threads = threadsOf(s.messages);
+      s.failed = null;
       say("");
       return true;
     } catch (error) {
-      say(error instanceof Error ? error.message : String(error));
+      s.failed = error instanceof Error ? error.message : String(error);
+      say(s.failed);
       return false;
     } finally {
       s.loading = false;

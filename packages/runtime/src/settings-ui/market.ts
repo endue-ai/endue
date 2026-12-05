@@ -14,13 +14,12 @@ import {
   type Permission,
 } from "@endue-ai/bridge";
 import { CommandError } from "../commands";
-import { permissionWords } from "../describe/words";
-import { type KeyOf, moduleText } from "../i18n/messages";
 import type { MarketChoice } from "../policies/app-tools";
 import { h, render } from "../shell/dom";
 import type { SettingsLanguage } from "./copy";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
+import { type Copy, hostOf, permissionText, say } from "./market-words";
+
+export { permissionText };
 
 const SCOPE = { permission: "app:manage" } as const;
 const LOOK_SCOPE = { permission: "theme:manage" } as const;
@@ -51,44 +50,6 @@ export interface MarketOptions {
   settings?: { get<T>(key: string, fallback?: T): T };
 }
 
-const text = moduleText("settingsUi", { en, ko });
-type Id = KeyOf<keyof typeof en, "settingsUi">;
-type Copy = KeyOf<Id, "market">;
-const say = (language: SettingsLanguage, key: Copy, vars?: Record<string, string>) =>
-  text(language, `market.${key}` as Id, vars);
-
-/** One permission in words a person reads before allowing it. */
-export function permissionText(permission: Permission, language: SettingsLanguage): string {
-  const p = permission as Permission & Record<string, unknown>;
-  const list = (value: unknown) => (Array.isArray(value) ? value.join(", ") : "");
-  switch (p.permission) {
-    case "data:read":
-      return list(p.kinds)
-        ? say(language, "dataRead", { kinds: list(p.kinds) })
-        : say(language, "dataReadAll");
-    case "net:fetch":
-      return say(language, "netFetch", { hosts: list(p.hosts) });
-    case "fs:read":
-      return say(language, "fsRead", { paths: list(p.paths) });
-    case "fs:write":
-      return say(language, "fsWrite", { paths: list(p.paths) });
-    default: {
-      const words = permissionWords(permission);
-      return say(language, "otherPermission", {
-        words: words.charAt(0).toUpperCase() + words.slice(1),
-      });
-    }
-  }
-}
-
-const hostOf = (url: string) => {
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
-  }
-};
-
 export function mountMarket(options: MarketOptions): {
   el: HTMLElement;
   ready: Promise<void>;
@@ -99,7 +60,22 @@ export function mountMarket(options: MarketOptions): {
   const { bridge, language, commands, settings } = options;
   const tr = (key: Copy) => say(language, key);
   const el = h("div", { class: "settings-panel-body settings-market" });
+  const body = h("div", { class: "market-body" });
+  // Search narrows the rows by name, publisher or description (CT-14); it is drawn once, to keep focus.
+  const find = h("input", {
+    type: "search",
+    class: "input market-find",
+    placeholder: tr("find"),
+    "aria-label": tr("find"),
+    onInput: () => draw(),
+  }) as HTMLInputElement;
+  el.append(find, body);
   let entries: MarketListing[] = [];
+  /** Until the first answer, the list is loading; a failed read says why, apart from empty (CT-05). */
+  let loaded = false;
+  let failed: string | null = null;
+  /** Rows an install, an update or a remove is working on (CT-14). */
+  const busy = new Set<string>();
   /** The entry whose question is open: to install it, or to remove it. */
   let asking: { id: string; remove: boolean } | undefined;
   let review:
@@ -117,12 +93,17 @@ export function mountMarket(options: MarketOptions): {
     if (disposed) return;
     try {
       entries = (await bridge.call("market.list", { scope: SCOPE })).entries;
-    } catch {
-      entries = [];
+      failed = null;
+    } catch (error) {
+      failed =
+        error instanceof Error ? error.message.replace(/^[a-z.]+: [a-z_]+: /, "") : String(error);
     }
+    loaded = true;
     draw();
   }
   const queue = (id: string, work: () => Promise<unknown>) => {
+    busy.add(id);
+    draw();
     pending = pending.then(async () => {
       alerts.delete(id);
       try {
@@ -135,6 +116,7 @@ export function mountMarket(options: MarketOptions): {
           error instanceof BridgeCallError ? said.replace(/^[a-z.]+: [a-z_]+: /, "") : said,
         );
       }
+      busy.delete(id);
       await load();
     });
     return pending;
@@ -193,6 +175,12 @@ export function mountMarket(options: MarketOptions): {
     const { entry, state, verified } = listing;
     // While its question is open, the question's own buttons are the row's.
     if (asking?.id === entry.id) return h("div", { class: "connection-actions" });
+    if (busy.has(entry.id))
+      return h(
+        "div",
+        { class: "connection-actions" },
+        h("span", { role: "status" }, tr("working")),
+      );
     const blocked = entry.kind === "app" && !verified;
     const buttons: HTMLElement[] = [];
     if (state !== "installed") {
@@ -218,7 +206,8 @@ export function mountMarket(options: MarketOptions): {
           "button",
           {
             type: "button",
-            class: "btn btn-xs btn-primary",
+            // One primary per row: Update or Install comes first, Use is outlined beside it (CT-13).
+            class: `btn btn-xs ${buttons.length ? "btn-outline" : "btn-primary"}`,
             onClick: () => void queue(entry.id, () => run(look.use, { id: entry.id })),
           },
           tr("use"),
@@ -261,7 +250,7 @@ export function mountMarket(options: MarketOptions): {
           "button",
           {
             type: "button",
-            class: `btn btn-xs ${removing ? "btn-outline" : "btn-primary"}`,
+            class: `btn btn-xs ${removing ? "btn-danger" : "btn-primary"}`,
             onClick: () => (removing ? remove(listing) : install(listing)),
           },
           yes,
@@ -317,9 +306,39 @@ export function mountMarket(options: MarketOptions): {
     );
   };
   function draw() {
-    render(el, () => {
+    find.hidden = entries.length === 0;
+    body.setAttribute("aria-busy", String(!loaded));
+    render(body, () => {
+      if (!loaded) return [h("p", { class: "settings-footnote" }, tr("loading"))];
+      if (failed !== null && entries.length === 0)
+        return [
+          h(
+            "div",
+            { class: "connection-alert", role: "alert" },
+            h("p", {}, say(language, "failed", { reason: failed })),
+            h(
+              "button",
+              { type: "button", class: "btn btn-xs btn-outline", onClick: () => void load() },
+              tr("retry"),
+            ),
+          ),
+        ];
       if (entries.length === 0) return [h("p", { class: "settings-footnote" }, tr("empty"))];
-      return KINDS.filter((kind) => entries.some((e) => e.entry.kind === kind)).map((kind) =>
+      const wanted = find.value.trim().toLowerCase();
+      const shown = entries.filter(({ entry }) =>
+        [entry.name, entry.publisher, entry.description ?? ""].some((v) =>
+          v.toLowerCase().includes(wanted),
+        ),
+      );
+      if (shown.length === 0)
+        return [
+          h(
+            "p",
+            { class: "settings-footnote" },
+            say(language, "noMatch", { text: find.value.trim() }),
+          ),
+        ];
+      return KINDS.filter((kind) => shown.some((e) => e.entry.kind === kind)).map((kind) =>
         h(
           "section",
           { class: "settings-group", "data-kind": kind },
@@ -327,12 +346,13 @@ export function mountMarket(options: MarketOptions): {
           h(
             "div",
             { class: "settings-group-rows" },
-            entries.filter((e) => e.entry.kind === kind).map(card),
+            shown.filter((e) => e.entry.kind === kind).map(card),
           ),
         ),
       );
     });
   }
+  draw();
   const ready = load();
   pending = ready;
   return {
