@@ -49,12 +49,16 @@ describe("the theme gate", () => {
       card: "#fffaee",
       primary: "#f0a020",
       primaryForeground: "#2a1a04",
+      primaryHover: "#f5b445",
     };
     const { tokens, fixes } = gate(faint);
     expect(fixes.map((f) => f.token)).toContain("primary");
     expect(ratio(tokens, "primary", "background")).toBeGreaterThanOrEqual(3);
     expect(ratio(tokens, "primary", "card")).toBeGreaterThanOrEqual(3);
     expect(ratio(tokens, "primaryForeground", "primary")).toBeGreaterThanOrEqual(4.5);
+    // The hover moves with it, and its label is checked where it lands.
+    expect(tokens.primaryHover).not.toBe("#f5b445");
+    expect(ratio(tokens, "primaryForeground", "primaryHover")).toBeGreaterThanOrEqual(4.5);
   });
 
   it("never changes a ground", () => {

@@ -126,13 +126,13 @@ function report(transport: Transport, failure?: unknown): void {
   else transport.send({ type: "desk:failed", message });
 }
 
-/** Called by defineUiApp once `mount` has finished, so commands that came early get answered. */
 /** Set `<html lang>` to the desk's language, where there is a page. */
 function pageLanguage(language: string): void {
   const root = typeof document === "undefined" ? undefined : document.documentElement;
   if (root) root.lang = language;
 }
 
+/** Called by defineUiApp once `mount` has finished, so commands that came early get answered. */
 const mountedHooks = new WeakMap<AppContext, () => void>();
 const usedByDefine = new WeakSet<AppContext>();
 

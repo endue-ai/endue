@@ -59,6 +59,10 @@ test("layers above a component's own come from --desk-z-* (DS-10)", () => {
   assert.deepEqual(checkDeclaration("z-index", "0"), []);
   assert.deepEqual(checkDeclaration("z-index", "var(--desk-z-float)"), []);
   assert.deepEqual(checkDeclaration("z-index", "auto"), []);
+  assert.deepEqual(checkDeclaration("z-index", "30 !important"), ["layer"]);
+  assert.deepEqual(checkDeclaration("z-index", "+20"), ["layer"]);
+  assert.deepEqual(checkDeclaration("z-index", "calc(3000)"), ["layer"]);
+  assert.deepEqual(checkDeclaration("z-index", "calc(var(--desk-z-float) + 1)"), []);
 });
 
 test("the scheme is the theme's: a page sets color-scheme only under the data-scheme it names", () => {

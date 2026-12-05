@@ -135,6 +135,16 @@ export function gate(input: Readonly<Record<string, string>>, options: GateOptio
       ratio: Math.round(contrast(fixed, tightest.bg) * 100) / 100,
     });
     tokens[fg] = to;
+    // The hover moves with the primary by the same lightness, so it stays the primary's own step
+    // and its label is checked against where it lands (CT-25).
+    const hover = fg === "primary" ? read("primaryHover") : undefined;
+    if (hover) {
+      const shift = toOklch(fixed)[0] - toOklch(color)[0];
+      const [L, C, H] = toOklch(hover);
+      const moved = formatColor([...fromOklch(L + shift, C, H), hover[3]]);
+      fixes.push({ token: "primaryHover", from: tokens.primaryHover ?? "", to: moved, against: "primary", ratio: 0 });
+      tokens.primaryHover = moved;
+    }
   }
   return { tokens, fixes };
 }

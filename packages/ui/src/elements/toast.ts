@@ -1,5 +1,5 @@
 import { Base, element, shadow } from "./base";
-import { uiWord } from "./words";
+import { followLanguage, uiWord } from "./words";
 
 const DURATION = 5000;
 
@@ -86,6 +86,7 @@ export class DeskToast extends Base {
     this.#dismiss.textContent = "×";
     this.#dismiss.addEventListener("click", () => this.close());
     shadow(this, css, [message, this.#dismiss]);
+    followLanguage(this, () => this.#name());
     this.addEventListener("keydown", this.#onKeyDown);
     this.addEventListener("pointerenter", () => this.#hold("pointer", true));
     this.addEventListener("pointerleave", () => this.#hold("pointer", false));
@@ -116,9 +117,14 @@ export class DeskToast extends Base {
   connectedCallback(): void {
     this.#role();
     // The page's language is known once the toast is in it.
-    if (!this.hasAttribute("dismiss-label"))
-      this.#dismiss.setAttribute("aria-label", uiWord(this, "dismiss"));
+    this.#name();
     if (this.open) this.#arm();
+  }
+
+  /** The dismiss button's name: the app's, or the element's own in the page's language. */
+  #name(): void {
+    const own = this.getAttribute("dismiss-label");
+    this.#dismiss.setAttribute("aria-label", own ?? uiWord(this, "dismiss"));
   }
 
   disconnectedCallback(): void {
@@ -127,8 +133,7 @@ export class DeskToast extends Base {
 
   attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     if (name === "tone") this.#role();
-    else if (name === "dismiss-label")
-      this.#dismiss.setAttribute("aria-label", value ?? uiWord(this, "dismiss"));
+    else if (name === "dismiss-label") this.#name();
     else if ((old === null) !== (value === null)) {
       if (value !== null) {
         this.#arm();

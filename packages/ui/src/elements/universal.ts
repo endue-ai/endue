@@ -30,7 +30,7 @@ import {
 } from "./universal-draw";
 import { drawChart, drawDetail, drawStat, LABELS } from "./universal-figures";
 import { keyMove } from "./universal-keys";
-import { uiWord } from "./words";
+import { followLanguage, uiWord } from "./words";
 
 /** A view as the element reads it: everything a UniversalView says but where the entries come from. */
 export type DeskUniversalViewSpec = Omit<UniversalView, "source"> &
@@ -107,6 +107,7 @@ export class DeskUniversalView extends Base {
     this.#body.addEventListener("click", this.#onClick);
     this.#input.addEventListener("keydown", this.#onComposeKey);
     this.#send.addEventListener("click", () => this.#sendText());
+    followLanguage(this, () => this.#render());
     this.#render();
   }
 

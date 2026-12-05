@@ -1,5 +1,5 @@
 import { Base, element, reflect, shadow } from "./base";
-import { uiWord } from "./words";
+import { followLanguage, uiWord } from "./words";
 
 const DELAY = 300;
 const REDUCE = "(prefers-reduced-motion: reduce)";
@@ -156,6 +156,7 @@ export class DeskProgress extends Base {
       this.dispatchEvent(new CustomEvent("desk-cancel", { bubbles: true, composed: true })),
     );
     shadow(this, css, [this.#label, row, this.#detail]);
+    followLanguage(this, () => this.#sync());
     this.#sync();
   }
 
@@ -211,6 +212,8 @@ export class DeskProgress extends Base {
   }
 
   connectedCallback(): void {
+    // Its default words are in the page's language, known once it is in the page.
+    this.#sync();
     this.#watchMotion();
     this.#arm();
   }

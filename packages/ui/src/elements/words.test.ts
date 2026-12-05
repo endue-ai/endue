@@ -23,6 +23,18 @@ it("words_follow_the_page_language_and_fall_back_to_english", () => {
   expect(uiWord(node, "dismiss")).toBe("Dismiss");
 });
 
+it("a_language_change_redraws_the_words", async () => {
+  const progress = document.createElement("desk-progress");
+  progress.setAttribute("cancelable", "");
+  const toast = document.createElement("desk-toast");
+  document.body.append(progress, toast);
+  expect(progress.shadowRoot?.querySelector("button")?.textContent).toBe("Cancel");
+  document.documentElement.lang = "ko";
+  await Promise.resolve();
+  expect(progress.shadowRoot?.querySelector("button")?.textContent).toBe("취소");
+  expect(toast.shadowRoot?.querySelector("[part=dismiss]")?.getAttribute("aria-label")).toBe("닫기");
+});
+
 it("progress_and_toast_say_their_defaults_in_korean", () => {
   document.documentElement.lang = "ko";
   const progress = document.createElement("desk-progress");

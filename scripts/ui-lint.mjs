@@ -138,7 +138,10 @@ export function checkDeclaration(property, rawValue, selector = "") {
   }
   // Layers (DS-10): below 20 a number orders a component's own parts; from 20 (the float layer) it
   // stacks against the page and the desk's dialogs, menus and toasts, so it is a --desk-z-* token.
-  if (prop === "z-index" && /^-?\d+$/.test(bare.trim()) && Number(bare.trim()) >= 20)
+  if (
+    prop === "z-index" &&
+    (bare.replace(/!important/g, "").match(/\d+/g) ?? []).some((n) => Number(n) >= 20)
+  )
     broken.push("layer");
   if (prop === "color-scheme" || prop === "scrollbar-color") {
     if (!followsTheme(prop, value.toLowerCase(), selector)) broken.push("scheme");

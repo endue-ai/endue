@@ -44,9 +44,11 @@
 #board { position: relative; display: flex; flex: 1 0 auto; flex-direction: column; min-height: 360px; }
 #stage { flex: 1 0 0; min-height: 0; overflow: auto; }
 [data-docked] > #stage { flex: none; }
-#scene { position: relative; overflow: hidden; }
+/* The map stacks its own parts: places by depth (map.js sets 1500 - depth), the lines and tags over
+   them. It is its own stacking context, so none of it reaches the desk's layers (DS-10). */
+#scene { position: relative; overflow: hidden; isolation: isolate; --map-over: 3000; }
 #scene > svg { position: absolute; inset: 0; pointer-events: none; }
-#scene > .over { z-index: var(--desk-z-float); }
+#scene > .over { z-index: var(--map-over); }
 
 /* Lines */
 .member, .line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -165,7 +167,7 @@
 
 .tag {
   position: absolute;
-  z-index: calc(var(--desk-z-float) + 1);
+  z-index: calc(var(--map-over) + 1);
   display: inline-flex;
   align-items: center;
   gap: calc(var(--desk-space-1) * 1.5);
