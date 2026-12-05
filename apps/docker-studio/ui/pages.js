@@ -1,7 +1,7 @@
 // Which page draws which section or object: the studio asks this table by the section's id, or by
 // the kind of the object opened.
 
-import { h, icon } from "./dom.js";
+import { button, h, icon } from "./dom.js";
 import { createBuildsPage } from "./view-builds.js";
 import { createCompose } from "./view-compose.js";
 import { createContainerPage } from "./view-container.js";
@@ -18,16 +18,26 @@ import { createSettings } from "./view-settings.js";
 import { createStackPage } from "./view-stack.js";
 import { createVolumes } from "./view-volumes.js";
 
-/** A section still to come: says so rather than showing nothing. */
-const later = (/** @type {string} */ title) => () => ({
+/**
+ * A page the studio does not have, or an object of a kind it no longer opens (a page kept from an
+ * older version): says that it is not here and offers the way back (DV-24).
+ * @param {{ go(id: string): void }} app
+ */
+const missing = (app) => ({
   element: h(
     "div.page.empty-page",
     null,
     h("div.empty-art", null, icon("container", 40)),
-    h("h2", null, title),
-    h("p", null, "This section is on its way."),
+    h("h2", null, "Not found"),
+    h("p", null, "This page is not here any more."),
+    button({
+      label: "Go to the dashboard",
+      icon: "arrowLeft",
+      kind: "desk-btn-primary",
+      onClick: () => app.go("dashboard"),
+    }),
   ),
-  title,
+  title: "Not found",
   update() {},
 });
 
@@ -48,5 +58,5 @@ export const PAGES = {
   project: createStackPage,
   volume: createVolumePage,
   network: createNetworkPage,
-  missing: later("Not found"),
+  missing,
 };

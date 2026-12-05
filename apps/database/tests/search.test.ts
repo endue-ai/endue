@@ -135,11 +135,11 @@ describe("the value search", () => {
     await acts(m).searchStart?.(id, { value: "4242" });
     expect(asked).toEqual(["Search 7 tables on ledger-prod?"]);
     expect(m.picks[0]?.items.map((i) => i.label)).toEqual([
-      "Yes",
+      "Keep everything as it is",
+      "Search",
       expect.stringMatching(/^Reads 7 tables, about 80 thousand rows/u),
-      "No",
     ]);
-    expect(m.picks[0]?.items[0]).toMatchObject({ detail: "ledger-prod is tagged production." });
+    expect(m.picks[0]?.items[1]).toMatchObject({ detail: "ledger-prod is tagged production." });
     expect(searches(m)).toEqual([]);
     expect(panel(m).run).toBeNull();
     // A read-only connection searches: a search only reads.

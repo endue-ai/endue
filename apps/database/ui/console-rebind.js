@@ -28,7 +28,11 @@ export function createRebind(/** @type {Parts} */ parts) {
     const open = closing(target);
     if (
       open.length &&
-      !(await deps.confirm(t("consoleRebind.moveItTo", { name: String(conn.name) }), open))
+      !(await deps.confirm(
+        t("consoleRebind.moveItTo", { name: String(conn.name) }),
+        open,
+        t("ask.move"),
+      ))
     )
       throw deps.cancelled(t("consoleRebind.notMovedItStaysOnIts"));
     release(target); // its session closes (PG-02): the next run opens one on the new database

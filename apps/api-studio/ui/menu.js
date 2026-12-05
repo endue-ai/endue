@@ -141,16 +141,23 @@ export function dialog(spec) {
     });
     document.addEventListener("keydown", key, true);
     document.body.append(scrim);
+    // What takes something away is pressed on purpose: its dialog starts on the first button
+    // (Cancel), and Enter in a field never presses it (C-02).
+    const last = actions.at(-1);
+    const danger = last?.classList.contains("desk-btn-danger") ?? false;
     const first = /** @type {HTMLElement | null} */ (
-      box.querySelector(spec.focus ?? "input, textarea, select") ?? actions.at(-1) ?? null
+      box.querySelector(spec.focus ?? "input, textarea, select") ??
+        (danger ? actions[0] : last) ??
+        null
     );
     first?.focus();
     if (first instanceof HTMLInputElement) first.select();
     box.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && !(event.target instanceof HTMLTextAreaElement)) {
-        event.preventDefault();
-        /** @type {HTMLElement | undefined} */ (actions.at(-1))?.click();
-      }
+      if (event.key !== "Enter" || event.target instanceof HTMLTextAreaElement) return;
+      // A focused button answers Enter itself.
+      if (event.target instanceof HTMLButtonElement) return;
+      event.preventDefault();
+      if (!danger) /** @type {HTMLElement | undefined} */ (last)?.click();
     });
   });
 }

@@ -39,7 +39,7 @@ const failed = (/** @type {string} */ message) => ({ error: { kind: "connect", m
  * @param {{
  *   bridge: Pick<import("@endue-ai/app-sdk").AppBridge, "call">,
  *   runner: { run(invocation: Invocation, options?: { timeoutMs?: number, quiet?: boolean }): Promise<Outcome> },
- *   confirm(title: string, reasons: string[]): Promise<boolean>,
+ *   confirm(title: string, reasons: string[], act?: string): Promise<boolean>,
  * }} deps
  * @returns {Helper & { review(conn: Connection): Promise<boolean> }}
  */
@@ -65,10 +65,14 @@ export function createHelper(deps) {
     const given = await approvals();
     if (given[conn.id] === command) return true;
     const yes = await deps
-      .confirm(t("auth.helper.databaseRunAProgramToGet", { name: String(conn.name) }), [
-        command,
-        "It runs without a shell each time a session of this connection signs in; what it prints is the password, never kept",
-      ])
+      .confirm(
+        t("auth.helper.databaseRunAProgramToGet", { name: String(conn.name) }),
+        [
+          command,
+          "It runs without a shell each time a session of this connection signs in; what it prints is the password, never kept",
+        ],
+        t("ask.runProgram"),
+      )
       .catch(() => false);
     if (!yes) return false;
     await keep(conn, command);

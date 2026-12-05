@@ -103,7 +103,7 @@ export function createDatabase({ bridge, commands: raw, state, settings: source 
   const held = createAppSessions({
     bridge,
     runner,
-    confirm: (title, reasons) => confirm(title, reasons),
+    confirm: (title, reasons, act) => confirm(title, reasons, act),
     view,
     consoles: () => consoles,
     connection: (id) => manager.get(id),

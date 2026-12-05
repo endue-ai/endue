@@ -26,12 +26,21 @@ export function createAsk(commands) {
       throw new Error(t("ask.cannotAskThePaletteIsOff"));
     }
   };
-  const confirm = async (/** @type {string} */ title, /** @type {string[]} */ reasons) => {
+  /**
+   * Yes or no before something is done. Keeping things as they are is the first row, the one the
+   * palette selects, so Enter alone never runs, drops or discards (C-02); the yes row says the
+   * action (`act`, "Remove connection"), not "Yes" (DV-06).
+   */
+  const confirm = async (
+    /** @type {string} */ title,
+    /** @type {string[]} */ reasons,
+    /** @type {string | undefined} */ act = undefined,
+  ) => {
     const [first, ...rest] = reasons;
     const items = [
-      { id: "yes", label: t("ask.yes"), ...(first ? { detail: first } : {}) },
-      ...rest.map((reason, i) => ({ id: `why-${i}`, label: reason })),
       { id: "no", label: t("ask.no") },
+      { id: "yes", label: act ?? t("ask.yes"), ...(first ? { detail: first } : {}) },
+      ...rest.map((reason, i) => ({ id: `why-${i}`, label: reason })),
     ];
     return (await pick(title, items)) === "yes";
   };

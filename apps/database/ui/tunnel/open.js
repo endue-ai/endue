@@ -95,6 +95,7 @@ export function createTunnel(deps = {}) {
         port: String(hop.port),
       }),
       [`${key.algorithm} ${key.fingerprint}`, t("tunnel.open.thisDeskHasNotMetThis")],
+      t("ask.trustKey"),
     );
   };
 

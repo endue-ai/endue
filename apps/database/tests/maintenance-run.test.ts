@@ -76,10 +76,11 @@ describe("running", () => {
     expect(m.picks.at(-1)?.title).toBe("Run this statement on prod?");
     const items = m.picks.at(-1)?.items as Array<{ label: string; detail?: string }>;
     expect(items.map((i) => i.detail ?? i.label)).toEqual([
+      "Keep everything as it is",
       "prod is tagged production.",
       "VACUUM (VERBOSE) public.orders",
-      "No",
     ]);
+    expect(items[1]).toMatchObject({ label: "Run it" });
     expect(server.ran).toEqual(["VACUUM (VERBOSE) public.orders"]);
     answer = "no";
     await expect(m.host.command("endue.database.maintenance-run")).rejects.toThrow("Not run.");
@@ -95,7 +96,7 @@ describe("running", () => {
     };
     await expect(m.host.command("endue.database.maintenance", agent)).rejects.toThrow("Not run.");
     expect(m.picks.at(-1)?.title).toBe("Run this statement on warehouse?");
-    expect(m.picks.at(-1)?.items[0]).toMatchObject({
+    expect(m.picks.at(-1)?.items[1]).toMatchObject({
       id: "yes",
       detail: "An agent asks to change data.",
     });

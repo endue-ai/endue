@@ -26,7 +26,7 @@ import { t } from "./strings/index.js";
  *   bridge: Pick<import("@endue-ai/app-sdk").AppBridge, "call">,
  *   view: { form(model: FormModel | null): void, password(model: PasswordModel | null): void, say(text: string): void, focus(where: "explorer"): void },
  *   pick(title: string, items: { id: string, label: string, detail?: string }[], free?: boolean, placeholder?: string): Promise<string | undefined>,
- *   confirm(title: string, reasons: string[]): Promise<boolean>,
+ *   confirm(title: string, reasons: string[], act?: string): Promise<boolean>,
  *   execute: import("./catalog.js").Execute,
  *   keychain: ReturnType<typeof import("./keychain.js").createKeychain>,
  *   forget(connection: string): Promise<void>,
@@ -307,9 +307,9 @@ export function createManager(deps) {
         confirming = session;
         let discard;
         try {
-          discard = await deps.confirm(t("manage.discardChangesToThisConnection"), [
-            t("manage.theFieldsYouChangedWillBe"),
-          ]);
+          const title = t("manage.discardChangesToThisConnection");
+          const why = [t("manage.theFieldsYouChangedWillBe")];
+          discard = await deps.confirm(title, why, t("ask.discard"));
         } finally {
           if (confirming === session) confirming = 0;
         }
@@ -329,8 +329,8 @@ export function createManager(deps) {
         t("manage.itsConsoleHistoryAndSavedSettings"),
         ...(deps.sessions?.reasons(conn.id) ?? []),
       ];
-      if (!(await deps.confirm(t("manage.remove", { name: String(conn.name) }), reasons)))
-        return undefined;
+      const title = t("manage.remove", { name: String(conn.name) });
+      if (!(await deps.confirm(title, reasons, t("ask.removeConnection")))) return undefined;
       deps.sessions?.close(conn.id);
       const next = list.filter((c) => c.id !== conn.id);
       await saveConnections(deps.bridge, next);

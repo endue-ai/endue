@@ -87,7 +87,16 @@ export async function stop(deps, how, conn, s, version, approved = false) {
   const refused = refusal(conn) || (how === "cancel" ? nothingToCancel(s) : "");
   if (refused) throw new Error(refused);
   const { title, reasons } = questionOf(how, conn, s);
-  if (!(approved || (await deps.confirm(title, reasons))))
+  if (
+    !(
+      approved ||
+      (await deps.confirm(
+        title,
+        reasons,
+        t(how === "cancel" ? "ask.cancelStatement" : "ask.endSession"),
+      ))
+    )
+  )
     throw deps.cancelled(
       how === "cancel"
         ? t("features.activity.signal.notCancelled")

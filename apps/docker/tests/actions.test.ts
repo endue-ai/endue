@@ -53,7 +53,8 @@ describe("containers", () => {
     expect(asked.title).toBe(
       "Kill shop-web-1? Its processes end at once, without a chance to clean up.",
     );
-    expect(asked.items.map((i) => i.id)).toEqual(["yes", "no"]);
+    // Keeping things is the first row, the one Enter picks (C-02).
+    expect(asked.items.map((i) => i.id)).toEqual(["no", "yes"]);
   });
 
   it("removes a running container with -f after saying so, and its anonymous volumes when asked", async () => {

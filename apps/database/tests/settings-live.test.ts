@@ -43,7 +43,7 @@ describe("settings", () => {
     await setting(m, "confirm", true);
     m.view.text = "delete from notes";
     await m.host.command("endue.database.run-all").catch(() => undefined);
-    expect(m.picks.at(-1)?.items[0]).toMatchObject({
+    expect(m.picks.at(-1)?.items[1]).toMatchObject({
       detail: "Statement 1: DELETE without WHERE changes every row.",
     });
   });

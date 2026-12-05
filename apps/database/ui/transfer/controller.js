@@ -257,6 +257,7 @@ export function createTransfers(deps) {
       const yes = await deps.confirm(
         t("transfer.controller.copyInto", { name: String(target.name) }),
         [t("transfer.controller.isTaggedProduction", { name: String(target.name) }), ...into],
+        t("ask.copy"),
       );
       if (!yes) throw deps.cancelled(t("transfer.controller.notCopied"));
     }
