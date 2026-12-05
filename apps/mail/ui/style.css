@@ -3,6 +3,11 @@
 html,
 body {
   height: 100%;
+  /* Mail is dense: the kit's controls at its 24px rows, so every mailbox and field fits the first
+     window sizes (e2e/mail.spec.ts). */
+  --desk-field-height: 24px;
+  --desk-button-height: 24px;
+  --desk-icon-button-size: 24px;
 }
 
 body {
@@ -71,42 +76,20 @@ h3 {
   flex-wrap: nowrap;
 }
 
-#nav header .tools button {
-  width: 24px;
-  padding: 0;
+/* Controls are the kit's (base.css, CT-01); the page only places them. */
+#mailboxes button:hover {
+  background: var(--desk-hover);
 }
 
-button,
-select,
-input,
-textarea {
-  font: inherit;
-  color: var(--desk-text);
-}
-
-button {
-  min-width: 24px;
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: var(--desk-radius-md);
-  background: transparent;
-  cursor: pointer;
-}
-
-button:hover:not(:disabled) {
-  background: var(--desk-background);
-}
-
-button:disabled {
-  color: var(--desk-text-muted);
-  cursor: default;
-  opacity: 0.6;
-}
-
-button[aria-pressed="true"],
-button[aria-current="true"] {
+/* The invitation answer already given. */
+.answers .desk-btn[aria-pressed="true"] {
   border-color: var(--desk-accent);
+  font-weight: 600;
+}
+
+#mailboxes button[aria-current="true"] {
+  background: var(--desk-hover);
+  font-weight: 600;
 }
 
 #mailboxes {
@@ -115,8 +98,15 @@ button[aria-current="true"] {
   list-style: none;
 }
 
+/* A mailbox keeps the list's 24px rows, so every one fits a small window. */
 #mailboxes button {
+  box-sizing: border-box;
+  height: 24px;
+  padding-block: 0;
+  border: 0;
+  background: transparent;
   display: flex;
+  align-items: center;
   justify-content: space-between;
   width: 100%;
   text-align: left;
@@ -133,14 +123,27 @@ button[aria-current="true"] {
 
 #account,
 #search,
-input,
-textarea {
+#composer .desk-field {
   box-sizing: border-box;
   width: 100%;
-  padding: 4px 8px;
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-md);
-  background: var(--desk-background);
+}
+
+/* While the list loads it shows rows' shapes; a failure says why with Refresh (CT-11). */
+#list .skeleton {
+  height: var(--desk-space-10);
+  margin: var(--desk-space-2);
+}
+
+#failed {
+  display: flex;
+  gap: var(--desk-space-3);
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--desk-space-2);
+}
+
+#failed[hidden] {
+  display: none;
 }
 
 #messages {

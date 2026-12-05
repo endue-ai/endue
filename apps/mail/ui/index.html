@@ -7,6 +7,7 @@
       { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
     </script>
     <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./narrow.css" />
   </head>
@@ -15,18 +16,19 @@
       <header>
         <h1 id="title">Mail</h1>
         <div class="tools" role="toolbar" aria-label="Mail tools">
-          <button id="compose" type="button" title="New message (c)" aria-label="New message">✎</button>
-          <button id="refresh" type="button" title="Refresh" aria-label="Refresh">
+          <button id="compose" class="desk-icon-btn" type="button" title="New message (c)" aria-label="New message">✎</button>
+          <button id="refresh" class="desk-icon-btn" type="button" title="Refresh" aria-label="Refresh">
             <span aria-hidden="true">↻</span>
           </button>
         </div>
       </header>
-      <select id="account" aria-label="Account" hidden></select>
+      <select id="account" class="desk-field" aria-label="Account" hidden></select>
       <ul id="mailboxes"></ul>
     </nav>
     <section id="messages" aria-labelledby="title">
       <input
         id="search"
+        class="desk-field"
         type="search"
         placeholder="Search (/)"
         aria-label="Search mail"
@@ -34,22 +36,26 @@
       />
       <ul id="list" role="listbox" aria-label="Messages" tabindex="0"></ul>
       <p id="empty" hidden>Nothing to show.</p>
-      <button id="more" type="button" hidden>Show more</button>
+      <div id="failed" class="desk-error" role="alert" hidden>
+        <span id="failed-text"></span>
+        <button id="retry" class="desk-btn desk-btn-secondary" type="button">Refresh</button>
+      </div>
+      <button id="more" class="desk-btn desk-btn-quiet" type="button" hidden>Show more</button>
     </section>
     <section id="pane" data-showing="none">
       <article id="reader" aria-label="Message" tabindex="0" hidden></article>
       <form id="composer" aria-label="Compose" hidden>
         <h2>New message</h2>
         <ul class="problems" role="alert" hidden></ul>
-        <label>To <input name="to" type="text" autocomplete="off" spellcheck="false" /></label>
-        <label>Cc <input name="cc" type="text" autocomplete="off" spellcheck="false" /></label>
-        <label>Bcc <input name="bcc" type="text" autocomplete="off" spellcheck="false" /></label>
-        <label>Subject <input name="subject" type="text" autocomplete="off" /></label>
-        <textarea name="body" aria-label="Message text" rows="12"></textarea>
+        <label>To <input class="desk-field" name="to" type="text" autocomplete="off" spellcheck="false" /></label>
+        <label>Cc <input class="desk-field" name="cc" type="text" autocomplete="off" spellcheck="false" /></label>
+        <label>Bcc <input class="desk-field" name="bcc" type="text" autocomplete="off" spellcheck="false" /></label>
+        <label>Subject <input class="desk-field" name="subject" type="text" autocomplete="off" /></label>
+        <textarea class="desk-field" name="body" aria-label="Message text" rows="12"></textarea>
         <div class="tools" role="toolbar" aria-label="Composer actions">
-          <button type="submit" title="Send (Mod+Enter)">Send</button>
-          <button type="button" data-close title="Keep as a draft (Escape)">Close</button>
-          <button type="button" data-discard>Discard</button>
+          <button class="desk-btn desk-btn-primary" type="submit" title="Send (Mod+Enter)">Send</button>
+          <button class="desk-btn desk-btn-quiet" type="button" data-close title="Keep as a draft (Escape)">Close</button>
+          <button class="desk-btn desk-btn-danger" type="button" data-discard>Discard</button>
         </div>
       </form>
     </section>

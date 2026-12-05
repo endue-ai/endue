@@ -40,6 +40,7 @@ describe("the mailbox", () => {
     expect(view.lists.at(-1)?.state).toEqual({
       more: false,
       loading: false,
+      failed: null,
       empty: "Nothing in Inbox.",
     });
   });
@@ -287,6 +288,8 @@ describe("permissions", () => {
     ]);
     expect(view.statuses.at(-1)).toBe("Not allowed to read messages.");
     expect(view.shown()).toEqual([]);
+    // The list says why it is empty, not "Nothing in Inbox." (CT-11).
+    expect(view.lists.at(-1)?.state.failed).toBe("Not allowed to read messages.");
   });
 
   it("a granted ask reads again", async () => {

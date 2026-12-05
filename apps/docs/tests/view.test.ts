@@ -187,6 +187,9 @@ describe("the page view", () => {
     await view.show(shown(model([para("Plain")], { textOnly: true, comments: [] })));
     expect($("#doc-badge").hidden).toBe(false);
     expect($("#comments").hidden).toBe(true);
+    // Docs edits nothing: the header says so as the edit tier (CT-21).
+    expect($("#doc-tier").hidden).toBe(false);
+    expect($("#doc-tier").getAttribute("tier")).toBe("read-only");
   });
 
   it("file text is only ever text, and links never navigate the frame", async () => {

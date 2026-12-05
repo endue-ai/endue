@@ -39,7 +39,8 @@ export { NAME } from "./loading.js";
  *   restore: the place in a file, kept across a sleep
  * @typedef {Shown & import("./save.js").Editing & { watchId?: string, notice?: string, saving?: boolean }} Held
  *   notice: what the status line says of it until the person edits it (an edit a sleep lost)
- * @typedef {{ edit(r: number, c: number, text: string): boolean, refused(buffer: string, r: number, c: number): void }} Sheets
+ * @typedef {{ edit(r: number, c: number, text: string): boolean, refused(buffer: string, r: number, c: number): void,
+ *   undo(): boolean, redo(): boolean, history(): { undo: boolean, redo: boolean } }} Sheets
  *   What the view asks of the file on screen: set a cell's text (false when the file has no
  *   field there or is read-only), and say why a cell cannot be edited
  */
@@ -330,10 +331,8 @@ export function createSheets({ bridge, commands, settings, surface }, view, opti
       );
       if (cells.some(({ r, c, text }) => !doc.editable(r, c) || !text.isWellFormed()))
         throw new Error("The format cannot keep every cell and value in that range.");
-      for (const { r, c, text } of cells) doc.set(r, c, text);
-      delete file.notice;
-      report(file);
-      render();
+      doc.setMany(cells);
+      redraw(file);
       return doc.modified;
     },
   });
@@ -367,6 +366,18 @@ export function createSheets({ bridge, commands, settings, surface }, view, opti
 
   render();
   wake.start();
+  /** A file's cells changed: its notice goes, the desk hears, and the grid draws again. */
+  const redraw = (/** @type {NonNullable<ReturnType<typeof current>>} */ file) => {
+    delete file.notice;
+    report(file);
+    render();
+  };
+
+  /** Undo or Redo one step of the file on screen (CT-03); false when there was none. */
+  const step = (/** @type {"undo" | "redo"} */ way) => {
+    const file = current();
+    return Boolean(file?.doc?.[way]()) && (redraw(file), true);
+  };
 
   /** @type {Sheets} */
   return {
@@ -374,16 +385,15 @@ export function createSheets({ bridge, commands, settings, surface }, view, opti
       const file = current();
       const result = file?.doc?.set(r, c, text) ?? "outside";
       if (!file || result === "outside") return false;
-      if (result === "changed") {
-        delete file.notice;
-        report(file);
-        render();
-      }
+      if (result === "changed") redraw(file);
       return true;
     },
     refused(buffer, r, c) {
       const file = files.get(buffer);
       say(file ? refusal(file, r, c) : `${NAME} is still opening this file.`);
     },
+    undo: () => step("undo"),
+    redo: () => step("redo"),
+    history: () => current()?.doc?.history() ?? { undo: false, redo: false },
   };
 }

@@ -21,7 +21,8 @@ defineUiApp({
       command: (id, args) => app?.command(id, args ?? {}).catch(() => {}),
       openMessage: (key) => app?.command("endue.mail.show", keyArgs(key)).catch(() => {}),
       edit: (fields) => app?.writing.edit(fields),
-      send: () => app?.command("endue.mail.send", {}).catch(() => {}),
+      // A failed send reaches the composer, which keeps the draft and says why (CT-10).
+      send: () => app?.command("endue.mail.send", {}),
       // The person's Discard asks before a written draft goes; endue.mail.discard is for agents.
       discard: () => app?.writing.confirmDiscard(),
       closeComposer: () => app?.writing.close(),

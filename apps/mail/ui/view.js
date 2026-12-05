@@ -97,6 +97,8 @@ export function createView(doc, actions) {
     void actions.activate(id);
   });
   more.addEventListener("click", () => actions.more());
+  const failedBox = byId("failed");
+  byId("retry").addEventListener("click", () => actions.command("endue.mail.refresh"));
 
   /** The app's own letters, on the list and the reader; typing in a field is left alone. */
   const letters = (/** @type {KeyboardEvent} */ event) => {
@@ -208,6 +210,7 @@ export function createView(doc, actions) {
           const li = doc.createElement("li");
           const button = doc.createElement("button");
           button.type = "button";
+          button.className = "desk-row";
           button.dataset.mailbox = box.id;
           button.textContent = box.title;
           button.setAttribute("aria-current", String(box.id === nav.current));
@@ -246,8 +249,21 @@ export function createView(doc, actions) {
       list.replaceChildren(...nodes);
       list.tabIndex = picked === null || !items.has(picked) ? 0 : -1;
       list.setAttribute("aria-busy", String(state.loading));
+      // Nothing listed yet: rows' shapes while it loads, the reason and Refresh when it failed.
+      if (rows.length === 0 && state.loading)
+        list.replaceChildren(
+          ...Array.from({ length: 5 }, () => {
+            const shape = doc.createElement("li");
+            shape.className = "desk-skeleton skeleton";
+            shape.setAttribute("aria-hidden", "true");
+            return shape;
+          }),
+        );
+      const failed = rows.length === 0 && !state.loading && state.failed ? state.failed : null;
+      failedBox.hidden = failed === null;
+      byId("failed-text").textContent = failed ? `Could not load the mail: ${failed}` : "";
       more.hidden = !state.more;
-      empty.hidden = rows.length > 0 || state.loading;
+      empty.hidden = rows.length > 0 || state.loading || failed !== null;
       empty.textContent = state.empty;
     },
 
