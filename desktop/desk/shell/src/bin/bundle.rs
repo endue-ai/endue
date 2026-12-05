@@ -74,6 +74,7 @@ fn build() -> Result<std::path::PathBuf, Box<dyn std::error::Error>> {
         Some(icon_resources(build.path())?),
         info,
     )?;
+    add_usage_descriptions(&staged.join("Contents/Info.plist"))?;
     let resources = staged.join("Contents/Resources");
     let voice = std::process::Command::new("node")
         .arg(workspace.join("scripts/eris-voice/build.mjs"))
@@ -107,6 +108,21 @@ fn build() -> Result<std::path::PathBuf, Box<dyn std::error::Error>> {
     )?;
     publish(&out, &staged, &destination, &product.identifier)?;
     Ok(destination)
+}
+
+/// macOS checks the main app's usage descriptions before showing a privacy prompt.
+/// CEF generates the bundle identity; use the release app's wording for the APIs Desk calls.
+#[cfg(target_os = "macos")]
+fn add_usage_descriptions(path: &std::path::Path) -> Result<(), plist::Error> {
+    let mut info: plist::Dictionary = plist::from_file(path)?;
+    let release: plist::Dictionary =
+        plist::from_bytes(include_bytes!("../../packager/macos/Info.plist"))?;
+    info.extend(
+        release
+            .into_iter()
+            .filter(|(key, _)| key.ends_with("UsageDescription")),
+    );
+    plist::to_file_xml(path, &info)
 }
 
 #[cfg(target_os = "macos")]
@@ -192,6 +208,28 @@ fn main() {
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use std::{fs, io, os::unix::fs::symlink};
+
+    #[test]
+    fn the_development_app_can_ask_for_speech_and_microphone_access() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("Info.plist");
+        let mut generated = plist::Dictionary::new();
+        generated.insert("CFBundleExecutable".into(), "endue-desk".into());
+        generated.insert("NSMicrophoneUsageDescription".into(), "endue-desk".into());
+        plist::to_file_xml(&path, &generated).unwrap();
+
+        super::add_usage_descriptions(&path).unwrap();
+        let info: plist::Dictionary = plist::from_file(path).unwrap();
+        assert_eq!(info["CFBundleExecutable"], generated["CFBundleExecutable"]);
+        for key in [
+            "NSSpeechRecognitionUsageDescription",
+            "NSMicrophoneUsageDescription",
+        ] {
+            let description = info[key].as_string().unwrap();
+            assert!(!description.is_empty());
+            assert_ne!(description, "endue-desk");
+        }
+    }
 
     #[test]
     fn the_previous_development_bundle_is_recognized_after_its_source_folder_moves() {

@@ -13,7 +13,7 @@
 use std::fmt;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -240,7 +240,7 @@ pub struct Account {
     options: AccountOptions,
     vault: Vault,
     client: Box<dyn IdClient>,
-    inner: Mutex<Inner>,
+    inner: OnceLock<Mutex<Inner>>,
     /// Held for the whole of a refresh: only one runs at a time.
     flight: Mutex<()>,
     listener: Mutex<Option<Listener>>,
@@ -249,18 +249,15 @@ pub struct Account {
 }
 
 impl Account {
-    /// The account whose session is kept on this desk, if one is.
+    /// The session is restored on first use by the keeper or an account call. Opening the
+    /// desk on the UI thread must not wait for someone to unlock the OS keychain.
     pub fn open(options: AccountOptions, client: impl IdClient + 'static) -> Arc<Self> {
         let vault = Vault::new(&options);
-        let session = vault.load();
         Arc::new(Self {
             options,
             vault,
             client: Box::new(client),
-            inner: Mutex::new(Inner {
-                session,
-                ..Inner::default()
-            }),
+            inner: OnceLock::new(),
             flight: Mutex::new(()),
             listener: Mutex::new(None),
             wake: Arc::default(),
@@ -339,7 +336,12 @@ impl Account {
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {
-        lock(&self.inner)
+        lock(self.inner.get_or_init(|| {
+            Mutex::new(Inner {
+                session: self.vault.load(),
+                ..Inner::default()
+            })
+        }))
     }
 }
 

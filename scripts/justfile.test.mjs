@@ -5,8 +5,8 @@ import { delimiter, join, resolve } from "node:path";
 import { test } from "node:test";
 
 const root = resolve(import.meta.dirname, "..");
-/** The CEF desk `just dev` runs (#97): the macOS bundle's binary, else the debug build. */
-const MAC = "exec target/bundle/endue.app/Contents/MacOS/endue-desk";
+/** Launch Services makes Desk the owner of macOS privacy requests and keeps its terminal output. */
+const MAC = "exec bash scripts/dev-macos.sh";
 const DEBUG = "exec target/debug/endue-desk";
 const missing = spawnSync("just", ["--version"]).error;
 const skip = missing ? `just is not installed (${missing.message}); CI runs this test` : false;
