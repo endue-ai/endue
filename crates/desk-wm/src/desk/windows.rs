@@ -149,15 +149,18 @@ impl Desk {
         ids
     }
 
-    /// A new window with one launcher tab (⌘N), cascading from the middle of what is in sight,
-    /// focused. Answers its id: `window-<n>`, the first number no window on any desktop and no
-    /// drawer item has (#101).
-    pub fn new_window(&mut self) -> String {
+    /// The first `window-<n>` no window on any desktop or in the drawer has (#101).
+    pub(super) fn next_window_id(&self) -> String {
         let taken = self.window_ids();
-        let id = (1..)
+        (1..)
             .map(|n: u64| format!("window-{n}"))
             .find(|id| !taken.contains(id))
-            .unwrap_or_default();
+            .unwrap_or_default()
+    }
+
+    /// A focused launcher window, cascading from the middle of what is in sight.
+    pub fn new_window(&mut self) -> String {
+        let id = self.next_window_id();
         let k = (self.layout().surfaces.len() % 6) as f64;
         let rect = Rect::new(NEW_X + NEW_STEP * k, NEW_Y + NEW_STEP * k, NEW_W, NEW_H);
         let mut p = Placement::new(id.clone(), "endue.window", rect);

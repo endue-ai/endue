@@ -45,7 +45,7 @@ pub(crate) trait Tools: Send + Sync {
         _turn: &str,
         _mode: &BrainMode,
         _reason: BrainTurnReason,
-        _why: Option<String>,
+        _why: Option<desk_brain::BrainFailure>,
     ) {
     }
     /// A turn ended in words: what was asked, the answer and the commands its errands ran.

@@ -1,7 +1,7 @@
 // Files from the OS on the CEF shell (#45): the picker through the shell's dialog command. Drags from
 // the OS go through the compositor's input (crates/desk-compositor/tests/input_dnd.rs).
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { pickNativeFile, realNativePath } from "./native-files";
+import { pickNativeFile, pickNativeImages, realNativePath } from "./native-files";
 
 const shell = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("./host", () => ({ invoke: shell.invoke }));
@@ -25,6 +25,23 @@ describe("native file entry", () => {
     expect(await pickNativeFile()).toBe("//server/share/notes.md");
     shell.invoke.mockResolvedValue("relative.md");
     expect(await pickNativeFile()).toBeNull();
+  });
+
+  it("filters the native multi-file picker for images", async () => {
+    expect(await pickNativeImages()).toEqual([]);
+    expect(shell.invoke).toHaveBeenCalledWith("app:dialog|open", {
+      options: {
+        multiple: true,
+        directory: false,
+        filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp"] }],
+      },
+    });
+    shell.invoke.mockResolvedValue([
+      "/tmp/screen.png",
+      "C:/Users/Person/photo.jpg",
+      "relative.jpg",
+    ]);
+    expect(await pickNativeImages()).toEqual(["/tmp/screen.png", "C:/Users/Person/photo.jpg"]);
   });
 
   it("names a file as the shell does, and keeps the path when the shell cannot say", async () => {

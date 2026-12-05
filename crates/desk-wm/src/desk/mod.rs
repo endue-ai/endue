@@ -16,6 +16,7 @@
 
 mod arrange;
 mod desktops;
+mod detached;
 mod drawer;
 mod edit;
 mod focus;

@@ -13,13 +13,14 @@ import {
 } from "@endue-ai/ui/elements";
 import type { ShellCtx } from "../../shell/context";
 import { h, render } from "../../shell/dom";
-import { localMark } from "../../shell/marks";
 import { localName } from "../../system/local-ids";
 import type { Mounted } from "../views";
 import { mountComposer } from "./composer";
 import { localText } from "./copy";
-import { importLine, programLine, TABS, tabLabel, why } from "./model";
+import { drawSessionHeader } from "./header";
+import { importLine, why } from "./model";
 import { runsStrip } from "./runs";
+import { sessionControls } from "./session-controls";
 
 const PAGE = 30;
 export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
@@ -29,6 +30,8 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
     query: "",
     sessions: [] as LocalAgentSession[],
     total: 0,
+    projects: [] as { root: string; count: number }[],
+    offset: 0,
     loading: false,
     error: "",
     selected: undefined as SessionRow | undefined,
@@ -62,6 +65,7 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
     selection++;
     following = undefined;
     v.selected = undefined;
+    currentSession = undefined;
     history.clear();
     composer.update();
     draw();
@@ -75,23 +79,39 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
     target,
     (run) => {
       if (disposed) return;
+      const key = target();
+      selection++;
       following = run.runId;
+      currentSession = undefined;
       v.source = "local";
       v.selected = {
-        key: target(),
+        key,
         title: run.prompt,
         agent,
         agentName: localName(ctx.store.get().localAgents, agent),
         workspace: workspacePath(run.cwd),
         sources: ["local"],
       };
+      history.clear();
       if (!live.has(run.runId)) live.set(run.runId, []);
       draw();
       if (run.state !== "running") void load();
     },
   );
   composer.el.slot = "composer";
-  reader.append(tabs, composer.el);
+  let currentSession: LocalAgentSession | undefined;
+  const controls = sessionControls(ctx, agent, {
+    selected: () => currentSession,
+    open: (id) => void openSession(id),
+    draw,
+    reload: () => void load(),
+    notice,
+    changed: (session) => {
+      if (currentSession?.id === session.id) currentSession = session;
+      void load();
+    },
+  });
+  reader.append(tabs, controls.el, composer.el);
   const el = h(
     "div",
     { class: "local-view", "data-local-view": agent },
@@ -104,6 +124,8 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
     const state = ctx.store.get(),
       info = state.localAgents.find((a) => a.id === agent);
     const row = nativeSessionRow(s, localName(state.localAgents, agent), source);
+    row.workspace = workspacePath((agent === "claude" ? s.originCwd : s.projectRoot) ?? s.cwd);
+    if (s.parentSessionId) row.parent = s.parentSessionId;
     const run = state.localRuns.find((r) => r.agent === agent && r.sessionId === s.id);
     if (!info?.program) row.status = "missing";
     else if (run) row.status = run.state === "running" ? "working" : run.state;
@@ -134,11 +156,29 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
       if (r.state === "running" || r.state === "failed" || live.has(r.runId))
         appendSessionRun(turns, r, live.get(r.runId) ?? []);
     }
+    controls.draw();
+    const layout = controls.layout?.();
     reader.view = {
       lang: lang(),
       now: ctx.wall(),
       rows: v.sessions.map((s) => sessionRow(s, v.tab)),
       selected: row,
+      ordered: Boolean(layout),
+      groupByFolder: layout?.groupBy !== "none",
+      ...(agent === "codex"
+        ? {
+            projects: v.projects,
+            newInProject(root: string) {
+              composer.setFolder(root);
+            },
+            projectAction: (root: string) =>
+              tr("newProjectChat", { project: root.split(/[\\/]/).filter(Boolean).at(-1) ?? root }),
+            moreInProject(root: string) {
+              if (!v.loading) void load(true, root);
+            },
+            moreLabel: (count: number) => tr("more", { n: count }),
+          }
+        : {}),
       turns,
       onNew: fresh,
       listNotice: v.error
@@ -182,7 +222,7 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
           : [],
     };
   }
-  async function load(more = false) {
+  async function load(more = false, project?: string) {
     const bridge = local();
     if (!bridge) return;
     const mine = ++token;
@@ -190,16 +230,34 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
     v.error = "";
     draw();
     try {
+      const layout = controls.layout?.();
       const page = await bridge.sessions(agent, {
+        ...(layout ? { sortBy: layout.sortBy, direction: layout.direction } : {}),
+        ...(controls.activity
+          ? {
+              hideReviews: !controls.activity.get().showReviews,
+              ...(project ? { project } : {}),
+            }
+          : {}),
         from: v.tab,
         ...(v.query ? { query: v.query } : {}),
-        offset: more ? v.sessions.length : 0,
+        offset: project
+          ? v.sessions.filter((s) => (s.projectRoot ?? s.cwd) === project).length
+          : more
+            ? v.offset
+            : 0,
         limit: PAGE,
       });
       if (mine !== token) return;
-      v.sessions = more ? [...v.sessions, ...page.sessions] : page.sessions;
-      v.total = page.total;
+      const sessions = more ? [...v.sessions, ...page.sessions] : page.sessions;
+      v.sessions = [...new Map(sessions.map((session) => [session.id, session])).values()];
+      if (!project) {
+        v.offset = (more ? v.offset : 0) + page.sessions.length;
+        v.total = page.total;
+        v.projects = page.projects ?? [];
+      }
       const id = v.selected?.nativeId;
+      if (following && id) currentSession = v.sessions.find((s) => s.id === id) ?? currentSession;
       if (
         following &&
         id &&
@@ -220,6 +278,9 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
     if (!bridge) return;
     selection++;
     following = undefined;
+    currentSession = session;
+    controls.activity?.markSession(session.id);
+    controls.activity?.updatePin(session);
     v.selected = sessionRow(session, source);
     v.source = source;
     composer.update();
@@ -257,65 +318,19 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
     void load();
   }
 
-  function drawHead(): void {
-    const s = ctx.store.get();
-    const info = s.localAgents.find((a) => a.id === agent);
-    const button = (from: "local" | "archive") =>
-      h(
-        "button",
-        {
-          class: "btn btn-xs btn-outline",
-          type: "button",
-          "data-key": `local-import-${from}`,
-          "data-import": from,
-          disabled: Boolean(v.importing) || !info,
-          "aria-busy": String(v.importing === from),
-          onClick: () => void importFrom(from),
-        },
-        tr(from === "local" ? "importSessions" : "importArchive"),
-      );
-    render(head, () => [
-      h(
-        "span",
-        { class: "avatar agent-avatar local-badge", "aria-hidden": "true" },
-        localMark(agent),
-      ),
-      h(
-        "div",
-        { class: "agent-who" },
-        h("div", { class: "agent-name" }, localName(s.localAgents, agent)),
-        h("div", { class: "agent-meta" }, info ? programLine(s.lang, info) : ""),
-      ),
-      h("div", { class: "local-actions" }, button("local"), button("archive")),
-    ]);
-    render(tabs, () =>
-      TABS.map((tab) =>
-        h(
-          "button",
-          {
-            class: `segment${v.tab === tab ? " is-selected" : ""}`,
-            type: "button",
-            role: "tab",
-            "aria-selected": String(v.tab === tab),
-            "data-key": `local-tab-${tab}`,
-            "data-tab": tab,
-            onClick: () => {
-              if (v.tab === tab) return;
-              v.tab = tab;
-              v.sessions = [];
-              v.total = 0;
-              drawHead();
-              void load();
-            },
-          },
-          tabLabel(s.lang, info, tab),
-        ),
-      ),
-    );
-    tabs.setAttribute("aria-label", tr("tabs"));
+  function drawHead() {
+    drawSessionHeader(ctx, agent, head, tabs, v.tab, v.importing, importFrom, (tab) => {
+      if (v.tab === tab) return;
+      v.tab = tab;
+      v.offset = 0;
+      v.sessions = [];
+      v.total = 0;
+      drawHead();
+      void load();
+    });
   }
   function drawRuns() {
-    render(runs, () => runsStrip(ctx, agent, (id) => void openSession(id), notice));
+    render(runs, () => runsStrip(ctx, agent, (id) => void openSession(id), notice, composer.retry));
   }
   const counts = ctx.store.watch(
     (s) => [s.lang, s.localAgents.find((a) => a.id === agent)],
@@ -368,6 +383,8 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
       selection++;
       history.clear();
       clearTimeout(typing);
+      controls.off();
+      composer.off();
       counts();
       watchRuns();
       off?.();

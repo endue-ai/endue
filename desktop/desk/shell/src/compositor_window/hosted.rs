@@ -1,12 +1,4 @@
-//! The windows the compositor hosts (#81, ADR 0151): `desk-wm`'s window manager
-//! (`interact::Wm`, ADR 0153), which holds the desk (#83), changes it on the compositor's input and
-//! on the runtime's edits and publishes it whole; its plan for the desktop in front with the
-//! windows a gesture holds or that glide, the live budget and the surfaces' lifecycle. Each report
-//! from the page, and each change of the window manager's, gives a new plan; the budget decides
-//! who keeps a renderer from it, and the runtime hears that set (`desk://compositor-live`) and
-//! carries it out: it asks a window for its `desk:state`, takes its frame away and puts it back
-//! (ADR 0156). The surfaces follow the frames the runtime reports, never where a frame sits in the
-//! page, so nothing loads again when a window is split, put away or shown on another desktop.
+//! The hosted window manager and its compositor plan, live budget and surface lifecycle (ADR 0151).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Instant;
@@ -65,6 +57,8 @@ pub struct Hosted {
     preview: Option<(Rect, String)>,
     /// Something glides: plan again each frame.
     moving: bool,
+    /// Edge snaps still at their destination size, drawn independently of their last paint.
+    snapped: BTreeMap<String, desk_wm::Fill>,
     /// The windows drawn elsewhere than they rest (held, gliding): filtered, not on whole pixels.
     on_their_way: BTreeSet<String>,
     /// The spread is open: every window of the desktop in front is in sight on its card (#54).
@@ -104,6 +98,7 @@ impl Hosted {
             wm,
             preview: None,
             moving: false,
+            snapped: BTreeMap::new(),
             on_their_way: BTreeSet::new(),
             spreading: false,
             held_clock: None,
@@ -182,6 +177,12 @@ impl Hosted {
         places.over = report.parts.iter().filter_map(|p| p.known()).collect();
         places.preview = frame.preview.clone();
         let plan = desk.host_plan_at(vw, vh, report.top, report, &places);
+        if frame.switched {
+            self.snapped.clear();
+        }
+        if frame.moving || !self.snapped.is_empty() {
+            self.follow_snaps(&plan);
+        }
         self.plan = Some(plan);
         self.preview = frame.preview;
         self.moving = frame.moving;

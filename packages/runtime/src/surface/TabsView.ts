@@ -8,8 +8,9 @@
 import type { SurfacePlacement } from "../modes/types";
 import type { ShellCtx } from "../shell/context";
 import { h, listen } from "../shell/dom";
+import { draggable } from "../shell/drag";
 import { icon } from "../shell/icons";
-import { closeTab, focusTab } from "../shell/windows";
+import { closeTab, detachTab, focusTab } from "../shell/windows";
 import { shownTab, tabsOf } from "./tree";
 import { resolveView, viewOf } from "./views";
 
@@ -42,7 +43,11 @@ export function mountTabs(ctx: ShellCtx, surface: string): TabsView {
     const entry = drawn.get(id);
     if (!entry) return;
     entry.off();
-    entry.pane.remove();
+    // Give the destination pane the rest of this draw to take a live app section.
+    if (entry.view.startsWith("app:")) {
+      entry.pane.hidden = true;
+      queueMicrotask(() => entry.pane.remove());
+    } else entry.pane.remove();
     entry.tab.remove();
     drawn.delete(id);
   };
@@ -58,7 +63,7 @@ export function mountTabs(ctx: ShellCtx, surface: string): TabsView {
 
   const build = (id: string, shown: string): Drawn => {
     const view = viewOf(ctx, shown);
-    const mounted = view.mount({ surface, tab: id });
+    const body = h("div", { class: "pane-body" });
     const pane = h(
       "div",
       {
@@ -67,8 +72,12 @@ export function mountTabs(ctx: ShellCtx, surface: string): TabsView {
         "data-view": shown,
         role: "group",
       },
-      h("div", { class: "pane-body" }, mounted.el),
+      body,
     );
+    el.append(pane);
+    const mounted = view.mount({ surface, tab: id }, body);
+    if (mounted.el.parentNode !== body) body.append(mounted.el);
+
     const name = h("span", { class: "tab-name" });
     const close = h(
       "button",
@@ -84,8 +93,26 @@ export function mountTabs(ctx: ShellCtx, surface: string): TabsView {
       icon("close", 12),
     );
     const tab = h("div", { class: "tab", role: "tab", "data-tab": id }, name, close);
+    const at = (e: PointerEvent) => {
+      const point = { x: e.clientX, y: e.clientY };
+      const own = ctx.pages?.windowOf(tab.ownerDocument);
+      return own ? (ctx.pages?.toDesk(own, point) ?? point) : point;
+    };
     const offs = [
-      listen(tab, "click", () => void focusTab(ctx, surface, id)),
+      draggable(tab, {
+        accept: (e) => !e.shiftKey && !(e.target as Element).closest("button"),
+        press: (e) => {
+          if (ctx.wm.decidesPress) ctx.wm.grab({ kind: "tab", window: surface, tab: id }, at(e));
+        },
+        move: () => undefined,
+        end: (_, __, e) => {
+          if (!ctx.wm.decidesPress) void detachTab(ctx, surface, id, at(e));
+        },
+      }),
+      listen(tab, "click", () => {
+        tab.focus({ preventScroll: true });
+        void focusTab(ctx, surface, id);
+      }),
       listen(tab, "keydown", (e) => {
         const k = e as KeyboardEvent;
         if (k.target !== tab) return;
@@ -127,7 +154,6 @@ export function mountTabs(ctx: ShellCtx, surface: string): TabsView {
         if (!entry) {
           entry = build(t.id, t.view);
           drawn.set(t.id, entry);
-          el.append(entry.pane);
         }
         // In the strip's order; the panes need none, one alone is shown.
         if (strip.children[i] !== entry.tab)

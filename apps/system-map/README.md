@@ -14,7 +14,10 @@ for its fields and uses. Escape goes back to the paths. Where a branch has more 
 for, its last cell stands for the rest. Small windows open with the list.
 
 **List.** Every item in a hierarchy, with its fields. Applications group processes by bundle with
-their sockets by PID. Both views share the selection, which a refresh keeps.
+their sockets by PID.
+
+**3D map.** Rotate the system overview by dragging, using the arrow keys or choosing a camera control.
+Select a branch to inspect it. Switching between the list and 3D map retains that selection.
 
 What the reports cannot show:
 

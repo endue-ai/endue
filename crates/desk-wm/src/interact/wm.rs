@@ -294,11 +294,16 @@ impl Wm {
             .insert(id.to_owned(), Glide::new(from, to, now, m.base, m.easing));
     }
 
+    /// Whether the window has an animation that has not finished.
+    pub fn gliding(&self, id: &str) -> bool {
+        self.glides.contains_key(id)
+    }
+
     /// The window a gesture holds, if it is dragged now.
     pub fn held(&self) -> Option<&str> {
         match self.gesture.as_ref()?.live()? {
             Live::Window { id, .. } => Some(id),
-            Live::Pan { .. } => None,
+            Live::Pan { .. } | Live::Tab { .. } => None,
         }
     }
 
@@ -348,7 +353,11 @@ impl Wm {
         self.glides
             .retain(|id, g| last.contains_key(id) && !g.done(now));
         self.last = last;
-        frame.preview = (self.preview.at(now)).zip(held.clone());
+        let preview_under = match self.gesture.as_ref().and_then(Gesture::live) {
+            Some(Live::Tab { window, .. }) => Some(window.clone()),
+            _ => held,
+        };
+        frame.preview = self.preview.at(now).zip(preview_under);
         let sizing = (self.gesture.as_ref()).is_some_and(|g| g.sizing(now, self.motion));
         frame.slide = self.sliding(now);
         if frame.slide.is_none() {

@@ -317,7 +317,9 @@ pub(crate) fn read(output: &Output, plain: bool) -> Result<Answer, BrainFailure>
         let status = result["api_error_status"]
             .as_u64()
             .and_then(|s| u16::try_from(s).ok());
-        let said = if text.is_empty() {
+        let said = if text.is_empty() && status == Some(429) {
+            "Claude Code is limiting requests. Try again later or choose another model.".to_owned()
+        } else if text.is_empty() {
             "it failed".to_owned()
         } else {
             text

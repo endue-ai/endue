@@ -6,12 +6,36 @@
 //! corners, or a card over it, takes the frame's radius there, less how far in from the frame's
 //! edge it starts, so it never shows past the frame's rounded corner.
 
-use desk_compositor::{Corners, NodeId, NodeKind, Rect, Scene, SceneError};
+use desk_compositor::glam::Vec2;
+use desk_compositor::input::Target;
+use desk_compositor::{Corners, NodeId, NodeKind, Rect, Scene, SceneError, SurfaceNode};
+
+use super::{Texture, sampled, target};
 
 /// Window rect `r` (CSS pixels) where it is drawn at rest at `scale`: its corner and its size on
 /// whole device pixels, as the window manager rounds them.
 pub fn at_rest(r: desk_wm::Rect, scale: f32) -> desk_wm::Rect {
     desk_wm::pixels::on_pixels(r, f64::from(scale))
+}
+
+/// Fit a window's last paint to the animated box during an edge snap, mapping its input too.
+pub(super) fn window_picture(
+    at: Rect,
+    texture: Texture,
+    scale: f32,
+    surface: &str,
+    follows_snap: bool,
+) -> (SurfaceNode, Target) {
+    let mut hit = target(surface, Vec2::ZERO);
+    if !follows_snap {
+        return (sampled(at, texture, scale), hit);
+    }
+    let (id, (tw, th)) = texture;
+    hit.per_unit = Vec2::new(
+        tw as f32 / (at.width * scale).max(1.0),
+        th as f32 / (at.height * scale).max(1.0),
+    );
+    (SurfaceNode::new(at, id), hit)
 }
 
 /// Every surface under `group` filtered where it is drawn: its window is on its way.

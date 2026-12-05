@@ -54,8 +54,8 @@ long it waited?
 
 ## Decision Outcome
 
-Chosen option: "The frame by the picture": what a window shows is always one picture whole, in a
-frame of its size.
+Chosen option: "The frame by the picture" for interactive resizing. An edge snap animates its
+frame independently of paint timing.
 
 * **The frame by the picture** (`draw.rs`, `pictured`): a window drawn from its own page is drawn at
   its picture's size (the texture's device pixels over the scale) from the top left of its place,
@@ -65,6 +65,9 @@ frame of its size.
   pane's app, a browser of its own, is still drawn from its pane's top left, cropped or padded
   with the window's fill, while its page catches up; the desk's own page likewise (ADR 0213's
   `sway-scene`, #269).
+* **Edge snap animation.** An edge or corner snap glides its frame's position and size together.
+  During the glide and until the destination paint is available, the last window-page texture
+  fills that frame. A subsequent grip drag or app resize sizes from the painted picture.
 * **A paint that does not fill its texture is not drawn** (`web_host/paint.rs`): `fills` says
   whether a view paint's `content_rect` is its whole `coded_size` and its `source_size` is that size
   (either not given counts as whole). One that does not is skipped, so the window keeps the last
@@ -83,7 +86,7 @@ frame of its size.
 
 ### Consequences
 
-* Good, because no frame of a resize shows a window's own picture cut, padded, scaled or stretched;
+* Good, because no frame of an interactive resize shows a window's own picture cut, padded, scaled or stretched;
   frame and content change size together.
 * Good, because the decision is made from the texture's size and CEF's own paint info, the same at
   every speed and on a loaded machine; no wait is tuned.

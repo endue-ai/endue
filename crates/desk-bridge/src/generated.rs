@@ -4632,6 +4632,25 @@ pub struct LocalAgentSession {
     /// The folder the session worked in, an absolute path.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cwd: Option<String>,
+    /// The main Git worktree's root when known. cwd still names the session's actual work folder.
+    #[serde(
+        rename = "projectRoot",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub project_root: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preview: Option<String>,
+    /// The original working folder, when the agent records it separately from the checkout used by the session.
+    #[serde(rename = "originCwd", default, skip_serializing_if = "Option::is_none")]
+    pub origin_cwd: Option<String>,
+    /// The session this one was forked or spawned from, in the same ID format as id.
+    #[serde(
+        rename = "parentSessionId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub parent_session_id: Option<LocalAgentSessionId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub branch: Option<String>,
     #[serde(rename = "startedAt", default, skip_serializing_if = "Option::is_none")]
@@ -4717,6 +4736,13 @@ pub struct LocalAgentRun {
     /// The OS process id of the run's program, while the run is running.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pid: Option<u64>,
+    /// Codex refused to resume because another writer owns this session.
+    #[serde(
+        rename = "sessionBusy",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub session_busy: Option<bool>,
 }
 
 /// A run's id, given by the core.
@@ -4745,7 +4771,7 @@ pub struct AgentsListResult {
     pub agents: Vec<LocalAgent>,
 }
 
-/// One agent's sessions from one source, the most recently active first.
+/// One agent's sessions from one source, the most recently active first by default.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentsSessionsRequest {
@@ -4754,7 +4780,7 @@ pub struct AgentsSessionsRequest {
     pub params: AgentsSessionsParams,
 }
 
-/// Parameters of agents.sessions. from is local unless given. query keeps the sessions whose title, folder or branch hold every one of its words (any case). offset and limit page through them; limit is 50 unless given.
+/// Parameters of agents.sessions. from is local unless given. query keeps the sessions whose title, working or original folder, or branch hold every one of its words (any case). Sorting applies before pagination. offset and limit page through the results; limit is 50 unless given.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentsSessionsParams {
@@ -4763,11 +4789,52 @@ pub struct AgentsSessionsParams {
     pub from: Option<LocalAgentSource>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub query: Option<String>,
+    #[serde(rename = "sortBy", default, skip_serializing_if = "Option::is_none")]
+    pub sort_by: Option<LocalAgentSessionSort>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direction: Option<LocalAgentSortDirection>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offset: Option<u64>,
+    /// Filter sessions by the exact projectRoot, falling back to the session's cwd.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
+    #[serde(
+        rename = "hideReviews",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub hide_reviews: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<u64>,
     pub scope: AgentsManagePermission,
+}
+
+/// A project folder and the number of matching sessions in it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalAgentProject {
+    pub root: String,
+    pub count: u64,
+}
+
+/// Order by last activity (updated, the default), creation (created, falling back to last activity), or case-insensitive name (title).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum LocalAgentSessionSort {
+    #[serde(rename = "updated")]
+    Updated,
+    #[serde(rename = "created")]
+    Created,
+    #[serde(rename = "title")]
+    Title,
+}
+
+/// Ascending or descending (the default) order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum LocalAgentSortDirection {
+    #[serde(rename = "asc")]
+    Asc,
+    #[serde(rename = "desc")]
+    Desc,
 }
 
 /// Result of agents.sessions: one page, and how many sessions match in all.
@@ -4776,6 +4843,8 @@ pub struct AgentsSessionsParams {
 pub struct AgentsSessionsResult {
     pub sessions: Vec<LocalAgentSession>,
     pub total: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub projects: Option<Vec<LocalAgentProject>>,
 }
 
 /// One session's turns: from the program's file while it is there, else from the desk's copy. A session neither holds is not_found.
@@ -4842,6 +4911,115 @@ pub struct AgentsImportResult {
     pub failed: u64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum CodexEffort {
+    #[serde(rename = "none")]
+    None,
+    #[serde(rename = "minimal")]
+    Minimal,
+    #[serde(rename = "low")]
+    Low,
+    #[serde(rename = "medium")]
+    Medium,
+    #[serde(rename = "high")]
+    High,
+    #[serde(rename = "xhigh")]
+    Xhigh,
+    #[serde(rename = "max")]
+    Max,
+    #[serde(rename = "ultra")]
+    Ultra,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CodexModel {
+    pub id: String,
+    pub label: String,
+    pub efforts: Vec<CodexEffort>,
+    #[serde(
+        rename = "defaultEffort",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub default_effort: Option<CodexEffort>,
+    #[serde(rename = "isDefault")]
+    pub is_default: bool,
+    pub images: bool,
+}
+
+/// List the model choices from the local Codex App Server.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsModelsRequest {
+    pub id: RequestId,
+    pub method: AgentsModelsRequestMethod,
+    pub params: AgentsParams,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsModelsResult {
+    pub models: Vec<CodexModel>,
+}
+
+/// Archive or restore a local Codex thread using Codex's thread store.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsArchiveRequest {
+    pub id: RequestId,
+    pub method: AgentsArchiveRequestMethod,
+    pub params: AgentsArchiveParams,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsArchiveParams {
+    #[serde(rename = "sessionId")]
+    pub session_id: LocalAgentSessionId,
+    pub archived: bool,
+    pub scope: AgentsManagePermission,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsArchiveResult {
+    pub archived: bool,
+}
+
+/// List one directory within a project from Codex's sessions, without reading file contents.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsProjectFilesRequest {
+    pub id: RequestId,
+    pub method: AgentsProjectFilesRequestMethod,
+    pub params: AgentsProjectFilesParams,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsProjectFilesParams {
+    pub root: Path,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub directory: Option<Path>,
+    pub scope: AgentsManagePermission,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CodexProjectEntry {
+    pub name: String,
+    pub path: Path,
+    pub directory: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsProjectFilesResult {
+    pub entries: Vec<CodexProjectEntry>,
+    pub truncated: bool,
+}
+
 /// Ask an agent for work: the core runs its program once, without a shell, in its non-interactive mode, in cwd (the session's folder when sessionId resumes one, else the home folder), continuing sessionId when given. The prompt is one argument that a leading dash cannot turn into an option. The answer is the run's id at once; the run reports itself as agents.run events and agents.runs. An agent the core found no program for is unsupported.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -4861,10 +5039,18 @@ pub struct AgentsAskParams {
     pub session_id: Option<LocalAgentSessionId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cwd: Option<Path>,
+    /// Codex only, with sessionId. Copy the source thread into a new thread before asking.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fork: Option<bool>,
+    /// Codex only. Local image files to attach to this prompt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub images: Option<Vec<Path>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub access: Option<LocalAgentAccess>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effort: Option<CodexEffort>,
     pub scope: AgentsManagePermission,
 }
 
@@ -6070,6 +6256,9 @@ pub enum BridgeRequest {
     AgentsSessions(AgentsSessionsRequest),
     AgentsTranscript(AgentsTranscriptRequest),
     AgentsImport(AgentsImportRequest),
+    AgentsModels(AgentsModelsRequest),
+    AgentsArchive(AgentsArchiveRequest),
+    AgentsProjectFiles(AgentsProjectFilesRequest),
     AgentsAsk(AgentsAskRequest),
     AgentsRuns(AgentsRunsRequest),
     AgentsStop(AgentsStopRequest),
@@ -17467,6 +17656,30 @@ pub enum AgentsImportRequestMethod {
     #[default]
     #[serde(rename = "agents.import")]
     AgentsImport,
+}
+
+/// The `method` of [`AgentsModelsRequest`]: always `"agents.models"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsModelsRequestMethod {
+    #[default]
+    #[serde(rename = "agents.models")]
+    AgentsModels,
+}
+
+/// The `method` of [`AgentsArchiveRequest`]: always `"agents.archive"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsArchiveRequestMethod {
+    #[default]
+    #[serde(rename = "agents.archive")]
+    AgentsArchive,
+}
+
+/// The `method` of [`AgentsProjectFilesRequest`]: always `"agents.projectFiles"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsProjectFilesRequestMethod {
+    #[default]
+    #[serde(rename = "agents.projectFiles")]
+    AgentsProjectFiles,
 }
 
 /// The `method` of [`AgentsAskRequest`]: always `"agents.ask"`.

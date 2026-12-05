@@ -144,3 +144,25 @@ for (const scheme of ["dark", "light"] as const) {
     await expect(page.locator("#panel")).toBeInViewport({ ratio: 1 });
   });
 }
+
+test("the 3D camera turns and its selected branch opens in the list", async ({ page }) => {
+  await open(page, "light", { width: 960, height: 700 }, true);
+  await page.getByRole("button", { name: "3D map" }).click();
+  const scene = page.getByRole("region", { name: "System overview" });
+  const network = scene.locator('[data-map-node="network"]');
+  await expect(network).toBeVisible();
+  await settled(page);
+  const opening = await network.getAttribute("style");
+  expect(opening).toMatch(/left:/);
+  await page.getByRole("button", { name: "Rotate right" }).click();
+  await expect(network).not.toHaveAttribute("style", opening ?? "");
+  const top = page.getByRole("button", { name: "Top view" });
+  await top.click();
+  await expect(top).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Reset view" }).click();
+  await expect(top).toHaveAttribute("aria-pressed", "false");
+  await expect(network).toHaveAttribute("style", opening ?? "");
+  await network.click();
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  await expect(page.locator("#detail-title")).toHaveText("Network");
+});

@@ -94,6 +94,35 @@ impl Hosted {
         changed
     }
 
+    /// Keep using the compositor's frame after an edge snap's last animation step, while
+    /// paints catch up. A subsequent resize of the app goes back to paint-driven sizing.
+    pub(super) fn follow_snaps(&mut self, plan: &desk_wm::Plan) {
+        if self
+            .plan
+            .as_ref()
+            .is_some_and(|last| last.screen != plan.screen)
+        {
+            self.snapped.clear();
+        }
+        self.snapped.retain(|id, fill| {
+            plan.window(id).is_some_and(|w| w.fill == Some(*fill))
+                && self.wm.held() != Some(id.as_str())
+        });
+        for w in &plan.windows {
+            if let Some(fill) = w.fill.filter(|fill| *fill != desk_wm::Fill::Full)
+                && self.wm.gliding(&w.id)
+            {
+                self.snapped.insert(w.id.clone(), fill);
+            }
+        }
+    }
+
+    pub(in crate::compositor_window) fn follows_snap(&self, window: &desk_wm::HostWindow) -> bool {
+        self.snapped
+            .get(&window.id)
+            .is_some_and(|&fill| window.fill == Some(fill))
+    }
+
     /// The scene is laid out from the plan now: each window's anchor follows from where the last
     /// layout had it (`draw_anchor.rs`).
     pub fn follow_anchors(&mut self) {

@@ -14,7 +14,7 @@ test.use({ viewport: DESK });
 
 const MIRA = "ag_01JBZ8Q4MR0000000000000001";
 /** The bar's waits on the desk's clock, as `src/shell/bar-unfold.ts` has them. */
-const UNFOLD_MS = 300;
+const UNFOLD_MS = 120;
 const FOLD_MS = 400;
 
 /** A colour token as the engine computes it. */

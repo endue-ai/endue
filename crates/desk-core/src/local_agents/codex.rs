@@ -98,6 +98,10 @@ fn summarize(path: &Path, size: u64, modified: u64) -> Option<LocalAgentSession>
         agent: LocalAgentId::Codex,
         title: String::new(),
         cwd: None,
+        project_root: None,
+        preview: None,
+        origin_cwd: None,
+        parent_session_id: None,
         branch: None,
         started_at: None,
         updated_at: String::new(),
@@ -123,12 +127,19 @@ fn summarize(path: &Path, size: u64, modified: u64) -> Option<LocalAgentSession>
     })
     .ok()?;
     let tail = lines::tail(path, size, head).ok()?;
+    session.preview = tail
+        .iter()
+        .rev()
+        .filter(|line| line["type"] == "response_item")
+        .find_map(|line| said(&line["payload"], "assistant"))
+        .map(|text| super::clip(&text.split_whitespace().collect::<Vec<_>>().join(" "), 260).0);
     let tail_last = tail
         .iter()
         .filter_map(|line| text(line, &["timestamp"]).and_then(timestamp))
         .max();
     let last = if whole { last } else { tail_last };
     session.updated_at = last.unwrap_or_else(|| crate::time::rfc3339(modified));
+    session.project_root = session.cwd.as_deref().and_then(super::project::root);
     Some(session)
 }
 

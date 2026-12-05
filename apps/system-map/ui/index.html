@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/_desk/base.css" />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./map.css" />
+    <link rel="stylesheet" href="./scene.css" />
     <script type="importmap">
       { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
     </script>
@@ -21,6 +22,7 @@
       <div class="desk-header-actions">
         <div id="views" class="desk-tabs" role="group" hidden>
           <button type="button" class="desk-tab" data-view="map"></button>
+          <button type="button" class="desk-tab" data-view="spatial"></button>
           <button type="button" class="desk-tab" data-view="list"></button>
         </div>
         <button id="refresh" class="desk-btn desk-btn-primary" type="button"></button>
@@ -57,6 +59,21 @@
         </div>
       </div>
       <div id="list" hidden>
+        <div id="spatial" hidden>
+          <div id="spatial-scene" role="region" tabindex="0" aria-describedby="scene-hint">
+            <canvas aria-hidden="true"></canvas>
+            <div id="scene-nodes" role="group"></div>
+          </div>
+          <div class="scene-footer">
+            <p id="scene-hint" class="desk-muted"></p>
+            <div id="camera" class="camera" role="group">
+              <button id="rotate-left" class="desk-icon-btn" type="button">↺</button>
+              <button id="rotate-right" class="desk-icon-btn" type="button">↻</button>
+              <button id="top-view" class="desk-btn desk-btn-quiet" type="button" aria-pressed="false"></button>
+              <button id="fit-map" class="desk-btn desk-btn-quiet" type="button"></button>
+            </div>
+          </div>
+        </div>
         <nav id="hierarchy"></nav>
         <section id="details" aria-labelledby="detail-title"></section>
       </div>

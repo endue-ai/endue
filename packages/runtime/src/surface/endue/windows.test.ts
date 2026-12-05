@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { sampleAgentId } from "../../bridge/studio-fixtures";
 import { loadEndue } from "../../system/endue";
 import { endueAgentBody } from "./agent";
@@ -116,6 +116,24 @@ describe("an endue agent's window (ADR 0411)", () => {
     expect(texts(el, ".thread-prose p").at(-1)).toBe("Here is what I found.");
     expect(bridge.fake.thread.messages.cnv_sample1?.at(-2)?.text).toBe("Make it Thursday");
     expect(field.value).toBe("");
+  });
+
+  it("reuses the message id when the acknowledgement was lost", async () => {
+    const { el, bridge } = await mounted("agent", MISO);
+    await settle();
+    const transport = bridge.studio?.thread;
+    const field = el.querySelector<HTMLTextAreaElement>(".thread-field");
+    if (!transport || !field) throw new Error("missing thread");
+    const send = vi.spyOn(transport, "send").mockRejectedValueOnce(new Error("offline"));
+    for (let attempt = 0; attempt < 2; attempt++) {
+      field.value = "Keep this message";
+      el.querySelector<HTMLButtonElement>("[data-action=send]")?.click();
+      await settle();
+    }
+    expect(send).toHaveBeenCalledTimes(2);
+    const [first, second] = send.mock.calls;
+    expect(first?.[0].messageId).toBeTruthy();
+    expect(second?.[0].messageId).toBe(first?.[0].messageId);
   });
 
   it("a new chat starts a conversation at its first send", async () => {
@@ -308,8 +326,11 @@ describe("an endue space's window (ADR 0129)", () => {
 
   it("turns over to the space's status, work, results and rooms", async () => {
     const { el } = await mounted("space", "sp_sample001");
+    const rotor = el.querySelector(".endue-flip-inner");
     click(el, "studio", "front");
     await settle();
+    expect(rotor).not.toBeNull();
+    expect(el.querySelector(".endue-flip-inner")).toBe(rotor);
     expect(fact(el, "status")).toBe("Active");
     expect(fact(el, "attention")).toBe("1");
     expect(fact(el, "rooms")).toBe("2 · 3 unread · 1 discussing");

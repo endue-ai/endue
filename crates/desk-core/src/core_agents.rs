@@ -3,15 +3,16 @@
 //! `unsupported`. agents.import tells the holders of `agents:manage` with `agents.changed`, and a
 //! run of agents.ask reports its steps to them and to its caller as `agents.run`.
 
+mod sessions;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use desk_bridge::{
     AgentsAskParams, AgentsAskResult, AgentsChangedData, AgentsChangedEvent, AgentsImportParams,
     AgentsImportResult, AgentsListResult, AgentsManagePermission, AgentsParams, AgentsRunsParams,
-    AgentsRunsResult, AgentsSessionsParams, AgentsSessionsResult, AgentsStopParams,
-    AgentsStopResult, AgentsTranscriptParams, AgentsTranscriptResult, BridgeError, BridgeEvent,
-    ErrorCode, LocalAgentAccess, LocalAgentId, LocalAgentSource, Permission,
+    AgentsRunsResult, AgentsStopParams, AgentsStopResult, AgentsTranscriptParams,
+    AgentsTranscriptResult, BridgeError, BridgeEvent, ErrorCode, LocalAgentAccess, LocalAgentId,
+    LocalAgentSource, Permission,
 };
 
 use crate::agents::agent_of;
@@ -31,7 +32,7 @@ impl Core {
         self
     }
 
-    fn agents_for(
+    pub(crate) fn agents_for(
         &self,
         caller: &str,
         scope: AgentsManagePermission,
@@ -45,7 +46,10 @@ impl Core {
     }
 
     /// `agent` when it is found on this computer, else not_found.
-    fn found_agent(agents: &LocalAgents, agent: LocalAgentId) -> Result<(), BridgeError> {
+    pub(super) fn found_agent(
+        agents: &LocalAgents,
+        agent: LocalAgentId,
+    ) -> Result<(), BridgeError> {
         let there = agents.home_of(agent).is_dir() || program_for(agents, agent).is_some();
         if there {
             return Ok(());
@@ -62,35 +66,6 @@ impl Core {
         json(AgentsListResult {
             agents: agents.list(),
         })
-    }
-
-    pub(crate) fn agents_sessions(&self, caller: &str, params: AgentsSessionsParams) -> Answer {
-        let agents = self.agents_for(caller, params.scope)?;
-        let from = params.from.unwrap_or(LocalAgentSource::Local);
-        if from != LocalAgentSource::Desk {
-            Self::found_agent(agents, params.agent)?;
-        }
-        let query = params.query.unwrap_or_default().to_lowercase();
-        let words: Vec<&str> = query.split_whitespace().collect();
-        let matching: Vec<_> = agents
-            .sessions(params.agent, from)
-            .into_iter()
-            .map(|f| f.session)
-            .filter(|s| {
-                let text = [Some(&s.title), s.cwd.as_ref(), s.branch.as_ref()]
-                    .into_iter()
-                    .flatten()
-                    .map(|t| t.to_lowercase())
-                    .collect::<Vec<_>>()
-                    .join(" ");
-                words.iter().all(|w| text.contains(w))
-            })
-            .collect();
-        let total = matching.len() as u64;
-        let offset = usize::try_from(params.offset.unwrap_or(0)).unwrap_or(usize::MAX);
-        let limit = usize::try_from(params.limit.unwrap_or(50).clamp(1, 200)).unwrap_or(50);
-        let sessions = matching.into_iter().skip(offset).take(limit).collect();
-        json(AgentsSessionsResult { sessions, total })
     }
 
     pub(crate) fn agents_transcript(&self, caller: &str, params: AgentsTranscriptParams) -> Answer {
@@ -202,6 +177,23 @@ impl Core {
         {
             return invalid("the session id is not one a program names");
         }
+        if params.effort.is_some() && agent != LocalAgentId::Codex {
+            return invalid("reasoning effort is a Codex setting");
+        }
+        let fork = params.fork.unwrap_or(false);
+        let images = params.images.as_deref().unwrap_or_default();
+        if fork && (agent != LocalAgentId::Codex || params.session_id.is_none()) {
+            return invalid("fork needs a Codex session");
+        }
+        if !images.is_empty() && (agent != LocalAgentId::Codex || images.len() > 8) {
+            return invalid("attach up to eight images to a Codex request");
+        }
+        let paths = images
+            .iter()
+            .map(|image| self.agent_file_path(caller, image))
+            .collect::<Result<Vec<_>, _>>()?;
+        let images =
+            crate::local_agents::Images::prepare(paths).map_err(crate::handler::sys_error)?;
         let Some(program) = program_for(agents, agent) else {
             let name = agent_name(agent);
             let why = format!("{name} has no program on this computer the desk can run");
@@ -228,6 +220,11 @@ impl Core {
             params.session_id.as_deref(),
             params.model.as_deref(),
             read_only,
+            crate::local_agents::CodexInput {
+                fork,
+                images: images.paths(),
+                effort: params.effort,
+            },
         );
         let mut to = self.holders(&manage());
         to.push(caller.to_owned());
@@ -239,6 +236,8 @@ impl Core {
             path: crate::local_agents::run_path(agents),
             prompt: params.prompt,
             session_id: params.session_id,
+            fork,
+            images,
             access,
             caller: caller.to_owned(),
             to,
@@ -299,7 +298,7 @@ impl Core {
         }
     }
 
-    fn agents_changed(&self, agent: LocalAgentId) {
+    pub(crate) fn agents_changed(&self, agent: LocalAgentId) {
         let event = AgentsChangedEvent {
             event: Default::default(),
             data: AgentsChangedData { agent },

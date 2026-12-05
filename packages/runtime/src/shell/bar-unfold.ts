@@ -17,7 +17,7 @@ import { icon } from "./icons";
 import { IDLE } from "./ticker";
 
 /** How long the pointer rests on the bar before it unfolds: longer than a pass across it. */
-export const UNFOLD_MS = 300;
+export const UNFOLD_MS = 120;
 /** How long nothing holds the unfolded bar before it folds: as the chrome's `LEAVE_MS` (away.ts). */
 export const FOLD_MS = 400;
 

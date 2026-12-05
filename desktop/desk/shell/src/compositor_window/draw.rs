@@ -285,11 +285,11 @@ pub(super) fn window(
     };
     let own = window_pages::surface_of(&w.id);
     let paged = (from.surface)(&own);
-    // Drawn from its own page, its frame is its picture's size (#252, ADR 0211): a resize shows once
-    // the page has painted the new size, frame and content in the same frame, never cut or padded,
-    // from the corner the resize left where it was (`draw_anchor.rs`).
+    // A grip resize waits for the page's painted size (ADR 0211). For an edge snap, the
+    // compositor animates the whole frame while the browser paints its new size.
     let corner = hosted.anchor(&w.id);
-    let at = paged.map_or(placed, |(_, size)| {
+    let follows_snap = hosted.follows_snap(w);
+    let at = paged.filter(|_| !follows_snap).map_or(placed, |(_, size)| {
         anchor::pictured(placed, size, from.scale, corner)
     });
     drawn.windows.push((w.id.clone(), at));
@@ -312,8 +312,9 @@ pub(super) fn window(
     // pointer on it to that page; nothing of the window from the desk's page.
     if let Some(texture) = paged {
         let whole = Rect::new(0.0, 0.0, at.width, at.height);
-        let node = scene.insert(made.group, sampled(whole, texture, from.scale))?;
-        drawn.shown.push((node, target(&own, Vec2::ZERO)));
+        let (picture, hit) = pixels::window_picture(whole, texture, from.scale, &own, follows_snap);
+        let node = scene.insert(made.group, picture)?;
+        drawn.shown.push((node, hit));
         drawn.placed.push((own, at));
     }
     // Else what the page draws of it, from where the page's picture shows it, at this window's

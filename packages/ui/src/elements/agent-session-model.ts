@@ -8,6 +8,7 @@ export interface SessionRow {
   agentName: string;
   sources: SessionSource[];
   nativeId?: string;
+  parent?: string;
   workspace?: string;
   branch?: string;
   model?: string;
@@ -32,6 +33,14 @@ export interface SessionRequest {
 }
 export interface SessionView {
   rows: SessionRow[];
+  /** Native session sources can sort before pagination and name actions for a project. */
+  ordered?: boolean;
+  groupByFolder?: boolean;
+  projects?: { root: string; count: number }[];
+  newInProject?: (root: string) => void;
+  projectAction?: (root: string) => string;
+  moreInProject?: (root: string) => void;
+  moreLabel?: (count: number) => string;
   selected?: SessionRow;
   turns: SessionTurn[];
   lang?: string;

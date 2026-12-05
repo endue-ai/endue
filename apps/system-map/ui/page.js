@@ -4,6 +4,7 @@ import { h } from "./dom.js";
 import { fields, hierarchy } from "./hierarchy.js";
 import { mountMap } from "./map.js";
 import { itemDetails, pathList } from "./panel.js";
+import { mountScene } from "./scene.js";
 
 // What the largest map needs to be seen whole, under the header. Below this the list comes first.
 const ROOMY = "(min-width: 1140px) and (min-height: 660px)";
@@ -56,6 +57,18 @@ export function mountPage(doc, { collect, supported, t, allowed = async () => fa
       selected = node;
       spot = id;
       for (const parent of index.get(node)?.parents ?? []) expanded.add(parent.id);
+      draw();
+    },
+  });
+
+  const scene = mountScene(doc, {
+    local: say,
+    t,
+    select(id) {
+      selected = id;
+      spot = undefined;
+      for (const parent of index.get(id)?.parents ?? []) expanded.add(parent.id);
+      expanded.add(id);
       draw();
     },
   });
@@ -172,7 +185,9 @@ export function mountPage(doc, { collect, supported, t, allowed = async () => fa
     status();
     get("views").hidden = !root;
     get("map").hidden = !root || shown !== "map";
-    get("list").hidden = !root || shown !== "list";
+    get("list").hidden = !root || shown === "map";
+    get("spatial").hidden = shown !== "spatial";
+    get("hierarchy").hidden = shown !== "list";
     if (!root) return;
     get("views").setAttribute("aria-label", t("views"));
     for (const tab of get("views").children) {
@@ -182,6 +197,7 @@ export function mountPage(doc, { collect, supported, t, allowed = async () => fa
     for (const key of get("legend").children)
       key.lastElementChild.textContent = t(`legend.${key.dataset.key}`);
     drawList();
+    if (shown === "spatial") scene.draw(root, selected);
     if (spot && !root.map.branches.some(({ cells, id }) => holds(spot, id, cells)))
       spot = undefined;
     drawChips();
@@ -263,6 +279,7 @@ export function mountPage(doc, { collect, supported, t, allowed = async () => fa
     draw: redraw,
     dispose() {
       controller.abort();
+      scene.dispose();
       observer?.disconnect();
       win.removeEventListener("resize", resized);
       roomy?.removeEventListener("change", redraw);

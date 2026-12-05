@@ -51,8 +51,12 @@ fn fixture(tag: &str) -> PathBuf {
     fs::create_dir_all(project.join(CLAUDE_LIVE).join("subagents")).unwrap();
     let desktop = home.join("AppData/Claude/claude-code-sessions/acc/org");
     fs::create_dir_all(&desktop).unwrap();
+    let parent = json!({ "sessionId": "local_parent", "cliSessionId": CLAUDE_LIVE });
+    fs::write(desktop.join("local_parent.json"), parent.to_string()).unwrap();
     let meta = json!({ "sessionId": "local_x", "cliSessionId": CLAUDE_OLD, "isArchived": true,
-        "title": "Readme tidy-up", "lastActivityAt": 1_791_014_400_000_u64 });
+        "title": "Readme tidy-up", "lastActivityAt": 1_791_014_400_000_u64,
+        "createdAt": 1_790_812_800_000_u64, "originCwd": "/work/app", "branch": "feature/tidy",
+        "spawnedFrom": { "sessionId": "local_parent" } });
     fs::write(desktop.join("local_x.json"), meta.to_string()).unwrap();
 
     let day = home.join(".codex/sessions/2026/11/04");
@@ -216,6 +220,11 @@ fn sessions_come_from_the_programs_files_and_their_archives() {
     assert_eq!(archived["sessions"][0]["id"], CLAUDE_OLD);
     assert_eq!(archived["sessions"][0]["title"], "Readme tidy-up");
     assert_eq!(archived["sessions"][0]["archived"], true);
+    assert_eq!(archived["sessions"][0]["cwd"], "/work/old");
+    assert_eq!(archived["sessions"][0]["originCwd"], "/work/app");
+    assert_eq!(archived["sessions"][0]["parentSessionId"], CLAUDE_LIVE);
+    assert_eq!(archived["sessions"][0]["branch"], "feature/tidy");
+    assert_eq!(archived["sessions"][0]["startedAt"], "2026-10-01T00:00:00Z");
 
     let codex = agents(&core, "agents.sessions", json!({ "agent": "codex" })).unwrap();
     assert_eq!(codex["sessions"][0]["title"], "Loader rename");
@@ -363,4 +372,29 @@ fn asking_an_agent_without_its_program_is_unsupported() {
     let ask = json!({ "agent": "codex", "prompt": "hi" });
     let failed = agents(&core, "agents.ask", ask).unwrap_err();
     assert_eq!(serde_json::to_value(failed.code).unwrap(), "unsupported");
+}
+
+#[test]
+fn a_page_is_sorted_after_matching_the_original_folder() {
+    let home = fixture("agents-sorted");
+    let core = desk(&home, None);
+    agents(
+        &core,
+        "agents.import",
+        json!({
+            "agent": "claude", "sessionIds": [CLAUDE_LIVE, CLAUDE_OLD]
+        }),
+    )
+    .unwrap();
+    let mut params = json!({
+        "agent": "claude", "from": "desk", "query": "work/app", "limit": 1,
+        "sortBy": "created", "direction": "asc"
+    });
+    let page = |params: Value| agents(&core, "agents.sessions", params).unwrap();
+    assert_eq!(page(params.clone())["total"], 2);
+    assert_eq!(page(params.clone())["sessions"][0]["id"], CLAUDE_OLD);
+    params["offset"] = json!(1);
+    assert_eq!(page(params.clone())["sessions"][0]["id"], CLAUDE_LIVE);
+    params["sortBy"] = json!("title");
+    assert_eq!(page(params)["sessions"][0]["id"], CLAUDE_OLD);
 }

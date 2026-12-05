@@ -1,12 +1,6 @@
-//! What the runtime asks of the window manager (#83): every change it makes to the windows, the
-//! tabs, the desktops, the drawer, the pan, the profile in force and the session as one `Edit`,
-//! which the window manager applies to its `Desk` and publishes whole (`interact::Published`). The
-//! runtime keeps no window manager state of its own: it reads what was published and sends these.
-//!
-//! Each edit is one of `Desk`'s operations, or the `Arranger`'s, or the desktops' undo (`Undo`).
-//! Some answer something (`apply`'s value): the id of a new window or desktop, the apps a close
-//! leaves to unmount, whether a move or an undo did anything, what an arrangement replaced. Times
-//! are the runtime's wall clock in whole milliseconds; titles are its copy.
+//! Runtime requests for the window manager's desk, tabs, desktops, drawer, profile and session.
+//! Each edit applies to the desk, arranger or undo stack and publishes the new state.
+//! Answers include created ids, apps to unmount and undo results. Times are wall-clock milliseconds.
 
 use std::collections::BTreeMap;
 
@@ -21,7 +15,7 @@ use crate::hints::WindowHints;
 use crate::interact::{Change, Geometry};
 use crate::layout::Saved;
 use crate::tiling::GAP;
-use crate::types::{Offset, Placement, Size};
+use crate::types::{Offset, Placement, Point, Size};
 use crate::undo::Undo;
 
 /// What becomes of a removed desktop's windows.
@@ -36,12 +30,10 @@ pub enum Windows {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "kebab-case")]
 pub enum Edit {
-    /// The profile in force laid out again (its recipe changed): what it saves now.
     Saved {
         saved: Saved,
     },
-    /// Another profile is in force: the windows it places nowhere go to the drawer, under their
-    /// titles (by window id) at `now`.
+    /// Switch profiles and put the old profile's other windows in the drawer.
     SwitchProfile {
         saved: Saved,
         #[serde(default)]
@@ -67,12 +59,10 @@ pub enum Edit {
         slots: Value,
         now: i64,
     },
-    /// The drawer's items (a seeded desk's); the windows some desktop places leave it.
     Drawer {
         items: Vec<DrawerItem>,
     },
-    /// The runtime handed app `id`'s surface over (its slot laid in the app's free area as it
-    /// is now), or let it go.
+    /// Adopt an app's surface in its current free area.
     Adopt {
         id: String,
         title: String,
@@ -89,8 +79,7 @@ pub enum Edit {
         #[serde(default)]
         placement: Option<Placement>,
     },
-    /// Put `placement` on a desktop (the one in front when none) exactly as it is, last, in place of
-    /// a window of its id there: a window that comes back (`desk.windows.reopen`).
+    /// Place or replace a window on the named desktop, or the current desktop.
     Place {
         #[serde(default)]
         desktop: Option<String>,
@@ -102,8 +91,7 @@ pub enum Edit {
         desktop: Option<String>,
         id: String,
     },
-    /// A window of the desktop in front with this whole geometry, as a gesture leaves it: a desk
-    /// without the compositor's input (the runtime's fixture pages) moves a window this way.
+    /// The geometry a drag leaves, used by hosts without compositor input.
     SetGeometry {
         geometry: Geometry,
     },
@@ -127,11 +115,16 @@ pub enum Edit {
     FocusNext {
         step: i64,
     },
-    /// A tab showing `view` in `window` (ADR 0270), which takes only tabs of its own kind:
-    /// answers the new tab's id, or null when the window does not take it.
+    /// Add a tab of the same kind (ADR 0270) and answer its id, or null if refused.
     AddTab {
         window: String,
         view: String,
+    },
+    /// A tab dropped outside its strip: answers the id of its new window or null.
+    DetachTab {
+        window: String,
+        tab: String,
+        at: Point,
     },
     /// Answers the apps to unmount.
     CloseTab {
@@ -226,9 +219,7 @@ pub enum Edit {
         desktop: Option<String>,
         to: Offset,
     },
-    /// The canvas of the desktop in front moved by `by` from where the window manager has it: a
-    /// wheel's own step. The page's copy of the pan trails the window manager's by a publish, so
-    /// a wheel's pan worked out from it (`Pan`) dropped the wheels that came meanwhile.
+    /// A wheel step from the current pan, which may be ahead of the page's last revision.
     PanBy {
         by: Offset,
     },
@@ -249,8 +240,7 @@ pub enum Edit {
     },
 }
 
-/// What the window manager keeps beside the `Desk` for the edits: the arrangements' history and
-/// the desktops' undo stack, in memory as the runtime kept them.
+/// In-memory history for arrangements and desktop undo.
 #[derive(Clone, Debug, Default)]
 pub struct Kept {
     pub arranger: Arranger,
@@ -312,6 +302,9 @@ pub fn apply(desk: &mut Desk, kept: &mut Kept, edit: &Edit, screen: Size) -> Val
         }),
         Edit::FocusNext { step } => return json!(desk.focus_next(*step)),
         Edit::AddTab { window, view } => return json!(desk.add_tab(window, view)),
+        Edit::DetachTab { window, tab, at } => {
+            return json!(desk.detach_tab(window, tab, *at, screen, &[]));
+        }
         Edit::CloseTab { window, tab } => {
             let apps = desk.close_tab(window.as_deref(), tab.as_deref());
             return released(desk, apps);
@@ -389,9 +382,7 @@ pub fn apply(desk: &mut Desk, kept: &mut Kept, edit: &Edit, screen: Size) -> Val
     Value::Null
 }
 
-/// A closed window's apps unmount for the session (ADR 0040): they are let go here at once, so
-/// the desk published with the close never shows them back in their slots, and answered for the
-/// runtime to unmount (its own `release` then changes nothing).
+/// Release closed apps before publishing the desk, then return their ids for unmount (ADR 0040).
 pub(crate) fn released(desk: &mut Desk, apps: Vec<String>) -> Value {
     for app in &apps {
         desk.release(app);

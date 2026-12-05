@@ -14,6 +14,7 @@ import type { Edit, Fill, Published, Rect, Told } from "./types";
 /** What a press starts, as the page found it. */
 export type Grab =
   | { kind: "move"; window: string }
+  | { kind: "tab"; window: string; tab: string }
   | { kind: "resize"; window: string; grip: ResizeDirection }
   | { kind: "pan" };
 

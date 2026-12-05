@@ -2816,6 +2816,13 @@ export interface LocalAgentSession {
   title: string;
   /** The folder the session worked in, an absolute path. */
   cwd?: string;
+  /** The main Git worktree's root when known. cwd still names the session's actual work folder. */
+  projectRoot?: string;
+  preview?: string;
+  /** The original working folder, when the agent records it separately from the checkout used by the session. */
+  originCwd?: string;
+  /** The session this one was forked or spawned from, in the same ID format as id. */
+  parentSessionId?: LocalAgentSessionId;
   branch?: string;
   startedAt?: string;
   updatedAt: string;
@@ -2860,6 +2867,8 @@ export interface LocalAgentRun {
   error?: string;
   /** The OS process id of the run's program, while the run is running. */
   pid?: number;
+  /** Codex refused to resume because another writer owns this session. */
+  sessionBusy?: boolean;
 }
 
 /** A run's id, given by the core. */
@@ -2882,27 +2891,45 @@ export interface AgentsListResult {
   agents: LocalAgent[];
 }
 
-/** One agent's sessions from one source, the most recently active first. */
+/** One agent's sessions from one source, the most recently active first by default. */
 export interface AgentsSessionsRequest {
   id: RequestId;
   method: "agents.sessions";
   params: AgentsSessionsParams;
 }
 
-/** Parameters of agents.sessions. from is local unless given. query keeps the sessions whose title, folder or branch hold every one of its words (any case). offset and limit page through them; limit is 50 unless given. */
+/** Parameters of agents.sessions. from is local unless given. query keeps the sessions whose title, working or original folder, or branch hold every one of its words (any case). Sorting applies before pagination. offset and limit page through the results; limit is 50 unless given. */
 export interface AgentsSessionsParams {
   agent: LocalAgentId;
   from?: LocalAgentSource;
   query?: string;
+  sortBy?: LocalAgentSessionSort;
+  direction?: LocalAgentSortDirection;
   offset?: number;
+  /** Filter sessions by the exact projectRoot, falling back to the session's cwd. */
+  project?: string;
+  hideReviews?: boolean;
   limit?: number;
   scope: AgentsManagePermission;
 }
+
+/** A project folder and the number of matching sessions in it. */
+export interface LocalAgentProject {
+  root: string;
+  count: number;
+}
+
+/** Order by last activity (updated, the default), creation (created, falling back to last activity), or case-insensitive name (title). */
+export type LocalAgentSessionSort = "updated" | "created" | "title";
+
+/** Ascending or descending (the default) order. */
+export type LocalAgentSortDirection = "asc" | "desc";
 
 /** Result of agents.sessions: one page, and how many sessions match in all. */
 export interface AgentsSessionsResult {
   sessions: LocalAgentSession[];
   total: number;
+  projects?: LocalAgentProject[];
 }
 
 /** One session's turns: from the program's file while it is there, else from the desk's copy. A session neither holds is not_found. */
@@ -2949,6 +2976,77 @@ export interface AgentsImportResult {
   failed: number;
 }
 
+export type CodexEffort =
+  | "none"
+  | "minimal"
+  | "low"
+  | "medium"
+  | "high"
+  | "xhigh"
+  | "max"
+  | "ultra";
+
+export interface CodexModel {
+  id: string;
+  label: string;
+  efforts: CodexEffort[];
+  defaultEffort?: CodexEffort;
+  isDefault: boolean;
+  images: boolean;
+}
+
+/** List the model choices from the local Codex App Server. */
+export interface AgentsModelsRequest {
+  id: RequestId;
+  method: "agents.models";
+  params: AgentsParams;
+}
+
+export interface AgentsModelsResult {
+  models: CodexModel[];
+}
+
+/** Archive or restore a local Codex thread using Codex's thread store. */
+export interface AgentsArchiveRequest {
+  id: RequestId;
+  method: "agents.archive";
+  params: AgentsArchiveParams;
+}
+
+export interface AgentsArchiveParams {
+  sessionId: LocalAgentSessionId;
+  archived: boolean;
+  scope: AgentsManagePermission;
+}
+
+export interface AgentsArchiveResult {
+  archived: boolean;
+}
+
+/** List one directory within a project from Codex's sessions, without reading file contents. */
+export interface AgentsProjectFilesRequest {
+  id: RequestId;
+  method: "agents.projectFiles";
+  params: AgentsProjectFilesParams;
+}
+
+export interface AgentsProjectFilesParams {
+  root: Path;
+  directory?: Path;
+  scope: AgentsManagePermission;
+}
+
+export interface CodexProjectEntry {
+  name: string;
+  path: Path;
+  directory: boolean;
+}
+
+export interface AgentsProjectFilesResult {
+  entries: CodexProjectEntry[];
+  truncated: boolean;
+}
+
 /** Ask an agent for work: the core runs its program once, without a shell, in its non-interactive mode, in cwd (the session's folder when sessionId resumes one, else the home folder), continuing sessionId when given. The prompt is one argument that a leading dash cannot turn into an option. The answer is the run's id at once; the run reports itself as agents.run events and agents.runs. An agent the core found no program for is unsupported. */
 export interface AgentsAskRequest {
   id: RequestId;
@@ -2962,8 +3060,13 @@ export interface AgentsAskParams {
   prompt: string;
   sessionId?: LocalAgentSessionId;
   cwd?: Path;
+  /** Codex only, with sessionId. Copy the source thread into a new thread before asking. */
+  fork?: boolean;
+  /** Codex only. Local image files to attach to this prompt. */
+  images?: Path[];
   access?: LocalAgentAccess;
   model?: string;
+  effort?: CodexEffort;
   scope: AgentsManagePermission;
 }
 
@@ -3788,6 +3891,9 @@ export type BridgeRequest =
   | AgentsSessionsRequest
   | AgentsTranscriptRequest
   | AgentsImportRequest
+  | AgentsModelsRequest
+  | AgentsArchiveRequest
+  | AgentsProjectFilesRequest
   | AgentsAskRequest
   | AgentsRunsRequest
   | AgentsStopRequest
@@ -10922,6 +11028,9 @@ export interface BridgeMethodMap {
   "agents.sessions": { params: AgentsSessionsParams; result: AgentsSessionsResult };
   "agents.transcript": { params: AgentsTranscriptParams; result: AgentsTranscriptResult };
   "agents.import": { params: AgentsImportParams; result: AgentsImportResult };
+  "agents.models": { params: AgentsParams; result: AgentsModelsResult };
+  "agents.archive": { params: AgentsArchiveParams; result: AgentsArchiveResult };
+  "agents.projectFiles": { params: AgentsProjectFilesParams; result: AgentsProjectFilesResult };
   "agents.ask": { params: AgentsAskParams; result: AgentsAskResult };
   "agents.runs": { params: AgentsRunsParams; result: AgentsRunsResult };
   "agents.stop": { params: AgentsStopParams; result: AgentsStopResult };
@@ -11258,6 +11367,9 @@ export const BRIDGE_METHODS = [
   "agents.sessions",
   "agents.transcript",
   "agents.import",
+  "agents.models",
+  "agents.archive",
+  "agents.projectFiles",
   "agents.ask",
   "agents.runs",
   "agents.stop",

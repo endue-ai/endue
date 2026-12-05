@@ -98,7 +98,7 @@ struct Ask {
 /// Why an attempt at an ask stopped.
 enum Stop {
     Unreachable,
-    Failed,
+    Failed(Option<BrainFailure>),
 }
 
 impl Ask {
@@ -116,8 +116,16 @@ impl Ask {
                     thread::sleep(wait);
                     wait = (wait * 2).min(options.max_retry);
                 }
-                Err(Stop::Failed) => {
-                    sink.publish(BrainTurnKind::Error, Some(FAILED_LINE), None);
+                Err(Stop::Failed(failure)) => {
+                    let line = failure
+                        .as_ref()
+                        .and_then(crate::eris_lines::limit_message)
+                        .unwrap_or(FAILED_LINE)
+                        .to_owned();
+                    if let Some(failure) = failure {
+                        self.conversation.log_ask_failure(&self.turn, failure);
+                    }
+                    sink.publish(BrainTurnKind::Error, Some(&line), None);
                     return;
                 }
             }
@@ -180,7 +188,7 @@ impl Ask {
 fn stop(failure: BrainFailure) -> Stop {
     match failure {
         BrainFailure::Unreachable(_) => Stop::Unreachable,
-        _ => Stop::Failed,
+        other => Stop::Failed(Some(other)),
     }
 }
 
@@ -272,7 +280,7 @@ impl<'a> Sink<'a> {
     /// completed, with the arguments when they match the tool's schema.
     fn finish(&mut self, schema: &jsonschema::Validator) -> Result<(), Stop> {
         if self.failed || !self.completed {
-            return Err(Stop::Failed);
+            return Err(Stop::Failed(None));
         }
         let structured = self
             .arguments

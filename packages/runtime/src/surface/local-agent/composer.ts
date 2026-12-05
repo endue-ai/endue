@@ -6,16 +6,23 @@
  */
 import type { LocalAgentAccess, LocalAgentId, LocalAgentRun } from "@endue-ai/bridge";
 import type { SessionRow } from "@endue-ai/ui/elements";
+import type { LocalAsk } from "../../bridge/types";
 import type { ShellCtx } from "../../shell/context";
 import { h, render } from "../../shell/dom";
+import { icon } from "../../shell/icons";
 import { applyRunStep } from "../../system/local-agents";
+import { mountCodexOptions } from "./codex-options";
 import { localText } from "./copy";
+import { mountDictation } from "./dictation";
 import { why } from "./model";
 
 export interface Composer {
   el: HTMLElement;
   /** Draw the labels again: the selection or the language changed. */
   update(following?: boolean): void;
+  setFolder(path: string): void;
+  retry(run: LocalAgentRun): (() => void) | undefined;
+  off(): void;
 }
 
 export function mountComposer(
@@ -29,7 +36,11 @@ export function mountComposer(
   follow: (run: LocalAgentRun) => void,
 ): Composer {
   let access: LocalAgentAccess = "read-only";
-  const drafts = new Map<string, { text: string; access: LocalAgentAccess }>();
+  const drafts = new Map<
+    string,
+    { text: string; access: LocalAgentAccess; images: string[]; fork: boolean; folder: string }
+  >();
+  const requests = new Map<string, LocalAsk>();
   const pending = new Set<string>();
   const started = new Map<string, string>();
   const running = (key: string) =>
@@ -51,6 +62,18 @@ export function mountComposer(
     "data-key": "local-prompt",
     "aria-label": localText(lang(), "promptNew"),
   });
+  const codex = agent === "codex";
+  const tr = (key: Parameters<typeof localText>[1], vars?: Record<string, string | number>) =>
+    localText(lang(), key, vars);
+  const options =
+    codex && ctx.bridge.localAgents?.models
+      ? mountCodexOptions(ctx, () => selected()?.model)
+      : undefined;
+  const dictation = codex ? mountDictation(ctx, prompt, notice) : undefined;
+  let images: string[] = [],
+    fork = false,
+    picking = false;
+  const attachments = h("div", { class: "local-attachments" });
   const folder = h("input", {
     class: "input local-folder",
     type: "text",
@@ -63,6 +86,7 @@ export function mountComposer(
   const el = h(
     "form",
     { class: "local-composer", "data-local-composer": agent },
+    attachments,
     prompt,
     row,
     hint,
@@ -81,21 +105,51 @@ export function mountComposer(
       }
       return;
     }
-    if (!text || pending.has(key) || !local || !runnable()) return;
+    if (images.length && options?.acceptsImages() === false) {
+      notice(tr("textOnlyModel"));
+      return;
+    }
+    if (!text || picking || pending.has(key) || !local || !runnable()) return;
     const session = selected();
-    pending.add(key);
-    update();
-    try {
-      const run = await local.ask({
+    await submit(
+      {
         agent,
         prompt: text,
         access,
+        ...options?.values(),
+        ...(images.length ? { images: [...images] } : {}),
+        ...(fork && session?.nativeId ? { fork: true } : {}),
         ...(session?.nativeId ? { sessionId: session.nativeId } : {}),
         ...(!session?.nativeId && folder.value.trim() ? { cwd: folder.value.trim() } : {}),
-      });
-      if (target() === key && prompt.value.trim() === text) prompt.value = "";
+      },
+      key,
+    );
+  };
+  async function submit(ask: LocalAsk, key: string, retryOf?: string) {
+    const local = ctx.bridge.localAgents;
+    if (!local || pending.has(key) || !runnable()) return;
+    pending.add(key);
+    update();
+    try {
+      const run = await local.ask(ask);
+      if (retryOf) requests.delete(retryOf);
+      if (codex && ask.sessionId && !ask.fork) {
+        requests.set(run.runId, ask);
+        const oldest = requests.keys().next().value;
+        if (requests.size > 50 && oldest) requests.delete(oldest);
+      }
+      const openFork = ask.fork && target() === key;
+      if (!retryOf && target() === key && prompt.value.trim() === ask.prompt) {
+        prompt.value = "";
+        images = [];
+        fork = false;
+      }
       const draft = drafts.get(key);
-      if (draft?.text.trim() === text) draft.text = "";
+      if (!retryOf && draft?.text.trim() === ask.prompt) {
+        draft.text = "";
+        draft.images = [];
+        draft.fork = false;
+      }
       started.set(key, run.runId);
       if (!ctx.store.get().localRuns.some((r) => r.runId === run.runId))
         ctx.store.set((s) => ({
@@ -106,7 +160,7 @@ export function mountComposer(
             run,
           }),
         }));
-      if (!session?.nativeId && target() === key)
+      if ((!ask.sessionId || openFork) && target() === key)
         follow(ctx.store.get().localRuns.find((r) => r.runId === run.runId) ?? run);
     } catch (error) {
       notice(localText(lang(), "askFailed", { why: why(lang(), error) }));
@@ -114,7 +168,7 @@ export function mountComposer(
       pending.delete(key);
       update();
     }
-  };
+  }
 
   el.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -145,16 +199,38 @@ export function mountComposer(
       label,
     );
 
+  async function pickImages() {
+    const local = ctx.bridge.localAgents;
+    if (!local?.pickImages || picking) return;
+    const key = target();
+    picking = true;
+    try {
+      const paths = await local.pickImages();
+      if (target() !== key) return;
+      const all = [...new Set([...images, ...paths])];
+      if (all.length > 8) notice(tr("imageLimit"));
+      images = all.slice(0, 8);
+    } catch (error) {
+      notice(tr("imageError", { why: why(lang(), error) }));
+    } finally {
+      picking = false;
+      update();
+    }
+  }
+
   function update(following = false): void {
     const key = target();
     if (key !== active) {
       if (following) drafts.delete(active);
-      else drafts.set(active, { text: prompt.value, access });
+      else drafts.set(active, { text: prompt.value, access, images, fork, folder: folder.value });
       active = key;
       if (!following) {
         const draft = drafts.get(key);
         prompt.value = draft?.text ?? "";
         access = draft?.access ?? "read-only";
+        images = draft?.images ?? [];
+        fork = draft?.fork ?? false;
+        folder.value = draft?.folder ?? "~";
       }
     }
     const l = lang();
@@ -165,7 +241,59 @@ export function mountComposer(
       : localText(l, "promptNew");
     folder.setAttribute("aria-label", localText(l, "folder"));
     folder.title = localText(l, "folder");
+    attachments.hidden = !images.length;
+    render(attachments, () =>
+      images.map((path) => {
+        const name = path.split(/[\\/]/).at(-1) ?? path;
+        return h(
+          "button",
+          {
+            type: "button",
+            class: "btn btn-xs",
+            "aria-label": tr("removeImage", { name }),
+            onClick: () => {
+              images = images.filter((x) => x !== path);
+              update();
+            },
+          },
+          name,
+          icon("close", 12),
+        );
+      }),
+    );
+    options?.draw();
+    dictation?.draw();
     render(row, () => [
+      codex && ctx.bridge.localAgents?.pickImages
+        ? h(
+            "button",
+            {
+              type: "button",
+              class: "btn btn-xs btn-outline",
+              "aria-label": tr("images"),
+              disabled: picking || images.length >= 8,
+              onClick: () => void pickImages(),
+            },
+            icon("plus", 16),
+          )
+        : null,
+      options?.el,
+      dictation?.button,
+      codex && session?.nativeId
+        ? h(
+            "button",
+            {
+              type: "button",
+              class: "btn btn-xs",
+              "aria-pressed": String(fork),
+              onClick: () => {
+                fork = !fork;
+                update();
+              },
+            },
+            tr("forkChat"),
+          )
+        : null,
       h(
         "div",
         {
@@ -208,5 +336,26 @@ export function mountComposer(
   }
 
   update();
-  return { el, update };
+  return {
+    el,
+    update,
+    retry(run) {
+      const ask = requests.get(run.runId);
+      if (!run.sessionBusy || !ask?.sessionId) return undefined;
+      return () => {
+        if (requests.has(run.runId))
+          void submit(
+            { ...ask, fork: true },
+            selected()?.nativeId === ask.sessionId ? target() : run.runId,
+            run.runId,
+          );
+      };
+    },
+    setFolder(path) {
+      folder.value = path;
+    },
+    off() {
+      dictation?.off();
+    },
+  };
 }

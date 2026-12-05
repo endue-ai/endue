@@ -135,6 +135,62 @@ fn a_resize_draws_the_window_at_its_pictures_size_and_its_panes_cropped_never_st
     }
 }
 
+#[test]
+fn an_edge_snap_moves_and_resizes_the_frame_even_if_the_window_page_has_not_repainted() {
+    let mut hosted = hosted_at("live", f64::from(SCALE));
+    let name = "endue.notes";
+    let now = Instant::now();
+    let old = hosted.plan().unwrap().window(name).unwrap().rect;
+    let texture = (
+        OWN,
+        ((old.w as f32 * SCALE) as u32, (old.h as f32 * SCALE) as u32),
+    );
+    let textures = |surface: &str| (surface == "window:endue.notes").then_some(texture);
+    let from = Sources {
+        scale: SCALE,
+        ..sources(&textures)
+    };
+
+    hosted.hold_clock(Some(0.0));
+    hosted.wm.run(
+        &desk_wm::interact::Op::Snap {
+            fill: desk_wm::Fill::BottomRight,
+        },
+        Some(name),
+    );
+    hosted.replan(now);
+    let mut scene = Scene::new(2880, 1800);
+    let theme = ChromeTheme::default();
+    let at = |hosted: &crate::compositor_window::hosted::Hosted, scene: &mut Scene| {
+        let made = draw(scene, &theme, hosted, &from).unwrap();
+        let (_, frame) = made.windows.iter().find(|(id, _)| id == name).unwrap();
+        let (offset, picture) = surface_of(scene, scene.root(), OWN).expect("window picture");
+        assert_eq!(*frame, picture.rect.translate(offset));
+        *frame
+    };
+    assert_eq!(at(&hosted, &mut scene), super::rect(old));
+    hosted.hold_clock(Some(50.0));
+    hosted.replan(now);
+    let midway = at(&hosted, &mut scene);
+    assert!(midway.x > old.x as f32 && midway.width > old.w as f32);
+    hosted.hold_clock(Some(hosted.wm.motion().base));
+    hosted.replan(now);
+    let part = desk_wm::snap_rect(desk_wm::Fill::BottomRight, 1440.0, 900.0);
+    assert_eq!(at(&hosted, &mut scene), super::rect(part));
+
+    // Resizing the containing app after the snap uses the page's painted size again.
+    let report: DeskReport = serde_json::from_value(json!({
+        "seq": 2, "width": 1280, "height": 800,
+    }))
+    .unwrap();
+    hosted.apply(report, now);
+    let resized = at(&hosted, &mut scene);
+    assert_eq!(
+        (resized.width, resized.height),
+        (old.w as f32, old.h as f32)
+    );
+}
+
 /// Notes given `rect` by an edit of the runtime's, which the page reports it took.
 fn place_notes(
     hosted: &mut crate::compositor_window::hosted::Hosted,

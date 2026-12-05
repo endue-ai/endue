@@ -139,8 +139,12 @@ fn a_run_that_is_stopped_ends_stopped_and_one_that_fails_says_why() {
     let core = desk(&home, bin);
     let deliveries = core.events().subscribe_addressed();
 
-    let ask = json!({ "agent": "codex", "prompt": "Rename the loader", "access": "agent" });
-    let started = agents(&core, "agents.ask", ask).unwrap();
+    let ask = json!({
+        "agent": "codex", "prompt": "Rename the loader", "access": "agent", "sessionId": SESSION,
+    });
+    let started = agents(&core, "agents.ask", ask.clone()).unwrap();
+    let duplicate = agents(&core, "agents.ask", ask).unwrap_err();
+    assert_eq!(duplicate.code, desk_bridge::ErrorCode::AlreadyExists);
     let run_id = started["run"]["runId"].as_str().unwrap().to_owned();
     assert_eq!(started["run"]["access"], "agent");
     // Still going a moment later: a program that cannot start would have ended by now.
@@ -199,4 +203,74 @@ fn an_agents_ask_runs_read_only_in_a_folder_it_names() {
     assert_eq!(anywhere.code, desk_bridge::ErrorCode::InvalidParams);
     let named = ask(json!({ "agent": "claude", "prompt": "what is here?", "cwd": "~/work" }));
     assert_eq!(named.unwrap()["run"]["access"], "read-only");
+}
+
+#[test]
+fn a_busy_codex_session_can_be_forked_with_the_same_image() {
+    const FORK: &str = "22222222-2222-4222-8222-222222222222";
+    let home = home("codex-busy");
+    let bin = home.join("bin");
+    let image = home.join("screen, detail.png");
+    fs::write(&image, b"fixture image").unwrap();
+    let started = json!({ "type": "thread.started", "thread_id": FORK });
+    let args = home.join("args.txt");
+    program(
+        &bin,
+        "codex",
+        &format!(
+            r#"#!/bin/sh
+printf '%s\n' "$@" > '{}'
+case " $* " in
+    *" resume "*) echo "thread-store conflict: thread {SESSION} already has an active writer" >&2; exit 1 ;;
+esac
+for arg in "$@"; do
+    case "$arg" in
+        --image=*) test "$(/bin/cat "${{arg#--image=}}")" = 'fixture image' || exit 2 ;;
+    esac
+done
+echo '{started}'
+"#,
+            args.display()
+        ),
+    );
+    let core = desk(&home, bin);
+    let deliveries = core.events().subscribe_addressed();
+    let mut ask = json!({
+        "agent": "codex",
+        "prompt": "-review this image",
+        "sessionId": SESSION,
+        "images": [image.display().to_string()],
+    });
+    agents(&core, "agents.ask", ask.clone()).unwrap();
+    wait_for(&deliveries, "agents.run");
+    let failed = wait_for(&deliveries, "agents.run");
+    assert_eq!(failed.data()["kind"], "failed");
+    assert_eq!(failed.data()["run"]["sessionBusy"], true);
+    assert_eq!(failed.data()["run"]["sessionId"], SESSION);
+
+    ask["fork"] = json!(true);
+    let forked = agents(&core, "agents.ask", ask).unwrap();
+    assert!(forked["run"]["sessionId"].is_null());
+    wait_for(&deliveries, "agents.run");
+    let done = wait_for(&deliveries, "agents.run");
+    assert_eq!(done.data()["kind"], "done");
+    assert_eq!(done.data()["run"]["sessionId"], FORK);
+    let argv = fs::read_to_string(args).unwrap();
+    let words: Vec<_> = argv.lines().collect();
+    assert_eq!(
+        &words[..7],
+        [
+            "exec",
+            "--json",
+            "--skip-git-repo-check",
+            "--sandbox",
+            "read-only",
+            "fork",
+            SESSION
+        ]
+    );
+    let alias = words[7].strip_prefix("--image=").unwrap();
+    assert!(!alias.contains(','));
+    assert!(!Path::new(alias).exists());
+    assert_eq!(&words[8..], ["--", " -review this image"]);
 }

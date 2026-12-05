@@ -8,6 +8,8 @@
       "agent": "codex",
       "from": "archive",
       "query": "parser",
+      "sortBy": "created",
+      "direction": "asc",
       "offset": 20,
       "limit": 20,
       "scope": {

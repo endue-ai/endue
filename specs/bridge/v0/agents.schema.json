@@ -80,6 +80,22 @@
           "type": "string",
           "maxLength": 4096
         },
+        "projectRoot": {
+          "description": "The main Git worktree's root when known. cwd still names the session's actual work folder.",
+          "type": "string",
+          "maxLength": 4096
+        },
+        "preview": { "type": "string", "maxLength": 260 },
+        "originCwd": {
+          "description": "The original working folder, when the agent records it separately from the checkout used by the session.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "parentSessionId": {
+          "description": "The session this one was forked or spawned from, in the same ID format as id.",
+          "$ref": "#/$defs/LocalAgentSessionId"
+        },
         "branch": { "type": "string", "maxLength": 256 },
         "startedAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
@@ -141,6 +157,10 @@
           "description": "The OS process id of the run's program, while the run is running.",
           "type": "integer",
           "minimum": 1
+        },
+        "sessionBusy": {
+          "description": "Codex refused to resume because another writer owns this session.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -192,7 +212,7 @@
       "additionalProperties": false
     },
     "AgentsSessionsRequest": {
-      "description": "One agent's sessions from one source, the most recently active first.",
+      "description": "One agent's sessions from one source, the most recently active first by default.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
@@ -203,25 +223,55 @@
       "additionalProperties": false
     },
     "AgentsSessionsParams": {
-      "description": "Parameters of agents.sessions. from is local unless given. query keeps the sessions whose title, folder or branch hold every one of its words (any case). offset and limit page through them; limit is 50 unless given.",
+      "description": "Parameters of agents.sessions. from is local unless given. query keeps the sessions whose title, working or original folder, or branch hold every one of its words (any case). Sorting applies before pagination. offset and limit page through the results; limit is 50 unless given.",
       "type": "object",
       "properties": {
         "agent": { "$ref": "#/$defs/LocalAgentId" },
         "from": { "$ref": "#/$defs/LocalAgentSource" },
         "query": { "type": "string", "maxLength": 200 },
+        "sortBy": { "$ref": "#/$defs/LocalAgentSessionSort" },
+        "direction": { "$ref": "#/$defs/LocalAgentSortDirection" },
         "offset": { "type": "integer", "minimum": 0 },
+        "project": {
+          "description": "Filter sessions by the exact projectRoot, falling back to the session's cwd.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "hideReviews": { "type": "boolean" },
         "limit": { "type": "integer", "minimum": 1, "maximum": 200 },
         "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
       },
       "required": ["agent", "scope"],
       "additionalProperties": false
     },
+    "LocalAgentProject": {
+      "description": "A project folder and the number of matching sessions in it.",
+      "type": "object",
+      "properties": {
+        "root": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "count": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["root", "count"],
+      "additionalProperties": false
+    },
+    "LocalAgentSessionSort": {
+      "description": "Order by last activity (updated, the default), creation (created, falling back to last activity), or case-insensitive name (title).",
+      "type": "string",
+      "enum": ["updated", "created", "title"]
+    },
+    "LocalAgentSortDirection": {
+      "description": "Ascending or descending (the default) order.",
+      "type": "string",
+      "enum": ["asc", "desc"]
+    },
     "AgentsSessionsResult": {
       "description": "Result of agents.sessions: one page, and how many sessions match in all.",
       "type": "object",
       "properties": {
         "sessions": { "type": "array", "items": { "$ref": "#/$defs/LocalAgentSession" } },
-        "total": { "type": "integer", "minimum": 0 }
+        "total": { "type": "integer", "minimum": 0 },
+        "projects": { "type": "array", "items": { "$ref": "#/$defs/LocalAgentProject" } }
       },
       "required": ["sessions", "total"],
       "additionalProperties": false
@@ -300,6 +350,107 @@
       "required": ["imported", "unchanged", "failed"],
       "additionalProperties": false
     },
+    "CodexEffort": {
+      "type": "string",
+      "enum": ["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
+    },
+    "CodexModel": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "efforts": { "type": "array", "items": { "$ref": "#/$defs/CodexEffort" } },
+        "defaultEffort": { "$ref": "#/$defs/CodexEffort" },
+        "isDefault": { "type": "boolean" },
+        "images": { "type": "boolean" }
+      },
+      "required": ["id", "label", "efforts", "isDefault", "images"],
+      "additionalProperties": false
+    },
+    "AgentsModelsRequest": {
+      "description": "List the model choices from the local Codex App Server.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.models" },
+        "params": { "$ref": "#/$defs/AgentsParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsModelsResult": {
+      "type": "object",
+      "properties": { "models": { "type": "array", "items": { "$ref": "#/$defs/CodexModel" } } },
+      "required": ["models"],
+      "additionalProperties": false
+    },
+    "AgentsArchiveRequest": {
+      "description": "Archive or restore a local Codex thread using Codex's thread store.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.archive" },
+        "params": { "$ref": "#/$defs/AgentsArchiveParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsArchiveParams": {
+      "type": "object",
+      "properties": {
+        "sessionId": { "$ref": "#/$defs/LocalAgentSessionId" },
+        "archived": { "type": "boolean" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["sessionId", "archived", "scope"],
+      "additionalProperties": false
+    },
+    "AgentsArchiveResult": {
+      "type": "object",
+      "properties": { "archived": { "type": "boolean" } },
+      "required": ["archived"],
+      "additionalProperties": false
+    },
+    "AgentsProjectFilesRequest": {
+      "description": "List one directory within a project from Codex's sessions, without reading file contents.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.projectFiles" },
+        "params": { "$ref": "#/$defs/AgentsProjectFilesParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsProjectFilesParams": {
+      "type": "object",
+      "properties": {
+        "root": { "$ref": "bridge.schema.json#/$defs/Path" },
+        "directory": { "$ref": "bridge.schema.json#/$defs/Path" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["root", "scope"],
+      "additionalProperties": false
+    },
+    "CodexProjectEntry": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "path": { "$ref": "bridge.schema.json#/$defs/Path" },
+        "directory": { "type": "boolean" }
+      },
+      "required": ["name", "path", "directory"],
+      "additionalProperties": false
+    },
+    "AgentsProjectFilesResult": {
+      "type": "object",
+      "properties": {
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/CodexProjectEntry" } },
+        "truncated": { "type": "boolean" }
+      },
+      "required": ["entries", "truncated"],
+      "additionalProperties": false
+    },
     "AgentsAskRequest": {
       "description": "Ask an agent for work: the core runs its program once, without a shell, in its non-interactive mode, in cwd (the session's folder when sessionId resumes one, else the home folder), continuing sessionId when given. The prompt is one argument that a leading dash cannot turn into an option. The answer is the run's id at once; the run reports itself as agents.run events and agents.runs. An agent the core found no program for is unsupported.",
       "type": "object",
@@ -319,8 +470,19 @@
         "prompt": { "type": "string", "minLength": 1, "maxLength": 100000 },
         "sessionId": { "$ref": "#/$defs/LocalAgentSessionId" },
         "cwd": { "$ref": "bridge.schema.json#/$defs/Path" },
+        "fork": {
+          "description": "Codex only, with sessionId. Copy the source thread into a new thread before asking.",
+          "type": "boolean"
+        },
+        "images": {
+          "description": "Codex only. Local image files to attach to this prompt.",
+          "type": "array",
+          "maxItems": 8,
+          "items": { "$ref": "bridge.schema.json#/$defs/Path" }
+        },
         "access": { "$ref": "#/$defs/LocalAgentAccess" },
         "model": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$" },
+        "effort": { "$ref": "#/$defs/CodexEffort" },
         "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
       },
       "required": ["agent", "prompt", "scope"],
