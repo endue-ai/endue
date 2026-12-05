@@ -3,6 +3,11 @@
 html,
 body {
   height: 100%;
+  /* Mail is dense: the kit's controls at its 24px rows, so every mailbox and field fits the first
+     window sizes (e2e/mail.spec.ts). */
+  --desk-field-height: 24px;
+  --desk-button-height: 24px;
+  --desk-icon-button-size: 24px;
 }
 
 body {
@@ -93,10 +98,15 @@ h3 {
   list-style: none;
 }
 
+/* A mailbox keeps the list's 24px rows, so every one fits a small window. */
 #mailboxes button {
+  box-sizing: border-box;
+  height: 24px;
+  padding-block: 0;
   border: 0;
   background: transparent;
   display: flex;
+  align-items: center;
   justify-content: space-between;
   width: 100%;
   text-align: left;
@@ -116,12 +126,6 @@ h3 {
 #composer .desk-field {
   box-sizing: border-box;
   width: 100%;
-}
-
-#composer textarea.desk-field {
-  height: auto;
-  min-height: 12lh;
-  resize: vertical;
 }
 
 /* While the list loads it shows rows' shapes; a failure says why with Refresh (CT-11). */
