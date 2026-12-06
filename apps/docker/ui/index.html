@@ -15,18 +15,12 @@
   </head>
   <body>
     <header class="desk-bar top">
-      <h1 class="desk-bar-title">Docker</h1>
-      <p id="head" class="head">
-        <span id="engine-dot" class="dot state-created" role="img" aria-label="checking"></span>
-        <span id="engine"></span>
-        <span id="context" class="desk-badge" title="The Docker context every call uses (c switches)" hidden></span>
-        <span id="live" class="live" role="img" aria-label="Live: following the engine's events" title="Following the engine's events" hidden>live</span>
-      </p>
-      <span class="desk-bar-spacer"></span>
+      <h1 class="sr-only">Docker</h1>
+      <nav id="tabs" class="desk-tabs lists" role="tablist" aria-label="Docker lists"></nav>
+      <p id="head" class="head">Checking Docker…</p>
       <progress id="busy" class="desk-progress" aria-label="Working" hidden></progress>
       <button type="button" id="keys-btn" class="desk-icon-btn" aria-label="Keys (?)" aria-expanded="false" aria-controls="keys">?</button>
     </header>
-    <nav id="tabs" class="desk-tabs lists" role="tablist" aria-label="Docker lists"></nav>
     <div id="problem" class="desk-error problem" role="alert" hidden>
       <p id="problem-text"></p>
       <button type="button" class="desk-btn" data-act="refresh">Try again</button>

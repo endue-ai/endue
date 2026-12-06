@@ -1,13 +1,15 @@
-// The DOM of the Docker surface: the header (engine, context, live dot, what is wrong with a way to
-// try again), tabs for the six lists, the toolbar (search, chips, sort, marks), the list with its
-// cursor, the detail pane beside it, the keys panel, a hint line and a status live region. Keys go
-// to where the focus is (the list or the pane); chords with Mod are never prevented, so the desk's
-// keymap gets them, and Tab is left to move between the list and the pane.
+// The DOM of the Docker surface: one row of tabs for the six lists ending in the engine's state as a
+// sentence (view-head.js), what is wrong with a way to try again, the toolbar (search, chips, sort,
+// marks), the list with its cursor, the detail pane beside it, the keys panel, a hint line and a
+// status live region. Keys go to where the focus is (the list or the pane); chords with Mod are
+// never prevented, so the desk's keymap gets them, and Tab is left to move between the list and
+// the pane.
 
 import { el } from "./dom.js";
 import { actionFor, hints, LISTS, pressOf, VIEW_ONLY } from "./keys.js";
 import { fillMetrics } from "./sparkline.js";
 import { createTree } from "./tree.js";
+import { createHead } from "./view-head.js";
 import { createKeysCard } from "./view-keys.js";
 import {
   renderCompose,
@@ -42,10 +44,7 @@ const RESORT_MS = 2000;
  */
 export function createView(doc, act) {
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
-  const engineEl = byId("engine");
-  const engineDot = byId("engine-dot");
-  const contextEl = byId("context");
-  const liveEl = byId("live");
+  const head = createHead(doc, byId("head"));
   const busyEl = byId("busy");
   const problemEl = byId("problem");
   const problemText = byId("problem-text");
@@ -284,15 +283,7 @@ export function createView(doc, act) {
 
   return {
     header(header) {
-      contextEl.textContent = header.context;
-      contextEl.hidden = header.context === "";
-      engineEl.textContent = header.engine || (header.problem ? "Docker is not reachable" : "");
-      engineDot.className = `dot ${header.problem ? "state-dead" : header.engine ? "state-running" : "state-created"}`;
-      engineDot.setAttribute(
-        "aria-label",
-        header.problem ? "not reachable" : header.engine ? "running" : "checking",
-      );
-      liveEl.hidden = !header.live;
+      head.draw(header);
       problemText.textContent = header.problem;
       const changed = header.problem !== problem;
       problem = header.problem;

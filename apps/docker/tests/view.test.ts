@@ -49,6 +49,36 @@ describe("the surface", () => {
     expect(byId("keys").textContent.replace(/\s+/g, " ")).toMatch(/1–6 lists/i);
   });
 
+  it("the app's name shows only in its h1", () => {
+    const { doc, view, byId } = surface();
+    // The window's title bar says Docker: the page names itself once, for assistive technology.
+    expect(html.match(/<h1\b[^>]*>[^<]*<\/h1>/g)).toEqual(['<h1 class="sr-only">Docker</h1>']);
+    expect(html).not.toContain('desk-bar-title">Docker');
+    const body = doc.body as unknown as FakeNode;
+    const sentence = () => byId("head").textContent.replace(/\s+/g, " ").trim();
+    expect(sentence()).toBe("Checking Docker…");
+    view.header({ context: "desktop-linux", engine: "Docker 29.8.1", problem: "", live: true });
+    expect(sentence()).toBe("Running on desktop-linux · Docker 29.8.1 · live");
+    expect(byId("context").attributes.title).toBe(
+      "The Docker context every call uses (c switches)",
+    );
+    view.header({ context: "", engine: "", problem: "Docker is not running.", live: false });
+    expect(sentence()).toBe("Docker is not answering");
+    // No dot, version string or badge of its own: the tabs start the row, the sentence ends it.
+    expect(byId("engine-dot")).toBeNull();
+    const top = byId("tabs").parent as FakeNode;
+    expect(top.children.map((c) => c.id || c.tag)).toEqual([
+      "h1",
+      "tabs",
+      "head",
+      "busy",
+      "keys-btn",
+    ]);
+    expect(body.all("h1")).toHaveLength(1);
+    const named = body.all("span").filter((s) => s.textContent.trim() === "Docker");
+    expect(named).toEqual([]);
+  });
+
   it("opens on the overview: Enter on a line opens a list filtered, or runs its action", () => {
     const { view, acts, byId, cursor } = surface();
     const containers = parseContainers(PS);
@@ -221,7 +251,7 @@ describe("the surface", () => {
     view.show("images", hints("images"));
     expect(byId("problem").hidden).toBe(false);
     expect(byId("problem-text").textContent.trim()).toBe("Docker is not running.");
-    expect(byId("context").hidden).toBe(false);
+    expect(byId("head").textContent.trim()).toBe("Docker is not answering");
     byId("problem").querySelector("button")?.fire("click");
     expect(acts.at(-1)).toEqual(["refresh"]);
     view.logs({

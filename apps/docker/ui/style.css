@@ -30,39 +30,44 @@ body {
   font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
 }
 
+/* One row: the tabs, then the engine's state as a sentence at its end, then the tools. A row too
+   narrow for both wraps the sentence under the tabs; nothing on it is cut. */
 .top {
-  gap: var(--desk-space-3);
+  flex-wrap: wrap;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  padding-block: var(--desk-space-1);
   background: var(--desk-card);
 }
 
+.lists {
+  flex: none;
+  flex-wrap: wrap;
+}
+
 .head {
-  display: flex;
-  align-items: center;
-  gap: var(--desk-space-2);
-  min-width: 0;
+  flex: 1 0 auto;
   margin: 0;
-  overflow: hidden;
   color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
   white-space: nowrap;
+  text-align: end;
 }
 
-.live {
-  color: var(--docker-running);
-  font-size: var(--desk-text-2xs);
-  font-weight: 600;
-  text-transform: uppercase;
+.head .context {
+  color: var(--desk-text);
 }
 
 #busy {
   width: 72px;
 }
 
-.lists {
-  flex: none;
-  padding: var(--desk-space-1) var(--desk-space-3);
-  border-bottom: 1px solid var(--desk-border);
-  background: var(--desk-card);
+@media (max-width: 559px) {
+  .head {
+    flex-basis: 100%;
+    order: 1;
+    white-space: normal;
+    text-align: start;
+  }
 }
 
 .problem {

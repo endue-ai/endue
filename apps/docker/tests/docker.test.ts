@@ -25,7 +25,7 @@ describe("the engine", () => {
     const m = await mount();
     expect(m.view.headers.at(-1)).toEqual({
       context: "desktop-linux",
-      engine: "Docker 29.8.1 · Docker Desktop 4.93.0 (240920)",
+      engine: "Docker 29.8.1",
       problem: "",
       live: true,
     });
