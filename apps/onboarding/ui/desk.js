@@ -5,7 +5,8 @@
 import { AGENT, boot, total } from "./boot.js";
 import { $, centre, element } from "./director.js";
 import { CALENDAR, findOverlap } from "./samples.js";
-import { AGENT_SAY, AGENTS, SAY, SOURCES, SOURCES_NOTE } from "./script.js";
+import { AGENT_SAY, AGENTS, SAY, SOURCES } from "./script.js";
+import { t } from "./words.js";
 
 /**
  * The frame, in the order it boots: each piece forms in the middle of the screen (how: `from`; a
@@ -94,13 +95,13 @@ function cards(d, question) {
         connect(d, source.id, d.timeline.time + 600);
       }
       button.setAttribute("aria-pressed", String(!chosen));
-      finished.textContent = d.state.connections.length > 0 ? "Done" : "Later";
+      finished.textContent = t(d.state.connections.length > 0 ? "choice.done" : "choice.later");
     },
   }));
-  const buttons = d.edge([...choices, { label: "Later", pick: done }], "card");
+  const buttons = d.edge([...choices, { label: t("choice.later"), pick: done }], "card");
   const finished = buttons[buttons.length - 1];
   finished.classList.add("quiet");
-  $("edge").append(element("p", "note", SOURCES_NOTE));
+  $("edge").append(element("p", "note", t("source.note")));
   buttons[0]?.focus();
 }
 
@@ -166,7 +167,10 @@ export function agents(d, at) {
     next += agent.speaks ? JOIN + 2700 : JOIN;
   }
   d.timeline.at(at, () => {
-    d.edge([{ label: "Later", pick: () => later(d, stopped, placed, first.out) }], "btn quiet");
+    d.edge(
+      [{ label: t("choice.later"), pick: () => later(d, stopped, placed, first.out) }],
+      "btn quiet",
+    );
   });
   d.timeline.at(next + 200, () => {
     if (stopped.now) return;

@@ -1,54 +1,15 @@
-// What Eris says in the first run, with timings. Scene 2 is the LINES table of
-// docs/reference/eris-opening-prototype.html, unchanged: { t: word, at: start ms, cap?, gold? }; the full
-// arrival (scene 1) pushes it back by TIMES.arrival. In the app these start times will come from TTS
-// word timestamps.
+// What Eris says in the first run, and when. Every word comes from the catalogs in the desk's
+// language (words.js); this file holds the ids and the times. Scene 2 is three lines now, spread over
+// the recordings' own slots (scripts/eris-voice/record.mjs fits each clip into its line); the full
+// arrival (scene 1) pushes them back by TIMES.arrival.
 
+import { language, t } from "./words.js";
+
+/** Scene 2: the greeting's lines, their start and when they scatter (ms, before the arrival shift). */
 export const GREETING = [
-  { index: 0, words: [{ t: "Hello.", at: 3000 }], out: 4400 },
-  {
-    index: 1,
-    words: [
-      { t: "I'm", at: 4800 },
-      { t: "E.", at: 5200, gold: true },
-      { t: "R.", at: 5500, gold: true },
-      { t: "I.", at: 5800, gold: true },
-      { t: "S.", at: 6100, gold: true },
-    ],
-    out: 7400,
-  },
-  {
-    index: 2,
-    words: [
-      { t: "Endue's", cap: 7800, at: 8050 },
-      { t: "Ridiculously", cap: 7800, at: 8450 },
-      { t: "Impressive", cap: 7800, at: 9000 },
-      { t: "Secretary.", cap: 7800, at: 9450 },
-    ],
-    out: 11000,
-  },
-  {
-    index: 3,
-    words: [
-      { t: "Small,", at: 11500 },
-      { t: "I", at: 11900 },
-      { t: "know.", at: 12050 },
-    ],
-    out: 13400,
-  },
-  {
-    index: 4,
-    words: [
-      { t: "But", at: 13800 },
-      { t: "I'll", at: 14000 },
-      { t: "take", at: 14200 },
-      { t: "care", at: 14400 },
-      { t: "of", at: 14600 },
-      { t: "your", at: 14700 },
-      { t: "whole", at: 14900 },
-      { t: "desk.", at: 15150 },
-    ],
-    out: 16600,
-  },
+  { index: 0, id: "greeting.hello", at: 3000, out: 6200 },
+  { index: 1, id: "greeting.name", at: 6600, out: 10000 },
+  { index: 2, id: "greeting.desk", at: 10400, out: 13600 },
 ];
 
 /** Scene 1's count: each number condenses and scatters like soul text. */
@@ -58,88 +19,209 @@ export const COUNT = [
   { t: "1", at: 3000, out: 3350 },
 ];
 
-/** The question of scene 4, with the prototype's ASK timings relative to when it starts. */
-export const ASK = [
-  { t: "What", at: 0 },
-  { t: "should", at: 200 },
-  { t: "I", at: 450 },
-  { t: "call", at: 550 },
-  { t: "you?", at: 800 },
-];
-
-/** "Nice to meet you, <name>." relative to the reply (prototype). */
-export const NICE = [
-  { t: "Nice", at: 1300 },
-  { t: "to", at: 1500 },
-  { t: "meet", at: 1620 },
-  { t: "you,", at: 1800 },
-];
-export const NAME_AT = 2050;
-
 /** Scene times (ms on the first-run timeline, before the arrival shift). */
 export const TIMES = {
   skipVisible: 1000,
   arrival: 5000,
   greeting: 3000,
-  talk: 17000,
-  microphone: 19000,
+  /** One line asks for the microphone: she would rather talk than type. */
+  microphone: 14000,
   /** The answers to the microphone question come; she goes on when the person gives one. */
-  askMic: 20400,
-  formDelay: 1600,
+  askMic: 15400,
+  formDelay: 800,
   silence: 8000,
 };
 
+/**
+ * One word of soul text: when it is said, and whether it is gold, shows its capital first (`cap`) or
+ * is the person's own (`user`).
+ * @typedef {{ t: string, at: number, gold?: boolean, cap?: number, user?: boolean }} Word
+ */
+
+/** A word is a whole letter of her name ("E.") when it is one capital and a full stop. */
+const LETTER = /^[ERIS]\.,?$/;
+
+/**
+ * Words with start times, spread over `duration` by character position (as soul text does without
+ * voice timestamps). Her name's letters are gold, and a line whose first four words begin with
+ * E, R, I and S shows those capitals first, at the line's start.
+ * @param {string} text
+ * @param {number} at
+ * @param {number} duration
+ * @returns {Word[]}
+ */
+export function spread(text, at, duration) {
+  /** @type {Word[]} */
+  const words = [];
+  const pattern = /\S+/g;
+  for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
+    /** @type {Word} */
+    const word = { t: match[0], at: at + Math.round((duration * match.index) / text.length) };
+    if (LETTER.test(word.t)) word.gold = true;
+    words.push(word);
+  }
+  const initials = words
+    .slice(0, 4)
+    .map((word) => word.t[0])
+    .join("");
+  if (initials === "ERIS") {
+    for (const word of words.slice(0, 4)) {
+      word.cap = at;
+      word.at += 250;
+    }
+  }
+  return words;
+}
+
+/** A greeting line as soul text: its words, spread over all but the hold before it scatters. */
+export function greetingWords(line) {
+  return spread(t(line.id), line.at, Math.max(400, line.out - line.at - 1400));
+}
+
+/**
+ * The words of a line that holds a name the person gave, the name's words marked as theirs. The name
+ * is only in the caption: the recording says the line without it.
+ * @param {string} text
+ * @param {string} name
+ * @param {number} at
+ */
+export function personal(text, name, at) {
+  const words = spread(text, at, Math.max(400, text.length * 55));
+  for (const word of words) {
+    if (word.t.includes(name)) word.user = true;
+  }
+  return words;
+}
+
+/** Her lines. Each reads in the desk's language when it is said. */
 export const SAY = {
-  talk: "I'd rather talk than type.",
-  microphone: "May I use your microphone?",
-  listening: "Thanks. I'm listening.",
-  typing: "That's fine. Type to me instead.",
-  ask: "What should I call you?",
-  again: "Didn't catch that. One more time?",
-  yours: (name) => (name ? `Let's make this desk yours, ${name}.` : "Let's make this desk yours."),
-  signIn: "Sign in, and I'll remember you on every desk.",
-  patient: "Take your time. I'm very patient. Mostly.",
-  success: "Got it. Welcome in.",
-  fresh: "A fresh account. Even better.",
-  failure: "Sign-in didn't go through. The link may have expired. Open it again?",
-  region: "endue isn't open in your region yet. It's US only for now.",
-  local: "Your desk still works here, so let's set it up.",
-  desk: "This is your desk. Nothing here is fixed. Ask, and I'll build what you need.",
-  world: "To be useful, I need to see a little of your world. You choose what.",
-  chosen: "That's all I'll look at. You can change it anytime.",
-  team: "I don't work alone. Let me bring in the team.",
-  waiting: "One more is waiting. You can meet Muse later.",
-  edge: "They'll wait at the edge.",
-  work: "Now give me something to do. Anything.",
-  built: "This screen didn't exist a second ago. I built it for you.",
-  discord: (a, b) => `Small bit of discord: ${a} and ${b} overlap. Move one?`,
-  keep: "Want to keep this layout? Give it a name.",
-  saved: (name) => `Saved. Say "${name}" and it comes back.`,
-  tour: "That's the tour. I'll be right up here.",
-  hey: 'Say "Hey Eris" anytime.',
-  still: "Still there? You can type, too.",
-  offline:
-    "I can't reach endue right now. Check your connection, and I'll pick up where we left off.",
-  offlineTask: "I'll send your task when you're back online. Or choose an example to try now.",
-  brief: "Fine. I'll be brief.",
-  resume: "Where were we? Right, your desk.",
+  get microphone() {
+    return t("say.microphone");
+  },
+  get listening() {
+    return t("say.listening");
+  },
+  get typing() {
+    return t("say.typing");
+  },
+  get ask() {
+    return t("say.ask");
+  },
+  get again() {
+    return t("say.again");
+  },
+  nice: (name) => t("say.nice", { name }),
+  yours: (name) => (name ? t("say.yours", { name }) : t("say.yours.plain")),
+  get signIn() {
+    return t("say.signIn");
+  },
+  get patient() {
+    return t("say.patient");
+  },
+  get success() {
+    return t("say.success");
+  },
+  get fresh() {
+    return t("say.fresh");
+  },
+  get failure() {
+    return t("say.failure");
+  },
+  get region() {
+    return t("say.region");
+  },
+  get local() {
+    return t("say.local");
+  },
+  get desk() {
+    return t("say.desk");
+  },
+  get world() {
+    return t("say.world");
+  },
+  get chosen() {
+    return t("say.chosen");
+  },
+  get team() {
+    return t("say.team");
+  },
+  get waiting() {
+    return t("say.waiting");
+  },
+  get edge() {
+    return t("say.edge");
+  },
+  get work() {
+    return t("say.work");
+  },
+  get built() {
+    return t("say.built");
+  },
+  discord: (first, second) => t("say.discord", { first, second }),
+  get keep() {
+    return t("say.keep");
+  },
+  saved: (name) => t("say.saved", { name }),
+  get tour() {
+    return t("say.tour");
+  },
+  get hey() {
+    return t("say.hey");
+  },
+  get still() {
+    return t("say.still");
+  },
+  get offline() {
+    return t("say.offline");
+  },
+  get offlineTask() {
+    return t("say.offlineTask");
+  },
+  get brief() {
+    return t("say.brief");
+  },
+  get resume() {
+    return t("say.resume");
+  },
   /** A finished first run's greeting, by the hour of the day (0-23) on this computer. */
   welcome: (hour, name) => {
     const part =
-      hour >= 5 && hour < 12 ? "Morning" : hour >= 12 && hour < 18 ? "Afternoon" : "Evening";
-    return name ? `${part}, ${name}.` : `${part}.`;
+      hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 18 ? "afternoon" : "evening";
+    return name ? t(`say.welcome.${part}`, { name }) : t(`say.welcome.${part}.plain`);
+  },
+};
+
+/** The lines with a name or a time in them, as they are recorded: without either. */
+export const PLAIN = {
+  get nice() {
+    return t("say.nice.plain");
+  },
+  get yours() {
+    return t("say.yours.plain");
+  },
+  get discord() {
+    return t("say.discord.plain");
+  },
+  get saved() {
+    return t("say.saved.plain");
   },
 };
 
 /** Scene 3's answers along the edge, and what shows while the desk asks the person in turn. */
 export const MIC = {
-  allow: "Use my microphone",
-  notNow: "Not now",
-  waiting: "Waiting for your approval",
+  get allow() {
+    return t("mic.allow");
+  },
+  get notNow() {
+    return t("mic.notNow");
+  },
+  get waiting() {
+    return t("mic.waiting");
+  },
+  get reason() {
+    return t("mic.reason");
+  },
 };
-
-/** Under scene 6's cards: they bring in sample data until pickers and connectors are connected. */
-export const SOURCES_NOTE = "For now, each card brings in sample data.";
 
 /** A category colour of the theme, as a CSS value. */
 const chart = (n) => `var(--desk-chart-${n})`;
@@ -148,34 +230,42 @@ const chart = (n) => `var(--desk-chart-${n})`;
  * endue's agents on a new desk (endue.ai): Tin, the everyday companion, is the one set up first; Seed
  * does research and Muse writes. Two say one line each; the rest wait as dim circles. Each wears a
  * category colour of the theme (teal, green, rose; chart-1 and chart-3 are the brand's and Eris's)
- * until the design system has persona tokens for them.
+ * until the design system has persona tokens for them. Their names are names, in every language.
  */
 export const AGENTS = [
-  { id: "tin", name: "Tin", role: "Everyday companion", color: chart(2), speaks: true },
-  { id: "seed", name: "Seed", role: "Research", color: chart(6), speaks: true },
-  { id: "muse", name: "Muse", role: "Writing", color: chart(5), speaks: false },
+  { id: "tin", name: "Tin", color: chart(2), speaks: true },
+  { id: "seed", name: "Seed", color: chart(6), speaks: true },
+  { id: "muse", name: "Muse", color: chart(5), speaks: false },
 ];
+
+/** What an agent does, in the desk's language. */
+export const role = (agent) => t(`agent.${agent.id}.role`);
 
 export const AGENT_SAY = {
   tin: (calendar, overlap) =>
-    !calendar
-      ? "Tin here. Connect a calendar and I'll keep it tidy."
-      : overlap
-        ? "Tin here. Two of tomorrow's meetings overlap. Want me to sort it out?"
-        : "Tin here. Tomorrow looks clear. I'll keep it that way.",
-  seed: () => "Seed. Give me a question you keep putting off.",
+    t(!calendar ? "agent.tin.noCalendar" : overlap ? "agent.tin.overlap" : "agent.tin.clear"),
+  seed: () => t("agent.seed.hello"),
 };
 
 /** Scene 6's cards: what Eris may look at. Folder opens a folder picker, the others a connector. */
-export const SOURCES = [
-  { id: "folder", label: "Folder" },
-  { id: "calendar", label: "Calendar" },
-  { id: "mail", label: "Mail" },
-];
+export const SOURCES = ["folder", "calendar", "mail"].map((id) => ({
+  id,
+  get label() {
+    return t(`source.${id}`);
+  },
+}));
 
 /** Scene 8's examples and what each needs connected; with nothing connected only the last is left. */
 export const EXAMPLES = [
-  { kind: "tomorrow", text: "What's on tomorrow?", needs: "calendar" },
-  { kind: "folder", text: "Summarize this folder", needs: "folder" },
-  { kind: "week", text: "Plan my week", needs: null },
-];
+  { kind: "tomorrow", needs: "calendar" },
+  { kind: "folder", needs: "folder" },
+  { kind: "week", needs: null },
+].map((example) => ({
+  ...example,
+  get text() {
+    return t(`example.${example.kind}`);
+  },
+}));
+
+/** The language the lines are said in now: their recordings are that language's. */
+export { language };

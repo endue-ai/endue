@@ -23,13 +23,15 @@ once after 8 s, and three failed sign-ins add a help line.
 Progress is kept with `store.set("first-run", …)` at every scene from the microphone on, so a first run
 that was quit resumes there ("Where were we?"); a finished one only greets by the hour ("Morning,
 <name>.", Afternoon, Evening) after a 1.2 s assembly. Layouts are kept under `layouts.endue`. Reduced
-motion leaves out the warp and the floor and uses short fades. Eris speaks through bundled English
-Qwen3-TTS Sohee recordings in `ui/recordings/`. Names and private details appear in the captions.
+motion leaves out the warp and the floor and uses short fades. Every word is in `messages/{en,ko}.json`
+in the desk's language (`ui/words.js`, ADR 0446). Eris speaks through bundled Qwen3-TTS Aiden
+recordings, `ui/recordings/<lang>-<id>.wav` (`scripts/eris-voice/record.mjs`); a line with a name is
+recorded without it, the caption shows it. With the microphone on, each question listens through the
+Mac's on-device recogniser (`ui/hear.js`): words fill the field, a ring follows the voice, the final
+words answer. `ui/progress.js` is the five-step rail along the top.
 The Mac can play a bundled line through `desk.eris.play-recording` before the first browser gesture.
 
-Not yet: folder picker and connectors; hearing the person (a yes only changes how she asks); the
-account-name question after sign-in; the "new device" and later-visit introductions; "Keep captions longer".
-
+Not yet: pickers and connectors, the account-name question, later-visit introductions.
 Every colour, font, size, radius and duration comes from the theme's `--desk-*` tokens; Eris's orb takes
 the `eris*` tokens through `eris/soul-text.css`, the agents the category colours `chart-2`, `-6`, `-5`.
 

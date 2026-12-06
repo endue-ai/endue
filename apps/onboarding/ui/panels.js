@@ -2,6 +2,7 @@
 // week to fill in together (sample data, samples.js), or a panel for anything else, filled by the brain.
 import { element } from "./director.js";
 import { CALENDAR, FOLDER, findOverlap, WEEK } from "./samples.js";
+import { t } from "./words.js";
 
 function panel(className, title) {
   const section = element("section", `panel ${className}`);
@@ -27,10 +28,14 @@ export function tomorrow() {
   const panels = [schedule];
   if (overlap) {
     const [first, second] = overlap;
-    const card = panel("overlap", "Overlap");
-    card.append(
-      element("p", "", `${first.start} ${first.title} and ${second.start} ${second.title}`),
-    );
+    const card = panel("overlap", t("panel.overlap"));
+    const text = t("panel.overlapText", {
+      first: first.start,
+      firstTitle: first.title,
+      second: second.start,
+      secondTitle: second.title,
+    });
+    card.append(element("p", "", text));
     panels.push(card);
   }
   return { panels, overlap, list };
@@ -39,7 +44,11 @@ export function tomorrow() {
 export function folder() {
   const summary = panel("folder", FOLDER.name);
   summary.append(
-    element("p", "", `${FOLDER.files} files, ${FOLDER.changed.length} changed this week`),
+    element(
+      "p",
+      "",
+      t("panel.folderSummary", { files: FOLDER.files, changed: FOLDER.changed.length }),
+    ),
   );
   const list = element("ul");
   for (const file of FOLDER.changed) {
@@ -52,7 +61,7 @@ export function folder() {
 }
 
 export function week() {
-  const board = panel("week", "This week");
+  const board = panel("week", t("panel.week"));
   const days = element("div", "days");
   for (const day of WEEK) {
     const column = element("div", "day");
