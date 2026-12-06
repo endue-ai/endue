@@ -23,6 +23,16 @@
   padding-left: var(--desk-space-8);
 }
 
+/* A container under its project's heading keeps every cell under its column heading: only the
+   name steps in. */
+.row.container[aria-level="2"] {
+  padding-left: var(--desk-space-3);
+}
+
+.row.container[aria-level="2"] > .name {
+  padding-left: var(--desk-space-4);
+}
+
 .row.is-cursor {
   background: var(--desk-hover);
 }
@@ -130,6 +140,16 @@
 .row .name {
   color: var(--desk-text);
   font-weight: 600;
+}
+
+/* A project's only container: the project's name, then the container's, muted. */
+.row .name .muted {
+  font-weight: 400;
+}
+
+/* How many of a group's containers run, in words after its name. */
+.row.section .tally {
+  font-size: var(--desk-text-2xs);
 }
 
 .caret {

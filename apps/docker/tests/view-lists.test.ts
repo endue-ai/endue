@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { hints } from "../ui/keys.js";
 import { overviewModel } from "../ui/overview.js";
 import { parseDiskUse, parseStats, parseVersion } from "../ui/parse-engine.js";
 import {
@@ -11,6 +14,7 @@ import {
 import { fillMetrics } from "../ui/sparkline.js";
 import { createHistory, parseStatsLine } from "../ui/stats.js";
 import { createTree } from "../ui/tree.js";
+import { groupWords } from "../ui/view-containers.js";
 import { renderJson } from "../ui/view-json.js";
 import { renderCompose, renderContainers, renderImages, renderNetworks } from "../ui/view-lists.js";
 import { renderOverview } from "../ui/view-overview.js";
@@ -29,6 +33,7 @@ import {
   WEB_ID,
 } from "./fixtures";
 import { STATS_STREAM } from "./fixtures-more";
+import { surface } from "./surface";
 
 const doc = fakeDocument();
 const prefs = (query = "", key = "name", desc = false) => ({ query, sort: { key, desc } });
@@ -38,10 +43,10 @@ describe("the list renderers", () => {
   it("group containers by Compose project by service, with ports as links, the rest last", () => {
     const { rows, nodes } = renderContainers(doc, containers, prefs(), new Set());
     expect(texts(rows)).toEqual([
-      "▾ shop 2/2",
+      "▾ shop all 2 running",
       "db postgres:17 127.0.0.1:5432→5432 Up 6 hours (healthy)",
       "web node:22-bookworm-slim 8080→80 Up 6 hours",
-      "▾ Other containers 0/1",
+      "▾ Other containers not running",
       "scratch alpine:3.20 Exited (137) 2 days ago",
     ]);
     // A column header with a sort button per sortable column comes first.
@@ -64,7 +69,7 @@ describe("the list renderers", () => {
       texts(renderContainers(doc, containers, prefs(), new Set(["project:shop"])).rows),
     ).toHaveLength(3);
     expect(texts(renderContainers(doc, containers, prefs("is:stopped"), new Set()).rows)).toEqual([
-      "▾ Other containers 0/1",
+      "▾ Other containers not running",
       "scratch alpine:3.20 Exited (137) 2 days ago",
     ]);
     expect(texts(renderContainers(doc, containers, prefs("zzz"), new Set()).rows)).toEqual([
@@ -128,6 +133,113 @@ describe("the list renderers", () => {
     expect(cpu.children[0]?.children.map((c) => c.tag)).toEqual(["polygon", "polyline"]);
     expect((cells.mem as unknown as FakeNode).textContent.trim()).toBe("64MiB");
     expect((cells.net as unknown as FakeNode).textContent.trim()).toBe("0 B/s");
+  });
+});
+
+/** `docker ps` lines for projects of one, two and three containers and two no project started. */
+const GROUPS = [
+  ["blog-app-1", "blog", "app", "running"],
+  ["mail-imap-1", "mail", "imap", "exited"],
+  ["mail-smtp-1", "mail", "smtp", "running"],
+  ["shop-api-1", "shop", "api", "running"],
+  ["shop-db-1", "shop", "db", "running"],
+  ["shop-web-1", "shop", "web", "running"],
+  ["cron", "", "", "exited"],
+  ["proxy", "", "", "running"],
+]
+  .map(([names = "", project, service, state]) =>
+    JSON.stringify({
+      id: `${names.replace(/-/g, "")}0000`,
+      names,
+      image: "alpine:3.20",
+      state,
+      status: state === "running" ? "Up 1 hour" : "Exited (0) 1 hour ago",
+      ports: "",
+      created: "2026-11-01 10:00:00 +0900 KST",
+      command: '"sh"',
+      project,
+      service,
+    }),
+  )
+  .join("\n");
+
+describe("the containers' groups", () => {
+  const model = { containers: parseContainers(GROUPS), stats: new Map(), all: true };
+  /** A heading's whole text, a container row's name cell. */
+  const lines = (rows: Array<{ el: unknown; item?: { kind: string } }>) =>
+    rows.map((r) => {
+      const el = r.el as FakeNode;
+      const cell = r.item?.kind === "container" ? el.querySelector("span.name") : el;
+      return (cell?.textContent ?? "").replace(/\s+/g, " ").trim();
+    });
+
+  it("a one-container project is one row", () => {
+    const { rows } = renderContainers(doc, model, prefs(), new Set());
+    expect(lines(rows)).toEqual([
+      "blog blog-app-1",
+      "▾ mail 1 of 2 running",
+      "imap",
+      "smtp",
+      "▾ shop all 3 running",
+      "api",
+      "db",
+      "web",
+      "▾ Other containers 1 of 2 running",
+      "cron",
+      "proxy",
+    ]);
+    // The row is the container's: no heading, no fold, marked and acted on as any container.
+    expect(rows[0]).toMatchObject({ level: 1, markable: true, key: "container:blogapp10000" });
+    expect(rows[0]?.fold).toBeUndefined();
+    expect(rows[0]?.item).toMatchObject({ kind: "container", name: "blog-app-1", project: "blog" });
+    const cell = (rows[0]?.el as unknown as FakeNode | undefined)?.querySelector("span.name");
+    const parts = cell?.children.filter((c) => c.tag !== "#text").map((c) => c.className);
+    expect(parts).toEqual(["project", "muted"]);
+    // The search finds it by its project.
+    expect(lines(renderContainers(doc, model, prefs("project:blog"), new Set()).rows)).toEqual([
+      "blog blog-app-1",
+    ]);
+    // It opens, shows its logs, stops and marks.
+    const { view, acts, cursor } = surface();
+    view.show("containers", hints("containers"));
+    view.list("containers", model);
+    cursor()?.focus();
+    expect(view.selection()).toMatchObject({ kind: "container", name: "blog-app-1" });
+    for (const [key, act] of [
+      ["Enter", "inspect"],
+      ["l", "logs"],
+      ["x", "stop"],
+    ])
+      expect((cursor()?.key(key ?? ""), acts.at(-1))).toEqual([act]);
+    cursor()?.key(" ");
+    expect(view.marked()).toMatchObject([{ kind: "container", name: "blog-app-1" }]);
+  });
+
+  it("group headings count running containers in words", () => {
+    expect(
+      [
+        [2, 3],
+        [0, 2],
+        [3, 3],
+        [1, 1],
+        [0, 1],
+      ].map(([running = 0, total = 0]) => groupWords(running, total)),
+    ).toEqual(["2 of 3 running", "none of 2 running", "all 3 running", "running", "not running"]);
+    // Words, not a badge: the heading's count is plain muted text.
+    const { rows } = renderContainers(doc, model, prefs(), new Set());
+    const count = (rows[1]?.el as unknown as FakeNode | undefined)?.children.at(-1);
+    expect(count?.className).toBe("tally");
+    // The cells of a second-level row line up with their headings: the indent is the name's alone.
+    const css = readFileSync(join(import.meta.dirname, "../ui/list.css"), "utf8");
+    const rule = (selector: string) => {
+      const at = css.indexOf(`${selector} {`);
+      return at < 0 ? "" : css.slice(at, css.indexOf("}", at));
+    };
+    expect(rule('.row.container[aria-level="2"]')).toContain("padding-left: var(--desk-space-3)");
+    expect(rule('.row.container[aria-level="2"] > .name')).toContain(
+      "padding-left: var(--desk-space-4)",
+    );
+    expect(rule(".row")).toContain("padding: 0 var(--desk-space-3)");
   });
 });
 
@@ -211,7 +323,7 @@ describe("the tree's cursor and marks", () => {
     expect(tree.selection()).toMatchObject({ kind: "section", section: "standalone" });
     expect(tree.fold(false)).toBe(true);
     draw();
-    expect(texts(tree.rows()).at(-1)).toBe("▸ Other containers 0/1");
+    expect(texts(tree.rows()).at(-1)).toBe("▸ Other containers not running");
     expect(tree.clearMarks()).toBe(true);
   });
 

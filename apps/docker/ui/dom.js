@@ -54,7 +54,10 @@ export const span = (
 export const caret = (/** @type {Document} */ doc, /** @type {boolean} */ open) =>
   el(doc, "span", { class: "caret", "aria-hidden": "true" }, open ? "▾" : "▸");
 
-/** A section heading row that folds the rows under it; `group` makes Space mark them all. */
+/**
+ * A section heading row that folds the rows under it; `group` makes Space mark them all. `count`
+ * is a badge, or plain text with `countClass` (a group's words).
+ */
 export function heading(
   /** @type {Document} */ doc,
   /** @type {string} */ key,
@@ -62,6 +65,7 @@ export function heading(
   /** @type {Set<string>} */ folded,
   /** @type {string} */ count = "",
   /** @type {string[] | undefined} */ group = undefined,
+  countClass = "count desk-badge",
 ) {
   return row(
     doc,
@@ -71,7 +75,7 @@ export function heading(
     [
       caret(doc, !folded.has(key)),
       span(doc, "title", title),
-      count ? span(doc, "count desk-badge", count) : undefined,
+      count ? span(doc, countClass, count) : undefined,
     ],
     key,
     group ? { group } : {},
