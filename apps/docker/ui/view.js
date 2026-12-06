@@ -1,13 +1,17 @@
-// The DOM of the Docker surface: the header (engine, context, live dot, what is wrong with a way to
-// try again), tabs for the six lists, the toolbar (search, chips, sort, marks), the list with its
-// cursor, the detail pane beside it, the keys panel, a hint line and a status live region. Keys go
-// to where the focus is (the list or the pane); chords with Mod are never prevented, so the desk's
-// keymap gets them, and Tab is left to move between the list and the pane.
+// The DOM of the Docker surface: one row of tabs for the six lists ending in the engine's state as a
+// sentence (view-head.js), what is wrong with a way to try again, the toolbar (search, chips, sort,
+// marks), the list with its cursor, the detail pane beside it, the keys panel, a hint line and a
+// status live region. Keys go to where the focus is (the list or the pane); chords with Mod are
+// never prevented, so the desk's keymap gets them, and Tab is left to move between the list and
+// the pane.
 
 import { el } from "./dom.js";
-import { actionFor, hints, LISTS, pressOf, VIEW_ONLY } from "./keys.js";
+import { lineOf, nameOf, rowOf } from "./key-help.js";
+import { actionFor, LISTS, pressOf, VIEW_ONLY } from "./keys.js";
 import { fillMetrics } from "./sparkline.js";
 import { createTree } from "./tree.js";
+import { createHead } from "./view-head.js";
+import { createKeyLine } from "./view-keyline.js";
 import { createKeysCard } from "./view-keys.js";
 import {
   renderCompose,
@@ -42,17 +46,13 @@ const RESORT_MS = 2000;
  */
 export function createView(doc, act) {
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
-  const engineEl = byId("engine");
-  const engineDot = byId("engine-dot");
-  const contextEl = byId("context");
-  const liveEl = byId("live");
+  const head = createHead(doc, byId("head"));
   const busyEl = byId("busy");
   const problemEl = byId("problem");
   const problemText = byId("problem-text");
   const tabs = byId("tabs");
   const split = byId("split");
   const listEl = byId("view");
-  const hintsEl = byId("hints");
   const statusEl = byId("status");
   const logSearch = /** @type {HTMLInputElement} */ (byId("log-search"));
   const toolbar = createToolbar(doc, act);
@@ -60,10 +60,14 @@ export function createView(doc, act) {
   const list = createTree(doc, listEl, {
     activate: (spec) => activate(spec),
     changed: () => toolbar.marked(list.marked().length),
+    moved: () => drawLine(),
   });
+  const line = createKeyLine(doc, { root: byId("hints"), run: (key) => pressed(key) });
 
   /** @type {ViewName} */
   let current = "overview";
+  /** Where the keys go: the list on screen, or the pane's tab. @type {ViewName} */
+  let keysAt = "overview";
   /** @type {ListName} */
   let shownList = "overview";
   /** @type {Record<string, unknown>} */
@@ -78,6 +82,7 @@ export function createView(doc, act) {
   let wrap = true;
   let problem = "";
 
+  // A tab reads as its name; the digit that opens it is its shortcut, not a count (AW-01).
   for (const [index, name] of LISTS.entries()) {
     const button = el(
       doc,
@@ -88,9 +93,11 @@ export function createView(doc, act) {
         role: "tab",
         id: `tab-${name}`,
         "aria-controls": "view",
+        "aria-keyshortcuts": String(index + 1),
+        title: `${TITLES[name]} (${index + 1})`,
         tabindex: "-1",
       },
-      `${index + 1} ${TITLES[name]}`,
+      TITLES[name],
     );
     button.addEventListener("click", () => void act(name));
     tabs.append(button);
@@ -164,8 +171,17 @@ export function createView(doc, act) {
         ? "the pane"
         : TITLES[/** @type {ListName} */ (where)],
   });
+  /** The key line for the row the keys act on: the list's cursor row, or the pane's subject. */
+  const drawLine = () => {
+    const model = keysAt === "inspect" || keysAt === "logs" ? pane.model() : undefined;
+    const at = model
+      ? { item: model.item, state: model.state, open: false }
+      : rowOf(list.current());
+    line.draw(model ? model.title : nameOf(at.item), lineOf(keysAt, at));
+  };
   const showHints = (/** @type {ViewName} */ where) => {
-    hintsEl.textContent = hints(where);
+    keysAt = where;
+    drawLine();
     keysCard.follow(where);
   };
 
@@ -200,7 +216,7 @@ export function createView(doc, act) {
   };
 
   const onKey = (/** @type {KeyboardEvent} */ event) => {
-    if (keysCard.escape(event)) return;
+    if (keysCard.escape(event) || toolbar.escape(event)) return;
     const target = /** @type {HTMLElement} */ (event.target);
     if (target === toolbar.search || target === logSearch) {
       if (event.key === "Escape" || event.key === "Enter" || event.key === "ArrowDown") {
@@ -221,12 +237,25 @@ export function createView(doc, act) {
     const action = actionFor(where, pressOf(event));
     if (!action) return;
     event.preventDefault();
+    run(where, action);
+  };
+  /** What a key does where the keys are, pressed or clicked on the key line. */
+  const run = (/** @type {ViewName} */ where, /** @type {string} */ action) => {
     if (action === "help") keysCard.toggle(where);
     else if (where === "inspect" && action === "copyOut") {
       const item = pane.tree.selection();
       void act("copyOut", item?.kind === "entry" ? item.path : undefined);
     } else if (VIEW_ONLY.has(action)) local(where, action);
     else void act(action);
+  };
+  /** A key line button: the keys go back where they were, then its key runs there. */
+  const pressed = (/** @type {string} */ key) => {
+    const where = keysAt;
+    const action = actionFor(where, { key, mod: false, shift: false, alt: false });
+    if (!action) return;
+    if (where === "inspect" || where === "logs") pane.focus();
+    else list.focus();
+    run(where, action);
   };
   split.addEventListener("keydown", onKey);
   logSearch.addEventListener("input", () => void act("setFilter", logSearch.value));
@@ -277,19 +306,11 @@ export function createView(doc, act) {
     // The marks bar goes once its action is done: the keys go back to the list.
     if (byId("marks").contains(button)) list.focus();
   });
-  byId("keys-btn").addEventListener("click", () => keysCard.toggle(current));
+  byId("keys-btn").addEventListener("click", () => keysCard.toggle(keysAt));
 
   return {
     header(header) {
-      contextEl.textContent = header.context;
-      contextEl.hidden = header.context === "";
-      engineEl.textContent = header.engine || (header.problem ? "Docker is not reachable" : "");
-      engineDot.className = `dot ${header.problem ? "state-dead" : header.engine ? "state-running" : "state-created"}`;
-      engineDot.setAttribute(
-        "aria-label",
-        header.problem ? "not reachable" : header.engine ? "running" : "checking",
-      );
-      liveEl.hidden = !header.live;
+      head.draw(header);
       problemText.textContent = header.problem;
       const changed = header.problem !== problem;
       problem = header.problem;
@@ -305,8 +326,9 @@ export function createView(doc, act) {
       // The overview's card, or a list that could not be read, says it too.
       if (changed && (shownList === "overview" || !models[shownList])) render();
     },
-    show(name, hint) {
+    show(name) {
       current = name;
+      keysAt = name;
       const inPane = name === "logs" || name === "inspect";
       if (!inPane) shownList = /** @type {ListName} */ (name);
       for (const button of tabs.querySelectorAll("button")) {
@@ -316,9 +338,9 @@ export function createView(doc, act) {
       }
       toolbar.show(shownList, prefs[shownList]);
       problemEl.hidden = problem === "" || shownList === "overview";
-      hintsEl.textContent = hint;
       if (!inPane) render();
       else pane.draw();
+      drawLine();
     },
     list(name, model) {
       models[name] = model;
@@ -337,6 +359,7 @@ export function createView(doc, act) {
       pane.render(model);
       split.classList.toggle("with-pane", !!model);
       if (!model && pane.contains(doc.activeElement)) list.focus();
+      drawLine();
     },
     stats(next) {
       read = next;

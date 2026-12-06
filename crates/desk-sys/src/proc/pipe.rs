@@ -9,7 +9,7 @@ use std::thread;
 use shared_child::SharedChild;
 
 use super::events::{self, Message, OnEvent};
-use super::{Signal, SpawnOptions, Stream, exit_of, signal_child};
+use super::{Signal, SpawnOptions, Stream, exit_of, program, signal_child};
 use crate::{Error, ErrorCode};
 
 pub(super) struct Pipe {
@@ -27,7 +27,7 @@ pub(super) fn spawn(
     command
         .args(&options.args)
         .current_dir(cwd)
-        .envs(&options.env)
+        .envs(program::child_env(&options.env))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());

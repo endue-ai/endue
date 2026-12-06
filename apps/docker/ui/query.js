@@ -100,16 +100,21 @@ export const chipOf = (/** @type {string} */ text) =>
 const has = (/** @type {string} */ hay, /** @type {string} */ value) =>
   hay.toLowerCase().includes(value);
 
-/** Every term and word holds, given a term's own test and the text words search. */
-function matches(
-  /** @type {Query} */ query,
-  /** @type {(term: Term) => boolean | undefined} */ term,
-  /** @type {string} */ hay,
-) {
+/**
+ * Every term and word holds, given what each term key means for the item (`terms`, one test per
+ * key) and the text words search. A term with a key the list does not know searches as a word.
+ * @template T
+ * @param {Query} query
+ * @param {Record<string, (item: T, value: string) => boolean>} terms
+ * @param {T} item
+ * @param {string} hay
+ */
+function matches(query, terms, item, hay) {
   const lower = hay.toLowerCase();
   for (const word of query.words) if (!lower.includes(word)) return false;
   for (const t of query.terms) {
-    const held = t.key === "word" ? lower.includes(t.value) : (term(t) ?? lower.includes(t.value));
+    const test = t.key !== "word" && Object.hasOwn(terms, t.key) ? terms[t.key] : undefined;
+    const held = test ? test(item, t.value) : lower.includes(t.value);
     if (held === t.not) return false;
   }
   return true;
@@ -123,26 +128,28 @@ function stateIs(/** @type {Container} */ c, /** @type {string} */ value) {
   return c.state === value || bucketOf(c) === value;
 }
 
+const inProject = (/** @type {{ project: string }} */ o, /** @type {string} */ value) =>
+  o.project.toLowerCase() === value;
+
+/** The terms a container search knows, by key. @type {Record<string, (c: Container, value: string) => boolean>} */
+export const CONTAINER_TERMS = {
+  is: (c, value) => (value === "standalone" ? c.project === "" : stateIs(c, value)),
+  state: stateIs,
+  health: (c, value) => (c.health ?? "none") === value,
+  project: inProject,
+  stack: inProject,
+  service: (c, value) => c.service.toLowerCase() === value,
+  image: (c, value) => has(c.image, value),
+  name: (c, value) => has(c.name, value),
+  id: (c, value) => c.id.startsWith(value),
+  port: (c, value) => c.ports.some((p) => p.host === value || p.container === value),
+};
+
 /** @param {Container} c @param {Query} query */
 export function matchContainer(c, query) {
   const ports = c.ports.map(portText).join(" ");
-  return matches(
-    query,
-    (t) => {
-      if (t.key === "is" && t.value === "standalone") return c.project === "";
-      if (t.key === "is" || t.key === "state") return stateIs(c, t.value);
-      if (t.key === "health") return (c.health ?? "none") === t.value;
-      if (t.key === "project" || t.key === "stack") return c.project.toLowerCase() === t.value;
-      if (t.key === "service") return c.service.toLowerCase() === t.value;
-      if (t.key === "image") return has(c.image, t.value);
-      if (t.key === "name") return has(c.name, t.value);
-      if (t.key === "id") return c.id.startsWith(t.value);
-      if (t.key === "port")
-        return c.ports.some((p) => p.host === t.value || p.container === t.value);
-      return undefined;
-    },
-    `${c.name} ${c.service} ${c.project} ${c.image} ${c.id.slice(0, 12)} ${c.status} ${ports}`,
-  );
+  const hay = `${c.name} ${c.service} ${c.project} ${c.image} ${c.id.slice(0, 12)} ${c.status} ${ports}`;
+  return matches(query, CONTAINER_TERMS, c, hay);
 }
 
 /** "Up 6 hours (healthy)" as seconds up; -1 when it is not up. */
@@ -208,24 +215,25 @@ export function viewContainers(list, text, sort, stats = new Map()) {
   return sortBy(shown, keys[sort.key] ?? keys.name ?? ((c) => c.name), sort.desc);
 }
 
+const inRepo = (/** @type {Image} */ i, /** @type {string} */ value) => has(i.repository, value);
+/** The terms an image search knows, by key. @type {Record<string, (i: Image, value: string) => boolean>} */
+export const IMAGE_TERMS = {
+  is: (i, value) =>
+    value === "dangling"
+      ? i.dangling
+      : value === "unused"
+        ? i.containers === 0
+        : value === "used" && (i.containers ?? 0) > 0,
+  repo: inRepo,
+  repository: inRepo,
+  tag: (i, value) => i.tag.toLowerCase() === value,
+  id: (i, value) => i.id.replace(/^sha256:/, "").startsWith(value),
+};
+
 /** @param {Image} i @param {Query} query */
 export function matchImage(i, query) {
-  return matches(
-    query,
-    (t) => {
-      if (t.key === "is") {
-        if (t.value === "dangling") return i.dangling;
-        if (t.value === "unused") return i.containers === 0;
-        if (t.value === "used") return (i.containers ?? 0) > 0;
-        return false;
-      }
-      if (t.key === "repo" || t.key === "repository") return has(i.repository, t.value);
-      if (t.key === "tag") return i.tag.toLowerCase() === t.value;
-      if (t.key === "id") return i.id.replace(/^sha256:/, "").startsWith(t.value);
-      return undefined;
-    },
-    `${i.ref} ${i.repository} ${i.tag} ${i.id.replace(/^sha256:/, "").slice(0, 12)}`,
-  );
+  const hay = `${i.ref} ${i.repository} ${i.tag} ${i.id.replace(/^sha256:/, "").slice(0, 12)}`;
+  return matches(query, IMAGE_TERMS, i, hay);
 }
 
 /** @param {Image[]} list @param {string} text @param {Sort} sort */
@@ -244,20 +252,39 @@ export function viewImages(list, text, sort) {
   );
 }
 
+const byDriver = (/** @type {{ driver: string }} */ o, /** @type {string} */ value) =>
+  o.driver.toLowerCase() === value;
+
+/** The terms a volume search knows, by key. @type {Record<string, (v: Volume, value: string) => boolean>} */
+export const VOLUME_TERMS = {
+  is: (v, value) => (value === "anonymous" ? v.anonymous : !v.anonymous),
+  project: inProject,
+  stack: inProject,
+  driver: byDriver,
+};
+
+/** The terms a network search knows, by key. @type {Record<string, (n: Network, value: string) => boolean>} */
+export const NETWORK_TERMS = {
+  is: (n, value) => (value === "builtin" ? n.builtin : value === "internal" && n.internal),
+  project: inProject,
+  stack: inProject,
+  driver: byDriver,
+};
+
+/** The terms each list's search knows; Compose projects are searched by words alone. */
+export const TERMS = /** @type {Record<string, Record<string, Function>>} */ ({
+  containers: CONTAINER_TERMS,
+  compose: {},
+  images: IMAGE_TERMS,
+  volumes: VOLUME_TERMS,
+  networks: NETWORK_TERMS,
+});
+
 /** @param {Volume[]} list @param {string} text @param {Sort} sort */
 export function viewVolumes(list, text, sort) {
   const query = parseQuery(text);
   const shown = list.filter((v) =>
-    matches(
-      query,
-      (t) => {
-        if (t.key === "is") return t.value === "anonymous" ? v.anonymous : !v.anonymous;
-        if (t.key === "project" || t.key === "stack") return v.project.toLowerCase() === t.value;
-        if (t.key === "driver") return v.driver.toLowerCase() === t.value;
-        return undefined;
-      },
-      `${v.name} ${v.driver} ${v.project}`,
-    ),
+    matches(query, VOLUME_TERMS, v, `${v.name} ${v.driver} ${v.project}`),
   );
   return sortBy(shown, (v) => `${v.anonymous ? 1 : 0}${v.name}`, sort.desc);
 }
@@ -266,17 +293,7 @@ export function viewVolumes(list, text, sort) {
 export function viewNetworks(list, text, sort) {
   const query = parseQuery(text);
   const shown = list.filter((n) =>
-    matches(
-      query,
-      (t) => {
-        if (t.key === "is")
-          return t.value === "builtin" ? n.builtin : t.value === "internal" && n.internal;
-        if (t.key === "project" || t.key === "stack") return n.project.toLowerCase() === t.value;
-        if (t.key === "driver") return n.driver.toLowerCase() === t.value;
-        return undefined;
-      },
-      `${n.name} ${n.driver} ${n.scope} ${n.project}`,
-    ),
+    matches(query, NETWORK_TERMS, n, `${n.name} ${n.driver} ${n.scope} ${n.project}`),
   );
   return sortBy(shown, (n) => `${n.builtin ? 0 : 1}${n.name}`, sort.desc);
 }

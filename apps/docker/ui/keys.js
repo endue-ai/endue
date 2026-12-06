@@ -1,7 +1,8 @@
 // The keys inside the Docker surface, one table per view: single letters, as keyboard container
 // tools do, 1 to 6 to switch lists, [ and ] to switch the pane's tabs. Chords with Mod or Alt are
 // never taken (the desk's keymap gets them), and Tab is left to move between the list and the pane.
-// Pure: `actionFor` maps a key press to an action name, `hints` lists them.
+// Pure: `actionFor` maps a key press to an action name, `hints` lists them, `LINE` names the few a
+// list offers on its key line (key-help.js picks them for the selected row).
 
 /**
  * @typedef {"overview" | "containers" | "compose" | "images" | "volumes" | "networks" | "logs" | "inspect"} ViewName
@@ -159,6 +160,96 @@ export const BINDINGS = {
 };
 
 /**
+ * What the key line under a list offers for the selected row (AW-03): each list names its own, in
+ * order, and the line takes the first five whose `when` holds for the row (no `when`: any row, and
+ * none). A key that cannot act on the row is left off: Start on a running container, Stop on a
+ * stopped one. With no row (an empty list) only the list's own keys hold.
+ * @typedef {{ item: import("./actions.js").Item | undefined, state: string, open: boolean }} LineRow
+ * @typedef {{ key: string, word: string, when?: (row: LineRow) => boolean }} LineKey
+ */
+const kind = (/** @type {string} */ name) => (/** @type {LineRow} */ row) =>
+  row.item?.kind === name;
+const none = (/** @type {LineRow} */ row) => row.item === undefined;
+/** A container in one of `states`. */
+const container = (/** @type {string[]} */ states) => (/** @type {LineRow} */ row) =>
+  row.item?.kind === "container" && states.includes(row.state);
+const LIVE = ["running", "paused", "restarting"];
+const STOPPED = ["exited", "created"];
+const ANY_CONTAINER = [...LIVE, ...STOPPED];
+const project = (/** @type {(state: string) => boolean} */ test) => (/** @type {LineRow} */ row) =>
+  row.item?.kind === "project" && test(row.state);
+/** @type {LineKey[]} */
+const OWN = [
+  { key: "/", word: "Search", when: none },
+  { key: "g", word: "Refresh", when: none },
+];
+
+/** @type {Record<ViewName, LineKey[]>} */
+export const LINE = {
+  overview: [
+    { key: "Enter", word: "Open", when: kind("goto") },
+    { key: "c", word: "Context" },
+    { key: "g", word: "Refresh" },
+  ],
+  containers: [
+    { key: "Enter", word: "Detail", when: kind("container") },
+    { key: "l", word: "Logs", when: kind("container") },
+    { key: "e", word: "Shell", when: container(["running"]) },
+    { key: "x", word: "Stop", when: container(LIVE) },
+    { key: "s", word: "Start", when: container(STOPPED) },
+    { key: "r", word: "Restart", when: container(ANY_CONTAINER) },
+    { key: " ", word: "Mark", when: kind("section") },
+    { key: "ArrowLeft", word: "Fold", when: (row) => row.item?.kind === "section" && row.open },
+    { key: "ArrowRight", word: "Unfold", when: (row) => row.item?.kind === "section" && !row.open },
+    ...OWN,
+  ],
+  compose: [
+    { key: "Enter", word: "Logs", when: kind("project") },
+    { key: "u", word: "Up", when: kind("project") },
+    { key: "x", word: "Stop", when: project((state) => state !== "exited") },
+    { key: "s", word: "Start", when: project((state) => state === "exited") },
+    { key: "r", word: "Restart", when: kind("project") },
+    {
+      key: "o",
+      word: "Open file",
+      when: (row) => row.item?.kind === "project" && row.item.files.length > 0,
+    },
+    { key: "Enter", word: "Detail", when: kind("container") },
+    { key: "l", word: "Logs", when: kind("container") },
+    ...OWN,
+  ],
+  images: [
+    { key: "Enter", word: "Detail", when: kind("image") },
+    { key: "R", word: "Run", when: kind("image") },
+    { key: "h", word: "History", when: kind("image") },
+    { key: "U", word: "Pull", when: (row) => row.item?.kind === "image" && !row.item.dangling },
+    { key: "D", word: "Remove", when: kind("image") },
+    ...OWN,
+  ],
+  volumes: [{ key: "D", word: "Remove", when: kind("volume") }, ...OWN],
+  networks: [
+    { key: "D", word: "Remove", when: (row) => row.item?.kind === "network" && !row.item.builtin },
+    ...OWN,
+  ],
+  logs: [
+    { key: "f", word: "Follow" },
+    { key: "t", word: "Times" },
+    { key: "w", word: "Wrap" },
+    { key: "/", word: "Search" },
+    { key: "q", word: "Back" },
+  ],
+  inspect: [
+    { key: "l", word: "Logs", when: kind("container") },
+    { key: "e", word: "Shell", when: container(["running"]) },
+    { key: "x", word: "Stop", when: container(LIVE) },
+    { key: "s", word: "Start", when: container(STOPPED) },
+    { key: "r", word: "Restart", when: container(ANY_CONTAINER) },
+    { key: "q", word: "Back" },
+    { key: "]", word: "Next tab" },
+  ],
+};
+
+/**
  * The action a key press runs in a view, or undefined when the desk should have the key.
  * @param {ViewName} view
  * @param {KeyPress} press
@@ -177,22 +268,6 @@ export function hints(/** @type {ViewName} */ view) {
     .map((binding) => `${KEY_NAMES[binding.key] ?? binding.key} ${binding.label}`);
   if (BINDINGS[view].some((binding) => binding.key === "1")) keys.push("1–6 lists");
   return keys.join(" · ");
-}
-
-/** Every labelled key of a view, for the keys panel `?` opens: [key, what it does]. */
-export function keyTable(/** @type {ViewName} */ view) {
-  const named = BINDINGS[view].filter((b) => b.label !== "");
-  return [
-    ...named.map((b) => [KEY_NAMES[b.key] ?? b.key, b.label]),
-    ...(["logs", "inspect", "overview"].includes(view)
-      ? []
-      : [
-          ["Space", "mark"],
-          ["← →", "fold"],
-        ]),
-    ["↑ ↓", "move"],
-    ["Tab", "list ⇄ pane"],
-  ];
 }
 
 /**

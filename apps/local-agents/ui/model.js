@@ -19,7 +19,7 @@ import { agentById } from "./catalog.js";
  * @typedef {{ id: string, agent: string, name: string, origin: string, prompt: string,
  *   status: string, answer: string, error: string, line: string, tools: Tool[], meta: string }} RunModel
  * @typedef {{
- *   view: import("./agents.js").ViewName,
+ *   view: import("./agents.js").ViewName, locked: import("./agents.js").ViewName[],
  *   access: "read-only" | "agent", folder: string, busy: number,
  *   agents: import("./detect.js").Status[], found: number,
  *   chat: { agent: string, name: string, ready: boolean, model: string, session: string,
@@ -173,12 +173,28 @@ function cardModel(app, card) {
 }
 
 /**
+ * The views that cannot open now: every one but Agents once the search found no program installed,
+ * Chat excepted while a saved conversation can still be read (or before the conversations are read).
+ * @param {App} app
+ * @param {import("./detect.js").Status[]} agents
+ * @returns {import("./agents.js").ViewName[]}
+ */
+export function lockedViews(app, agents) {
+  if (agents.length === 0 || agents.some((a) => a.state !== "missing")) return [];
+  const saved = app.savedChat();
+  return saved === false
+    ? ["chat", "compare", "board", "activity"]
+    : ["compare", "board", "activity"];
+}
+
+/**
  * @param {App} app
  * @returns {ViewModel}
  */
 export function viewModel(app) {
   const settings = app.settings();
   const agents = app.statuses();
+  const locked = lockedViews(app, agents);
   const cards = COLUMNS.map((id) => ({
     id,
     title: COLUMN_TITLES[id],
@@ -187,7 +203,9 @@ export function viewModel(app) {
   const selected = app.board.find(app.ui.card);
   const runs = app.runs.list().map((run) => runModel(app, run));
   return {
-    view: app.ui.view,
+    // A locked view shows Agents, and opens again as it was once a program is installed.
+    view: locked.includes(app.ui.view) ? "agents" : app.ui.view,
+    locked,
     access: settings.access,
     folder: settings.folder,
     busy: app.runs.running().length,

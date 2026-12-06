@@ -30,39 +30,44 @@ body {
   font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
 }
 
+/* One row: the tabs, then the engine's state as a sentence at its end, then the tools. A row too
+   narrow for both wraps the sentence under the tabs; nothing on it is cut. */
 .top {
-  gap: var(--desk-space-3);
+  flex-wrap: wrap;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  padding-block: var(--desk-space-1);
   background: var(--desk-card);
 }
 
-.head {
-  display: flex;
-  align-items: center;
-  gap: var(--desk-space-2);
-  min-width: 0;
+.lists {
+  flex: none;
+  flex-wrap: wrap;
+}
+
+.state-line {
+  flex: 1 0 auto;
   margin: 0;
-  overflow: hidden;
   color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
   white-space: nowrap;
+  text-align: end;
 }
 
-.live {
-  color: var(--docker-running);
-  font-size: var(--desk-text-2xs);
-  font-weight: 600;
-  text-transform: uppercase;
+.state-line .context {
+  color: var(--desk-text);
 }
 
 #busy {
   width: 72px;
 }
 
-.lists {
-  flex: none;
-  padding: var(--desk-space-1) var(--desk-space-3);
-  border-bottom: 1px solid var(--desk-border);
-  background: var(--desk-card);
+@media (max-width: 559px) {
+  .state-line {
+    flex-basis: 100%;
+    order: 1;
+    white-space: normal;
+    text-align: start;
+  }
 }
 
 .problem {
@@ -94,7 +99,11 @@ body {
   background: var(--desk-card);
 }
 
+/* Every control on the toolbar is the filters' height, the small control: the search, the sort and
+   its direction. */
 .toolbar {
+  --desk-field-height: var(--desk-control-sm);
+  --desk-icon-button-size: var(--desk-control-sm);
   display: flex;
   flex: none;
   flex-wrap: wrap;
@@ -109,9 +118,58 @@ body {
   display: none;
 }
 
-.search {
+/* The search with its ? inside the field's end, and the card ? opens under it. */
+.search-box {
+  position: relative;
+  display: flex;
   flex: 1 1 220px;
   min-width: 140px;
+}
+
+.search {
+  flex: 1;
+  min-width: 0;
+  padding-right: var(--desk-control-sm);
+}
+
+#query-help {
+  --desk-icon-button-size: var(--desk-control-xs);
+  position: absolute;
+  top: calc((var(--desk-control-sm) - var(--desk-control-xs)) / 2);
+  right: calc((var(--desk-control-sm) - var(--desk-control-xs)) / 2);
+  color: var(--desk-text-muted);
+}
+
+.query-card {
+  position: absolute;
+  top: calc(100% + var(--desk-space-1));
+  left: 0;
+  z-index: 3;
+  width: max-content;
+  max-width: min(420px, 90vw);
+  box-shadow: var(--desk-shadow-md);
+  font-size: var(--desk-text-xs);
+}
+
+.query-card h2 {
+  margin: 0 0 var(--desk-space-2);
+  font-size: var(--desk-text-xs);
+}
+
+.query-card dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  margin: 0;
+}
+
+.query-card dd {
+  margin: 0;
+  color: var(--desk-text-muted);
+}
+
+.query-card code {
+  font-family: var(--desk-font-mono);
 }
 
 .chips .desk-tab {
@@ -161,11 +219,14 @@ body {
   font-size: var(--desk-text-xs);
 }
 
+/* The key line: the row's name, the keys that act on it as buttons, then "? All keys", which
+   always shows. Buttons that would wrap are clipped here and hidden by view-keyline.js. */
 footer {
   display: flex;
   flex: none;
-  justify-content: space-between;
-  gap: var(--desk-space-3);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-1) var(--desk-space-3);
   padding: var(--desk-space-1) var(--desk-space-3);
   border-top: 1px solid var(--desk-border);
   background: var(--desk-card);
@@ -177,10 +238,42 @@ footer p {
   margin: 0;
 }
 
-#hints {
+footer .desk-btn {
+  min-height: var(--desk-control-xs);
+  padding: 0 var(--desk-space-2);
+  gap: var(--desk-space-2);
+  font-size: var(--desk-text-xs);
+}
+
+.keyline {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--desk-space-2);
+  min-width: 0;
+}
+
+.keyline-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 40%;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.keyline-keys {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: var(--desk-space-1);
+  min-width: 0;
+  height: var(--desk-control-xs);
+  overflow: hidden;
+}
+
+#keys-btn {
+  flex: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {

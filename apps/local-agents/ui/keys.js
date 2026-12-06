@@ -1,6 +1,6 @@
 // Single-letter keys, read when the focus is not in a text field: 1–5 change the view, the rest
 // work on what the view shows. Chords with Mod, Control or Alt are never taken, so the desk's
-// keymap gets them.
+// keymap gets them. What the keys say on screen is in key-help.js.
 
 /**
  * @typedef {import("./agents.js").ViewName} ViewName
@@ -12,7 +12,7 @@ export const VIEW_KEYS = { 1: "agents", 2: "chat", 3: "compare", 4: "board", 5: 
 
 /** @type {Record<ViewName, Record<string, string>>} */
 const BY_VIEW = {
-  agents: { r: "detect", Enter: "useSelected" },
+  agents: { r: "detect", Enter: "useSelected", c: "copySelected" },
   chat: {
     i: "focusComposer",
     "/": "focusComposer",
@@ -66,68 +66,4 @@ export function actionFor(view, event) {
   if (move && (view === "board" || view === "activity" || view === "agents"))
     return { action: "move", args: [move] };
   return undefined;
-}
-
-/** @type {Record<ViewName, [string, string][]>} What each view's keys do, as the hints name them. */
-const KEY_WORDS = {
-  agents: [
-    ["↑↓", "pick"],
-    ["↵", "chat with it"],
-    ["r", "look again"],
-  ],
-  chat: [
-    ["i", "write"],
-    ["↵", "send"],
-    ["⇧↵", "new line"],
-    ["n", "new conversation"],
-    ["a", "agent"],
-    ["m", "model"],
-    ["x", "stop"],
-  ],
-  compare: [
-    ["i", "write"],
-    ["↵", "ask every agent picked"],
-    ["x", "stop"],
-  ],
-  board: [
-    ["←→↑↓", "pick"],
-    ["n", "new card"],
-    ["r", "run"],
-    ["[ ]", "move"],
-    ["a", "agent"],
-    ["↵", "open"],
-    ["x", "stop"],
-    ["D", "remove"],
-    ["C", "clear Done"],
-  ],
-  activity: [
-    ["↑↓", "pick"],
-    ["↵", "open"],
-    ["x", "stop"],
-    ["X", "stop all"],
-  ],
-};
-
-/** @type {[string, string][]} */
-const COMMON = [
-  ["1–5", "views"],
-  ["?", "keys"],
-];
-
-/**
- * Every key of a view and what it does, the view's own first, for the list `?` opens.
- * @returns {[string, string][]}
- */
-export function keyList(/** @type {ViewName} */ view) {
-  return [
-    ...(KEY_WORDS[view] ?? []),
-    ["1–5", "views"],
-    ["Esc", "leave a text field, or close this list"],
-    ["?", "close this list"],
-  ];
-}
-
-/** The hint line for a view. */
-export function hints(/** @type {ViewName} */ view) {
-  return [...(KEY_WORDS[view] ?? []), ...COMMON].map(([k, what]) => `${k} ${what}`).join(" · ");
 }

@@ -276,11 +276,11 @@
   color: inherit;
 }
 
-/* The keys panel ? opens. */
+/* The keys panel ? opens, over the key line: what acts on the row, what opens, the list's own. */
 .keys {
   position: fixed;
   right: var(--desk-space-3);
-  bottom: 40px;
+  bottom: calc(var(--desk-control-xs) + var(--desk-space-4));
   z-index: 2;
   max-width: 340px;
   max-height: 70vh;
@@ -294,9 +294,22 @@
   font-size: var(--desk-text-xs);
 }
 
+.keys h3 {
+  margin: var(--desk-space-3) 0 var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+  font-weight: 600;
+}
+
+.keys p {
+  margin: var(--desk-space-3) 0 0;
+}
+
+/* One width for the keycaps in every group, the longest ("PgUp PgDn") included, so the words line
+   up down the whole card. */
 .keys dl {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 10ch 1fr;
   gap: var(--desk-space-1) var(--desk-space-3);
   margin: 0;
 }
@@ -304,6 +317,29 @@
 .keys dd {
   margin: 0;
   color: var(--desk-text-muted);
+}
+
+/* A window wide enough takes the groups in two columns, a group never split, so the card stays
+   short: above the key line and clear of the toolbar. */
+.keys-group {
+  break-inside: avoid;
+}
+
+/* A column drops the margin of the heading it starts with: the first one does too, so the two
+   columns' headings line up. */
+.keys-group:first-child > h3 {
+  margin-top: 0;
+}
+
+@media (min-width: 720px) {
+  .keys {
+    max-width: 640px;
+  }
+
+  .keys-groups {
+    columns: 2;
+    column-gap: var(--desk-space-6);
+  }
 }
 
 kbd {

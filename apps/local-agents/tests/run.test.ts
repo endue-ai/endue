@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { type AppContext, defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost } from "../../../packages/app-sdk/src/testing/index";
 import { StubError } from "../../../packages/bridge/src/index";
+import { AGENTS } from "../ui/catalog.js";
+import { detectOne, whereLooked } from "../ui/detect.js";
 import { AGENT_ENV, createRunner, FALLBACK_PATH, lines, SCOPE } from "../ui/run.js";
 import { fakePrograms, type Handlers, type Script } from "./harness";
 
@@ -89,6 +91,72 @@ describe("the runner", () => {
     await run.run("claude", ["-p", "x"]);
     expect(paths).toEqual([undefined, FALLBACK_PATH, FALLBACK_PATH]);
     expect(FALLBACK_PATH).toContain("/opt/homebrew/bin");
+  });
+
+  it("the fallback PATH holds the user bin folders", async () => {
+    const folders = FALLBACK_PATH.split(":");
+    expect(folders).toEqual(
+      expect.arrayContaining([
+        "~/.local/bin",
+        "~/.claude/local",
+        "~/.npm-global/bin",
+        "~/.bun/bin",
+        "~/.volta/bin",
+        "/opt/homebrew/bin",
+        "/usr/local/bin",
+      ]),
+    );
+    // nvm's folder names the Node version, so it cannot be written down here.
+    expect(FALLBACK_PATH).not.toContain("nvm");
+    // A program only in ~/.local/bin, which the desk finds once it writes out the home folder.
+    const { host, run } = await runner({
+      handlers: {
+        "proc.spawn": (params) => {
+          if (!params.env?.PATH?.split(":").includes("~/.local/bin"))
+            throw new StubError("not_found", "no such program");
+          const procId = "p-claude";
+          setTimeout(() => {
+            host.emit({
+              event: "proc.output",
+              data: { procId, stream: "stdout", data: "2.1.0 (Claude Code)\n", encoding: "utf8" },
+            });
+            host.emit({ event: "proc.exit", data: { procId, code: 0 } });
+          }, 0);
+          return { procId };
+        },
+      },
+    });
+    const claude = AGENTS.find((a) => a.id === "claude");
+    if (!claude) throw new Error("no claude in the catalog");
+    expect(await detectOne(run, claude)).toMatchObject({ state: "ready", version: "2.1.0" });
+  });
+
+  it("a missing program's row says where the app looked", async () => {
+    const missing = async (path = "") => {
+      const { run } = await runner({
+        path,
+        handlers: {
+          "proc.spawn": () => {
+            throw new StubError("not_found", "no such program");
+          },
+        },
+      });
+      const grok = AGENTS.find((a) => a.id === "grok");
+      if (!grok) throw new Error("no grok in the catalog");
+      return detectOne(run, grok);
+    };
+    const looked = await missing();
+    expect(looked).toMatchObject({ state: "missing", looked: FALLBACK_PATH.split(":") });
+    expect(whereLooked(looked)).toBe(
+      `Looked on PATH and in ${FALLBACK_PATH.split(":").length} other folders`,
+    );
+    // The folders named under Settings › Local agents › Path are the ones looked in.
+    const named = await missing("/opt/bin:~/bin");
+    expect(named.looked).toEqual(["/opt/bin", "~/bin"]);
+    expect(whereLooked(named)).toBe("Looked on PATH and in 2 other folders");
+    expect(whereLooked({ ...named, looked: ["/opt/bin"] })).toBe(
+      "Looked on PATH and in 1 other folder",
+    );
   });
 
   it("says how to fix a missing program, a desk that cannot run programs and a refusal", async () => {

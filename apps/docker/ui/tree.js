@@ -1,11 +1,15 @@
 // One list of rows with a cursor the keys move (a roving tabindex, ARIA tree or grid rows), folding
 // headings and marks. The list on the left and each panel of the pane use one; the renderers make
-// the rows and this keeps where the cursor and the marks are across draws.
+// the rows and this keeps where the cursor and the marks are across draws. The root's data-moved
+// says how the cursor last moved, "keys" or "pointer": the sheet shows the focus ring only after
+// keys (list.css).
 
 /**
  * @typedef {import("./actions.js").Item} Item
  * @typedef {{ el: HTMLElement, item: Item | undefined, level: number, fold?: string,
- *   key?: string, group?: string[], markable?: boolean, expanded?: boolean }} RowSpec
+ *   key?: string, group?: string[], markable?: boolean, expanded?: boolean,
+ *   state?: string }} RowSpec `state`: the state of a row whose item carries none (a Compose
+ *   project's), for the keys that act on it.
  */
 
 /** How many rows PageUp and PageDown move. */
@@ -23,8 +27,9 @@ export function specOf(/** @type {unknown} */ target) {
 /**
  * @param {Document} doc
  * @param {HTMLElement} root The element with role tree (or grid) the rows go in.
- * @param {{ activate?(spec: RowSpec): void, changed?(): void }} [hooks]
- *   `activate` runs on Enter and a double click; `changed` when the marks change.
+ * @param {{ activate?(spec: RowSpec): void, changed?(): void, moved?(): void }} [hooks]
+ *   `activate` runs on Enter and a double click; `changed` when the marks change; `moved` when
+ *   the cursor may be on another row (it moved, or the rows were drawn anew).
  */
 export function createTree(doc, root, hooks = {}) {
   /** @type {RowSpec[]} */
@@ -36,6 +41,12 @@ export function createTree(doc, root, hooks = {}) {
   const folded = new Set();
   /** @type {Set<string>} */
   let marks = new Set();
+  /** A window opens as if pointed at: no ring until a key moves the cursor. */
+  const movedBy = (/** @type {"keys" | "pointer"} */ how) => {
+    root.dataset.moved = how;
+  };
+  movedBy("pointer");
+  root.addEventListener("pointerdown", () => movedBy("pointer"));
 
   const keyOf = (/** @type {RowSpec | undefined} */ spec) =>
     spec?.key ?? spec?.fold ?? (spec?.item ? JSON.stringify(spec.item) : "");
@@ -87,6 +98,7 @@ export function createTree(doc, root, hooks = {}) {
     });
     root.replaceChildren(...(nodes ?? rows.map((spec) => spec.el)));
     if (focused) rows[cursor]?.el.focus();
+    hooks.moved?.();
   };
 
   const moveTo = (/** @type {number} */ index, focus = true) => {
@@ -100,6 +112,7 @@ export function createTree(doc, root, hooks = {}) {
     paint(spec, cursor);
     if (focus) spec.el.focus();
     spec.el.scrollIntoView?.({ block: "nearest" });
+    hooks.moved?.();
   };
 
   /** The heading the cursor is on or under. */
@@ -136,14 +149,18 @@ export function createTree(doc, root, hooks = {}) {
         pageDown: cursor + PAGE,
         pageUp: cursor - PAGE,
       }[action];
-      if (to !== undefined) moveTo(to);
+      if (to === undefined) return;
+      movedBy("keys");
+      moveTo(to);
     },
     moveTo,
     /**
      * Fold (`open` false) or unfold (`open` true) the heading the cursor is on or under; on a row
-     * that does not fold, ← goes to its heading. The caller draws again.
+     * that does not fold, ← goes to its heading. The caller draws again. Without `open` (a click on
+     * the caret, Enter) it toggles; with it, it is ← or →, which move as keys.
      */
     fold(/** @type {boolean | undefined} */ open) {
+      if (open !== undefined) movedBy("keys");
       const at = headingAt();
       const key = rows[at]?.fold;
       if (!key) return false;
