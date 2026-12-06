@@ -90,6 +90,215 @@
       ]
     },
     {
+      "tag": "ol",
+      "id": "progress",
+      "style": {
+        "display": "flex",
+        "visibility": "visible",
+        "opacity": "1",
+        "transform": "none",
+        "filter": "none",
+        "color": "rgb(179, 175, 165)"
+      },
+      "children": [
+        {
+          "tag": "li",
+          "style": {
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "class": "dot",
+              "aria-hidden": "true",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              }
+            },
+            {
+              "tag": "span",
+              "class": "label",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              },
+              "text": "Meet"
+            }
+          ]
+        },
+        {
+          "tag": "li",
+          "style": {
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(179, 175, 165)"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "class": "dot",
+              "aria-hidden": "true",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              }
+            },
+            {
+              "tag": "span",
+              "class": "label",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              },
+              "text": "Account"
+            }
+          ]
+        },
+        {
+          "tag": "li",
+          "style": {
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(179, 175, 165)"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "class": "dot",
+              "aria-hidden": "true",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              }
+            },
+            {
+              "tag": "span",
+              "class": "label",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              },
+              "text": "Desk"
+            }
+          ]
+        },
+        {
+          "tag": "li",
+          "style": {
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(179, 175, 165)"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "class": "dot",
+              "aria-hidden": "true",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              }
+            },
+            {
+              "tag": "span",
+              "class": "label",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              },
+              "text": "First task"
+            }
+          ]
+        },
+        {
+          "tag": "li",
+          "style": {
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(179, 175, 165)"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "class": "dot",
+              "aria-hidden": "true",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              }
+            },
+            {
+              "tag": "span",
+              "class": "label",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              },
+              "text": "Done"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "tag": "div",
       "id": "live",
       "class": "sr-only",
@@ -113,19 +322,7 @@
             "filter": "none",
             "color": "rgb(243, 241, 236)"
           },
-          "text": "Hello."
-        },
-        {
-          "tag": "p",
-          "style": {
-            "display": "block",
-            "visibility": "visible",
-            "opacity": "1",
-            "transform": "none",
-            "filter": "none",
-            "color": "rgb(243, 241, 236)"
-          },
-          "text": "I'm E. R. I. S."
+          "text": "Hello. I'm E. R. I. S."
         },
         {
           "tag": "p",
@@ -149,7 +346,7 @@
             "filter": "none",
             "color": "rgb(243, 241, 236)"
           },
-          "text": "Small, I know."
+          "text": "Small, but I'll take care of your whole desk."
         },
         {
           "tag": "p",
@@ -161,31 +358,7 @@
             "filter": "none",
             "color": "rgb(243, 241, 236)"
           },
-          "text": "But I'll take care of your whole desk."
-        },
-        {
-          "tag": "p",
-          "style": {
-            "display": "block",
-            "visibility": "visible",
-            "opacity": "1",
-            "transform": "none",
-            "filter": "none",
-            "color": "rgb(243, 241, 236)"
-          },
-          "text": "I'd rather talk than type."
-        },
-        {
-          "tag": "p",
-          "style": {
-            "display": "block",
-            "visibility": "visible",
-            "opacity": "1",
-            "transform": "none",
-            "filter": "none",
-            "color": "rgb(243, 241, 236)"
-          },
-          "text": "May I use your microphone?"
+          "text": "I'd rather talk than type. May I use your microphone?"
         },
         {
           "tag": "p",
@@ -239,6 +412,19 @@
       "children": [
         {
           "tag": "div",
+          "id": "ring",
+          "aria-hidden": "true",
+          "style": {
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "0",
+            "transform": "matrix(0.8, 0, 0, 0.8, 0, 0)",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          }
+        },
+        {
+          "tag": "div",
           "id": "sphere",
           "class": "sphere",
           "style": {
@@ -257,7 +443,7 @@
                 "display": "block",
                 "visibility": "visible",
                 "opacity": "1",
-                "transform": "matrix(1, 0, 0, 1, 0, -0.107)",
+                "transform": "matrix(1, 0, 0, 1, 0, -0.187)",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               },
@@ -294,7 +480,7 @@
                         "visibility": "visible",
                         "opacity": "1",
                         "transform": "matrix(1, 0, 0, 1, 0, 0)",
-                        "filter": "brightness(0.856)",
+                        "filter": "brightness(1.076)",
                         "color": "rgb(243, 241, 236)"
                       }
                     }
@@ -321,7 +507,7 @@
                     "display": "inline",
                     "visibility": "visible",
                     "opacity": "1",
-                    "transform": "matrix(1, 0, 0, 1, 0, -1.801)",
+                    "transform": "matrix(1, 0, 0, 1, 0, -0.174)",
                     "filter": "none",
                     "color": "rgb(243, 241, 236)"
                   }
@@ -477,8 +663,8 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1, 0, 0, 1, 0, 0)",
-                            "filter": "blur(0px)",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0.009)",
+                            "filter": "blur(0.016px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "t"
@@ -490,8 +676,8 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1, 0, 0, 1, 0, 0.002)",
-                            "filter": "blur(0.003px)",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0.021)",
+                            "filter": "blur(0.037px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "o"
@@ -517,8 +703,8 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1, 0, 0, 1, 0, 0.025)",
-                            "filter": "blur(0.044px)",
+                            "transform": "matrix(1.002, 0, 0, 1.002, 0, 0.116)",
+                            "filter": "blur(0.203px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "m"
@@ -530,8 +716,8 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1.001, 0, 0, 1.001, 0, 0.044)",
-                            "filter": "blur(0.076px)",
+                            "transform": "matrix(1.002, 0, 0, 1.002, 0, 0.16)",
+                            "filter": "blur(0.28px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "e"
@@ -543,8 +729,8 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1.001, 0, 0, 1.001, 0, 0.068)",
-                            "filter": "blur(0.12px)",
+                            "transform": "matrix(1.003, 0, 0, 1.003, 0, 0.213)",
+                            "filter": "blur(0.373px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "e"
@@ -556,8 +742,8 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1.002, 0, 0, 1.002, 0, 0.1)",
-                            "filter": "blur(0.175px)",
+                            "transform": "matrix(1.004, 0, 0, 1.004, 0, 0.278)",
+                            "filter": "blur(0.487px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "t"
@@ -583,8 +769,8 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1.003, 0, 0, 1.003, 0, 0.197)",
-                            "filter": "blur(0.345px)",
+                            "transform": "matrix(1.013, 0, 0, 1.013, 0, 0.838)",
+                            "filter": "blur(1.466px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "y"
@@ -596,8 +782,8 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1.004, 0, 0, 1.004, 0, 0.258)",
-                            "filter": "blur(0.452px)",
+                            "transform": "matrix(1.015, 0, 0, 1.015, 0, 1.032)",
+                            "filter": "blur(1.806px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "o"
@@ -609,8 +795,8 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1.005, 0, 0, 1.005, 0, 0.333)",
-                            "filter": "blur(0.582px)",
+                            "transform": "matrix(1.019, 0, 0, 1.019, 0, 1.269)",
+                            "filter": "blur(2.221px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "u"
@@ -622,8 +808,8 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1.006, 0, 0, 1.006, 0, 0.422)",
-                            "filter": "blur(0.738px)",
+                            "transform": "matrix(1.023, 0, 0, 1.023, 0, 1.562)",
+                            "filter": "blur(2.734px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": ","
@@ -648,9 +834,9 @@
                           "style": {
                             "display": "block",
                             "visibility": "visible",
-                            "opacity": "1",
-                            "transform": "matrix(1.015, 0, 0, 1.015, 0, 1.032)",
-                            "filter": "blur(1.806px)",
+                            "opacity": "0.722",
+                            "transform": "matrix(1.068, 0, 0, 1.068, 0, 4.536)",
+                            "filter": "blur(7.939px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "A"
@@ -661,9 +847,9 @@
                           "style": {
                             "display": "block",
                             "visibility": "visible",
-                            "opacity": "1",
-                            "transform": "matrix(1.019, 0, 0, 1.019, 0, 1.269)",
-                            "filter": "blur(2.221px)",
+                            "opacity": "0.501",
+                            "transform": "matrix(1.084, 0, 0, 1.084, 0, 5.594)",
+                            "filter": "blur(9.79px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "d"
@@ -674,22 +860,22 @@
                           "style": {
                             "display": "block",
                             "visibility": "visible",
-                            "opacity": "1",
-                            "transform": "matrix(1.023, 0, 0, 1.023, 0, 1.562)",
-                            "filter": "blur(2.734px)",
+                            "opacity": "0.266",
+                            "transform": "matrix(1.101, 0, 0, 1.101, 0, 6.724)",
+                            "filter": "blur(11.766px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "a"
                         },
                         {
                           "tag": "span",
-                          "class": "ch",
+                          "class": "ch user",
                           "style": {
                             "display": "block",
                             "visibility": "visible",
-                            "opacity": "1",
-                            "transform": "matrix(1.029, 0, 0, 1.029, 0, 1.929)",
-                            "filter": "blur(3.376px)",
+                            "opacity": "0.033",
+                            "transform": "matrix(1.118, 0, 0, 1.118, 0, 7.844)",
+                            "filter": "blur(13.727px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "."

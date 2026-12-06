@@ -6,6 +6,7 @@
 //   ?resume=<scene>                                an interrupted first run (with ?name, ?connect=a,b)
 //   ?brain=echo (default) | offline                how brain.say answers: like brain-echo, or offline
 //   ?account=signed-out (default) | signed-in | none   the desk's endue ID; none serves no account.*
+//   ?lang=en (default) | ko                        the OS's language (desk.language's `system`, ADR 0250)
 // The account follows the account.changed events the tests emit, as the core's would.
 import {
   type AccountStatus,
@@ -45,6 +46,7 @@ const onboarding = app({
   version: "0.2.0",
   kind: "ui",
   entry: "ui/index.html",
+  messages: "messages",
   permissions: [
     { permission: "audio:capture" },
     { permission: "brain:converse" },
@@ -164,6 +166,8 @@ const runtime = createRuntime({
   bridge: new BridgeClient(stub),
   clock,
   platform: "other",
+  // The OS's language as this page names it: English, as the specs read the first run, unless ?lang=ko.
+  language: query.get("lang") === "ko" ? "ko" : "en",
   apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 

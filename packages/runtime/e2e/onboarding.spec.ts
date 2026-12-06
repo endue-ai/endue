@@ -1,7 +1,8 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Frame, type Page, test } from "@playwright/test";
 import {
   accountCalls,
   accountChanged,
+  answer,
   answerMicrophone,
   approve,
   CODE,
@@ -389,5 +390,73 @@ test.describe("branches", () => {
     const live = frame.locator("#live");
     await expect(live).toHaveAttribute("aria-live", "polite");
     await expect(live).toContainText("Endue's Ridiculously Impressive Secretary.");
+  });
+});
+
+test.describe("in the desk's language", () => {
+  /** The recordings the page asks for from now on: one WAV per line, by file name. */
+  const clips = (page: Page) => {
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      const file = request.url().split("/recordings/")[1]?.split("?")[0];
+      if (file) asked.push(decodeURIComponent(file));
+    });
+    return asked;
+  };
+
+  test("a Korean desk meets Eris in Korean, from her first word to the microphone", async ({
+    page,
+  }) => {
+    const asked = clips(page);
+    const frame = await open(page, "?lang=ko");
+    await expect(frame.locator("html")).toHaveAttribute("lang", "ko");
+    await expect(frame.locator("#skip button")).toHaveText("소개 건너뛰기");
+    await untilScene(page, frame, "microphone");
+    await until(page, frame.getByRole("button", { name: "마이크 사용" }));
+    const live = frame.locator("#live");
+    await expect(live).toContainText("안녕하세요. 저는 에리스, E. R. I. S.");
+    await expect(live).toContainText("타이핑보다 대화가 좋아요. 마이크를 써도 될까요?");
+    // The progress rail is in Korean, on its first step.
+    await expect(frame.locator("#progress")).toBeVisible();
+    await expect(frame.locator('#progress [aria-current="step"]')).toHaveText("인사");
+    // Her lines play one after another, each when the one before has ended: the first is Korean.
+    expect(asked[0]).toBe("ko-greeting-hello.wav");
+    expect(asked.some((clip) => clip.startsWith("en-"))).toBe(false);
+  });
+
+  test("a name is shown, never said: the recording is the line without it", async ({ page }) => {
+    const asked = clips(page);
+    const frame = await open(page, "?lang=ko");
+    await answerMicrophone(page, frame, "마이크 사용");
+    await untilScene(page, frame, "name");
+    await answer(page, frame, "이름 입력", "동수");
+    await untilSaid(page, frame, "반가워요, 동수 님.");
+    await run(page, 500);
+    expect(asked).toContain("ko-say-nice-plain.wav");
+    expect(asked.every((clip) => !clip.includes("동수"))).toBe(true);
+  });
+
+  test("the second run greets by name in the caption and without it in the voice", async ({
+    page,
+  }) => {
+    const asked = clips(page);
+    const frame = await open(page, "?lang=ko&name=동수");
+    await run(page, 2000);
+    await expect(frame.locator("#live")).toContainText("동수 님");
+    expect(asked.some((clip) => /^ko-say-welcome-[a-z]+-plain\.wav$/.test(clip))).toBe(true);
+  });
+
+  test("an English desk keeps English, and the rail marks where the first run is", async ({
+    page,
+  }) => {
+    const asked = clips(page);
+    const frame = await open(page);
+    await expect(frame.locator("html")).toHaveAttribute("lang", "en");
+    await submitName(page, frame, "Ada");
+    await untilScene(page, frame, "sign-in");
+    await expect(frame.locator('#progress [aria-current="step"]')).toHaveText("Account");
+    await expect(frame.locator("#progress [data-done]")).toHaveText(["Meet"]);
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every((clip) => clip.startsWith("en-"))).toBe(true);
   });
 });
