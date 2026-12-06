@@ -42,7 +42,7 @@ describe("launch: the desk shell on a fresh data folder", () => {
   it("decodes the bundled Qwen greeting on a fresh offline home", async () => {
     const greeting = await inFrame(ONBOARDING, () =>
       browser.execute(async () => {
-        const url = new URL("./recordings/greeting-0.wav", location.href);
+        const url = new URL("./recordings/en-greeting-hello.wav", location.href);
         const response = await fetch(url);
         if (!response.ok) throw Error("missing bundled greeting");
         const context = new OfflineAudioContext(1, 1, 24000);

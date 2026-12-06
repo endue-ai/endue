@@ -282,3 +282,103 @@ button:focus-visible {
   outline: 2px solid var(--desk-ring);
   outline-offset: 2px;
 }
+
+/* Where the first run is: five steps along the top, from the first question on. The step in force
+   is the text's colour, the ones behind it filled, the ones ahead muted. */
+#progress {
+  position: absolute;
+  z-index: 3;
+  top: var(--desk-space-5);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: var(--desk-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
+}
+
+#progress li {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  transition: color var(--desk-motion-base) ease;
+}
+
+#progress .dot {
+  width: var(--desk-space-2);
+  height: var(--desk-space-2);
+  border-radius: var(--desk-radius-full);
+  border: 1px solid currentColor;
+  transition:
+    background-color var(--desk-motion-base) ease,
+    scale var(--desk-motion-base) ease;
+}
+
+#progress li[data-done] .dot {
+  background: currentColor;
+}
+
+#progress li[aria-current="step"] {
+  color: var(--desk-text);
+}
+
+#progress li[aria-current="step"] .dot {
+  background: var(--eris-gold);
+  border-color: var(--eris-gold);
+  scale: 1.4;
+}
+
+@media (max-width: 720px) {
+  #progress .label {
+    display: none;
+  }
+}
+
+/* The ring around her follows the person's voice while she listens (hear.js); silent, it is gone.
+   director.level() keeps it on the orb as fit.js scales and moves it. */
+#ring {
+  --level: 0;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 360px;
+  height: 388px;
+  margin-left: -180px;
+  pointer-events: none;
+  border-radius: var(--desk-radius-full);
+  opacity: calc(var(--level) * 0.9);
+  transform: scale(calc(0.8 + var(--level) * 0.16));
+  box-shadow:
+    0 0 calc(var(--level) * 48px) color-mix(in srgb, var(--eris-frost) 55%, transparent),
+    inset 0 0 calc(var(--level) * 32px) color-mix(in srgb, var(--eris-frost) 35%, transparent);
+  transition:
+    opacity var(--desk-motion-fast) linear,
+    transform var(--desk-motion-fast) linear;
+}
+
+/* While she hears words, the hint under the field says so and the field glows a little. */
+#formslot p.hint[data-hearing] {
+  color: var(--desk-text);
+}
+
+#formslot p.hint[data-hearing]::before {
+  content: "";
+  display: inline-block;
+  width: var(--desk-space-2);
+  height: var(--desk-space-2);
+  margin-right: var(--desk-space-2);
+  border-radius: var(--desk-radius-full);
+  background: var(--eris-gold);
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #progress li,
+  #progress .dot,
+  #ring {
+    transition: none;
+  }
+}

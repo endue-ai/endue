@@ -1,26 +1,42 @@
 // Sample data behind the stubbed folder picker and connectors, until they reach the real ones. No DOM.
+import { t } from "./words.js";
 
+/** Tomorrow's sample schedule, in the desk's language. */
 export const CALENDAR = {
-  day: "Tomorrow",
-  events: [
-    { start: "09:00", end: "09:15", title: "Stand-up" },
-    { start: "10:00", end: "11:00", title: "Design review" },
-    { start: "10:30", end: "11:00", title: "Call with Sam" },
-    { start: "14:00", end: "16:00", title: "Focus time" },
-  ],
+  get day() {
+    return t("sample.day");
+  },
+  get events() {
+    return [
+      { start: "09:00", end: "09:15", title: t("sample.standUp") },
+      { start: "10:00", end: "11:00", title: t("sample.designReview") },
+      { start: "10:30", end: "11:00", title: t("sample.callWithSam") },
+      { start: "14:00", end: "16:00", title: t("sample.focusTime") },
+    ];
+  },
 };
 
+/** A sample folder: file names stay as they are, the rest reads in the desk's language. */
 export const FOLDER = {
-  name: "Documents",
+  get name() {
+    return t("sample.folder");
+  },
   files: 128,
-  changed: [
-    { name: "Launch checklist.md", when: "this morning" },
-    { name: "Q4 plan.md", when: "yesterday" },
-    { name: "Pricing notes.txt", when: "2 days ago" },
-  ],
+  get changed() {
+    return [
+      { name: "Launch checklist.md", when: t("sample.thisMorning") },
+      { name: "Q4 plan.md", when: t("sample.yesterday") },
+      { name: "Pricing notes.txt", when: t("sample.twoDaysAgo") },
+    ];
+  },
 };
 
-export const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** The week's days, Monday first. */
+export const WEEK = {
+  [Symbol.iterator]: function* () {
+    for (const day of ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]) yield t(`sample.${day}`);
+  },
+};
 
 export const minutes = (time) => {
   const [hours = 0, mins = 0] = time.split(":").map(Number);

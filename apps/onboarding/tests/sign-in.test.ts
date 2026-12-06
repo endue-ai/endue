@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import { nextScene, order } from "../ui/flow.js";
 import { SAY } from "../ui/script.js";
 import { ACCOUNT, ENTRY, failure, needsHelp, pageOf, step, WAITING } from "../ui/sign-in.js";
+import { useWords } from "./words";
+
+useWords("en");
 
 const page = "https://auth.endue.ai/realms/endue/device";
 const signIn = (screen: string) => ({

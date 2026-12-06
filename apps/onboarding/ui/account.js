@@ -5,11 +5,9 @@
 // Every failure has Eris's line and a way to try again; three bring the help line.
 
 import { $, element } from "./director.js";
-import { PERSONAL } from "./recordings.js";
-import { SAY } from "./script.js";
+import { PLAIN, SAY } from "./script.js";
 import { ACCOUNT, ENTRY, failure, needsHelp, step, WAITING } from "./sign-in.js";
 
-const HELP = "Still stuck? Write to team@endue.ai.";
 const PATIENCE = 20000;
 
 /** Scene 5 from `at`. */
@@ -17,7 +15,7 @@ export function signIn(d, at) {
   d.timeline.at(at, () => {
     $("skip").hidden = true;
   });
-  const yours = d.say(SAY.yours(d.state.name), at, { recording: PERSONAL.yours });
+  const yours = d.say(SAY.yours(d.state.name), at, { recording: PLAIN.yours });
   const scene = {
     d,
     line: d.say(SAY.signIn, yours.out + 300, { stay: true }),
@@ -223,7 +221,7 @@ function failed(scene, change) {
     const actions = element("div", "entry-actions");
     actions.append(again, skipButton(scene));
     $("formslot").replaceChildren(actions);
-    if (needsHelp(scene.failures)) $("formslot").append(element("p", "help", HELP));
+    if (needsHelp(scene.failures)) $("formslot").append(element("p", "help", ENTRY.help));
   });
 }
 

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { CALENDAR, findOverlap, moveAfter } from "../ui/samples.js";
 import { AGENT_SAY, AGENTS, SAY } from "../ui/script.js";
+import { useWords } from "./words";
+
+useWords("en");
 
 describe("tomorrow's schedule", () => {
   it("finds the first two events that overlap", () => {

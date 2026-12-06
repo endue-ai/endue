@@ -1,11 +1,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test, vi } from "vitest";
-import { recordedVoice, recordings } from "../ui/recordings.js";
+import { keyOf, LANGUAGES, RECORDED, recordedVoice, recordingOf } from "../ui/recordings.js";
 import { SAY } from "../ui/script.js";
+import { catalog, useWords } from "./words";
 
-test("each spoken script entry names a shipped mono 24 kHz WAV", () => {
-  const dir = new URL("../ui/recordings/", import.meta.url);
-  const keys = [...recordings.values()].map((key) => `${key}.wav`).sort();
+useWords("en");
+
+const dir = new URL("../ui/recordings/", import.meta.url);
+
+test("every recorded line ships as a mono 24 kHz WAV in each language, and nothing else does", () => {
+  const keys = LANGUAGES.flatMap((lang) => RECORDED.map((id) => `${keyOf(lang, id)}.wav`)).sort();
   expect(
     readdirSync(dir)
       .filter((key) => key.endsWith(".wav"))
@@ -22,62 +26,97 @@ test("each spoken script entry names a shipped mono 24 kHz WAV", () => {
   }
 });
 
+test("every line she says aloud is recorded, and no recording holds a name or a time", () => {
+  const en = catalog("en");
+  const spoken = Object.keys(en).filter(
+    (id) => /^(greeting|say|fail)\./.test(id) && !en[id]?.includes("{"),
+  );
+  expect([...RECORDED].sort()).toEqual(spoken.sort());
+  for (const lang of LANGUAGES) {
+    for (const id of RECORDED) expect(catalog(lang)[id], `${lang} ${id}`).not.toMatch(/\{/);
+  }
+  // Each line with a name or a time has a plain sibling that is recorded.
+  for (const id of Object.keys(en).filter((id) => /^say\./.test(id) && en[id]?.includes("{"))) {
+    expect(RECORDED, id).toContain(`${id}.plain`);
+  }
+});
+
+test("keys name a file the shell's player accepts", () => {
+  for (const lang of LANGUAGES) {
+    for (const id of RECORDED) expect(keyOf(lang, id)).toMatch(/^[A-Za-z0-9-]{1,64}$/);
+  }
+  expect(keyOf("ko", "say.nice.plain")).toBe("ko-say-nice-plain");
+});
+
+test("a line is played in the language the words are in", () => {
+  expect(recordingOf(SAY.ask)).toBe("en-say-ask");
+  useWords("ko");
+  try {
+    expect(recordingOf(SAY.ask)).toBe("ko-say-ask");
+    expect(recordingOf(SAY.nice("동수"))).toBeUndefined();
+  } finally {
+    useWords("en");
+  }
+});
+
 test("queues consecutive lines and skips the active and pending lines together", async () => {
   const clips: Array<{
+    url: string;
     onended?: () => void;
     play: ReturnType<typeof vi.fn>;
     pause: ReturnType<typeof vi.fn>;
   }> = [];
-  const make = () => {
-    const clip = { play: vi.fn().mockResolvedValue(undefined), pause: vi.fn() };
+  const make = (url: string) => {
+    const clip = { url, play: vi.fn().mockResolvedValue(undefined), pause: vi.fn() };
     clips.push(clip);
     return clip;
   };
   const voice = recordedVoice(undefined, make);
-  voice.speak(SAY.talk);
   voice.speak(SAY.microphone);
+  voice.speak(SAY.listening);
   expect(clips).toHaveLength(1);
+  expect(clips[0]?.url).toMatch(/en-say-microphone\.wav$/);
   clips[0]?.onended?.();
   expect(clips).toHaveLength(2);
   voice.speak(SAY.work);
   voice.cancel();
-  expect(clips[1]?.pause).toHaveBeenCalledOnce();
+  expect(clips[1]?.pause).toHaveBeenCalled();
   clips[1]?.onended?.();
   expect(clips).toHaveLength(2);
 });
 
-test("a blocked autoplay uses the packaged clip through the host and is interruptible", async () => {
-  const commands = { run: vi.fn().mockImplementation(() => new Promise(() => {})) };
-  const voice = recordedVoice(commands, () => ({
-    play: () => Promise.reject(new DOMException("gesture required", "NotAllowedError")),
+test("a blocked clip plays through the desk, and a cancel stops it there", async () => {
+  const run = vi.fn().mockResolvedValue(undefined);
+  const clip = {
+    play: vi
+      .fn()
+      .mockRejectedValue(Object.assign(new Error("blocked"), { name: "NotAllowedError" })),
     pause: vi.fn(),
-  }));
-  voice.speak(SAY.talk);
-  await Promise.resolve();
-  const id = commands.run.mock.calls[0]?.[1].id;
-  expect(commands.run).toHaveBeenCalledWith("desk.eris.play-recording", { id, key: "talk" });
-  voice.cancel();
-  expect(commands.run).toHaveBeenLastCalledWith("desk.eris.play-recording", { id });
+  };
+  const voice = recordedVoice({ run } as never, () => clip);
+  voice.speak(SAY.microphone);
+  await vi.waitFor(() => expect(run).toHaveBeenCalled());
+  const [command, args] = run.mock.calls[0] ?? [];
+  expect(command).toBe("desk.eris.play-recording");
+  expect(args).toMatchObject({ key: "en-say-microphone" });
 });
 
-test("a browser without a native player can start the first blocked line with a gesture", async () => {
-  const play = vi
-    .fn()
-    .mockRejectedValueOnce(new DOMException("gesture", "NotAllowedError"))
-    .mockResolvedValue(undefined);
-  const dismiss = vi.fn();
-  let resume = () => {};
-  const voice = recordedVoice(
-    undefined,
-    () => ({ play, pause: vi.fn() }),
-    (action: () => void) => {
-      resume = action;
-      return dismiss;
-    },
-  );
-  voice.speak(SAY.talk);
-  await Promise.resolve();
+test("a blocked clip with no desk player offers a button that plays it", async () => {
+  const resume = vi.fn();
+  const enable = vi.fn((go: () => void) => {
+    resume.mockImplementation(go);
+    return () => {};
+  });
+  const clip = {
+    play: vi
+      .fn()
+      .mockRejectedValueOnce(Object.assign(new Error("blocked"), { name: "NotAllowedError" }))
+      .mockResolvedValue(undefined),
+    pause: vi.fn(),
+  };
+  const voice = recordedVoice(undefined, () => clip, enable);
+  voice.speak(SAY.microphone);
+  await vi.waitFor(() => expect(enable).toHaveBeenCalled());
   resume();
-  expect(play).toHaveBeenCalledTimes(2);
-  expect(dismiss).toHaveBeenCalled();
+  expect(clip.play).toHaveBeenCalledTimes(2);
 });

@@ -6,9 +6,12 @@ import { leave, REDUCED, renderLine, WISP, wordsFromText } from "eris/soul-text.
 import { Timeline } from "eris/timeline.js";
 import { fittedTop, orbScale, TOP, watchFit } from "./fit.js";
 import { nextScene, RESUMABLE, RESUME_AT } from "./flow.js";
+import { listen } from "./hear.js";
+import { progressRail } from "./progress.js";
 import { recordedVoice } from "./recordings.js";
 import { SAY, TIMES } from "./script.js";
 import { createSound } from "./sound.js";
+import { language, t } from "./words.js";
 
 export const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const style = reduced ? REDUCED : WISP;
@@ -63,6 +66,8 @@ export class Director {
     this.waiting = 0; // the question that waits for an answer
     this.lines = new Map(); // the last line said into each container
     this.asking = null; // the microphone question while it waits for the person (meet.js)
+    this.ear = null; // the line being listened for, while a question waits (hear.js)
+    this.mark = progressRail($("progress"));
     watchFit(this);
   }
 
@@ -75,6 +80,7 @@ export class Director {
     this.current = name;
     this.timeline.at(at, () => {
       this.scene(name);
+      this.mark(name);
       if (RESUMABLE.includes(name)) {
         const scene = RESUME_AT[name] ?? name;
         void this.store(FIRST_RUN, { done: false, scene, ...this.state });
@@ -254,7 +260,10 @@ export class Director {
    * which she asks again (issue 161, finding 19). Edge choices belong to the same question as the
    * field, even when the person submits before the choices are due.
    */
-  ask(at, { question, label, placeholder, autocomplete = "off", answer, choices, choiceClass }) {
+  ask(
+    at,
+    { question, label, placeholder, autocomplete = "off", answer, choices, choiceClass, heard },
+  ) {
     const current = typeof question === "function" ? question : () => question;
     const token = ++this.waiting;
     if (choices) {
@@ -275,7 +284,7 @@ export class Director {
       field.append(tag, input);
       form.append(
         field,
-        Object.assign(element("button", "btn primary desk-btn desk-btn-primary", "Send"), {
+        Object.assign(element("button", "btn primary desk-btn desk-btn-primary", t("form.send")), {
           type: "submit",
         }),
       );
@@ -284,7 +293,11 @@ export class Director {
         answer(input.value);
       });
       $("formslot").replaceChildren(form);
-      if (this.state.listening) $("formslot").append(element("p", "", "Say it, or type it."));
+      if (this.state.listening) {
+        const hint = element("p", "hint", t("form.hint"));
+        $("formslot").append(hint);
+        void this.hear(token, input, hint, heard ?? ((said) => said), answer);
+      }
       input.focus();
     });
     if (this.state.listening && !this.nudged) {
@@ -310,7 +323,53 @@ export class Director {
   answered() {
     this.voice.cancel();
     this.waiting += 1;
+    this.ear?.stop();
+    this.ear = null;
     $("formslot").replaceChildren();
+  }
+
+  /**
+   * Listen for the answer to question `token` with the Mac's own recogniser (hear.js): the words so
+   * far fill the field as they come, the ring around her follows the voice, and the final words,
+   * through `heard` (a name out of "My name is Ada"), answer. A question still open after an answer
+   * (an empty name) listens again. Where nothing hears words, the person types.
+   */
+  async hear(token, input, hint, heard, answer) {
+    if (this.ear || this.waiting !== token) return;
+    const ear = await listen(this.ctx.bridge, language(), {
+      heard: (said) => {
+        if (this.waiting !== token) return;
+        input.value = said;
+        hint.textContent = t("form.hearing");
+        hint.dataset.hearing = "";
+      },
+      level: (level) => this.level(level),
+      done: (said) => {
+        this.ear = null;
+        this.level(0);
+        if (this.waiting !== token) return;
+        delete hint.dataset.hearing;
+        hint.textContent = t("form.hint");
+        const value = heard(said);
+        if (!value) return void this.hear(token, input, hint, heard, answer);
+        input.value = value;
+        answer(value);
+        if (this.waiting === token) void this.hear(token, input, hint, heard, answer);
+      },
+    });
+    if (!ear) return;
+    if (this.waiting !== token) return void ear.stop();
+    this.ear = ear;
+  }
+
+  /** The ring around her follows the person's voice: 0 is silence, 1 a near voice. */
+  level(value) {
+    const ring = $("ring");
+    if (!ring) return;
+    const sphere = $("sphere");
+    ring.style.top = sphere.style.marginTop || "0px";
+    ring.style.scale = sphere.style.scale || "1";
+    ring.style.setProperty("--level", value.toFixed(3));
   }
 
   /** Buttons along the bottom edge (choices never sit in the centre). Returns them. */

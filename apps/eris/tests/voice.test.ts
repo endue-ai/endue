@@ -4,14 +4,18 @@ import { createVoice, pickVoice } from "../ui/voice.js";
 const voice = (name: string, lang = "en-US") => ({ name, lang }) as SpeechSynthesisVoice;
 
 describe("Eris's voice", () => {
-  it("is a female English voice, best match first", () => {
-    const voices = [voice("Daniel", "en-GB"), voice("Samantha"), voice("Ava (Premium)")];
-    expect(pickVoice(voices)?.name).toBe("Samantha");
-    expect(pickVoice([voice("Microsoft Zira Desktop")])?.name).toBe("Microsoft Zira Desktop");
+  it("is a male voice in the desk's language, best match first", () => {
+    const voices = [voice("Daniel", "en-GB"), voice("Samantha"), voice("Evan (Enhanced)")];
+    expect(pickVoice(voices)?.name).toBe("Evan (Enhanced)");
+    expect(pickVoice([voice("Microsoft David Desktop")])?.name).toBe("Microsoft David Desktop");
+    expect(pickVoice([voice("Reed (한국어(대한민국))", "ko-KR")], "ko")?.name).toBe(
+      "Reed (한국어(대한민국))",
+    );
   });
 
   it("is no voice at all rather than someone else's", () => {
-    expect(pickVoice([voice("Daniel", "en-GB"), voice("Samantha", "ko-KR")])).toBeNull();
+    expect(pickVoice([voice("Samantha"), voice("Daniel", "ko-KR")])).toBeNull();
+    expect(pickVoice([voice("Daniel", "en-GB")], "ko")).toBeNull();
     expect(pickVoice([])).toBeNull();
   });
 
@@ -30,7 +34,7 @@ describe("Eris's voice", () => {
     const speak = vi.fn();
     const win = {
       navigator: { webdriver: false },
-      speechSynthesis: { speak, cancel: vi.fn(), getVoices: () => [voice("Samantha")] },
+      speechSynthesis: { speak, cancel: vi.fn(), getVoices: () => [voice("Daniel", "en-GB")] },
       SpeechSynthesisUtterance: class {
         text: string;
         constructor(text: string) {

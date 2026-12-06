@@ -19,7 +19,7 @@ the platform. The first greeting has to work offline, even before a large local 
 
 ## Decision Outcome
 
-Use Qwen3-TTS-12Hz-0.6B-CustomVoice and its Sohee preset. The Mac downloads the shared multilingual
+Use Qwen3-TTS-12Hz-0.6B-CustomVoice and its Sohee preset (Aiden since ADR 0446). The Mac downloads the shared multilingual
 weights in the background at 16 GiB and above. Apple Silicon and the same memory threshold govern
 the automatic offer. Settings also permits an explicit choice on smaller Macs and in source builds
 for Intel Macs. Official macOS releases target Apple Silicon (ADR 0402).
