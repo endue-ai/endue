@@ -51,6 +51,13 @@ test("reads the same conversation from three entry points", async ({ page }, inf
       const path = info.outputPath("product-session.png");
       await host.screenshot({ path });
       await info.attach("Local agent workspace", { path, contentType: "image/png" });
+      // The views' tabs, each by its name (issue 1019).
+      const tabs = info.outputPath("local-agents-tabs.png");
+      await page
+        .frameLocator('[data-surface="endue.local-agents"] iframe')
+        .locator("header")
+        .screenshot({ path: tabs });
+      await info.attach("Local agents' tabs", { path: tabs, contentType: "image/png" });
     }
   }
 });
