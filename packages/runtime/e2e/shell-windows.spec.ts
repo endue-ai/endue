@@ -83,6 +83,35 @@ test.describe("surfaces as windows", () => {
     await expect(tool).toHaveAttribute("aria-expanded", "false");
   });
 
+  test("the window in use keeps its title in the text colour and the others' titles are muted", async ({
+    page,
+  }) => {
+    await newSurfaceWith(page, "notes");
+    await page.keyboard.press("Meta+n");
+    const second = page.locator('[data-surface="window-2"]');
+    await expect(second).toHaveClass(/is-focused/);
+    await expect(surface(page)).not.toHaveClass(/is-focused/);
+    // The tokens as a colour resolves them in this theme.
+    const resolved = (token: string) =>
+      page.evaluate((name) => {
+        const probe = document.createElement("span");
+        probe.style.color = `var(${name})`;
+        document.body.append(probe);
+        const colour = getComputedStyle(probe).color;
+        probe.remove();
+        return colour;
+      }, token);
+    const [text, muted] = [await resolved("--desk-text"), await resolved("--desk-text-muted")];
+    expect(text).not.toBe(muted);
+    await expect(second.locator(".surface-title")).toHaveCSS("color", text);
+    await expect(surface(page).locator(".surface-title")).toHaveCSS("color", muted);
+    // Muted by its colour, never faded.
+    for (const window of [surface(page), second]) {
+      await expect(window).toHaveCSS("opacity", "1");
+      await expect(window.locator(".surface-title")).toHaveCSS("opacity", "1");
+    }
+  });
+
   test("⌘W closes the surface", async ({ page }) => {
     await newSurfaceWith(page, "notes");
     await page.keyboard.press("Meta+w");
