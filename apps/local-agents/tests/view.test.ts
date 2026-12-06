@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ViewModel } from "../ui/model.js";
 import { createView } from "../ui/view.js";
 import { computer, mount } from "./harness";
@@ -64,27 +64,176 @@ describe("the view", () => {
     ]);
   });
 
-  it("lists every agent with its version, guard and how to install a missing one", async () => {
+  it("installed and ready to install are two sections", async () => {
     const { view, acts } = dom();
+    const heads = () =>
+      $$("#agents-list h2")
+        .filter((h) => !h.closest("[hidden]"))
+        .map((h) => h.textContent);
+    // Two installed: their cards, then a one-line row for each of the other six.
     view.render(await model());
+    expect(heads()).toEqual(["Installed2", "Ready to install6"]);
     const cards = $$("#agents-list .agent");
-    expect(cards).toHaveLength(8);
-    expect(cards[0]?.textContent).toContain("Claude Code");
+    expect(cards.map((c) => c.querySelector("strong")?.textContent)).toEqual([
+      "Claude Code",
+      "Codex",
+    ]);
     expect(cards[0]?.textContent).toContain("2.0.14");
     expect(cards[0]?.textContent).toContain("Kept read-only by a flag");
-    expect(cards[2]?.textContent).toContain("Not installed");
-    expect(cards[2]?.textContent).toContain("npm install -g @google/gemini-cli");
-    expect(cards[2]?.querySelector(".looked")?.textContent).toMatch(
+    const rows = $$("#agents-list .install-row");
+    expect(rows.map((r) => r.querySelector("strong")?.textContent)).toEqual([
+      "Gemini CLI",
+      "Grok CLI",
+      "Qwen Code",
+      "Copilot CLI",
+      "Cursor Agent",
+      "OpenCode",
+    ]);
+    const gemini = rows[0] as HTMLElement;
+    const command = gemini.querySelector("code") as HTMLElement;
+    expect(command.textContent).toBe("npm install -g @google/gemini-cli");
+    expect(command.title).toBe("npm install -g @google/gemini-cli");
+    expect(gemini.querySelector(".vendor")?.textContent).toBe("Google");
+    expect(gemini.querySelector("button")?.textContent).toBe("Copy");
+    expect(rows.every((r) => !r.querySelector(".badge"))).toBe(true);
+    expect(gemini.querySelector(".looked")?.textContent).toMatch(
       /^Looked on PATH and in 11 other folders: ~\/\.local\/bin, ~\/\.claude\/local, /,
     );
-    const chat = cards[1]?.querySelector(".actions button") as HTMLElement;
-    chat.click();
+    expect($("#agents-bar").textContent).toContain(
+      "Agents work in the folder Settings › Local agents › Folder names, your home folder by default.",
+    );
+    cards[1]?.querySelector<HTMLElement>(".actions button")?.click();
+    key("ArrowDown", $("#agents-list"));
+    key("Enter", $("#agents-list"));
+    // Enter on a program that is not installed has nothing to chat with.
     key("ArrowDown", $("#agents-list"));
     key("Enter", $("#agents-list"));
     expect(acts).toEqual([
       ["useAgent", "codex"],
       ["useAgent", "codex"],
     ]);
+
+    // None installed: the empty section says so beside Look again.
+    const none = await mount({ script: computer({}) });
+    view.render(none.view.latest());
+    expect(heads()).toEqual(["Installed0", "Ready to install8"]);
+    expect($("#agents-installed").textContent).toContain(
+      "No agent programs found on this computer yet.",
+    );
+    const again = $$("#agents-list button").filter((b) => b.textContent === "Look again");
+    expect(again).toHaveLength(1);
+    expect($$("#agents-bar button").filter((b) => !b.hidden)).toHaveLength(0);
+    again[0]?.click();
+    expect(acts.at(-1)).toEqual(["detect"]);
+
+    // All eight installed: no section of programs to install.
+    const all = await mount({
+      script: computer(
+        Object.fromEntries(
+          ["claude", "codex", "gemini", "grok", "qwen", "copilot", "cursor-agent", "opencode"].map(
+            (c) => [c, { stdout: "ok\n" }],
+          ),
+        ),
+      ),
+    });
+    view.render(all.view.latest());
+    expect(heads()).toEqual(["Installed8"]);
+    expect($$("#agents-list .agent")).toHaveLength(8);
+    expect($$("#agents-list .install-row")).toHaveLength(0);
+  });
+
+  it("Copy and c put the install command on the clipboard", async () => {
+    const copied: string[] = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: (text: string) => Promise.resolve(void copied.push(text)) },
+    });
+    const { view } = dom();
+    const vm = await model();
+    view.render(vm);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const ticks = async () => {
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+    };
+    try {
+      $("#agent-grok button").click();
+      await ticks();
+      expect(copied).toEqual(["npm install -g @vibe-kit/grok-cli"]);
+      expect($("#agent-grok button").textContent).toBe("Copied");
+      // It still says so after a paint, then goes back after two seconds.
+      view.render(structuredClone(vm));
+      expect($("#agent-grok button").textContent).toBe("Copied");
+      vi.advanceTimersByTime(2000);
+      expect($("#agent-grok button").textContent).toBe("Copy");
+      // c copies the selected row's: Claude Code, Codex, then Gemini CLI.
+      key("ArrowDown", $("#agents-list"));
+      key("ArrowDown", $("#agents-list"));
+      key("c", $("#agents-list"));
+      await ticks();
+      expect(copied.at(-1)).toBe("npm install -g @google/gemini-cli");
+      expect($("#agent-gemini button").textContent).toBe("Copied");
+      // An installed program has nothing to copy.
+      key("Home", $("#agents-list"));
+      key("c", $("#agents-list"));
+      expect(copied).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+    // A page that may not write the clipboard says the command instead.
+    $("#agent-qwen button").click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect($("#status").textContent).toBe(
+      "Could not copy the command. It is: npm install -g @qwen-code/qwen-code",
+    );
+    expect($("#agent-qwen button").textContent).toBe("Copy");
+  });
+
+  it("views that need an agent are locked while none is installed", async () => {
+    const tabs = ["chat", "compare", "board", "activity"];
+    const locked = () =>
+      tabs.filter((t) => $(`#tab-${t}`).getAttribute("aria-disabled") === "true");
+    // Nothing installed and nothing saved: four tabs locked, their keys and clicks do nothing.
+    const { view, acts } = dom();
+    const none = await mount({ script: computer({}) });
+    none.app.show("board");
+    await none.settle();
+    const vm = none.view.latest();
+    expect(vm.view).toBe("agents");
+    view.render(vm);
+    expect(locked()).toEqual(tabs);
+    expect($("#tab-agents").getAttribute("aria-disabled")).toBeNull();
+    expect($("#locked").hidden).toBe(false);
+    expect($("#locked").textContent).toBe("Install an agent to open the other views.");
+    expect($("#view-agents").hidden).toBe(false);
+    for (const k of ["2", "3", "4", "5"]) key(k);
+    for (const t of tabs) $(`#tab-${t}`).click();
+    key("1");
+    expect(acts).toEqual([["show", "agents"]]);
+
+    // A saved conversation keeps Chat open.
+    const saved = await mount({
+      script: computer({}),
+      store: {
+        "chat.claude": {
+          agent: "claude",
+          session: "",
+          model: "",
+          messages: [{ id: "m1", role: "user", text: "Hello", at: 1 }],
+        },
+      },
+    });
+    view.render(saved.view.latest());
+    expect(locked()).toEqual(["compare", "board", "activity"]);
+    key("2");
+    expect(acts.at(-1)).toEqual(["show", "chat"]);
+
+    // With one installed every view opens.
+    view.render(await model());
+    expect(locked()).toEqual([]);
+    expect($("#locked").hidden).toBe(true);
+    key("4");
+    expect(acts.at(-1)).toEqual(["show", "board"]);
   });
 
   it("draws the conversation and sends with Enter, a new line with Shift+Enter", async () => {

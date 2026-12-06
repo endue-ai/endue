@@ -5,8 +5,8 @@ non-interactive modes, on the public SDK only. It knows Claude Code (`claude`), 
 Gemini CLI (`gemini`), Grok CLI (`grok`), Qwen Code (`qwen`), Copilot CLI (`copilot`), Cursor
 Agent (`cursor-agent`) and OpenCode (`opencode`), finds which are there by their `--version`, and
 reads each one's own output: stream-json (Claude, Cursor, Gemini), JSON lines (Codex, Grok), plain
-text (the rest). Five views (`1`–`5`): **Agents** (found, versions, how each is held read-only, how
-to install the missing), **Chat** (all saved conversations and optional native history in the shared
+text (the rest). Five views (`1`–`5`): **Agents** (found, versions, how each is held read-only, and
+the command to copy for the missing), **Chat** (all saved conversations and optional native history in the shared
 session reader, with source-aware resume and related-session previews), **Compare** (one question to several
 agents, answers side by side), **Board** (a kanban of cards To do → Running → Done / Failed; drag,
 `[` `]`, or Run; `endue.local-agents.parallel` at once) and **Activity** (every run and its answer).
@@ -32,7 +32,7 @@ Agents can read `detect`, `list`, `board`, `activity` and a named `transcript`. 
 | `ui/agents.js`, `talk.js`, `tasks.js`, `runs.js` | The controller; chat, compare, ask; the board's queue; the runs |
 | `ui/chat.js`, `board.js`, `store.js`, `settings.js` | Conversations and cards kept under 64 KiB per key; settings |
 | `ui/model.js`, `commands.js`, `schemas.js`, `app.js` | The view model; `endue.local-agents.*` with schemas; wiring |
-| `ui/view*.js`, `keys.js`, `dom.js`, `style.css` | The DOM of the five views, keys, theme tokens only |
+| `ui/view*.js`, `agent-rows.js`, `keys.js`, `dom.js`, `*.css` | The DOM of the five views, keys, theme tokens only |
 
 ```bash
 pnpm exec vitest run apps/local-agents

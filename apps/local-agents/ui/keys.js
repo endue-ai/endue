@@ -12,7 +12,7 @@ export const VIEW_KEYS = { 1: "agents", 2: "chat", 3: "compare", 4: "board", 5: 
 
 /** @type {Record<ViewName, Record<string, string>>} */
 const BY_VIEW = {
-  agents: { r: "detect", Enter: "useSelected" },
+  agents: { r: "detect", Enter: "useSelected", c: "copySelected" },
   chat: {
     i: "focusComposer",
     "/": "focusComposer",
@@ -73,6 +73,7 @@ const KEY_WORDS = {
   agents: [
     ["↑↓", "pick"],
     ["↵", "chat with it"],
+    ["c", "copy the install command"],
     ["r", "look again"],
   ],
   chat: [

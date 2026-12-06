@@ -41,10 +41,16 @@ export function createView(doc, act) {
   const hintsEl = byId("hints");
   const keysEl = byId("keys");
   const statusEl = byId("status");
+  const lockedEl = byId("locked");
+  /** The views that cannot open now: their tabs and keys do nothing. @type {ViewName[]} */
+  let locked = [];
+  const say = (/** @type {string} */ text) => {
+    statusEl.textContent = text;
+  };
 
   /** @type {Record<ViewName, Section>} */
   const sections = {
-    agents: createAgentsView(doc, act),
+    agents: createAgentsView(doc, act, say),
     chat: createChatView(doc, act),
     compare: createCompareView(doc, act),
     board: createBoardView(doc, act),
@@ -62,7 +68,9 @@ export function createView(doc, act) {
     tab.setAttribute("role", "tab");
     tab.setAttribute("aria-controls", `view-${name}`);
     tab.textContent = `${key} ${TITLES[name]}`;
-    tab.addEventListener("click", () => void act("show", name));
+    tab.addEventListener("click", () => {
+      if (!locked.includes(name)) void act("show", name);
+    });
     tabs.append(tab);
   }
 
@@ -89,12 +97,16 @@ export function createView(doc, act) {
     const changed = model.view !== current || first;
     current = model.view;
     first = false;
+    locked = model.locked;
+    lockedEl.hidden = locked.length === 0;
     for (const name of /** @type {ViewName[]} */ (Object.keys(sections))) {
       const on = name === current;
       byId(`view-${name}`).hidden = !on;
       const tab = byId(`tab-${name}`);
       tab.setAttribute("aria-selected", String(on));
       tab.tabIndex = on ? 0 : -1;
+      if (locked.includes(name)) tab.setAttribute("aria-disabled", "true");
+      else tab.removeAttribute("aria-disabled");
     }
     const checking = model.agents.some((a) => a.state === "checking");
     foundEl.textContent = checking
@@ -128,6 +140,8 @@ export function createView(doc, act) {
     const press = actionFor(current, event);
     if (!press) return;
     event.preventDefault();
+    if (press.action === "show" && locked.includes(/** @type {ViewName} */ (press.args?.[0])))
+      return;
     if (press.action === "help") return showKeys(keysEl.hidden);
     if (sections[current].key?.(press.action, press.args ?? [])) return;
     void act(press.action, ...(press.args ?? []));
@@ -135,9 +149,7 @@ export function createView(doc, act) {
 
   return {
     render,
-    say(text) {
-      statusEl.textContent = text;
-    },
+    say,
     current: () => current,
   };
 }

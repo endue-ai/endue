@@ -1,137 +1,171 @@
-// The Agents view: every program the app knows, whether it is installed and which version, how
-// it is kept read-only, and how to install it when it is not there. ↵ or Chat opens a conversation.
+// The Agents view in two sections: the programs installed on this computer, each a card (↵ or Chat
+// opens a conversation), then the ones ready to install, a line each whose command Copy (or `c`)
+// puts on the clipboard. A program still being looked for waits in neither.
 
-import { whereLooked } from "./detect.js";
-import { badge, button, el } from "./dom.js";
+import { agentCard, installRow } from "./agent-rows.js";
+import { button, el, fill } from "./dom.js";
 
 /**
  * @typedef {import("./dom.js").Act} Act
+ * @typedef {import("./detect.js").Status} Status
  * @typedef {import("./model.js").ViewModel} ViewModel
  */
 
-const GUARDS = {
-  flag: "Kept read-only by a flag",
-  default: "Read-only by its own default",
-  none: "Not held read-only",
-};
+/** How long Copy says "Copied". */
+const COPIED_MS = 2000;
 
-/**
- * Where the app looked for a missing program: the folders after the sentence on one line, cut at
- * its end, every one of them in the title.
- * @param {Document} doc
- * @param {import("./detect.js").Status} agent
- */
-function looked(doc, agent) {
-  return el(
+/** A section of the list: a heading with its count, and the rows under it. */
+function section(
+  /** @type {Document} */ doc,
+  /** @type {string} */ id,
+  /** @type {string} */ title,
+) {
+  const count = el(doc, "span", { class: "desk-list-count" });
+  const body = el(doc, "div", { class: "agents-rows" });
+  const node = el(
     doc,
-    "p",
-    { class: "looked", title: agent.looked.join("\n") },
-    `${whereLooked(agent)}: `,
-    agent.looked.join(", "),
+    "section",
+    { class: "desk-list", id, role: "group", "aria-labelledby": `${id}-title` },
+    el(doc, "h2", { class: "desk-list-header", id: `${id}-title` }, title, count),
+    body,
   );
+  return { node, count, body };
 }
 
 /**
  * @param {Document} doc
  * @param {Act} act
+ * @param {(text: string) => void} say The status line.
  */
-export function createAgentsView(doc, act) {
+export function createAgentsView(doc, act, say) {
   const bar = /** @type {HTMLElement} */ (doc.getElementById("agents-bar"));
   const list = /** @type {HTMLElement} */ (doc.getElementById("agents-list"));
+  const again = button(doc, "Look again", act, "detect");
   bar.append(
     el(
       doc,
       "p",
       { class: "note" },
-      "Agent programs installed on this computer. They work in the folder Settings › Local agents › Folder names, your home folder by default.",
+      "Agents work in the folder Settings › Local agents › Folder names, your home folder by default.",
     ),
-    button(doc, "Look again", act, "detect"),
+    again,
   );
-  let cursor = 0;
-  /** @type {ViewModel["agents"]} */
-  let agents = [];
+  const installed = section(doc, "agents-installed", "Installed");
+  const missing = section(doc, "agents-missing", "Ready to install");
+  list.append(installed.node, missing.node);
+  /** The selected program's id. */
+  let cursor = "";
+  /** The programs on screen, in order: the installed, then the ones to install. @type {Status[]} */
+  let shown = [];
+  /** The program whose command Copy has just put on the clipboard. */
+  let copied = "";
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let copiedTimer;
+
+  const relabel = () => {
+    for (const node of list.querySelectorAll("[data-copy]"))
+      node.textContent =
+        /** @type {HTMLElement} */ (node).dataset.copy === copied ? "Copied" : "Copy";
+  };
+
+  const copy = async (/** @type {Status} */ agent) => {
+    try {
+      await navigator.clipboard.writeText(agent.install);
+    } catch {
+      say(`Could not copy the command. It is: ${agent.install}`);
+      return;
+    }
+    copied = agent.id;
+    relabel();
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => {
+      copied = "";
+      relabel();
+    }, COPIED_MS);
+  };
+
+  /** Move the selection to a program's row, keeping the focus in the list. */
+  const select = (/** @type {string} */ id) => {
+    cursor = id;
+    for (const node of list.querySelectorAll("[role=option]")) {
+      const on = /** @type {HTMLElement} */ (node).dataset.agent === id;
+      node.setAttribute("aria-selected", String(on));
+      node.setAttribute("tabindex", on ? "0" : "-1");
+      if (on) /** @type {HTMLElement} */ (node).focus();
+    }
+  };
 
   /** @param {ViewModel} model */
   const render = (model) => {
-    agents = model.agents;
-    cursor = Math.min(cursor, Math.max(0, agents.length - 1));
+    const checking = model.agents.some((a) => a.state === "checking");
+    const have = model.agents.filter((a) => a.state !== "missing" && a.state !== "checking");
+    const want = model.agents.filter((a) => a.state === "missing");
+    shown = [...have, ...want];
+    if (!shown.some((a) => a.id === cursor)) cursor = shown[0]?.id ?? "";
     const focused = list.contains(doc.activeElement);
-    const rows = agents.map((a, index) => {
-      const facts = [
-        el(doc, "span", { class: "vendor" }, a.vendor),
-        el(doc, "code", {}, a.command),
-        a.version ? el(doc, "span", { class: "version" }, a.version) : undefined,
-      ];
-      const row = el(
-        doc,
-        "div",
-        {
-          class: `agent ${a.state}`,
-          role: "option",
-          id: `agent-${a.id}`,
-          "aria-selected": String(index === cursor),
-          tabindex: index === cursor ? "0" : "-1",
-        },
-        el(doc, "div", { class: "agent-head" }, el(doc, "strong", {}, a.name), badge(doc, a.state)),
-        el(doc, "p", { class: "facts" }, ...facts),
-        a.state === "ready"
-          ? el(
-              doc,
-              "p",
-              { class: `guard ${model.access === "read-only" ? a.guard : "agent"}` },
-              model.access === "read-only"
-                ? `${GUARDS[a.guard]}. ${a.guardNote}`
-                : "Runs with its own permission settings: Settings › Local agents › Access is agent.",
-            )
-          : undefined,
-        a.state === "missing"
-          ? el(doc, "p", { class: "install" }, "Install: ", el(doc, "code", {}, a.install))
-          : undefined,
-        a.state === "missing" && a.looked.length > 0 ? looked(doc, a) : undefined,
-        a.state !== "missing" && a.problem
-          ? el(doc, "p", { class: "problem" }, a.problem)
-          : undefined,
-        a.state === "ready"
-          ? el(
-              doc,
-              "p",
-              { class: "actions" },
-              button(doc, "Chat", act, "useAgent", [a.id]),
-              a.resumes ? el(doc, "span", { class: "note" }, "Resumes its sessions") : undefined,
-            )
-          : undefined,
-      );
-      row.addEventListener("click", () => {
-        cursor = index;
-        render(model);
-      });
+    const pick = (/** @type {HTMLElement} */ row, /** @type {string} */ id) => {
+      row.addEventListener("click", () => select(id));
       return row;
-    });
-    list.replaceChildren(...rows);
-    if (focused) rows[cursor]?.focus();
+    };
+
+    const empty = have.length === 0;
+    again.hidden = empty && !checking;
+    installed.count.textContent = String(have.length);
+    fill(
+      installed.body,
+      ...have.map((a) => pick(agentCard(doc, act, a, model.access, a.id === cursor), a.id)),
+      empty
+        ? el(
+            doc,
+            "div",
+            { class: "agents-empty" },
+            el(
+              doc,
+              "p",
+              { class: "note" },
+              checking
+                ? "Looking for agent programs…"
+                : "No agent programs found on this computer yet.",
+            ),
+            checking ? undefined : button(doc, "Look again", act, "detect"),
+          )
+        : undefined,
+    );
+    installed.body.classList.toggle("agents-cards", !empty);
+
+    missing.node.hidden = want.length === 0;
+    missing.count.textContent = String(want.length);
+    fill(
+      missing.body,
+      ...want.map((a) => pick(installRow(doc, a, a.id === cursor, a.id === copied, copy), a.id)),
+    );
+    if (focused)
+      /** @type {HTMLElement | null} */ (list.querySelector('[aria-selected="true"]'))?.focus();
   };
 
   return {
     render,
     focus: () => list.focus(),
+    /** The selected program, if any. */
+    selected: () => shown.find((a) => a.id === cursor),
     /** @param {string} action @param {unknown[]} args */
     key(action, args) {
+      const at = shown.findIndex((a) => a.id === cursor);
       if (action === "move") {
-        const by = { next: 1, previous: -1, first: -agents.length, last: agents.length }[
+        const by = { next: 1, previous: -1, first: -shown.length, last: shown.length }[
           /** @type {string} */ (args[0])
         ];
-        if (by === undefined) return true;
-        cursor = Math.max(0, Math.min(agents.length - 1, cursor + by));
-        for (const [i, node] of [...list.children].entries()) {
-          node.setAttribute("aria-selected", String(i === cursor));
-          node.setAttribute("tabindex", i === cursor ? "0" : "-1");
-        }
-        /** @type {HTMLElement | undefined} */ (list.children[cursor])?.focus();
+        if (by === undefined || shown.length === 0) return true;
+        select(shown[Math.max(0, Math.min(shown.length - 1, at + by))]?.id ?? "");
         return true;
       }
+      const agent = shown[at];
       if (action === "useSelected") {
-        const agent = agents[cursor];
         if (agent?.state === "ready") void act("useAgent", agent.id);
+        return true;
+      }
+      if (action === "copySelected") {
+        if (agent?.state === "missing") void copy(agent);
         return true;
       }
       return false;

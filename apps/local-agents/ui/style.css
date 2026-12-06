@@ -85,6 +85,19 @@ h3 {
   gap: 2px;
 }
 
+/* A view that cannot open yet: its tab reads muted and does not answer the pointer. */
+#tabs .desk-tab[aria-disabled="true"],
+#tabs .desk-tab[aria-disabled="true"]:hover {
+  background: none;
+  color: var(--desk-text-muted);
+  cursor: not-allowed;
+}
+
+#locked {
+  flex-basis: 100%;
+  padding-bottom: var(--desk-space-1);
+}
+
 
 main {
   display: flex;
