@@ -279,6 +279,23 @@ test("the agent bar unfolds where it stands, over the windows, and folds again",
   expect(await calendar.boundingBox()).toEqual(window_);
 });
 
+test("the names control works by keyboard on a narrow high-contrast desk", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ forcedColors: "active" });
+  const control = page.locator('.sidebar [data-key="agents-unfold"]');
+  await control.hover();
+  await step(page, 2_000);
+  expect((await barBox(page)).width).toBe(52);
+
+  await control.focus();
+  await page.keyboard.press("Enter");
+  await expect(control).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(async () => (await barBox(page)).width).toBe(256);
+  await page.keyboard.press("Space");
+  await expect(control).toHaveAttribute("aria-expanded", "false");
+  await expect.poll(async () => (await barBox(page)).width).toBe(52);
+});
+
 test("pinned, the list stays and comes back after a restart", async ({ page }) => {
   await openShell(page, "?persist=1");
   await page.evaluate(() => localStorage.clear());
