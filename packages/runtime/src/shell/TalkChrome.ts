@@ -1,12 +1,15 @@
 /**
  * Presentation around the existing composer; sending, IME and command matching stay in Composer.
- * At rest and under the pointer the talk line is one row, `[orb] [Talk to Eris] [chip] … [key]`;
- * open, two: `[grip] [chip] … [who answers]` over `[orb] [field] [agents +] [microphone] [key]`
- * (FT-04, ADR 0407). The chip names what the next line is about (`talk-address.ts`) and a link joins
- * the line to that window (`talk-link.ts`).
+ * At rest the talk line is one row, `[orb] [Talk to Eris] [chip] … [key]`, and under the pointer
+ * the grip leads it; open, two: `[grip] [chip] … [who answers ▾]` over `[orb] [field] [agents +]
+ * [microphone] [key]` (FT-04, ADR 0407). The grip shows only under the pointer, "who answers" opens
+ * the agents as + does, and the key is one keycap per key (ER-03). The chip names what the next line
+ * is about (`talk-address.ts`) and a link joins the line to that window (`talk-link.ts`).
  */
 import { helpersButton } from "../eris/helpers-panel";
 import { DENSITIES, generateMesh, position, VIEW_IDLE } from "../eris/mesh";
+import { chordKeys } from "../sequences/chord";
+import { chordsOf } from "../sequences/parse";
 import { selectAgent, spaceAgents } from "../system/agents";
 import type { ShellCtx } from "./context";
 import { h, listen, render } from "./dom";
@@ -89,13 +92,32 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
     launchText,
   );
   const fieldOrb = h("span", { class: "talk-field-orb", "aria-hidden": "true" }, orb());
-  const shortcut = h("kbd", { class: "talk-shortcut", "aria-hidden": "true" });
+  // The key that opens the line, one keycap per key; the launch button says it to assistive tech.
+  const shortcut = h("span", { class: "talk-shortcut", "aria-hidden": "true" });
+  let shownKeys = "";
   const grip = h(
     "span",
     { class: "talk-grip", "aria-hidden": "true", title: ctx.tr("talkGrip") },
     "⠿",
   );
-  const who = h("span", { class: "talk-who" });
+  /** + and "who answers" open the same list of the space's agents. */
+  const pick = () => {
+    picking = !picking;
+    draw();
+    if (picking) agents.querySelector("button")?.focus();
+  };
+  const whoText = h("span", { class: "talk-who-text" });
+  const who = h(
+    "button",
+    {
+      class: "btn btn-xs talk-who",
+      type: "button",
+      "aria-controls": "talk-agent-list",
+      onClick: pick,
+    },
+    whoText,
+    icon("chevron-down", 12),
+  );
   const agents = h("div", {
     class: "popover talk-agent-list",
     id: "talk-agent-list",
@@ -108,11 +130,7 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
       class: "talk-agent-button icon-button",
       type: "button",
       "aria-controls": "talk-agent-list",
-      onClick: () => {
-        picking = !picking;
-        draw();
-        if (picking) agents.querySelector("button")?.focus();
-      },
+      onClick: pick,
     },
     icon("plus", 16),
   );
@@ -152,6 +170,8 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
     const s = ctx.store.get();
     const open = s.composer.open;
     el.dataset.state = open ? "edit" : hovered || focused ? "hover" : "idle";
+    // The grip shows under the pointer only, not for the keyboard's focus in the line (bottom.css).
+    el.toggleAttribute("data-pointer", hovered);
     const address = chip.draw();
     el.dataset.address = address.kind;
     launchText.textContent = label();
@@ -160,18 +180,30 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
     launch.hidden = open;
     input.tabIndex = open ? 0 : -1;
     input.setAttribute("aria-label", label());
-    shortcut.textContent = ctx.keyOf(TALK) ?? "";
-    shortcut.hidden = !shortcut.textContent;
-    launch.setAttribute(
-      "aria-keyshortcuts",
-      ctx.runtime.keymap
-        .bindings()
-        .filter((b) => b.command === TALK)
-        .map((b) => b.combo)
-        .join(" "),
-    );
+    const combos = ctx.runtime.keymap
+      .bindings()
+      .filter((b) => b.command === TALK)
+      .map((b) => b.combo);
+    const first = combos[0] ?? "";
+    if (`${ctx.platform} ${first}` !== shownKeys) {
+      shownKeys = `${ctx.platform} ${first}`;
+      // A sequence's chords stand a space apart, each its keys side by side.
+      shortcut.replaceChildren(
+        ...chordsOf(first).map((chord) =>
+          h(
+            "span",
+            { class: "talk-chord" },
+            ...chordKeys(chord, ctx.platform).map((key) => h("kbd", { class: "kbd" }, key)),
+          ),
+        ),
+      );
+    }
+    shortcut.hidden = !first;
+    launch.setAttribute("aria-keyshortcuts", combos.join(" "));
     input.placeholder = ctx.tr("talkPlaceholder");
-    who.textContent = ctx.tr("talkAnswers", { x: whoAnswers(ctx) });
+    whoText.textContent = ctx.tr("talkAnswers", { x: whoAnswers(ctx) });
+    who.hidden = !open;
+    who.setAttribute("aria-expanded", String(picking));
     const available = spaceAgents(s);
     agentButton.hidden = !open;
     agentButton.setAttribute("aria-label", ctx.tr("agents"));

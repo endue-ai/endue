@@ -119,7 +119,7 @@
       },
       "desk.shell.talk-link": {
         "kind": "string",
-        "default": "always",
+        "default": "hover",
         "choices": ["always", "hover", "off"],
         "description": "The link from the talk line to the window its next line is about: always (faint at rest), only under the pointer or while open, or never."
       }

@@ -2,6 +2,7 @@
  * What a surface is called where people read it: the drawer, the title bar, the launcher. One
  * place for the sample views, the launcher windows, the agent screens and the drawer's own items.
  */
+import { nameOf } from "../eris/errand-targets";
 import { endueText } from "../surface/endue/copy";
 import { tabsOf } from "../surface/tree";
 import {
@@ -47,6 +48,12 @@ export function surfaceTitle(ctx: Titled, id: string): string {
   if (id.startsWith(ENDUE_SPACE_VIEW)) {
     const space = s.endue.spaces.find((p) => p.id === id.slice(ENDUE_SPACE_VIEW.length));
     return space?.name.trim() || ENDUE;
+  }
+  // An app's window is named by the app (the title its window bar shows), or by the last part of
+  // its id while it has none: never `app:<id>` (ER-02).
+  if (id.startsWith("app:")) {
+    const appId = id.slice("app:".length);
+    return s.adopted.find((a) => a.id === appId)?.title.trim() || nameOf(appId);
   }
   if (id.startsWith("agent:")) {
     const agentId = id.slice("agent:".length);
