@@ -5,12 +5,11 @@ import { $, centre, element, FIRST_RUN, LAYOUTS } from "./director.js";
 import { orbScale } from "./fit.js";
 import { examplesFor, layoutName, matchExample } from "./flow.js";
 import { answer, folder, row, tomorrow, week } from "./panels.js";
-import { PERSONAL } from "./recordings.js";
 import { moveAfter } from "./samples.js";
-import { EXAMPLES, SAY } from "./script.js";
+import { EXAMPLES, PLAIN, SAY } from "./script.js";
+import { t } from "./words.js";
 
 const CONVERSE = { permission: "brain:converse" };
-const FAILED = "Something went wrong on my side. Try that again in a moment.";
 
 /** Scene 8. Examples sit at the bottom edge; only those whose source is connected are offered. */
 export function task(d, at) {
@@ -38,8 +37,8 @@ export function task(d, at) {
   const choices = offered.map(({ text }) => ({ label: text, pick: () => start(text) }));
   d.ask(at, {
     question,
-    label: "Type a task",
-    placeholder: "Find time for a walk",
+    label: t("ask.task.label"),
+    placeholder: t("ask.task.placeholder"),
     answer: start,
     choices,
     choiceClass: "btn example",
@@ -116,7 +115,7 @@ function converse(d, text, body) {
     if (kind === "offline")
       notice = d.say(said ?? SAY.offline, d.timeline.time, { stay: true, recording: SAY.offline });
     if (kind === "online") d.drop(notice, d.timeline.time);
-    if (kind === "error") body.textContent = said ?? FAILED;
+    if (kind === "error") body.textContent = said ?? t("task.failed");
   });
   d.ctx.bridge
     .call("brain.say", { text, scope: CONVERSE })
@@ -124,7 +123,7 @@ function converse(d, text, body) {
       turn ??= answer.turnId;
     })
     .catch(() => {
-      body.textContent = FAILED;
+      body.textContent = t("task.failed");
     });
 }
 
@@ -133,7 +132,7 @@ function discord(d, screen, at) {
   const [first, second] = screen.overlap;
   const line = d.say(SAY.discord(first.start, second.start), at, {
     stay: true,
-    recording: PERSONAL.discord,
+    recording: PLAIN.discord,
   });
   d.orb.headsUp(at);
   const resolve = (move) => {
@@ -152,8 +151,8 @@ function discord(d, screen, at) {
   };
   d.timeline.at(at + 600, () => {
     d.edge([
-      { label: `Move ${second.start}`, pick: () => resolve(true) },
-      { label: "Leave it", pick: () => resolve(false) },
+      { label: t("discord.move", { time: second.start }), pick: () => resolve(true) },
+      { label: t("discord.leave"), pick: () => resolve(false) },
     ]);
   });
 }
@@ -183,7 +182,7 @@ export function layout(d, at) {
     }
     close(now);
     d.rise(given, now);
-    const saved = d.say(SAY.saved(given), now + 1300, { recording: PERSONAL.saved });
+    const saved = d.say(SAY.saved(given), now + 1300, { recording: PLAIN.saved });
     fold(d, now + 1600, given);
     void keep(d, given);
     d.pose("centre", saved.out + 300);
@@ -191,10 +190,10 @@ export function layout(d, at) {
   };
   d.ask(at, {
     question: () => question,
-    label: "Name this layout",
-    placeholder: "Morning",
+    label: t("ask.layout.label"),
+    placeholder: t("ask.layout.placeholder"),
     answer: named,
-    choices: [{ label: "Not now", pick: notNow }],
+    choices: [{ label: t("choice.notNow"), pick: notNow }],
     choiceClass: "btn quiet",
   });
 }

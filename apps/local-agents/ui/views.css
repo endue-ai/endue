@@ -1,55 +1,5 @@
-/* The five views' own layout: the agent cards, the chat and comparison, the board's columns
-   and cards, the activity list. Theme tokens only, as in style.css. */
-
-/* Agents */
-#agents-bar .note {
-  flex: 1 1 16em;
-}
-
-/* The cards scroll with the view, the bar above them too: one scroll area, never a strip. */
-#agents-list {
-  display: grid;
-  flex: 1 0 auto;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  align-content: start;
-  gap: 8px;
-}
-
-.agent {
-  padding: 8px 10px;
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-md);
-  cursor: pointer;
-}
-
-.agent[aria-selected="true"] {
-  border-color: var(--desk-primary-border);
-}
-
-.agent.missing {
-  opacity: 0.75;
-}
-
-.agent-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.agent p {
-  margin: 4px 0 0;
-}
-
-.guard.flag,
-.guard.default {
-  color: var(--agents-ok);
-}
-
-.guard.none,
-.guard.agent {
-  color: var(--agents-warn);
-}
+/* The views' own layout, the Agents view's aside (agents.css): the chat and comparison, the
+   board's columns and cards, the activity list. Theme tokens only, as in style.css. */
 
 /* Chat and compare */
 /* The conversation gives way before the composer does: what is typed stays in sight. */

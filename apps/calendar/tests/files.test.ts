@@ -158,6 +158,33 @@ describe("the desk's file requests", () => {
     expect(view.statuses.at(-1)).toBe("Deleted Design review.");
   });
 
+  it("undo_after_delete_puts_the_event_back", async () => {
+    const { host, view, app } = await mount({ handlers: disk({ [A.path]: TEAM }) });
+    await host.command("desk.files.visit", A);
+    app.edit("review");
+    app.remove("all");
+    expect(view.last.occurrences.map((o) => o.title)).not.toContain("Design review");
+    expect(view.acts.at(-1)?.label).toBe("Undo");
+    view.acts.at(-1)?.run();
+    expect(view.last.occurrences.map((o) => o.title)).toContain("Design review");
+    expect(view.statuses.at(-1)).toBe("Restored Design review.");
+  });
+
+  it("undo_after_another_change_restores_nothing", async () => {
+    const { host, view, app } = await mount({ handlers: disk({ [A.path]: TEAM }) });
+    await host.command("desk.files.visit", A);
+    app.edit("review");
+    app.remove("all");
+    const undo = view.acts.at(-1);
+    app.compose({});
+    app.save({ ...opened(view.editors), title: "Lunch" }, "all");
+    undo?.run();
+    expect(view.statuses.at(-1)).toBe("The calendar changed since; nothing was restored.");
+    const titles = view.last.occurrences.map((o) => o.title);
+    expect(titles).toContain("Lunch");
+    expect(titles).not.toContain("Design review");
+  });
+
   it("an editor whose end comes before its start says so and saves nothing", async () => {
     const { host, view, app } = await mount({ handlers: disk({ [A.path]: TEAM }) });
     await host.command("desk.files.visit", A);

@@ -255,7 +255,7 @@ header,
    page of the window's first size (402×305: 263 px). Only a smaller window makes it scroll. */
 .context-menu {
   position: fixed;
-  z-index: 20;
+  z-index: var(--desk-z-float);
   box-sizing: border-box;
   width: max-content;
   min-width: 160px;

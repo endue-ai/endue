@@ -28,7 +28,7 @@ import { t } from "./strings/index.js";
  * @typedef {{
  *   commands: { run(id: string, args?: unknown): Promise<unknown> },
  *   connection(id: string): Connection | undefined,
- *   confirm(title: string, reasons: string[]): Promise<boolean>,
+ *   confirm(title: string, reasons: string[], act?: string): Promise<boolean>,
  *   cancelled(message: string): Error,
  *   choose?(title: string): Promise<Connection | undefined>,
  *   bound?(target: Console, conn: Connection): Promise<void> | void,
@@ -131,15 +131,21 @@ export function createMany(buffers, texts, deps) {
       const label = labelOf(target, deps.connection(target.connection));
       if (target.file?.modified) {
         const name = baseName(target.file.path);
-        const ok = await deps.confirm(t("consoleMany.closeWithoutSaving", { name: String(name) }), [
-          t("consoleMany.itsEditsAreLost"),
-        ]);
+        const ok = await deps.confirm(
+          t("consoleMany.closeWithoutSaving", { name: String(name) }),
+          [t("consoleMany.itsEditsAreLost")],
+          t("ask.closeWithoutSaving"),
+        );
         if (!ok) throw deps.cancelled(t("consoleMany.notClosed"));
       }
       const open = deps.closing?.(target) ?? [];
       if (
         open.length &&
-        !(await deps.confirm(t("consoleMany.close", { label: String(label) }), open))
+        !(await deps.confirm(
+          t("consoleMany.close", { label: String(label) }),
+          open,
+          t("ask.close"),
+        ))
       )
         throw deps.cancelled(t("consoleMany.notClosed"));
       buffers.closed(target.id);

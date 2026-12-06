@@ -3,7 +3,7 @@
 
 .cell-editor {
   position: fixed;
-  z-index: 20;
+  z-index: var(--desk-z-float);
   display: flex;
   flex-direction: column;
   gap: var(--desk-space-2);

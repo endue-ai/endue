@@ -16,6 +16,10 @@
       <p id="book-detail"></p>
       <desk-edit-tier hidden></desk-edit-tier>
       <p id="book-mark" class="muted" hidden><span aria-hidden="true">● </span>Unsaved changes</p>
+      <div class="history" role="toolbar" aria-label="Edit history">
+        <button id="undo" class="desk-btn desk-btn-quiet" type="button" title="Undo (Mod+Z)" disabled>Undo</button>
+        <button id="redo" class="desk-btn desk-btn-quiet" type="button" title="Redo (Mod+Shift+Z)" disabled>Redo</button>
+      </div>
     </header>
     <desk-progress id="opening" hidden></desk-progress>
     <div id="formula" class="formula" hidden>

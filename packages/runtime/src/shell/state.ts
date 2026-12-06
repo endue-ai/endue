@@ -7,6 +7,7 @@
  */
 import type { A2ATask, Agent, AgentCard, LocalAgent, LocalAgentRun, Space } from "@endue-ai/bridge";
 import type { BrainStatus } from "../bridge/types";
+import type { Helper } from "../eris/delegation";
 import type { DensityName } from "../eris/mesh";
 import type { SoulStyle } from "../eris/soul";
 import type { ErisState } from "../eris/states";
@@ -106,6 +107,7 @@ export interface DeskState {
   localRuns: LocalAgentRun[];
   /** The runs Eris handed out with her desk.agents.* tools, so their screens say so. */
   erisRuns: string[];
+  helpers: Helper[];
   /**
    * The windows Eris looks at or uses now (ADR 0271, `eris/visiting.ts`), each with how brightly
    * its frame glows, 0 to 1.
@@ -205,6 +207,7 @@ export function emptyState(lang: Lang): DeskState {
     localAgents: [],
     localRuns: [],
     erisRuns: [],
+    helpers: [],
     erisWindows: [],
     drawer: [],
     adopted: [],

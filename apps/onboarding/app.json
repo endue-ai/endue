@@ -4,13 +4,29 @@
   "version": "0.2.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "imports": ["endue.eris"],
   "description": "The first run: Eris arrives, meets you, signs you in, switches the desk on, brings in the agents and builds the first screen with you.",
   "permissions": [
-    { "permission": "audio:capture" },
-    { "permission": "brain:converse" },
-    { "permission": "account:manage" },
-    { "permission": "cmd:invoke", "ids": ["desk.eris.play-recording"] }
+    {
+      "permission": "audio:capture"
+    },
+    {
+      "permission": "brain:converse"
+    },
+    {
+      "permission": "account:manage"
+    },
+    {
+      "permission": "cmd:invoke",
+      "ids": ["desk.eris.play-recording"]
+    }
   ],
-  "surfaces": [{ "id": "main", "title": "Welcome", "placement": "overlay" }]
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Welcome",
+      "placement": "overlay"
+    }
+  ]
 }

@@ -195,6 +195,16 @@ const bridge = browserBridge({
   ...(endue ? { studio: endue } : {}),
   ...(params.has("localAgents") ? { localAgents: {} } : {}),
 });
+if (params.has("holdHelpers") && bridge.studio?.ask) {
+  const studio = bridge.studio;
+  const send = bridge.studio.ask;
+  studio.ask = async (question) => {
+    await new Promise((resolve) =>
+      window.addEventListener("finish-helper", resolve, { once: true }),
+    );
+    return send(question);
+  };
+}
 if (params.get("endue") === "signed-in")
   bridge.fake.setAccount({ state: "signed-in", profile: { ...SAMPLE_PROFILE } });
 const lang = params.get("lang") === "en" ? "en" : "ko";

@@ -5,7 +5,7 @@
 
 /**
  * @typedef {{ show(): void, hide(): void }} Surface
- * @typedef {{ sheet(open: boolean): void, status(text: string): void }} SheetView
+ * @typedef {{ sheet(open: boolean): void, status(text: string, act?: { label: string, run(): void }): void }} SheetView
  */
 
 /**

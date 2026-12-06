@@ -11,6 +11,7 @@ import {
   type Opened,
   REFUSED_LINES,
   type Reply,
+  SPEECH_REFUSED_LINES,
   Talk,
   type TalkDeps,
   UNHEARD_LINES,
@@ -223,7 +224,10 @@ describe("a spoken turn with Eris", () => {
     await flush();
     t.talk.toggle(t.at());
     await flush();
-    expect(t.typed).toEqual([UNHEARD_LINES.en, UNHEARD_LINES.en]);
+    // She says the OS refused, and where to allow it; not that this computer cannot hear words.
+    expect(t.typed).toEqual([SPEECH_REFUSED_LINES.en, SPEECH_REFUSED_LINES.en]);
+    expect(SPEECH_REFUSED_LINES.en).toContain("Speech Recognition");
+    expect(SPEECH_REFUSED_LINES.en).not.toBe(UNHEARD_LINES.en);
   });
 
   test("a click while she listens stops listening and answers", async () => {

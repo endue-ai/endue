@@ -10,7 +10,7 @@ Eris, the secretary. Built-in UI app in the community folder format.
 | `ui/context.js` | Explicit saved-file attachment from open text buffers; exact-path read permission, 16 KiB read and 3,000-character excerpt limits, removable before Send |
 | `ui/soul-text.js` | Soul text: per-character timing from word start times (900 ms in, 35 ms apart, 1.6 s out with seeded 0–450 ms jitter), wisp, solemn and reduced styles, `wordsFromText` when there are no voice timestamps |
 | `ui/orb.js` | The orb: core of light, body and Dysnomia, assembled on a timeline (full, arrival, quick 1.2 s, reduced); gestures: listen, flash, turn, shrink, heads-up (the gold face lifts) |
-| `ui/voice.js` | Her voice: a female English system voice (Web Speech API), or silence when there is none or the browser is automated; soul text keeps its own timing |
+| `ui/voice.js` | Her voice in a plain page: a bright male system voice in the desk's language (Web Speech API, ADR 0446), or silence when there is none or the browser is automated; soul text keeps its own timing |
 | `ui/timeline.js` | Paused Web Animations positioned from an injected clock (ADR 0013); holding none and no cue, it asks for no frame and its time stands still (#134) |
 | `ui/soul-text.css` | Shared styles for soul text and the orb: her words in the theme's roles (her gold is `chart-3`), her body over the brand art in the theme's `eris*` tokens, which the shell's Eris reads too |
 | `ui/assets/` | Copies of `brand/eris/*.svg` (brand licence) |
@@ -27,8 +27,8 @@ Attach open text file uses the saved file; unsaved edits are excluded. Its visib
 only with the next message, up to the bridge's 8,000-character message limit. Failed sends retain
 the question. Conversation history is local SDK frame state, not account history or model memory;
 answers over 20,000 characters display a labelled excerpt in the history. No model tools execute.
-Stop ends the window's wait and drops the rest of that turn; the bridge has no call that stops the
-brain's turn itself.
+Stop (or Escape in the field) stops the turn in the core with `brain.stop` and drops the rest of
+what it streams; a tool call already sent runs on.
 
 ```bash
 pnpm exec vitest run apps/eris

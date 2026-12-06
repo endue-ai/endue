@@ -70,7 +70,8 @@ export function applyEdits(doc, edit) {
   const { bytes } = doc.syntax;
   if (bytes.length !== edit.size || sumOf(bytes) !== edit.sum) return false;
   if (edit.cells.some(([r, c]) => !doc.editable(r, c))) return false;
-  for (const [r, c, text] of edit.cells) doc.set(r, c, text);
+  // Edits kept across a sleep come back as they were, not as steps to undo.
+  for (const [r, c, text] of edit.cells) doc.set(r, c, text, false);
   return true;
 }
 

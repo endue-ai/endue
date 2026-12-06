@@ -12,6 +12,7 @@ import type { AppHostOptions } from "../apps";
 import type { ShellBridge } from "../bridge/types";
 import { type Clock, realClock } from "../clock";
 import { type ErisHandle, mountEris } from "../eris/Eris";
+import { mountHelpers } from "../eris/helpers-panel";
 import { detectPlatform, type Platform } from "../input";
 import type { SurfacePages } from "../pages/types";
 import { followLanguage, osLanguage } from "../policies/language";
@@ -222,7 +223,13 @@ export function mountDesk(options: DeskOptions): Desk {
   // A window that fills the app sends the desk's chrome past its edges (ADR 0221).
   parts.push(mountAway(root, ctx));
   // desk.language chosen while the desk runs: the shell's words follow at once.
-  parts.push(followLanguage(runtime.settings, system, (lang) => store.set({ lang })));
+  // The page says it too, for screen readers and @endue-ai/ui's own words (DS-25).
+  parts.push(
+    followLanguage(runtime.settings, system, (lang) => {
+      store.set({ lang });
+      document.documentElement.lang = lang;
+    }),
+  );
 
   const restored = keepShell(ctx);
   // An app that started asleep (ADR 0070) wakes when a window of the desktop in front places it.
@@ -234,6 +241,7 @@ export function mountDesk(options: DeskOptions): Desk {
     // The agent programs on this computer (ADR 0110): the agent bar lists them, and their
     // desk.agents.* commands are Eris's tools.
     defineLocalAgentCommands(ctx),
+    mountHelpers(modeLayer, ctx),
     watchLocalAgents(ctx),
     defineEndueCommands(ctx),
     // Signing in or out swaps the agent bar between endue's agents and the directory (ADR 0129).

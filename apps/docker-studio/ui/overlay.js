@@ -186,13 +186,19 @@ export function createOverlay(/** @type {Document} */ doc) {
         icon: spec.danger ? "alert" : "info",
         cls: spec.danger ? "danger" : "",
         body: [h("p.confirm-text", null, spec.text), ...(spec.detail ? [spec.detail] : [])],
+        // What takes something away starts on Cancel, so Enter alone never does it (C-02).
         actions: [
-          button({ label: "Cancel", kind: "desk-btn-quiet", onClick: () => answer(false) }),
+          button({
+            label: "Cancel",
+            kind: "desk-btn-quiet",
+            onClick: () => answer(false),
+            ...(spec.danger ? { attrs: { autofocus: true } } : {}),
+          }),
           button({
             label: spec.ok,
             kind: spec.danger ? "desk-btn-danger" : "desk-btn-primary",
             onClick: () => answer(true),
-            attrs: { autofocus: true },
+            ...(spec.danger ? {} : { attrs: { autofocus: true } }),
           }),
         ],
         onClose: () => {

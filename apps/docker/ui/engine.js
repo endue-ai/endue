@@ -34,9 +34,8 @@ export function createEngine({ runner, view, context, live, back = () => {} }) {
     const server = version.server;
     view.header({
       context: context() || version.client?.context || "",
-      engine: server
-        ? `Docker ${server.version}${server.platform ? ` · ${server.platform}` : ""}`
-        : "",
+      // The engine's version alone: Docker Desktop's is on the overview's engine card.
+      engine: server ? `Docker ${server.version}` : "",
       problem,
       live: live(),
     });

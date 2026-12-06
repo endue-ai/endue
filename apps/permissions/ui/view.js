@@ -5,6 +5,7 @@
 // shows (arming.js), and it says `data-armed` once they do.
 
 import { ARM_MS, createArming } from "./arming.js";
+import { filterList } from "./model.js";
 
 /**
  * @typedef {import("./model.js").GrantList} GrantList
@@ -39,6 +40,11 @@ export function createView(doc, actions, options = {}) {
   const list = byId("grants");
   const listTitle = byId("grants-title");
   const summary = byId("grants-summary");
+  const filter = /** @type {HTMLInputElement} */ (byId("grants-filter"));
+  const empty = byId("grants-empty");
+  /** The list as the core gave it, before the filter. @type {GrantList | null} */
+  let whole = null;
+  filter.addEventListener("input", () => whole && api.grants(whole));
   const groups = byId("grants-groups");
   const agents = byId("agents");
   const agentGroups = byId("agents-groups");
@@ -68,8 +74,22 @@ export function createView(doc, actions, options = {}) {
     node.append(...children);
     return node;
   };
-  const warning = (/** @type {string} */ text) =>
-    el("p", { className: "warning" }, el("strong", {}, "Broad access."), ` ${text}`);
+  /** A broad grant's warning, as the design system's warning callout (SH-12). */
+  const warning = (/** @type {string} */ text) => {
+    const icon = el("span", { className: "desk-callout-icon" });
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2 1.5 13.5h13L8 2Z"/><path d="M8 6.5v3.5M8 12h.01"/></svg>';
+    const body = el(
+      "div",
+      { className: "desk-callout-body" },
+      el("strong", { className: "desk-callout-title" }, "Broad access."),
+      ` ${text}`,
+    );
+    const callout = el("div", { className: "desk-callout warning" }, icon, body);
+    callout.dataset.tone = "warning";
+    return callout;
+  };
 
   /** The prompt and the card on screen, where focus was before the first one, whether the list is. */
   let shown = /** @type {string | null} */ (null);
@@ -211,7 +231,7 @@ export function createView(doc, actions, options = {}) {
     );
   };
 
-  return {
+  const api = {
     /** @param {boolean} open */
     sheet(open) {
       listOpen = open;
@@ -233,12 +253,21 @@ export function createView(doc, actions, options = {}) {
       (after[Math.min(before, after.length - 1)] ?? listTitle).focus();
     },
 
-    /** @param {GrantList} model */
-    grants(model) {
+    /** @param {GrantList} all */
+    grants(all) {
+      whole = all;
+      const model = filterList(all, filter.value);
       // A revoked row takes its button with it: keep focus at the same place in the list.
       const buttons = () => [...list.querySelectorAll(".caller button")];
       const before = buttons().indexOf(/** @type {HTMLButtonElement} */ (doc.activeElement));
       summary.textContent = model.summary;
+      const none = model.groups.length === 0 && model.agents.length === 0;
+      const held = all.groups.length + all.agents.length > 0;
+      filter.hidden = !held;
+      empty.hidden = !none;
+      empty.textContent = held
+        ? `No permission matches "${filter.value.trim()}".`
+        : "When you allow an app or an agent something, it is listed here, where you can revoke it.";
       groups.replaceChildren(...model.groups.map((entry, i) => group(entry, i)));
       agentGroups.replaceChildren(...model.agents.map((entry, i) => group(entry, i, "h3")));
       agents.hidden = model.agents.length === 0;
@@ -345,9 +374,21 @@ export function createView(doc, actions, options = {}) {
       shownCard = key;
     },
 
-    /** @param {string} text */
-    status(text) {
+    /** `text`, and with `act` a button after it (Undo, SH-13). @param {string} text @param {{ label: string, run(): void }} [act] */
+    status(text, act) {
       status.textContent = text;
+      if (!act) return;
+      const undo = el(
+        "button",
+        { type: "button", className: "desk-btn desk-btn-quiet" },
+        act.label,
+      );
+      undo.addEventListener("click", () => {
+        status.textContent = "";
+        act.run();
+      });
+      status.append(" ", undo);
     },
   };
+  return api;
 }

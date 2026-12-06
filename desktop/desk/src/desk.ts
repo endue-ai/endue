@@ -40,6 +40,7 @@ import { readStart, relauncher } from "./start";
 import { nextPaint, reportStartup } from "./startup";
 import { followSystemNotices } from "./system-notices";
 import { installUpdates, NOTIFIED, ROW } from "./updates";
+import { words } from "./words";
 
 // The shell window's uncaught errors become local crash reports once the desk is ready (#322, #566).
 let deskReady = () => {};
@@ -127,6 +128,7 @@ const disposeOpened = installOpenedFiles({
       {
         commands: desk.runtime.commands,
         notify: (n) => desk.runtime.notify(n),
+        lang,
         appOn: async (id) => {
           const scope = { permission: "app:manage" } as const;
           const { apps } = await core.call("app.list", { scope });
@@ -138,7 +140,7 @@ const disposeOpened = installOpenedFiles({
   report: (error) =>
     desk.runtime.notify({
       caller: "desk",
-      title: "Could not open the associated file",
+      title: words(lang, "desk.notice.openFileFailed"),
       body: error instanceof Error ? error.message : String(error),
       level: "error",
     }),
@@ -154,7 +156,7 @@ const disposeQuit = installQuit({
   report: (error) =>
     desk.runtime.notify({
       caller: "desk",
-      title: "The desk did not quit",
+      title: words(lang, "desk.notice.quitFailed"),
       body: error instanceof Error ? error.message : String(error),
       level: "error",
     }),
@@ -297,6 +299,7 @@ void showLastCrash(
   document.body,
   (command, args) => invoke(command, args),
   (text) => navigator.clipboard.writeText(text),
+  lang,
 );
 void reportStartup({
   tracing,

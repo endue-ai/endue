@@ -42,7 +42,7 @@
         "border": "#e9e7ed",
         "borderWidth": "1px",
         "buttonBg": "transparent",
-        "buttonBorder": "var(--desk-border)",
+        "buttonBorder": "var(--desk-input)",
         "buttonCase": "none",
         "buttonDangerBg": "var(--desk-danger)",
         "buttonDangerBorder": "var(--desk-danger)",

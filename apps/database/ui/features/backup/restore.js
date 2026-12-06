@@ -232,7 +232,7 @@ export async function restore(deps, jobs, args) {
   if (refused) throw new Error(refused);
   if (conn.tag === "production") {
     const { title, reasons } = question(conn, path, chosenOptions, toc);
-    if (!(await deps.confirm(title, reasons)))
+    if (!(await deps.confirm(title, reasons, t("ask.restore"))))
       throw deps.cancelled(t("features.backup.restore.notRestored"));
   }
   const some = chosen && chosen.length < toc.entries.length;

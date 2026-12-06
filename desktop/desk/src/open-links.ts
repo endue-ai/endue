@@ -8,6 +8,7 @@
  * first, so a link that lands while the person types is not answered by their next Enter. Anything
  * else is said in a plain notice, in the desk's words, and run never.
  */
+import { type Lang, words } from "./words";
 
 /** The queue's mark for a link the shell refused, followed by the percent-encoded reason. */
 export const REFUSED = "endue:refused?why=";
@@ -24,6 +25,8 @@ export interface LinksHost {
   /** Whether app `id` is installed and on: undefined when it is not installed. */
   appOn(id: string): Promise<boolean | undefined>;
   notify(input: { caller: string; title: string; body?: string; level?: "info" | "warning" }): void;
+  /** The desk's language for the questions and notices; English when absent (SH-02). */
+  lang?: Lang;
   /** How long to wait for a command to appear; WAIT_MS unless a test says otherwise. */
   waitMs?: number;
 }
@@ -45,10 +48,9 @@ export function shown(text: string): string {
   return `${clean.slice(0, 119 - tail.length)}…${tail}`;
 }
 
-const NOT_ONE = "This link is not one the desk opens.";
-
 /** A canonical link as the shell queued it, or the sentence that says why it is not one. */
-export function readLink(entry: string): Link | { refused: string } {
+export function readLink(entry: string, lang: Lang = "en"): Link | { refused: string } {
+  const NOT_ONE = words(lang, "desk.links.notOne");
   if (entry.startsWith(REFUSED)) {
     try {
       return { refused: shown(decodeURIComponent(entry.slice(REFUSED.length))) || NOT_ONE };
@@ -106,15 +108,17 @@ async function asked(host: LinksHost, title: string, yes: string, no: string): P
 /** Open one queued link. Resolves once it ran, was declined, or was refused with a notice. */
 export async function openLink(host: LinksHost, entry: string): Promise<void> {
   const ms = host.waitMs ?? WAIT_MS;
+  const say = (id: string, params?: Record<string, string>) =>
+    words(host.lang ?? "en", `desk.links.${id}`, params);
   const refuse = (body: string) =>
-    host.notify({ caller: "desk", title: "This link was not opened", body, level: "warning" });
-  const link = readLink(entry);
+    host.notify({ caller: "desk", title: say("notOpened"), body, level: "warning" });
+  const link = readLink(entry, host.lang);
   if ("refused" in link) return refuse(link.refused);
   if (link.kind === "app") {
     // desk.apps.open turns an app the person turned off back on: a link must not.
     const on = await host.appOn(link.id).catch(() => undefined);
-    if (on === undefined) return refuse(`No app ${link.id} is installed.`);
-    if (!on) return refuse(`${link.id} is turned off; a link does not turn it on.`);
+    if (on === undefined) return refuse(say("noApp", { id: link.id }));
+    if (!on) return refuse(say("appOff", { id: link.id }));
     // It opens at its first window; the surface is kept for when desk.apps.open takes one.
     await host.commands.run("desk.apps.open", { app: link.id });
     return;
@@ -123,28 +127,18 @@ export async function openLink(host: LinksHost, entry: string): Promise<void> {
   if (!(await registered(host, needs, ms))) {
     return refuse(
       link.kind === "command" && host.commands.has("desk.palette.pick")
-        ? `The desk has no command ${link.id}.`
-        : "The desk could not ask you about this link.",
+        ? say("noCommand", { id: link.id })
+        : say("cannotAsk"),
     );
   }
   if (link.kind === "open") {
     const path = shown(link.path);
-    const yes = await asked(
-      host,
-      `A link asks to open ${path}. Open it?`,
-      "Open it",
-      "Don't open it",
-    );
+    const yes = await asked(host, say("askOpen", { path }), say("open"), say("dontOpen"));
     // Not the person's own open: the opener gets no folder grant and asks for its read as usual.
     if (yes) await host.commands.run("desk.files.open", { path: link.path, grant: false });
     return;
   }
   const title = shown(host.commands.list().find((c) => c.id === link.id)?.title ?? link.id);
-  const yes = await asked(
-    host,
-    `A link asks to run "${title}". Run it?`,
-    `Run "${title}"`,
-    "Don't run it",
-  );
+  const yes = await asked(host, say("askRun", { title }), say("run", { title }), say("dontRun"));
   if (yes) await host.commands.run(link.id);
 }

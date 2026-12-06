@@ -9,7 +9,7 @@ use std::thread;
 use portable_pty::{CommandBuilder, MasterPty, native_pty_system};
 
 use super::events::{self, Message, OnEvent};
-use super::{PtySize, Signal, SpawnOptions, Stream};
+use super::{PtySize, Signal, SpawnOptions, Stream, program};
 use crate::{Error, ErrorCode};
 
 #[cfg(unix)]
@@ -36,7 +36,7 @@ pub(super) fn spawn(
     command.args(&options.args);
     // portable-pty would start in the home folder; match the pipe mode instead.
     command.cwd(cwd);
-    for (key, value) in &options.env {
+    for (key, value) in program::child_env(&options.env) {
         command.env(key, value);
     }
     #[cfg(unix)]

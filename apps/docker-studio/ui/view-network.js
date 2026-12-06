@@ -77,7 +77,13 @@ export function createNetworkPage(app, target) {
   const drawHero = () => {
     if (!n)
       return p.hero.replaceChildren(
-        h("div.gone", null, icon("network", 28), h("b", null, "This network is gone.")),
+        h(
+          "div.gone",
+          null,
+          icon("network", 28),
+          h("b", null, "This network is gone."),
+          button({ label: "Back to networks", icon: "arrowLeft", onClick: () => app.back() }),
+        ),
       );
     const x = n;
     p.hero.replaceChildren(

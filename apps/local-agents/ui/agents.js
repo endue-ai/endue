@@ -60,8 +60,13 @@ export function createApp(ctx, view, options = {}) {
   const confirmed = new Set();
   const chats = createChats(bridge, { now, id });
   let index;
+  /** Whether every agent's saved conversation has been read. */
+  let chatsRead = false;
   const loadConversations = () => {
-    index ??= Promise.all(AGENTS.map((a) => chats.open(a.id))).then(paint);
+    index ??= Promise.all(AGENTS.map((a) => chats.open(a.id))).then(() => {
+      chatsRead = true;
+      paint();
+    });
     return index;
   };
   const board = createBoard(bridge, { now, id });
@@ -103,6 +108,9 @@ export function createApp(ctx, view, options = {}) {
     status: (/** @type {string} */ agent) => statuses.get(agent),
     /** The agents found, in the catalog's order. */
     found: () => [...statuses.values()].filter((s) => s.state === "ready"),
+    /** Whether a saved conversation holds a message; undefined until they are read. */
+    savedChat: () =>
+      chatsRead ? AGENTS.some((a) => chats.peek(a.id).messages.length > 0) : undefined,
     paint,
     schedule,
     say: (/** @type {string} */ text) => view.say(text),
@@ -182,6 +190,8 @@ export function createApp(ctx, view, options = {}) {
       if (ui.compare.length === 0 || !ui.compare.some((a) => ready.includes(a)))
         ui.compare = ready.slice(0, 4);
       if (ui.chatAgent) await chats.open(ui.chatAgent);
+      // With no program installed, Chat opens only for a saved conversation: read them to know.
+      if (found.every((s) => s.state === "missing")) await loadConversations();
       paint();
       return found;
     })().finally(() => {

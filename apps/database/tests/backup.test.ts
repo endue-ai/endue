@@ -275,11 +275,12 @@ describe("restoring", () => {
     expect(asked?.title).toBe("Restore warehouse.dump into Shop?");
     const items = asked?.items as Array<{ label: string; detail?: string }> | undefined;
     expect(items?.map((i) => i.detail ?? i.label)).toEqual([
+      "Keep everything as it is",
       "Shop is tagged production.",
       "Into the database shop on db.example.",
       "Clean drops each object in the dump before making it again.",
-      "No",
     ]);
+    expect(items?.[1]).toMatchObject({ label: "Restore" });
     expect(runs(m, "pg_restore").map((r) => r.args[0])).toEqual(["--list"]);
   });
 

@@ -10,6 +10,7 @@ import { $, ASSETS, Director, FIRST_RUN, reduced } from "./director.js";
 import { RESUMABLE, standing } from "./flow.js";
 import { greeting, microphone, name, showSkip } from "./meet.js";
 import { AGENTS, SAY, TIMES } from "./script.js";
+import { setWords, t } from "./words.js";
 import { layout, outro, task } from "./work.js";
 
 const SCENES = { microphone, name, "sign-in": signIn, desk, agents, task, layout, outro };
@@ -51,6 +52,12 @@ function resume(d, saved) {
 
 defineUiApp({
   async mount(ctx) {
+    // Her words and recordings are the desk's language: the OS's, unless the person chose one.
+    await ctx.messages.ready;
+    setWords((id, params) => ctx.messages.t(id, params), ctx.messages.language());
+    document.title = t("app.title");
+    const skip = $("skip").querySelector("button");
+    if (skip) skip.textContent = t("skip.intro");
     const d = new Director(ctx, SCENES);
     const saved = await d.load(FIRST_RUN);
     if (saved?.done) welcomeBack(d, saved);

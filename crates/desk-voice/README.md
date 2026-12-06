@@ -15,4 +15,5 @@ greeting in a fresh offline home (`HF_HUB_OFFLINE=1`).
 Build the helper with `node scripts/eris-voice/build.mjs <directory>`. Its private stdin takes
 JSON lines with `text` and `lang`. Use `eris-voice MODEL --render out.wav` to render one line.
 To regenerate the shipped English script, run
-`node scripts/eris-voice/record.mjs <eris-voice> <verified-model-directory>` (Sohee, seed 42).
+`node scripts/eris-voice/record.mjs <eris-voice> <verified-model-directory>` (Aiden, seed 42, English
+and Korean; ADR 0446).

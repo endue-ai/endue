@@ -5,6 +5,7 @@ export {
   colors,
   components,
   cssVariables,
+  layers,
   type MaterialTokens,
   MOTION_TOKENS,
   material,

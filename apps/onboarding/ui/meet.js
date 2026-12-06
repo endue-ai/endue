@@ -5,24 +5,26 @@ import { buildOrb } from "eris/orb.js";
 import { floor } from "./arrival.js";
 import { $, ASSETS, element, reduced } from "./director.js";
 import { cleanName } from "./flow.js";
-import { PERSONAL } from "./recordings.js";
-import { ASK, GREETING, MIC, NAME_AT, NICE, SAY, TIMES } from "./script.js";
+import { nameFrom } from "./hear.js";
+import { GREETING, greetingWords, MIC, PLAIN, personal, SAY, TIMES } from "./script.js";
+import { language, t } from "./words.js";
 
-/** Scene 2 from `shift` (the prototype's LINES, pushed back by the arrival). */
+/** Scene 2 from `shift`: three lines, her name's letters in gold, the arrival pushing them back. */
 export function greeting(d, shift) {
   d.timeline.at(TIMES.greeting + shift, () => d.scene("greeting"));
-  d.orb.turn(TIMES.greeting + shift, 13000);
+  const last = GREETING[GREETING.length - 1];
+  d.orb.turn(TIMES.greeting + shift, last.out - TIMES.greeting);
   for (const line of GREETING) {
-    const words = line.words.map((w) => ({
-      ...w,
-      at: w.at + shift,
-      ...(w.cap === undefined ? {} : { cap: w.cap + shift }),
-    }));
-    const text = words.map((w) => w.t).join(" ");
-    d.say(text, words[0].cap ?? words[0].at, { words, out: line.out + shift, overlap: true });
+    const shifted = { ...line, at: line.at + shift, out: line.out + shift };
+    const words = greetingWords(shifted);
+    d.say(words.map((w) => w.t).join(" "), words[0].cap ?? words[0].at, {
+      words,
+      out: shifted.out,
+      overlap: true,
+    });
   }
-  d.orb.shrink(GREETING[3].words[0].at + shift);
-  d.go("microphone", TIMES.talk + shift);
+  d.orb.shrink(last.at + shift);
+  d.go("microphone", TIMES.microphone + shift);
 }
 
 /** Whether she listens (page, tests): `asking` while the question is open, then `on` or `off`. */
@@ -37,10 +39,8 @@ const hearing = (value) => {
  * person in turn, she says she waits for that approval. Not now, or a refusal, switches her to typing.
  */
 export function microphone(d, at) {
-  const ask = TIMES.microphone - TIMES.talk;
-  d.say(SAY.talk, at, { out: at + ask - 300 });
-  const question = d.say(SAY.microphone, at + ask, { stay: true });
-  d.timeline.at(at + TIMES.askMic - TIMES.talk, () => {
+  const question = d.say(SAY.microphone, at, { stay: true });
+  d.timeline.at(at + TIMES.askMic - TIMES.microphone, () => {
     if (d.current !== "microphone") return;
     const open = { question };
     d.asking = open;
@@ -64,7 +64,7 @@ async function allow(d, open) {
   try {
     const answer = await d.ctx.bridge.call("perm.request", {
       permission: { permission: "audio:capture" },
-      reason: "Eris listens when you talk to her. You can type instead.",
+      reason: MIC.reason,
     });
     granted = answer.granted;
   } catch {
@@ -88,10 +88,13 @@ function answered(d, open, granted) {
   d.advance(now + 2600);
 }
 
-/** Scene 4. The name rises into the orb's centre; an empty answer is asked for once more. */
+/**
+ * Scene 4. The name rises into the orb's centre; an empty answer is asked for once more. With the
+ * microphone on she listens for it too: "My name is Ada" answers Ada. Her voice never says the name;
+ * only the caption shows it.
+ */
 export function name(d, at) {
-  const words = ASK.map((word) => ({ t: word.t, at: at + word.at }));
-  let question = d.say(SAY.ask, at, { words, stay: true });
+  let question = d.say(SAY.ask, at, { stay: true });
   const answer = (value) => {
     const given = cleanName(value);
     const now = d.timeline.time;
@@ -110,23 +113,21 @@ export function name(d, at) {
     if (d.state.listening) d.orb.listen(now, false);
     d.drop(question, now);
     d.rise(given, now);
-    const nice = [
-      ...NICE.map((word) => ({ t: word.t, at: now + word.at })),
-      { t: `${given}.`, at: now + NAME_AT, user: true, plainLast: true },
-    ];
-    d.say(`Nice to meet you, ${given}.`, now + NICE[0].at, {
-      words: nice,
+    const text = SAY.nice(given);
+    d.say(text, now + 1300, {
+      words: personal(text, given, now + 1300),
       out: now + 4300,
-      recording: PERSONAL.nice,
+      recording: PLAIN.nice,
     });
     d.advance(now + 4700);
   };
   d.ask(at, {
     question: () => question,
-    label: "Type your name",
-    placeholder: "Your name",
+    label: t("ask.name.label"),
+    placeholder: t("ask.name.placeholder"),
     autocomplete: "given-name",
     answer,
+    heard: (said) => cleanName(nameFrom(said, language())),
   });
 }
 

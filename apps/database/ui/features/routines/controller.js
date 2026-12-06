@@ -185,7 +185,7 @@ export function createRoutines(deps) {
     if (problem) throw new Error(problem);
     const agent = how.agent === true;
     const asked = questionOf(conn, r, sql, { rollback, agent, confirm: deps.settings().confirm });
-    if (asked && !(await deps.confirm(asked.title, asked.reasons)))
+    if (asked && !(await deps.confirm(asked.title, asked.reasons, t("ask.run"))))
       throw deps.cancelled(t("features.routines.controller.notRun"));
     const target = await deps.consoles.open(conn);
     const where = consoleLabel(target, conn);

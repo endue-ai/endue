@@ -38,6 +38,9 @@ export const NON_TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
   // The star, the one colour, marks an agent at work: it stands 3:1 like a control (ADR 0265).
   ["star", "background"],
   ["star", "card"],
+  // A filled primary button stands apart from the page around it (CT-25).
+  ["primary", "background"],
+  ["primary", "card"],
   ...STATUSES.map((s) => [s, "card"] as const),
 ];
 
@@ -132,6 +135,22 @@ export function gate(input: Readonly<Record<string, string>>, options: GateOptio
       ratio: Math.round(contrast(fixed, tightest.bg) * 100) / 100,
     });
     tokens[fg] = to;
+    // The hover moves with the primary by the same lightness, so it stays the primary's own step
+    // and its label is checked against where it lands (CT-25).
+    const hover = fg === "primary" ? read("primaryHover") : undefined;
+    if (hover) {
+      const shift = toOklch(fixed)[0] - toOklch(color)[0];
+      const [L, C, H] = toOklch(hover);
+      const moved = formatColor([...fromOklch(L + shift, C, H), hover[3]]);
+      fixes.push({
+        token: "primaryHover",
+        from: tokens.primaryHover ?? "",
+        to: moved,
+        against: "primary",
+        ratio: 0,
+      });
+      tokens.primaryHover = moved;
+    }
   }
   return { tokens, fixes };
 }

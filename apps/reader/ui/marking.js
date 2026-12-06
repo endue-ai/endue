@@ -14,24 +14,37 @@ import { marksFit, NOTE_MAX } from "./marks.js";
  *   model(file: Open): ShownModel, showing(file: Open): boolean }} deps
  */
 export function createMarking({ current, keep, view, model, showing }) {
-  /** The marks changed: keep them and show the panel again. */
+  /**
+   * The marks changed: keep them and show the panel again. With `offer`, the status line offers
+   * to take the change back (Undo, CT-22), which `undo` does and keeps.
+   */
   const changed = async (
     /** @type {Open} */ file,
     /** @type {string} */ said,
     /** @type {() => void} */ undo,
+    /** @type {string | undefined} */ offer = undefined,
   ) => {
     const full = !marksFit(file.path, file);
     if (full) undo();
     const ok = !full && (await keep(file));
     if (!showing(file)) return ok;
     view.marks(model(file));
-    view.status(
-      ok
-        ? said
-        : full
-          ? "This file's notes are full; remove a note or a bookmark first."
-          : "The reader could not keep that: its store refused it.",
-    );
+    const back = async () => {
+      undo();
+      const kept = await keep(file);
+      if (!showing(file)) return;
+      view.marks(model(file));
+      view.status(kept ? /** @type {string} */ (offer) : "The reader could not keep that.");
+    };
+    if (ok && offer) view.status(said, { label: "Undo", run: () => void back() });
+    else
+      view.status(
+        ok
+          ? said
+          : full
+            ? "This file's notes are full; remove a note or a bookmark first."
+            : "The reader could not keep that: its store refused it.",
+      );
     return ok;
   };
 
@@ -68,7 +81,7 @@ export function createMarking({ current, keep, view, model, showing }) {
       const bookmark = kind === "bookmarks" ? file.bookmarks[index] : undefined;
       const note = kind === "notes" ? file.notes[index] : undefined;
       file[kind] = file[kind].filter((_, i) => i !== index);
-      return changed(file, kind === "bookmarks" ? "Bookmark removed." : "Note removed.", () => {
+      const restore = () => {
         if (bookmark && !file.bookmarks.includes(bookmark))
           file.bookmarks = [
             ...file.bookmarks.slice(0, index),
@@ -77,7 +90,14 @@ export function createMarking({ current, keep, view, model, showing }) {
           ];
         if (note && !file.notes.includes(note))
           file.notes = [...file.notes.slice(0, index), note, ...file.notes.slice(index)];
-      });
+      };
+      const bookmarks = kind === "bookmarks";
+      return changed(
+        file,
+        bookmarks ? "Bookmark removed." : "Note removed.",
+        restore,
+        bookmarks ? "Bookmark restored." : "Note restored.",
+      );
     },
   };
 }

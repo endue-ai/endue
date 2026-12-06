@@ -31,10 +31,11 @@ body {
   max-height: calc(100vh - 32px);
   padding: 16px;
   transform: translate(-50%, -50%);
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-lg);
-  background: var(--desk-background);
-  box-shadow: var(--desk-shadow-lg);
+  /* The desk's one floating surface: the dialog tokens, as the palette and the crash card (SH-09). */
+  border: 1px solid var(--desk-dialog-border);
+  border-radius: var(--desk-dialog-radius);
+  background: var(--desk-dialog-bg);
+  box-shadow: var(--desk-dialog-shadow);
 }
 
 .panel > * {
@@ -109,9 +110,12 @@ code {
 }
 
 .warning {
-  margin: 4px 0;
-  padding-left: 8px;
-  border-left: 2px solid var(--desk-primary);
+  margin: var(--desk-space-1) 0;
+}
+
+#grants-filter {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 button {

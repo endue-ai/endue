@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-// The agent bar unfolds (issue 294, design 291): once the pointer has rested on it, or from the
-// unfold control with the keyboard; it folds once neither the pointer nor the focus is in it, and
-// a pin, which is the store's and so the session's, keeps it. The waits run on the injected clock.
+// The names control unfolds the agent bar. It folds on the injected clock when both the
+// pointer and the keyboard focus leave, unless the person pinned it open.
 // jsdom lays nothing out: these prove the DOM, the store and the clock; the paint is the e2e's.
 import { afterEach, describe, expect, it } from "vitest";
 import { agentId, sampleDirectory } from "../bridge/directory";
@@ -9,7 +8,7 @@ import { localAgentsStub } from "../bridge/local-agents";
 import { ManualClock } from "../clock";
 import { testWindowManager } from "../wm/testing";
 import { takeDesk } from "../wm/view";
-import { FOLD_MS, UNFOLD_MS } from "./bar-unfold";
+import { FOLD_MS } from "./bar-unfold";
 import type { ShellCtx } from "./context";
 import { t } from "./copy";
 import { mountSideBar } from "./SideBar";
@@ -78,43 +77,35 @@ async function setup(seed: Partial<DeskState> = {}) {
     pin: () => one('[data-key="agents-pin"]'),
     enter: () => bar.dispatchEvent(new Event("pointerenter")),
     leave: () => bar.dispatchEvent(new Event("pointerleave")),
-    /** Rest the pointer on the bar until it unfolds. */
-    rest: () => {
+    /** Click Show names with the pointer on the bar. */
+    openWithPointer: () => {
       bar.dispatchEvent(new Event("pointerenter"));
-      clock.advance(UNFOLD_MS);
+      one('[data-key="agents-unfold"]').click();
     },
   };
 }
 
 describe("the agent bar unfolds (issue 294)", () => {
-  it("unfolds once the pointer has rested on it for UNFOLD_MS, and not before", async () => {
-    const { clock, enter, unfolded } = await setup();
-    expect(unfolded()).toBe(false);
+  it("stays folded while the pointer rests on it and when the pointer returns", async () => {
+    const { clock, enter, leave, unfolded, control } = await setup();
     enter();
-    clock.advance(UNFOLD_MS - 1);
+    clock.advance(2_000);
     expect(unfolded()).toBe(false);
-    clock.advance(1);
-    expect(unfolded()).toBe(true);
-  });
-
-  it("a pointer that leaves before then unfolds nothing", async () => {
-    const { clock, enter, leave, unfolded } = await setup();
-    enter();
-    clock.advance(UNFOLD_MS - 1);
     leave();
-    clock.advance(UNFOLD_MS);
-    expect(unfolded()).toBe(false);
-    // The rest starts over with the pointer's next visit.
     enter();
-    clock.advance(UNFOLD_MS - 1);
-    expect(unfolded()).toBe(false);
-    clock.advance(1);
+    clock.advance(2_000);
+    expect(control().getAttribute("aria-expanded")).toBe("false");
+
+    control().click();
     expect(unfolded()).toBe(true);
+    control().click();
+    clock.advance(2_000);
+    expect(unfolded()).toBe(false);
   });
 
   it("folds FOLD_MS after the pointer has left, and stays while the pointer or the focus is in it", async () => {
-    const { clock, rest, enter, leave, one, unfolded } = await setup();
-    rest();
+    const { clock, openWithPointer, enter, leave, one, unfolded } = await setup();
+    openWithPointer();
     clock.advance(FOLD_MS * 2);
     expect(unfolded()).toBe(true);
     leave();
@@ -131,7 +122,7 @@ describe("the agent bar unfolds (issue 294)", () => {
     expect(unfolded()).toBe(false);
 
     // With the focus on a row it stays, the pointer gone; it folds once the focus has left too.
-    rest();
+    openWithPointer();
     one(`[data-agent="${agentId(2)}"]`).focus();
     leave();
     clock.advance(FOLD_MS * 2);
@@ -144,10 +135,10 @@ describe("the agent bar unfolds (issue 294)", () => {
   });
 
   it("a control the pointer pressed has the focus and holds nothing, until a key is pressed", async () => {
-    const { store, clock, rest, leave, one, unfolded } = await setup();
+    const { store, clock, openWithPointer, leave, one, unfolded } = await setup();
     const space = () => one('[data-space="sp_studio"]');
     // An engine gives the pressed button the focus: the bar must still fold once the pointer left.
-    rest();
+    openWithPointer();
     space().dispatchEvent(new Event("pointerdown", { bubbles: true }));
     space().focus();
     space().dispatchEvent(new Event("pointerup", { bubbles: true }));
@@ -161,7 +152,7 @@ describe("the agent bar unfolds (issue 294)", () => {
     expect(unfolded()).toBe(false);
     // The focus is still there. A key pressed in the bar makes it the keyboard's, which holds.
     expect(document.activeElement).toBe(space());
-    rest();
+    openWithPointer();
     space().dispatchEvent(new Event("keydown", { bubbles: true }));
     leave();
     clock.advance(FOLD_MS * 2);
@@ -172,7 +163,7 @@ describe("the agent bar unfolds (issue 294)", () => {
   });
 
   it("stays while its list of the rest is open past it", async () => {
-    const { store, clock, rest, leave, one, unfolded } = await setup();
+    const { store, clock, openWithPointer, leave, one, unfolded } = await setup();
     const [first] = store.get().agents;
     if (!first) throw new Error("no sample agent");
     const more = ["Ada", "Bo", "Cy", "Dee"].map((name, n) => ({
@@ -184,7 +175,7 @@ describe("the agent bar unfolds (issue 294)", () => {
       agents: [...store.get().agents, ...more],
       spaceAgents: [...store.get().spaceAgents, ...more.map((a) => a.id)],
     });
-    rest();
+    openWithPointer();
     one('[data-key="agents-more"]').click();
     expect(store.get().popover).toBe("agents-more");
     // The pointer goes to the list, which stands past the unfolded bar: the bar does not fold
@@ -235,10 +226,10 @@ describe("the agent bar unfolds (issue 294)", () => {
   });
 
   it("the pin keeps it unfolded and is the store's", async () => {
-    const { store, clock, bar, rest, enter, leave, pin, unfolded } = await setup();
+    const { store, clock, bar, openWithPointer, enter, leave, pin, unfolded } = await setup();
     // Folded and not pinned, the bar holds no pin.
     expect(bar.querySelector('[data-key="agents-pin"]')).toBeNull();
-    rest();
+    openWithPointer();
     expect(pin().getAttribute("aria-label")).toBe("Keep open");
     expect(pin().getAttribute("aria-pressed")).toBe("false");
     expect(pin().hasAttribute("title")).toBe(false);
@@ -282,9 +273,9 @@ describe("the agent bar unfolds (issue 294)", () => {
   });
 
   it("unfolding and pinning ask the window manager for nothing", async () => {
-    const { store, clock, rest, leave, pin, control, unfolded } = await setup();
+    const { store, clock, openWithPointer, leave, pin, control, unfolded } = await setup();
     const before = { rev: store.get().rev, wm: store.get().wm };
-    rest();
+    openWithPointer();
     pin().click();
     leave();
     clock.advance(FOLD_MS);

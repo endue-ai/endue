@@ -380,7 +380,25 @@ describe("the editor", () => {
     );
     doc.getElementById("editor-delete")?.click();
     expect(actions.remove).toHaveBeenCalledWith("all");
+    // The fields changed: Cancel asks first, and keeping them is the focused answer (CT-07).
     doc.getElementById("editor-cancel")?.click();
-    expect(actions.close).toHaveBeenCalled();
+    expect(actions.close).not.toHaveBeenCalled();
+    const discard = doc.querySelector(".discard") as El;
+    expect(discard.hidden).toBe(false);
+    const [keep, drop] = [...discard.querySelectorAll("button")] as El[];
+    expect(keep?.textContent).toBe("Keep editing");
+    keep?.click();
+    expect(discard.hidden).toBe(true);
+    expect(actions.close).not.toHaveBeenCalled();
+    doc.getElementById("editor-cancel")?.click();
+    drop?.click();
+    expect(actions.close).toHaveBeenCalledOnce();
+  });
+
+  it("cancel_without_changes_closes_at_once", () => {
+    const { doc, actions } = open(editing());
+    doc.getElementById("editor-cancel")?.click();
+    expect(actions.close).toHaveBeenCalledOnce();
+    expect((doc.querySelector(".discard") as El).hidden).toBe(true);
   });
 });

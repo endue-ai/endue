@@ -148,7 +148,7 @@ describe("the page wired to the app", () => {
     key("?");
     expect($("#keys").hidden).toBe(false);
     expect($$("#keys dt").map((d) => d.textContent)).toContain("[ ]");
-    expect($("#keys").textContent).toContain("clear Done");
+    expect($("#keys").textContent).toContain("Clear Done");
     expect($("#hints").textContent).toBe(hint);
     expect($("#status").textContent).toBe("");
     key("2");
@@ -159,6 +159,70 @@ describe("the page wired to the app", () => {
     key("?");
     key("?");
     expect($("#keys").hidden).toBe(true);
+  });
+
+  it("the key line has no chat key with nothing installed, and ? All keys opens the card", async () => {
+    const line = () => $$("#hints button").map((b) => b.textContent);
+    const name = () => $("#hints .keyline-name").textContent;
+    // Nothing installed: the selected row is a program to install, so Copy, never Chat.
+    let looked = 0;
+    const none = await wired({
+      script: () => {
+        looked++;
+        return "missing";
+      },
+    });
+    expect(name()).toBe("Claude Code");
+    expect(line()).toEqual(["cCopy", "rLook again"]);
+    for (const button of $$("#hints button")) {
+      expect(button.querySelector("kbd.desk-kbd")).not.toBeNull();
+      expect(button.classList.contains("desk-btn-quiet")).toBe(true);
+    }
+    // A button does what its key does: Look again asks for every program again.
+    const before = looked;
+    $$("#hints button")[1]?.click();
+    await none.settle();
+    expect(looked).toBeGreaterThan(before);
+
+    // ? All keys opens the card, which groups the keys under headings; again closes it.
+    const all = $("#keys-btn");
+    expect(all.textContent).toBe("?All keys");
+    expect($("#keys").hidden).toBe(true);
+    all.click();
+    expect($("#keys").hidden).toBe(false);
+    expect(all.getAttribute("aria-expanded")).toBe("true");
+    expect($$("#keys h3").map((h) => h.textContent)).toEqual([
+      "This agent",
+      "Agents",
+      "Everywhere",
+    ]);
+    expect($$("#keys dt").map((d) => d.textContent)).toEqual([
+      "↵",
+      "c",
+      "↑↓",
+      "r",
+      "1–5",
+      "Esc",
+      "?",
+    ]);
+    all.click();
+    expect($("#keys").hidden).toBe(true);
+
+    // Installed: Chat on the line, and it opens the conversation; moving the cursor redraws it.
+    const m = await wired();
+    expect(name()).toBe("Claude Code");
+    expect(line()).toEqual(["↵Chat", "rLook again"]);
+    key("ArrowDown", $("#agents-list"));
+    key("ArrowDown", $("#agents-list"));
+    expect(name()).toBe("Gemini CLI");
+    expect(line()).toEqual(["cCopy", "rLook again"]);
+    key("Home", $("#agents-list"));
+    $$("#hints button")[0]?.click();
+    await m.settle();
+    expect(shown()).toEqual(["view-chat"]);
+    expect(m.app.ui.chatAgent).toBe("claude");
+    expect(name()).toBe("Claude Code");
+    expect(line()).toEqual(["iWrite", "nNew conversation", "aAgent", "mModel"]);
   });
 
   it("names settings as Settings shows them, never by their keys", async () => {

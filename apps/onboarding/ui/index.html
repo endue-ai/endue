@@ -24,9 +24,13 @@
       <div id="space" aria-hidden="true"></div>
       <div id="frame" aria-hidden="true"></div>
       <div id="canvas"></div>
-      <div id="skip" hidden><button type="button" class="btn quiet desk-btn desk-btn-quiet">Skip intro</button></div>
+      <div id="skip" hidden><button type="button" class="btn quiet desk-btn desk-btn-quiet"></button></div>
+      <!-- Where the first run is: five steps, from the first question on. -->
+      <ol id="progress" hidden></ol>
       <div id="live" class="sr-only" aria-live="polite"></div>
       <div id="stage">
+        <!-- The ring follows the person's voice while she listens. -->
+        <div id="ring" aria-hidden="true"></div>
         <div id="sphere" class="sphere"></div>
         <div id="cap" class="cap"></div>
         <div id="formslot"></div>

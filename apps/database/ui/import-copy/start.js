@@ -24,7 +24,7 @@ import { copyStatements, jobOf, readOptions } from "./wizard.js";
  * @typedef {{
  *   bridge: Pick<import("@endue-ai/app-sdk").AppBridge, "call">,
  *   execute: import("../copy/index.js").Execute,
- *   confirm(title: string, reasons: string[]): Promise<boolean>,
+ *   confirm(title: string, reasons: string[], act?: string): Promise<boolean>,
  *   settings(): { confirm: boolean },
  *   forget(owner: string): void,
  *   startWorker?: import("./client.js").StartWorker,
@@ -200,6 +200,7 @@ export function createCopyStarts(deps) {
               name: String(t.conn.name),
             }),
             reasons,
+            messageText("ask.import"),
           ))
         )
           return undefined;

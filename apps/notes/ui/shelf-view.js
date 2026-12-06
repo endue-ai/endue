@@ -120,8 +120,8 @@ export function createShelfView(doc, actions, note) {
     },
 
     confirming(/** @type {boolean} */ on) {
+      // Delete looks destructive from the start; the second press is the confirmation (CT-22).
       remove.textContent = on ? "Confirm delete" : "Delete";
-      remove.classList.toggle("desk-btn-danger", on);
     },
   };
 }

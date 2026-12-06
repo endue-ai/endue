@@ -58,6 +58,26 @@ export function grantList(grants, apps) {
 }
 
 /**
+ * The list narrowed to `text` (SH-13): a caller whose name or id holds it keeps every grant;
+ * otherwise only the grants whose permission or scope holds it. Case is ignored.
+ * @param {GrantList} list
+ * @param {string} text
+ * @returns {GrantList}
+ */
+export function filterList(list, text) {
+  const wanted = text.trim().toLowerCase();
+  if (!wanted) return list;
+  const has = (/** @type {string} */ value) => value.toLowerCase().includes(wanted);
+  const narrow = (/** @type {GrantGroup[]} */ groups) =>
+    groups.flatMap((group) => {
+      if (has(group.caller.name) || has(group.caller.id)) return [group];
+      const grants = group.grants.filter((g) => has(g.permission) || has(g.scope));
+      return grants.length ? [{ ...group, grants }] : [];
+    });
+  return { ...list, groups: narrow(list.groups), agents: narrow(list.agents) };
+}
+
+/**
  * The parent folder the core offers with a prompt (a caller's third folder under it), with the words
  * on its button: the grant would last as long as the one asked for. Null without an offer.
  * @param {PermPromptData} prompt

@@ -1,4 +1,5 @@
 import { Base, element, reflect, shadow } from "./base";
+import { followLanguage, uiWord } from "./words";
 
 const DELAY = 300;
 const REDUCE = "(prefers-reduced-motion: reduce)";
@@ -155,6 +156,7 @@ export class DeskProgress extends Base {
       this.dispatchEvent(new CustomEvent("desk-cancel", { bubbles: true, composed: true })),
     );
     shadow(this, css, [this.#label, row, this.#detail]);
+    followLanguage(this, () => this.#sync());
     this.#sync();
   }
 
@@ -210,6 +212,8 @@ export class DeskProgress extends Base {
   }
 
   connectedCallback(): void {
+    // Its default words are in the page's language, known once it is in the page.
+    this.#sync();
     this.#watchMotion();
     this.#arm();
   }
@@ -245,7 +249,7 @@ export class DeskProgress extends Base {
     this.#label.hidden = !label;
     this.#detail.textContent = detail;
     this.#detail.hidden = !detail;
-    this.#track.setAttribute("aria-label", label || "Progress");
+    this.#track.setAttribute("aria-label", label || uiWord(this, "progress"));
     this.#track.toggleAttribute("data-indeterminate", value === null);
     if (value === null) {
       this.#track.removeAttribute("aria-valuenow");
@@ -261,7 +265,7 @@ export class DeskProgress extends Base {
       this.#fill.style.transform = `scaleX(${Number((now / max).toFixed(4))})`;
     }
     this.#cancel.hidden = !this.cancelable;
-    this.#cancel.textContent = this.getAttribute("cancel-label") || "Cancel";
+    this.#cancel.textContent = this.getAttribute("cancel-label") || uiWord(this, "cancel");
   }
 
   /** Follow reduced motion: the OS's (matchMedia) and the desk's (`data-motion` on the root). */

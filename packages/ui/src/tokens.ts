@@ -157,6 +157,26 @@ export const material = {
   backdropRepeat: "no-repeat",
 } as const;
 
+/**
+ * Layers (DS-10): what stacks over what, low to high. A page's own layers are raised to float; the
+ * elements' dialog, menu and toast sit over a page; the shell's modal, popover and tooltip over all.
+ * They are the desk's structure, not a theme's: tokens.css declares them, and no theme sets them, so
+ * they are not in `tokens` (the table the runtime sends each frame).
+ */
+export const layers = {
+  zRaised: "1",
+  zSticky: "10",
+  zFloat: "20",
+  zSystem: "30",
+  zDialog: "1000",
+  zMenu: "1001",
+  zToast: "1002",
+  zModalScrim: "1059",
+  zModal: "1060",
+  zPopover: "1070",
+  zTooltip: "1080",
+} as const;
+
 /** The terminal's ANSI colours, black to bright white, with the dark scheme's values. */
 export const terminal = {
   ansi0: "#1d1c19",

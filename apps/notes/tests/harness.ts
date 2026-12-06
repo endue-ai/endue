@@ -27,6 +27,8 @@ export interface Place {
 export interface RecordingView {
   notes: Array<NoteModel | null>;
   statuses: string[];
+  /** The buttons the status line offered (Undo), newest last. */
+  acts: Array<{ label: string; run(): void }>;
   /** How many times the app moved the keyboard focus to its text area. */
   focused: number;
   /** The caret and scroll `where()` reports, as a person left them. */
@@ -41,7 +43,7 @@ export interface RecordingView {
   landing(element: unknown): unknown;
   insert(text: string): void;
   note(model: NoteModel | null): void;
-  status(text: string): void;
+  status(text: string, act?: { label: string; run(): void }): void;
   focus(): void;
   where(): Place;
   place(at: Place): void;
@@ -51,6 +53,7 @@ export function recordingView(): RecordingView {
   const view: RecordingView = {
     notes: [],
     statuses: [],
+    acts: [],
     focused: 0,
     at: { start: 0, end: 0, scroll: 0 },
     places: [],
@@ -60,7 +63,10 @@ export function recordingView(): RecordingView {
     landing: (element) => element,
     insert: (text) => view.inserted.push(text),
     note: (model) => view.notes.push(model),
-    status: (text) => view.statuses.push(text),
+    status: (text, act) => {
+      view.statuses.push(text);
+      if (act) view.acts.push(act);
+    },
     focus: () => {
       view.focused++;
     },

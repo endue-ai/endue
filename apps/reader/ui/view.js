@@ -41,8 +41,19 @@ export function createView(doc, actions) {
     const b = book();
     return b?.kind === "pages" ? b.pages.length : b?.kind === "chapters" ? b.chapters.length : 0;
   };
-  const say = (/** @type {string} */ text) => {
+  /** Say `text`; with `act`, a button after it (Undo, CT-22) until the next words. */
+  const say = (/** @type {string} */ text, /** @type {{ label: string, run(): void }} */ act) => {
     status.textContent = text;
+    if (!act) return;
+    const b = doc.createElement("button");
+    b.type = "button";
+    b.className = "desk-btn desk-btn-quiet";
+    b.textContent = act.label;
+    b.addEventListener("click", () => {
+      status.textContent = "";
+      act.run();
+    });
+    status.append(" ", b);
   };
   const unitWord = () => (reflowed() ? "Chapter" : "Page");
   const placeName = (/** @type {number} */ unit, /** @type {number} */ offset = 0) => {

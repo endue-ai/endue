@@ -182,6 +182,26 @@ export function createActions(S) {
     app.close(tab.id);
   };
 
+  /**
+   * Close every tab but `keep` (all when none is given). Each tab with unsaved changes is asked
+   * about first, as closing one is (DV-02); Cancel on any of them closes nothing.
+   * @param {Tab} [keep]
+   */
+  const closeTabs = async (keep) => {
+    // The tabs are read again after each question: one opened or changed meanwhile is asked too.
+    const asked = new Set();
+    for (;;) {
+      const tab = app.state.tabs.find((t) => t !== keep && !asked.has(t.id) && app.dirty(t));
+      if (!tab) break;
+      asked.add(tab.id);
+      const choice = await S.askUnsaved(tab);
+      if (choice === undefined) return;
+      if (choice === "save" && !(await S.save(tab))) return;
+    }
+    // A kept tab closed meanwhile keeps nothing: every tab closes.
+    app.closeOthers(keep && app.state.tabs.includes(keep) ? keep.id : undefined);
+  };
+
   /** @param {Tab} tab */
   const clearResponse = (tab) => {
     tab.response = undefined;
@@ -251,6 +271,7 @@ export function createActions(S) {
     duplicate,
     rename,
     closeTab,
+    closeTabs,
     clearResponse,
     saveBody,
     askUnsaved,

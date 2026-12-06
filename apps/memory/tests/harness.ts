@@ -13,6 +13,8 @@ export interface Mounted {
   host: TestHost;
   shown: Shown[];
   statuses: string[];
+  /** The buttons the status line offered (Undo), newest last. */
+  acts: Array<{ label: string; run(): void }>;
   asked: Question[];
   app: ReturnType<typeof createMemory>;
   last(): Shown;
@@ -32,12 +34,19 @@ export async function mount(
   });
   const shown: Shown[] = [];
   const statuses: string[] = [];
+  const acts: Mounted["acts"] = [];
   const asked: Question[] = [];
   let app: ReturnType<typeof createMemory> | undefined;
   await defineUiApp(
     {
       async mount(ctx) {
-        const view = { show: (s: Shown) => shown.push(s), status: (t: string) => statuses.push(t) };
+        const view = {
+          show: (s: Shown) => shown.push(s),
+          status: (t: string, _lasting?: boolean, act?: Mounted["acts"][number]) => {
+            statuses.push(t);
+            if (act) acts.push(act);
+          },
+        };
         app = createMemory(ctx, view, async (question) => {
           asked.push(question);
           return answer;
@@ -53,6 +62,7 @@ export async function mount(
     host,
     shown,
     statuses,
+    acts,
     asked,
     app,
     last: () => {

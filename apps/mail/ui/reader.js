@@ -49,6 +49,7 @@ export function createReader(doc, root, actions) {
   const button = (/** @type {string} */ label, /** @type {() => unknown} */ run, title = "") => {
     const node = doc.createElement("button");
     node.type = "button";
+    node.className = "desk-btn desk-btn-quiet";
     node.textContent = label;
     if (title) node.title = title;
     node.addEventListener("click", () => void run());

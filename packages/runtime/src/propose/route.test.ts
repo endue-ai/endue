@@ -4,6 +4,12 @@ import { routeOf } from "./route";
 const to = (text: string, proposing = true) => routeOf(text, proposing).to;
 
 describe("the talk line's routes", () => {
+  it("shows the workers directly and sends app creation to Eris for delegation", () => {
+    expect(to("에리스의 하위 에이전트들을 보여줘")).toBe("helpers");
+    expect(to("Show me your active subagents")).toBe("helpers");
+    expect(to("Build a new app that shows today's date")).toBe("talk");
+    expect(to("Show me a list of dates")).toBe("propose");
+  });
   it("sends a look request to the theme studio, even one that starts with make", () => {
     for (const text of [
       "make it feel like warm paper",

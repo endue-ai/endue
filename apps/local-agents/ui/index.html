@@ -10,16 +10,14 @@
     <link rel="stylesheet" href="/_desk/base.css" />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./views.css" />
+    <link rel="stylesheet" href="./agents.css" />
   </head>
   <body>
     <header>
-      <h1>Local agents</h1>
-      <p id="head">
-        <span id="found"></span>
-        <span id="access"></span>
-        <span id="busy" role="img" hidden></span>
-      </p>
+      <h1 class="sr-only">Local agents</h1>
       <nav id="tabs" class="desk-tabs" role="tablist" aria-label="Local agents views"></nav>
+      <p id="head"><span id="found"></span><span id="access"></span><span id="busy" hidden></span></p>
+      <p id="locked" class="note" hidden>Install an agent to open the other views.</p>
     </header>
     <main>
       <section id="view-agents" class="view" role="tabpanel" aria-labelledby="tab-agents">
@@ -66,7 +64,8 @@
     </main>
     <aside id="keys" aria-label="Keys" hidden></aside>
     <footer>
-      <p id="hints"></p>
+      <div id="hints" class="keyline" role="group" aria-label="Keys for the selected row"></div>
+      <button type="button" id="keys-btn" class="desk-btn desk-btn-quiet" aria-keyshortcuts="?" aria-expanded="false" aria-controls="keys"><kbd class="desk-kbd">?</kbd>All keys</button>
       <p id="status" role="status"></p>
     </footer>
     <script type="module" src="./main.js"></script>

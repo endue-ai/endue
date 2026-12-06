@@ -7,7 +7,6 @@
  * desk.propose (ADR 0073); propose/route.ts decides which.
  */
 
-import type { CommandInfo } from "../commands";
 import { clamp01, easeOutExpo } from "../ease";
 import { mountErrands } from "../eris/errand";
 import { borderPoint, centre, erisAt, windowBox } from "../eris/errand-targets";
@@ -20,12 +19,17 @@ import { match } from "./commands";
 import type { ShellCtx } from "./context";
 import { deskSnapshot } from "./desk-view";
 import { h, listen, render } from "./dom";
+import type { DeskState } from "./state";
 import { AGENT_LINE, addressBook, type TalkAddress, windowsOf } from "./talk-address";
 import { addressName } from "./talk-chip";
 import { bend } from "./talk-link";
 
 /** The sent line fades where it stands. */
 const GHOST_MS = 200;
+/** A failed turn her card offers to send again: one that could not finish as it was. */
+const AGAIN = new Set<string>(["failed", "too_many_steps"]);
+/** What a line went with, so Try again sends it as it was. */
+type Sent = { about: ReturnType<typeof windowsOf>; context: DeskState["sweep"]["context"] };
 
 /**
  * Where a sent line flies: along the talk line's link (ADR 0407) to the border of window `id`, which
@@ -74,7 +78,6 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
   root.append(el);
   let height = 2;
   let animation = 0;
-  let found: CommandInfo[] = [];
   // Errands fly over the whole desk, so they live on the shell, as the sent line does.
   const shell = () => (root.closest(".shell") as HTMLElement | null) ?? document.body;
   const errands = mountErrands(shell, ctx);
@@ -102,8 +105,9 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
   const route = (text: string) => routeOf(text, ctx.runtime.commands.has("desk.propose"));
 
   const choices = (text: string): { label: string; key?: string; run: () => void }[] => {
-    found = match(ctx.runtime.commands.list(), text);
     if (!text.trim()) return [];
+    const to = route(text).to;
+    const found = to === "helpers" ? [] : match(ctx.runtime.commands.list(), text);
     return [
       ...found.map((c) => {
         const key = ctx.keyOf(c.id);
@@ -111,7 +115,7 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
         return { label: c.title, run, ...(key ? { key } : {}) };
       }),
       {
-        label: ctx.tr(["propose", "pack"].includes(route(text).to) ? "makeWith" : "sayTo", {
+        label: ctx.tr(["propose", "pack"].includes(to) ? "makeWith" : "sayTo", {
           x: text.trim(),
         }),
         run: () => void send(text),
@@ -151,6 +155,17 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
     return options;
   };
 
+  /** A line that went nowhere back in the talk line (unless another is typed), once its send ends. */
+  const giveBack = (text: string) =>
+    queueMicrotask(() => {
+      if (input.value.trim()) return;
+      input.value = text;
+      ctx.store.set({ composer: { open: true, text, selected: 0 } });
+    });
+
+  /** Turns to the brain in flight; Try again waits for none. */
+  let inFlight = 0;
+
   const close = () => {
     input.value = "";
     ctx.store.set({ composer: { open: false, text: "", selected: 0 } });
@@ -181,6 +196,8 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
     });
     document.dispatchEvent(line);
     if (!line.defaultPrevented) {
+      // Nothing took it: the line stays in the talk line, to write in the agent's window.
+      giveBack(text);
       const x = addressName(ctx, address);
       ctx.runtime.notify({ caller: "desk", title: ctx.tr("talkAgentLater", { x }), level: "info" });
     }
@@ -218,6 +235,10 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
       return;
     }
     const to = route(text);
+    if (to.to === "helpers") {
+      await runGesture(ctx.runtime, "desk.eris.helpers");
+      return;
+    }
     if (to.to === "look" || to.to === "design") {
       const design = to.to === "design";
       ctx.eris.say((design ? DESIGN_REPLY : LOOK_REPLY)[ctx.store.get().lang]);
@@ -240,18 +261,24 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
     await converse(text, arrived);
   };
 
-  /**
-   * Eris's conversation: the line goes to the brain with the desk the person sees (ADR 0109) and
-   * into her, there once `arrived` (its flight from the input); her agentic loop runs app
-   * commands on the desk, each one an errand on screen once she has read the line, and she says
-   * the answer once the line is in her and every errand is back (ADR 0275).
-   */
-  const converse = async (text: string, arrived: Promise<void> = Promise.resolve()) => {
+  /** Run the conversation and show its tool calls in the turn card (ADR 0275). */
+  const converse = async (
+    text: string,
+    arrived: Promise<void> = Promise.resolve(),
+    first?: Sent,
+  ) => {
     ctx.eris.setState("thinking");
     errands.ask(arrived);
+    inFlight += 1;
     let reply: Awaited<ReturnType<typeof ctx.bridge.brain.say>>;
     // What the line is about: "this" is that window, and its app's tools come first (ADR 0407).
-    const about = windowsOf(addressBook(ctx.store).current(ctx.store.get())).slice(0, 16);
+    // Sent again, it is about what it was about the first time.
+    const about =
+      first?.about ?? windowsOf(addressBook(ctx.store).current(ctx.store.get())).slice(0, 16);
+    // What a sweep handed her goes with this line, once (ADR 0296); sent again, it goes again.
+    const context = first ? first.context : ctx.store.get().sweep.context;
+    if (!first && context) ctx.store.set((s) => ({ sweep: { ...s.sweep, context: null } }));
+    const sent: Sent = { about, context };
     // Its turn's card (FT-06): a row per component she goes to, her answer as it comes, Stop.
     const turn = ctx.eris.turn?.(text, about);
     try {
@@ -259,9 +286,6 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
         ...(await deskSnapshot(ctx)),
         ...(about.length ? { about: { windows: about } } : {}),
       };
-      // What a sweep handed her goes with this line, once (ADR 0296).
-      const context = ctx.store.get().sweep.context;
-      if (context) ctx.store.set((s) => ({ sweep: { ...s.sweep, context: null } }));
       const line = context ? `${context.text}\n\n${text}` : text;
       const step = (s: Parameters<typeof errands.step>[0]) => {
         errands.step(s);
@@ -271,17 +295,31 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
         ? await errands.say(line, step, desk, turn.hooks)
         : await errands.say(line, step, desk);
     } catch {
+      inFlight -= 1;
       turn?.end({ text: "", reason: "failed" });
       // An errand left out comes home.
       await errands.finish();
       ctx.eris.setState("idle");
+      // The line comes back to the talk line, with what a sweep handed it, so nothing is lost (ER-08).
+      if (context && !ctx.store.get().sweep.context)
+        ctx.store.set((s) => ({ sweep: { ...s.sweep, context } }));
+      giveBack(text);
       ctx.runtime.notify({ caller: "desk", title: ctx.tr("brainFailed"), level: "error" });
       return;
     }
+    inFlight -= 1;
     turn?.end(reply);
     await errands.finish();
-    if (reply.reason && ctx.eris.fail) ctx.eris.fail(reply.text, reply.reason);
-    else ctx.eris.say(reply.text, reply.words);
+    if (reply.reason && ctx.eris.fail) {
+      // A turn that could not finish can be sent again as it was, once no other turn runs; one the
+      // person stopped, or that waits for a brain or a sign-in, has its own way on.
+      const again = AGAIN.has(reply.reason)
+        ? () => {
+            if (inFlight === 0) void converse(text, undefined, sent);
+          }
+        : undefined;
+      ctx.eris.fail(reply.text, reply.reason, again);
+    } else ctx.eris.say(reply.text, reply.words);
   };
 
   const offs = [

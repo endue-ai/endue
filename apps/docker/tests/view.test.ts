@@ -1,35 +1,64 @@
 // The surface's DOM wired as index.html lays it out, on a fake document (no jsdom): the keys go to
 // where the focus is, the overview's lines lead somewhere, marks show their bar, the toolbar sets
 // the query, the pane opens beside the list with its tabs, and resource use patches the rows.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { detailExtras, firstOf, inspectModel } from "../ui/inspect.js";
 import { hints } from "../ui/keys.js";
 import { overviewModel } from "../ui/overview.js";
 import { parseStats, parseVersion } from "../ui/parse-engine.js";
-import { parseContainers, parseProjects } from "../ui/parse-list.js";
+import { parseContainers, parseImages, parseProjects } from "../ui/parse-list.js";
+import { TERMS } from "../ui/query.js";
+import { FORMS } from "../ui/query-forms.js";
 import { createHistory, parseStatsLine } from "../ui/stats.js";
-import { createView } from "../ui/view.js";
-import { documentOf, type FakeNode } from "./fake-dom";
-import { DB_ID, INSPECT, PROJECTS, PS, STATS, VERSION } from "./fixtures";
+import type { FakeNode } from "./fake-dom";
+import { DB_ID, IMAGES, INSPECT, PROJECTS, PS, STATS, VERSION } from "./fixtures";
 import { STATS_STREAM } from "./fixtures-more";
-
-const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
-const prefs = { query: "", sort: { key: "name", desc: false } };
-
-function surface() {
-  const doc = documentOf(html);
-  const acts: unknown[][] = [];
-  const view = createView(doc, (...args) => acts.push(args));
-  for (const name of ["containers", "compose", "images", "volumes", "networks"])
-    view.prefs(name, prefs);
-  const byId = (id: string) => doc.getElementById(id) as unknown as FakeNode;
-  const cursor = () => byId("view").querySelector("div.is-cursor");
-  return { doc, view, acts, byId, cursor };
-}
+import { html, surface } from "./surface";
 
 describe("the surface", () => {
+  it("tabs carry their names, with the key in the title and aria-keyshortcuts", () => {
+    const { view, acts, byId, cursor } = surface();
+    const tabs = byId("tabs").children;
+    const names = ["Overview", "Containers", "Compose", "Images", "Volumes", "Networks"];
+    expect(tabs.map((t) => t.textContent.trim())).toEqual(names);
+    expect(tabs.map((t) => t.attributes["aria-keyshortcuts"])).toEqual(
+      names.map((_, i) => String(i + 1)),
+    );
+    expect(tabs.map((t) => t.attributes.title)).toEqual(names.map((n, i) => `${n} (${i + 1})`));
+    view.show("containers", hints("containers"));
+    view.list("containers", { containers: parseContainers(PS), stats: new Map(), all: true });
+    cursor()?.focus();
+    cursor()?.key("3");
+    expect(acts.at(-1)).toEqual(["compose"]);
+    // The keys card says what the digits do.
+    cursor()?.key("?");
+    expect(byId("keys").textContent.replace(/\s+/g, " ")).toMatch(/1–6 lists/i);
+  });
+
+  it("the app's name shows only in its h1", () => {
+    const { doc, view, byId } = surface();
+    // The window's title bar says Docker: the page names itself once, for assistive technology.
+    expect(html.match(/<h1\b[^>]*>[^<]*<\/h1>/g)).toEqual(['<h1 class="sr-only">Docker</h1>']);
+    expect(html).not.toContain('desk-bar-title">Docker');
+    const body = doc.body as unknown as FakeNode;
+    const sentence = () => byId("head").textContent.replace(/\s+/g, " ").trim();
+    expect(sentence()).toBe("Checking Docker…");
+    view.header({ context: "desktop-linux", engine: "Docker 29.8.1", problem: "", live: true });
+    expect(sentence()).toBe("Running on desktop-linux · Docker 29.8.1 · live");
+    expect(byId("context").attributes.title).toBe(
+      "The Docker context every call uses (c switches)",
+    );
+    view.header({ context: "", engine: "", problem: "Docker is not running.", live: false });
+    expect(sentence()).toBe("Docker is not answering");
+    // No dot, version string or badge of its own: the tabs start the row, the sentence ends it.
+    expect(byId("engine-dot")).toBeNull();
+    const top = byId("tabs").parent as FakeNode;
+    expect(top.children.map((c) => c.id || c.tag)).toEqual(["h1", "tabs", "head", "busy"]);
+    expect(body.all("h1")).toHaveLength(1);
+    const named = body.all("span").filter((s) => s.textContent.trim() === "Docker");
+    expect(named).toEqual([]);
+  });
+
   it("opens on the overview: Enter on a line opens a list filtered, or runs its action", () => {
     const { view, acts, byId, cursor } = surface();
     const containers = parseContainers(PS);
@@ -202,7 +231,7 @@ describe("the surface", () => {
     view.show("images", hints("images"));
     expect(byId("problem").hidden).toBe(false);
     expect(byId("problem-text").textContent.trim()).toBe("Docker is not running.");
-    expect(byId("context").hidden).toBe(false);
+    expect(byId("head").textContent.trim()).toBe("Docker is not answering");
     byId("problem").querySelector("button")?.fire("click");
     expect(acts.at(-1)).toEqual(["refresh"]);
     view.logs({
@@ -260,5 +289,64 @@ describe("what the surface says when it has nothing", () => {
     expect(byId("keys").hidden).toBe(true);
     // With the card closed, Escape in the header is not the app's.
     expect(byId("keys-btn").key("Escape").defaultPrevented).toBe(false);
+  });
+});
+
+describe("the toolbar", () => {
+  it("toolbar placeholders, count words and the query help card", () => {
+    const { view, byId } = surface();
+    const search = byId("search") as unknown as { placeholder: string };
+    const count = () => byId("count").textContent.trim();
+    const placeholders: Record<string, string> = {
+      containers: "Search containers",
+      compose: "Search projects",
+      images: "Search images",
+      volumes: "Search volumes",
+      networks: "Search networks",
+    };
+    for (const [list, words] of Object.entries(placeholders)) {
+      view.show(list as "containers", "");
+      expect(search.placeholder, list).toBe(words);
+    }
+    // The count names the noun: many, filtered, one, none.
+    view.show("containers", "");
+    view.list("containers", { containers: parseContainers(PS), stats: new Map(), all: true });
+    expect(count()).toBe("3 containers");
+    view.prefs("containers", { query: "is:running", sort: { key: "name", desc: false } });
+    expect(count()).toBe("2 of 3 containers");
+    view.prefs("containers", { query: "is:paused", sort: { key: "name", desc: false } });
+    expect(count()).toBe("0 of 3 containers");
+    view.show("images", "");
+    const images = parseImages(IMAGES);
+    view.list("images", { images });
+    expect(count()).toBe("3 images");
+    view.list("images", { images: images.slice(0, 1) });
+    expect(count()).toBe("1 image");
+    view.prefs("images", { query: "zzz", sort: { key: "name", desc: false } });
+    expect(count()).toBe("0 of 1 image");
+    view.list("images", { images: [] });
+    expect(count()).toBe("No images");
+    // ? at the field's end lists the forms the list's search knows, one a line.
+    const help = byId("query-help");
+    const card = byId("query-card");
+    expect(card.hidden).toBe(true);
+    for (const list of Object.keys(placeholders)) {
+      view.show(list as "containers", "");
+      help.fire("click");
+      expect(card.hidden, list).toBe(false);
+      expect(help.attributes["aria-expanded"]).toBe("true");
+      const forms = card.all("code").map((c) => c.textContent.trim());
+      expect(forms, list).toEqual((FORMS[list] ?? []).map((f) => f.form));
+      // Exactly the term keys query.js knows for the list: none missing, none made up.
+      const keys = (FORMS[list] ?? []).flatMap((f) => f.keys).sort();
+      expect(keys, list).toEqual(Object.keys(TERMS[list] ?? {}).sort());
+      expect(help.key("Escape").defaultPrevented).toBe(true);
+      expect(card.hidden).toBe(true);
+    }
+    view.show("containers", "");
+    help.fire("click");
+    expect(card.textContent).toContain("Publishes or exposes the port");
+    help.fire("click");
+    expect(card.hidden).toBe(true);
   });
 });

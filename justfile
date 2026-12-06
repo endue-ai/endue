@@ -20,7 +20,7 @@ dev: build-shell
     set -euo pipefail
     export DESK_APP_DIRS="{{justfile_directory()}}/apps"
     export DESK_DEV_APPS={{quote(env("DESK_DEV_APPS", dev_examples))}}
-    if [ "$(uname -s)" = Darwin ]; then exec target/bundle/endue.app/Contents/MacOS/endue-desk; fi
+    if [ "$(uname -s)" = Darwin ]; then exec bash scripts/dev-macos.sh; fi
     exec target/debug/endue-desk
 
 # `just dev`, by the name it had while the Tauri shell was the default (Stage 1 of #32)
@@ -35,7 +35,7 @@ example name: build-shell
     export DESK_APP_DIRS="{{justfile_directory()}}/apps"
     export DESK_DEV_APPS={{quote(justfile_directory() / "examples" / name)}}
     export DESK_COMPOSITOR=1
-    if [ "$(uname -s)" = Darwin ]; then exec target/bundle/endue.app/Contents/MacOS/endue-desk; fi
+    if [ "$(uname -s)" = Darwin ]; then exec bash scripts/dev-macos.sh; fi
     exec target/debug/endue-desk
 
 # Run examples/brain-echo, the smallest brain, where the app's echo brain looks (http://127.0.0.1:8787/v0)

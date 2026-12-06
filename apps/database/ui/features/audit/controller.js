@@ -165,6 +165,7 @@ export function createAudit(deps, agents) {
           ),
         }),
       ],
+      t("ask.clearList"),
     );
     if (!asked) throw deps.cancelled(t("features.audit.controller.notCleared"));
     await agents.log.clear(conn.id);

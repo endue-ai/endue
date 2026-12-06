@@ -4,7 +4,7 @@
 // with no step stays soul text, and changes are announced once per state change.
 import { afterEach, describe, expect, it } from "vitest";
 import type { BrainStep } from "../bridge/types";
-import { mountTurnCard, type TurnActions } from "./turn-card";
+import { mountTurnCard, THINKING_MS, type TurnActions } from "./turn-card";
 import type { Row } from "./turn-model";
 
 let clock = 0;
@@ -131,6 +131,28 @@ describe("the turn card", () => {
     expect(c.end({ text: "Once upon a time ".repeat(6) })).toBe(false);
     c.begin("Hi");
     expect(c.end({ text: "I can't reach endue right now.", reason: "no_brain" })).toBe(false);
+  });
+
+  it("a_slow_turn_with_no_step_shows_thinking_with_stop", () => {
+    const { c, q } = card();
+    c.begin("Write me a long plan");
+    c.tick();
+    expect(c.showing()).toBe(false);
+    clock = THINKING_MS - 1;
+    c.tick();
+    expect(c.showing()).toBe(false);
+    // Past the moment, the card says she is thinking, and Stop stops her.
+    clock = THINKING_MS + 500;
+    c.tick();
+    expect(c.showing()).toBe(true);
+    expect(q(".turn-fold")?.textContent).toBe("Eris is thinking · 2 s");
+    const stop = q<HTMLButtonElement>(".turn-stop");
+    expect(stop?.hidden).toBe(false);
+    stop?.click();
+    expect(acted).toEqual([["stop", ""]]);
+    // Once it ends with no step, her card's text says the rest, as before.
+    expect(c.end({ text: "Stopped.", reason: "stopped" })).toBe(false);
+    expect(c.showing()).toBe(false);
   });
 
   it("the_card_is_announced_once_per_state_change", () => {

@@ -320,6 +320,7 @@ export function createView(doc, actions = {}) {
       name.textContent = shown ? shown.name : "No document open";
       format.textContent = shown ? shown.doc.formatName : "";
       badge.hidden = !document_?.textOnly;
+      byId("doc-tier").hidden = !shown;
       tools.hidden = !document_;
       layout.hidden = !document_;
       details.hidden = shown?.doc.kind !== "details";

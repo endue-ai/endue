@@ -9,6 +9,9 @@ import {
   standing,
 } from "../ui/flow.js";
 import { EXAMPLES } from "../ui/script.js";
+import { useWords } from "./words";
+
+useWords("en");
 
 describe("first-run scene order (docs/ko/first-run-scenario.md)", () => {
   it("runs scenes 3 to 10 in order", () => {

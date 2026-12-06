@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createEngine, type Header } from "../ui/engine.js";
 import {
   explain,
   kindOf,
@@ -16,6 +17,7 @@ import {
   parseVersion,
   statsFor,
 } from "../ui/parse-engine.js";
+import { headSentence } from "../ui/view-head.js";
 import {
   CONTEXTS,
   DAEMON_DOWN,
@@ -29,6 +31,39 @@ import {
 } from "./fixtures";
 
 const failed = (stderr: string, code = 1) => ({ code, signal: null, stdout: "", stderr });
+
+describe("the header sentence", () => {
+  it("the header sentence follows the engine", async () => {
+    let outcome = { code: 0, signal: null, stdout: VERSION, stderr: "" };
+    let live = false;
+    const headers: Header[] = [];
+    const engine = createEngine({
+      runner: { run: async () => outcome },
+      view: { header: (h) => headers.push(h) },
+      context: () => "",
+      live: () => live,
+    });
+    // Nothing heard yet: the first read runs.
+    expect(headSentence(headers.at(-1))).toBe("Checking Docker…");
+    expect(await engine.probe()).toBe(true);
+    // The context the CLI uses, then the engine's version; Docker Desktop's is the overview's.
+    expect(headSentence(headers.at(-1))).toBe("Running on desktop-linux · Docker 29.8.1");
+    live = true;
+    engine.header();
+    expect(headSentence(headers.at(-1))).toBe("Running on desktop-linux · Docker 29.8.1 · live");
+    outcome = { code: 1, signal: null, stdout: VERSION_DOWN, stderr: DAEMON_DOWN };
+    live = false;
+    expect(await engine.probe()).toBe(false);
+    // The alert under the row says why; the sentence says only that.
+    expect(headSentence(headers.at(-1))).toBe("Docker is not answering");
+    expect(headers.at(-1)?.problem).toMatch(/^Docker is not reachable at /);
+    outcome = { code: 0, signal: null, stdout: VERSION, stderr: "" };
+    await engine.probe();
+    expect(headSentence({ ...(headers.at(-1) as Header), context: "build" })).toBe(
+      "Running on build · Docker 29.8.1",
+    );
+  });
+});
 
 describe("parseVersion", () => {
   it("reads the client and the server, and no server when the daemon is down", () => {

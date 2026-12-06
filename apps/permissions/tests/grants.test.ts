@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CallerGrant, Permission } from "../../../packages/bridge/src/index";
 import { fileManagerOf } from "../ui/describe.js";
+import { filterList, grantList } from "../ui/model.js";
 import { appInfo, grant, type Handlers, MANAGE, mount } from "./harness";
 
 const apps = [appInfo("example.notes", "Notes", "ui"), appInfo("endue.eris", "Eris", "ui")];
@@ -108,6 +109,37 @@ describe("the grant list", () => {
     const notes = view.lists.at(-1)?.groups.find((g) => g.caller.id === "example.notes");
     expect(notes?.grants.map((g) => g.grantId)).toEqual(["g3"]);
     expect(view.statuses.at(-1)).toBe("Revoked Read files from Notes.");
+  });
+
+  it("undo_after_revoke_grants_the_same_permission_again (SH-13)", async () => {
+    const [held] = sample as [CallerGrant];
+    const { app, view, params, settle } = await mount(
+      core(sample, { "perm.grant": () => ({ grant: held.grant }) }),
+    );
+    await app.revoke("g1");
+    await settle();
+    expect(view.acts.at(-1)?.label).toBe("Undo");
+    view.acts.at(-1)?.run();
+    await settle();
+    expect(params("perm.grant")).toEqual([
+      {
+        caller: "example.notes",
+        permission: { permission: "fs:read", paths: ["~/Notes/**"] },
+        duration: "always",
+        reason: "The person undid revoking it in Permissions",
+        scope: MANAGE,
+      },
+    ]);
+    expect(view.statuses.at(-1)).toBe("Gave Read files back to Notes.");
+  });
+
+  it("filters by caller, or by permission within a caller (SH-13)", () => {
+    const list = grantList(sample, apps);
+    expect(filterList(list, " notes ").groups.map((g) => g.caller.id)).toEqual(["example.notes"]);
+    const byPermission = filterList(list, "read files").groups;
+    expect(byPermission.map((g) => g.grants.map((x) => x.grantId))).toEqual([["g1"]]);
+    expect(filterList(list, "zzz").groups).toEqual([]);
+    expect(filterList(list, "")).toBe(list);
   });
 
   it("refreshes on perm.changed for every caller", async () => {

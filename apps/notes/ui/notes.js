@@ -24,7 +24,7 @@ const asArgs = (/** @type {unknown} */ value) =>
  * @typedef {import("./keep.js").KeptPlace} KeptPlace
  * @typedef {import("./keep.js").KeepSdk} KeepSdk
  * @typedef {{ buffer: string, path: string, name: string, text: string, modified: boolean }} NoteModel
- * @typedef {{ note(model: NoteModel | null): void, status(text: string): void, focus(): void, where(): Place, place(at: Place): void } & import("./drops.js").DropView} View
+ * @typedef {{ note(model: NoteModel | null): void, status(text: string, act?: { label: string, run(): void }): void, focus(): void, where(): Place, place(at: Place): void } & import("./drops.js").DropView} View
  * @typedef {NoteModel & { reported: boolean, saved?: string, watchId?: string }} Note
  * @typedef {Pick<AppContext, "bridge" | "commands"> & { surface: Pick<AppContext["surface"], "onUnload" | "restored">, dnd?: AppContext["dnd"] }} NotesContext
  */
@@ -59,10 +59,13 @@ export function createNotes({ bridge, commands, surface, dnd }, view, sdk) {
   /** What a success leaves on the status line until the person types: unsaved text not kept. */
   let notice = "";
 
-  const say = (/** @type {string} */ text) => {
-    if (text === said) return;
+  const say = (
+    /** @type {string} */ text,
+    /** @type {{ label: string, run(): void } | undefined} */ act = undefined,
+  ) => {
+    if (text === said && !act) return;
     said = text;
-    view.status(text);
+    view.status(text, act);
   };
 
   /** What the view shows: the note on screen, or null for "No note open". */

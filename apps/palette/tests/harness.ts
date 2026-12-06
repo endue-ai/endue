@@ -50,7 +50,7 @@ export async function mount(options: Options = {}) {
   vi.useFakeTimers();
   document.body.innerHTML = `<div data-testid="scrim"></div><div data-testid="title"></div>
     <input data-testid="query"><ul data-testid="results"></ul>
-    <div data-testid="actions"></div><div data-testid="status"></div>`;
+    <div data-testid="actions"></div><div data-testid="status"></div><footer data-testid="hints"></footer>`;
   const { provider, appSearch, bindings = [], commands = TERMINALS, history } = options;
   const apps = deferred<{ hits: unknown[] }>();
   const system = deferred<{ hits: unknown[] }>();

@@ -127,8 +127,9 @@ describe("cancel and end", () => {
     expect(done).toEqual({ pid: 4242, done: "cancelled" });
     const asked = m.picks.at(-1);
     expect(asked?.title).toBe("Cancel the statement of session 4242 on prod?");
-    expect(asked?.items[0]).toMatchObject({ id: "yes", detail: "prod is tagged production." });
-    expect(asked?.items.slice(1, -1).map((i) => i.label)).toEqual([
+    expect(asked?.items[0]).toMatchObject({ id: "no", label: "Keep everything as it is" });
+    expect(asked?.items[1]).toMatchObject({ id: "yes", detail: "prod is tagged production." });
+    expect(asked?.items.slice(2).map((i) => i.label)).toEqual([
       "Statement: SELECT pg_sleep(600)",
       "alice on warehouse · billing · active for 1 min",
       "The statement stops with an error; the session stays.",
@@ -148,7 +149,7 @@ describe("cancel and end", () => {
     ).rejects.toThrow("Not ended.");
     expect(server.signals).toEqual([]);
     expect(m.picks.at(-1)?.title).toBe("End session 4242 on warehouse?");
-    expect(m.picks.at(-1)?.items[0]).toMatchObject({ detail: "Statement: SELECT pg_sleep(600)" });
+    expect(m.picks.at(-1)?.items[1]).toMatchObject({ detail: "Statement: SELECT pg_sleep(600)" });
     answer = "yes";
     await m.host.command("endue.database.activity", { connection: "warehouse" });
     const id = m.shown()?.id as string;

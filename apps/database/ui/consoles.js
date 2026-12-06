@@ -70,7 +70,7 @@ import { show, summaryOf } from "./tabs.js";
  *   catalog: Pick<ReturnType<typeof import("./catalog.js").createCatalog>, "columns">,
  *   settings(): import("./settings.js").Settings,
  *   remember(conn: Connection, execution: Execution, target: Console): void,
- *   confirm(title: string, reasons: string[]): Promise<boolean>,
+ *   confirm(title: string, reasons: string[], act?: string): Promise<boolean>,
  *   ask(title: string, placeholder: string): Promise<string | undefined>,
  *   flavor(conn: Connection): Promise<string>,
  *   cancelled(message: string): Error,
@@ -188,13 +188,12 @@ export function createConsoles(deps) {
   const discard = async (/** @type {Console} */ target) => {
     if (!edits.pending(target)) return;
     const count = target.edit?.count ?? 0;
-    const ok = await deps.confirm(
-      messageText("consoles.dropPendingChange", {
-        count: String(count),
-        value: String(count === 1 ? "" : messageText("consoles.s")),
-      }),
-      [messageText("consoles.theNewRunReplacesTheRows")],
-    );
+    const title = messageText("consoles.dropPendingChange", {
+      count: String(count),
+      value: String(count === 1 ? "" : messageText("consoles.s")),
+    });
+    const why = [messageText("consoles.theNewRunReplacesTheRows")];
+    const ok = await deps.confirm(title, why, messageText("ask.dropChanges"));
     if (!ok) throw deps.cancelled(messageText("consoles.notRunThePendingChangesAre"));
   };
 

@@ -32,9 +32,43 @@ export function syllablePulses(words: readonly WordTime[], msPerChar: number): n
 }
 
 const LOCALE: Record<TalkLang, string> = { ko: "ko-KR", en: "en-US" };
-const VOICES: Record<TalkLang, readonly string[]> = {
-  ko: ["Yuna", "유나", "Microsoft Heami"],
-  en: ["Samantha", "Ava", "Microsoft Aria", "Microsoft Zira", "Karen", "Serena"],
+/**
+ * System voices by preference: a bright male voice first (ADR 0446), then the ones she used before,
+ * so a system without a male voice in the language still speaks. Korean ships few male voices: the
+ * downloadable ones come first, then macOS's built-in Reed, Eddy and Rocko.
+ */
+export const VOICES: Record<TalkLang, readonly string[]> = {
+  ko: [
+    "Minsu",
+    "Jian",
+    "Microsoft InJoon",
+    "Reed",
+    "Eddy",
+    "Rocko",
+    "Yuna",
+    "유나",
+    "Microsoft Heami",
+  ],
+  en: [
+    "Evan",
+    "Nathan",
+    "Tom",
+    "Aaron",
+    "Alex",
+    "Daniel",
+    "Oliver",
+    "Microsoft Andrew",
+    "Microsoft Guy",
+    "Microsoft David",
+    "Reed",
+    "Eddy",
+    "Samantha",
+    "Ava",
+    "Microsoft Aria",
+    "Microsoft Zira",
+    "Karen",
+    "Serena",
+  ],
 };
 
 /**

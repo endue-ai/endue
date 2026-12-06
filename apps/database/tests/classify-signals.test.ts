@@ -64,17 +64,19 @@ describe("statements that signal a server session", () => {
     expect(run).not.toHaveBeenCalled();
 
     await executor.execute(conn({ tag: "production" }), sql);
-    expect(confirm).toHaveBeenLastCalledWith("Run this statement on shop?", [
-      "shop is tagged production.",
-      sql,
-    ]);
+    expect(confirm).toHaveBeenLastCalledWith(
+      "Run this statement on shop?",
+      ["shop is tagged production.", sql],
+      "Run it",
+    );
 
     confirm.mockClear();
     await executor.execute(conn({}), sql, { agent: true });
-    expect(confirm).toHaveBeenLastCalledWith("Run this statement on shop?", [
-      "An agent asks to change data.",
-      sql,
-    ]);
+    expect(confirm).toHaveBeenLastCalledWith(
+      "Run this statement on shop?",
+      ["An agent asks to change data.", sql],
+      "Run it",
+    );
 
     // A person's run on an untagged connection asks nothing new: the confirmations stay as they are.
     confirm.mockClear();

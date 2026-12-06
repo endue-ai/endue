@@ -166,8 +166,11 @@ describe("the slides view", () => {
   it("show(null) says no presentation is open", () => {
     const view = createView(document);
     view.show(shown());
+    // An open deck says it is read-only (CT-21); with none open, the tier goes too.
+    expect(document.querySelector<HTMLElement>("#deck-tier")?.hidden).toBe(false);
     view.show(null);
     expect(text("#deck-name")).toBe("No presentation open");
     expect(rail()).toHaveLength(0);
+    expect(document.querySelector<HTMLElement>("#deck-tier")?.hidden).toBe(true);
   });
 });

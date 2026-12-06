@@ -30,7 +30,11 @@ export function appsDrawer(apps) {
     warning: failed.length > 0,
     empty: "Every app is on.",
     rows: [
-      ...failed.map((p) => ({ label: nameOf(p), detail: p.error ?? "failed", warning: true })),
+      ...failed.map((p) => ({
+        label: nameOf(p),
+        detail: p.error ? `Did not load: ${p.error.replace(/\.$/u, "")}.` : "Did not load.",
+        warning: true,
+      })),
       ...off.map((p) => ({ label: nameOf(p), detail: "Off" })),
     ],
   };

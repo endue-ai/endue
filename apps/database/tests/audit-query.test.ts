@@ -54,12 +54,12 @@ describe("an agent's write", () => {
     expect(asked.title).toBe("Run this statement on shop?");
     expect(words(asked)).toBe(
       [
+        "Keep everything as it is",
         "An agent asks to change data.",
         "Asked by agent:helper.",
         "shop is tagged staging.",
         "For this run only: the next change asks again.",
         sql,
-        "No",
       ].join(" | "),
     );
     expect(seen.at(-1)).toMatchObject({ sql });

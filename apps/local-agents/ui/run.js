@@ -25,8 +25,15 @@ export const AGENT_ENV = Object.freeze({ NO_COLOR: "1", FORCE_COLOR: "0" });
 /**
  * Where agent programs and the node they run on are installed when the desk's own PATH misses them
  * (an app started from the Finder gets the system's PATH, not the shell's). Tried once per program.
+ * The person's own bin folders come first, as the desk's core lists them; the desk writes out `~/`
+ * as the home folder. nvm's folder is left out: its name changes with the Node version.
  */
 export const FALLBACK_PATH = [
+  "~/.local/bin",
+  "~/.claude/local",
+  "~/.npm-global/bin",
+  "~/.bun/bin",
+  "~/.volta/bin",
   "/opt/homebrew/bin",
   "/usr/local/bin",
   "/usr/bin",
@@ -43,15 +50,21 @@ const EARLY_PROCS = 32;
 export class AgentError extends Error {
   /**
    * @param {string} message
-   * @param {{ kind?: "missing" | "unsupported" | "denied" | "failed" | "timeout" | "stopped", outcome?: Outcome }} [options]
+   * @param {{ kind?: "missing" | "unsupported" | "denied" | "failed" | "timeout" | "stopped", outcome?: Outcome,
+   *   looked?: string[] }} [options] `looked`: for a missing program, the folders looked in
+   *   besides the desk's PATH.
    */
   constructor(message, options = {}) {
     super(message);
     this.name = "AgentError";
     this.kind = options.kind ?? "failed";
     this.outcome = options.outcome;
+    this.looked = options.looked ?? [];
   }
 }
+
+/** The folders of a PATH, in order. */
+const foldersOf = (/** @type {string} */ path) => path.split(":").filter(Boolean);
 
 /** The platform's timers, called as functions (a browser refuses any other `this`). */
 export const systemTimers = /** @type {Timers} */ ({
@@ -114,7 +127,8 @@ export function createRunner(bridge, options = {}) {
       if (code === "not_found")
         return new AgentError(
           `${command} is not on PATH: install it, or name the folders it is in under Settings › Local agents › Path.`,
-          { kind: "missing" },
+          // Without a PATH of its own the spawn tried the install folders once more.
+          { kind: "missing", looked: foldersOf(chosen || FALLBACK_PATH) },
         );
       if (code === "permission_denied")
         return new AgentError(`Not allowed to run ${command}.`, { kind: "denied" });

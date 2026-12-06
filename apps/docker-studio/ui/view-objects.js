@@ -86,7 +86,13 @@ export function createVolumePage(app, target) {
   const drawHero = () => {
     if (!v)
       return p.hero.replaceChildren(
-        h("div.gone", null, icon("volume", 28), h("b", null, "This volume is gone.")),
+        h(
+          "div.gone",
+          null,
+          icon("volume", 28),
+          h("b", null, "This volume is gone."),
+          button({ label: "Back to volumes", icon: "arrowLeft", onClick: () => app.back() }),
+        ),
       );
     const x = v;
     const size = app.store.state.volumeSizes.get(x.name);

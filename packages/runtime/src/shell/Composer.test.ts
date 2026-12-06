@@ -92,6 +92,39 @@ describe("the talk line", () => {
     });
   }
 
+  it("a_line_whose_turn_failed_comes_back_to_the_talk_line", async () => {
+    brainSay.mockRejectedValueOnce(new Error("offline"));
+    type("plan my week");
+    key("Enter");
+    expect(input.value).toBe("");
+    await vi.waitFor(() => expect(store.get().eris.state).toBe("idle"));
+    expect(input.value).toBe("plan my week");
+    expect(store.get().composer).toMatchObject({ open: true, text: "plan my week" });
+  });
+
+  it("a_turn_that_could_not_finish_offers_to_send_it_again", async () => {
+    const fail = vi.fn();
+    ctx.eris.fail = fail;
+    brainSay.mockResolvedValueOnce({ text: "I could not finish.", reason: "failed" });
+    type("plan my week");
+    key("Enter");
+    await vi.waitFor(() => expect(fail).toHaveBeenCalledOnce());
+    const again = fail.mock.calls[0]?.[2] as (() => void) | undefined;
+    expect(fail.mock.calls[0]?.slice(0, 2)).toEqual(["I could not finish.", "failed"]);
+    expect(again).toBeTypeOf("function");
+    // Try again sends the same line once more.
+    again?.();
+    await vi.waitFor(() => expect(brainSay).toHaveBeenCalledTimes(2));
+    expect(brainSay.mock.calls[1]?.[0]).toBe("plan my week");
+    // A turn the person stopped is not offered again.
+    fail.mockClear();
+    brainSay.mockResolvedValueOnce({ text: "Stopped.", reason: "stopped" });
+    type("next");
+    key("Enter");
+    await vi.waitFor(() => expect(fail).toHaveBeenCalledOnce());
+    expect(fail.mock.calls[0]?.[2]).toBeUndefined();
+  });
+
   for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
     it(`does not send Enter during composition (${JSON.stringify(init)})`, () => {
       type("hello");
@@ -200,6 +233,59 @@ describe("the talk line", () => {
     } finally {
       document.removeEventListener(AGENT_LINE, heard);
     }
+  });
+
+  it("a_line_no_agent_window_takes_stays_in_the_talk_line", async () => {
+    await wm.edit([{ op: "adopt", id: "agent:mira", title: "Mira" }]);
+    addressBook(store).pin(store.get(), {
+      kind: "agent",
+      agent: "mira",
+      local: false,
+      window: "agent:mira",
+      view: "agent:mira",
+    });
+    type("summarize this");
+    key("Enter");
+    await vi.waitFor(() => expect(notify).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(input.value).toBe("summarize this"));
+    expect(store.get().composer).toMatchObject({ open: true, text: "summarize this" });
+  });
+
+  it("a_failed_line_keeps_what_a_sweep_handed_it_and_try_again_sends_it_as_it_was", async () => {
+    const context = { label: "Selection", text: "the swept paragraph" };
+    store.set((s) => ({ sweep: { ...s.sweep, context } }));
+    brainSay.mockRejectedValueOnce(new Error("offline"));
+    type("what does this mean");
+    key("Enter");
+    await vi.waitFor(() => expect(input.value).toBe("what does this mean"));
+    expect(brainSay.mock.calls[0]?.[0]).toBe("the swept paragraph\n\nwhat does this mean");
+    // The swept material comes back with the line.
+    expect(store.get().sweep.context).toEqual(context);
+
+    // Sent again, it fails to finish; Try again sends the same line with the same material.
+    const fail = vi.fn();
+    ctx.eris.fail = fail;
+    input.value = "";
+    brainSay.mockResolvedValueOnce({ text: "I could not finish.", reason: "too_many_steps" });
+    type("what does this mean");
+    key("Enter");
+    await vi.waitFor(() => expect(fail).toHaveBeenCalledOnce());
+    expect(store.get().sweep.context).toBeNull();
+    const again = fail.mock.calls[0]?.[2] as () => void;
+    // While another turn runs, Try again starts nothing beside it.
+    let finish: (r: unknown) => void = () => {};
+    brainSay.mockImplementationOnce(() => new Promise((r) => (finish = r)));
+    type("another line");
+    key("Enter");
+    await vi.waitFor(() => expect(brainSay).toHaveBeenCalledTimes(3));
+    again();
+    await Promise.resolve();
+    expect(brainSay).toHaveBeenCalledTimes(3);
+    finish({ text: "Done." });
+    await vi.waitFor(() => expect(erisSay).toHaveBeenCalledWith("Done.", undefined));
+    again();
+    await vi.waitFor(() => expect(brainSay).toHaveBeenCalledTimes(4));
+    expect(brainSay.mock.calls[3]?.[0]).toBe("the swept paragraph\n\nwhat does this mean");
   });
 
   it("a_sent_line_flies_to_its_address", async () => {

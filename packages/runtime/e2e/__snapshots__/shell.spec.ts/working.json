@@ -470,7 +470,7 @@
       16,
       220,
       52,
-      380
+      420
      ],
      "style": {
       "background": "rgb(29, 28, 25)",
@@ -484,11 +484,14 @@
        "aria-label": "이름 보기",
        "aria-expanded": "false",
        "box": [
-        17,
-        221,
-        1,
-        1
+        24,
+        228,
+        36,
+        36
        ],
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
        "children": [
         {
          "tag": "svg",
@@ -509,7 +512,7 @@
          "aria-pressed": "true",
          "box": [
           25,
-          229,
+          269,
           34,
           34
          ],
@@ -533,7 +536,7 @@
          "aria-pressed": "false",
          "box": [
           25,
-          273,
+          313,
           34,
           34
          ],
@@ -557,7 +560,7 @@
          "aria-pressed": "false",
          "box": [
           25,
-          317,
+          357,
           34,
           34
          ],
@@ -580,7 +583,7 @@
          "aria-label": "새 에이전트 만들기",
          "box": [
           17,
-          360,
+          400,
           50,
           63
          ],
@@ -632,7 +635,7 @@
          "aria-pressed": "true",
          "box": [
           25,
-          441,
+          481,
           34,
           34
          ],
@@ -656,7 +659,7 @@
          "aria-pressed": "false",
          "box": [
           25,
-          485,
+          525,
           34,
           34
          ],
@@ -679,7 +682,7 @@
          "aria-label": "새 스페이스 만들기",
          "box": [
           17,
-          528,
+          568,
           50,
           63
          ],
@@ -996,6 +999,31 @@
      "children": [
       {
        "tag": "p",
+       "class": "eris-said-shown",
+       "role": "status",
+       "hidden": "",
+       "style": {
+        "display": "none"
+       },
+       "children": [
+        {
+         "tag": "span",
+         "class": "eris-said-shown-text",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "eris-said-shown-mark",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         }
+        }
+       ]
+      },
+      {
+       "tag": "p",
        "class": "eris-said-heard",
        "aria-live": "polite",
        "hidden": "",
@@ -1216,7 +1244,7 @@
       {
        "tag": "button",
        "class": "icon-button rail-button is-on",
-       "aria-label": "듣기 · Hey Eris 듣는 중",
+       "aria-label": "듣기 · 핸즈프리, 말로 이 컴퓨터를 조작",
        "aria-pressed": "true",
        "data-rail": "listen",
        "box": [
@@ -1444,7 +1472,7 @@
           "display": "none",
           "color": "rgb(179, 175, 165)"
          },
-         "text": "Hey Eris 라고 말하거나 바로 입력하세요"
+         "text": "Eris에게 입력하거나, 눌러서 말하세요"
         },
         {
          "tag": "button",

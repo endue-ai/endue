@@ -7,6 +7,7 @@
  * feel like warm paper", "make a board that looks calm") is a look, unless it names something
  * desk.propose makes (a view or one of its kinds of layout, a profile, shortcuts) and not the theme.
  */
+import { wantsHelpers } from "../eris/helper-intent";
 import { isDesignRequest, isLookRequest } from "../eris/look";
 import { serviceOf } from "./pack";
 import { proposalOf } from "./talk";
@@ -16,6 +17,7 @@ export type Route =
   | { to: "pack"; service: string }
   | { to: "look" }
   | { to: "design" }
+  | { to: "helpers" }
   | { to: "talk" };
 
 const SLASH = /^\s*\/make\b/i;
@@ -25,6 +27,12 @@ const MADE =
 
 /** The route for `text`; `proposing` says whether desk.propose is there to take it. */
 export function routeOf(text: string, proposing = true): Route {
+  if (wantsHelpers(text)) return { to: "helpers" };
+  // Building an app needs a worker. The generic "make" shortcut would propose a view.
+  if (
+    /^\s*(?:build|make|create)\s+(?:me\s+)?(?:an?\s+)?(?:new\s+)?(?:app|application)\b/i.test(text)
+  )
+    return { to: "talk" };
   // "Set up GitHub", "깃허브 연결해줘": a pack for the service (ADR 0108).
   const service = proposing ? serviceOf(text) : null;
   if (service) return { to: "pack", service };

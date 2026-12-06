@@ -20,7 +20,7 @@ import { leakOf, maskSet, namesOf } from "./mask.js";
  * @typedef {{
  *   execute: import("../../catalog.js").Execute,
  *   settings(): import("../../settings.js").Settings,
- *   confirm(title: string, reasons: string[]): Promise<boolean>,
+ *   confirm(title: string, reasons: string[], act?: string): Promise<boolean>,
  *   cancelled(message: string): Error,
  *   access: ReturnType<typeof import("./access.js").createAccess>,
  *   gate: ReturnType<typeof import("./gate.js").createGate>,
@@ -108,6 +108,7 @@ export function createAgentRuns(deps) {
     return deps.confirm(
       t("features.audit.run.runOn", { count: String(count), name: String(conn.name) }),
       reasons,
+      t("ask.run"),
     );
   };
 

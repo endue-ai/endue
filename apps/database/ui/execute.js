@@ -43,7 +43,7 @@ import { t } from "./strings/index.js";
  *   clients: { get(engine: import("./engines/common.js").EngineId): Promise<import("./clients.js").Client> },
  *   sessions?: Pick<ReturnType<typeof import("./engines/pg-session.js").createSessions>, "run">,
  *   settings(): Settings,
- *   confirm(title: string, reasons: string[]): Promise<boolean>,
+ *   confirm(title: string, reasons: string[], act?: string): Promise<boolean>,
  *   passwords: { get(id: string): string | undefined, set(id: string, value: string): void, ask(conn: Connection, why: string): Promise<string | undefined> },
  *   cancelled(message: string): Error,
  *   copies?: { ask(conn: Connection, statement: Statement, direction: "in" | "out"): Promise<import("./copy/stream.js").Copy | undefined> },
@@ -214,6 +214,7 @@ export function createExecutor(deps) {
       !(await deps.confirm(
         t("execute.runOn", { count: String(count), name: String(conn.name) }),
         reasons,
+        t("ask.run"),
       ))
     )
       throw deps.cancelled(t("execute.notRun"));

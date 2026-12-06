@@ -277,8 +277,17 @@ export function mountPage(doc, deps) {
     if (drafting) {
       get("empty").hidden = true;
       get("connect").hidden = true;
-      get("status").textContent = "";
-      composer.draw(deps.writing(), get("review"));
+      const writing = deps.writing();
+      const status = get("status");
+      status.replaceChildren();
+      // A draft just deleted can be taken back while the line shows (CT-22).
+      if (writing.removed) {
+        const undo = el(doc, "button", "desk-btn desk-btn-quiet", t("undo"));
+        undo.setAttribute("type", "button");
+        undo.addEventListener("click", () => void deps.write.undoRemove());
+        status.append(t("draftTrashed"), " ", undo);
+      }
+      composer.draw(writing, get("review"));
       return;
     }
     const review = get("review");

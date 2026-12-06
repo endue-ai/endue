@@ -237,3 +237,8 @@ export function peakRing(frame: Pick<RingFrame, "disp">): number {
   });
   return best;
 }
+
+/** The user's bands: the host's capture, or the turn's own ear where it is louder. */
+export function louder(host: Bands, heard: Bands): number[] {
+  return Array.from({ length: 9 }, (_, k) => Math.max(host[k] ?? 0, heard[k] ?? 0));
+}

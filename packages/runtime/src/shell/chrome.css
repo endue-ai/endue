@@ -192,19 +192,6 @@
     width var(--motion-fast) var(--ease-out-expo);
 }
 
-/* The unfold control (bar-unfold.ts), the bar's first: out of sight and out of the bar's column
-   until the keyboard's focus is on it. */
-.sidebar .bar-unfold:not(:focus-visible) {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 1px;
-  height: 1px;
-  border: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 /* Unfolded (issue 294): a list in the bar's place, at its left, its centre and its largest
    height, over the windows. The width's time is the motion token's, which reduced motion zeroes. */
 .sidebar.is-unfolded {
@@ -218,7 +205,7 @@
   gap: 0;
 }
 .sidebar.is-unfolded .bar-divider { width: auto; }
-/* The pin, at the list's top right: level with the first caption, a button high. */
+/* The pin shares the top row with Hide names. */
 .sidebar.is-unfolded .bar-pin {
   position: absolute;
   top: calc((var(--bar-width) - var(--bar-button)) / 2 - 1px);

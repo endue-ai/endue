@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // ui-lint: theme conformance (docs/ko/theme-requirements.md, TP). Desk's UI reads every colour, font,
-// text size, corner radius and duration from the theme's --desk-* tokens, so a theme reaches all of it: the
+// text size, corner radius and duration from the theme's --desk-* tokens, and every page layer
+// (z-index 20 and up) from --desk-z-*, so a theme reaches all of it: the
 // shell, @endue-ai/ui, the examples and every app page. A literal is allowed only where a
 // `theme: content` comment marks it: the colours of a file's own content (a document's text, an
 // image's checkerboard), which a theme must not change. The engine's own parts (scrollbars, checkboxes,
@@ -20,7 +21,7 @@ import { fileURLToPath } from "node:url";
 
 export const ROOT = fileURLToPath(new URL("..", import.meta.url));
 export const BASELINES = join(ROOT, "scripts/ui-lint-baseline");
-export const RULES = ["color", "font", "size", "radius", "duration", "scheme"];
+export const RULES = ["color", "font", "size", "radius", "duration", "scheme", "layer"];
 const MARKER = /theme:\s*content/;
 const SKIP_DIRS = new Set(["vendor", "node_modules", "dist", "tests", "e2e", "lib"]);
 
@@ -135,6 +136,13 @@ export function checkDeclaration(property, rawValue, selector = "") {
   if (/^(transition|animation)(-duration|-delay)?$/.test(prop)) {
     if (/(^|[\s,(])(\d*\.)?\d*[1-9]\d*(\.\d+)?m?s\b/.test(bare)) broken.push("duration");
   }
+  // Layers (DS-10): below 20 a number orders a component's own parts; from 20 (the float layer) it
+  // stacks against the page and the desk's dialogs, menus and toasts, so it is a --desk-z-* token.
+  if (
+    prop === "z-index" &&
+    (bare.replace(/!important/g, "").match(/\d+/g) ?? []).some((n) => Number(n) >= 20)
+  )
+    broken.push("layer");
   if (prop === "color-scheme" || prop === "scrollbar-color") {
     if (!followsTheme(prop, value.toLowerCase(), selector)) broken.push("scheme");
   }

@@ -36,5 +36,5 @@ export function copyQuestion(/** @type {CopySize} */ size) {
 export async function mayCopy(/** @type {Confirm} */ confirm, /** @type {CopySize} */ size) {
   if (!tooLarge(size)) return true;
   const { title, reasons } = copyQuestion(size);
-  return confirm(title, reasons);
+  return confirm(title, reasons, t("ask.copy"));
 }

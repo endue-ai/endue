@@ -3,7 +3,7 @@ body {
   padding: 8px 12px;
   background: var(--desk-card);
   color: var(--desk-text);
-  font: calc(var(--desk-text-sm) - 1px) / 1.6 var(--desk-font-sans);
+  font: var(--desk-text-sm) / 1.6 var(--desk-font-sans);
 }
 
 ul {
@@ -21,8 +21,4 @@ small,
 p {
   display: block;
   color: var(--desk-text-muted);
-}
-
-input {
-  accent-color: var(--desk-primary);
 }

@@ -8,7 +8,7 @@
 import { CommandFailed, defineUiApp } from "@endue-ai/app-sdk";
 import { answer, askingMode, back, start } from "./args.js";
 import { element, reportFailure } from "./dom.js";
-import { keyHint } from "./keys.js";
+import { drawModeKeys, keyHint } from "./keys.js";
 import { commandEntries, filter, rank, remember, runnable } from "./match.js";
 import { actionOf, createAsker, rowIdentity, rows, searchItems } from "./providers.js";
 import { createSearch, openSearchHit, searchEntry } from "./search.js";
@@ -108,7 +108,7 @@ defineUiApp({
       footer.replaceChildren(
         ...actions.map((action, i) => {
           const span = element("span", { class: "action" });
-          if (KEYS[i]) span.append(element("kbd", {}, KEYS[i]), " ");
+          if (KEYS[i]) span.append(element("kbd", { class: "desk-kbd" }, KEYS[i]), " ");
           span.append(action.title);
           return span;
         }),
@@ -178,6 +178,7 @@ defineUiApp({
       mode = next;
       asker.reset(next.providers ?? []);
       title.textContent = next.title;
+      drawModeKeys($("hints"), next, element);
       input.placeholder = next.placeholder ?? "";
       input.value = next.query ?? "";
       selected = 0;
@@ -351,7 +352,7 @@ defineUiApp({
       show({
         kind: "commands",
         title: "Search endue",
-        placeholder: "Search Desk apps, data, files and system apps",
+        placeholder: "calendar, ~/Notes, Wi-Fi",
         query: args?.query ?? "",
         providers: asked,
         entries: commandEntries(listed.commands, Array.isArray(bindings) ? bindings : [], hidden),

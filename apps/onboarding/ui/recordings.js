@@ -1,24 +1,68 @@
-// Keys are packaged WAV filenames. The first run's captions can include names and private details.
-import { GREETING, SAY } from "./script.js";
-import { FAILURES } from "./sign-in.js";
+// Eris's recorded first-run lines: one packaged WAV per line and language, `recordings/<lang>-<id>.wav`
+// with the message id's dots as dashes (`ko-say-ask.wav`), so the shell's player can name it too.
+// A line with a name or a time in it is recorded without either (its `.plain` sibling); the caption
+// shows the name, the voice never says it.
+import { language, t } from "./words.js";
 
-export const PERSONAL = {
-  nice: "Nice to meet you.",
-  yours: SAY.yours(null),
-  discord: "Two meetings overlap. Would you like me to move one?",
-  saved: "Saved. Ask me for this layout to bring it back.",
-};
-
-const lines = [
-  ...GREETING.map((line) => ["greeting-" + line.index, line.words.map((w) => w.t).join(" ")]),
-  ...Object.entries(SAY).filter(([, line]) => typeof line === "string"),
-  ...Object.entries(PERSONAL),
-  ...Object.entries(FAILURES).map(([key, line]) => ["account-" + key, line]),
-  ...[8, 14, 20].map((hour) => ["welcome-" + hour, SAY.welcome(hour, null)]),
+/** Every message id Eris says aloud in the first run. */
+export const RECORDED = [
+  "greeting.hello",
+  "greeting.name",
+  "greeting.desk",
+  "say.microphone",
+  "say.listening",
+  "say.typing",
+  "say.ask",
+  "say.again",
+  "say.nice.plain",
+  "say.yours.plain",
+  "say.signIn",
+  "say.patient",
+  "say.success",
+  "say.fresh",
+  "say.failure",
+  "say.region",
+  "say.local",
+  "say.desk",
+  "say.world",
+  "say.chosen",
+  "say.team",
+  "say.waiting",
+  "say.edge",
+  "say.work",
+  "say.built",
+  "say.discord.plain",
+  "say.keep",
+  "say.saved.plain",
+  "say.tour",
+  "say.hey",
+  "say.still",
+  "say.offline",
+  "say.offlineTask",
+  "say.brief",
+  "say.resume",
+  "say.welcome.morning.plain",
+  "say.welcome.afternoon.plain",
+  "say.welcome.evening.plain",
+  "fail.denied",
+  "fail.slowDown",
+  "fail.unavailable",
+  "fail.suspended",
+  "fail.pendingApproval",
+  "fail.regionUnavailable",
 ];
-export const recordings = new Map();
-for (const [key, line] of lines) {
-  if (!recordings.has(line)) recordings.set(line, key);
+
+/** The languages the recordings ship in. */
+export const LANGUAGES = ["en", "ko"];
+
+/** The file name (without `.wav`) of message `id` in `lang`. */
+export const keyOf = (lang, id) => `${lang}-${id.replaceAll(".", "-")}`;
+
+/** The recording of `text` in the words' language now, or undefined when none says it. */
+export function recordingOf(text) {
+  const lang = language();
+  const id = RECORDED.find((recorded) => t(recorded) === text);
+  return id ? keyOf(lang, id) : undefined;
 }
 
 // Browsers that require a gesture and have no native player can still start the recorded tour.
@@ -27,7 +71,7 @@ function enableNarration(resume) {
   button.type = "button";
   button.className = "btn quiet desk-btn desk-btn-quiet";
   button.id = "enable-narration";
-  button.textContent = "Play narration";
+  button.textContent = t("narration.play");
   button.addEventListener("click", resume, { once: true });
   document.getElementById("root")?.append(button);
   return () => button.remove();
@@ -44,7 +88,7 @@ export function recordedVoice(commands, make = (url) => new Audio(url), enable =
   function next() {
     if (active || !queue.length) return;
     const key = queue.shift();
-    const clip = make(new URL("./recordings/" + key + ".wav", import.meta.url).href);
+    const clip = make(new URL(`./recordings/${key}.wav`, import.meta.url).href);
     const turn = { clip, id: crypto.randomUUID(), native: false, dismiss: () => {} };
     active = turn;
     const finish = () => {
@@ -92,7 +136,7 @@ export function recordedVoice(commands, make = (url) => new Audio(url), enable =
         void commands.run("desk.eris.play-recording", { id: turn.id }).catch(() => {});
     },
     speak(text) {
-      const key = recordings.get(text);
+      const key = recordingOf(text);
       if (key) {
         queue.push(key);
         next();
