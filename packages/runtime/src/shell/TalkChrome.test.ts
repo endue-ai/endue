@@ -26,7 +26,7 @@ afterEach(() => {
   for (const off of cleanups.splice(0)) off();
   document.body.replaceChildren();
 });
-function setup() {
+function setup(platform: "mac" | "other" = "mac") {
   const root = document.createElement("footer");
   document.body.append(root);
   const clock = new ManualClock();
@@ -44,7 +44,7 @@ function setup() {
     },
     run: (id: string) => Promise.resolve(defined.get(id)?.run(undefined, {})),
   };
-  const shortcuts = new ShortcutRouter({ platform: "mac" });
+  const shortcuts = new ShortcutRouter({ platform });
   const keymap = new Keymap(shortcuts, commands as never);
   keymap.apply(DEFAULT_KEYS);
   cleanups.push(listenForShortcuts(window, shortcuts));
@@ -53,9 +53,9 @@ function setup() {
     wm,
     ticker,
     reduced: () => false,
-    platform: "mac",
+    platform,
     keyOf: (id: string) => keymap.keysFor(id)[0],
-    tr: (key: Parameters<typeof t>[1]) => t("en", key),
+    tr: (key: Parameters<typeof t>[1], vars?: Record<string, string>) => t("en", key, vars),
     runtime: {
       commands,
       settings: new Settings(),
@@ -239,4 +239,80 @@ it("a press on the chip pins it, and Backspace in the empty field clears it", as
   get<HTMLButtonElement>(root, ".talk-launch").click();
   input.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true }));
   expect(get(root, ".talk-chip").hidden).toBe(true);
+});
+it("the_answers_button_opens_the_agent_list_and_a_pick_changes_who_answers", () => {
+  const { root, store } = setup();
+  store.set({
+    agents: [{ id: "mira", name: "Mira", slug: "mira", status: "active" } as never],
+    spaceAgents: ["mira"],
+  });
+  get<HTMLButtonElement>(root, ".talk-launch").click();
+  const who = get<HTMLButtonElement>(root, ".talk-who");
+  expect(who.tagName).toBe("BUTTON");
+  expect(who.hidden).toBe(false);
+  expect(who.textContent).toMatch(/ answers$/);
+  expect(who.querySelector("svg")).not.toBeNull();
+  expect(who.getAttribute("aria-controls")).toBe("talk-agent-list");
+  expect(who.getAttribute("aria-expanded")).toBe("false");
+  // A press opens the list + opens.
+  who.click();
+  const list = get(root, ".talk-agent-list");
+  expect(list.hidden).toBe(false);
+  expect(who.getAttribute("aria-expanded")).toBe("true");
+  expect(list.textContent).toContain("Mira");
+  get<HTMLButtonElement>(list, "button").click();
+  expect(list.hidden).toBe(true);
+  expect(who.textContent).toBe("Mira answers");
+  expect(who.getAttribute("aria-expanded")).toBe("false");
+});
+it("the_shortcut_is_one_keycap_per_key", () => {
+  const caps = (root: HTMLElement) =>
+    [...get(root, ".talk-shortcut").querySelectorAll("kbd")].map((k) => [
+      k.className,
+      k.textContent,
+    ]);
+  const mac = setup();
+  expect(caps(mac.root)).toEqual([
+    ["kbd", "⌥"],
+    ["kbd", "Space"],
+  ]);
+  // A personal binding: one cap per key.
+  mac.keymap.apply([{ key: "Mod+Shift+K", command: "desk.shell.talk", owner: "person" }]);
+  expect(caps(mac.root)).toEqual([
+    ["kbd", "⇧"],
+    ["kbd", "⌘"],
+    ["kbd", "K"],
+  ]);
+  for (const off of cleanups.splice(0)) off();
+  document.body.replaceChildren();
+  const other = setup("other");
+  expect(caps(other.root)).toEqual([
+    ["kbd", "Alt"],
+    ["kbd", "Space"],
+  ]);
+});
+it("the_grip_shows_under_the_pointer_not_with_the_fields_focus", () => {
+  const { root, input } = setup();
+  const pill = get(root, ".talk-pill");
+  const grip = get(root, ".talk-grip");
+  // The grip shows where the pill says the pointer is on it (bottom.css), folded and open.
+  const shown = () => pill.hasAttribute("data-pointer");
+  expect(shown()).toBe(false);
+  pill.dispatchEvent(new Event("pointerenter"));
+  expect(shown()).toBe(true);
+  pill.dispatchEvent(new Event("pointerleave"));
+  expect(shown()).toBe(false);
+  // The keyboard on the pill widens it (hover), but the grip waits for the pointer.
+  get(root, ".talk-launch").dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+  expect(pill.dataset.state).toBe("hover");
+  expect(shown()).toBe(false);
+  get<HTMLButtonElement>(root, ".talk-launch").click();
+  expect(document.activeElement).toBe(input);
+  expect(pill.dataset.state).toBe("edit");
+  expect(shown()).toBe(false);
+  pill.dispatchEvent(new Event("pointerenter"));
+  expect(shown()).toBe(true);
+  // It takes no focus of its own.
+  expect(grip.tabIndex).toBe(-1);
+  expect(grip.getAttribute("aria-hidden")).toBe("true");
 });

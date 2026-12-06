@@ -1455,13 +1455,28 @@
          ]
         },
         {
-         "tag": "span",
-         "class": "talk-who",
+         "tag": "button",
+         "class": "btn btn-xs talk-who",
+         "aria-expanded": "false",
+         "hidden": "",
          "style": {
           "display": "none",
-          "color": "rgb(105, 101, 115)"
+          "border": "solid rgba(0, 0, 0, 0)"
          },
-         "text": "답하는 곳: 로컬"
+         "children": [
+          {
+           "tag": "span",
+           "class": "talk-who-text",
+           "style": {
+            "color": "rgb(105, 101, 115)"
+           },
+           "text": "답하는 곳: 로컬"
+          },
+          {
+           "tag": "svg",
+           "icon": "chevron-down"
+          }
+         ]
         },
         {
          "tag": "span",
@@ -1550,13 +1565,36 @@
          ]
         },
         {
-         "tag": "kbd",
+         "tag": "span",
          "class": "talk-shortcut",
-         "style": {
-          "color": "rgb(105, 101, 115)",
-          "border": "solid rgb(233, 231, 237)"
-         },
-         "text": "⌥Space"
+         "children": [
+          {
+           "tag": "span",
+           "class": "talk-chord",
+           "children": [
+            {
+             "tag": "kbd",
+             "class": "kbd",
+             "style": {
+              "background": "rgb(245, 244, 247)",
+              "color": "rgb(23, 21, 31)",
+              "border": "solid rgb(233, 231, 237)"
+             },
+             "text": "⌥"
+            },
+            {
+             "tag": "kbd",
+             "class": "kbd",
+             "style": {
+              "background": "rgb(245, 244, 247)",
+              "color": "rgb(23, 21, 31)",
+              "border": "solid rgb(233, 231, 237)"
+             },
+             "text": "Space"
+            }
+           ]
+          }
+         ]
         },
         {
          "tag": "div",

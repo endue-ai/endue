@@ -1,12 +1,33 @@
-// What the talk line's next line is about (FT-04, ADR 0407): the chip names the window in use, a
-// press pins it and Backspace clears it; a link joins the line to that window's edge and follows
-// it; the line is one row at rest and under the pointer, two open, every part of a row on its
-// centre line; reduced motion changes sizes at once, and in the narrowest app nothing overflows.
+// What the talk line's next line is about (FT-04, ADR 0407): the chip names the window in use, an
+// app's by its title and icon (ER-02), a press pins it and Backspace clears it; a link joins the
+// line to that window's edge and follows it; the line is one row at rest and under the pointer, two
+// open, every part of a row on its centre line; "who answers" opens the agents, the key is keycaps,
+// and the grip and the link show under the pointer (ER-03); reduced motion changes sizes at once, and
+// in the narrowest app nothing overflows.
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import type { SurfacePlacement } from "../src/modes/types";
 import { DESK, openShell, step } from "./shell-helpers";
 
 test.use({ viewport: DESK });
+
+/** Where the PR's frames go, when asked: `TALK_SHOTS=<dir>`, each in the dark scheme and the light. */
+const SHOTS = process.env.TALK_SHOTS;
+
+async function shot(page: Page, name: string): Promise<void> {
+  if (!SHOTS) return;
+  mkdirSync(SHOTS, { recursive: true });
+  for (const scheme of ["dark", "light"]) {
+    await page.evaluate(
+      (s) => window.__shell.desk.runtime.settings.set("desk.theme.scheme", s),
+      scheme,
+    );
+    await expect(page.locator("html")).toHaveAttribute("data-scheme", scheme);
+    await page.screenshot({ path: join(SHOTS, `${name}-${scheme}.png`) });
+  }
+  await page.evaluate(() => window.__shell.desk.runtime.settings.set("desk.theme.scheme", "dark"));
+}
 
 /** Calendar and Notes on desktop 1, Notes in use. */
 async function seed(page: Page, notes = { x: 600, y: 200 }) {
@@ -72,6 +93,8 @@ test("the link's ring lies on the window's edge, and again after the window move
 }) => {
   await openShell(page, "?lang=en");
   await seed(page);
+  // The link shows under the pointer, open or pinned (ER-03): pinned, it stays.
+  await chip(page).click();
   const ringOnEdge = async () => {
     await step(page, 500);
     const { ring, box } = await page.evaluate(() => {
@@ -108,8 +131,11 @@ test("one row at rest and under the pointer, two open, each row on its centre li
   await seed(page);
   const row = [".talk-launch .talk-orb", ".talk-hint", ".talk-chip-pin", ".talk-shortcut"];
   oneLine(await centres(page, row));
+  // At rest the grip waits for the pointer.
+  await expect(page.locator(".talk-grip")).toBeHidden();
   const rest = await pill(page).boundingBox();
   expect(rest && [Math.round(rest.width), Math.round(rest.height)]).toEqual([440, 40]);
+  await shot(page, "talk-rest");
   await pill(page).hover();
   await step(page, 400);
   const hover = await pill(page).boundingBox();
@@ -118,12 +144,18 @@ test("one row at rest and under the pointer, two open, each row on its centre li
   expect(hover && rest && Math.round(hover.x + hover.width / 2)).toBe(
     rest && Math.round(rest.x + rest.width / 2),
   );
-  oneLine(await centres(page, row));
+  // Under the pointer the grip leads the row, before the orb.
+  oneLine(await centres(page, [".talk-grip", ...row]));
+  const lead = await page.locator(".talk-grip").boundingBox();
+  const orb = await page.locator(".talk-launch .talk-orb").boundingBox();
+  expect(lead && orb && lead.x + lead.width <= orb.x).toBe(true);
+  await shot(page, "talk-hover");
   await page.getByRole("button", { name: "Talk to Eris", exact: true }).click();
   await step(page, 400);
   const open = await pill(page).boundingBox();
   expect(open && [Math.round(open.width), Math.round(open.height)]).toEqual([640, 96]);
   oneLine(await centres(page, [".talk-grip", ".talk-chip-pin", ".talk-who"]));
+  await shot(page, "talk-open");
   oneLine(
     await centres(page, [
       ".talk-field-orb",
@@ -164,4 +196,62 @@ test("in the narrowest app nothing overflows the open line", async ({ page }) =>
     return out;
   });
   expect(spill).toEqual([]);
+  await shot(page, "talk-narrow");
+});
+
+test("the answers button opens the agents, the key is keycaps, and the grip and link show under the pointer", async ({
+  page,
+}) => {
+  await openShell(page, "?lang=en");
+  await seed(page);
+  await page.mouse.move(10, 10);
+  const grip = page.locator(".talk-grip");
+  const link = page.locator(".talk-link");
+  // The key: one keycap per key.
+  await expect(page.locator(".talk-shortcut kbd.kbd")).toHaveText(["⌥", "Space"]);
+  // At rest, nothing stored: neither the grip nor the link.
+  await expect(grip).toBeHidden();
+  await expect(link).toBeHidden();
+  // Under the pointer: both.
+  await pill(page).hover();
+  await step(page, 400);
+  await expect(grip).toBeVisible();
+  await expect(link).toBeVisible();
+  // The keyboard on the line lights the link; the grip waits for the pointer.
+  await page.mouse.move(10, 10);
+  await page.locator(".talk-launch").focus();
+  await step(page, 400);
+  await expect(pill(page)).toHaveAttribute("data-state", "hover");
+  await expect(link).toBeVisible();
+  await expect(grip).toBeHidden();
+  // Open, the grip keeps its cell and shows under the pointer.
+  await page.keyboard.press("Enter");
+  await step(page, 400);
+  await expect(pill(page)).toHaveAttribute("data-state", "edit");
+  await expect(grip).toBeHidden();
+  await pill(page).hover();
+  await expect(grip).toBeVisible();
+  // "Who answers" is a button that opens the agents, as + does.
+  const who = page.locator(".talk-who");
+  await expect(who).toHaveRole("button");
+  await expect(who).toHaveText(/ answers$/);
+  await expect(who).toHaveAttribute("aria-expanded", "false");
+  await who.click();
+  await expect(page.locator(".talk-agent-list")).toBeVisible();
+  await expect(who).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".talk-agent-list")).toBeHidden();
+});
+
+test("an app's window is named by the app's title, with its icon", async ({ page }) => {
+  await openShell(page, "?testApps=1&lang=en");
+  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+  await page.evaluate(() => window.__shell.wm.focus("test.counter"));
+  await expect(chip(page)).toHaveAccessibleName("About Counter");
+  await expect(chip(page).locator(".talk-chip-text")).toHaveText("Counter");
+  await expect(chip(page).locator(".talk-chip-icon svg")).toBeVisible();
+  await expect(chip(page)).toHaveAttribute("title", "Counter · test.counter");
+  await pill(page).hover();
+  await step(page, 400);
+  await shot(page, "talk-app");
 });

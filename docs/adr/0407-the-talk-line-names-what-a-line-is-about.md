@@ -56,21 +56,27 @@ type, and the brain is told it outright instead of guessing.
   * The launch label reads "Talk to <name>" before the line is sent.
 * **The chip** is a `.desk-chip`: `→ <title>`, cut at 180 px at rest, with a pin mark and
   `aria-pressed="true"` when pinned. Its name is "About <title>" or "To <agent>". A window on
-  another desktop says "on desktop N".
+  another desktop says "on desktop N". An app's window is named by the app's title, or the last
+  part of its id, never `app:<id>`, with the app's icon before it (#1010).
 * **The link** (`shell/talk-link.ts`) is a dashed curve, muted and not the star, from a dot on the
   talk line's edge to a ring on the nearest point of the window's border (`borderPoint`).
   * Its dashes stand still.
   * It is laid again only on a frame where an end moved. Its tick returns `IDLE`, so it never keeps
     the frame loop running (ADR 0164).
-  * It shows at 60% at rest, and whole under the pointer, open or pinned.
-  * `desk.shell.talk-link` (`always` | `hover` | `off`) changes that.
+  * By default it shows only under the pointer, with keyboard focus, open or pinned, and then
+    whole.
+  * `desk.shell.talk-link` (`always` | `hover` | `off`) changes that: `always` also shows it at 60%
+    at rest.
   * It hides for a window on another desktop or put away.
 * **Sizes.** At rest it is one flex row, 440 × 40. Under the pointer, or with keyboard focus on it,
   it is 560 × 40, growing from its centre over `motion-base` with `--desk-easing`. Open, it is a
   two-row grid, 640 × 96:
-  * Row 1: `[grip] [chip] … [who answers]`.
-  * Row 2: `[orb] [field] [agents] [microphone] [key]`.
+  * Row 1: `[grip] [chip] … [who answers ▾]`. "Who answers" is a quiet button that opens the
+    agents, as + does.
+  * Row 2: `[orb] [field] [agents] [microphone] [key]`. The key is the shell's keycaps (`.kbd`),
+    one per key.
 
+  The grip shows only under the pointer, folded (leading the row) and open (keeping its cell).
   Reduced motion changes sizes at once. The microphone starts FT-02's spoken turn (ADR 0406).
 
 ### Consequences
@@ -94,3 +100,10 @@ type, and the brain is told it outright instead of guessing.
 ## More Information
 
 Issue #833. The words so far of a spoken turn show under Eris (ADR 0406), not in the field.
+
+Note, 2026-12-06 (#1010, ER-02 and ER-03): the link showed at 60% at rest by default and drew the
+eye to the window in use whether or not the person wanted it; `desk.shell.talk-link` now defaults
+to `hover` in the shell app's manifest and in `talk-link.ts`, and a value someone stored stays
+theirs. The same epic named an app's chip by its title and icon, made "who answers" a button and
+the key keycaps, and showed the grip only under the pointer. Each is easy to reverse, so this
+record is amended in place rather than superseded.

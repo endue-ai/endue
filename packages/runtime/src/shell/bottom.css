@@ -155,8 +155,10 @@
 
 /* The talk line (ADR 0254, ADR 0407). At rest and under the pointer one row, every part on its
    centre line: [orb] [Talk to Eris] [chip] … [key]. Under the pointer, or with the keyboard on it,
-   it widens to 560 from its centre and the chip takes the room. Open, two rows: [grip] [chip] …
-   [who answers] over [orb] [field] [agents] [microphone] [key]. No part is placed by offsets. It is
+   it widens to 560 from its centre and the chip takes the room; under the pointer the grip leads the
+   row. Open, two rows: [grip] [chip] … [who answers ▾] over [orb] [field] [agents] [microphone]
+   [key]; the grip keeps its cell and shows under the pointer only (ER-03). No part is placed by
+   offsets. It is
    a pill while buttons have corners and square where the design system or the theme makes them
    square (Blueprint, Amber CRT): a square button's radius times anything is 0. */
 .talk-pill {
@@ -259,21 +261,18 @@
 .talk-chip-mark,
 .talk-chip-icon { display: inline-flex; flex: none; }
 .talk-chip-clear { flex: none; width: var(--control-xs); height: var(--control-xs); border-color: transparent; background: transparent; }
-.talk-shortcut {
-  flex: none;
-  grid-area: key;
-  margin-left: auto;
-  padding: 0 var(--space-1);
-  border: 1px solid var(--desk-border);
-  border-radius: var(--radius-sm);
-  color: var(--desk-text-muted);
-  font: inherit;
-  font-size: var(--text-xs);
-}
+/* The key: the shell's keycaps (`.kbd`), one per key; a sequence's chords a little apart. */
+.talk-shortcut { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); grid-area: key; margin-left: auto; }
+.talk-chord { display: inline-flex; gap: var(--space-1); }
 .talk-grip { display: none; grid-area: grip; color: var(--desk-text-muted); cursor: grab; text-align: center; }
-.talk-pill.is-open .talk-grip { display: block; }
-.talk-who { display: none; grid-area: who; justify-self: end; min-width: 0; overflow: hidden; color: var(--desk-text-muted); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
-.talk-pill.is-open .talk-who { display: block; }
+.talk-pill[data-pointer] .talk-grip { display: block; order: -1; }
+.talk-pill.is-open .talk-grip { display: block; visibility: hidden; }
+.talk-pill.is-open[data-pointer] .talk-grip,
+.talk-grip:focus-visible { visibility: visible; }
+/* Who answers: a quiet button that opens the agents, as + does. */
+.talk-who { grid-area: who; justify-self: end; max-width: 100%; min-width: 0; color: var(--desk-text-muted); }
+.talk-who-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.talk-who > svg { flex: none; }
 .talk-agent-button { grid-area: agents; }
 .talk-mic { grid-area: mic; }
 .talk-agent-list { position: absolute; bottom: calc(100% + var(--space-3)); left: 0; width: 252px; max-height: 280px; overflow: auto; padding: var(--space-1); }
