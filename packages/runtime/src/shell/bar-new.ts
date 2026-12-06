@@ -17,11 +17,11 @@ import { h } from "./dom";
 import { icon } from "./icons";
 import { openView } from "./windows";
 
-/** One of the bar's words in `lang`, `n` in place of `{n}` (the shell's catalog, `shell.bar.*`). */
-export function barWord(lang: Lang, key: BarWord, n = 0): string {
-  return shellText(lang, `bar.${key}`, { n });
+/** One of the bar's words in `lang` (the shell's catalog, `shell.bar.*`). */
+export function barWord(lang: Lang, key: BarWord): string {
+  return shellText(lang, `bar.${key}`);
 }
-type BarWord = "more" | "moreEndue" | "newAgent" | "newAgentLabel" | "newSpace" | "newSpaceLabel";
+type BarWord = "newAgent" | "newAgentLabel" | "newSpace" | "newSpaceLabel";
 
 /** The Agents app, and its command that opens its New agent page. */
 export { AGENTS, NEW_AGENT } from "../system/endue-studio";
