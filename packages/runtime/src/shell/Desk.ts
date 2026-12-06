@@ -12,6 +12,7 @@ import type { AppHostOptions } from "../apps";
 import type { ShellBridge } from "../bridge/types";
 import { type Clock, realClock } from "../clock";
 import { type ErisHandle, mountEris } from "../eris/Eris";
+import { mountHelpers } from "../eris/helpers-panel";
 import { detectPlatform, type Platform } from "../input";
 import type { SurfacePages } from "../pages/types";
 import { followLanguage, osLanguage } from "../policies/language";
@@ -240,6 +241,7 @@ export function mountDesk(options: DeskOptions): Desk {
     // The agent programs on this computer (ADR 0110): the agent bar lists them, and their
     // desk.agents.* commands are Eris's tools.
     defineLocalAgentCommands(ctx),
+    mountHelpers(modeLayer, ctx),
     watchLocalAgents(ctx),
     defineEndueCommands(ctx),
     // Signing in or out swaps the agent bar between endue's agents and the directory (ADR 0129).

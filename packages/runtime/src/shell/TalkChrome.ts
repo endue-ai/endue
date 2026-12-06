@@ -5,6 +5,7 @@
  * (FT-04, ADR 0407). The chip names what the next line is about (`talk-address.ts`) and a link joins
  * the line to that window (`talk-link.ts`).
  */
+import { helpersButton } from "../eris/helpers-panel";
 import { DENSITIES, generateMesh, position, VIEW_IDLE } from "../eris/mesh";
 import { selectAgent, spaceAgents } from "../system/agents";
 import type { ShellCtx } from "./context";
@@ -208,6 +209,7 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
           )
         : [h("p", { class: "pop-row" }, ctx.tr("empty"))],
     );
+    if (picking && open) agents.append(helpersButton(ctx));
     // Its state decides its size, and so how far from the edges a moved pill has to stay.
     place.draw();
     link.draw();

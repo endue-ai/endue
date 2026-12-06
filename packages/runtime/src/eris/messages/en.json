@@ -51,5 +51,20 @@
   "eris.turn.thinking": "Eris is thinking · {s} s",
   "eris.stop.title": "Stop Eris",
   "eris.stop.none": "Eris is not working on anything.",
-  "eris.talk.speechRefused": "macOS did not allow speech recognition. Turn it on for endue in System Settings, under Privacy & Security, Speech Recognition, or type to me."
+  "eris.talk.speechRefused": "macOS did not allow speech recognition. Turn it on for endue in System Settings, under Privacy & Security, Speech Recognition, or type to me.",
+  "eris.helpers.show": "Show Eris’s agents",
+  "eris.helpers.title": "Eris’s agents",
+  "eris.helpers.delegate": "Delegate work",
+  "eris.helpers.none": "No tasks have been delegated yet.",
+  "eris.helpers.local": "On this computer",
+  "eris.helpers.cloud": "endue AI",
+  "eris.helpers.queued": "Queued",
+  "eris.helpers.running": "Working",
+  "eris.helpers.done": "Completed",
+  "eris.helpers.failed": "Failed",
+  "eris.helpers.stopped": "Stopped",
+  "eris.helpers.needsInput": "Needs your answer",
+  "eris.helpers.interrupted": "Interrupted",
+  "eris.helpers.blocked": "A prerequisite did not complete. This task could not start.",
+  "eris.helpers.tooLong": "The prerequisite replies are too long. Select the relevant parts and delegate again."
 }

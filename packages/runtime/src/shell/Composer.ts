@@ -7,7 +7,6 @@
  * desk.propose (ADR 0073); propose/route.ts decides which.
  */
 
-import type { CommandInfo } from "../commands";
 import { clamp01, easeOutExpo } from "../ease";
 import { mountErrands } from "../eris/errand";
 import { borderPoint, centre, erisAt, windowBox } from "../eris/errand-targets";
@@ -79,7 +78,6 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
   root.append(el);
   let height = 2;
   let animation = 0;
-  let found: CommandInfo[] = [];
   // Errands fly over the whole desk, so they live on the shell, as the sent line does.
   const shell = () => (root.closest(".shell") as HTMLElement | null) ?? document.body;
   const errands = mountErrands(shell, ctx);
@@ -107,8 +105,9 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
   const route = (text: string) => routeOf(text, ctx.runtime.commands.has("desk.propose"));
 
   const choices = (text: string): { label: string; key?: string; run: () => void }[] => {
-    found = match(ctx.runtime.commands.list(), text);
     if (!text.trim()) return [];
+    const to = route(text).to;
+    const found = to === "helpers" ? [] : match(ctx.runtime.commands.list(), text);
     return [
       ...found.map((c) => {
         const key = ctx.keyOf(c.id);
@@ -116,7 +115,7 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
         return { label: c.title, run, ...(key ? { key } : {}) };
       }),
       {
-        label: ctx.tr(["propose", "pack"].includes(route(text).to) ? "makeWith" : "sayTo", {
+        label: ctx.tr(["propose", "pack"].includes(to) ? "makeWith" : "sayTo", {
           x: text.trim(),
         }),
         run: () => void send(text),
@@ -236,6 +235,10 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
       return;
     }
     const to = route(text);
+    if (to.to === "helpers") {
+      await runGesture(ctx.runtime, "desk.eris.helpers");
+      return;
+    }
     if (to.to === "look" || to.to === "design") {
       const design = to.to === "design";
       ctx.eris.say((design ? DESIGN_REPLY : LOOK_REPLY)[ctx.store.get().lang]);
@@ -258,12 +261,7 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
     await converse(text, arrived);
   };
 
-  /**
-   * Eris's conversation: the line goes to the brain with the desk the person sees (ADR 0109) and
-   * into her, there once `arrived` (its flight from the input); her agentic loop runs app
-   * commands on the desk, each one an errand on screen once she has read the line, and she says
-   * the answer once the line is in her and every errand is back (ADR 0275).
-   */
+  /** Run the conversation and show its tool calls in the turn card (ADR 0275). */
   const converse = async (
     text: string,
     arrived: Promise<void> = Promise.resolve(),
