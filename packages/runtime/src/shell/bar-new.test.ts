@@ -4,8 +4,7 @@ import { ManualClock } from "../clock";
 import { endueText } from "../surface/endue/copy";
 import { settle, testDesk } from "../surface/endue/test-desk";
 import { watchEndue } from "../system/endue";
-import type { BarEntry } from "./bar-list";
-import { barMore, barWord, NEW_AGENT_PAGE } from "./bar-new";
+import { NEW_AGENT_PAGE } from "./bar-new";
 import { t } from "./copy";
 import { mountSideBar } from "./SideBar";
 import type { DeskState } from "./state";
@@ -61,12 +60,15 @@ describe("the agent bar's New agent and New space", () => {
     const agent = control(root, "agents-new");
     expect(groupOf(agent)).toEqual({ name: "Agents", last: agent });
     expect(agent.getAttribute("aria-label")).toBe("Create a new agent");
-    expect(agent.textContent).toBe("New agent");
-    expect(agent.classList.contains("add-button")).toBe(true);
+    // Folded, an icon button with no caption, named by the bar's tooltip (#1017).
+    expect(agent.textContent).toBe("");
+    expect(agent.classList.contains("icon-button")).toBe(true);
     const space = control(root, "spaces-new");
     expect(groupOf(space)).toEqual({ name: "Spaces", last: space });
     expect(space.getAttribute("aria-label")).toBe("Create a new space");
-    expect(space.textContent).toBe("New space");
+    expect(space.textContent).toBe("");
+    space.dispatchEvent(new Event("focusin", { bubbles: true }));
+    expect(root.querySelector('[role="tooltip"]')?.textContent).toBe("Create a new space");
   });
 
   it("keeps them signed in to endue, after the person's agents and spaces", async () => {
@@ -84,7 +86,7 @@ describe("the agent bar's New agent and New space", () => {
 
   it("says them in Korean on a Korean desk", () => {
     const { root } = mounted(undefined, "ko");
-    expect(control(root, "agents-new").textContent).toBe("새 에이전트");
+    expect(control(root, "agents-new").getAttribute("aria-label")).toBe("새 에이전트 만들기");
     expect(control(root, "spaces-new").getAttribute("aria-label")).toBe("새 스페이스 만들기");
   });
 
@@ -167,63 +169,10 @@ describe("the agent bar's New agent and New space", () => {
 });
 
 describe("the place past six agents", () => {
-  /** The list's entry for the rest of `n` agents (SideBar.ts), and what pressing it did. */
-  const rest = (n: number) => {
-    const pressed: number[] = [];
-    const entry: BarEntry = {
-      face: "avatar avatar-more",
-      glyph: `+${n}`,
-      attrs: {
-        "data-key": "agents-more",
-        "aria-label": `${n} more agents`,
-        "aria-expanded": "false",
-      },
-      name: `${n} more agents`,
-      tip: () => [`${n} more agents`],
-      onClick: () => pressed.push(n),
-    };
-    return { entry, pressed };
-  };
-  const more = (faces: { colour?: string }[], unfolded = false) =>
-    barMore(rest(faces.length).entry, {
-      caption: barWord("en", "more", faces.length),
-      faces,
-      unfolded,
-      now: 0,
-    });
-
-  it("shows up to four of the rest's faces, each in its own colour when it has one", () => {
-    const six = more([{ colour: "#B6A3F5" }, {}, {}, {}, {}, {}]);
-    const faces = six.querySelectorAll<HTMLElement>(".bar-more-face");
-    expect(faces).toHaveLength(4);
-    expect(faces[0]?.style.getPropertyValue("--face-colour")).toBe("#B6A3F5");
-    expect(faces[1]?.style.getPropertyValue("--face-colour")).toBe("");
-    expect(six.querySelector(".bar-more-faces")?.getAttribute("data-count")).toBe("4");
-    expect(six.textContent).toBe("+6 more");
-    expect(six.getAttribute("aria-label")).toBe("6 more agents");
-    expect(six.getAttribute("aria-expanded")).toBe("false");
-  });
-
-  it("unfolded, is the list's own row for the rest, with the same key and press", () => {
-    const { entry, pressed } = rest(3);
-    const row = barMore(entry, { caption: "+3 more", faces: [{}, {}, {}], unfolded: true, now: 0 });
-    expect(row.classList.contains("bar-row")).toBe(true);
-    expect(row.dataset.key).toBe("agents-more");
-    expect(row.querySelector(".bar-more-faces")).toBeNull();
-    expect(row.querySelector(".bar-row-name")?.textContent).toBe("3 more agents");
-    row.click();
-    expect(pressed).toEqual([3]);
-  });
-
-  it("says how many in either language, inside the name of the rest (WCAG 2.5.3)", () => {
+  it("shows its count, which its name holds in either language (WCAG 2.5.3)", () => {
     for (const lang of ["ko", "en"] as const) {
-      const shown = (key: "more" | "moreEndue") => barWord(lang, key, 3).replace(/^\+/, "");
-      expect(t(lang, "moreAgents", { n: 3 })).toContain(shown("more"));
-      expect(endueText(lang, "moreAgents", { n: 3 })).toContain(shown("moreEndue"));
+      expect(t(lang, "moreAgents", { n: 3 })).toContain("3");
+      expect(endueText(lang, "moreAgents", { n: 3 })).toContain("3");
     }
-    expect(barWord("en", "more", 3)).toBe("+3 more");
-    expect(barWord("ko", "more", 3)).toBe("+3명 더");
-    expect(barWord("ko", "moreEndue", 3)).toBe("+3개 더");
-    expect(barWord("en", "moreEndue", 3)).toBe("+3 more");
   });
 });

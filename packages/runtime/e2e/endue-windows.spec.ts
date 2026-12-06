@@ -92,6 +92,26 @@ test.describe("endue agents and spaces as windows", () => {
     await expect(studio).toBeHidden();
   });
 
+  test("a space without a colour sits on the same face as every letter", async ({ page }) => {
+    await openShell(page, "?lang=en&endue=signed-in");
+    const face = await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.backgroundColor = "var(--desk-secondary)";
+      document.body.append(probe);
+      const colour = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return colour;
+    });
+    // Reading club has no colour of its own: its letter on the face every avatar has (#1017).
+    const reading = page.locator('.sidebar [data-endue-space="sp_sample002"]');
+    await expect(reading).toHaveText("R");
+    await expect(reading).toHaveCSS("background-color", face);
+    // Launch has one: its glyph on that colour.
+    const launch = page.locator('.sidebar [data-endue-space="sp_sample001"]');
+    await expect(launch).not.toHaveCSS("background-color", face);
+    await expect(launch).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  });
+
   test("a space opens as a window, and its Studio opens one of its agents", async ({ page }) => {
     await openShell(page, "?lang=en&endue=signed-in");
     await page.click('.sidebar [data-endue-space="sp_sample001"]');

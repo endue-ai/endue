@@ -137,6 +137,36 @@ describe("the agent bar once signed in to endue (ADR 0129)", () => {
     expect(root.querySelector(".sidebar button[title]")).toBeNull();
   });
 
+  it("signed in, the folded bar has no captions and Browse spaces is an icon button named by its tooltip", async () => {
+    const { root, signIn } = mounted();
+    signIn();
+    await settle();
+    await settle();
+    const tooltip = root.querySelector<HTMLElement>('[role="tooltip"]');
+    const buttons = [...root.querySelectorAll<HTMLElement>(".sidebar button")];
+    expect(buttons.map((b) => b.dataset.key).slice(-3)).toEqual([
+      "endue-space-sp_sample002",
+      "spaces-browse",
+      "spaces-new",
+    ]);
+    for (const button of buttons) {
+      // A face, a space's glyph or letter, or an icon: no button carries a caption (#1017).
+      expect(button.textContent, button.dataset.key).toMatch(/^\S?$/u);
+      button.dispatchEvent(new Event("focusin", { bubbles: true }));
+      expect(tooltip?.hidden, button.dataset.key).toBe(false);
+      expect(tooltip?.firstElementChild?.textContent, button.dataset.key).toBe(
+        button.getAttribute("aria-label"),
+      );
+    }
+    const browse = root.querySelector<HTMLElement>('[data-key="spaces-browse"]');
+    expect(browse?.classList.contains("icon-button")).toBe(true);
+    expect(browse?.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(browse?.getAttribute("aria-label")).toBe("Browse spaces");
+    expect(tooltip?.textContent).toBe("Create a new space");
+    // A space without a glyph of its own shows its letter (its face: endue-windows.spec.ts).
+    expect(root.querySelector('[data-endue-space="sp_sample002"]')?.textContent).toBe("R");
+  });
+
   it("signed in, the list names the endue agents with their presence and the conversation one works on", async () => {
     const { root, store, signIn } = mounted();
     signIn();
