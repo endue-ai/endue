@@ -271,6 +271,7 @@ window.addEventListener("pagehide", disposeEdit, { once: true });
 // desk.cli.install: the endue command this package carries, on PATH when the person asks (ADR 0446).
 const disposeCli = installCliCommand({
   lang,
+  settings: desk.runtime.settings,
   commands: desk.runtime.commands,
   notify: (input) => desk.runtime.notify(input),
   invoke: (command, args) => invoke(command, args),
