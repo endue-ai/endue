@@ -41,19 +41,26 @@ describe("her voice as the profile allows it", () => {
   });
 });
 
-test("the first system reply uses a conversational voice for the requested language", () => {
+test("the first system reply uses a male voice for the requested language, else the one before", () => {
   const character = { name: "Albert", lang: "en-US", localService: true };
   const korean = { name: "Yuna", lang: "ko_KR", localService: true };
   const english = { name: "Samantha", lang: "en-US", localService: true };
-  const voices = vi.fn(() => [character, korean, english]);
+  const daniel = { name: "Daniel", lang: "en-GB", localService: true };
+  const reed = { name: "Reed (한국어(대한민국))", lang: "ko-KR", localService: true };
+  const voices = vi.fn(() => [character, korean, english, daniel, reed]);
   const speak = vi.fn();
   vi.stubGlobal("SpeechSynthesisUtterance", class {});
   vi.stubGlobal("speechSynthesis", { getVoices: voices, cancel: vi.fn(), speak });
   try {
     speakAloud("Hello", "en");
-    expect(speak.mock.lastCall?.[0]).toMatchObject({ lang: "en-US", voice: english });
+    expect(speak.mock.lastCall?.[0]).toMatchObject({ lang: "en-US", voice: daniel });
     speakAloud("안녕하세요", "ko");
-    expect(speak.mock.lastCall?.[0]).toMatchObject({ lang: "ko-KR", voice: korean });
+    expect(speak.mock.lastCall?.[0]).toMatchObject({ lang: "ko-KR", voice: reed });
+    voices.mockReturnValue([character, korean, english]);
+    speakAloud("Hello", "en");
+    expect(speak.mock.lastCall?.[0]).toMatchObject({ voice: english });
+    speakAloud("안녕하세요", "ko");
+    expect(speak.mock.lastCall?.[0]).toMatchObject({ voice: korean });
     voices.mockReturnValue([character]);
     speakAloud("Hello", "en");
     expect(speak.mock.lastCall?.[0].lang).toBe("en-US");

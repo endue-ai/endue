@@ -73,7 +73,9 @@ static BOOL saveRecording(NSData *recording, NSURL *file, double cue) {
 }
 
 static BOOL speak(qwen_tts_ctx_t *model, NSString *text, NSString *lang, NSURL *file, double cue) {
-    int speaker = qwen_tts_resolve_speaker(model, "sohee");
+    // Aiden: the CustomVoice preset that is a bright, sunny male voice (ADR 0446). The 0.6B model
+    // takes no style instruction, so the preset carries the tone, in Korean and English alike.
+    int speaker = qwen_tts_resolve_speaker(model, "aiden");
     if (speaker < 0) return NO;
     qwen_tts_set_language(model, [lang isEqualToString:@"ko"] ? "Korean" : "English");
     // The language setter also chooses a default speaker. Eris keeps her own across languages.

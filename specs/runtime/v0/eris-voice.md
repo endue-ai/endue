@@ -21,5 +21,8 @@ voice operations are available to the main runtime. The browser runtime can omit
 * Incomplete transfers, a pending decision, and unavailable inference use the system voice for the
   current reply. Only model files are downloaded. Text and microphone samples stay on the device
   during synthesis. Speech recognition and the conversation's brain retain their existing contracts.
-* The first-run script plays packaged Qwen recordings without an installation or a voice decision.
-  Personal names and event details stay in the captions of prerecorded personalized lines.
+* Eris's Qwen voice is the Aiden preset, a bright male voice, in Korean and English alike
+  (ADR 0446). The system voice used before the model is ready prefers a male voice in the language.
+* The first-run script plays packaged Qwen recordings, in the desk language, without an installation
+  or a voice decision. Personal names and event details stay in the captions of prerecorded
+  personalized lines; their recordings are the lines without them.

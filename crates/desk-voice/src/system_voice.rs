@@ -17,12 +17,16 @@ pub(super) fn for_language(lang: &str) -> Option<&'static str> {
 }
 
 fn choose<'a>(catalog: &'a str, lang: &str) -> Option<&'a str> {
+    // A bright male voice first (ADR 0446), then the voices she used before, so a Mac without a
+    // male voice in the language still speaks. Korean's natural male voices are downloads; macOS
+    // ships Reed, Eddy and Rocko.
     let preferred: &[&str] = match lang {
         "en" => &[
-            "Samantha", "Ava", "Allison", "Joelle", "Susan", "Zoe", "Serena", "Karen", "Moira",
-            "Tessa", "Alex", "Daniel", "Aaron",
+            "Evan", "Nathan", "Tom", "Aaron", "Alex", "Daniel", "Oliver", "Arthur", "Reed", "Eddy",
+            "Rocko", "Samantha", "Ava", "Allison", "Joelle", "Susan", "Zoe", "Serena", "Karen",
+            "Moira", "Tessa",
         ],
-        "ko" => &["Yuna", "유나"],
+        "ko" => &["Minsu", "Jian", "Reed", "Eddy", "Rocko", "Yuna", "유나"],
         _ => return None,
     };
     catalog
@@ -50,10 +54,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn first_reply_uses_a_conversational_voice_in_its_language() {
-        let catalog = "Albert  en_US # Hello\nEddy (한국어(한국))  ko_KR # 안녕\nKaren en_AU # Hi\nSamantha en_US # Hello\nYuna ko_KR # 안녕";
-        assert_eq!(choose(catalog, "en"), Some("Samantha"));
-        assert_eq!(choose(catalog, "ko"), Some("Yuna"));
+    fn first_reply_uses_a_male_voice_in_its_language() {
+        let catalog = "Albert  en_US # Hello\nEddy (한국어(한국))  ko_KR # 안녕\nKaren en_AU # Hi\nSamantha en_US # Hello\nYuna ko_KR # 안녕\nDaniel en_GB # Hello";
+        assert_eq!(choose(catalog, "en"), Some("Daniel"));
+        assert_eq!(choose(catalog, "ko"), Some("Eddy (한국어(한국))"));
+        let natural = "Minsu ko_KR # 안녕\nReed (한국어(대한민국)) ko_KR # 안녕";
+        assert_eq!(choose(natural, "ko"), Some("Minsu"));
+        // Without a male voice in the language she still speaks.
+        let female = "Samantha en_US # Hello\nYuna ko_KR # 안녕";
+        assert_eq!(choose(female, "en"), Some("Samantha"));
+        assert_eq!(choose(female, "ko"), Some("Yuna"));
         assert_eq!(choose("Boing en_US # Hello\nYuna ko_KR # 안녕", "en"), None);
         assert_eq!(
             choose("Ava (Enhanced) en_US # Hi", "en"),
