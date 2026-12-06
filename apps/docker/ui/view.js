@@ -216,7 +216,7 @@ export function createView(doc, act) {
   };
 
   const onKey = (/** @type {KeyboardEvent} */ event) => {
-    if (keysCard.escape(event)) return;
+    if (keysCard.escape(event) || toolbar.escape(event)) return;
     const target = /** @type {HTMLElement} */ (event.target);
     if (target === toolbar.search || target === logSearch) {
       if (event.key === "Escape" || event.key === "Enter" || event.key === "ArrowDown") {

@@ -99,7 +99,11 @@ body {
   background: var(--desk-card);
 }
 
+/* Every control on the toolbar is the filters' height, the small control: the search, the sort and
+   its direction. */
 .toolbar {
+  --desk-field-height: var(--desk-control-sm);
+  --desk-icon-button-size: var(--desk-control-sm);
   display: flex;
   flex: none;
   flex-wrap: wrap;
@@ -114,9 +118,58 @@ body {
   display: none;
 }
 
-.search {
+/* The search with its ? inside the field's end, and the card ? opens under it. */
+.search-box {
+  position: relative;
+  display: flex;
   flex: 1 1 220px;
   min-width: 140px;
+}
+
+.search {
+  flex: 1;
+  min-width: 0;
+  padding-right: var(--desk-control-sm);
+}
+
+#query-help {
+  --desk-icon-button-size: var(--desk-control-xs);
+  position: absolute;
+  top: calc((var(--desk-control-sm) - var(--desk-control-xs)) / 2);
+  right: calc((var(--desk-control-sm) - var(--desk-control-xs)) / 2);
+  color: var(--desk-text-muted);
+}
+
+.query-card {
+  position: absolute;
+  top: calc(100% + var(--desk-space-1));
+  left: 0;
+  z-index: 3;
+  width: max-content;
+  max-width: min(420px, 90vw);
+  box-shadow: var(--desk-shadow-md);
+  font-size: var(--desk-text-xs);
+}
+
+.query-card h2 {
+  margin: 0 0 var(--desk-space-2);
+  font-size: var(--desk-text-xs);
+}
+
+.query-card dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  margin: 0;
+}
+
+.query-card dd {
+  margin: 0;
+  color: var(--desk-text-muted);
+}
+
+.query-card code {
+  font-family: var(--desk-font-mono);
 }
 
 .chips .desk-tab {

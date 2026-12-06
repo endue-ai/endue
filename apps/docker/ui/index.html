@@ -27,7 +27,11 @@
     <main id="split" class="split">
       <section id="list-pane" class="list-pane" aria-label="List">
         <form id="toolbar" class="toolbar" role="search" hidden>
-          <input id="search" type="search" class="desk-field search" aria-label="Search the list (/)" spellcheck="false" autocomplete="off" />
+          <div class="search-box">
+            <input id="search" type="search" class="desk-field search" aria-label="Search the list (/)" spellcheck="false" autocomplete="off" />
+            <button type="button" id="query-help" class="desk-icon-btn" aria-label="What the search understands" title="What the search understands" aria-expanded="false" aria-controls="query-card">?</button>
+            <div id="query-card" class="desk-card query-card" hidden></div>
+          </div>
           <div id="chips" class="desk-tabs chips" role="group" aria-label="Show only"></div>
           <label class="sort-label">Sort <select id="sort" class="desk-field" aria-label="Sort by (S)"></select></label>
           <button type="button" id="sort-dir" class="desk-icon-btn" aria-label="Reverse the sort (Z)">↑</button>

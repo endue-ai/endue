@@ -6,10 +6,12 @@ import { detailExtras, firstOf, inspectModel } from "../ui/inspect.js";
 import { hints } from "../ui/keys.js";
 import { overviewModel } from "../ui/overview.js";
 import { parseStats, parseVersion } from "../ui/parse-engine.js";
-import { parseContainers, parseProjects } from "../ui/parse-list.js";
+import { parseContainers, parseImages, parseProjects } from "../ui/parse-list.js";
+import { TERMS } from "../ui/query.js";
+import { FORMS } from "../ui/query-forms.js";
 import { createHistory, parseStatsLine } from "../ui/stats.js";
 import type { FakeNode } from "./fake-dom";
-import { DB_ID, INSPECT, PROJECTS, PS, STATS, VERSION } from "./fixtures";
+import { DB_ID, IMAGES, INSPECT, PROJECTS, PS, STATS, VERSION } from "./fixtures";
 import { STATS_STREAM } from "./fixtures-more";
 import { html, surface } from "./surface";
 
@@ -287,5 +289,64 @@ describe("what the surface says when it has nothing", () => {
     expect(byId("keys").hidden).toBe(true);
     // With the card closed, Escape in the header is not the app's.
     expect(byId("keys-btn").key("Escape").defaultPrevented).toBe(false);
+  });
+});
+
+describe("the toolbar", () => {
+  it("toolbar placeholders, count words and the query help card", () => {
+    const { view, byId } = surface();
+    const search = byId("search") as unknown as { placeholder: string };
+    const count = () => byId("count").textContent.trim();
+    const placeholders: Record<string, string> = {
+      containers: "Search containers",
+      compose: "Search projects",
+      images: "Search images",
+      volumes: "Search volumes",
+      networks: "Search networks",
+    };
+    for (const [list, words] of Object.entries(placeholders)) {
+      view.show(list as "containers", "");
+      expect(search.placeholder, list).toBe(words);
+    }
+    // The count names the noun: many, filtered, one, none.
+    view.show("containers", "");
+    view.list("containers", { containers: parseContainers(PS), stats: new Map(), all: true });
+    expect(count()).toBe("3 containers");
+    view.prefs("containers", { query: "is:running", sort: { key: "name", desc: false } });
+    expect(count()).toBe("2 of 3 containers");
+    view.prefs("containers", { query: "is:paused", sort: { key: "name", desc: false } });
+    expect(count()).toBe("0 of 3 containers");
+    view.show("images", "");
+    const images = parseImages(IMAGES);
+    view.list("images", { images });
+    expect(count()).toBe("3 images");
+    view.list("images", { images: images.slice(0, 1) });
+    expect(count()).toBe("1 image");
+    view.prefs("images", { query: "zzz", sort: { key: "name", desc: false } });
+    expect(count()).toBe("0 of 1 image");
+    view.list("images", { images: [] });
+    expect(count()).toBe("No images");
+    // ? at the field's end lists the forms the list's search knows, one a line.
+    const help = byId("query-help");
+    const card = byId("query-card");
+    expect(card.hidden).toBe(true);
+    for (const list of Object.keys(placeholders)) {
+      view.show(list as "containers", "");
+      help.fire("click");
+      expect(card.hidden, list).toBe(false);
+      expect(help.attributes["aria-expanded"]).toBe("true");
+      const forms = card.all("code").map((c) => c.textContent.trim());
+      expect(forms, list).toEqual((FORMS[list] ?? []).map((f) => f.form));
+      // Exactly the term keys query.js knows for the list: none missing, none made up.
+      const keys = (FORMS[list] ?? []).flatMap((f) => f.keys).sort();
+      expect(keys, list).toEqual(Object.keys(TERMS[list] ?? {}).sort());
+      expect(help.key("Escape").defaultPrevented).toBe(true);
+      expect(card.hidden).toBe(true);
+    }
+    view.show("containers", "");
+    help.fire("click");
+    expect(card.textContent).toContain("Publishes or exposes the port");
+    help.fire("click");
+    expect(card.hidden).toBe(true);
   });
 });

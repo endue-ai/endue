@@ -1,8 +1,11 @@
-// The toolbar over a list: a search field, the state chips, the sort and its direction, how many
-// rows show; and under it, while rows are marked, how many and what can be done to all of them.
+// The toolbar over a list, every control the small control's height: a search field that names
+// the list, with `?` at its end for the forms it understands (view-query-card.js), the state chips,
+// the sort and its direction, how many rows show in words; and under it, while rows are marked,
+// how many and what can be done to all of them.
 
 import { el } from "./dom.js";
 import { CHIPS, chipOf, SORTS, withChip } from "./query.js";
+import { createQueryCard } from "./view-query-card.js";
 
 /**
  * @typedef {import("./query.js").Prefs} Prefs
@@ -41,13 +44,26 @@ const BULK = /** @type {Record<string, Array<[string, string, string]>>} */ ({
   networks: [["Remove", "removeNetwork", "danger"]],
 });
 
-const PLACEHOLDERS = /** @type {Record<string, string>} */ ({
-  containers: "Search: words, is:running, project:shop, image:postgres, port:8080",
-  compose: "Search the projects",
-  images: "Search: words, is:dangling, is:unused, repo:…, tag:…",
-  volumes: "Search: words, is:anonymous, project:…",
-  networks: "Search: words, driver:bridge, project:…",
+/** What each list holds, one and many: the placeholder and the count name it. */
+const NOUNS = /** @type {Record<string, [string, string]>} */ ({
+  containers: ["container", "containers"],
+  compose: ["project", "projects"],
+  images: ["image", "images"],
+  volumes: ["volume", "volumes"],
+  networks: ["network", "networks"],
 });
+
+/** "8 containers", "3 of 8 containers", "1 image", "No images". */
+export function countWords(
+  /** @type {string} */ list,
+  /** @type {number} */ shown,
+  /** @type {number} */ total,
+) {
+  const [one, many] = NOUNS[list] ?? ["row", "rows"];
+  const noun = total === 1 ? one : many;
+  if (total === 0) return `No ${many}`;
+  return shown === total ? `${total} ${noun}` : `${shown} of ${total} ${noun}`;
+}
 
 /**
  * @param {Document} doc
@@ -67,6 +83,11 @@ export function createToolbar(doc, act) {
   let list = "";
   /** @type {Prefs} */
   let prefs = { query: "", sort: { key: "name", desc: false } };
+  const forms = createQueryCard(doc, {
+    card: byId("query-card"),
+    button: byId("query-help"),
+    list: () => list,
+  });
 
   form.addEventListener("submit", (event) => event.preventDefault());
   search.addEventListener("input", () => void act("query", search.value));
@@ -97,7 +118,8 @@ export function createToolbar(doc, act) {
       if (next) prefs = next;
       if (search.value !== prefs.query && doc.activeElement !== search) search.value = prefs.query;
       else if (switched) search.value = prefs.query;
-      search.placeholder = PLACEHOLDERS[name] ?? "Search";
+      search.placeholder = `Search ${NOUNS[name]?.[1] ?? "the list"}`;
+      if (switched) forms.close();
       const chosen = chipOf(prefs.query);
       // A chip that had the focus is drawn anew: the focus goes to the chip now chosen.
       const focused = chips.contains(doc.activeElement);
@@ -133,10 +155,12 @@ export function createToolbar(doc, act) {
         prefs.sort.desc ? "Sorted high to low; reverse (Z)" : "Sorted low to high; reverse (Z)",
       );
     },
-    /** How many rows show of how many. */
+    /** How many rows show of how many, naming what they are. */
     counted(/** @type {number} */ shown, /** @type {number} */ total) {
-      count.textContent = total === 0 ? "" : shown === total ? `${total}` : `${shown} of ${total}`;
+      count.textContent = countWords(list, shown, total);
     },
+    /** Escape while the search's card is open is the card's: true when it closed it. */
+    escape: (/** @type {KeyboardEvent} */ event) => forms.escape(event),
     /** The marks bar: how many are marked and what can be done to all of them. */
     marked(/** @type {number} */ n) {
       marks.hidden = n === 0 || !BULK[list];
