@@ -470,7 +470,7 @@
       16,
       220,
       52,
-      420
+      365
      ],
      "style": {
       "background": "rgb(29, 28, 25)",
@@ -579,35 +579,21 @@
         },
         {
          "tag": "button",
-         "class": "add-button bar-place bar-new bar-new-agent",
+         "class": "icon-button bar-new bar-new-agent",
          "aria-label": "새 에이전트 만들기",
          "box": [
-          17,
+          24,
           400,
-          50,
-          63
+          36,
+          36
          ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
          "children": [
           {
-           "tag": "span",
-           "class": "bar-place-face bar-new-face",
-           "style": {
-            "border": "dashed rgb(133, 129, 119)"
-           },
-           "children": [
-            {
-             "tag": "svg",
-             "icon": "plus"
-            }
-           ]
-          },
-          {
-           "tag": "span",
-           "class": "bar-place-name",
-           "style": {
-            "color": "rgb(179, 175, 165)"
-           },
-           "text": "새 에이전트"
+           "tag": "svg",
+           "icon": "plus"
           }
          ]
         }
@@ -635,7 +621,7 @@
          "aria-pressed": "true",
          "box": [
           25,
-          481,
+          454,
           34,
           34
          ],
@@ -659,7 +645,7 @@
          "aria-pressed": "false",
          "box": [
           25,
-          525,
+          498,
           34,
           34
          ],
@@ -678,35 +664,21 @@
         },
         {
          "tag": "button",
-         "class": "add-button bar-place bar-new bar-new-space",
+         "class": "icon-button bar-new bar-new-space",
          "aria-label": "새 스페이스 만들기",
          "box": [
-          17,
-          568,
-          50,
-          63
+          24,
+          541,
+          36,
+          36
          ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
          "children": [
           {
-           "tag": "span",
-           "class": "bar-place-face bar-new-face",
-           "style": {
-            "border": "dashed rgb(133, 129, 119)"
-           },
-           "children": [
-            {
-             "tag": "svg",
-             "icon": "plus"
-            }
-           ]
-          },
-          {
-           "tag": "span",
-           "class": "bar-place-name",
-           "style": {
-            "color": "rgb(179, 175, 165)"
-           },
-           "text": "새 스페이스"
+           "tag": "svg",
+           "icon": "plus"
           }
          ]
         }
