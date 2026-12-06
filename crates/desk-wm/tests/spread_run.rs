@@ -215,7 +215,7 @@ fn reveal_pans_a_normal_window_wholly_into_sight_and_leaves_a_floating_one() {
     let pan = desk.pan_of(&desk.here());
     assert_eq!(pan, Offset::new(-160.0, -100.0));
     let p = desk.window("far").unwrap();
-    let r = screen_rect(&p, pan, VIEW.0, VIEW.1);
+    let r = screen_rect(&p, pan, VIEW.0, VIEW.1, true);
     assert_eq!((r.right(), r.bottom()), (VIEW.0, VIEW.1));
     // Wholly in sight now, and a floating window always is: nothing pans.
     assert_eq!(apply(&mut desk, &mut kept, &reveal, screen), json!(false));

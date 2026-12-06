@@ -3,8 +3,9 @@
 //! Floating windows are stored in the 1440×900 reference frame and mapped onto the app's window.
 //! Smaller apps move them inwards and shrink them, each axis on its own: a shorter app takes
 //! height, a narrower one width. They never shrink below the minimum size, and a window may be
-//! dragged to every edge of the app: the bars float above it. Windows open and tile in the free
-//! area (`free_area`), above the dock; a fill takes the whole app (ADR 0132).
+//! dragged to every edge of the app: the bars float above it. Windows open in the free area
+//! (`free_area`), above the dock. A maximized window takes the whole app (ADR 0132); halves,
+//! quarters and arranged windows keep clear of the side bars (`between_bars`, ADR 0447).
 
 use crate::math::round;
 use crate::types::{Insets, Rect, Size};
@@ -15,10 +16,11 @@ pub const REF: Size = Size {
     h: 900.0,
 };
 
-/// Where the bars sit, the one record of it: the side bars and the rail 24 + 56 + 24 from each
-/// side, the profile switcher and the desktops 72 from the top, the drawer button, the composer and
-/// the running chips 88 from the bottom. Floating windows scale between them; windows open and
-/// tile inside them and above the dock (`DOCK_BAND`).
+/// The insets floating windows scale between and new windows open inside: 104 from each side, as
+/// far as the side bars reached when they stood 24 from the edge, 56 wide, with 24 to spare (they
+/// now end 68 in, `BAR_EDGE`); 72 from the top, under the profile switcher and the desktops; 88 from
+/// the bottom, over the drawer button, the composer and the running chips. Windows open above the
+/// dock too (`DOCK_BAND`).
 pub const SAFE: Insets = Insets {
     left: 104.0,
     right: 104.0,
@@ -31,6 +33,15 @@ pub const SAFE: Insets = Insets {
 /// (`packages/runtime/src/desk.css`), and the 12 px gap the slots keep. The drawer button, the
 /// composer and the running chips lie in it too (`SAFE.bottom`).
 pub const DOCK_BAND: f64 = 112.0;
+
+/// Where the side bars end, from the app's left edge and, while the rail shows, from its right: a
+/// bar's 16 px inset and 52 px width at the default density (`--bar-inset` and `--bar-width` in
+/// `packages/runtime/src/shell/scale.css`; `.sidebar` and `.rail` in `chrome.css`). desk-wm does
+/// not read the density, so at the compact and comfortable ones the 8 px clearance is 12 or 4.
+pub const BAR_EDGE: f64 = 68.0;
+
+/// How far halves, quarters and arranged windows keep from a side bar that shows.
+pub const BAR_CLEAR: f64 = 8.0;
 
 /// The smallest a window gets.
 pub const MIN: Size = Size { w: 240.0, h: 160.0 };
@@ -52,6 +63,15 @@ pub const fn screen_area(vw: f64, vh: f64) -> Rect {
 /// moved.
 pub const fn free_top(eris_at_home: bool) -> f64 {
     if eris_at_home { BELOW_ERIS } else { SAFE.top }
+}
+
+/// The part of a `vw`×`vh` app between the side bars, from its top to its bottom: 8 px past the left
+/// bars, which always show, to 8 px before the rail while `rail` shows it, else to the app's right
+/// edge (ADR 0447). What halves and quarters divide, and what tile and cascade fill across.
+pub const fn between_bars(vw: f64, vh: f64, rail: bool) -> Rect {
+    let left = BAR_EDGE + BAR_CLEAR;
+    let right = if rail { left } else { 0.0 };
+    Rect::new(left, 0.0, (vw - left - right).max(0.0), vh)
 }
 
 /// The part of a `vw`×`vh` app no bar covers, from `top` down (`SAFE.top` when Eris is away) to
@@ -104,6 +124,20 @@ pub fn clamp_rect(r: Rect, vw: f64, vh: f64) -> Rect {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn between_the_bars_ends_8px_before_each_that_shows() {
+        assert_eq!(
+            between_bars(1440.0, 900.0, true),
+            Rect::new(76.0, 0.0, 1288.0, 900.0)
+        );
+        assert_eq!(
+            between_bars(1440.0, 900.0, false),
+            Rect::new(76.0, 0.0, 1364.0, 900.0)
+        );
+        // An app narrower than the bars has no room between them.
+        assert_eq!(between_bars(100.0, 80.0, true).w, 0.0);
+    }
 
     #[test]
     fn the_free_area_of_the_reference_frame_sits_under_eris() {

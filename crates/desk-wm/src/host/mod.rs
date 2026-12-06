@@ -241,11 +241,12 @@ impl Desk {
         places: &Places,
     ) -> Plan {
         let here = self.here();
-        let pan = self.pan_of(&here);
+        let (pan, rail) = (self.pan_of(&here), self.rail_shown(here.as_str()));
         let windows = self.windows_of(here.as_str());
         let focused = self.focused.as_deref();
         let levels = self.used.levels(&windows, focused);
-        let covered = covered_apps(&windows, &levels, |p| self.shown_apps(p), pan, vw, vh);
+        let apps = |p: &Placement| self.shown_apps(p);
+        let covered = covered_apps(&windows, &levels, apps, pan, vw, vh, rail);
         let mut shown = BTreeSet::new();
         for p in &windows {
             shown.extend(
@@ -260,7 +261,7 @@ impl Desk {
         let stack = self.used.stack(&windows, focused);
         let hosted: Vec<HostWindow> = (stack.into_iter())
             .map(|(level, p)| {
-                let at = screen_rect(p, pan, vw, vh);
+                let at = screen_rect(p, pan, vw, vh, rail);
                 let drawn = places.drawn.get(&p.id).copied().unwrap_or(at);
                 let mut w = self.host_window(p, level, drawn, top, seen);
                 let page = places.page.get(&p.id).copied().unwrap_or(at);

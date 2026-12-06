@@ -6,6 +6,8 @@ decision-makers: Team endue
 
 Amended by ADR 0221: while a window fills the whole app the bars slide out past its edges, all but
 the account bar and the Drawer button, and come back while the pointer is at an edge.
+Amended by ADR 0447: halves and quarters take the app between the side bars, 8 px clear of each
+that shows; a maximized window still takes the whole app.
 
 # A filled window takes the whole app, under the floating bars, and glides into place
 

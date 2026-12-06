@@ -132,7 +132,13 @@ fn a_window_that_keeps_its_size_is_not_resized_and_shows_no_grip() {
     );
     let after = wm.desk().window("p.app").expect("its window");
     assert_eq!((after.w, after.h), (before.w, before.h));
-    let r = screen_rect(&after, wm.desk().pan_of(&wm.desk().here()), APP.w, APP.h);
+    let r = screen_rect(
+        &after,
+        wm.desk().pan_of(&wm.desk().here()),
+        APP.w,
+        APP.h,
+        true,
+    );
     let corner = Offset::new(r.right() - 2.0, r.bottom() - 2.0);
     assert_eq!(wm.cursor_at(corner, 0.0), None);
 }

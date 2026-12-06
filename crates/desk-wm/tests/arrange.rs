@@ -9,9 +9,10 @@ mod common;
 use std::collections::BTreeMap;
 
 use common::*;
+use desk_wm::arrange::tile_area;
 use desk_wm::{
     ArrangeKind, Arranged, Arranger, CASCADE, Desk, Fill, Offset, Rect, Restore, cascade_rects,
-    snap_rect, tile_area, tile_rects,
+    snap_rect, tile_rects,
 };
 
 /// `commands.test.ts`'s desk: four windows on desktop 1 (one filled to the left, one floating, one

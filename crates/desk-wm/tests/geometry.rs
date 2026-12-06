@@ -97,19 +97,19 @@ mod window_coordinate_systems {
         }));
         assert!(is_floating(&placement()));
         // A normal window moves with the pan.
-        let r = screen_rect(&saved, Offset::new(300.0, -200.0), 1440.0, 900.0);
+        let r = screen_rect(&saved, Offset::new(300.0, -200.0), 1440.0, 900.0, true);
         assert_eq!((r.x, r.y), (700.0, 40.0));
     }
 
     #[test]
     fn keeps_floating_windows_independent_of_pan_and_responsive_to_app_size() {
         let p = placement();
-        let full = screen_rect(&p, Offset::new(0.0, 0.0), 1440.0, 900.0);
+        let full = screen_rect(&p, Offset::new(0.0, 0.0), 1440.0, 900.0, true);
         assert_eq!(
-            screen_rect(&p, Offset::new(300.0, -200.0), 1440.0, 900.0),
+            screen_rect(&p, Offset::new(300.0, -200.0), 1440.0, 900.0, true),
             full
         );
-        let smaller = screen_rect(&p, Offset::new(300.0, -200.0), 1024.0, 768.0);
+        let smaller = screen_rect(&p, Offset::new(300.0, -200.0), 1024.0, 768.0, true);
         assert!(smaller.x < full.x);
         assert!(smaller.w < full.w);
     }
@@ -121,9 +121,9 @@ mod window_coordinate_systems {
             ..placement()
         };
         let pan = Offset::new(-800.0, 200.0);
-        let rect = screen_rect(&p, pan, 1440.0, 900.0);
+        let rect = screen_rect(&p, pan, 1440.0, 900.0, true);
         assert_eq!(rect, Rect::new(-400.0, 440.0, 400.0, 280.0));
-        assert_eq!(screen_rect(&p, pan, 1024.0, 768.0), rect);
+        assert_eq!(screen_rect(&p, pan, 1024.0, 768.0, true), rect);
         assert_eq!(stored_rect(rect, false, pan, 1024.0, 768.0), p.rect());
     }
 
@@ -131,19 +131,19 @@ mod window_coordinate_systems {
     fn converts_between_modes_at_the_current_screen_location_including_a_panned_canvas() {
         let p = placement();
         let pan = Offset::new(120.0, -80.0);
-        let rect = screen_rect(&p, pan, 1440.0, 900.0);
+        let rect = screen_rect(&p, pan, 1440.0, 900.0, true);
         let mut canvas = Placement {
             floating: Some(false),
             ..p.clone()
         };
         canvas.set_rect(stored_rect(rect, false, pan, 1440.0, 900.0));
-        assert_eq!(screen_rect(&canvas, pan, 1440.0, 900.0), rect);
+        assert_eq!(screen_rect(&canvas, pan, 1440.0, 900.0, true), rect);
         assert_eq!(stored_rect(rect, true, pan, 1440.0, 900.0), p.rect());
     }
 
     #[test]
-    fn fills_the_whole_app_or_a_half_of_it_at_any_app_size_wherever_its_stored_rect_says_adr_0132()
-    {
+    fn fills_the_whole_app_or_a_half_between_the_bars_at_any_app_size_wherever_its_stored_rect_says()
+     {
         let origin = Offset::new(0.0, 0.0);
         let full = Placement {
             y: 72.0,
@@ -151,11 +151,11 @@ mod window_coordinate_systems {
             ..placement()
         };
         assert_eq!(
-            screen_rect(&full, origin, 1440.0, 900.0),
+            screen_rect(&full, origin, 1440.0, 900.0, true),
             Rect::new(0.0, 0.0, 1440.0, 900.0)
         );
         assert_eq!(
-            screen_rect(&full, origin, 2560.0, 1440.0),
+            screen_rect(&full, origin, 2560.0, 1440.0, true),
             Rect::new(0.0, 0.0, 2560.0, 1440.0)
         );
         // Filled under Eris's place when fills stayed between the bars: the whole app now.
@@ -165,7 +165,7 @@ mod window_coordinate_systems {
             ..placement()
         };
         assert_eq!(
-            screen_rect(&under_eris, origin, 1280.0, 800.0),
+            screen_rect(&under_eris, origin, 1280.0, 800.0, true),
             Rect::new(0.0, 0.0, 1280.0, 800.0)
         );
         let right = Placement {
@@ -173,9 +173,15 @@ mod window_coordinate_systems {
             fill: Some(Fill::Right),
             ..placement()
         };
+        // A half of the app between the side bars (ADR 0447): 8 px before the rail while it
+        // shows, else to the app's edge.
         assert_eq!(
-            screen_rect(&right, origin, 2000.0, 1000.0),
-            Rect::new(1006.0, 0.0, 994.0, 1000.0)
+            screen_rect(&right, origin, 2000.0, 1000.0, true),
+            Rect::new(1006.0, 0.0, 918.0, 1000.0)
+        );
+        assert_eq!(
+            screen_rect(&right, origin, 2000.0, 1000.0, false),
+            Rect::new(1044.0, 0.0, 956.0, 1000.0)
         );
         // A normal window keeps the world rect it was filled to, so it moves with the pan.
         let canvas = Placement {
@@ -184,7 +190,7 @@ mod window_coordinate_systems {
             ..placement()
         };
         assert_eq!(
-            screen_rect(&canvas, origin, 1440.0, 900.0),
+            screen_rect(&canvas, origin, 1440.0, 900.0, true),
             Rect::new(400.0, 240.0, 400.0, 280.0)
         );
     }

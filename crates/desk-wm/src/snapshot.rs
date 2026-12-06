@@ -220,7 +220,12 @@ impl Desk {
         vh: f64,
         seen: &dyn Seen,
     ) -> BrainDeskWindow {
-        let rect = screen_rect(p, seat.pan, vw, vh);
+        // The rail of the desktop it sits on; a window in the drawer is drawn on the one in front.
+        let rail = match seat.desktop {
+            Some(desktop) => self.rail_shown(desktop),
+            None => self.rail_shown(self.here()),
+        };
+        let rect = screen_rect(p, seat.pan, vw, vh, rail);
         // A window out of the canvas is in use whatever desktop is in front (#235).
         let focused = (seat.desktop == Some(self.here().as_str()) || p.out.is_some())
             && self.focused.as_deref() == Some(p.id.as_str());

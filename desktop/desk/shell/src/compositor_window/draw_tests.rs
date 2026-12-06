@@ -246,7 +246,7 @@ fn the_snap_preview_lies_under_the_window_dragged_to_an_edge_and_takes_no_pointe
     assert_eq!(
         (part, under.as_str()),
         (
-            desk_wm::snap_rect(desk_wm::Fill::Left, 1440.0, 900.0),
+            desk_wm::snap_rect(desk_wm::Fill::Left, 1440.0, 900.0, true),
             "endue.notes"
         )
     );
