@@ -4,7 +4,7 @@
 // in a bar is 36 square with a 10 radius and an avatar 34. The agent bar names an avatar in a
 // tooltip of the page's own, beside it, on hover and on keyboard focus; the rail stands in three
 // groups, and its Listen button is filled while the desk listens. The agent bar unfolds into a
-// list of names where it stands, 256 wide, once the pointer has rested on it, and a pin keeps it
+// list of names where it stands, 256 wide, when Show names is pressed, and a pin keeps it
 // so through a restart (issue 294).
 import { expect, type Page, test } from "@playwright/test";
 import type { SurfacePlacement } from "../src/modes/types";
@@ -13,8 +13,7 @@ import { DESK, openShell, step } from "./shell-helpers";
 test.use({ viewport: DESK });
 
 const MIRA = "ag_01JBZ8Q4MR0000000000000001";
-/** The bar's waits on the desk's clock, as `src/shell/bar-unfold.ts` has them. */
-const UNFOLD_MS = 300;
+/** The fold delay on the desk's clock (bar-unfold.ts). */
 const FOLD_MS = 400;
 
 /** A colour token as the engine computes it. */
@@ -62,13 +61,8 @@ async function barBox(page: Page) {
   return box;
 }
 
-/** Rest the pointer on the agent bar until it unfolds, and wait for its width to settle. */
-async function restOnBar(page: Page) {
-  await page.locator("#desk .sidebar").hover();
-  await step(page, UNFOLD_MS);
-  await expect(page.locator("#desk .sidebar")).toHaveClass(/is-unfolded/);
-  await expect.poll(async () => (await barBox(page)).width).toBe(256);
-}
+/** Press the visible names control. */
+const toggleNames = (page: Page) => page.locator('.sidebar [data-key="agents-unfold"]').click();
 
 test.beforeEach(async ({ page }) => {
   await openShell(page);
@@ -103,12 +97,10 @@ test("the shortcut bar, the agent bar, the account bar and the rail have one sha
   expect(shortcuts?.left).toBe(16);
 
   // A button is 36 square with a 10 radius: the shortcut bar's Search and "+", the account bar's
-  // launcher (its other control is the person's own avatar) and the rail's seven. The agent bar's
-  // unfold control is out of sight until the keyboard's focus is on it, and its labelled places
-  // are not buttons of that shape (below).
+  // launcher, the rail's seven and the agent bar's Show names button.
   const avatars = ".avatar, .space, .account-profile";
-  const buttons = await sizes(page, `.float-bar button:not(${avatars}, .bar-unfold, .bar-place)`);
-  expect(buttons).toHaveLength(10);
+  const buttons = await sizes(page, `.float-bar button:not(${avatars}, .bar-place)`);
+  expect(buttons).toHaveLength(11);
   for (const button of buttons)
     expect([button.size, button.radius], button.name).toEqual([[36, 36], "10px"]);
 
@@ -226,11 +218,12 @@ test("the agent bar unfolds where it stands, over the windows, and folds again",
   expect([folded.x, folded.width]).toEqual([16, 52]);
   await expect(bar.locator(".bar-caption, .bar-row, .bar-pin")).toHaveCount(0);
 
-  // The pointer rests on the bar: nothing before UNFOLD_MS on the desk's clock, then the list.
-  await bar.hover();
-  await step(page, UNFOLD_MS - 16);
+  await bar.locator(`[data-agent="${MIRA}"]`).hover();
+  await step(page, 2_000);
   await expect(bar).not.toHaveClass(/is-unfolded/);
-  await step(page, 16);
+  expect(await barBox(page)).toEqual(folded);
+  await expect(page.locator("#agents-tooltip")).toBeVisible();
+  await toggleNames(page);
   await expect(bar).toHaveClass(/is-unfolded/);
   await expect.poll(async () => (await barBox(page)).width).toBe(256);
   // In the same place: its left edge still 16 from the app's, and its top where it was. With three
@@ -292,7 +285,7 @@ test("pinned, the list stays and comes back after a restart", async ({ page }) =
   await openShell(page, "?persist=1");
   const bar = page.locator("#desk .sidebar");
   const pin = bar.locator('[data-key="agents-pin"]');
-  await restOnBar(page);
+  await toggleNames(page);
   await expect(pin).toHaveAttribute("aria-pressed", "false");
   await pin.click();
   await expect(pin).toHaveAttribute("aria-pressed", "true");
@@ -333,8 +326,7 @@ test("under reduced motion it unfolds without animation", async ({ page }) => {
       ),
     ]);
   expect(await times()).toEqual(["0s"]);
-  await bar.hover();
-  await step(page, UNFOLD_MS);
+  await toggleNames(page);
   await expect(bar).toHaveClass(/is-unfolded/);
   // At its width at once: there is no transition to wait for.
   expect((await barBox(page)).width).toBe(256);
