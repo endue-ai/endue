@@ -64,7 +64,12 @@ test.describe("surfaces as windows", () => {
     const [box, under] = [await tool.boundingBox(), await menu.boundingBox()];
     expect(under && box && under.y).toBeGreaterThanOrEqual((box?.y ?? 0) + (box?.height ?? 0));
     await expect(menu.getByRole("menuitem", { name: "최대화 또는 복원" })).toBeFocused();
-    // Down to Pin, which Enter runs: the menu goes and the bar shows the pin's mark.
+    // Down through the Place grid's first column and past Floating mode to Pin, which Enter runs:
+    // the menu goes and the bar shows the pin's mark.
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.getByRole("menuitem", { name: "왼쪽 절반" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.getByRole("menuitem", { name: "왼쪽 위 사분면" })).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     const pin = menu.getByRole("menuitemcheckbox", { name: "고정" });

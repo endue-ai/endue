@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 // A window's menu (#298, ADR 0255 over ADR 0117): what the title bar's tools did beyond its three
 // are rows of the one window menu, which its tool opens under it and a right-click on the bar opens
-// where it was pressed: New tab, Maximize or restore, Floating mode, Pin and Put in drawer, each
-// with its key when its command has one, then the "Move to" rows. Each row runs what its tool ran;
-// the menu works by keyboard and gives the focus back to the tool. On the bridge stub's core and
-// desk-wm as WebAssembly.
+// where it was pressed: New tab, Maximize or restore, the Place grid of the eight parts the window
+// can fill (#1016), Floating mode, Pin and Put in drawer, each row with its key when its command has
+// one, then the "Move to" rows. Each row runs what its tool ran; the menu works by keyboard and gives
+// the focus back to the tool. On the bridge stub's core and desk-wm as WebAssembly.
 import { BridgeClient, browserStub, stubCommands } from "@endue-ai/bridge";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineAwayCommand } from "../arrange/away";
@@ -98,7 +98,8 @@ async function desk() {
     return { ...made, tool };
   };
   const menu = () => root.querySelector<HTMLElement>(".desktops-menu");
-  const rows = () => [...(menu()?.querySelectorAll<HTMLElement>(".menu-item") ?? [])];
+  const rows = () => [...(menu()?.querySelectorAll<HTMLElement>(":scope > .menu-item") ?? [])];
+  const places = () => [...(menu()?.querySelectorAll<HTMLElement>("[role='group'] > *") ?? [])];
   const row = (label: string) => {
     const found = rows().find((r) => r.querySelector(".pop-text")?.textContent === label);
     if (!found) throw new Error(`no row ${label}`);
@@ -120,9 +121,17 @@ async function desk() {
     menu,
     rows,
     row,
+    places,
     settle,
   };
 }
+
+// The Place grid's parts in order, and their names.
+const FILLS = "left right top bottom top-left top-right bottom-left bottom-right".split(" ");
+const NAMES =
+  "Left half,Right half,Top half,Bottom half,Top left quarter,Top right quarter,Bottom left quarter,Bottom right quarter".split(
+    ",",
+  );
 
 const key = (target: Element, name: string) =>
   target.dispatchEvent(
@@ -257,6 +266,54 @@ describe("a window's menu", () => {
     d.row("Pin").click();
     expect(d.menu()).toBeNull();
     expect(tool.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("the menu places its own window in eight parts, by picture", async () => {
+    const d = await desk();
+    // Mail's menu while the other window is the one in use.
+    await d.wm.edit([{ op: "focus", window: "window-2" }]);
+    expect(d.store.get().focused).toBe("window-2");
+    const open = () => d.bar("endue.mail").tool.click();
+    open();
+    const group = d.menu()?.querySelector<HTMLElement>("[role='group']");
+    expect(group?.getAttribute("aria-label")).toBe("Place");
+    expect(group?.previousElementSibling?.getAttribute("data-key")).toBe("menu-maximize");
+    // Each is a menu item named by its place: a picture of the desk with that part filled.
+    expect(d.places().map((p) => p.getAttribute("role"))).toEqual(FILLS.map(() => "menuitem"));
+    expect(d.places().map((p) => p.getAttribute("aria-label"))).toEqual(NAMES);
+    expect(d.places().map((p) => p.querySelector(".place-part") && p.dataset.fill)).toEqual(FILLS);
+    const run = vi.spyOn(d.wm, "run");
+    for (const [index, fill] of FILLS.entries()) {
+      open();
+      d.places()[index]?.click();
+      expect(run).toHaveBeenLastCalledWith({ op: "snap", fill }, "endue.mail");
+    }
+    expect(d.menu(), "the menu closed").toBeNull();
+    // The window manager placed Mail's window, not the one in use.
+    await d.settle();
+    expect(d.placed("endue.mail")?.fill).toBe("bottom-right");
+    expect(d.placed("window-2")?.fill).toBeUndefined();
+  });
+
+  it("the arrow keys move between the places", async () => {
+    const d = await desk();
+    d.bar("endue.mail").tool.click();
+    const menu = d.menu() as HTMLElement;
+    const walk = (...keys: string[]) => {
+      for (const name of keys) key(menu, name);
+      const at = document.activeElement;
+      return at?.getAttribute("aria-label") ?? at?.querySelector(".pop-text")?.textContent;
+    };
+    // Down from Maximize enters the grid at its first place; Left and Right stop at a row's ends.
+    expect(walk("ArrowDown", "ArrowDown", "ArrowLeft")).toBe("Left half");
+    expect(walk("ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight")).toBe("Bottom half");
+    // Up and Down move between the two rows, and leave the grid above and below it.
+    expect(walk("ArrowDown", "ArrowLeft")).toBe("Bottom left quarter");
+    expect(walk("ArrowUp")).toBe("Top half");
+    expect(walk("ArrowDown", "ArrowDown")).toBe("Floating mode");
+    expect(walk("ArrowUp")).toBe("Bottom right quarter");
+    expect(walk("ArrowUp", "ArrowLeft", "ArrowLeft", "ArrowLeft")).toBe("Left half");
+    expect(walk("ArrowUp")).toBe("Maximize or restore");
   });
 
   it("gives the focus back to the tool in the window's own page", async () => {
