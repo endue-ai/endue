@@ -68,8 +68,8 @@
   white-space: nowrap;
 }
 /* The window in use keeps its title in the text colour; every other window's title and its tab icon
-   (`currentColor`) step back in colour, never by opacity (#1015). On the desk the compositor draws
-   the title text the same way (`chrome/window.rs`), and this page mutes the icon. */
+   (`currentColor`) step back in colour, never by opacity (issue 1015). On the desk the compositor
+   draws the title text the same way (`chrome/window.rs`), and this page mutes the icon. */
 .surface:not(.is-focused) .surface-title { color: var(--desk-text-muted); }
 .surface.is-pinned .surface-title { cursor: default; }
 /* A filled window whose title bar runs along the app's top lies under the profile switcher and the

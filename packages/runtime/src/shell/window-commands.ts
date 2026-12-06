@@ -22,7 +22,7 @@ const snap = (fill: Fill): WindowOp => ({ op: "snap", fill });
 
 /**
  * The eight snaps (ADR 0128): their ids, titles, words and the part each fills, in the order a
- * window's menu shows them as pictures (`desktops/window-places.ts`, #1016).
+ * window's menu shows them as pictures (`desktops/window-places.ts`, issue 1016).
  */
 export const SNAPS: [string, CopyKey, string[], Fill][] = [
   ["snap-left", "cmdSnapLeft", ["snap", "left", "half", "왼쪽", "절반"], "left"],
