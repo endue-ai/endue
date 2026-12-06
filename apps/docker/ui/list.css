@@ -13,7 +13,8 @@
   cursor: default;
 }
 
-.row > * {
+.row > *,
+.row > .use > * {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -94,7 +95,8 @@
   color: var(--desk-text);
 }
 
-/* A container row on its own grid: a Compose project's services, in the Compose list. */
+/* A container row on its own grid, where its list does not lay the columns out (below, both lists
+   do: their rows are subgrids). */
 .row.container,
 .row.head.containers {
   display: grid;
@@ -121,6 +123,11 @@
   grid-template-columns: subgrid;
 }
 
+/* A name keeps ten characters however narrow the list: the other columns give way first. */
+.list:has(> .row.head.containers) > .row.container > .name {
+  min-width: 10ch;
+}
+
 /* The Compose list: the caret, the dot, then Name, Status and Files under their headings. The
    name is never cut; the files take what is left. */
 .list:has(> .row.head.compose) {
@@ -135,9 +142,19 @@
 }
 
 .list:has(> .row.head.compose) > .row.head,
-.list:has(> .row.head.compose) > .row.project {
+.list:has(> .row.head.compose) > .row.project,
+.list:has(> .row.head.compose) > .row.container {
   display: grid;
   grid-template-columns: subgrid;
+}
+
+/* A service under its project: the image, ports and resource use share the last column, in
+   columns of their own that line up from one service to the next. */
+.row.container > .use {
+  display: grid;
+  grid-template-columns: minmax(8ch, 22ch) minmax(5ch, 18ch) 11ch 13ch 12ch;
+  column-gap: var(--desk-space-3);
+  align-items: center;
 }
 
 .row.project > .name {
@@ -162,9 +179,15 @@
 
   .row.container > .image,
   .row.container > .metric.net,
+  .row.container > .use > .image,
+  .row.container > .use > .metric.net,
   .row.head.containers > :nth-child(3),
   .row.head.containers > :nth-child(7) {
     display: none;
+  }
+
+  .row.container > .use {
+    grid-template-columns: minmax(5ch, 18ch) 11ch 13ch;
   }
 
   .row.image > .created,
@@ -175,6 +198,29 @@
   .row.image,
   .row.head.images {
     grid-template-columns: minmax(14ch, 2fr) 13ch minmax(10ch, 1fr) 11ch;
+  }
+}
+
+/* A phone-wide list keeps the name, CPU and status: Ports and Memory go to the Detail. */
+@container list (max-width: 480px) {
+  .list:has(> .row.head.containers) {
+    grid-template-columns: max-content fit-content(50%) 11ch minmax(9ch, max-content) 1fr;
+  }
+
+  .row.container > .ports,
+  .row.container > .metric.mem,
+  .row.head.containers > :nth-child(4),
+  .row.head.containers > :nth-child(6) {
+    display: none;
+  }
+
+  .row.container > .use {
+    grid-template-columns: 11ch;
+  }
+
+  .row.container > .use > .ports,
+  .row.container > .use > .metric.mem {
+    display: none;
   }
 }
 

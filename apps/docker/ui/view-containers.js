@@ -76,11 +76,16 @@ function nameCell(
   return el(doc, "span", attrs, c.name);
 }
 
-/** One container row with its metric cells. */
+/**
+ * One container row with its metric cells. Under a Compose project (`inProject`) the row keeps the
+ * project's columns: the dot, the service and its status under theirs, then the image, ports and
+ * resource use together in the last column.
+ */
 export function containerRow(
   /** @type {Document} */ doc,
   /** @type {Container} */ c,
   /** @type {number} */ level,
+  inProject = false,
 ) {
   const cells = {
     id: c.id,
@@ -89,21 +94,30 @@ export function containerRow(
     net: metric(doc, "net"),
   };
   const running = c.state === "running";
+  const dot = stateDot(doc, c.state, c.health);
+  const name = nameCell(doc, c, level);
+  const status = el(doc, "span", { class: "status", title: c.status }, statusWords(c.status));
+  const use = [
+    el(doc, "span", { class: "image muted", title: c.image }, c.image),
+    ports(doc, c),
+    running ? cells.cpu : metric(doc, "cpu none"),
+    running ? cells.mem : metric(doc, "mem none"),
+    running ? cells.net : metric(doc, "net none"),
+  ];
   const spec = row(
     doc,
     `container state-${c.state}`,
     { kind: "container", id: c.id, name: c.name, state: c.state, project: c.project },
     level,
-    [
-      stateDot(doc, c.state, c.health),
-      nameCell(doc, c, level),
-      el(doc, "span", { class: "image muted", title: c.image }, c.image),
-      ports(doc, c),
-      running ? cells.cpu : metric(doc, "cpu none"),
-      running ? cells.mem : metric(doc, "mem none"),
-      running ? cells.net : metric(doc, "net none"),
-      el(doc, "span", { class: "status", title: c.status }, statusWords(c.status)),
-    ],
+    inProject
+      ? [
+          el(doc, "span", { "aria-hidden": "true" }),
+          dot,
+          name,
+          status,
+          el(doc, "span", { class: "use" }, ...use),
+        ]
+      : [dot, name, ...use, status],
     undefined,
     { key: `container:${c.id}`, markable: true },
   );
@@ -212,7 +226,7 @@ export function renderCompose(doc, model, prefs, folded) {
     );
     if (folded.has(fold)) continue;
     for (const c of services.sort((a, b) => a.service.localeCompare(b.service)))
-      rows.push(containerRow(doc, c, 2));
+      rows.push(containerRow(doc, c, 2, true));
   }
   return drawn(doc, "compose", prefs, rows);
 }

@@ -91,20 +91,45 @@ describe("the lists' columns", () => {
     expect(files?.attributes.title).toBe(
       "/Users/me/shop/compose.yaml\n/Users/me/shop/compose.override.yaml",
     );
+    // An open project's services keep its columns: the dot under its dot, the service under its
+    // name, the status under Status, and the image, ports and resource use in the last column.
+    const open = renderCompose(doc, model, prefs, new Set());
+    const db = open.rows.find((r) => (r.item as { name?: string }).name === "shop-db-1");
+    const parts = (db?.el as unknown as FakeNode | undefined)?.children;
+    expect(parts?.map((c) => c.className)).toEqual([
+      "",
+      "dot state-running health-healthy",
+      "name",
+      "status",
+      "use",
+    ]);
+    expect(parts?.[3]?.textContent).toBe("Up 6 hours (healthy)");
+    expect(parts?.[4]?.children.map((c) => c.className)).toEqual([
+      "image muted",
+      "ports",
+      "metric cpu",
+      "metric mem",
+      "metric net",
+    ]);
   });
 
   it("columns fit their values", () => {
     // The containers list is one grid and each row a subgrid of it: Name as wide as the longest
     // up to half the list, Image, Ports and Status as wide as their values, the numbers fixed.
     const list = ".list:has(> .row.head.containers)";
-    const [wide, narrow] = rules(list);
+    const [wide, narrow, phone] = rules(list);
     expect(wide?.["grid-template-columns"]).toBe(
       "max-content fit-content(50%) minmax(8ch, max-content) minmax(5ch, max-content) 11ch 13ch 12ch minmax(9ch, max-content) 1fr",
     );
-    // Narrower than 760px, Image and Net go.
+    // Narrower than 760px, Image and Net go; narrower than 480px, Ports and Memory too.
     expect(narrow?.["grid-template-columns"]).toBe(
       "max-content fit-content(50%) minmax(5ch, max-content) 11ch 13ch minmax(9ch, max-content) 1fr",
     );
+    expect(phone?.["grid-template-columns"]).toBe(
+      "max-content fit-content(50%) 11ch minmax(9ch, max-content) 1fr",
+    );
+    // However narrow the list, a name keeps ten characters.
+    expect(rules(`${list} > .row.container > .name`)[0]?.["min-width"]).toBe("10ch");
     expect(wide?.["column-gap"]).toBe("var(--desk-space-3)");
     expect(rules(`${list} > *`)[0]?.["grid-column"]).toBe("1 / -1");
     for (const row of [".row.head", ".row.container"])
@@ -114,7 +139,7 @@ describe("the lists' columns", () => {
     expect(rules(compose)[0]?.["grid-template-columns"]).toBe(
       "max-content 8px max-content max-content minmax(0, 1fr)",
     );
-    for (const row of [".row.head", ".row.project"])
+    for (const row of [".row.head", ".row.project", ".row.container"])
       expect(rules(`${compose} > ${row}`)[0]?.["grid-template-columns"], row).toBe("subgrid");
     expect(rules(".row.project > .name")[0]?.overflow).toBe("visible");
     // The column header rows are `.row.head`: no page rule may style a bare `.head` (the grid would

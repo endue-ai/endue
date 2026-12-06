@@ -283,7 +283,7 @@
   bottom: calc(var(--desk-control-xs) + var(--desk-space-4));
   z-index: 2;
   max-width: 340px;
-  max-height: 70vh;
+  max-height: calc(100vh - var(--desk-control-xs) - var(--desk-space-4) - var(--desk-space-3));
   overflow: auto;
   box-shadow: var(--desk-shadow-md);
   font-size: var(--desk-text-xs);
@@ -305,9 +305,11 @@
   margin: var(--desk-space-3) 0 0;
 }
 
+/* One width for the keycaps in every group, the longest ("PgUp PgDn") included, so the words line
+   up down the whole card. */
 .keys dl {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 10ch 1fr;
   gap: var(--desk-space-1) var(--desk-space-3);
   margin: 0;
 }
