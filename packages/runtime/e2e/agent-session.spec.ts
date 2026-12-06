@@ -55,7 +55,7 @@ test("reads the same conversation from three entry points", async ({ page }, inf
       const tabs = info.outputPath("local-agents-tabs.png");
       await page
         .frameLocator('[data-surface="endue.local-agents"] iframe')
-        .locator("header")
+        .locator("body > header")
         .screenshot({ path: tabs });
       await info.attach("Local agents' tabs", { path: tabs, contentType: "image/png" });
     }
