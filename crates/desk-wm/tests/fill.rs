@@ -100,7 +100,7 @@ mod maximize {
         let pan = Offset::new(-100.0, -50.0);
         let normal = toggle_maximize(&calendar_at(pan));
         assert_eq!(screen_rect(&normal, pan, 1440.0, 900.0, true), APP);
-        let floating = toggle_floating(&toggle_maximize(&normal), pan, 1440.0, 900.0);
+        let floating = toggle_floating(&toggle_maximize(&normal), pan, 1440.0, 900.0, true);
         let floating = toggle_maximize(&floating);
         assert_eq!(screen_rect(&floating, pan, 1440.0, 900.0, true), APP);
         // The rail is no input of the whole app's fill.
@@ -275,10 +275,10 @@ mod snapping_to_halves_and_quarters {
         assert_eq!((dropped.x, dropped.w), (9.0, 300.0));
         // The title bar's Floating button takes it out of the snap as a normal window; again, it
         // floats.
-        let normal = toggle_floating(&snapped, ORIGIN, 1440.0, 900.0);
+        let normal = toggle_floating(&snapped, ORIGIN, 1440.0, 900.0, true);
         assert_eq!(normal.floating, Some(false));
         assert_eq!(normal.fill, None);
-        let floating = toggle_floating(&normal, ORIGIN, 1440.0, 900.0);
+        let floating = toggle_floating(&normal, ORIGIN, 1440.0, 900.0, true);
         let floating = fill_with(&floating, Fill::BottomLeft);
         assert_eq!(unfilled(&floating).floating, Some(true));
     }
@@ -314,7 +314,7 @@ mod normal_and_floating_windows {
             "endue.window",
             Rect::new(480.0, 240.0, 480.0, 320.0),
         );
-        let p = toggle_floating(&opened, ORIGIN, 1440.0, 900.0);
+        let p = toggle_floating(&opened, ORIGIN, 1440.0, 900.0, true);
         let before = screen_rect(&p, ORIGIN, 1440.0, 900.0, true);
         assert_eq!(before, opened.rect());
         let pan = Offset::new(-500.0, -300.0);

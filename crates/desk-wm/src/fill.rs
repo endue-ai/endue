@@ -109,10 +109,10 @@ pub fn toggle_maximize(p: &Placement) -> Placement {
 
 /// Switch coordinate spaces while keeping the rect on screen: the window menu's Floating mode (ADR
 /// 0255), which also takes a window out of its fill. A half or a quarter comes out where it is
-/// drawn with the rail shown: the desk's one caller (`Desk::toggle_floating`) names no rail.
-pub fn toggle_floating(p: &Placement, pan: Offset, vw: f64, vh: f64) -> Placement {
+/// drawn on a desktop that shows the rail or not (`rail`, ADR 0447).
+pub fn toggle_floating(p: &Placement, pan: Offset, vw: f64, vh: f64, rail: bool) -> Placement {
     let floating = !is_floating(p);
-    let screen = screen_rect(p, pan, vw, vh, true);
+    let screen = screen_rect(p, pan, vw, vh, rail);
     let rect = if floating {
         clamp_rect(screen, vw, vh)
     } else {

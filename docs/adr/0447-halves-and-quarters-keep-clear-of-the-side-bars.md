@@ -43,7 +43,8 @@ quarters except the strips under the bars that stay on screen.
   edge. The app's whole height: the top and bottom bars float over a half as before.
 * **Fills** (`fill.rs`, `snap_rect`; `coordinates.rs`, `screen_rect`): halves and quarters divide
   that area, a 12 px gap between them. `Full` keeps the whole app. Each caller reads the rail of the
-  desktop it draws. A drag still snaps at the app's edges (`snap_for`).
+  desktop it draws, the window menu's Floating mode too (`toggle_floating`), so a half taken out of
+  its fill keeps the size it is drawn at. A drag still snaps at the app's edges (`snap_for`).
 * **Arranging** (`arrange.rs`, `tile_area`): tile and cascade fill the same width, from under the top
   bars (or under Eris at home) to above the dock. New windows still open in the free area (`SAFE`,
   `FREE`), and `arrange_area` keeps placing the windows the desk adopts there.
@@ -56,14 +57,13 @@ quarters except the strips under the bars that stay on screen.
   76 to 714 and a right half 726 to 1364.
 * Good, because a tiled window, a cascaded one and a half start at the same x.
 * Neutral: a half is 638 px wide instead of 714 while the rail shows, 676 while it is hidden.
-* Neutral: the window menu's Floating mode takes a half or a quarter out where it is drawn with the
-  rail shown; with the rail hidden it comes out up to 38 px narrower than it was drawn, until the
-  desk's caller (`Desk::toggle_floating`) passes the rail too.
 * Bad, because the clearance follows the default density only, until the window manager hears the
   page's density.
 
 ## More Information
 
 Amends ADR 0132 ("Parts") and ADR 0116 (the area tile and cascade fill). `crates/desk-wm/src/{geometry,
-fill,coordinates,arrange}.rs`, `crates/desk-wm/src/desk/arrange.rs` (`Desk::rail_shown`); tests
-`crates/desk-wm/tests/{fill,arrange,first_layout}.rs`, e2e `packages/runtime/e2e/arrange.spec.ts`.
+fill,coordinates,arrange}.rs`, `crates/desk-wm/src/desk/arrange.rs` (`Desk::rail_shown`),
+`crates/desk-wm/src/desk/windows.rs` (`Desk::toggle_floating`); the contract's scene vector
+(`specs/bridge/v0/vectors/valid/desk-windows-list-scene.json`: Mail's right half is 638 wide); tests
+`crates/desk-wm/tests/{fill,arrange,first_layout,scene}.rs`, e2e `packages/runtime/e2e/arrange.spec.ts`.
