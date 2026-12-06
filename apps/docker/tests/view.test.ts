@@ -30,6 +30,25 @@ function surface() {
 }
 
 describe("the surface", () => {
+  it("tabs carry their names, with the key in the title and aria-keyshortcuts", () => {
+    const { view, acts, byId, cursor } = surface();
+    const tabs = byId("tabs").children;
+    const names = ["Overview", "Containers", "Compose", "Images", "Volumes", "Networks"];
+    expect(tabs.map((t) => t.textContent.trim())).toEqual(names);
+    expect(tabs.map((t) => t.attributes["aria-keyshortcuts"])).toEqual(
+      names.map((_, i) => String(i + 1)),
+    );
+    expect(tabs.map((t) => t.attributes.title)).toEqual(names.map((n, i) => `${n} (${i + 1})`));
+    view.show("containers", hints("containers"));
+    view.list("containers", { containers: parseContainers(PS), stats: new Map(), all: true });
+    cursor()?.focus();
+    cursor()?.key("3");
+    expect(acts.at(-1)).toEqual(["compose"]);
+    // The keys card says what the digits do.
+    cursor()?.key("?");
+    expect(byId("keys").textContent.replace(/\s+/g, " ")).toMatch(/1–6 lists/i);
+  });
+
   it("opens on the overview: Enter on a line opens a list filtered, or runs its action", () => {
     const { view, acts, byId, cursor } = surface();
     const containers = parseContainers(PS);

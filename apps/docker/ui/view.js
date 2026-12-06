@@ -78,6 +78,7 @@ export function createView(doc, act) {
   let wrap = true;
   let problem = "";
 
+  // A tab reads as its name; the digit that opens it is its shortcut, not a count (AW-01).
   for (const [index, name] of LISTS.entries()) {
     const button = el(
       doc,
@@ -88,9 +89,11 @@ export function createView(doc, act) {
         role: "tab",
         id: `tab-${name}`,
         "aria-controls": "view",
+        "aria-keyshortcuts": String(index + 1),
+        title: `${TITLES[name]} (${index + 1})`,
         tabindex: "-1",
       },
-      `${index + 1} ${TITLES[name]}`,
+      TITLES[name],
     );
     button.addEventListener("click", () => void act(name));
     tabs.append(button);

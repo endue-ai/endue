@@ -182,8 +182,10 @@ export function hints(/** @type {ViewName} */ view) {
 /** Every labelled key of a view, for the keys panel `?` opens: [key, what it does]. */
 export function keyTable(/** @type {ViewName} */ view) {
   const named = BINDINGS[view].filter((b) => b.label !== "");
+  const switches = BINDINGS[view].some((binding) => binding.key === "1");
   return [
     ...named.map((b) => [KEY_NAMES[b.key] ?? b.key, b.label]),
+    ...(switches ? [["1–6", "lists"]] : []),
     ...(["logs", "inspect", "overview"].includes(view)
       ? []
       : [
