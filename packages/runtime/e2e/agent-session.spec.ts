@@ -14,7 +14,7 @@ async function open(page: Page, entry: string, options = "") {
   if (entry === "studio")
     await frame.getByRole("button", { name: "Chat with Writing agent" }).click();
   else {
-    await frame.getByRole("tab", { name: "2 Chat" }).click();
+    await frame.getByRole("tab", { name: "Chat", exact: true }).click();
     const history = frame.getByRole("button", { name: "Open native history" });
     const nav = frame.getByRole("button", { name: "Show sessions" });
     if (await nav.isVisible()) await nav.click();
