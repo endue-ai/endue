@@ -40,8 +40,16 @@ fn seen(scene: &Scene, window: &WindowChrome) -> Seen {
 fn the_window_in_use_casts_the_large_shadow_and_the_others_mute_their_titles() {
     for suffix in ["", "-light", "-amber"] {
         let tokens = look(suffix);
-        let colour = |name: &str| tokens.color(name).unwrap_or_else(|| panic!("{suffix} {name}"));
-        let shadow = |name: &str| tokens.shadow(name).unwrap_or_else(|| panic!("{suffix} {name}"));
+        let colour = |name: &str| {
+            tokens
+                .color(name)
+                .unwrap_or_else(|| panic!("{suffix} {name}"))
+        };
+        let shadow = |name: &str| {
+            tokens
+                .shadow(name)
+                .unwrap_or_else(|| panic!("{suffix} {name}"))
+        };
         let mut scene = Scene::new(800, 600);
         let mut chrome = Chrome::new(ChromeTheme::from_tokens(&tokens));
         let root = scene.root();

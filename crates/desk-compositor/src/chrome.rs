@@ -3,7 +3,7 @@
 //! so [`Chrome::set_theme`] restyles them all in one pass and the next frame shows the new look
 //! whole. Geometry stays the window manager's: it moves groups; the parts keep their boxes.
 
-use crate::node::{GroupNode, Node, NodeId, RectNode};
+use crate::node::{Node, NodeId, RectNode};
 use crate::scene::{Scene, SceneError};
 use crate::text::TextNode;
 use crate::theme::ChromeTheme;
@@ -19,8 +19,10 @@ pub enum Role {
     /// Around a window Eris is at, so many hundredths bright (`chrome/glow.rs`).
     WindowGlow(u8),
     TitleDivider,
+    /// A window's title: muted while the window is not in use (#1015).
     Title {
         subtitled: bool,
+        focused: bool,
     },
     Subtitle,
     Bar,
@@ -47,6 +49,7 @@ mod card;
 mod glow;
 mod map;
 mod spread;
+mod window;
 
 pub use map::{MapChrome, MapPart};
 pub use spread::{SpreadChrome, SpreadPart, SpreadText};
@@ -92,46 +95,6 @@ impl Chrome {
 
     pub fn theme(&self) -> &ChromeTheme {
         &self.theme
-    }
-
-    /// A window whose frame is `rect` (in `parent`'s units): a group at its corner holding the
-    /// frame, the title bar's divider, the title and an optional subtitle.
-    pub fn window(
-        &mut self,
-        scene: &mut Scene,
-        parent: NodeId,
-        rect: Rect,
-        title: &str,
-        subtitle: Option<&str>,
-        focused: bool,
-    ) -> Result<WindowChrome, SceneError> {
-        let group = scene.insert(parent, GroupNode::translated(rect.x, rect.y))?;
-        let base = Rect::new(0.0, 0.0, rect.width, rect.height);
-        let frame = self.add(scene, group, Role::WindowFrame { focused }, base, "")?;
-        let divider = self.add(scene, group, Role::TitleDivider, base, "")?;
-        let role = Role::Title {
-            subtitled: subtitle.is_some(),
-        };
-        let title = self.add(scene, group, role, base, title)?;
-        let subtitle = match subtitle {
-            Some(text) => Some(self.add(scene, group, Role::Subtitle, base, text)?),
-            None => None,
-        };
-        let w = &self.theme.window;
-        let content = Rect::new(
-            w.border_width,
-            w.title_height,
-            (rect.width - 2.0 * w.border_width).max(0.0),
-            (rect.height - w.title_height - w.border_width).max(0.0),
-        );
-        Ok(WindowChrome {
-            group,
-            frame,
-            divider,
-            title,
-            subtitle,
-            content,
-        })
     }
 
     /// An edge bar in `rect`, with a label when given.
@@ -186,34 +149,6 @@ impl Chrome {
         Ok((fill, text))
     }
 
-    /// Keep a window's title clear of what floats over its title bar: at least `start` px from its
-    /// left edge and `end` from its right (a filled window under the top chips, ADR 0132).
-    pub fn clear_title(
-        &mut self,
-        scene: &mut Scene,
-        window: &WindowChrome,
-        start: f32,
-        end: f32,
-    ) -> Result<(), SceneError> {
-        let pad = self.theme.window.padding;
-        let whole = self.part_mut(window.frame)?.base;
-        let left = (start - pad).max(0.0);
-        let right = (end - pad).max(0.0);
-        let base = Rect::new(
-            whole.x + left,
-            whole.y,
-            (whole.width - left - right).max(0.0),
-            whole.height,
-        );
-        for node in std::iter::once(window.title).chain(window.subtitle) {
-            let part = self.part_mut(node)?;
-            part.base = base;
-            let part = part.clone();
-            self.restyle(scene, &part)?;
-        }
-        Ok(())
-    }
-
     /// Change a part's text (a title, a message, a label).
     pub fn set_text(
         &mut self,
@@ -223,19 +158,6 @@ impl Chrome {
     ) -> Result<(), SceneError> {
         let part = self.part_mut(node)?;
         part.text = Arc::from(text);
-        let part = part.clone();
-        self.restyle(scene, &part)
-    }
-
-    /// Show a window frame focused or not.
-    pub fn set_focused(
-        &mut self,
-        scene: &mut Scene,
-        frame: NodeId,
-        focused: bool,
-    ) -> Result<(), SceneError> {
-        let part = self.part_mut(frame)?;
-        part.role = Role::WindowFrame { focused };
         let part = part.clone();
         self.restyle(scene, &part)
     }
@@ -292,42 +214,11 @@ impl Chrome {
             TextNode::new(rect, text, text_style.clone())
         };
         match role {
-            Role::WindowFrame { focused } => RectNode {
-                stroke: Some(Stroke {
-                    width: w.border_width,
-                    color: if focused { w.border_focused } else { w.border },
-                }),
-                radius: w.radius,
-                shadow: w.shadow,
-                ..RectNode::new(base, w.fill)
-            }
-            .into(),
+            Role::WindowFrame { focused } => self.frame_node(base, focused),
             Role::WindowGlow(level) => self.glow_node(base, level),
-            Role::TitleDivider => {
-                let y = base.y + w.title_height - 1.0;
-                let rect = Rect::new(
-                    base.x + w.border_width,
-                    y,
-                    base.width - 2.0 * w.border_width,
-                    1.0,
-                );
-                RectNode::new(rect, w.divider).into()
-            }
-            Role::Title { subtitled } => {
-                let room = base.width - 2.0 * w.padding;
-                let width = if subtitled { room * 0.6 } else { room };
-                line(
-                    &w.title,
-                    Rect::new(base.x + w.padding, base.y, width.max(0.0), w.title_height),
-                )
-                .into()
-            }
-            Role::Subtitle => {
-                let room = base.width - 2.0 * w.padding;
-                let x = base.x + w.padding + room * 0.6 + 8.0;
-                let rect = Rect::new(x, base.y, (room * 0.4 - 8.0).max(0.0), w.title_height);
-                line(&w.subtitle, rect).into()
-            }
+            Role::TitleDivider => self.divider_node(base),
+            Role::Title { subtitled, focused } => self.title_node(base, text, subtitled, focused),
+            Role::Subtitle => self.subtitle_node(base, text),
             Role::Bar => RectNode {
                 stroke: Some(Stroke {
                     width: w.border_width,

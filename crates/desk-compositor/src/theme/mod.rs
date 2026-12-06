@@ -23,13 +23,19 @@ pub struct WindowStyle {
     pub glow: Color,
     pub border_width: f32,
     pub radius: f32,
+    /// Under every window but the one in use (`shadowMd`).
     pub shadow: Option<Shadow>,
+    /// Under the window in use, deeper, so it stands out among the others (`shadowLg`, #1015).
+    pub shadow_focused: Option<Shadow>,
     pub title_height: f32,
     /// The line under the title bar.
     pub divider: Color,
     /// From the frame's edge to the title.
     pub padding: f32,
+    /// The title of the window in use, in the text colour.
     pub title: TextStyle,
+    /// The title of every other window, muted by its colour (`textMuted`), never by opacity.
+    pub title_muted: TextStyle,
     pub subtitle: TextStyle,
 }
 
@@ -228,11 +234,13 @@ impl ChromeTheme {
             border_width: length("borderWidth", 1.0),
             radius,
             shadow: shadow("shadowMd", Some(drop(8.0, 24.0, 0.45))),
+            shadow_focused: shadow("shadowLg", Some(drop(20.0, 48.0, 0.55))),
             // desk-wm's `host::TITLE` and `surface.css`'s `--surface-title-height` (ADR 0255).
             title_height: 36.0,
             divider: border,
             padding: length("space3", 12.0),
             title: text("textSm", 14.0, 500, ink),
+            title_muted: text("textSm", 14.0, 500, muted_ink),
             subtitle: text("textXs", 12.0, 400, muted_ink),
         };
         let bar = BarStyle {
