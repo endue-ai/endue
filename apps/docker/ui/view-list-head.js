@@ -18,8 +18,15 @@ const COLUMNS = /** @type {Record<string, Array<[string, string]>>} */ ({
     ["", "Ports"],
     ["cpu", "CPU"],
     ["memory", "Memory"],
-    ["", "Network"],
+    ["", "Net"],
     ["uptime", "Status"],
+  ],
+  compose: [
+    ["", ""],
+    ["", ""],
+    ["name", "Name"],
+    ["", "Status"],
+    ["", "Files"],
   ],
   images: [
     ["name", "Image"],

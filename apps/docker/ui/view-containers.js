@@ -2,8 +2,10 @@
 // Containers list a project of two or more containers is a heading that folds and says in words
 // how many of them run; a project of one is that container's row, named by its project; the
 // containers no project started come last, under "Other containers". The metric cells are patched
-// in place as stats come.
+// in place as stats come; until then, and in any cell with nothing to say, a dash shows. Cells say
+// their values in words (cell-words.js).
 
+import { composeWords, filesWords, NONE, statusWords } from "./cell-words.js";
 import { caret, el, empty, heading, row, span, stateDot } from "./dom.js";
 import { portText } from "./parse-list.js";
 import { portUrl } from "./ports.js";
@@ -28,6 +30,7 @@ export function groupWords(/** @type {number} */ running, /** @type {number} */ 
 /** The ports a container publishes, each a link when it opens in the browser. */
 function ports(/** @type {Document} */ doc, /** @type {Container} */ c) {
   const shown = c.ports.filter((p) => p.host !== "");
+  if (shown.length === 0) return span(doc, "ports muted", NONE);
   return el(
     doc,
     "span",
@@ -53,9 +56,9 @@ function ports(/** @type {Document} */ doc, /** @type {Container} */ c) {
   );
 }
 
-/** A metric cell: a sparkline and its value, filled by the stats stream. */
+/** A metric cell: a sparkline and its value, filled by the stats stream; a dash until then. */
 const metric = (/** @type {Document} */ doc, /** @type {string} */ kind) =>
-  el(doc, "span", { class: `metric ${kind}` });
+  el(doc, "span", { class: `metric ${kind}` }, span(doc, "value", NONE));
 
 /**
  * The name cell: under a project's heading the service; a project's only container its project,
@@ -96,10 +99,10 @@ export function containerRow(
       nameCell(doc, c, level),
       el(doc, "span", { class: "image muted", title: c.image }, c.image),
       ports(doc, c),
-      running ? cells.cpu : span(doc, "metric none", ""),
-      running ? cells.mem : span(doc, "metric none", ""),
-      running ? cells.net : span(doc, "metric none", ""),
-      el(doc, "span", { class: "status", title: c.status }, c.status),
+      running ? cells.cpu : metric(doc, "cpu none"),
+      running ? cells.mem : metric(doc, "mem none"),
+      running ? cells.net : metric(doc, "net none"),
+      el(doc, "span", { class: "status", title: c.status }, statusWords(c.status)),
     ],
     undefined,
     { key: `container:${c.id}`, markable: true },
@@ -164,7 +167,8 @@ export function renderContainers(doc, model, prefs, folded, stats) {
 }
 
 /**
- * Compose projects, each with its services' containers under it.
+ * Compose projects in three columns (Name, Status, Files), each with its services' containers
+ * under it.
  * @param {Document} doc
  * @param {import("./lists.js").ComposeModel} model
  * @param {Prefs} prefs
@@ -187,6 +191,8 @@ export function renderCompose(doc, model, prefs, folded) {
     const fold = `compose:${p.name}`;
     const state = p.running === 0 ? "exited" : p.running < p.total ? "partial" : "running";
     const services = model.containers.filter((c) => c.project === p.name);
+    const status = composeWords(p.status);
+    const files = filesWords(p.files);
     rows.push(
       row(
         doc,
@@ -195,10 +201,10 @@ export function renderCompose(doc, model, prefs, folded) {
         1,
         [
           caret(doc, !folded.has(fold)),
-          stateDot(doc, state, null, p.status),
+          stateDot(doc, state, null, status),
           span(doc, "name", p.name),
-          span(doc, "status", p.status),
-          el(doc, "span", { class: "files muted", title: p.files.join("\n") }, p.files.join(", ")),
+          span(doc, "status", status),
+          el(doc, "span", { class: "files muted", title: files.title || undefined }, files.text),
         ],
         fold,
         { key: fold, group: services.map((c) => `container:${c.id}`), state },

@@ -44,7 +44,7 @@ body {
   flex-wrap: wrap;
 }
 
-.head {
+.state-line {
   flex: 1 0 auto;
   margin: 0;
   color: var(--desk-text-muted);
@@ -53,7 +53,7 @@ body {
   text-align: end;
 }
 
-.head .context {
+.state-line .context {
   color: var(--desk-text);
 }
 
@@ -62,7 +62,7 @@ body {
 }
 
 @media (max-width: 559px) {
-  .head {
+  .state-line {
     flex-basis: 100%;
     order: 1;
     white-space: normal;

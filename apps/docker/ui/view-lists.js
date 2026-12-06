@@ -3,6 +3,7 @@
 // Each renderer returns the row specs (tree.js) and the nodes to draw, a column header first
 // (view-list-head.js).
 
+import { NONE } from "./cell-words.js";
 import { el, empty, row, span } from "./dom.js";
 import { parseSize } from "./overview.js";
 import { viewImages, viewNetworks, viewVolumes } from "./query.js";
@@ -37,7 +38,7 @@ export function renderImages(doc, model, prefs) {
     shown.map((image) => {
       const used =
         image.containers === null
-          ? ""
+          ? NONE
           : image.containers === 0
             ? "unused"
             : `${image.containers} container${image.containers === 1 ? "" : "s"}`;
@@ -71,7 +72,7 @@ export function renderImages(doc, model, prefs) {
           span(doc, "id muted", image.id.replace(/^sha256:/, "").slice(0, 12)),
           el(doc, "span", { class: "size" }, bar, span(doc, "value", image.size)),
           span(doc, "created muted", image.created.replace(/ [+-]\d{4} \w+$/, "")),
-          span(doc, `used${image.containers === 0 ? " muted" : ""}`, used),
+          span(doc, `used${image.containers ? "" : " muted"}`, used),
         ],
         undefined,
         { key: `image:${image.id}:${image.ref}`, markable: true },

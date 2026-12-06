@@ -44,10 +44,10 @@ describe("the list renderers", () => {
     const { rows, nodes } = renderContainers(doc, containers, prefs(), new Set());
     expect(texts(rows)).toEqual([
       "▾ shop all 2 running",
-      "db postgres:17 127.0.0.1:5432→5432 Up 6 hours (healthy)",
-      "web node:22-bookworm-slim 8080→80 Up 6 hours",
+      "db postgres:17 127.0.0.1:5432→5432 – – – Up 6 hours (healthy)",
+      "web node:22-bookworm-slim 8080→80 – – – Up 6 hours",
       "▾ Other containers not running",
-      "scratch alpine:3.20 Exited (137) 2 days ago",
+      "scratch alpine:3.20 – – – – Exited 2 days ago",
     ]);
     // A column header with a sort button per sortable column comes first.
     const head = nodes[0] as unknown as FakeNode;
@@ -70,7 +70,7 @@ describe("the list renderers", () => {
     ).toHaveLength(3);
     expect(texts(renderContainers(doc, containers, prefs("is:stopped"), new Set()).rows)).toEqual([
       "▾ Other containers not running",
-      "scratch alpine:3.20 Exited (137) 2 days ago",
+      "scratch alpine:3.20 – – – – Exited 2 days ago",
     ]);
     expect(texts(renderContainers(doc, containers, prefs("zzz"), new Set()).rows)).toEqual([
       "Nothing matches “zzz”. Esc clears the search.",
@@ -89,7 +89,7 @@ describe("the list renderers", () => {
       containers: parseContainers(PS).filter((c) => c.project),
     };
     const projects = texts(renderCompose(doc, compose, prefs(), new Set()).rows);
-    expect(projects[0]).toBe("▾ old-demo exited(4), running(1) /Users/me/demo/compose.yaml");
+    expect(projects[0]).toBe("▾ old-demo 4 exited, 1 running ~/demo/compose.yaml");
     expect(projects.slice(1).map((t) => t.split(" ")[0])).toEqual(["▾", "db", "web"]);
     const images = renderImages(doc, { images: parseImages(IMAGES) }, prefs("", "size", true)).rows;
     expect(texts(images)).toEqual([
@@ -209,8 +209,10 @@ describe("the containers' groups", () => {
       ["Enter", "inspect"],
       ["l", "logs"],
       ["x", "stop"],
-    ])
-      expect((cursor()?.key(key ?? ""), acts.at(-1))).toEqual([act]);
+    ]) {
+      cursor()?.key(key ?? "");
+      expect(acts.at(-1), key).toEqual([act]);
+    }
     cursor()?.key(" ");
     expect(view.marked()).toMatchObject([{ kind: "container", name: "blog-app-1" }]);
   });
