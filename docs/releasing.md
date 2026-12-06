@@ -6,6 +6,10 @@ lines, candidates on beta, stable in steps) and ADR 0229 (a GitHub Release a per
 the macOS app). Agents stop at the cherry-pick pull request: every run of the line pipeline waits for
 a person in the `stable` environment.
 
+## Install only the CLI
+
+From the release that carries `install-cli.sh` (ADR 0446), `curl -fsSL https://github.com/endue-ai/endue/releases/latest/download/install-cli.sh | sh` installs the Linux x86_64 CLI for one user. It downloads the archive of the version written into it, checks the archive against `SHA256SUMS-cli`, keeps it in `~/.local/share/endue/cli` and runs `bin/activate --profile`. `--version`, `--prefix`, `--bin` and `--no-profile` change those choices. A release-macos run attaches it when the tag has `desktop/desk/shell/packager/cli/install-cli.sh`, and its CLI smoke runs it against the release's own downloads. On macOS, the disk image's `Install endue.command --cli-only` copies the app's signed CLI instead. The steps below verify a download by hand.
+
 ## Verify a Linux CLI download
 
 Download `endue-cli_<version>_linux-x86_64.tar.gz` and `SHA256SUMS-cli` from the release into an empty directory. Run `sha256sum -c SHA256SUMS-cli` before extracting the archive. The manual [v0.4.0 release](https://github.com/endue-ai/endue/releases/tag/v0.4.0) uses SHA-256 verification for its Linux CLI.
@@ -15,7 +19,7 @@ For a signed channel release, also download the archive's `.sig`. Set `VERSION` 
 1. Verify the build provenance with `gh attestation verify "endue-cli_${VERSION}_linux-x86_64.tar.gz" --repo endue-ai/endue`.
 2. Obtain the trusted updater public key from your existing installation or release administrator. Set `DESK_UPDATER_PUBKEY` to its Tauri-encoded public value. From a public source checkout, verify the version-bound signature with `node scripts/release-verify.mjs /path/to/archive.tar.gz --pubkey "$DESK_UPDATER_PUBKEY" --version "$VERSION"`.
 
-Extract the verified archive and open its directory. Run `bin/endue --version` to check the installation. Set `ENDUE_BRAIN_URL` to your brain v0 service and run `bin/endue run "hello"`. To activate both terminal names, run `bin/activate` with your chosen bin directory.
+Extract the verified archive and open its directory. Run `bin/endue --version` to check the installation. Set `ENDUE_BRAIN_URL` to your brain v0 service and run `bin/endue run "hello"`. To activate both terminal names, run `bin/activate` with your chosen bin directory, or `bin/activate --profile` to use `~/.local/bin` and name it in your shell's startup file.
 
 The Linux desktop build ships the same executable in its installer and the standalone archive. A manual release-macos run for a published tag builds the Linux CLI at the same commit as both macOS images. The archive includes the project license and dependency notices. The in-app updater selects signed desktop packages.
 

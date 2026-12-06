@@ -92,6 +92,8 @@ pub fn answer(desk: &Desk, sender: &Sender, call: Call) -> Result<Value, String>
         "desk_notice_post" => crate::system_notices::answer(desk, &call.args),
         "desk_crash" => Ok(json!(crash.record(&text("message"), &text("stack")))),
         "take_last_crash" => Ok(crash.take_last().unwrap_or(Value::Null)),
+        // The endue command this package carries, on PATH, when the person asks (ADR 0446).
+        "cli_install" => crate::cli_install::answer(),
         "app:dialog|open" => crate::dialog::open(desk, &call.args),
         cmd if cmd.starts_with("palette_") => {
             let cmd = cmd.to_owned();

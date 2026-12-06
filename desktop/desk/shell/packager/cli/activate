@@ -1,16 +1,55 @@
 #!/bin/sh
-# Expose the two packaged commands in an explicitly chosen directory.
+# endue CLI: link the packaged endue and desk commands into a bin directory (ADR 0446).
+# Usage: activate [--profile] [bin-directory]    The directory defaults to ~/.local/bin.
+# --profile also names the directory in the shell's startup file when PATH lacks it.
+# A name another program owns stays as it is. A link to another endue CLI, or a broken link, is
+# replaced, so the app's CLI and the standalone one can take over from each other.
 set -eu
-if [ "$#" -gt 1 ]; then
-  echo "Usage: activate [bin-directory]" >&2
+usage() {
+  echo "Usage: activate [--profile] [bin-directory]" >&2
   exit 2
-fi
-cli=$(CDPATH= cd -P "$(dirname "$0")" && pwd -P)
-dest=${1:-"$HOME/.local/bin"}
+}
+profile=false
+dest=
+for arg in "$@"; do
+  case $arg in
+    --profile) profile=true ;;
+    -*) usage ;;
+    *) if [ -n "$dest" ]; then usage; fi; dest=$arg ;;
+  esac
+done
+cli=$(CDPATH='' cd -P "$(dirname "$0")" && pwd -P)
+dest=${dest:-"$HOME/.local/bin"}
 case $dest in
   /*) ;;
   *) dest=$PWD/$dest ;;
 esac
+
+# A folder an endue CLI ships in: it holds an activator, recognised by its second line. The
+# second form is the line of the activator released before this one.
+cli_folder() {
+  [ -f "$1/activate" ] && sed -n 2p "$1/activate" |
+    grep -qE '^# (endue CLI|Expose the two packaged commands)'
+}
+# What the command at $1 runs: the target of a link (activate makes them absolute), else itself.
+target_of() {
+  if [ -L "$1" ]; then
+    link=$(readlink "$1")
+    case $link in
+      /*) printf '%s\n' "$link" ;;
+      *) printf '%s/%s\n' "$(dirname "$1")" "$link" ;;
+    esac
+  else
+    printf '%s\n' "$1"
+  fi
+}
+endue_owned() {
+  cli_folder "$(dirname "$(target_of "$1")")"
+}
+# A link whose target is gone and was a command of this name: nothing runs through it.
+broken() {
+  [ -L "$1" ] && ! [ -e "$1" ] && [ "$(basename "$(target_of "$1")")" = "$2" ]
+}
 
 for name in endue desk; do
   source=$cli/$name
@@ -20,20 +59,89 @@ for name in endue desk; do
     exit 1
   fi
   active=$(command -v "$name" || true)
-  if [ -n "$active" ] && ! [ "$active" -ef "$source" ]; then
+  if [ -n "$active" ] && ! [ "$active" -ef "$source" ] && ! {
+    case $active in
+      /*) endue_owned "$active" ;;
+      *) false ;;
+    esac
+  }; then
     echo "$name already resolves to $active. Run $source directly." >&2
     exit 1
   fi
   if { [ -e "$entry" ] || [ -L "$entry" ]; } && ! [ "$entry" -ef "$source" ]; then
-    echo "$entry already exists. Run $source directly." >&2
-    exit 1
+    if ! [ -L "$entry" ] || ! { endue_owned "$entry" || broken "$entry" "$name"; }; then
+      echo "$entry already exists. Run $source directly." >&2
+      exit 1
+    fi
   fi
 done
 
 mkdir -p "$dest"
 for name in endue desk; do
   if ! [ "$dest/$name" -ef "$cli/$name" ]; then
-    ln -s "$cli/$name" "$dest/$name"
+    ln -sfn "$cli/$name" "$dest/$name"
   fi
 done
-echo "CLI available in $dest. Add that directory to PATH to use endue and desk."
+
+on_path() {
+  case ":$PATH:" in
+    *":$1:"*) return 0 ;;
+  esac
+  return 1
+}
+
+# The startup file the person's shell reads, and the line that puts $dest on PATH there.
+add_to_profile() {
+  case $dest in
+    *[\"\\\$\`]*)
+      echo "Linked endue and desk in $dest. Add it to PATH yourself: its name has characters a startup file reads differently." >&2
+      exit 1
+      ;;
+  esac
+  shown=$dest
+  # The startup file expands $HOME, not this script.
+  # shellcheck disable=SC2016
+  case $dest in
+    "$HOME"/*) shown='$HOME'${dest#"$HOME"} ;;
+  esac
+  shell=$(basename "${SHELL:-sh}")
+  case $shell in
+    zsh) file=${ZDOTDIR:-$HOME}/.zshenv ;;
+    bash)
+      if [ "$(uname -s)" = Darwin ]; then file=$HOME/.bash_profile; else file=$HOME/.bashrc; fi
+      ;;
+    fish) file=${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/endue.fish ;;
+    *) file=$HOME/.profile ;;
+  esac
+  if [ "$shell" = fish ]; then
+    line="contains -- \"$shown\" \$PATH; or set -gx PATH \"$shown\" \$PATH"
+  else
+    line="case \":\$PATH:\" in *\":$shown:\"*) ;; *) export PATH=\"$shown:\$PATH\" ;; esac"
+  fi
+  if [ -f "$file" ] && grep -qxF -- "$line" "$file"; then
+    echo "Linked endue and desk in $dest, which $file adds to PATH. Open a new terminal to use them."
+    return
+  fi
+  gap=
+  if [ -s "$file" ] && [ -n "$(tail -c 1 "$file")" ]; then gap=yes; fi
+  if ! {
+    mkdir -p "$(dirname "$file")" &&
+      {
+        if [ -n "$gap" ]; then echo; fi
+        echo "# endue CLI: the endue and desk commands"
+        echo "$line"
+      } >>"$file"
+  } 2>/dev/null; then
+    echo "Linked endue and desk in $dest, but could not write $file. Add $dest to PATH yourself." >&2
+    exit 1
+  fi
+  echo "Linked endue and desk in $dest and added it to PATH in $file. Open a new terminal to use them."
+}
+
+if on_path "$dest"; then
+  echo "endue and desk are ready in $dest."
+elif [ "$profile" = true ]; then
+  add_to_profile
+else
+  echo "CLI available in $dest. Add that directory to PATH to use endue and desk, or run activate --profile."
+fi

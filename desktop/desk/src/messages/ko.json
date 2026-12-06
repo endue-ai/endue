@@ -50,5 +50,9 @@
   "desk.links.dontOpen": "열지 않기",
   "desk.links.askRun": "링크가 \"{title}\"을(를) 실행하려고 합니다. 실행할까요?",
   "desk.links.run": "\"{title}\" 실행",
-  "desk.links.dontRun": "실행하지 않기"
+  "desk.links.dontRun": "실행하지 않기",
+  "desk.cli.install": "endue 명령을 PATH에 설치",
+  "desk.cli.installed": "터미널에서 endue 명령을 쓸 수 있습니다",
+  "desk.cli.failed": "endue 명령을 설치하지 못했습니다",
+  "desk.cli.personOnly": "endue 명령은 직접 설치해야 합니다. 팔레트에서 실행하세요."
 }

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  CLI_INSTALLER,
+  cliFiles,
   macFiles,
   macImages,
   macSection,
@@ -13,6 +15,7 @@ import {
   tagVersion,
   withMacSection,
 } from "./release-assets.mjs";
+import { checkNames } from "./release-manifest.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./release-assets.mjs", import.meta.url));
 const RELEASE = { repo: "endue-ai/Desk", tag: "v0.1.0", version: "0.1.0" };
@@ -156,4 +159,34 @@ it("requires a signed Linux CLI and lists each app and CLI download once on a re
     first.includes(`https://github.com/endue-ai/endue/releases/download/${tag}/${cli}.sig`),
   );
   assert.ok(first.includes("SHA256SUMS-cli") && first.includes("Linux x86_64"));
+  assert.ok(!first.includes("install-cli.sh"), "no installer unless the tag has one");
+});
+
+it("attaches the CLI-only installer and gives its one line in the notes (ADR 0446)", (t) => {
+  const dist = mkdtempSync(join(tmpdir(), "endue-release-"));
+  t.after(() => rmSync(dist, { recursive: true, force: true }));
+  const version = "0.7.0";
+  const tag = `v${version}`;
+  const cli = cliFiles(version);
+  for (const file of [...macImages(version), SUMS, ...cli]) writeFileSync(join(dist, file), file);
+  const files = [SCRIPT, "files", dist, "--version", version, "--cli", "--installer"];
+  assert.notEqual(spawnSync("node", files).status, 0, "a missing installer fails");
+  writeFileSync(join(dist, CLI_INSTALLER), "#!/bin/sh\n");
+  const listed = execFileSync("node", files, { encoding: "utf8" }).trim().split("\n");
+  assert.equal(listed.at(-1), join(dist, CLI_INSTALLER));
+  assert.doesNotThrow(() => checkNames(readdirSync(dist), version));
+  const section = macSection({
+    repo: "endue-ai/endue",
+    tag,
+    version,
+    signed: true,
+    cli: true,
+    installer: true,
+  });
+  assert.ok(
+    section.includes(
+      `curl -fsSL https://github.com/endue-ai/endue/releases/download/${tag}/install-cli.sh | sh`,
+    ),
+    section,
+  );
 });
