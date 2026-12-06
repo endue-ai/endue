@@ -51,8 +51,6 @@ describe("the view", () => {
     ]);
     expect($("#tab-agents").getAttribute("aria-selected")).toBe("true");
     expect($("#view-chat").hidden).toBe(true);
-    expect($("#found").textContent).toBe("2 of 8 agents installed");
-    expect($("#access").textContent).toBe("Read-only");
     view.render({ ...vm, view: "board" });
     expect($("#view-board").hidden).toBe(false);
     expect($("#view-agents").hidden).toBe(true);
@@ -62,6 +60,31 @@ describe("the view", () => {
       ["show", "chat"],
       ["show", "activity"],
     ]);
+  });
+
+  it("the head sentence counts installed programs and names the access", async () => {
+    const { view } = dom();
+    const head = () => $("#head").textContent;
+    view.render((await mount({ script: computer({}) })).view.latest());
+    expect(head()).toBe("0 of 8 installed · read-only");
+    // Two installed, one of them answering now.
+    const m = await mount({ script: computer({ claude: { hang: true }, codex: {} }) });
+    void m.talk.send("slow");
+    await m.settle();
+    view.render(m.view.latest());
+    expect(head()).toBe("2 of 8 installed · read-only · 1 running");
+    const open = await mount({ init: { "endue.local-agents.access": "agent" } });
+    view.render(open.view.latest());
+    expect(head()).toBe("2 of 8 installed · own permissions");
+    // The sentence shares the tabs' row; the app's name is only the h1, for assistive technology.
+    expect($("body > header > #tabs + #head")).not.toBeNull();
+    const h1 = $("h1");
+    expect(h1.textContent).toBe("Local agents");
+    expect(h1.classList.contains("sr-only")).toBe(true);
+    const shown = [...document.body.querySelectorAll("header > :not(h1)")].map(
+      (node) => node.textContent,
+    );
+    expect(shown.join(" ")).not.toContain("Local agents");
   });
 
   it("installed and ready to install are two sections", async () => {
@@ -172,10 +195,14 @@ describe("the view", () => {
       await ticks();
       expect(copied.at(-1)).toBe("npm install -g @google/gemini-cli");
       expect($("#agent-gemini button").textContent).toBe("Copied");
-      // An installed program has nothing to copy.
+      // An installed program has nothing to copy. (The earlier tests' views still hear keys on
+      // the document, so this view's own buttons are what is looked at.)
+      vi.advanceTimersByTime(2000);
       key("Home", $("#agents-list"));
       key("c", $("#agents-list"));
-      expect(copied).toHaveLength(2);
+      await ticks();
+      expect($("#agent-claude").getAttribute("aria-selected")).toBe("true");
+      expect($$("#agents-list [data-copy]").map((b) => b.textContent)).not.toContain("Copied");
     } finally {
       vi.useRealTimers();
       Reflect.deleteProperty(navigator, "clipboard");

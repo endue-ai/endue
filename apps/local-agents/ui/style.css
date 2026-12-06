@@ -32,13 +32,16 @@ body {
   box-sizing: inherit;
 }
 
-/* The page's own header; a card's, a message's and a pane's are styled in views.css. */
+/* The page's own header, one row: the tabs, then the state as one sentence at the row's end. The
+   app's name is only the h1, for assistive technology (the window's title bar shows it). Below
+   560 px the sentence moves under the tabs; it wraps rather than being cut. A card's, a message's
+   and a pane's header are styled in views.css. */
 body > header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  padding: 8px 12px 0;
+  align-items: center;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  padding: var(--desk-space-2) var(--desk-space-3);
   border-bottom: 1px solid var(--desk-border);
 }
 
@@ -61,10 +64,15 @@ h3 {
 }
 
 #head {
-  display: flex;
-  gap: 10px;
-  margin: 0;
+  margin: 0 0 0 auto;
   color: var(--desk-text-muted);
+}
+
+@media (width < 560px) {
+  #head {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
 }
 
 #access.safe {
@@ -79,10 +87,15 @@ h3 {
   color: var(--agents-busy);
 }
 
+/* A narrow window moves a whole tab to the next line, never a tab's key apart from its name. */
 #tabs {
   display: flex;
-  flex-basis: 100%;
+  flex-wrap: wrap;
   gap: 2px;
+}
+
+#tabs .desk-tab {
+  white-space: nowrap;
 }
 
 /* A view that cannot open yet: its tab reads muted and does not answer the pointer. */
@@ -95,9 +108,7 @@ h3 {
 
 #locked {
   flex-basis: 100%;
-  padding-bottom: var(--desk-space-1);
 }
-
 
 main {
   display: flex;

@@ -1,7 +1,7 @@
-// The DOM of the Local agents surface: the header (how many agents were found, read-only or not,
-// how many runs are going), tabs for the five views, each view's own renderer, the keys, a hint
-// line, the list of keys `?` opens and a status live region. Chords with Mod are never prevented,
-// so the desk's keymap gets them.
+// The DOM of the Local agents surface: the tab row (tabs for the five views, then one sentence:
+// how many agents were found, read-only or not, how many runs are going), each view's own
+// renderer, the keys, a hint line, the list of keys `?` opens and a status live region. Chords
+// with Mod are never prevented, so the desk's keymap gets them.
 
 import { el } from "./dom.js";
 import { actionFor, hints, keyList, VIEW_KEYS } from "./keys.js";
@@ -108,16 +108,15 @@ export function createView(doc, act) {
       if (locked.includes(name)) tab.setAttribute("aria-disabled", "true");
       else tab.removeAttribute("aria-disabled");
     }
+    // One sentence at the end of the tab row: "2 of 8 installed · read-only · 1 running".
     const checking = model.agents.some((a) => a.state === "checking");
     foundEl.textContent = checking
       ? "Looking for agent programs…"
-      : `${model.found} of ${model.agents.length} agents installed`;
-    accessEl.textContent =
-      model.access === "read-only" ? "Read-only" : "Agents use their own permissions";
+      : `${model.found} of ${model.agents.length} installed`;
+    accessEl.textContent = model.access === "read-only" ? " · read-only" : " · own permissions";
     accessEl.className = model.access === "read-only" ? "safe" : "open";
     busyEl.hidden = model.busy === 0;
-    busyEl.textContent = `${model.busy} running`;
-    busyEl.setAttribute("aria-label", `${model.busy} running`);
+    busyEl.textContent = model.busy === 0 ? "" : ` · ${model.busy} running`;
     sections[current].render(model);
     if (changed) {
       hintsEl.textContent = hints(current);
