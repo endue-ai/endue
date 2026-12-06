@@ -74,6 +74,9 @@ export function createView(doc, act) {
   doc.querySelector("main")?.addEventListener("click", redraw);
   keysBtn.addEventListener("click", () => showKeys(keysEl.hidden));
 
+  /** A tab's hover title: its name, then the key that opens it. @type {Record<string, string>} */
+  const named = {};
+  // A tab reads as its name; the digit that opens it is its shortcut, in its title too.
   for (const [key, name] of Object.entries(VIEW_KEYS)) {
     const tab = doc.createElement("button");
     tab.type = "button";
@@ -81,7 +84,10 @@ export function createView(doc, act) {
     tab.id = `tab-${name}`;
     tab.setAttribute("role", "tab");
     tab.setAttribute("aria-controls", `view-${name}`);
-    tab.textContent = `${key} ${TITLES[name]}`;
+    tab.setAttribute("aria-keyshortcuts", key);
+    named[name] = `${TITLES[name]} (${key})`;
+    tab.title = named[name];
+    tab.textContent = TITLES[name];
     tab.addEventListener("click", () => {
       if (!locked.includes(name)) void act("show", name);
     });
@@ -139,12 +145,13 @@ export function createView(doc, act) {
       const tab = byId(`tab-${name}`);
       tab.setAttribute("aria-selected", String(on));
       tab.tabIndex = on ? 0 : -1;
+      // A locked tab's key does nothing, so its title says why instead of naming the key.
       if (locked.includes(name)) {
         tab.setAttribute("aria-disabled", "true");
         tab.title = "Install an agent to open this view.";
       } else {
         tab.removeAttribute("aria-disabled");
-        tab.removeAttribute("title");
+        tab.title = named[name] ?? "";
       }
     }
     // One sentence at the end of the tab row: "2 of 8 installed · read-only · 1 running".
