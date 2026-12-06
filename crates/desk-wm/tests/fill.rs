@@ -322,6 +322,44 @@ mod normal_and_floating_windows {
     }
 }
 
+mod floating_mode_on_the_desk {
+    use super::*;
+    use desk_wm::Desk;
+
+    /// The window menu's Floating mode on a right half, the desktop's rail shown or hidden: the
+    /// window leaves its fill where the half is drawn, and a second time it floats there (ADR 0447).
+    #[test]
+    fn floating_mode_takes_a_half_out_as_drawn_with_the_rail_shown_or_hidden() {
+        for rail in [true, false] {
+            let mut desk = Desk::default();
+            let id = desk.new_window();
+            desk.set(|d| {
+                d.session.get_mut("1").expect("desktop 1").rail.visible = rail;
+            });
+            desk.snap_to(&id, Fill::Right);
+            let drawn = snap_rect(Fill::Right, 1440.0, 900.0, rail);
+            let pan = desk.pan_of(&desk.here());
+            let window = |desk: &Desk| {
+                let p = desk.windows_of("1").into_iter().find(|p| p.id == id);
+                p.expect("the window").clone()
+            };
+            assert_eq!(screen_rect(&window(&desk), pan, 1440.0, 900.0, rail), drawn);
+            desk.toggle_floating(&id, 1440.0, 900.0);
+            let out = window(&desk);
+            assert_eq!(out.fill, None, "rail {rail}");
+            assert_eq!(
+                screen_rect(&out, pan, 1440.0, 900.0, rail),
+                drawn,
+                "rail {rail}"
+            );
+            desk.toggle_floating(&id, 1440.0, 900.0);
+            let floating = window(&desk);
+            assert_eq!(floating.floating, Some(true), "rail {rail}");
+            assert_eq!(floating.rect(), drawn, "rail {rail}");
+        }
+    }
+}
+
 mod saved_layouts {
     use super::*;
 
