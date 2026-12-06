@@ -31,13 +31,21 @@
   outline: none;
 }
 
-.row:focus-visible {
-  box-shadow: inset 0 0 0 1px var(--desk-ring);
-}
-
 .row.is-marked {
   background: var(--desk-primary-soft);
   box-shadow: inset 3px 0 0 var(--docker-link);
+}
+
+/* The ring shows on the focused row only once the cursor moved by keys (tree.js sets data-moved on
+   the list); after a click the surface alone says which row is chosen. A marked row keeps its bar. */
+[data-moved="keys"] .row:focus {
+  box-shadow: inset 0 0 0 1px var(--desk-ring);
+}
+
+[data-moved="keys"] .row.is-marked:focus {
+  box-shadow:
+    inset 3px 0 0 var(--docker-link),
+    inset 0 0 0 1px var(--desk-ring);
 }
 
 .row.is-marked.is-cursor {

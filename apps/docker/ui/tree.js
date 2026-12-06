@@ -1,6 +1,8 @@
 // One list of rows with a cursor the keys move (a roving tabindex, ARIA tree or grid rows), folding
 // headings and marks. The list on the left and each panel of the pane use one; the renderers make
-// the rows and this keeps where the cursor and the marks are across draws.
+// the rows and this keeps where the cursor and the marks are across draws. The root's data-moved
+// says how the cursor last moved, "keys" or "pointer": the sheet shows the focus ring only after
+// keys (list.css).
 
 /**
  * @typedef {import("./actions.js").Item} Item
@@ -39,6 +41,12 @@ export function createTree(doc, root, hooks = {}) {
   const folded = new Set();
   /** @type {Set<string>} */
   let marks = new Set();
+  /** A window opens as if pointed at: no ring until a key moves the cursor. */
+  const movedBy = (/** @type {"keys" | "pointer"} */ how) => {
+    root.dataset.moved = how;
+  };
+  movedBy("pointer");
+  root.addEventListener("pointerdown", () => movedBy("pointer"));
 
   const keyOf = (/** @type {RowSpec | undefined} */ spec) =>
     spec?.key ?? spec?.fold ?? (spec?.item ? JSON.stringify(spec.item) : "");
@@ -141,14 +149,18 @@ export function createTree(doc, root, hooks = {}) {
         pageDown: cursor + PAGE,
         pageUp: cursor - PAGE,
       }[action];
-      if (to !== undefined) moveTo(to);
+      if (to === undefined) return;
+      movedBy("keys");
+      moveTo(to);
     },
     moveTo,
     /**
      * Fold (`open` false) or unfold (`open` true) the heading the cursor is on or under; on a row
-     * that does not fold, ← goes to its heading. The caller draws again.
+     * that does not fold, ← goes to its heading. The caller draws again. Without `open` (a click on
+     * the caret, Enter) it toggles; with it, it is ← or →, which move as keys.
      */
     fold(/** @type {boolean | undefined} */ open) {
+      if (open !== undefined) movedBy("keys");
       const at = headingAt();
       const key = rows[at]?.fold;
       if (!key) return false;
