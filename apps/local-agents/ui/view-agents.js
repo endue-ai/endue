@@ -1,6 +1,7 @@
 // The Agents view: every program the app knows, whether it is installed and which version, how
 // it is kept read-only, and how to install it when it is not there. ↵ or Chat opens a conversation.
 
+import { whereLooked } from "./detect.js";
 import { badge, button, el } from "./dom.js";
 
 /**
@@ -13,6 +14,22 @@ const GUARDS = {
   default: "Read-only by its own default",
   none: "Not held read-only",
 };
+
+/**
+ * Where the app looked for a missing program: the folders after the sentence on one line, cut at
+ * its end, every one of them in the title.
+ * @param {Document} doc
+ * @param {import("./detect.js").Status} agent
+ */
+function looked(doc, agent) {
+  return el(
+    doc,
+    "p",
+    { class: "looked", title: agent.looked.join("\n") },
+    `${whereLooked(agent)}: `,
+    agent.looked.join(", "),
+  );
+}
 
 /**
  * @param {Document} doc
@@ -70,6 +87,7 @@ export function createAgentsView(doc, act) {
         a.state === "missing"
           ? el(doc, "p", { class: "install" }, "Install: ", el(doc, "code", {}, a.install))
           : undefined,
+        a.state === "missing" && a.looked.length > 0 ? looked(doc, a) : undefined,
         a.state !== "missing" && a.problem
           ? el(doc, "p", { class: "problem" }, a.problem)
           : undefined,

@@ -30,6 +30,14 @@
   opacity: 0.75;
 }
 
+.looked {
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .agent-head {
   display: flex;
   align-items: center;

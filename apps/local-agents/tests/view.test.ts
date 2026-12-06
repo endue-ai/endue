@@ -74,6 +74,9 @@ describe("the view", () => {
     expect(cards[0]?.textContent).toContain("Kept read-only by a flag");
     expect(cards[2]?.textContent).toContain("Not installed");
     expect(cards[2]?.textContent).toContain("npm install -g @google/gemini-cli");
+    expect(cards[2]?.querySelector(".looked")?.textContent).toMatch(
+      /^Looked on PATH and in 11 other folders: ~\/\.local\/bin, ~\/\.claude\/local, /,
+    );
     const chat = cards[1]?.querySelector(".actions button") as HTMLElement;
     chat.click();
     key("ArrowDown", $("#agents-list"));
