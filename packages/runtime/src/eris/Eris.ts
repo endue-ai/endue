@@ -148,8 +148,9 @@ export function mountEris(
         await ctx.runtime.commands.run("desk.eris.helpers");
         return { text: erisText(ctx.store.get().lang, "helpers.title") };
       }
-      said.began();
-      const turn = turns.begin(text);
+      said.began(true);
+      soul.stop(ctx.ticker.now());
+      const turn = turns.begin(text, [], true);
       try {
         const step = (s: Parameters<typeof errands.step>[0]) => {
           errands.step(s);
@@ -380,6 +381,7 @@ export function mountEris(
     setState,
     turn: (line, about) => {
       said.began();
+      soul.stop(ctx.ticker.now());
       return turns.begin(line, about);
     },
     talk() {

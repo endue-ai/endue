@@ -145,9 +145,11 @@ export interface Said {
   shown(line: string, mark: Mark): void;
   /**
    * A turn begins: what the last line left (a result that waited for an answer, a failure's
-   * buttons) makes room, so Try again never starts a second turn beside it.
+   * buttons, an answer kept as text) makes room, so Try again never starts a second turn beside it
+   * and her turn's card holds the only answer (ER-01). `spoken`: the words she heard are this turn's;
+   * a typed line clears them, for they were the line before it.
    */
-  began(): void;
+  began(spoken?: boolean): void;
   /** Show the card while it keeps text or `soul` (a soul line is on screen). */
   update(soul: boolean): void;
   place(eris: Box, size: { width: number; height: number }, avoid?: Avoid): void;
@@ -226,6 +228,8 @@ export function mountSaid(
   let kept: string[] | null = null;
   let showing = false;
   let placed = "";
+  /** The words she heard are her turn's line: once its card shows, its "Heard" line says them. */
+  let ofTurn = false;
 
   const update = (soulShown: boolean) => {
     showing = soulShown;
@@ -235,6 +239,9 @@ export function mountSaid(
       if (card) heard.after(turn.el);
       else turn.el.remove();
     }
+    // The words show once (ER-01): here until the card shows, then in its first line. Words she
+    // hears after it, the next line as it comes, show here again.
+    heard.hidden = !heard.textContent?.trim() || (card && ofTurn);
     el.hidden = !kept && !soulShown && heard.hidden && result.hidden && !card;
     close.hidden = !kept && !card && result.hidden;
   };
@@ -325,9 +332,10 @@ export function mountSaid(
       const line = words.trim();
       // The person speaks again: what the last line did makes room, unless it asks them something.
       if (line && !result.hidden && result.dataset.mark !== "asking") clearResult();
+      // She listens anew: what she hears now is the next line, not the last turn's.
+      if (!line) ofTurn = false;
       if (heard.textContent === line) return update(showing);
       heard.textContent = line;
-      heard.hidden = !line;
       update(showing);
     },
     shown(line, mark) {
@@ -344,11 +352,11 @@ export function mountSaid(
       result.hidden = false;
       update(showing);
     },
-    began() {
+    began(spoken = false) {
       clearResult();
-      fixes.hidden = true;
-      fixes.replaceChildren();
-      update(showing);
+      if (!spoken) heard.textContent = "";
+      ofTurn = spoken;
+      keep(null);
     },
     update,
     place(eris, size, avoid) {

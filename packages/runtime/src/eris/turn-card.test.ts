@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// The card of Eris's turn in flight (FT-06, ADR 0409): her answer fills as it comes, the rows fold
-// into one line when the turn ends, a row that waits for the person offers Review, a short answer
-// with no step stays soul text, and changes are announced once per state change.
+// The card of Eris's turn in flight (FT-06, ADR 0409, ER-01): what she heard, the rows and her answer
+// once each, a folded row's count in words, one working line with the star and Stop while the turn
+// runs, a row that waits for the person offers Review, a short answer with no step stays soul text,
+// and changes are announced once per state change.
 import { afterEach, describe, expect, it } from "vitest";
 import type { BrainStep } from "../bridge/types";
 import { mountTurnCard, THINKING_MS, type TurnActions } from "./turn-card";
@@ -51,6 +52,14 @@ const result = (s: BrainStep, ok = true, message?: string): BrainStep => ({
   ...(message ? { message } : {}),
 });
 
+/** What a person sees in `el`: its text without hidden parts or what only a screen reader reads. */
+function shown(el: Element): string {
+  if ((el as HTMLElement).hidden || el.classList.contains("sr-only")) return "";
+  return [...el.childNodes]
+    .map((n) => (n.nodeType === Node.TEXT_NODE ? (n.textContent ?? "") : shown(n as Element)))
+    .join("");
+}
+
 afterEach(() => document.body.replaceChildren());
 
 describe("the turn card", () => {
@@ -60,7 +69,7 @@ describe("the turn card", () => {
     const mail = tool("c1", "endue.mail.latest", "endue.mail", "Latest mail");
     c.step(mail);
     expect(c.showing()).toBe(true);
-    expect(q(".turn-line")?.textContent).toBe("Summarise my mail");
+    expect(q(".turn-line")?.textContent).toBe("You wrote “Summarise my mail”");
     c.step(result(mail));
     c.answer("You have two");
     expect(q(".turn-answer")?.textContent).toBe("You have two");
@@ -69,32 +78,102 @@ describe("the turn card", () => {
     expect(q(".turn-answer")?.hidden).toBe(false);
   });
 
-  it("rows_fold_into_one_line_when_the_turn_ends", () => {
-    const { c, q, rows } = card();
-    c.begin("Tidy up");
-    const a = tool("c1", "endue.mail.archive", "endue.mail", "Archive mail");
-    const b = tool("c2", "endue.files.list", "endue.files", "List files");
-    c.step(a);
-    clock = 1000;
-    c.step(b);
-    expect(q(".turn-fold")?.textContent).toBe("Working · 0 of 2 · 1 s");
-    expect(q<HTMLButtonElement>(".turn-stop")?.hidden).toBe(false);
-    c.step(result(a));
-    c.step(result(b));
-    clock = 4000;
-    expect(c.end({ text: "Done." })).toBe(true);
-    expect(rows()).toEqual([
-      ["Mail", "done"],
-      ["Files", "done"],
+  it("the_card_reads_heard_then_rows_then_answer", () => {
+    const { c, q } = card();
+    c.begin("Summarise my mail", [], true);
+    // Her answer may start before the row it follows: the card's order holds all the same.
+    c.answer("Two new messages.");
+    const mail = tool("c1", "endue.mail.latest", "endue.mail", "Latest mail");
+    c.step(mail);
+    c.step(result(mail));
+    const parts = [...c.el.children]
+      .filter((el) => !(el as HTMLElement).hidden && !el.classList.contains("sr-only"))
+      .map((el) => el.className);
+    expect(parts).toEqual(["turn-line", "turn-rows", "turn-answer", "turn-working"]);
+    expect(q(".turn-line-label")?.textContent).toBe("Heard");
+    expect(q(".turn-line")?.textContent).toBe("Heard “Summarise my mail”");
+    expect(shown(c.el).split("Summarise my mail").length - 1).toBe(1);
+    expect(shown(c.el).split("Two new messages.").length - 1).toBe(1);
+    // A line the person typed is what they wrote, not what she heard.
+    c.begin("Summarise my mail");
+    c.step(mail);
+    expect(q(".turn-line-label")?.textContent).toBe("You wrote");
+  });
+
+  it("a_folded_row_says_its_count_in_words", () => {
+    const { c, q } = card();
+    c.begin("Check my mail");
+    const call = (n: number) => tool(`c${n}`, "endue.mail.latest", "endue.mail", "Latest mail");
+    const said = () => [
+      q(".turn-say")?.textContent,
+      q(".turn-row-main")?.getAttribute("aria-label"),
+    ];
+    const run = (n: number, start: number, end: number) => {
+      clock = start;
+      c.step(call(n));
+      clock = end;
+      c.step(result(call(n)));
+    };
+    run(1, 0, 1200);
+    expect(said()).toEqual(["Latest mail · 1.2 s", "Mail: Latest mail · 1.2 s"]);
+    run(2, 2000, 3000);
+    expect(said()).toEqual([
+      "Latest mail · 2 times · 3.0 s",
+      "Mail: Latest mail · 2 times · 3.0 s",
     ]);
-    const fold = q<HTMLButtonElement>(".turn-fold");
-    expect(fold?.textContent).toBe("Done · 2 steps · 4 s");
-    expect(q<HTMLButtonElement>(".turn-stop")?.hidden).toBe(true);
-    expect(q(".turn-rows")?.hidden).toBe(true);
-    expect(fold?.getAttribute("aria-expanded")).toBe("false");
-    fold?.click();
+    run(3, 4000, 6000);
+    run(4, 7000, 9000);
+    expect(said()).toEqual([
+      "Latest mail · 4 times · 9.0 s",
+      "Mail: Latest mail · 4 times · 9.0 s",
+    ]);
+    expect(c.el.textContent).not.toContain("×");
+    expect(q(".turn-count")).toBeNull();
+  });
+
+  it("the_working_line_shows_only_while_the_turn_runs", () => {
+    const { c, q } = card();
+    const line = () => q(".turn-working");
+    const words = () => q(".turn-working-text")?.textContent;
+    c.begin("Tidy up");
+    clock = THINKING_MS + 500;
+    c.tick();
+    expect(line()?.hidden).toBe(false);
+    expect(words()).toBe("Eris is thinking · 2 s");
+    const a = tool("c1", "endue.mail.archive", "endue.mail", "Archive mail");
+    c.step(a);
+    clock = 3000;
+    c.tick();
+    // The last line: the star, the words, Stop.
+    const last = [...c.el.children].filter((el) => !el.classList.contains("sr-only")).at(-1);
+    expect(last).toBe(line());
+    expect(q(".turn-working > .turn-mark")).not.toBeNull();
+    expect(words()).toBe("Eris is still working · 3 s");
+    const stop = q<HTMLButtonElement>(".turn-working .turn-stop");
+    expect(stop?.hidden).toBe(false);
+    stop?.click();
+    expect(acted.at(-1)).toEqual(["stop", ""]);
+    c.step(result(a));
+    c.answer("Tidied: 12 messages archived.");
+    clock = 4000;
+    expect(c.end({ text: "Tidied: 12 messages archived." })).toBe(true);
+    expect(line()?.hidden).toBe(true);
     expect(q(".turn-rows")?.hidden).toBe(false);
-    expect(fold?.getAttribute("aria-expanded")).toBe("true");
+    expect(q(".turn-answer")?.hidden).toBe(false);
+    expect(shown(c.el)).not.toMatch(/Done · \d+ steps/);
+    expect(q(".turn-fold")).toBeNull();
+    // A turn that failed or was stopped keeps its rows too, and the line goes as well.
+    for (const reply of [
+      { text: "", reason: "failed" as const },
+      { text: "Stopped.", reason: "stopped" as const },
+    ]) {
+      c.begin("Tidy up");
+      c.step(a);
+      expect(line()?.hidden).toBe(false);
+      c.end(reply);
+      expect(line()?.hidden).toBe(true);
+      expect(q(".turn-rows")?.hidden).toBe(false);
+    }
   });
 
   it("a_row_that_needs_the_person_offers_review", () => {
@@ -145,7 +224,7 @@ describe("the turn card", () => {
     clock = THINKING_MS + 500;
     c.tick();
     expect(c.showing()).toBe(true);
-    expect(q(".turn-fold")?.textContent).toBe("Eris is thinking · 2 s");
+    expect(q(".turn-working-text")?.textContent).toBe("Eris is thinking · 2 s");
     const stop = q<HTMLButtonElement>(".turn-stop");
     expect(stop?.hidden).toBe(false);
     stop?.click();

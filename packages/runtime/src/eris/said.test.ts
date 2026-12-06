@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 // Her words on the desk can be read whole and found again (#161 findings 6 and 12, #158 finding
 // 14): the card stays inside the desk wherever she floats, a long line is kept as text, and her
-// last lines come back on "Show what Eris said".
+// last lines come back on "Show what Eris said". With the card of her turn in it (ER-01), the words
+// she heard and her answer each show once, whatever order they come in, and a new turn takes the
+// place of what the last one kept.
 import { describe, expect, it } from "vitest";
+import type { BrainStep } from "../bridge/types";
 import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
 import { prose } from "./prose";
 import { isLong, mountSaid, placeSaid, SAID } from "./said";
 import { REFUSED_LINES } from "./talk";
+import { mountTurnCard, type TurnCard } from "./turn-card";
 
 const DESK = { width: 1280, height: 800 };
 const her = (x: number, y: number) => ({ x, y, width: 128, height: 138 });
@@ -90,8 +94,17 @@ describe("what is kept as text", () => {
   });
 });
 
+/** What a person sees in `el`: its text without hidden parts or what only a screen reader reads. */
+function shown(el: Element | null | undefined): string {
+  if (!el || (el as HTMLElement).hidden || el.classList.contains("sr-only")) return "";
+  return [...el.childNodes]
+    .map((n) => (n.nodeType === Node.TEXT_NODE ? (n.textContent ?? "") : shown(n as Element)))
+    .join("");
+}
+const times = (text: string, part: string) => text.split(part).length - 1;
+
 describe("her card", () => {
-  function desk() {
+  function desk(turn?: TurnCard) {
     const commands = new Map<string, () => unknown>();
     const ran: string[] = [];
     const ctx = {
@@ -111,7 +124,7 @@ describe("her card", () => {
     } as unknown as ShellCtx;
     const soul = document.createElement("div");
     soul.className = "soul";
-    const said = mountSaid(document.body, ctx, soul);
+    const said = mountSaid(document.body, ctx, soul, turn);
     const card = () => document.querySelector<HTMLElement>(".eris-said");
     const text = () => card()?.querySelector(".eris-said-text")?.textContent ?? "";
     return { said, card, text, soul, commands, ran };
@@ -263,5 +276,107 @@ describe("her card", () => {
     expect(d.card()?.hidden).toBe(true);
     d.said.dispose();
     expect(d.card()).toBeNull();
+  });
+
+  it("the_heard_words_and_the_answer_show_once_in_every_event_order", () => {
+    const words = "what is on my calendar today";
+    const reply =
+      "Three meetings today: the design review at ten, lunch with Mina, and a call at four.";
+    const call: BrainStep = {
+      kind: "tool",
+      callId: "c1",
+      command: "endue.calendar.today",
+      provider: "endue.calendar",
+      title: "Today's events",
+    };
+    type Event = "hear" | "begin" | "step" | "result" | "answer" | "end" | "say";
+    const orders: Event[][] = [
+      // Heard before the card shows; the answer streams after the last row ended.
+      ["hear", "begin", "step", "result", "answer", "end", "say"],
+      // Heard before; the answer streams while the row still works.
+      ["hear", "begin", "step", "answer", "result", "end", "say"],
+      // Heard after the card shows (a late final transcript); the answer after the row, said early.
+      ["begin", "step", "hear", "result", "answer", "say", "end"],
+      // Heard after; the answer before the row ends.
+      ["begin", "step", "hear", "answer", "result", "end", "say"],
+    ];
+    for (const order of orders) {
+      let clock = 0;
+      const turn = mountTurnCard(
+        document,
+        () => "en",
+        () => clock,
+        { stop() {}, press() {}, review() {}, stopRun() {}, conversation() {} },
+      );
+      const d = desk(turn);
+      const heard = () => d.card()?.querySelector<HTMLElement>(".eris-said-heard");
+      const run: Record<Event, () => void> = {
+        hear: () => d.said.hearing(words),
+        begin: () => {
+          d.said.began(true);
+          turn.begin(words, [], true);
+        },
+        step: () => turn.step(call),
+        result: () => turn.step({ ...call, kind: "tool-result", ok: true }),
+        answer: () => {
+          turn.answer(reply.slice(0, 30));
+          turn.answer(reply);
+        },
+        end: () => void turn.end({ text: reply }),
+        say: () => void d.said.say(reply),
+      };
+      for (const event of order) {
+        clock += 400;
+        run[event]();
+        d.said.update(false);
+        const text = shown(d.card());
+        expect(times(text, words), `${order.join(" ")}: ${event}`).toBeLessThanOrEqual(1);
+        expect(times(text, reply), `${order.join(" ")}: ${event}`).toBeLessThanOrEqual(1);
+        if (turn.showing()) expect(heard()?.hidden, `${order.join(" ")}: ${event}`).toBe(true);
+      }
+      const text = shown(d.card());
+      expect(times(text, words), order.join(" ")).toBe(1);
+      expect(times(text, reply), order.join(" ")).toBe(1);
+      expect(shown(turn.el)).toContain(`Heard “${words}”`);
+      d.said.dispose();
+    }
+  });
+
+  it("a_new_turn_takes_the_place_of_a_kept_answer", () => {
+    let clock = 0;
+    const turn = mountTurnCard(
+      document,
+      () => "en",
+      () => clock,
+      { stop() {}, press() {}, review() {}, stopRun() {}, conversation() {} },
+    );
+    const d = desk(turn);
+    const long = "Here is the whole story of the week, from Monday's launch to Friday's review.";
+    expect(d.said.say(long)).toBe(true);
+    d.said.update(false);
+    expect(d.text()).toBe(long);
+    // The next turn begins: the kept answer goes, before and once her turn's card shows.
+    d.said.began();
+    turn.begin("Plan next week");
+    d.said.update(false);
+    expect(times(shown(d.card()), long)).toBe(0);
+    clock = 400;
+    turn.step({
+      kind: "tool",
+      callId: "c1",
+      command: "endue.calendar.week",
+      provider: "endue.calendar",
+      title: "Next week",
+    });
+    d.said.update(false);
+    expect(turn.showing()).toBe(true);
+    expect(times(shown(d.card()), long)).toBe(0);
+    expect(shown(d.card())).toContain("You wrote “Plan next week”");
+    // A typed line clears the words heard for the line before it.
+    d.said.hearing("the last spoken line");
+    d.said.began();
+    d.said.update(false);
+    expect(times(shown(d.card()), "the last spoken line")).toBe(0);
+    d.said.dispose();
   });
 });

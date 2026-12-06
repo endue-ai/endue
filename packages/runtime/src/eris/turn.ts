@@ -28,8 +28,11 @@ export interface TurnHandle {
 
 export interface Turns {
   readonly card: TurnCard;
-  /** A new turn of `line`; `about` are the windows it names (FT-04), each a waiting row. */
-  begin(line: string, about?: string[]): TurnHandle;
+  /**
+   * A new turn of `line`; `about` are the windows it names (FT-04), each a waiting row. `spoken`: she
+   * heard the line. The card is this turn's from now on: what an older turn sends is dropped (ER-01).
+   */
+  begin(line: string, about?: string[], spoken?: boolean): TurnHandle;
   /** What her card keeps clear of now, in `root`'s coordinates. */
   avoid(root: HTMLElement, resting: boolean): Avoid;
   /** Ask the core to stop the turn in flight; false when none runs. */
@@ -47,6 +50,8 @@ const boxIn = (el: Element | null, root: HTMLElement): Box | null => {
 /** Turns on `ctx`'s desk; `announce` says a change of the card politely (her live region). */
 export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Turns {
   let turnId: string | undefined;
+  /** The newest turn's number: a turn's handle speaks to the card only while it is the newest. */
+  let newest = 0;
   /** Stop was asked before the core named the turn: it is stopped once named. */
   let stopAsked = false;
   /** Where each endue agent's row continues: the conversation its answer names. */
@@ -126,7 +131,9 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
 
   return {
     card,
-    begin(line, about = []) {
+    begin(line, about = [], spoken = false) {
+      const mine = ++newest;
+      const live = () => mine === newest;
       turnId = undefined;
       stopAsked = false;
       urls.clear();
@@ -139,18 +146,26 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
           name: surfaceTitle(ctx, id),
           window: id,
         }));
-      card.begin(line, waiting.length > 1 ? waiting : []);
+      card.begin(line, waiting.length > 1 ? waiting : [], spoken);
       return {
-        step: (step) => card.step(step),
+        step: (step) => {
+          if (live()) card.step(step);
+        },
         hooks: {
           started: (id) => {
+            if (!live()) return;
             turnId = id;
             if (stopAsked) void ctx.bridge.brain.stop?.(id);
           },
-          answer: (soFar) => card.answer(soFar),
-          needs: (approvalId, waiting) => card.needs(approvalId, waiting),
+          answer: (soFar) => {
+            if (live()) card.answer(soFar);
+          },
+          needs: (approvalId, waiting) => {
+            if (live()) card.needs(approvalId, waiting);
+          },
         },
         end: (reply) => {
+          if (!live()) return;
           card.end(reply);
           if (reply.reason && reply.reason !== "stopped") ctx.eris.setState("oops");
         },
