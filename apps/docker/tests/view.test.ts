@@ -1,8 +1,6 @@
 // The surface's DOM wired as index.html lays it out, on a fake document (no jsdom): the keys go to
 // where the focus is, the overview's lines lead somewhere, marks show their bar, the toolbar sets
 // the query, the pane opens beside the list with its tabs, and resource use patches the rows.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { detailExtras, firstOf, inspectModel } from "../ui/inspect.js";
 import { hints } from "../ui/keys.js";
@@ -10,24 +8,10 @@ import { overviewModel } from "../ui/overview.js";
 import { parseStats, parseVersion } from "../ui/parse-engine.js";
 import { parseContainers, parseProjects } from "../ui/parse-list.js";
 import { createHistory, parseStatsLine } from "../ui/stats.js";
-import { createView } from "../ui/view.js";
-import { documentOf, type FakeNode } from "./fake-dom";
+import type { FakeNode } from "./fake-dom";
 import { DB_ID, INSPECT, PROJECTS, PS, STATS, VERSION } from "./fixtures";
 import { STATS_STREAM } from "./fixtures-more";
-
-const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
-const prefs = { query: "", sort: { key: "name", desc: false } };
-
-function surface() {
-  const doc = documentOf(html);
-  const acts: unknown[][] = [];
-  const view = createView(doc, (...args) => acts.push(args));
-  for (const name of ["containers", "compose", "images", "volumes", "networks"])
-    view.prefs(name, prefs);
-  const byId = (id: string) => doc.getElementById(id) as unknown as FakeNode;
-  const cursor = () => byId("view").querySelector("div.is-cursor");
-  return { doc, view, acts, byId, cursor };
-}
+import { html, surface } from "./surface";
 
 describe("the surface", () => {
   it("tabs carry their names, with the key in the title and aria-keyshortcuts", () => {
@@ -67,13 +51,7 @@ describe("the surface", () => {
     // No dot, version string or badge of its own: the tabs start the row, the sentence ends it.
     expect(byId("engine-dot")).toBeNull();
     const top = byId("tabs").parent as FakeNode;
-    expect(top.children.map((c) => c.id || c.tag)).toEqual([
-      "h1",
-      "tabs",
-      "head",
-      "busy",
-      "keys-btn",
-    ]);
+    expect(top.children.map((c) => c.id || c.tag)).toEqual(["h1", "tabs", "head", "busy"]);
     expect(body.all("h1")).toHaveLength(1);
     const named = body.all("span").filter((s) => s.textContent.trim() === "Docker");
     expect(named).toEqual([]);

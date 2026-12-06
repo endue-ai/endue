@@ -235,7 +235,7 @@ export function renderCompose(doc, model, prefs, folded) {
           el(doc, "span", { class: "files muted", title: p.files.join("\n") }, p.files.join(", ")),
         ],
         fold,
-        { key: fold, group: services.map((c) => `container:${c.id}`) },
+        { key: fold, group: services.map((c) => `container:${c.id}`), state },
       ),
     );
     if (folded.has(fold)) continue;

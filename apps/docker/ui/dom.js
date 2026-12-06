@@ -35,7 +35,7 @@ export function el(doc, tag, attrs = {}, ...children) {
  * @param {number} level
  * @param {(Node | string | undefined)[]} children
  * @param {string} [fold]
- * @param {{ key?: string, markable?: boolean, group?: string[] }} [extra]
+ * @param {{ key?: string, markable?: boolean, group?: string[], state?: string }} [extra]
  * @returns {RowSpec}
  */
 export function row(doc, classes, item, level, children, fold, extra = {}) {

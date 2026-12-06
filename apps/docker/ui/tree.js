@@ -5,7 +5,9 @@
 /**
  * @typedef {import("./actions.js").Item} Item
  * @typedef {{ el: HTMLElement, item: Item | undefined, level: number, fold?: string,
- *   key?: string, group?: string[], markable?: boolean, expanded?: boolean }} RowSpec
+ *   key?: string, group?: string[], markable?: boolean, expanded?: boolean,
+ *   state?: string }} RowSpec `state`: the state of a row whose item carries none (a Compose
+ *   project's), for the keys that act on it.
  */
 
 /** How many rows PageUp and PageDown move. */
@@ -23,8 +25,9 @@ export function specOf(/** @type {unknown} */ target) {
 /**
  * @param {Document} doc
  * @param {HTMLElement} root The element with role tree (or grid) the rows go in.
- * @param {{ activate?(spec: RowSpec): void, changed?(): void }} [hooks]
- *   `activate` runs on Enter and a double click; `changed` when the marks change.
+ * @param {{ activate?(spec: RowSpec): void, changed?(): void, moved?(): void }} [hooks]
+ *   `activate` runs on Enter and a double click; `changed` when the marks change; `moved` when
+ *   the cursor may be on another row (it moved, or the rows were drawn anew).
  */
 export function createTree(doc, root, hooks = {}) {
   /** @type {RowSpec[]} */
@@ -87,6 +90,7 @@ export function createTree(doc, root, hooks = {}) {
     });
     root.replaceChildren(...(nodes ?? rows.map((spec) => spec.el)));
     if (focused) rows[cursor]?.el.focus();
+    hooks.moved?.();
   };
 
   const moveTo = (/** @type {number} */ index, focus = true) => {
@@ -100,6 +104,7 @@ export function createTree(doc, root, hooks = {}) {
     paint(spec, cursor);
     if (focus) spec.el.focus();
     spec.el.scrollIntoView?.({ block: "nearest" });
+    hooks.moved?.();
   };
 
   /** The heading the cursor is on or under. */

@@ -1,9 +1,9 @@
-// The keys card `?` and its button open: every labelled key of where the keys are. Escape closes
-// it before anything else hears that Escape, wherever the focus is (the list, the pane, the header's
-// button), and `?` again closes it too.
+// The keys card `?` and "? All keys" open: every key of where the keys are, once, under headings
+// (key-help.js). Escape closes it before anything else hears that Escape, wherever the focus is (the
+// list, the pane, the key line's button), and `?` again closes it too.
 
 import { el } from "./dom.js";
-import { keyTable } from "./keys.js";
+import { groupsOf } from "./key-help.js";
 
 /**
  * @typedef {import("./keys.js").ViewName} ViewName
@@ -17,15 +17,19 @@ export function createKeysCard(doc, { card, button, title }) {
   const draw = (/** @type {ViewName} */ where) =>
     card.replaceChildren(
       el(doc, "h2", {}, `Keys: ${title(where)}`),
-      el(
-        doc,
-        "dl",
-        {},
-        ...keyTable(where).flatMap(([key, what]) => [
-          el(doc, "dt", {}, el(doc, "kbd", {}, String(key))),
-          el(doc, "dd", {}, String(what)),
-        ]),
-      ),
+      ...groupsOf(where).flatMap((group) => [
+        el(doc, "h3", {}, group.title),
+        el(
+          doc,
+          "dl",
+          {},
+          ...group.entries.flatMap((entry) => [
+            el(doc, "dt", {}, el(doc, "kbd", {}, entry.cap)),
+            el(doc, "dd", {}, entry.word),
+          ]),
+        ),
+      ]),
+      el(doc, "p", { class: "desk-muted" }, "Tab moves between the list and the pane."),
     );
 
   const set = (/** @type {boolean} */ open, /** @type {ViewName} */ where) => {

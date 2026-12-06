@@ -19,7 +19,6 @@
       <nav id="tabs" class="desk-tabs lists" role="tablist" aria-label="Docker lists"></nav>
       <p id="head" class="head">Checking Docker…</p>
       <progress id="busy" class="desk-progress" aria-label="Working" hidden></progress>
-      <button type="button" id="keys-btn" class="desk-icon-btn" aria-label="Keys (?)" aria-expanded="false" aria-controls="keys">?</button>
     </header>
     <div id="problem" class="desk-error problem" role="alert" hidden>
       <p id="problem-text"></p>
@@ -68,7 +67,8 @@
     </main>
     <aside id="keys" class="keys desk-card" aria-label="Keys" hidden></aside>
     <footer>
-      <p id="hints"></p>
+      <div id="hints" class="keyline" role="group" aria-label="Keys for the selected row"></div>
+      <button type="button" id="keys-btn" class="desk-btn desk-btn-quiet" aria-keyshortcuts="?" aria-expanded="false" aria-controls="keys"><kbd class="desk-kbd">?</kbd>All keys</button>
       <p id="status" role="status"></p>
     </footer>
     <script type="module" src="./main.js"></script>

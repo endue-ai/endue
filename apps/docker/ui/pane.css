@@ -276,11 +276,11 @@
   color: inherit;
 }
 
-/* The keys panel ? opens. */
+/* The keys panel ? opens, over the key line: what acts on the row, what opens, the list's own. */
 .keys {
   position: fixed;
   right: var(--desk-space-3);
-  bottom: 40px;
+  bottom: calc(var(--desk-control-xs) + var(--desk-space-4));
   z-index: 2;
   max-width: 340px;
   max-height: 70vh;
@@ -292,6 +292,17 @@
 .keys h2 {
   margin: 0 0 var(--desk-space-2);
   font-size: var(--desk-text-xs);
+}
+
+.keys h3 {
+  margin: var(--desk-space-3) 0 var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+  font-weight: 600;
+}
+
+.keys p {
+  margin: var(--desk-space-3) 0 0;
 }
 
 .keys dl {

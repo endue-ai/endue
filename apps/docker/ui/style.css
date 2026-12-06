@@ -166,11 +166,14 @@ body {
   font-size: var(--desk-text-xs);
 }
 
+/* The key line: the row's name, the keys that act on it as buttons, then "? All keys", which
+   always shows. Buttons that would wrap are clipped here and hidden by view-keyline.js. */
 footer {
   display: flex;
   flex: none;
-  justify-content: space-between;
-  gap: var(--desk-space-3);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-1) var(--desk-space-3);
   padding: var(--desk-space-1) var(--desk-space-3);
   border-top: 1px solid var(--desk-border);
   background: var(--desk-card);
@@ -182,10 +185,42 @@ footer p {
   margin: 0;
 }
 
-#hints {
+footer .desk-btn {
+  min-height: var(--desk-control-xs);
+  padding: 0 var(--desk-space-2);
+  gap: var(--desk-space-2);
+  font-size: var(--desk-text-xs);
+}
+
+.keyline {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--desk-space-2);
+  min-width: 0;
+}
+
+.keyline-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 40%;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.keyline-keys {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: var(--desk-space-1);
+  min-width: 0;
+  height: var(--desk-control-xs);
+  overflow: hidden;
+}
+
+#keys-btn {
+  flex: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
