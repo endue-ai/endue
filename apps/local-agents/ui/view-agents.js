@@ -55,6 +55,8 @@ export function createAgentsView(doc, act, say) {
   list.append(installed.node, missing.node);
   /** The selected program's id. */
   let cursor = "";
+  /** Whether the person picked that row; until then the first row is the selected one. */
+  let picked = false;
   /** The programs on screen, in order: the installed, then the ones to install. @type {Status[]} */
   let shown = [];
   /** The program whose command Copy has just put on the clipboard. */
@@ -87,6 +89,7 @@ export function createAgentsView(doc, act, say) {
   /** Move the selection to a program's row, keeping the focus in the list. */
   const select = (/** @type {string} */ id) => {
     cursor = id;
+    picked = true;
     for (const node of list.querySelectorAll("[role=option]")) {
       const on = /** @type {HTMLElement} */ (node).dataset.agent === id;
       node.setAttribute("aria-selected", String(on));
@@ -101,7 +104,8 @@ export function createAgentsView(doc, act, say) {
     const have = model.agents.filter((a) => a.state !== "missing" && a.state !== "checking");
     const want = model.agents.filter((a) => a.state === "missing");
     shown = [...have, ...want];
-    if (!shown.some((a) => a.id === cursor)) cursor = shown[0]?.id ?? "";
+    // Rows arrive as each program answers: the first row stays selected until one is picked.
+    if (!picked || !shown.some((a) => a.id === cursor)) cursor = shown[0]?.id ?? "";
     const focused = list.contains(doc.activeElement);
     const pick = (/** @type {HTMLElement} */ row, /** @type {string} */ id) => {
       row.addEventListener("click", () => select(id));

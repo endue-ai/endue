@@ -32,7 +32,7 @@ Agents can read `detect`, `list`, `board`, `activity` and a named `transcript`. 
 | `ui/agents.js`, `talk.js`, `tasks.js`, `runs.js` | The controller; chat, compare, ask; the board's queue; the runs |
 | `ui/chat.js`, `board.js`, `store.js`, `settings.js` | Conversations and cards kept under 64 KiB per key; settings |
 | `ui/model.js`, `commands.js`, `schemas.js`, `app.js` | The view model; `endue.local-agents.*` with schemas; wiring |
-| `ui/view*.js`, `agent-rows.js`, `keys.js`, `dom.js`, `*.css` | The DOM of the five views, keys, theme tokens only |
+| `ui/view*.js`, `agent-rows.js`, `key*.js`, `dom.js`, `*.css` | The five views, keys, key line and card; theme tokens only |
 
 ```bash
 pnpm exec vitest run apps/local-agents

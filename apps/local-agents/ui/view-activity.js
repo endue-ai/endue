@@ -89,6 +89,8 @@ export function createActivityView(doc, act) {
   return {
     render,
     focus: () => list.focus(),
+    /** The selected run, if any. */
+    selected: () => runs[cursor],
     /** @param {string} action @param {unknown[]} args */
     key(action, args) {
       const run = runs[cursor];

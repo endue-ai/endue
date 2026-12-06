@@ -249,11 +249,15 @@ pre.plain {
   margin: 2px 0;
 }
 
+/* The key line: the row's name, the keys that act on it as buttons, then "? All keys", which
+   always shows. Buttons that would wrap are clipped here and hidden by key-line.js. The line
+   keeps room for a key or two, so a status too long for the row goes to a line of its own. */
 footer {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 4px 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  padding: var(--desk-space-1) var(--desk-space-3);
   border-top: 1px solid var(--desk-border);
   color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
@@ -263,27 +267,56 @@ footer p {
   margin: 0;
 }
 
-/* One line however narrow the window: `?` lists every key. */
-#hints {
+footer .desk-btn {
+  min-height: var(--desk-control-xs);
+  padding: 0 var(--desk-space-2);
+  gap: var(--desk-space-2);
+  font-size: var(--desk-text-xs);
+}
+
+.keyline {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--desk-space-2);
+  min-width: min(100%, 200px);
+}
+
+.keyline-name {
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: 40%;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.keyline-keys {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: var(--desk-space-1);
+  min-width: 0;
+  height: var(--desk-control-xs);
+  overflow: hidden;
+}
+
+#keys-btn {
+  flex: none;
 }
 
 #status {
   flex: 0 1 auto;
-  max-width: 60%;
   color: var(--desk-text);
 }
 
-/* The keys `?` lists, over the view's lower right corner. */
+/* Every key of the view under headings, from `?` or All keys, over the view's lower right corner. */
 #keys {
   position: absolute;
-  right: 12px;
-  bottom: 32px;
-  max-width: calc(100% - 24px);
-  max-height: calc(100% - 48px);
+  right: var(--desk-space-3);
+  bottom: calc(var(--desk-control-xs) + var(--desk-space-4));
+  max-width: calc(100% - 2 * var(--desk-space-3));
+  max-height: calc(100% - var(--desk-control-xs) - 2 * var(--desk-space-4));
   padding: 8px 12px;
   overflow: auto;
   border: 1px solid var(--desk-border);
@@ -296,10 +329,15 @@ footer p {
   display: none;
 }
 
+#keys h3 {
+  margin: var(--desk-space-2) 0 var(--desk-space-1);
+}
+
 #keys dl {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 2px 12px;
+  align-items: center;
+  gap: var(--desk-space-1) var(--desk-space-3);
   margin: 0;
 }
 

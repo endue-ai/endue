@@ -64,7 +64,8 @@
     </main>
     <aside id="keys" aria-label="Keys" hidden></aside>
     <footer>
-      <p id="hints"></p>
+      <div id="hints" class="keyline" role="group" aria-label="Keys for the selected row"></div>
+      <button type="button" id="keys-btn" class="desk-btn desk-btn-quiet" aria-keyshortcuts="?" aria-expanded="false" aria-controls="keys"><kbd class="desk-kbd">?</kbd>All keys</button>
       <p id="status" role="status"></p>
     </footer>
     <script type="module" src="./main.js"></script>

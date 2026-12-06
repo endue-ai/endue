@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readConversation, storedConversation } from "../ui/chat.js";
-import { actionFor, hints } from "../ui/keys.js";
+import { keyGroups } from "../ui/key-help.js";
+import { actionFor } from "../ui/keys.js";
 import { duration, metaOf } from "../ui/model.js";
 import { DEFAULTS, fromValues } from "../ui/settings.js";
 import { clip, fitList, sizeOf, VALUE_LIMIT } from "../ui/store.js";
@@ -76,7 +77,7 @@ describe("keys and words", () => {
     expect(actionFor("chat", { key: "ArrowLeft" })).toBeUndefined();
     expect(actionFor("board", { key: "r", metaKey: true })).toBeUndefined();
     expect(actionFor("activity", { key: "X" })).toEqual({ action: "stopAll" });
-    expect(hints("board")).toContain("[ ] move");
+    expect(keyGroups("board").flatMap(([, keys]) => keys)).toContainEqual(["[ ]", "Move"]);
   });
 
   it("say how long a run took and what it cost", () => {
