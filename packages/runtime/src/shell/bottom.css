@@ -256,7 +256,8 @@
 .talk-pill:is([data-state="hover"], .is-open) .talk-chip-pin { max-width: 100%; }
 .talk-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .talk-chip-where { flex: none; white-space: nowrap; }
-.talk-chip-mark { display: inline-flex; flex: none; }
+.talk-chip-mark,
+.talk-chip-icon { display: inline-flex; flex: none; }
 .talk-chip-clear { flex: none; width: var(--control-xs); height: var(--control-xs); border-color: transparent; background: transparent; }
 .talk-shortcut {
   flex: none;

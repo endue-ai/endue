@@ -48,3 +48,20 @@ describe("an endue window's title", () => {
     expect(viewTitles(s, tr)["endue-agent:ag_1"]).toBe("Scout");
   });
 });
+
+describe("an app window's title", () => {
+  it("an_app_window_is_named_by_the_apps_title", () => {
+    const s = store();
+    s.set({ adopted: [{ id: "endue.knowledge", title: "Knowledge" }] });
+    expect(surfaceTitle({ store: s, tr }, "app:endue.knowledge")).toBe("Knowledge");
+  });
+
+  it("an_unknown_app_is_named_by_the_last_part_of_its_id", () => {
+    const s = store();
+    expect(surfaceTitle({ store: s, tr }, "app:example.weather-radar")).toBe("Weather Radar");
+    // An adopted app with no title yet, too: never its id.
+    s.set({ adopted: [{ id: "endue.knowledge", title: " " }] });
+    for (const id of ["app:endue.knowledge", "app:example.weather-radar", "app:solo"])
+      expect(surfaceTitle({ store: s, tr }, id)).not.toMatch(/^app:/);
+  });
+});

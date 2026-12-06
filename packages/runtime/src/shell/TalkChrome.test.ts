@@ -204,6 +204,29 @@ it("the_open_line_is_two_rows", async () => {
     ).toBeTruthy();
   }
 });
+it("the_chip_names_an_app_by_its_title_and_icon", async () => {
+  const { root, store, wm } = setup();
+  await wm.edit([{ op: "adopt", id: "endue.knowledge", title: "Knowledge" }]);
+  store.set({ focused: "endue.knowledge" });
+  const pin = get<HTMLButtonElement>(root, ".talk-chip-pin");
+  expect(get(root, ".talk-chip").hidden).toBe(false);
+  expect(get(pin, ".talk-chip-text").textContent).toBe("Knowledge");
+  // The app's icon, between the mark and the title.
+  const glyph = get(pin, ".talk-chip-icon");
+  expect(glyph.hidden).toBe(false);
+  expect(glyph.querySelector("svg")).not.toBeNull();
+  expect(
+    glyph.compareDocumentPosition(get(pin, ".talk-chip-text")) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(pin.textContent).not.toContain("app:");
+  expect(pin.getAttribute("aria-label")).toMatch(/^About /);
+  expect(pin.getAttribute("aria-label")).not.toContain("app:");
+  expect(pin.title).toContain("endue.knowledge");
+  // Another app in use: its own title.
+  await wm.edit([{ op: "adopt", id: "endue.notes", title: "Notes" }]);
+  store.set({ focused: "endue.notes" });
+  expect(get(pin, ".talk-chip-text").textContent).toBe("Notes");
+});
 it("a press on the chip pins it, and Backspace in the empty field clears it", async () => {
   const { root, store, wm, input } = setup();
   await wm.edit([{ op: "adopt", id: "endue.notes", title: "Notes" }]);

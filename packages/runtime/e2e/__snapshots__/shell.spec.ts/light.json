@@ -1399,30 +1399,35 @@
            "tag": "button",
            "class": "desk-chip talk-chip-pin",
            "aria-label": "Eris 에게 말하기",
-           "style": {
-            "background": "rgb(239, 239, 239)",
-            "border": "outset rgb(0, 0, 0)"
-           },
            "children": [
             {
              "tag": "span",
              "class": "talk-chip-mark",
              "style": {
-              "color": "rgb(23, 21, 31)"
+              "color": "rgb(105, 101, 115)"
+             }
+            },
+            {
+             "tag": "span",
+             "class": "talk-chip-icon",
+             "hidden": "",
+             "style": {
+              "display": "none",
+              "color": "rgb(105, 101, 115)"
              }
             },
             {
              "tag": "span",
              "class": "talk-chip-text",
              "style": {
-              "color": "rgb(23, 21, 31)"
+              "color": "rgb(105, 101, 115)"
              }
             },
             {
              "tag": "span",
              "class": "talk-chip-where",
              "style": {
-              "color": "rgb(23, 21, 31)"
+              "color": "rgb(105, 101, 115)"
              }
             }
            ]
