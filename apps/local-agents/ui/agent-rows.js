@@ -1,8 +1,8 @@
 // The Agents view's two kinds of row: an installed program as a card (its version, how it is kept
 // read-only, what went wrong, Chat) and a program that is not installed as one line (its name, its
-// vendor and the command that installs it, with Copy) above where the app looked for it.
+// vendor and the command that installs it, with Copy). Where the app looked for them is said once,
+// under the section's heading (view-agents.js).
 
-import { whereLooked } from "./detect.js";
 import { badge, button, el } from "./dom.js";
 
 /**
@@ -73,7 +73,7 @@ export function agentCard(doc, act, a, access, selected) {
 
 /**
  * A program that is not installed: one line with the command cut at its end (the whole of it in
- * the title) and Copy, then where the app looked for it.
+ * the title) and Copy.
  * @param {Document} doc
  * @param {Status} a
  * @param {boolean} selected
@@ -107,15 +107,6 @@ export function installRow(doc, a, selected, copied, copy) {
         el(doc, "span", { class: "vendor" }, a.vendor),
         el(doc, "code", { title: a.install }, a.install),
       ),
-      a.looked.length > 0
-        ? el(
-            doc,
-            "p",
-            { class: "looked", title: a.looked.join("\n") },
-            `${whereLooked(a)}: `,
-            a.looked.join(", "),
-          )
-        : undefined,
     ),
     copyButton,
   );

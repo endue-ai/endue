@@ -119,9 +119,14 @@ describe("the view", () => {
     expect(gemini.querySelector(".vendor")?.textContent).toBe("Google");
     expect(gemini.querySelector("button")?.textContent).toBe("Copy");
     expect(rows.every((r) => !r.querySelector(".badge"))).toBe(true);
-    expect(gemini.querySelector(".looked")?.textContent).toMatch(
+    // Where the app looked is said once, under the heading, not on every row.
+    expect(rows.every((r) => !r.querySelector(".looked"))).toBe(true);
+    const looked = $$("#agents-missing .looked");
+    expect(looked).toHaveLength(1);
+    expect(looked[0]?.textContent).toMatch(
       /^Looked on PATH and in 11 other folders: ~\/\.local\/bin, ~\/\.claude\/local, /,
     );
+    expect((looked[0] as HTMLElement).title.split("\n")).toHaveLength(11);
     expect($("#agents-bar").textContent).toContain(
       "Agents work in the folder Settings › Local agents › Folder names, your home folder by default.",
     );
@@ -229,7 +234,10 @@ describe("the view", () => {
     expect(vm.view).toBe("agents");
     view.render(vm);
     expect(locked()).toEqual(tabs);
+    // A locked tab says why on hover.
+    expect($("#tab-chat").title).toBe("Install an agent to open this view.");
     expect($("#tab-agents").getAttribute("aria-disabled")).toBeNull();
+    expect($("#tab-agents").title).toBe("");
     expect($("#locked").hidden).toBe(false);
     expect($("#locked").textContent).toBe("Install an agent to open the other views.");
     expect($("#view-agents").hidden).toBe(false);

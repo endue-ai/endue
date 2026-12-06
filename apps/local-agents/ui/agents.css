@@ -38,12 +38,18 @@
   cursor: pointer;
 }
 
+/* The selected card is the hover surface, as the selected row to install is. */
+.agent:hover,
+.agent[aria-selected="true"] {
+  background: var(--desk-hover);
+}
+
 .agent[aria-selected="true"] {
   border-color: var(--desk-primary-border);
 }
 
-/* A program to install: one line (name, vendor, the command cut at its end) and Copy, the folders
-   looked in under it. The selected row is the hover surface. */
+/* A program to install: one line (name, vendor, the command cut at its end) and Copy. The
+   selected row is the hover surface. */
 .install-row {
   display: flex;
   align-items: center;
@@ -91,8 +97,10 @@
   min-width: 0;
 }
 
+/* Where the app looked, once, between the heading and the rows. */
 .looked {
   margin: 0;
+  padding: 0 var(--desk-space-2) var(--desk-space-2);
   color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }

@@ -3,6 +3,7 @@
 // puts on the clipboard. A program still being looked for waits in neither.
 
 import { agentCard, installRow } from "./agent-rows.js";
+import { whereLooked } from "./detect.js";
 import { button, el, fill } from "./dom.js";
 
 /**
@@ -52,6 +53,10 @@ export function createAgentsView(doc, act, say) {
   );
   const installed = section(doc, "agents-installed", "Installed");
   const missing = section(doc, "agents-missing", "Ready to install");
+  // Where the app looked for the programs it did not find, said once for them all, the whole list
+  // in the title.
+  const looked = el(doc, "p", { class: "looked" });
+  missing.node.insertBefore(looked, missing.body);
   list.append(installed.node, missing.node);
   /** The selected program's id. */
   let cursor = "";
@@ -139,6 +144,10 @@ export function createAgentsView(doc, act, say) {
 
     missing.node.hidden = want.length === 0;
     missing.count.textContent = String(want.length);
+    const where = want.find((a) => a.looked.length > 0);
+    looked.hidden = !where;
+    looked.title = where ? where.looked.join("\n") : "";
+    looked.textContent = where ? `${whereLooked(where)}: ${where.looked.join(", ")}` : "";
     fill(
       missing.body,
       ...want.map((a) => pick(installRow(doc, a, a.id === cursor, a.id === copied, copy), a.id)),

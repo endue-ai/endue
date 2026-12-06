@@ -139,8 +139,13 @@ export function createView(doc, act) {
       const tab = byId(`tab-${name}`);
       tab.setAttribute("aria-selected", String(on));
       tab.tabIndex = on ? 0 : -1;
-      if (locked.includes(name)) tab.setAttribute("aria-disabled", "true");
-      else tab.removeAttribute("aria-disabled");
+      if (locked.includes(name)) {
+        tab.setAttribute("aria-disabled", "true");
+        tab.title = "Install an agent to open this view.";
+      } else {
+        tab.removeAttribute("aria-disabled");
+        tab.removeAttribute("title");
+      }
     }
     // One sentence at the end of the tab row: "2 of 8 installed · read-only · 1 running".
     const checking = model.agents.some((a) => a.state === "checking");

@@ -98,11 +98,14 @@ h3 {
   white-space: nowrap;
 }
 
-/* A view that cannot open yet: its tab reads muted and does not answer the pointer. */
+/* A view that cannot open yet looks as the kit's disabled tab does (base.css `.desk-tab:disabled`:
+   dimmed, not-allowed), apart from the views that open; it stays focusable for its tooltip, so it
+   is `aria-disabled` rather than `disabled`. */
 #tabs .desk-tab[aria-disabled="true"],
 #tabs .desk-tab[aria-disabled="true"]:hover {
   background: none;
   color: var(--desk-text-muted);
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
