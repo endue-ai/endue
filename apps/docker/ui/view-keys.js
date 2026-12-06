@@ -17,18 +17,30 @@ export function createKeysCard(doc, { card, button, title }) {
   const draw = (/** @type {ViewName} */ where) =>
     card.replaceChildren(
       el(doc, "h2", {}, `Keys: ${title(where)}`),
-      ...groupsOf(where).flatMap((group) => [
-        el(doc, "h3", {}, group.title),
-        el(
-          doc,
-          "dl",
-          {},
-          ...group.entries.flatMap((entry) => [
-            el(doc, "dt", {}, el(doc, "kbd", {}, entry.cap)),
-            el(doc, "dd", {}, entry.word),
-          ]),
+      // The groups, in two columns where the window is wide enough (pane.css), so the card stays
+      // short and clear of the toolbar.
+      el(
+        doc,
+        "div",
+        { class: "keys-groups" },
+        ...groupsOf(where).map((group) =>
+          el(
+            doc,
+            "section",
+            { class: "keys-group" },
+            el(doc, "h3", {}, group.title),
+            el(
+              doc,
+              "dl",
+              {},
+              ...group.entries.flatMap((entry) => [
+                el(doc, "dt", {}, el(doc, "kbd", {}, entry.cap)),
+                el(doc, "dd", {}, entry.word),
+              ]),
+            ),
+          ),
         ),
-      ]),
+      ),
       el(doc, "p", { class: "desk-muted" }, "Tab moves between the list and the pane."),
     );
 
