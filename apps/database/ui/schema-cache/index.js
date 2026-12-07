@@ -63,9 +63,10 @@ const messageOf = (/** @type {unknown} */ error) =>
  *   execute: import("./pass.js").Execute,
  *   store: import("./store.js").Store,
  *   systemSchemas(): boolean,
- *   changed(connection: string): void,
+ *   changed(connection: string, status?: boolean): void,
  *   now?(): number,
- * }} deps `changed` is called when a connection's cache or its status changes.
+ * }} deps `changed` is called when a connection's cache changes, or (`status`) only how far a pass
+ *   has come, or that it failed.
  */
 export function createSchemaCache(deps) {
   const now = deps.now ?? (() => Date.now());
@@ -104,7 +105,7 @@ export function createSchemaCache(deps) {
     entry.conn = conn;
     return entry;
   };
-  const tell = (/** @type {Entry} */ entry) => deps.changed(entry.conn.id);
+  const tell = (/** @type {Entry} */ entry, status = false) => deps.changed(entry.conn.id, status);
 
   /** The entry with what the store kept, read once. */
   const restored = async (/** @type {Connection} */ conn) => {
@@ -187,7 +188,7 @@ export function createSchemaCache(deps) {
   ) => {
     const set = (/** @type {Status} */ status) => {
       entry.status = status;
-      tell(entry);
+      tell(entry, status.state !== "idle");
     };
     /** @type {import("./pass.js").PassRun} */
     const run = {

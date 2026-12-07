@@ -34,6 +34,9 @@ import { createValueViewer } from "./view-value.js";
  * @typedef {(action: string, ...args: unknown[]) => unknown} Act
  */
 
+/** How long the explorer's filter waits for the next letter. */
+const FILTER_MS = 120;
+
 /**
  * @param {Document} doc
  * @param {Act} act Runs one of the controller's actions by name.
@@ -143,14 +146,25 @@ export function createView(doc, act, features = Object.values(all), options = {}
     event.preventDefault();
     act("page", { where: where.value, order: order.value });
   });
-  filter.addEventListener("input", () => act("filter", filter.value));
+  // The explorer draws every row a filter keeps, so it waits for a pause in the typing.
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let typed;
+  const filterNow = () => {
+    clearTimeout(typed);
+    typed = undefined;
+    act("filter", filter.value);
+  };
+  filter.addEventListener("input", () => {
+    clearTimeout(typed);
+    typed = setTimeout(filterNow, FILTER_MS);
+  });
   filter.addEventListener("keydown", (event) => {
     if (event.key === "Escape" || event.key === "Enter") {
       event.preventDefault();
       if (event.key === "Escape" && filter.value) {
         filter.value = "";
-        act("filter", "");
-      }
+        filterNow();
+      } else if (typed !== undefined) filterNow();
       tree.focus();
     }
   });

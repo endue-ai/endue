@@ -161,7 +161,7 @@ export function createDatabase({ bridge, commands: raw, state, settings: source 
   // The schema cache (ADR 0285) is kept in the app's store; what it read is drawn again.
   const catalog = createCatalog(executor.execute, () => settings.systemSchemas, {
     store: bridgeStore(bridge),
-    changed: (connection) => explorer.reread(connection),
+    changed: (connection, status) => (status ? changed() : explorer.reread(connection)),
   });
   /** A run of the person's, an agent's or a feature's: a DDL statement in it refreshes the catalog. */
   const execute = /** @type {import("./catalog.js").Execute} */ (

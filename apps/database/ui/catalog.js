@@ -62,12 +62,14 @@ const memoryStore = () => {
 /**
  * @param {Execute} execute
  * @param {() => boolean} systemSchemas
- * @param {{ store?: import("./schema-cache/store.js").Store, changed?(connection: string): void, now?(): number }} [options]
+ * @param {{ store?: import("./schema-cache/store.js").Store, changed?(connection: string, status?: boolean): void, now?(): number }} [options]
  *   `store` keeps the schema cache (the app's store); `changed` hears that what a connection
- *   holds changed (a cache read, a DDL statement ran), so the explorer reads it again.
+ *   holds changed (a cache read, a DDL statement ran), so the explorer reads it again, or
+ *   (`status`) only what the cache says of itself.
  */
 export function createCatalog(execute, systemSchemas, options = {}) {
-  const changed = (/** @type {string} */ connection) => options.changed?.(connection);
+  const changed = (/** @type {string} */ connection, status = false) =>
+    options.changed?.(connection, status);
   const cache = createSchemaCache({
     execute,
     store: options.store ?? memoryStore(),

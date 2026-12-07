@@ -29,6 +29,22 @@ const ROWS = new Set([
   "privileges",
 ]);
 
+/** What a row's element is drawn from, besides its place. */
+const DRAWN = /** @type {const} */ ([
+  "key",
+  "kind",
+  "label",
+  "detail",
+  "level",
+  "expandable",
+  "expanded",
+  "tag",
+  "color",
+  "error",
+]);
+const same = (/** @type {Node | undefined} */ a, /** @type {Node | undefined} */ b) =>
+  DRAWN.every((field) => a?.[field] === b?.[field]);
+
 /**
  * @param {Document} doc
  * @param {HTMLElement} tree
@@ -50,44 +66,72 @@ export function createTree(doc, tree, act, moved = () => {}) {
     return id ? rows.find((row) => row.kind === "connection" && row.connection === id) : undefined;
   };
 
+  const rowEl = (/** @type {Node} */ row) => {
+    const caret = row.expandable
+      ? el(doc, "span", { class: "caret", "aria-hidden": "true" }, row.expanded ? "▾" : "▸")
+      : el(doc, "span", { class: "caret" });
+    const swatch = row.color
+      ? el(doc, "span", { class: `swatch swatch-${row.color}`, "aria-hidden": "true" })
+      : undefined;
+    const tag =
+      row.tag && row.tag !== "none"
+        ? el(doc, "span", { class: `tag tag-${row.tag}` }, row.tag)
+        : undefined;
+    const node = el(
+      doc,
+      "div",
+      {
+        class: `row ${row.kind}${row.error ? " error" : ""}`,
+        role: "treeitem",
+        "aria-level": String(row.level),
+        "aria-selected": "false",
+        ...(row.expandable ? { "aria-expanded": String(row.expanded) } : {}),
+        style: `padding-left: ${(row.level - 1) * 14 + 6}px`,
+      },
+      caret,
+      swatch,
+      el(doc, "span", { class: "label" }, row.label),
+      tag,
+      row.detail ? el(doc, "span", { class: "detail" }, row.detail) : undefined,
+    );
+    node.tabIndex = -1;
+    return node;
+  };
+
+  /** The index of the row an element is in, or -1. */
+  const indexOf = (/** @type {unknown} */ target) => {
+    const item = target instanceof Element ? target.closest("[role=treeitem]") : null;
+    return els.indexOf(/** @type {HTMLElement} */ (item));
+  };
+  /** The row under the cursor, on or off. */
+  const mark = (/** @type {boolean} */ on) => {
+    const node = els[cursor];
+    if (!node) return;
+    node.tabIndex = on ? 0 : -1;
+    node.setAttribute("aria-selected", String(on));
+  };
+
+  /** Draw the rows: the ones alike at the start and at the end keep their elements. */
   const render = (/** @type {Node[]} */ next) => {
+    const hadFocus = tree.contains(doc.activeElement);
+    const least = Math.min(rows.length, next.length);
+    let head = 0;
+    while (head < least && same(rows[head], next[head])) head++;
+    let tail = 0;
+    while (tail < least - head && same(rows.at(-1 - tail), next.at(-1 - tail))) tail++;
+    mark(false);
+    if (rows.length === 0) tree.replaceChildren();
+    const rest = els.slice(rows.length - tail);
+    for (const old of els.slice(head, rows.length - tail)) old.remove();
+    const made = next.slice(head, next.length - tail).map(rowEl);
+    const fragment = doc.createDocumentFragment();
+    for (const node of made) fragment.append(node);
+    tree.insertBefore(fragment, rest[0] ?? null);
+    els = [...els.slice(0, head), ...made, ...rest];
     rows = next;
     const found = rows.findIndex((row) => row.key === cursorKey);
     cursor = found >= 0 ? found : Math.min(cursor, Math.max(0, rows.length - 1));
-    const hadFocus = tree.contains(doc.activeElement);
-    els = rows.map((row, index) => {
-      const caret = row.expandable
-        ? el(doc, "span", { class: "caret", "aria-hidden": "true" }, row.expanded ? "▾" : "▸")
-        : el(doc, "span", { class: "caret" });
-      const swatch = row.color
-        ? el(doc, "span", { class: `swatch swatch-${row.color}`, "aria-hidden": "true" })
-        : undefined;
-      const tag =
-        row.tag && row.tag !== "none"
-          ? el(doc, "span", { class: `tag tag-${row.tag}` }, row.tag)
-          : undefined;
-      const node = el(
-        doc,
-        "div",
-        {
-          class: `row ${row.kind}${row.error ? " error" : ""}`,
-          role: "treeitem",
-          "aria-level": String(row.level),
-          "aria-selected": String(index === cursor),
-          ...(row.expandable ? { "aria-expanded": String(row.expanded) } : {}),
-          "data-index": String(index),
-          style: `padding-left: ${(row.level - 1) * 14 + 6}px`,
-        },
-        caret,
-        swatch,
-        el(doc, "span", { class: "label" }, row.label),
-        tag,
-        row.detail ? el(doc, "span", { class: "detail" }, row.detail) : undefined,
-      );
-      node.tabIndex = index === cursor ? 0 : -1;
-      return node;
-    });
-    tree.replaceChildren(...els);
+    mark(true);
     if (rows.length === 0) tree.append(el(doc, "p", { class: "empty" }, t("tree.empty")));
     if (hadFocus) els[cursor]?.focus();
     moved(connectionRow());
@@ -95,16 +139,13 @@ export function createTree(doc, tree, act, moved = () => {}) {
 
   const moveTo = (/** @type {number} */ index) => {
     if (rows.length === 0) return;
-    const next = Math.max(0, Math.min(rows.length - 1, index));
-    els[cursor]?.setAttribute("aria-selected", "false");
-    if (els[cursor]) /** @type {HTMLElement} */ (els[cursor]).tabIndex = -1;
-    cursor = next;
+    mark(false);
+    cursor = Math.max(0, Math.min(rows.length - 1, index));
     cursorKey = rows[cursor]?.key ?? "";
     moved(connectionRow());
     const node = els[cursor];
     if (!node) return;
-    node.tabIndex = 0;
-    node.setAttribute("aria-selected", "true");
+    mark(true);
     node.focus();
     node.scrollIntoView?.({ block: "nearest" });
   };
@@ -148,19 +189,16 @@ export function createTree(doc, tree, act, moved = () => {}) {
   });
   tree.addEventListener("click", (event) => {
     const target = /** @type {HTMLElement | null} */ (event.target);
-    const index = Number(
-      /** @type {HTMLElement | null} */ (target?.closest("[role=treeitem]"))?.dataset.index,
-    );
-    if (Number.isNaN(index)) return;
+    const index = indexOf(target);
+    if (index < 0) return;
     moveTo(index);
     const row = rows[index];
     if (row?.expandable && target?.classList.contains("caret")) act("toggle", row);
   });
   // A right click is the row's menu (the objects feature's), on that row.
   tree.addEventListener("contextmenu", (event) => {
-    const item = /** @type {HTMLElement | null} */ (event.target)?.closest?.("[role=treeitem]");
-    const index = Number(/** @type {HTMLElement | null} */ (item)?.dataset.index);
-    if (Number.isNaN(index) || !rows[index]) return;
+    const index = indexOf(event.target);
+    if (index < 0) return;
     event.preventDefault();
     moveTo(index);
     act("objectMenu", rows[index]);
@@ -177,9 +215,7 @@ export function createTree(doc, tree, act, moved = () => {}) {
     connection: () => rows[cursor]?.connection,
     /** The row an element is in, without moving the cursor (what a press on it drags). */
     nodeAt(/** @type {unknown} */ target) {
-      const item = target instanceof Element ? target.closest("[role=treeitem]") : null;
-      const index = Number(/** @type {HTMLElement | null} */ (item)?.dataset.index);
-      return Number.isNaN(index) ? undefined : rows[index];
+      return rows[indexOf(target)];
     },
   };
 }
