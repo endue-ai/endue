@@ -30,6 +30,7 @@ defineUiApp({
       keepFiles,
       pdfjs: () => loadPdfjs(startWorker),
     });
+    window.addEventListener("pagehide", () => app?.flush());
     // A file that breaks a reader halfway through drawing says so; it never ends as an uncaught error.
     window.addEventListener("unhandledrejection", (event) => {
       event.preventDefault();

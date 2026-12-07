@@ -1,8 +1,10 @@
-import { expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { keyFor } from "../ui/marks.js";
 import type { ShownModel } from "../ui/reader.js";
 import { cbz } from "./build/comics";
 import { disk, file, mount, recordingView } from "./harness";
+
+afterEach(() => vi.useRealTimers());
 
 it("keeps existing notes and rolls back a note that exceeds the file limit", async () => {
   const comic = file("~/Comics/issue.cbz");
@@ -87,4 +89,53 @@ it("undo_after_removing_a_note_puts_it_back_where_it_was", async () => {
   expect(shown?.notes.map((n) => n.text)).toEqual(["first", "second", "third"]);
   const kept = store[key] as { notes: Array<{ text: string }> };
   expect(kept.notes.map((n) => n.text)).toEqual(["first", "second", "third"]);
+});
+
+describe("the place in a book", () => {
+  const A = file("~/Comics/a.cbz");
+  const B = file("~/Comics/b.cbz");
+
+  async function reading() {
+    const store: Record<string, unknown> = {};
+    const handlers = disk({ [A.path]: cbz(), [B.path]: cbz() }, store);
+    const mounted = await mount({ handlers });
+    await mounted.host.command("desk.files.visit", A);
+    await mounted.settle();
+    /** Turn 20 pages and zoom, the last at page 2. */
+    const turn = () => {
+      for (let i = 0; i < 20; i++) mounted.app.moved({ unit: i % 2, offset: 0 });
+      mounted.app.zoomed(1.5);
+    };
+    const place = (path: string) => store[keyFor(path)];
+    return { ...mounted, turn, place, saves: () => mounted.params("store.set").length };
+  }
+
+  it("is written once the person stops, not at every page turned", async () => {
+    const { turn, place, saves } = await reading();
+    vi.useFakeTimers();
+    turn();
+    await vi.advanceTimersByTimeAsync(599);
+    expect(saves()).toBe(0);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(saves()).toBe(1);
+    expect(place(A.path)).toMatchObject({ unit: 1, zoom: 1.5 });
+  });
+
+  it.each([
+    ["the page goes away", async ({ app }) => app.flush()],
+    ["the window sleeps", async ({ host }) => host.surfaceState()],
+    ["the file closes", ({ host }) => host.command("desk.buffers.closed", A)],
+    ["another file opens", ({ host }) => host.command("desk.files.visit", B)],
+  ] as Array<[string, (reader: Awaited<ReturnType<typeof reading>>) => Promise<unknown>]>)(
+    "is written at once when %s",
+    async (_when, leave) => {
+      const reader = await reading();
+      reader.turn();
+      await leave(reader);
+      await reader.settle();
+      expect(reader.saves()).toBe(1);
+      expect(reader.place(A.path)).toMatchObject({ unit: 1, zoom: 1.5 });
+      expect(reader.place(B.path)).toBeUndefined();
+    },
+  );
 });
