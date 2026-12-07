@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { openDocument } from "../ui/open.js";
 import { asDocument, headings, images, paragraphs, runs, tables, textOf, texts } from "./model";
 import { makeDocx } from "./ooxml-fixture";
+import { makeZip } from "./zip";
 
 const open = async () =>
   asDocument(await openDocument(await makeDocx(), "~/Documents/Report.docx"));
@@ -89,5 +90,24 @@ describe("Word (OOXML)", () => {
     const kinds = section?.blocks.map((b) => b.type);
     expect(kinds?.filter((k) => k === "pagebreak")).toHaveLength(1);
     expect(textOf(section?.blocks.at(-1))).toBe("Second page");
+  });
+
+  it("finds each of many footnotes without looking through all of them", async () => {
+    const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+    const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    const ids = Array.from({ length: 100 }, (_, i) => i + 1);
+    const bytes = await makeZip({
+      "word/document.xml": `<w:document ${W}><w:body>${ids.map((id) => `<w:p><w:r><w:footnoteReference w:id="${id}"/></w:r></w:p>`).join("")}</w:body></w:document>`,
+      "word/footnotes.xml": `<w:footnotes ${W}>${ids.map((id) => `<w:footnote w:id="${id}"><w:p><w:r><w:t>Note ${id}</w:t></w:r></w:p></w:footnote>`).join("")}</w:footnotes>`,
+      "word/_rels/document.xml.rels": `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/footnotes" Target="footnotes.xml"/></Relationships>`,
+    });
+    const read = vi.spyOn(Element.prototype, "getAttribute");
+    const doc = asDocument(await openDocument(bytes, "~/Documents/notes.docx"));
+    const looked = read.mock.contexts.filter((el) => (el as Element).localName === "footnote");
+    read.mockRestore();
+    expect(doc.notes.map((n) => [n.label, textOf(n.blocks[0])])).toEqual(
+      ids.map((id) => [String(id), `Note ${id}`]),
+    );
+    expect(looked).toHaveLength(100);
   });
 });
