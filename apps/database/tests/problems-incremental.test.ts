@@ -5,7 +5,7 @@
 import { Worker } from "node:worker_threads";
 import { describe, expect, it, vi } from "vitest";
 import type { StubDatabase } from "../../../packages/bridge/src/index";
-import { createChecks } from "../ui/diagnose/requests.js";
+import { createChecks, KEPT_CHARS } from "../ui/diagnose/requests.js";
 import type { Connection } from "../ui/engines/common.js";
 import { createSqlParser } from "../ui/sql/parse/client.js";
 import { sessionExecutor } from "./pg-host";
@@ -138,6 +138,17 @@ describe("SQL problems as the person types", () => {
       ["select * from peple", refused],
     ]);
     expect(checks.answers("c2")).toEqual([]);
+
+    // Long statements' answers are bounded, the latest kept; a console that closes keeps none.
+    const long = (n: number) => `select ${n} /* ${"x".repeat(100_000)} */`;
+    const script = Array.from({ length: 50 }, (_, i) => ({ text: long(i) }));
+    const ran = script.map((_, index) => ({ index, ran: true, sets: [] }));
+    checks.remember("c1", { at: 2, statements: script, result: { statements: ran } } as never);
+    const texts = checks.answers("c1").map(([text]) => text);
+    expect(texts.at(-1)).toBe(long(49));
+    expect(texts.join("").length).toBeLessThanOrEqual(KEPT_CHARS);
+    checks.forget("c1");
+    expect(checks.answers("c1")).toEqual([]);
     // Once the text changes, the answer no longer applies.
     const edited = c.check({ sql: sql.replace("ghost", "ghosts"), answers: checks.answers("c1") });
     expect(edited.problems.map((p) => sql.replace("ghost", "ghosts").slice(p.from, p.to))).toEqual([

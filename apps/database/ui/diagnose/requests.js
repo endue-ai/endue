@@ -15,8 +15,10 @@
  * @typedef {{ sql: string, context: Context, callers: Array<(result: CheckResult | null) => void> }} Waiting
  */
 
-/** Statements whose answers a console keeps; the oldest goes first. */
+/** Statements whose answers a console keeps, and their characters; the oldest goes first. Every
+ * check sends them to the worker. */
 const KEPT_ANSWERS = 500;
+export const KEPT_CHARS = 512 * 1024;
 
 /** @param {() => Checking | undefined} parser */
 export function createChecks(parser) {
@@ -86,9 +88,20 @@ export function createChecks(parser) {
             : { ok: true },
         );
       }
-      while (kept.answers.size > KEPT_ANSWERS)
-        kept.answers.delete(/** @type {string} */ (kept.answers.keys().next().value));
+      let chars = 0;
+      for (const text of kept.answers.keys()) chars += text.length;
+      for (const text of kept.answers.keys()) {
+        const { size } = kept.answers;
+        if (size <= 1 || (size <= KEPT_ANSWERS && chars <= KEPT_CHARS)) break;
+        kept.answers.delete(text);
+        chars -= text.length;
+      }
       return true;
+    },
+    /** A console that closed. */
+    forget(/** @type {string} */ doc) {
+      docs.delete(doc);
+      said.delete(doc);
     },
     /** The answers a console's check takes, by statement text. */
     answers: answersOf,

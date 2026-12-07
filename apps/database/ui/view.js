@@ -290,7 +290,10 @@ export function createView(doc, act, features = Object.values(all), options = {}
       editor.recheck();
     },
     console: draw,
-    closed: (id) => panels.closed(id),
+    closed(id) {
+      panels.closed(id);
+      editor.closed(id);
+    },
     form: forms.form,
     password: forms.password,
     dialog: (type, model) => dialogs.show(type, model),
