@@ -53,6 +53,10 @@ function joinBytes(parts, size) {
   return out;
 }
 
+/** What is kept of processes whose spawn has not answered: this many of them, this much of each. */
+const EARLY_PROCS = 32;
+const EARLY_EVENTS = 512;
+
 /**
  * @param {Bridge} bridge
  * @param {{ program?(): string, onBusy?(running: number): void }} [options] `program`: curl's
@@ -63,6 +67,12 @@ export function createEngine(bridge, options = {}) {
   const jobs = new Map();
   /** @type {Map<string, any[]>} */
   const early = new Map();
+  /** Spawns that have not answered yet: the early events are theirs, and go with the last. */
+  let spawning = 0;
+  const answered = () => {
+    spawning -= 1;
+    if (spawning === 0) early.clear();
+  };
   let running = 0;
   let fallback = false;
   const busy = (/** @type {number} */ delta) => {
@@ -74,10 +84,12 @@ export function createEngine(bridge, options = {}) {
     if (event.event !== "proc.output" && event.event !== "proc.exit") return;
     const job = jobs.get(event.data.procId);
     if (job) return job(event);
+    // With no spawn to answer it is a process of the page before this one, which nobody reads here.
+    if (spawning === 0) return;
     const kept = early.get(event.data.procId) ?? [];
-    kept.push(event);
+    if (kept.length < EARLY_EVENTS || event.event === "proc.exit") kept.push(event);
     early.set(event.data.procId, kept);
-    if (early.size > 32) early.delete(/** @type {string} */ (early.keys().next().value));
+    if (early.size > EARLY_PROCS) early.delete(/** @type {string} */ (early.keys().next().value));
   });
 
   /** @param {any} params */
@@ -144,7 +156,11 @@ export function createEngine(bridge, options = {}) {
     /** @type {(() => void) | undefined} */
     let stop;
     const promise = (async () => {
-      const started = await spawn();
+      spawning += 1;
+      const started = await spawn().catch((error) => {
+        answered();
+        throw error;
+      });
       procId = String(started.procId);
       const id = procId;
       busy(1);
@@ -185,6 +201,7 @@ export function createEngine(bridge, options = {}) {
           jobs.set(id, feed);
           for (const event of early.get(id) ?? []) feed(event);
           early.delete(id);
+          answered();
           const config = curlConfig(prep, { verbose: hooks.verbose });
           bridge
             .call("proc.write", {
@@ -219,11 +236,16 @@ export function createEngine(bridge, options = {}) {
   const version = async () => {
     try {
       const program = options.program?.() || "curl";
-      const { procId } = await bridge.call("proc.spawn", {
+      const params = {
         command: program,
         args: ["--version"],
         env: fallback ? { PATH: FALLBACK_PATH } : {},
         scope: program === "curl" ? scope() : { permission: "proc:spawn", commands: [program] },
+      };
+      spawning += 1;
+      const { procId } = await spawnOnce(params).catch((/** @type {unknown} */ error) => {
+        answered();
+        throw error;
       });
       return await new Promise((resolve) => {
         let text = "";
@@ -243,6 +265,7 @@ export function createEngine(bridge, options = {}) {
         jobs.set(procId, feed);
         for (const event of early.get(procId) ?? []) feed(event);
         early.delete(procId);
+        answered();
       });
     } catch {
       return undefined;

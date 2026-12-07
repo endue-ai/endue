@@ -30,7 +30,8 @@ import { isRefusal, NetworkRefusal } from "./refusal.js";
  *   platform: string,
  *   now?: () => string,
  *   onChange(state: State): void,
- * }} deps
+ *   onBusy?(): void,
+ * }} deps `onBusy`: only `state.busy` changed, which a sweep does once per address.
  */
 export function createNetwork(deps) {
   const now = deps.now ?? (() => new Date().toISOString());
@@ -63,7 +64,8 @@ export function createNetwork(deps) {
   let nextJob = 0;
   const showBusy = () => {
     state.busy = [...jobs.values()].at(-1) ?? null;
-    changed();
+    if (deps.onBusy) deps.onBusy();
+    else changed();
   };
   /** @param {string} phase */
   const startJob = (phase) => {
@@ -79,6 +81,7 @@ export function createNetwork(deps) {
       end: () => {
         jobs.delete(id);
         showBusy();
+        changed();
       },
     };
   };
@@ -284,6 +287,7 @@ export function createNetwork(deps) {
       for (const [at, device] of devices.entries()) {
         results.push(await recordPorts(device, here));
         job.update("ports", at + 1, devices.length);
+        changed();
       }
       return results;
     } finally {

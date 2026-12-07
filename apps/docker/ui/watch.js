@@ -138,6 +138,8 @@ export function createWatcher({
       } else retry(message);
     } finally {
       starting = false;
+      // Stopped and wanted again before this start's answer.
+      if (mine !== run) void begin();
     }
   };
 

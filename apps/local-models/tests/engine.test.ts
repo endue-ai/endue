@@ -2,7 +2,7 @@
 // split files and projectors, memory fits, and llama-server (the made-up one in dev/) loaded with the
 // person's settings, chatted with, ejected, and failing in words.
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ggufBytes, modelMeta, writeGguf } from "../dev/gguf-write.mjs";
 import { createApp } from "../ui/app.js";
 import { failureOf, progressOf, serverArgs } from "../ui/engine.js";
@@ -165,6 +165,37 @@ describe("the built-in engine", () => {
     await app.local.eject(engine.id);
     expect(app.S.get().engines).toEqual([]);
     expect(app.S.get().servers.some((s: any) => s.port === port)).toBe(false);
+  });
+
+  it("is taken up by the window's next page: listed, chatted with, ejected, and gone if it stopped", async () => {
+    let kept: any;
+    const state = { get: () => kept, set: (value: unknown) => (kept = structuredClone(value)) };
+    const page = async () => {
+      const app = createApp(bridge, { storeDelayMs: 5, autoTitle: false, state } as never);
+      await app.start();
+      return app;
+    };
+    const first = await page();
+    const file = first.S.get().local.find((m: any) => m.name === "Qwen3 4B");
+    if (!file) throw new Error("no file");
+    const loaded = await first.local.load(file);
+    const [engine] = kept.engines;
+    expect(engine).toMatchObject({ state: "ready", path: file.path, procId: expect.any(String) });
+
+    const next = await page();
+    expect(next.S.get().engines).toMatchObject([{ id: engine.id, state: "ready" }]);
+    expect(next.S.get().servers.find((s: any) => s.id === loaded?.serverId)).toMatchObject({
+      managed: true,
+      status: "online",
+    });
+    expect(next.local.instanceOf(file.path)?.port).toBe(engine.port);
+    await next.local.eject(engine.id);
+    const kills = bridge.calls.filter((c) => c.method === "proc.kill");
+    expect(kills.at(-1)?.params.procId).toBe(engine.procId);
+    expect(kept.engines).toEqual([]);
+
+    kept = { engines: [engine] };
+    await vi.waitFor(async () => expect((await page()).S.get().engines).toEqual([]));
   });
 
   it("says when llama-server is not installed", async () => {

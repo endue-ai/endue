@@ -16,6 +16,9 @@ defineUiApp({
     const view = createView(document, (action, ...args) => actions[action]?.(...args));
     const cancelled = (/** @type {string} */ message) =>
       new CommandFailed("endue.local-agents.ask", "cancelled", message);
-    actions = startApp(ctx, view, { cancelled }).actions;
+    const hidden = () => document.visibilityState === "hidden";
+    const started = startApp(ctx, view, { cancelled, hidden });
+    actions = started.actions;
+    document.addEventListener("visibilitychange", started.app.seen);
   },
 });

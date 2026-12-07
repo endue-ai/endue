@@ -14,8 +14,9 @@ import { concat, fromBase64, toBase64 } from "./codec.js";
  * @typedef {{ code: number, reason: string, wasClean: boolean }} CloseInfo
  */
 
-/** How many sockets' events wait for their net.connect answer, at most. */
+/** How many sockets' events wait for their net.connect answer, and how many of each, at most. */
 const EARLY_SOCKETS = 8;
+const EARLY_EVENTS = 512;
 
 /** The net:connect scope a connection to `host:port` carries. */
 export const scopeOf = (/** @type {string} */ host, /** @type {number} */ port) =>
@@ -146,6 +147,12 @@ export function createSockets(bridge) {
   const open = new Map();
   /** @type {Map<string, SocketEvent[]>} */
   const early = new Map();
+  /** Calls to connect that have not answered yet: the early events are theirs, and go with the last. */
+  let connecting = 0;
+  const answered = () => {
+    connecting -= 1;
+    if (connecting === 0) early.clear();
+  };
   const off = bridge.onEvent((event) => {
     if (event.event !== "net.data" && event.event !== "net.closed") return;
     const id = event.data.socketId;
@@ -154,7 +161,11 @@ export function createSockets(bridge) {
       channel.hear(event);
       return;
     }
-    early.set(id, [...(early.get(id) ?? []), event]);
+    // With no call to answer it is a socket of the page before this one, which nobody reads here.
+    if (connecting === 0) return;
+    const kept = early.get(id) ?? [];
+    if (kept.length < EARLY_EVENTS || event.event === "net.closed") kept.push(event);
+    early.set(id, kept);
     const oldest = early.keys().next().value;
     if (early.size > EARLY_SOCKETS && oldest !== undefined) early.delete(oldest);
   });
@@ -171,11 +182,16 @@ export function createSockets(bridge) {
         scope: scopeOf(host, port),
         ...(timeoutMs ? { timeoutMs } : {}),
       };
-      const { socketId } = await bridge.call("net.connect", params);
+      connecting += 1;
+      const { socketId } = await bridge.call("net.connect", params).catch((error) => {
+        answered();
+        throw error;
+      });
       const channel = new BridgeChannel(bridge, socketId, () => open.delete(socketId));
       open.set(socketId, channel);
       for (const event of early.get(socketId) ?? []) channel.hear(event);
       early.delete(socketId);
+      answered();
       return channel;
     },
     /** How many sockets are open. */

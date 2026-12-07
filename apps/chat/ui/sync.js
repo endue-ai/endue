@@ -4,10 +4,10 @@
 // to the connector's command, and is undone when the connector refuses. New direct messages and
 // mentions are announced as the `notify` setting says.
 import { chatOf, isChat, isDirect, merged, messageKey } from "./model.js";
-import { CHAT, passes, says } from "./query.js";
+import { CHAT, passes, recentQuery, says } from "./query.js";
 
 /**
- * @typedef {import("@endue-ai/bridge").BridgeEvent} BridgeEvent
+ * @typedef {import("@endue-ai/bridge").ItemChange} ItemChange
  * @typedef {import("@endue-ai/bridge").MessageItem} MessageItem
  * @typedef {import("@endue-ai/bridge").ItemSource} ItemSource
  * @typedef {import("./state.js").State} State
@@ -18,7 +18,7 @@ import { CHAT, passes, says } from "./query.js";
  *   state: State,
  *   actions: ReturnType<typeof import("./actions.js").createActions>,
  *   load: ReturnType<typeof import("./load.js").createLoad>,
- *   bridge: { onEvent(listener: (event: BridgeEvent) => void): unknown },
+ *   surface: Pick<import("@endue-ai/app-sdk").AppSurface, "onUnload">,
  *   say(text: string): void,
  *   render(): void,
  * }} Deps
@@ -26,6 +26,8 @@ import { CHAT, passes, says } from "./query.js";
 
 /** A message announced only when it arrived this long before the app started, or later. */
 const RECENT_MS = 60_000;
+/** A page still here this long after it was asked what to keep stays: the desk waits 2 s. */
+export const STAYED_MS = 5_000;
 
 const without = (/** @type {ChatMessage[]} */ list, /** @type {string} */ key) =>
   list.filter((m) => m.key !== key);
@@ -36,7 +38,7 @@ const into = (/** @type {Stream} */ stream, /** @type {ChatMessage} */ m, keep =
 });
 
 /** @param {Deps} deps */
-export function createSync({ state: s, actions, load, bridge, say, render }) {
+export function createSync({ state: s, actions, load, surface, say, render }) {
   /** Whether the Timeline as the person sees it now shows a message. */
   const inTimeline = (/** @type {ChatMessage} */ m) =>
     passes(m, s.filter, new Set(s.saved)) && load.ofPlatform(m) && (!s.search || says(m, s.search));
@@ -72,7 +74,6 @@ export function createSync({ state: s, actions, load, bridge, say, render }) {
     const column = s.columns.get(m.conversation);
     if (column) s.columns.set(m.conversation, into(column, m));
     settle(m);
-    load.recount();
   };
 
   /** A message left the index. */
@@ -89,7 +90,11 @@ export function createSync({ state: s, actions, load, bridge, say, render }) {
     if (held && column)
       s.columns.set(held.conversation, { ...column, messages: without(column.messages, key) });
     if (s.selected === key) s.selected = null;
+  };
+  /** Draw what changed, its conversations counted again. */
+  const show = () => {
     load.recount();
+    render();
   };
 
   /**
@@ -105,7 +110,7 @@ export function createSync({ state: s, actions, load, bridge, say, render }) {
     if (!first) return;
     if (after.length === 0) for (const m of messages) dropped(m.source, m.id);
     for (const item of after) apply(item);
-    render();
+    show();
     try {
       const result = await actions.run(first.source.connector, action, {
         instance: first.source.instance,
@@ -116,7 +121,7 @@ export function createSync({ state: s, actions, load, bridge, say, render }) {
       return result;
     } catch (error) {
       for (const m of messages) apply(m.item);
-      render();
+      show();
       say(error instanceof Error ? error.message : String(error));
       throw error;
     }
@@ -137,29 +142,39 @@ export function createSync({ state: s, actions, load, bridge, say, render }) {
     );
   };
 
-  return {
-    apply,
-    dropped,
-    change,
-
-    /** Follow the index: new messages arrive, read and edited ones change, deleted ones leave. */
-    follow: async () => {
-      bridge.onEvent((event) => {
-        if (event.event !== "data.changed") return;
-        for (const c of event.data.changes) {
-          if (c.change === "removed") {
-            dropped(c.source, c.id);
-            continue;
-          }
-          if (!isChat(c.item)) continue;
-          const m = chatOf(/** @type {MessageItem} */ (c.item));
-          const fresh = !s.recent.has(m.key);
-          apply(/** @type {MessageItem} */ (c.item));
-          if (fresh && m.time >= s.startedAt - RECENT_MS && announces(m)) announce(m);
-        }
-        render();
-      });
-      await actions.subscribe({ kinds: ["message"], where: [CHAT] }).catch(() => undefined);
-    },
+  /** What the index says changed: new messages arrive, read and edited ones change, deleted ones leave. */
+  const changed = (/** @type {ItemChange[]} */ changes) => {
+    for (const c of changes) {
+      if (c.change === "removed") {
+        dropped(c.source, c.id);
+        continue;
+      }
+      if (!isChat(c.item)) continue;
+      const m = chatOf(/** @type {MessageItem} */ (c.item));
+      const fresh = !s.recent.has(m.key);
+      apply(/** @type {MessageItem} */ (c.item));
+      if (fresh && m.time >= s.startedAt - RECENT_MS && announces(m)) announce(m);
+    }
+    show();
   };
+
+  /** Ends the subscription, which the core keeps when the page that made it is gone. */
+  let unfollow = /** @type {(() => void) | undefined} */ (undefined);
+  const follow = async () => {
+    unfollow = await actions
+      .subscribe({ kinds: ["message"], where: [CHAT] }, changed)
+      .catch(() => undefined);
+  };
+  surface.onUnload(() => {
+    if (!unfollow) return;
+    unfollow();
+    unfollow = undefined;
+    setTimeout(async () => {
+      await follow();
+      const { items } = await actions.query(recentQuery(undefined)).catch(() => ({ items: [] }));
+      changed(items.map((item) => ({ change: "upserted", item })));
+    }, STAYED_MS);
+  });
+
+  return { change, follow };
 }

@@ -29,6 +29,9 @@ export const SPAWN_SCOPE = Object.freeze({
 });
 
 const OUTPUT_LIMIT = 4 * 1024 * 1024;
+/** What is kept of processes whose spawn has not answered: this many of them, this much of each. */
+const EARLY_PROCS = 64;
+const EARLY_EVENTS = 512;
 const codeOf = (/** @type {unknown} */ e) => /** @type {{ code?: string }} */ (e)?.code ?? "error";
 
 /** @param {string} data @param {string | undefined} encoding */
@@ -44,6 +47,12 @@ export function createRunner(bridge, options = {}) {
   const jobs = new Map();
   /** @type {Map<string, Array<{ event: string, data: any }>>} */
   const early = new Map();
+  /** Spawns that have not answered yet: the early events are theirs, and go with the last. */
+  let spawning = 0;
+  const answered = () => {
+    spawning -= 1;
+    if (spawning === 0) early.clear();
+  };
   /** Asked once per session: a refusal is not asked again until the app reloads. */
   let asked = /** @type {Promise<boolean> | null} */ (null);
 
@@ -52,10 +61,12 @@ export function createRunner(bridge, options = {}) {
     const id = event.data?.procId;
     const job = jobs.get(id);
     if (job) return job(event);
+    // With no spawn to answer it is a process of the page before this one, which nobody reads here.
+    if (spawning === 0) return;
     const kept = early.get(id) ?? [];
-    kept.push(event);
+    if (kept.length < EARLY_EVENTS || event.event === "proc.exit") kept.push(event);
     early.set(id, kept);
-    if (early.size > 64) early.delete(/** @type {string} */ (early.keys().next().value));
+    if (early.size > EARLY_PROCS) early.delete(/** @type {string} */ (early.keys().next().value));
   });
 
   /** @param {Program} program @param {string[]} args */
@@ -97,7 +108,11 @@ export function createRunner(bridge, options = {}) {
    * @returns {Promise<Outcome>}
    */
   const run = async (program, args, opts = {}) => {
-    const { procId } = await spawn(program, args);
+    spawning += 1;
+    const { procId } = await spawn(program, args).catch((error) => {
+      answered();
+      throw error;
+    });
     return new Promise((resolve) => {
       let stdout = "";
       const done = (/** @type {number | null} */ code) => {
@@ -124,6 +139,7 @@ export function createRunner(bridge, options = {}) {
       jobs.set(procId, feed);
       for (const event of early.get(procId) ?? []) feed(event);
       early.delete(procId);
+      answered();
     });
   };
 

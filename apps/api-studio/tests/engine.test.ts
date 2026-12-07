@@ -93,3 +93,28 @@ describe("the engine", () => {
     expect(res.error).toBe("Cancelled.");
   });
 });
+
+it("keeps nothing of a curl no spawn of this page is about to name, and only so much else", async () => {
+  let emit = (_event: { event: string; data: Record<string, unknown> }) => {};
+  const said = (n: number, data: string) => {
+    for (let i = 0; i < n; i++)
+      emit({
+        event: "proc.output",
+        data: { procId: "p-1", stream: "stdout", data, encoding: "utf8" },
+      });
+  };
+  const engine = createEngine({
+    call: async (method: string) => {
+      if (method !== "proc.spawn") return {};
+      said(2_000, ".");
+      emit({ event: "proc.exit", data: { procId: "p-1", code: 0 } });
+      return { procId: "p-1" };
+    },
+    onEvent: (listener: typeof emit) => {
+      emit = listener;
+    },
+  });
+  // What a curl of the page before this one writes (a stream that never ends).
+  said(2_000, "old");
+  expect(await engine.version()).toBe(".".repeat(512));
+});

@@ -8,6 +8,7 @@
 import { createAccounts } from "./accounts.js";
 import { build, queryOf, scopeOf, settle, settleAll } from "./components.js";
 import { madeFor, wireOwnCommands } from "./own-commands.js";
+import { endWithPage, paced } from "./pace.js";
 import { keyOf } from "./present.js";
 import { itemParams, readSavedView } from "./read.js";
 import { fill, fillValue } from "./template.js";
@@ -107,11 +108,20 @@ export function createEngine(ctx, screen, options) {
     if (!entry.binding || !current) return;
     const query = queryOf(entry, envOf(current.params));
     entry.unsubscribe = await ctx.data
-      .subscribe(query, () => void refresh(entry))
+      .subscribe(
+        query,
+        paced(() => refresh(entry)),
+      )
       .catch(() => undefined);
     // Opened something else meanwhile: this subscription is already of no use.
     if (!current || current.live.get(entry.model.path) !== entry) entry.unsubscribe?.();
   };
+
+  endWithPage(
+    ctx.surface,
+    () => [...(current?.live.values() ?? [])],
+    (entry) => Promise.all([subscribe(entry), refresh(entry)]),
+  );
 
   /** End every subscription of the view on screen and forget it. */
   const end = () => {

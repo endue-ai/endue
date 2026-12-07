@@ -27,6 +27,8 @@ import { MODELS_DIR } from "./library.js";
 
 const RUNNING = 2;
 const POLL_MS = 700;
+/** How often progress alone is written down: the file or Ollama says it when a download goes on. */
+const SAVE_MS = 10_000;
 
 /** Where a repository's file lands. @param {string} repo @param {string} file */
 export const targetOf = (repo, file) => `${MODELS_DIR}/${repo}/${file.split("/").pop()}`;
@@ -63,10 +65,13 @@ export function createDownloads({ S, bridge, procs, store, pull, onDone, toast }
   /** Downloads asked to pause before their program had started. @type {Set<string>} */
   const pausing = new Set();
 
-  /** @param {(list: Download[]) => Download[]} change */
-  const update = (change) => {
+  let saved = 0;
+  /** @param {(list: Download[]) => Download[]} change @param {boolean} [progress] only how far one is */
+  const update = (change, progress = false) => {
     const list = change([...S.get().downloads]);
     S.set({ downloads: list });
+    if (progress && Date.now() - saved < SAVE_MS) return;
+    saved = Date.now();
     void store.set(
       "downloads",
       list
@@ -77,9 +82,9 @@ export function createDownloads({ S, bridge, procs, store, pull, onDone, toast }
         })),
     );
   };
-  /** @param {string} id @param {Partial<Download>} patch */
-  const patch = (id, patch) =>
-    update((list) => list.map((d) => (d.id === id ? { ...d, ...patch } : d)));
+  /** @param {string} id @param {Partial<Download>} patch @param {boolean} [progress] */
+  const patch = (id, patch, progress) =>
+    update((list) => list.map((d) => (d.id === id ? { ...d, ...patch } : d)), progress);
   const get = (/** @type {string} */ id) => S.get().downloads.find((d) => d.id === id);
 
   /** How many bytes are on disk of a file: the finished file or its .part. @param {string} path */
@@ -105,7 +110,7 @@ export function createDownloads({ S, bridge, procs, store, pull, onDone, toast }
         const received = before + size;
         const speed = ((received - last.bytes) / Math.max(1, now - last.at)) * 1000;
         last = { at: now, bytes: received };
-        if (!stopped) patch(d.id, { received, speed: speed > 0 ? speed : get(d.id)?.speed });
+        if (!stopped) patch(d.id, { received, speed: speed > 0 ? speed : get(d.id)?.speed }, true);
       }, POLL_MS);
       procs
         .start(
@@ -174,11 +179,15 @@ export function createDownloads({ S, bridge, procs, store, pull, onDone, toast }
         await pull(
           d,
           (p) =>
-            patch(d.id, {
-              total: p.total || get(d.id)?.total || 0,
-              received: p.completed,
-              status: p.status,
-            }),
+            patch(
+              d.id,
+              {
+                total: p.total || get(d.id)?.total || 0,
+                received: p.completed,
+                status: p.status,
+              },
+              true,
+            ),
           controller.signal,
         );
       } else {
@@ -270,8 +279,8 @@ export function createDownloads({ S, bridge, procs, store, pull, onDone, toast }
       update((list) => list.filter((x) => x.id !== id));
     },
     async start() {
-      const saved = await store.get("downloads");
-      if (Array.isArray(saved)) S.set({ downloads: saved });
+      const kept = await store.get("downloads");
+      if (Array.isArray(kept)) S.set({ downloads: kept });
     },
   };
 }

@@ -155,6 +155,11 @@ export async function mount(
     /** What the palette answers each pick with, in order ("" once they run out); a function sees the request. */
     picks?: Array<string | undefined | ((args: unknown) => unknown)>;
     now?: () => number;
+    flushMs?: number;
+    /** Whether nobody sees the page. */
+    hidden?: () => boolean;
+    /** What the window's last page left in ctx.state. */
+    state?: unknown;
     /** A second view drawn as the recording one is: the page's own, for the wired tests. */
     also?: { render(model: ViewModel): void; say(text: string): void };
   } = {},
@@ -165,6 +170,7 @@ export async function mount(
   const picks = [...(options.picks ?? [])];
   const host = createTestHost({
     appId: "endue.local-agents",
+    state: options.state,
     handlers: {
       "store.get": ({ key }) => (key in store ? { value: store[key] } : {}),
       "store.set": ({ key, value }) => {
@@ -207,10 +213,11 @@ export async function mount(
         const cancelled = (message: string) =>
           new CommandFailed("endue.local-agents.ask", "cancelled", message);
         started = startApp(ctx, drawn, {
-          flushMs: 0,
+          flushMs: options.flushMs ?? 0,
           cancelled,
           plain: new Set(),
           ...(options.now ? { now: options.now } : {}),
+          ...(options.hidden ? { hidden: options.hidden } : {}),
         });
       },
     },

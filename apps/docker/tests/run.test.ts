@@ -112,6 +112,43 @@ describe("createRunner.run", () => {
     expect((await run.run(["version"])).stdout).toBe("first");
   });
 
+  it("keeps nothing of a process no spawn of this page is about to name", async () => {
+    const { host, run } = await runner({
+      handlers: {
+        "proc.spawn": () => {
+          say("new");
+          host.emit({ event: "proc.exit", data: { procId: "p-1", code: 0 } });
+          return { procId: "p-1" };
+        },
+      },
+    });
+    const say = (data: string) =>
+      host.emit({
+        event: "proc.output",
+        data: { procId: "p-1", stream: "stdout", data, encoding: "utf8" },
+      });
+    for (let i = 0; i < 10_000; i++) say("old");
+    await wait();
+    expect((await run.run(["version"])).stdout).toBe("new");
+  });
+
+  it("keeps only so much of a process while a spawn waits, and its exit all the same", async () => {
+    const { host, run } = await runner({
+      handlers: {
+        "proc.spawn": () => {
+          for (let i = 0; i < 10_000; i++)
+            host.emit({
+              event: "proc.output",
+              data: { procId: "p-1", stream: "stdout", data: ".", encoding: "utf8" },
+            });
+          host.emit({ event: "proc.exit", data: { procId: "p-1", code: 0 } });
+          return { procId: "p-1" };
+        },
+      },
+    });
+    expect((await run.run(["version"])).stdout).toHaveLength(512);
+  });
+
   it("explains a failure in plain words, unless the exit code is allowed", async () => {
     const { run } = await runner({
       script: () => ({ stderr: DAEMON_DOWN, code: 1, stdout: "{}" }),

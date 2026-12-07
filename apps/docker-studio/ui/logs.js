@@ -15,9 +15,18 @@ import { objectRef, projectName } from "./refs.js";
 const TIME = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))\s?(.*)$/s;
 const PREFIX = /^(\S+?)(?:-\d+)?\s+\| ?(.*)$/s;
 
-/** The args that read a target's logs. @param {Target} target @param {{ tail: number, follow: boolean }} o */
+/**
+ * The args that read a target's logs, from the time `since` when there is one.
+ * @param {Target} target @param {{ tail: number, follow: boolean, since?: string }} o
+ */
 export function logArgs(target, o) {
-  const common = ["--timestamps", "--tail", String(o.tail), ...(o.follow ? ["--follow"] : [])];
+  const common = [
+    "--timestamps",
+    "--tail",
+    String(o.tail),
+    ...(o.since ? ["--since", o.since] : []),
+    ...(o.follow ? ["--follow"] : []),
+  ];
   if (target.kind === "container") return ["logs", ...common, "--", objectRef(target.id)];
   return [
     "compose",
@@ -100,6 +109,12 @@ export function parseLine(raw, stream, prefixed, n) {
   };
 }
 
+/** The time docker wrote on a raw line, as it wrote it; "" when there is none. */
+export function stampOf(/** @type {string} */ raw, /** @type {boolean} */ prefixed) {
+  const text = stripAnsi(raw);
+  return TIME.exec(prefixed ? (PREFIX.exec(text)?.[2] ?? text) : text)?.[1] ?? "";
+}
+
 /** A ring of lines that drops the oldest past `max`; `first` counts what dropped off. */
 export function createRing(max = 5000) {
   /** @type {Line[]} */
@@ -143,6 +158,14 @@ export function filterLines(
       (levels.size === 0 || levels.has(l.level)) &&
       (needle === "" || `${l.source} ${l.text}`.toLowerCase().includes(needle)),
   );
+}
+
+/** How many lines say each level. @returns {Record<string, number>} */
+export function levelCounts(/** @type {Line[]} */ lines) {
+  /** @type {Record<string, number>} */
+  const counts = {};
+  for (const l of lines) counts[l.level] = (counts[l.level] ?? 0) + 1;
+  return counts;
 }
 
 /** The services of a stack's lines, in the order they first wrote, for their colours. */

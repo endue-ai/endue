@@ -12,6 +12,8 @@ const RS = "\u001e";
 /** The line the shell writes after each command: RS code cwd RS. */
 const MARKER = new RegExp(`^${RS}(\\d+) (.*)${RS}$`);
 const PROBE = `printf '\\n\\036%s %s\\036\\n' "$?" "$PWD"\n`;
+/** The most lines a command's block shows: its last ones. */
+export const BLOCK_LINES = 5000;
 const QUICK = ["ls -la", "env", "ps aux", "df -h", "cat /etc/os-release", "whoami"];
 
 /** @param {App} app @param {import("./parse.js").Container} c */
@@ -84,9 +86,24 @@ export function createExecView(app, c) {
     prompt.textContent = `${c.name.slice(0, 18)}:${cwd} $`;
   };
 
+  /** Lines of the running block, drawn together in the next frame. @type {HTMLElement[]} */
+  let fresh = [];
+  let queued = false;
+  const flush = () => {
+    queued = false;
+    const rows = fresh;
+    fresh = [];
+    if (!block || rows.length === 0) return;
+    const { out } = block;
+    out.append(...rows);
+    while (out.childElementCount > BLOCK_LINES) out.firstElementChild?.remove();
+    transcript.scrollTop = transcript.scrollHeight;
+  };
+
   const heard = (/** @type {"stdout" | "stderr"} */ stream, /** @type {string} */ line) => {
     const done = MARKER.exec(line);
     if (done) {
+      flush();
       cwd = done[2] || cwd;
       drawPrompt();
       if (block) {
@@ -104,8 +121,12 @@ export function createExecView(app, c) {
       return;
     }
     if (!block) return;
-    block.out.append(h(`div.out-line${stream === "stderr" ? ".err" : ""}`, null, line));
-    transcript.scrollTop = transcript.scrollHeight;
+    fresh.push(h(`div.out-line${stream === "stderr" ? ".err" : ""}`, null, line));
+    // No frame comes while nobody sees the page.
+    if (fresh.length > 2 * BLOCK_LINES) fresh = fresh.slice(-BLOCK_LINES);
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(flush);
   };
 
   const connect = async () => {
@@ -159,6 +180,7 @@ export function createExecView(app, c) {
     if (history.at(-1) !== cmd) history.push(cmd);
     if (history.length > 100) history.shift();
     at = history.length;
+    flush();
     const status = h("span.block-status", null, h("span.spinner"));
     const out = h("div.block-out");
     const el = h(

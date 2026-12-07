@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   type ConnectorStatus,
   FIXTURE_CONNECTOR,
@@ -7,6 +7,7 @@ import {
   type View,
 } from "../../../packages/bridge/src/index";
 import type { ComponentModel } from "../ui/engine.js";
+import { REST_MS, STAYED_MS } from "../ui/pace.js";
 import { present } from "../ui/present.js";
 import { CONNECTORS, LINKS, manifest, mount, VIEWS, vector } from "./harness";
 
@@ -201,9 +202,41 @@ describe("desk.views", () => {
       expect(update.items.length).toBeGreaterThan(0);
     }
     m.host.remove(source, plants.id);
-    await m.settle();
-    expect(ids(m.shown()[1]?.items ?? [])).toEqual(["task-report", "task-groceries"]);
+    await vi.waitFor(() =>
+      expect(ids(m.shown()[1]?.items ?? [])).toEqual(["task-report", "task-groceries"]),
+    );
     expect(m.params("data.query")).toHaveLength(4);
+  });
+
+  it("a hundred changes in a row re-query a component twice: the first, and all the others", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const m = await mount({ views: [today] });
+      await m.open({ id: "desk.today" });
+      const before = m.params("data.query").length;
+      for (let i = 0; i < 100; i++) m.host.upsert({ ...plants, id: `task-${i}` });
+      await vi.advanceTimersByTimeAsync(10 * REST_MS);
+      await m.settle();
+      expect(m.params("data.query")).toHaveLength(before + 2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ends its subscriptions before the desk unloads the page, and takes them up if it stays", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const m = await mount({ views: [today] });
+      await m.open({ id: "desk.today" });
+      const made = m.params("data.subscribe").length;
+      await m.host.surfaceState();
+      expect(m.params("data.unsubscribe")).toHaveLength(made);
+      await vi.advanceTimersByTimeAsync(2 * STAYED_MS);
+      await m.settle();
+      expect(m.params("data.subscribe")).toHaveLength(2 * made);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("stale, error and a refused query draw stale, error and denied, with reconnect and request-access as commands", async () => {

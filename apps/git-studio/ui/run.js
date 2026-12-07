@@ -74,7 +74,9 @@ const CLI_PATH_FALLBACK =
 
 export const DEFAULT_TIMEOUT_MS = 30_000;
 const OUTPUT_LIMIT = 8 * 1024 * 1024;
+/** What is kept of processes whose spawn has not answered: this many of them, this much of each. */
 const EARLY_PROCS = 32;
+const EARLY_EVENTS = 512;
 
 /** git ended with a failure, a timeout or a cancel; `outcome` holds what it said. */
 export class GitError extends Error {
@@ -113,6 +115,12 @@ export function createRunner(bridge, options = {}) {
   const jobs = new Map();
   /** Events for processes whose spawn answer has not arrived yet. @type {Map<string, BridgeEvent[]>} */
   const early = new Map();
+  /** Spawns that have not answered yet: the early events are theirs, and go with the last. */
+  let spawning = 0;
+  const answered = () => {
+    spawning -= 1;
+    if (spawning === 0) early.clear();
+  };
 
   const feed = (/** @type {Job} */ job, /** @type {BridgeEvent} */ event) => {
     if (event.event === "proc.output") {
@@ -142,8 +150,10 @@ export function createRunner(bridge, options = {}) {
       feed(job, event);
       return;
     }
+    // With no spawn to answer it is a process of the page before this one, which nobody reads here.
+    if (spawning === 0) return;
     const kept = early.get(event.data.procId) ?? [];
-    kept.push(event);
+    if (kept.length < EARLY_EVENTS || event.event === "proc.exit") kept.push(event);
     early.set(event.data.procId, kept);
     const oldest = early.keys().next().value;
     if (early.size > EARLY_PROCS && oldest !== undefined) early.delete(oldest);
@@ -266,7 +276,11 @@ export function createRunner(bridge, options = {}) {
    * @returns {Promise<Outcome>}
    */
   const runAs = async (flags, args, options, program = "git") => {
-    const { procId } = await spawn([...flags], options.cwd, program);
+    spawning += 1;
+    const { procId } = await spawn([...flags], options.cwd, program).catch((error) => {
+      answered();
+      throw error;
+    });
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const outcome = await new Promise((resolve, reject) => {
       /** @type {Job} */
@@ -303,6 +317,7 @@ export function createRunner(bridge, options = {}) {
       }
       for (const event of early.get(procId) ?? []) feed(job, event);
       early.delete(procId);
+      answered();
       if (options.input !== undefined) {
         const scope = scopeOf(program);
         bridge

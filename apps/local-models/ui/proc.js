@@ -86,21 +86,27 @@ export function createProcs(bridge) {
   }
 
   /**
+   * Follow a process this page started, or one before it: the core keeps an app's processes when its
+   * window sleeps or closes. Answers what ends it.
+   * @param {string} procId
+   * @param {{ onLine?: (stream: string, text: string) => void, onExit?: (code: number | undefined, signal?: string) => void }} o
+   */
+  function follow(procId, o) {
+    live.set(procId, { line: o.onLine ?? (() => {}), exit: o.onExit ?? (() => {}), rest: {} });
+    for (const event of early.get(procId) ?? []) deliver(event);
+    early.delete(procId);
+    return (/** @type {"term" | "kill" | "int"} */ signal = "term") =>
+      bridge.call("proc.kill", { procId, signal }).catch(() => {});
+  }
+
+  /**
    * Start a program and follow it, its process's pid with it.
    * @param {string} command @param {string[]} args
    * @param {{ env?: Record<string, string>, cwd?: string, ask?: boolean, onLine?: (stream: string, text: string) => void, onExit?: (code: number | undefined, signal?: string) => void }} [o]
    */
   async function start(command, args, o = {}) {
     const { procId, pid } = await spawn(command, args, o);
-    live.set(procId, { line: o.onLine ?? (() => {}), exit: o.onExit ?? (() => {}), rest: {} });
-    for (const event of early.get(procId) ?? []) deliver(event);
-    early.delete(procId);
-    return {
-      procId,
-      pid,
-      /** @param {"term" | "kill" | "int"} [signal] */
-      kill: (signal = "term") => bridge.call("proc.kill", { procId, signal }).catch(() => {}),
-    };
+    return { procId, pid, kill: follow(procId, o) };
   }
 
   /**
@@ -140,6 +146,7 @@ export function createProcs(bridge) {
 
   return {
     start,
+    follow,
     run,
     /** @param {string} command @param {string[]} args @param {string} cwd */
     runIn: (command, args, cwd) => run(command, args, { cwd, timeoutMs: 15000 }),

@@ -36,6 +36,23 @@ describe("the inspector", () => {
     ]);
   });
 
+  it("reads nothing again while nobody sees it", async () => {
+    let hidden = true;
+    const { app, timers, methods, settle } = await mount(core(), { hidden: () => hidden });
+    const reads = () => methods().filter((m) => m === "cmd.recent").length;
+    const before = reads();
+    for (let i = 0; i < 10; i++) {
+      timers.running[0]?.tick();
+      await settle();
+    }
+    expect(reads() - before).toBe(0);
+    hidden = false;
+    await app.refresh();
+    timers.running[0]?.tick();
+    await settle();
+    expect(reads() - before).toBe(2);
+  });
+
   it("refreshes the section in view: core sections every 2 s, the runtime's every 5 s", async () => {
     const { app, timers, methods, settle } = await mount();
     expect(timers.running.map((t) => t.ms)).toEqual([2000]);

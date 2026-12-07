@@ -1,7 +1,8 @@
 // The app on the SDK's test host: loading every task through the adapters, the six views and
 // what the store keeps, following the index, and changes going to the connectors' commands.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Item } from "../../../packages/bridge/src/index";
+import { STAYED_MS } from "../ui/app.js";
 import { ASANA, JIRA, LINEAR, linearIssue, otherTask, sample } from "./fixtures";
 import { CONNECTORS, denied, installed, mount, READ } from "./harness";
 
@@ -209,6 +210,31 @@ describe("following the index", () => {
     await m.settle();
     expect(m.app.works().some((w) => w.key === ENG42)).toBe(false);
     expect(m.view.last().detail).toBeNull();
+  });
+
+  it("does not hear a subscription an earlier page made", async () => {
+    const m = await mount();
+    const render = vi.spyOn(m.view, "render");
+    const changes = [{ change: "upserted" as const, item: linearIssue({ id: "new" }, {}) }];
+    m.host.emit({ event: "data.changed", data: { subscriptionId: "dsub-99", changes } });
+    await m.settle();
+    expect(render).not.toHaveBeenCalled();
+  });
+
+  it("ends its subscription before the desk unloads the page; one that stays catches up", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const m = await mount();
+      await m.host.surfaceState();
+      expect(m.params("data.unsubscribe")).toEqual([{ subscriptionId: "dsub-1" }]);
+      m.index.upsert(linearIssue({ id: "new" }, { identifier: "ENG-50" }));
+      await vi.advanceTimersByTimeAsync(STAYED_MS);
+      await m.settle();
+      expect(m.params("data.subscribe")).toHaveLength(2);
+      expect(m.app.works().some((w) => w.ref === "ENG-50")).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

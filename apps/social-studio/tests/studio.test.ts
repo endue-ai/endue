@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Social Studio on the test host: the Feed, Replies and Numbers over the social item vectors of two
 // networks, the accounts with their status, and what a network's text and links may not do.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { STAYED_MS } from "../ui/studio.js";
 import { IG, instance, mount, post, RD, sample } from "./harness";
 
 const click = (el: Element | null | undefined) => (el as HTMLElement | null)?.click();
@@ -9,6 +10,23 @@ const tab = (m: Awaited<ReturnType<typeof mount>>, name: string) =>
   m.$$("#views .desk-tab").find((t) => t.textContent?.startsWith(name));
 
 describe("Social Studio", () => {
+  it("ends its subscription before the desk unloads the page; one that stays catches up", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const m = await mount();
+      const calls = (method: string) => m.host.calls.filter((c) => c.method === method);
+      await m.host.surfaceState();
+      expect(calls("data.unsubscribe")).toHaveLength(1);
+      m.host.upsert(post("new", { text: "Just now", at: "2026-11-23T09:00:00Z" }));
+      await vi.advanceTimersByTimeAsync(STAYED_MS);
+      for (let i = 0; i < 10; i++) await vi.advanceTimersByTimeAsync(20);
+      expect(calls("data.subscribe")).toHaveLength(2);
+      expect(m.rows()[0]).toBe("Studio: Just now");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("the feed is every account's posts, newest first", async () => {
     const m = await mount();
     expect(m.rows()).toEqual([

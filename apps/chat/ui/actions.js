@@ -12,6 +12,7 @@ import { NO_CONNECTOR } from "./state.js";
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
  * @typedef {import("@endue-ai/bridge").ItemQuery} ItemQuery
  * @typedef {import("@endue-ai/bridge").ItemPage} ItemPage
+ * @typedef {import("@endue-ai/bridge").ItemChange} ItemChange
  * @typedef {import("@endue-ai/bridge").DataReadPermission} DataReadPermission
  * @typedef {import("@endue-ai/bridge").ItemSource} ItemSource
  * @typedef {import("./state.js").Action} Action
@@ -53,8 +54,8 @@ const whyOf = (/** @type {unknown} */ error) =>
 export const actionId = (/** @type {string} */ connector, /** @type {Action} */ action) =>
   `${connector}.chat.${action}`;
 
-/** @param {Pick<AppContext, "bridge" | "commands">} ctx */
-export function createActions({ bridge, commands }) {
+/** @param {Pick<AppContext, "bridge" | "commands" | "data">} ctx */
+export function createActions({ bridge, commands, data }) {
   let asked = false;
 
   /** The installed connectors that bring messages, by name, connected or not; none when unknown. */
@@ -104,11 +105,13 @@ export function createActions({ bridge, commands }) {
     get: async (/** @type {ItemSource} */ source, /** @type {string} */ id) =>
       (await read("the message", () => bridge.call("data.get", { source, id, scope: READ }))).item,
 
-    /** Hear the index change for chat messages; resolves with the subscription id. */
-    subscribe: (/** @type {ItemQuery} */ query) =>
-      read("changes to messages", () => bridge.call("data.subscribe", { query, scope: READ })).then(
-        ({ subscriptionId }) => subscriptionId,
-      ),
+    /**
+     * Hear the index change for chat messages; resolves with what ends that.
+     * @param {ItemQuery} query
+     * @param {(changes: ItemChange[]) => void} listener
+     */
+    subscribe: (query, listener) =>
+      read("changes to messages", () => data.subscribe(query, listener, { scope: READ })),
 
     /** The accounts that bring messages in, as `connector/instance`. */
     accounts: async () => {

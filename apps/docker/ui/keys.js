@@ -41,6 +41,10 @@ const MOVE = [
   { key: "ArrowRight", action: "expand", label: "" },
 ];
 
+/** The list `name` is, or was in an older version's saved state; undefined when none is. */
+export const listNamed = (/** @type {string} */ name) =>
+  LISTS.find((list) => list === (name === "system" ? "overview" : name));
+
 /** @type {Binding[]} */
 const SWITCH = LISTS.map((name, index) => ({ key: String(index + 1), action: name, label: "" }));
 

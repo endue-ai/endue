@@ -21,9 +21,10 @@ macOS, Linux and Windows. For another installation, enter its absolute path unde
 - **Logcat** reads up to 300 recent entries at the selected minimum priority and filters them by text.
 
 `endue.android-emulator` uses the public app SDK and `proc.spawn`. Device calls target one
-`emulator-<port>` serial on the loopback ADB server. The preview requests one PNG at a time and
-pauses when hidden. Disconnect releases the preview and input. An externally started emulator keeps
-running. Desk owns the process it launches and ends it when the app unloads.
+`emulator-<port>` serial on the loopback ADB server. The preview requests one PNG at a time, at most
+once a second while the screen stays the same, and pauses when hidden. Disconnect releases the
+preview and input. An externally started emulator keeps running. Desk owns the process it launches
+and ends it when the app unloads.
 The open and save dialogs grant access to the selected paths. Presets stay in the app's store.
 Agents use `state` for the visible device, cached choices and exact session ID, `pause-preview` or
 `disconnect` for local controls, and `operate` for one reviewed action on the connected emulator.

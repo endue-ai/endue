@@ -4,7 +4,7 @@
 
 import { button, h, icon } from "./dom.js";
 import { clock } from "./format.js";
-import { createRing, filterLines, logArgs, sourcesOf } from "./logs.js";
+import { createRing, filterLines, levelCounts, logArgs, sourcesOf, stampOf } from "./logs.js";
 
 /**
  * @typedef {import("./studio.js").App} App
@@ -32,6 +32,14 @@ export function createLogView(app, target, about) {
   let pending = [];
   let queued = false;
   let ended = "";
+  /** Counts the streams started, so one that was let go is not heard any more. */
+  let turn = 0;
+  /** A stream runs, or is starting. */
+  let on = false;
+  /** The stream waits until somebody sees the page. */
+  let resting = false;
+  /** The time of the last line read, as docker wrote it. */
+  let stamp = "";
 
   const lines = h("div.log-lines", {
     role: "log",
@@ -190,28 +198,30 @@ export function createLogView(app, target, about) {
     );
   };
 
-  const drawChips = () => {
-    const all = ring.lines;
-    chips.replaceChildren(
-      ...LEVELS.map(([id, label]) => {
-        const n = all.filter((l) => l.level === id).length;
-        return h(
-          `button.desk-btn.desk-btn-quiet.level-chip.lv-${id}`,
-          {
-            type: "button",
-            "aria-pressed": levels.has(id) ? "true" : "false",
-            onClick: () => {
-              if (levels.has(id)) levels.delete(id);
-              else levels.add(id);
-              redraw();
-            },
-          },
-          h("span.level-dot"),
-          label,
-          h("span.tab-count", null, String(n)),
-        );
-      }),
+  const chipOf = LEVELS.map(([id, label]) => {
+    const n = h("span.tab-count", null, "0");
+    const chip = h(
+      `button.desk-btn.desk-btn-quiet.level-chip.lv-${id}`,
+      {
+        type: "button",
+        "aria-pressed": "false",
+        onClick: () => {
+          if (levels.has(id)) levels.delete(id);
+          else levels.add(id);
+          chip.setAttribute("aria-pressed", String(levels.has(id)));
+          redraw();
+        },
+      },
+      h("span.level-dot"),
+      label,
+      n,
     );
+    return { id, n, chip };
+  });
+  chips.append(...chipOf.map(({ chip }) => chip));
+  const drawChips = () => {
+    const counts = levelCounts(ring.lines);
+    for (const { id, n } of chipOf) n.textContent = String(counts[id] ?? 0);
   };
 
   const atBottom = () => lines.scrollHeight - lines.scrollTop - lines.clientHeight < 24;
@@ -243,7 +253,6 @@ export function createLogView(app, target, about) {
     const before = sources.length;
     sources = sourcesOf(ring.lines);
     if (sources.length !== before || lines.querySelector(".log-empty")) return redraw();
-    const stick = follow && atBottom();
     const keep = new Set(filterLines(fresh, search, levels));
     for (const l of fresh) if (keep.has(l)) lines.append(lineOf(l));
     while (lines.childElementCount > ring.lines.length + 1) lines.firstElementChild?.remove();
@@ -252,7 +261,7 @@ export function createLogView(app, target, about) {
         ? `${shown().length} of ${ring.lines.length}`
         : `${ring.lines.length} lines`;
     drawChips();
-    if (stick || follow) toBottom();
+    if (follow) toBottom();
   };
 
   const pause = () => {
@@ -271,11 +280,21 @@ export function createLogView(app, target, about) {
 
   const start = async () => {
     const prefixed = target.kind === "project";
+    const mine = ++turn;
+    on = true;
+    const since = stamp;
+    const tail = since ? (app.settings.logMax ?? 5000) : app.settings.logTail;
     try {
-      stream = await app.runner.stream(
-        logArgs(target, { tail: app.settings.logTail, follow: about.running }),
+      const started = await app.runner.stream(
+        logArgs(target, { tail, follow: about.running, since }),
         {
+          own: true,
           onLine: (which, raw) => {
+            if (mine !== turn) return;
+            const at = stampOf(raw, prefixed);
+            // docker's --since answers the line of that time too.
+            if (since && at && at <= since) return;
+            if (at > stamp) stamp = at;
             pending.push(ring.push(raw, which, prefixed));
             if (!queued) {
               queued = true;
@@ -283,10 +302,12 @@ export function createLogView(app, target, about) {
             }
           },
           onExit: (outcome) => {
+            if (mine !== turn) return;
             ended =
               about.running && outcome.signal === null
                 ? "The log ended: the container stopped."
                 : "";
+            on = false;
             stream = null;
             requestAnimationFrame(() => {
               flush();
@@ -295,21 +316,44 @@ export function createLogView(app, target, about) {
           },
         },
       );
+      if (mine !== turn) await started.stop();
+      else if (on) stream = started;
     } catch (error) {
+      if (mine === turn) on = false;
       lines.replaceChildren(
         h("p.log-empty", null, String(/** @type {any} */ (error)?.message ?? error)),
       );
     }
   };
 
+  const letGo = () => {
+    turn += 1;
+    on = false;
+    void stream?.stop();
+    stream = null;
+  };
+  /** A follow rests while nobody sees the page, and goes on after the last line read. */
+  const seen = () => {
+    const hidden = document.visibilityState === "hidden";
+    if (hidden && on && about.running) {
+      resting = true;
+      letGo();
+    } else if (!hidden && resting) {
+      resting = false;
+      void start();
+    }
+  };
+  document.addEventListener("visibilitychange", seen);
+
   redraw();
-  void start();
+  if (document.visibilityState === "hidden") resting = true;
+  else void start();
   return {
     element,
     focusSearch: () => searchBox.focus(),
     dispose() {
-      void stream?.stop();
-      stream = null;
+      document.removeEventListener("visibilitychange", seen);
+      letGo();
     },
   };
 }

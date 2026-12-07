@@ -1,6 +1,7 @@
 // Keeping the screen current without the person pressing g: engine events turned into one refresh
 // of what they changed once a burst is over. The list on screen and the container in the pane are
 // read again; lists that are not on screen are only forgotten, and read fresh when they show.
+// Nothing is read while the page is out of sight: what changed meanwhile is read when it shows.
 // Resource use comes from its own stream (stats.js).
 
 /**
@@ -28,6 +29,7 @@ const AFFECTS = {
  * @param {() => string | undefined} deps.detailId The container whose detail the pane shows.
  * @param {() => Promise<unknown>} deps.reloadDetail
  * @param {(error: unknown) => void} deps.failed
+ * @param {() => boolean} [deps.hidden] Whether the page is out of sight.
  */
 export function createLive(deps) {
   const { clock } = deps;
@@ -41,9 +43,14 @@ export function createLive(deps) {
   const invalidate = (/** @type {string} */ type, /** @type {string} */ id) => {
     for (const name of AFFECTS[type] ?? []) stale.add(name);
     if (type === "container" && id !== "" && deps.detailId() === id) detailStale = true;
+    soon();
+  };
+
+  const soon = () => {
     if (quiet !== null) return;
     quiet = clock.setTimeout(() => {
       quiet = null;
+      if (deps.hidden?.()) return;
       const lists = [...stale];
       stale.clear();
       const again = detailStale && deps.detailId() !== undefined;
@@ -58,6 +65,14 @@ export function createLive(deps) {
 
   return {
     invalidate,
+    /** The events were not heard for a while: anything may have changed. */
+    everything() {
+      for (const type of Object.keys(AFFECTS)) invalidate(type, deps.detailId() ?? "");
+    },
+    /** The page shows again: read what changed while it did not. */
+    shown() {
+      if (stale.size > 0 || detailStale) soon();
+    },
     stop() {
       if (quiet !== null) clock.clearTimeout(quiet);
       quiet = null;
