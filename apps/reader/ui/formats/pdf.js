@@ -217,6 +217,13 @@ async function describePdf(doc, close, guarded) {
     page,
     resolve,
     doc,
+    /** Drop what drawing page `i` decoded; drawn again, it is decoded again. */
+    release: (/** @type {number} */ i) => {
+      void loaded.get(i)?.then(
+        (p) => p.cleanup(),
+        () => {},
+      );
+    },
     measure: async (/** @type {number} */ i) => {
       const size = sizeOf(await page(i));
       pages[i] = size;

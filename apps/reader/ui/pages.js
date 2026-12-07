@@ -31,7 +31,7 @@ export function createPages(doc, host, scroller, hooks) {
   /** @type {number[]} */
   let tops = [];
   /** Pages drawn, or being drawn, at the zoom they were drawn for. */
-  /** @type {Map<number, { zoom: number, done: Promise<HTMLElement> }>} */
+  /** @type {Map<number, { zoom: number, done: Promise<HTMLElement>, gone: AbortController }>} */
   const drawn = new Map();
   let unit = 0;
   let generation = 0;
@@ -53,6 +53,12 @@ export function createPages(doc, host, scroller, hooks) {
     const why =
       typeof error?.message === "string" && /\.$/.test(error.message) ? ` ${error.message}` : "";
     box.textContent = `Page ${i + 1} could not be drawn.${why}`;
+  };
+  /** Empty a page far from the screen; a canvas without a size gives its pixels back at once. */
+  const empty = (/** @type {HTMLElement} */ box) => {
+    for (const canvas of box.querySelectorAll("canvas")) canvas.width = canvas.height = 0;
+    box.replaceChildren();
+    delete box.dataset.drawn;
   };
   const layout = () => {
     tops = [];
@@ -90,6 +96,9 @@ export function createPages(doc, host, scroller, hooks) {
     if (!book || !box) return Promise.resolve(box ?? host);
     const scaled = book.format === "PDF" || book.scaled === true;
     if (current && (current.zoom === zoom || !scaled)) return current.done;
+    current?.gone.abort();
+    const gone = new AbortController();
+    const left = gone.signal;
     const mine = generation;
     const target = book;
     const work = hooks.work ?? ((_detail, run) => run());
@@ -109,13 +118,17 @@ export function createPages(doc, host, scroller, hooks) {
           if (i < at.unit) goTo(at.unit, at.offset, false);
         }
         signal?.throwIfAborted();
+        left.throwIfAborted();
         await target
-          .paint(i, box, zoom, { go: hooks.go, external: hooks.external, signal, progress })
+          .paint(i, box, zoom, { go: hooks.go, external: hooks.external, signal, left, progress })
           .catch((error) => {
-            if (signal?.aborted || target.stopped?.() || error?.name === "AbortError") throw error;
+            if (signal?.aborted || left.aborted || target.stopped?.()) throw error;
+            if (error?.name === "AbortError") throw error;
             failed(box, i, error);
           });
-        box.dataset.drawn = "true";
+        if (!left.aborted) box.dataset.drawn = "true";
+        // It left while a format that cannot stop was drawing it.
+        else if (!drawn.has(i)) empty(box);
         return box;
       } finally {
         release?.();
@@ -130,11 +143,11 @@ export function createPages(doc, host, scroller, hooks) {
         retry.textContent = "Reload document";
         retry.addEventListener("click", () => hooks.reload?.());
         box.append(retry);
-      } else if (error?.name !== "AbortError") failed(box, i, error);
+      } else if (error?.name !== "AbortError" && !left.aborted) failed(box, i, error);
       if (mine === generation && drawn.get(i)?.done === done) drawn.delete(i);
       return box;
     });
-    drawn.set(i, { zoom, done });
+    drawn.set(i, { zoom, done, gone });
     return done;
   };
 
@@ -146,11 +159,12 @@ export function createPages(doc, host, scroller, hooks) {
     const first = Math.max(0, pageAt(top) - 1);
     const last = Math.min(boxes.length - 1, pageAt(top + view) + 1);
     for (let i = first; i <= last; i++) void draw(i);
-    for (const [i] of drawn) {
+    for (const [i, { gone }] of drawn) {
       if (i >= first - 4 && i <= last + 4) continue;
       drawn.delete(i);
-      boxes[i]?.replaceChildren();
-      if (boxes[i]) delete boxes[i].dataset.drawn;
+      gone.abort();
+      book.release?.(i);
+      if (boxes[i]) empty(boxes[i]);
     }
   };
 
@@ -164,8 +178,8 @@ export function createPages(doc, host, scroller, hooks) {
     "scroll",
     () => {
       if (!book) return;
-      if (scrolled !== undefined) clearTimeout(scrolled);
-      scrolled = setTimeout(() => {
+      // Not a debounce: a long scroll draws what it passes instead of blank pages.
+      scrolled ??= setTimeout(() => {
         scrolled = undefined;
         refresh();
         report();
