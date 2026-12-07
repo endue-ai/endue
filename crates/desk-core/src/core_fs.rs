@@ -1,9 +1,7 @@
-//! The fs side of `Core` beyond fs.read's answer: reading a byte range, fs.write (which keeps what it
-//! replaces first, `core_history`), and fs.watch with its `fs.changed` events. A watch reports paths
-//! in the caller's own terms (under the path it asked for) and ends when the caller's grants no
-//! longer cover it (after a revoke, or the call that spent a once grant). fs.stat, fs.mkdir,
-//! fs.rename, fs.copy and fs.trash are `ops`, with their undo (`undo`), moves across volumes
-//! (`moves`) and the trash (`trash`).
+//! The fs side of `Core` beyond fs.read's answer: reading a byte range and fs.write (which keeps what
+//! it replaces first, `core_history`). fs.stat, fs.mkdir, fs.rename, fs.copy and fs.trash are `ops`,
+//! with their undo (`undo`), moves across volumes (`moves`) and the trash (`trash`); fs.watch is
+//! `watches`.
 
 mod moves;
 mod ops;
@@ -11,45 +9,29 @@ mod reversible;
 mod sheets_save;
 mod trash;
 mod undo;
+mod watches;
 
 pub(crate) use reversible::FileChange;
 pub(crate) use trash::{TrashFn, system_trash};
 pub(crate) use undo::is_fs_op;
+pub(crate) use watches::Watches;
 
-use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::Path;
-use std::sync::MutexGuard;
 
 use base64::Engine as _;
 use desk_app_host::rfc3339;
 use desk_bridge::{
-    BridgeEvent, DirEntry, Encoding, EntryKind, ErrorCode, FsChange, FsChangedData, FsChangedEvent,
-    FsListResult, FsReadResult, FsWatchParams, FsWatchResult, FsWriteParams, FsWriteResult,
-    Permission,
+    DirEntry, Encoding, EntryKind, ErrorCode, FsListResult, FsReadResult, FsWriteParams,
+    FsWriteResult, Permission,
 };
 use desk_sys::fs as sysfs;
 
 use crate::approval_versions::AgentChange;
 use crate::approvals::Action;
 use crate::handler::{Answer, Core, denied, error, io_error, json};
-use crate::paths::normalize;
 use crate::perm::{Denied, Target, scope_allows};
-
-struct WatchEntry {
-    caller: String,
-    scope: Permission,
-    path: String,
-    _watch: sysfs::Watch,
-}
-
-/// The watches callers started, by id.
-#[derive(Default)]
-pub(crate) struct Watches {
-    next: u64,
-    entries: BTreeMap<String, WatchEntry>,
-}
 
 impl Core {
     /// Whether `caller` holds a grant that lets it read `path` (a bridge path, or an absolute one
@@ -156,87 +138,6 @@ impl Core {
             version,
         })
     }
-
-    pub(crate) fn fs_watch(&self, caller: &str, params: FsWatchParams) -> Answer {
-        let scope = Permission::FsRead(params.scope);
-        let resolved = self.authorize(caller, &scope, &params.path)?;
-        if params.recursive == Some(true) {
-            // Sub-folders are watched only where the scope reaches all of them.
-            ops::subtree(&scope, &params.path)?;
-        }
-        let base = normalize(&params.path).unwrap_or(params.path.clone());
-        let mut watches = self.watches();
-        watches.next += 1;
-        let watch_id = format!("w-{}", watches.next);
-        let events = self.events().clone();
-        let (id, root) = (watch_id.clone(), resolved.clone());
-        let watch = sysfs::watch_changes(
-            &resolved,
-            params.recursive.unwrap_or(false),
-            move |changed, change| {
-                let Some(path) = bridge_path(&root, &base, &changed) else {
-                    return;
-                };
-                events.publish(BridgeEvent::FsChanged(FsChangedEvent {
-                    event: Default::default(),
-                    data: FsChangedData {
-                        watch_id: id.clone(),
-                        path,
-                        change: match change {
-                            sysfs::Change::Created => FsChange::Created,
-                            sysfs::Change::Modified => FsChange::Modified,
-                            sysfs::Change::Removed => FsChange::Removed,
-                        },
-                    },
-                }));
-            },
-        )
-        .map_err(io_error)?;
-        watches.entries.insert(
-            watch_id.clone(),
-            WatchEntry {
-                caller: caller.to_owned(),
-                scope,
-                path: params.path,
-                _watch: watch,
-            },
-        );
-        drop(watches);
-        // One started under a once grant ends with the call that spent it.
-        self.prune_watches(caller);
-        json(FsWatchResult { watch_id })
-    }
-
-    /// Stop the caller's watches that its grants no longer cover.
-    pub(crate) fn prune_watches(&self, caller: &str) {
-        let keep: Vec<String> = {
-            let watches = self.watches();
-            let permissions = self.permissions();
-            watches
-                .entries
-                .iter()
-                .filter(|(_, w)| {
-                    w.caller != caller
-                        || permissions
-                            .authorize(caller, &w.scope, &Target::Path(&w.path))
-                            .is_ok()
-                })
-                .map(|(id, _)| id.clone())
-                .collect()
-        };
-        self.watches().entries.retain(|id, _| keep.contains(id));
-    }
-
-    /// How many watches are running, for tests and diagnostics.
-    pub fn watch_count(&self) -> usize {
-        self.watches().entries.len()
-    }
-
-    fn watches(&self) -> MutexGuard<'_, Watches> {
-        self.watches
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-    }
 }
 
 /// `length` bytes at most from `offset`, or to the end of the file without a length, and the file's
@@ -284,29 +185,6 @@ pub(crate) fn read_range(
         size.max(read_to)
     };
     Ok((bytes, size))
-}
-
-/// `changed` under `root` as a bridge path under `base` (the path the caller watched).
-fn bridge_path(root: &Path, base: &str, changed: &Path) -> Option<String> {
-    // Watchers may report canonical paths (/private/var on macOS) for a root given without them.
-    let relative = changed
-        .strip_prefix(root)
-        .ok()
-        .map(Path::to_path_buf)
-        .or_else(|| {
-            let canonical = root.canonicalize().ok()?;
-            changed.strip_prefix(&canonical).ok().map(Path::to_path_buf)
-        })?;
-    let rest: Vec<String> = relative
-        .components()
-        .map(|c| c.as_os_str().to_string_lossy().into_owned())
-        .collect();
-    let base = base.trim_end_matches('/');
-    Some(if rest.is_empty() {
-        base.to_owned()
-    } else {
-        format!("{base}/{}", rest.join("/"))
-    })
 }
 
 /// fs.read: `length` bytes at most from `offset` (to the end without a length), with the file's size.
