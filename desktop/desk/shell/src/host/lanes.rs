@@ -7,19 +7,20 @@
 //! starts when it ends or once it has run for the lane's hold: a call that waits (for the person's
 //! answer, a dialog, the network, a call the same page sends after it) holds the rest up that long
 //! and no longer, so no call waits for a later one for good. A strict lane (`Lanes::strict`) runs each
-//! job to its end on the lane's thread, for work that never waits. Queueing a job never waits.
+//! job to its end on the lane's thread, for work that never waits. Queueing a job never waits. A
+//! thread that ran out of work waits a while for more (`threads.rs`): a call takes up to three, and
+//! pages call hundreds of times a second.
 
 use std::collections::{HashMap, VecDeque};
 use std::hash::Hash;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::thread;
 use std::time::Duration;
 
 use desk_boot::report::Channel;
 
-type Job = Box<dyn FnOnce() + Send + 'static>;
+use super::threads::{Job, Threads};
 
 /// Jobs by lane, each lane run in order.
 pub struct Lanes<K> {
@@ -31,8 +32,8 @@ struct Shared<K> {
     queues: Mutex<HashMap<K, VecDeque<Job>>>,
     /// How long a job holds the next one up; none: until it ends.
     hold: Option<Duration>,
-    /// The threads' name.
-    name: &'static str,
+    /// The threads, by name.
+    threads: Threads,
 }
 
 impl<K: Eq + Hash + Clone + Send + 'static> Lanes<K> {
@@ -50,7 +51,11 @@ impl<K: Eq + Hash + Clone + Send + 'static> Lanes<K> {
     fn with(name: &'static str, hold: Option<Duration>) -> Self {
         let queues = Mutex::new(HashMap::new());
         Self {
-            shared: Arc::new(Shared { queues, hold, name }),
+            shared: Arc::new(Shared {
+                queues,
+                hold,
+                threads: Threads::new(name),
+            }),
         }
     }
 
@@ -65,17 +70,18 @@ impl<K: Eq + Hash + Clone + Send + 'static> Lanes<K> {
         drop(queues);
         let shared = Arc::clone(&self.shared);
         let lane = key.clone();
-        let spawned = thread::Builder::new()
-            .name(self.shared.name.to_owned())
-            .spawn(move || shared.drive(&lane));
-        if let Err(why) = spawned {
+        let started = self
+            .shared
+            .threads
+            .run(Box::new(move || shared.drive(&lane)));
+        if let Err(why) = started {
+            let name = self.shared.threads.name();
             let dropped = self.shared.lock().remove(&key).map_or(0, |q| q.len());
             Channel::Shell
                 .error(format!(
-                    "no thread for a lane of {} ({why}); {dropped} dropped",
-                    self.shared.name
+                    "no thread for a lane of {name} ({why}); {dropped} dropped"
                 ))
-                .about("lane", self.shared.name)
+                .about("lane", name)
                 .field("dropped", dropped)
                 .say();
         }
@@ -117,23 +123,24 @@ impl<K: Eq + Hash> Shared<K> {
     /// Run `job` on a thread of its own; return when it ends or has run for `hold`.
     fn run_held(&self, job: Job, hold: Duration) {
         let (running, watched) = mpsc::channel::<()>();
-        let spawned = thread::Builder::new()
-            .name(self.name.to_owned())
-            .spawn(move || {
-                // Started; dropped when the job ends, or with its panic.
-                let _ = running.send(());
-                job();
-                drop(running);
-            });
-        match spawned {
-            Ok(_) => {
+        let started = self.threads.run(Box::new(move || {
+            // Started; dropped when the job ends, or with its panic.
+            let _ = running.send(());
+            job();
+            drop(running);
+        }));
+        match started {
+            Ok(()) => {
                 if watched.recv().is_ok() {
                     let _ = watched.recv_timeout(hold);
                 }
             }
             Err(why) => Channel::Shell
-                .error(format!("no thread for a job of {} ({why})", self.name))
-                .about("lane", self.name)
+                .error(format!(
+                    "no thread for a job of {} ({why})",
+                    self.threads.name()
+                ))
+                .about("lane", self.threads.name())
                 .say(),
         }
     }
