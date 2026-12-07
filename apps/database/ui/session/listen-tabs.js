@@ -34,12 +34,10 @@ export const stoppedLine = (/** @type {string[]} */ channels) =>
     : "";
 
 /** A run's Messages while it goes on: the notices heard so far. @returns {Shown} */
-export function liveShown(/** @type {{ lines: string[], dropped: number }} */ run) {
-  const lines = run.lines.map((text) => ({
-    level: /** @type {const} */ ("notice"),
-    text,
-    statement: -1,
-  }));
+export function liveShown(
+  /** @type {{ lines: import("../tabs.js").Line[], dropped: number }} */ run,
+) {
+  const lines = [...run.lines];
   if (run.dropped)
     lines.unshift({
       level: "notice",
@@ -81,6 +79,19 @@ export function noteOf(/** @type {NonNullable<Listened>} */ l) {
   return parts.join(" ");
 }
 
+/** The result last made of what was heard, by the newest of it: the same until another is heard. */
+/** @type {WeakMap<import("./listen.js").Heard, import("../engines/common.js").ResultSet>} */
+const sets = new WeakMap();
+const setOf = (/** @type {import("./listen.js").Heard[]} */ heard) => {
+  const last = heard.at(-1);
+  const made = last && sets.get(last);
+  if (made?.rows.length === heard.length) return made;
+  const rows = heard.map((n) => [timeOf(n.at), n.channel, n.payload, String(n.pid)]);
+  const set = { columns: COLUMNS, rows, truncated: false };
+  if (last) sets.set(last, set);
+  return set;
+};
+
 /** The Notifications tab. @returns {Tab & { note: string, stopped: boolean }} */
 export function notificationsTab(/** @type {NonNullable<Listened>} */ l) {
   return {
@@ -89,11 +100,7 @@ export function notificationsTab(/** @type {NonNullable<Listened>} */ l) {
       : messageText("session.listenTabs.notifications"),
     kind: "notifications",
     statement: -1,
-    set: {
-      columns: COLUMNS,
-      rows: l.heard.map((n) => [timeOf(n.at), n.channel, n.payload, String(n.pid)]),
-      truncated: false,
-    },
+    set: setOf(l.heard),
     note: noteOf(l),
     stopped: !l.channels.length && l.stopped.length > 0,
   };

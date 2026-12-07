@@ -81,7 +81,7 @@ export function createScript({ call, sinks, setTimer, clearTimer }) {
   ) => {
     if (page?.transaction) job.transaction = page.transaction;
     if (page?.error?.severity === "FATAL") job.ended = page.error.message;
-    notices.push(...pageNotices(page));
+    for (const line of pageNotices(page)) notices.push(line);
     return page;
   };
   /** A call that failed: the session gone is noted on the job. */

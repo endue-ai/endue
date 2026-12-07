@@ -31,7 +31,7 @@ import { createStrip } from "./grid/strip.js";
 import { attachWindow } from "./grid/window.js";
 import { defaultWidths } from "./grid-model.js";
 import { createGridLinks } from "./links/grid-links.js";
-import { lineOf } from "./message-line.js";
+import { createMessages } from "./message-line.js";
 import { numericColumns } from "./results.js";
 import { t } from "./strings/index.js";
 import { createCellEditor } from "./view-cell.js";
@@ -93,6 +93,7 @@ export function createGrid(doc, host, act, options = {}) {
   const shape = () => shapes.of(st.context.key ?? "result:none");
   // A Map tab, and the row its Show in grid puts the cursor on next (PG-46).
   const maps = createMaps(doc, act, options.startWorker);
+  const messages = createMessages(doc, act);
   let goto = /** @type {number | undefined} */ (undefined);
   const say = (/** @type {string | undefined} */ words) => (words ? act("say", words) : undefined);
 
@@ -198,9 +199,8 @@ export function createGrid(doc, host, act, options = {}) {
     if (next.kind === "map") return maps.show(host, next);
     if (fresh) goto = maps.take(next.set);
     if (next.kind === "messages" || !next.set) {
-      const lines = (next.lines ?? []).map((line) => lineOf(doc, line, act));
       strip.draw([], false);
-      return host.replaceChildren(el(doc, "ul", { class: "messages" }, ...lines));
+      return messages(host, next.lines ?? [], fresh);
     }
     relayout();
   };
