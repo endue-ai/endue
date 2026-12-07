@@ -35,6 +35,7 @@ import { bridgeStore } from "./schema-cache/store.js";
 import { createAppSessions } from "./session/app.js";
 import { DEFAULTS } from "./settings.js";
 import { effectsOf, followSettings } from "./settings-follow.js";
+import { createSurfaceState } from "./surface-state.js";
 import { summaryOf } from "./tabs.js";
 import { createTools } from "./tools.js";
 
@@ -242,18 +243,12 @@ export function createDatabase({ bridge, commands: raw, state, settings: source 
 
   /** What comes back after a restart: the connection on screen, the explorer, the consoles the
    * app opened, the kept panels, and the consoles' sessions for a frame that wakes. */
-  const save = () => {
-    const panels = consoles.kept();
-    const open = consoles.keptConsoles();
-    const consoleSessions = held.pg.kept();
-    state.set({
-      current: consoles.current()?.connection ?? null,
-      expanded: explorer.opened(),
-      ...(open.length ? { consoles: open } : {}),
-      ...(panels.length ? { panels } : {}),
-      ...(consoleSessions.length ? { sessions: consoleSessions } : {}),
-    });
-  };
+  const keep = createSurfaceState(state);
+  const save = () =>
+    keep(
+      { current: consoles.current()?.connection ?? null, expanded: explorer.opened() },
+      { consoles: consoles.keptConsoles(), panels: consoles.kept(), sessions: held.pg.kept() },
+    );
 
   /** A file the desk opens, in the buffer given: a .sql file's console, or a SQLite file's
    * connection (added the first time). */

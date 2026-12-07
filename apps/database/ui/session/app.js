@@ -35,7 +35,7 @@ import { reasonsOf } from "./words.js";
  * @typedef {{
  *   bridge: import("../engines/pg-session.js").Bridge,
  *   view: { say(text: string): void },
- *   consoles(): { list(): Console[], current(): Console | null, render(): void },
+ *   consoles(): { list(): Console[], current(): Console | null, render(): void, sessionChanged(owner: string): void },
  *   connection(id: string): Connection | undefined,
  *   settings(): import("../settings.js").Settings,
  *   onBusy(running: number): void,
@@ -69,15 +69,17 @@ export function createAppSessions(deps) {
   };
 
   const gate = createGate();
-  const render = () => deps.consoles().render();
+  const onState = (/** @type {string} */ owner) => deps.consoles().sessionChanged(owner);
   const listening = createListening({ now: () => Date.now() });
   const raised = createRaised();
-  /** What a session hears draws at most once in 100 ms, however fast it comes. */
+  /** What the session on screen hears draws at most once in 100 ms, however fast it comes. */
   let drawing = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined);
-  const soon = () => {
+  const soon = (/** @type {string} */ owner) => {
+    const shown = deps.consoles().current();
+    if (!shown || keyOf(shown) !== owner) return;
     drawing ??= setTimeout(() => {
       drawing = undefined;
-      render();
+      deps.consoles().render();
     }, 100);
   };
   const helper =
@@ -86,7 +88,7 @@ export function createAppSessions(deps) {
       : undefined;
   const sessions = createSessions(deps.bridge, {
     onBusy: deps.onBusy,
-    onState: render,
+    onState,
     onLost: (owner, _line, gone) => {
       const lost = transactions.lose(owner);
       const stopped = listening.model(owner)?.stopped ?? [];
@@ -96,11 +98,11 @@ export function createAppSessions(deps) {
     holds: (owner) => listening.listening(owner),
     ended: (owner) => listening.ended(owner),
     onRaised: (owner, lines) => {
-      if (raised.add(owner, lines)) soon();
+      if (raised.add(owner, lines)) soon(owner);
     },
     onNotification: (owner, n) => {
       listening.heard(owner, n);
-      soon();
+      soon(owner);
     },
     idleMs: () => deps.settings().sessionIdleMinutes * 60_000,
     limit: () => deps.settings().sessionsPerConnection,
@@ -153,7 +155,7 @@ export function createAppSessions(deps) {
     lost: (owner) => worded.state(owner).state === "lost",
     say: (owner, line) => deps.view.say(line(labelFor(owner))),
     label: labelFor,
-    onState: render,
+    onState,
     setTimer: (fn, ms) => setTimeout(fn, ms),
     clearTimer: (timer) => clearTimeout(/** @type {ReturnType<typeof setTimeout>} */ (timer)),
   });

@@ -127,6 +127,7 @@ describe("a console's requests for the rows of its cursor", () => {
     await m.host.command("endue.database.disconnect", { connection: "Shop" });
     const before = sent(m).length;
     await m.app.page({ rows: "next" });
+    await m.settle();
     expect(sent(m).slice(before)).toEqual([]);
     expect(set(m).rows).toHaveLength(500);
     expect(set(m).window?.gone).toMatch(/went with its session/u);
