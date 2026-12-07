@@ -15,7 +15,7 @@ import { formatRows, htmlTable } from "../results.js";
  * @typedef {{
  *   record(): boolean, editing(): boolean, sortBy(col: number, add: boolean): void,
  *   startEdit(): void, openMenu(at: { x: number, y: number }): void, follow(): void,
- *   selection(): ({ sorted: (string | null)[][], rows?: number[], columns?: number[] } | undefined),
+ *   selection(): ({ row(i: number): (string | null)[] | undefined, rows?: number[], columns?: number[] } | undefined),
  *   cursorRow(): number, copyLarge(): void,
  * }} PointerActs
  */
@@ -62,13 +62,12 @@ export function attachPointer(doc, screen, acts) {
     if (!grid.contains(doc.activeElement) || acts.editing() || !screen.set()) return;
     const picked = acts.selection();
     if (!picked) return;
-    const rows = picked.rows
-      ? picked.rows.map((i) => picked.sorted[i] ?? [])
-      : [picked.sorted[acts.cursorRow()] ?? []];
+    const at = picked.rows ?? [acts.cursorRow()];
     const columns = picked.rows ? picked.columns : [screen.cursorColumn()];
     // Left alone, this copy writes nothing (the grid has no text selected): the question follows.
-    if (tooLarge({ cells: rows.length * (columns ?? screen.set().columns).length }))
+    if (tooLarge({ cells: at.length * (columns ?? screen.set().columns).length }))
       return acts.copyLarge();
+    const rows = at.map((i) => picked.row(i) ?? []);
     const text = formatRows(screen.set(), "tsv", { rows, columns });
     event.clipboardData?.setData("text/plain", text);
     event.clipboardData?.setData("text/html", htmlTable(screen.set(), { rows, columns }));

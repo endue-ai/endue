@@ -8,7 +8,7 @@
 export const LIVE = 2000;
 
 export function createRaised() {
-  /** The lines of each owner's run that goes on. @type {Map<string, { lines: string[], dropped: number }>} */
+  /** The lines of each owner's run that goes on. @type {Map<string, { lines: import("../tabs.js").Line[], dropped: number }>} */
   const runs = new Map();
   return {
     /** The owner's run starts: what it hears goes here. */
@@ -17,7 +17,7 @@ export function createRaised() {
     add(/** @type {string} */ owner, /** @type {string[]} */ lines) {
       const run = runs.get(owner);
       if (!run) return false;
-      run.lines.push(...lines);
+      for (const text of lines) run.lines.push({ level: "notice", text, statement: -1 });
       const over = run.lines.length - LIVE;
       if (over > 0) {
         run.lines.splice(0, over);

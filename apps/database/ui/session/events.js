@@ -43,7 +43,7 @@ export function hearEvents(bridge, deps) {
     if (event.event === "db.notice") {
       const id = event.data.sessionId;
       if (!deps.sinks.has(id) && deps.own.has(id)) deps.sinks.set(id, []);
-      deps.sinks.get(id)?.push(...noticeOf(event.data.notice));
+      for (const line of noticeOf(event.data.notice)) deps.sinks.get(id)?.push(line);
     }
     if (event.event === "db.call.notice") {
       const { sessionId, call, notice } = event.data;
@@ -57,6 +57,7 @@ export function hearEvents(bridge, deps) {
       if (owner) deps.onNotification?.(owner, { channel, payload, pid });
     }
     if (event.event === "db.closed") {
+      deps.own.delete(event.data.sessionId);
       deps.sinks.delete(event.data.sessionId);
       deps.answered.delete(event.data.sessionId);
       deps.cursors?.closed(event.data.sessionId);

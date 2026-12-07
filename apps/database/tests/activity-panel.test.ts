@@ -136,6 +136,22 @@ describe("the activity panel", () => {
     handle.destroy?.();
   });
 
+  it("a read that goes on changes the status line and leaves the sections, which its answer draws", () => {
+    const { handle, el } = draw();
+    const before = state();
+    const sections = () => el.querySelector(".activity-sections");
+    handle.update?.(before);
+    const drawn = sections();
+    handle.update?.({ ...before, reading: true, conn: { ...before.conn } });
+    expect(el.querySelector(".activity-status")?.textContent).toContain("reading…");
+    expect(sections()).toBe(drawn);
+    const { head, sessions, locks } = activityRows();
+    handle.update?.({ ...before, read: readOf(head, sessions.slice(1), locks, false, 2) });
+    expect(sections()).not.toBe(drawn);
+    handle.update?.({ ...before, selected: 4242 });
+    expect(rows(el, "sessions").find((r) => r.ariaSelected === "true")?.dataset.pid).toBe("4242");
+  });
+
   it("refreshes every period while on screen and unpaused, keeps focus on the selected row, and stops when destroyed", () => {
     vi.useFakeTimers();
     const { act, handle, el } = draw({ selected: 4243 });

@@ -26,6 +26,8 @@ import { t } from "./strings/index.js";
 export const OUTPUT_LIMIT = 64 * 1024 * 1024;
 export const GRACE_MS = 1000;
 const EARLY_PROCS = 32;
+/** Characters of base64 or text: more bytes than OUTPUT_LIMIT, so a job fed them overflows. */
+const EARLY_LIMIT = 2 * OUTPUT_LIMIT;
 
 /** The client could not start: it is missing, not allowed, or the desk cannot run programs. */
 export class RunError extends Error {
@@ -62,7 +64,10 @@ export function createRunner(bridge, options = {}) {
     ((timer) => clearTimeout(/** @type {ReturnType<typeof setTimeout>} */ (timer)));
   /** @type {Map<string, Job>} */
   const jobs = new Map();
-  /** @type {Map<string, BridgeEvent[]>} */
+  /** Spawns not answered yet: only theirs can write before their job is known. */
+  let spawning = 0;
+  /** What processes of no known job wrote meanwhile. */
+  /** @type {Map<string, { events: BridgeEvent[], size: number }>} */
   const early = new Map();
   /** Programs found only with the search path, so later runs use it at once. */
   const onSearchPath = new Set();
@@ -79,12 +84,23 @@ export function createRunner(bridge, options = {}) {
       feed(job, event);
       return;
     }
-    const kept = early.get(event.data.procId) ?? [];
-    kept.push(event);
+    if (spawning === 0) return;
+    const kept = early.get(event.data.procId) ?? { events: [], size: 0 };
     early.set(event.data.procId, kept);
+    if (event.event === "proc.exit") kept.events.push(event);
+    else if (kept.size <= EARLY_LIMIT) {
+      kept.events.push(event);
+      kept.size += event.data.data.length;
+    }
     const oldest = early.keys().next().value;
     if (early.size > EARLY_PROCS && oldest !== undefined) early.delete(oldest);
   });
+
+  /** A spawn answered. */
+  const spawned = () => {
+    spawning--;
+    if (spawning === 0) early.clear();
+  };
 
   /**
    * Start the client once; ask once for a missing grant; try the search path once for a missing
@@ -167,7 +183,11 @@ export function createRunner(bridge, options = {}) {
    */
   const run = async (invocation, runOptions = {}) => {
     const started = now();
-    const { procId } = await spawn(invocation, runOptions.quiet);
+    spawning++;
+    const { procId } = await spawn(invocation, runOptions.quiet).catch((error) => {
+      spawned();
+      throw error;
+    });
     const timeoutMs = runOptions.timeoutMs ?? 0;
     const { signal, onOutput } = runOptions;
     return new Promise((resolve) => {
@@ -232,8 +252,9 @@ export function createRunner(bridge, options = {}) {
       if (timeoutMs > 0) timers.push(setTimer(() => job.stop("timedOut"), timeoutMs));
       if (signal?.aborted) abort();
       else signal?.addEventListener("abort", abort);
-      for (const event of early.get(procId) ?? []) feed(job, event);
+      for (const event of early.get(procId)?.events ?? []) feed(job, event);
       early.delete(procId);
+      spawned();
     });
   };
 

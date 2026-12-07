@@ -27,7 +27,7 @@ import { t } from "./strings/index.js";
  * @typedef {"run" | "transaction" | "dry-run" | "describe"} Mode
  *   `describe` runs nothing: PostgreSQL answers what each statement takes and returns (ADR 0353).
  * @typedef {{ conn: Connection, sql: string, statements: Statement[], classes: Class[], mode: Mode, result: RunResult, at: number }} Execution
- * @typedef {{ mode?: Mode, maxRows?: number, interactive?: boolean, agent?: boolean, catalog?: boolean, asked?: boolean, statements?: Statement[], session?: import("./session/keeper.js").Owner, signal?: AbortSignal, shown?: string[], background?: boolean, permissionsReviewed?: boolean, copy?: import("./copy/stream.js").Copy }} ExecuteOptions
+ * @typedef {{ mode?: Mode, maxRows?: number, interactive?: boolean, agent?: boolean, catalog?: boolean, asked?: boolean, statements?: Statement[], session?: import("./session/keeper.js").Owner, signal?: AbortSignal, shown?: string[], background?: boolean, permissionsReviewed?: boolean, copy?: import("./copy/stream.js").Copy, shared?: import("./engines/pg-script.js").Shared }} ExecuteOptions
  *   `interactive: false` never asks for a password; `agent` asks before any write; `catalog` is the
  *   app's own reading and asks nothing; `asked` says the caller put its own question to the person
  *   (the guards still refuse); `session` runs PostgreSQL on the session that console or table view
@@ -36,7 +36,8 @@ import { t } from "./strings/index.js";
  *   text (a role's password masked); `background` is a read the app starts on its own (a
  *   panel's period), refused on a connection the person disconnected (ADR 0339);
  *   `permissionsReviewed` keeps a form's Test from asking again after its review; `copy` is where a
- *   COPY ... TO STDOUT writes or a COPY ... FROM STDIN reads (copy/index.js), else `copies` asks.
+ *   COPY ... TO STDOUT writes or a COPY ... FROM STDIN reads (copy/index.js), else `copies` asks;
+ *   `shared` runs on the short session of the runs given the same object, which its maker closes.
  * @typedef {{
  *   runner: { run(invocation: import("./engines/common.js").Invocation, options?: { timeoutMs?: number, signal?: AbortSignal, quiet?: boolean }): Promise<import("./engines/common.js").Outcome> },
  *   output: Pick<import("./output-client.js").OutputReader, "read">,
@@ -133,6 +134,7 @@ export function createExecutor(deps) {
           ...(options.permissionsReviewed ? { permissionsReviewed: true } : {}),
           ...(options.background ? { background: true } : {}),
           ...(copy ? { copy } : {}),
+          ...(options.shared ? { shared: options.shared } : {}),
         });
       }
       try {

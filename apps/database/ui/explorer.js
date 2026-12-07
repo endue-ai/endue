@@ -63,24 +63,36 @@ export function createExplorer(catalog, connections, changed, kept = () => false
   /** Exact row counts, by the table row's key. @type {Map<string, number | null>} */
   const counts = new Map();
   let filter = "";
+  /** What `reread` forgot, on screen until it is read again. @type {Map<string, Load>} */
+  const before = new Map();
+  let drawing = false;
+  /** One draw for all the folders read at once: every open one when a cache was read. */
+  const soon = () => {
+    if (drawing) return;
+    drawing = true;
+    setTimeout(() => {
+      drawing = false;
+      changed();
+    }, 0);
+  };
 
   /** Read a folder's children once; the rows say how it went. */
   const load = (/** @type {string} */ key, /** @type {() => Promise<unknown[]>} */ read) => {
     if (loads.has(key)) return /** @type {Load} */ (loads.get(key));
     /** @type {Load} */
-    const state = { status: "loading", items: [] };
+    const state = { ...(before.get(key) ?? { status: "loading", items: [] }) };
     loads.set(key, state);
     read().then(
       (items) => {
         if (loads.get(key) !== state) return;
         loads.set(key, { status: "ready", items });
-        changed();
+        soon();
       },
       (error) => {
         if (loads.get(key) !== state) return;
         const message = error instanceof Error ? error.message : String(error);
         loads.set(key, { status: "error", items: [], message });
-        changed();
+        soon();
       },
     );
     return state;
@@ -329,10 +341,17 @@ export function createExplorer(catalog, connections, changed, kept = () => false
       for (const key of [...counts.keys()]) if (under(prefix, key)) counts.delete(key);
       changed();
     },
-    /** What a connection or a database holds changed (its cache was read): draw it again. */
+    /**
+     * What a connection or a database holds changed (its cache was read): draw it again, each
+     * folder with what it held until it is read.
+     */
     reread(/** @type {string} */ connection) {
-      drop(prefixOf(connection));
+      const prefix = prefixOf(connection);
+      for (const [key, state] of loads)
+        if (under(prefix, key) && state.items.length > 0) before.set(key, state);
+      drop(prefix);
       changed();
+      before.clear();
     },
     /** Keep the objects whose name holds `text`; "" shows them all. */
     filter(/** @type {string} */ text) {

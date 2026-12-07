@@ -64,8 +64,8 @@ async function open(m: Mounted, ...labels: string[]) {
   }
   return tree(m).find((r) => r.key === at?.key) as Node;
 }
-/** The SQL of every PostgreSQL run (a session each), in order. */
-const ran = (m: Mounted) => m.sessions().map((sqls) => sqls[0] ?? "");
+/** The SQL of every PostgreSQL run, in order. */
+const ran = (m: Mounted) => m.sessions().flat();
 /** The database each db.open signed in to, and with which password. */
 const opens = (m: Mounted) =>
   m.host.calls

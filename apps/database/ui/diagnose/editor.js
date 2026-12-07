@@ -213,6 +213,8 @@ export function sqlProblems(act, parser = sqlParser) {
       const next = keyOf(/** @type {ProblemsContext | undefined} */ (await act("problemsContext")));
       if (next !== against) view.dispatch({ effects: recheck.of(null) });
     },
+    /** The console `doc` closed. */
+    closed: (/** @type {string} */ doc) => checks.forget(doc),
     /** A run of the console `doc`: what the server said wins over the check. */
     ran(
       /** @type {View} */ view,

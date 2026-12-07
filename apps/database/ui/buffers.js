@@ -6,6 +6,7 @@
 // session closes). No DOM.
 
 import { baseOf } from "./databases.js";
+import { keyOf } from "./session/owners.js";
 
 /**
  * @typedef {import("./engines/common.js").Connection} Connection
@@ -31,12 +32,19 @@ export function createBuffers(deps) {
   /** Counts each show, so a buffer knows when it was on screen last (`used`). */
   let tick = 0;
 
+  /** A draw is due once what is going on now is done. */
+  let due = false;
+
   const shown = () => (current ? (all.get(current) ?? null) : null);
-  const render = () => {
-    const model = shown();
+  const decorated = (/** @type {Console | null} */ model) => {
     const conn = model ? (deps.connection(model.connection) ?? null) : null;
     if (model) deps.decorate?.(model, conn);
-    deps.view.console(model, conn);
+    return conn;
+  };
+  const render = () => {
+    due = false;
+    const model = shown();
+    deps.view.console(model, decorated(model));
     deps.changed();
   };
   /** The buffer is gone: it leaves the list, the screen and what the view keeps for it. */
@@ -52,6 +60,17 @@ export function createBuffers(deps) {
   return {
     render,
     changed: () => deps.changed(),
+    /** A session changed (its owner's key, session/owners.js). Its buffer, when it is the one on
+     * screen, has the new state now and is drawn with what comes right after it. */
+    session(/** @type {string} */ owner) {
+      deps.changed();
+      const model = shown();
+      if (!model || keyOf(model) !== owner) return;
+      decorated(model);
+      if (due) return;
+      due = true;
+      setTimeout(() => due && render());
+    },
     /** The desk buffer for a name, or a local id when the desk has no buffers. */
     async open(/** @type {string} */ name) {
       const id = await deps.commands.run("desk.buffers.open", { name }).catch(() => undefined);

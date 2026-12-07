@@ -5,8 +5,10 @@
 // have no column list. For the warnings (ADR 0328) a column says when it is NOT NULL and a relation
 // carries its indexes' definitions (pg_get_indexdef's words). Partitions, which the cache reads under their root table (PG-50, ADR 0295),
 // are relations of the schema each lives in, with the root's columns. The model is kept per
-// connection while the cache does not change, so the worker gets it once. Completion (ADR 0327) reads
+// connection until a schema is read again, so the worker gets it once. Completion (ADR 0327) reads
 // the same model, so it also carries comments, which columns have a default, foreign keys and types.
+
+import { baseOf } from "../databases.js";
 
 /**
  * @typedef {import("../sql/parse/model.js").SchemaModel} SchemaModel
@@ -103,20 +105,31 @@ function partitionsOf(/** @type {CacheView} */ view, /** @type {ModelSchema} */ 
 export function problemModel(connection, view) {
   if (!view) return null;
   const states = view.all();
-  const key = `${view.readAt}|${states.map((s) => `${s.name}:${s.held ? 1 : 0}`).join(",")}`;
+  const key = states.map((s) => `${s.name}:${view.read(s.name)}`).join(",");
   const before = kept.get(connection);
   if (before?.key === key) return before.model;
   const listed = states.filter((s) => s.held || !s.system);
   /** @type {ModelSchema[]} */
   const schemas = listed.map((s) => (s.held ? schemaOf(view, s.name) : { name: s.name }));
-  for (const [at, partition] of schemas.flatMap((s) =>
-    s.relations ? partitionsOf(view, s) : [],
-  )) {
-    const home = schemas.find((s) => s.name === at);
-    if (home?.relations && !home.relations.some((r) => r.name === partition.name))
-      home.relations.push(partition);
+  const partitions = schemas.flatMap((s) => (s.relations ? partitionsOf(view, s) : []));
+  const homes = new Map(
+    schemas.map((s) => [
+      s.name,
+      { list: s.relations, names: new Set(s.relations?.map((r) => r.name)) },
+    ]),
+  );
+  for (const [at, partition] of partitions) {
+    const home = homes.get(at);
+    if (!home?.list || home.names.has(partition.name)) continue;
+    home.names.add(partition.name);
+    home.list.push(partition);
   }
   const model = listed.length === 0 ? null : { schemas };
   kept.set(connection, { key, model });
   return model;
+}
+
+/** A connection was removed: the models of its databases go. */
+export function forgetModels(/** @type {string} */ connection) {
+  for (const id of [...kept.keys()]) if (baseOf(id) === connection) kept.delete(id);
 }

@@ -293,15 +293,12 @@ describe("dragging out of the Database surface", () => {
       table: "people",
     });
     await m.settle();
-    m.view.selection = () => ({
-      tab: 0,
-      sorted: [
-        ["1", "milk"],
-        ["2", "it's"],
-      ],
-      rows: [0, 1],
-      columns: [0, 1],
-    });
+    const rows = [
+      ["1", "milk"],
+      ["2", "it's"],
+    ];
+    const row = (i: number) => rows[i];
+    m.view.selection = () => ({ tab: 0, row, rows: [0, 1], columns: [0, 1] });
     const drag = m.app.rowsDrag({ row: 1, col: 0 });
     expect(drag).toEqual({
       items: [
@@ -330,13 +327,7 @@ describe("dragging out of the Database surface", () => {
       image: { label: "2 rows", detail: "people" },
     });
     // A press outside the selection drags the whole row under it.
-    m.view.selection = () => ({
-      tab: 0,
-      sorted: [
-        ["1", "milk"],
-        ["2", "it's"],
-      ],
-    });
+    m.view.selection = () => ({ tab: 0, row });
     expect(m.app.rowsDrag({ row: 0, col: 1 })?.items[2]).toEqual({
       type: "text/plain",
       text: "1\tmilk",
