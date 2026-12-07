@@ -22,6 +22,9 @@ use crate::web_host::view::SharedView;
 /// DevTools message ids of the desk's commands, clear of anyone else's on the browser.
 const FIRST_ID: i32 = 570_000;
 
+/// The group of the objects a scroll read resolves: DevTools holds each until its group is let go.
+const SCROLLERS: &str = "desk-scrollers";
+
 /// A scrollable element's offsets, in CSS pixels; the document's are its scrolling element's.
 const OFFSETS: &str = "function () { const e = this.nodeType === 9 ? (this.scrollingElement || \
      this.documentElement) : this; return [e.scrollLeft, e.scrollTop]; }";
@@ -104,7 +107,7 @@ impl DevTools {
     }
 
     fn element(&self, ax: i64) -> Command {
-        let node = json!({ "backendNodeId": self.backends[&ax] });
+        let node = json!({ "backendNodeId": self.backends[&ax], "objectGroup": SCROLLERS });
         ("DOM.resolveNode", node, Some(Then::Element(ax)))
     }
 
@@ -113,6 +116,12 @@ impl DevTools {
         self.reading = self.reading.saturating_sub(1);
         self.reading == 0
     }
+}
+
+/// Let go of the objects a scroll read resolved.
+fn release() -> Command {
+    let group = json!({ "objectGroup": SCROLLERS });
+    ("Runtime.releaseObjectGroup", group, None)
 }
 
 /// Send `messages` to the browser.
@@ -224,9 +233,10 @@ impl DevToolsWatch {
                 }
                 if export.devtools.read_one() {
                     update = export.tree.update(&self.surface, scale);
+                    commands = vec![release()];
                     if std::mem::take(&mut export.devtools.again) {
                         let scrollers = export.tree.scrollers();
-                        commands = export.devtools.read_scrolls(scrollers);
+                        commands.extend(export.devtools.read_scrolls(scrollers));
                     }
                 }
             }
@@ -234,6 +244,7 @@ impl DevToolsWatch {
             (Then::Scrollers(_) | Then::Element(_), None) => {
                 devtools.reading = 0;
                 devtools.again = false;
+                commands = vec![release()];
             }
             _ => {}
         }

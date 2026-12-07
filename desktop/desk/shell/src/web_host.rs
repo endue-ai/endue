@@ -25,6 +25,7 @@ pub mod input;
 pub mod key_codes;
 pub mod lifecycle;
 pub mod paint;
+mod post;
 pub mod relay;
 pub mod render;
 pub mod repaint;
