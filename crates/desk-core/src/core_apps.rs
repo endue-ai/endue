@@ -76,7 +76,8 @@ impl Core {
 
     /// A file of an installed app, for the app surface URL scheme.
     pub fn app_file(&self, id: &str, path: &str) -> io::Result<Vec<u8>> {
-        self.registry().file(id, path)
+        let file = self.registry().path(id, path)?;
+        desk_sys::fs::read(&file)
     }
 
     /// Start hot reload for the apps installed so far.

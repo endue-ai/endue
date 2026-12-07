@@ -206,18 +206,22 @@ impl AppRegistry {
 
     /// A file of an installed app, by relative path. Paths that leave the folder are refused.
     pub fn file(&self, id: &str, path: &str) -> io::Result<Vec<u8>> {
+        desk_sys::fs::read(&self.path(id, path)?)
+    }
+
+    /// Where `file` reads it.
+    pub(crate) fn path(&self, id: &str, path: &str) -> io::Result<PathBuf> {
         let entry = self
             .entries
             .iter()
             .find(|e| e.id == id)
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, format!("no app {id}")))?;
-        let file = inside(&entry.dir, path).ok_or_else(|| {
+        inside(&entry.dir, path).ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::PermissionDenied,
                 "path leaves the app folder",
             )
-        })?;
-        desk_sys::fs::read(&file)
+        })
     }
 
     fn info(&self, index: usize) -> AppInfo {
