@@ -16,9 +16,12 @@ pub struct Delivery {
     pub event: BridgeEvent,
 }
 
+/// Which events a subscriber wants.
+type Wants = fn(&BridgeEvent) -> bool;
+
 #[derive(Debug, Default)]
 struct Subscribers {
-    plain: Vec<Sender<BridgeEvent>>,
+    plain: Vec<(Wants, Sender<BridgeEvent>)>,
     addressed: Vec<Sender<Delivery>>,
 }
 
@@ -35,8 +38,14 @@ impl EventBus {
     /// A new subscriber to every event, addressed or not. Dropping the receiver unsubscribes on the
     /// next publish.
     pub fn subscribe(&self) -> Receiver<BridgeEvent> {
+        self.subscribe_to(|_| true)
+    }
+
+    /// A new subscriber to the events `wants` picks: the rest (a program's output) are not copied
+    /// for it.
+    pub fn subscribe_to(&self, wants: fn(&BridgeEvent) -> bool) -> Receiver<BridgeEvent> {
         let (sender, receiver) = mpsc::channel();
-        self.lock().plain.push(sender);
+        self.lock().plain.push((wants, sender));
         receiver
     }
 
@@ -82,14 +91,26 @@ impl EventBus {
             to
         });
         let mut subscribers = self.lock();
-        subscribers
-            .plain
-            .retain(|sender| sender.send(event.clone()).is_ok());
+        let mut plain = 0;
+        subscribers.plain.retain(|(wants, sender)| {
+            if !wants(&event) {
+                return true;
+            }
+            let alive = sender.send(event.clone()).is_ok();
+            plain += usize::from(alive);
+            alive
+        });
         let delivery = Delivery { to, event };
+        let last = subscribers.addressed.pop();
         subscribers
             .addressed
             .retain(|sender| sender.send(delivery.clone()).is_ok());
-        (subscribers.plain.len(), subscribers.addressed.len())
+        if let Some(last) = last
+            && last.send(delivery).is_ok()
+        {
+            subscribers.addressed.push(last);
+        }
+        (plain, subscribers.addressed.len())
     }
 
     fn lock(&self) -> MutexGuard<'_, Subscribers> {
