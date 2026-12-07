@@ -81,6 +81,12 @@ export function cellWriter() {
   };
 }
 
+/** The number at the start of a cell, if it holds one: the rest is not decoded. */
+export function readNumber(data, at) {
+  if (!(data[at] & 1) || data[at + 1] !== 1) return undefined;
+  return new DataView(data.buffer, data.byteOffset + at + 2, 8).getFloat64(0, true);
+}
+
 /** Decode one requested cell. The rest of the sheet remains encoded. */
 export function readCell(data, at, metadata) {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);

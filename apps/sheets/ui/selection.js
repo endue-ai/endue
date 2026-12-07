@@ -11,6 +11,8 @@
 
 /** At most this many cells are counted for the status line; a larger range counts its start. */
 const STATS_LIMIT = 5_000_000;
+/** The cells counted in one go, a few milliseconds' worth. */
+const STATS_STEP = 10_000;
 
 /**
  * @param {Sheet} sheet
@@ -134,25 +136,30 @@ export function createSelection(sheet, rows, cols) {
       while (c > first.c && !sheet.filled(from.r, c)) c--;
       go({ r: from.r, c: Math.max(first.c, c) }, extend);
     },
-    /** Count, sum and average of the numbers in the range; undefined for a single cell. */
-    stats() {
+    /**
+     * Count, sum and average of the numbers in the range, a step at a time; undefined for a single
+     * cell. Past the sheet's last filled row and column there is nothing to count.
+     */
+    *stats() {
       const { s, e } = range();
       // One cell, or the merged area of the active cell, is not a range.
       const own = mergeAt(active.r, active.c) ?? { s: active, e: active };
       if (s.r === own.s.r && s.c === own.s.c && e.r === own.e.r && e.c === own.e.c)
         return undefined;
-      const [r0, r1, c0, c1] = [rows.from(s.r), rows.until(e.r), cols.from(s.c), cols.until(e.c)];
+      const [r0, r1] = [rows.from(s.r), rows.until(Math.min(e.r, sheet.lastRow))];
+      const [c0, c1] = [cols.from(s.c), cols.until(Math.min(e.c, sheet.lastCol))];
       let count = 0;
       let sum = 0;
       let seen = 0;
       for (let p = r0; p <= r1 && seen < STATS_LIMIT; p++) {
         const r = rows.index[p] ?? 0;
-        for (let q = c0; q <= c1; q++, seen++) {
-          const cell = sheet.cell(r, cols.index[q] ?? 0);
-          if (cell?.t === "n" && typeof cell.v === "number") {
+        for (let q = c0; q <= c1; q++) {
+          const n = sheet.number(r, cols.index[q] ?? 0);
+          if (n !== undefined) {
             count++;
-            sum += cell.v;
+            sum += n;
           }
+          if (++seen % STATS_STEP === 0) yield;
         }
       }
       return { count, sum, average: count ? sum / count : 0 };

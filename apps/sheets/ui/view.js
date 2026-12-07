@@ -7,6 +7,7 @@ import { createEditor } from "./editor.js";
 import { findAll, MATCH_LIMIT, nextMatch } from "./find.js";
 import { createGrid } from "./grid.js";
 import { addressOf } from "./model.js";
+import { createStats } from "./stats.js";
 
 /**
  * @typedef {import("./sheets.js").Shown} Shown
@@ -85,6 +86,11 @@ export function createView(doc, actions = { edit: () => false }) {
   const book = () => (shown?.book.kind === "sheets" ? shown.book : undefined);
   const sheet = () => book()?.sheets[current];
 
+  const sums = createStats((n) => {
+    stats.textContent = n
+      ? `Count ${number(n.count)} · Sum ${number(n.sum)} · Average ${number(n.average)}`
+      : "";
+  });
   const update = () => {
     const s = sheet();
     const selection = grid.selection();
@@ -92,10 +98,7 @@ export function createView(doc, actions = { edit: () => false }) {
     const { r, c } = selection.active();
     address.textContent = addressOf(r, c);
     editor.show(s.input(r, c));
-    const sums = selection.stats();
-    stats.textContent = sums
-      ? `Count ${number(sums.count)} · Sum ${number(sums.sum)} · Average ${number(sums.average)}`
-      : "";
+    sums.count(selection.stats());
   };
   const grid = createGrid(
     doc,
@@ -329,7 +332,7 @@ export function createView(doc, actions = { edit: () => false }) {
       link.hidden = kind !== "link";
       if (kind !== "sheets") {
         findForm.hidden = true;
-        stats.textContent = "";
+        sums.clear();
         grid.clear();
       }
       if (model?.book.kind === "details") {
