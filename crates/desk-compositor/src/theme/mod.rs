@@ -23,10 +23,8 @@ pub struct WindowStyle {
     pub glow: Color,
     pub border_width: f32,
     pub radius: f32,
-    /// Under every window but the one in use (`shadowMd`).
+    /// Under every window, in use or not (`shadowMd`): its title alone marks the one in use (#1015).
     pub shadow: Option<Shadow>,
-    /// Under the window in use, deeper, so it stands out among the others (`shadowLg`, #1015).
-    pub shadow_focused: Option<Shadow>,
     pub title_height: f32,
     /// The line under the title bar.
     pub divider: Color,
@@ -234,7 +232,6 @@ impl ChromeTheme {
             border_width: length("borderWidth", 1.0),
             radius,
             shadow: shadow("shadowMd", Some(drop(8.0, 24.0, 0.45))),
-            shadow_focused: shadow("shadowLg", Some(drop(20.0, 48.0, 0.55))),
             // desk-wm's `host::TITLE` and `surface.css`'s `--surface-title-height` (ADR 0255).
             title_height: 36.0,
             divider: border,

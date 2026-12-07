@@ -1,8 +1,8 @@
 //! The desk's chrome under three looks, the tables the runtime sends (the bridge's theme.tokens
 //! vectors): the endue theme dark, the desk's default, endue light, and endue.theme-amber, which
 //! squares the corners, glows its shadows and sets everything in a monospace stack. Each draws a
-//! window in use, with the large shadow and its title in the text colour, over one that is not, its
-//! title muted (#1015). Rendered headless (a software adapter on CI) with the bundled fonts and
+//! window in use, its title in the text colour, over one that is not, its title muted; both cast the
+//! medium shadow (#1015). Rendered headless (a software adapter on CI) with the bundled fonts and
 //! compared with `tests/snapshots/`; `UPDATE_SNAPSHOTS=1` rewrites them. A switch between them
 //! restyles every part in one frame.
 

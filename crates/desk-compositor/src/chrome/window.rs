@@ -1,7 +1,7 @@
 //! A window's chrome: its frame, the title bar's divider, its title and an optional subtitle. The
-//! window in use stands out among the others (#1015): its frame casts the theme's large shadow and
-//! its title keeps the text colour, while every other window keeps the medium shadow and mutes its
-//! title. Nothing is faded with opacity, and the border is the frame's focused colour as before.
+//! window in use is marked by its title alone (#1015): it keeps the text colour while every other
+//! window mutes its title. Every frame casts the theme's medium shadow, in use or not; nothing is
+//! faded with opacity, and the border is the frame's focused colour as before.
 
 use super::{Chrome, Role, WindowChrome};
 use crate::node::{GroupNode, Node, NodeId, RectNode};
@@ -79,7 +79,7 @@ impl Chrome {
         Ok(())
     }
 
-    /// Show a window in use or not: its frame's border and shadow, and its title's colour.
+    /// Show a window in use or not: its frame's border and its title's colour.
     pub fn set_focused(
         &mut self,
         scene: &mut Scene,
@@ -98,7 +98,8 @@ impl Chrome {
         Ok(())
     }
 
-    /// A window's frame: its border, and the large shadow while it is in use.
+    /// A window's frame: its border, in the focused colour while it is in use, and the medium
+    /// shadow every window casts.
     pub(super) fn frame_node(&self, base: Rect, focused: bool) -> Node {
         let w = &self.theme.window;
         RectNode {
@@ -107,7 +108,7 @@ impl Chrome {
                 color: if focused { w.border_focused } else { w.border },
             }),
             radius: w.radius,
-            shadow: if focused { w.shadow_focused } else { w.shadow },
+            shadow: w.shadow,
             ..RectNode::new(base, w.fill)
         }
         .into()
