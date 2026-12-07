@@ -88,7 +88,7 @@ export function createSessions(bridge, options = {}) {
     ((timer) => clearTimeout(/** @type {ReturnType<typeof setTimeout>} */ (timer)));
   /** @type {Set<Job>} */
   const jobs = new Set();
-  /** Every session this frame opened, so a frame that wakes closes only another's. */
+  /** The sessions this frame opened and still holds, so a frame that wakes closes only another's. */
   const own = new Set();
   /** Each session's own notices (db.notice: raised outside any call, ADR 0334) not shown yet, by
    * session id: a run on it shows them as the run's (pg-script.js). */

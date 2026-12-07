@@ -57,6 +57,7 @@ export function hearEvents(bridge, deps) {
       if (owner) deps.onNotification?.(owner, { channel, payload, pid });
     }
     if (event.event === "db.closed") {
+      deps.own.delete(event.data.sessionId);
       deps.sinks.delete(event.data.sessionId);
       deps.answered.delete(event.data.sessionId);
       deps.cursors?.closed(event.data.sessionId);
