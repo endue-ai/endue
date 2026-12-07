@@ -33,8 +33,8 @@ export { DATABASE, isSystem, readAtText };
  *   conn: Connection, where: string, kinds: readonly Kind[], check: "" | "done" | "failed" | "quiet",
  *   error: Error | null, opened: boolean, restoring: Promise<void> | null,
  *   running: Promise<Report> | null, waiting: { request: Request, done: Promise<Report> } | null,
- *   generation: number, written: (string | null)[], saving: Promise<void>,
- * }} Entry
+ *   generation: number, saving: Promise<void>,
+ * } & Pick<import("./store.js").Kept, "written" | "index">} Entry
  */
 
 /** @type {Partial<Record<import("../engines/common.js").EngineId, readonly Kind[]>>} */
@@ -169,8 +169,10 @@ export function createSchemaCache(deps) {
           readAt: entry.readAt,
           schemas: [...entry.schemas.values()].sort(keepOrder),
           written: entry.written,
+          ...(entry.index ? { index: entry.index } : {}),
         });
         entry.written = done.written;
+        entry.index = done.index;
         entry.over = new Set(done.over);
         entry.note = "";
       })

@@ -1,11 +1,12 @@
 // A pass that finds nothing changed (PG-06, PG-30) leaves the model the editor binds against as it
-// is, so the parse worker is not sent it again; a schema read again, or a connection removed, does
-// not. And what a draw asks of a cache of very many schemas, or partitions, is asked once each.
+// is, so the parse worker is not sent it again, and the store too; a schema read again, or a
+// connection removed, does not. And what a draw asks of a cache of very many schemas, or partitions, is asked once each.
 import { expect, it, vi } from "vitest";
 import { forgetModels, problemModel } from "../ui/diagnose/model.js";
+import { chunkKey, indexKey, STAMP_MS } from "../ui/schema-cache/store.js";
 import { viewOf } from "../ui/schema-cache/view.js";
 import { shop } from "./pg-catalog";
-import { cacheOver, PG } from "./schema-cache-helpers";
+import { cacheOver, memoryStore, PG } from "./schema-cache-helpers";
 
 it("a pass that finds nothing changed keeps the model; one that does makes another", async () => {
   const model = shop();
@@ -28,6 +29,37 @@ it("a pass that finds nothing changed keeps the model; one that does makes anoth
   expect(made()).toBe(second);
   forgetModels(PG.id);
   expect(made()).not.toBe(second);
+  vi.restoreAllMocks();
+});
+
+it("a pass that finds nothing changed writes nothing, but the time of the check once a minute", async () => {
+  const model = shop();
+  const store = memoryStore();
+  let now = 1_000_000;
+  vi.spyOn(Date, "now").mockImplementation(() => now);
+  const { cache } = cacheOver(() => model, { store });
+  await cache.open(PG);
+  await cache.settled(PG);
+  const index = () => store.values.get(indexKey(PG.id)) as { readAt: number };
+  expect(index().readAt).toBe(now);
+  store.sets.length = 0;
+  const written = vi.spyOn(JSON, "stringify");
+  now += STAMP_MS / 2;
+  await cache.refresh(PG);
+  expect(store.sets).toEqual([]);
+  // The index to compare, and no schema's rows.
+  expect(written.mock.calls.length).toBeLessThan(10);
+  written.mockRestore();
+  expect(cache.view(PG)?.readAt).toBe(now);
+  now += STAMP_MS;
+  await cache.refresh(PG);
+  expect(store.sets).toEqual([indexKey(PG.id)]);
+  expect(index().readAt).toBe(now);
+  // What did change is written.
+  store.sets.length = 0;
+  now += 1;
+  await cache.refresh(PG, { schemas: ["sales"] });
+  expect(store.sets).toEqual([chunkKey(PG.id, 2), indexKey(PG.id)]);
   vi.restoreAllMocks();
 });
 

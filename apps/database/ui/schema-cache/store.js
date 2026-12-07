@@ -14,16 +14,23 @@ import { sizeOf } from "./model.js";
  * @typedef {{ get(key: string): Promise<unknown>, set(key: string, value: unknown): Promise<void> }} Store
  * @typedef {{
  *   where: string, kinds: string, chosen: string[] | null, all: [string, string][], readAt: number | null,
- *   schemas: SchemaData[], written: (string | null)[],
+ *   schemas: SchemaData[], written: (string | null)[], index?: { text: string, readAt: number },
  * }} Kept
  *   `all` is every schema of the server with "s" for a system one; `schemas` what was read, in the
- *   order kept; `written` each chunk's text as the store holds it.
+ *   order kept; `written` each chunk's text as the store holds it; `index` the index, but for when
+ *   the server was last asked, as this session wrote it.
  */
 
 export const VERSION = 1;
 export const CHUNK_BYTES = 60 * 1024;
 export const CHUNKS = 16;
 const KEY_LIMIT = 64 * 1024;
+/** How far the kept time of the last check may fall behind: the explorer says it to the minute. */
+export const STAMP_MS = 60_000;
+
+/** The chunks of a schema that was read, made once. */
+/** @type {WeakMap<SchemaData, string[]>} */
+const made = new WeakMap();
 
 export const indexKey = (/** @type {string} */ connection) => `schema-cache.${connection}`;
 /** The store ids of the other databases a connection's caches were written for (PG-13). */
@@ -106,8 +113,10 @@ export function layoutOf(kept) {
   /** @type {string[]} */
   const over = [];
   for (const schema of kept.schemas) {
-    const texts = chunksOf(schema, CHUNKS - chunks.length);
-    if (!texts) {
+    const room = CHUNKS - chunks.length;
+    const texts = made.get(schema) ?? chunksOf(schema, room);
+    if (texts) made.set(schema, texts);
+    if (!texts || texts.length > room) {
       over.push(schema.name);
       continue;
     }
@@ -129,7 +138,8 @@ export function layoutOf(kept) {
 
 /**
  * Write what changed since `kept.written`: new chunks, then nulls where chunks are no more, then
- * the index. Answers the schemas not kept and the chunks as now written.
+ * the index, unless only the time of the check moved. Answers the schemas not kept and the chunks
+ * and the index as now written.
  * @param {Store} store
  * @param {string} connection
  * @param {Kept} kept
@@ -144,9 +154,17 @@ export async function persist(store, connection, kept) {
     await store.set(chunkKey(connection, n), value);
     written[n] = value;
   }
-  await store.set(indexKey(connection), index);
+  const readAt = kept.readAt ?? 0;
+  const text = JSON.stringify(index && { ...index, readAt: null });
+  const before = kept.index;
+  const same = before?.text === text && Math.abs(readAt - before.readAt) < STAMP_MS;
+  if (!same) await store.set(indexKey(connection), index);
   while (written.length > 0 && written[written.length - 1] === null) written.pop();
-  return { over: index ? over : kept.schemas.map((s) => s.name), written };
+  return {
+    over: index ? over : kept.schemas.map((s) => s.name),
+    written,
+    index: same ? before : { text, readAt },
+  };
 }
 
 /**
