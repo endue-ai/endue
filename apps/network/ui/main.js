@@ -39,8 +39,10 @@ defineUiApp({
       platform: platformOf(navigator),
       view,
       universal: ctx.universal,
+      hidden: () => document.visibilityState === "hidden",
       interval: () => ctx.settings.get(INTERVAL_KEY).then((v) => /** @type {number} */ (v ?? 5)),
     });
+    document.addEventListener("visibilitychange", () => app?.seen());
     ctx.messages.onChange(() => {
       view.words(t);
       app?.render();

@@ -4,7 +4,7 @@
 // this?", the checkup with its score and cards, the channels with the hidden-SSID note, the log.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../ui/app.js";
 import { parseOui } from "../ui/oui.js";
 import { createStore } from "../ui/store.js";
@@ -28,9 +28,12 @@ async function page() {
   let app: ReturnType<typeof createApp> | null = null;
   const view = createView(doc, (action, detail) => void app?.act(action, detail));
   view.words(t);
+  const runner = macRunner();
+  const screen = { hidden: false };
+  let timer = () => {};
   app = createApp({
     bridge,
-    runner: macRunner() as never,
+    runner: runner as never,
     store: createStore(bridge),
     oui: () => parseOui(F.OUI),
     t,
@@ -38,7 +41,14 @@ async function page() {
     platform: "mac",
     view,
     interval: async () => 5,
-    timers: { set: (() => 0) as never, clear: () => {} },
+    hidden: () => screen.hidden,
+    timers: {
+      set: ((fn: () => void) => {
+        timer = fn;
+        return 0;
+      }) as never,
+      clear: () => {},
+    },
   });
   await app.start();
   const click = async (selector: string) => {
@@ -48,7 +58,7 @@ async function page() {
     await new Promise((r) => setTimeout(r, 0));
     await app.net.scan();
   };
-  return { doc, app, bridge, click };
+  return { doc, app, bridge, click, view, runner, screen, tick: () => timer() };
 }
 
 describe("the page", () => {
@@ -142,6 +152,33 @@ describe("the page", () => {
     expect(panel.textContent).toContain("no Location Services permission");
     expect(panel.querySelectorAll(".bar.mine")).toHaveLength(1);
     expect(panel.textContent).not.toContain("<redacted>");
+  });
+
+  it("draws the devices once for a sweep of 253 addresses, not once per ping", async () => {
+    const { app, view, click, runner } = await page();
+    await click('[data-act="admin-yes"]');
+    const drawn = vi.spyOn(view, "panel");
+    const busy = vi.spyOn(view, "busy");
+    runner.calls.length = 0;
+    await app.net.scan();
+    expect(runner.calls.filter((c) => c.program === "ping")).toHaveLength(253);
+    expect(busy.mock.calls.length).toBeGreaterThan(253);
+    expect(drawn).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not look while nobody sees the page, and looks once it shows", async () => {
+    const { app, runner, screen, tick } = await page();
+    runner.calls.length = 0;
+    screen.hidden = true;
+    app.seen();
+    tick();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(runner.calls).toEqual([]);
+    screen.hidden = false;
+    app.seen();
+    app.seen();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(runner.calls.filter((c) => c.program === "route")).toHaveLength(1);
   });
 
   it("lists the log in time order", async () => {
