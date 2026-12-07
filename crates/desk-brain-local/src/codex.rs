@@ -90,10 +90,10 @@ impl Model for Codex {
     fn chat(
         &self,
         tools: &[Value],
+        required: bool,
         messages: &[Value],
         on: &mut dyn FnMut(Piece<'_>),
     ) -> Result<Answer, BrainFailure> {
-        let required = messages.first().is_some_and(|m| m["role"] == "system");
         let schema = schema(tools, required);
         let last = self.folder.join(LAST);
         let _ = fs::remove_file(&last);

@@ -23,7 +23,7 @@ impl Core {
         if !self.running(id) {
             return;
         }
-        let info = self.apps().into_iter().find(|p| p.id == id);
+        let info = self.app(id);
         let manifest = info.and_then(|p| p.manifest);
         let declared = manifest
             .and_then(|m| m.contributes)

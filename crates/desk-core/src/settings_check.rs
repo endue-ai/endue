@@ -4,8 +4,9 @@
 //! where a value that fails is skipped so the layer below shows through.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
-use desk_bridge::{AppInfo, SettingContribution, SettingKind};
+use desk_bridge::{AppManifest, SettingContribution, SettingKind};
 use serde_json::{Value, json};
 
 /// One declared setting: its owner (an app id), its key and the declaration.
@@ -39,14 +40,14 @@ pub(crate) struct Schemas {
 }
 
 impl Schemas {
-    /// The declarations of `apps`, enabled or not; names outside an app's own id are ignored.
-    pub fn new(apps: &[AppInfo]) -> Self {
+    /// The declarations of `apps`, by id, enabled or not; names outside an app's own id are ignored.
+    pub fn new<'a>(apps: impl Iterator<Item = (&'a str, Option<&'a AppManifest>)>) -> Self {
         let mut schemas = Self::default();
-        for app in apps {
-            schemas.owners.entry(app.id.clone()).or_insert(false);
-            let contributes = app.manifest.as_ref().and_then(|m| m.contributes.as_ref());
+        for (app, manifest) in apps {
+            schemas.owners.entry(app.to_owned()).or_insert(false);
+            let contributes = manifest.and_then(|m| m.contributes.as_ref());
             let settings = contributes.and_then(|c| c.settings.as_ref());
-            let prefix = format!("{}.", app.id);
+            let prefix = format!("{app}.");
             for (name, setting) in settings.into_iter().flatten() {
                 let Some(key) = name.strip_prefix(&prefix).filter(|key| is_key(key)) else {
                     continue;
@@ -54,9 +55,9 @@ impl Schemas {
                 for old in setting.renamed.iter().flatten() {
                     schemas.renamed.entry(old.clone()).or_insert(name.clone());
                 }
-                schemas.owners.insert(app.id.clone(), true);
+                schemas.owners.insert(app.to_owned(), true);
                 let declared = Declared {
-                    owner: app.id.clone(),
+                    owner: app.to_owned(),
                     key: key.to_owned(),
                     setting: setting.clone(),
                 };
@@ -144,7 +145,7 @@ pub(crate) fn problem(setting: &SettingContribution, value: &Value) -> Option<St
 /// The values the core's layers hold, read at once: set values by owner and key, init.yaml's by
 /// full name.
 pub(crate) struct Layers {
-    pub schemas: Schemas,
+    pub schemas: Arc<Schemas>,
     pub set: BTreeMap<(String, String), Value>,
     pub init: BTreeMap<String, Value>,
 }

@@ -71,7 +71,12 @@ impl Core {
         caller: &str,
         request: BridgeRequest,
     ) -> (Value, bool) {
-        let events = self.events().subscribe();
+        let events = self.events().subscribe_to(|event| {
+            matches!(
+                event,
+                BridgeEvent::AgentsRun(_) | BridgeEvent::CmdAnswered(_)
+            )
+        });
         let started = match in_task(turn, || self.handle(caller, request)) {
             (BridgeResponse::BridgeSuccess(ok), _) => ok.result,
             (BridgeResponse::BridgeFailure(failure), denied) => {

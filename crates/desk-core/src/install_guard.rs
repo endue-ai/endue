@@ -28,7 +28,7 @@ impl Core {
             let why = format!("{id} is a name the desk keeps for its own apps");
             return Err(error(ErrorCode::PermissionDenied, why));
         }
-        let Some(held) = self.apps().into_iter().find(|p| p.id == id) else {
+        let Some(held) = self.app(id) else {
             return Ok(());
         };
         let here = held

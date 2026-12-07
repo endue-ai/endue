@@ -204,13 +204,15 @@ pub fn boot(input: BootInput) -> Booted {
     tracing.phase("core init", started);
 
     let started = Instant::now();
-    for dir in app_dirs {
-        core.install_apps_in(&dir, true);
-    }
-    for dir in dev_apps {
-        core.install_app(&dir, false);
-    }
-    core.install_market_apps();
+    core.install_at_start(|core| {
+        for dir in app_dirs {
+            core.install_apps_in(&dir, true);
+        }
+        for dir in dev_apps {
+            core.install_app(&dir, false);
+        }
+        core.install_market_apps();
+    });
     // Hot reload leaves user themes to the themes watch, so each change is announced once.
     let apps = core.watch_apps().ok();
     let themes = core

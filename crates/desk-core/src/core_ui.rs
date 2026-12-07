@@ -133,9 +133,7 @@ impl Core {
     fn declared_surface(&self, caller: &str, id: &str) -> Result<Surface, BridgeError> {
         let invalid = |why: String| error(ErrorCode::InvalidParams, why);
         let app = self
-            .apps()
-            .into_iter()
-            .find(|app| app.id == caller)
+            .app(caller)
             .ok_or_else(|| invalid(format!("{caller} has no manifest that declares surfaces")))?;
         if !self.running(caller) {
             return Err(invalid(format!("{caller} is not running")));

@@ -140,7 +140,8 @@ fn read(core: &Core) -> Language {
 /// Call `heard` with the language in force after each change of the desk's `language` in the
 /// core, on a thread of its own, for as long as the core lives.
 pub fn follow(core: &Arc<Core>, heard: impl Fn(Language) + Send + 'static) -> std::io::Result<()> {
-    let events = core.events().subscribe();
+    let events =
+        (core.events()).subscribe_to(|event| matches!(event, BridgeEvent::SettingsChanged(_)));
     let core: Weak<Core> = Arc::downgrade(core);
     std::thread::Builder::new()
         .name("desk-language".to_owned())

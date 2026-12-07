@@ -75,6 +75,38 @@ fn a_library_installs_and_serves_its_files() {
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn a_file_that_is_slow_to_read_holds_up_no_other_call() {
+    use std::io::Write;
+    use std::process::Command;
+    use std::sync::{Arc, mpsc};
+    use std::thread;
+    use std::time::Duration;
+
+    let home = home("library-slow");
+    let core = Arc::new(Core::new(roots(&home)));
+    let dir = library(&home);
+    core.install_app(&dir, true);
+    let pipe = dir.join("lib/slow.js");
+    let made = Command::new("mkfifo").arg(&pipe).status().unwrap();
+    assert!(made.success());
+
+    let reader = Arc::clone(&core);
+    let read = thread::spawn(move || reader.app_file(LIBRARY, "lib/slow.js"));
+    // Opens once the read has begun, and the read waits for it.
+    let mut pipe = fs::OpenOptions::new().write(true).open(&pipe).unwrap();
+    let (answer, answered) = mpsc::channel();
+    let other = Arc::clone(&core);
+    thread::spawn(move || answer.send(other.apps().len()));
+    let apps = answered.recv_timeout(Duration::from_secs(10));
+    assert_eq!(apps, Ok(1), "another call is answered during the read");
+
+    pipe.write_all(MODULE.as_bytes()).unwrap();
+    drop(pipe);
+    assert_eq!(read.join().unwrap().unwrap(), MODULE.as_bytes());
+}
+
 #[test]
 fn a_library_is_never_mounted_or_turned_off() {
     let home = home("library-on");

@@ -65,7 +65,7 @@ pub(crate) fn reconnect(title: &str) -> String {
 impl Core {
     /// The connector block and its endue block of a ready endue connector app.
     pub(crate) fn endue_manifest(&self, id: &str) -> Option<(ConnectorManifest, EndueBinding)> {
-        let info = self.apps().into_iter().find(|p| p.id == id)?;
+        let info = self.app(id)?;
         let connector = crate::core_wasm::listed(&info)?.clone();
         let binding = connector.endue.clone()?;
         (connector.binding == desk_bridge::ConnectorBinding::Endue).then_some((connector, binding))

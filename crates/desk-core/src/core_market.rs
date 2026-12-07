@@ -273,7 +273,7 @@ impl Core {
         id: &str,
         sha256: &str,
     ) -> (ThemeMarketState, Option<String>) {
-        let app = self.apps().into_iter().find(|p| p.id == id);
+        let app = self.app(id);
         let Some(version) = app.and_then(|p| p.manifest).map(|m| m.version) else {
             return (ThemeMarketState::Available, None);
         };

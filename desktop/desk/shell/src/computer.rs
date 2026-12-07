@@ -75,7 +75,8 @@ pub struct Watch {
 /// Give the core the OS driver, and show the banner and hold the stop key while agents act.
 pub fn attach(core: &Arc<Core>, pump: &Pump, data: &Path) -> Arc<Mutex<Watch>> {
     core.serve_computer(desk_computer::os(), Some(data.join("computer")));
-    let events = core.events().subscribe();
+    let events =
+        (core.events()).subscribe_to(|event| matches!(event, BridgeEvent::ComputerActivity(_)));
     let watch = Arc::new(Mutex::new(Watch::default()));
     let (pump, core, watching) = (pump.clone(), Arc::clone(core), Arc::clone(&watch));
     let spawned = std::thread::Builder::new()
