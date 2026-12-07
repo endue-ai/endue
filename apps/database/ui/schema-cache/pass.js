@@ -1,10 +1,10 @@
 // One pass over a PostgreSQL database: the fingerprint statement, then one statement per kind for
 // every schema that is to be read, each its own run so progress shows between steps and a cancel
-// lands before the next one; the database level's kinds (DATABASE) run only when it is read. The
-// number of statements does not grow with the schema: twelve for ten tables or ten thousand. Each
-// kind asks for what the server's version has (the fingerprint statement answers it). Everything
-// runs through `execute` as the app's own reading (`catalog: true`), so it moves with the engine
-// to the core's sessions (PG-01c). No DOM.
+// lands before the next one, all on one session (ADR 0320); the database level's kinds (DATABASE)
+// run only when it is read. The number of statements does not grow with the schema: twelve for ten
+// tables or ten thousand. Each kind asks for what the server's version has (the fingerprint
+// statement answers it). Everything runs through `execute` as the app's own reading
+// (`catalog: true`), so it moves with the engine to the core's sessions (PG-01c). No DOM.
 
 import { t } from "../strings/index.js";
 import { DATABASE } from "./kinds.js";
@@ -47,7 +47,22 @@ export class Cancelled extends Error {
  * @returns {Promise<PassResult>}
  */
 export async function runPass(run, plan) {
-  const { execute, conn, kinds, quiet } = run;
+  /** @type {import("../engines/pg-script.js").Shared} */
+  const shared = {};
+  try {
+    return await readPass({ ...run, shared }, plan);
+  } finally {
+    await shared.close?.();
+  }
+}
+
+/**
+ * @param {PassRun & { shared: import("../engines/pg-script.js").Shared }} run
+ * @param {(listed: Listed[]) => string[]} plan
+ * @returns {Promise<PassResult>}
+ */
+async function readPass(run, plan) {
+  const { execute, conn, kinds, quiet, shared } = run;
   const steps = kinds.length + 1;
   let statements = 0;
   /** One statement's rows, or an Error with the client's words. */
@@ -57,6 +72,7 @@ export async function runPass(run, plan) {
     const done = await execute(conn, sql, {
       catalog: true,
       maxRows: PASS_ROWS,
+      shared,
       ...(quiet ? { interactive: false } : {}),
     });
     const { result } = done;

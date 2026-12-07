@@ -23,8 +23,8 @@ const SCHEMAS = [
 /** A first pass: the schemas, then the database level's two readers. */
 const PASS = [...SCHEMAS, "database", "server"];
 
-/** The SQL of every PostgreSQL run (a session each), in order. */
-const ran = (m: Mounted) => m.sessions().map((sqls) => sqls[0] ?? "");
+/** The SQL of every PostgreSQL run, in order. */
+const ran = (m: Mounted) => m.sessions().flat();
 const row = (m: Mounted, label: string, kind?: string) =>
   m.view.trees.at(-1)?.find((r) => r.label === label && (!kind || r.kind === kind));
 async function until(m: Mounted, test: () => unknown) {
@@ -95,9 +95,9 @@ describe("the schema cache in the app", () => {
     await m.host.command("endue.database.run");
     m.view.text = "alter table public.people add column age integer";
     await m.host.command("endue.database.run");
-    // The console's two runs share its session (PG-02): the pass comes after 12 + 1.
-    await until(m, () => ran(m).length === 23);
-    const after = ran(m).slice(13);
+    // The pass comes after the first one and the console's two runs.
+    await until(m, () => ran(m).length === 24);
+    const after = ran(m).slice(14);
     expect(after.map(kindOf)).toEqual(SCHEMAS);
     for (const sql of after.slice(1)) expect(schemasOf(sql)).toEqual(["public"]);
     await open(m, "public", "Tables", "people", "Columns");

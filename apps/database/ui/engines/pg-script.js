@@ -29,13 +29,17 @@ import { affectedOf, CANCELED, errorOf, pageNotices, setOf } from "./pg-result.j
  *   mode: "run" | "transaction" | "dry-run" | "describe",
  *   session?: import("../session/keeper.js").Owner, agent?: boolean, signal?: AbortSignal,
  *   quiet?: boolean, background?: boolean, permissionsReviewed?: boolean, copy?: import("../copy/stream.js").Copy,
+ *   shared?: Shared,
  * }} Plan
  *   `session` runs on that owner's kept session (a console's, a table view's); `agent` is an
  *   agent's run, which the console's Cancel leaves alone; `signal` cancels this run alone: its
  *   statement on its session, nothing after it (a kept session stays open); `quiet` asks for no
  *   key passphrase (ADR 0331); `background` is work the app starts on its own, which a
  *   disconnected connection refuses (session/gate.js, ADR 0339); `copy` is what a COPY through
- *   standard input or output reads or writes (copy/stream.js, PG-23).
+ *   standard input or output reads or writes (copy/stream.js, PG-23); `shared` runs on the short
+ *   session the runs given the same object share.
+ * @typedef {{ sessionId?: string, close?(): Promise<void> }} Shared
+ *   Empty until its first run signs in; who made it closes it.
  * @typedef {{
  *   sessionId?: string, running: boolean, cancelled: boolean, timedOut: boolean,
  *   owner?: string, agent: boolean, transaction?: Transaction, ended?: string,

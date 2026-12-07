@@ -52,11 +52,11 @@ describe("a pass of the schema cache", () => {
     await until(m, () => at(m, "joined"));
     await m.host.command("endue.database.console", { connection: "Shop" });
     m.view.text = "alter table public.people add column age integer";
-    const runs = m.sessions().length;
+    const runs = m.sessions().flat().length;
     m.view.trees.length = 0;
     await m.host.command("endue.database.run");
-    // The console's own session, the fingerprints and the nine readers of the one schema.
-    await until(m, () => m.sessions().length === runs + 11 && at(m, "joined"));
+    // The console's statement, the fingerprints and the nine readers of the one schema.
+    await until(m, () => m.sessions().flat().length === runs + 11 && at(m, "joined"));
     await m.settle();
     // One a step and one at the end (77 before, 55 of them without the columns).
     expect(m.view.trees.length).toBeLessThanOrEqual(13);
