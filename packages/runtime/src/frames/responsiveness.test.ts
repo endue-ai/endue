@@ -48,12 +48,14 @@ class ManualTimers implements FrameTimers {
 function watch(ids = ["a"]) {
   const timers = new ManualTimers();
   const live = new Set(ids);
+  const seen = new Set(ids);
   const answering = new Set(ids);
   const pings: Array<[string, number]> = [];
   const changes: Array<[string, Response]> = [];
   const model: ResponsivenessModel = new ResponsivenessModel({
     timers,
     live: (id) => live.has(id),
+    inSight: (id) => seen.has(id),
     ping: (id, n) => {
       pings.push([id, n]);
       if (answering.has(id)) queueAnswer(id);
@@ -76,7 +78,7 @@ function watch(ids = ["a"]) {
   // Each frame said hello as it loaded.
   for (const id of ids) model.track(id);
   for (const id of ids) model.hello(id);
-  return { timers, model, live, answering, pings, changes, run, answer };
+  return { timers, model, live, seen, answering, pings, changes, run, answer };
 }
 
 describe("ResponsivenessModel", () => {
@@ -86,6 +88,7 @@ describe("ResponsivenessModel", () => {
     const model = new ResponsivenessModel({
       timers,
       live: () => true,
+      inSight: () => true,
       ping: (id) => void pings.push(id),
     });
     model.track("a");
@@ -225,6 +228,30 @@ describe("ResponsivenessModel", () => {
     run(10_000);
     expect(pings.length).toBe(before);
     expect(model.get("a")).toEqual({ state: "responding", watched: false, asking: false });
+  });
+
+  it("lets a frame that answers be while nobody sees it, and gives it 5 s once somebody does", () => {
+    const { model, seen, answering, pings, run } = watch(["a", "b"]);
+    seen.delete("a");
+    run(2000);
+    expect(model.get("a")?.watched, "its first ping goes out all the same").toBe(true);
+    pings.length = 0;
+    run(60_000);
+    expect(pings.filter(([id]) => id === "a")).toEqual([]);
+    expect(pings.filter(([id]) => id === "b")).toHaveLength(30);
+
+    answering.delete("a");
+    seen.add("a");
+    run(4999);
+    expect(model.get("a")?.state).toBe("responding");
+    run(1);
+    expect(model.get("a")?.state).toBe("late");
+
+    // Late and out of sight, it is pinged on: it may answer yet.
+    seen.delete("a");
+    answering.add("a");
+    run(2000);
+    expect(model.get("a")?.state).toBe("responding");
   });
 
   it("gives every ping an interval: a desk that slept past the deadline is not late on waking", () => {
