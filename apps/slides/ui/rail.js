@@ -1,6 +1,6 @@
 // The thumbnail rail: one button per slide with its number, its title as its name, a hidden mark,
-// and a thumbnail drawn when it scrolls into view, the rest a few at a time in the background (a
-// hidden page never reports what is in view). Only the current button is in the tab order.
+// and a thumbnail drawn when it scrolls into view. A hidden page never reports what is in view: until
+// it does, they are drawn a few at a time. Only the current button is in the tab order.
 import { renderSlide } from "./render/slide.js";
 
 /** @typedef {import("./deck.js").Deck} Deck */
@@ -42,6 +42,7 @@ export function createRail(doc, list, pick) {
       if (Observer) {
         observer = new Observer(
           (entries) => {
+            clearTimeout(timer);
             for (const entry of entries) {
               if (!entry.isIntersecting) continue;
               pending.get(entry.target)?.();
