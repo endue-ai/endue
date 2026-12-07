@@ -15,6 +15,8 @@ pub const MAX_VALUE_BYTES: usize = 64 * 1024;
 #[derive(Debug, Default)]
 pub struct Store {
     path: Option<PathBuf>,
+    /// Laid out for a person to read (`settings.json`, ADR 0031) instead of compact.
+    pretty: bool,
     data: BTreeMap<String, BTreeMap<String, Value>>,
 }
 
@@ -24,14 +26,27 @@ pub(crate) fn readable(bytes: &[u8]) -> bool {
 }
 
 impl Store {
-    /// A store backed by `path` (loaded now, written on every set), or by memory only.
+    /// A store backed by `path` (loaded now, written on every set that changes a value), or by
+    /// memory only.
     pub fn new(path: Option<PathBuf>) -> Self {
         let data = path
             .as_deref()
             .and_then(|p| fs::read_to_string(p).ok())
             .and_then(|text| serde_json::from_str(&text).ok())
             .unwrap_or_default();
-        Self { path, data }
+        Self {
+            path,
+            pretty: false,
+            data,
+        }
+    }
+
+    /// A store backed by `path`, a file a person reads too.
+    pub fn pretty(path: PathBuf) -> Self {
+        Self {
+            pretty: true,
+            ..Self::new(Some(path))
+        }
     }
 
     pub fn get(&self, caller: &str, key: &str) -> Option<Value> {
@@ -63,6 +78,9 @@ impl Store {
         let size = serde_json::to_vec(&value).map(|v| v.len()).unwrap_or(0);
         if size > limit {
             return Err(format!("value is {size} bytes; the limit is {limit}"));
+        }
+        if self.data.get(caller).and_then(|values| values.get(key)) == Some(&value) {
+            return Ok(());
         }
         let before = self
             .data
@@ -113,7 +131,12 @@ impl Store {
         let Some(path) = &self.path else {
             return Ok(());
         };
-        let bytes = serde_json::to_vec_pretty(&self.data).map_err(|e| e.to_string())?;
+        let bytes = if self.pretty {
+            serde_json::to_vec_pretty(&self.data)
+        } else {
+            serde_json::to_vec(&self.data)
+        }
+        .map_err(|e| e.to_string())?;
         crate::secrets::write_private(path, &bytes)
             .map_err(|e| format!("could not save {}: {e}", path.display()))
     }

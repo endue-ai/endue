@@ -32,7 +32,7 @@ impl Core {
     /// Without it they last until the core goes.
     pub fn with_settings_file(self, path: PathBuf) -> Self {
         self.screen_state(&path, crate::store::readable);
-        *self.set_values() = Store::new(Some(path));
+        *self.set_values() = Store::pretty(path);
         self
     }
 

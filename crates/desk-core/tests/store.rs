@@ -101,6 +101,29 @@ fn values_over_64_kib_are_refused() {
     assert_eq!(result, Err(ErrorCode::InvalidParams));
 }
 
+/// A window saves its state on every move, most often the state it saved last: that writes nothing.
+#[test]
+fn a_value_set_again_is_not_written_again() {
+    let file = temp_file();
+    let core = core(&file);
+    let set = |value: &Value| {
+        let params = json!({ "key": "window", "value": value });
+        let request = json!({ "id": 6, "method": "store.set", "params": params });
+        call(&core, "endue.notes", request).unwrap();
+    };
+    let value = json!({ "rows": (0..200).collect::<Vec<u32>>() });
+    set(&value);
+    let bytes = std::fs::read(&file).unwrap();
+    let stored = json!({ "endue.notes": { "window": &value } });
+    assert_eq!(bytes, serde_json::to_vec(&stored).unwrap(), "compact");
+
+    std::fs::remove_file(&file).unwrap();
+    set(&value);
+    assert!(!file.exists(), "an equal value was written again");
+    set(&json!({ "rows": [] }));
+    assert!(file.exists(), "a new value was not written");
+}
+
 /// The store holds apps' secrets (API Studio's secret variables, tokens, cookies), so its file
 /// is this user's only, as secrets.json and account.json are; one that was readable by others
 /// becomes private at the next write.
