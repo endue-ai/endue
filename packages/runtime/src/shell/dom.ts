@@ -50,6 +50,13 @@ export function render(container: Element, build: () => Child[]): void {
     (container.querySelector(`[data-key="${CSS.escape(key)}"]`) as HTMLElement | null)?.focus();
 }
 
+/** Set an attribute (`null` takes it off) only when it changes: every write wakes the page's observers. */
+export function attr(el: Element, name: string, value: string | null): void {
+  if (el.getAttribute(name) === value) return;
+  if (value === null) el.removeAttribute(name);
+  else el.setAttribute(name, value);
+}
+
 /** Subscribe to `target` and return the matching unsubscribe, for cleanup lists. */
 export function listen<K extends keyof WindowEventMap>(
   target: Window | Document | HTMLElement,

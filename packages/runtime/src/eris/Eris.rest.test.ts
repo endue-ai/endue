@@ -15,6 +15,7 @@ vi.mock("./draw", async (original) => ({
 const { mountEris } = await import("./Eris");
 const { BODY } = await import("./draw");
 const { RETURN_MS } = await import("./rest");
+const { REST_MS } = await import("./states");
 const { Ticker } = await import("../shell/ticker");
 
 /** The talk pill, as the bottom edge lays it out: 440 by 40, its top 700 down the app. */
@@ -130,6 +131,31 @@ describe("Eris at rest", () => {
     frame(2000);
     expect(resting(el)).toBe(true);
     expect(edits).toEqual([]);
+  });
+
+  it("at rest she asks for no frame, and a frame of another's writes nothing", async () => {
+    const { ctx, clock, frame } = track(mount());
+    for (let ms = 0; ms <= REST_MS + 200; ms += 100) {
+      frame(100);
+      await settle();
+    }
+    const asked = vi.spyOn(clock, "requestFrame");
+    frame();
+    await settle();
+    expect(asked).not.toHaveBeenCalled();
+
+    const writes: string[] = [];
+    const seen = new MutationObserver((records) => {
+      for (const r of records) if (r.attributeName !== "style") writes.push(`${r.attributeName}`);
+    });
+    seen.observe(document.body, { subtree: true, childList: true, attributes: true });
+    ctx.ticker.wake();
+    frame();
+    await settle();
+    seen.disconnect();
+    expect(writes).toEqual([]);
+    // It answered idle: nothing woke it again.
+    expect(asked).toHaveBeenCalledTimes(1);
   });
 
   it("she comes out above the pill while she listens, thinks or speaks", async () => {

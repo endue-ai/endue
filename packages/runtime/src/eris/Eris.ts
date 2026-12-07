@@ -1,7 +1,7 @@
 import type { BrainTurnReason, WordTime } from "../bridge/types";
 import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
-import { h, listen } from "../shell/dom";
+import { attr, h, listen } from "../shell/dom";
 import { draggable } from "../shell/drag";
 import { IDLE } from "../shell/ticker";
 import { erisText } from "./copy";
@@ -242,10 +242,9 @@ export function mountEris(
         ? erisText(s.lang, state === "oops" ? "status.critical" : "status.warning")
         : "";
     const label = [alert, saying || said.kept() || doing].filter(Boolean).join(" · ");
-    el.setAttribute("aria-label", label ? `${ctx.tr("erisLabel")}: ${label}` : ctx.tr("erisLabel"));
-    el.dataset.state = state;
-    if (talk.phase === "off") delete el.dataset.talk;
-    else el.dataset.talk = talk.phase;
+    attr(el, "aria-label", label ? `${ctx.tr("erisLabel")}: ${label}` : ctx.tr("erisLabel"));
+    attr(el, "data-state", state);
+    attr(el, "data-talk", talk.phase === "off" ? null : talk.phase);
     const shown = soul.visible(now);
     const words = shown || said.kept() !== "";
     const work = { state, phase: talk.phase, words, dragging: dragging !== null };

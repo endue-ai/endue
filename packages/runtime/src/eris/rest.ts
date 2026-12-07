@@ -7,6 +7,7 @@
  * the top centre then, as before. At rest she stays in the DOM, hidden once her leave is over
  * (`eris.css`), out of the tab order and of the accessibility tree.
  */
+import { attr } from "../shell/dom";
 import type { TalkPhase } from "./talk";
 
 /** How long after she is done the large orb waits before it goes back into the pill. */
@@ -99,18 +100,20 @@ export function homeOf(
 /** Draw her resting or out: hidden from the pointer, the keyboard and the accessibility tree. */
 export function showRest(el: HTMLElement, resting: boolean, reduced: boolean): void {
   if (el.classList.contains("is-resting") !== resting) el.classList.toggle("is-resting", resting);
-  if (reduced) el.dataset.motion = "none";
-  else delete el.dataset.motion;
-  el.tabIndex = resting ? -1 : 0;
-  if (resting) {
-    el.setAttribute("aria-hidden", "true");
-    if (el.ownerDocument.activeElement === el) el.blur();
-  } else el.removeAttribute("aria-hidden");
+  attr(el, "data-motion", reduced ? "none" : null);
+  attr(el, "tabindex", resting ? "-1" : "0");
+  attr(el, "aria-hidden", resting ? "true" : null);
+  if (resting && el.ownerDocument.activeElement === el) el.blur();
 }
 
 /** Wake her when her card shows or hides on its own (its close button, `desk.eris.said`). */
 export function watchCard(card: HTMLElement, wake: () => void): () => void {
-  const seen = new MutationObserver(wake);
+  let was = card.hidden;
+  const seen = new MutationObserver(() => {
+    if (card.hidden === was) return;
+    was = card.hidden;
+    wake();
+  });
   seen.observe(card, { attributes: true, attributeFilter: ["hidden"] });
   return () => seen.disconnect();
 }

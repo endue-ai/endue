@@ -71,6 +71,27 @@ test("at rest Eris is in the talk line, and comes out above it while she speaks"
   await expect(eris).toBeHidden();
 });
 
+test("nothing turns on a desk at rest, and the talk line's orb turns under the pointer", async ({
+  page,
+}) => {
+  await step(page, 16);
+  // An endless animation keeps the page painting, and the compositor drawing, on every frame.
+  const turning = () =>
+    page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter((a) => a.playState === "running")
+          .filter((a) => a.effect?.getComputedTiming().iterations === Number.POSITIVE_INFINITY)
+          .length,
+    );
+  await expect.poll(turning).toBe(0);
+  await page.locator(".talk-pill").hover();
+  await expect.poll(turning).toBeGreaterThan(0);
+  await page.mouse.move(10, 10);
+  await expect.poll(turning).toBe(0);
+});
+
 test("a profile that places Eris keeps her there at rest", async ({ page }) => {
   // As the desk takes a place: through the window manager's session (`layoutOf` reads its view).
   await page.evaluate(async () => {
