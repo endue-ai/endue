@@ -1,5 +1,7 @@
 // The transport owns one volume and mute state across every engine and persists it between visits.
 const KEY = "volume";
+/** How long after the last change it is saved: a drag of the slider is one write. */
+const SAVE_MS = 400;
 
 /**
  * @param {Document} doc
@@ -11,7 +13,9 @@ export function createVolume(doc, current) {
   /** @type {import("@endue-ai/app-sdk").AppContext["bridge"] | undefined} */
   let bridge;
   let changed = false;
-  let writes = Promise.resolve();
+  let saved = "";
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let saving;
 
   const state = () => ({
     volume: Number(slider.value),
@@ -24,15 +28,20 @@ export function createVolume(doc, current) {
     media.volume = value.volume;
     media.muted = value.muted;
   };
+  const flush = () => {
+    clearTimeout(saving);
+    const value = state();
+    const text = JSON.stringify(value);
+    if (!changed || text === saved) return;
+    saved = text;
+    bridge?.call("store.set", { key: KEY, value }).catch(() => {});
+  };
   const save = () => {
     changed = true;
-    const value = state();
-    writes = writes
-      .then(async () => {
-        await bridge?.call("store.set", { key: KEY, value });
-      })
-      .catch(() => {});
+    clearTimeout(saving);
+    saving = setTimeout(flush, SAVE_MS);
   };
+  doc.defaultView?.addEventListener("pagehide", flush);
   const setVolume = (/** @type {number} */ value) => {
     if (!Number.isFinite(value)) return;
     slider.value = String(Math.round(Math.max(0, Math.min(1, value)) * 100) / 100);
@@ -70,6 +79,7 @@ export function createVolume(doc, current) {
       )
         slider.value = String(value.volume);
       if (typeof value.muted === "boolean") mute.setAttribute("aria-pressed", String(value.muted));
+      saved = JSON.stringify(state());
       apply();
     },
   };
