@@ -1,5 +1,5 @@
 // What the app host keeps for one app's windows (ADR 0398): sent now to that app only, and
-// again after each of its hellos, after what every app gets.
+// again after each of its hellos, after what every app gets; and what it keeps for every app.
 import { type AppInfo, BridgeClient, browserStub } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { AppHost } from "./apps";
@@ -86,5 +86,20 @@ describe("messages kept for one app (ADR 0398)", () => {
     );
     await h.hello("test.notes");
     expect(h.types("test.notes")).toEqual(["desk:init"]);
+  });
+});
+
+describe("messages kept for every app", () => {
+  it("go out when they change, and not again when they are the same", async () => {
+    const h = await host();
+    await h.hello("test.notes");
+    h.frame("test.notes").postMessage.mockClear();
+    const theme = (scheme: string) => ({ type: "desk:theme", theme: { scheme } });
+    for (let i = 0; i < 20; i++) h.apps.share(theme("dark"));
+    expect(h.types("test.notes")).toEqual(["desk:theme"]);
+    h.apps.share(theme("light"));
+    expect(h.frame("test.notes").postMessage).toHaveBeenLastCalledWith(theme("light"), "*");
+    await h.hello("test.notes");
+    expect(h.types("test.notes")).toEqual(["desk:init", "desk:theme"]);
   });
 });

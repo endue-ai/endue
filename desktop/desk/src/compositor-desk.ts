@@ -11,8 +11,9 @@
 // (`compositor-wm.ts`). The page
 // itself draws only its system layer and its own views; `compositor.css` leaves the rest to the
 // compositor. It looks on every frame while the desk changes, and stops after `QUIET` frames that
-// changed nothing (ADR 0164): a change to the page, a new size, the compositor's word (`wake`) or a
-// look every `SAFETY_MS` start it again, so a desk at rest runs no frame loop here.
+// changed nothing (ADR 0164): a change to the page (`BRIEF` frames, unless the report shows it), a
+// new size, the compositor's word (`wake`) or a look every `SAFETY_MS` start it again, so a desk at
+// rest runs no frame loop here.
 import { messageText } from "@endue-ai/bridge";
 import type { Desk, RemotePages, RemoteSurface } from "@endue-ai/runtime";
 import { spreadCopy, viewIcons, viewTitles } from "@endue-ai/runtime";
@@ -186,8 +187,19 @@ function mapAway(doc: Document): { shift?: number; away?: true } {
 
 /** Frames in a row that changed nothing, after which the page stops looking every frame. */
 const QUIET = 30;
+/** The same after a change to the page alone: most (a text, an attribute) the report shows nothing of. */
+const BRIEF = 3;
 /** How often the page looks while it does not look every frame: for what no event says. */
 const SAFETY_MS = 1000;
+
+/** Whether a CSS transition or animation that ends is under way: it moves a part of the page with no
+ * change to the page that says so. One with no end would keep the page looking for good. */
+function moving(doc: Document): boolean {
+  return (doc.getAnimations?.() ?? []).some(
+    ({ playState, effect }) =>
+      playState === "running" && effect && effect.getComputedTiming().endTime !== Infinity,
+  );
+}
 
 /** Send the desk through `send` whenever it changes; returns the function that stops. */
 export function startCompositorDesk(
@@ -264,21 +276,22 @@ export function startCompositorDesk(
     send({ seq: ++seq, ...body });
     return seq;
   };
-  // Frames looked at in a row that changed nothing.
-  let quiet = 0;
+  // How many more frames to look at, if they change nothing.
+  let left = QUIET;
   const look = () => {
     frame = 0;
     const before = seq;
     report();
-    quiet = seq === before ? quiet + 1 : 0;
-    if (quiet < QUIET) frame = win.requestAnimationFrame(look);
+    left = seq === before ? left - 1 : QUIET;
+    if (left > 0 || moving(doc)) frame = win.requestAnimationFrame(look);
   };
-  const wake = () => {
-    quiet = 0;
+  const lookAt = (frames: number) => {
+    left = Math.max(left, frames);
     if (!frame) frame = win.requestAnimationFrame(look);
   };
+  const wake = () => lookAt(QUIET);
   frame = win.requestAnimationFrame(look);
-  const changes = new MutationObserver(wake);
+  const changes = new MutationObserver(() => lookAt(BRIEF));
   changes.observe(doc.documentElement, {
     subtree: true,
     childList: true,

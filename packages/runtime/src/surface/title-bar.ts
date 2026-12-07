@@ -39,6 +39,15 @@ function more(size: number): SVGSVGElement {
   return svg;
 }
 
+/** Write `name` only where it changed: a window being moved labels every window's bar at each step. */
+function write(el: HTMLElement, name: string, value: string): void {
+  if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+}
+
+function hide(el: HTMLElement, hidden: boolean): void {
+  if (el.hidden !== hidden) el.hidden = hidden;
+}
+
 export function mountTitleBar(ctx: ShellCtx, placement: () => SurfacePlacement): TitleBar {
   const id = () => placement().id;
   const say = (key: DesktopsCopyKey) => dt(ctx.store.get().lang, key);
@@ -95,23 +104,23 @@ export function mountTitleBar(ctx: ShellCtx, placement: () => SurfacePlacement):
   /** A tool's name, and its hover title: the name, then its command's key when it has one. */
   const label = (button: HTMLElement, name: string, command?: string) => {
     const key = command ? ctx.keyOf(command) : undefined;
-    button.setAttribute("aria-label", name);
-    button.title = key ? `${name} (${key})` : name;
+    write(button, "aria-label", name);
+    write(button, "title", key ? `${name} (${key})` : name);
   };
   const relabel = () => {
     const p = placement();
     label(menu, say("windowTool"));
     label(out, ctx.tr("popOut"), POP_OUT);
     label(close, ctx.tr("close"), CLOSE);
-    out.hidden = !poppable(ctx.store.get(), p.id);
+    hide(out, !poppable(ctx.store.get(), p.id));
     const marks = [
       [pinned, p.pinned, say("pinned")],
       [floating, isFloating(p), say("floating")],
     ] as const;
     for (const [shown, on, name] of marks) {
-      shown.hidden = !on;
-      shown.setAttribute("aria-label", name);
-      shown.title = name;
+      hide(shown, !on);
+      write(shown, "aria-label", name);
+      write(shown, "title", name);
     }
   };
   return { el, heading, relabel };

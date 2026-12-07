@@ -23,6 +23,18 @@ describe("ManualClock", () => {
     clock.advance(100);
     expect(ran).toBe(false);
   });
+
+  it("runs what waits once its time has come, unless cancelled", () => {
+    const clock = new ManualClock();
+    const ran: string[] = [];
+    clock.after(100, () => ran.push("a"));
+    clock.after(50, () => ran.push("b"))();
+    clock.advance(99);
+    expect(ran).toEqual([]);
+    clock.advance(1);
+    clock.advance(1000);
+    expect(ran).toEqual(["a"]);
+  });
 });
 
 describe("tween", () => {

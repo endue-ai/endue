@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { LocalAgentRun } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { localAgentsStub } from "../../bridge/local-agents";
 import type { ShellCtx } from "../../shell/context";
@@ -306,4 +307,47 @@ it("stops at an exhausted imported copy and the native transcript cap", async ()
   expect(stub.mock.calls.map((args) => args[2]).slice(-5)).toEqual([200, 400, 600, 800, 1000]);
   expect(root.querySelector("[data-older]")).toBeNull();
   expect(root.querySelectorAll("[data-turn]")).toHaveLength(1000);
+});
+
+it("draws once for a step of a run, which the desk's state takes too", async () => {
+  const store = new Store(emptyState("en"));
+  const local = localAgentsStub({ epoch: EPOCH, stepMs: 0 });
+  const heard: Parameters<typeof local.onEvent>[0][] = [];
+  vi.spyOn(local, "onEvent").mockImplementation((listener) => {
+    heard.push(listener);
+    return () => undefined;
+  });
+  const ctx = {
+    store,
+    bridge: { localAgents: local },
+    wall: () => EPOCH,
+    platform: "mac",
+  } as unknown as ShellCtx;
+  await loadLocalAgents(ctx);
+  cleanups.push(watchLocalAgents(ctx));
+  const run: LocalAgentRun = {
+    runId: "r1",
+    agent: "claude",
+    caller: "desk",
+    prompt: "Review the outline",
+    access: "read-only",
+    cwd: "/work/atlas",
+    startedAt: new Date(EPOCH).toISOString(),
+    state: "running",
+    text: "",
+    tools: 0,
+  };
+  store.set({ localRuns: [run] });
+  const view = localAgentBody(ctx, "claude");
+  document.body.append(view.el);
+  cleanups.push(() => view.off?.());
+  await settle();
+  const reader = view.el.querySelector("desk-agent-session");
+  if (!reader) throw new Error("no reader");
+  const draws = vi.spyOn(reader, "view", "set");
+  const data = { runId: "r1", agent: "claude" as const, kind: "text" as const, text: "Two parts." };
+  for (const listener of heard) listener({ kind: "run", data });
+  await settle();
+  expect(store.get().localRuns[0]?.text).toBe("Two parts.");
+  expect(draws).toHaveBeenCalledTimes(1);
 });

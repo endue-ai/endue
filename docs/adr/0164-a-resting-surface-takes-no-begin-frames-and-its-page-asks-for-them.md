@@ -10,6 +10,8 @@ Amended by ADR 0185: a lone paint (a caret's blink) keeps a surface on slow fram
 not on every frame for a second; it rests once ten went out and a second passed without a paint.
 Amended by ADR 0231: a want that comes when no frame met one for 40 ms asks at once, not 40 ms on,
 and the ask of a page a press waits on is the press's first prompt.
+Amended on 2026-12-08: after a change to the page that its report shows nothing of, the report looks
+at three frames, not thirty, and on while a transition or an animation that ends runs.
 
 # A resting surface takes no begin frames, and its page asks for them
 

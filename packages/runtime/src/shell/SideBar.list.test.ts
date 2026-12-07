@@ -188,28 +188,28 @@ describe("the agent bar's unfolded list (issue 294)", () => {
     expect(says('[data-local-agent="codex"]')).toEqual(["Codex", "Working", "1:05"]);
   });
 
-  it("a working agent's time goes on while the list is open", async () => {
+  it("a working agent's time goes on while the list is open, and asks for no frame", async () => {
     const { store, clock, toggle, says } = await setup();
     store.set({ localRuns: [running] });
     toggle();
     expect(says('[data-local-agent="codex"]')).toEqual(["Codex", "Rename the loader", "1:05"]);
-    clock.advance(1000);
-    expect(says('[data-local-agent="codex"]')).toEqual(["Codex", "Rename the loader", "1:06"]);
-    expect(says(`[data-agent="${agentId(1)}"]`)).toEqual(["Mira", "Sort the inbox", "4:13"]);
-    clock.advance(59_000);
-    expect(says('[data-local-agent="codex"]')).toEqual(["Codex", "Rename the loader", "2:05"]);
-
-    // With no agent at work the ticker asks for no frame (ADR 0164), the list still open.
-    store.set({ localRuns: [], tasks: [] });
-    clock.advance(16);
     clock.advance(16);
     const asked = vi.spyOn(clock, "requestFrame");
-    clock.advance(16);
-    clock.advance(1000);
+    for (let i = 0; i < 60; i++) clock.advance(1000);
+    expect(says('[data-local-agent="codex"]')).toEqual(["Codex", "Rename the loader", "2:05"]);
+    expect(says(`[data-agent="${agentId(1)}"]`)).toEqual(["Mira", "Sort the inbox", "5:12"]);
     expect(asked).not.toHaveBeenCalled();
-    // An agent at work again: the frames come back, and with them the time.
+
+    // With no agent at work nothing counts, the list still open.
+    store.set({ localRuns: [], tasks: [] });
+    clock.advance(16);
+    const set = vi.spyOn(clock, "after");
+    clock.advance(1000);
+    clock.advance(1000);
+    expect(set).not.toHaveBeenCalled();
+    // An agent at work again: its time goes on.
     store.set({ localRuns: [running] });
-    expect(asked).toHaveBeenCalled();
+    clock.advance(16);
     const [, , time] = says('[data-local-agent="codex"]');
     clock.advance(1000);
     expect(says('[data-local-agent="codex"]')[2]).not.toBe(time);

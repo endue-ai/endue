@@ -179,6 +179,57 @@ describe("the desk the page publishes", () => {
     desk();
   });
 
+  it("looks at few frames after a change to the page that the report shows nothing of", async () => {
+    const { win, tick, pending } = frames();
+    const p = pages();
+    const stop = startCompositorDesk(win, runtime([]).desk, p, () => {});
+    for (let i = 0; i < 40; i++) tick();
+    const looks = vi.spyOn(p, "list");
+    document.body.append(document.createElement("aside"));
+    await Promise.resolve();
+    for (let i = 0; i < 40; i++) tick();
+    expect(looks).toHaveBeenCalledTimes(3);
+    expect(pending()).toBe(0);
+    stop();
+  });
+
+  it("follows a part a transition moves to where it ends, and waits on no animation without an end", async () => {
+    const { win, tick, pending } = frames();
+    const rail = document.createElement("aside");
+    rail.className = "rail";
+    let x = 100;
+    rail.getBoundingClientRect = () => new DOMRect(x, 0, 80, 40);
+    document.body.append(rail);
+    const animation = (endTime: number) => ({
+      playState: "running",
+      effect: { getComputedTiming: () => ({ endTime }) },
+    });
+    const turning = animation(Number.POSITIVE_INFINITY);
+    let running = [turning];
+    Object.assign(document, { getAnimations: () => running });
+    const reports: DeskReport[] = [];
+    const { desk } = runtime([]);
+    const stop = startCompositorDesk(win, desk, pages(), (report) => reports.push(report));
+    const at = () => reports.at(-1)?.parts.find((part) => part.id === "desk.rail")?.x;
+    for (let i = 0; i < 40; i++) tick();
+    expect(at()).toBe(100);
+    expect(pending(), "an endless animation is no reason to look").toBe(0);
+    // The rail slides out after a delay: one change to the page, then only its transition.
+    rail.classList.add("is-out");
+    running = [turning, animation(400)];
+    await Promise.resolve();
+    for (let i = 0; i < 20; i++) tick();
+    expect(reports).toHaveLength(1);
+    x = 196;
+    running = [turning];
+    tick();
+    expect(at()).toBe(196);
+    for (let i = 0; i < 40; i++) tick();
+    expect(pending()).toBe(0);
+    stop();
+    Reflect.deleteProperty(document, "getAnimations");
+  });
+
   it("names the windows Eris is at with how brightly each glows, and looks again as that changes", () => {
     const { win, tick, pending } = frames();
     const r = runtime([]);

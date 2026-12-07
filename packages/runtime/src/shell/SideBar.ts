@@ -274,7 +274,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
     );
     tip.refresh();
     unfold.settle();
-    // A row that counts a time has its frames; otherwise the ticker sleeps again.
+    // A row may count a time now: `tickTimes` looks, and the ticker sleeps again.
     ctx.ticker.wake();
   };
   draw();
