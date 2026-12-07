@@ -6,7 +6,8 @@ import { baseName, outside, parentOf } from "./formats/archive.js";
 /** @typedef {import("./formats/archive.js").Entry} Entry */
 /**
  * @typedef {{ id: string, name: string, kind: Entry["kind"], entry?: Entry, children: Node[],
- *   size: number, files: number, date?: Date }} Node
+ *   size: number, files: number, folders: number, unsized: boolean, date?: Date }} Node
+ * `size`, `files` and `folders` count what is under a folder; `unsized`: a size in it is not known.
  * @typedef {{ by: "name" | "size" | "date", descending: boolean }} Sort
  * @typedef {{
  *   id: string, name: string, depth: number, kind: Entry["kind"], size: number, packed?: number,
@@ -18,7 +19,16 @@ import { baseName, outside, parentOf } from "./formats/archive.js";
 /** @param {Entry[]} entries */
 export function buildTree(entries) {
   /** @type {Node} */
-  const root = { id: "", name: "", kind: "folder", children: [], size: 0, files: 0 };
+  const root = {
+    id: "",
+    name: "",
+    kind: "folder",
+    children: [],
+    size: 0,
+    files: 0,
+    folders: 0,
+    unsized: false,
+  };
   /** @type {Map<string, Node>} */
   const byId = new Map([["", root]]);
   for (const entry of entries) {
@@ -32,6 +42,8 @@ export function buildTree(entries) {
       children: [],
       size: entry.kind === "folder" ? 0 : Math.max(0, entry.size),
       files: entry.kind === "folder" ? 0 : 1,
+      folders: 0,
+      unsized: entry.kind !== "folder" && entry.size < 0,
     };
     if (entry.date) node.date = entry.date;
     byId.set(entry.path, node);
@@ -44,9 +56,13 @@ export function buildTree(entries) {
   /** Folder sizes and file counts are their contents'. @param {Node} node */
   const total = (node) => {
     for (const c of node.children) {
-      if (c.kind === "folder") total(c);
+      if (c.kind === "folder") {
+        total(c);
+        node.folders += 1 + c.folders;
+      }
       node.size += c.size;
       node.files += c.files;
+      node.unsized ||= c.unsized;
     }
   };
   total(root);
@@ -91,6 +107,9 @@ export function formatDate(date) {
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())} ${p(date.getHours())}:${p(date.getMinutes())}`;
 }
 
+/** Each archive's rows as last asked: selecting one after another shows the same rows. */
+const shown = new WeakMap();
+
 /**
  * The rows on screen: open folders' children in order; with a filter, the files whose names hold
  * it and the folders on their way, open.
@@ -98,6 +117,17 @@ export function formatDate(date) {
  * @param {{ expanded: Set<string>, marked: Set<string>, sort: Sort, filter: string }} state
  */
 export function visibleRows(root, state) {
+  const { expanded, marked, sort, filter } = state;
+  const key = [sort.by, sort.descending, filter, ...expanded, "", ...marked].join("\0");
+  const known = shown.get(root);
+  if (known?.key === key) return /** @type {ReturnType<typeof rowsOf>} */ (known.listed);
+  const listed = rowsOf(root, state);
+  shown.set(root, { key, listed });
+  return listed;
+}
+
+/** @param {Node} root @param {Parameters<typeof visibleRows>[1]} state */
+function rowsOf(root, state) {
   const order = compare(state.sort);
   const needle = state.filter.trim().toLowerCase();
   /** @type {Map<Node, boolean>} */
@@ -150,31 +180,17 @@ export function visibleRows(root, state) {
     });
   };
   walk(root, 1);
-  const folders = countFolders(root);
   const plural = (/** @type {number} */ n, /** @type {string} */ word) =>
     `${n} ${word}${n === 1 ? "" : "s"}`;
   // A stream's size is known only once it is decoded: then the total is not given.
-  const unknown = [...walkFiles(root)].some((n) => (n.entry?.size ?? 0) < 0);
-  const total = unknown ? "size unknown" : formatSize(needle ? size : root.size);
+  const total = root.unsized ? "size unknown" : formatSize(needle ? size : root.size);
   const summary = needle
     ? `${files} of ${plural(root.files, "file")} match, ${total}`
-    : [plural(root.files, "file"), folders ? plural(folders, "folder") : "", total]
+    : [plural(root.files, "file"), root.folders ? plural(root.folders, "folder") : "", total]
         .filter(Boolean)
         .join(", ");
   return { rows, summary };
 }
-
-/** Every file node under `node`. @param {Node} node @returns {Generator<Node>} */
-function* walkFiles(node) {
-  for (const c of node.children) {
-    if (c.kind === "folder") yield* walkFiles(c);
-    else yield c;
-  }
-}
-
-/** @param {Node} node @returns {number} */
-const countFolders = (node) =>
-  node.children.reduce((n, c) => n + (c.kind === "folder" ? 1 + countFolders(c) : 0), 0);
 
 /** Every file and link under `node` (itself when it is one). @param {Node} node @returns {Entry[]} */
 export function entriesUnder(node) {
