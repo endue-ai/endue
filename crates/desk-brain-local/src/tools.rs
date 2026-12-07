@@ -14,7 +14,9 @@ use crate::store::invalid;
 pub struct Offer {
     /// Ollama's `tools`.
     pub tools: Vec<Value>,
-    /// A system message that asks for a tool call, put first in the first request only.
+    /// The first answer must call one of them.
+    pub required: bool,
+    /// A system message about the tools, put first in the first request only.
     pub system: Option<Value>,
 }
 
@@ -64,6 +66,7 @@ pub fn offer(
             })?;
             Offer {
                 tools: vec![function(tool)],
+                required: true,
                 system: Some(system(&format!(
                     "Answer only by calling the tool {}, with arguments that match its parameters.",
                     tool.name
@@ -72,12 +75,17 @@ pub fn offer(
         }
         Some(ToolChoice::RequiredTool(_)) => Offer {
             tools: all(),
+            required: true,
             system: Some(system("Answer by calling one of the tools you are given.")),
         },
         Some(ToolChoice::AutoTool(_)) | None => {
             let tools = all();
             let system = (!tools.is_empty()).then(|| system(orchestration(&tools)));
-            Offer { tools, system }
+            Offer {
+                tools,
+                required: false,
+                system,
+            }
         }
     })
 }

@@ -30,12 +30,14 @@ pub enum Piece<'a> {
 
 /// A model a `LocalBrain` asks.
 pub trait Model: Send + Sync {
-    /// Answer the conversation `messages` with the `tools` offered (both in Ollama's form). Nothing
-    /// reaches `on` before the model has accepted the request, so a refusal or an unreachable model
-    /// leaves no trace in the turn.
+    /// Answer the conversation `messages` with the `tools` offered (both in Ollama's form);
+    /// `required` is a turn that must call one of them (`toolChoice`). Nothing reaches `on` before
+    /// the model has accepted the request, so a refusal or an unreachable model leaves no trace in
+    /// the turn.
     fn chat(
         &self,
         tools: &[Value],
+        required: bool,
         messages: &[Value],
         on: &mut dyn FnMut(Piece<'_>),
     ) -> Result<Answer, BrainFailure>;

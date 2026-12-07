@@ -36,7 +36,6 @@ use serde_json::Value;
 
 use crate::events::{completed, delta, started, tool_call};
 use crate::http::Endpoint;
-
 use crate::ollama::Ollama;
 use crate::store::{State, Waiting, invalid, not_found};
 use crate::time::rfc3339;
@@ -176,13 +175,13 @@ impl LocalBrain {
     fn ask(
         &self,
         messages: &[Value],
-        tools: &[Value],
+        (tools, required): (&[Value], bool),
         turn_id: &str,
         start: bool,
         on_event: &mut dyn FnMut(TurnEvent),
     ) -> Result<Answer, BrainFailure> {
         self.backend
-            .chat(tools, messages, &mut |piece| match piece {
+            .chat(tools, required, messages, &mut |piece| match piece {
                 Piece::Opened if start => on_event(started(turn_id)),
                 Piece::Opened => {}
                 Piece::Text(text) => on_event(delta(turn_id, text)),
@@ -283,7 +282,8 @@ impl Brain for LocalBrain {
             messages.insert(messages.len() - 1, background);
         }
         messages.splice(0..0, offer.system);
-        let answer = self.ask(&messages, &offer.tools, &turn_id, true, on_event)?;
+        let asked = (offer.tools.as_slice(), offer.required);
+        let answer = self.ask(&messages, asked, &turn_id, true, on_event)?;
         let tools = request.tools.is_some().then_some(offer.tools);
         self.finish((session_id, &turn_id), vec![user], answer, tools, on_event)
     }
@@ -352,7 +352,7 @@ impl Brain for LocalBrain {
                 tools,
             } => {
                 let offered = tools.as_deref().unwrap_or(&self.tools);
-                let answer = self.ask(&messages, offered, turn_id, false, on_event)?;
+                let answer = self.ask(&messages, (offered, false), turn_id, false, on_event)?;
                 self.finish((session_id, turn_id), prefix, answer, tools, on_event)
             }
         }

@@ -87,11 +87,11 @@ impl EndueEris {
 impl Model for EndueEris {
     fn chat(
         &self,
-        tools: &[Value],
+        _tools: &[Value],
+        _required: bool,
         messages: &[Value],
         on: &mut dyn FnMut(Piece<'_>),
     ) -> Result<Answer, BrainFailure> {
-        let _ = tools;
         // A system message first is a turn that must call one of the desk's tools (brain.ask).
         if messages.first().is_some_and(|m| m["role"] == "system") {
             return Err(BrainFailure::Unreachable(

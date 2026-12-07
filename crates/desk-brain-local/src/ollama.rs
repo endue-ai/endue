@@ -61,6 +61,8 @@ impl Model for Ollama {
     fn chat(
         &self,
         tools: &[Value],
+        // Ollama has no tool choice: the system line asks (tools.rs).
+        _required: bool,
         messages: &[Value],
         on: &mut dyn FnMut(Piece<'_>),
     ) -> Result<Answer, BrainFailure> {
