@@ -3,7 +3,6 @@ import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
 import { draggable } from "../shell/drag";
-import { IDLE } from "../shell/ticker";
 import { erisText } from "./copy";
 import { BODY } from "./draw";
 import { audioContext, openMic } from "./ear";
@@ -13,12 +12,12 @@ import { offerVoice, replyVoice } from "./local-voice";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
 import { voiceIf } from "./mouth";
-import { atWork, homeOf, pillOf, Rest, showRest, watchCard } from "./rest";
+import { atWork, homeOf, Pace, pillOf, Rest, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
 import { mountSaid } from "./said";
 import { workingMoons } from "./satellites";
 import { createScene } from "./scene";
-import { type ErisState, REST_MS } from "./states";
+import type { ErisState } from "./states";
 import { defineStop, endSpoken, stopAll, watchListening } from "./stop";
 import { defineSummon } from "./summon";
 import { Talk } from "./talk";
@@ -75,12 +74,8 @@ export function mountEris(
   let dragging: { x: number; y: number } | null = null;
   const rest = new Rest();
   const pill = () => pillOf(root);
-  // Since when nothing has moved her: idle, silent, settled and not dragged (`REST_MS`).
-  let quiet: number | undefined;
-  const wake = () => {
-    quiet = undefined;
-    ctx.ticker.wake();
-  };
+  const pace = new Pace(ctx.ticker);
+  const wake = () => pace.wake();
 
   /** Speak her line and time the pulses on the rim to its words. */
   const speakLine = (text: string, words: WordTime[] | undefined, pulses?: number[]) => {
@@ -275,21 +270,16 @@ export function mountEris(
     said.place({ x: p.x, y: p.y, width: BODY.width, height: BODY.height }, size(), avoid);
 
     // While the microphone question is open she does nothing and waits: its answer wakes her.
-    const still =
-      state === "idle" &&
-      (resting || reduced || !inView || document.hidden) &&
+    const settled =
+      state !== "listening" &&
+      state !== "thinking" &&
       rings.mode === "idle" &&
       (talk.phase === "off" || talk.phase === "asking") &&
       !busy &&
       helpers.length === 0 &&
       !dragging &&
       !rest.waiting;
-    if (!still) {
-      quiet = undefined;
-      return;
-    }
-    quiet ??= now;
-    return now - quiet >= REST_MS ? IDLE : undefined;
+    return pace.after(now, settled, !resting && !reduced && inView && !document.hidden);
   };
 
   let start = { x: 0, y: 0 };
@@ -388,6 +378,7 @@ export function mountEris(
       talk.toggle(ctx.ticker.now());
     },
     dispose() {
+      pace.dispose();
       observer?.disconnect();
       talk.dispose();
       errands.dispose();

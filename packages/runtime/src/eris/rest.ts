@@ -8,6 +8,8 @@
  * (`eris.css`), out of the tab order and of the accessibility tree.
  */
 import { attr } from "../shell/dom";
+import { IDLE, type Ticker } from "../shell/ticker";
+import { REST_MS } from "./states";
 import type { TalkPhase } from "./talk";
 
 /** How long after she is done the large orb waits before it goes back into the pill. */
@@ -58,6 +60,41 @@ export class Rest {
   /** Whether she is out and waiting to go back: her frames must run until she does. */
   get waiting(): boolean {
     return this.#since !== undefined;
+  }
+}
+
+/**
+ * How far apart her frames are once she is settled in sight: she turns 4° a second, so ten a second
+ * look as sixty do, and each is a paint of the page and a drawing of the whole desk.
+ */
+export const SETTLED_FRAME_MS = 100;
+
+/** When her next frame comes: at once while something moves her, `REST_MS` later at her own pace. */
+export class Pace {
+  readonly #ticker: Pick<Ticker, "wake">;
+  #quiet: number | undefined;
+  #next: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(ticker: Pick<Ticker, "wake">) {
+    this.#ticker = ticker;
+  }
+
+  wake(): void {
+    this.#quiet = undefined;
+    this.#ticker.wake();
+  }
+
+  /** What her frame at `now` answers the ticker; `seen`, she turns where the person sees her. */
+  after(now: number, settled: boolean, seen: boolean): typeof IDLE | undefined {
+    clearTimeout(this.#next);
+    this.#quiet = settled ? (this.#quiet ?? now) : undefined;
+    if (this.#quiet === undefined || now - this.#quiet < REST_MS) return undefined;
+    if (seen) this.#next = setTimeout(() => this.#ticker.wake(), SETTLED_FRAME_MS);
+    return IDLE;
+  }
+
+  dispose(): void {
+    clearTimeout(this.#next);
   }
 }
 

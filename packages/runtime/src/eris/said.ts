@@ -244,8 +244,8 @@ export function mountSaid(
     // The words show once (ER-01): here until the card shows, then in its first line. Words she
     // hears after it, the next line as it comes, show here again.
     hide(heard, !heard.textContent?.trim() || (card && ofTurn));
-    hide(el, !kept && !soulShown && heard.hidden && result.hidden && !card);
-    hide(close, !kept && !card && result.hidden);
+    hide(el, !kept && !soulShown && !!heard.hidden && !!result.hidden && !card);
+    hide(close, !kept && !card && !!result.hidden);
   };
   /** Keep `next` as text: an answer read from its start, her last lines from the newest. */
   const keep = (next: string[] | null, newest = false) => {

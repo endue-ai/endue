@@ -249,12 +249,22 @@ describe("Eris at rest", () => {
   });
 
   it("a visible idle figure keeps rotating past the docking timeout", () => {
-    const { el, frame } = track(mount({ place: { x: 40, y: 80 } }));
-    frame(11000);
+    vi.useFakeTimers();
+    cleanups.push(() => vi.useRealTimers());
+    const { el, clock, frame } = track(mount({ place: { x: 40, y: 80 } }));
+    frame();
+    frame(REST_MS);
     const mesh = el.querySelector<HTMLElement>(".eris-mesh");
     const before = mesh?.dataset.mesh;
-    for (let i = 0; i < 10; i++) frame(100);
+    const asked = vi.spyOn(clock, "requestFrame");
+    // A second on a 60 Hz desk: she asks for ten frames of it, not sixty.
+    for (let i = 0; i < 60; i++) {
+      vi.advanceTimersByTime(1000 / 60);
+      frame(1000 / 60);
+    }
     expect(mesh?.dataset.mesh).not.toBe(before);
+    expect(asked.mock.calls.length).toBeGreaterThan(5);
+    expect(asked.mock.calls.length).toBeLessThanOrEqual(10);
   });
 
   it("dragging her out of the pill places her as now", () => {
