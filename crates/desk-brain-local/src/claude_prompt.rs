@@ -161,6 +161,16 @@ fn line(message: &Value) -> String {
     }
 }
 
+/// `message` as the conversation keeps it once the model has read it: a tool's answer, cut.
+pub fn kept(mut message: Value) -> Value {
+    if message["role"] == "tool"
+        && let Some(content) = message["content"].as_str()
+    {
+        message["content"] = cut(content, RESULT_BYTES).into();
+    }
+    message
+}
+
 /// `text` up to `max` bytes, on a character boundary, saying so when it was cut.
 fn cut(text: &str, max: usize) -> String {
     if text.len() <= max {

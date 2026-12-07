@@ -11,13 +11,14 @@ use desk_brain::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::claude_prompt;
 use crate::time::rfc3339;
 
 /// The file in the caller's folder that holds the state.
 pub const STATE_FILE: &str = "local-brain.json";
 
 /// Everything the local brain remembers. The format is this crate's own, not a contract.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct State {
     /// The last number handed out in an id.
     next: u64,
@@ -25,7 +26,7 @@ pub struct State {
 }
 
 /// One session as stored.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Stored {
     id: String,
     title: Option<String>,
@@ -42,7 +43,7 @@ pub struct Stored {
     pub waiting: Option<Waiting>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct Held {
     lease: Lease,
     expires_ms: u64,
@@ -57,7 +58,7 @@ enum Ended {
 }
 
 /// A turn waiting for the results of its tool calls, which go out one at a time.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Waiting {
     pub turn_id: String,
     /// The model's message that asked for the calls; it enters the conversation with the results.
@@ -83,8 +84,17 @@ impl State {
         }
     }
 
+    /// Become `next` once it is in `folder`; with no difference there is nothing to write.
+    pub fn replace(&mut self, next: Self, folder: &Path) -> Result<(), BrainFailure> {
+        if next != *self {
+            next.save(folder)?;
+            *self = next;
+        }
+        Ok(())
+    }
+
     /// Write the state to `folder` through a temporary file, so a crash leaves the old or the new.
-    pub fn save(&self, folder: &Path) -> Result<(), BrainFailure> {
+    fn save(&self, folder: &Path) -> Result<(), BrainFailure> {
         let path = folder.join(STATE_FILE);
         let temporary: PathBuf = folder.join(format!("{STATE_FILE}.tmp"));
         let text = serde_json::to_string(self).map_err(|e| internal(e.to_string()))?;
@@ -206,6 +216,12 @@ impl Stored {
             (None, Some(holder)) => Err(held_by(&self.id, &holder)),
             _ => Err(expired(lease_id)),
         }
+    }
+
+    /// Add what the model has read to the conversation.
+    pub fn keep(&mut self, messages: Vec<Value>) {
+        let kept = messages.into_iter().map(claude_prompt::kept);
+        self.messages.extend(kept);
     }
 
     pub fn renew(

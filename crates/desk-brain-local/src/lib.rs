@@ -166,8 +166,7 @@ impl LocalBrain {
         let mut state = self.lock();
         let mut next = state.clone();
         let out = change(&mut next, now)?;
-        next.save(&self.folder)?;
-        *state = next;
+        state.replace(next, &self.folder)?;
         Ok(out)
     }
 
@@ -211,7 +210,7 @@ impl LocalBrain {
                 })
                 .collect();
             let stored = state.session_mut(session_id)?;
-            stored.messages.extend(prefix);
+            stored.keep(prefix);
             stored.updated_at = rfc3339(now);
             let Some(first) = calls.first().cloned() else {
                 stored.messages.push(ollama::assistant(&answer.text, &[]));
