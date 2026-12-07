@@ -71,14 +71,10 @@ export function createGrid(doc, host, act, options = {}) {
   };
   let asked = 0;
   let shownKey = "";
-  /** The result set `st.order` orders. */
-  let orderedFor = /** @type {ResultSet | null} */ (null);
+  /** The result set `st.order` orders; held weakly, as the next one, so a closed result goes. */
+  let ordered = /** @type {WeakSet<ResultSet>} */ (new WeakSet());
   /** The default widths, measured once per result set and character width. */
-  let measured = {
-    set: /** @type {ResultSet | null} */ (null),
-    ch: 0,
-    px: /** @type {number[]} */ ([]),
-  };
+  let measured = { set: new WeakSet(), ch: 0, px: /** @type {number[]} */ ([]) };
   const links = createGridLinks(act, () => screen.redraw());
   const screen = createScreen(doc, st, {
     found: (value) => finder.marks(value),
@@ -138,12 +134,12 @@ export function createGrid(doc, host, act, options = {}) {
     const s = set();
     if (!scroller.isConnected) host.replaceChildren(scroller);
     const ch = screen.measure();
-    if (measured.set !== s || measured.ch !== ch) {
-      measured = { set: s, ch, px: defaultWidths(s, ch) };
+    if (!measured.set.has(s) || measured.ch !== ch) {
+      measured = { set: new WeakSet([s]), ch, px: defaultWidths(s, ch) };
       st.numeric = numericColumns(s);
     }
     st.layout = layoutOf(s.columns, shape().columns, measured.px);
-    if (!reorder && orderedFor === s) return arrange();
+    if (!reorder && ordered.has(s)) return arrange();
     const input = {
       numeric: st.numeric,
       ...shaping.local(),
@@ -153,8 +149,8 @@ export function createGrid(doc, host, act, options = {}) {
     const id = ++asked;
     const added = changes()?.inserts.map((_, i) => s.rows.length + i) ?? [];
     const got = rows.order(s, changes(), input);
-    const before = orderedFor === s ? st.order : [];
-    orderedFor = s;
+    const before = ordered.has(s) ? st.order : [];
+    ordered = new WeakSet([s]);
     if (Array.isArray(got)) {
       st.order = [...got, ...added];
       return arrange();
@@ -164,6 +160,7 @@ export function createGrid(doc, host, act, options = {}) {
       (kept) => {
         if (id !== asked) return;
         grid.removeAttribute("aria-busy");
+        if (!st.tab?.set) return; // another tab shows
         st.order = [...kept, ...added];
         arrange();
       },
@@ -382,6 +379,7 @@ export function createGrid(doc, host, act, options = {}) {
     cursorCell,
     toggleRecord,
     recording: () => st.record,
+    closed: rows.release,
     /** Keep the rows holding `text` on screen. */
     filter(/** @type {string} */ typed) {
       st.text = typed;

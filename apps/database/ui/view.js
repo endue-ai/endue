@@ -6,6 +6,7 @@
 // and a status live region at the bottom. Mod chords other than the surface's own are never
 // prevented, so the desk's keymap gets them.
 
+import { chartClient } from "./chart/client.js";
 import { createCharts } from "./chart/view.js";
 import { copyText } from "./clipboard.js";
 import { engineOf } from "./engines/index.js";
@@ -247,6 +248,7 @@ export function createView(doc, act, features = Object.values(all), options = {}
       bars.tabs(null);
       bars.toolbar(null);
       grid.render(null, true, { edit: null, server: false });
+      charts.hide();
       drawn = "";
       return;
     }
@@ -274,6 +276,7 @@ export function createView(doc, act, features = Object.values(all), options = {}
         filters: page?.filters ?? held?.filters ?? [],
       });
     if (charted) charts.show(byId("result"), tab);
+    else charts.hide();
     drawn = key;
     if (fresh) record.setAttribute("aria-pressed", String(grid.recording()));
     // What a session heard is no table's rows: nothing to edit (PG-25).
@@ -293,6 +296,8 @@ export function createView(doc, act, features = Object.values(all), options = {}
     closed(id) {
       panels.closed(id);
       editor.closed(id);
+      grid.closed();
+      chartClient(options.startWorker).release();
     },
     form: forms.form,
     password: forms.password,

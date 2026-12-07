@@ -202,5 +202,10 @@ export function createCharts(doc, act, startWorker) {
       host.replaceChildren(box);
       draw(tab, box);
     },
+    /** The host shows something else. */
+    hide() {
+      shown.tab = null;
+      shown.box = null;
+    },
   };
 }

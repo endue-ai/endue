@@ -174,5 +174,12 @@ export function createRowsClient(startWorker, threshold = LARGE) {
         (reply) => /** @type {Found} */ (reply),
       );
     },
+    /** A console closed: an idle worker goes, with the columns it holds. */
+    release() {
+      if (pending.size > 0) return;
+      worker?.terminate();
+      worker = undefined;
+      held = { result: "", sent: new Set() };
+    },
   };
 }
