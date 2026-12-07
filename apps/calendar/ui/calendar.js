@@ -163,7 +163,7 @@ export function createCalendar(ctx, view, options = {}) {
       locale,
     });
   };
-  const ticker = createTicker({ now, render, ...options });
+  const ticker = createTicker({ now, render, mode: () => mode, today: todayOf, ...options });
 
   /** Read a file into a calendar; an empty file is a new, empty calendar. */
   const load = (/** @type {Cal} */ cal, /** @type {string} */ text) => {
