@@ -10,7 +10,7 @@ import { mountShell } from "./view-shell.js";
 defineUiApp({
   mount(ctx) {
     const { messages, settings } = ctx;
-    const base = createApp(ctx.bridge);
+    const base = createApp(ctx.bridge, { state: ctx.state });
     const live = createLive(base, { surface: "main", messages, settings });
     const panels = createPanels({ live, messages });
     const app = Object.assign(base, { dnd: ctx.dnd, live, panels });
