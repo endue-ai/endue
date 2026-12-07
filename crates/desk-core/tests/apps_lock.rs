@@ -6,6 +6,7 @@ mod support;
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use desk_bridge::AppsLock;
@@ -143,6 +144,29 @@ fn an_unchanged_desk_does_not_rewrite_the_lock() {
     set_enabled(&core, "example.b", true);
     assert_eq!(fs::read_to_string(&path).unwrap(), text);
     assert_eq!(modified(&path), old, "the same text is not written again");
+}
+
+#[test]
+fn a_start_installs_its_apps_without_waiting_for_the_lock() {
+    let (core, home, path) = desk("lock-start");
+    let core = Arc::new(core);
+    let builtin = app(&home.join("builtin"), "a", "desk.a", "0.1.0");
+    let dev = app(&home.join("dev"), "b", "example.b", "0.1.0");
+    let written = core.install_at_start(|core| {
+        core.install_apps_in(&home.join("builtin"), true);
+        core.install_app(&dev, false);
+        set_enabled(core, "example.b", false);
+        assert!(!path.exists(), "the start hashed every folder");
+    });
+    written.join().unwrap();
+    assert_eq!(core.lock_writes(), 1, "a whole start is written once");
+    let apps = read(&path).apps;
+    let ids: Vec<(&str, bool)> = apps.iter().map(|p| (p.id.as_str(), p.enabled)).collect();
+    assert_eq!(ids, [("desk.a", true), ("example.b", false)]);
+    assert_eq!(apps[0].sha256, folder_sha256(&builtin).unwrap());
+
+    set_enabled(&core, "example.b", true);
+    assert!(read(&path).apps[1].enabled, "changes are written as before");
 }
 
 #[test]
