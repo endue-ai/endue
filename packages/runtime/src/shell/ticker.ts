@@ -51,6 +51,11 @@ export class Ticker {
     if (!this.#cancel) this.#cancel = this.#clock.requestFrame(this.#loop);
   }
 
+  /** Run `callback` once `ms` have passed on the ticker's clock, with no frame asked meanwhile. */
+  after(ms: number, callback: () => void): () => void {
+    return this.#clock.after(ms, callback);
+  }
+
   add(tick: Tick): () => void {
     this.#ticks.add(tick);
     tick(this.now());

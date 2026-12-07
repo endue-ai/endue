@@ -21,22 +21,22 @@ export function elapsed(ms: number): string {
  * (ADR 0164). What draws such a span wakes the ticker, whose tick starts the timer.
  */
 export function countTimes(root: HTMLElement, time: string, ctx: ShellCtx): () => void {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancel: (() => void) | undefined;
   const count = () => {
-    timer = undefined;
+    cancel = undefined;
     const spans = root.querySelectorAll<HTMLElement>(`.${time}`);
     if (spans.length === 0) return;
     const now = ctx.wall();
     for (const span of spans) span.textContent = elapsed(now - Number(span.dataset.since));
-    timer = setTimeout(count, 1000 - (now % 1000));
+    cancel = ctx.ticker.after(1000 - (now % 1000), count);
   };
   const off = ctx.ticker.add(() => {
-    if (timer === undefined) count();
+    if (!cancel) count();
     return IDLE;
   });
   return () => {
     off();
-    clearTimeout(timer);
+    cancel?.();
   };
 }
 

@@ -190,33 +190,28 @@ describe("the agent bar's unfolded list (issue 294)", () => {
 
   it("a working agent's time goes on while the list is open, and asks for no frame", async () => {
     const { store, clock, toggle, says } = await setup();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    cleanups.push(() => void vi.useRealTimers());
-    /** Time goes on, with a frame at its end for whoever asked for one. */
-    const pass = (ms: number) => {
-      clock.advance(ms);
-      vi.advanceTimersByTime(ms);
-    };
     store.set({ localRuns: [running] });
     toggle();
     expect(says('[data-local-agent="codex"]')).toEqual(["Codex", "Rename the loader", "1:05"]);
-    pass(16);
+    clock.advance(16);
     const asked = vi.spyOn(clock, "requestFrame");
-    for (let i = 0; i < 60; i++) pass(1000);
+    for (let i = 0; i < 60; i++) clock.advance(1000);
     expect(says('[data-local-agent="codex"]')).toEqual(["Codex", "Rename the loader", "2:05"]);
     expect(says(`[data-agent="${agentId(1)}"]`)).toEqual(["Mira", "Sort the inbox", "5:12"]);
     expect(asked).not.toHaveBeenCalled();
 
     // With no agent at work nothing counts, the list still open.
     store.set({ localRuns: [], tasks: [] });
-    pass(16);
-    pass(1000);
-    expect(vi.getTimerCount()).toBe(0);
+    clock.advance(16);
+    const set = vi.spyOn(clock, "after");
+    clock.advance(1000);
+    clock.advance(1000);
+    expect(set).not.toHaveBeenCalled();
     // An agent at work again: its time goes on.
     store.set({ localRuns: [running] });
-    pass(16);
+    clock.advance(16);
     const [, , time] = says('[data-local-agent="codex"]');
-    pass(1000);
+    clock.advance(1000);
     expect(says('[data-local-agent="codex"]')[2]).not.toBe(time);
   });
 
