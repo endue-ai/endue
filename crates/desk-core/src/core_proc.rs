@@ -27,7 +27,8 @@ struct ProcEntry {
     scope: Permission,
     command: String,
     approved: bool,
-    process: Process,
+    /// None until it has started.
+    process: Option<Arc<Process>>,
 }
 
 /// The processes callers started, by id. Shared with each process's reporter, which removes the
@@ -82,30 +83,33 @@ impl Core {
             env: params.env.unwrap_or_default(),
             pty: params.pty.map(size_of),
         };
-        // The table stays locked until the process is stored, so an exit that comes at once still
-        // finds the entry it removes.
         let mut processes = lock(&self.processes);
         processes.next += 1;
         let proc_id = format!("p-{}", processes.next);
+        let entry = ProcEntry {
+            caller: caller.to_owned(),
+            scope,
+            command: params.command,
+            approved,
+            process: None,
+        };
+        processes.entries.insert(proc_id.clone(), entry);
+        drop(processes);
         let report = reporter(
             proc_id.clone(),
             caller,
             self.events().clone(),
             Arc::downgrade(&self.processes),
         );
-        let process = sysproc::spawn(&options, report).map_err(sys_error)?;
+        // Not under the table's lock: a program that starts slowly holds up no other process.
+        let process = sysproc::spawn(&options, report)
+            .inspect_err(|_| drop(lock(&self.processes).entries.remove(&proc_id)))
+            .map_err(sys_error)?;
         let pid = process.pid().map(u64::from);
-        processes.entries.insert(
-            proc_id.clone(),
-            ProcEntry {
-                caller: caller.to_owned(),
-                scope,
-                command: params.command,
-                approved,
-                process,
-            },
-        );
-        drop(processes);
+        // No entry: it ended at once, or its caller or grant has. Dropping it kills it.
+        if let Some(entry) = lock(&self.processes).entries.get_mut(&proc_id) {
+            entry.process = Some(Arc::new(process));
+        }
         json(ProcSpawnResult { proc_id, pid })
     }
 
@@ -176,19 +180,20 @@ impl Core {
         if !approved || !scope_allows(&scope, &target) {
             self.check(caller, &scope, &target)?;
         }
-        let processes = lock(&self.processes);
-        let entry = processes
+        let process = lock(&self.processes)
             .entries
             .get(id)
             .filter(|entry| entry.caller == caller)
+            .and_then(|entry| entry.process.clone())
             .ok_or_else(missing)?;
-        act(&entry.process).map_err(sys_error)
+        // Nor this: a write waits for as long as the program does not read.
+        act(&process).map_err(sys_error)
     }
 
     /// The caller unloaded: its processes end.
     pub(crate) fn drop_processes(&self, caller: &str) {
         let ended = take(&mut lock(&self.processes), |entry| entry.caller == caller);
-        drop(ended);
+        kill(ended);
     }
 
     /// End the caller's processes that its grants no longer cover.
@@ -204,7 +209,7 @@ impl Core {
                         .is_err()
             })
         };
-        drop(ended);
+        kill(ended);
     }
 
     /// How many processes are running, for tests and diagnostics.
@@ -213,9 +218,8 @@ impl Core {
     }
 }
 
-/// Remove the entries `ends` picks and hand back their processes, to be dropped (killed) once the
-/// table is unlocked.
-fn take(processes: &mut Processes, ends: impl Fn(&ProcEntry) -> bool) -> Vec<Process> {
+/// Remove the entries `ends` picks; their processes are to be killed once the table is unlocked.
+fn take(processes: &mut Processes, ends: impl Fn(&ProcEntry) -> bool) -> Vec<Arc<Process>> {
     let ids: Vec<String> = processes
         .entries
         .iter()
@@ -223,9 +227,15 @@ fn take(processes: &mut Processes, ends: impl Fn(&ProcEntry) -> bool) -> Vec<Pro
         .map(|(id, _)| id.clone())
         .collect();
     ids.iter()
-        .filter_map(|id| processes.entries.remove(id))
-        .map(|entry| entry.process)
+        .filter_map(|id| processes.entries.remove(id)?.process)
         .collect()
+}
+
+/// Not left to the drop: a call still writing to one holds it too.
+fn kill(processes: Vec<Arc<Process>>) {
+    for process in processes {
+        let _ = process.kill(sysproc::Signal::Kill);
+    }
 }
 
 /// The callback of one process: its output as `proc.output` events for the caller, then its exit as
