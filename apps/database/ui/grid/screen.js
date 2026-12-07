@@ -109,31 +109,37 @@ export function createScreen(doc, st, hooks) {
   };
 
   /**
-   * The rows in their order on screen (with pending changes), the block's rows and columns when it
-   * is more than a cell (else the shown columns when some are hidden or moved), and `visible`, the
-   * shown columns in screen order.
+   * The rows in their order on screen (with pending changes; `row` is one of them, made alone), the
+   * block's rows and columns when it is more than a cell (else the shown columns when some are
+   * hidden or moved), and `visible`, the shown columns in screen order.
    */
   const selection = () => {
     if (!st.tab?.set) return undefined;
     const s = set();
+    const held = changes();
+    const order = st.record ? [st.order[st.recordAt] ?? 0] : st.order;
+    /** @type {(string | null)[][] | undefined} */
+    let sorted;
+    const shown = {
+      get sorted() {
+        sorted ??= rowsShown(s, held, order);
+        return sorted;
+      },
+      row: (/** @type {number} */ i) =>
+        order[i] === undefined ? undefined : rowsShown(s, held, [order[i]])[0],
+    };
     const { top, bottom, left, right } = block();
     const { visible } = st.layout;
     if (st.record)
-      return {
-        sorted: rowsShown(s, changes(), [st.order[st.recordAt] ?? 0]),
-        rows: [0],
-        columns: range(top, bottom + 1).map(columnAt),
-      };
-    const sorted = rowsShown(s, changes(), st.order);
+      return Object.assign(shown, { rows: [0], columns: range(top, bottom + 1).map(columnAt) });
     const natural = visible.length === s.columns.length && visible.every((c, i) => c === i);
-    const shown = { sorted, visible: [...visible] };
+    const some = Object.assign(shown, { visible: [...visible] });
     if (top === bottom && left === right)
-      return natural ? shown : { ...shown, columns: [...visible] };
-    return {
-      ...shown,
+      return natural ? some : Object.assign(some, { columns: [...visible] });
+    return Object.assign(some, {
       rows: range(top, bottom + 1),
       columns: range(left, right + 1).map(columnAt),
-    };
+    });
   };
 
   /** The header row of the lane: the result's columns, or Column and the record's number. */

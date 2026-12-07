@@ -351,7 +351,7 @@ export function createView(doc, act, features = Object.values(all), options = {}
     },
     selection: () => {
       const picked = grid.selection();
-      return picked ? { tab: shown?.tab ?? 0, ...picked } : undefined;
+      return picked && Object.assign(picked, { tab: shown?.tab ?? 0 });
     },
     /** An operation of the grid on screen by name, for the grid's commands (features/grid/). */
     grid: (op, args) => grid.command(op, args),
