@@ -1,5 +1,5 @@
 // Terminal sessions, PTY I/O, split layout, shell integration, and desk buffers.
-import { createKeeper, whereOf } from "./keep.js";
+import { createKeeper, createPace, whereOf } from "./keep.js";
 import { createLaunch } from "./launch.js";
 import { createNames, programName } from "./names.js";
 import { createNotices } from "./notices.js";
@@ -29,10 +29,11 @@ import { scopeOf } from "./spawn.js";
 /**
  * @param {Pick<AppContext, "bridge" | "commands" | "state" | "surface">} ctx
  * @param {View} view
- * @param {{ platform: Platform, snapshotMs?: number, looking?: (id: string) => boolean, now?: () => number }} options
+ * @param {{ platform: Platform, snapshotMs?: number, restMs?: number, looking?: (id: string) => boolean, now?: () => number }} options
  */
 export function createTerminals({ bridge, commands, state, surface }, view, options) {
-  const { platform, snapshotMs = 250, looking = () => false, now = Date.now } = options;
+  const { platform, snapshotMs = 250, restMs = 5000, looking = () => false } = options;
+  const { now = Date.now } = options;
   /** @type {Map<string, Session>} */
   const sessions = new Map();
   /** Process id -> the session it runs in. @type {Map<string, string>} */
@@ -46,8 +47,6 @@ export function createTerminals({ bridge, commands, state, surface }, view, opti
   /** @type {string | null} */
   let shown = null;
   let next = 0;
-  /** @type {ReturnType<typeof setTimeout> | null} */
-  let timer = null;
   let said = "";
 
   const say = (/** @type {string} */ text) => {
@@ -75,16 +74,15 @@ export function createTerminals({ bridge, commands, state, surface }, view, opti
 
   const keeper = createKeeper({ state, bridge });
   /** The reload snapshot and the layout kept for a restart, written when things settle (keep.js). */
-  const snapshot = () => {
-    timer = null;
-    keeper.write(next, shown, tabset, held);
-  };
-  const changed = () => {
-    if (timer === null) timer = setTimeout(snapshot, snapshotMs);
-  };
+  const { flush, changed, printed } = createPace(
+    () => keeper.write(next, shown, tabset, held),
+    snapshotMs,
+    restMs,
+  );
+  surface.onUnload(flush);
 
   const protection = createSessionProtection(commands, changed);
-  const { retitle, rename } = createNames({ view, commands, sessions, held, changed });
+  const { retitle, rename } = createNames({ view, commands, sessions, held, changed, printed });
 
   const { ended, launch, signal } = createLaunch({
     bridge,
@@ -306,7 +304,7 @@ export function createTerminals({ bridge, commands, state, surface }, view, opti
       const chunk = { data: event.data.data, encoding: event.data.encoding };
       keep(session, chunk);
       view.write(session.id, decode(chunk));
-      changed();
+      printed();
       return;
     }
     exited(session, event.data);
@@ -376,6 +374,8 @@ export function createTerminals({ bridge, commands, state, surface }, view, opti
     /** The frame took the focus: the tab on screen is read. */
     attend: () => shown !== null && notices.seen(shown),
     clear: (/** @type {string} */ id) => view.clear(held(id).id),
+    /** Keep the terminals as they are now: the page goes out of sight. */
+    flush,
     focus,
     present,
     shown: () => shown,

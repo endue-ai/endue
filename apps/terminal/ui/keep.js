@@ -94,6 +94,48 @@ export const whereOf = (/** @type {Session} */ s) =>
   s.cwd ?? s.program?.cwd ?? s.programs[0]?.cwd ?? null;
 
 /**
+ * When what is kept is written. The whole snapshot goes to the desk each time, every terminal's tail
+ * with it, so what a printing program changes all the time is written at most once per `restMs`.
+ * @param {() => void} write
+ * @param {number} settleMs
+ * @param {number} restMs
+ */
+export function createPace(write, settleMs, restMs) {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let settling;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let resting;
+  let waits = false;
+  const now = () => {
+    clearTimeout(settling);
+    clearTimeout(resting);
+    settling = undefined;
+    waits = false;
+    resting = setTimeout(() => {
+      resting = undefined;
+      if (waits) changed();
+    }, restMs);
+    write();
+  };
+  const changed = () => {
+    settling ??= setTimeout(now, settleMs);
+  };
+  return {
+    /** Write now what waits to be written. */
+    flush() {
+      if (settling !== undefined || waits) now();
+    },
+    /** Something the person or the desk did: written once it settles. */
+    changed,
+    /** A program printed or named itself. */
+    printed() {
+      if (resting === undefined) changed();
+      else waits = true;
+    },
+  };
+}
+
+/**
  * Writes what is kept: the reload snapshot with ctx.state each time, the layout with store.set
  * only when it changed.
  * @param {{ state: { set(value: unknown): void }, bridge: { call(method: "store.set", params: { key: string, value: unknown }): Promise<unknown> } }} deps
