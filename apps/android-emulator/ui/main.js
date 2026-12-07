@@ -85,6 +85,7 @@ defineUiApp({
       busy = true;
       controls();
       report("Working…");
+      display.wake();
       try {
         if (expected) await android.verifyTransport(selected.serial, signal);
         const message = await work({ ...selected, signal });
@@ -95,6 +96,7 @@ defineUiApp({
         if (session === selected) report(error.message);
         if (expected) throw error;
       } finally {
+        display.wake();
         if (session === selected) {
           busy = false;
           controls();
