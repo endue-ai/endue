@@ -16,7 +16,9 @@ mod watch;
 pub use self::trash::trash;
 pub use copy::copy;
 pub use ops::{Stat, mkdir, rename, stat};
-pub use watch::{Change, Changed, Watch, WatchOptions, watch, watch_changes, watch_debounced};
+pub use watch::{
+    Change, Changed, Watch, WatchOptions, watch, watch_all, watch_changes, watch_debounced,
+};
 
 /// What a folder entry is. Symlinks are reported as such, never followed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

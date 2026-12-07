@@ -113,6 +113,53 @@ pub fn watch_changes(
     })
 }
 
+/// Call `on_change` with the index in `paths` of each folder that something changed under (or in
+/// its sub-folders), until the `Watch` is dropped. One OS watch for all of them: a watch each would
+/// be a thread and an event stream per folder on macOS, and an inotify instance on Linux. Not
+/// debounced, as by `watch_changes`.
+pub fn watch_all(
+    paths: &[PathBuf],
+    on_change: impl Fn(usize) + Send + 'static,
+) -> io::Result<Watch> {
+    let roots = paths
+        .iter()
+        .map(|path| Roots::of(path).map(|roots| roots.real))
+        .collect::<io::Result<Vec<_>>>()?;
+    let folders = roots.clone();
+    let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
+        let Ok(event) = event else { return };
+        let changed = matches!(
+            event.kind,
+            EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_)
+        );
+        if !changed {
+            return;
+        }
+        for (index, folder) in folders.iter().enumerate() {
+            if event.paths.iter().any(|path| path.starts_with(folder)) {
+                on_change(index);
+            }
+        }
+    })
+    .map_err(|err| watch_error(err, Path::new("watch")))?;
+    if !roots.is_empty() {
+        // Added together: each `watch` of its own would stop and start the stream again.
+        let mut adding = watcher.paths_mut();
+        for (real, path) in roots.iter().zip(paths) {
+            adding
+                .add(real, RecursiveMode::Recursive)
+                .map_err(|err| watch_error(err, path))?;
+        }
+        adding
+            .commit()
+            .map_err(|err| watch_error(err, Path::new("watch")))?;
+    }
+    Ok(Watch {
+        watcher: Some(watcher),
+        debouncer: None,
+    })
+}
+
 /// Call `on_changes` with one batch of changed paths per quiet period, until the `Watch` is dropped.
 /// A path appears once per batch: `removed` if it is gone when the batch is reported, `created` if it
 /// was created during the batch, otherwise `modified`. Paths are reported under `path` as given, even

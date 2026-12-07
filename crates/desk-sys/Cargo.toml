@@ -220,6 +220,10 @@ name = "fs"
 required-features = ["fs"]
 
 [[test]]
+name = "fs_watch_all"
+required-features = ["fs"]
+
+[[test]]
 name = "fs_ops"
 required-features = ["fs"]
 

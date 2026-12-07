@@ -17,41 +17,42 @@ const DEBOUNCE: Duration = Duration::from_millis(100);
 /// Watches the app folders installed when it started, user themes aside. Dropping it stops the
 /// watch.
 pub struct AppWatcher {
-    _watches: Vec<desk_sys::fs::Watch>,
+    _watch: desk_sys::fs::Watch,
 }
 
 pub(crate) fn start(core: &Arc<Core>) -> io::Result<AppWatcher> {
     let (sender, receiver) = mpsc::channel::<String>();
-    let mut watches = Vec::new();
     // Both watchers seeing a user theme's folder would announce one change twice.
     let themes = core.themes_dir().ok();
-    for (id, dir) in core.app_folders() {
-        if themes.is_some() && dir.parent() == themes.as_deref() {
-            continue;
-        }
-        let sender = sender.clone();
-        watches.push(desk_sys::fs::watch(&dir, move |_path: PathBuf| {
-            let _ = sender.send(id.clone());
-        })?);
-    }
+    let (ids, dirs): (Vec<String>, Vec<PathBuf>) = core
+        .app_folders()
+        .into_iter()
+        .filter(|(_, dir)| themes.is_none() || dir.parent() != themes.as_deref())
+        .unzip();
+    let watch = desk_sys::fs::watch_all(&dirs, move |index| {
+        let _ = sender.send(ids[index].clone());
+    })?;
     let weak: Weak<Core> = Arc::downgrade(core);
     thread::Builder::new()
         .name("desk-app-watch".to_owned())
         .spawn(move || debounce(receiver, weak))?;
-    Ok(AppWatcher { _watches: watches })
+    Ok(AppWatcher { _watch: watch })
 }
 
 fn debounce(receiver: mpsc::Receiver<String>, core: Weak<Core>) {
     let mut pending = BTreeSet::new();
     loop {
-        match receiver.recv_timeout(DEBOUNCE) {
+        // Nothing changed: wait for what does, with no wake-up until then.
+        let next = if pending.is_empty() {
+            receiver.recv().map_err(|_| RecvTimeoutError::Disconnected)
+        } else {
+            receiver.recv_timeout(DEBOUNCE)
+        };
+        match next {
             Ok(id) => {
                 pending.insert(id);
             }
             Err(RecvTimeoutError::Timeout) => {
-                if pending.is_empty() {
-                    continue;
-                }
                 let Some(core) = core.upgrade() else { return };
                 for id in std::mem::take(&mut pending) {
                     core.app_files_changed(&id);
