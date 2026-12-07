@@ -3,12 +3,14 @@
 //! call's arguments as the answer: they reach the caller as `structured` on the completed brain.turn
 //! when they match the tool's schema. The core never runs the tool, releases the lease once the turn
 //! ends, and never touches the desk's conversation (conversation.rs). Every event of an ask is
-//! addressed to its caller only. An unreachable brain gives the offline turn brain.say gives; the ask
-//! waits and resumes on reconnection.
+//! addressed to its caller only. An ask its brain cannot answer goes to the next one in the desk's order
+//! (ADR 0405). With none, it gives the offline turn brain.say gives: it waits, resumes on reconnection,
+//! and gives up after as long.
 
 use std::mem;
 use std::sync::Arc;
 use std::thread;
+use std::time::Duration;
 
 use desk_brain::{
     BrainFailure, ClientInfo, CreateSessionRequest, LeaseAcquireRequest, NamedToolChoice, TextPart,
@@ -16,11 +18,11 @@ use desk_brain::{
 };
 use desk_bridge::{
     BrainAskParams, BrainAskResult, BrainAskTool, BrainTurnData, BrainTurnEvent, BrainTurnKind,
-    BridgeError, BridgeEvent, ErrorCode, Permission,
+    BrainTurnReason, BridgeError, BridgeEvent, ErrorCode, Permission,
 };
 use serde_json::{Map, Value};
 
-use crate::conversation::{Conversation, FAILED_LINE, OFFLINE_LINE};
+use crate::conversation::{Conversation, FAILED_LINE, Fallback, OFFLINE_LINE};
 use crate::handler::{Answer, Core, error, json};
 use crate::manifest::schema_registry;
 use crate::perm::Target;
@@ -34,13 +36,7 @@ impl Core {
                 "no brain is configured for this desk".to_owned(),
             )
         })?;
-        // An ask goes to the local brain while the chosen one is out of reach (ADR 0094).
-        let conversation = match picked.fallback.as_ref() {
-            Some(fallback) if !picked.conversation.reachable() => {
-                fallback.next().map_or(picked.conversation, |(_, to, _)| to)
-            }
-            _ => picked.conversation,
-        };
+        let conversation = picked.conversation;
         let prompt = params.prompt.trim();
         if prompt.is_empty() {
             return Err(error(
@@ -51,6 +47,7 @@ impl Core {
         let schema = compile(&params.tool.schema)?;
         let ask = Ask {
             conversation: Arc::clone(&conversation),
+            fallback: picked.fallback,
             caller: caller.to_owned(),
             turn: conversation.next_ask(),
             prompt: prompt.to_owned(),
@@ -88,6 +85,8 @@ fn compile(schema: &Map<String, Value>) -> Result<jsonschema::Validator, BridgeE
 
 struct Ask {
     conversation: Arc<Conversation>,
+    /// The brains after the conversation's (ADR 0405).
+    fallback: Option<Fallback>,
     caller: String,
     turn: String,
     prompt: String,
@@ -105,19 +104,32 @@ impl Ask {
     fn run(self) {
         let options = self.conversation.options();
         let mut sink = Sink::new(&self);
-        let mut wait = options.retry;
+        let (mut wait, mut waited) = (options.retry, Duration::ZERO);
+        let mut conversation = Arc::clone(&self.conversation);
+        let mut fallback = self.fallback.clone();
         loop {
-            match self.attempt(&mut sink) {
+            match self.attempt(&conversation, &mut sink) {
                 Ok(()) => return,
                 Err(Stop::Unreachable) => {
+                    if let Some((_, to, rest)) = fallback.as_ref().and_then(Fallback::next) {
+                        (conversation, fallback) = (to, Some(rest));
+                        continue;
+                    }
+                    let reason = BrainTurnReason::NoBrain;
                     if !mem::replace(&mut sink.offline, true) {
-                        sink.publish(BrainTurnKind::Offline, Some(OFFLINE_LINE), None);
+                        sink.publish_why(BrainTurnKind::Offline, OFFLINE_LINE, reason);
+                    }
+                    if waited >= options.give_up {
+                        sink.publish_why(BrainTurnKind::Error, OFFLINE_LINE, reason);
+                        return;
                     }
                     thread::sleep(wait);
+                    waited += wait;
                     wait = (wait * 2).min(options.max_retry);
                 }
                 Err(Stop::Failed) => {
-                    sink.publish(BrainTurnKind::Error, Some(FAILED_LINE), None);
+                    let reason = BrainTurnReason::Failed;
+                    sink.publish_why(BrainTurnKind::Error, FAILED_LINE, reason);
                     return;
                 }
             }
@@ -125,8 +137,8 @@ impl Ask {
     }
 
     /// One try: a new session and lease, the turn, then the lease back whatever the turn did.
-    fn attempt(&self, sink: &mut Sink<'_>) -> Result<(), Stop> {
-        let brain = self.conversation.brain();
+    fn attempt(&self, conversation: &Conversation, sink: &mut Sink<'_>) -> Result<(), Stop> {
+        let brain = conversation.brain();
         let request = CreateSessionRequest {
             title: Some(format!("brain.ask: {}", self.tool.name)),
             client: ClientInfo {
@@ -135,10 +147,9 @@ impl Ask {
             },
         };
         let session = brain.create_session(&request).map_err(stop)?;
-        sink.reached();
         let acquire = LeaseAcquireRequest {
-            holder: self.conversation.holder().clone(),
-            ttl_seconds: self.conversation.options().ttl_seconds,
+            holder: conversation.holder().clone(),
+            ttl_seconds: conversation.options().ttl_seconds,
             takeover: None,
         };
         let lease = brain.acquire_lease(&session.id, &acquire).map_err(stop)?;
@@ -233,7 +244,17 @@ impl<'a> Sink<'a> {
         text: Option<&str>,
         structured: Option<Map<String, Value>>,
     ) {
-        let data = turn_data(&self.ask.turn, kind, text, structured);
+        self.send(turn_data(&self.ask.turn, kind, text, structured));
+    }
+
+    /// `text`, and why the ask waits or ended.
+    fn publish_why(&self, kind: BrainTurnKind, text: &str, reason: BrainTurnReason) {
+        let mut data = turn_data(&self.ask.turn, kind, Some(text), None);
+        data.reason = Some(reason);
+        self.send(data);
+    }
+
+    fn send(&self, data: BrainTurnData) {
         let to = vec![self.ask.caller.clone()];
         self.ask
             .conversation
