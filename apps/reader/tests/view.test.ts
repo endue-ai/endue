@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createView } from "../ui/view.js";
 import { fb2 } from "./build/books";
 import { cbz } from "./build/comics";
@@ -72,6 +72,7 @@ describe("the reader's view", () => {
     await settle();
     expect(at.value).toBe("3");
     expect(byId("status").textContent).toBe("Page 3 of 3");
+    await vi.waitFor(() => expect(kept(store)).toBeDefined());
     const [key, value] = kept(store) ?? [];
     expect(key).toMatch(/^file\.[0-9a-f]{16}$/);
     expect(value).toMatchObject({ path: COMIC.path, unit: 2 });

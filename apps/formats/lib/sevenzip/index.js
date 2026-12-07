@@ -114,8 +114,11 @@ export async function openSevenZip(source, name, kind) {
     if (entry.path) listed.push(entry);
   }
 
-  /** Read one entry's bytes from its folder. @param {Entry} entry @param {number} limit */
-  const read = async (entry, limit) => {
+  /**
+   * Read one entry's bytes from its folder.
+   * @param {Entry} entry @param {number} limit @param {AbortSignal} [signal]
+   */
+  const read = async (entry, limit, signal) => {
     if (entry.encrypted) throw new Error(ENCRYPTED);
     const place = places.get(entry);
     if (!place || entry.size === 0) return new Uint8Array(0);
@@ -124,6 +127,7 @@ export async function openSevenZip(source, name, kind) {
     let got = 0;
     let skip = place.offset;
     for await (const chunk of folderChunks(source, streams, place.folder, START)) {
+      signal?.throwIfAborted();
       let part = chunk;
       if (skip > 0) {
         if (part.length <= skip) {
@@ -145,7 +149,7 @@ export async function openSevenZip(source, name, kind) {
   };
 
   /** Each wanted entry, decoding every folder once. @type {NonNullable<Archive["each"]>} */
-  const each = async (wanted, visit) => {
+  const each = async (wanted, visit, job) => {
     /** @type {Map<number, Array<[Entry, Place]>>} */
     const byFolder = new Map();
     for (const entry of wanted) {
@@ -167,6 +171,7 @@ export async function openSevenZip(source, name, kind) {
       let parts = [];
       let have = 0;
       for await (const chunk of folderChunks(source, streams, index, START)) {
+        job?.signal?.throwIfAborted();
         let at = 0;
         while (at < chunk.length && next < list.length) {
           const [entry, place] = /** @type {[Entry, Place]} */ (list[next]);
@@ -207,7 +212,7 @@ export async function openSevenZip(source, name, kind) {
       { label: "Solid", value: solid ? "Yes" : "No" },
       { label: "Blocks", value: String(streams.folders.length) },
     ],
-    read: (entry, limit = Number.POSITIVE_INFINITY) => read(entry, limit),
+    read: (entry, limit = Number.POSITIVE_INFINITY, job = {}) => read(entry, limit, job.signal),
     each,
   };
 }

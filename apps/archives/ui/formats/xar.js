@@ -100,13 +100,13 @@ export async function openXar(source, name, kind) {
     format: kind?.label ?? "xar",
     entries: withFolders(listed),
     details,
-    read: async (e, limit = Number.POSITIVE_INFINITY) => {
+    read: async (e, limit = Number.POSITIVE_INFINITY, job = {}) => {
       const entry = /** @type {XarEntry} */ (e);
       if (entry.kind !== "file") return new Uint8Array(0);
       if (entry.refusal) throw new Error(entry.refusal);
       const slice = sliceSource(source, heap + (entry.offset ?? 0), entry.length ?? 0);
       if (!entry.codec) return slice.read(0, Math.min(slice.size, limit));
-      return collect(decodeStream(entry.codec, inputFrom(slice)), limit);
+      return collect(decodeStream(entry.codec, inputFrom(slice)), limit, job.signal);
     },
   };
 }

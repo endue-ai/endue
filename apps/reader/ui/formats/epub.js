@@ -5,7 +5,7 @@ import { dataUrl, mimeOf } from "./bytes.js";
 import { sanitizeCss } from "./css.js";
 import { Unreadable } from "./errors.js";
 import { folderOf, isExternal, resolvePath } from "./paths.js";
-import { bodyOf, parseMarkup, sanitizeHtml, wrap } from "./sanitize.js";
+import { bodyOf, parseMarkup, plainText, sanitizeHtml, wrap } from "./sanitize.js";
 
 /**
  * @typedef {import("./toc.js").Toc} Toc
@@ -180,10 +180,8 @@ export async function readEpub(zip) {
   const urlsIn = (/** @type {string} */ css) =>
     [...css.matchAll(/url\(\s*["']?([^"')]+)/gi)].map((m) => m[1] ?? "");
 
-  /** @type {Map<number, Promise<Chapter>>} */
-  const cache = new Map();
   /** @returns {Promise<Chapter>} */
-  const build = async (
+  const chapter = async (
     /** @type {number} */ i,
     /** @type {AbortSignal | undefined} */ signal = undefined,
   ) => {
@@ -237,18 +235,8 @@ export async function readEpub(zip) {
     });
     return { html: wrap(body, result.html), css, fonts, text: result.text };
   };
-  const chapter = (
-    /** @type {number} */ i,
-    /** @type {AbortSignal | undefined} */ signal = undefined,
-  ) => {
-    if (signal) return build(i, signal);
-    let found = cache.get(i);
-    if (!found) {
-      found = build(i);
-      cache.set(i, found);
-    }
-    return found;
-  };
+  /** @type {Map<number, string>} */
+  const texts = new Map();
 
   return {
     kind: /** @type {const} */ ("chapters"),
@@ -269,7 +257,12 @@ export async function readEpub(zip) {
       const hash = link.indexOf("#");
       return targetOf(hash < 0 ? link : link.slice(0, hash), hash < 0 ? "" : link.slice(hash + 1));
     },
-    text: async (/** @type {number} */ i) => (await chapter(i)).text,
+    text: async (/** @type {number} */ i) => {
+      const found =
+        texts.get(i) ?? plainText(bodyOf(parseMarkup(await zip.text(chapters[i]?.href ?? ""))));
+      texts.set(i, found);
+      return found;
+    },
   };
 }
 

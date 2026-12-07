@@ -159,11 +159,11 @@ async function describePdf(doc, close, guarded) {
   };
 
   /** @returns {Promise<Toc[]>} */
-  const outline = async (/** @type {any[]} */ items) => {
+  const entries = async (/** @type {any[]} */ items) => {
     /** @type {Toc[]} */
     const out = [];
     for (const item of items) {
-      const children = await outline(item.items ?? []);
+      const children = await entries(item.items ?? []);
       const unit = item.dest ? await resolve(item.dest) : undefined;
       const title = String(item.title ?? "").trim() || "Untitled";
       if (unit !== undefined) out.push({ title, unit, children });
@@ -171,7 +171,13 @@ async function describePdf(doc, close, guarded) {
     }
     return out;
   };
-  const toc = await guarded(outline((await guarded(doc.getOutline().catch(() => null))) ?? []));
+  /** Two questions to the worker an entry: asked once the book is on screen, not before. */
+  /** @type {Promise<Toc[]> | undefined} */
+  let outlined;
+  const outline = () => {
+    outlined ??= guarded(doc.getOutline().then((items) => entries(items ?? []))).catch(() => []);
+    return /** @type {Promise<Toc[]>} */ (outlined);
+  };
 
   const meta = await guarded(doc.getMetadata().catch(() => ({})));
   const title = String(meta?.info?.Title ?? meta?.metadata?.get?.("dc:title") ?? "").trim();
@@ -211,12 +217,20 @@ async function describePdf(doc, close, guarded) {
     format: "PDF",
     title,
     pages,
-    toc,
+    toc: /** @type {Toc[]} */ ([]),
+    outline,
     text,
     links,
     page,
     resolve,
     doc,
+    /** Drop what drawing page `i` decoded; drawn again, it is decoded again. */
+    release: (/** @type {number} */ i) => {
+      void loaded.get(i)?.then(
+        (p) => p.cleanup(),
+        () => {},
+      );
+    },
     measure: async (/** @type {number} */ i) => {
       const size = sizeOf(await page(i));
       pages[i] = size;

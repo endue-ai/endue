@@ -76,8 +76,9 @@ export function bestCandidate(/** @type {string} */ srcset) {
  * @param {Document} doc an inert document
  * @param {Resolver} resolver
  * @param {number} [budget]
+ * @param {() => Promise<void>} [breathe] awaited for each element, to give the event loop turns
  */
-export async function collect(doc, resolver, budget = BUDGET) {
+export async function collect(doc, resolver, budget = BUDGET, breathe = async () => {}) {
   /** @type {Left} */
   const left = { remote: 0, missing: 0, limit: 0 };
   /** URLs already counted, so a resource used twice is counted once. */
@@ -223,16 +224,25 @@ export async function collect(doc, resolver, budget = BUDGET) {
 
   /** @type {Map<Element, string>} */
   const styles = new Map();
+  /** Each style text cleaned: a page repeats the same few over and over. @type {Map<string, string>} */
+  const cleaned = new Map();
   for (const el of doc.querySelectorAll("[style]")) {
+    await breathe();
     if (dropped(el)) continue;
     const text = el.getAttribute("style") ?? "";
-    for (const ref of cssRefs(text, "declarations").urls) await firstImage([ref], base);
-    styles.set(el, cleanStyle(text, { url: (ref) => cssUrl(ref, base) }));
+    let css = cleaned.get(text);
+    if (css === undefined) {
+      for (const ref of cssRefs(text, "declarations").urls) await firstImage([ref], base);
+      css = cleanStyle(text, { url: (ref) => cssUrl(ref, base) });
+      cleaned.set(text, css);
+    }
+    styles.set(el, css);
   }
 
   /** @type {Array<[Element, string[]]>} */
   const wanted = [];
   for (const el of doc.querySelectorAll("img, input, video, body, table, td, th, image")) {
+    await breathe();
     if (dropped(el)) continue;
     const name = el.localName.toLowerCase();
     const attr = (/** @type {string} */ n) => el.getAttribute(n) ?? "";

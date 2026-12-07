@@ -25,6 +25,8 @@ import { createProgress } from "./progress.js";
 
 const ZOOMS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4];
 const PX = 96 / 72;
+/** How long a search waits for the next letter typed. */
+const TYPING = 150;
 
 /**
  * @param {Document} doc
@@ -143,7 +145,11 @@ export function createView(doc, actions = {}) {
     url: byId("details-url"),
   });
 
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let typing;
   const closeFind = () => {
+    clearTimeout(typing);
+    typing = undefined;
     findBar.hidden = true;
     find.clear();
     findCount.textContent = "";
@@ -154,6 +160,8 @@ export function createView(doc, actions = {}) {
     findText.select?.();
   };
   const runFind = () => {
+    clearTimeout(typing);
+    typing = undefined;
     const count = find.search(findText.value);
     if (count) find.first();
     showCount();
@@ -167,22 +175,22 @@ export function createView(doc, actions = {}) {
     findCount.textContent = words;
     if (words) say(words);
   };
-  findText.addEventListener("input", runFind);
+  const step = (/** @type {"next" | "previous"} */ way) => {
+    if (typing !== undefined) runFind();
+    find[way]();
+    showCount();
+  };
+  findText.addEventListener("input", () => {
+    clearTimeout(typing);
+    typing = setTimeout(runFind, TYPING);
+  });
   findText.addEventListener("keydown", (event) => {
     if (event.key !== "Enter") return;
     event.preventDefault();
-    if (event.shiftKey) find.previous();
-    else find.next();
-    showCount();
+    step(event.shiftKey ? "previous" : "next");
   });
-  byId("find-next").addEventListener("click", () => {
-    find.next();
-    showCount();
-  });
-  byId("find-prev").addEventListener("click", () => {
-    find.previous();
-    showCount();
-  });
+  byId("find-next").addEventListener("click", () => step("next"));
+  byId("find-prev").addEventListener("click", () => step("previous"));
   byId("find-close").addEventListener("click", closeFind);
   byId("find-open").addEventListener("click", openFind);
   byId("zoom-in").addEventListener("click", () => zoomBy(1));
@@ -210,11 +218,7 @@ export function createView(doc, actions = {}) {
     if (mod && !event.altKey && key === "f") openFind();
     else if (mod && !event.altKey && key === "g") {
       if (!findText.value) openFind();
-      else {
-        if (event.shiftKey) find.previous();
-        else find.next();
-        showCount();
-      }
+      else step(event.shiftKey ? "previous" : "next");
     } else if (mod && (key === "=" || key === "+")) zoomBy(1);
     else if (mod && (key === "-" || key === "_")) zoomBy(-1);
     else if (mod && key === "0") {

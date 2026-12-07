@@ -22,6 +22,9 @@ import { entriesUnder } from "./tree.js";
  * }} Frame
  */
 
+/** How long the filter waits for the next letter typed. */
+const TYPING = 100;
+
 const message = (/** @type {unknown} */ error) =>
   error instanceof Error ? error.message : String(error);
 const aborted = (/** @type {unknown} */ error) =>
@@ -30,6 +33,8 @@ const aborted = (/** @type {unknown} */ error) =>
 /** @param {Frame} app */
 export function createActions(app) {
   const { frame, current, shownLevel, render, preview, present, say } = app;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let typing;
   return {
     /** Select a row and preview it. @param {string} id */
     select(id) {
@@ -63,7 +68,8 @@ export function createActions(app) {
     /** @param {string} text */
     filter(text) {
       frame.filter = text;
-      render();
+      clearTimeout(typing);
+      typing = setTimeout(render, TYPING);
     },
     /** Open the archive in an entry one level down. @param {string} id */
     async open(id) {

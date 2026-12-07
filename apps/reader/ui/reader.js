@@ -56,7 +56,7 @@ const opened = (/** @type {{ name: string, book: Book }} */ { name, book }) => {
   return `${name} cannot be shown: ${book.why}`;
 };
 
-/** How long the last position waits before it is kept, while the person scrolls. */
+/** How long the last place waits before it is kept, while the person scrolls, turns pages or zooms. */
 const POSITION_DELAY = 600;
 
 /**
@@ -77,12 +77,18 @@ export function createReader({ bridge, commands, surface }, view, options) {
   const watches = new Map();
   /** @type {string | null} */
   let shown = null;
-  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  /** The file whose place waits to be kept. @type {{ file: Open, timer: ReturnType<typeof setTimeout> } | undefined} */
   let pending;
   // Put to sleep while nobody sees it, the reader keeps its files and comes back to them (ADR 0070).
   const kept = options.keepFiles(surface, {
-    files: () =>
-      [...files.values()].map((f) => ({ buffer: f.buffer, path: f.path, place: placeOf(f) })),
+    files: () => {
+      flush();
+      return [...files.values()].map((f) => ({
+        buffer: f.buffer,
+        path: f.path,
+        place: placeOf(f),
+      }));
+    },
     shown: () => shown,
     readPlace,
   });
@@ -109,11 +115,16 @@ export function createReader({ bridge, commands, surface }, view, options) {
   };
   const keep = (/** @type {Open} */ file) => saveMarks(bridge, file.path, file);
   const flush = () => {
-    if (pending === undefined) return;
-    clearTimeout(pending);
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    const { file } = pending;
     pending = undefined;
-    const file = current();
-    if (file) void keep(file);
+    void keep(file);
+  };
+  const keepSoon = (/** @type {Open} */ file) => {
+    if (pending?.file !== file) flush();
+    clearTimeout(pending?.timer);
+    pending = { file, timer: setTimeout(flush, POSITION_DELAY) };
   };
   const dispose = (file) => {
     file.cancel();
@@ -124,6 +135,7 @@ export function createReader({ bridge, commands, surface }, view, options) {
   const forget = (/** @type {string} */ buffer) => {
     const file = files.get(buffer);
     if (!file) return;
+    flush();
     if (file.watchId) watches.delete(file.watchId);
     files.delete(buffer);
     dispose(file);
@@ -275,7 +287,6 @@ export function createReader({ bridge, commands, surface }, view, options) {
     }
     if (wasKept && !files.has(buffer)) return;
     held(buffer);
-    if (shown === buffer) flush();
     forget(buffer);
     if (shown !== buffer) return;
     shown = null;
@@ -328,22 +339,20 @@ export function createReader({ bridge, commands, surface }, view, options) {
       external(url).catch((error) =>
         view.status(`Could not open this link: ${error.message ?? error.code ?? "unknown error"}.`),
       ),
-    /** The person moved in the book on screen. A new page is kept at once, a scroll after a pause. */
+    /** Keep the place that waits to be kept now: the page is going away. */
+    flush,
+    /** The person moved in the book on screen. */
     moved(/** @type {At} */ at) {
       const file = current();
       if (!file) return;
-      const unit = file.at.unit;
       file.at = { unit: at.unit, offset: at.offset };
-      if (pending !== undefined) clearTimeout(pending);
-      pending = undefined;
-      if (at.unit !== unit) void keep(file);
-      else pending = setTimeout(flush, POSITION_DELAY);
+      keepSoon(file);
     },
     zoomed(/** @type {number} */ zoom) {
       const file = current();
       if (!file) return;
       file.zoom = zoom;
-      void keep(file);
+      keepSoon(file);
     },
     ...marking,
     /** Try a locked PDF's password; a wrong one shows the field again with a word about it. */

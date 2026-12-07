@@ -15,6 +15,7 @@
  *   name: string, rows: number, cols: number, lastRow: number, lastCol: number,
  *   axes?: { rows: import("./layout.js").Axis, cols: import("./layout.js").Axis },
  *   cell(r: number, c: number): Cell | undefined, filled(r: number, c: number): boolean,
+ *   number(r: number, c: number): number | undefined,
  *   text(r: number, c: number): string, input(r: number, c: number): string,
  *   style(r: number, c: number): CellStyle | undefined, merges: Range[],
  *   releaseRow?(r: number): void,
@@ -112,6 +113,10 @@ export function createSheet(source) {
     filled: (r, c) => {
       const cell = cellAt(r, c);
       return cell !== undefined && cell.t !== "z" && cell.v !== undefined && cell.v !== "";
+    },
+    number: (r, c) => {
+      const cell = cellAt(r, c);
+      return cell?.t === "n" && typeof cell.v === "number" ? cell.v : undefined;
     },
     text,
     input: (r, c) => {

@@ -6,7 +6,7 @@ import { CSS_PER_POINT } from "./formats/pdf.js";
 const MAX_PIXELS = 16_000_000;
 
 /**
- * @typedef {{ go(unit: number): void, external(url: string): void, signal?: AbortSignal }} Hooks
+ * @typedef {{ go(unit: number): void, external(url: string): void, signal?: AbortSignal, left?: AbortSignal }} Hooks
  * @typedef {{ page(i: number): Promise<any>, resolve(dest: unknown): Promise<number | undefined>,
  *   pages: unknown[], doc: any, guard?(work: Promise<any>): Promise<any> }} PdfBook
  */
@@ -62,8 +62,26 @@ function linkService(
  */
 export async function paintPdf(lib, book, i, host, zoom, hooks) {
   const wait = book.guard ?? ((work) => work);
+  // Cancelled, the whole document stops (pdf.js); left behind by a scroll, only this page's drawing.
+  const signals = [hooks.signal, hooks.left].filter((signal) => signal !== undefined);
+  const check = () => {
+    for (const signal of signals) signal.throwIfAborted();
+  };
+  const orCancel = async (
+    /** @type {{ cancel(): void }} */ task,
+    /** @type {Promise<any>} */ work,
+  ) => {
+    const cancel = () => task.cancel();
+    for (const signal of signals) signal.addEventListener("abort", cancel, { once: true });
+    try {
+      await wait(work);
+    } finally {
+      for (const signal of signals) signal.removeEventListener("abort", cancel);
+    }
+    check();
+  };
   const page = await wait(book.page(i));
-  hooks.signal?.throwIfAborted();
+  check();
   const viewport = page.getViewport({ scale: zoom * CSS_PER_POINT });
   const doc = host.ownerDocument;
   const scale = String(viewport.scale);
@@ -101,28 +119,14 @@ export async function paintPdf(lib, book, i, host, zoom, hooks) {
       viewport,
       ...(transform ? { transform } : {}),
     });
-    const cancel = () => task.cancel();
-    hooks.signal?.addEventListener("abort", cancel, { once: true });
-    try {
-      await wait(task.promise);
-    } finally {
-      hooks.signal?.removeEventListener("abort", cancel);
-    }
+    await orCancel(task, task.promise);
   }
-  hooks.signal?.throwIfAborted();
   const textLayer = new lib.TextLayer({
     textContentSource: page.streamTextContent(),
     container: text,
     viewport,
   });
-  const cancelText = () => textLayer.cancel();
-  hooks.signal?.addEventListener("abort", cancelText, { once: true });
-  try {
-    await wait(textLayer.render());
-  } finally {
-    hooks.signal?.removeEventListener("abort", cancelText);
-  }
-  hooks.signal?.throwIfAborted();
+  await orCancel(textLayer, textLayer.render());
   const annotations = await wait(page.getAnnotations());
   if (annotations.length === 0) return;
   const service = linkService(book, i, hooks);

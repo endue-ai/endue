@@ -76,6 +76,8 @@ export function answerAgents(commands, deps) {
       read.push({ at: i + 1, ...(title ? { title } : {}), text });
     }
     const last = read.at(-1)?.at ?? from - 1;
+    const late = book.kind === "pages" && from === 1 ? book.outline : undefined;
+    const toc = (await late?.()) ?? book.toc;
     return {
       path: file.path,
       title: book.title || file.name,
@@ -84,7 +86,7 @@ export function answerAgents(commands, deps) {
       units,
       at: file.at.unit + 1,
       books,
-      ...(from === 1 ? { contents: contentsOf(book.toc).slice(0, 200) } : {}),
+      ...(from === 1 ? { contents: contentsOf(toc).slice(0, 200) } : {}),
       [unit === "page" ? "pages" : "chapters"]: read,
       more: last < units,
     };

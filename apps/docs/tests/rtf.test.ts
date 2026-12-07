@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { openDocument } from "../ui/open.js";
 import { makeKoreanRtf, makeRtf } from "./fixtures";
 import { asDocument, SAME, summary, texts } from "./model";
+import { utf8 } from "./zip";
 
 describe("RTF", () => {
   it("gives the same model as every other format", async () => {
@@ -20,5 +21,11 @@ describe("RTF", () => {
   it("is found by its first bytes whatever the name says", async () => {
     const doc = asDocument(await openDocument(makeRtf(), "~/Documents/report.doc"));
     expect(doc.format).toBe("rtf");
+  });
+
+  it("reads a line of any length", async () => {
+    const long = "a".repeat(300_000);
+    const doc = asDocument(await openDocument(utf8(`{\\rtf1 ${long}\\par}`), "~/long.rtf"));
+    expect(texts(doc)).toEqual([long]);
   });
 });

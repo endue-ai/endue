@@ -1,6 +1,6 @@
 // Cell payloads cross the worker boundary as owned buffers. The UI decodes only requested cells;
 // installing a million-row sheet never clones or rebuilds a million JavaScript cell objects.
-import { cellWriter, readCell } from "./cells.js";
+import { cellWriter, readCell, readNumber } from "./cells.js";
 import { axis, axisFrom } from "./layout.js";
 import { createSheet } from "./model.js";
 
@@ -87,8 +87,9 @@ export function transfers(packed) {
 export function unpackSheet(packed) {
   const cache = new Map();
   const formats = new WeakMap();
-  const entry = (r, c) => {
-    if (r < 0 || r >= packed.rows) return undefined;
+  /** Where a cell is in the packed arrays, or -1. */
+  const find = (r, c) => {
+    if (r < 0 || r >= packed.rows) return -1;
     let lo = packed.rowStarts[r];
     let hi = packed.rowStarts[r + 1];
     while (lo < hi) {
@@ -96,12 +97,16 @@ export function unpackSheet(packed) {
       if (packed.columns[mid] < c) lo = mid + 1;
       else hi = mid;
     }
-    if (lo >= packed.rowStarts[r + 1] || packed.columns[lo] !== c) return undefined;
-    let value = cache.get(lo);
+    return lo < packed.rowStarts[r + 1] && packed.columns[lo] === c ? lo : -1;
+  };
+  const entry = (r, c) => {
+    const at = find(r, c);
+    if (at < 0) return undefined;
+    let value = cache.get(at);
     if (!value) {
-      value = readCell(packed.data, packed.offsets[lo], packed.metadata[packed.ids[lo]]);
+      value = readCell(packed.data, packed.offsets[at], packed.metadata[packed.ids[at]]);
       if (cache.size >= 2048) cache.delete(cache.keys().next().value);
-      cache.set(lo, value);
+      cache.set(at, value);
       if (value[0] && value[2] !== undefined) formats.set(value[0], value[2]);
     }
     return value;
@@ -112,6 +117,11 @@ export function unpackSheet(packed) {
     format: (cell) => formats.get(cell),
   });
   return Object.assign(sheet, {
+    number: (r, c) => {
+      const at = find(r, c);
+      if (at < 0 || packed.metadata[packed.ids[at]][0]?.t !== "n") return undefined;
+      return readNumber(packed.data, packed.offsets[at]);
+    },
     style: (r, c) => entry(r, c)?.[1] ?? undefined,
     width: (c) => packed.colSizes.values[c] ?? 64,
     height: (r) => packed.rowSizes.values[r] ?? 20,

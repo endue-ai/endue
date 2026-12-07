@@ -143,7 +143,7 @@ export async function openStream(source, name, kind) {
     format: label,
     entries: [entry],
     details: [],
-    read: (_entry, limit = Number.POSITIVE_INFINITY) =>
-      collect(decodeStream(codec, inputFrom(source)), limit),
+    read: (_entry, limit = Number.POSITIVE_INFINITY, job = {}) =>
+      collect(decodeStream(codec, inputFrom(source)), limit, job.signal),
   };
 }

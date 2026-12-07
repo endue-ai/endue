@@ -153,7 +153,7 @@ describe("the page view", () => {
     expect(document.activeElement).toBe(input);
     input.value = "NEEDLE";
     input.dispatchEvent(new Event("input", { bubbles: true }));
-    expect($$("mark.find-hit")).toHaveLength(3);
+    await vi.waitFor(() => expect($$("mark.find-hit")).toHaveLength(3));
     expect($("#find-count").textContent).toBe("1 of 3");
     expect($$("mark.find-hit.is-current").map((m) => m.textContent)).toEqual(["needle"]);
     expect(press("g", { metaKey: true }).defaultPrevented).toBe(true);
@@ -164,6 +164,34 @@ describe("the page view", () => {
     expect($("#find").hidden).toBe(true);
     expect($$("mark.find-hit")).toHaveLength(0);
     expect($(".page-body")?.textContent).toContain("A needle, then another needle.");
+  });
+
+  it("searches once the typing stops, or at once on Enter, joining each text again once", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const many = "needle ".repeat(50);
+    await view.show(shown(model([para(many)])));
+    press("f", { metaKey: true });
+    const input = $<HTMLInputElement>("#find-text");
+    const walks = vi.spyOn(document, "createTreeWalker");
+    const joins = vi.spyOn(Node.prototype, "normalize");
+    const type = (text: string) => {
+      for (let i = 1; i <= text.length; i++) {
+        input.value = text.slice(0, i);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    };
+    type("needle");
+    expect(walks).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect($("#find-count").textContent).toBe("1 of 50"));
+    expect(walks).toHaveBeenCalledOnce();
+    type("eedle");
+    press("Enter");
+    expect($("#find-count").textContent).toBe("2 of 50");
+    expect(walks).toHaveBeenCalledTimes(2);
+    expect(joins).toHaveBeenCalledOnce();
+    press("Escape");
+    expect($(".page-body").textContent).toContain(many);
+    vi.restoreAllMocks();
   });
 
   it("zoom changes the scale, and desk chords are left alone", async () => {
