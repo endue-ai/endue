@@ -44,6 +44,7 @@ function fakePage(hidden: boolean) {
   return {
     hidden: () => hidden,
     onShown: (fn: () => void) => shown.push(fn),
+    onHidden: () => {},
     show() {
       hidden = false;
       for (const fn of shown) fn();

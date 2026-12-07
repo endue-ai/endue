@@ -113,6 +113,12 @@ export function createLogs({ runner, onChange, limits, flushMs = 50 }) {
   };
   /** @type {{ stop(): Promise<void> } | null} */
   let handle = null;
+  /** Counts the streams started, so a stream that was let go is not heard any more. */
+  let run = 0;
+  /** A follow let go while nobody sees it. */
+  let resting = false;
+  /** The time of the latest line read. */
+  let latest = "";
   /** @type {ReturnType<typeof setTimeout> | null} */
   let timer = null;
   let next = 0;
@@ -144,14 +150,74 @@ export function createLogs({ runner, onChange, limits, flushMs = 50 }) {
 
   const push = (/** @type {Omit<LogLine, "n">} */ line) => {
     pending.push(line);
+    if (line.time > latest) latest = line.time;
     changed();
   };
 
   const stop = async () => {
     const running = handle;
     handle = null;
+    resting = false;
     model.running = false;
     await running?.stop();
+  };
+
+  /**
+   * Stream the open target's logs. `after` is the time of the last line read, when there is one.
+   * @param {{ tail: number, follow: boolean }} options @param {string} [after]
+   */
+  const begin = async (options, after = "") => {
+    const target = /** @type {LogTarget} */ (model.target);
+    const prefixed = target.kind === "project";
+    const mine = ++run;
+    const args = logArgs(target, { ...options, ...(after ? { since: after } : {}) });
+    /** @type {{ stop(): Promise<void> }} */
+    let started;
+    try {
+      started = await runner.stream(args, {
+        ...where(target),
+        onLine: (stream, raw) => {
+          if (mine !== run) return;
+          const line = parseLine(raw, stream, prefixed);
+          // docker's --since answers the line of that time too.
+          if (after === "" || line.time === "" || line.time > after) push(line);
+        },
+        onExit: (outcome) => {
+          if (mine !== run) return;
+          handle = null;
+          model.running = false;
+          model.ended = endedWith(outcome, options.follow);
+          changed();
+        },
+      });
+    } catch (error) {
+      // Another open came first, or nobody sees it any more: that one says how it went.
+      if (mine === run) {
+        model.running = false;
+        model.ended = error instanceof Error ? error.message : String(error);
+        onChange(model);
+      }
+      throw error;
+    }
+    if (mine !== run) await started.stop();
+    else handle = started;
+  };
+
+  /** Let a follow's stream go while nobody sees it; `wake` takes it up after the last line read. */
+  const rest = async () => {
+    if (!model.follow || !model.running || resting) return;
+    const running = handle;
+    handle = null;
+    resting = true;
+    run++;
+    await running?.stop();
+  };
+
+  const wake = async () => {
+    if (!resting) return;
+    resting = false;
+    const { tail, max } = limits();
+    await begin({ tail: latest ? max : tail, follow: true }, latest);
   };
 
   /**
@@ -161,7 +227,6 @@ export function createLogs({ runner, onChange, limits, flushMs = 50 }) {
    */
   const open = async (target, options) => {
     await stop();
-    const generation = model.generation + 1;
     model = {
       title: titleOf(target),
       target,
@@ -170,38 +235,13 @@ export function createLogs({ runner, onChange, limits, flushMs = 50 }) {
       follow: options.follow,
       running: true,
       ended: "",
-      generation,
+      generation: model.generation + 1,
     };
     next = 0;
     pending = [];
+    latest = "";
     onChange(model);
-    const prefixed = target.kind === "project";
-    const tail = options.tail ?? limits().tail;
-    /** @type {{ stop(): Promise<void> }} */
-    let started;
-    try {
-      started = await runner.stream(logArgs(target, { tail, follow: options.follow }), {
-        ...where(target),
-        onLine: (stream, raw) => {
-          if (model.generation === generation) push(parseLine(raw, stream, prefixed));
-        },
-        onExit: (outcome) => {
-          if (model.generation !== generation) return;
-          handle = null;
-          model.running = false;
-          model.ended = endedWith(outcome, options.follow);
-          changed();
-        },
-      });
-    } catch (error) {
-      model.running = false;
-      model.ended = error instanceof Error ? error.message : String(error);
-      onChange(model);
-      throw error;
-    }
-    // Another open came first: this stream is not wanted any more.
-    if (model.generation !== generation) await started.stop();
-    else handle = started;
+    await begin({ tail: options.tail ?? limits().tail, follow: options.follow });
   };
 
   /** Follow again from where the logs are, or stop following. */
@@ -226,7 +266,7 @@ export function createLogs({ runner, onChange, limits, flushMs = 50 }) {
     onChange(model);
   };
 
-  return { open, stop, setFollow, clear, model: () => model };
+  return { open, stop, rest, wake, setFollow, clear, model: () => model };
 }
 
 /** The line under the logs once the stream ends. */

@@ -12,13 +12,15 @@ import { createDesk, guarded } from "./desk.js";
 import { createPaneControl } from "./docker-pane.js";
 import { createEngine } from "./engine.js";
 import { createFollow } from "./follow.js";
-import { hints, LISTS } from "./keys.js";
+import { hints, listNamed } from "./keys.js";
 import { createLoaders } from "./lists.js";
 import { createLive } from "./live.js";
 import { createLogs } from "./logs.js";
 import { createPane } from "./pane.js";
 import { createPrefs, QUERIED } from "./prefs.js";
+import { ALWAYS_SHOWN } from "./reach.js";
 import { contextName } from "./refs.js";
+import { createRest } from "./rest.js";
 import { createRunner } from "./run.js";
 import { DEFAULTS, loadSettings } from "./settings.js";
 import { createShelf } from "./shelf.js";
@@ -38,37 +40,33 @@ import { SYSTEM_CLOCK } from "./watch.js";
  * @typedef {import("./query.js").Prefs} Prefs
  * @typedef {import("./watch.js").Clock} Clock
  * @typedef {{ view?: ViewName, back?: string, all?: boolean, logs?: LogTarget | null,
- *   detail?: string | null, prefs?: unknown }} Saved
- * @typedef {{ runner?: ReturnType<typeof createRunner>, clock?: Clock, flushMs?: number,
- *   page?: import("./reach.js").Page, cancelled?(message: string): Error }} Options
+ *   detail?: string | null, prefs?: unknown, streams?: string[] }} Saved
+ * @typedef {{ clock?: Clock, flushMs?: number, page?: import("./reach.js").Page,
+ *   cancelled?(message: string): Error }} Options
  */
 
 const CONTEXT_KEY = "context";
-const isList = (/** @type {string} */ name) =>
-  /** @type {readonly string[]} */ (LISTS).includes(name);
-/** The lists that show containers: resource use streams while one is on screen. */
+/** The lists that show containers. */
 const SHOWS_CONTAINERS = new Set(["overview", "containers", "compose"]);
-/** Lists an older version saved under names it no longer has. */
-const RENAMED = /** @type {Record<string, ListName>} */ ({ system: "overview" });
 const inPane = (/** @type {ViewName} */ name) => name === "inspect" || name === "logs";
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "state">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "state" | "surface">} ctx
  * @param {View} view
  * @param {Options} [options] `cancelled` makes the error a cancelled command answers with;
- *   `page` says whether the page can be seen (the wait for an engine asks only then).
+ *   `page` says whether the page can be seen (what streams, and the wait for an engine, rest if not).
  */
-export function createDocker({ bridge, commands, state }, view, options = {}) {
-  const clock = options.clock ?? SYSTEM_CLOCK;
+export function createDocker({ bridge, commands, state, surface }, view, options = {}) {
+  const { clock = SYSTEM_CLOCK, page = ALWAYS_SHOWN } = options;
   let settings = DEFAULTS;
   let context = "";
-  const runner =
-    options.runner ??
-    createRunner(bridge, {
-      onBusy: (running) => view.busy(running),
-      context: () => context,
-      path: () => settings.path,
-    });
+  const runner = createRunner(bridge, {
+    onBusy: (running) => view.busy(running),
+    context: () => context,
+    path: () => settings.path,
+    onStreams: () =>
+      state.set({ .../** @type {Saved} */ (state.get()), streams: runner.streams() }),
+  });
   /** @type {ViewName} */
   let current = "overview";
   /** The list on screen, beside the pane; `q` comes back to it. @type {ListName} */
@@ -125,11 +123,12 @@ export function createDocker({ bridge, commands, state }, view, options = {}) {
     clock,
     changed: () => wantStats(),
   });
-  /** Stream resource use while containers are on screen and the engine answers. */
+  /** Stream resource use while containers are on screen, in sight, and the engine answers. */
   const wantStats = () =>
     stream.want(
       settings.statsInterval > 0 &&
         engine.up() &&
+        !page.hidden() &&
         (SHOWS_CONTAINERS.has(back) || pane.kind() === "container"),
     );
   const shelf = createShelf({
@@ -146,7 +145,7 @@ export function createDocker({ bridge, commands, state }, view, options = {}) {
     runner,
     clock,
     engine,
-    ...(options.page ? { page: options.page } : {}),
+    page,
     notify: (alert) =>
       void bridge
         .call("ui.notify", { ...alert, scope: { permission: "ui:notify" } })
@@ -173,11 +172,12 @@ export function createDocker({ bridge, commands, state }, view, options = {}) {
       logs: logs.model().target,
       detail: control.detail()?.id ?? null,
       prefs: prefs.saved(),
+      streams: runner.streams(),
     });
 
   const show = (/** @type {ViewName} */ name) => {
     current = name;
-    if (isList(name)) back = /** @type {ListName} */ (name);
+    back = listNamed(name) ?? back;
     view.show(name, hints(name));
     view.focus();
     save();
@@ -217,7 +217,9 @@ export function createDocker({ bridge, commands, state }, view, options = {}) {
     detailId: () => pane.containerId(),
     reloadDetail: control.reloadDetail,
     failed: (error) => say(error instanceof Error ? error.message : String(error)),
+    hidden: page.hidden,
   });
+  createRest({ page, clock, surface, logs, live, watch, stream, engine, wantStats });
 
   /** Refresh what is on screen: the list and what the pane shows (logs from their tail again). */
   const refresh = async () => {
@@ -290,6 +292,7 @@ export function createDocker({ bridge, commands, state }, view, options = {}) {
   const ready = (async () => {
     // Read what a reload handed back before show() saves the state anew.
     const saved = /** @type {Saved | undefined} */ (state.get());
+    void runner.end(saved?.streams ?? []);
     settings = await loadSettings(bridge);
     all = saved?.all ?? settings.showAll;
     timestamps = settings.timestamps;
@@ -300,8 +303,7 @@ export function createDocker({ bridge, commands, state }, view, options = {}) {
     const reachable = await engine.probe();
     if (reachable) watch.start();
     else watch.away();
-    const was = saved?.back ? (RENAMED[saved.back] ?? saved.back) : "overview";
-    back = isList(was) ? /** @type {ListName} */ (was) : "overview";
+    back = listNamed(saved?.back ?? "") ?? "overview";
     const target = saved?.logs;
     if (saved?.view === "logs" && target) await guard(control.restoreLogs)(target);
     else if (saved?.view === "inspect" && saved.detail) {
@@ -362,10 +364,7 @@ export function createDocker({ bridge, commands, state }, view, options = {}) {
     context: () => context,
     model: (/** @type {ListName} */ name) => models[name],
     stats: read,
-    stop: async () => {
-      live.stop();
-      await Promise.all([watch.stop(), logs.stop(), stream.stop()]);
-    },
+    stop: () => Promise.all([live.stop(), watch.stop(), logs.stop(), stream.stop()]),
     sample: () => loaders.stats(),
     system: () => loaders.system(context),
     setAll: (/** @type {boolean} */ value) => {

@@ -6,14 +6,18 @@
 
 /**
  * @typedef {import("./watch.js").Clock} Clock
- * @typedef {{ hidden(): boolean, onShown(fn: () => void): void }} Page
+ * @typedef {{ hidden(): boolean, onShown(fn: () => void): void, onHidden(fn: () => void): void }} Page
  */
 
 export const FIRST_ASK_MS = 5_000;
 export const MAX_ASK_MS = 60_000;
 
 /** A page that is always in sight (no document: the tests, a worker). @type {Page} */
-export const ALWAYS_SHOWN = Object.freeze({ hidden: () => false, onShown: () => {} });
+export const ALWAYS_SHOWN = Object.freeze({
+  hidden: () => false,
+  onShown: () => {},
+  onHidden: () => {},
+});
 
 /**
  * The browser's page: out of sight while the desk hides its window (another desktop, the drawer,
@@ -22,12 +26,11 @@ export const ALWAYS_SHOWN = Object.freeze({ hidden: () => false, onShown: () => 
  * @returns {Page}
  */
 export function pageOf(doc) {
+  const hidden = () => doc.visibilityState === "hidden";
   return {
-    hidden: () => doc.visibilityState === "hidden",
-    onShown: (fn) =>
-      doc.addEventListener("visibilitychange", () => {
-        if (doc.visibilityState !== "hidden") fn();
-      }),
+    hidden,
+    onShown: (fn) => doc.addEventListener("visibilitychange", () => hidden() || fn()),
+    onHidden: (fn) => doc.addEventListener("visibilitychange", () => hidden() && fn()),
   };
 }
 
