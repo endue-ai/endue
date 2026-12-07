@@ -104,6 +104,19 @@ export class Zip {
   }
 }
 
+/** How many bytes of XML a package unpacks to; 0 for a file that is no package. */
+export function xmlSize(/** @type {Uint8Array} */ bytes) {
+  let size = 0;
+  try {
+    if (isZip(bytes))
+      for (const entry of new Zip(bytes).entries.values())
+        if (/\.xml$/iu.test(entry.name)) size += entry.size;
+  } catch {
+    // A damaged package: its reader says so.
+  }
+  return size;
+}
+
 const stripBom = (/** @type {Uint8Array} */ b) =>
   b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf ? b.subarray(3) : b;
 
