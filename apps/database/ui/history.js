@@ -28,6 +28,22 @@ export function keepable(/** @type {string} */ sql) {
 }
 
 /**
+ * The first of `list` whose JSON fits in `limit` characters; at least one.
+ * @template T
+ * @param {T[]} list @param {number} limit
+ */
+export function fitting(list, limit) {
+  let size = 1;
+  let count = 0;
+  for (const entry of list) {
+    size += JSON.stringify(entry).length + 1;
+    if (count > 0 && size > limit) break;
+    count++;
+  }
+  return list.slice(0, count);
+}
+
+/**
  * @param {Bridge} bridge
  * @param {string} connection
  * @returns {Promise<Entry[]>}
@@ -50,8 +66,8 @@ export async function addHistory(bridge, connection, entries, max) {
     .map((entry) => ({ ...entry, sql: entry.sql.slice(0, SQL_MAX) }))
     .reverse();
   if (fresh.length === 0 || max === 0) return;
-  let list = [...fresh, ...(await readHistory(bridge, connection))].slice(0, max);
-  while (list.length > 1 && JSON.stringify(list).length > LIMIT) list = list.slice(0, -1);
+  const all = [...fresh, ...(await readHistory(bridge, connection))].slice(0, max);
+  const list = fitting(all, LIMIT);
   await bridge.call("store.set", { key: keyOf(connection), value: list }).catch(() => {});
 }
 
