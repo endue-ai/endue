@@ -7,6 +7,9 @@
  * the top centre then, as before. At rest she stays in the DOM, hidden once her leave is over
  * (`eris.css`), out of the tab order and of the accessibility tree.
  */
+import { attr } from "../shell/dom";
+import { IDLE, type Ticker } from "../shell/ticker";
+import { REST_MS } from "./states";
 import type { TalkPhase } from "./talk";
 
 /** How long after she is done the large orb waits before it goes back into the pill. */
@@ -60,6 +63,41 @@ export class Rest {
   }
 }
 
+/**
+ * How far apart her frames are once she is settled in sight: she turns 4° a second, so ten a second
+ * look as sixty do, and each is a paint of the page and a drawing of the whole desk.
+ */
+export const SETTLED_FRAME_MS = 100;
+
+/** When her next frame comes: at once while something moves her, `REST_MS` later at her own pace. */
+export class Pace {
+  readonly #ticker: Pick<Ticker, "wake">;
+  #quiet: number | undefined;
+  #next: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(ticker: Pick<Ticker, "wake">) {
+    this.#ticker = ticker;
+  }
+
+  wake(): void {
+    this.#quiet = undefined;
+    this.#ticker.wake();
+  }
+
+  /** What her frame at `now` answers the ticker; `seen`, she turns where the person sees her. */
+  after(now: number, settled: boolean, seen: boolean): typeof IDLE | undefined {
+    clearTimeout(this.#next);
+    this.#quiet = settled ? (this.#quiet ?? now) : undefined;
+    if (this.#quiet === undefined || now - this.#quiet < REST_MS) return undefined;
+    if (seen) this.#next = setTimeout(() => this.#ticker.wake(), SETTLED_FRAME_MS);
+    return IDLE;
+  }
+
+  dispose(): void {
+    clearTimeout(this.#next);
+  }
+}
+
 /** The talk pill in her root, unless an app holds the dock's role (roles.ts yields the bottom). */
 export function pillOf(root: HTMLElement): HTMLElement | null {
   const pill = root.querySelector<HTMLElement>(".talk-pill");
@@ -99,18 +137,20 @@ export function homeOf(
 /** Draw her resting or out: hidden from the pointer, the keyboard and the accessibility tree. */
 export function showRest(el: HTMLElement, resting: boolean, reduced: boolean): void {
   if (el.classList.contains("is-resting") !== resting) el.classList.toggle("is-resting", resting);
-  if (reduced) el.dataset.motion = "none";
-  else delete el.dataset.motion;
-  el.tabIndex = resting ? -1 : 0;
-  if (resting) {
-    el.setAttribute("aria-hidden", "true");
-    if (el.ownerDocument.activeElement === el) el.blur();
-  } else el.removeAttribute("aria-hidden");
+  attr(el, "data-motion", reduced ? "none" : null);
+  attr(el, "tabindex", resting ? "-1" : "0");
+  attr(el, "aria-hidden", resting ? "true" : null);
+  if (resting && el.ownerDocument.activeElement === el) el.blur();
 }
 
 /** Wake her when her card shows or hides on its own (its close button, `desk.eris.said`). */
 export function watchCard(card: HTMLElement, wake: () => void): () => void {
-  const seen = new MutationObserver(wake);
+  let was = card.hidden;
+  const seen = new MutationObserver(() => {
+    if (card.hidden === was) return;
+    was = card.hidden;
+    wake();
+  });
   seen.observe(card, { attributes: true, attributeFilter: ["hidden"] });
   return () => seen.disconnect();
 }

@@ -9,7 +9,7 @@
  */
 import type { BrainTurnReason } from "../bridge/types";
 import type { ShellCtx } from "../shell/context";
-import { h, listen } from "../shell/dom";
+import { attr, h, listen } from "../shell/dom";
 import { icon } from "../shell/icons";
 import { erisText } from "./copy";
 import { prose } from "./prose";
@@ -21,6 +21,8 @@ export const KEEP_CHARS = 60;
 /** How many of her lines "Show what Eris said" brings back. */
 export const RECALL_LINES = 12;
 export const SAID = "desk.eris.said";
+/** Her frames call `update`, so it writes only what changed: a write each frame never let her rest. */
+const hide = (el: Element, hidden: boolean) => attr(el, "hidden", hidden ? "" : null);
 const MARGIN = 16;
 const GAP = 12;
 const WIDTH = 480;
@@ -241,9 +243,9 @@ export function mountSaid(
     }
     // The words show once (ER-01): here until the card shows, then in its first line. Words she
     // hears after it, the next line as it comes, show here again.
-    heard.hidden = !heard.textContent?.trim() || (card && ofTurn);
-    el.hidden = !kept && !soulShown && heard.hidden && result.hidden && !card;
-    close.hidden = !kept && !card && result.hidden;
+    hide(heard, !heard.textContent?.trim() || (card && ofTurn));
+    hide(el, !kept && !soulShown && !!heard.hidden && !!result.hidden && !card);
+    hide(close, !kept && !card && !!result.hidden);
   };
   /** Keep `next` as text: an answer read from its start, her last lines from the newest. */
   const keep = (next: string[] | null, newest = false) => {

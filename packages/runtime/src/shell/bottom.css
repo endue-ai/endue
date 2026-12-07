@@ -244,7 +244,9 @@
   border-radius: var(--radius-full);
   background: radial-gradient(circle at 38% 33%, var(--desk-eris-moon-lit), var(--desk-eris-moon-dark) 54%, transparent 72%);
 }
-.talk-orb path { transform-origin: center; animation: talk-orb-turn calc(var(--desk-motion-slow) * 225) linear infinite; }
+/* She turns while the line is in use. Turning at rest keeps the whole desk drawing (ADR 0164). */
+.talk-orb path { transform-origin: center; animation: talk-orb-turn calc(var(--desk-motion-slow) * 225) linear infinite paused; }
+.talk-pill:is([data-state="hover"], .is-open) .talk-orb path { animation-play-state: running; }
 @keyframes talk-orb-turn { to { transform: rotate(1turn); } }
 [data-motion="reduce"] .talk-orb path { animation: none; }
 @media (prefers-reduced-motion: reduce) { .talk-orb path { animation: none; } }

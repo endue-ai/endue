@@ -75,7 +75,7 @@ impl Core {
             .find(|(s, _)| *s == source)
             .map_or(0, |(_, n)| n);
         // The index and the record disagree (rebuilt, cleared, a sync cut short): read it all again.
-        if held != seen.ids().count() as u64 {
+        if held != seen.items() as u64 {
             index.clear(&source).map_err(|e| e.message)?;
             seen = Seen::fresh();
         }

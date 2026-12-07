@@ -15,6 +15,7 @@ vi.mock("./draw", async (original) => ({
 const { mountEris } = await import("./Eris");
 const { BODY } = await import("./draw");
 const { RETURN_MS } = await import("./rest");
+const { REST_MS } = await import("./states");
 const { Ticker } = await import("../shell/ticker");
 
 /** The talk pill, as the bottom edge lays it out: 440 by 40, its top 700 down the app. */
@@ -132,6 +133,31 @@ describe("Eris at rest", () => {
     expect(edits).toEqual([]);
   });
 
+  it("at rest she asks for no frame, and a frame of another's writes nothing", async () => {
+    const { ctx, clock, frame } = track(mount());
+    for (let ms = 0; ms <= REST_MS + 200; ms += 100) {
+      frame(100);
+      await settle();
+    }
+    const asked = vi.spyOn(clock, "requestFrame");
+    frame();
+    await settle();
+    expect(asked).not.toHaveBeenCalled();
+
+    const writes: string[] = [];
+    const seen = new MutationObserver((records) => {
+      for (const r of records) if (r.attributeName !== "style") writes.push(`${r.attributeName}`);
+    });
+    seen.observe(document.body, { subtree: true, childList: true, attributes: true });
+    ctx.ticker.wake();
+    frame();
+    await settle();
+    seen.disconnect();
+    expect(writes).toEqual([]);
+    // It answered idle: nothing woke it again.
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
+
   it("she comes out above the pill while she listens, thinks or speaks", async () => {
     const cases: [string, (m: Mounted) => unknown][] = [
       [
@@ -223,12 +249,22 @@ describe("Eris at rest", () => {
   });
 
   it("a visible idle figure keeps rotating past the docking timeout", () => {
-    const { el, frame } = track(mount({ place: { x: 40, y: 80 } }));
-    frame(11000);
+    vi.useFakeTimers();
+    cleanups.push(() => vi.useRealTimers());
+    const { el, clock, frame } = track(mount({ place: { x: 40, y: 80 } }));
+    frame();
+    frame(REST_MS);
     const mesh = el.querySelector<HTMLElement>(".eris-mesh");
     const before = mesh?.dataset.mesh;
-    for (let i = 0; i < 10; i++) frame(100);
+    const asked = vi.spyOn(clock, "requestFrame");
+    // A second on a 60 Hz desk: she asks for ten frames of it, not sixty.
+    for (let i = 0; i < 60; i++) {
+      vi.advanceTimersByTime(1000 / 60);
+      frame(1000 / 60);
+    }
     expect(mesh?.dataset.mesh).not.toBe(before);
+    expect(asked.mock.calls.length).toBeGreaterThan(5);
+    expect(asked.mock.calls.length).toBeLessThanOrEqual(10);
   });
 
   it("dragging her out of the pill places her as now", () => {
