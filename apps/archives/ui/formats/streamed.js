@@ -27,10 +27,11 @@ export async function streamedArchive(format, open, records, finish = (e) => e) 
   }
   const entries = finish(listed);
 
-  /** @param {Placed} entry @param {number} limit */
-  const read = async (entry, limit) => {
+  /** @param {Placed} entry @param {number} limit @param {AbortSignal} [signal] */
+  const read = async (entry, limit, signal) => {
     if (entry.kind === "folder") return new Uint8Array(0);
     const input = open();
+    input.signal = signal;
     await input.skip(entry.start);
     const length = Math.min(entry.size, limit);
     if (!(await input.need(length))) throw input.ends();
@@ -41,14 +42,16 @@ export async function streamedArchive(format, open, records, finish = (e) => e) 
     format,
     entries,
     details: [],
-    read: (entry, limit = Number.POSITIVE_INFINITY) => read(/** @type {Placed} */ (entry), limit),
-    each: async (wanted, visit) => {
+    read: (entry, limit = Number.POSITIVE_INFINITY, job = {}) =>
+      read(/** @type {Placed} */ (entry), limit, job.signal),
+    each: async (wanted, visit, job = {}) => {
       /** @type {Map<number, Placed>} */
       const left = new Map(
         wanted.map((e) => [/** @type {Placed} */ (e).start, /** @type {Placed} */ (e)]),
       );
       if (left.size === 0) return;
       const input = open();
+      input.signal = job.signal;
       for await (const record of records(input)) {
         const entry = left.get(record.start);
         if (!entry || entry.path !== record.path) continue;

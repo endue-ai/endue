@@ -135,6 +135,8 @@ describe("the archive view", () => {
   it("previews text, EUC-KR text, an image and a hex dump", async () => {
     const { settle } = await opened();
     const pick = async (name: string) => {
+      // At a person's pace: rows picked faster than this are passed over (previews.js).
+      await new Promise((done) => setTimeout(done, 160));
       rows()
         .find((row) => row.dataset.name === name)
         ?.click();

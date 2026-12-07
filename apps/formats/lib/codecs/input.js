@@ -17,6 +17,8 @@ export class Input {
     this.buf = new Uint8Array(0);
     this.pos = 0;
     this.done = false;
+    /** The work this read belongs to: aborted, nothing more is pulled. @type {AbortSignal | undefined} */
+    this.signal = undefined;
     /** Bytes dropped from before buf[0]. */
     this.dropped = 0;
   }
@@ -42,6 +44,7 @@ export class Input {
     // Joined once, when there is enough: joining chunk by chunk copies a long read over and over.
     const parts = [this.buf.subarray(this.pos)];
     while (have < n) {
+      this.signal?.throwIfAborted();
       const chunk = await this.pull(n - have);
       if (!chunk) {
         this.done = true;

@@ -177,8 +177,8 @@ export async function openZip(source, _name, kind) {
     return entry.offset + 30 + u16(local, 26) + u16(local, 28);
   };
 
-  /** @param {ZipEntry} entry @param {number} limit */
-  const read = async (entry, limit) => {
+  /** @param {ZipEntry} entry @param {number} limit @param {AbortSignal} [signal] */
+  const read = async (entry, limit, signal) => {
     if (entry.kind === "folder") return new Uint8Array(0);
     if (entry.encrypted) throw new Error(ENCRYPTED);
     if (entry.refusal) throw new Error(entry.refusal);
@@ -198,10 +198,10 @@ export async function openZip(source, _name, kind) {
           throw named("LZMA", error);
         }
       })();
-      out = await collect(chunks, limit);
+      out = await collect(chunks, limit, signal);
     } else {
       const codec = /** @type {string} */ (METHODS[entry.method_]?.[1]);
-      out = await collect(decodeStream(codec, inputFrom(source, from, packed)), limit);
+      out = await collect(decodeStream(codec, inputFrom(source, from, packed)), limit, signal);
     }
     if (limit >= entry.size) {
       if (out.length !== entry.size)
@@ -226,7 +226,7 @@ export async function openZip(source, _name, kind) {
     format: kind?.label ?? "ZIP",
     entries: withFolders(listed),
     details,
-    read: (/** @type {Entry} */ entry, limit = Number.POSITIVE_INFINITY) =>
-      read(/** @type {ZipEntry} */ (entry), limit),
+    read: (/** @type {Entry} */ entry, limit = Number.POSITIVE_INFINITY, job = {}) =>
+      read(/** @type {ZipEntry} */ (entry), limit, job.signal),
   };
 }
