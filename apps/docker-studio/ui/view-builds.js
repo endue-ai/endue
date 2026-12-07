@@ -227,7 +227,9 @@ export function createBuildsPage(app) {
     drawLive();
     drawHistory();
   });
-  const timer = setInterval(drawLive, 1000);
+  const timer = setInterval(() => {
+    if (document.visibilityState !== "hidden") drawLive();
+  }, 1000);
   drawLive();
   drawHistory();
   drawCache();
