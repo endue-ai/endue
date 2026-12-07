@@ -19,9 +19,10 @@ import type {
   WebOpenResult,
 } from "@endue-ai/bridge";
 
-/** How many unclaimed keys keep their early events, and how many each keeps (as `desk-ipc` does). */
+/** How many unclaimed keys keep their early events. */
 const EARLY_KEYS = 32;
-const EARLY_EVENTS = 64;
+/** How many each keeps: far more than a process writes before its call is answered. */
+export const EARLY_EVENTS = 4096;
 
 /** The key an owned event belongs to, or undefined for events that are not owned by one app. */
 export function eventKey(event: BridgeEvent): string | undefined {

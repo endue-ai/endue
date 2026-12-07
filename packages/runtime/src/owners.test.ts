@@ -1,6 +1,6 @@
 import type { BridgeEvent, BridgeRequest, BridgeResponse } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
-import { claimKey, eventKey, Owners } from "./owners";
+import { claimKey, EARLY_EVENTS, eventKey, Owners } from "./owners";
 
 const fsWatch: BridgeRequest = {
   id: 1,
@@ -164,13 +164,13 @@ describe("Owners", () => {
     ]);
   });
 
-  it("keeps at most the last 64 early events of a key", () => {
+  it("keeps the early events of a key up to a cap, the oldest dropped first", () => {
     const owners = new Owners();
     owners.started(procSpawn);
-    for (let i = 0; i < 1000; i++) route(owners, output("p1", `${i}`));
+    for (let i = 0; i < EARLY_EVENTS + 10; i++) route(owners, output("p1", `${i}`));
     const early = owners.claim(procSpawn, ok(2, { procId: "p1" }), "endue.terminal");
-    expect(early).toHaveLength(64);
-    expect(early.at(-1)).toEqual(output("p1", "999"));
+    expect(early).toHaveLength(EARLY_EVENTS);
+    expect(early[0]).toEqual(output("p1", "10"));
   });
 
   it("holds nothing while no call that may claim it is out", () => {
