@@ -14,6 +14,18 @@ use desk_surface::generated::{
 };
 use serde_json::{Value, json};
 
+/// The types of the SDK's messages `DragIds::up` reads.
+const UP: [&str; 8] = [
+    "desk:hello",
+    "desk:drop-types",
+    "desk:drag-start",
+    "desk:drag-status",
+    "desk:drop-done",
+    "desk:drag-move",
+    "desk:drag-end",
+    "desk:drag-cancel",
+];
+
 /// One surface's side of the drags it takes part in.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DragIds {
@@ -48,12 +60,15 @@ fn answer(m: &Value) -> SurfaceDropAnswer {
 impl DragIds {
     /// The page of `surface` posted `text` to its parent.
     pub fn up(&mut self, surface: &str, text: &str) -> Up {
+        // Most posts are not about drags: their type says so, and the rest is not read here.
+        let Some(kind) = super::post::kind(text).filter(|kind| UP.contains(&&**kind)) else {
+            return Up::Pass;
+        };
         let Ok(m) = serde_json::from_str::<Value>(text) else {
             return Up::Pass;
         };
-        let kind = m.get("type").and_then(Value::as_str).unwrap_or("");
         let surface = surface.to_owned();
-        match kind {
+        match &*kind {
             "desk:hello" => Up::Both(vec![SurfaceMessage::SurfaceDragAccept(SurfaceDragAccept {
                 r#type: Default::default(),
                 surface,
