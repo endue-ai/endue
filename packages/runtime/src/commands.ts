@@ -86,6 +86,8 @@ export interface AskedRun {
 export type RunWatcher = (run: AskedRun) => ((result: unknown) => void) | undefined;
 
 const DESK = "desk";
+/** How many answers nobody waits for yet are kept: most nobody ever will. */
+const EARLY_ANSWERS = 64;
 const ALL = { permission: "cmd:invoke" as const, ids: ["*"] };
 
 type Waiter = { resolve(data: CmdAnsweredData): void };
@@ -286,6 +288,8 @@ export class Commands {
           this.#forwarding.has(`${event.data.caller}/${event.data.id}`)
         ) {
           this.#early.set(event.data.invocationId, event.data);
+          const [oldest] = this.#early.keys();
+          if (this.#early.size > EARLY_ANSWERS && oldest) this.#early.delete(oldest);
         }
         break;
       }
