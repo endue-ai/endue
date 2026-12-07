@@ -250,6 +250,27 @@ function parse(raw, path) {
   }
 }
 
+/** Files and folders that are never a collection's. @param {string} name */
+const skipped = (name) => name.startsWith(".") || name === "node_modules";
+
+/**
+ * Whether a change at `path` can change what `readCollection` reads of `root`: a collection is often
+ * in a repository, beside Git's files and a build's. A name with no extension may be a folder's.
+ * @param {string} root @param {string} path
+ */
+export function concerns(root, path) {
+  const inside = path.startsWith(`${root}/`) ? path.slice(root.length + 1).split("/") : [];
+  if (inside.some(skipped)) return false;
+  const name = inside.at(-1) ?? "";
+  return (
+    name === COLLECTION_FILE ||
+    name === FOLDER_FILE ||
+    name.endsWith(REQUEST_EXT) ||
+    name.endsWith(ENV_EXT) ||
+    !/\.[a-z]\w*$/i.test(name)
+  );
+}
+
 /**
  * Read a collection folder: its settings, its environments and every folder and request in it.
  * A file that cannot be read is skipped and named in `error`; the rest still loads.
@@ -274,7 +295,7 @@ export async function readCollection(files, root) {
     /** @type {Node[]} */
     const out = [];
     for (const entry of entries) {
-      if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
+      if (skipped(entry.name)) continue;
       const path = join(dir, entry.name);
       try {
         if (entry.kind === "dir" && dir === root && entry.name === ENV_DIR) {

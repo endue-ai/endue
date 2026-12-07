@@ -1,11 +1,18 @@
 // Collections as folders of plain files: what a file holds, reading a tree back in order, and the
 // operations (save, new folder, rename, move, delete) on a real temporary folder.
 import { existsSync, readFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Tab } from "../ui/app.js";
 import { createApp } from "../ui/app.js";
 import type { Collection, FolderNode, Node } from "../ui/collection-fs.js";
-import { createFiles, envFile, readCollection, requestFile, slug } from "../ui/collection-fs.js";
+import {
+  concerns,
+  createFiles,
+  envFile,
+  readCollection,
+  requestFile,
+  slug,
+} from "../ui/collection-fs.js";
 import { createCollections } from "../ui/collections.js";
 import type { Auth, Pair } from "../ui/model.js";
 import { newRequest, normalize, pair } from "../ui/model.js";
@@ -83,6 +90,20 @@ describe("the files", () => {
     ]);
   });
 
+  it("a folder, a request and a collection's own files concern it; what it never reads does not", () => {
+    for (const inside of [
+      "users",
+      "v1.2",
+      "users/folder.json",
+      "a.request.json",
+      "collection.json",
+    ])
+      expect([inside, concerns("~/.x/api", `~/.x/api/${inside}`)]).toEqual([inside, true]);
+    for (const inside of [".git/HEAD", "node_modules/a/folder.json", "src/a.ts", "package.json"])
+      expect([inside, concerns("~/.x/api", `~/.x/api/${inside}`)]).toEqual([inside, false]);
+    expect(concerns("~/.x/api", "~/.x/api")).toBe(true);
+  });
+
   it("makes file names from names", () => {
     expect(slug("List users (v2)")).toBe("list-users-v2");
     expect(slug("Café ☕")).toBe("cafe");
@@ -91,6 +112,27 @@ describe("the files", () => {
 });
 
 describe("a collection on disk", () => {
+  it("is not read again for what Git and a build write beside it", async () => {
+    const S = studio();
+    const made = coll(await S.collections.create("~", "Shop API"));
+    const path = `${made.path}/a.request.json`;
+    await createFiles(bridge).write(path, '{"id":"1","name":"A","url":"/a"}', made.path);
+    vi.useFakeTimers({ now: Date.now() + 5_000, toFake: ["Date"] });
+    try {
+      bridge.calls.length = 0;
+      const changed = (at: string) =>
+        bridge.emit({ event: "fs.changed", data: { watchId: "w1", path: at, change: "modified" } });
+      for (const at of [".git/index", "node_modules/x/package.json", "dist/app.js", "app.ts"])
+        changed(`${made.path}/${at}`);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(bridge.calls).toEqual([]);
+      changed(path);
+      await vi.waitFor(() => expect(S.collections.byPath(made.path)?.children).toHaveLength(1));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("is made, filled, renamed, reordered and emptied through the studio", async () => {
     const S = studio();
     const made = coll(await S.collections.create("~", "Shop API"));

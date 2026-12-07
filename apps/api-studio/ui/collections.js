@@ -5,6 +5,7 @@
 
 import {
   COLLECTION_FILE,
+  concerns,
   createFiles,
   freeName,
   groupFile,
@@ -83,7 +84,7 @@ export function createCollections(S) {
   S.ctx.bridge.onEvent((/** @type {any} */ event) => {
     if (event.event !== "fs.changed") return;
     const path = watches.get(event.data.watchId);
-    if (!path || Date.now() < quietUntil) return;
+    if (!path || Date.now() < quietUntil || !concerns(path, event.data.path)) return;
     clearTimeout(pendingReload.get(path));
     pendingReload.set(
       path,
