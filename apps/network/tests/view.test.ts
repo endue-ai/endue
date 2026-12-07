@@ -29,8 +29,6 @@ async function page() {
   const view = createView(doc, (action, detail) => void app?.act(action, detail));
   view.words(t);
   const runner = macRunner();
-  const screen = { hidden: false };
-  let timer = () => {};
   app = createApp({
     bridge,
     runner: runner as never,
@@ -41,14 +39,7 @@ async function page() {
     platform: "mac",
     view,
     interval: async () => 5,
-    hidden: () => screen.hidden,
-    timers: {
-      set: ((fn: () => void) => {
-        timer = fn;
-        return 0;
-      }) as never,
-      clear: () => {},
-    },
+    timers: { set: (() => 0) as never, clear: () => {} },
   });
   await app.start();
   const click = async (selector: string) => {
@@ -58,7 +49,7 @@ async function page() {
     await new Promise((r) => setTimeout(r, 0));
     await app.net.scan();
   };
-  return { doc, app, bridge, click, view, runner, screen, tick: () => timer() };
+  return { doc, app, bridge, click, view, runner };
 }
 
 describe("the page", () => {
@@ -164,21 +155,6 @@ describe("the page", () => {
     expect(runner.calls.filter((c) => c.program === "ping")).toHaveLength(253);
     expect(busy.mock.calls.length).toBeGreaterThan(253);
     expect(drawn).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not look while nobody sees the page, and looks once it shows", async () => {
-    const { app, runner, screen, tick } = await page();
-    runner.calls.length = 0;
-    screen.hidden = true;
-    app.seen();
-    tick();
-    await new Promise((r) => setTimeout(r, 0));
-    expect(runner.calls).toEqual([]);
-    screen.hidden = false;
-    app.seen();
-    app.seen();
-    await new Promise((r) => setTimeout(r, 0));
-    expect(runner.calls.filter((c) => c.program === "route")).toHaveLength(1);
   });
 
   it("lists the log in time order", async () => {

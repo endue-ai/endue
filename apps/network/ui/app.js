@@ -37,7 +37,7 @@ export function intervalOf(value) {
  *   bridge: any, runner: import("./run.js").Runner, store: import("./store.js").NetworkStore,
  *   oui: () => import("./oui.js").OuiTable, t: T, language: () => string, platform: string,
  *   view: import("./view.js").View, universal?: import("./view-log.js").Universal,
- *   interval?: () => Promise<number>, hidden?: () => boolean,
+ *   interval?: () => Promise<number>,
  *   timers?: { set(fn: () => void, ms: number): ReturnType<typeof setTimeout>, clear(id: ReturnType<typeof setTimeout>): void },
  * }} deps
  */
@@ -55,8 +55,6 @@ export function createApp(deps) {
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let timer;
   let minutes = DEFAULT_INTERVAL;
-  /** A look fell due while nobody saw the page. */
-  let due = false;
 
   const net = createNetwork({
     bridge: deps.bridge,
@@ -150,14 +148,10 @@ export function createApp(deps) {
     throw error;
   };
 
-  const look = () => {
-    due = deps.hidden?.() ?? false;
-    if (!due) void net.scan().finally(schedule);
-  };
   const schedule = () => {
     if (timer !== undefined) timers.clear(timer);
-    due = false;
-    timer = minutes > 0 ? timers.set(look, minutes * 60_000) : undefined;
+    timer = undefined;
+    if (minutes > 0) timer = timers.set(() => void net.scan().finally(schedule), minutes * 60_000);
   };
 
   /** Explain a device or a card, with the brain or with the fixed sentences. @param {string} key @param {unknown} payload @param {() => { summary: string, steps: string[] }} fixed */
@@ -278,10 +272,6 @@ export function createApp(deps) {
     render,
     start,
     setInterval,
-    /** The page came on or went off the screen. */
-    seen: () => {
-      if (due) look();
-    },
     stop: () => timer !== undefined && timers.clear(timer),
   };
 }
