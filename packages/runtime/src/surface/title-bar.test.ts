@@ -131,6 +131,20 @@ describe("a window's title bar", () => {
     expect(close?.getAttribute("aria-label")).toBe("닫기");
   });
 
+  it("labelled again with nothing changed, writes nothing to the page", async () => {
+    const { ctx, keys, placed } = await desk();
+    const bar = mountTitleBar(ctx, () => placed("window-1"));
+    bar.relabel();
+    const writes = new MutationObserver(() => {});
+    writes.observe(bar.el, { attributes: true, subtree: true });
+    bar.relabel();
+    expect(writes.takeRecords()).toHaveLength(0);
+    keys["desk.windows.close"] = "⌘W";
+    bar.relabel();
+    expect(writes.takeRecords().map((r) => r.attributeName)).toEqual(["title"]);
+    writes.disconnect();
+  });
+
   it("the window menu's tool opens the window's menu under it", async () => {
     const { ctx, store, placed } = await desk();
     const toggle = vi.fn();
