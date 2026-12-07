@@ -137,7 +137,7 @@ export function attachDataWorker(port) {
     if (method === "agent-problems") return visibleProblems(opened.doc, args.errors);
     if (method === "begin") return session.valueOf(args.path);
     if (method === "edit") {
-      if (!session.edit(args.path, args.text).changed) return { changed: false };
+      if (!session.editAll(args.values).changed) return { changed: false };
       revealed = null;
       adopt(session.opened, tree.state());
       return { changed: true, ...metaOf() };
