@@ -217,7 +217,7 @@ export class AppHost {
 
   /** Keep a message for every app (the theme) or one's windows (ADR 0398), sent now and at init. */
   share(message: SharedMessage, app?: string, drop = false): void {
-    this.#shared.keep(message, app, drop);
+    if (!this.#shared.keep(message, app, drop)) return;
     const keys = app === undefined ? this.#instances.keys() : this.#instances.of(app);
     for (const key of keys) this.#post(key, message);
   }
