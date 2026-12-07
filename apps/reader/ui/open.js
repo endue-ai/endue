@@ -17,7 +17,8 @@ import { paintPdf } from "./pdf-paint.js";
  * @typedef {{ kind: "pages", format: string, title: string, pages: Size[], toc: Toc[],
  *   text(i: number): Promise<string>, measure?(i: number, signal?: AbortSignal, report?: (done: number, total: number) => void): Promise<Size>, paint: Paint,
  *   close?(): unknown, beginDecode?(signal?: AbortSignal): () => void, stopped?(): boolean,
- *   release?(i: number): void, scaled?: boolean, note?: string }} PagesBook
+ *   release?(i: number): void, scaled?: boolean, note?: string,
+ *   outline?(): Promise<Toc[]> }} PagesBook `outline` reads the contents after the book opened; `toc` is empty then
  * @typedef {{ html: string, css: string[], fonts?: Array<{ family: string, bytes: Uint8Array }> }} Chapter
  * @typedef {{ kind: "chapters", format: string, title: string, chapters: Array<{ title: string }>,
  *   toc: Toc[], chapter(i: number, signal?: AbortSignal): Promise<Chapter>, target(href: string, from: number): Target | undefined,

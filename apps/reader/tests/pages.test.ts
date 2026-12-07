@@ -4,6 +4,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { openPdf } from "../ui/formats/pdf.js";
 import { createPages } from "../ui/pages.js";
 import { paintPdf } from "../ui/pdf-paint.js";
+import { createView } from "../ui/view.js";
+import { loadPage } from "./harness";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -128,4 +130,41 @@ it("leaving a PDF page cancels its drawing alone, and the page can be released",
   expect(destroy).not.toHaveBeenCalled();
   book.release(0);
   await vi.waitFor(() => expect(cleanup).toHaveBeenCalledOnce());
+});
+
+it("a PDF opens before its contents are read, and shows them once they are", async () => {
+  let answer = () => {};
+  const getDestination = vi.fn(
+    (_name: string) =>
+      new Promise<[number]>((resolve) => {
+        answer = () => resolve([1]);
+      }),
+  );
+  const pdfjs = {
+    getDocument: () => ({
+      destroy: async () => {},
+      promise: Promise.resolve({
+        numPages: 2,
+        getPage: async () => ({ getViewport: () => ({ width: 100, height: 200 }) }),
+        getOutline: async () => [{ title: "Part two", dest: "two" }],
+        getDestination,
+        getMetadata: async () => ({}),
+      }),
+    }),
+  };
+  const book = { ...(await openPdf(new Uint8Array(), { pdfjs })), paint: async () => {} };
+  expect(getDestination).not.toHaveBeenCalled();
+
+  loadPage(document);
+  const none = () => {};
+  const actions = { moved: none, zoomed: none, bookmark: none, note: none, forget: none };
+  const view = createView(document, { ...actions, unlock: none });
+  const place = { at: { unit: 0, offset: 0 }, zoom: 1, bookmarks: [], notes: [] };
+  view.show({ buffer: "b", path: "~/a.pdf", name: "a.pdf", size: 1, book, ...place });
+  const contents = document.getElementById("contents");
+  await vi.waitFor(() => expect(getDestination).toHaveBeenCalledOnce());
+  expect(contents?.textContent).toBe("");
+  answer();
+  await vi.waitFor(() => expect(contents?.querySelector("button")?.textContent).toBe("Part two"));
+  view.show(null);
 });
