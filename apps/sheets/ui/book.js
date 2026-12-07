@@ -42,6 +42,8 @@ const READ = {
   sheetStubs: true,
   cellDates: false,
 };
+/** Sheets are parsed together up to this much XML (groupEnd). */
+const TOGETHER = 8 * 1024 * 1024;
 /** What a binary-only format may start with; the parser would read anything else as text. */
 const CONTAINERS = new Set([
   "ZIP archive",
@@ -209,7 +211,7 @@ function ooxmlExtras(wb, text) {
  * The visible sheets of a SheetJS workbook.
  * @param {any} wb
  * @param {Say} say
- * @param {{ ods?: ReturnType<typeof odsLayout>, ooxml?: (index: number) => Extras, only?: string, emit?: (sheet: Sheet, total: number) => void }} extra
+ * @param {{ ods?: ReturnType<typeof odsLayout>, ooxml?: (index: number) => Extras, only?: string[], emit?: (sheet: Sheet, total: number) => void }} extra
  * @returns {Book}
  */
 function bookOf(wb, say, { ods, ooxml, only, emit }) {
@@ -222,7 +224,7 @@ function bookOf(wb, say, { ods, ooxml, only, emit }) {
   const visible = shown.length ? shown : names;
   if (!visible.length) return say("This workbook has no sheets.");
   const sheets = visible
-    .filter((name) => !only || name === only)
+    .filter((name) => !only || only.includes(name))
     .map((name) => {
       const i = names.indexOf(name);
       const sheet = sheetOf(wb.Sheets[name], name, ods?.sheets.get(name), ooxml?.(i) ?? {});
@@ -232,6 +234,21 @@ function bookOf(wb, say, { ods, ooxml, only, emit }) {
   const left = names.length - visible.length;
   const detail = left ? `${left} hidden sheet${left === 1 ? "" : "s"} left out` : "";
   return { kind: "sheets", format: say("").format, detail, sheets };
+}
+
+/**
+ * Where the group of sheets from `start` on ends that is parsed in one go. SheetJS parses the
+ * strings and styles all sheets share again each time, so a group is as much XML as the strings;
+ * not more, since a group's cells are all in memory at once.
+ * @param {any} dir the workbook's SheetJS Directory @param {number} start @param {number} total
+ * @param {(path: string) => number} size
+ */
+function groupEnd(dir, start, total, size) {
+  const sheet = (/** @type {number} */ i) => size(dir?.sheets?.[i] ?? "");
+  let room = Math.max(TOGETHER, size(dir?.sst ?? "")) - sheet(start);
+  let end = start + 1;
+  for (; end < total && room >= sheet(end); end++) room -= sheet(end);
+  return end;
 }
 
 /**
@@ -283,12 +300,19 @@ function fromZip(bytes, say, emit) {
   if (entry("index.xml") || entry("index.xml.gz")) return say(OLD_NUMBERS);
   if (!entry("[Content_Types].xml")) return say(NO_WORKBOOK);
   if (emit) {
-    const header = XLSX.parse_zip(zip, { ...READ, bookSheets: true });
+    /** @type {string[]} */
+    const names = XLSX.parse_zip(zip, { ...READ, bookSheets: true }).SheetNames ?? [];
+    const size = (/** @type {string} */ path) => (path && entry(path)?.content?.length) || 0;
+    let ooxml;
     let last;
-    for (const name of header.SheetNames ?? []) {
-      // Selective OOXML parsing keeps the next worksheet untouched until this one is sent.
-      const wb = XLSX.parse_zip(zip, { ...READ, sheets: name });
-      last = bookOf(wb, say, { ooxml: ooxmlExtras(wb, text), only: name, emit });
+    // The first sheet alone, so it shows soon; the next ones stay untouched until they are sent.
+    for (let i = 0, end = 1; i < names.length; ) {
+      const only = names.slice(i, end);
+      const wb = XLSX.parse_zip(zip, { ...READ, sheets: only });
+      ooxml ??= ooxmlExtras({ Directory: wb.Directory, Workbook: wb.Workbook }, text);
+      last = bookOf(wb, say, { ooxml, only, emit });
+      i = end;
+      end = groupEnd(wb.Directory, i, names.length, size);
     }
     return last?.kind === "sheets" ? { ...last, sheets: [] } : say("This workbook has no sheets.");
   }
