@@ -70,6 +70,10 @@ impl Core {
         self.registry().list()
     }
 
+    pub(crate) fn app(&self, id: &str) -> Option<AppInfo> {
+        self.registry().get(id)
+    }
+
     /// A file of an installed app, for the app surface URL scheme.
     pub fn app_file(&self, id: &str, path: &str) -> io::Result<Vec<u8>> {
         self.registry().file(id, path)
@@ -157,9 +161,7 @@ impl Core {
     /// Whether `caller` can act: callers that are not apps always can, apps while enabled and
     /// ready.
     pub(crate) fn running(&self, caller: &str) -> bool {
-        self.registry()
-            .get(caller)
-            .is_none_or(|info| info.enabled && info.status == AppStatus::Ready)
+        self.registry().running(caller).unwrap_or(true)
     }
 
     /// An app that stops provides no commands, waits for no answer, hears no subscriptions, runs

@@ -155,7 +155,7 @@ impl Core {
 
     /// The installed apps' ids in `app.list` order.
     fn app_order(&self) -> Vec<String> {
-        self.apps().into_iter().map(|info| info.id).collect()
+        self.app_folders().into_iter().map(|(id, _)| id).collect()
     }
 
     fn provided(&self) -> MutexGuard<'_, ProvidedViews> {

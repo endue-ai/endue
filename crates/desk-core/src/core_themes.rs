@@ -198,7 +198,7 @@ impl Core {
         let _landing = self.landing();
         let id = params.theme;
         let Some(folder) = self.user_theme_dir(&id) else {
-            if self.apps().iter().any(|app| app.id == id) {
+            if self.app(&id).is_some() {
                 return Err(invalid(format!("{id} is not a user theme")));
             }
             return Err(error(ErrorCode::NotFound, format!("no app {id}")));
@@ -231,7 +231,7 @@ impl Core {
             return Ok(self.install_app(&target, false));
         }
         self.app_files_changed(&id);
-        let info = self.apps().into_iter().find(|app| app.id == id);
+        let info = self.app(&id);
         info.ok_or_else(|| internal(format!("{id} left the registry")))
     }
 
@@ -282,7 +282,7 @@ impl Core {
     /// Take a user theme out of the registry, with `app.changed` `removed` for the app:manage
     /// holders and the callers subscribed to it.
     fn forget_theme(&self, id: &str) {
-        let info = self.apps().into_iter().find(|app| app.id == id);
+        let info = self.app(id);
         let revision = info.map_or(0, |app| app.revision);
         let mut registry = self.apps.lock().unwrap_or_else(PoisonError::into_inner);
         registry.remove(id);
@@ -301,7 +301,7 @@ impl Core {
     }
 
     fn installed_theme(&self, id: &str) -> Failed<AppManifest> {
-        let info = self.apps().into_iter().find(|app| app.id == id);
+        let info = self.app(id);
         let theme = info
             .and_then(|info| info.manifest)
             .filter(|m| is_look(m.kind));

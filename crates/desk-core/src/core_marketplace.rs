@@ -70,7 +70,7 @@ impl Core {
         for folder in crate::apps::app_dirs(&dir) {
             // A market folder never takes a built-in's place, nor its grants.
             let (id, _) = crate::apps::declared(&folder).unwrap_or_default();
-            if self.apps().iter().any(|p| p.id == id && p.built_in) {
+            if self.app(&id).is_some_and(|p| p.built_in) {
                 eprintln!(
                     "endue Desk: {} is built in; its market copy is not installed",
                     id
@@ -192,7 +192,7 @@ impl Core {
         self.check_market(caller, params.scope)?;
         let id = params.app;
         if self.market_record(&id).is_none() {
-            if self.apps().iter().any(|p| p.id == id) {
+            if self.app(&id).is_some() {
                 let why = format!("{id} was not installed from a market");
                 return Err(error(ErrorCode::InvalidParams, why));
             }
@@ -293,7 +293,7 @@ impl Core {
                 let theme = self.theme_state(&entry);
                 (theme.0, theme.1, Vec::new())
             } else {
-                let app = self.apps().into_iter().find(|p| p.id == entry.id);
+                let app = self.app(&entry.id);
                 let version = app.and_then(|p| p.manifest).map(|m| m.version);
                 let record = self.market_record(&entry.id);
                 let state = match (&version, &record) {

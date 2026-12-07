@@ -124,7 +124,7 @@ impl Core {
         let Some(info) = self.command(id) else {
             return false;
         };
-        info.agent == Some(true) && self.registry().get(&info.provider).is_some()
+        info.agent == Some(true) && self.registry().declared(&info.provider).is_some()
     }
 
     /// Whether `scope` on `target` runs a command of an app that answers the person's questions

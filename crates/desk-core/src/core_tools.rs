@@ -213,17 +213,9 @@ impl Core {
 
     /// The installed provider and what its manifest declares for `id`.
     fn manifest_command(&self, provider: &str, id: &str) -> (bool, Option<CommandContribution>) {
-        let Some(app) = self.registry().get(provider) else {
-            return (false, None);
-        };
-        let declared = app
-            .manifest
-            .and_then(|manifest| manifest.contributes)
-            .and_then(|contributes| contributes.commands)
-            .unwrap_or_default()
-            .into_iter()
-            .find(|c| c.id == id);
-        (app.built_in, declared)
+        let registry = self.registry();
+        let (built_in, declared) = registry.command(provider, id).unwrap_or_default();
+        (built_in, declared.cloned())
     }
 }
 

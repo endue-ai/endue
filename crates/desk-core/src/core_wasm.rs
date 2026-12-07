@@ -64,7 +64,7 @@ impl Core {
     /// The app's files changed: build the connector again from them.
     pub(crate) fn reload_connector(&self, id: &str) {
         let Some(host) = self.connector_host() else {
-            if let Some(info) = self.apps().into_iter().find(|p| p.id == id) {
+            if let Some(info) = self.app(id) {
                 self.install_connector(&info);
             }
             return;
@@ -72,7 +72,7 @@ impl Core {
         if host.installed().iter().any(|installed| installed == id) {
             let _ = host.reload(id);
             self.drain_statuses();
-        } else if let Some(info) = self.apps().into_iter().find(|p| p.id == id) {
+        } else if let Some(info) = self.app(id) {
             self.install_connector(&info);
         }
     }
@@ -132,7 +132,7 @@ impl Core {
     /// keeps the secret ones; those go to the secrets file. Grants nothing.
     pub(crate) fn connect_wasm(&self, params: ConnectorConnectParams) -> Answer {
         let id = params.connector.as_str();
-        let info = self.apps().into_iter().find(|p| p.id == id);
+        let info = self.app(id);
         let connector = info.as_ref().and_then(listed).cloned();
         let connector =
             connector.ok_or_else(|| error(ErrorCode::NotFound, format!("no connector {id}")))?;

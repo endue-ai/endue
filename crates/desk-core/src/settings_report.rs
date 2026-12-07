@@ -134,7 +134,7 @@ impl Core {
 
     fn find_problems(&self) -> Vec<SettingProblem> {
         let apps = self.apps();
-        let schemas = Schemas::new(&apps);
+        let schemas = self.registry().schemas();
         let home = self.home().to_path_buf();
         let place = |path: &Path| Some(bridge_path(path, &home));
         let mut found = Vec::new();

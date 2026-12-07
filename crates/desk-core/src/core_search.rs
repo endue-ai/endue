@@ -22,11 +22,7 @@ pub(crate) struct RecentResults {
 
 impl Core {
     pub(crate) fn search_replace(&self, caller: &str, params: SearchReplaceParams) -> Answer {
-        if !self
-            .apps()
-            .iter()
-            .any(|p| p.id == caller && p.enabled && p.status == AppStatus::Ready)
-        {
+        if self.registry().running(caller) != Some(true) {
             return Err(error(
                 ErrorCode::PermissionDenied,
                 "Only enabled installed apps publish documents".into(),

@@ -10,12 +10,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-use desk_bridge::{AppHold, AppInfo, AppKind, AppManifest, AppStatus, Permission};
+use desk_bridge::{AppHold, AppInfo, AppKind, AppManifest, AppStatus};
 use serde::{Deserialize, Serialize};
 
 pub use crate::app_landing::{Landing, fingerprint, land_folder};
 use crate::manifest::{fallback_id, inside, validate_dir};
+use crate::settings_check::Schemas;
+
+mod lookup;
 
 #[derive(Debug, Clone)]
 struct Entry {
@@ -47,6 +51,8 @@ pub struct AppRegistry {
     store: Store,
     /// Held off for this run (init.yaml, safe mode, a quarantine), until set_enabled says otherwise.
     held_off: BTreeMap<String, AppHold>,
+    /// The settings `entries` declare, once read.
+    schemas: Option<Arc<Schemas>>,
 }
 
 impl AppRegistry {
@@ -58,10 +64,9 @@ impl AppRegistry {
             .and_then(|text| serde_json::from_str(&text).ok())
             .unwrap_or_default();
         Self {
-            entries: Vec::new(),
             store_path: store,
             store: loaded,
-            held_off: BTreeMap::new(),
+            ..Self::default()
         }
     }
 
@@ -78,6 +83,7 @@ impl AppRegistry {
             Some(index) => self.entries.remove(index).revision + 1,
             None => 1,
         };
+        self.schemas = None;
         self.entries.push(Entry {
             id,
             dir: dir.to_path_buf(),
@@ -101,6 +107,7 @@ impl AppRegistry {
 
     pub fn remove(&mut self, id: &str) -> bool {
         let before = self.entries.len();
+        self.schemas = None;
         self.entries.retain(|e| e.id != id);
         self.entries.len() != before
     }
@@ -110,6 +117,7 @@ impl AppRegistry {
         let entry = self.entries.iter().find(|e| e.id == id)?.clone();
         let (_, manifest, error) = load(&entry.dir);
         let index = self.entries.iter().position(|e| e.id == id)?;
+        self.schemas = None;
         let slot = &mut self.entries[index];
         slot.revision += 1;
         slot.manifest = manifest;
@@ -176,18 +184,6 @@ impl AppRegistry {
         (0..self.entries.len()).map(|i| self.info(i)).collect()
     }
 
-    /// The permissions an installed app's manifest declares, none when it did not validate;
-    /// `None` when no app `id` is installed (ADR 0260).
-    pub(crate) fn declared(&self, id: &str) -> Option<&[Permission]> {
-        let entry = self.entries.iter().find(|e| e.id == id)?;
-        let manifest = entry.manifest.as_ref();
-        Some(
-            manifest
-                .and_then(|m| m.permissions.as_deref())
-                .unwrap_or_default(),
-        )
-    }
-
     pub fn get(&self, id: &str) -> Option<AppInfo> {
         let index = self.entries.iter().position(|e| e.id == id)?;
         Some(self.info(index))
@@ -233,7 +229,7 @@ impl AppRegistry {
             } else {
                 AppStatus::Failed
             },
-            enabled: !self.held_off.contains_key(&entry.id) && self.saved_enabled(entry),
+            enabled: self.enabled(entry),
             built_in: entry.built_in,
             revision: entry.revision,
             manifest: entry.manifest.clone(),
@@ -247,6 +243,10 @@ impl AppRegistry {
                 && !self.store.enabled.contains_key(&entry.id))
             .then_some(true),
         }
+    }
+
+    fn enabled(&self, entry: &Entry) -> bool {
+        !self.held_off.contains_key(&entry.id) && self.saved_enabled(entry)
     }
 
     fn saved_enabled(&self, entry: &Entry) -> bool {
