@@ -2,9 +2,46 @@
 // and RECURRENCE-ID overrides, and what the calendar says it could not read.
 import { describe, expect, it } from "vitest";
 import { occurrences } from "../ui/calendar/model.js";
+import { toUtcWith } from "../ui/ical/zones.js";
 import { at, ics, labels, model, NEW_YORK } from "./fixtures";
 
 const WEEK = ["2026-10-26T00:00:00+09:00", "2026-11-02T00:00:00+09:00"] as const;
+
+describe("a large calendar", () => {
+  it("works out each event's instants once, not at every look", () => {
+    let looked = 0;
+    const offset = () => {
+      looked += 1;
+      return 9 * 3_600_000;
+    };
+    const zone = { id: "X", offset, toUtc: (wall: number) => toUtcWith(offset, wall) };
+    const singles = Array.from({ length: 300 }, (_, i) => [
+      `UID:s${i}`,
+      `DTSTART:2025${String(1 + (i % 12)).padStart(2, "0")}${String(1 + (i % 28)).padStart(2, "0")}T090000`,
+      "DURATION:PT1H",
+    ]);
+    const skipped = Array.from({ length: 28 }, (_, i) => `202602${String(i + 1).padStart(2, "0")}`);
+    const daily = [
+      "UID:daily",
+      "DTSTART:20260101T090000",
+      "RRULE:FREQ=DAILY",
+      `EXDATE:${skipped.map((d) => `${d}T090000`).join(",")}`,
+      "SUMMARY:Daily",
+    ];
+    const built = model(ics(...singles, daily), zone);
+    const look = () => {
+      looked = 0;
+      const found = occurrences(built, at(WEEK[0]), at(WEEK[1]));
+      expect(found.map((o) => o.title)).toEqual(Array(7).fill("Daily"));
+      return looked;
+    };
+    look();
+    // The seven days found, and those either side of the week: none of the rest.
+    expect(look()).toBeLessThan(200);
+    const february = [at("2026-02-01T00:00:00+09:00"), at("2026-03-02T00:00:00+09:00")] as const;
+    expect(occurrences(built, ...february)).toHaveLength(1);
+  });
+});
 
 describe("single events", () => {
   it("are placed by their zone and shown in the display zone", () => {

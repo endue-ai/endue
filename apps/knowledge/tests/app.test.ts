@@ -2,7 +2,7 @@
 // current, the agent tools, notes written into the knowledge folder.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost } from "../../../packages/app-sdk/src/testing/index";
 import type { Permission } from "../../../packages/bridge/src/index";
@@ -11,6 +11,7 @@ import { MANAGE, READ, WRITE } from "../ui/kinds.js";
 import { SOURCE, sample, session } from "./fixtures";
 
 const INVOKE: Permission = { permission: "cmd:invoke", ids: ["desk.files.open"] };
+afterEach(() => void vi.useRealTimers());
 const wait = (ms = 10) => new Promise((resolve) => setTimeout(resolve, ms));
 
 type Handlers = NonNullable<Parameters<typeof createTestHost>[0]["handlers"]>;
@@ -19,6 +20,8 @@ type Row = { id: string; key: string; kind: string; sessions: number };
 interface Screen {
   status: string;
   mode: string;
+  query: string;
+  fitKey: number;
   selectedId: string | null;
   scene?: { ids: string[]; x: Float32Array };
   only?: Set<number>;
@@ -85,7 +88,18 @@ async function mount({ connected = true, items = sample() } = {}) {
     if (!screen) throw new Error("nothing was rendered");
     return screen;
   };
-  return { host, opened, connects, app, last };
+  /** The connector says it changed: what it reports, and what connector.list then answers. */
+  const report = async (...states: string[]) => {
+    for (const state of states) {
+      instances = [instance(state)];
+      host.emit({
+        event: "connector.changed",
+        data: { connector: SOURCE.connector, instance: "default", change: "updated" },
+      });
+      await host.settle();
+    }
+  };
+  return { host, opened, connects, app, screens, last, report };
 }
 
 describe("the controller", () => {
@@ -118,6 +132,42 @@ describe("the controller", () => {
     await wait();
     expect(last().counts.agents.codex).toBe(2);
     expect(last().scene?.ids).toContain("ticket:ACME-2002");
+  });
+
+  it("reads the sessions once: a sync's reports change nothing it drew", async () => {
+    const { host, screens, last, report } = await mount();
+    const queries = () => host.calls.filter((c) => c.method === "data.query").length;
+    const before = { queries: queries(), screens: screens.length, fitKey: last().fitKey };
+    await report("syncing", "connected");
+    expect({ queries: queries(), screens: screens.length, fitKey: last().fitKey }).toEqual(before);
+    await report("error");
+    expect(last().status).toBe("error");
+    expect(queries()).toBe(before.queries);
+  });
+
+  it("fits the view once the first sync has brought the sessions", async () => {
+    const { host, last, report } = await mount({ connected: false, items: [] });
+    await host.invoke("endue.knowledge.connect");
+    await report("syncing");
+    expect(last().status).toBe("reading");
+    for (const item of sample()) host.upsert(item);
+    await report("connected");
+    await wait();
+    expect(last().scene?.ids).toContain("ticket:ACME-2001");
+    const fitKey = last().fitKey;
+    expect(fitKey).toBeGreaterThan(0);
+    await report("syncing", "connected");
+    expect(last().fitKey).toBe(fitKey);
+  });
+
+  it("searches once the field rests", async () => {
+    const { app, screens, last } = await mount();
+    vi.useFakeTimers();
+    const before = screens.length;
+    for (const text of ["e", "ex", "exp", "expl", "explo"]) app.actions.search(text);
+    vi.advanceTimersByTime(500);
+    expect(screens.length - before).toBe(1);
+    expect(last().query).toBe("explo");
   });
 
   it("selects, shows what lies around, and the note", async () => {

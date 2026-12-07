@@ -96,6 +96,24 @@ describe("calendar date and clock", () => {
     expect(m.view.states).toHaveLength(renders);
   });
 
+  it("draws the month and the agenda again only when the day changes", async () => {
+    const m = await setup({ now: Date.parse("2026-10-30T14:50:00Z") });
+    for (const mode of ["month", "agenda"] as const) {
+      m.clock.now = Date.parse("2026-10-30T14:50:00Z");
+      m.app.show(mode);
+      const before = m.view.states.length;
+      for (let i = 0; i < 9; i++) {
+        m.clock.now += 60_000;
+        m.tick();
+      }
+      expect(m.view.states.length - before).toBe(0);
+    }
+    m.clock.now += 60_000;
+    m.tick();
+    expect(m.view.last.today).toBe(day("2026-10-31"));
+    m.app.dispose();
+  });
+
   it("moves today's highlight at midnight in the display time zone", async () => {
     const m = await setup({ now: Date.parse("2026-10-30T14:59:30Z") });
     const highlighted = () =>

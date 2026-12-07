@@ -1,6 +1,6 @@
 // The folder an image is in, for Left and Right: its images in natural order (img2 before img10),
-// listed with fs.list under the file's folder scope, and the walk through them. Without a listing
-// there is no walk.
+// listed with fs.list under the file's folder scope, its watch, and the walk through them. Without a
+// listing there is no walk.
 import { scopeOf } from "./opening.js";
 
 /** Every extension the app opens, as the folder walk filters names. */
@@ -42,6 +42,70 @@ export async function listFolder(bridge, path) {
   } catch {
     return { dir, names: [nameOf(path)] };
   }
+}
+
+/**
+ * The folders of the open images. A watch lasts as long as the app, so a folder has one, for all its
+ * images; and the folder on screen is listed once, until its watch says something in it changed.
+ * @param {Pick<import("@endue-ai/app-sdk").AppBridge, "call">} bridge
+ */
+export function createFolders(bridge) {
+  /** The folder each watch follows, and each folder's watch ("" while asked). */
+  const followed = new Map();
+  const watches = new Map();
+  /** @type {{ dir: string, names: string[] } | null} */
+  let listed = null;
+  let stale = false;
+  let asked = 0;
+
+  /** The folder of `path` has this watch: a new one, or one a sleep kept. */
+  const follow = (/** @type {string} */ path, /** @type {string} */ watchId) => {
+    followed.set(watchId, folderOf(path));
+    watches.set(folderOf(path), watchId);
+  };
+  return {
+    listed: () => listed,
+    watchOf: (/** @type {string} */ path) => watches.get(folderOf(path)) || undefined,
+    follow,
+
+    /** Watch the folder of `path`. */
+    async watch(/** @type {string} */ path) {
+      const dir = folderOf(path);
+      if (watches.has(dir)) return;
+      watches.set(dir, "");
+      try {
+        const { watchId } = await bridge.call("fs.watch", { path: dir, scope: scopeOf(path) });
+        follow(path, watchId);
+      } catch {
+        watches.delete(dir);
+      }
+    },
+
+    /** List the folder of `path`; resolves whether that had to be asked. */
+    async list(/** @type {string} */ path) {
+      const dir = folderOf(path);
+      const known = listed?.dir === dir && listed.names.includes(nameOf(path));
+      if (known && watches.get(dir) && !stale) return false;
+      const ticket = ++asked;
+      stale = false;
+      const next = await listFolder(bridge, path);
+      if (ticket === asked) listed = next;
+      return true;
+    },
+
+    /**
+     * Something changed on disk: which open paths it touched.
+     * @param {{ watchId: string, path: string }} data
+     */
+    changed({ watchId, path }) {
+      const dir = followed.get(watchId);
+      if (dir !== undefined && dir === listed?.dir) stale = true;
+      // The disk may spell a name in another normal form than the path the file was opened by.
+      const name = nameOf(path).normalize();
+      return (/** @type {string} */ open) =>
+        folderOf(open) === dir && nameOf(open).normalize() === name;
+    },
+  };
 }
 
 /**

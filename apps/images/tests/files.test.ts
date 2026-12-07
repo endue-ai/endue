@@ -25,10 +25,11 @@ describe("the desk's file requests", () => {
     expect(params("fs.read")).toHaveLength(reads);
     expect(params("fs.watch")).toHaveLength(1);
   });
-  it("visit reads the file in ranges, shows it, watches it and lists its folder", async () => {
+  it("visit reads the file in ranges, shows it, then watches and lists its folder", async () => {
     const files = { [A.path]: fixture("exif.png") };
-    const { host, view, params } = await mount({ handlers: disk(files) });
+    const { host, view, params, settle } = await mount({ handlers: disk(files) });
     await expect(host.command("desk.files.visit", A)).resolves.toBeUndefined();
+    await settle();
     // Without a file URL from the desk, the SDK reads ranges through fs.read: the size, then bytes.
     expect(host.calls.map((c) => c.method)).toEqual([
       "fs.url",
@@ -42,7 +43,7 @@ describe("the desk's file requests", () => {
       { path: A.path, encoding: "base64", scope: SCOPE, offset: 0, length: 0 },
       { path: A.path, encoding: "base64", scope: SCOPE, offset: 0, length: size },
     ]);
-    expect(params("fs.watch")).toEqual([{ path: A.path, scope: SCOPE }]);
+    expect(params("fs.watch")).toEqual([{ path: "~/Pictures", scope: SCOPE }]);
     expect(params("fs.list")).toEqual([{ path: "~/Pictures", scope: SCOPE }]);
     const shown = view.states.at(-1)?.image;
     expect(shown).toMatchObject({
@@ -109,6 +110,8 @@ describe("the desk's file requests", () => {
       handlers: { ...disk({ [A.path]: pngHeader(1, 1) }), "fs.watch": () => ({ watchId: "w1" }) },
     });
     await host.command("desk.files.visit", A);
+    await settle();
+    host.emit({ event: "fs.changed", data: { watchId: "w1", path: B.path, change: "modified" } });
     host.emit({ event: "fs.changed", data: { watchId: "w1", path: A.path, change: "modified" } });
     await settle();
     expect(ran("desk.files.changed")).toEqual([{ path: A.path }]);
@@ -116,6 +119,48 @@ describe("the desk's file requests", () => {
     host.emit({ event: "fs.changed", data: { watchId: "w1", path: A.path, change: "modified" } });
     await settle();
     expect(ran("desk.files.changed")).toHaveLength(1);
+  });
+});
+
+describe("a walk through a folder", () => {
+  const C = image("~/Pictures/c.png");
+  const walk = async () => {
+    const files: Record<string, Uint8Array> = {};
+    for (const { path } of [A, B, C]) files[path] = pngHeader(4, 3);
+    const mounted = await mount({ handlers: disk(files) });
+    for (const file of [A, B, C]) {
+      await mounted.host.command("desk.files.visit", file);
+      await mounted.settle();
+    }
+    return { ...mounted, files };
+  };
+
+  it("lists the folder and watches it once, however many images it visits", async () => {
+    const { view, params } = await walk();
+    expect(params("fs.list")).toHaveLength(1);
+    expect(params("fs.watch")).toHaveLength(1);
+    expect(view.states.at(-1)?.position).toEqual({ index: 3, count: 3 });
+  });
+
+  it("lists it again once something in it changed", async () => {
+    const { host, view, params, files, settle } = await walk();
+    const path = "~/Pictures/d.png";
+    files[path] = pngHeader(4, 3);
+    host.emit({ event: "fs.changed", data: { watchId: "w1", path, change: "created" } });
+    await host.command("desk.files.visit", B);
+    await settle();
+    expect(params("fs.list")).toHaveLength(2);
+    expect(view.states.at(-1)?.position).toEqual({ index: 2, count: 4 });
+  });
+
+  it("answers a visit before the folder is listed", async () => {
+    const listing = new Promise<never>(() => {});
+    const { host, view } = await mount({
+      handlers: { ...disk({ [A.path]: pngHeader(4, 3) }), "fs.list": () => listing },
+      settled: false,
+    });
+    await expect(host.command("desk.files.visit", A)).resolves.toBeUndefined();
+    expect(view.states.at(-1)?.image).toMatchObject({ buffer: A.buffer });
   });
 });
 

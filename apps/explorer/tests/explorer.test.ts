@@ -24,10 +24,11 @@ describe("the tree", () => {
 
   it("a folder lists when it first opens, keeps its listing closed, and is remembered", async () => {
     const store: Record<string, unknown> = {};
-    const { app, view, params } = await mount({ handlers: disk(sample()), store });
+    const { app, host, view, params } = await mount({ handlers: disk(sample()), store });
     await app.activate(WORK);
     expect(params("fs.list")).toHaveLength(2);
     expect(view.shown().slice(1, 4)).toEqual(["1:dir:Work+", "2:dir:deep", "2:file:c.md"]);
+    await host.surfaceState();
     expect(store.tree).toEqual({ expanded: [DOCS, WORK], selected: null });
 
     await app.activate(WORK);

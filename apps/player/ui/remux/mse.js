@@ -53,12 +53,15 @@ export function playRemuxed(element, remuxed, options) {
   /** @type {(() => void) | null} */
   let wake = null;
 
-  const nap = () =>
+  /** Wait for the position to move, or a moment; `still`, as long as it takes. */
+  const nap = (still = false) =>
     new Promise((resolve) => {
-      const timer = win.setTimeout(() => {
-        wake = null;
-        resolve(null);
-      }, NAP);
+      const timer = still
+        ? undefined
+        : win.setTimeout(() => {
+            wake = null;
+            resolve(null);
+          }, NAP);
       wake = () => {
         win.clearTimeout(timer);
         wake = null;
@@ -147,7 +150,8 @@ export function playRemuxed(element, remuxed, options) {
       const waiting = managed && ms.streaming === false;
       if (!first && (ahead() > AHEAD || waiting)) {
         await trim();
-        await nap();
+        // Paused, nothing is used up until it plays, seeks or the source asks, and each of them pokes.
+        await nap(element.paused);
         continue;
       }
       const next = await current.next();
@@ -183,7 +187,7 @@ export function playRemuxed(element, remuxed, options) {
     }).then(() => run(time));
   };
   element.addEventListener("seeking", onSeeking);
-  element.addEventListener("timeupdate", poke);
+  for (const type of ["timeupdate", "play"]) element.addEventListener(type, poke);
   ms.addEventListener("startstreaming", poke);
 
   ms.addEventListener(
@@ -213,7 +217,8 @@ export function playRemuxed(element, remuxed, options) {
       generation++;
       void fragments?.return(undefined);
       element.removeEventListener("seeking", onSeeking);
-      element.removeEventListener("timeupdate", poke);
+      for (const type of ["timeupdate", "play"]) element.removeEventListener(type, poke);
+      poke();
       element.pause();
       if (direct) /** @type {any} */ (element).srcObject = null;
       element.removeAttribute("src");

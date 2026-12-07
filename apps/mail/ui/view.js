@@ -56,6 +56,8 @@ export function createView(doc, actions) {
   const pane = byId("pane");
   /** @type {Map<string, HTMLElement>} */
   const items = new Map();
+  /** What each row on screen was drawn from. @type {WeakMap<HTMLElement, string>} */
+  const drawn = new WeakMap();
   /** @type {string | null} */
   let selected = null;
   let composing = false;
@@ -152,16 +154,25 @@ export function createView(doc, actions) {
     }
   };
 
+  /** The row of `model`: the one on screen when it says the same, else a new one. */
   const row = (/** @type {Row} */ model, /** @type {number} */ index, /** @type {number} */ of) => {
-    const item = doc.createElement("li");
-    item.setAttribute("role", "option");
+    const when = listTime(model.time);
+    const says = JSON.stringify([model, when]);
+    const known = items.get(model.id);
+    const item = known && drawn.get(known) === says ? known : draw(model, when);
+    drawn.set(item, says);
     item.id = `row-${index}`;
-    item.dataset.id = model.id;
-    item.className = `row${model.unread ? " is-unread" : ""}${model.draft ? " is-draft" : ""}`;
     item.setAttribute("aria-selected", String(model.id === selected));
     item.setAttribute("aria-posinset", String(index + 1));
     item.setAttribute("aria-setsize", String(of));
     item.tabIndex = model.id === selected ? 0 : -1;
+    return item;
+  };
+  const draw = (/** @type {Row} */ model, /** @type {string} */ when) => {
+    const item = doc.createElement("li");
+    item.setAttribute("role", "option");
+    item.dataset.id = model.id;
+    item.className = `row${model.unread ? " is-unread" : ""}${model.draft ? " is-draft" : ""}`;
     const top = doc.createElement("div");
     top.className = "row-top";
     const people = doc.createElement("span");
@@ -169,7 +180,7 @@ export function createView(doc, actions) {
     people.textContent = model.draft ? `Draft to ${model.people}` : model.people;
     const time = doc.createElement("time");
     time.dateTime = model.time;
-    time.textContent = listTime(model.time);
+    time.textContent = when;
     top.append(people, time);
     const title = doc.createElement("div");
     title.className = "title";
@@ -240,13 +251,12 @@ export function createView(doc, actions) {
     /** @param {Row[]} rows @param {string | null} picked */
     list(rows, picked, state) {
       selected = picked;
+      const nodes = rows.map((model, index) => row(model, index, rows.length));
       items.clear();
-      const nodes = rows.map((model, index) => {
-        const item = row(model, index, rows.length);
-        items.set(model.id, item);
-        return item;
-      });
-      list.replaceChildren(...nodes);
+      rows.forEach((model, index) => void items.set(model.id, nodes[index]));
+      const same =
+        nodes.length === list.childElementCount && nodes.every((n, i) => n === list.children[i]);
+      if (!same) list.replaceChildren(...nodes);
       list.tabIndex = picked === null || !items.has(picked) ? 0 : -1;
       list.setAttribute("aria-busy", String(state.loading));
       // Nothing listed yet: rows' shapes while it loads, the reason and Refresh when it failed.

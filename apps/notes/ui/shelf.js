@@ -11,9 +11,9 @@ export { fileNameOf };
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
  * @typedef {{ path: string, name: string, title: string, modifiedAt?: string }} Shelved
- * @typedef {{ list(items: Shelved[], current: string | undefined, filter: string): void, confirming(on: boolean): void }} ShelfView
+ * @typedef {{ list(items: Shelved[], current: string | undefined, filter: string): void, mark(current: string | undefined): void, confirming(on: boolean): void }} ShelfView
  * @typedef {{ save(buffer: string, ask?: boolean): Promise<unknown>, current(): { buffer: string, path: string, name: string, text: string, modified: boolean } | undefined, grants: ReturnType<typeof import("./grants.js").createGrants>, say(text: string, act?: { label: string, run(): void }): void }} NotesApp
- * @typedef {{ shelved(): Promise<Shelved[]> }} Library
+ * @typedef {{ shelved(): Promise<Shelved[]>, forget(path?: string): void, onChange(listener: () => void): void }} Library
  */
 
 /** How long typing pauses before a note in ~/Notes saves itself. */
@@ -22,8 +22,6 @@ export const AUTOSAVE_MS = 800;
 const CONFIRM_MS = 4000;
 /** Changes on disk that come together refresh the shelf once. */
 const REFRESH_MS = 250;
-
-const READ = { permission: "fs:read", paths: [`${ROOT}/**`] };
 
 /** Notes in ~/Notes save themselves; any other file waits for Save (Mod+S). */
 export const autosaves = (/** @type {string} */ path) => path.startsWith(`${ROOT}/`);
@@ -41,9 +39,11 @@ export function createShelf({ bridge, commands }, app, library, view, options = 
   const actions = createNoteActions({ bridge, commands }, app.grants);
   /** @type {Shelved[]} */
   let items = [];
+  /** What the shelf last listed, to draw it again only when that changed. */
+  let known = "";
+  /** The note the shelf marks. @type {string | undefined} */
+  let marked;
   let filter = "";
-  /** @type {string | undefined} */
-  let watchId;
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let saving;
   /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -57,33 +57,28 @@ export function createShelf({ bridge, commands }, app, library, view, options = 
       const hay = `${item.name} ${item.title}`.toLowerCase();
       return words.every((word) => hay.includes(word));
     });
-    view.list(shown, app.current()?.path, filter);
+    marked = app.current()?.path;
+    view.list(shown, marked, filter);
   };
 
-  /** Follow ~/Notes, once it is there: a note made, changed or gone elsewhere shows here too. */
-  const follow = async () => {
-    if (watchId) return;
-    await bridge.call("fs.watch", { path: ROOT, recursive: true, scope: READ }).then(
-      (answer) => {
-        watchId = answer.watchId;
-      },
-      () => {},
-    );
-  };
-
-  const refresh = async () => {
+  const load = async () => {
     items = await library.shelved();
+    const now = JSON.stringify(items);
+    if (now === known) return;
+    known = now;
     draw();
-    if (items.length > 0) await follow();
+  };
+  /** The shelf as ~/Notes is on disk now. */
+  const refresh = () => {
+    library.forget();
+    return load();
   };
   const later = () => {
     clear(refreshing);
-    refreshing = set(() => void refresh(), REFRESH_MS);
+    refreshing = set(() => void load(), REFRESH_MS);
   };
-
-  bridge.onEvent((event) => {
-    if (event.event === "fs.changed" && event.data.watchId === watchId) later();
-  });
+  // A note made, changed or gone elsewhere shows here too.
+  library.onChange(later);
 
   /** Run a command; a failure goes to the status line in its own words. */
   const attempt = async (/** @type {() => Promise<unknown>} */ work) => {
@@ -113,12 +108,18 @@ export function createShelf({ bridge, commands }, app, library, view, options = 
         saving = undefined;
         void attempt(async () => {
           await flush();
+          library.forget(note.path);
           later();
         });
       }, AUTOSAVE_MS);
     },
     /** The note on screen changed: the shelf marks it. */
-    shown: draw,
+    shown() {
+      const current = app.current()?.path;
+      if (current === marked) return;
+      marked = current;
+      view.mark(current);
+    },
     filter(/** @type {string} */ text) {
       filter = text;
       draw();

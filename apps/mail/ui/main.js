@@ -28,6 +28,7 @@ defineUiApp({
       closeComposer: () => app?.writing.close(),
     });
     app = createMail(ctx, view);
+    window.addEventListener("pagehide", () => void app?.flush());
     await app.start();
   },
 });

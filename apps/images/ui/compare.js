@@ -21,6 +21,24 @@ export function createChooser(doc, { act, comparing, stage }) {
     button.setAttribute("aria-expanded", String(open));
   };
 
+  /** @type {ImagesState | undefined} */
+  let offered;
+  /** The choices, one for each image of the folder: only for a chooser in sight. */
+  const fill = () => {
+    if (picker.hidden) return;
+    const first = /** @type {HTMLOptionElement} */ (pick.options[0]);
+    pick.replaceChildren(
+      first,
+      ...(offered?.choices ?? []).map(({ path: value, name }) => {
+        const option = doc.createElement("option");
+        option.value = value;
+        option.textContent = name;
+        return option;
+      }),
+    );
+    pick.value = offered?.partner?.path ?? "";
+  };
+
   /** Put the chooser away and end a comparison; the image takes the keys again. */
   const leave = () => {
     expanded(false);
@@ -30,6 +48,7 @@ export function createChooser(doc, { act, comparing, stage }) {
   button.addEventListener("click", () => {
     if (comparing() || !picker.hidden) return leave();
     expanded(true);
+    fill();
     pick.focus();
   });
   pick.addEventListener("change", () => act("compare", pick.value || null));
@@ -46,18 +65,9 @@ export function createChooser(doc, { act, comparing, stage }) {
     shown: () => comparing() || !picker.hidden,
     /** The choices, the image chosen, and no chooser while no image is open. */
     offer(/** @type {ImagesState} */ state) {
+      offered = state;
       if (!comparing() && !state.image) expanded(false);
-      const first = /** @type {HTMLOptionElement} */ (pick.options[0]);
-      pick.replaceChildren(
-        first,
-        ...state.choices.map(({ path: value, name }) => {
-          const option = doc.createElement("option");
-          option.value = value;
-          option.textContent = name;
-          return option;
-        }),
-      );
-      pick.value = state.partner?.path ?? "";
+      fill();
     },
   };
 }

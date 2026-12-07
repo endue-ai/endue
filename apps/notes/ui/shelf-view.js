@@ -7,16 +7,20 @@
  * @typedef {{ open(path: string): unknown, create(): unknown, rename(name: string): unknown, remove(): unknown, filter(text: string): unknown }} ShelfActions
  */
 
-/** "Today 09:30", "Mon 14:02" this week, else the date. */
-const whenOf = (/** @type {string | undefined} */ at, /** @type {Date} */ now) => {
-  const time = Date.parse(at ?? "");
-  if (!Number.isFinite(time)) return "";
-  const day = new Date(time);
-  const clock = day.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  if (day.toDateString() === now.toDateString()) return clock;
-  if (now.getTime() - time < 6 * 864e5)
-    return `${day.toLocaleDateString([], { weekday: "short" })} ${clock}`;
-  return day.toLocaleDateString();
+/** Says when a note changed: "09:30" today, "Mon 14:02" this week, else the date. */
+const whenFrom = (/** @type {Date} */ now) => {
+  const clock = new Intl.DateTimeFormat([], { hour: "2-digit", minute: "2-digit" });
+  const weekday = new Intl.DateTimeFormat([], { weekday: "short" });
+  const date = new Intl.DateTimeFormat();
+  const today = now.toDateString();
+  return (/** @type {string | undefined} */ at) => {
+    const time = Date.parse(at ?? "");
+    if (!Number.isFinite(time)) return "";
+    const day = new Date(time);
+    if (day.toDateString() === today) return clock.format(day);
+    if (now.getTime() - time < 6 * 864e5) return `${weekday.format(day)} ${clock.format(day)}`;
+    return date.format(day);
+  };
 };
 
 /**
@@ -72,42 +76,73 @@ export function createShelfView(doc, actions, note) {
   });
   remove.addEventListener("click", () => actions.remove());
 
+  /**
+   * The rows listed, by path: one that says the same stays.
+   * @type {Map<string, { says: string, li: HTMLElement, row: HTMLElement }>}
+   */
+  let rows = new Map();
+  const rowOf = (
+    /** @type {string} */ path,
+    /** @type {string} */ says,
+    /** @type {string[]} */ [title, desc, meta],
+  ) => {
+    const part = (
+      /** @type {string} */ className,
+      /** @type {Array<string | Node>} */ ...inside
+    ) => {
+      const span = doc.createElement("span");
+      span.className = className;
+      span.append(...inside);
+      return span;
+    };
+    const li = doc.createElement("li");
+    const row = doc.createElement("button");
+    row.type = "button";
+    row.className = "desk-row shelf-row";
+    row.dataset.path = path;
+    row.append(
+      part("desk-list-text", part("desk-list-title", title), part("desk-list-desc", desc)),
+      part("desk-list-meta", meta),
+    );
+    li.append(row);
+    return { says, li, row };
+  };
+  /** Mark the row of the note on screen. */
+  const mark = (/** @type {string | undefined} */ current) => {
+    for (const row of list.querySelectorAll("[aria-current]")) {
+      row.removeAttribute("aria-current");
+      row.removeAttribute("data-active");
+    }
+    const row = rows.get(current ?? "")?.row;
+    row?.setAttribute("aria-current", "true");
+    row?.setAttribute("data-active", "");
+  };
+
   return {
+    mark,
     /**
      * @param {Shelved[]} items
      * @param {string | undefined} current
      * @param {string} filtering
      */
     list(items, current, filtering) {
-      const now = new Date();
-      list.replaceChildren(
-        ...items.map((item) => {
-          const li = doc.createElement("li");
-          const row = doc.createElement("button");
-          row.type = "button";
-          row.className = "desk-row shelf-row";
-          row.dataset.path = item.path;
-          if (item.path === current) {
-            row.setAttribute("aria-current", "true");
-            row.dataset.active = "";
-          }
-          const text = doc.createElement("span");
-          text.className = "desk-list-text";
-          const title = doc.createElement("span");
-          title.className = "desk-list-title";
-          title.textContent = item.title || item.name;
-          const desc = doc.createElement("span");
-          desc.className = "desk-list-desc";
-          desc.textContent = item.title ? item.name : "Empty";
-          text.append(title, desc);
-          const meta = doc.createElement("span");
-          meta.className = "desk-list-meta";
-          meta.textContent = whenOf(item.modifiedAt, now);
-          row.append(text, meta);
-          li.append(row);
-          return li;
+      const when = whenFrom(new Date());
+      const before = rows;
+      rows = new Map(
+        items.map(({ path, name, title, modifiedAt }) => {
+          const parts = [title || name, title ? name : "Empty", when(modifiedAt)];
+          const says = parts.join("\n");
+          const held = before.get(path);
+          return [path, held?.says === says ? held : rowOf(path, says, parts)];
         }),
       );
+      for (const [path, held] of before) if (rows.get(path) !== held) held.li.remove();
+      let at = list.firstElementChild;
+      for (const { li } of rows.values()) {
+        if (li === at) at = li.nextElementSibling;
+        else list.insertBefore(li, at);
+      }
+      mark(current);
       empty.hidden = items.length > 0;
       empty.textContent = filtering ? "No note matches." : "No notes in ~/Notes yet.";
     },

@@ -104,4 +104,23 @@ describe("volume and mute", () => {
     page.byId("mute").click();
     await vi.waitFor(() => expect(page.store.volume).toEqual({ volume: 0.65, muted: false }));
   });
+
+  it("saves a drag of the slider once, or at once when the page goes", async () => {
+    const page = await mountPage({ files, grants });
+    const saves = () =>
+      page.host.calls.filter(
+        (c) => c.method === "store.set" && (c.params as { key: string }).key === "volume",
+      );
+    vi.useFakeTimers();
+    for (let i = 1; i <= 20; i++) setVolume(String(i / 25));
+    expect(saves()).toHaveLength(0);
+    vi.advanceTimersByTime(1000);
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(page.store.volume).toEqual({ volume: 0.8, muted: false }));
+    expect(saves()).toHaveLength(1);
+    setVolume("0.5");
+    window.dispatchEvent(new Event("pagehide"));
+    await page.host.settle();
+    expect(page.store.volume).toEqual({ volume: 0.5, muted: false });
+  });
 });

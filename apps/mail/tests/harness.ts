@@ -283,7 +283,7 @@ export async function mount(options: MountOptions = {}): Promise<Mounted> {
   await defineUiApp(
     {
       async mount(ctx) {
-        app = createMail(ctx, view, { now: () => NOW, recountMs: 0 });
+        app = createMail(ctx, view, { now: () => NOW, recountMs: 0, batchMs: 0 });
         await app.start();
       },
     },

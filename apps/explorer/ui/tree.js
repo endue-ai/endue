@@ -97,6 +97,17 @@ export function order(entries, showHidden) {
     );
 }
 
+/** The orders of the listings on screen, so a tree drawn again sorts none of them again.
+ * @type {WeakMap<DirEntry[], { all?: DirEntry[], visible?: DirEntry[] }>} */
+const orders = new WeakMap();
+const ordered = (/** @type {DirEntry[]} */ entries, /** @type {boolean} */ showHidden) => {
+  const known = orders.get(entries) ?? {};
+  orders.set(entries, known);
+  const which = showHidden ? "all" : "visible";
+  known[which] ??= order(entries, showHidden);
+  return known[which];
+};
+
 /**
  * The rows on screen: every root, and under each expanded folder its entries, a page at a time.
  * @param {string[]} roots
@@ -124,7 +135,7 @@ export function rows(roots, folders, expanded, options) {
       ...(folder?.error ? { error: folder.error } : {}),
     });
     if (!open || !folder?.entries) return;
-    const list = order(folder.entries, options.showHidden);
+    const list = ordered(folder.entries, options.showHidden);
     const limit = Math.max(1, folder.shown ?? options.page);
     for (const entry of list.slice(0, limit)) {
       const child = joinPath(path, entry.name);
