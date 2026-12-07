@@ -1,15 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
-import { createLibrary } from "../ui/library.js";
 import { autosaves, createShelf, fileNameOf, type Shelved } from "../ui/shelf.js";
 import { disk, type Mounted, mount, NOTES_READ, NOTES_WRITE, note } from "./harness";
 
 /** A recording shelf view. */
 function shelfView() {
   const lists: Array<{ items: Shelved[]; current: string | undefined; filter: string }> = [];
+  const marks: Array<string | undefined> = [];
   const confirms: boolean[] = [];
   return {
     lists,
+    marks,
     confirms,
+    mark: (current: string | undefined) => void marks.push(current),
     list: (items: Shelved[], current: string | undefined, filter: string) =>
       lists.push({ items, current, filter }),
     confirming: (on: boolean) => confirms.push(on),
@@ -51,7 +53,13 @@ async function shelved(files: Record<string, string>, times: Record<string, stri
     set: ((run: () => void) => due.push(run)) as unknown as typeof setTimeout,
     clear: (() => {}) as typeof clearTimeout,
   };
-  const shelf = createShelf(m.ctx, m.app, createLibrary(m.ctx), view, { timers });
+  const shelf = createShelf(m.ctx, m.app, m.app.library, view, { timers });
+  // The note on screen also shows its place on the shelf, as main.js wires it.
+  const { note: shown } = m.view;
+  m.view.note = (model) => {
+    shown(model);
+    shelf.shown();
+  };
   const tick = () => {
     for (const run of due.splice(0)) run();
   };
@@ -105,6 +113,52 @@ describe("the shelf", () => {
       id: "file:~/Notes/a.md",
       modified: false,
     });
+  });
+
+  it("draws the list again only when what it says changed, and lists only the folder saved in", async () => {
+    const files: Record<string, string> = { "~/Notes/a.md": "one" };
+    for (let i = 0; i < 9; i++) files[`~/Notes/${i}/n.md`] = "other";
+    const times = Object.fromEntries(Object.keys(files).map((f) => [f, "2026-11-01T09:00:00Z"]));
+    const { m, shelf, view, tick } = await shelved(files, times);
+    await shelf.refresh();
+    await m.host.command("desk.files.visit", note("~/Notes/a.md"));
+    expect(view.marks).toEqual(["~/Notes/a.md"]);
+    const calls = () => ({
+      lists: view.lists.length,
+      folders: m.params("fs.list").length,
+      reads: m.params("fs.read").length,
+    });
+    /** Type, pause, and see what that took once the shelf is quiet again. */
+    const typeAndSave = async (text: string, minute: number) => {
+      const before = calls();
+      times["~/Notes/a.md"] = `2026-11-01T09:${minute}:00Z`;
+      for (let i = 1; i <= text.length; i++) m.app.edit(text.slice(0, i));
+      shelf.typed();
+      for (let i = 0; i < 2; i++) {
+        tick();
+        await m.settle();
+      }
+      expect(files["~/Notes/a.md"]).toBe(text);
+      const after = calls();
+      return {
+        lists: after.lists - before.lists,
+        folders: after.folders - before.folders,
+        reads: after.reads - before.reads,
+      };
+    };
+    expect(await typeAndSave("two words", 10)).toEqual({ lists: 1, folders: 1, reads: 1 });
+    expect(await typeAndSave("two words more", 20)).toEqual({ lists: 1, folders: 1, reads: 1 });
+    expect(view.lists.at(-1)?.items[0]).toMatchObject({ title: "two words more" });
+    expect(view.marks).toHaveLength(1);
+    // The watch tells of the save too: the folder is listed, and the shelf says the same.
+    const before = calls();
+    m.host.emit({
+      event: "fs.changed",
+      data: { watchId: "w1", path: "~/Notes/a.md", change: "modified" },
+    });
+    tick();
+    await m.settle();
+    expect(calls()).toEqual({ ...before, folders: before.folders + 1 });
   });
 
   it("switches away from an edited outside note without writing or asking", async () => {

@@ -144,7 +144,7 @@ it("answers no results without asking when ~/Notes is missing or not granted", a
   expect(refused.params("fs.read")).toEqual([]);
 });
 
-it("reads a note again only when its size or modification time changed", async () => {
+it("lists a folder again, and reads a note again, only when it changed", async () => {
   const files = library();
   const times: Record<string, string> = {
     [TRIP]: "2026-11-01T10:00:00Z",
@@ -160,13 +160,47 @@ it("reads a note again only when its size or modification time changed", async (
   const reads = m.params("fs.read").length;
   expect(reads).toBe(3);
 
-  expect(await find(m, "desk")).toMatchObject({ results: [{ id: PLAN }] });
+  const lists = m.params("fs.list").length;
+  for (const query of ["de", "des", "desk"])
+    expect(await find(m, query)).toMatchObject({ results: [{ id: PLAN }] });
   expect(m.params("fs.read")).toHaveLength(reads);
+  expect(m.params("fs.list")).toHaveLength(lists);
 
   files[PLAN] = "# Q4\nquarterly roadmap, revised\n";
   times[PLAN] = "2026-11-08T09:00:00Z";
+  m.host.emit({
+    event: "fs.changed",
+    data: { watchId: "w1", path: PLAN, change: "modified" },
+  });
   expect(await find(m, "revised")).toMatchObject({ results: [{ id: PLAN }] });
   expect(m.params("fs.read").slice(reads)).toEqual([
     { path: PLAN, encoding: "utf8", scope: NOTES_READ },
   ]);
+  expect(m.params("fs.list").slice(lists)).toEqual([{ path: "~/Notes/work", scope: NOTES_READ }]);
+
+  // A folder that moved is listed under its new name.
+  files["~/Notes/job/plan.md"] = files[PLAN] ?? "";
+  delete files[PLAN];
+  delete files[TODO];
+  for (const [path, change] of [
+    ["~/Notes/work", "removed"],
+    ["~/Notes/job", "created"],
+  ] as const)
+    m.host.emit({ event: "fs.changed", data: { watchId: "w1", path, change } });
+  expect(await find(m, "revised")).toMatchObject({ results: [{ id: "~/Notes/job/plan.md" }] });
+});
+
+it("lists every folder again each time while ~/Notes cannot be watched", async () => {
+  const files = library();
+  const m = await mount({
+    handlers: {
+      ...disk(files, META),
+      "fs.watch": () => {
+        throw denied("fs:read over ~/Notes");
+      },
+    },
+  });
+  expect(await find(m, "fresh")).toEqual({ results: [] });
+  files["~/Notes/work/fresh.md"] = "";
+  expect(await find(m, "fresh")).toMatchObject({ results: [{ id: "~/Notes/work/fresh.md" }] });
 });

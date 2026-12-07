@@ -396,5 +396,5 @@ export function createNotes({ bridge, commands, surface, dnd }, view, sdk) {
     return note && { ...note };
   };
 
-  return { edit, ready, save, current, grants, say };
+  return { edit, ready, save, current, grants, say, library };
 }
