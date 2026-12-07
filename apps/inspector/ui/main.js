@@ -14,11 +14,16 @@ defineUiApp({
       filter: (query) => app?.filter(query),
       exportJson: () => void app?.exportJson(),
     });
+    const hidden = () => document.visibilityState === "hidden";
     app = createInspector(ctx, view, {
+      hidden,
       every: (ms, tick) => {
         const timer = setInterval(tick, ms);
         return () => clearInterval(timer);
       },
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!hidden()) void app?.refresh();
     });
     await app.ready;
   },

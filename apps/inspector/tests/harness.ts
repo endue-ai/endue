@@ -86,7 +86,11 @@ export interface Mounted {
 
 export async function mount(
   handlers: Handlers = core(),
-  options: { state?: unknown; refuse?: Parameters<typeof createTestHost>[0]["refuse"] } = {},
+  options: {
+    state?: unknown;
+    hidden?: () => boolean;
+    refuse?: Parameters<typeof createTestHost>[0]["refuse"];
+  } = {},
 ): Promise<Mounted> {
   const runtime = ANSWERS["desk.inspect.open"] as Record<string, unknown>;
   const host = createTestHost({
@@ -104,7 +108,7 @@ export async function mount(
   await defineUiApp(
     {
       async mount(ctx) {
-        app = createInspector(ctx, view, { every: clock.every });
+        app = createInspector(ctx, view, { every: clock.every, hidden: options.hidden });
         await app.ready;
       },
     },

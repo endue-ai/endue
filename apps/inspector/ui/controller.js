@@ -10,7 +10,7 @@ import { exported, fetchSection, LABELS, RUNTIME, SECTIONS } from "./sections.js
  * @typedef {import("./model.js").Table} Table
  * @typedef {{ sections(list: Array<{ id: Section, label: string }>, current: Section): void,
  *   table(table: Table): void, status(text: string): void, exported(text: string): void }} View
- * @typedef {{ every(ms: number, tick: () => void): () => void }} Timers
+ * @typedef {{ every(ms: number, tick: () => void): () => void, hidden?(): boolean }} Timers
  */
 
 /** How often the section in view is read again: the runtime's are invocations, so less often. */
@@ -28,7 +28,7 @@ const isSection = (/** @type {unknown} */ id) => SECTIONS.includes(/** @type {Se
  * @param {View} view
  * @param {Timers} timers
  */
-export function createInspector({ bridge, commands, state }, view, { every }) {
+export function createInspector({ bridge, commands, state }, view, { every, hidden }) {
   const kept = /** @type {{ section?: unknown } | undefined} */ (state.get())?.section;
   let current = isSection(kept) ? /** @type {Section} */ (kept) : FIRST;
   let query = "";
@@ -79,8 +79,8 @@ export function createInspector({ bridge, commands, state }, view, { every }) {
     view.sections(LIST, current);
     stop();
     stop = every(RUNTIME.has(section) ? RUNTIME_EVERY_MS : EVERY_MS, () => {
-      // A slow read (a large render tree) is not stacked up.
-      if (!busy) void refresh();
+      // A slow read (a large render tree) is not stacked up, and nothing is read for nobody.
+      if (!busy && !hidden?.()) void refresh();
     });
     await refresh();
   };
