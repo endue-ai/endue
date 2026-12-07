@@ -1,15 +1,7 @@
 // Keeping the screen and the index in step: a change the connector reports (data.changed) joins,
 // updates or leaves the list and the reader, and a change the person makes (read, flagged, moved)
 // shows at once, goes to the connector's command, and is undone when the connector refuses.
-import {
-  inMailbox,
-  MAILBOXES,
-  mailboxOf,
-  merged,
-  messageOf,
-  sourceKey,
-  threadsOf,
-} from "./model.js";
+import { inMailbox, keyOf, MAILBOXES, mailboxOf, merged, messageOf, threadsOf } from "./model.js";
 
 /**
  * @typedef {import("@endue-ai/bridge").BridgeEvent} BridgeEvent
@@ -21,38 +13,78 @@ import {
  *   actions: ReturnType<typeof import("./actions.js").createActions>,
  *   bridge: { onEvent(listener: (event: BridgeEvent) => void): unknown },
  *   say(text: string): void,
- *   changed(): void,
+ *   changed(list: boolean, reader: boolean): void,
+ *   counted(changes: Changes): void,
+ *   batchMs: number,
  * }} Deps
- * `changed` redraws the list and the reader and schedules a recount.
+ * `changed` redraws the list, the reader or both; `counted` hears every change, for the counts.
+ * @typedef {Map<string, MessageItem | null>} Changes
+ * Items by their key as they are now; null for one that left the index.
  */
 
+const same = (/** @type {unknown} */ a, /** @type {unknown} */ b) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
 /** @param {Deps} deps */
-export function createSync({ state, actions, bridge, say, changed }) {
+export function createSync({ state, actions, bridge, say, changed, counted, batchMs }) {
   const mailbox = () => mailboxOf(state.mailboxId) ?? MAILBOXES[0];
 
-  /** One item changed: it joins, leaves or updates the list and the reader. */
-  const apply = (/** @type {MessageItem} */ item) => {
-    const message = messageOf(item);
+  /**
+   * Items changed: they join, leave or update the list and the reader, with one redraw of each. One
+   * older than the pages loaded waits for its page.
+   * @param {Changes} changes
+   */
+  const take = (changes) => {
     const filter = { text: state.search, account: state.account ?? undefined };
-    const index = state.messages.findIndex((m) => m.key === message.key);
-    if (inMailbox(item, mailbox(), filter)) state.messages = merged(state.messages, [item]);
-    else if (index >= 0) state.messages = state.messages.filter((m) => m.key !== message.key);
-    state.threads = threadsOf(state.messages);
-    if (state.open?.key === message.key) state.open = message;
-    state.earlier = state.earlier.map((m) => (m.key === message.key ? message : m));
-    changed();
+    const shown = new Set(state.messages.map((m) => m.key));
+    const oldest = state.oldest === undefined ? -Infinity : Date.parse(state.oldest);
+    /** @type {MessageItem[]} */
+    const joined = [];
+    const gone = new Set();
+    for (const [key, item] of changes) {
+      if (item && inMailbox(item, mailbox(), filter)) {
+        if (shown.has(key) || Date.parse(item.receivedAt) >= oldest) joined.push(item);
+      } else if (shown.has(key)) gone.add(key);
+    }
+    const list = joined.length > 0 || gone.size > 0;
+    if (list) {
+      const kept = state.messages.filter((m) => !gone.has(m.key));
+      state.messages = merged(kept, joined);
+      state.threads = threadsOf(state.messages);
+    }
+    let reader = false;
+    const now = (/** @type {Message} */ m) => {
+      const item = changes.get(m.key);
+      if (item === undefined || same(item, m.item)) return m;
+      reader = true;
+      return item && messageOf(item);
+    };
+    if (state.open) state.open = now(state.open);
+    state.earlier = state.earlier.flatMap((m) => now(m) ?? []);
+    if (list || reader) changed(list, reader);
+    counted(changes);
   };
 
-  /** An item left the index. */
-  const dropped = (/** @type {MessageItem["source"]} */ source, /** @type {string} */ id) => {
-    const key = `${sourceKey(source)}#${id}`;
-    const shown = state.messages.some((m) => m.key === key) || state.open?.key === key;
-    if (!shown) return;
-    state.messages = state.messages.filter((m) => m.key !== key);
-    state.threads = threadsOf(state.messages);
-    state.earlier = state.earlier.filter((m) => m.key !== key);
-    if (state.open?.key === key) state.open = null;
-    changed();
+  /** What the index reported and the screen does not show yet. @type {Changes} */
+  let reported = new Map();
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer;
+  const flush = () => {
+    clearTimeout(timer);
+    timer = undefined;
+    const changes = reported;
+    reported = new Map();
+    if (changes.size > 0) take(changes);
+  };
+  const report = (/** @type {string} */ key, /** @type {MessageItem | null} */ item) => {
+    reported.set(key, item);
+    timer ??= setTimeout(flush, batchMs);
+  };
+
+  /** A change the person makes: after what the index said before it, and at once. */
+  const apply = (/** @type {Message} */ message, /** @type {MessageItem} */ item) => {
+    flush();
+    take(new Map([[message.key, item]]));
   };
 
   /**
@@ -65,7 +97,7 @@ export function createSync({ state, actions, bridge, say, changed }) {
    */
   const change = async (message, after, action, args, done) => {
     const before = message.item;
-    apply(after);
+    apply(message, after);
     try {
       await actions.run(message.source.connector, action, {
         instance: message.source.instance,
@@ -74,16 +106,13 @@ export function createSync({ state, actions, bridge, say, changed }) {
       });
       say(done);
     } catch (error) {
-      apply(before);
+      apply(message, before);
       say(error instanceof Error ? error.message : String(error));
       throw error;
     }
   };
 
   return {
-    apply,
-    dropped,
-
     /** Mark a message read or unread, flagged or not. */
     setFlags: (
       /** @type {Message} */ message,
@@ -116,15 +145,16 @@ export function createSync({ state, actions, bridge, say, changed }) {
         if (event.event !== "data.changed") return;
         for (const c of event.data.changes) {
           if (c.change === "removed") {
-            known.delete(`${sourceKey(c.source)}#${c.id}`);
-            dropped(c.source, c.id);
+            const key = keyOf(c.source, c.id);
+            known.delete(key);
+            report(key, null);
             continue;
           }
           if (c.item.kind !== "message") continue;
           const message = messageOf(c.item);
           const fresh = !known.has(message.key);
           known.add(message.key);
-          apply(c.item);
+          report(message.key, c.item);
           const recent = Date.parse(message.receivedAt) >= state.startedAt - 60_000;
           if (fresh && recent && message.unread && message.mailbox === "inbox" && state.conf.notify)
             void actions.notify(

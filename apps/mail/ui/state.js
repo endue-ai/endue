@@ -13,11 +13,12 @@
  * @typedef {{
  *   accounts: string[], installed: string[], account: string | null, mailboxId: MailboxId,
  *   search: string, page: number,
- *   messages: Message[], cursor: string | undefined, threads: Thread[], selected: string | null,
+ *   messages: Message[], cursor: string | undefined, oldest: string | undefined, threads: Thread[], selected: string | null,
  *   open: Message | null, earlier: Message[], available: Action[], loading: boolean, failed: string | null, unread: string,
  *   drafts: Draft[], answers: Record<string, Answer>, conf: Conf, startedAt: number,
  * }} State
- * `installed` names the installed connectors that bring messages, connected or not.
+ * `installed` names the installed connectors that bring messages, connected or not. `oldest` is when
+ * the last message of the pages loaded came, while there are more (`cursor`).
  */
 
 /** The defaults of app.json's contributes.settings, for a core that has none set. */
@@ -40,6 +41,7 @@ export function initialState(now = Date.now()) {
     page: DEFAULTS.page,
     messages: [],
     cursor: undefined,
+    oldest: undefined,
     threads: [],
     selected: null,
     open: null,
