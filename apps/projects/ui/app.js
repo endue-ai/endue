@@ -39,16 +39,18 @@ import {
  */
 
 const VIEW_KEY = "view";
+/** A page still here this long after it was asked what to keep stays: the desk waits 2 s. */
+export const STAYED_MS = 5_000;
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "settings" | "surface">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "data" | "settings" | "surface">} ctx
  * @param {View} view
  * @param {{ now?: () => number }} [options]
  */
-export function createProjects({ bridge, commands, settings, surface }, view, options = {}) {
+export function createProjects({ bridge, commands, data, settings, surface }, view, options = {}) {
   const now = options.now ?? (() => Date.now());
   const s = initialState(dayOf(todayOf(now())));
-  const actions = createActions({ bridge, commands });
+  const actions = createActions({ bridge, commands, data });
   /** @type {Screen} */
   let screen = screenOf(s);
   let said = "";
@@ -127,21 +129,30 @@ export function createProjects({ bridge, commands, settings, surface }, view, op
       s.filter.source = null;
   };
 
+  /** Ends the subscription, which the core keeps when the page that made it is gone. */
+  let unfollow = /** @type {(() => void) | undefined} */ (undefined);
   /** Follow the index: new tasks join, changed ones move, removed ones leave. */
   const follow = async () => {
-    bridge.onEvent((event) => {
-      if (event.event !== "data.changed") return;
-      for (const c of event.data.changes) {
-        if (c.change === "removed") put(`${c.source.connector}/${c.source.instance}#${c.id}`, null);
-        else if (c.item.kind === "task") {
-          const work = workOf(c.item);
-          put(work.key, work);
+    unfollow = await actions
+      .subscribe((changes) => {
+        for (const c of changes) {
+          if (c.change === "removed")
+            put(`${c.source.connector}/${c.source.instance}#${c.id}`, null);
+          else if (c.item.kind === "task") {
+            const work = workOf(c.item);
+            put(work.key, work);
+          }
         }
-      }
-      draw();
-    });
-    await actions.subscribe().catch(() => undefined);
+        draw();
+      })
+      .catch(() => undefined);
   };
+  surface.onUnload(() => {
+    if (!unfollow) return;
+    unfollow();
+    unfollow = undefined;
+    setTimeout(() => Promise.all([follow(), load()]), STAYED_MS);
+  });
 
   const refresh = async () => {
     await load();

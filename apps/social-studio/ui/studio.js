@@ -39,6 +39,8 @@ export const QUERY = /** @type {import("@endue-ai/bridge").ItemQuery} */ ({
 /** Pages read at start: 5,000 items at most. */
 export const PAGES = 10;
 const SEEN_MAX = 5000;
+/** A page still here this long after it was asked what to keep stays: the desk waits 2 s. */
+export const STAYED_MS = 5_000;
 const LINKS = { permission: "shell:open", schemes: ["https"] };
 const CONNECTORS = { permission: "connector:manage" };
 const READ = { permission: "data:read", kinds: QUERY.kinds };
@@ -181,6 +183,25 @@ export function createStudio(ctx, page, words) {
     changed();
   };
 
+  /** Ends the subscription, which the core keeps when the page that made it is gone. */
+  let unfollow = /** @type {(() => void) | undefined} */ (undefined);
+  const follow = async () => {
+    unfollow = await ctx.data.subscribe(QUERY, (changes) => {
+      for (const c of changes) {
+        if (c.change === "removed") s.items.delete(itemKey(c.source, c.id));
+        else set(c.item);
+      }
+      changed();
+      draw();
+    });
+  };
+  ctx.surface.onUnload(() => {
+    if (!unfollow) return;
+    unfollow();
+    unfollow = undefined;
+    setTimeout(() => Promise.all([follow(), load()]).then(draw, () => {}), STAYED_MS);
+  });
+
   answerAgents((name, handler) => ctx.commands.on(name, handler), {
     posts: allPosts,
     items: () => [...s.items.values()],
@@ -211,14 +232,7 @@ export function createStudio(ctx, page, words) {
     s.sorted = new Set(s.seen);
     try {
       await granted(load, READ, "read");
-      await ctx.data.subscribe(QUERY, (changes) => {
-        for (const c of changes) {
-          if (c.change === "removed") s.items.delete(itemKey(c.source, c.id));
-          else set(c.item);
-        }
-        changed();
-        draw();
-      });
+      await follow();
       s.state = "ready";
     } catch (error) {
       s.state = codeOf(error) === "permission_denied" ? "denied" : "failed";

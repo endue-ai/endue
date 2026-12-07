@@ -11,6 +11,7 @@
  * @typedef {import("@endue-ai/bridge").ItemPage} ItemPage
  * @typedef {import("@endue-ai/bridge").DataReadPermission} DataReadPermission
  * @typedef {import("@endue-ai/bridge").Item} Item
+ * @typedef {import("@endue-ai/bridge").ItemChange} ItemChange
  * @typedef {import("@endue-ai/bridge").ItemSource} ItemSource
  * @typedef {import("./state.js").Action} Action
  */
@@ -42,8 +43,8 @@ const whyOf = (/** @type {unknown} */ error) =>
 export const actionId = (/** @type {string} */ connector, /** @type {Action} */ action) =>
   `${connector}.task.${action}`;
 
-/** @param {Pick<AppContext, "bridge" | "commands">} ctx */
-export function createActions({ bridge, commands }) {
+/** @param {Pick<AppContext, "bridge" | "commands" | "data">} ctx */
+export function createActions({ bridge, commands, data }) {
   let asked = false;
 
   /** The installed connectors that bring tasks, by name, connected or not; none when unknown. */
@@ -93,11 +94,11 @@ export function createActions({ bridge, commands }) {
     get: async (/** @type {ItemSource} */ source, /** @type {string} */ id) =>
       (await read("the task", () => bridge.call("data.get", { source, id, scope: READ }))).item,
 
-    /** Hear the index change for task items; resolves with the subscription id. */
-    subscribe: () =>
+    /** Hear the index change for task items; resolves with what ends that. */
+    subscribe: (/** @type {(changes: ItemChange[]) => void} */ listener) =>
       read("changes to tasks", () =>
-        bridge.call("data.subscribe", { query: { kinds: ["task"] }, scope: READ }),
-      ).then(({ subscriptionId }) => subscriptionId),
+        data.subscribe({ kinds: ["task"] }, listener, { scope: READ }),
+      ),
 
     /** The connected sources with task items, as `connector/instance`. */
     sources: async () => {
