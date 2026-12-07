@@ -77,6 +77,7 @@ describe("Owners", () => {
     };
     expect(claimKey(brainAsk, ok(5, { turnId: "a1" }))).toBe("turn:a1");
     const owners = new Owners();
+    owners.started(brainAsk);
     // The turn may end before the ask's answer names it: it waits for the claim.
     expect(route(owners, turn("a1", "completed"))).toBeUndefined();
     expect(owners.claim(brainAsk, ok(5, { turnId: "a1" }), "endue.database")).toEqual([
@@ -105,6 +106,7 @@ describe("Owners", () => {
 
   it("holds output that arrives before the spawn's answer, then hands it over in order", () => {
     const owners = new Owners();
+    owners.started(procSpawn);
     expect(route(owners, output("p1", "a"))).toBeUndefined();
     expect(route(owners, output("p1", "b"))).toBeUndefined();
     const early = owners.claim(procSpawn, ok(2, { procId: "p1" }), "endue.terminal");
@@ -126,6 +128,7 @@ describe("Owners", () => {
 
   it("a process that exits before the spawn's answer is handed over whole, then forgotten", () => {
     const owners = new Owners();
+    owners.started(procSpawn);
     route(owners, output("p1", "a"));
     route(owners, exit("p1"));
     expect(owners.claim(procSpawn, ok(2, { procId: "p1" }), "endue.terminal")).toEqual([
@@ -153,11 +156,50 @@ describe("Owners", () => {
 
   it("keeps the early events of at most 32 keys", () => {
     const owners = new Owners();
+    owners.started(procSpawn);
     for (let i = 0; i < 33; i++) route(owners, output(`p${i}`, "x"));
     expect(owners.claim(procSpawn, ok(2, { procId: "p0" }), "endue.terminal")).toEqual([]);
     expect(owners.claim(procSpawn, ok(2, { procId: "p32" }), "endue.terminal")).toEqual([
       output("p32", "x"),
     ]);
+  });
+
+  it("keeps at most the last 64 early events of a key", () => {
+    const owners = new Owners();
+    owners.started(procSpawn);
+    for (let i = 0; i < 1000; i++) route(owners, output("p1", `${i}`));
+    const early = owners.claim(procSpawn, ok(2, { procId: "p1" }), "endue.terminal");
+    expect(early).toHaveLength(64);
+    expect(early.at(-1)).toEqual(output("p1", "999"));
+  });
+
+  it("holds nothing while no call that may claim it is out", () => {
+    const owners = new Owners();
+    const claimed = () => owners.claim(procSpawn, ok(2, { procId: "p1" }), "endue.terminal");
+    route(owners, output("p1", "nobody's"));
+    expect(claimed()).toEqual([]);
+
+    // A closed window's program writes on.
+    owners.drop("endue.terminal");
+    route(owners, output("p1", "nobody's"));
+    expect(claimed()).toEqual([]);
+
+    // A call that claims nothing holds nothing.
+    owners.drop("endue.terminal");
+    owners.started({ id: 9, method: "init.get", params: {} });
+    route(owners, output("p1", "nobody's"));
+    expect(claimed()).toEqual([]);
+  });
+
+  it("drops what waited once the last call that could claim it has settled", () => {
+    const owners = new Owners();
+    owners.started(procSpawn);
+    owners.started(brainSay);
+    route(owners, output("p1", "a"));
+    owners.settled(brainSay);
+    route(owners, output("p1", "b"));
+    owners.settled(procSpawn);
+    expect(owners.claim(procSpawn, ok(2, { procId: "p1" }), "endue.terminal")).toEqual([]);
   });
 
   it("routes a socket's bytes to the app that connected it, and forgets it once it closes", () => {
@@ -175,6 +217,7 @@ describe("Owners", () => {
     expect(eventKey(bytes)).toBe("net:s-1");
     expect(claimKey(connect, ok(5, { socketId: "s-1" }))).toBe("net:s-1");
     const owners = new Owners();
+    owners.started(connect);
     // The server speaks first: its greeting can come before net.connect's answer.
     expect(route(owners, bytes)).toBeUndefined();
     expect(owners.claim(connect, ok(5, { socketId: "s-1" }), "endue.screens")).toEqual([bytes]);
@@ -217,6 +260,7 @@ describe("Owners", () => {
     expect(claimKey(open, ok(6, { sessionId: "d-1", pid: 7 }))).toBe("db:d-1");
     expect(claimKey(open, ok(6, { needsPassword: true }))).toBeUndefined();
     const owners = new Owners();
+    owners.started(open);
     // A notice of the sign-in can come before db.open's answer.
     expect(route(owners, notice)).toBeUndefined();
     expect(owners.claim(open, ok(6, { sessionId: "d-1", pid: 7 }), "endue.database")).toEqual([
@@ -248,6 +292,7 @@ describe("Owners", () => {
     expect(eventKey(shows("w-1"))).toBe("web:w-1");
     expect(claimKey(webOpen, ok(9, { viewId: "w-1" }))).toBe("web:w-1");
     const owners = new Owners();
+    owners.started(webOpen);
     // Its first change may come before the call's answer: it waits, then goes to the opener.
     expect(owners.route(shows("w-1"), "web:w-1")).toBeUndefined();
     expect(owners.claim(webOpen, ok(9, { viewId: "w-1" }), "endue.browser@2")).toEqual([

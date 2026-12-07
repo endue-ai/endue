@@ -136,7 +136,10 @@ export function claim(
     closeLate(request, response, owner, routes.owners, routes.bridge);
 }
 
-/** Forward the calls of one app window and route the events after it has their answers. */
+/**
+ * Forward the calls one app window sent together. Each is answered as it settles, so a slow one
+ * holds up no other, and the events of what it started follow its answer.
+ */
 export async function forwardCalls(
   id: string,
   calls: BridgeRequest[],
@@ -144,15 +147,19 @@ export async function forwardCalls(
   search: WindowSearch,
 ): Promise<void> {
   routes.instances.touch(id);
-  const answers = await Promise.all(
-    calls.map(async (request) => ({
-      request,
-      response: await routes.bridge.forward(...search.call(id, named(id, request, routes.mounted))),
-    })),
+  await Promise.all(
+    calls.map(async (request) => {
+      routes.owners.started(request);
+      try {
+        const sent = search.call(id, named(id, request, routes.mounted));
+        const response = await routes.bridge.forward(...sent);
+        routes.post(id, { type: "desk:results", results: [{ id: request.id, response }] });
+        claim(request, response, id, routes);
+      } finally {
+        routes.owners.settled(request);
+      }
+    }),
   );
-  const results = answers.map(({ request, response }) => ({ id: request.id, response }));
-  routes.post(id, { type: "desk:results", results });
-  for (const { request, response } of answers) claim(request, response, id, routes);
 }
 
 /** What an app's change (app.changed) asks of the host. */
