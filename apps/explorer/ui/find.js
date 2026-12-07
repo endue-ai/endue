@@ -62,10 +62,12 @@ export async function searchBelow(list, folder, query, options) {
       continue;
     }
     if (options.signal?.aborted) return { results, stopped: "cancelled" };
-    for (const entry of order(entries, options.showHidden)) {
+    const found = (/** @type {DirEntry} */ entry) => wanted !== "" && has(entry.name, wanted);
+    const used = entries.filter((entry) => entry.kind === "dir" || found(entry));
+    for (const entry of order(used, options.showHidden)) {
       const path = joinPath(at, entry.name);
       if (entry.kind === "dir") queue.push(path);
-      if (wanted === "" || !has(entry.name, wanted)) continue;
+      if (!found(entry)) continue;
       results.push({ path, name: entry.name, kind: entry.kind, folder: parentOf(path) ?? at });
       if (results.length >= limit) return { results, stopped: "limit" };
     }
