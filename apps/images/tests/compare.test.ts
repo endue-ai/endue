@@ -62,6 +62,16 @@ it("Escape in the chooser puts it away and gives the keys back to the image", as
   expect(byId("compare").getAttribute("aria-expanded")).toBe("false");
 });
 
+it("lists the folder's images only once the chooser opens", async () => {
+  await open();
+  expect(pick().options).toHaveLength(1);
+  byId("compare").click();
+  expect([...pick().options].slice(1).map((option) => option.textContent)).toEqual([
+    "b.png",
+    "c.jpg",
+  ]);
+});
+
 it("Compare pressed again puts the chooser away", async () => {
   await open();
   byId("compare").click();

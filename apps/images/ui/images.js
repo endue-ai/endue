@@ -9,9 +9,9 @@ import { createComparison } from "./compare.js";
 import { webviewReason } from "./decode.js";
 import { release } from "./decoding.js";
 import { modelOf, rowsOf } from "./details.js";
-import { createWalk, folderOf, listFolder, nameOf } from "./folder.js";
+import { createFolders, createWalk, folderOf, nameOf } from "./folder.js";
 import { readPlace } from "./keep.js";
-import { createOpening, scopeOf } from "./opening.js";
+import { createOpening } from "./opening.js";
 import { reveal as showInFolder } from "./reveal.js";
 import { volumeSlices } from "./slices.js";
 
@@ -32,7 +32,7 @@ import { volumeSlices } from "./slices.js";
  *   showDetails?(shown: boolean): void, detailsShown?(): boolean }} View
  *   place and restore: the zoom, pan and turn of the image on screen, kept across a sleep.
  * @typedef {{ buffer: string, path: string, name: string, size: number, decoded: Decoded,
- *   model: ImageModel, watchId?: string, slice?: number }} Entry
+ *   model: ImageModel, slice?: number }} Entry
  *   slice: the slice last asked for, while it decodes.
  * @typedef {import("./opening.js").Options & {
  *   keepFiles: typeof import("@endue-ai/app-sdk").keepFiles }} Options
@@ -60,18 +60,15 @@ export function createImages({ bridge, commands, surface }, view, options) {
   const images = new Map();
   /** Buffers closed in this frame cannot be restored by a late show request. */
   const forgotten = new Set();
-  /** @type {Map<string, string>} */
-  const watches = new Map();
+  const folders = createFolders(bridge);
   /** @type {string | null} */
   let shown = null;
-  /** The shown image's folder: its path and its images in natural order. */
-  /** @type {{ dir: string, names: string[] } | null} */
-  let folder = null;
   let said = "";
   // Put to sleep while nobody sees it, Images keeps its files and comes back to them (ADR 0070).
   const kept = options.keepFiles(surface, {
     files: () =>
-      [...images.values()].map(({ buffer, path, watchId }) => {
+      [...images.values()].map(({ buffer, path }) => {
+        const watchId = folders.watchOf(path);
         const seen = buffer === shown ? view.place?.() : null;
         return {
           buffer,
@@ -95,6 +92,7 @@ export function createImages({ bridge, commands, surface }, view, options) {
   /** @returns {ImagesState} */
   const state = () => {
     const entry = current();
+    const folder = folders.listed();
     const names = entry && folder?.dir === folderOf(entry.path) ? folder.names : [];
     const index = entry ? names.indexOf(entry.name) : -1;
     /** @type {Choice[]} */
@@ -115,8 +113,11 @@ export function createImages({ bridge, commands, surface }, view, options) {
     };
   };
   const render = () => view.render(state());
-  const list = async (/** @type {string} */ path) => {
-    folder = await listFolder(bridge, path);
+  /** What is around the image on screen: it is watched, and listed for Left and Right. */
+  let around = Promise.resolve();
+  const look = async (/** @type {Entry} */ entry) => {
+    await folders.watch(entry.path);
+    if ((await folders.list(entry.path)) && current() === entry) render();
   };
 
   const held = (/** @type {string} */ buffer) => images.get(buffer) ?? fail(`No image ${buffer}.`);
@@ -145,24 +146,10 @@ export function createImages({ bridge, commands, surface }, view, options) {
     held: (path) => [...images.values()].find((entry) => entry.path === path),
   });
 
-  const follow = (/** @type {Entry} */ entry, /** @type {string} */ watchId) => {
-    entry.watchId = watchId;
-    watches.set(watchId, entry.buffer);
-  };
-  const watch = async (/** @type {Entry} */ entry) => {
-    await bridge.call("fs.watch", { path: entry.path, scope: scopeOf(entry.path) }).then(
-      ({ watchId }) => {
-        if (images.get(entry.buffer) === entry) follow(entry, watchId);
-      },
-      () => {},
-    );
-  };
-
   const forget = (/** @type {string} */ buffer) => {
     forgotten.add(buffer);
     kept.take(buffer);
     const entry = images.get(buffer);
-    if (entry?.watchId) watches.delete(entry.watchId);
     images.delete(buffer);
     drop(entry);
   };
@@ -176,8 +163,8 @@ export function createImages({ bridge, commands, surface }, view, options) {
     const entry = await load(buffer, path, ask);
     images.set(buffer, entry);
     kept.take(buffer);
-    if (place?.watchId) follow(entry, place.watchId);
-    else await watch(entry);
+    if (place?.watchId) folders.follow(path, place.watchId);
+    else await folders.watch(path);
     return place?.view;
   };
   const lost = (/** @type {string} */ buffer, /** @type {string | undefined} */ path) => {
@@ -224,14 +211,11 @@ export function createImages({ bridge, commands, surface }, view, options) {
     kept.take(buffer);
     const old = images.get(buffer);
     images.set(buffer, entry);
-    if (old?.watchId) watches.delete(old.watchId);
     drop(old);
     shown = buffer;
     render();
     view.focus();
-    await watch(entry);
-    await list(path);
-    render();
+    around = look(entry);
   });
 
   answer("desk.files.save", () => fail("Images opens files read-only."));
@@ -247,7 +231,6 @@ export function createImages({ bridge, commands, surface }, view, options) {
     const old = held(buffer);
     const entry = await load(buffer, asked ?? old.path);
     if (images.get(buffer) !== old) return drop(entry);
-    entry.watchId = old.watchId;
     images.set(buffer, entry);
     if (shown === buffer) render();
     drop(old);
@@ -268,7 +251,7 @@ export function createImages({ bridge, commands, surface }, view, options) {
     const seen = from ? await reopen(buffer, from) : undefined;
     const entry = held(buffer);
     shown = buffer;
-    if (folder?.dir !== folderOf(entry.path)) await list(entry.path);
+    if (folders.listed()?.dir !== folderOf(entry.path)) await folders.list(entry.path);
     render();
     if (seen) view.restore?.(seen);
     view.focus();
@@ -291,10 +274,9 @@ export function createImages({ bridge, commands, surface }, view, options) {
 
   bridge.onEvent((/** @type {BridgeEvent} */ event) => {
     if (event.event !== "fs.changed") return;
-    const buffer = watches.get(event.data.watchId);
-    const entry = buffer === undefined ? undefined : images.get(buffer);
-    if (!entry) return;
-    commands.run("desk.files.changed", { path: entry.path }).catch(() => {});
+    const touched = folders.changed(event.data);
+    for (const { path } of images.values())
+      if (touched(path)) commands.run("desk.files.changed", { path }).catch(() => {});
   });
 
   render();
@@ -311,7 +293,7 @@ export function createImages({ bridge, commands, surface }, view, options) {
         // The person showed another image meanwhile: that one stays.
         if (shown !== null && shown !== back.buffer) return;
         shown = back.buffer;
-        await list(back.path);
+        await folders.list(back.path);
         render();
         if (seen) view.restore?.(seen);
       } catch (error) {
@@ -322,7 +304,7 @@ export function createImages({ bridge, commands, surface }, view, options) {
 
   const go = createWalk(commands, {
     current,
-    folder: () => folder,
+    folder: folders.listed,
     left: (buffer) => images.has(buffer) && shown !== buffer,
   });
   const walk = (/** @type {Parameters<typeof go>[0]} */ where) =>
@@ -335,7 +317,7 @@ export function createImages({ bridge, commands, surface }, view, options) {
   };
   const slices = volumeSlices({ current, remodel, render, say });
   installAgentCommands(commands, {
-    ready: () => waking?.done,
+    ready: () => Promise.all([waking?.done, around]),
     state,
     go,
     view,
