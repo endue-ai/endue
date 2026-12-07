@@ -1,9 +1,15 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
-import { readMobi } from "../ui/formats/mobi.js";
+import { describe, expect, it, vi } from "vitest";
+import { dataUrl } from "../ui/formats/bytes.js";
+import { anchor, readMobi } from "../ui/formats/mobi.js";
 import { palmdoc, readPdb } from "../ui/formats/palm.js";
 import { openBook } from "../ui/open.js";
 import { kf8, mobi6 } from "./build/mobi";
+
+vi.mock("../ui/formats/bytes.js", async (original) => {
+  const real = await original<typeof import("../ui/formats/bytes.js")>();
+  return { ...real, dataUrl: vi.fn(real.dataUrl) };
+});
 
 const bytes = (...parts: Array<string | number[]>) =>
   new Uint8Array(
@@ -56,6 +62,45 @@ describe("MOBI, AZW, AZW3 and PRC", () => {
       expect.objectContaining({ title: "Chapter One", unit: 1 }),
       expect.objectContaining({ title: "Chapter Two", unit: 2 }),
     ]);
+  });
+
+  it("a chapter's text is read without its pictures", async () => {
+    const book = await readMobi(mobi6());
+    const units = [...book.chapters.keys()];
+    vi.mocked(dataUrl).mockClear();
+    const texts = await Promise.all(units.map((i) => book.text(i)));
+    expect(dataUrl).toHaveBeenCalledTimes(0);
+    const shown = await Promise.all(units.map((i) => book.chapter(i)));
+    expect(dataUrl).toHaveBeenCalled();
+    expect(texts).toEqual(shown.map((c) => c.text));
+  });
+
+  it("link targets go in with one pass over the text", () => {
+    expect(
+      anchor(
+        "<p>one</p><p>two</p>",
+        new Map([
+          [17, "c"],
+          [0, "a"],
+          [12, "b"],
+          [99, "d"],
+        ]),
+      ),
+    ).toBe('<a id="a"></a><p>one</p><a id="b"></a><p>two<a id="c"></a></p><a id="d"></a>');
+    const text = "<p>x</p>".repeat(1000);
+    let copied = 0;
+    const slice = String.prototype.slice;
+    const spy = vi.spyOn(String.prototype, "slice").mockImplementation(function (
+      this: string,
+      ...args
+    ) {
+      const out = slice.apply(this, args);
+      copied += out.length;
+      return out;
+    });
+    anchor(text, new Map(Array.from({ length: 1000 }, (_, i) => [i * 8, `t${i}`])));
+    spy.mockRestore();
+    expect(copied).toBe(text.length);
   });
 
   it("a cover (EXTH 201) the text does not show becomes the first chapter", async () => {
