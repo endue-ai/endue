@@ -112,6 +112,40 @@ fn connecting_brings_sessions_in_and_syncs_keep_them_current() {
     assert_eq!(items[0]["fields"]["turns"], 2);
 }
 
+/// A session resumed in another folder has a transcript in both, and one item. Counting it twice
+/// made the index look wrong at every sync, which read every transcript again, for good.
+#[test]
+fn a_session_kept_in_two_folders_is_not_read_again_while_nothing_changed() {
+    let desk = Desk::with_sessions("sessions-twice");
+    transcripts(&desk.home);
+    let first = claude(&desk.home);
+    let second = desk
+        .home
+        .join(format!(".claude/projects/-work-other/{MAIN}.jsonl"));
+    fs::create_dir_all(second.parent().unwrap()).unwrap();
+    fs::copy(&first, &second).unwrap();
+    desk.connect(json!({ "connector": SESSIONS })).unwrap();
+    desk.tick();
+    let before = sessions(&desk);
+    assert_eq!(
+        before.len(),
+        2,
+        "two transcripts of one session are one item"
+    );
+
+    // Other words of the same length at the same time: only reading them again would show them.
+    for path in [&first, &second] {
+        let modified = fs::metadata(path).unwrap().modified().unwrap();
+        let text = fs::read_to_string(path).unwrap();
+        fs::write(path, text.replace("Add icons", "Cut icons")).unwrap();
+        let file = fs::File::options().write(true).open(path).unwrap();
+        file.set_modified(modified).unwrap();
+    }
+    desk.clock.advance(300);
+    desk.tick();
+    assert_eq!(sessions(&desk), before);
+}
+
 #[test]
 fn disconnecting_clears_the_items_and_what_was_read() {
     let desk = Desk::with_sessions("sessions-disconnect");

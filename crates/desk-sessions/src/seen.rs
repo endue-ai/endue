@@ -2,7 +2,7 @@
 //! reads only what changed. Kept as JSON in the desk's data folder; a file that cannot be read starts
 //! over, which costs one full read and loses nothing.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -58,7 +58,13 @@ impl Seen {
         fs::rename(&temp, path)
     }
 
-    /// The item ids the transcripts became.
+    /// How many items the transcripts became: two can become one (a session resumed in another
+    /// folder is kept in both), as its items in the index are.
+    pub fn items(&self) -> usize {
+        self.ids().collect::<HashSet<_>>().len()
+    }
+
+    /// The item ids the transcripts became, one for each transcript.
     pub fn ids(&self) -> impl Iterator<Item = &str> {
         self.files
             .values()
