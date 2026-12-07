@@ -305,7 +305,12 @@ fn invoke(
 /// Hand the core events for `caller` to its thread while `listening`: invocations of its commands
 /// and changes to grants (which may be its own).
 fn forward(core: &Core, caller: &str, listening: Arc<AtomicBool>, tell: Sender<Heard>) {
-    let events = core.events().subscribe();
+    let events = core.events().subscribe_to(|event| {
+        matches!(
+            event,
+            BridgeEvent::CmdInvoked(_) | BridgeEvent::PermChanged(_)
+        )
+    });
     let prefix = format!("mcp.{}.", caller.trim_start_matches("mcp:"));
     let _ = thread::Builder::new()
         .name("desk-mcp-events".to_owned())

@@ -143,7 +143,12 @@ fn register(shell: &mut Shell) {
 
 /// The runtime coming up, and endue.eris.shortcut changing while it runs.
 fn watch(desk: &Arc<Desk>, state: &Arc<Eris>) -> std::io::Result<()> {
-    let events = state.core.events().subscribe();
+    let events = state.core.events().subscribe_to(|event| {
+        matches!(
+            event,
+            BridgeEvent::CmdChanged(_) | BridgeEvent::SettingsChanged(_)
+        )
+    });
     let (pump, state) = (desk.pump.clone(), Arc::clone(state));
     std::thread::Builder::new()
         .name("desk-eris-events".to_owned())
