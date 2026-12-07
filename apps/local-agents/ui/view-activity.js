@@ -21,6 +21,9 @@ export function createActivityView(doc, act) {
   let cursor = 0;
   /** @type {RunModel[]} */
   let runs = [];
+  /** What the list and the detail show, so that a streaming answer draws only what changed. */
+  let listed = "";
+  let detailed = "";
 
   /** @param {RunModel} run */
   const row = (run, /** @type {number} */ index) => {
@@ -54,6 +57,9 @@ export function createActivityView(doc, act) {
 
   /** @param {RunModel | undefined} run */
   const drawDetail = (run) => {
+    const sig = JSON.stringify(run ?? null);
+    if (sig === detailed) return;
+    detailed = sig;
     detail.hidden = !run;
     if (!run) return detail.replaceChildren();
     fill(
@@ -75,6 +81,10 @@ export function createActivityView(doc, act) {
   const render = (model) => {
     runs = model.activity.runs;
     cursor = Math.min(cursor, Math.max(0, runs.length - 1));
+    drawDetail(model.activity.open);
+    const sig = JSON.stringify([cursor, runs.map((r) => [r.id, r.status, r.meta])]);
+    if (sig === listed) return;
+    listed = sig;
     const focused = list.contains(doc.activeElement);
     const rows = runs.map(row);
     list.replaceChildren(
@@ -83,7 +93,6 @@ export function createActivityView(doc, act) {
         : [el(doc, "p", { class: "note" }, "Nothing asked yet: chat, compare or run a card.")]),
     );
     if (focused) /** @type {HTMLElement | undefined} */ (rows[cursor])?.focus();
-    drawDetail(model.activity.open);
   };
 
   return {

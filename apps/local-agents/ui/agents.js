@@ -28,21 +28,24 @@ import { createNativeHistory } from "./workspace-native.js";
  *   comparePrompt: string, card: string, run: string }} Ui
  */
 
+/** How long stream events gather before they are painted: one paint draws the whole conversation. */
+const FLUSH_MS = 100;
+
 /** @type {readonly ViewName[]} */
 export const VIEWS = Object.freeze(["agents", "chat", "compare", "board", "activity"]);
 export const PREFS_KEY = "prefs";
 
 /**
- * @param {Pick<Ctx, "bridge" | "commands">} ctx
+ * @param {Pick<Ctx, "bridge" | "commands"> & Partial<Pick<Ctx, "state">>} ctx
  * @param {View} view
- * @param {{ timers?: import("./run.js").Timers, now?(): number, flushMs?: number,
+ * @param {{ timers?: import("./run.js").Timers, now?(): number, flushMs?: number, hidden?(): boolean,
  *   cancelled?(message: string): Error, plain?: Set<string> }} [options]
  */
 export function createApp(ctx, view, options = {}) {
-  const { bridge, commands } = ctx;
+  const { bridge, commands, state } = ctx;
   const timers = options.timers ?? systemTimers;
   const now = options.now ?? (() => Date.now());
-  const flushMs = options.flushMs ?? 40;
+  const flushMs = options.flushMs ?? FLUSH_MS;
   const cancelled =
     options.cancelled ??
     ((/** @type {string} */ message) => Object.assign(new Error(message), { code: "cancelled" }));
@@ -56,6 +59,8 @@ export function createApp(ctx, view, options = {}) {
   let detecting;
   /** @type {unknown} */
   let paintTimer;
+  /** Something to paint came while nobody saw the page. */
+  let stale = false;
   /** Agents the person agreed to run although nothing holds them read-only, this session. */
   const confirmed = new Set();
   const chats = createChats(bridge, { now, id });
@@ -99,7 +104,7 @@ export function createApp(ctx, view, options = {}) {
     now,
     ui,
     chats,
-    native: createNativeHistory(bridge, paint),
+    native: createNativeHistory(bridge, paint, schedule),
     board,
     runs,
     cancelled,
@@ -113,6 +118,10 @@ export function createApp(ctx, view, options = {}) {
       chatsRead ? AGENTS.some((a) => chats.peek(a.id).messages.length > 0) : undefined,
     paint,
     schedule,
+    /** The page came on the screen, or went off it. */
+    seen: () => {
+      if (stale) paint();
+    },
     say: (/** @type {string} */ text) => view.say(text),
     pick,
     show,
@@ -127,7 +136,8 @@ export function createApp(ctx, view, options = {}) {
   function paint() {
     if (paintTimer !== undefined) timers.clearTimeout(paintTimer);
     paintTimer = undefined;
-    view.render(viewModel(self));
+    stale = options.hidden?.() ?? false;
+    if (!stale) view.render(viewModel(self));
   }
 
   /** Paint soon: many stream events in a row make one paint. */
@@ -169,19 +179,28 @@ export function createApp(ctx, view, options = {}) {
     return name;
   }
 
-  /** Ask every program for its version again, with the settings read again. */
-  async function detect() {
+  /**
+   * Ask every program for its version again, with the settings read again; the window's next page
+   * only those not found yet.
+   * @param {Status[]} [known]
+   */
+  async function detect(known = []) {
     if (detecting) return detecting;
     detecting = (async () => {
       settings = await loadSettings(bridge);
-      for (const agent of AGENTS) statuses.set(agent.id, unknown(agent));
+      const asked = AGENTS.filter((a) => !known.some((s) => s.id === a.id));
+      for (const status of known) statuses.set(status.id, status);
+      for (const agent of asked) statuses.set(agent.id, unknown(agent));
       paint();
-      const found = await detectAll(runner, {
+      await detectAll(runner, {
+        only: asked.map((a) => a.id),
         onStatus: (status) => {
           statuses.set(status.id, status);
           schedule();
         },
       });
+      const found = [...statuses.values()];
+      state?.set({ found: self.found() });
       const ready = found.filter((s) => s.state === "ready").map((s) => s.id);
       if (!ready.includes(ui.chatAgent)) {
         const preferred = ready.includes(settings.agent) ? settings.agent : ready[0];
@@ -268,7 +287,7 @@ export function createApp(ctx, view, options = {}) {
     await board.ready;
     if (ui.view === "chat") await loadConversations();
     paint();
-    await detect();
+    await detect(/** @type {{ found?: Status[] } | undefined} */ (state?.get())?.found);
   })();
 
   return self;
