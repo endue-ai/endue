@@ -9,6 +9,7 @@
 
 import { oneExpression } from "./catalog-expressions.js";
 import { baseOf, homeOf, listedDatabases } from "./databases.js";
+import { forgetModels } from "./diagnose/model.js";
 import { countSql, engineOf, pageSql } from "./engines/index.js";
 import { pathOf } from "./engines/pg-options.js";
 import { objectsOf, partsOf, RELATIONS } from "./schema/common.js";
@@ -332,6 +333,7 @@ export function createCatalog(execute, systemSchemas, options = {}) {
     /** A connection was removed: forget everything of it, the cache on disk too. */
     async drop(/** @type {string} */ connection) {
       forget(connection);
+      forgetModels(connection);
       await cache.drop(connection);
     },
     forget,

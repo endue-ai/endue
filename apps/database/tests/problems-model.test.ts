@@ -11,7 +11,7 @@ import { catalogScript, shop } from "./pg-catalog";
 type State = { name: string; system: boolean; chosen: boolean; held: boolean; kept: boolean };
 
 /** A cache view as schema-cache/view.js answers it, over a few schemas. */
-function cacheView(readAt: number | null, states: State[]) {
+function cacheView(read: number, states: State[]) {
   const objects: Record<string, Array<{ name: string; kind: string; detail?: string }>> = {
     public: [
       { name: "people", kind: "table" },
@@ -43,7 +43,7 @@ function cacheView(readAt: number | null, states: State[]) {
   };
   const held = (s: string) => states.find((x) => x.name === s)?.held ?? false;
   return {
-    readAt,
+    read: (s: string) => (held(s) ? read : 0),
     all: () => states,
     schemas: () => states.filter((s) => s.held).map((s) => s.name),
     held,
@@ -122,7 +122,7 @@ describe("what SQL problems bind against", () => {
     const chosen = problemModel("c-2", cacheView(5, [state("pg_catalog", true, true)]) as never);
     expect(chosen?.schemas.map((s) => s.name)).toEqual(["pg_catalog"]);
     // Nothing listed yet: no model, so no name is told missing.
-    expect(problemModel("c-3", cacheView(null, []) as never)).toBeNull();
+    expect(problemModel("c-3", cacheView(0, []) as never)).toBeNull();
   });
 
   it("the editor's context comes from the console on screen, and typing sends nothing", async () => {
