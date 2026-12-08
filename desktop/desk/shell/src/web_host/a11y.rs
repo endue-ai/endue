@@ -131,6 +131,26 @@ impl SurfaceA11y {
     }
 }
 
+/// `browser`, whose view is `view`, shows again after it was hidden (`WasHidden`). Chromium stops
+/// the accessibility of a browser that was hidden and does not start it when the browser shows, so
+/// a surface that exports starts over: off, on, and a whole tree (#1039). A screen reader kept the
+/// tree from before the window went out of sight.
+pub fn shown(browser: &Browser, view: &SharedView) {
+    let exports = view.lock().a11y.clone();
+    {
+        let mut export = exports.lock();
+        if !export.enabled {
+            return;
+        }
+        export.tree = WebTree::default();
+        export.devtools.forget();
+    }
+    if let Some(host) = browser.host() {
+        host.set_accessibility_state(cef::State::DISABLED);
+        host.set_accessibility_state(cef::State::ENABLED);
+    }
+}
+
 /// The accessibility handler a surface's render handler hands CEF.
 pub fn handler(view: &SharedView, sink: &Arc<dyn SurfaceSink>) -> AccessibilityHandler {
     let (surface, exports) = {

@@ -15,7 +15,7 @@ use desk_surface::generated::{
 };
 use serde_json::{Value, json};
 
-use super::devtools::{Command, Then};
+use super::devtools::{Command, Then, full_tree};
 use super::tree::WebTree;
 
 /// The presses at `at` (the surface's logical pixels) a click with `button` is.
@@ -118,10 +118,7 @@ pub fn start(tree: &WebTree, action: &SurfaceA11yAction) -> (Vec<Command>, Vec<C
             action: action.action,
             value: action.value.clone(),
         };
-        return (
-            vec![("Accessibility.getFullAXTree", json!({}), Some(then))],
-            Vec::new(),
-        );
+        return (full_tree(then), Vec::new());
     }
     let bounds = tree.node(action.node).and_then(|(_, b)| b);
     match (is_press(action.action), bounds) {

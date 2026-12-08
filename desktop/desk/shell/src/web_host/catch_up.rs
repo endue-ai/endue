@@ -163,6 +163,7 @@ contained! { wrap_task [browser]:
             host.was_hidden(0);
             host.invalidate(PaintElementType::VIEW);
             tell(&self.browser);
+            super::a11y::shown(&self.browser, &self.view);
         }
     }
 }
