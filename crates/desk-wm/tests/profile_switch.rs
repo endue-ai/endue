@@ -218,6 +218,99 @@ mod leaving_a_profile {
     }
 }
 
+/// Notes is a tab of another window when a profile places its own (#1049): one window shows it.
+mod an_app_that_is_a_tab {
+    use super::*;
+
+    /// Deep work with Notes' window under its own name.
+    fn by_name() -> Saved {
+        profile(&[(
+            "1",
+            vec![at("endue.notes", "endue.notes", 140.0, 220.0, 420.0, 420.0)],
+        )])
+    }
+
+    /// Notes' second window, with Notes' first as a tab.
+    fn tabbed() -> Desk {
+        let mut desk = fresh();
+        desk.release("endue.notes");
+        desk.adopt("endue.notes@2", "Notes", FREE);
+        desk.add_tab("endue.notes@2", "app:endue.notes").unwrap();
+        desk.adopt("endue.notes", "Notes", FREE);
+        assert_eq!(showing(&desk), ["endue.notes@2"]);
+        desk
+    }
+
+    /// The windows with Notes' first window, on the desktop in front or in the drawer.
+    fn showing(desk: &Desk) -> Vec<String> {
+        let away = desk.drawer.iter().filter_map(|d| d.placement.clone());
+        (desk.windows().into_iter().chain(away))
+            .filter(|p| desk.apps_of(p).contains(&"endue.notes".into()))
+            .map(|p| p.id)
+            .collect()
+    }
+
+    #[test]
+    fn is_in_the_window_the_next_profile_places() {
+        for (next, window) in [(deep_work(), "notes"), (by_name(), "endue.notes")] {
+            let mut desk = tabbed();
+            switch(&mut desk, next, true, EPOCH);
+            assert_eq!(showing(&desk), [window]);
+            // The window that had it waits in the drawer with its other tab.
+            let item = desk.drawer[0].clone();
+            let tabs = item.placement.unwrap().tabs();
+            let views: Vec<&str> = tabs.iter().map(|t| t.view.as_str()).collect();
+            assert_eq!(views, ["app:endue.notes@2"]);
+            desk.bring_back(&item.id);
+            assert_eq!(showing(&desk), [window]);
+        }
+    }
+
+    #[test]
+    fn is_in_the_window_the_profile_placed_once_it_opens() {
+        let mut desk = tabbed();
+        desk.release("endue.notes");
+        switch(&mut desk, deep_work(), true, EPOCH);
+        desk.adopt("endue.notes", "Notes", FREE);
+        assert_eq!(showing(&desk), ["notes"]);
+    }
+
+    #[test]
+    fn leaves_no_window_behind_that_showed_nothing_else() {
+        let mut desk = tabbed();
+        let shown = desk.window("endue.notes@2").unwrap().shown();
+        let screen = desk_wm::Size {
+            w: 1440.0,
+            h: 900.0,
+        };
+        let detached = serde_json::json!({
+            "op": "detach-tab", "window": "endue.notes@2", "tab": shown.id, "at": { "x": 400, "y": 700 }
+        });
+        let edit = serde_json::from_value(detached).unwrap();
+        desk_wm::edits::apply(&mut desk, &mut Default::default(), &edit, screen);
+        assert_eq!(showing(&desk), ["window-1"]);
+        switch(&mut desk, by_name(), true, EPOCH);
+        assert_eq!(showing(&desk), ["endue.notes"]);
+        assert!(!drawer_ids(&desk).contains(&"window-1".into()));
+    }
+
+    #[test]
+    fn is_in_the_window_a_reverted_profile_places() {
+        let mut desk = fresh();
+        switch(&mut desk, by_name(), true, EPOCH);
+        // Its window closes, a tab takes it in another, and that one is put away.
+        desk.close_window("endue.notes");
+        desk.release("endue.notes");
+        desk.adopt("endue.notes@2", "Notes", FREE);
+        desk.add_tab("endue.notes@2", "app:endue.notes").unwrap();
+        desk.adopt("endue.notes", "Notes", FREE);
+        desk.put_away("endue.notes@2", "Notes", EPOCH);
+        assert_eq!(showing(&desk), ["endue.notes@2"]);
+        desk.revert();
+        assert_eq!(showing(&desk), ["endue.notes"]);
+    }
+}
+
 mod the_next_profiles_windows {
     use super::*;
 

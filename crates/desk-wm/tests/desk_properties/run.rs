@@ -8,7 +8,7 @@ use desk_wm::*;
 use serde_json::{Value, json};
 
 use crate::common::EPOCH;
-use crate::places::{DRAWER, is_away, parted, places, slots, unmounted};
+use crate::places::{DRAWER, emptied, is_away, places, slots, unmounted};
 use crate::steps::{APPS, Pick, SCREENS, Step, VIEWS, profile};
 
 /// What a step did that the properties must know.
@@ -187,12 +187,6 @@ impl Run {
                 let p = desk.window(&window(n)?)?;
                 let app = desk.tab_kind(&p)?;
                 let key = self.mint(&app);
-                // While an app's own window is placed but the app is not running, a new tab takes
-                // the window's name (`mint` in `instances.ts`), and both then show one app. Not
-                // mended here (#928).
-                if desk.window_ids().contains(&key) {
-                    return None;
-                }
                 // The runtime asks for the tab first, and the app's window then mounts in it.
                 let view = format!("{APP_VIEW}{key}");
                 let window = p.id;
@@ -333,10 +327,6 @@ impl Run {
                 let from = n.and_then(|n| pick(&self.arranged, n));
                 self.edit(Edit::RestoreArrangement { from });
             }
-            // A profile places its apps' own windows again, and the other window that has the app
-            // as a tab comes back from the drawer: both show it. Not mended here (#928).
-            Step::Revert if parted(&desk, &desk.saved) => return None,
-            Step::Profile(n) if parted(&desk, &profile(n)) => return None,
             Step::Revert => {
                 let kept: Vec<&str> = desk.saved.placed().collect();
                 let placed = places(&desk).into_iter().filter(|(_, at)| at[0] != DRAWER);
@@ -345,12 +335,14 @@ impl Run {
                         .map(|(id, _)| id)
                         .filter(|id| !kept.contains(&id.as_str())),
                 );
+                did.closed.extend(emptied(&desk, &desk.saved));
                 self.edit(Edit::Revert);
             }
             Step::Profile(n) => {
                 let saved = profile(n);
                 let kept: Vec<&str> = saved.placed().collect();
                 did.closed = unmounted(&desk);
+                did.closed.extend(emptied(&desk, &saved));
                 // Its own windows leave with the last profile, from the drawer too.
                 did.closed.extend(
                     (desk.saved.placed().map(String::from))

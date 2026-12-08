@@ -15,8 +15,10 @@ use crate::types::Placement;
 use super::Desk;
 
 impl Desk {
-    /// The drawer without the windows some desktop places (`keepAway`).
+    /// The drawer without the windows some desktop places (`keepAway`), and no app's window in two
+    /// windows (`once.rs`).
     pub(crate) fn keep_away(&mut self) {
+        self.keep_once();
         if !self.drawer.iter().any(|d| d.placement.is_some()) {
             return;
         }

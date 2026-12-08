@@ -8,6 +8,7 @@
 //! - `windows`: focusing tabs, showing apps, new windows, adding and closing tabs, fills.
 //! - `focus`: the focus order and cycling.
 //! - `drawer`: putting away, bringing back, a profile switch; the drawer holds only what is away.
+//! - `once`: an app's window is shown in one window.
 //! - `desktops`, `moves`: the list's changes and windows moved across (ADR 0117).
 //! - `arrange`: tile, cascade and their restore (ADR 0116).
 //!
@@ -21,6 +22,7 @@ mod drawer;
 mod edit;
 mod focus;
 mod moves;
+mod once;
 mod out;
 mod session;
 mod windows;

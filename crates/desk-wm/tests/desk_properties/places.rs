@@ -47,14 +47,36 @@ pub fn apps(desk: &Desk) -> BTreeSet<String> {
     all.iter().flat_map(|p| desk.apps_of(p)).collect()
 }
 
-/// Whether profile `saved` places the window of an app that is a tab of another window.
-pub fn parted(desk: &Desk, saved: &Saved) -> bool {
-    let tabs = |p: Placement| p.tabs().into_iter().map(move |t| (p.id.clone(), t.view));
-    let mut tabs = placed(desk).into_iter().flat_map(|(_, p)| tabs(p));
-    tabs.any(|(window, view)| {
-        let app = view.strip_prefix(APP_VIEW).filter(|app| *app != window);
-        app.is_some_and(|app| saved.placed().any(|id| id == app))
-    })
+/// The apps `p`'s tabs name, running or not.
+fn named(p: &Placement) -> Vec<String> {
+    let app = |tab: Tab| match tab.view.strip_prefix(APP_VIEW) {
+        Some(app) => Some(app.to_string()),
+        None => (tab.view == p.id).then(|| p.app.clone()),
+    };
+    p.tabs().into_iter().filter_map(app).collect()
+}
+
+/// The windows with a tab of each app, drawn or not.
+pub fn showing(desk: &Desk) -> BTreeMap<String, Vec<String>> {
+    let mut all: Vec<Placement> = placed(desk).into_iter().map(|(_, p)| p).collect();
+    all.extend(desk.auto_placements(desk.here()));
+    let mut showing: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for p in all {
+        let apps = named(&p).into_iter();
+        for app in apps.filter(|app| APPS.contains(&app_of(app))) {
+            showing.entry(app).or_default().push(p.id.clone());
+        }
+    }
+    showing
+}
+
+/// The windows with nothing but tabs of apps whose own windows profile `saved` places: these apps
+/// are shown there.
+pub fn emptied(desk: &Desk, saved: &Saved) -> Vec<String> {
+    let own = |app: &String| saved.placed().any(|id| id == app);
+    let windows = placed(desk).into_iter().map(|(_, p)| p);
+    let emptied = windows.filter(|p| named(p).iter().all(own) && named(p).len() == p.tabs().len());
+    emptied.map(|p| p.id).collect()
 }
 
 /// The windows named after an app that is not running. They are not drawn, and nobody misses one

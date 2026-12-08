@@ -15,7 +15,7 @@ mod steps;
 use std::collections::{BTreeMap, BTreeSet};
 
 use desk_wm::*;
-use places::{DRAWER, SLOT, apps, is_away, places, slots};
+use places::{DRAWER, SLOT, apps, is_away, places, showing, slots};
 use proptest::prelude::*;
 use proptest::strategy::ValueTree;
 use proptest::test_runner::{RngSeed, TestCaseError, TestRunner};
@@ -164,7 +164,7 @@ proptest! {
     #![proptest_config(config())]
 
     /// On one desktop, in the drawer, or in its slot on every desktop: once, until it is closed.
-    /// An app that runs has its window, or is a tab of one.
+    /// An app that runs has its window, or is a tab of one, and no app is in two (#1049).
     #[test]
     fn no_window_is_lost_or_doubled(steps in steps()) {
         let mut run = Run::new();
@@ -184,6 +184,9 @@ proptest! {
             let shown = apps(desk);
             for a in &desk.adopted {
                 prop_assert!(shown.contains(&a.id), "after {step:?}, {} is in no window", a.id);
+            }
+            for (app, windows) in showing(desk) {
+                prop_assert!(windows.len() < 2, "after {step:?}, {app} is in {windows:?}");
             }
             for d in desk.desktops() {
                 prop_assert_eq!(slots(desk, &d.id), slots(desk, &desk.here()), "after {:?}", step);

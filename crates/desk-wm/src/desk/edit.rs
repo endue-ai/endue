@@ -225,6 +225,7 @@ impl Desk {
             hints: None,
         });
         self.rejoin(id);
+        self.keep_away();
         self.settle_tab();
     }
 
