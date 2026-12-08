@@ -10,11 +10,11 @@ import { mountShell } from "./view-shell.js";
 
 defineUiApp({
   mount(ctx) {
-    const { messages, settings } = ctx;
+    const { messages, settings, surface } = ctx;
     const base = createApp(ctx.bridge, { state: ctx.state });
     const live = createLive(base, { surface: "main", messages, settings });
     const panels = createPanels({ live, messages });
-    const measure = createMeasure(base, { live, messages, show: () => ctx.surface.show() });
+    const measure = createMeasure(base, { live, messages, show: () => surface?.show() });
     const app = Object.assign(base, { dnd: ctx.dnd, live, panels, measure });
     mountShell(app, document.body);
     wireCommands(ctx, app);
@@ -24,7 +24,7 @@ defineUiApp({
       await live.start();
     });
     // A run ends with its page: the engine would go on with nobody to read its answers.
-    ctx.surface.onUnload(() => measure.stop());
+    surface?.onUnload(() => measure.stop());
     addEventListener("pagehide", () => {
       void measure.close();
       panels.close();
