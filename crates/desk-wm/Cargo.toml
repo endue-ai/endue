@@ -17,5 +17,9 @@ serde_json.workspace = true
 # The spread's filter folds titles as the runtime does (NFKC, then lower case).
 unicode-normalization = "0.1"
 
+[dev-dependencies]
+# The desk's properties (#928): no forking or timeouts, a fixed seed, no regression files.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+
 [lints]
 workspace = true

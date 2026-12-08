@@ -57,6 +57,36 @@ fn detaching_the_first_tab_keeps_both_instances_and_uses_a_distinct_window_id() 
 }
 
 #[test]
+fn an_app_handed_over_again_stays_in_the_window_its_tab_went_to() {
+    let mut desk = desk();
+    let source = "endue.terminal";
+    desk.add_tab(source, "app:endue.terminal@2");
+    let answer = edit(
+        &mut desk,
+        json!({ "op": "detach-tab", "window": source, "tab": "p1", "at": { "x": 720, "y": 400 } }),
+    );
+    let detached = answer.as_str().expect("new window id");
+    desk.adopt("endue.terminal", "Terminal", FREE);
+    assert_eq!(views(&window(&desk, source)), ["app:endue.terminal@2"]);
+    assert_eq!(views(&window(&desk, detached)), ["app:endue.terminal"]);
+}
+
+#[test]
+fn an_app_handed_over_again_joins_its_window_in_the_drawer() {
+    let mut desk = desk();
+    let source = "endue.terminal";
+    desk.add_tab(source, "app:endue.terminal@2");
+    desk.close_tab(Some(source), Some("p1"));
+    desk.put_away(source, "Terminal", EPOCH);
+    desk.adopt("endue.terminal", "Terminal", FREE);
+    let away = desk.drawer.iter().find_map(|d| d.placement.as_ref());
+    let tabs = ["app:endue.terminal@2", "app:endue.terminal"];
+    assert_eq!(views(away.expect("put away")), tabs);
+    desk.show_app("endue.terminal");
+    assert_eq!(desk.focused_app().as_deref(), Some("endue.terminal"));
+}
+
+#[test]
 fn the_compositors_pointer_previews_and_detaches_only_on_an_uncancelled_drop() {
     let mut desk = desk();
     let source = "endue.terminal";

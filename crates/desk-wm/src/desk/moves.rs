@@ -4,7 +4,9 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::coordinates::is_floating;
 use crate::desktops::{DesktopId, DesktopRef, id_at};
+use crate::fill::own_floating;
 use crate::types::Placement;
 
 use super::{Desk, InUse};
@@ -46,17 +48,19 @@ impl Desk {
     }
 
     /// `p` from desktop `from` drawn at the same place on `to`'s canvas: a normal window shifted
-    /// by the two pans, a floating one as it is.
+    /// by the two pans, a floating one as it is, and where a filled one comes back to likewise.
     pub fn on_screen(&self, p: &Placement, from: &str, to: &str) -> Placement {
-        if p.floating == Some(true) {
-            return p.clone();
-        }
         let (a, b) = (self.pan_of(from), self.pan_of(to));
-        Placement {
-            x: p.x + a.x - b.x,
-            y: p.y + a.y - b.y,
-            ..p.clone()
+        let mut out = p.clone();
+        if !is_floating(p) {
+            out.x += a.x - b.x;
+            out.y += a.y - b.y;
         }
+        if let Some(back) = out.restore.as_mut().filter(|_| !own_floating(p)) {
+            back.x += a.x - b.x;
+            back.y += a.y - b.y;
+        }
+        out
     }
 
     /// `window` out of `from`'s layout and, when given, `placement` last in `to`'s; without one,
@@ -148,8 +152,8 @@ impl Desk {
     }
 
     /// Take a move back: the window returns where it was (a slotted one to its slot on every
-    /// desktop), and is in use again if it was. False when there is nothing to take back: a
-    /// desktop is gone, or the window left the one it went to.
+    /// desktop) with the tabs it has now, and is in use again if it was. False when there is
+    /// nothing to take back: a desktop is gone, or the window left the one it went to.
     pub fn move_back(&mut self, moved: &Moved) -> bool {
         let list = self.desktops();
         let from = id_at(list, &moved.from.as_str().into());
@@ -158,10 +162,16 @@ impl Desk {
             return false;
         }
         let there = self.layout_of(moved.to.as_str());
-        if !there.surfaces.iter().any(|p| p.id == moved.window) {
+        let Some(now) = there.surfaces.iter().find(|p| p.id == moved.window) else {
             return false;
-        }
-        let back = (!moved.slotted).then(|| moved.placement.clone());
+        };
+        // Its tabs may have come and gone since: a slot holds no more than the app's own.
+        let slotted = moved.slotted && now.tabs == moved.placement.tabs;
+        let back = (!slotted).then(|| Placement {
+            tabs: now.tabs.clone(),
+            tab: now.tab.clone(),
+            ..moved.placement.clone()
+        });
         self.relocate(&moved.window, &moved.to, &moved.from, back);
         let here = self.here();
         if let Some(kept) = self.focus_by.remove(&moved.to)

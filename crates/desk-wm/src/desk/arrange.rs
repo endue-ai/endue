@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::arrange::{cascade_rects, tile_area, tile_rects};
-use crate::desktops::{DesktopId, DesktopRef};
+use crate::desktops::{DesktopId, DesktopRef, id_at};
 use crate::layout::DesktopLayout;
 use crate::tiling::CASCADE;
 use crate::types::{Fill, Placement, Rect, Restore};
@@ -211,10 +211,14 @@ impl Arranger {
     /// Put an arrangement back: the one an undo names (`from`, an arrangement's answer), else the
     /// latest of the desktop in front. When nothing changed on its desktop since, the desktop comes
     /// back exactly, unsaved edits included; otherwise each window still there takes its kept
-    /// geometry. `None` when there was nothing, or the one named was put back already.
+    /// geometry. `None` when there was nothing, the one named was put back already, or its desktop
+    /// was removed.
     pub fn restore(&mut self, desk: &mut Desk, from: Option<&Arranged>) -> Option<Restored> {
         let entry = match from {
-            Some(named) => self.take(named)?,
+            Some(named) => {
+                id_at(desk.desktops(), &named.desktop.as_str().into())?;
+                self.take(named)?
+            }
             None => self.history.get_mut(&desk.here())?.pop()?,
         };
         let Arranged {

@@ -299,7 +299,10 @@ impl Desk {
             self.focus_tab(&window, Some(&pane));
             return;
         }
-        if windows.iter().any(|p| p.id == view) {
+        let taken = (self.desktops().iter())
+            .flat_map(|d| self.windows_of(d.id.as_str()))
+            .any(|p| p.id == view && p.tabs().iter().all(|tab| tab.view != view));
+        if taken {
             let fresh = self.new_window();
             self.show_in_tab(&fresh, "p1", view);
             return;

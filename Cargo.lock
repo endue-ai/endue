@@ -2408,6 +2408,7 @@ name = "desk-wm"
 version = "0.0.0"
 dependencies = [
  "desk-bridge",
+ "proptest",
  "serde",
  "serde_json",
  "unicode-normalization",

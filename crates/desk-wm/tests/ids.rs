@@ -117,3 +117,31 @@ fn put_away_on_desktop_1_while_desktop_2_is_in_front_a_new_window_does_not_take_
     want.sort();
     assert_eq!(back, want);
 }
+
+#[test]
+fn a_view_opened_here_while_desktop_2_has_its_window_is_shown_there() {
+    let mut c = sample(EPOCH);
+    c.set_desktop("2");
+    c.open_view("calendar");
+    c.set_desktop("1");
+    c.open_view("calendar");
+    assert_eq!(
+        (c.here().as_str(), c.focused.as_deref()),
+        ("2", Some("calendar"))
+    );
+    assert_eq!(layout_ids(&c, "2"), ["calendar"]);
+    assert!(layout_ids(&c, "1").is_empty());
+}
+
+#[test]
+fn a_view_whose_window_shows_another_on_desktop_2_opens_in_a_new_window_here() {
+    let mut c = sample(EPOCH);
+    c.set_desktop("2");
+    c.open_view("calendar");
+    c.show_in_tab("calendar", "p1", "notes");
+    c.set_desktop("1");
+    c.open_view("calendar");
+    assert_eq!(c.here(), "1");
+    assert_eq!(layout_ids(&c, "1"), ["window-1"]);
+    assert_eq!(layout_ids(&c, "2"), ["calendar"]);
+}

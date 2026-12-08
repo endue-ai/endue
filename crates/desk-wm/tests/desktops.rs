@@ -10,7 +10,9 @@ use std::collections::BTreeMap;
 
 use common::*;
 use desk_wm::desktops::{MAX_DESKTOPS, added, default_desktops, moved, next_id, renamed};
-use desk_wm::{Desk, Desktop, DesktopLayout, InUse, Offset, OnRemove, Placement, Tab};
+use desk_wm::{
+    Desk, Desktop, DesktopLayout, Fill, InUse, Offset, OnRemove, Placement, Tab, unfilled,
+};
 
 fn win(id: &str, x: f64) -> Placement {
     at(id, "endue.notes", x, 120.0, 400.0, 300.0)
@@ -289,6 +291,29 @@ mod moving_a_window_to_another_desktop {
         assert!(!s.focus_by.contains_key("3"));
         // Once it is gone from where it went, there is nothing to take back.
         assert!(!s.move_back(&moved));
+    }
+
+    #[test]
+    fn a_filled_one_comes_back_to_the_same_place_on_screen() {
+        let mut s = desk();
+        s.snap_to("notes", Fill::Left);
+        s.move_to_desktop("notes", "3", None);
+        let back = unfilled(&s.layout_of("3").surfaces[0]);
+        // As one that fills nothing: at 200, 200 on screen.
+        assert_eq!((back.x, back.y), (150.0, 160.0));
+    }
+
+    #[test]
+    fn is_undone_with_the_tabs_it_has_by_then() {
+        let mut s = Desk::default();
+        adopt(&mut s, &["p.term", "p.term@2"]);
+        s.add_tab("p.term", "app:p.term@2");
+        let moved = s.move_to_desktop("p.term", "2", None).expect("moved");
+        s.switch_to("2");
+        s.close_tab(Some("p.term"), Some("p2"));
+        assert!(s.move_back(&moved));
+        let back = &s.layout_of("1").surfaces[0];
+        assert_eq!(back.tabs(), [Tab::new("p1", "app:p.term")]);
     }
 
     #[test]
