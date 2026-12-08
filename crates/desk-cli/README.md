@@ -4,11 +4,11 @@ The public `desk-cli` crate builds `endue` and its compatibility command `desk` 
 
 ## Installation
 
-Desktop packages include both commands in their own `cli` directory. On macOS use the installed app's `Contents/Resources/cli`. A Debian installation uses `/usr/lib/endue-desk/cli`. On Windows use `cli` inside the installed app directory. Run the packaged executable directly at any time.
+**With the app.** Desktop packages include both commands in their own `cli` directory: the installed app's `Contents/Resources/cli` on macOS, `/usr/lib/endue-desk/cli` on Debian, `cli` in the app directory on Windows. The disk image's `Install endue.command` puts them on PATH after installing the app (`--no-cli` skips that). After any other install, run **Install the endue command in PATH** from the palette (ADR 0446).
 
-On macOS and Linux run the packaged `cli/activate` to link both commands into `~/.local/bin`, or pass your preferred bin directory and put it on PATH. On Windows run the packaged `cli/activate.ps1` in PowerShell to use both commands in that session. Activation checks both names before making changes. If another program owns either name, use the packaged CLI's absolute path. Repeating activation recognizes the existing installation.
+**Alone.** On Linux x86_64 run `curl -fsSL https://github.com/endue-ai/endue/releases/latest/download/install-cli.sh | sh` (`--version`, `--prefix`, `--bin`, `--no-profile`); it checks the archive's SHA-256 and keeps the CLI in `~/.local/share/endue/cli`. On macOS run `"/Volumes/endue/Install endue.command" --cli-only` from the disk image. To verify a download by hand, follow the [release guide](../../docs/releasing.md#verify-a-linux-cli-download).
 
-On releases that list **endue CLI for Linux x86_64**, download the archive, its signature and `SHA256SUMS-cli`. Verify them with the [release guide](../../docs/releasing.md#verify-a-linux-cli-download), extract the archive in an empty directory and run its `bin/endue` or `bin/activate`. v0.3.0 predates this download.
+**By hand.** `cli/activate [--profile] [bin-directory]` links both commands into `~/.local/bin` or the directory given; `--profile` also names it in your shell's startup file when PATH lacks it. On Windows `cli/activate.ps1 [-Persist]` adds the folder to PATH for the session or for good. A name another program owns stays as it is: run the packaged executable directly. A link to another endue CLI is replaced, so the newest install owns the names.
 
 ## Run on a server
 

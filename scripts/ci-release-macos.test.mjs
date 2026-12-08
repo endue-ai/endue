@@ -164,6 +164,20 @@ test("a build's signed packages leave the job before any test, so a failed test 
   assert.ok(cliAt(/^actions\/upload-artifact@/u) < cliAt(/cli-install-ci\.sh/u));
 });
 
+test("a tag with the CLI-only installer attaches it, its version written in (ADR 0446)", () => {
+  const mac = workflow("release-macos");
+  const gate = mac.jobs.gate.steps.find((step) => step.id === "version");
+  assert.match(gate.run, /cli\/install-cli\.sh/u);
+  assert.equal(mac.jobs.gate.outputs.installer, expr("steps.version.outputs.installer"));
+  const steps = mac.jobs.cli.steps;
+  const at = (pattern) => steps.findIndex((step) => pattern.test(step.run ?? step.uses ?? ""));
+  const write = steps[at(/> dist\/install-cli\.sh/u)];
+  assert.equal(write.if, "needs.gate.outputs.installer == 'true'");
+  assert.ok(at(/> dist\/install-cli\.sh/u) < at(/^actions\/upload-artifact@/u));
+  assert.equal(mac.jobs.attach.env.INSTALLER, expr("needs.gate.outputs.installer"));
+  assert.equal(scripts(mac.jobs.attach).match(/cli\+=\(--installer\)/gu)?.length, 2);
+});
+
 test("artifacts-from publishes an earlier run's packages after verify, without building (#820)", () => {
   const mac = workflow("release-macos");
   assert.equal(mac.on.workflow_dispatch.inputs["artifacts-from"].required, false);

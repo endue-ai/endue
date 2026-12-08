@@ -28,6 +28,8 @@ const MAIN_COMMANDS: &[&str] = &[
     "real_path",
     "desk_crash",
     "take_last_crash",
+    // desk.cli.install: put the packaged endue command on PATH (ADR 0446).
+    "cli_install",
     "palette_reveal_main",
     "app:dialog|open",
     // The answer to a quit the person asked for: asking about unsaved changes, quit or stay (#163).
@@ -293,6 +295,7 @@ mod tests {
             "desk_relaunch",
             "app:dialog|open",
             "take_open_files",
+            "cli_install",
         ] {
             assert!(!palette.may(cmd), "{cmd}");
         }

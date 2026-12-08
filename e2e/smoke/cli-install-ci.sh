@@ -22,3 +22,11 @@ docker run --rm --platform linux/amd64 --network "container:$fixture" --read-onl
   --mount "type=bind,src=$root/e2e/smoke,dst=/smoke,readonly" \
   --env ENDUE_BRAIN_URL=http://127.0.0.1:8787/v0 debian:bookworm-slim \
   /smoke/cli-install.sh http://127.0.0.1:8788 "$version" "$digest"
+# The CLI-only installer as a person runs it, on this host and from the same downloads (ADR 0446).
+home="$(mktemp -d)"
+HOME="$home" SHELL=/bin/bash ENDUE_CLI_DOWNLOADS="file://$dist" \
+  sh "$root/desktop/desk/shell/packager/cli/install-cli.sh" --version "$version"
+test "$("$home/.local/bin/endue" --version)" = "endue $version"
+"$home/.local/bin/desk" --help >/dev/null
+grep -q '^# endue CLI' "$home/.bashrc"
+rm -rf "$home"

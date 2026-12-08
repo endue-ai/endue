@@ -24,6 +24,7 @@ import { startCompositorKeys } from "./compositor-keys";
 import { shellSurfaces } from "./compositor-surfaces";
 import { cardCommand, type HeldPayload, type RunPayload, wmSeam } from "./compositor-wm";
 import "./compositor.css";
+import { installCliCommand } from "./cli-command";
 import { reportCrashes, showLastCrash } from "./crashes";
 import { installEditCommands } from "./edit-commands";
 import "./crashes.css";
@@ -266,6 +267,16 @@ window.addEventListener("pagehide", offFrameSignals, { once: true });
 // The Edit menu as desk.edit.* commands, for any key a person binds to them (ADR 0296).
 const disposeEdit = installEditCommands(desk.runtime.commands, invoke);
 window.addEventListener("pagehide", disposeEdit, { once: true });
+
+// desk.cli.install: the endue command this package carries, on PATH when the person asks (ADR 0446).
+const disposeCli = installCliCommand({
+  lang,
+  settings: desk.runtime.settings,
+  commands: desk.runtime.commands,
+  notify: (input) => desk.runtime.notify(input),
+  invoke: (command, args) => invoke(command, args),
+});
+window.addEventListener("pagehide", disposeCli, { once: true });
 
 // The desk's own updates: a row in the rail's attention list and the desk.update.* commands.
 const disposeUpdates = installUpdates({

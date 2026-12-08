@@ -13,6 +13,7 @@ pub mod app;
 pub mod app_scheme;
 pub mod app_windows;
 mod cef_input;
+pub mod cli_install;
 pub mod client;
 pub mod commands;
 pub mod compositor_window;
