@@ -34,7 +34,7 @@ function mount(kept: unknown = ["endue.notes"], listed = true, opens = true) {
   view.columns = () => 3;
   app = createLauncher(
     {
-      call: async (method, params) => {
+      call: async (method: string, params: object) => {
         calls.push([method, params]);
         if (method === "app.list") {
           if (!answers.listed) throw new Error("permission_denied");

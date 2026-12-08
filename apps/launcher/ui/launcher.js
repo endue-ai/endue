@@ -12,8 +12,8 @@ const reasonOf = (/** @type {unknown} */ error) =>
 /**
  * @typedef {import("./model.js").Tile} Tile
  * @typedef {{
- *   call(method: string, params: object): Promise<any>,
- *   run(command: string, args: object): Promise<unknown>,
+ *   call: import("@endue-ai/app-sdk").AppBridge["call"],
+ *   run(command: string, args: Record<string, unknown>): Promise<unknown>,
  *   show(): void,
  *   hide(): void,
  *   language?(): string,
@@ -89,13 +89,13 @@ export function createLauncher(desk, view) {
     toggle: () => (shown ? close() : open()),
     close,
     /** What the person typed into the field. */
-    type(text) {
+    type(/** @type {string} */ text) {
       typed = text;
       selected = undefined;
       draw();
     },
     /** An arrow key. */
-    move(step) {
+    move(/** @type {"left" | "right" | "up" | "down"} */ step) {
       const { order } = walk();
       const at = Math.max(
         0,

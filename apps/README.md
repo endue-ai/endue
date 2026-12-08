@@ -147,3 +147,33 @@ ten view components over the core's item index; `calendar`, `kanban`, `chart` an
 
 Settings, default keys and personal preference storage belong to the runtime core (ADR 0055),
 not an app. Apps can contribute additional bindings with `contributes.keys`.
+
+## Types in an app's scripts
+
+An app's scripts are plain JavaScript with no build step. `just check` also type-checks those of the
+apps that `tsconfig.apps.json` names, and every example's: a call of a bridge method that does not
+exist, or with the wrong params, fails there (#934). The list only grows. To add an app:
+
+1. Add `apps/<name>` to `include` in `tsconfig.apps.json`, and `<name>` to `scripts/checked-apps.json`.
+2. Run `pnpm exec tsc -p tsconfig.apps.json` and write the types it asks for as JSDoc, with no change to
+   what runs.
+3. Give a type to whatever bridge calls are made on. A parameter with no type is `any`, and a call made
+   on `any` is never checked. `mount` in `defineUiApp` knows its context; a module it hands it to does
+   not.
+
+The types are the packages' own: `@endue-ai/app-sdk` for the context, `@endue-ai/bridge` for what the
+bridge answers, `@endue-ai/ui` for the kit's elements.
+
+```js
+/** @param {Pick<import("@endue-ai/app-sdk").AppContext, "bridge" | "state">} ctx */
+export async function createList({ bridge, state }) {
+  // The page has this element, so it is not null.
+  const list = /** @type {HTMLElement} */ (document.getElementById("list"));
+  // What the app kept is `unknown` until the app says what it kept.
+  const open = /** @type {{ open?: string } | undefined} */ (state.get())?.open;
+  // `const` keeps the permission's name: a plain string is not one.
+  const scope = /** @type {const} */ ({ permission: "app:manage" });
+  const { apps } = await bridge.call("app.list", { scope });
+  list.textContent = apps.map((app) => (app.id === open ? `${app.id} (open)` : app.id)).join(", ");
+}
+```

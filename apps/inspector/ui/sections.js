@@ -6,7 +6,7 @@
 /**
  * @typedef {"tree" | "surfaces" | "commands" | "grants" | "settings" | "apps" | "calls"} Section
  * @typedef {import("@endue-ai/bridge").AppInfo} AppInfo
- * @typedef {{ call(method: string, params: unknown): Promise<any>,
+ * @typedef {{ call: import("@endue-ai/app-sdk").AppBridge["call"],
  *   run(id: string, args: Record<string, unknown>): Promise<unknown> }} Sources
  */
 
@@ -27,8 +27,8 @@ export const LABELS = {
 /** The sections the runtime answers. Each read is a command invocation, so they refresh less often. */
 export const RUNTIME = new Set(["tree", "surfaces", "settings"]);
 export const INSPECT = "desk.inspect.open";
-const MANAGE = { permission: "perm:manage" };
-const APPS = { permission: "app:manage" };
+const MANAGE = /** @type {const} */ ({ permission: "perm:manage" });
+const APPS = /** @type {const} */ ({ permission: "app:manage" });
 
 /**
  * One section's data, as `desk inspect <section>` prints it under the section's name.

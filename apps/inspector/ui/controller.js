@@ -40,8 +40,7 @@ export function createInspector({ bridge, commands, state }, view, { every, hidd
   let failed = false;
   /** @type {import("./sections.js").Sources} */
   const sources = {
-    call: (method, params) =>
-      bridge.call(/** @type {never} */ (method), /** @type {never} */ (params)),
+    call: (method, params) => bridge.call(method, params),
     run: (id, args) => commands.run(id, args),
   };
 

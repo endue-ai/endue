@@ -8,6 +8,7 @@ import { expect, it } from "vitest";
 const manifest = JSON.parse(readFileSync(join(import.meta.dirname, "../app.json"), "utf8"));
 const { view } = manifest;
 const source = { connector: "example.notes", instance: "default" };
+/** @returns {import("@endue-ai/app-sdk").Item} */
 const note = (id, title, updatedAt) => ({ id, source, kind: "note", title, updatedAt });
 
 it("is a view the desk keeps, and lists the notes newest first", async () => {

@@ -52,7 +52,7 @@ const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** The shape the sentences ask for: the last one named wins. */
 function shapeOf(said) {
-  let shape = SHAPES.find((s) => s.type === "list");
+  let shape = /** @type {typeof SHAPES[number]} */ (SHAPES.find((s) => s.type === "list"));
   for (const text of said) {
     const words = wordsOf(text);
     const named = SHAPES.find((s) => s.words.some((w) => words.has(w)));
@@ -61,7 +61,10 @@ function shapeOf(said) {
   return shape;
 }
 
-/** The source the sentences name, and the words that name what it holds. */
+/**
+ * The source the sentences name, and the words that name what it holds.
+ * @returns {{ source: Record<string, any>, what: string }}
+ */
 function sourceOf(said) {
   const all = said.join(" ");
   const url = URL_RE.exec(all);

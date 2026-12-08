@@ -3,8 +3,8 @@
 // ask.js) are handed in, so the tests drive it on the SDK's test host without a DOM.
 import { emptyText, forgetAllQuestion, forgotText, rows } from "./model.js";
 
-const READ = { permission: "memory:read" };
-const WRITE = { permission: "memory:write" };
+const READ = /** @type {const} */ ({ permission: "memory:read" });
+const WRITE = /** @type {const} */ ({ permission: "memory:write" });
 /** The most entries a page of the list shows. */
 export const PAGE = 200;
 /** How long a forgotten entry can be taken back before it is forgotten for good (ER-15). */
@@ -16,7 +16,13 @@ export const UNDO_MS = 6000;
  * @typedef {{ rows: Row[], filter: Filter, query: string, editing: string | null, empty: string, more: boolean }} Shown
  * @typedef {{ show(shown: Shown): void,
  *   status(text: string, lasting?: boolean, act?: { label: string, run(): void }): void }} View
- * @typedef {{ call(method: string, params: unknown): Promise<any>, onEvent(listener: (event: any) => void): () => void }} Bridge
+ * @typedef {import("@endue-ai/app-sdk").AppBridge} Bridge
+ */
+
+/**
+ * A write's params, without the scope every write has.
+ * @template T
+ * @typedef {T extends unknown ? Omit<T, "scope"> : never} Write
  */
 
 /**
@@ -35,7 +41,10 @@ export function createMemory(ctx, view, ask) {
   let shown = [];
   let more = false;
   let generation = 0;
-  /** Entries forgotten on screen whose forget waits for the Undo window to end. */
+  /**
+   * Entries forgotten on screen whose forget waits for the Undo window to end.
+   * @type {Map<string, ReturnType<typeof setTimeout>>}
+   */
   const pending = new Map();
 
   const kind = (/** @type {Filter} */ value) => (value === "all" ? {} : { kind: value });
@@ -79,10 +88,16 @@ export function createMemory(ctx, view, ask) {
     }
   };
 
-  /** Run a write, say how it went, and read the list again. */
+  /**
+   * Run a write, say how it went, and read the list again.
+   * @template {"memory.remember" | "memory.forget"} M
+   * @param {M} method
+   * @param {Write<import("@endue-ai/app-sdk").ParamsOf<M>>} params
+   * @param {(answer: import("@endue-ai/app-sdk").ResultOf<M>) => string} done
+   */
   const write = async (method, params, done) => {
     try {
-      const answer = await bridge.call(method, { ...params, scope: WRITE });
+      const answer = await bridge.call(method, /** @type {any} */ ({ ...params, scope: WRITE }));
       view.status(done(answer));
     } catch (error) {
       view.status(`That did not go through: ${message(error)}`, true);
@@ -134,16 +149,16 @@ export function createMemory(ctx, view, ask) {
   return {
     ready: load(),
     /** Show one kind, or everything. */
-    filter(next) {
+    filter(/** @type {Filter} */ next) {
       filter = next;
       return load();
     },
     /** Show only what matches `words`; empty words show the list again. */
-    search(words) {
+    search(/** @type {string} */ words) {
       query = words.trim();
       return load();
     },
-    edit(id) {
+    edit(/** @type {string} */ id) {
       editing = id;
       draw();
     },
@@ -152,13 +167,13 @@ export function createMemory(ctx, view, ask) {
       draw();
     },
     /** Keep new words for the fact `id`. */
-    save(id, text) {
+    save(/** @type {string} */ id, /** @type {string} */ text) {
       if (!text.trim()) return Promise.resolve(view.status("A fact needs words."));
       editing = null;
       return write("memory.remember", { id, text: text.trim() }, () => "Saved.");
     },
     /** Keep a new fact in the person's words. */
-    add(text) {
+    add(/** @type {string} */ text) {
       if (!text.trim()) return Promise.resolve();
       return write("memory.remember", { text: text.trim() }, () => "Eris will remember that.");
     },
@@ -166,7 +181,7 @@ export function createMemory(ctx, view, ask) {
      * Forget one entry: it leaves the list at once with Undo on the status line, and is forgotten
      * for good (a tombstone, ADR 0443) only when the Undo window ends (ER-15).
      */
-    forget(id) {
+    forget(/** @type {string} */ id) {
       if (pending.has(id)) return Promise.resolve();
       const timer = setTimeout(() => void commit(id), UNDO_MS);
       pending.set(id, timer);
@@ -179,7 +194,7 @@ export function createMemory(ctx, view, ask) {
     async forgetAll() {
       // The kind the question named, whatever the list shows by the time the person answers.
       const asked = filter;
-      const params = { all: true, ...kind(filter) };
+      const params = { all: /** @type {const} */ (true), ...kind(filter) };
       // A forget still waiting for its Undo goes through first, so the count and Undo stay true.
       await Promise.all([...pending.keys()].map(commit));
       if (!(await ask(forgetAllQuestion({ filter, count: shown.length, more, query })))) return;

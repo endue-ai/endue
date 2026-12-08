@@ -9,23 +9,24 @@ import { createSession } from "./session.js";
 
 defineUiApp({
   async mount(ctx) {
-    const byId = (id) => document.getElementById(id);
-    const open = byId("open");
-    const undo = byId("undo");
-    const redo = byId("redo");
-    const discard = byId("discard");
-    const exportPng = byId("export");
-    const preview = byId("preview");
+    const byId = (/** @type {string} */ id) =>
+      /** @type {HTMLElement} */ (document.getElementById(id));
+    const open = /** @type {HTMLButtonElement} */ (byId("open"));
+    const undo = /** @type {HTMLButtonElement} */ (byId("undo"));
+    const redo = /** @type {HTMLButtonElement} */ (byId("redo"));
+    const discard = /** @type {HTMLButtonElement} */ (byId("discard"));
+    const exportPng = /** @type {HTMLButtonElement} */ (byId("export"));
+    const preview = /** @type {HTMLCanvasElement} */ (byId("preview"));
     const bitmap = byId("bitmap");
-    const guide = byId("stroke-preview");
+    const guide = /** @type {HTMLCanvasElement} */ (byId("stroke-preview"));
     const empty = byId("empty");
-    const edit = byId("edit");
+    const edit = /** @type {HTMLFormElement} */ (byId("edit"));
     const operation = byId("operation");
     const controls = createControls(operation, byId("values"));
     const status = byId("status");
     const error = byId("error");
-    const progress = document.querySelector("desk-progress");
-    const confirmation = byId("confirm-discard");
+    const progress = /** @type {HTMLElement} */ (document.querySelector("desk-progress"));
+    const confirmation = /** @type {HTMLDialogElement} */ (byId("confirm-discard"));
     let busy = false;
     let discardTarget;
 
@@ -38,19 +39,17 @@ defineUiApp({
         preview.height = height;
         guide.width = width;
         guide.height = height;
-        preview
-          .getContext("2d")
-          .putImageData(
-            new ImageData(new Uint8ClampedArray(frame.data.buffer), width, height),
-            0,
-            0,
-          );
+        /** @type {CanvasRenderingContext2D} */ (preview.getContext("2d")).putImageData(
+          new ImageData(new Uint8ClampedArray(frame.data.buffer), width, height),
+          0,
+          0,
+        );
       } else {
         preview.width = 0;
         preview.height = 0;
       }
     };
-    const restored = ctx.state.get()?.draft ?? ctx.surface.restored;
+    const restored = /** @type {any} */ (ctx.state.get())?.draft ?? ctx.surface.restored;
     const session = createSession(
       createFiles(ctx, byteSource),
       createClient(startWorker),
@@ -79,7 +78,8 @@ defineUiApp({
       discard.disabled = busy;
       exportPng.disabled = busy || !info.document;
       byId("tools").hidden = !info.document;
-      for (const control of edit.elements) control.disabled = busy;
+      for (const control of /** @type {Iterable<HTMLButtonElement>} */ (edit.elements))
+        control.disabled = busy;
       layers.busy(busy);
       brush.busy(busy);
       status.textContent = info.document
@@ -98,7 +98,7 @@ defineUiApp({
         controls.render(info);
         layers.render(info);
         return result;
-      } catch (reason) {
+      } catch (/** @type {any} */ reason) {
         error.textContent = reason.message;
         error.hidden = false;
         throw reason;

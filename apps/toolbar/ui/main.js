@@ -3,23 +3,26 @@
 import { defineUiApp } from "@endue-ai/app-sdk";
 import { drawers } from "./drawers.js";
 
-const scope = { permission: "app:manage" };
+/** @typedef {import("./drawers.js").Drawer} Drawer */
+
+const scope = /** @type {const} */ ({ permission: "app:manage" });
 
 defineUiApp({
   async mount({ bridge, state }) {
-    const list = document.getElementById("drawers");
+    const list = /** @type {HTMLElement} */ (document.getElementById("drawers"));
     /** The open drawer's id; kept by the runtime, so a reload keeps it open. */
-    let open = state.get()?.open ?? null;
+    let open = /** @type {{ open?: string | null } | undefined} */ (state.get())?.open ?? null;
+    /** @type {Drawer[]} */
     let shown = [];
 
-    const span = (className, text) => {
+    const span = (/** @type {string} */ className, /** @type {string} */ text) => {
       const el = document.createElement("span");
       el.className = className;
       el.textContent = text;
       return el;
     };
 
-    const body = (drawer) => {
+    const body = (/** @type {Drawer} */ drawer) => {
       const region = document.createElement("div");
       region.id = `drawer-${drawer.id}-body`;
       region.className = "body";
@@ -50,7 +53,7 @@ defineUiApp({
       return region;
     };
 
-    const entry = (drawer) => {
+    const entry = (/** @type {Drawer} */ drawer) => {
       const item = document.createElement("li");
       item.className = "drawer";
       const heading = document.createElement("h2");
@@ -74,7 +77,9 @@ defineUiApp({
     };
 
     const render = () => {
-      const focused = list.contains(document.activeElement) ? document.activeElement.id : "";
+      const focused = list.contains(document.activeElement)
+        ? /** @type {Element} */ (document.activeElement).id
+        : "";
       list.replaceChildren(...shown.map(entry));
       if (focused) document.getElementById(focused)?.focus();
     };

@@ -15,8 +15,14 @@ import { getAgentCard, listA2ATasks, listAgents, listSpaces } from "./directory.
 const PREFIX = "/v0";
 const MAX_BODY = 1024 * 1024;
 
-// [method, path pattern, handler(brain, params, body, query) -> [status, body] or ["stream", events]]
-// where query is the URL's URLSearchParams.
+/**
+ * A route: its method, its path's pattern, and its handler, which answers [status, body] or
+ * ["stream", events].
+ * @typedef {[method: string, pattern: RegExp, handler: (brain: EchoBrain, params: string[], body: any,
+ *   query: URLSearchParams) => [status: number | "stream", body: any]]} Route
+ */
+
+/** @type {Route[]} */
 const ROUTES = [
   ["POST", /^\/sessions$/, (b, _params, body) => [201, b.createSession(body)]],
   ["GET", /^\/sessions\/([^/]+)$/, (b, [s]) => [200, b.getSession(s)]],
@@ -93,7 +99,7 @@ async function handle(brain, request, response, delayMs) {
     const [status, result] = found.handler(brain, found.params, body, url.searchParams);
     if (status === "stream") await stream(response, result, delayMs);
     else sendJson(response, status, result);
-  } catch (error) {
+  } catch (/** @type {any} */ error) {
     if (error instanceof BrainError) sendJson(response, error.status, error.toJSON());
     else sendJson(response, 500, { code: "internal", message: String(error?.message ?? error) });
   }

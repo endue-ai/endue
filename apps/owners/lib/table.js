@@ -30,7 +30,8 @@ export function parseProcesses(text) {
   return text.split("\n").flatMap((line) => {
     const found = LINE.exec(line);
     if (!found) return [];
-    const [, pid, ppid, pgid, session, tty, user, lstart, cpu, rss, command = ""] = found;
+    const [, pid, ppid, pgid, session, tty, user, lstart, cpu, rss, command = ""] =
+      /** @type {any[]} */ (found);
     return [
       {
         ...{ pid: Number(pid), ppid: Number(ppid), pgid: Number(pgid), session: Number(session) },

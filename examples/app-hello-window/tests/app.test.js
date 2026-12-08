@@ -27,12 +27,14 @@ it("shows its page's size and counts into app state, which a move in or out give
   await defineUiApp(app, host.transport);
   await host.settle();
 
-  const size = document.querySelector("[data-testid=size]");
+  const size = /** @type {Element} */ (document.querySelector("[data-testid=size]"));
   expect(size.textContent).toBe(`${window.innerWidth} × ${window.innerHeight}`);
-  const count = document.querySelector("[data-testid=count]");
+  const count = /** @type {Element} */ (document.querySelector("[data-testid=count]"));
   expect(count.textContent).toBe("2");
-  document.querySelector("desk-button").click();
+  /** @type {HTMLElement} */ (document.querySelector("desk-button")).click();
   expect(count.textContent).toBe("3");
   expect(host.state).toEqual({ count: 3 });
-  expect(document.querySelector("[data-testid=bridge]").textContent).toBe("bridge: ok, 0 grants");
+  expect(/** @type {Element} */ (document.querySelector("[data-testid=bridge]")).textContent).toBe(
+    "bridge: ok, 0 grants",
+  );
 });

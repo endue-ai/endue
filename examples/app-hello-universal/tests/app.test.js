@@ -25,7 +25,7 @@ it("draws the board from its YAML asset, in the presentation kept in state", asy
   await defineUiApp({ mount: (ctx) => (view = app.mount(ctx)) }, host.transport);
   await vi.waitFor(() => expect(view.data).not.toBeNull());
 
-  expect(String(fetch.mock.calls[0][0])).toMatch(/data\/board\.yaml$/);
+  expect(String(/** @type {any[]} */ (fetch.mock.calls)[0][0])).toMatch(/data\/board\.yaml$/);
   expect(view.element.view).toMatchObject({ type: "timeline", types: VIEW.types });
   expect(view.element.getAttribute("state")).toBe("ready");
   expect(view.data.title).toBe("Launch");

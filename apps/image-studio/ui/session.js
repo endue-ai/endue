@@ -1,6 +1,12 @@
 const MAX_OPERATIONS = 2048;
 const MAX_DRAFT_BYTES = 1024 * 1024 - 4096;
 
+/**
+ * @param {ReturnType<typeof import("./files.js").createFiles>} files
+ * @param {ReturnType<typeof import("./client.js").createClient>} engine
+ * @param {(frame?: any) => void} paint
+ * @param {(draft?: any) => void} [remember]
+ */
 export function createSession(files, engine, paint, remember = () => {}) {
   let current;
   let details;

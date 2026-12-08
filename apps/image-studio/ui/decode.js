@@ -26,7 +26,9 @@ export async function decode(bytes) {
       throw new Error("Use an image up to 16 megapixels and 16,384 pixels on each side.");
     }
     const canvas = new OffscreenCanvas(width, height);
-    const context = canvas.getContext("2d", { willReadFrequently: true });
+    const context = /** @type {OffscreenCanvasRenderingContext2D} */ (
+      canvas.getContext("2d", { willReadFrequently: true })
+    );
     context.drawImage(bitmap, 0, 0);
     return { width, height, pixels: context.getImageData(0, 0, width, height).data };
   } finally {

@@ -18,11 +18,13 @@ it("counts into app state and shows its bridge round trip", async () => {
   await defineUiApp(app, host.transport);
   await host.settle();
 
-  const count = document.querySelector("[data-testid=count]");
+  const count = /** @type {Element} */ (document.querySelector("[data-testid=count]"));
   expect(count.textContent).toBe("2");
-  document.querySelector("desk-button").click();
+  /** @type {HTMLElement} */ (document.querySelector("desk-button")).click();
   expect(count.textContent).toBe("3");
   expect(host.state).toEqual({ count: 3 });
   expect(host.calls.map((call) => call.method)).toEqual(["perm.query"]);
-  expect(document.querySelector("[data-testid=bridge]").textContent).toBe("bridge: ok, 0 grants");
+  expect(/** @type {Element} */ (document.querySelector("[data-testid=bridge]")).textContent).toBe(
+    "bridge: ok, 0 grants",
+  );
 });

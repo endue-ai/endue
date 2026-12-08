@@ -81,6 +81,7 @@ check:
     cargo clippy -p desk-boot --no-deps --lib --bins --all-features -- -D warnings -D clippy::print_stderr
     pnpm exec biome ci .
     pnpm exec tsc -p tsconfig.json
+    pnpm exec tsc -p tsconfig.apps.json
     @if command -v actionlint >/dev/null; then actionlint; else echo "actionlint not installed: skipped here, CI runs it"; fi
     node scripts/spec-lint.mjs
     node scripts/ui-lint.mjs

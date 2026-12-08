@@ -26,8 +26,8 @@ async function run(request) {
 self.addEventListener("message", async ({ data: { id, request } }) => {
   try {
     const result = await run(request);
-    self.postMessage({ id, result }, result.data ? [result.data.buffer] : []);
-  } catch (error) {
+    /** @type {any} */ (self).postMessage({ id, result }, result.data ? [result.data.buffer] : []);
+  } catch (/** @type {any} */ error) {
     self.postMessage({ id, error: error.message });
   }
 });

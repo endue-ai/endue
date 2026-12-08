@@ -123,7 +123,7 @@ export function sessionTool(name: string, text: string, input?: unknown): Omit<S
   const data = value as Record<string, unknown>;
   const list = data.plan ?? data.items ?? data.todos;
   if (!Array.isArray(list) || !list.length) return fallback;
-  const steps = [];
+  const steps: { text: string; state: string }[] = [];
   for (const item of list) {
     if (!item || typeof item !== "object") return fallback;
     const label = item.step ?? item.content;

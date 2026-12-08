@@ -17,6 +17,10 @@ function exactPath(path) {
   return path;
 }
 
+/**
+ * @param {Pick<import("@endue-ai/app-sdk").AppContext, "bridge">} ctx
+ * @param {typeof import("@endue-ai/app-sdk").byteSource} byteSource
+ */
 export function createFiles(ctx, byteSource) {
   const { bridge } = ctx;
   return {
