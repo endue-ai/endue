@@ -78,6 +78,11 @@ impl Composed {
         self.repainted.clear();
     }
 
+    /// Whether something changed since the last drawn frame: one is due.
+    pub fn changed(&self) -> bool {
+        self.dirty || !self.repainted.is_empty()
+    }
+
     /// `attach` came for texture `id`, now `size` pixels, `had` before (`taken`).
     fn took(
         &mut self,

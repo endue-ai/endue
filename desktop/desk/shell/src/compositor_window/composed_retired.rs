@@ -73,8 +73,9 @@ impl Composed {
     }
 
     /// Frame `n` goes to the render thread.
-    pub fn handed(&mut self, n: u64) {
+    pub fn handed(&mut self, n: u64) -> bool {
         self.retired.handed = n;
+        false
     }
 
     /// The render thread drew frame `n`: the textures retired before it was handed go.
@@ -89,6 +90,9 @@ impl Composed {
     }
 }
 
+#[cfg(test)]
+#[path = "composed_laid_tests.rs"]
+mod laid_tests;
 #[cfg(test)]
 #[path = "composed_retired_tests.rs"]
 mod tests;
