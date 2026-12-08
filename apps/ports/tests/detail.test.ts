@@ -29,7 +29,7 @@ it("the detail shows the process tree up to its owner, every port it holds and w
   expect(detail.textContent).toContain("node /Users/person/work/app/scripts/dev-server.js");
   expect(detail.textContent).toContain("app on main");
   expect(detail.textContent).toContain("8:30");
-  expect($$("#detail .desk-callout")).toHaveLength(0);
+  expect($("#detail .desk-callout").hidden).toBe(true);
 
   // A run's: from the run's own process down, with every port the process holds.
   detail = open(window, 4100);

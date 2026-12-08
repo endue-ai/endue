@@ -43,6 +43,7 @@ const APP_ICONS: Record<string, IconName> = {
   "endue.network": "network",
   "endue.notes": "note",
   "endue.player": "play",
+  "endue.ports": "target",
   "endue.projects": "grid",
   "endue.reader": "book",
   "endue.screens": "cast",

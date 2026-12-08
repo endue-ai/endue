@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ports</title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./list.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "@endue-ai/app-sdk": "/_desk/app-sdk.js",
+          "@endue-ai/owners/": "/endue.owners/lib/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header id="tools">
+      <div class="desk-bar">
+        <div class="desk-tabs" role="group" data-label="view.label">
+          <button type="button" class="desk-tab" data-view="radar" data-t="view.radar"></button>
+          <button type="button" class="desk-tab" data-view="list" data-t="view.list"></button>
+        </div>
+        <label class="find">
+          <input id="text" class="desk-field" type="search" autocomplete="off" spellcheck="false" data-label="filter.text" data-example="filter.example" />
+          <kbd class="desk-kbd" aria-hidden="true">/</kbd>
+        </label>
+        <span class="desk-bar-spacer"></span>
+        <p id="count" class="desk-muted" role="status"></p>
+      </div>
+      <div id="filters" class="desk-chips" role="group" data-label="filter.label">
+        <label class="pick">
+          <select id="owner" class="desk-field" data-label="filter.owner"></select>
+          <kbd class="desk-kbd" aria-hidden="true">O</kbd>
+        </label>
+        <label class="pick">
+          <select id="project" class="desk-field" data-label="filter.project"></select>
+          <kbd class="desk-kbd" aria-hidden="true">P</kbd>
+        </label>
+        <button id="left" type="button" class="desk-chip" aria-pressed="false">
+          <span data-t="filter.left"></span>
+          <kbd class="desk-kbd" aria-hidden="true">L</kbd>
+        </button>
+        <button id="network" type="button" class="desk-chip" aria-pressed="false">
+          <span data-t="filter.network"></span>
+          <kbd class="desk-kbd" aria-hidden="true">N</kbd>
+        </button>
+        <button id="other" type="button" class="desk-chip" aria-pressed="true" hidden></button>
+        <button id="clear" type="button" class="desk-btn desk-btn-quiet" data-t="filter.clear" hidden></button>
+        <label id="grouping" class="pick" hidden>
+          <select id="group" class="desk-field" data-label="group.label"></select>
+        </label>
+      </div>
+    </header>
+    <main id="board">
+      <section id="radar" hidden>
+        <div class="field">
+          <canvas tabindex="0" role="application" data-label="radar.label" aria-describedby="hint"></canvas>
+          <div id="tip" class="desk-tooltip" aria-hidden="true" hidden></div>
+        </div>
+        <p id="hint" class="sr-only" data-t="radar.hint"></p>
+        <ul id="legend"></ul>
+      </section>
+      <section id="list" role="grid" tabindex="0" data-label="list.label" hidden>
+        <div id="head" role="row"></div>
+        <div id="rows" role="rowgroup"><div id="all" role="presentation"></div></div>
+      </section>
+      <section id="state" class="desk-empty" role="status" hidden></section>
+      <aside id="detail" class="desk-details" data-label="detail.label" hidden>
+        <header>
+          <h2></h2>
+          <button type="button" class="desk-btn desk-btn-quiet" data-t="detail.close"></button>
+        </header>
+        <div id="why" class="desk-callout" data-tone="warning" hidden>
+          <p class="desk-callout-body"><strong class="desk-callout-title"></strong><span></span></p>
+        </div>
+        <dl id="facts"></dl>
+        <div id="more"></div>
+      </aside>
+    </main>
+    <footer id="notes" hidden>
+      <p role="status"></p>
+      <button type="button" class="desk-btn desk-btn-quiet" data-t="again.ask"></button>
+    </footer>
+    <p id="said" class="sr-only" aria-live="polite"></p>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

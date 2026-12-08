@@ -1,0 +1,311 @@
+:root {
+  --port-run: var(--desk-chart-1);
+  --port-agent: var(--desk-chart-4);
+  --port-terminal: var(--desk-chart-8);
+  --port-container: var(--desk-chart-6);
+  --port-app: var(--desk-chart-10);
+  --port-shell: var(--desk-chart-7);
+  --port-system: var(--desk-text-muted);
+  --port-unknown: var(--desk-text-muted);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+p,
+h2,
+h3,
+ul,
+ol,
+dl,
+dd,
+pre {
+  margin: 0;
+  padding: 0;
+}
+
+/* The views, the text filter and how many there are. */
+#tools {
+  flex: none;
+  border-bottom: 1px solid var(--desk-border);
+}
+#tools .desk-bar {
+  border-bottom: 0;
+  padding-block: var(--desk-space-2);
+}
+.find {
+  position: relative;
+  flex: 0 1 280px;
+  min-width: 0;
+}
+.find .desk-field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--desk-control-sm);
+}
+.find .desk-kbd {
+  position: absolute;
+  inset-block: 0;
+  right: var(--desk-space-2);
+  margin-block: auto;
+  pointer-events: none;
+}
+.find .desk-field:focus + .desk-kbd,
+.find .desk-field:not(:placeholder-shown) + .desk-kbd {
+  display: none;
+}
+#count {
+  flex: none;
+  font-size: var(--desk-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The other filters, each with its key. */
+#filters {
+  gap: var(--desk-space-2);
+  padding: 0 var(--desk-space-3) var(--desk-space-2);
+}
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+  min-width: 0;
+}
+.pick .desk-field {
+  min-width: 0;
+  max-width: 160px;
+  min-height: var(--desk-control-xs);
+  font-size: var(--desk-text-xs);
+}
+#clear {
+  min-height: var(--desk-control-xs);
+  font-size: var(--desk-text-xs);
+}
+#grouping {
+  margin-left: auto;
+}
+
+/* The radar or the list, and the detail beside it. */
+#board {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+#radar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.field {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: var(--desk-space-3) var(--desk-space-3) 0;
+}
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#tip {
+  position: absolute;
+  width: max-content;
+  max-width: 220px;
+  pointer-events: none;
+}
+#tip[data-side="below-right"] {
+  translate: var(--desk-space-3) var(--desk-space-3);
+}
+#tip[data-side="below-left"] {
+  translate: calc(-100% - var(--desk-space-3)) var(--desk-space-3);
+}
+#tip[data-side="above-right"] {
+  translate: var(--desk-space-3) calc(-100% - var(--desk-space-3));
+}
+#tip[data-side="above-left"] {
+  translate: calc(-100% - var(--desk-space-3)) calc(-100% - var(--desk-space-3));
+}
+#legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--desk-space-1) var(--desk-space-4);
+  padding: var(--desk-space-3);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  list-style: none;
+}
+#legend li,
+.owner {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--desk-space-1) * 1.5);
+}
+
+/* An owner kind's mark, as the radar draws it. */
+.mark {
+  flex: none;
+  width: var(--desk-space-4);
+  height: var(--desk-space-4);
+  fill: currentcolor;
+}
+.mark .left {
+  fill: none;
+  stroke: var(--desk-warning-text);
+  stroke-width: 1.5;
+  stroke-dasharray: 2.5 2;
+}
+.mark[data-kind="run"] {
+  color: var(--port-run);
+}
+.mark[data-kind="agent"] {
+  color: var(--port-agent);
+}
+.mark[data-kind="terminal"] {
+  color: var(--port-terminal);
+}
+.mark[data-kind="container"] {
+  color: var(--port-container);
+}
+.mark[data-kind="app"] {
+  color: var(--port-app);
+}
+.mark[data-kind="shell"] {
+  color: var(--port-shell);
+}
+.mark[data-kind="system"] {
+  color: var(--port-system);
+}
+.mark[data-kind="unknown"] {
+  color: var(--port-unknown);
+}
+.mark[data-kind="unknown"] > :first-child {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+}
+
+/* What the network reaches has a caution mark before the words. */
+[data-reach="network"] .reach::before,
+[data-reach="network"] [data-column="reach"] > span::before,
+[data-reach="network"] [data-fact="reach"]::before {
+  content: "";
+  display: inline-block;
+  width: var(--desk-space-2);
+  height: var(--desk-space-2);
+  margin-right: calc(var(--desk-space-1) * 1.5);
+  background: var(--desk-warning-text);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+#state {
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+  margin: 0;
+}
+#state p {
+  max-width: 44ch;
+}
+
+#detail {
+  flex: none;
+  width: 320px;
+  overflow: hidden auto;
+}
+#detail header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#detail h2 {
+  font-size: var(--desk-text-lg);
+  font-weight: 600;
+}
+#detail h3 {
+  margin: var(--desk-space-5) 0 var(--desk-space-2);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+#why {
+  margin-top: var(--desk-space-2);
+}
+#facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--desk-space-2) var(--desk-space-4);
+  margin-top: var(--desk-space-3);
+}
+#facts dt {
+  color: var(--desk-text-muted);
+}
+#facts dd {
+  overflow-wrap: anywhere;
+}
+.tree,
+.ports {
+  list-style: none;
+}
+.tree li,
+.ports li {
+  display: flex;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-1) 0;
+}
+.tree li {
+  padding-left: calc(var(--depth) * var(--desk-space-4));
+}
+.tree li[aria-current="true"] {
+  font-weight: 600;
+}
+.tree li span {
+  font-weight: 400;
+}
+.tree li span,
+.ports li span {
+  font-variant-numeric: tabular-nums;
+}
+.ports li {
+  justify-content: space-between;
+  border-top: 1px solid var(--desk-border);
+}
+#detail pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+#notes {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-1) var(--desk-space-3);
+  border-top: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+#notes p {
+  flex: 1;
+}
+
+/* A narrow window has room for the detail alone. */
+@media (max-width: 720px) {
+  #board[data-detail] > :not(#detail),
+  #tools:has(+ [data-detail]) {
+    display: none;
+  }
+  #detail {
+    flex: 1;
+    width: auto;
+    border-left: 0;
+  }
+}

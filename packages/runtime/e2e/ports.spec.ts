@@ -260,8 +260,11 @@ for (const scheme of ["dark", "light"] as const) {
     await expect(rows).toBeVisible();
     await expect(detail).toBeInViewport({ ratio: 0.9 });
     await holds(page, 1100);
-    await shot("list-1100");
+    await shot("list-detail-1100");
     await page.keyboard.press("Escape");
+    await expect(detail).toBeHidden();
+    await holds(page, 1100);
+    await shot("list-1100");
     await page.getByRole("button", { name: "Radar" }).click();
     await expect(canvas).toBeVisible();
     await holds(page, 1100);
