@@ -11,8 +11,8 @@ use std::collections::BTreeMap;
 use common::*;
 use desk_wm::arrange::tile_area;
 use desk_wm::{
-    ArrangeKind, Arranged, Arranger, CASCADE, Desk, Fill, Offset, Rect, Restore, cascade_rects,
-    snap_rect, tile_rects,
+    ArrangeKind, Arranged, Arranger, CASCADE, Desk, Fill, Offset, OnRemove, Rect, Restore,
+    cascade_rects, snap_rect, tile_rects,
 };
 
 /// `commands.test.ts`'s desk: four windows on desktop 1 (one filled to the left, one floating, one
@@ -221,6 +221,16 @@ mod undo_and_restore {
         assert_eq!(restored.map(|r| r.windows), Some(3));
         assert_eq!(rects(&d, "1")["notes"], before["notes"]);
         assert_eq!(rects(&d, "1")["calendar"], before["calendar"]);
+    }
+
+    #[test]
+    fn an_arrangement_of_a_desktop_that_was_removed_is_not_put_back() {
+        let (mut d, mut a) = (arranged_desk(), Arranger::default());
+        let done = arrange(&mut d, &mut a, ArrangeKind::Tile).expect("tiled");
+        d.remove_desktop("1", OnRemove::Move).expect("removed");
+        let after = d.clone();
+        assert!(a.restore(&mut d, Some(&done)).is_none());
+        assert_eq!(d, after);
     }
 }
 
