@@ -1,0 +1,7 @@
+# Every environment variable the desk reads is in desk-env's table (#922).
+disallowed-methods = [
+  { path = "std::env::var", reason = "read it as a constant of desk-env, and add it to that crate's table" },
+  { path = "std::env::var_os", reason = "read it as a constant of desk-env, and add it to that crate's table" },
+  { path = "std::env::vars", reason = "read each as a constant of desk-env, and add it to that crate's table" },
+  { path = "std::env::vars_os", reason = "read each as a constant of desk-env, and add it to that crate's table" },
+]
