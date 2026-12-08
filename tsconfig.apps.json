@@ -1,0 +1,26 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noImplicitAny": false,
+    "paths": {
+      "@endue-ai/app-sdk": ["./packages/app-sdk/src/index.ts"],
+      "@endue-ai/app-sdk/testing": ["./packages/app-sdk/src/testing/index.ts"],
+      "@endue-ai/bridge": ["./packages/bridge/src/index.ts"],
+      "@endue-ai/ui": ["./apps/types/ui.d.ts"]
+    }
+  },
+  "include": [
+    "apps/types",
+    "apps/image-studio",
+    "apps/inspector",
+    "apps/launcher",
+    "apps/memory",
+    "apps/owners",
+    "apps/sidebar",
+    "apps/toolbar",
+    "examples"
+  ],
+  "exclude": ["**/node_modules", "**/vendor", "**/tests/**/*.ts"]
+}
