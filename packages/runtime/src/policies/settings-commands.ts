@@ -54,6 +54,8 @@ const PROTECTED = new Set([
   "endue.terminal.paste-warning",
   "endue.terminal.program-copy",
   "endue.terminal.shell",
+  "endue.traffic.keep",
+  "endue.traffic.lookup-names",
 ]);
 
 const PRIVATE = "endue.terminal.env";

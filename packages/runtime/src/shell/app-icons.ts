@@ -54,6 +54,7 @@ const APP_ICONS: Record<string, IconName> = {
   "endue.system-map": "branch",
   "endue.terminal": "terminal",
   "endue.toolbar": "list",
+  "endue.traffic": "globe",
   "endue.web": "compass",
 };
 

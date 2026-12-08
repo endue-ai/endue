@@ -1,0 +1,104 @@
+{
+  "id": "endue.traffic",
+  "name": "Traffic",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "autoload": true,
+  "messages": "messages",
+  "description": "See where this computer's programs and agents connect to, and how much goes each way.",
+  "permissions": [
+    {
+      "permission": "proc:spawn",
+      "commands": ["/usr/bin/nettop", "/bin/ps", "/usr/bin/ss", "/usr/sbin/ss", "/usr/bin/ps"]
+    },
+    { "permission": "cmd:invoke", "ids": ["desk.agents.runs", "endue.terminal.sessions"] },
+    { "permission": "fs:read", "paths": ["${home}/.endue/traffic/**"] },
+    { "permission": "fs:write", "paths": ["${home}/.endue/traffic/**"] }
+  ],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Traffic",
+      "titleMessage": "title",
+      "placement": "center",
+      "window": { "size": { "width": 900, "height": 680 } }
+    }
+  ],
+  "contributes": {
+    "settings": {
+      "endue.traffic.interval": {
+        "kind": "integer",
+        "default": 2,
+        "minimum": 1,
+        "maximum": 30,
+        "description": "How often Traffic looks while its window shows, in seconds."
+      },
+      "endue.traffic.keep": {
+        "kind": "integer",
+        "default": 24,
+        "minimum": 1,
+        "maximum": 168,
+        "description": "How many hours of its journal Traffic keeps. Older hours go to the Trash."
+      },
+      "endue.traffic.lookup-names": {
+        "kind": "boolean",
+        "default": false,
+        "description": "Look up the names of the addresses programs connect to. Each lookup asks the DNS server, which then knows the address."
+      }
+    },
+    "commands": [
+      {
+        "id": "endue.traffic.connections",
+        "title": "List connections",
+        "titleMessage": "command.connections",
+        "keywords": ["network", "connection", "traffic", "nettop", "트래픽", "연결"],
+        "description": "Every connection this computer's programs hold to another machine now: the process and pid, its owner, the remote address and port, and the bytes each way so far (null when the system counts none), with rates a second once there are two samples. Contents are not read.",
+        "agent": true,
+        "readOnly": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "owner": {
+              "enum": ["run", "agent", "terminal", "container", "app", "shell", "system", "unknown"]
+            },
+            "run": { "type": "string", "description": "A run's id, as desk.agents.runs lists it" },
+            "pid": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.traffic.destinations",
+        "title": "List destinations",
+        "titleMessage": "command.destinations",
+        "keywords": ["network", "destination", "traffic", "트래픽", "목적지"],
+        "description": "The addresses past this computer's own network that its programs reached, from Traffic's journal, the busiest first: the owner, the ports, the bytes each way (null when the system counts none), and when it was first and last seen. Traffic journals only while its window shows.",
+        "agent": true,
+        "readOnly": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "owner": {
+              "enum": ["run", "agent", "terminal", "container", "app", "shell", "system", "unknown"]
+            },
+            "run": { "type": "string", "description": "A run's id, as desk.agents.runs lists it" },
+            "since": {
+              "type": "string",
+              "description": "Only what was seen from this time on, as ISO 8601, such as 2026-12-08T09:30:00Z"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.traffic.clear",
+        "title": "Traffic: clear the journal",
+        "titleMessage": "command.clear",
+        "keywords": ["traffic", "journal", "history", "트래픽", "기록"],
+        "description": "Move all of Traffic's journal to the Trash.",
+        "irreversible": true
+      }
+    ]
+  }
+}

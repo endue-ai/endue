@@ -90,3 +90,27 @@ it("writes only declared, editable values that meet their whole schema", async (
   expect(await hub.commands.run("desk.settings.get", { prefix: "endue.terminal." })).toEqual([]);
   hub.dispose();
 });
+
+it("an agent cannot change Traffic's lookup-names or keep", async () => {
+  const hub = await desk();
+  hub.settings.setDefaults({
+    "endue.traffic.interval": { kind: "integer", default: 2, minimum: 1, maximum: 30 },
+    "endue.traffic.keep": { kind: "integer", default: 24, minimum: 1, maximum: 168 },
+    "endue.traffic.lookup-names": { kind: "boolean", default: false },
+  });
+  await hub.commands.settled();
+  const set = (key: string, value: unknown) =>
+    hub.commands.run("desk.settings.set", { key, value });
+
+  for (const [key, value] of [
+    ["endue.traffic.keep", 1],
+    ["endue.traffic.lookup-names", true],
+  ] as const) {
+    const before = { ...hub.settings.layer("session") };
+    await expect(set(key, value), key).rejects.toThrow(`Use Settings to change ${key}`);
+    expect(hub.settings.layer("session")).toEqual(before);
+  }
+  // How often it looks is not one of them.
+  expect(await set("endue.traffic.interval", 5)).toMatchObject({ value: 5, layer: "session" });
+  hub.dispose();
+});
