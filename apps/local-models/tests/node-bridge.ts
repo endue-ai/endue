@@ -1,8 +1,9 @@
 // A bridge on real things for the tests: net.* opens node:net sockets (the usual model-server ports
 // sent to the made-up servers when a remap is given), fs.* works under a temporary folder, store.*
 // keeps values in memory, perm.request answers as told, and proc.spawn runs the made-up programs of
-// dev/, answering a process id as the desk does, an engine on a port no other test file has. With `asks`, a program by its full path is refused
-// until it was asked for, as one only the manifest's `*` covers is.
+// dev/, answering a process id as the desk does, an engine on a port no other test file has. With
+// `asks`, a program by its full path is refused until it was asked for, as one only the manifest's `*`
+// covers is.
 import {
   closeSync,
   mkdirSync,
