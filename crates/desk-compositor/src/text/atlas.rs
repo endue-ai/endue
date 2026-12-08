@@ -326,6 +326,10 @@ fn pixels(image: &SwashImage, kind: Kind) -> Vec<u8> {
 #[path = "atlas_tests.rs"]
 mod tests;
 
+#[cfg(test)]
+#[path = "atlas_properties.rs"]
+mod properties;
+
 #[expect(
     clippy::cast_possible_truncation,
     reason = "no mean of bytes is more than the largest of them"

@@ -6,7 +6,7 @@ use crate::faults::Health;
 /// The side of a test glyph: with a texel of space all around, 2048 texels hold four.
 const GLYPH: u32 = 1000;
 
-fn key(glyph: u16) -> CacheKey {
+pub(super) fn key(glyph: u16) -> CacheKey {
     let weight = fontdb::Weight::NORMAL;
     let flags = CacheKeyFlags::empty();
     CacheKey::new(fontdb::ID::dummy(), glyph, 16.0, (0.0, 0.0), weight, flags).0
