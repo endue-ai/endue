@@ -1,12 +1,13 @@
 //! A surface's copy is waited for with the lock let go (#897): while one wait is open, the render
-//! thread draws a frame, that surface's new picture in it, and another surface attaches.
+//! thread draws a frame, that surface's new picture in it, and another surface attaches. A frame
+//! that says a size no texture has is refused before anything is made for it (#920).
 
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
 use std::time::Duration;
 
 use desk_compositor::headless::{Headless, Target, headless_device, upload_rgba};
-use desk_compositor::{Compositor, Rect, Scene, Source, Submitted, SurfaceNode};
+use desk_compositor::{AttachError, Compositor, Rect, Scene, Source, Submitted, SurfaceNode};
 use desk_surface::generated::{
     SurfaceAttach, SurfaceAttachType, SurfaceFormat, SurfaceIoSurfaceHandle,
     SurfaceIoSurfaceHandleKind, SurfaceReleaseWhen, SurfaceTexture, SurfaceTextureHandle,
@@ -110,4 +111,31 @@ fn a_frame_is_drawn_and_another_surface_attaches_while_a_copy_is_waited_for() {
         let slow = slow.join().expect("the wait ends");
         assert_eq!(slow.map(|done| done.released), Ok(vec![1]));
     });
+}
+
+#[test]
+fn a_frame_whose_size_no_texture_has_is_refused_and_counted_and_the_last_one_stays() {
+    let Some(gpu) = gpu() else { return };
+    let sink = Shared::new(Compositor::new(&gpu.device, &gpu.queue, FORMAT));
+    let green = GREEN.repeat((SIZE.0 * SIZE.1) as usize);
+    let texture = upload_rgba(&gpu.device, &gpu.queue, SIZE, &green);
+    let take = |attach: &SurfaceAttach| {
+        sink.attach_waiting(attach, Source::Imported(&texture), Submitted::wait)
+    };
+    take(&first("app")).expect("a frame of its texture's size");
+    let id = sink.lock().texture_of("app");
+
+    let mut wrapped = first("app");
+    wrapped.frame = 2;
+    wrapped.texture.width += 1 << 32;
+    let refused = take(&wrapped);
+    assert!(
+        matches!(refused, Err(AttachError::Mismatch(_))),
+        "{refused:?}"
+    );
+    let composed = sink.lock();
+    assert_eq!(composed.attached.get("app"), Some(&(1, 1)));
+    assert_eq!(composed.texture_of("app"), id);
+    let size = id.and_then(|id| composed.frames.size(id));
+    assert_eq!(size, Some(SIZE));
 }

@@ -11,6 +11,7 @@ pub mod catch_up;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
+use desk_compositor::convert::{millis, px_near};
 use serde::Serialize;
 
 use super::stall::Watch;
@@ -150,7 +151,7 @@ impl View {
         self.frame += 1;
         if self.counts.first_paint_ms.is_none() {
             let since = self.started.elapsed().min(Duration::from_secs(3600));
-            self.counts.first_paint_ms = Some(since.as_millis() as u64);
+            self.counts.first_paint_ms = Some(millis(since));
         }
         if self.hidden {
             self.counts.hidden_paints += 1;
@@ -190,8 +191,8 @@ impl View {
     pub fn pixels(&self) -> (u32, u32) {
         let scale = f64::from(self.scale.max(0.25));
         (
-            (f64::from(self.size.0) * scale).round() as u32,
-            (f64::from(self.size.1) * scale).round() as u32,
+            px_near(f64::from(self.size.0) * scale),
+            px_near(f64::from(self.size.1) * scale),
         )
     }
 }

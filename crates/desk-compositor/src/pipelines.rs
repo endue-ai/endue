@@ -44,7 +44,7 @@ impl Pipelines {
                 ty: wgpu::BindingType::Buffer {
                     ty: wgpu::BufferBindingType::Uniform,
                     has_dynamic_offset: true,
-                    min_binding_size: wgpu::BufferSize::new(ITEM_SIZE),
+                    min_binding_size: wgpu::BufferSize::new(ITEM_SIZE as u64),
                 },
                 count: None,
             }],
@@ -190,7 +190,7 @@ impl Pipelines {
                 resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
                     buffer,
                     offset: 0,
-                    size: wgpu::BufferSize::new(ITEM_SIZE),
+                    size: wgpu::BufferSize::new(ITEM_SIZE as u64),
                 }),
             }],
         })
@@ -198,7 +198,7 @@ impl Pipelines {
 }
 
 /// Bytes in one item's uniform block.
-pub(crate) const ITEM_SIZE: u64 = std::mem::size_of::<ItemUniform>() as u64;
+pub(crate) const ITEM_SIZE: usize = std::mem::size_of::<ItemUniform>();
 
 fn texture_entry(binding: u32) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {

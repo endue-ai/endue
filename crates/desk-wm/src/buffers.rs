@@ -9,6 +9,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::math::{signed, step_round};
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Buffer {
     pub id: String,
@@ -120,18 +122,12 @@ impl Buffers {
                 .then_with(|| locale_compare(&a.name, &b.name))
                 .then_with(|| locale_compare(&a.id, &b.id))
         });
-        let n = order.len() as i64;
-        if n == 0 {
-            return None;
-        }
-        let at = from.and_then(|id| order.iter().position(|b| b.id == id));
-        let index = match at {
-            None if step > 0 => 0,
-            None => n - 1,
-            Some(at) => at as i64 + step,
+        let next = match from.and_then(|id| order.iter().position(|b| b.id == id)) {
+            None if step > 0 => order.first(),
+            None => order.last(),
+            Some(at) => order.get(step_round(signed(at), step, order.len())?),
         };
-        let i = usize::try_from(index.rem_euclid(n)).unwrap_or(0);
-        Some(order[i].clone())
+        next.map(|buffer| (*buffer).clone())
     }
 
     /// How many changes it has had: an add, an update, a remove or a touch each move it on.

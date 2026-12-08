@@ -177,7 +177,7 @@ impl Placed {
             })
             .collect();
         json!({ "x": self.x, "y": self.y, "w": self.w, "h": self.h, "rows": rows,
-            "hover": hover.map_or(-1, |h| h as i64) })
+            "hover": hover.and_then(|h| i64::try_from(h).ok()).unwrap_or(-1) })
     }
 }
 

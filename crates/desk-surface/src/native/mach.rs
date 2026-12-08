@@ -100,14 +100,14 @@ impl PortService {
     ) -> io::Result<(u32, CFRetained<IOSurfaceRef>)> {
         // SAFETY: zeroed is a valid bit pattern for these plain C structs.
         let mut received: Received = unsafe { std::mem::zeroed() };
-        let ms = timeout.as_millis().min(u32::MAX as u128) as u32;
+        let ms = u32::try_from(timeout.as_millis()).unwrap_or(u32::MAX);
         // SAFETY: the buffer is as large as the size given and lives through the call.
         let kr = unsafe {
             mach_msg(
                 &mut received.message.header,
                 MACH_RCV_MSG | MACH_RCV_TIMEOUT | RCV_AUDIT,
                 0,
-                std::mem::size_of::<Received>() as u32,
+                bytes::<Received>(),
                 self.port,
                 ms,
                 MACH_PORT_NULL,
@@ -135,7 +135,8 @@ impl PortService {
         let id = message.id;
         // SAFETY: the trailer was asked for and filled in by the kernel.
         let sender = unsafe { audit_token_to_pid(received.trailer.msgh_audit) };
-        let surface = (sender as u32 == pid)
+        let expected = u32::try_from(sender) == Ok(pid);
+        let surface = expected
             .then(|| IOSurfaceRef::lookup_from_mach_port(right))
             .flatten();
         // SAFETY: the right is this task's; the IOSurface, if any, holds its own reference.
@@ -146,7 +147,7 @@ impl PortService {
                 io::ErrorKind::PermissionDenied,
                 "the right's IOSurface is not the one its message names",
             )),
-            None if sender as u32 != pid => Err(io::Error::new(
+            None if !expected => Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
                 format!("a right from process {sender}, not {pid}"),
             )),
@@ -192,7 +193,7 @@ impl PortSender {
         let mut message = Message {
             header: mach_msg_header_t {
                 msgh_bits: MACH_MSG_TYPE_COPY_SEND | MACH_MSGH_BITS_COMPLEX,
-                msgh_size: std::mem::size_of::<Message>() as u32,
+                msgh_size: bytes::<Message>(),
                 msgh_remote_port: self.port,
                 msgh_local_port: MACH_PORT_NULL,
                 msgh_voucher_port: MACH_PORT_NULL,
@@ -209,7 +210,7 @@ impl PortSender {
             mach_msg(
                 &mut message.header,
                 MACH_SEND_MSG | MACH_SEND_TIMEOUT,
-                std::mem::size_of::<Message>() as u32,
+                bytes::<Message>(),
                 0,
                 MACH_PORT_NULL,
                 5_000,
@@ -232,6 +233,15 @@ impl Drop for PortSender {
     }
 }
 
+/// The bytes of a message, as Mach counts them.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "a message here is under a hundred bytes"
+)]
+const fn bytes<M>() -> u32 {
+    std::mem::size_of::<M>() as u32
+}
+
 /// A new BGRA IOSurface of `width` x `height` pixels, of this process alone (not global).
 pub fn bgra_surface(width: u32, height: u32) -> Option<CFRetained<IOSurfaceRef>> {
     use objc2_core_foundation::{CFDictionary, CFNumber, CFString};
@@ -247,10 +257,10 @@ pub fn bgra_surface(width: u32, height: u32) -> Option<CFRetained<IOSurfaceRef>>
             kIOSurfacePixelFormat,
         ]
     };
-    let bgra = u32::from_be_bytes(*b"BGRA") as i32;
+    let bgra = i32::from_be_bytes(*b"BGRA");
     let values = [
-        CFNumber::new_i32(width as i32),
-        CFNumber::new_i32(height as i32),
+        CFNumber::new_i32(i32::try_from(width).ok()?),
+        CFNumber::new_i32(i32::try_from(height).ok()?),
         CFNumber::new_i32(4),
         CFNumber::new_i32(bgra),
     ];

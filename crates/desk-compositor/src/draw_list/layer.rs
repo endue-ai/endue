@@ -7,6 +7,7 @@ use std::ops::Range;
 
 use super::{Clip, DrawItem, ItemKind, ItemUniform, MODE_SURFACE, Read, State, Walk};
 use crate::camera::Camera;
+use crate::convert::px_in;
 use crate::node::{GroupNode, NodeId};
 use crate::types::Rect;
 use glam::{Mat4, Vec2};
@@ -125,7 +126,7 @@ impl Walk<'_, '_> {
             let more = bounds.inflate(1.0).intersect(&self.camera.full());
             bounds = more.unwrap_or(bounds);
         }
-        let size = (bounds.width as u32, bounds.height as u32);
+        let size = (px_in(bounds.width), px_in(bounds.height));
         let Some(target) = (self.textures.target)(size) else {
             return self.fade(first, opacity);
         };

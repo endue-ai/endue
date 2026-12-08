@@ -5,6 +5,7 @@
 //! lies over the window.
 
 use super::{Chrome, Role, WindowChrome};
+use crate::convert::byte_near;
 use crate::node::{Node, NodeId, RectNode};
 use crate::scene::{Scene, SceneError};
 use crate::types::{Color, Rect, Shadow, Stroke};
@@ -27,7 +28,7 @@ impl Chrome {
         window: &WindowChrome,
         level: f32,
     ) -> Result<Option<NodeId>, SceneError> {
-        let level = (level.clamp(0.0, 1.0) * 100.0).round() as u8;
+        let level = byte_near(level.clamp(0.0, 1.0) * 100.0);
         if level == 0 {
             return Ok(None);
         }

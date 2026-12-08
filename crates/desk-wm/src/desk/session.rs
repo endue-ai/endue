@@ -12,6 +12,7 @@ use serde_json::Value;
 use crate::desktops::{DesktopId, id_at, position_of};
 use crate::drawer::DrawerItem;
 use crate::layout::Saved;
+use crate::math::integer;
 use crate::migrate::{read_current, read_moved, read_pan};
 use crate::tiling::free_slot;
 use crate::types::{Adopted, Offset};
@@ -112,7 +113,7 @@ impl Desk {
 fn drawer_item(value: &Value, now: i64) -> Option<DrawerItem> {
     let at = value.get("at")?.as_f64().filter(|v| v.is_finite())?;
     let mut item = value.clone();
-    let whole = at.round() as i64;
+    let whole = integer(at);
     item["at"] = Value::from(if whole < WALL { now } else { whole });
     serde_json::from_value(item).ok()
 }

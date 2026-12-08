@@ -37,12 +37,16 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
+#![cfg_attr(not(test), warn(clippy::cast_possible_truncation))]
+#![cfg_attr(not(test), warn(clippy::cast_possible_wrap, clippy::cast_sign_loss))]
+
 pub mod a11y;
 pub mod attach;
 mod blur;
 mod camera;
 mod chrome;
 mod compositor;
+pub mod convert;
 mod damage;
 mod draw_list;
 pub mod faults;

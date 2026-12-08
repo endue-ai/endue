@@ -12,6 +12,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::math::integer;
+
 /// What an app's frame is doing, as its holder (the runtime, ADR 0156) says.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -141,7 +143,7 @@ pub struct Surfaces {
 fn whole((w, h): (f64, f64)) -> (u32, u32) {
     let px = |v: f64| {
         if v.is_finite() {
-            v.round().max(1.0) as u32
+            u32::try_from(integer(v).max(1)).unwrap_or(u32::MAX)
         } else {
             1
         }

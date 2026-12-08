@@ -116,6 +116,11 @@ fn near(part: &Command) -> bool {
 fn axis(data: &[u8]) -> Option<RangeInclusive<u16>> {
     let font = FontRef::from_index(data, 0).ok()?;
     let axis = font.axes().get_by_tag(Tag::new(b"wght"))?;
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a cast of a float ends at the type's ends, far past any weight"
+    )]
     let all = axis.min_value().ceil() as u16..=axis.max_value().floor() as u16;
     (!all.is_empty()).then_some(all)
 }

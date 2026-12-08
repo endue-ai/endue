@@ -4,6 +4,7 @@
 //! renderer exits; a dead one keeps its browser, which a wake loads again in a new renderer.
 
 use cef::TerminationStatus;
+use desk_compositor::convert::{count, single};
 use desk_surface::generated::{CompositorMessage, SurfaceDeathReason};
 
 /// Where a surface is in its lifecycle.
@@ -146,7 +147,7 @@ pub fn size_of(message: &CompositorMessage) -> Option<((u32, u32), f32)> {
         CompositorMessage::SurfaceWake(m) => (&m.size, m.scale),
         _ => return None,
     };
-    Some(((size.width as u32, size.height as u32), scale as f32))
+    Some(((count(size.width), count(size.height)), single(scale)))
 }
 
 #[cfg(test)]

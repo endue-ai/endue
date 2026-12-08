@@ -1,6 +1,7 @@
 //! The compositor: draws a [`Scene`] into a texture view the caller owns (a swapchain image, an
 //! off-screen target), only when something changed or animates.
 
+use crate::convert::count;
 use crate::draw_list::{self, DrawList, Textures};
 use crate::faults::Health;
 use crate::gpu_time::{GpuTime, Timer};
@@ -47,7 +48,8 @@ pub struct Compositor {
     queue: wgpu::Queue,
     format: wgpu::TextureFormat,
     pipelines: Pipelines,
-    stride: u64,
+    /// The bytes from one uniform block to the next.
+    stride: u32,
     uniforms: wgpu::Buffer,
     uniforms_group: wgpu::BindGroup,
     capacity: usize,
@@ -68,8 +70,8 @@ impl Compositor {
     /// A compositor drawing into targets of `format` (prefer a non-sRGB one; see [`crate::Color`]).
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Self {
         let pipelines = Pipelines::new(device, format);
-        let align = u64::from(device.limits().min_uniform_buffer_offset_alignment);
-        let stride = ITEM_SIZE.div_ceil(align) * align;
+        let align = device.limits().min_uniform_buffer_offset_alignment;
+        let stride = count(ITEM_SIZE).next_multiple_of(align);
         let capacity = 64;
         let uniforms = item_buffer(device, stride, capacity);
         let uniforms_group = pipelines.items_group(device, &uniforms);

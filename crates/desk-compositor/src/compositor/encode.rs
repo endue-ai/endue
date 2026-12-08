@@ -4,6 +4,7 @@
 use std::ops::Range;
 
 use crate::blur::From;
+use crate::convert::{count, px_in};
 use crate::draw_list::{ItemKind, Read};
 use crate::gpu_time::Timer;
 use crate::pipelines::ITEM_SIZE;
@@ -67,7 +68,7 @@ impl Compositor {
         let items = items.iter().map(|item| bytemuck::bytes_of(&item.uniform));
         let all = items.chain(blocks.iter().map(bytemuck::bytes_of));
         for (block, chunk) in all.zip(self.staging.chunks_exact_mut(stride)) {
-            chunk[..ITEM_SIZE as usize].copy_from_slice(block);
+            chunk[..ITEM_SIZE].copy_from_slice(block);
         }
         if !self.staging.is_empty() {
             self.queue.write_buffer(&self.uniforms, 0, &self.staging);
@@ -220,8 +221,7 @@ impl Compositor {
             pass.set_viewport(0.0, 0.0, w as f32, h as f32, 0.0, 1.0);
             pass.set_pipeline(&self.pipelines.blur);
             let block = self.list.items.len() + backdrop.block + n;
-            let offset = (block as u64 * self.stride) as u32;
-            pass.set_bind_group(0, &self.uniforms_group, &[offset]);
+            pass.set_bind_group(0, &self.uniforms_group, &[self.offset(block)]);
             pass.set_bind_group(1, from, &[]);
             pass.draw(0..3, 0..1);
             drop(pass);
@@ -282,14 +282,11 @@ impl Compositor {
                 pass.set_pipeline(pipeline);
                 current = Some(pipeline);
             }
-            pass.set_scissor_rect(
-                scissor.x as u32,
-                scissor.y as u32,
-                (scissor.width as u32).min(area.width as u32 - scissor.x as u32),
-                (scissor.height as u32).min(area.height as u32 - scissor.y as u32),
-            );
-            let offset = (index as u64 * self.stride) as u32;
-            pass.set_bind_group(0, &self.uniforms_group, &[offset]);
+            let (x, y) = (px_in(scissor.x), px_in(scissor.y));
+            let width = px_in(scissor.width).min(px_in(area.width).saturating_sub(x));
+            let height = px_in(scissor.height).min(px_in(area.height).saturating_sub(y));
+            pass.set_scissor_rect(x, y, width, height);
+            pass.set_bind_group(0, &self.uniforms_group, &[self.offset(index)]);
             if let Some(group) = group {
                 pass.set_bind_group(1, group, &[]);
             }
@@ -298,12 +295,18 @@ impl Compositor {
         }
         draws
     }
+
+    /// Where uniform block `index` starts. One past 32 bits, in a buffer no device makes, stays out of
+    /// the buffer, and wgpu refuses it.
+    fn offset(&self, index: usize) -> u32 {
+        count(index).saturating_mul(self.stride)
+    }
 }
 
-pub(super) fn item_buffer(device: &wgpu::Device, stride: u64, capacity: usize) -> wgpu::Buffer {
+pub(super) fn item_buffer(device: &wgpu::Device, stride: u32, capacity: usize) -> wgpu::Buffer {
     device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("desk-compositor items"),
-        size: stride * capacity as u64,
+        size: stride as u64 * capacity as u64,
         usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         mapped_at_creation: false,
     })

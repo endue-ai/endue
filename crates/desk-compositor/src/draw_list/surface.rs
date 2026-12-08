@@ -1,6 +1,7 @@
 //! A surface as a draw item: which of its texture's texels it reads, and how.
 
 use super::{ItemKind, ItemUniform, MODE_SURFACE, Read, State, Walk, antialias_margin, corners};
+use crate::convert::px_in;
 use crate::node::SurfaceNode;
 use crate::pixels;
 use crate::smaller::{self, Layout};
@@ -64,7 +65,7 @@ impl Walk<'_, '_> {
         let level = layout.level(texels);
         let inside = layout.inside(node.uv, level)?;
         // Between two levels, both are read.
-        let levels = level.ceil() as usize + 1;
+        let levels = px_in(level.ceil()) as usize + 1;
         let there = (self.textures.copy)(node.texture, layout, levels);
         there.then(|| (level, layout.uv(node.uv), inside))
     }

@@ -8,11 +8,11 @@
 use std::collections::HashMap;
 
 use desk_surface::generated::{CompositorMessage, SurfaceRect};
-use glam::Vec2;
 
 use super::events::ImeInput;
 use super::messages as msg;
 use super::targets::Targets;
+use crate::convert::point;
 use crate::scene::Scene;
 use crate::types::Rect;
 
@@ -124,8 +124,7 @@ impl Ime {
         let surface = focused?;
         let (caret, characters) = self.carets.get(surface)?;
         let rect = characters.last().unwrap_or(caret);
-        let corner =
-            |x: f64, y: f64| targets.to_screen(scene, surface, Vec2::new(x as f32, y as f32));
+        let corner = |x, y| targets.to_screen(scene, surface, point(x, y));
         let a = corner(rect.x, rect.y)?;
         let b = corner(rect.x + rect.width, rect.y + rect.height.max(1.0))?;
         Some(Rect::from_corners(a, b))

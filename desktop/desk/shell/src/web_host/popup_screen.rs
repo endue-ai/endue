@@ -26,6 +26,7 @@
 use std::time::{Duration, Instant};
 
 use cef::{ImplBrowser, ImplBrowserHost, PaintElementType, Rect};
+use desk_compositor::convert::px_near_signed;
 
 use super::super::WebHost;
 use super::super::lifecycle::State;
@@ -47,11 +48,12 @@ pub struct App {
 impl App {
     /// A `size` app window whose free area is `free`, in whole pixels, the free area kept inside.
     pub fn new(size: (f64, f64), free: [f64; 4]) -> App {
-        let px = |v: f64| v.round() as i32;
-        let (width, height) = (px(size.0).max(1), px(size.1).max(1));
-        let [x, y, w, h] = free.map(px);
+        let width = px_near_signed(size.0).max(1);
+        let height = px_near_signed(size.1).max(1);
+        let [x, y, w, h] = free.map(px_near_signed);
         let (x0, y0) = (x.clamp(0, width - 1), y.clamp(0, height - 1));
-        let (x1, y1) = ((x + w).clamp(x0 + 1, width), (y + h).clamp(y0 + 1, height));
+        let x1 = x.saturating_add(w).clamp(x0 + 1, width);
+        let y1 = y.saturating_add(h).clamp(y0 + 1, height);
         App {
             width,
             height,
@@ -72,8 +74,8 @@ impl Placed {
     /// A view whose top left is at `(x, y)` in `app`, rounded to whole pixels.
     pub fn new(x: f32, y: f32, app: App) -> Placed {
         Placed {
-            x: x.round() as i32,
-            y: y.round() as i32,
+            x: px_near_signed(x),
+            y: px_near_signed(y),
             app,
         }
     }
@@ -139,11 +141,12 @@ impl Screen {
     /// The view's rect on its screen, `size` its own size (never empty, as CEF asks).
     pub fn view_rect(&self, (width, height): (u32, u32)) -> Rect {
         let (x, y) = self.told.map_or((0, 0), |p| (p.x, p.y));
+        let side = |length: u32| i32::try_from(length.max(1)).unwrap_or(i32::MAX);
         Rect {
             x,
             y,
-            width: width.max(1) as i32,
-            height: height.max(1) as i32,
+            width: side(width),
+            height: side(height),
         }
     }
 

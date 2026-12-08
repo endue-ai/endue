@@ -25,10 +25,11 @@ use std::collections::HashMap;
 use std::fmt;
 
 use desk_surface::generated::{
-    SurfaceAttach, SurfaceFormat, SurfaceReleaseWhen, SurfaceTextureHandle,
+    SurfaceAttach, SurfaceFormat, SurfaceReleaseWhen, SurfaceTexture, SurfaceTextureHandle,
 };
 
 use crate::compositor::{Compositor, Registered};
+use crate::convert::texture_size;
 use crate::faults::{self, Fault};
 use crate::types::{Rect, TextureId};
 
@@ -162,6 +163,13 @@ pub fn wgpu_format(format: SurfaceFormat) -> wgpu::TextureFormat {
     }
 }
 
+/// The size of an attach's `texture`: refused where no texture is that large.
+pub fn size_of(texture: &SurfaceTexture) -> Result<(u32, u32), AttachError> {
+    let (width, height) = (texture.width, texture.height);
+    texture_size(width, height)
+        .ok_or_else(|| AttachError::Mismatch(format!("no texture is {width}x{height}")))
+}
+
 impl Frames {
     pub fn new() -> Frames {
         Frames::default()
@@ -190,7 +198,7 @@ impl Frames {
         source: Source<'_>,
     ) -> Result<Submitted, AttachError> {
         let texture = &attach.texture;
-        let size = (texture.width as u32, texture.height as u32);
+        let size = size_of(texture)?;
         let format = wgpu_format(texture.format);
         let held = self.held.entry(id).or_default();
         // Imports belong to one generation of one texture id: a resize makes a new generation.

@@ -10,6 +10,7 @@
 use std::collections::BTreeSet;
 
 use crate::fill::{fill_with, toggle_floating, toggle_maximize};
+use crate::math::{signed, step_round};
 use crate::placed::APP_VIEW;
 use crate::tabs::{self, LAUNCHER, kind_of};
 use crate::types::{Fill, Placement, Rect, Tab};
@@ -213,10 +214,9 @@ impl Desk {
             return;
         };
         let all = p.tabs();
-        let n = all.len() as i64;
-        let at = all.iter().position(|t| t.id == shown).unwrap_or(0) as i64;
-        let next = usize::try_from((at + step).rem_euclid(n)).unwrap_or(0);
-        if let Some(tab) = all.get(next) {
+        let at = all.iter().position(|t| t.id == shown).unwrap_or(0);
+        let next = step_round(signed(at), step, all.len());
+        if let Some(tab) = next.and_then(|next| all.get(next)) {
             self.focus_tab(&p.id, Some(&tab.id));
         }
     }

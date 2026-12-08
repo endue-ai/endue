@@ -11,6 +11,7 @@ use serde_json::{Map, Value};
 
 use crate::desktops::{Desktop, DesktopId, DesktopRef, id_at, read_list};
 use crate::layout::DesktopLayout;
+use crate::math::integer;
 use crate::types::Offset;
 
 /// What a stored value says: the list, when it names one, and the layouts it holds, by id.
@@ -149,7 +150,7 @@ pub fn read_current(value: &Value, list: &[Desktop]) -> Option<DesktopId> {
     let r = match value {
         Value::String(id) => DesktopRef::Id(id.clone()),
         // A number that is not a whole one names no position.
-        Value::Number(n) => DesktopRef::Position(n.as_f64().filter(|v| v.fract() == 0.0)? as i64),
+        Value::Number(n) => DesktopRef::Position(integer(n.as_f64().filter(|v| v.fract() == 0.0)?)),
         _ => return None,
     };
     id_at(list, &r)

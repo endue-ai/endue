@@ -28,6 +28,10 @@ pub struct AxNode {
     pub transform: Option<[f64; 6]>,
 }
 
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "a cast of a float ends at the type's ends"
+)]
 fn int(v: &Value) -> Option<i64> {
     v.as_i64().or_else(|| v.as_f64().map(|f| f as i64))
 }
@@ -297,7 +301,7 @@ impl AxNode {
             level: self
                 .int("hierarchicalLevel")
                 .filter(|l| shown && (1..=255).contains(l))
-                .map(|l| l as u64),
+                .map(i64::unsigned_abs),
             numeric_value: num("valueForRange"),
             min_numeric_value: num("minValueForRange"),
             max_numeric_value: num("maxValueForRange"),

@@ -181,7 +181,7 @@ contained! { wrap_render_handler:
             if buffer.is_null() || width <= 0 || height <= 0 {
                 return;
             }
-            let size = (width as u32, height as u32);
+            let size = (width.unsigned_abs(), height.unsigned_abs());
             // SAFETY: CEF hands `width * height` BGRA pixels, valid for this call.
             #[allow(unsafe_code)]
             let pixels = unsafe { std::slice::from_raw_parts(buffer, size.0 as usize * size.1 as usize * 4) };

@@ -81,6 +81,7 @@ check:
     node scripts/ds-lint.mjs
     node scripts/copy-lint.mjs
     node scripts/strings-lint.mjs
+    node scripts/cast-lint.mjs
     node scripts/theme-market.mjs
     pnpm exec spectral lint specs/brain/v0/openapi.yaml --fail-severity=warn --quiet
 

@@ -330,13 +330,13 @@ impl SpreadModel {
     }
 
     /// The nearest card in the row above (`by` -1) or below (+1) the one with `id`.
-    fn vertical(&self, id: &str, by: i64) -> Option<String> {
+    fn vertical(&self, id: &str, by: isize) -> Option<String> {
         let from = self.slots.get(id)?;
-        let row = from.row as i64 + by;
+        let row = from.row.checked_add_signed(by)?;
         let x = from.x + from.w / 2.0;
         let mut best: Option<(&str, f64)> = None;
         for w in &self.shown {
-            let Some(s) = self.slots.get(&w.id).filter(|s| s.row as i64 == row) else {
+            let Some(s) = self.slots.get(&w.id).filter(|s| s.row == row) else {
                 continue;
             };
             let d = (s.x + s.w / 2.0 - x).abs();

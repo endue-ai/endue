@@ -4,6 +4,7 @@
 //! last backdrop a frame is drawn into another one, which begins the frame's own pass.
 
 use crate::blur::{Blur, Pass, Step};
+use crate::convert::px_in;
 use crate::draw_list::{DrawList, ItemKind, composite};
 use crate::scene::Scene;
 use crate::types::{Rect, union};
@@ -69,7 +70,7 @@ impl Backdrops {
                 };
                 // The frame has one for all of its backdrops.
                 if items == own && self.under.is_none() {
-                    let size = (full.width as u32, full.height as u32);
+                    let size = (px_in(full.width), px_in(full.height));
                     let Some(under) = take(targets, size) else {
                         break;
                     };

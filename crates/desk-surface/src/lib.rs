@@ -4,6 +4,9 @@
 //! pace, input, IME, drag and drop, accessibility requests); a surface sends `SurfaceMessage`s
 //! (ready, died, title, frames, rate, cursor, IME state, drags, accessibility tree). Each message is
 //! one JSON object; file descriptors and Mach rights travel beside it, named by index.
+
+#![cfg_attr(not(test), warn(clippy::cast_possible_truncation))]
+#![cfg_attr(not(test), warn(clippy::cast_possible_wrap, clippy::cast_sign_loss))]
 pub const NAME: &str = env!("CARGO_PKG_NAME");
 
 pub mod env;

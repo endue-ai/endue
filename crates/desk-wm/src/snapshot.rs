@@ -27,7 +27,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::coordinates::{is_floating, screen_rect};
 use crate::desk::Desk;
-use crate::math::round;
+use crate::math::integer;
 use crate::placed::APP_VIEW;
 use crate::types::{Fill, Offset, Placement};
 use crate::window_key::app_of;
@@ -108,7 +108,7 @@ struct Seat<'a> {
 
 /// A whole number of pixels, as the runtime's `int` gives it: JS rounding, 0 for what is not finite.
 fn int(v: f64) -> i64 {
-    if v.is_finite() { round(v) as i64 } else { 0 }
+    if v.is_finite() { integer(v) } else { 0 }
 }
 
 /// A whole size: never below 0.
