@@ -59,11 +59,8 @@ impl CompositorWindow {
 
     /// What the window's next wake-up is made of now.
     pub(super) fn due(&self) -> Due {
-        let composed = self.shared.lock();
-        let dirty = composed.dirty || !composed.repainted.is_empty();
-        drop(composed);
         Due {
-            dirty,
+            dirty: self.shared.lock().changed(),
             occluded: self.occluded,
             last_frame: self.last_frame,
             interval: frames::interval(self.rate),

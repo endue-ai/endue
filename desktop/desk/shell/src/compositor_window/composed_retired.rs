@@ -7,8 +7,10 @@
 //! size names, `page.rs`); a paint of the picture's size is copied into it as it comes. A texture
 //! no layout draws any more (a picture replaced, a surface gone) retires: a scene handed before may
 //! still draw it, so it goes once the render thread drew a frame handed since
-//! (`Composed::retire_drawn`). The compositor window turns this on (`Composed::render_thread_draws`);
-//! the surface probe, which lays out and draws at once, resizes its pictures in place.
+//! (`Composed::retire_drawn`), and a scene laid out again without it goes with the next frame
+//! (`Composed::handed`; `desk_handoff::Retired`, #925). The compositor window turns this on
+//! (`Composed::render_thread_draws`); the surface probe, which lays out and draws at once, resizes
+//! its pictures in place.
 
 use desk_compositor::TextureId;
 
@@ -19,17 +21,8 @@ use super::Composed;
 pub struct Retired {
     /// A render thread draws the scenes laid out: a new size takes a new texture; textures retire.
     on: bool,
-    /// The textures no layout draws, each with the last frame handed that may draw it.
-    retired: Vec<(TextureId, u64)>,
-    /// The last frame handed to the render thread.
-    handed: u64,
-}
-
-impl Retired {
-    /// The textures retired went with their device (`lost.rs`).
-    pub(super) fn forget(&mut self) -> Vec<TextureId> {
-        self.retired.drain(..).map(|(id, _)| id).collect()
-    }
+    /// The textures no layout draws, until a frame handed since is drawn.
+    pub(super) textures: desk_handoff::Retired<TextureId>,
 }
 
 impl Composed {
@@ -66,25 +59,20 @@ impl Composed {
     /// or at once where no render thread draws.
     pub(super) fn retire(&mut self, id: TextureId) {
         if self.retired.on {
-            self.retired.retired.push((id, self.retired.handed));
+            self.retired.textures.retire(id);
         } else {
             self.frames.destroy(&mut self.compositor, id);
         }
     }
 
-    /// Frame `n` goes to the render thread.
+    /// Frame `n` goes to the render thread: whether with the scene, laid out since the last one.
     pub fn handed(&mut self, n: u64) -> bool {
-        self.retired.handed = n;
-        false
+        self.retired.textures.handed(n)
     }
 
     /// The render thread drew frame `n`: the textures retired before it was handed go.
     pub fn retire_drawn(&mut self, n: u64) {
-        let (gone, kept) = std::mem::take(&mut self.retired.retired)
-            .into_iter()
-            .partition(|(_, handed)| *handed < n);
-        self.retired.retired = kept;
-        for (id, _) in gone {
+        for id in self.retired.textures.drawn(n) {
             self.frames.destroy(&mut self.compositor, id);
         }
     }

@@ -71,16 +71,19 @@ impl Composed {
         id
     }
 
-    /// A frame was drawn of everything that changed. A window's page's picture still waiting
-    /// asks for the next one, whose scene counts towards ending its wait (ADR 0233).
+    /// The scene was laid out, of everything that changed: the next frame brings it (#925). A
+    /// window's page's picture still waiting asks for the one after, whose scene counts towards
+    /// ending its wait (ADR 0233).
     pub fn drawn(&mut self) {
         self.dirty = self.pages_waiting();
         self.repainted.clear();
+        self.retired.textures.laid_out();
     }
 
-    /// Whether something changed since the last drawn frame: one is due.
+    /// Whether a frame is due: the scene or a picture changed, or the scene was laid out since the
+    /// last frame, for something else than a frame.
     pub fn changed(&self) -> bool {
-        self.dirty || !self.repainted.is_empty()
+        self.dirty || !self.repainted.is_empty() || self.retired.textures.scene_waits()
     }
 
     /// `attach` came for texture `id`, now `size` pixels, `had` before (`taken`).
