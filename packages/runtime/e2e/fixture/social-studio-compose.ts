@@ -8,6 +8,7 @@ import studioManifest from "../../../../apps/social-studio/app.json";
 import "../../src/desk.css";
 import { StubError } from "@endue-ai/bridge";
 import { browserCore } from "../../src/bridge/core";
+import { openApps } from "../../src/frames/testing";
 import { createRuntime, ManualClock } from "../../src/index";
 
 const manifests = import.meta.glob<AppManifest>("../../../../apps/*/app.json", {
@@ -198,3 +199,4 @@ const runtime = createRuntime({
 });
 
 window.__desk = { clock, runtime, stub: core.stub, commands: [] };
+void openApps(runtime);

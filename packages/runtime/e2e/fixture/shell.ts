@@ -33,6 +33,7 @@ import userHello from "../../src/bridge/envelopes/user-hello.json";
 import { studioHandlers } from "../../src/bridge/studio";
 import { ManualClock } from "../../src/clock";
 import type { ErisVoiceHost, VoiceStatus } from "../../src/eris/local-voice";
+import { openApps } from "../../src/frames/testing";
 import { proposalFor } from "../../src/propose/fixtures";
 import { mountDesk } from "../../src/shell/Desk";
 import { sampleState } from "../../src/shell/state";
@@ -321,6 +322,7 @@ if (params.has("say")) {
 // once its window says it is not responding (#39).
 const hangMode = params.get("hang");
 if (hangMode === "late" || hangMode === "stopped") {
+  void openApps(desk.runtime, ["test.hang"]);
   desk.runtime.frames.onChange((id, state) => {
     if (id !== "test.hang") return;
     if (state === "responding") desk.runtime.apps?.command(id, "wedge");

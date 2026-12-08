@@ -3,7 +3,7 @@
 // as a tab of that window: a page of its own, shown one at a time under the strip of tabs, and
 // never a window of its own. Which tab a window takes is desk-wm's (crates/desk-wm/tests/tabs.rs).
 import { expect, type Page, test } from "@playwright/test";
-import { DESK, openShell, windowMenu } from "./shell-helpers";
+import { DESK, openApps, openShell, windowMenu } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 
@@ -22,7 +22,7 @@ const newTab = async (page: Page) =>
 test.describe("a window's tabs", () => {
   test.beforeEach(async ({ page }) => {
     await openShell(page, "?testApps=1&lang=en");
-    await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+    await openApps(page);
     await expect(frame(page).getByRole("button")).toBeVisible();
   });
 

@@ -1,6 +1,7 @@
 // Test page: the runtime with two UI apps on the browser bridge stub. Never shipped.
 import { type AppInfo, BridgeClient, browserStub } from "@endue-ai/bridge";
 import "../../src/desk.css";
+import { openApps } from "../../src/frames/testing";
 import { createRuntime, ManualClock } from "../../src/index";
 
 const root = document.getElementById("desk");
@@ -37,3 +38,4 @@ const runtime = createRuntime({
 });
 
 window.__desk = { clock, runtime, stub, commands: [] };
+void openApps(runtime);

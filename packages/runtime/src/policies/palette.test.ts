@@ -149,3 +149,40 @@ it("desk.search asks the selected palette providers and returns limited matches"
   ]);
   expect(activated).toBe(false);
 });
+
+it("an app with no window is not asked as the person types, unless its group is named (ADR 0456)", async () => {
+  const registry = stubCommands((event: BridgeEvent) => stub.emit(event));
+  const stub = browserStub({ ...registry.handlers });
+  const client = new BridgeClient(stub);
+  const hub = new PolicyHub(client);
+  const open = new Set<string>();
+  const find = (id: string, title: string): AppInfo => {
+    const info = app(id, { paletteProviders: [{ command: `${id}.find`, title }] });
+    return { ...info, manifest: { ...info.manifest, kind: "ui" } } as AppInfo;
+  };
+  installPalette({ hub, hasWindow: (id) => open.has(id) });
+  hub.apply([app("desk.palette", {}), find("example.notes", "Notes"), find("example.git", "Git")]);
+  const asked: string[] = [];
+  for (const caller of ["example.notes", "example.git"]) {
+    await client.call("cmd.register", { id: `${caller}.find`, title: "Find" }, { caller });
+  }
+  client.onEvent((event) => {
+    if (event.event !== "cmd.invoked" || !event.data.id.startsWith("example.")) return;
+    asked.push(event.data.id);
+    const caller = event.data.id.replace(".find", "");
+    const params = { invocationId: event.data.invocationId, result: { results: [] } };
+    void client.call("cmd.answer", params, { caller });
+  });
+  await hub.commands.settled();
+  const providers = async () =>
+    ((await hub.commands.run("desk.palette.providers")) as { command: string }[]).map(
+      (p) => p.command,
+    );
+  expect(await providers()).toEqual([]);
+  open.add("example.git");
+  expect(await providers()).toEqual(["example.git.find"]);
+  await hub.commands.run("desk.search", { query: "notes" });
+  expect(asked).toEqual(["example.git.find"]);
+  await hub.commands.run("desk.search", { query: "notes", groups: ["Notes"] });
+  expect(asked).toEqual(["example.git.find", "example.notes.find"]);
+});

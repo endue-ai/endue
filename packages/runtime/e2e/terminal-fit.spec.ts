@@ -5,7 +5,7 @@
 // terminal's id (shell.html?apps=1), so this measures the runtime; apps/terminal/tests cover the
 // terminal's own fit and the PTY size.
 import { expect, type Page, test } from "@playwright/test";
-import { DESK, openShell, putAway } from "./shell-helpers";
+import { DESK, openApps, openShell, putAway } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 
@@ -65,7 +65,7 @@ const wm = {
 
 test("a terminal window fills its pane at every size", async ({ page }) => {
   await openShell(page, "?apps=1&lang=en");
-  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+  await openApps(page, ID);
   await expect(window_(page)).toBeVisible();
   await expect(inner(page)).toBeVisible();
   const sizes: Record<string, Awaited<ReturnType<typeof geometry>>> = {};

@@ -12,6 +12,18 @@ export async function openShell(page: Page, query = ""): Promise<void> {
 }
 
 /**
+ * Open the windows of apps `ids`, or of every app that is on: a first start opens none, and the
+ * next ones those open before (ADR 0456).
+ */
+export async function openApps(page: Page, ...ids: string[]): Promise<void> {
+  await page.evaluate(async (ids) => {
+    const { apps } = window.__shell.desk.runtime;
+    await apps?.ready;
+    for (const id of ids.length > 0 ? ids : (apps?.mounted() ?? [])) apps?.wake(id);
+  }, ids);
+}
+
+/**
  * Put a window in the drawer, the one in use when none is named: desk.windows.put-away, as the
  * palette runs it. No title bar's tool does (issue 280).
  */

@@ -6,7 +6,7 @@
 // page asks its desk-wm for them (`fixture/wm.ts`). Which windows the budget keeps is desk-wm's to
 // decide too (crates/desk-wm tests/host.rs, #83): this page names the set, the runtime carries it out.
 import { expect, type Page, test } from "@playwright/test";
-import { DESK, openShell, putAway, step } from "./shell-helpers";
+import { DESK, openApps, openShell, putAway, step } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 
@@ -20,7 +20,7 @@ const frame = (page: Page, id = COUNTER) =>
 test.describe("app surfaces as shell windows", () => {
   test.beforeEach(async ({ page }) => {
     await openShell(page, "?testApps=1&lang=en");
-    await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+    await openApps(page);
   });
 
   test("a UI app's surface opens inside a shell window, in the slot beside the other", async ({
@@ -142,7 +142,7 @@ test.describe("the live budget (#37)", () => {
 
   test.beforeEach(async ({ page }) => {
     await openShell(page, `?testApps=1&many=${MANY}&lang=en&init=${init}`);
-    await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+    await openApps(page);
   });
 
   test("with 20 windows the ones the budget leaves out sleep, and one woken gets its count back", async ({

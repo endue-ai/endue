@@ -8,6 +8,7 @@ import type { AppManifest } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { browserCore } from "../bridge/core";
 import { createRuntime } from "../runtime";
+import { openApps } from "./testing";
 
 const centre = (id: string): AppManifest => ({
   id,
@@ -48,7 +49,7 @@ async function desk() {
     apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
   });
   let started = false;
-  void runtime.apps?.ready.then(() => {
+  void openApps(runtime).then(() => {
     started = true;
   });
   for (let i = 0; i < 50 && !started; i++) await flush(10);

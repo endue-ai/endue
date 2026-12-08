@@ -11,6 +11,7 @@ import "../../src/shell/styles";
 import { browserBridge } from "../../src/bridge/browser";
 import { browserCore, localStore } from "../../src/bridge/core";
 import { ManualClock } from "../../src/clock";
+import { openApps } from "../../src/frames/testing";
 import { mountDesk } from "../../src/shell/Desk";
 import { sampleState } from "../../src/shell/state";
 import type { StartInfo } from "../../src/start";
@@ -86,6 +87,8 @@ const desk = mountDesk({
     page.relaunched++;
   },
 });
+
+if (params.has("throws")) void openApps(desk.runtime, [throws.id]);
 
 Object.assign(window, { __safe: { desk, clock, core, page, store } });
 // ?settle=1: once ready, run the clock a second so the status line has faded in (for pictures).

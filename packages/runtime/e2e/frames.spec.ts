@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openApps } from "./shell-helpers";
 
 // The app frames' CSP (ADR 0048), which this server serves as the app does: workers from blob:,
 // WebAssembly, fetch of the desk's own URLs; eval and other origins stay blocked. Every surface loads
@@ -132,7 +133,7 @@ test.describe("a window whose frame stops answering", () => {
     await page.goto("/shell.html?hang=1&lang=en");
     await page.waitForFunction(() => window.__shell !== undefined);
     await page.evaluate(() => window.__shell.desk.ready);
-    await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+    await openApps(page, HANG);
     await expect(frame(page).getByTestId("call")).toHaveText("idle");
     const now = await page.evaluate(() => Date.now());
     await page.clock.pauseAt(now + 100);

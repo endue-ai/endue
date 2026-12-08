@@ -51,9 +51,9 @@ export interface SessionPolicy extends Installed {
   /** Put the saved session back (once, after the apps mounted), if desk.session says so. */
   restore(): Promise<void>;
   /**
-   * The surfaces a restore would put back (#590): the apps of the saved files,
-   * the surface in use and those the saved parts name in their `shows` (#76); undefined when no
-   * saved session would be put back.
+   * The surfaces a restore would put back (#590): the apps of the saved files, the surface in use
+   * and those the saved parts name in their `shows` (#76). None when no saved session would be put
+   * back (ADR 0456); undefined in safe mode, which has none to go by.
    */
   shows(): Promise<ReadonlySet<string> | undefined>;
   save(): Promise<void>;
@@ -189,10 +189,12 @@ export function installSession(
 
   // Read on its own, before the apps mount: a record that cannot be put back shows nothing.
   const shows = async () => {
-    if (options.hold || !on() || !settings.get("desk.session.restore", true)) return undefined;
+    if (options.hold) return undefined;
+    const none = new Set<string>();
+    if (!on() || !settings.get("desk.session.restore", true)) return none;
     const stored = await bridge.call("store.get", { key: SESSION_KEY }).catch(() => ({}));
     const saved = (stored as { value?: Partial<SavedSession> | null }).value;
-    if (!saved || !restorable(saved)) return undefined;
+    if (!saved || !restorable(saved)) return none;
     const files = (saved.files ?? []).map((file) => file?.app);
     const ids = [...files, saved.focused, ...partsShow(saved.parts)];
     return new Set(ids.filter((id): id is string => typeof id === "string"));

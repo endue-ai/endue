@@ -2,7 +2,7 @@
 // palette, and running one opens the window again. The fixture's terminal (shell.html?apps=1) is
 // the counter's page under the terminal's id, with its two commands and its key Mod+Shift+T (⌘ on the shell).
 import { expect, type Page, test } from "@playwright/test";
-import { DESK, openShell } from "./shell-helpers";
+import { DESK, openApps, openShell } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 
@@ -13,7 +13,7 @@ const frame = (page: Page) => page.frameLocator(`${palette} iframe`);
 
 test.beforeEach(async ({ page }) => {
   await openShell(page, "?apps=1&lang=en");
-  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+  await openApps(page, ID);
   await expect
     .poll(() => page.evaluate(() => window.__shell.desk.runtime.commands.has("desk.palette.open")))
     .toBe(true);
