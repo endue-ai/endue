@@ -26,4 +26,5 @@ cargo test -p desk-crash
 ```
 
 `tests/report.rs` covers the fields, the redaction, the cuts, pruning and the unseen report;
-`tests/hook.rs` a panic on a thread; `tests/exit.rs` the `exit` report and `panicked_since`.
+`tests/hook.rs` a panic on a thread; `tests/exit.rs` the `exit` report and `panicked_since`;
+`tests/release_backtrace.rs` that a release build's report names the function that panicked (ADR 0451).
