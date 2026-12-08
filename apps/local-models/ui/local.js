@@ -162,6 +162,10 @@ export function createLocal(app, state) {
   async function load(m, config = configFor(m), o = {}) {
     const running = instanceOf(m.path);
     const alias = aliasOf(m);
+    if (running?.measuring) {
+      app.measure?.sayBusy();
+      return undefined;
+    }
     if (!running) {
       app.toast(`Loading ${m.name}…`);
       try {
@@ -235,6 +239,7 @@ export function createLocal(app, state) {
     logOf: (id) => engine.get(id)?.own.log ?? [],
     dismiss: (/** @type {string} */ id) => engine.dismiss(id),
     procs,
+    engine,
     downloads,
   };
 }

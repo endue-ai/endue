@@ -4,6 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { LoadConfig } from "../ui/engine.js";
+import type { LocalModel } from "../ui/library.js";
 import { createMeasure } from "../ui/measure/measure.js";
 import { fixture, mountLive, words } from "./live-harness.js";
 import { type File, putFile, QWEN } from "./model-files.js";
@@ -54,9 +55,9 @@ export async function mountMeasure(options: Options = {}) {
       for (const file of files) putFile(home, file);
     },
     llama: options.llama !== false && {
-      speeds: () => SPEEDS,
       ...hooks,
-      // Read as the engine starts, so a test can change it between two runs.
+      // Both read as they are needed, so a test can change them between two runs.
+      speeds: (n) => hooks.speeds?.(n) ?? SPEEDS,
       get rss() {
         return hooks.rss;
       },
@@ -82,7 +83,7 @@ export async function mountMeasure(options: Options = {}) {
   await measure.start();
 
   const file = (name = files[0]?.name) => {
-    const found = app.S.get().local.find((m) => m.name === name);
+    const found = app.S.get().local.find((m: LocalModel) => m.name === name);
     if (!found) throw new Error(`no file ${name}`);
     return found;
   };

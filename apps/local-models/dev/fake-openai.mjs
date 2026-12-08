@@ -130,7 +130,7 @@ export function openaiHandler(o) {
       for (const t of parts) {
         if (closed) return;
         if (count >= limit) break;
-        await sleep(o.tokenMs * 1.6);
+        if (o.tokenMs) await sleep(o.tokenMs * 1.6);
         send({
           id,
           object: "chat.completion.chunk",

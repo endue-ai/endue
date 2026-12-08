@@ -15,7 +15,7 @@ describe("a run that ends early", () => {
     mounted = await mountMeasure({ llama: { loadMs: 60_000, rss: 2 * KIB } });
     const { app, bridge, clock, measure } = mounted;
     const running = measure.run(mounted.file());
-    await vi.waitFor(() => expect(mounted!.engines()).toBe(1));
+    await vi.waitFor(() => expect(mounted?.engines()).toBe(1));
     expect(app.S.get().measuring).toMatchObject({ step: "load" });
 
     // It grows, the OS says warning, then critical.
@@ -23,7 +23,8 @@ describe("a run that ends early", () => {
     if (!server) throw new Error("no server");
     server.rss = 5 * KIB;
     bridge.machine.outputs["/usr/sbin/sysctl"] = sysctl(2);
-    const looks = () => mounted!.spawns("/usr/sbin/sysctl").length;
+    const { spawns } = mounted;
+    const looks = () => spawns("/usr/sbin/sysctl").length;
     const before = looks();
     const time = setInterval(() => clock.advance(250), 5);
     await vi.waitFor(() => expect(looks()).toBeGreaterThan(before + 2));
@@ -72,7 +73,7 @@ describe("a run that ends early", () => {
       const running = measure.run(mounted.file());
       await vi.waitFor(
         () => {
-          expect(mounted!.engines(), during).toBe(1);
+          expect(mounted?.engines(), during).toBe(1);
           expect(reached || chat < 0, during).toBe(true);
         },
         { timeout: 8000 },

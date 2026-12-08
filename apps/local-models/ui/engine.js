@@ -315,6 +315,7 @@ export function createEngine(deps) {
       o.signal?.removeEventListener("abort", giveUp);
     }
     await inst.own.ending;
+    if (inst.state === "stopped") throw new Error("The model was ejected before it was ready.");
     if (inst.state !== "ready") throw new Error(inst.error ?? "The model did not load.");
     return inst;
   }

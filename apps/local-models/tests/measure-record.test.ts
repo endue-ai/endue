@@ -138,7 +138,7 @@ describe("the records", () => {
     expect(files.map((f) => f.records.length).sort()).toEqual([1, 3]);
     const shown = (config: typeof small) => {
       const verdict = measure.verdict(
-        app.S.get().local.find((m) => m.path === file.path) as never,
+        app.S.get().local.find((m: { path: string }) => m.path === file.path) as never,
         config,
       );
       return verdict.record?.prompts[0]?.generationPerSecond;

@@ -56,7 +56,7 @@ describe("an engine's end", () => {
     const ejected = engine.eject(engine.list()[0]?.id ?? "");
     open();
     await ejected;
-    expect(await loading).toBe("The model did not load.");
+    expect(await loading).toBe("The model was ejected before it was ready.");
     expect(bridge.calls.filter((c) => c.method === "proc.spawn")).toHaveLength(1);
     expect(bridge.running()).toEqual([]);
     expect(engine.list()).toEqual([]);
