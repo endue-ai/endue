@@ -1,5 +1,6 @@
 // Putting the endue command on PATH (ADR 0446): the activator's startup-file line and its hand-over
-// between endue CLIs, and the CLI-only installer against a folder of release downloads.
+// between endue CLIs, the CLI-only installer against a folder of release downloads, and the smokes,
+// which install in a home of their own (#1041).
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -18,7 +19,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
-import { PACKAGER } from "./cef-package/config.mjs";
+import { PACKAGER, ROOT } from "./cef-package/config.mjs";
 
 const unix = { skip: process.platform === "win32" };
 const ACTIVATE = join(PACKAGER, "cli/activate");
@@ -203,5 +204,40 @@ describe("install-cli.sh", unix, () => {
     assert.match(taken.stderr, /holds something other/u);
     assert.ok(existsSync(join(elsewhere, "kept")));
     assert.equal(install("--version").status, 2);
+  });
+});
+
+describe("the smokes", () => {
+  const SMOKES = ["e2e/smoke/install-and-launch.sh", "scripts/cef-package/upgrade-smoke.sh"];
+
+  it("run the disk image's installer in the run's own home, never the caller's (#1041)", () => {
+    for (const file of SMOKES) {
+      const lines = readFileSync(join(ROOT, file), "utf8").split("\n");
+      const runs = lines.flatMap((line, at) =>
+        /Install endue\.command" --/u.test(line) ? [at] : [],
+      );
+      assert.ok(runs.length > 0, `${file} installs from the disk image`);
+      for (const at of runs) {
+        // The command with the line it continues, when it does.
+        const command = lines[at - 1].endsWith("\\") ? `${lines[at - 1]}\n${lines[at]}` : lines[at];
+        assert.match(
+          command,
+          /^\s*(?:env [^\n]*HOME="\$home" \\\n|isolated )/u,
+          `${file}:${at + 1} runs the installer with the caller's HOME`,
+        );
+      }
+    }
+    const smoke = readFileSync(join(ROOT, SMOKES[0]), "utf8");
+    const made = smoke.indexOf('home="$(mktemp -d');
+    assert.ok(
+      made > 0 && made < smoke.indexOf("\n  install_package\n"),
+      "the home is made before the install",
+    );
+    const upgrade = readFileSync(join(ROOT, SMOKES[1]), "utf8");
+    assert.match(
+      upgrade,
+      /^isolated\(\) \{ env -i HOME="\$home" /mu,
+      "isolated sets the run's home",
+    );
   });
 });

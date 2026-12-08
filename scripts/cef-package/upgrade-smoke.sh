@@ -75,7 +75,8 @@ stop
 mkdir "$apps/endue.app"
 printf '%s\n' foreign >"$apps/endue.app/marker"
 attach "$new"
-"$mount/Install endue.command" --apps-dir "$apps"
+# In the run's own home: the installer also puts the endue command on PATH (ADR 0446, #1041).
+isolated "$mount/Install endue.command" --apps-dir "$apps"
 detach
 test "$(cat "$apps/endue.app/marker")" == foreign
 test "$(plutil -extract CFBundleIdentifier raw -o - "$apps/Studio.app/Contents/Info.plist")" == ai.endue.desktop
