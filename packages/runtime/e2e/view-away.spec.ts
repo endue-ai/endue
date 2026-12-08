@@ -89,3 +89,75 @@ test("an app turned on leaves the view over its window", async ({ page }) => {
   ).toBeAttached();
   await expect(page.locator(VIEW)).toBeVisible();
 });
+
+const overlay = (page: Page) => page.frameLocator(`${VIEW} iframe`);
+/** Ask for the counter from the bar, which puts the view aside. */
+async function ask(page: Page): Promise<void> {
+  await page.locator(`#desk .shortcuts [data-shortcut="app:${COUNTER}"]`).click();
+  await expect(page.locator(VIEW)).toBeHidden();
+  await expect.poll(() => inUse(page)).toBe(COUNTER);
+}
+
+test("the view builder is only hidden, and opens again as it was left", async ({ page }) => {
+  await run(page, "desk.universal.build");
+  const builder = overlay(page).locator(".builder");
+  await builder.locator('input[aria-label="Where"]').fill("~/boards/launch.yaml");
+  await builder.locator('[data-shape="kanban"]').click();
+  await builder.locator('input[aria-label="Name"]').fill("Launch board");
+  await ask(page);
+  // Another view over it is not the end of it either.
+  await run(page, "desk.universal.open", { data: { entries: [] }, title: "Today" });
+  await ask(page);
+  await run(page, "desk.universal.build");
+  await expect(builder).toBeVisible();
+  await expect(builder.locator('input[aria-label="Where"]')).toHaveValue("~/boards/launch.yaml");
+  await expect(builder.locator('input[aria-label="Name"]')).toHaveValue("Launch board");
+  await expect(builder.locator('[data-shape="kanban"]')).toHaveAttribute("aria-pressed", "true");
+  // Escape ends it, as before.
+  await page.keyboard.press("Escape");
+  await expect(page.locator(VIEW)).toBeHidden();
+  await run(page, "desk.universal.build");
+  await expect(builder.locator('input[aria-label="Name"]')).toHaveValue("");
+});
+
+/** Propose a view; `answered` reads the person's choice, null while it waits. */
+async function propose(page: Page) {
+  await page.evaluate(() => {
+    const view = {
+      id: "eris.board",
+      title: "Board",
+      type: "list",
+      source: { data: { entries: [] } },
+    };
+    const held = window as unknown as { choice: unknown };
+    held.choice = null;
+    void window.__shell.desk.runtime.commands
+      .run("desk.universal.preview", { view, note: "Eris made this." })
+      .then((answer) => {
+        held.choice = answer;
+      });
+  });
+  const bar = overlay(page).locator(".bar");
+  await expect(bar.getByRole("button", { name: "Apply" })).toBeVisible();
+  const answered = () => page.evaluate(() => (window as unknown as { choice: unknown }).choice);
+  return { bar, answered };
+}
+
+test("a proposed view still waits for its answer, and shows again", async ({ page }) => {
+  const { bar, answered } = await propose(page);
+  await ask(page);
+  expect(await answered()).toBeNull();
+  await run(page, "desk.universal.preview");
+  await expect(page.locator(VIEW)).toBeVisible();
+  await expect(bar).toContainText("Eris made this.");
+  await bar.getByRole("button", { name: "Apply" }).click();
+  await expect.poll(answered).toEqual({ choice: "apply" });
+});
+
+test("a view opened while a proposed one waits out of sight stays open", async ({ page }) => {
+  const { answered } = await propose(page);
+  await ask(page);
+  await run(page, "desk.universal.open", { data: { entries: [] }, title: "Today" });
+  await expect.poll(answered).toEqual({ choice: "discard" });
+  await expect(page.locator(VIEW)).toBeVisible();
+});

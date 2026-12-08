@@ -1,8 +1,9 @@
 /**
  * A view that covers the desk (Today, Chats at a glance) goes when the person asks for a window,
- * which would open behind it. It goes as Escape puts it away: its app's own `<id>.close` ends what
- * it was doing. An overlay without that command stays (the palette, the first run), and so does the
- * one that asks the person.
+ * which would open behind it. Its app's own `<id>.close` ends what it was doing, as Escape does.
+ * `aside` tells it why: an app whose view holds the person's work only hides it and answers `kept`.
+ * An overlay without that command stays (the palette, the first run), and so does the one that asks
+ * the person.
  */
 import type { Commands } from "./commands";
 import type { SurfaceHost } from "./surfaces";
@@ -18,7 +19,11 @@ export function uncover(surfaces: SurfaceHost, commands: Commands): Uncover {
       if (!commands.has(close)) continue;
       // At once: the app's answer takes a moment, and the window is there already.
       surfaces.show(id, false);
-      void commands.run(close).catch(() => {});
+      const kept = (answer: unknown) => (answer as { kept?: unknown } | null)?.kept === true;
+      void commands.run(close, { aside: true }).then(
+        (answer) => surfaces.keep(id, kept(answer)),
+        () => {},
+      );
     }
   };
 }

@@ -49,6 +49,8 @@ export class SurfaceHost {
   /** Each surface's page view, in its section or out of the page while unloaded (ADR 0070). */
   readonly #views = new Map<string, HTMLElement>();
   readonly #parked = new Set<string>();
+  /** The overlays that hold the person's work, as each last said. */
+  readonly #kept = new Set<string>();
   /** The surfaces a saved session puts back that have not opened yet (`returning`). */
   readonly #returning = new Set<string>();
   readonly #listeners = new Set<() => void>();
@@ -117,6 +119,7 @@ export class SurfaceHost {
     this.#surfaces.delete(id);
     this.#views.delete(id);
     this.#parked.delete(id);
+    this.#kept.delete(id);
     this.#pages.close(id);
     this.#edges?.prune();
     this.#changed();
@@ -243,6 +246,16 @@ export class SurfaceHost {
       const called = section?.classList.contains("desk-surface--transient");
       return called && section?.dataset.asks === undefined && this.overlay(id) && this.visible(id);
     });
+  }
+
+  /** Whether an overlay holds the person's work: its page stays loaded while it is hidden. */
+  keep(id: string, held: boolean): void {
+    if (held) this.#kept.add(id);
+    else this.#kept.delete(id);
+  }
+
+  kept(id: string): boolean {
+    return this.#kept.has(id);
   }
 
   /** Shown and on the page: a section a window host put away is not one to cycle to. */

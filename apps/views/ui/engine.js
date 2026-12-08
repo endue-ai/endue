@@ -223,10 +223,14 @@ export function createEngine(ctx, screen, options) {
     return { id, title: model.title };
   };
 
-  /** Close the view, or only the view `id` when one is named. */
+  /** Close the view, or only the view `id`; a proposed one `aside` for a window is only hidden. */
   const close = (/** @type {unknown} */ args) => {
-    const only = /** @type {{ id?: unknown } | undefined} */ (args)?.id;
-    if (typeof only === "string" && only !== current?.id) return;
+    const { id, aside } = /** @type {{ id?: unknown, aside?: unknown }} */ (args ?? {});
+    if (typeof id === "string" && id !== current?.id) return undefined;
+    if (aside === true && current?.model.preview) {
+      ctx.surface.hide();
+      return { kept: true };
+    }
     opens++;
     end();
     screen.draw(null);
