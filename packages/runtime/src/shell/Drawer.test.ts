@@ -12,6 +12,7 @@ import { testWindowManager } from "../wm/testing";
 import { takeDesk } from "../wm/view";
 import { edit, layoutOf, settled } from "./actions";
 import { mountBottom } from "./Bottom";
+import { dismiss } from "./commands";
 import type { ShellCtx } from "./context";
 import { t } from "./copy";
 import { type DrawerItem, Store, sampleState } from "./state";
@@ -129,6 +130,23 @@ describe("the drawer under the canvas map", () => {
     expect(button().closest(".map-strip")).not.toBeNull();
   });
 
+  it("desk.drawer.open opens and closes it from the keyboard, which starts in its panel", async () => {
+    const focused = () => (document.activeElement as HTMLElement | null)?.dataset.key;
+    await ctx.runtime.commands.run("desk.drawer.open");
+    expect(panel()).not.toBeNull();
+    expect(focused()).toBe("raise-file-brief");
+    // Escape closes it (desk.keys.quit): its button has the focus.
+    dismiss(ctx);
+    expect([panel(), focused()]).toEqual([null, "drawer"]);
+    await ctx.runtime.commands.run("desk.drawer.open");
+    await ctx.runtime.commands.run("desk.drawer.open");
+    expect(panel()).toBeNull();
+    // With nothing in it, the button has the focus at once.
+    store.set({ drawer: [] });
+    await ctx.runtime.commands.run("desk.drawer.open");
+    expect([panel()?.textContent, focused()]).toEqual(["DrawerNothing here", "drawer"]);
+  });
+
   it("a profile whose layout hides the drawer hides the button, not the strip", () => {
     store.set((s) => ({
       wm: {
@@ -137,6 +155,11 @@ describe("the drawer under the canvas map", () => {
       },
     }));
     const drawer = root.querySelector<HTMLElement>(".drawer");
+    expect(drawer?.hidden).toBe(true);
+    // Its command still opens it, and it is hidden again once closed.
+    store.set({ popover: "drawer" });
+    expect(drawer?.hidden).toBe(false);
+    store.set({ popover: null });
     expect(drawer?.hidden).toBe(true);
     expect(drawer?.closest(".map-strip")).not.toBeNull();
     for (const selector of [".map-strip", ".map-strip-name", ".canvas-reset"]) {

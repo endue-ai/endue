@@ -10,6 +10,9 @@ are).
 Amended by ADR 0253: the Drawer button moves into the strip under the canvas map and goes with it,
 so the account bar alone stays.
 
+Amended by ADR 0455: the account bar goes too, past the left edge, so nothing lies over a filled
+window's content.
+
 # A window that fills the app sends the desk's chrome past its edges
 
 ## Context and Problem Statement
