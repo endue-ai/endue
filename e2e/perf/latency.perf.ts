@@ -8,7 +8,9 @@
 // not a gate.
 import { browser } from "@wdio/globals";
 import { shellReady } from "../support/desk";
+import { openApps } from "../support/windows";
 import { percentile, round1 } from "./lib/stats";
+import { APPS } from "./support/apps";
 import { measured as save } from "./support/out";
 import { type Change, focusedSurface, paletteShown, timed } from "./support/probe";
 
@@ -43,6 +45,7 @@ async function goRound() {
 describe("input latency: the palette and the focus switch, p95 of 60", () => {
   it("measures both from the key to the frame that shows the change", async () => {
     await shellReady();
+    await openApps(...APPS);
     const palette = await tries("palette", [MOD, "k"], async () => {
       await browser.keys("Escape");
       await browser.waitUntil(async () => !(await paletteShown()), {

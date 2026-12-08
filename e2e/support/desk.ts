@@ -68,8 +68,8 @@ export async function expectSurface(app: string, shown = true): Promise<void> {
 }
 
 /**
- * Press a button by its selector in the current frame. The desk lays every app of the Default
- * profile out at once, so windows overlap, and the canvas map sits over the dock's end at 1280x800:
+ * Press a button by its selector in the current frame. Windows overlap, and the canvas map sits over
+ * the dock's end at 1280x800:
  * a pointer click can land on what is on top (chromedriver refuses it as intercepted). The element's
  * own click reaches the button wherever it is drawn.
  */

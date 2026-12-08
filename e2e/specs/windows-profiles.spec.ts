@@ -3,7 +3,7 @@
 // places, on the desktops it names, in front of the app windows already there; it puts away in
 // the drawer what the session opened and the next one places nowhere (ADR 0117), while the profile
 // left takes its own windows with it and gives each app its own window back (#158). The first
-// cases run on the desk as it starts, its apps' windows in their slots; the others on an empty
+// cases run on a desk with apps' windows in their slots; the others on an empty
 // canvas. The switches go through desk.profiles.switch and every
 // window is read through desk.windows.list. The rest of that file is the profile switcher's own
 // chrome (the canvas hint, the row of many chips, the chips' menus and dialogs), which stays with
@@ -19,6 +19,7 @@ import {
   front,
   inUse,
   onScreen,
+  openApps,
   openWindow,
   rectOf,
   run,
@@ -55,9 +56,11 @@ const listed = (desk: Desk) =>
     })
     .sort();
 
-describe("profiles over the desk as it starts: the app windows in their slots (#158)", () => {
+describe("profiles over the apps' windows in their slots (#158)", () => {
   before(async () => {
     await shellReady();
+    // The samples turn the last two off.
+    await openApps("endue.calendar", "endue.notes", "endue.sidebar", "endue.toolbar");
     await run("desk.shell.desktop-1");
     await until((d) => front(d).id === "1" && onScreen(d).length > 0, "the apps' windows in");
   });

@@ -1,5 +1,5 @@
 // The first layout fits the app's first size (#158, #159, #160, #162): on a fresh desk at 1280×800
-// the Default profile's app windows open in their slots inside the app, between the agent bar and
+// the app windows the person opens take their slots inside the app, between the agent bar and
 // the rail and above the dock, with every title bar's tools in sight; Tile and the spread keep
 // clear of the dock too. Before, the slots of the 1440×900 reference frame put a third column past
 // the right edge and the second row under the dock. Windows are read through desk.windows.list, the
@@ -7,7 +7,12 @@
 import { browser, expect } from "@wdio/globals";
 import { shellCommand } from "../support/compositor";
 import { shellReady } from "../support/desk";
-import { deskNow, onScreen, type Rect, rectOf, run, until } from "../support/windows";
+import { deskNow, onScreen, openApps, type Rect, rectOf, run, until } from "../support/windows";
+
+/** The apps the person opens on it. */
+const APPS = ["calendar", "chat", "database", "git", "mail", "notes", "terminal", "toolbar"].map(
+  (name) => `endue.${name}`,
+);
 
 /** Where the desk's bars are drawn: the agent bar's right edge, the rail's left, the dock's top. */
 async function bars(): Promise<{ left: number; right: number; dock: number }> {
@@ -30,7 +35,7 @@ async function settledWindows(): Promise<Record<string, Rect>> {
     const still = now > 0 && now === count;
     count = now;
     return still;
-  }, "the profile's windows are on the desk");
+  }, "the apps' windows are on the desk");
   return Object.fromEntries(onScreen(desk).map((w) => [w.id, rectOf(w)]));
 }
 
@@ -72,6 +77,7 @@ async function cards(): Promise<number[][]> {
 describe("the first layout at 1280×800 (#158)", () => {
   before(async () => {
     await shellReady();
+    await openApps(...APPS);
   });
 
   it("every window opens inside the app, beside the bars and above the dock", async () => {

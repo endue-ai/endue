@@ -23,7 +23,7 @@ import {
 } from "../support/desk";
 import { chord, KEY } from "../support/gestures";
 import { hostOf } from "../support/pages";
-import { deskNow, inUse } from "../support/windows";
+import { deskNow, inUse, openApps } from "../support/windows";
 
 const HELLO = "e2e.hello";
 const SIDEBAR = "endue.sidebar";
@@ -88,6 +88,7 @@ async function tabToHello(): Promise<void> {
 describe("apps: the Apps list in a normal window (endue.sidebar, Default profile)", () => {
   it("an app from DESK_DEV_APPS is listed under the shell and turned off and on from the keyboard", async () => {
     await shellReady();
+    await openApps(HELLO, SIDEBAR);
     await feed([{ type: "windowFocused", focused: true }]);
     await expectSurface(HELLO);
     const sidebar = (await deskNow()).windows.find((w) => w.panes.some((p) => p.app === SIDEBAR));

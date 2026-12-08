@@ -15,7 +15,16 @@ import { feed, inputState, inSurface, keyPress, shellCommand } from "../support/
 import { shellReady } from "../support/desk";
 import { drag, titleAt } from "../support/gestures";
 import { composedFrame, decodePng, difference, type Image, pixel } from "../support/pixels";
-import { byId, deskNow, type Rect, rectOf, run, windowNow, windowUntil } from "../support/windows";
+import {
+  byId,
+  deskNow,
+  openApps,
+  type Rect,
+  rectOf,
+  run,
+  windowNow,
+  windowUntil,
+} from "../support/windows";
 
 const POPUP = "main.e2e-popup";
 /** The popup fixture's window. */
@@ -123,6 +132,7 @@ async function open(local: [number, number]): Promise<Box> {
 describe("popups: select lists and the date, time and colour pickers are drawn and usable", () => {
   before(async () => {
     await shellReady();
+    await openApps(WINDOW);
     await browser.waitUntil(
       async () =>
         (await inSurface<string>(

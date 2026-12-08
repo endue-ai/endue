@@ -14,8 +14,10 @@ import { browser } from "@wdio/globals";
 import { shellCommand } from "../support/compositor";
 import { shellReady } from "../support/desk";
 import { appPid } from "../support/driver";
+import { openApps } from "../support/windows";
 import { cpuPercent, parseCpu } from "./lib/cpu";
 import { round1 } from "./lib/stats";
+import { APPS } from "./support/apps";
 import { measured } from "./support/out";
 
 /** The spin started within about 3 s of the window going out of sight. */
@@ -102,6 +104,7 @@ const worst = (values: (number | null)[]) =>
 describe("a desk out of sight: closed, then minimized", () => {
   it("lets its event loop wait and draws at once when shown again", async () => {
     await shellReady();
+    await openApps(...APPS);
     const pid = appPid();
     if (!pid) throw new Error("no desk process");
     const closed = await outOfSight(pid, "closed");

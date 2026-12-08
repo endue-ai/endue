@@ -172,12 +172,24 @@ export async function closeShellWindows(): Promise<void> {
   throw new Error("the shell's windows did not close");
 }
 
+/**
+ * Open the windows of `apps`, the last one in use: a first start opens none, and the next ones
+ * those open at the quit (ADR 0456).
+ */
+export async function openApps(...apps: string[]): Promise<void> {
+  for (const app of apps) await run("desk.apps.open", { app });
+  const shown = (desk: Desk, app: string) =>
+    desk.windows.some((w) => !w.hidden && w.panes.some((p) => p.app === app));
+  await until((d) => apps.every((app) => shown(d, app)), `${apps.join(", ")} open`, 20_000);
+}
+
 type Listed = { apps: Array<{ id: string; enabled?: boolean }> };
 
 /**
- * Turn off every app whose window the profile put on the desk but those in `keep`, through the
- * bridge (app.setEnabled, as `desk app disable` does), so a spec starts from an empty canvas as
- * the runtime e2e's fixture does. The data folder keeps it across a relaunch.
+ * Only the windows of the apps in `keep` on the desk: they open, and every other app with a window
+ * is turned off through the bridge (app.setEnabled, as `desk app disable` does), so a spec starts
+ * from an empty canvas as the runtime e2e's fixture does. The data folder keeps it across a
+ * relaunch.
  */
 export async function clearDesk(keep: string[] = []): Promise<void> {
   const scope = { permission: "app:manage" };
@@ -193,6 +205,7 @@ export async function clearDesk(keep: string[] = []): Promise<void> {
     "the apps turned off left the desk",
     20_000,
   );
+  await openApps(...keep);
 }
 
 /** Between the two halves, or the four quarters, of the app (ADR 0128). */
