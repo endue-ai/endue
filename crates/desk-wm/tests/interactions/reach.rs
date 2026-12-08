@@ -171,7 +171,7 @@ mod leaving_a_snap_by_a_grip {
         let desk = windows(1);
         let mut wm = wm_of(&desk);
         wm.run(&Op::Snap { fill: Fill::Left }, None);
-        let half = snap_rect(Fill::Left, W, H);
+        let half = snap_rect(Fill::Left, W, H, true);
         assert_eq!(rect_of(&wm, "window-1"), half);
         let edge = Kind::Resize {
             window: "window-1".into(),
@@ -205,7 +205,7 @@ mod leaving_a_snap_by_a_grip {
         desk.toggle_floating("window-1", W, H);
         let mut wm = wm_of(&desk);
         wm.run(&Op::Snap { fill: Fill::Right }, None);
-        let half = snap_rect(Fill::Right, W, H);
+        let half = snap_rect(Fill::Right, W, H, true);
         let edge = Kind::Resize {
             window: "window-1".into(),
             grip: Grip::W,

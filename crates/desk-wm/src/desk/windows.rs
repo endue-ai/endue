@@ -318,9 +318,11 @@ impl Desk {
         self.used.touch(id);
     }
 
-    /// Switch a window between normal and floating, keeping it where it is on a `vw`×`vh` app.
+    /// Switch a window between normal and floating, keeping it where it is on a `vw`×`vh` app: a
+    /// half or a quarter where it is drawn, the rail shown or not (ADR 0447).
     pub fn toggle_floating(&mut self, id: &str, vw: f64, vh: f64) {
-        let pan = self.pan_of(&self.here());
-        self.update(id, |p| *p = toggle_floating(p, pan, vw, vh));
+        let here = self.here();
+        let (pan, rail) = (self.pan_of(&here), self.rail_shown(here.as_str()));
+        self.update(id, |p| *p = toggle_floating(p, pan, vw, vh, rail));
     }
 }

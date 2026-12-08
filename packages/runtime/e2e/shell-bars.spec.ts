@@ -70,7 +70,7 @@ test.beforeEach(async ({ page }) => {
 
 test("the shortcut bar, the agent bar, the account bar and the rail have one shape", async ({
   page,
-}) => {
+}, info) => {
   await findLocalAgents(page);
   const shapes = await page.evaluate(() =>
     [".sidebar", ".account-bar", ".rail", ".shortcuts"].map((selector) => {
@@ -97,10 +97,10 @@ test("the shortcut bar, the agent bar, the account bar and the rail have one sha
   expect(shortcuts?.left).toBe(16);
 
   // A button is 36 square with a 10 radius: the shortcut bar's Search and "+", the account bar's
-  // launcher, the rail's seven and the agent bar's Show names button.
+  // launcher, the rail's seven and the agent bar's Show names, New agent and New space.
   const avatars = ".avatar, .space, .account-profile";
-  const buttons = await sizes(page, `.float-bar button:not(${avatars}, .bar-place)`);
-  expect(buttons).toHaveLength(11);
+  const buttons = await sizes(page, `.float-bar button:not(${avatars})`);
+  expect(buttons).toHaveLength(13);
   for (const button of buttons)
     expect([button.size, button.radius], button.name).toEqual([[36, 36], "10px"]);
 
@@ -114,29 +114,22 @@ test("the shortcut bar, the agent bar, the account bar and the rail have one sha
     expect(radius).toBeGreaterThanOrEqual(17);
   expect(await radii(".sidebar :is(.space, [data-local-agent])")).toEqual([10, 10, 10, 10]);
 
-  // New agent ends the agents and New space the spaces: each the bar's inside wide, a dashed face
-  // an avatar's size, round for an agent and with a button's corners for a space, over its name in
-  // the muted ink (bar-new.ts).
-  const places = await sizes(page, ".sidebar .bar-place");
-  expect(places.map((place) => [place.name, place.size[0]])).toEqual([
-    ["새 에이전트 만들기", 50],
-    ["새 스페이스 만들기", 50],
-  ]);
-  const plus = await sizes(page, ".sidebar .bar-new .bar-place-face");
-  expect(plus.map((face) => face.size)).toEqual([
-    [34, 34],
-    [34, 34],
-  ]);
-  expect(Number.parseFloat(plus[0]?.radius ?? "0")).toBeGreaterThanOrEqual(17);
-  expect(plus[1]?.radius).toBe("10px");
-  await expect(page.locator(".sidebar .bar-new .bar-place-face").first()).toHaveCSS(
-    "border-style",
-    "dashed",
-  );
-  await expect(page.locator(".sidebar .bar-new").first()).toHaveCSS(
-    "color",
-    await colourOf(page, "--desk-text-muted"),
-  );
+  // The folded bar as the PR shows it (#1017): the groups, the rules and the icon buttons.
+  const shot = info.outputPath("agent-bar-folded.png");
+  await page.locator("#desk .sidebar").screenshot({ path: shot });
+  await info.attach("The folded agent bar", { path: shot, contentType: "image/png" });
+
+  // New agent ends the agents and New space the spaces: icon buttons with no caption, each named
+  // by the bar's tooltip, which says its name (bar-new.ts).
+  for (const key of ["agents-new", "spaces-new"]) {
+    const control = page.locator(`.sidebar [data-key="${key}"]`);
+    await expect(control).toHaveText("");
+    await control.focus();
+    await expect(page.locator("#agents-tooltip")).toHaveText(
+      (await control.getAttribute("aria-label")) ?? "",
+    );
+  }
+  await page.locator(".sidebar [data-key='spaces-new']").blur();
 
   // No caption under an avatar; a 20 wide rule between the programs, the agents and the spaces.
   await expect(page.locator(".sidebar .rail-label")).toHaveCount(0);

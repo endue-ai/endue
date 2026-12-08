@@ -75,9 +75,9 @@ test("a terminal window fills its pane at every size", async ({ page }) => {
   await wm.resize(page, -80, -60);
   sizes.resized = await expectFilled(page, "resized");
 
-  // Snapped to the left half.
+  // Snapped to the left half, 8 px clear of the side bars (ADR 0447).
   await wm.fill(page, "left");
-  await expect(window_(page)).toHaveCSS("left", "0px");
+  await expect(window_(page)).toHaveCSS("left", "76px");
   sizes.half = await expectFilled(page, "left half");
 
   // Maximized, and back.

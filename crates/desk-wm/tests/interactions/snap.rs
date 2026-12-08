@@ -20,7 +20,11 @@ mod snapping {
             let out = drag(&mut wm, moving("window-1"), from, aim(part));
             let p = wm.desk().window("window-1").unwrap();
             assert_eq!((p.fill, p.floating), (Some(part), Some(true)), "{part:?}");
-            assert_eq!(rect_of(&wm, "window-1"), snap_rect(part, W, H), "{part:?}");
+            assert_eq!(
+                rect_of(&wm, "window-1"),
+                snap_rect(part, W, H, true),
+                "{part:?}"
+            );
             assert_eq!(placed(&published(&out)[0], "window-1").fill, Some(part));
         }
     }
@@ -54,7 +58,7 @@ mod snapping {
         out.extend(wm.moved(pt(640.0, 2.0), 0.0));
         assert_eq!(
             wm.frame(0.0).preview.map(|(r, _)| r),
-            Some(snap_rect(Fill::Top, W, H))
+            Some(snap_rect(Fill::Top, W, H, true))
         );
         wm.released(pt(640.0, 2.0), 0.0);
         assert_eq!(wm.desk().window("window-1").unwrap().fill, Some(Fill::Top));
@@ -68,7 +72,7 @@ mod snapping {
         drag(&mut wm, moving("window-1"), title_of(win), pt(3.0, 3.0));
         taken(&mut wm);
         let snapped = rect_of(&wm, "window-1");
-        assert_eq!(snapped, snap_rect(Fill::TopLeft, W, H));
+        assert_eq!(snapped, snap_rect(Fill::TopLeft, W, H, true));
         let drop = pt(700.0, 500.0);
         drag(&mut wm, moving("window-1"), title_of(snapped), drop);
         let back = rect_of(&wm, "window-1");
@@ -114,7 +118,7 @@ mod the_preview_and_the_glide {
         wm.grab(moving("window-1"), from, 0.0);
         wm.moved(to, 1000.0);
         let held = wm.drawn_rect("window-1", 1000.0).unwrap();
-        let part = snap_rect(Fill::Left, W, H);
+        let part = snap_rect(Fill::Left, W, H, true);
         // Shown where the window is, then moving to the half: a glide, not a jump.
         assert_eq!(wm.frame(1000.0).preview, Some((held, "window-1".into())));
         let half = wm.frame(1000.0 + motion.base / 2.0);
@@ -147,14 +151,14 @@ mod the_preview_and_the_glide {
             wm.moved(at, 0.0);
             seen.push(wm.frame(0.0).preview.map(|(r, _)| r));
         }
-        let parts = [Fill::Left, Fill::TopLeft].map(|f| Some(snap_rect(f, W, H)));
+        let parts = [Fill::Left, Fill::TopLeft].map(|f| Some(snap_rect(f, W, H, true)));
         assert_eq!(
             seen,
             [
                 parts[0],
                 parts[1],
                 None,
-                Some(snap_rect(Fill::BottomRight, W, H))
+                Some(snap_rect(Fill::BottomRight, W, H, true))
             ]
         );
     }

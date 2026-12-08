@@ -38,8 +38,8 @@ describe("the shell's words in catalogs", () => {
   });
 
   it("the talk line, the new-agent bar and Eris's said and heard lines follow the language", () => {
-    expect(barWord("ko", "more", 3)).toBe("+3명 더");
-    expect(barWord("en", "moreEndue", 3)).toBe("+3 more");
+    expect(barWord("ko", "newAgent")).toBe("새 에이전트");
+    expect(barWord("en", "newSpaceLabel")).toBe("Create a new space");
     expect(UNHEARD_LINES.ko).toBe(
       "이 컴퓨터에서는 아직 말을 글로 바꿀 수 없어요. 대신 입력해 주세요.",
     );

@@ -31,7 +31,7 @@
        "tag": "span",
        "class": "surface-name",
        "style": {
-        "color": "rgb(243, 241, 236)"
+        "color": "rgb(179, 175, 165)"
        },
        "text": "Counter"
       }

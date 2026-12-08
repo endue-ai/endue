@@ -86,7 +86,11 @@ mod the_commands {
             let desk = windows(1);
             let mut wm = wm_of(&desk);
             wm.run(&Op::Snap { fill: part }, Some("window-1"));
-            assert_eq!(rect_of(&wm, "window-1"), snap_rect(part, W, H), "{part:?}");
+            assert_eq!(
+                rect_of(&wm, "window-1"),
+                snap_rect(part, W, H, true),
+                "{part:?}"
+            );
             wm.run(&Op::Maximize, None);
             wm.run(&Op::Maximize, None);
             assert_eq!(wm.desk().window("window-1").unwrap().fill, Some(part));
@@ -114,7 +118,7 @@ mod the_commands {
             }
         );
         wm.run(&Op::Snap { fill: Fill::Right }, None);
-        let part = snap_rect(Fill::Right, W, H);
+        let part = snap_rect(Fill::Right, W, H, true);
         wm.run(&Op::Move { dx: -32.0, dy: 0.0 }, None);
         // A normal window before it snapped, a normal one again (#159 finding 10).
         let p = wm.desk().window("window-1").unwrap();
@@ -181,10 +185,13 @@ mod the_seam {
         assert_eq!(sent.len(), 1);
         assert_eq!(sent[0].rev, 1);
         assert_eq!(&sent[0].desk, wm.desk());
-        assert_eq!(sent[0].view.front[0].rect, snap_rect(Fill::Left, W, H));
+        assert_eq!(
+            sent[0].view.front[0].rect,
+            snap_rect(Fill::Left, W, H, true)
+        );
         // The page has not taken it yet: it still lays the window out where it was.
         assert_eq!(wm.page(), &desk);
-        assert_eq!(rect_of(&wm, "window-1"), snap_rect(Fill::Left, W, H));
+        assert_eq!(rect_of(&wm, "window-1"), snap_rect(Fill::Left, W, H, true));
         // An edit of the runtime's publishes again; the page takes the snap, then the edit.
         let out = wm.edit(
             4,
@@ -305,7 +312,7 @@ mod the_seam {
         assert_eq!(p["floating"], true);
         assert_eq!(p["restore"]["x"], 480.0);
         assert_eq!(json["view"]["here"], "1");
-        let part = snap_rect(Fill::TopLeft, W, H);
+        let part = snap_rect(Fill::TopLeft, W, H, true);
         assert_eq!(json["view"]["front"][0]["rect"]["w"], part.w);
         assert!(json.get("answered").is_none());
         let back: Published = serde_json::from_value(json).unwrap();

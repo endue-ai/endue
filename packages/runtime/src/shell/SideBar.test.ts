@@ -272,15 +272,10 @@ describe("the agent bar at rest (#292)", () => {
       spaceAgents: [...store.get().spaceAgents, ...more.map((a) => a.id)],
     });
     expect(root.querySelectorAll(".sidebar [data-agent]")).toHaveLength(5);
+    // A round avatar that shows how many (#1017).
     const rest = one(root, ".avatar-more");
-    // Their faces, two of them, each in its agent's own colour when it has one, and how many
-    // under them.
-    const faces = [...rest.querySelectorAll<HTMLElement>(".bar-more-face")];
-    expect(faces.map((face) => face.style.getPropertyValue("--face-colour"))).toEqual([
-      "#5FD0BE",
-      "",
-    ]);
-    expect(rest.textContent).toBe("+2 more");
+    expect(rest.classList.contains("avatar")).toBe(true);
+    expect(rest.textContent).toBe("+2");
     expect(rest.getAttribute("aria-label")).toBe("2 more agents");
     expect(rest.hasAttribute("title")).toBe(false);
     over(rest);
@@ -295,5 +290,52 @@ describe("the agent bar at rest (#292)", () => {
     ]);
     // Open, the list says what the tooltip would.
     expect(tooltip(root).hidden).toBe(true);
+  });
+
+  it("the folded bar has no captions, and rules part only groups with members", async () => {
+    const { store, root } = await setup();
+    const directory = withDirectory(store);
+    const [first] = directory.agents;
+    if (!first) throw new Error("no sample agent");
+    const more = ["Ada", "Bo", "Cy", "Dee"].map((name, n) => ({
+      ...first.agent,
+      id: `ag_x_${n}`,
+      name,
+    }));
+    store.set({
+      agents: [...store.get().agents, ...more],
+      spaceAgents: [...store.get().spaceAgents, ...more.map((a) => a.id)],
+    });
+    const buttons = [...root.querySelectorAll<HTMLElement>(".sidebar button")];
+    const keys = buttons.map((b) => b.dataset.key);
+    expect(keys.slice(keys.indexOf("agents-more"))).toEqual([
+      "agents-more",
+      "agents-new",
+      ...directory.spaces.map((sp) => `space-${sp.id}`),
+      "spaces-new",
+    ]);
+    for (const button of buttons) {
+      // An avatar's letter, the count of the rest, or a mark or an icon with no text at all.
+      expect(button.textContent, button.dataset.key).toMatch(/^(\S|\+\d+)?$/u);
+      // Each is named once, and its tooltip says that name (its first line; a working agent's
+      // second says what it does).
+      button.dispatchEvent(new Event("focusin", { bubbles: true }));
+      expect(lines(root)[0], button.dataset.key).toBe(button.getAttribute("aria-label"));
+    }
+    const parts = () =>
+      [...one(root, ".sidebar").children].map(
+        (part) => part.getAttribute("aria-label") ?? part.getAttribute("role"),
+      );
+    expect(parts()).toEqual([
+      "Show names",
+      "Agents on this computer",
+      "separator",
+      "Agents",
+      "separator",
+      "Spaces",
+    ]);
+    // With no program on this computer, its group and its rule go: one rule is left.
+    store.set({ localAgents: [] });
+    expect(parts()).toEqual(["Show names", "Agents", "separator", "Spaces"]);
   });
 });

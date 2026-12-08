@@ -104,7 +104,7 @@ fn windows(placements: &[Placement]) -> Vec<SpreadWindow> {
         .map(|p| SpreadWindow {
             id: p.id.clone(),
             title: title(&p.id).into(),
-            rect: screen_rect(p, Offset::new(0.0, 0.0), VIEW.0, VIEW.1),
+            rect: screen_rect(p, Offset::new(0.0, 0.0), VIEW.0, VIEW.1, true),
             asleep: false,
         })
         .collect()

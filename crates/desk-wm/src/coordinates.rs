@@ -1,12 +1,13 @@
 //! The two coordinate spaces a window can live in (`packages/runtime/src/surface/coordinates.ts`).
 //!
 //! Normal windows keep world coordinates and size on the desktop's canvas, moved by its pan;
-//! floating ones keep the reference frame and scale with the app; a filled one takes its part of
-//! the whole app whatever its size (ADR 0132), a fill kept from when fills stayed between the bars
-//! too. The runtime's `appSize` read the DOM: the compositor passes the size it draws at.
+//! floating ones keep the reference frame and scale with the app; a filled one takes the whole app,
+//! or its half or quarter of the app between the side bars, whatever its size (ADR 0132, ADR
+//! 0447), and whatever it stored. The runtime's `appSize` read the DOM: the compositor passes the
+//! size it draws at.
 
-use crate::geometry::{from_screen, screen_area, to_screen};
-use crate::snap::fill_rect;
+use crate::fill::snap_rect;
+use crate::geometry::{from_screen, to_screen};
 use crate::types::{Offset, Placement, Rect};
 
 /// No pan: the canvas's origin at the app's top left.
@@ -17,13 +18,14 @@ pub fn is_floating(p: &Placement) -> bool {
     p.floating == Some(true)
 }
 
-/// Where `p` is drawn on a `vw`×`vh` app with the canvas at `pan`.
-pub fn screen_rect(p: &Placement, pan: Offset, vw: f64, vh: f64) -> Rect {
+/// Where `p` is drawn on a `vw`×`vh` app with the canvas at `pan`, on a desktop that shows the rail
+/// or not (`rail`, its layout's `rail.visible`).
+pub fn screen_rect(p: &Placement, pan: Offset, vw: f64, vh: f64, rail: bool) -> Rect {
     if !is_floating(p) {
         return Rect::new(p.x + pan.x, p.y + pan.y, p.w, p.h);
     }
     match p.fill {
-        Some(fill) => fill_rect(fill, screen_area(vw, vh)),
+        Some(fill) => snap_rect(fill, vw, vh, rail),
         None => to_screen(p.rect(), vw, vh),
     }
 }

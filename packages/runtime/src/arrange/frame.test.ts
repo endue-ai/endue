@@ -138,7 +138,8 @@ describe("desk.windows.fill", () => {
       floating: true,
     });
     const right = drawn(store, "notes");
-    expect(right && right.x + right.w).toBeGreaterThan(1400);
+    // The right half ends 8 px before the rail, which starts 68 px in from the app's right edge (ADR 0447).
+    expect(right && right.x + right.w).toBe(1364);
     expect(await commands.run(FILL, { window: "notes", fill: "top-left" })).toMatchObject({
       fill: "top-left",
     });

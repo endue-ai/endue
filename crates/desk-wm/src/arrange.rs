@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::geometry::{MIN, free_area, free_top};
+use crate::geometry::{DOCK_BAND, MIN, between_bars, free_area, free_top};
 use crate::math::round;
 use crate::types::{Rect, Size};
 
@@ -19,10 +19,19 @@ pub struct GridShape {
     pub rows: usize,
 }
 
-/// What arranging fills: the app between the side bars and above the bottom line, and under Eris
-/// while she sits in her default place at the top (the area app windows open in, ADR 0040).
+/// The area app windows open in (ADR 0040): the free area, under Eris while she sits in her default
+/// place at the top. What a window the desk adopts is placed in (`edits.rs`).
 pub fn arrange_area(vw: f64, vh: f64, below_eris: bool) -> Rect {
     free_area(vw, vh, free_top(below_eris))
+}
+
+/// What tile and cascade fill on a desktop that shows the rail or not (`rail`): across, the area
+/// between the side bars a half or a quarter takes (ADR 0447); down, from under the top bars, or
+/// under Eris at home, to above the dock.
+pub fn tile_area(vw: f64, vh: f64, below_eris: bool, rail: bool) -> Rect {
+    let across = between_bars(vw, vh, rail);
+    let top = free_top(below_eris);
+    Rect::new(across.x, top, across.w, MIN.h.max(vh - top - DOCK_BAND))
 }
 
 /// How many windows each row of a `cols` wide grid of `n` holds: full rows, then the rest.

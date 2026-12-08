@@ -8,8 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::arrange::{arrange_area, cascade_rects, tile_rects};
-use crate::desktops::DesktopId;
+use crate::arrange::{cascade_rects, tile_area, tile_rects};
+use crate::desktops::{DesktopId, DesktopRef};
 use crate::layout::DesktopLayout;
 use crate::tiling::CASCADE;
 use crate::types::{Fill, Placement, Rect, Restore};
@@ -18,6 +18,19 @@ use super::Desk;
 
 /// How many arrangements each desktop remembers.
 pub const HISTORY: usize = 20;
+
+impl Desk {
+    /// Whether desktop `r` shows the rail, as its layout says: halves, quarters and arranged
+    /// windows keep clear of it while it does (ADR 0447).
+    pub fn rail_shown(&self, r: impl Into<DesktopRef>) -> bool {
+        let id = self.id_of(r);
+        let layout = self
+            .session
+            .get(&id)
+            .unwrap_or_else(|| self.saved.layout(&id));
+        layout.rail.visible
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -143,7 +156,7 @@ impl Arranger {
         }
         let desktop = desk.here();
         let layout = desk.layout_of(desktop.as_str());
-        let area = arrange_area(vw, vh, layout.eris.is_none());
+        let area = tile_area(vw, vh, layout.eris.is_none(), layout.rail.visible);
         let rects = match kind {
             ArrangeKind::Tile => tile_rects(windows.len(), area, gap),
             ArrangeKind::Cascade => cascade_rects(windows.len(), area, CASCADE),

@@ -122,7 +122,9 @@ marks a choice of its own with a shadow or a colour, needs the same in `@media (
 - Radius: `--desk-radius-sm` (tags, keycaps, menu items), `md` (buttons, fields, menus, tooltips), `lg`
   (cards, panels, dialogs), `full` (filter chips and status badges only: buttons are not pills).
 - Elevation: none for cards (a 1px border); `shadow-sm` for the raised segment and a card on hover;
-  `shadow-md` for menus, popovers and tooltips; `shadow-lg` for dialogs.
+  `shadow-md` for menus, popovers and tooltips; `shadow-lg` for dialogs. Every window keeps
+  `shadow-md`, in use or not: the window in use keeps its title in `text` while the others mute
+  theirs to `text-muted`.
 - Motion: `--desk-motion-fast`, `base`, `slow`, `theme`. The runtime sets all four to `0ms` under
   reduced motion, including when the user overrides the OS preference inside Desk.
 

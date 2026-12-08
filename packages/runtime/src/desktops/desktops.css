@@ -104,6 +104,29 @@
 .desktops-menu .menu-item { overflow: hidden; text-overflow: ellipsis; }
 .desktops-menu .pop-title { padding-top: var(--space-1); }
 .desktops-menu-rule { height: 1px; margin: var(--space-1) 0; background: var(--desk-border); }
+/* A window's Place group (#1016): the eight parts it can fill, each a picture of the desk with that
+   part filled, in a 4 × 2 grid. A place is a menu item: hovered or reached by the arrow keys, it
+   takes the item's selection surface. */
+.window-places {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
+}
+.desktops-menu .menu-item.place { justify-content: center; height: auto; padding: var(--space-1); }
+.place-desk {
+  position: relative;
+  width: calc(var(--space-8) + var(--space-1));
+  height: var(--space-6);
+  border: var(--desk-border-width) solid var(--desk-input);
+  border-radius: var(--radius-sm);
+}
+/* The part a place fills, its half or its quarter, 2px inside the desk and 2px from the middle. */
+.place-part { position: absolute; inset: 2px; background: var(--desk-text-muted); }
+.place:is([data-fill="left"], [data-fill$="-left"]) .place-part { right: calc(50% + 1px); }
+.place:is([data-fill="right"], [data-fill$="-right"]) .place-part { left: calc(50% + 1px); }
+.place:is([data-fill="top"], [data-fill^="top-"]) .place-part { bottom: calc(50% + 1px); }
+.place:is([data-fill="bottom"], [data-fill^="bottom-"]) .place-part { top: calc(50% + 1px); }
 
 /* The overview: every desktop side by side. */
 /* Its lines have fixed heights, so the panel is the same size whatever font draws it. Inside its

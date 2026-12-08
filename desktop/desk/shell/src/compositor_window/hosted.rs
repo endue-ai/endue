@@ -156,10 +156,10 @@ impl Hosted {
         let (kept, plan) = (self.leaving.take(), self.plan.as_ref());
         self.leaving = slide::Leaving::follow(kept, &frame, plan);
         let page = self.wm.page();
-        let pan = page.pan_of(&page.here());
+        let (pan, rail) = (page.pan_of(&page.here()), page.rail_shown(page.here()));
         let (vw, vh) = (report.width, report.height);
         let mut laid: BTreeMap<String, Rect> = (page.windows().iter())
-            .map(|p| (p.id.clone(), desk_wm::screen_rect(p, pan, vw, vh)))
+            .map(|p| (p.id.clone(), desk_wm::screen_rect(p, pan, vw, vh, rail)))
             .collect();
         if let Some(h) = &report.held {
             laid.insert(h.window.clone(), Rect::new(h.x, h.y, h.w, h.h));

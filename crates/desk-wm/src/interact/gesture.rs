@@ -142,10 +142,11 @@ impl Gesture {
     fn begin(&mut self, desk: &Desk, drawn: Rect, screen: Size, now: f64) -> bool {
         let press = self.drag.from;
         let area = screen_area(screen.w, screen.h);
-        let pan = desk.pan_of(&desk.here());
+        let here = desk.here();
+        let (pan, rail) = (desk.pan_of(&here), desk.rail_shown(here));
         let others: Vec<Rect> = (desk.windows().iter())
             .filter(|p| Some(p.id.as_str()) != self.window_id())
-            .map(|p| screen_rect(p, pan, screen.w, screen.h))
+            .map(|p| screen_rect(p, pan, screen.w, screen.h, rail))
             .collect();
         match &self.kind {
             Kind::Pan => {
@@ -184,7 +185,7 @@ impl Gesture {
                     // Off its fill as the drag starts: its own size again, the pointer at the same
                     // share of its width, so the title bar stays under it.
                     let own = unfilled(&p);
-                    let back = screen_rect(&own, pan, screen.w, screen.h);
+                    let back = screen_rect(&own, pan, screen.w, screen.h, rail);
                     let share = if drawn.w > 0.0 {
                         (press.x - drawn.x) / drawn.w
                     } else {

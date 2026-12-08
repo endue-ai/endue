@@ -23,7 +23,7 @@ fn gliding() -> (Wm, Rect, Rect) {
     let frame = wm.frame(HALF);
     let mid = frame.drawn["window-1"];
     assert!(
-        frame.moving && mid != snap_rect(Fill::TopLeft, W, H),
+        frame.moving && mid != snap_rect(Fill::TopLeft, W, H, true),
         "it glides"
     );
     (wm, win, mid)
@@ -157,7 +157,10 @@ fn a_press_mid_glide_that_never_drags_lets_the_window_glide_on_from_there() {
             .drawn
             .is_empty()
     );
-    assert_eq!(rect_of(&wm, "window-1"), snap_rect(Fill::TopLeft, W, H));
+    assert_eq!(
+        rect_of(&wm, "window-1"),
+        snap_rect(Fill::TopLeft, W, H, true)
+    );
     let p = wm.desk().window("window-1").unwrap();
     assert_eq!(p.fill, Some(Fill::TopLeft));
 }
