@@ -104,6 +104,12 @@ export class AppCommands {
     return APP_ID.test(caller) && !this.#palettes.has(caller);
   }
 
+  /** Whether an invocation is the person's own: what the desk or a palette runs. */
+  asked(event: BridgeEvent | undefined): boolean {
+    if (event?.event !== "cmd.invoked") return false;
+    return event.data.caller === "desk" || this.#palettes.has(event.data.caller);
+  }
+
   #own(info: AppInfo) {
     return (info.manifest?.contributes?.commands ?? []).filter(
       (c) => c.id.startsWith(`${info.id}.`) && !c.runs,

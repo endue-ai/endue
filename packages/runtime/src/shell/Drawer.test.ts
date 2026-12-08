@@ -61,6 +61,7 @@ describe("the drawer under the canvas map", () => {
         keymap: new Keymap(shortcuts, commands as never),
         focusSurface: () => {},
         followSurface: () => {},
+        uncover: vi.fn(),
         notify: vi.fn(),
       },
       eris: { say: vi.fn(), setState: vi.fn() },
@@ -103,7 +104,7 @@ describe("the drawer under the canvas map", () => {
     expect(panel()).toBeNull();
   });
 
-  it("the panel's contents and Raise are unchanged", async () => {
+  it("the panel lists what is put away, and Raise brings it back in sight", async () => {
     dispose();
     root.remove();
     ticker.dispose();
@@ -121,6 +122,8 @@ describe("the drawer under the canvas map", () => {
     root
       .querySelector<HTMLButtonElement>('.drawer-panel [data-key="raise-recent-weather"]')
       ?.click();
+    // A view that covers the desk goes: the window comes back behind it.
+    expect(ctx.runtime.uncover).toHaveBeenCalledOnce();
     await settled(ctx);
     expect(store.get().popover).toBeNull();
     expect(store.get().drawer.some((d) => d.id === "recent-weather")).toBe(false);

@@ -201,7 +201,7 @@ export class SurfaceHost {
     // An overlay shown over another (the palette over a view) is drawn above it; the asking
     // app's stays above every other, and while one of its shows, another takes no focus.
     const asks = section.dataset.asks !== undefined;
-    if (section.classList.contains("desk-surface--overlay"))
+    if (this.overlay(id))
       section.style.zIndex = String((asks ? ASKS_Z : OVERLAY_Z) + ++this.#raised);
     if (!asks && this.#asking()) return;
     this.#focusView(id);
@@ -224,11 +224,25 @@ export class SurfaceHost {
     let front: string | undefined;
     let top = Number.NEGATIVE_INFINITY;
     for (const [id, section] of this.#surfaces) {
-      if (!section.classList.contains("desk-surface--overlay") || !this.visible(id)) continue;
+      if (!this.overlay(id) || !this.visible(id)) continue;
       const z = Number(section.style.zIndex) || 0;
       if (z >= top) [front, top] = [id, z];
     }
     return front;
+  }
+
+  /** Whether a surface is an overlay: not a window nor an edge bar. */
+  overlay(id: string): boolean {
+    return this.#surfaces.get(id)?.classList.contains("desk-surface--overlay") === true;
+  }
+
+  /** The overlays shown now that a command of their own shows, besides the one that asks. */
+  covering(): string[] {
+    return this.ids().filter((id) => {
+      const section = this.#surfaces.get(id);
+      const called = section?.classList.contains("desk-surface--transient");
+      return called && section?.dataset.asks === undefined && this.overlay(id) && this.visible(id);
+    });
   }
 
   /** Shown and on the page: a section a window host put away is not one to cycle to. */

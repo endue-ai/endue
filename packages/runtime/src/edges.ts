@@ -3,6 +3,10 @@ export type Edge = "left" | "right" | "bottom";
 
 const EDGES: ReadonlySet<string> = new Set<Edge>(["left", "right", "bottom"]);
 
+/** Overlays and edge surfaces are the desk's chrome; every other surface is a buffer. */
+export const takesBuffer = (area: string): boolean =>
+  area !== "overlay" && edgeOf(area) === undefined;
+
 /** The edge a placement puts its surface on; undefined for windows and overlays. */
 export function edgeOf(placement: string | undefined): Edge | undefined {
   return placement !== undefined && EDGES.has(placement) ? (placement as Edge) : undefined;

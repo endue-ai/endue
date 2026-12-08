@@ -9,6 +9,7 @@
  */
 import type { ShortcutRouter } from "./input";
 import type { SurfaceHost } from "./surfaces";
+import type { Uncover } from "./uncover";
 
 export interface SurfaceFocusDeps {
   root: HTMLElement;
@@ -16,6 +17,8 @@ export interface SurfaceFocusDeps {
   surfaces: SurfaceHost;
   /** Ask the window host for surface `id`'s window; settles once the window manager said. */
   show(id: string): undefined | Promise<unknown>;
+  /** Put away the views that cover the window the desk gives the keys. */
+  uncover: Uncover;
   /** The focus order moved (which frames stay live, ADR 0134). */
   moved(id: string | null): void;
 }
@@ -33,6 +36,7 @@ export function surfaceFocus(deps: SurfaceFocusDeps): SurfaceFocus {
   const { root, shortcuts, surfaces } = deps;
   return {
     focus(id) {
+      if (id) deps.uncover(id);
       shortcuts.focus(id);
       deps.moved(id);
       if (!id) return undefined;
@@ -41,6 +45,7 @@ export function surfaceFocus(deps: SurfaceFocusDeps): SurfaceFocus {
       return shown;
     },
     follow(id, told = false) {
+      if (!told) deps.uncover(id);
       const doc = root.ownerDocument;
       const active = doc.activeElement;
       // An overlay with the page's focus keeps it (a question stays asked): the window in use

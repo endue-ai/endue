@@ -10,7 +10,7 @@ app would. The desk, Eris, agents and the palette use it by command instead of w
 | `desk.universal.build` | The view builder: a source (file, URL, command, items), a shape, the field each role reads, a live preview, then Save as `~/.desk/views/my.<slug>.yaml` (view.save); `{ id }` edits a saved one |
 | `desk.universal.drafting`, `desk.universal.preview` | Eris's (ADR 0073): the drafting state at once, then `{ view, note }` with Apply, Try again and Discard, answering the choice |
 | `desk.universal.folder` | `{ path }`: a folder as universal data (fs.list), newest first |
-| `desk.universal.close`, `desk.universal.allow` | Hide it (`{ id }`: only that view; Escape); ask for the permission a source was refused |
+| `desk.universal.close`, `desk.universal.allow` | Hide it (`{ id }`: only that view; Escape, and the desk when the person asks for an app's window); ask for the permission a source was refused |
 
 | Permission | Why |
 | --- | --- |

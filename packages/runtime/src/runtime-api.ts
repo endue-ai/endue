@@ -95,6 +95,8 @@ export interface Runtime {
    * `told`: it decided unasked, so an overlay with the page's focus keeps it.
    */
   followSurface(id: string | null, told?: boolean): void;
+  /** Put away the views that cover the desk: the person asked for a window behind them. */
+  uncover(): void;
   /** The status line text. */
   status(): string;
   dispose(): void;
