@@ -1,6 +1,8 @@
-// My models: every server answering and every model it has, with what each is and can do, and a
-// way to add a server the window does not find by itself (another port, a computer on the network).
+// My models: the model files on this computer, what was measured of them, every server answering and
+// every model it has, with what each is and can do, and a way to add a server the window does not find
+// by itself (another port, a computer on the network).
 import { fill, h, icon, iconButton, keepFocus } from "./dom.js";
+import { measurementsView } from "./measure/view.js";
 import { formatBytes, formatContext, modelKey } from "./models.js";
 import { libraryView } from "./view-library.js";
 import { capBadges } from "./view-picker.js";
@@ -12,7 +14,8 @@ export function modelsView(app) {
   const { S } = app;
   const body = h("div.lm-page-body");
   const library = libraryView(app);
-  /** @type {"local" | "servers"} */
+  const measurements = app.measure ? measurementsView(app) : undefined;
+  /** @type {"local" | "servers" | "measurements"} */
   let tab = "local";
   const tabs = h("div.desk-tabs.lm-page-tabs", { role: "tablist" });
   const drawTabs = () => {
@@ -21,6 +24,7 @@ export function modelsView(app) {
       [
         ["local", "On this computer", "cpu"],
         ["servers", "Servers", "server"],
+        ...(measurements ? [["measurements", app.measure.words.t("measure.tab"), "gauge"]] : []),
       ].map(([id, label, ic]) =>
         h(
           "button.desk-tab",
@@ -29,7 +33,7 @@ export function modelsView(app) {
             role: "tab",
             "aria-selected": tab === id ? "true" : "false",
             onClick: () => {
-              tab = /** @type {"local" | "servers"} */ (id);
+              tab = /** @type {typeof tab} */ (id);
               drawTabs();
             },
           },
@@ -40,6 +44,7 @@ export function modelsView(app) {
     );
     library.el.hidden = tab !== "local";
     body.hidden = tab !== "servers";
+    if (measurements) measurements.el.hidden = tab !== "measurements";
   };
   const el = h(
     "section.lm-page",
@@ -74,6 +79,7 @@ export function modelsView(app) {
     tabs,
     library.el,
     body,
+    measurements?.el,
   );
   const form = addServerForm(app);
   drawTabs();

@@ -67,10 +67,9 @@ describe("Measure asks first", () => {
     for (const { what, says, mount, set } of REASONS) {
       mounted = await mount();
       await set?.(mounted);
+      const { spawns, chats, kept } = mounted;
       const started = () =>
-        mounted!.spawns("llama-server").length +
-        mounted!.chats.length +
-        Object.keys(mounted!.kept()).length;
+        spawns("llama-server").length + chats.length + Object.keys(kept()).length;
 
       // No.
       press(mounted);
@@ -97,7 +96,7 @@ describe("Measure asks first", () => {
       press(mounted);
       await vi.waitFor(() => expect(dialog(), what).not.toBeNull());
       button("Measure anyway", dialog() as HTMLElement).click();
-      await vi.waitFor(() => expect(mounted!.spawns("llama-server"), what).toHaveLength(1));
+      await vi.waitFor(() => expect(spawns("llama-server"), what).toHaveLength(1));
       await ended(mounted);
       expect(Object.keys(mounted.kept()), what).toHaveLength(1);
       await mounted.close();
@@ -109,7 +108,7 @@ describe("Measure asks first", () => {
     const watch = new MutationObserver(() => dialog() && added());
     watch.observe(document.body, { childList: true, subtree: true });
     press(mounted);
-    await vi.waitFor(() => expect(mounted!.spawns("llama-server")).toHaveLength(1));
+    await vi.waitFor(() => expect(mounted?.spawns("llama-server")).toHaveLength(1));
     await ended(mounted);
     watch.disconnect();
     expect(added).not.toHaveBeenCalled();

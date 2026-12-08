@@ -30,7 +30,7 @@ function cell(mount: Measuring, name: string) {
 describe("a file's verdict", () => {
   it("a measured file says Measured, and its fit word comes from its peak", async () => {
     // 2.5 GB of weights are estimated to fit 6 GiB of shared memory; the 5.2 GiB they took do not.
-    mounted = await mountMeasure({ memory: 6 * GIB, llama: { rss: 5.2 * KIB } });
+    mounted = await mountMeasure({ memory: 6 * GIB, llama: { rss: Math.round(5.2 * KIB) } });
     const { app } = mounted;
     const estimate = app.local.fitFor(mounted.file(), mounted.config()).need;
     expect(fitOf(estimate, app.S.get().memory)).not.toBe("too-big");
@@ -55,15 +55,16 @@ describe("a file's verdict", () => {
 
   it("an estimate is corrected once three measurements are here, and says so", async () => {
     const llama = { rss: 4 * KIB };
-    mounted = await mountMeasure({ files: [QWEN, OTHER], llama });
-    const { app, bridge, measure } = mounted;
+    const mount = await mountMeasure({ files: [QWEN, OTHER], llama });
+    mounted = mount;
+    const { app, bridge, measure } = mount;
     const file = mounted.file(OTHER.name);
     const { need } = app.local.fitFor(file, mounted.config({}, OTHER.name));
-    const said = () => cell(mounted as Measuring, OTHER.name).text;
+    const said = () => cell(mount, OTHER.name).text;
     const estimate = () => measure.verdict(file).estimate;
     const run = async (ctx: number, rss: number) => {
-      mounted!.hooks.rss = rss;
-      const record = await mounted!.run(mounted!.config({ ctx }));
+      mount.hooks.rss = rss;
+      const record = await mount.run(mount.config({ ctx }));
       return (record.memory.peakBytes ?? 0) / record.estimateBytes;
     };
 

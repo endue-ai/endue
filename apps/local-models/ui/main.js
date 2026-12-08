@@ -5,6 +5,7 @@ import { createApp } from "./app.js";
 import { wireCommands } from "./commands.js";
 import { createLive } from "./live/live.js";
 import { createPanels } from "./live/panel.js";
+import { createMeasure } from "./measure/measure.js";
 import { mountShell } from "./view-shell.js";
 
 defineUiApp({
@@ -13,14 +14,19 @@ defineUiApp({
     const base = createApp(ctx.bridge, { state: ctx.state });
     const live = createLive(base, { surface: "main", messages, settings });
     const panels = createPanels({ live, messages });
-    const app = Object.assign(base, { dnd: ctx.dnd, live, panels });
+    const measure = createMeasure(base, { live, messages, show: () => ctx.surface.show() });
+    const app = Object.assign(base, { dnd: ctx.dnd, live, panels, measure });
     mountShell(app, document.body);
     wireCommands(ctx, app);
-    void app.start().then(() => {
+    void app.start().then(async () => {
       document.body.dataset.ready = "1";
-      return live.start();
+      await measure.start();
+      await live.start();
     });
+    // A run ends with its page: the engine would go on with nobody to read its answers.
+    ctx.surface.onUnload(() => measure.stop());
     addEventListener("pagehide", () => {
+      void measure.close();
       panels.close();
       live.close();
     });

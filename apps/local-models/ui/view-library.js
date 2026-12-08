@@ -2,7 +2,8 @@
 // progress, port, settings, log, eject), the models folders, and every .gguf file in them with what it
 // is and whether it fits. A file chosen opens its details and load settings beside the list.
 import { fill, h, icon, iconButton, keepFocus } from "./dom.js";
-import { FIT_WORDS, fitOf, needBytes } from "./memory.js";
+import { isMeasuring, stopButton, verdictCell } from "./measure/panel.js";
+import { FIT_WORDS } from "./memory.js";
 import { formatBytes, formatContext } from "./models.js";
 import { loadPanel } from "./view-load.js";
 
@@ -54,11 +55,11 @@ export function libraryView(app) {
           h(
             "span.lm-muted",
             null,
-            `:${e.port} · ${formatContext(e.config.ctx)} context${e.config.gpuLayers !== undefined ? ` · ${e.config.gpuLayers} GPU layers` : ""}`,
+            `${e.measuring ? `${app.measure.words.t("measure.running")} · ` : ""}:${e.port} · ${formatContext(e.config.ctx)} context${e.config.gpuLayers !== undefined ? ` · ${e.config.gpuLayers} GPU layers` : ""}`,
           ),
         ),
         h("div.lm-head-spacer"),
-        e.state === "ready"
+        e.state === "ready" && !e.measuring
           ? h(
               "button.desk-btn.desk-btn-quiet",
               { type: "button", onClick: () => model && void app.local.load(model) },
@@ -73,12 +74,14 @@ export function libraryView(app) {
         }),
         e.state === "failed"
           ? iconButton("x", "Dismiss", () => app.local.dismiss(e.id))
-          : h(
-              "button.desk-btn",
-              { type: "button", onClick: () => void app.local.eject(e.id) },
-              icon("eject"),
-              "Eject",
-            ),
+          : e.measuring
+            ? stopButton(app)
+            : h(
+                "button.desk-btn",
+                { type: "button", onClick: () => void app.local.eject(e.id) },
+                icon("eject"),
+                "Eject",
+              ),
       ),
       e.state === "starting"
         ? h(
@@ -96,11 +99,7 @@ export function libraryView(app) {
   /** @param {LocalModel} m */
   function row(m) {
     const inst = app.local.instanceOf(m.path);
-    const config = app.local.configFor(m);
-    const fit = fitOf(
-      needBytes({ ...m.info, size: m.size }, { ctx: config.ctx, cache: config.cacheType }),
-      S.get().memory,
-    );
+    const { fit } = app.local.fitFor(m, app.local.configFor(m));
     return h(
       "tr",
       {
@@ -138,40 +137,44 @@ export function libraryView(app) {
       h(
         "td",
         null,
-        fit === "unknown"
-          ? "—"
-          : h("span.lm-fit-chip", { dataset: { fit }, title: FIT_WORDS[fit] }, FIT_WORDS[fit]),
+        app.measure
+          ? verdictCell(app, m)
+          : fit === "unknown"
+            ? "—"
+            : h("span.lm-fit-chip", { dataset: { fit }, title: FIT_WORDS[fit] }, FIT_WORDS[fit]),
       ),
       h(
         "td.lm-row-actions",
         null,
         m.error
           ? h("span.lm-bad", { title: m.error }, "Unreadable")
-          : inst
-            ? h(
-                "button.desk-btn.desk-btn-quiet",
-                {
-                  type: "button",
-                  onClick: (/** @type {Event} */ e) => {
-                    e.stopPropagation();
-                    void app.local.eject(inst.id);
+          : isMeasuring(app, m.path)
+            ? h("span.lm-muted", null, app.measure.words.t("measure.running"))
+            : inst
+              ? h(
+                  "button.desk-btn.desk-btn-quiet",
+                  {
+                    type: "button",
+                    onClick: (/** @type {Event} */ e) => {
+                      e.stopPropagation();
+                      void app.local.eject(inst.id);
+                    },
                   },
-                },
-                icon("eject"),
-                "Eject",
-              )
-            : h(
-                "button.desk-btn",
-                {
-                  type: "button",
-                  onClick: (/** @type {Event} */ e) => {
-                    e.stopPropagation();
-                    void app.local.load(m);
+                  icon("eject"),
+                  "Eject",
+                )
+              : h(
+                  "button.desk-btn",
+                  {
+                    type: "button",
+                    onClick: (/** @type {Event} */ e) => {
+                      e.stopPropagation();
+                      void app.local.load(m);
+                    },
                   },
-                },
-                icon("play"),
-                "Load",
-              ),
+                  icon("play"),
+                  "Load",
+                ),
       ),
     );
   }
@@ -354,7 +357,9 @@ export function libraryView(app) {
     else detail.replaceChildren();
   }
 
-  S.on(["local", "engines", "memory", "folders", "libraryScanning"], () => keepFocus(draw));
+  /** @type {(keyof import("./state.js").State)[]} */
+  const keys = ["local", "engines", "memory", "folders", "libraryScanning"];
+  S.on([...keys, "measurements", "measuring", "measureError"], () => keepFocus(draw));
   draw();
   return { el };
 }

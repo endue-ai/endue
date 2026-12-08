@@ -16,6 +16,7 @@ export const ICONS = {
     "M11 7.5h5",
     "M11 16.5h5",
   ],
+  gauge: ["M4.5 18.5a9 9 0 1 1 15 0", "M12 14l4-5", "M12 14.5h.01"],
   columns: ["M4 4h16v16H4z", "M12 4v16"],
   settings: [
     "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",

@@ -115,7 +115,9 @@ export function discoverView(app) {
       if (chosen !== id) return;
       const paint = () => chosen === id && fill(detail, hubModelView(app, d, card));
       paint();
-      const off = S.on(["downloads", "local", "memory"], () => (chosen === id ? paint() : off()));
+      const off = S.on(["downloads", "local", "memory", "measurements"], () =>
+        chosen === id ? paint() : off(),
+      );
     } catch (e) {
       if (chosen === id) errorView(detail, e instanceof Error ? e.message : String(e));
     }
