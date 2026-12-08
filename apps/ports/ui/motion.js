@@ -32,8 +32,10 @@ export function createMotion({ clock, frames, slow, draw }) {
 
   function tick() {
     frame = undefined;
+    // Asked before the drawing: the turn may run out during it, and the end has to be drawn too.
+    const over = part() >= 1;
     draw();
-    if (part() < 1) frame = frames.request(tick);
+    if (!over) frame = frames.request(tick);
   }
 
   /** The marks as they are now, on their way. */

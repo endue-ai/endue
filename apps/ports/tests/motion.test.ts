@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest";
+import { createMotion } from "../ui/motion.js";
+import { layout } from "../ui/radar.js";
 import { mount } from "./harness";
 
 it("under reduced motion nothing animates", async () => {
@@ -41,4 +43,24 @@ it("takes no frame between samples once its motion has settled", async () => {
   expect(other.waiting()).toBe(0);
   other.close();
   window.close();
+});
+
+it("draws where everything ends up, even when the turn runs out during a drawing", () => {
+  let now = 0;
+  const waiting: Array<() => void> = [];
+  let drawn: unknown;
+  const motion = createMotion({
+    clock: { now: () => now },
+    frames: { request: (fn) => waiting.push(fn), cancel: () => {} },
+    slow: () => 400,
+    draw() {
+      drawn = motion.scene().sweep;
+      // Painting takes a while, and the last moment of the turn may pass in it.
+      now += 9;
+    },
+  });
+  motion.sample(layout([], { width: 100, height: 100, now }));
+  now = 1_195;
+  for (let next = waiting.shift(); next; next = waiting.shift()) next();
+  expect(drawn).toBeNull();
 });
