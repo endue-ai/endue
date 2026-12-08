@@ -1,8 +1,8 @@
 // Input latency on the Default profile (fresh data folder, no dev app): the palette from Mod+K
 // (Command+K on macOS, Control+K elsewhere) to its surface shown, and the surface focus switch
-// (Control+Tab, desk.display.focus-next) to the focus moved, each the p95 of 20 tries after two
+// (Control+Tab, desk.display.focus-next) to the focus moved, each the p95 of 60 tries after two
 // warm-ups. Before the focus is timed it goes round every surface once: the first time some take it
-// is several times slower, and twenty tries would time each surface's first.
+// is several times slower, and a third of the tries would be a first.
 // lib/probe.ts times each one inside the shell page; a key that reached the desk through an app's
 // frame instead is pressed again and listed in `throughFrames`. RT-16's 16 ms is printed beside,
 // not a gate.
@@ -13,7 +13,7 @@ import { measured as save } from "./support/out";
 import { type Change, focusedSurface, paletteShown, timed } from "./support/probe";
 
 const WARM_UP = 2;
-const TRIES = 20;
+const TRIES = 60;
 /** The desk's Mod key on this OS. */
 const MOD = process.platform === "darwin" ? "Meta" : "Control";
 const FOCUS_NEXT = ["Control", "Tab"];
@@ -40,7 +40,7 @@ async function goRound() {
   }
 }
 
-describe("input latency: the palette and the focus switch, p95 of 20", () => {
+describe("input latency: the palette and the focus switch, p95 of 60", () => {
   it("measures both from the key to the frame that shows the change", async () => {
     await shellReady();
     const palette = await tries("palette", [MOD, "k"], async () => {

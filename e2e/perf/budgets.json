@@ -31,13 +31,14 @@
     "reason": "#312 (ADR 0246): the Default profile five minutes after start with its window in sight, through just perf-app (e2e/perf/memory.perf.ts), the median of two runs on the reference machine on 2026-11-16, a debug build with chromedriver attached, started at a load average of 3.6 and 1.1 with the other sessions paused: 3,540.5 and 3,580.1 MB in 29 processes, 24 of them renderers (2,910 and 2,934 MB). A desk in sight keeps every window and overlay live, so #312's change leaves it as it was: main read 3,552.0 and 3,537.6 MB the same day. Fails past allowedRegression on the platform its baseline was recorded on."
   },
   "inputLatency": {
-    "paletteP95Ms": null,
-    "focusP95Ms": null,
-    "tries": 20,
+    "paletteP95Ms": 119.9,
+    "focusP95Ms": 46,
+    "tries": 60,
     "targetMs": 16,
-    "platform": null,
-    "recorded": null,
-    "allowedRegression": 0.25
+    "platform": "darwin-arm64",
+    "recorded": "2026-12-08",
+    "allowedRegression": 0.25,
+    "reason": "#931: just perf-app's latency spec (e2e/perf/latency.perf.ts) on the reference machine on 2026-12-08, a debug bundle of main 60a24b273 with chromedriver attached, the median of three runs started at a load average of 5.9, 5.2 and 6.1: the palette 123.3, 116.4 and 119.9 ms, the focus switch 45.3, 54.6 and 46.0 ms, each the p95 of 60 tries. With 20 tries that began with each surface's first focus, three runs read 45.7 to 89.9 ms. Fails past allowedRegression on the platform its baseline was recorded on."
   },
   "compose": {
     "budgetMs": 4,
