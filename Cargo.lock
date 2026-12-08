@@ -2012,6 +2012,7 @@ dependencies = [
  "desk-bridge",
  "desk-core",
  "desk-crash",
+ "desk-env",
  "desk-ipc",
  "desk-link",
  "desk-mcp",
@@ -2107,6 +2108,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "desk-env"
+version = "0.0.0"
 
 [[package]]
 name = "desk-handsfree"

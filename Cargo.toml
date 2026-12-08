@@ -23,6 +23,7 @@ desk-brain-endue = { path = "crates/desk-brain-endue" }
 desk-brain-local = { path = "crates/desk-brain-local" }
 desk-core = { path = "crates/desk-core" }
 desk-crash = { path = "crates/desk-crash" }
+desk-env = { path = "crates/desk-env" }
 desk-index = { path = "crates/desk-index" }
 desk-memory = { path = "crates/desk-memory" }
 desk-pg = { path = "crates/desk-pg" }

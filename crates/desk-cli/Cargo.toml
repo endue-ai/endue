@@ -23,6 +23,7 @@ desk-brain-endue.workspace = true
 desk-bridge.workspace = true
 desk-core.workspace = true
 desk-crash.workspace = true
+desk-env.workspace = true
 desk-trace.workspace = true
 # Not in [workspace.dependencies] yet: a later chore moves it there.
 desk-ipc = { path = "../desk-ipc" }
