@@ -5,6 +5,7 @@
 //   brain openapi.yaml      → crates/desk-brain/src/generated.rs,  packages/bridge/src/brain.generated.ts
 //   update schemas          → crates/desk-update/src/generated.rs (the release origin's documents)
 //   surface schemas         → crates/desk-surface/src/generated.rs, packages/bridge/src/surface.generated.ts
+// and desk-env's table of environment variables → docs/environment.md
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -116,8 +117,16 @@ export function generate(root = ROOT) {
   };
 }
 
+/** The page of environment variables, as desk-env writes it from its table. */
+function environment() {
+  return execFileSync("cargo", ["run", "--quiet", "--package", "desk-env", "--example", "page"], {
+    encoding: "utf8",
+    cwd: ROOT,
+  });
+}
+
 function main() {
-  const outputs = generate();
+  const outputs = { ...generate(), "docs/environment.md": environment() };
   for (const [path, contents] of Object.entries(outputs)) {
     const file = join(ROOT, path);
     const changed = !existsSync(file) || readFileSync(file, "utf8") !== contents;

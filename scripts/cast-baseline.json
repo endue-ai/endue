@@ -13,6 +13,7 @@
   "crates/desk-computer": 39,
   "crates/desk-core": 54,
   "crates/desk-crash": 1,
+  "crates/desk-env": 0,
   "crates/desk-handsfree": 1,
   "crates/desk-image-studio": 36,
   "crates/desk-index": 7,
