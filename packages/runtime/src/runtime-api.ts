@@ -97,7 +97,7 @@ export interface Runtime {
   followSurface(id: string | null, told?: boolean): void;
   /** Put away the views that cover the desk: the person asked for a window behind them. */
   uncover(): void;
-  /** The status line text. */
+  /** How the start went, for the log ("endue ready · bridge: cef"); empty until it is over. */
   status(): string;
   dispose(): void;
 }

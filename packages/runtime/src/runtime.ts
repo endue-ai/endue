@@ -2,7 +2,7 @@ import type { BridgeClient } from "@endue-ai/bridge";
 import { appSettings, personalOf } from "./app-settings";
 import { AppHost, type AppHostOptions } from "./apps";
 import { anotherWindow, defineOpenApp } from "./apps-open";
-import { type Clock, realClock, tween } from "./clock";
+import { type Clock, realClock } from "./clock";
 import { installDescribe } from "./describe/install";
 import { appWindowed } from "./display";
 import { Edges, takesBuffer } from "./edges";
@@ -33,6 +33,7 @@ import { installPalette } from "./policies/palette";
 import { installProfiles } from "./policies/profiles";
 import { installSession } from "./policies/session";
 import { installSettingCommands } from "./policies/settings-commands";
+import { startStatus } from "./policies/start-status";
 import { installTheme } from "./policies/theme";
 import { installWorkspaceTools } from "./policies/workspace-tools";
 import { chosenOf, mayMount, ROLES_SETTING } from "./roles";
@@ -84,7 +85,6 @@ export interface RuntimeOptions {
 
 export type { WindowHost } from "./window-host";
 
-const FADE_MS = 240;
 /** Mount the desk's system surface (ADR 0160). The compositor places surfaces when present,
  * and the desk without a window host displays them in opening order. */
 export function createRuntime(options: RuntimeOptions): Runtime {
@@ -232,19 +232,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (commands.has("desk.palette.cancel"))
       void commands.run("desk.palette.cancel").catch(() => {});
   });
-  const showStatus = (text: string) => {
-    notify.setBase(text);
-    const durationMs = theme.state().reducedMotion ? 0 : FADE_MS;
-    void tween(clock, { from: 0, to: 1, durationMs }, (value) => {
-      statusLine.style.opacity = String(Math.round(value * 1000) / 1000);
-    });
-  };
+  const reducedMotion = () => theme.state().reducedMotion;
+  const startup = startStatus(ctx, statusLine, { say: notify.setBase, reducedMotion });
 
   const ready = bridge.call("perm.query", {}).then(
     async () => {
       await Promise.all([hub.readInit(bridge), files.load(), preferences.load()]);
       await Promise.all([commands.settled(), speech.loaded()]);
-      showStatus(`endue ready · bridge: ${bridge.adapterName}`);
+      startup.over(true);
       if (hub.initProblem) {
         notify.notify({
           caller: "desk",
@@ -254,7 +249,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         });
       }
     },
-    () => showStatus(`endue cannot reach the core · bridge: ${bridge.adapterName}`),
+    () => startup.over(false),
   );
   const openSurface = (spec: SurfaceSpec) => {
     const decision = display.decide(spec);
@@ -380,7 +375,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     focusSurface,
     followSurface,
     uncover,
-    status: () => notify.text(),
+    status: startup.status,
     dispose() {
       appTools.dispose();
       settingsWindow.dispose();

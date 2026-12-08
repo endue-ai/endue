@@ -1,5 +1,6 @@
 {
   "policies.keysQuit": "Quit what is in progress",
   "policies.keysList": "List key bindings",
-  "policies.keysConflicts": "List key binding conflicts"
+  "policies.keysConflicts": "List key binding conflicts",
+  "policies.startFailed": "endue did not start properly. Quit endue and open it again."
 }

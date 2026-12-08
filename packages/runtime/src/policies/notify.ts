@@ -29,9 +29,8 @@ import { LANGUAGE_SETTING } from "./language";
 export interface NotifyPolicy extends Installed, RuntimeNotices {
   notifications: Notifications;
   notify(input: NoticeInput): Notice;
-  /** The line the status shows when no notice does ("endue ready ..."). */
+  /** The line the status shows when no notice does. */
   setBase(text: string): void;
-  text(): string;
 }
 
 const UNDO_APPROVAL = "desk.approvals.undo";
@@ -288,8 +287,6 @@ export function installNotify(ctx: DeskContext, statusLine: HTMLElement): Notify
       base = text;
       if (!notifications.current()) render(null);
     },
-    // The base line, not the notice over it: desk_ready and the smoke test read the base startup status.
-    text: () => base,
     dispose: offs.dispose,
   };
 }
