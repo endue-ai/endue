@@ -8,7 +8,7 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::{ENV, FILE, MOUNT, WEBVIEW_START, enabled};
+use crate::{FILE, MOUNT, WEBVIEW_START};
 
 /// The one process in the trace.
 const PID: u64 = 1;
@@ -119,7 +119,7 @@ impl Trace {
 
     /// A trace written into `dir` when `DESK_TRACE` turns it on, or none.
     pub fn from_env(origin: Origin, dir: &Path) -> Option<Self> {
-        enabled(std::env::var_os(ENV).as_deref()).then(|| Self::in_dir(origin, dir))
+        desk_env::DESK_TRACE.on().then(|| Self::in_dir(origin, dir))
     }
 
     pub fn file(&self) -> Option<&Path> {

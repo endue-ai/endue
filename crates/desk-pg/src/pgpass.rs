@@ -8,15 +8,16 @@ use std::path::{Path, PathBuf};
 
 /// Where the password file is for a person whose home is `home`.
 pub fn default_file(home: &Path) -> PathBuf {
-    if let Some(file) = std::env::var_os("PGPASSFILE").filter(|f| !f.is_empty()) {
-        return PathBuf::from(file);
+    if let Some(file) = desk_env::PGPASSFILE
+        .get()
+        .filter(|f| !f.as_os_str().is_empty())
+    {
+        return file;
     }
     if cfg!(windows)
-        && let Some(appdata) = std::env::var_os("APPDATA")
+        && let Some(appdata) = desk_env::APPDATA.get()
     {
-        return PathBuf::from(appdata)
-            .join("postgresql")
-            .join("pgpass.conf");
+        return appdata.join("postgresql").join("pgpass.conf");
     }
     home.join(".pgpass")
 }

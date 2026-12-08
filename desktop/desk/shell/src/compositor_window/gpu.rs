@@ -82,7 +82,7 @@ pub const WITHHELD: Duration = Duration::from_secs(1);
 
 /// Whether this desk composes off screen (`DESK_COMPOSITOR_HEADLESS`): the gates' and the checks'.
 pub fn headless() -> bool {
-    std::env::var_os("DESK_COMPOSITOR_HEADLESS").is_some()
+    desk_env::DESK_COMPOSITOR_HEADLESS.on()
 }
 /// How long a window that handed out no image in time presents nothing before it asks again: an
 /// ask that comes late holds the render thread. Metal is told never to give up on one (wgpu-hal

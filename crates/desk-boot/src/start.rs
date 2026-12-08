@@ -16,9 +16,8 @@ use crate::crash::Crash;
 use crate::report::{self, Channel, reports};
 use serde_json::{Value, json};
 
-/// The flag that asks for safe mode, and the environment variable that does the same.
+/// The flag that asks for safe mode, as `DESK_SAFE` does.
 pub const SAFE_FLAG: &str = "--safe";
-pub const SAFE_ENV: &str = "DESK_SAFE";
 
 /// This start: its record in last-start.json and what the runtime is told about it.
 pub struct Start {
@@ -26,9 +25,9 @@ pub struct Start {
     info: Value,
 }
 
-/// Whether the person asked for safe mode: `--safe` among `args`, or `DESK_SAFE=1`.
-pub fn asked(mut args: impl Iterator<Item = OsString>, env: Option<OsString>) -> bool {
-    args.any(|arg| arg == SAFE_FLAG) || env.is_some_and(|value| value == "1")
+/// Whether the person asked for safe mode: `--safe` among `args`, or `DESK_SAFE` is on.
+pub fn asked(mut args: impl Iterator<Item = OsString>, env: bool) -> bool {
+    args.any(|arg| arg == SAFE_FLAG) || env
 }
 
 /// Write this start to last-start.json and decide whether it runs in safe mode, before the core
@@ -40,7 +39,7 @@ pub fn begin(data: &Path, core: Core, crash: &Crash) -> (Core, LastStart) {
         SystemTime::now(),
         std::process::id(),
     );
-    let reason = if asked(std::env::args_os().skip(1), std::env::var_os(SAFE_ENV)) {
+    let reason = if asked(std::env::args_os().skip(1), desk_env::DESK_SAFE.on()) {
         Some(SafeReason::Asked)
     } else if begun.crash_loop {
         Some(SafeReason::CrashLoop)
@@ -134,7 +133,7 @@ pub fn relaunch_with(release: impl FnOnce(), env: &[(&str, String)]) {
     release();
     let started = std::process::Command::new(binary)
         .args(args)
-        .env_remove(SAFE_ENV)
+        .env_remove(desk_env::DESK_SAFE.name())
         .envs(env.iter().map(|(key, value)| (key, value)))
         .spawn();
     if let Err(why) = started {
@@ -159,11 +158,10 @@ mod tests {
 
     #[test]
     fn safe_mode_is_asked_by_flag_or_environment() {
-        assert!(asked(args(&["--safe"]), None));
-        assert!(asked(args(&["/tmp/a.md", "--safe"]), None));
-        assert!(asked(args(&[]), Some(OsString::from("1"))));
-        assert!(!asked(args(&["/tmp/a.md"]), None));
-        assert!(!asked(args(&[]), Some(OsString::from("0"))));
-        assert!(!asked(args(&["--safer"]), Some(OsString::new())));
+        assert!(asked(args(&["--safe"]), false));
+        assert!(asked(args(&["/tmp/a.md", "--safe"]), false));
+        assert!(asked(args(&[]), true));
+        assert!(!asked(args(&["/tmp/a.md"]), false));
+        assert!(!asked(args(&["--safer"]), false));
     }
 }

@@ -47,8 +47,8 @@ fn build() -> Result<std::path::PathBuf, Box<dyn std::error::Error>> {
     let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../..")
         .canonicalize()?;
-    let target = std::env::var_os("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
+    let target = desk_env::CARGO_TARGET_DIR
+        .get()
         .unwrap_or_else(|| workspace.join("target"))
         .join(profile);
     let product: Product = serde_json::from_str(include_str!("../../packager/packager.json"))?;

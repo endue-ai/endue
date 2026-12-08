@@ -15,6 +15,7 @@ desk-brain-local.workspace = true
 desk-bridge.workspace = true
 desk-core.workspace = true
 desk-crash.workspace = true
+desk-env.workspace = true
 desk-ipc = { path = "../desk-ipc" }
 desk-mcp-client = { path = "../desk-mcp-client" }
 desk-platform = { path = "../desk-platform" }

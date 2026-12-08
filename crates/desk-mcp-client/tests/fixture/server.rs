@@ -132,9 +132,9 @@ fn call(params: &Value, grown: &mut bool) -> Result<Value, (i64, String)> {
         }
         "env" => {
             let name = args["name"].as_str().unwrap_or("");
-            Ok(text(
-                std::env::var(name).unwrap_or_else(|_| "(unset)".to_owned()),
-            ))
+            #[expect(clippy::disallowed_methods, reason = "only the tests run it")]
+            let value = std::env::var(name);
+            Ok(text(value.unwrap_or_else(|_| "(unset)".to_owned())))
         }
         "grow" => {
             *grown = true;

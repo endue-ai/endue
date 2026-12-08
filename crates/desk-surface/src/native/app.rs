@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use super::bridge::Bridge;
 use super::lines::{LineReader, Next, compositor_message, line};
 use crate::generated::{SurfaceAttach, SurfaceFocusEdge, SurfaceFocusLeave, SurfaceFocusLeaveType};
-use crate::{CompositorMessage, SurfaceMessage, env};
+use crate::{CompositorMessage, SurfaceMessage};
 
 /// What a look at the surface connection heard.
 #[derive(Debug)]
@@ -37,19 +37,15 @@ pub struct App {
     ports: Option<super::mach::PortSender>,
 }
 
-/// The stream on the inherited descriptor the variable `name` holds.
+/// The stream on the inherited descriptor that `var` holds.
 #[allow(unsafe_code)]
-fn inherited(name: &str) -> io::Result<UnixStream> {
-    let fd: i32 = std::env::var(name)
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .filter(|fd| *fd > 2)
-        .ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::NotFound,
-                format!("{name} names no descriptor"),
-            )
-        })?;
+fn inherited(var: desk_env::Number) -> io::Result<UnixStream> {
+    let fd: i32 = var.get().filter(|fd| *fd > 2).ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::NotFound,
+            format!("{} names no descriptor", var.name()),
+        )
+    })?;
     // SAFETY: the desk started this process with `fd` open for this connection, and nothing else
     // in the process owns it; once taken it is closed on exec, so children do not inherit it.
     let stream = unsafe {
@@ -64,14 +60,15 @@ fn inherited(name: &str) -> io::Result<UnixStream> {
 impl App {
     /// Connect from the environment the desk started this process with.
     pub fn connect() -> io::Result<App> {
-        let id = std::env::var(env::APP_ID)
-            .map_err(|_| io::Error::new(io::ErrorKind::NotFound, "not started by a desk"))?;
-        let surface = inherited(env::SURFACE_FD)?;
-        let bridge = inherited(env::BRIDGE_FD).ok();
+        let id = desk_env::DESK_APP_ID
+            .get()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "not started by a desk"))?;
+        let surface = inherited(desk_env::DESK_SURFACE_FD)?;
+        let bridge = inherited(desk_env::DESK_BRIDGE_FD).ok();
         #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
         let mut app = App::over(id, surface, bridge)?;
         #[cfg(target_os = "macos")]
-        if let Ok(name) = std::env::var(env::MACH_SERVICE) {
+        if let Some(name) = desk_env::DESK_SURFACE_MACH_SERVICE.get() {
             app.ports = Some(super::mach::PortSender::look_up(&name)?);
         }
         Ok(app)

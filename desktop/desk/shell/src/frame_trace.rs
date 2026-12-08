@@ -38,7 +38,7 @@ static TRACE: OnceLock<Option<Mutex<Trace>>> = OnceLock::new();
 fn trace() -> Option<&'static Mutex<Trace>> {
     TRACE
         .get_or_init(|| {
-            let path = std::env::var_os("DESK_FRAME_TRACE")?;
+            let path = desk_env::DESK_FRAME_TRACE.get()?;
             let file = (std::fs::OpenOptions::new().create(true).append(true))
                 .open(path)
                 .ok()?;

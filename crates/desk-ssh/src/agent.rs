@@ -24,11 +24,9 @@ pub(crate) async fn sign_in(
     {
         let path = match socket {
             Some(path) => path.to_path_buf(),
-            None => std::env::var_os("SSH_AUTH_SOCK")
-                .map(std::path::PathBuf::from)
-                .ok_or_else(|| {
-                    "no SSH agent runs for the desk (SSH_AUTH_SOCK is not set)".to_owned()
-                })?,
+            None => desk_env::SSH_AUTH_SOCK.get().ok_or_else(|| {
+                "no SSH agent runs for the desk (SSH_AUTH_SOCK is not set)".to_owned()
+            })?,
         };
         let agent = AgentClient::connect_uds(&path)
             .await

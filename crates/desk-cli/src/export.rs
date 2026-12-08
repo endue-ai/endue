@@ -354,9 +354,7 @@ fn os() -> &'static str {
 }
 
 fn home() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
+    desk_env::HOME.get().or_else(|| desk_env::USERPROFILE.get())
 }
 
 fn fail(line: &str) -> ExitCode {

@@ -75,10 +75,6 @@ pub struct Keep {
 }
 
 /// Start the desk.
-/// Set to `1` by whoever starts the desk to let the desk socket grant, answer prompts and approve
-/// (`e2e/perf` does); unset, the socket answers for nobody.
-pub const SOCKET_ANSWERS_ENV: &str = "DESK_SOCKET_ANSWERS";
-
 pub fn boot(input: BootInput) -> Booted {
     let BootInput {
         data,
@@ -96,7 +92,7 @@ pub fn boot(input: BootInput) -> Booted {
     tracing.phase("shell start", origin.instant());
     let started = Instant::now();
     own_folders(&[&data, &home.join(".desk")]);
-    let init = dev_var("DESK_INIT")
+    let init = dev_var(desk_env::DESK_INIT)
         .map(PathBuf::from)
         .unwrap_or_else(|| home.join(INIT_FILE));
     // endue does not serve sync yet: until it does, a stand-in keeps endue's copy of init.yaml in the
@@ -104,9 +100,9 @@ pub fn boot(input: BootInput) -> Booted {
     let remote = MockRemote::with_file(data.join("sync-mock.json"));
     // apps.lock: the app set, rewritten on every install and turn on or off (ADR 0079).
     let lock = home.join(".desk").join("apps.lock");
-    // The desk socket answers for the person only when whoever started the desk asks it to (a test
-    // harness): every program the person runs can open the socket.
-    let socket_answers = std::env::var(SOCKET_ANSWERS_ENV).as_deref() == Ok("1");
+    // The desk socket grants, answers prompts and approves for the person only when whoever started
+    // the desk asks it to (`e2e/perf` does): every program the person runs can open the socket.
+    let socket_answers = desk_env::DESK_SOCKET_ANSWERS.get() == Some("1");
     let core = Core::new(Roots { home: home.clone() })
         .with_init_file(init)
         .with_lock_file(lock)
@@ -289,8 +285,8 @@ fn sync_init(core: &Core) {
 }
 
 /// Folders from a PATH-style environment variable (`:` on Unix, `;` on Windows).
-pub fn env_paths(name: &str) -> Vec<PathBuf> {
-    dev_var(name)
+pub fn env_paths(var: desk_env::Path) -> Vec<PathBuf> {
+    dev_var(var)
         .map(|value| std::env::split_paths(&value).collect())
         .unwrap_or_default()
 }
@@ -298,9 +294,9 @@ pub fn env_paths(name: &str) -> Vec<PathBuf> {
 /// A development variable (`DESK_INIT`, `DESK_APP_DIRS`, `DESK_DEV_APPS`): read in a
 /// development build, never in a release, where whoever starts the desk could otherwise load
 /// apps or settings from anywhere.
-pub fn dev_var(name: &str) -> Option<std::ffi::OsString> {
+pub fn dev_var(var: desk_env::Path) -> Option<std::ffi::OsString> {
     if cfg!(debug_assertions) {
-        std::env::var_os(name)
+        var.os()
     } else {
         None
     }
@@ -321,8 +317,8 @@ fn own_folders(folders: &[&std::path::Path]) {
 
 /// The person's home folder.
 pub fn home_dir() -> PathBuf {
-    std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
+    desk_env::HOME
+        .get()
+        .or_else(|| desk_env::USERPROFILE.get())
         .unwrap_or_else(std::env::temp_dir)
 }

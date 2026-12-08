@@ -8,9 +8,10 @@ use desk_bridge::AppsLock;
 
 /// The lock file of this HOME.
 pub fn path() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(|home| PathBuf::from(home).join(".desk/apps.lock"))
+    desk_env::HOME
+        .get()
+        .or_else(|| desk_env::USERPROFILE.get())
+        .map(|home| home.join(".desk/apps.lock"))
 }
 
 /// The lock's text and its parsed document, or why there is none to read.

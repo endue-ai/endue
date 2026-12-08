@@ -39,13 +39,14 @@ impl XdgAutostart {
     /// The entry `id` in `$XDG_CONFIG_HOME/autostart`, or `~/.config/autostart` when that is unset
     /// or not absolute (as the Base Directory spec says); `io_error` when neither is known.
     pub fn user(id: &str) -> Result<Self, Error> {
-        let config = std::env::var_os("XDG_CONFIG_HOME")
-            .map(PathBuf::from)
+        let config = desk_env::XDG_CONFIG_HOME
+            .get()
             .filter(|config| config.is_absolute())
             .or_else(|| {
-                std::env::var_os("HOME")
-                    .filter(|home| !home.is_empty())
-                    .map(|home| Path::new(&home).join(".config"))
+                desk_env::HOME
+                    .get()
+                    .filter(|home| !home.as_os_str().is_empty())
+                    .map(|home| home.join(".config"))
             })
             .ok_or_else(|| io_error("neither XDG_CONFIG_HOME nor HOME is set", "autostart"))?;
         Ok(Self::in_dir(config.join("autostart"), id))

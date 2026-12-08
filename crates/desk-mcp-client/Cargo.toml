@@ -11,6 +11,7 @@ publish.workspace = true
 [dependencies]
 desk-bridge.workspace = true
 desk-core.workspace = true
+desk-env.workspace = true
 jsonschema.workspace = true
 serde_json.workspace = true
 

@@ -49,9 +49,6 @@ pub const APP_ID: &str = "ai.endue.desktop";
 /// The socket's file name in the data folder.
 pub const SOCKET_FILE: &str = "desk.sock";
 
-/// Names another socket path, for the desk and the CLI alike.
-pub const SOCKET_ENV: &str = "DESK_SOCKET";
-
 /// Why there is no socket on this platform yet.
 pub const UNSUPPORTED: &str = "the desk socket is not available on Windows yet";
 
@@ -59,8 +56,8 @@ pub const UNSUPPORTED: &str = "the desk socket is not available on Windows yet";
 /// `~/Library/Application Support/ai.endue.desktop`, Linux `$XDG_DATA_HOME/ai.endue.desktop` or
 /// `~/.local/share/ai.endue.desktop`). `None` when there is no data folder (no home).
 pub fn socket_path() -> Option<PathBuf> {
-    match std::env::var_os(SOCKET_ENV) {
-        Some(path) if !path.is_empty() => Some(PathBuf::from(path)),
+    match desk_env::DESK_SOCKET.get() {
+        Some(path) if !path.as_os_str().is_empty() => Some(path),
         _ => data_dir().map(|data| data.join(SOCKET_FILE)),
     }
 }

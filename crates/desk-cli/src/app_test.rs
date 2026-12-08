@@ -67,8 +67,8 @@ fn wasm(dir: &Path) -> ExitCode {
 
 /// An explicitly selected SDK checkout, or the checkout containing this Cargo build.
 fn repo() -> Option<PathBuf> {
-    if let Some(root) = std::env::var_os("DESK_REPO") {
-        return Some(root.into());
+    if let Some(root) = desk_env::DESK_REPO.get() {
+        return Some(root);
     }
     let executable = std::env::current_exe().ok()?;
     executable

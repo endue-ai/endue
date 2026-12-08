@@ -48,9 +48,7 @@ pub const TIMES: u32 = 3;
 /// `DESK_CATCH_UP=off`, which measures the desk without it (`just perf-motion`, ADR 0210).
 fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| {
-        !cfg!(debug_assertions) || std::env::var("DESK_CATCH_UP").as_deref() != Ok("off")
-    })
+    *ON.get_or_init(|| !cfg!(debug_assertions) || desk_env::DESK_CATCH_UP.get() != Some("off"))
 }
 
 /// One view's watch over its paints.

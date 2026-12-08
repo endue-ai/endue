@@ -37,7 +37,7 @@ use vault::Vault;
 
 /// The platform's public API and endue ID's realm, unless `DESK_ENDUE_PLATFORM_URL` and
 /// `DESK_ENDUE_AUTH_URL` say otherwise.
-pub const DEFAULT_PLATFORM_URL: &str = "https://platform.endue.ai";
+pub const DEFAULT_PLATFORM_URL: &str = desk_env::DESK_ENDUE_PLATFORM_URL.default();
 pub const DEFAULT_AUTH_URL: &str = "https://auth.endue.ai/realms/endue";
 /// The development hosts; the realm follows the platform when only the platform is named.
 pub const DEV_PLATFORM_URL: &str = "https://platform.dev.endue.ai";
@@ -82,7 +82,7 @@ impl AccountOptions {
 
     /// The hosts `DESK_ENDUE_PLATFORM_URL` and `DESK_ENDUE_AUTH_URL` name, endue's otherwise.
     pub fn from_env() -> Self {
-        Self::from_vars(|name| std::env::var(name).ok())
+        Self::from_vars(|name| desk_env::named(name)?.into_string().ok())
     }
 
     /// `from_env` over `var`, so tests need not change the process's environment.

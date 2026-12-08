@@ -40,7 +40,7 @@ pub(super) fn spawn(
         command.env(key, value);
     }
     #[cfg(unix)]
-    if let Some(lang) = locale::lang_for(&options.env, |name| std::env::var_os(name)) {
+    if let Some(lang) = locale::lang_for(&options.env, desk_env::named) {
         command.env("LANG", lang);
     }
     let child = pair

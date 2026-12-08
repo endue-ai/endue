@@ -137,7 +137,7 @@ where
 pub fn program() -> Result<PathBuf, Error> {
     let exe = std::env::current_exe().map_err(|err| io_error(err, "the desk's executable"))?;
     #[cfg(target_os = "linux")]
-    let appimage = std::env::var_os("APPIMAGE");
+    let appimage = desk_env::APPIMAGE.os();
     #[cfg(not(target_os = "linux"))]
     let appimage = None;
     Ok(program_from(exe, appimage))

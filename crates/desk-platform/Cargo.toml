@@ -13,6 +13,7 @@ publish.workspace = true
 fake = []
 
 [dependencies]
+desk-env.workspace = true
 # HTTPS over rustls with the host allowlist and the system proxy, as every other desk request.
 desk-sys = { workspace = true, features = ["net"] }
 serde.workspace = true

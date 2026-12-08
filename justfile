@@ -71,12 +71,13 @@ test-pg-versions *args:
     node scripts/pg-versions.mjs "$@"
 
 # The second clippy run is over the code that ships, also the crates in crates/compat. There, an
-# unwrap, an expect or a panic needs an #[expect] that says why (#914). Tests may use them.
+# unwrap, an expect or a panic needs an #[expect] that says why (#914), and so does reading the
+# environment past desk-env (#922, clippy.toml). Tests may use them.
 # Static checks: formatting, lints, types, workflows, specs and the theme market (not the CEF shell)
 check:
     cargo fmt --all -- --check
     cargo clippy --all-targets --all-features -- -D warnings
-    cargo clippy --workspace --exclude desk-shell --lib --bins --all-features -- -D warnings -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic
+    cargo clippy --workspace --exclude desk-shell --lib --bins --all-features -- -D warnings -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic -D clippy::disallowed_methods
     cargo clippy -p desk-boot --no-deps --lib --bins --all-features -- -D warnings -D clippy::print_stderr
     pnpm exec biome ci .
     pnpm exec tsc -p tsconfig.json
@@ -103,7 +104,7 @@ build-shell: build-sdk build-ui
 # it embeds the app SDK and the UI bundle, so those build first
 check-shell: build-sdk build-ui
     cargo clippy -p desk-shell --all-targets --all-features -- -D warnings
-    cargo clippy -p desk-shell --lib --bins --all-features -- -D warnings -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic
+    cargo clippy -p desk-shell --lib --bins --all-features -- -D warnings -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic -D clippy::disallowed_methods
     cargo clippy -p desk-shell --no-deps --lib --bins --all-features -- -D warnings -D clippy::print_stderr
     cargo test -p desk-shell
 

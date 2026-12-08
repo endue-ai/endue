@@ -23,6 +23,7 @@ desk-brain-endue = { path = "crates/desk-brain-endue" }
 desk-brain-local = { path = "crates/desk-brain-local" }
 desk-core = { path = "crates/desk-core" }
 desk-crash = { path = "crates/desk-crash" }
+desk-env = { path = "crates/desk-env" }
 desk-index = { path = "crates/desk-index" }
 desk-memory = { path = "crates/desk-memory" }
 desk-pg = { path = "crates/desk-pg" }
@@ -75,6 +76,8 @@ unsafe_code = "deny"
 [workspace.lints.clippy]
 dbg_macro = "deny"
 todo = "deny"
+# Tests may read the environment themselves. The checks deny it in the code that ships (clippy.toml).
+disallowed_methods = "allow"
 
 # `just dev` runs the dev build, whose compositor, window manager and text layout lay the scene out
 # every frame a window moves. Unoptimized, one layout of a 13-window desk took 3.4 to 3.7 ms (p50) of

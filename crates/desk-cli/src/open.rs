@@ -35,9 +35,11 @@ fn first_absolute(candidates: impl IntoIterator<Item = PathBuf>) -> Option<PathB
 
 /// How the desk is started with `target`, or why it cannot be.
 fn command(target: &str) -> Result<Command, String> {
-    let mut command = match std::env::var_os("DESK_APP").filter(|app| !app.is_empty()) {
+    let mut command = match desk_env::DESK_APP
+        .get()
+        .filter(|app| !app.as_os_str().is_empty())
+    {
         Some(app) => {
-            let app = PathBuf::from(app);
             if !app.is_absolute() {
                 return Err("DESK_APP must be an absolute path to the desk's executable.".into());
             }
@@ -64,12 +66,9 @@ fn missing_app() -> String {
 /// The per-user install (NSIS) first, then the per-machine one (MSI).
 #[cfg(target_os = "windows")]
 fn installed(_target: &str) -> Result<Command, String> {
-    let under = |var: &str| {
-        std::env::var_os(var).map(|base| {
-            PathBuf::from(base)
-                .join("endue Desk")
-                .join("endue-desk.exe")
-        })
+    let under = |var: desk_env::Path| {
+        var.get()
+            .map(|base| base.join("endue Desk").join("endue-desk.exe"))
     };
     use winreg::RegKey;
     use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
@@ -89,7 +88,7 @@ fn installed(_target: &str) -> Result<Command, String> {
         });
     let found = first_absolute(
         receipts.chain(
-            ["LOCALAPPDATA", "ProgramFiles"]
+            [desk_env::LOCALAPPDATA, desk_env::ProgramFiles]
                 .into_iter()
                 .filter_map(under),
         ),

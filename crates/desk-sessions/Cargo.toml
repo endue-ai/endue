@@ -13,6 +13,7 @@ publish.workspace = true
 
 [dependencies]
 desk-bridge.workspace = true
+desk-env.workspace = true
 regex = "1.13"
 ruzstd.workspace = true
 serde.workspace = true

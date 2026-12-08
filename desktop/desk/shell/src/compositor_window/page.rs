@@ -31,7 +31,7 @@ impl CompositorWindow {
         let mut client = crate::web_host::field_menu::client(client, self.page.clone());
         let info = WindowInfo {
             windowless_rendering_enabled: 1,
-            shared_texture_enabled: i32::from(std::env::var_os("DESK_SURFACE_SOFTWARE").is_none()),
+            shared_texture_enabled: i32::from(!desk_env::DESK_SURFACE_SOFTWARE.on()),
             external_begin_frame_enabled: 1,
             ..Default::default()
         };

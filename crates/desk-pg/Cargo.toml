@@ -9,6 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+desk-env.workspace = true
 # The protocol's messages, SCRAM and the error fields, pinned: the session on them is ours (ADR 0281).
 postgres-protocol = "=0.6.12"
 bytes = "1"

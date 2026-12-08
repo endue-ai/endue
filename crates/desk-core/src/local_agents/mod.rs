@@ -67,18 +67,15 @@ pub struct LocalAgentsOptions {
 impl LocalAgentsOptions {
     /// The folders as this computer has them for `home`, with imports kept under `data`.
     pub fn new(home: &Path, data: Option<PathBuf>) -> Self {
-        let env_dir = |name: &str| {
-            std::env::var_os(name)
-                .filter(|v| !v.is_empty())
-                .map(PathBuf::from)
-        };
+        let env_dir = |var: desk_env::Path| var.get().filter(|dir| !dir.as_os_str().is_empty());
         Self {
             home: home.to_path_buf(),
-            claude_home: env_dir("CLAUDE_CONFIG_DIR").unwrap_or_else(|| home.join(".claude")),
-            codex_home: env_dir("CODEX_HOME").unwrap_or_else(|| home.join(".codex")),
+            claude_home: env_dir(desk_env::CLAUDE_CONFIG_DIR)
+                .unwrap_or_else(|| home.join(".claude")),
+            codex_home: env_dir(desk_env::CODEX_HOME).unwrap_or_else(|| home.join(".codex")),
             app_data: app_data(home),
             data,
-            path: std::env::var("PATH").ok(),
+            path: desk_env::PATH.os().and_then(|path| path.into_string().ok()),
             extra_path: discover::install_dirs(home),
         }
     }
@@ -89,11 +86,11 @@ fn app_data(home: &Path) -> Option<PathBuf> {
     if cfg!(target_os = "macos") {
         Some(home.join("Library").join("Application Support"))
     } else if cfg!(windows) {
-        std::env::var_os("APPDATA").map(PathBuf::from)
+        desk_env::APPDATA.get()
     } else {
         Some(
-            std::env::var_os("XDG_CONFIG_HOME")
-                .map(PathBuf::from)
+            desk_env::XDG_CONFIG_HOME
+                .get()
                 .unwrap_or_else(|| home.join(".config")),
         )
     }

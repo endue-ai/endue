@@ -43,7 +43,7 @@ pub fn import(probe: &mut Probe) -> Value {
     json!({
         "scenario": "import",
         "started": started,
-        "software": std::env::var_os("DESK_SURFACE_SOFTWARE").is_some(),
+        "software": desk_env::DESK_SURFACE_SOFTWARE.on(),
         "expected": { "colour": super::pages::COLOUR, "webgpu": super::pages::WEBGPU },
         "surfaces": { "colour": surface(probe, "colour"), "webgpu": surface(probe, "webgpu"), "dot": surface(probe, "dot") },
         "relayed": probe.host.relay().counts(),

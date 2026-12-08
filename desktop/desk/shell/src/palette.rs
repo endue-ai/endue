@@ -107,7 +107,7 @@ static PENDING: Mutex<Option<(String, String)>> = Mutex::new(None);
 /// Search endue always has a key. A notice says so, held until the runtime can show it, and Settings
 /// › Keyboard learns what is held from `palette.shortcut.held` (`shortcut::held_report`).
 fn register(shell: &mut Shell) {
-    let env = std::env::var("DESK_PALETTE_SHORTCUT").ok();
+    let env = desk_env::DESK_PALETTE_SHORTCUT.get();
     let wanted = shortcut::chosen(env.as_deref(), setting(&shell.desk.core).as_deref());
     let before = lock(&HELD).clone();
     let refused = match shell.hotkeys.register(Action::Palette, &wanted) {

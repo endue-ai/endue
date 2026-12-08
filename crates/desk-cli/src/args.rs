@@ -24,6 +24,10 @@ pub enum Action {
     Doctor(Option<PathBuf>),
     /// `doctor --last-crash`: the newest crash report in the data folder (#322).
     LastCrash(Option<PathBuf>),
+    /// `env`: the environment variables a person may set, or `all` of them (#922).
+    Env {
+        all: bool,
+    },
     /// `app list --lock`: `~/.desk/apps.lock` from disk.
     Lock,
     /// `app test <dir>`: the folder's tests, on the harness or the SDK's test host.
@@ -195,6 +199,8 @@ fn action(words: &[&str]) -> Parsed<Action> {
         ["doctor", "--last-crash", "--data", dir] | ["doctor", "--data", dir, "--last-crash"] => {
             Action::LastCrash(Some(PathBuf::from(name(dir)?)))
         }
+        ["env"] => Action::Env { all: false },
+        ["env", "--all"] => Action::Env { all: true },
         ["app", "test", dir] => Action::Test(PathBuf::from(dir)),
         ["doctor", "--trace", file] => Action::Trace(PathBuf::from(file)),
         ["export", target, rest @ ..] => {

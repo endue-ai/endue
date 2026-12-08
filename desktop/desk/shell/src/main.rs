@@ -90,8 +90,8 @@ fn main() -> ExitCode {
         }
     };
     let home = paths::home_dir();
-    let init = std::env::var_os("DESK_INIT")
-        .map(std::path::PathBuf::from)
+    let init = desk_env::DESK_INIT
+        .get()
         .unwrap_or_else(|| home.join(desk_boot::boot::INIT_FILE));
     if let Err(why) =
         desk_core::app_upgrade::prepare(&home.join(".desk"), &init, &paths::data_dir())
@@ -238,7 +238,7 @@ fn boot(
         })),
         // The repository's apps/ in development (DESK_APP_DIRS), else the package's copy.
         app_dirs: paths::app_dirs(),
-        dev_apps: desk_boot::boot::env_paths("DESK_DEV_APPS"),
+        dev_apps: desk_boot::boot::env_paths(desk_env::DESK_DEV_APPS),
     });
     // The desk's language, before anything is worded (ADR 0276); its changes re-word the menus.
     desk_shell::language::start(&booted.core, &pump);

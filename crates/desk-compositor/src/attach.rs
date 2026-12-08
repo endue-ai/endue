@@ -150,7 +150,7 @@ impl Default for Frames {
     fn default() -> Self {
         Self {
             held: HashMap::new(),
-            copy_whole: std::env::var_os("DESK_COPY_WHOLE").is_some(),
+            copy_whole: desk_env::DESK_COPY_WHOLE.on(),
         }
     }
 }

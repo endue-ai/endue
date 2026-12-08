@@ -21,7 +21,7 @@ pub fn ready(status: &str, tracing: &Tracing, start: &Start, mcp: &McpServers) -
         tracing.write();
         mcp.attach_once();
         // A crash on purpose, so a live check can see the report on any build (#322).
-        if crate::crash::forced_panic(std::env::var("DESK_E2E_PANIC").ok().as_deref()) {
+        if crate::crash::forced_panic(desk_env::DESK_E2E_PANIC.get()) {
             panic!("DESK_E2E_PANIC=1: a crash on purpose after the ready line");
         }
     }

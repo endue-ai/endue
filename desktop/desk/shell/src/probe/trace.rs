@@ -44,9 +44,10 @@ contained! { wrap_end_tracing_callback:
 
 /// Start tracing if this run asks for it, once every process traces: the file to write it to.
 pub fn begin(probe: &mut Probe) -> Option<String> {
-    let file = std::env::var("DESK_PROBE_TRACE").ok()?;
-    let categories =
-        std::env::var("DESK_PROBE_TRACE_CATEGORIES").unwrap_or_else(|_| CATEGORIES.to_owned());
+    let file = desk_env::DESK_PROBE_TRACE.os()?.into_string().ok()?;
+    let categories = desk_env::DESK_PROBE_TRACE_CATEGORIES
+        .get()
+        .unwrap_or_else(|| CATEGORIES.to_owned());
     let started = Arc::new(AtomicBool::new(false));
     let mut callback = Started::new(Arc::clone(&started));
     if begin_tracing(Some(&categories.as_str().into()), Some(&mut callback)) != 1 {

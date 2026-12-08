@@ -42,20 +42,22 @@ pub(crate) fn run(prompt: String, json: bool) -> ExitCode {
 }
 
 fn configured() -> Result<HttpBrain, &'static str> {
-    let url = std::env::var("ENDUE_BRAIN_URL")
-        .or_else(|e| match e {
-            std::env::VarError::NotPresent => std::env::var("DESK_BRAIN_URL"),
-            _ => Err(e),
-        })
-        .map_err(|_| "set ENDUE_BRAIN_URL to the runtime's public brain v0 endpoint")?;
+    let url = desk_env::ENDUE_BRAIN_URL
+        .os()
+        .or_else(|| desk_env::DESK_BRAIN_URL.os())
+        .and_then(|url| url.into_string().ok())
+        .ok_or("set ENDUE_BRAIN_URL to the runtime's public brain v0 endpoint")?;
     let brain = HttpBrain::new(&url)
         .map_err(|_| "ENDUE_BRAIN_URL must be an HTTP or HTTPS base URL without credentials, a query or a fragment")?;
-    let token = match std::env::var("ENDUE_BRAIN_TOKEN") {
-        Err(std::env::VarError::NotPresent) => return Ok(brain),
-        Err(_) => return Err("ENDUE_BRAIN_TOKEN must be a valid bearer token"),
-        Ok(token) if token.is_empty() => return Ok(brain),
-        Ok(token) => token,
+    let Some(token) = desk_env::ENDUE_BRAIN_TOKEN
+        .os()
+        .filter(|token| !token.is_empty())
+    else {
+        return Ok(brain);
     };
+    let token = token
+        .into_string()
+        .map_err(|_| "ENDUE_BRAIN_TOKEN must be a valid bearer token")?;
     if !token.bytes().all(|b| b.is_ascii_graphic()) {
         return Err("ENDUE_BRAIN_TOKEN must be a valid bearer token");
     }

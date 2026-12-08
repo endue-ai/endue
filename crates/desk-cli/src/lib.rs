@@ -1,11 +1,12 @@
 //! The endue command line for people and AI agents. Exit codes: 0 ok, 1 check or call failed, 2
-//! usage. `app validate`, `app test`, `doctor`, `doctor --trace`, `export` and `import` work
+//! usage. `app validate`, `app test`, `doctor`, `doctor --trace`, `env`, `export` and `import` work
 //! offline. `run` uses a configured brain without the desktop. Live app commands use its socket, including `mcp` (ADR
 //! 0086).
 
 mod app_test;
 mod args;
 mod doctor;
+mod env;
 mod export;
 mod files;
 mod headless;
@@ -50,6 +51,7 @@ pub fn version() -> &'static str {
 
 /// Run one CLI invocation and return its documented process status.
 pub fn run() -> ExitCode {
+    desk_env::say_with(|_, line| eprintln!("{}: {line}", name()));
     let words: Vec<String> = std::env::args().skip(1).collect();
     if name() == "endue" && words == ["--version"] {
         println!("endue {}", version());
@@ -76,6 +78,7 @@ pub fn run() -> ExitCode {
         },
         Action::Trace(file) => doctor::trace(&file, args.json),
         Action::Doctor(data) => health::run(data, args.json),
+        Action::Env { all } => env::run(all, args.json),
         Action::Lock => lock::list(args.json),
         Action::Export {
             target,
