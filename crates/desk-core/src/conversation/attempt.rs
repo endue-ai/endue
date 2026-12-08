@@ -2,7 +2,7 @@
 use std::sync::Weak;
 
 use desk_brain::{
-    BrainErrorCode, ClientInfo, CreateSessionRequest, ToolResultRequest, TurnRequest,
+    BrainErrorCode, ClientInfo, CreateSessionRequest, ToolCall, ToolResultRequest, TurnRequest,
 };
 use desk_bridge::{BrainTurnKind, BrainTurnTool};
 
@@ -10,7 +10,7 @@ use super::{Conversation, Held, State, Stop, lease_stop, stop};
 use crate::agent_tools::echo;
 use crate::conversation_sink::Sink;
 use crate::desk_context::{self, Line};
-use crate::eris_lines::MAX_STEPS;
+use crate::eris_lines::{LAST_ANSWER, MAX_SAME_FAILURES, MAX_STEPS};
 
 impl Conversation {
     pub(super) fn attempt(
@@ -74,16 +74,22 @@ impl Conversation {
             .create_turn(&session, &request, &mut |event| held.on(sink, event))
             .map_err(|f| stop(state, f))?;
         // Eris's agentic loop: each call runs on the desk and its result goes back to the brain,
-        // until the brain answers in words or the turn has made MAX_STEPS calls.
+        // until the brain answers in words or may call no more tools (ADR 0459).
         let mut steps = 0;
+        // The last call when it failed, and how often it has failed in a row.
+        let mut failing: Option<(ToolCall, usize)> = None;
         while let Some((turn_id, call)) = sink.pending.take() {
             if sink.stopped() {
                 return Err(Stop::Stopped);
             }
-            steps += 1;
-            if steps > MAX_STEPS {
-                return Err(Stop::TooMany);
+            let failures = match &failing {
+                Some((last, times)) if same(last, &call) => *times,
+                _ => 0,
+            };
+            if steps == MAX_STEPS || failures == MAX_SAME_FAILURES {
+                return self.last_answer(state, sink, held, &session, line);
             }
+            steps += 1;
             let step = routed.as_ref().and_then(|tools| tools.step(&call));
             if let Some(tool) = &step {
                 sink.step(BrainTurnKind::Tool, tool.clone());
@@ -103,6 +109,7 @@ impl Conversation {
                     },
                 );
             }
+            failing = failed.then(|| (call.clone(), failures + 1));
             if sink.stopped() {
                 return Err(Stop::Stopped);
             }
@@ -136,6 +143,46 @@ impl Conversation {
             Err(Stop::Failed)
         }
     }
+
+    /// The turn may call no more tools: the brain is asked once more, with none, for what it did
+    /// and what is left. Nothing here runs the turn again: its calls have been made.
+    fn last_answer(
+        &self,
+        state: &mut State,
+        sink: &mut Sink<'_>,
+        held: &mut Held,
+        session: &str,
+        line: Line<'_>,
+    ) -> Result<(), Stop> {
+        let Ok(lease_id) = state.lease.ensure() else {
+            return Err(Stop::TooMany);
+        };
+        let request = TurnRequest {
+            lease_id,
+            message: desk_context::message(line.text, Some(LAST_ANSWER.to_owned())),
+            tools: None,
+            tool_choice: None,
+            context: crate::eris_context::reply_language(None, line.language),
+        };
+        sink.answer.clear();
+        let asked = self
+            .brain
+            .create_turn(session, &request, &mut |event| held.on(sink, event));
+        if let Err(failure) = asked {
+            state.why = Some(failure);
+        }
+        let answered = sink.completed && !sink.failed && sink.pending.is_none();
+        if answered && !sink.answer.trim().is_empty() {
+            return Ok(());
+        }
+        *held = Held::default();
+        Err(Stop::TooMany)
+    }
+}
+
+/// Whether two calls ask for the same thing.
+fn same(one: &ToolCall, other: &ToolCall) -> bool {
+    one.name == other.name && one.arguments == other.arguments && one.agent_id == other.agent_id
 }
 
 /// The first line of a failed call's error, for people (FT-06): at most 200 characters, never its

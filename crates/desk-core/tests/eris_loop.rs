@@ -17,7 +17,7 @@ use desk_brain::{
     Session, ToolResultRequest, TurnEvent, TurnRequest,
 };
 use desk_brain_endue::HttpBrain;
-use desk_core::{Core, Delivery, MAX_STEPS, TOO_MANY_LINE};
+use desk_core::{Core, Delivery, MAX_SAME_FAILURES, MAX_STEPS, TOO_MANY_LINE};
 use serde_json::{Value, json};
 use support::*;
 
@@ -27,7 +27,7 @@ use eris_brain::*;
 fn a_turn_offers_the_commands_apps_mark_as_tools() {
     let echo = Echo::start();
     let home = home("eris-offer");
-    let brain = errands(&echo, false);
+    let brain = errands(&echo, 1);
     let (core, deliveries) = core_on(brain.clone(), &home);
     let turn = say(&core, "Check my latest mail");
     play(&core, &deliveries, &turn);
@@ -49,7 +49,7 @@ fn a_turn_offers_the_commands_apps_mark_as_tools() {
 fn about_names_the_window_in_what_the_brain_reads() {
     let echo = Echo::start();
     let home = home("eris-about");
-    let brain = errands(&echo, false);
+    let brain = errands(&echo, 1);
     let (core, deliveries) = core_on(brain.clone(), &home);
     let window = |id: &str, app: &str| {
         json!({ "id": id, "x": 0, "y": 0, "w": 400, "h": 300,
@@ -74,7 +74,7 @@ fn about_names_the_window_in_what_the_brain_reads() {
 fn eris_goes_to_the_app_and_comes_back_with_its_answer() {
     let echo = Echo::start();
     let home = home("eris-errand");
-    let brain = errands(&echo, false);
+    let brain = errands(&echo, 1);
     let (core, deliveries) = core_on(brain.clone(), &home);
     let turn = say(&core, "Check my latest mail");
     let steps = play(&core, &deliveries, &turn);
@@ -98,7 +98,7 @@ fn eris_goes_to_the_app_and_comes_back_with_its_answer() {
 fn a_turn_that_keeps_calling_tools_ends_after_max_steps() {
     let echo = Echo::start();
     let home = home("eris-endless");
-    let brain = errands(&echo, true);
+    let brain = errands(&echo, usize::MAX);
     let (core, deliveries) = core_on(brain.clone(), &home);
     let turn = say(&core, "Check my latest mail");
     let steps = play(&core, &deliveries, &turn);
@@ -106,6 +106,84 @@ fn a_turn_that_keeps_calling_tools_ends_after_max_steps() {
     assert_eq!(last["kind"], "error");
     assert_eq!(last["text"], TOO_MANY_LINE);
     assert_eq!(brain.results.lock().unwrap().len(), MAX_STEPS);
+}
+
+#[test]
+fn an_errand_of_forty_calls_is_finished() {
+    let echo = Echo::start();
+    let home = home("eris-forty");
+    let brain = errands(&echo, 40);
+    let (core, deliveries) = core_on(brain.clone(), &home);
+    let turn = say(&core, "Check my latest mail");
+    let steps = play(&core, &deliveries, &turn);
+    assert_eq!(steps.last().unwrap()["kind"], "completed");
+    assert_eq!(brain.results.lock().unwrap().len(), 40);
+}
+
+/// What she says when she may call no more tools.
+const SO_FAR: &str = "I read your mail. The invoice is left.";
+
+/// The words of a turn's steps, joined.
+fn words(steps: &[Value]) -> String {
+    steps.iter().filter_map(|s| s["text"].as_str()).collect()
+}
+
+#[test]
+fn at_the_limit_eris_is_asked_once_more_without_tools() {
+    let echo = Echo::start();
+    let home = home("eris-limit");
+    let brain = errands_saying(&echo, usize::MAX, Some(SO_FAR));
+    let (core, deliveries) = core_on(brain.clone(), &home);
+    let turn = say(&core, "Check my latest mail");
+    let steps = play(&core, &deliveries, &turn);
+    assert_eq!(steps.last().unwrap()["kind"], "completed");
+    assert_eq!(words(&steps), SO_FAR);
+    assert_eq!(brain.results.lock().unwrap().len(), MAX_STEPS);
+    let asked = brain.asked.lock().unwrap();
+    assert_eq!(asked.len(), 2);
+    assert_eq!(asked[1].tools, None);
+    let said = &asked[1].message.content;
+    assert!(said[0].text.contains("no more tools"), "{}", said[0].text);
+    assert_eq!(said.last().unwrap().text, "Check my latest mail");
+}
+
+#[test]
+fn stop_ends_the_last_answer_too() {
+    let echo = Echo::start();
+    let home = home("eris-limit-stop");
+    let brain = errands_saying(&echo, MAX_STEPS + 1, Some(SO_FAR));
+    let (core, deliveries) = core_on(brain, &home);
+    let turn = say(&core, "Check my latest mail");
+    for _ in 0..MAX_STEPS {
+        let invoked = next(&deliveries, "cmd.invoked", &turn, &[]);
+        let answer = json!({ "invocationId": invoked["invocationId"], "result": {} });
+        call(&core, MAIL, "cmd.answer", answer).unwrap();
+    }
+    next(&deliveries, "brain.turn", &turn, &["delta"]);
+    assert_eq!(stop(&core, "desk", &turn).unwrap()["stopped"], true);
+    let end = next(&deliveries, "brain.turn", &turn, &["error", "completed"]);
+    assert_eq!(end["reason"], "stopped");
+    std::thread::sleep(Duration::from_millis(600));
+    let more = deliveries
+        .try_iter()
+        .map(|d| serde_json::to_value(&d.event).unwrap())
+        .filter(|e| e["data"]["turnId"] == turn.as_str())
+        .count();
+    assert_eq!(more, 0, "nothing more of the turn is said");
+}
+
+#[test]
+fn the_same_call_failing_again_and_again_ends_the_calls() {
+    let echo = Echo::start();
+    let home = home("eris-same-failure");
+    let brain = errands_saying(&echo, usize::MAX, Some(SO_FAR));
+    let (core, deliveries) = core_on(brain.clone(), &home);
+    let turn = say(&core, "Check my latest mail");
+    let failure = json!({ "code": "failed", "message": "The inbox is not reachable" });
+    let steps = play_with(&core, &deliveries, &turn, &json!({ "error": failure }));
+    assert_eq!(steps.last().unwrap()["kind"], "completed");
+    assert_eq!(words(&steps), SO_FAR);
+    assert_eq!(brain.results.lock().unwrap().len(), MAX_SAME_FAILURES);
 }
 
 #[test]
@@ -215,7 +293,7 @@ fn stop(core: &Core, caller: &str, turn: &str) -> Result<Value, desk_bridge::Bri
 fn stop_starts_no_further_call_and_ends_the_turn_as_stopped() {
     let echo = Echo::start();
     let home = home("eris-stop");
-    let brain = errands(&echo, true);
+    let brain = errands(&echo, usize::MAX);
     let (core, deliveries) = core_on(brain.clone(), &home);
     let turn = say(&core, "Check my latest mail");
     next(&deliveries, "cmd.invoked", &turn, &[]);
@@ -254,7 +332,7 @@ fn stop_ends_a_local_run_the_turn_started() {
     let codex = bin.join("codex");
     fs::write(&codex, "#!/bin/sh\nexec /bin/sleep 30\n").unwrap();
     fs::set_permissions(&codex, fs::Permissions::from_mode(0o755)).unwrap();
-    let (core, deliveries) = core_with(errands(&echo, false), &home, Some(bin));
+    let (core, deliveries) = core_with(errands(&echo, 1), &home, Some(bin));
     let turn = say(&core, "Ask Codex to rename the loader");
     next(&deliveries, "cmd.invoked", &turn, &[]);
     // The command the turn waits on starts a local run, as desk.agents.ask does.
@@ -278,7 +356,7 @@ fn stop_ends_a_local_run_the_turn_started() {
 fn a_failed_call_carries_its_message_first_line() {
     let echo = Echo::start();
     let home = home("eris-failed-call");
-    let (core, deliveries) = core_on(errands(&echo, false), &home);
+    let (core, deliveries) = core_on(errands(&echo, 1), &home);
     let turn = say(&core, "Check my latest mail");
     let invoked = next(&deliveries, "cmd.invoked", &turn, &[]);
     let failure = json!({ "code": "failed",
