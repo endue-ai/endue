@@ -239,6 +239,7 @@ export function proposeTheme(prompt) {
     variant.terminal = { ansi: amber ? ANSI.amber : ANSI[scheme] };
   }
 
+  /** @type {Record<string, any>} */
   const theme = {
     author: "brain-echo",
     license: "CC0-1.0",

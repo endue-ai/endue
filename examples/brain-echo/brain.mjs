@@ -91,7 +91,7 @@ const turnContext = (v) =>
  * fact (Desk ADR 0096), so tests can script Eris remembering.
  */
 function rememberCall(body, said) {
-  const fact = /^remember that\s+([\s\S]+)$/i.exec(said.trim());
+  const fact = /** @type {any} */ (/^remember that\s+([\s\S]+)$/i.exec(said.trim()));
   const offered = (body.tools ?? []).some((t) => t.name === "desk-remember");
   return fact && offered ? { name: "desk-remember", arguments: { text: fact[1].trim() } } : null;
 }
@@ -216,7 +216,7 @@ function toolCall(said) {
   const [, name, agentId, rest] = named;
   let args;
   try {
-    args = JSON.parse(rest);
+    args = JSON.parse(/** @type {string} */ (rest));
   } catch {
     args = null;
   }
