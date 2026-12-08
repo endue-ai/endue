@@ -304,6 +304,7 @@ impl CompositorWindow {
         // As any page shown again, on a device made meanwhile too (`recover.rs`).
         if let Some(browser) = self.browser.as_ref().filter(|_| !occluded) {
             repaint::whole(browser, &self.page);
+            crate::web_host::view::a11y::shown(browser, &self.page);
         }
         let outcome = self.hosted.occluded(occluded, Instant::now());
         self.carry(outcome);

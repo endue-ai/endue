@@ -7,7 +7,8 @@
 // and so does the tree's focus), and a value it sets is typed into the field. A keyboard reaches the
 // app's content from its window as through a frame (#123): Control+Tab brings the window forward
 // with the keys (ADR 0192), Tab enters the app at its first control and Shift+Tab at its last, and
-// each leaves it at its end.
+// each leaves it at its end. A window that was out of sight and came back is followed as before
+// (#1039): Chromium stops a hidden browser's accessibility, and the shell starts it over.
 import { browser, expect } from "@wdio/globals";
 import { feed, inputState, inSurface, keyPress, shellCommand } from "../support/compositor";
 import { focusedSurface, shellReady } from "../support/desk";
@@ -244,5 +245,40 @@ describe("a11y: the desk is one accessibility tree a screen reader walks and act
     await browser.waitUntil(async () => (await a11y()).focus?.label === "Milk", {
       timeoutMsg: "the tree's focus never moved to the checkbox",
     });
+  });
+
+  it("follows the app and the desk's own page again after the window was out of sight", async () => {
+    const occluded = async () =>
+      (await shellCommand<{ occluded: boolean }>("compositor_stats")).occluded;
+    await shellCommand("compositor_window", { occluded: true });
+    await browser.waitUntil(occluded, { timeoutMsg: "the window never went out of sight" });
+    await shellCommand("compositor_window", { occluded: false });
+    await browser.waitUntil(async () => !(await occluded()), {
+      timeoutMsg: "the window never came back",
+    });
+
+    // The app's tree starts over: asked until it is whole again, a value set now shows in it.
+    await browser.waitUntil(
+      async () => {
+        const act = { role: "text-input", label: "New item", action: "set-value", value: "Later" };
+        const tree = await a11y({ act }).catch(() => undefined);
+        return find(tree?.tree, "text-input", "New item")?.value === "Later";
+      },
+      { timeout: 20_000, timeoutMsg: "the app's tree stopped at what it was before" },
+    );
+    expect((await seen()).value).toBe("Later");
+
+    // The desk's page: a control it gains now is in the tree.
+    await browser.execute(() => {
+      const button = document.createElement("button");
+      button.id = "e2e-a11y-later";
+      button.setAttribute("aria-label", "Made later");
+      document.body.append(button);
+    });
+    await browser.waitUntil(async () => !!find((await a11y()).tree, "button", "Made later"), {
+      timeout: 20_000,
+      timeoutMsg: "the page's tree stopped at what it was before",
+    });
+    await browser.execute(() => document.getElementById("e2e-a11y-later")?.remove());
   });
 });

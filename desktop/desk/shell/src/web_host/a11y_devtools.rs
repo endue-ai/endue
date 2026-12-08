@@ -88,6 +88,12 @@ impl DevTools {
         self.watch = registration.map(|r| (id, r));
     }
 
+    /// The page's accessibility starts over (`a11y::shown`): the DOM nodes found so far were
+    /// another tree's.
+    pub fn forget(&mut self) {
+        self.backends.clear();
+    }
+
     /// Read where the scrollable nodes `scrollers` are scrolled to (one read at a time).
     pub fn read_scrolls(&mut self, scrollers: Vec<i64>) -> Vec<Command> {
         if self.reading > 0 {
@@ -99,11 +105,7 @@ impl DevTools {
             return scrollers.iter().map(|ax| self.element(*ax)).collect();
         }
         self.reading = scrollers.len().max(1);
-        vec![(
-            "Accessibility.getFullAXTree",
-            json!({}),
-            Some(Then::Scrollers(scrollers)),
-        )]
+        full_tree(Then::Scrollers(scrollers))
     }
 
     fn element(&self, ax: i64) -> Command {
@@ -116,6 +118,20 @@ impl DevTools {
         self.reading = self.reading.saturating_sub(1);
         self.reading == 0
     }
+}
+
+/// Read the page's whole accessibility tree for `then`, and let go of what the read made. Blink's
+/// accessibility agent keeps a context for its DevTools session from the first read on, and with
+/// it the page's accessibility cache. Once Chromium's own accessibility is off for the page nobody
+/// serializes that cache, and it queues every change for good: 75 MB an hour in the desk's page
+/// (#1039). `Accessibility.disable` lets the context go, and only after `Accessibility.enable`:
+/// before it the agent has nothing to disable.
+pub fn full_tree(then: Then) -> Vec<Command> {
+    vec![
+        ("Accessibility.getFullAXTree", json!({}), Some(then)),
+        ("Accessibility.enable", json!({}), None),
+        ("Accessibility.disable", json!({}), None),
+    ]
 }
 
 /// Let go of the objects a scroll read resolved.
@@ -277,3 +293,7 @@ pub fn observer(
         view.clone(),
     )
 }
+
+#[cfg(test)]
+#[path = "a11y_devtools_tests.rs"]
+mod tests;
