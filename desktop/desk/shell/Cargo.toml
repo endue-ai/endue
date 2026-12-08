@@ -69,11 +69,11 @@ http = "1"
 png.workspace = true
 pollster.workspace = true
 raw-window-handle = "0.6"
-rfd = { version = "0.17", default-features = false, features = ["gtk3"] }
+rfd = { version = "0.18", default-features = false, features = ["gtk3"] }
 semver = { version = "1", optional = true }
 serde.workspace = true
 serde_json.workspace = true
-tray-icon = "0.25"
+tray-icon = "0.28"
 url = "2.5"
 # Crossfont draws native Wayland titles with the system font rasterizer.
 winit = { version = "0.30", default-features = false, features = [
