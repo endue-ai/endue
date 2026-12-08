@@ -128,9 +128,13 @@ impl Desk {
     }
 
     /// Open window `id` on the desktop in front, at `placement` or its default place in sight, and
-    /// focus it. Placed now, it leaves the drawer by the drawer's rule.
+    /// focus it. Placed now, it leaves the drawer by the drawer's rule. One that another desktop
+    /// places lives there: the desk goes to it, as `show_app` does (ADR 0117).
     pub fn open_surface(&mut self, id: &str, placement: Option<Placement>) {
-        if !self.layout().surfaces.iter().any(|p| p.id == id) {
+        let here = self.here();
+        if let Some(there) = self.holder_of(id).filter(|there| *there != here) {
+            self.set_desktop(there.as_str());
+        } else if !self.layout().surfaces.iter().any(|p| p.id == id) {
             let p = placement.unwrap_or_else(|| self.in_view(default_placement(id)));
             self.edit(|l| {
                 let placed = cascade(p, &l.surfaces);
@@ -225,27 +229,34 @@ impl Desk {
     }
 
     /// An app's first window handed over while the window named after it went on with other
-    /// tabs (its own tab closed, ADR 0270) comes back there as a tab: two windows never share an
-    /// id, and the app has no slot while a layout places its window.
+    /// tabs (its own tab closed, ADR 0270) comes back there as a tab, in the drawer too: two
+    /// windows never share an id, and the app has no slot while its window is placed. One that is
+    /// a tab of another window (its own tab went there) stays there.
     fn rejoin(&mut self, id: &str) {
         let view = format!("{}{id}", crate::placed::APP_VIEW);
-        for d in self.desktops().to_vec() {
-            let layout = self.layout_of(d.id.as_str());
-            let Some(p) = layout.surfaces.iter().find(|p| p.id == id) else {
-                continue;
-            };
-            let shows = |t: &crate::types::Tab| t.view == p.id || t.view == view;
-            let Some(tabs) = p.tabs.clone().filter(|tabs| !tabs.iter().any(shows)) else {
-                continue;
-            };
-            let after = tabs.last().map_or("", |t| t.id.as_str());
-            let (next, _) = crate::tabs::add(&tabs, after, &view);
-            self.edit_at(d.id.as_str(), |l| {
-                if let Some(q) = l.surfaces.iter_mut().find(|q| q.id == id) {
-                    q.tabs = Some(next);
-                }
-            });
+        let placed = (self.desktops().iter())
+            .flat_map(|d| self.layout_of(d.id.as_str()).surfaces)
+            .chain(self.drawer.iter().filter_map(|d| d.placement.clone()));
+        if placed.flat_map(|p| p.tabs()).any(|t| t.view == view) {
+            return;
         }
+        let left = |p: &Placement| {
+            p.id == id && (p.tabs.as_ref()).is_some_and(|tabs| tabs.iter().all(|t| t.view != id))
+        };
+        let join = |p: &mut Placement| {
+            let tabs = p.tabs();
+            let after = tabs.last().map_or("", |t| t.id.as_str());
+            p.tabs = Some(crate::tabs::add(&tabs, after, &view).0);
+        };
+        for d in self.desktops().to_vec() {
+            if self.layout_of(d.id.as_str()).surfaces.iter().any(left) {
+                self.edit_at(d.id.as_str(), |l| {
+                    l.surfaces.iter_mut().filter(|p| left(p)).for_each(join);
+                });
+            }
+        }
+        let away = self.drawer.iter_mut().filter_map(|d| d.placement.as_mut());
+        away.filter(|p| left(p)).for_each(join);
     }
 
     /// The tab in use is the one the window in use shows: a tab arriving with its app's
