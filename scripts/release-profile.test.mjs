@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
@@ -233,4 +234,12 @@ test("the release build's profile is written down with its ADR, and a panic unwi
   );
   // The shell catches panics (desktop/desk/shell/src/contained): an abort would end the desk.
   assert.doesNotMatch(profile, /^panic = "abort"/mu);
+});
+
+test("a package is built with that profile, so its crash reports name functions", () => {
+  const set = execFileSync("bash", ["-euc", "source scripts/package-build-env.sh; env"], {
+    cwd: repository,
+    encoding: "utf8",
+  });
+  assert.doesNotMatch(set, /^CARGO_PROFILE_/mu);
 });

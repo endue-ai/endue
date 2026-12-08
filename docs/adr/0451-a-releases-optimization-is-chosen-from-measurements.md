@@ -12,8 +12,8 @@ Part of the Rust build's floor (#918, #919). Keeps ADR 0430, whose guard catches
 
 `Cargo.toml` says how a development build is optimized, with the measurement behind it. Of a release it
 said nothing, so what people install was built with Cargo's defaults by omission. Only the packages'
-symbols were decided on: `scripts/package-build-env.sh` strips them all (#629), and what it sets goes
-before `Cargo.toml`. Which profile should a release be built with?
+symbols were decided on: `scripts/package-build-env.sh` stripped them all (#629), so a crash report of an
+installed desk named no function. Which profile should a release be built with?
 
 ## Decision Drivers
 
