@@ -199,10 +199,44 @@ describe("the settings sidebar's identity", () => {
     identity.dispose();
   });
 
-  it("stays the plain desk without an endue ID", async () => {
-    const identity = mountAccountIdentity(new BridgeClient(browserStub({})), "en", () => {});
+  it("leads to the account's settings on a desk without an endue ID too", async () => {
+    let opened = 0;
+    const identity = mountAccountIdentity(new BridgeClient(browserStub({})), "en", () => opened++);
     await identity.refresh();
-    expect(identity.el.textContent).toBe("endueSettings for this device");
+    expect($(identity.el, "settings-identity").textContent).toBe(
+      "endue accountProfile · Language · Notifications",
+    );
+    expect($(identity.el, "settings-identity").dataset.account).toBe("unavailable");
+    $(identity.el, "settings-identity").click();
+    expect(opened).toBe(1);
+    identity.dispose();
+  });
+
+  it("is one control from before the status is known through every change of who is signed in", async () => {
+    const account = accountStub((event) => stub.emit(event));
+    const stub = browserStub(account.handlers);
+    const bridge = new BridgeClient(stub);
+    const identity = mountAccountIdentity(bridge, "en", () => {});
+    document.body.append(identity.el);
+    const button = $<HTMLButtonElement>(identity.el, "settings-identity");
+    identity.select(true);
+    button.focus();
+    const same = () => {
+      expect(identity.el.querySelectorAll("button")).toHaveLength(1);
+      expect($(identity.el, "settings-identity")).toBe(button);
+      expect(document.activeElement).toBe(button);
+      expect(button.getAttribute("aria-current")).toBe("page");
+    };
+    same();
+    await identity.refresh();
+    same();
+    expect(button.textContent).toContain("Ada Lovelace");
+    await bridge.call("account.signOut", { scope: { permission: "account:manage" } });
+    await settle();
+    same();
+    expect(button.textContent).toContain("Sign in with endue ID");
+    identity.select(false);
+    expect(button.hasAttribute("aria-current")).toBe(false);
     identity.dispose();
   });
 });

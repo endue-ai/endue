@@ -62,7 +62,7 @@ export function installSettingsWindow(
   let market: ReturnType<typeof mountMarket> | undefined;
   let account: ReturnType<typeof mountAccount> | undefined;
   let focus: ConnectionsFocus = {};
-  // Who is signed in to endue, at the top of the sidebar; it leads to the account's settings.
+  // Who is signed in to endue, first in the sidebar: its one way to the account's settings (#993).
   const identity = mountAccountIdentity(ctx.bridge, language, () => navigate("account"));
   const panels = () => {
     voice?.dispose();
@@ -114,7 +114,8 @@ export function installSettingsWindow(
       draw();
     },
   });
-  const nav = h("nav", { class: "settings-nav", "aria-label": tr("title") });
+  const list = h("div", { class: "settings-nav-list" });
+  const nav = h("nav", { class: "settings-nav", "aria-label": tr("title") }, identity.el, list);
   const sidebar = h(
     "aside",
     { class: "settings-sidebar" },
@@ -136,7 +137,6 @@ export function installSettingsWindow(
     ),
     h("div", { class: "settings-sidebar-title" }, tr("title")),
     h("div", { class: "settings-search" }, settingsIcon("search", 15), search),
-    identity.el,
     nav,
   );
   const dialog = h(
@@ -165,13 +165,16 @@ export function installSettingsWindow(
   function draw() {
     panels();
     const sections = findSections(search.value, declaredSearch(hub));
-    render(nav, () =>
-      sections.map((section) =>
+    identity.el.hidden = !sections.includes("account");
+    identity.select(selected === "account");
+    const rows = sections.filter((section) => section !== "account");
+    render(list, () =>
+      rows.map((section) =>
         h(
           "button",
           {
             type: "button",
-            class: `settings-nav-item${selected === section ? " selected" : ""}`,
+            class: `menu-item settings-nav-item${selected === section ? " is-selected" : ""}`,
             "data-key": `settings-${section}`,
             "aria-current": selected === section ? "page" : undefined,
             onClick: () => navigate(section),
