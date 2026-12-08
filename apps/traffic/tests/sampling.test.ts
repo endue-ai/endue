@@ -29,9 +29,13 @@ it("visible, it samples every endue.traffic.interval seconds and never overlaps 
   window.computer.slow = { nettop: 5_000 };
   await window.pass(2_000);
   expect(window.samples().at(-1)).toBe(8_000);
+  // Nor does another pace or a window that comes back start one beside it.
+  window.set("interval", 1);
+  window.show();
   await window.pass(4_900);
   expect(window.samples().at(-1)).toBe(8_000);
   window.computer.slow = {};
+  window.set("interval", 2);
   await window.pass(1_100);
   expect(window.samples().slice(4)).toEqual([8_000, 13_000]);
 

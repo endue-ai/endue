@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Traffic</title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "@endue-ai/app-sdk": "/_desk/app-sdk.js",
+          "@endue-ai/owners/": "/endue.owners/lib/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="desk-bar">
+      <p id="count" class="desk-muted"></p>
+      <span class="desk-bar-spacer"></span>
+      <button id="clear" type="button" class="desk-btn desk-btn-quiet" data-t="clear.ask"></button>
+    </header>
+    <main>
+      <div id="sure" class="desk-callout" data-tone="warning" role="group" aria-labelledby="question" hidden>
+        <p id="question" class="desk-callout-body" data-t="clear.question"></p>
+        <span class="desk-callout-action">
+          <button id="keep" type="button" class="desk-btn desk-btn-quiet" data-t="clear.keep"></button>
+          <button id="empty" type="button" class="desk-btn desk-btn-danger" data-t="clear.sure"></button>
+        </span>
+      </div>
+      <p id="journal" class="desk-muted" role="status" hidden></p>
+      <section id="state" class="desk-empty" role="status" hidden></section>
+      <div id="lists" hidden>
+        <ul id="zones" class="desk-list" data-label="zones"></ul>
+        <section>
+          <h2 class="desk-list-header" data-t="outside"></h2>
+          <ul id="places" class="desk-list" data-label="outside"></ul>
+          <p id="more" class="desk-muted" hidden></p>
+          <div id="nothing" class="desk-empty" hidden>
+            <p class="desk-empty-title" data-t="nothing.title"></p>
+            <p data-t="nothing.body"></p>
+          </div>
+        </section>
+      </div>
+      <section id="about" class="desk-muted" data-label="about"></section>
+    </main>
+    <footer id="notes" hidden>
+      <p role="status"></p>
+      <button type="button" class="desk-btn desk-btn-quiet"></button>
+    </footer>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

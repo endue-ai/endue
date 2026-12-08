@@ -1,0 +1,85 @@
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+p,
+h2,
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desk-bar {
+  flex: none;
+}
+#count {
+  font-size: var(--desk-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+main {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--desk-space-6);
+  min-height: 0;
+  padding: var(--desk-space-4);
+  overflow: auto;
+}
+#lists {
+  display: grid;
+  gap: var(--desk-space-6);
+  min-width: 0;
+}
+#zones .desk-list-row:first-child {
+  border-top: 0;
+}
+
+#sure {
+  flex-wrap: wrap;
+  align-items: center;
+}
+#sure .desk-callout-action {
+  display: flex;
+  gap: var(--desk-space-2);
+}
+
+#about,
+#journal {
+  max-width: 64ch;
+  font-size: var(--desk-text-sm);
+}
+#more {
+  padding-top: var(--desk-space-3);
+  font-size: var(--desk-text-sm);
+}
+
+/* What the look left out, under everything else. */
+#notes {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-2) var(--desk-space-3);
+  padding: var(--desk-space-2) var(--desk-space-4);
+  border-top: 1px solid var(--desk-border);
+  font-size: var(--desk-text-sm);
+}
+#notes p {
+  flex: 1 1 240px;
+}
+
+/* Narrow: the amounts go under what they are of. */
+@media (max-width: 520px) {
+  #places .desk-list-row {
+    display: block;
+  }
+  #places .desk-list-title,
+  #places .desk-list-desc {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

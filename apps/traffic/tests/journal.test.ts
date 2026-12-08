@@ -228,6 +228,8 @@ it("is empty after endue.traffic.clear", async () => {
   expect(disk.trash.size).toBe(2);
   expect(await found()).toEqual([]);
   expect(window.app.destinations()).toEqual([]);
+  const since = { since: "2026-11-29T00:00:00Z" };
+  expect(await window.invoke("endue.traffic.destinations", since)).toEqual({ destinations: [] });
   expect(window.shown()).toBe(1);
 
   // It goes on from there.
