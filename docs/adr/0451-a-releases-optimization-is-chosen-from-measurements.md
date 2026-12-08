@@ -32,11 +32,27 @@ Each with the functions' names kept, as Cargo does by itself, and with all symbo
 
 ## Decision Outcome
 
-@@DECISION
+Chosen option: "Cargo's defaults", with the functions' names kept, because no other candidate made the desk
+faster. `Cargo.toml` now says so in `[profile.release]`, and the packages no longer strip their symbols.
+
+* Among those that keep the names, the frames and the drag step differ no more than one's own three runs
+  do, and the start-up by 3 %.
+* Full link-time optimization makes the two programs 56 MB smaller on disk, 7 % of an installed desk's
+  815 MB. A clean build takes 13 minutes in place of 4, and each gate that builds with `--release` waits too.
+* Thin link-time optimization makes them no smaller, and takes 6 minutes.
 
 ### What was measured
 
-@@TABLE
+Mac16,9 (Apple M4 Max), 16 cores, 64 GB, macOS 26.5.1, 2026-12-08.
+
+| Candidate | `endue-desk` (MB) | `endue` (MB) | Clean build (s) | Compose, p95 (ms) | Its CPU, p95 (ms) | Compositor's start (ms) | Drag step, p95 (ms) | Start-up: ready, first frame (ms) | Load average: build, bench, start-up |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| defaults | 110.0 | 51.5 | 255 | 0.585 | 0.114 | 33.4 | 0.287 | 2226, 2247 | 25.7, 5.9, 5.7 |
+| defaults-stripped | 79.5 | 35.0 | 257 | 0.636 | 0.114 | 33.8 | 0.297 | - | 7.6, 5.8 |
+| thin | 109.8 | 50.6 | 351 | 0.721 | 0.118 | 36.9 | 0.264 | 2186, 2194 | 10.5, 5.8, 5.9 |
+| thin-stripped | 80.2 | 35.0 | 350 | 0.506 | 0.104 | 35.3 | 0.261 | - | 5.9, 5.9 |
+| fat | 72.7 | 32.6 | 776 | 0.687 | 0.112 | 34.5 | 0.279 | 2257, 2263 | 5.2, 5.0, 4.6 |
+| fat-stripped | 61.4 | 26.8 | 778 | 0.665 | 0.152 | 34.0 | 0.356 | - | 11.7, 4.4 |
 
 `node scripts/release-profile.mjs` takes these numbers on the reference machine, one candidate after
 another:
