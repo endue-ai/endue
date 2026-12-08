@@ -95,7 +95,7 @@ test.describe("core settings", () => {
     await page.keyboard.press("Meta+,");
     await expect(dialog(page)).toBeVisible();
     const looks = await dialog(page)
-      .locator(".settings-nav-item:not(.selected) .settings-category-icon")
+      .locator(".settings-nav-item:not(.is-selected) .settings-category-icon")
       .evaluateAll((icons) =>
         icons.map((icon) => {
           const style = getComputedStyle(icon);

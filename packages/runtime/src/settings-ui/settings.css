@@ -42,22 +42,22 @@
 .settings-search { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 7px; background: var(--desk-hover); border: 1px solid var(--settings-line); border-radius: var(--desk-radius-md); color: var(--settings-muted); }
 .settings-search input { width: 100%; min-width: 0; background: transparent; border: 0; outline: 0; font-size: var(--desk-text-xs); }
 .settings-search:focus-within { outline: 3px solid var(--desk-ring); }
-.settings-identity { display: flex; align-items: center; gap: 10px; margin: 18px 2px 20px; }
+.settings-identity { margin: 18px 0 20px; }
 .settings-identity strong, .settings-identity small { display: block; }
 .settings-identity strong { font-size: var(--desk-text-sm); font-weight: 600; }
 .settings-identity small { color: var(--settings-muted); font-size: var(--desk-text-2xs); margin-top: 2px; }
 .settings-identity-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--desk-muted); color: var(--settings-muted); }
-.settings-nav { display: grid; gap: 3px; }
-.settings-nav-item { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 8px; min-height: 36px; border: 0; border-radius: var(--desk-radius-md); text-align: left; background: transparent; }
-.settings-nav-item:hover { background: var(--desk-hover); }
-.settings-nav-item.selected { background: var(--settings-accent); color: var(--settings-on-accent); }
+.settings-nav-list { display: grid; gap: 3px; }
+/* The sidebar's rows are the design system's (.menu-item): the hover surface marks the one shown. */
+.settings-sidebar .settings-nav-item { gap: 9px; height: auto; min-height: 36px; padding: 7px 8px; white-space: normal; }
+.settings-sidebar .settings-identity-button { gap: 10px; height: auto; min-width: 0; padding: 6px; }
+/* The shell gives every button its parent's colour (shell.css); the selected row keeps its own. */
+.settings-sidebar .menu-item.is-selected { color: var(--desk-row-active-fg); }
 /* A section's icon is its glyph alone, in the text's muted colour: no tile, no colour of its own.
    Each section had a coloured tile, as an OS's settings do; on the desk they read as nine
    colours that mean nothing. The selected row's icon takes the row's colour. */
 .settings-category-icon { display: inline-grid; place-items: center; flex: 0 0 25px; width: 25px; height: 25px; color: var(--settings-muted); }
-.settings-nav-item.selected .settings-category-icon { color: inherit; }
-/* The design system's row (.menu-item), as tall as the identity it holds. */
-.settings-identity .settings-identity-button { gap: 10px; height: auto; min-width: 0; padding: 4px; }
+.settings-sidebar .is-selected :is(.settings-category-icon, small) { color: inherit; }
 .settings-identity-button > div { min-width: 0; }
 .settings-identity-button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The line under the name ("Profile · Language · Notifications") wraps rather than being cut. */
@@ -116,7 +116,8 @@
 .settings-input { flex: 1; min-width: 160px; width: 100%; padding: 6px 8px; background: var(--settings-card); border: 1px solid var(--settings-line); border-radius: var(--desk-radius-md); }
 .settings-button { min-height: 25px; padding: 3px 9px; border: 1px solid var(--settings-line); border-radius: var(--desk-radius-sm); background: var(--settings-card); box-shadow: var(--desk-shadow-sm); font-size: var(--desk-text-2xs) !important; white-space: nowrap; }
 .settings-button:hover:not(:disabled) { filter: brightness(.95); }
-.settings-button.primary { background: var(--settings-accent); border-color: var(--settings-accent); color: var(--settings-on-accent); }
+/* Over the shell's colour for a button, as the selected row above. */
+.desk-settings .settings-button.primary { background: var(--settings-accent); border-color: var(--settings-accent); color: var(--settings-on-accent); }
 .settings-key-list { padding: 0; margin: 0; list-style: none; background: var(--settings-card); border: 1px solid var(--settings-line); border-radius: var(--desk-radius-lg); overflow: hidden; }
 .settings-key-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 12px; padding: 12px 0; }
 .settings-key-row + .settings-key-row { border-top: 1px solid var(--settings-line); }
@@ -196,7 +197,7 @@
   .desk-settings { width: calc(100vw - 16px); height: calc(100dvh - 24px); }
   .settings-layout { grid-template-columns: 155px minmax(0, 1fr); }
   .settings-sidebar { padding: 0 8px 12px; }
-  .settings-identity { gap: 6px; }
+  .settings-sidebar .settings-identity-button { gap: 6px; }
   .settings-identity-icon { width: 30px; height: 30px; }
   .settings-identity small { font-size: var(--desk-text-2xs); }
   .settings-heading { padding: 24px 16px 16px; }

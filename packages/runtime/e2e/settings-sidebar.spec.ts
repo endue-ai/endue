@@ -64,12 +64,14 @@ for (const scheme of ["dark", "light"] as const)
       }
     });
 
-test("the selected row reads in a design system that fills it", async ({ page }) => {
+test("the selected row reads however a design system marks it", async ({ page }) => {
   await openShell(page, "?lang=en&account=1");
-  await wear(page, { row: { selection: "fill" } });
-  for (const section of ["general", "account"]) {
-    await openSettings(page, section);
-    expect((await selected(page)).words, section).toBeGreaterThanOrEqual(4.5);
+  for (const selection of ["fill", "soft", "bar"] as const) {
+    await wear(page, { row: { selection } });
+    for (const section of ["general", "account"]) {
+      await openSettings(page, section);
+      expect((await selected(page)).words, `${selection}, ${section}`).toBeGreaterThanOrEqual(4.5);
+    }
   }
 });
 
@@ -92,7 +94,9 @@ test("the account is one entry: found by search, reached by the keyboard, marked
   await expect(dialog(page).locator('[data-key="settings-general"]')).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Enter");
-  await expect(dialog(page).getByRole("heading", { name: "endue account", level: 1 })).toBeVisible();
+  await expect(
+    dialog(page).getByRole("heading", { name: "endue account", level: 1 }),
+  ).toBeVisible();
   await expect(identity(page)).toHaveAttribute("aria-current", "page");
   await expect(identity(page)).toBeFocused();
   await expect(current(page)).toHaveCount(1);
