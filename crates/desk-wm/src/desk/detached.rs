@@ -25,14 +25,15 @@ impl Desk {
         let p = self.window(window)?;
         let all = p.tabs();
         tabs::find(&all, tab)?;
-        let pan = self.pan_of(&self.here());
-        let source = screen_rect(&p, pan, screen.w, screen.h);
+        let here = self.here();
+        let (pan, rail) = (self.pan_of(&here), self.rail_shown(here.as_str()));
+        let source = screen_rect(&p, pan, screen.w, screen.h, rail);
         let (strip, _) = strip_of(body_of(source), all.len() > 1);
         let strip = strip?;
         if at.x >= strip.x && at.x < strip.right() && at.y >= strip.y && at.y < strip.bottom() {
             return None;
         }
-        let own = screen_rect(&unfilled(&p), pan, screen.w, screen.h);
+        let own = screen_rect(&unfilled(&p), pan, screen.w, screen.h, rail);
         let drop = Rect::new(at.x - TITLE_START, at.y - TITLE / 2.0, own.w, own.h);
         Some(clamp_rect(drop, screen.w, screen.h))
     }

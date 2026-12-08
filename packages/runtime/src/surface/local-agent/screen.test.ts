@@ -371,7 +371,9 @@ it("draws once for a step of a run, which the desk's state takes too", async () 
     heard.push(listener);
     return () => undefined;
   });
+  const settings = new Settings();
   const ctx = {
+    runtime: { settings, preferences: settings, notify: vi.fn() },
     store,
     bridge: { localAgents: local },
     wall: () => EPOCH,

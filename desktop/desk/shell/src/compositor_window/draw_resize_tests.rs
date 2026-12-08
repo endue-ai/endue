@@ -175,7 +175,8 @@ fn an_edge_snap_moves_and_resizes_the_frame_even_if_the_window_page_has_not_repa
     assert!(midway.x > old.x as f32 && midway.width > old.w as f32);
     hosted.hold_clock(Some(hosted.wm.motion().base));
     hosted.replan(now);
-    let part = desk_wm::snap_rect(desk_wm::Fill::BottomRight, 1440.0, 900.0);
+    let rail = hosted.wm.page().rail_shown(hosted.wm.page().here());
+    let part = desk_wm::snap_rect(desk_wm::Fill::BottomRight, 1440.0, 900.0, rail);
     assert_eq!(at(&hosted, &mut scene), super::rect(part));
 
     // Resizing the containing app after the snap uses the page's painted size again.

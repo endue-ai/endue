@@ -62,7 +62,9 @@ fn the_compositors_pointer_previews_and_detaches_only_on_an_uncancelled_drop() {
     let source = "endue.terminal";
     desk.add_tab(source, "app:endue.terminal@2");
     let p = window(&desk, source);
-    let r = screen_rect(&p, desk.pan_of(&desk.here()), SCREEN.w, SCREEN.h);
+    let here = desk.here();
+    let rail = desk.rail_shown(here.as_str());
+    let r = screen_rect(&p, desk.pan_of(&here), SCREEN.w, SCREEN.h, rail);
     let press = Point::new(r.x + 64.0, r.y + 52.0);
     let inside = Point::new(press.x + 24.0, press.y);
     let outside = Point::new(press.x + 100.0, press.y + 90.0);
@@ -103,7 +105,13 @@ fn the_compositors_pointer_previews_and_detaches_only_on_an_uncancelled_drop() {
     let detached = window(desk, desk.focused.as_deref().unwrap());
     assert_eq!(views(&detached), ["app:endue.terminal@2"]);
     assert_eq!(
-        screen_rect(&detached, desk.pan_of(&desk.here()), SCREEN.w, SCREEN.h),
+        screen_rect(
+            &detached,
+            desk.pan_of(&desk.here()),
+            SCREEN.w,
+            SCREEN.h,
+            rail
+        ),
         preview,
     );
     assert!(wm.frame(31.0).preview.is_none());
