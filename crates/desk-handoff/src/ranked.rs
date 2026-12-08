@@ -24,7 +24,8 @@ pub struct Ranked<R, T> {
     rank: PhantomData<fn() -> R>,
 }
 
-/// A `Ranked`'s hold, until it goes.
+/// A hold of a `Ranked`, until it goes.
+#[must_use = "the lock is let go at once"]
 pub struct Guard<'a, T> {
     guard: MutexGuard<'a, T>,
     _held: Held,
@@ -108,7 +109,21 @@ mod held {
 
     impl Held {
         /// Panic if this thread may not take `R` now. A thread that panics already only lets go.
-        pub fn check<R: Rank>() {}
+        pub fn check<R: Rank>() {
+            if std::thread::panicking() {
+                return;
+            }
+            let highest = HELD.try_with(|held| held.borrow().iter().copied().max());
+            let Ok(Some((rank, name))) = highest else {
+                return;
+            };
+            assert!(
+                rank < R::RANK,
+                "the lock {} (rank {}) is taken under {name} (rank {rank}): ranked locks are taken in rising rank",
+                R::NAME,
+                R::RANK,
+            );
+        }
 
         pub fn take<R: Rank>() -> Held {
             let _ = HELD.try_with(|held| held.borrow_mut().push((R::RANK, R::NAME)));

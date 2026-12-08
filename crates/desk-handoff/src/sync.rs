@@ -8,6 +8,11 @@ pub use loom::sync::{Condvar, Mutex, MutexGuard};
 #[cfg(not(loom))]
 pub use std::sync::{Condvar, Mutex, MutexGuard};
 
+/// Wait for `wake`.
+pub fn wait<'a, T>(wake: &Condvar, held: MutexGuard<'a, T>) -> MutexGuard<'a, T> {
+    wake.wait(held).unwrap_or_else(|e| e.into_inner())
+}
+
 /// Wait until `at`, or until `wake` is told and `over` holds.
 #[cfg(not(loom))]
 pub fn wait_until<'a, T>(

@@ -9,6 +9,9 @@ use std::time::Instant;
 
 use crate::sync::{self, Condvar, Mutex, MutexGuard};
 
+/// The most frames waiting: the one due, and the next slot's.
+const WAITING: usize = 2;
+
 /// A frame, as far as the queue looks into it.
 pub trait Frame {
     /// The beat a frame is laid out on.
@@ -58,22 +61,47 @@ impl<F: Frame, S> Queue<F, S> {
     /// A frame to draw: it replaces the one waiting for its slot, or waits behind it; a frame of
     /// the pictures alone keeps a scene still waiting (drawn now, it shows the newest pictures too).
     pub fn hand(&self, frame: F) {
-        self.lock().waiting.push_back(frame);
+        let mut mail = self.lock();
+        if !frame.brings_scene() && mail.waiting.iter().any(F::brings_scene) {
+            return;
+        }
+        if (mail.waiting.back()).is_some_and(|last| last.slot() == frame.slot()) {
+            mail.waiting.pop_back();
+        }
+        mail.waiting.push_back(frame);
+        while mail.waiting.len() > WAITING {
+            mail.waiting.pop_front();
+        }
+        self.wake.notify_all();
     }
 
     /// The next frame, at the time `due` says for its slot (asked once a frame); `None` once the
     /// queue stops, whatever still waits.
     pub fn next(&self, mut due: impl FnMut(F::Slot, &S) -> Instant) -> Option<F> {
         let mut mail = self.lock();
-        let slot = mail.waiting.front().map(F::slot)?;
-        let at = due(slot, &mail.state);
-        mail = sync::wait_until(&self.mail, &self.wake, mail, at, |mail| mail.stop);
-        mail.waiting.pop_front()
+        loop {
+            if mail.stop {
+                return None;
+            }
+            let Some(slot) = mail.waiting.front().map(F::slot) else {
+                mail = sync::wait(&self.wake, mail);
+                continue;
+            };
+            let at = due(slot, &mail.state);
+            mail = sync::wait_until(&self.mail, &self.wake, mail, at, |mail| mail.stop);
+            if mail.stop {
+                return None;
+            }
+            if let Some(frame) = mail.waiting.pop_front() {
+                return Some(frame);
+            }
+        }
     }
 
     /// No more frames: `next` ends, also one that waits.
     pub fn stop(&self) {
         self.lock().stop = true;
+        self.wake.notify_all();
     }
 }
 

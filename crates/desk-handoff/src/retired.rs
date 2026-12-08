@@ -44,13 +44,13 @@ impl<T> Retired<T> {
     /// Frame `n` is about to be handed: whether it must bring the scene.
     pub fn handed(&mut self, n: u64) -> bool {
         self.handed = n;
-        false
+        std::mem::take(&mut self.laid_out)
     }
 
     /// Frame `n` was drawn: what was let go before it was handed is free.
     pub fn drawn(&mut self, n: u64) -> Vec<T> {
-        let _ = n;
-        Vec::new()
+        let free = self.kept.extract_if(.., |(_, handed)| *handed < n);
+        free.map(|(thing, _)| thing).collect()
     }
 
     /// Everything kept, which nothing draws any more.
