@@ -7,16 +7,11 @@
  *   launch(id?: string): void, close(): void }} on
  */
 export function createView(doc, on) {
-  const el = (id) => /** @type {HTMLElement} */ (doc.getElementById(id));
+  const el = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const find = /** @type {HTMLInputElement} */ (el("find"));
-  const [recentGroup, recent, all, none, status, failed] = [
-    "recent-group",
-    "recent",
-    "all",
-    "none",
-    "status",
-    "failed",
-  ].map(el);
+  const [recentGroup, recent, all, none, status, failed] = /** @type {any[]} */ (
+    ["recent-group", "recent", "all", "none", "status", "failed"].map(el)
+  );
   /** @type {(() => void) | undefined} */
   let retry;
   el("retry").addEventListener("click", () => retry?.());
@@ -93,10 +88,14 @@ export function createView(doc, on) {
       else find.removeAttribute("aria-activedescendant");
       chosen?.scrollIntoView?.({ block: "nearest" });
     },
-    status(text) {
+    status(/** @type {string} */ text) {
       status.textContent = text || hint;
     },
-    /** Why the list is missing, with Try again; null hides it. */
+    /**
+     * Why the list is missing, with Try again; null hides it.
+     * @param {string | null} text
+     * @param {() => void} [again]
+     */
     failed(text, again) {
       failed.hidden = text === null;
       el("failed-text").textContent = text ?? "";

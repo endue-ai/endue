@@ -1,7 +1,14 @@
+/**
+ * What the module exports. A call answers a length, or an address in its memory.
+ * @typedef {{ memory: WebAssembly.Memory, input(length: number): number, answer(): number,
+ *   binary(): number, digest(): number, load(width: number, height: number): number,
+ *   call(): number }} Exports
+ */
+
 // Copy responses out before the next request can grow or reuse the module's memory.
 export async function createEngine(wasm) {
   const { instance } = await WebAssembly.instantiate(wasm);
-  const engine = instance.exports;
+  const engine = /** @type {Exports} */ (/** @type {unknown} */ (instance.exports));
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
   function write(bytes) {

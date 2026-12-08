@@ -82,7 +82,9 @@ export function parseSs(text) {
     if (!local) continue;
     /** @type {4 | 6} */
     const family = local === "*" || local.includes(":") ? 6 : 4;
-    const pids = [...users.matchAll(/\("[^"]*",pid=(\d+),fd=\d+\)/g)].map((one) => Number(one[1]));
+    const pids = [.../** @type {string} */ (users).matchAll(/\("[^"]*",pid=(\d+),fd=\d+\)/g)].map(
+      (one) => Number(one[1]),
+    );
     for (const pid of pids.length > 0 ? pids : [null])
       binds.push({ pid, address: bare(local), port: Number(port), family });
   }

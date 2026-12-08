@@ -1,3 +1,4 @@
+/** @param {typeof import("@endue-ai/app-sdk").startWorker} startWorker */
 export function createClient(startWorker) {
   let worker;
   let next = 0;

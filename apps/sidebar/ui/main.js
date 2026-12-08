@@ -3,16 +3,16 @@
 import { defineUiApp } from "@endue-ai/app-sdk";
 import { row, status as statusText, toggleFailure } from "./rows.js";
 
-const scope = { permission: "app:manage" };
+const scope = /** @type {const} */ ({ permission: "app:manage" });
 const platform = (navigator.platform ?? "").toLowerCase().startsWith("mac") ? "mac" : "other";
 
 defineUiApp({
   async mount({ appId, bridge }) {
-    const list = document.querySelector("[data-testid=apps]");
-    const status = document.querySelector("[data-testid=status]");
+    const list = /** @type {Element} */ (document.querySelector("[data-testid=apps]"));
+    const status = /** @type {Element} */ (document.querySelector("[data-testid=status]"));
 
     let names = new Map();
-    const toggle = async (app, enabled) => {
+    const toggle = async (/** @type {string} */ app, /** @type {boolean} */ enabled) => {
       try {
         await bridge.call("app.setEnabled", { app, enabled, scope });
       } catch (error) {

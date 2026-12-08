@@ -10,7 +10,8 @@ export const STATUS_MS = 6000;
 
 /**
  * @typedef {import("./controller.js").Shown} Shown
- * @typedef {{ filter(f: string): void, search(words: string): void, edit(id: string): void,
+ * @typedef {import("./model.js").Filter} Filter
+ * @typedef {{ filter(f: Filter): void, search(words: string): void, edit(id: string): void,
  *   cancel(): void, save(id: string, text: string): void, add(text: string): void,
  *   forget(id: string): void, forgetAll(): void }} Actions
  */
@@ -174,6 +175,9 @@ export function createView(doc, actions) {
     /**
      * Say `text` on the status line: for a few seconds, or until the next one when `lasting`; with
      * `act`, a button after the sentence for as long as it shows (Undo, ER-15).
+     * @param {string} text
+     * @param {boolean} [lasting]
+     * @param {{ label: string, run(): void }} [act]
      */
     status(text, lasting = false, act = undefined) {
       clearTimeout(clearing);

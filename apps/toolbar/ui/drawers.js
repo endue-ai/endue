@@ -6,6 +6,7 @@
  * @typedef {{ id: string, title: string, summary: string, warning: boolean, note?: string,
  *   empty: string, rows: Row[] }} Drawer
  * @typedef {import("@endue-ai/bridge").AppInfo} AppInfo
+ * @typedef {[permission: string, label: string, scopeOf: (p: any) => string[] | undefined]} Kind
  */
 
 const nameOf = (/** @type {AppInfo} */ app) => app.manifest?.name || app.id;
@@ -40,7 +41,10 @@ export function appsDrawer(apps) {
   };
 }
 
-/** Permissions in plain words, most sensitive first, with how to show their scope. */
+/**
+ * Permissions in plain words, most sensitive first, with how to show their scope.
+ * @type {Kind[]}
+ */
 const KINDS = [
   ["perm:manage", "Manage permissions", () => []],
   ["computer:control", "Operate your computer", (p) => p.apps ?? []],
@@ -95,7 +99,7 @@ const KINDS = [
 ];
 
 /** Show fields of a permission introduced after this toolbar was released. */
-const unknownScope = (p) =>
+const unknownScope = (/** @type {object} */ p) =>
   Object.entries(p)
     .filter(([key]) => key !== "permission")
     .map(
@@ -111,7 +115,9 @@ const unknownScope = (p) =>
  */
 export function accessDrawer(apps) {
   const on = apps.filter(isOn);
+  /** @type {Row[]} */
   const rows = [];
+  /** @type {Set<string>} */
   const known = new Set(KINDS.map(([permission]) => permission));
   const unknown = new Set(
     on.flatMap((app) =>
@@ -122,7 +128,7 @@ export function accessDrawer(apps) {
   );
   for (const [permission, label, scopeOf] of [
     ...KINDS,
-    ...[...unknown].map((id) => [id, id, unknownScope]),
+    ...[...unknown].map((id) => /** @type {Kind} */ ([id, id, unknownScope])),
   ]) {
     const askers = on.flatMap((app) =>
       (app.manifest?.permissions ?? [])

@@ -122,7 +122,7 @@ export function forgetAllQuestion({ filter, count, more, query }) {
   const known = !query && !more && count > 0;
   const one = NOUNS[filter][0];
   const these = !known ? "" : count === 1 ? `the one ${one}` : `the ${counted(filter, count)}`;
-  const what = {
+  const what = /** @type {Record<Filter, [string, string, string]>} */ ({
     all: [
       "Forget everything?",
       `Eris will no longer know ${these || "anything"} she remembers, facts and conversations alike.`,
@@ -138,7 +138,7 @@ export function forgetAllQuestion({ filter, count, more, query }) {
       `Eris will no longer have ${these || "any of the conversations"} she keeps.`,
       known ? `Forget ${counted(filter, count)}` : "Forget every conversation",
     ],
-  }[filter];
+  })[filter];
   const all = query ? ` All of them, not only those that match “${query}”.` : "";
   return { title: what[0], text: `${what[1]}${all} This cannot be undone.`, yes: what[2] };
 }
