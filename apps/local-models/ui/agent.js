@@ -204,6 +204,26 @@ export function wireAgent(app, on, ready) {
     return { model: modelKey(found), ejected: true };
   });
 
+  tool("measurements", async ({ model }) => {
+    const key = model === undefined ? undefined : named("the model", model);
+    await app.measure.refresh();
+    const file = key && localModel(key);
+    const rows = app.measure.rows(file || undefined);
+    const found = key && !file ? rows.filter((r) => [r.name, r.file].includes(key)) : rows;
+    if (key && !file && !found.length) throw new Error(`No model file matches ${key}.`);
+    return { measurements: found.slice(0, MAX_ROWS) };
+  });
+
+  tool("measure", async ({ model }) => {
+    const key = named("the model file", model);
+    const file = localModel(key);
+    if (!file) throw new Error(`No model file in the library matches ${key}.`);
+    const result = await app.measure.run(file);
+    if (!result)
+      throw new Error(`${file.name} was not measured: the person said no, or stopped it.`);
+    return result.record;
+  });
+
   tool("delete-model", async ({ model }) => {
     const key = named("the model to delete", model);
     const file = localModel(key);
