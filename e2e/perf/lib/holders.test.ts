@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { checkTotal, dumpsOf, holders, markdown, type Page, pidsOf, surfacesOf } from "./holders";
+import {
+  checkTotal,
+  dumpsOf,
+  holders,
+  markdown,
+  type Page,
+  pidsOf,
+  surfacesOf,
+  type TraceEvent,
+} from "./holders";
 import { kinds, parsePs, rssMb, treeOf } from "./memory";
 
 const MB = 2 ** 20;
@@ -205,8 +214,8 @@ describe("a page's name in the table", () => {
 // DevTools' trace: a page's own mark in its renderer, and Chromium's dump of each process.
 const size = (bytes: number) => ({ type: "scalar", units: "bytes", value: bytes.toString(16) });
 const allocator = (bytes: number) => ({ attrs: { effective_size: size(bytes) } });
-const EVENTS = [
-  { ph: "M", name: "process_name", pid: 905, args: { name: "Renderer" } },
+const EVENTS: TraceEvent[] = [
+  { ph: "M", name: "process_name", pid: 905 },
   { ph: "I", name: "endue-holder:D", pid: 905, args: {} },
   { ph: "I", name: "endue-holder:M", pid: 906, args: {} },
   {

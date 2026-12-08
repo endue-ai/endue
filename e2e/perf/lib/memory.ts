@@ -49,7 +49,7 @@ export interface Kind {
  * A process's kind: the tree's root is the browser; a CEF helper's is its `--type`, a utility's
  * with its sub-type; anything else (a process the desk started itself) is other. Needs `command=`.
  */
-function kindOf(proc: Proc, root: Proc): string {
+export function kindOf(proc: Proc, root: Proc): string {
   if (proc === root) return "browser";
   const type = /--type=(\S+)/.exec(proc.name)?.[1];
   if (!type) return "other";
