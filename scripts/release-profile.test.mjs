@@ -6,7 +6,8 @@ import { CANDIDATES, releaseProfile, rowOf, tableOf } from "./release-profile.mj
 
 const repository = resolve(import.meta.dirname, "..");
 const root = "/desk";
-const folder = `${root}/target/release-profile`;
+const folder = join(root, "target/release-profile");
+const kept = join(folder, "results.json");
 const measured = {
   date: "2026-12-08",
   load: { build: 1.234, bench: 0.9 },
@@ -40,7 +41,7 @@ function machine({ files = {}, env = { CEF_PATH: "/cef" }, fails = () => false }
     root,
     env,
     machine: "a machine",
-    exists: (path) => path.startsWith("/cef/"),
+    exists: (path) => path.startsWith(join("/cef/")),
     read: (path) => files[path],
     write: (path, text) => {
       files[path] = text;
@@ -56,9 +57,9 @@ function machine({ files = {}, env = { CEF_PATH: "/cef" }, fails = () => false }
     say: (line) => shown.push(line),
     print: (text) => shown.push(text),
     run(command, args, env) {
-      calls.push({ line: [command, ...args].join(" "), env });
       const line = [command, ...args].join(" ");
-      if (fails(line, env)) return { status: 1, stdout: "" };
+      calls.push({ line, env });
+      if (fails(line, env)) return { status: 1, stdout: "", stderr: "" };
       if (command === "bash") return { status: 0, stdout: '{"DESK_PACKAGED_SHELL":"1"}' };
       if (line.includes("--bench compose") && !line.includes("--no-run")) {
         files[join(env.DESK_PERF_OUT, "compose.measured.json")] = JSON.stringify({
@@ -67,7 +68,7 @@ function machine({ files = {}, env = { CEF_PATH: "/cef" }, fails = () => false }
         });
       }
       if (command === "pnpm" && line.includes("startup.perf.ts")) {
-        files[`${root}/e2e/test-results/perf/startup.measured.json`] = JSON.stringify({
+        files[join(root, "e2e/test-results/perf/startup.measured.json")] = JSON.stringify({
           startup: { readyMs: 900.4, firstFrameMs: 950.6 },
         });
       }
@@ -76,7 +77,7 @@ function machine({ files = {}, env = { CEF_PATH: "/cef" }, fails = () => false }
     },
   };
 }
-const results = ({ files }) => JSON.parse(files[`${folder}/results.json`]);
+const results = ({ files }) => JSON.parse(files[kept]);
 
 test("the candidates are Cargo's defaults, thin and full LTO, with and without symbols", () => {
   assert.deepEqual(
@@ -133,13 +134,13 @@ test("the table names the machine and the day, and has all six", () => {
 test("a candidate is built as the package is, in a target folder that goes once it is measured", async () => {
   const host = machine();
   assert.equal(await releaseProfile(["--only", "thin-stripped"], host), 0);
-  const target = `${folder}/thin-stripped`;
+  const target = join(folder, "thin-stripped");
   const cargo = host.calls.filter(({ line }) => line.startsWith("cargo "));
   assert.deepEqual(
     cargo.slice(0, 2).map(({ line }) => line),
     [
-      "cargo build -q -p desk-shell --bins --release",
-      "cargo build -q -p desk-cli --bins --release",
+      "cargo build -q --bins --release -p desk-shell",
+      "cargo build -q --bins --release -p desk-cli",
     ],
   );
   for (const { env } of cargo) {
@@ -164,30 +165,30 @@ test("a run goes on with the candidates that are left, and takes a failed one ag
   const before = Object.fromEntries(Object.keys(CANDIDATES).map((name) => [name, measured]));
   before.thin = { failed: "the shell's build" };
   delete before.fat;
-  const files = { [`${folder}/results.json`]: JSON.stringify(before) };
+  const files = { [kept]: JSON.stringify(before) };
   const host = machine({
     files,
     fails: (line, env) => env?.CARGO_PROFILE_RELEASE_LTO === "fat" && line.includes("--bench"),
   });
   assert.equal(await releaseProfile([], host), 1);
   const targets = new Set(host.calls.map(({ env }) => env?.CARGO_TARGET_DIR).filter(Boolean));
-  assert.deepEqual([...targets], [`${folder}/thin`, `${folder}/fat`]);
+  assert.deepEqual([...targets], [join(folder, "thin"), join(folder, "fat")]);
   const after = results(host);
   assert.equal(after.thin.failed, undefined);
   assert.equal(after.fat.failed, "the compose bench's build");
   assert.deepEqual(after.defaults, measured);
-  assert.equal(host.removed.at(-1), `${folder}/fat`, "a failed one's folder goes too");
+  assert.equal(host.removed.at(-1), join(folder, "fat"), "a failed one's folder goes too");
   assert.match(host.shown.at(-1), /^\| fat \|.*failed: the compose bench's build/m);
 });
 
 test("the start-up spec runs for the candidates named alone, on a bundle of theirs", async () => {
   const before = Object.fromEntries(Object.keys(CANDIDATES).map((name) => [name, measured]));
-  const host = machine({ files: { [`${folder}/results.json`]: JSON.stringify(before) } });
+  const host = machine({ files: { [kept]: JSON.stringify(before) } });
   assert.equal(await releaseProfile(["--startup", "thin,fat"], host), 0);
   const specs = host.calls.filter(({ line }) => line.includes("wdio"));
   assert.deepEqual(
     specs.map(({ env }) => env.DESK_APP),
-    ["thin", "fat"].map((name) => `${folder}/${name}/bundle/endue.app/Contents/MacOS/endue-desk`),
+    ["thin", "fat"].map((name) => join(folder, name, "bundle/endue.app/Contents/MacOS/endue-desk")),
   );
   const [build] = host.calls.filter(({ line }) => line.startsWith("cargo build"));
   for (const crate of ["desk-shell", "desk-boot"]) {
