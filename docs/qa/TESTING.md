@@ -649,7 +649,6 @@ Notes opens a 4 MiB note and types in it and while Explorer previews a 7.1 MiB i
 | `today` | None: a data-only view app | — | — | — |
 | `toolbar` | Drawers from the app list | Frame | None | — |
 | `traffic` | Every look (2 s while it shows): the connections and the process table parsed, the owners' join, the destinations sorted; the journal (≤ 20 MiB) read once when the page loads | Frame | Stays: one pass over each, at most 200 rows drawn; the journal is read an hour's file at a time. Adding all of it up again, when an hour is dropped, is the longest: 40 ms at the cap (Node) | 105,000 lines, 20 MiB |
-| `types` | None: no app, the types the apps' scripts are checked against (#934) | — | — | — |
 | `universal` | `desk.universal.open { file }` parses the whole file as YAML; data files through the SDK's loader (≤ 8 MiB) | Frame (the parsers are the SDK's: `yaml.ts`, `universal-load.ts`) | Stays for now; follow-up: the SDK's loader in a worker; view files are small | Read, not run |
 | `views` | ≤ 500 items a component; templates | Frame | Stays: bounded (formatters built per placeholder, follow-up) | 500 items (Node) |
 | `web` | Web archives, feeds, pages | Worker over 8 MiB; pages over 2 MB in slices | Unchanged (confirmed; out of scope) | PR #253 fixtures |

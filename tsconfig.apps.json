@@ -8,11 +8,10 @@
       "@endue-ai/app-sdk": ["./packages/app-sdk/src/index.ts"],
       "@endue-ai/app-sdk/testing": ["./packages/app-sdk/src/testing/index.ts"],
       "@endue-ai/bridge": ["./packages/bridge/src/index.ts"],
-      "@endue-ai/ui": ["./apps/types/ui.d.ts"]
+      "@endue-ai/ui": ["./packages/ui/src/bundle.ts"]
     }
   },
   "include": [
-    "apps/types",
     "apps/image-studio",
     "apps/inspector",
     "apps/launcher",

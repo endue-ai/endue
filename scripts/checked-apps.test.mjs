@@ -33,8 +33,7 @@ function unchecked(...folders) {
 
 test("every app that was checked still is", () => {
   const { include } = JSON.parse(read("tsconfig.apps.json"));
-  const listed = include.flatMap((path) => /^apps\/([^/]+)$/.exec(path)?.[1] ?? []);
-  const apps = listed.filter((name) => name !== "types");
+  const apps = include.flatMap((path) => /^apps\/([^/]+)$/.exec(path)?.[1] ?? []);
   const gone = kept.filter((name) => !apps.includes(name));
   assert.deepEqual(gone, [], "tsconfig.apps.json no longer checks these apps: the list only grows");
   const added = apps.filter((name) => !kept.includes(name));

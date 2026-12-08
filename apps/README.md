@@ -162,7 +162,7 @@ exist, or with the wrong params, fails there (#934). The list only grows. To add
    not.
 
 The types are the packages' own: `@endue-ai/app-sdk` for the context, `@endue-ai/bridge` for what the
-bridge answers, `apps/types/ui.d.ts` for the kit's elements.
+bridge answers, `@endue-ai/ui` for the kit's elements.
 
 ```js
 /** @param {Pick<import("@endue-ai/app-sdk").AppContext, "bridge" | "state">} ctx */
