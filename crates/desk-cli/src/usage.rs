@@ -38,6 +38,8 @@ pub const USAGE: &str = "usage: desk [--json] <command>
   doctor [--data <dir>]                 offline: quarantined apps, .broken state files, crash
                                         reports, and every desk and data file with its owner, size, state
   doctor --last-crash [--data <dir>]    the newest crash report (--json: the file as it is)
+  env [--all]                           offline: the environment variables a person may set: name,
+                                        kind, default, value, what it does; --all lists them all
   export <dir|file.zip> [--with-data]   copy the desk folder (and the safe data files) with desk.json
   import <dir|file.zip> [--with-data]   restore an export into this HOME; keeps an existing init.yaml
   fs history <path> [--limit <n>]       the versions the desk kept of a file: id, at, caller, size

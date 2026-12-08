@@ -19,11 +19,11 @@ Run `endue run "hello from SSH"` for one text turn. The answer goes to stdout, e
 ## Commands
 
 ```sh
-endue --help                              # complete command reference
-endue --version                           # tagged release version
+endue --help                              # complete command reference; --version, the release's
 endue app validate <dir>               # check app.json and declared files locally
 endue app test <dir>                   # run the app's tests
 endue doctor [--data <dir>]               # inspect local state; --last-crash or --trace <file>
+endue env [--all]                         # the environment variables and what each is set to
 endue export <dir|file.zip> [--with-data] # export a profile; import restores it
 endue app list --lock                  # read ~/.desk/apps.lock locally
 endue ping                                # round trip to the running app
@@ -33,7 +33,7 @@ endue mcp [--agent <id>] [--app <id>]  # serve the running app over stdio
 endue open <path|endue://v1/…>            # open in the app, starting it if needed
 ```
 
-Live commands use the app's socket as `cli`; `DESK_SOCKET` selects another socket. `DESK_APP` selects an absolute app executable for `open`. MCP acts as its client agent. For JavaScript app tests with an installed binary, point `DESK_REPO` at the SDK checkout where you ran `pnpm install`. `--json` returns the documented machine-readable command result. Both executables exit 0 on success, 1 on a failed check or call, and 2 for usage errors.
+Live commands use the app's socket as `cli`; `DESK_SOCKET` selects another socket. `DESK_APP` selects an absolute app executable for `open`; the rest are in [environment variables](../../docs/environment.md). MCP acts as its client agent. For JavaScript app tests with an installed binary, point `DESK_REPO` at the SDK checkout where you ran `pnpm install`. `--json` returns the documented machine-readable command result. Both executables exit 0 on success, 1 on a failed check or call, and 2 for usage errors.
 
 ## Testing
 
