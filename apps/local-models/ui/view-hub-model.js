@@ -26,9 +26,11 @@ const paramWords = (n) =>
 export function hubModelView(app, d, card) {
   const { S } = app;
   const mem = S.get().memory;
-  // The cache for an 8K context, about: a tenth of the weights for most models of this size.
+  // The cache for an 8K context, about: a tenth of the weights for most models of this size. What was
+  // measured on this computer corrects it.
+  const correction = app.measure?.correction() ?? { factor: 1, count: 0 };
   const fitting = (/** @type {number} */ size) =>
-    fitOf(size + Math.max(size * 0.08, kvBytes({}, 8192)) + 600_000_000, mem);
+    fitOf((size + Math.max(size * 0.08, kvBytes({}, 8192)) + 600_000_000) * correction.factor, mem);
   const best = bestQuant(d.quants, fitting);
   const ollama = S.get().servers.find((s) => s.kind === "ollama" && s.status === "online");
   const onDisk = new Set(S.get().local.map((m) => m.path));
@@ -188,6 +190,13 @@ export function hubModelView(app, d, card) {
           ),
         )
       : h("p.lm-muted", null, "No .gguf files in this repository."),
+    d.quants.length && correction.factor !== 1
+      ? h(
+          "p.lm-muted.lm-hub-base",
+          null,
+          app.measure.words.t("measure.corrected", { count: correction.count }),
+        )
+      : null,
     d.projectors.length
       ? h(
           "p.lm-muted.lm-hub-base",

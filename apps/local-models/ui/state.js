@@ -8,6 +8,14 @@
  * @typedef {import("./threads.js").Thread} Thread
  * @typedef {import("./threads.js").ThreadEntry} ThreadEntry
  * @typedef {{
+ *   path: string,
+ *   name: string,
+ *   step: "check" | "ask" | "load" | "prompt" | "unload",
+ *   prompt?: string,
+ *   repeat?: number,
+ *   of?: number,
+ * }} Measuring The file being measured, and where its run is.
+ * @typedef {{
  *   view: "chat" | "models" | "discover" | "server" | "compare" | "settings",
  *   servers: Server[],
  *   models: Model[],
@@ -30,6 +38,9 @@
  *   enginePath: string,
  *   downloads: import("./downloads.js").Download[],
  *   preparing: string,
+ *   measurements: import("./measure/records.js").Kept[],
+ *   measuring: Measuring | null,
+ *   measureError: { path: string, text: string } | null,
  * }} State
  */
 
@@ -58,6 +69,9 @@ export function initialState() {
     enginePath: "",
     downloads: [],
     preparing: "",
+    measurements: [],
+    measuring: null,
+    measureError: null,
   };
 }
 

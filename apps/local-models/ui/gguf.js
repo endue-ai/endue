@@ -64,7 +64,8 @@ export const FILE_TYPES = {
 /**
  * @typedef {(offset: number, length: number) => Promise<Uint8Array>} ReadAt
  * @typedef {string | number | boolean | bigint | { type: number, length: number, values?: unknown[] }} Value
- * @typedef {{ version: number, tensors: number, meta: Record<string, Value> }} Header
+ * @typedef {{ version: number, tensors: number, meta: Record<string, Value>, end: number }} Header
+ *   `end` is where the metadata ends in the file.
  */
 
 export class GgufError extends Error {}
@@ -195,7 +196,7 @@ export async function readGguf(readAt) {
     const type = await c.u32();
     meta[key] = await value(c, type);
   }
-  return { version, tensors, meta };
+  return { version, tensors, meta, end: c.pos };
 }
 
 /**

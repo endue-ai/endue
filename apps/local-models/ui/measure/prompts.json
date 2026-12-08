@@ -1,0 +1,16 @@
+{
+  "sampling": { "temperature": 0, "seed": 42, "max_tokens": 128, "ignore_eos": true },
+  "repeats": 3,
+  "prompts": [
+    {
+      "id": "short",
+      "text": "Explain in plain words how a bicycle stays upright while it moves, and what its rider does to turn a corner."
+    },
+    {
+      "id": "long",
+      "text": "Write one paragraph that tells someone who has no time to read the text above what it says.",
+      "share": 0.5,
+      "filler": "The harbour office opened its log each morning at six. The clerk wrote down the height of the water, where the wind came from and how strong it was, and the name of every boat that had tied up in the night. Some boats came for salt, some for rope, and some only waited for better weather. When a boat left, the clerk drew a line through its name and wrote the hour beside it. Nobody asked for the log, yet it was never missed, and after forty years it filled a whole shelf. Then a storm took the sea wall, and the town wished to know how high the water had stood in other years. The log was the only thing that could say. An engineer read all of it in one winter, drew the heights as a curve, and built the new wall a hand higher than the highest of them."
+    }
+  ]
+}

@@ -1,8 +1,10 @@
 // A model file's load settings, before the built-in engine runs it: context length, GPU layers,
 // CPU threads, flash attention, the cache type, keeping it in memory, and what all that needs in
-// memory against what this computer has. "Load" runs it; the settings are kept for that file.
+// memory against what this computer has. "Load" runs it and "Measure" tries it out; the settings are
+// kept for that file.
 import { numberField, segmented, slider, toggle } from "./controls.js";
 import { fill, h, icon } from "./dom.js";
+import { isMeasuring, measureButton, runStatus, verdictLines } from "./measure/panel.js";
 import { FIT_WORDS } from "./memory.js";
 import { formatBytes, formatContext } from "./models.js";
 
@@ -14,7 +16,13 @@ import { formatBytes, formatContext } from "./models.js";
 
 /** The memory a load needs, as a bar against what there is. @param {App} app @param {LocalModel} m @param {LoadConfig} c */
 export function fitBar(app, m, c) {
-  const { need, fit } = app.local.fitFor(m, c);
+  const verdict = app.measure?.verdict(m, c);
+  const plain = app.local.fitFor(m, c);
+  const fit = verdict?.fit ?? plain.fit;
+  const peak = verdict?.kind === "measured" ? verdict.bytes : null;
+  const need = peak ?? verdict?.estimate ?? plain.need;
+  // As the computer's own memory is counted, when Measure counts it so too.
+  const bytes = app.measure?.words.bytes ?? formatBytes;
   const mem = app.S.get().memory;
   const usable = mem ? (mem.kind === "unified" ? mem.total * 0.75 : (mem.gpu ?? mem.total)) : 0;
   const share = usable ? Math.min(1, need / usable) : 0;
@@ -33,7 +41,7 @@ export function fitBar(app, m, c) {
       h(
         "span.lm-fit-num",
         null,
-        `≈ ${formatBytes(need)}${usable ? ` of ${formatBytes(usable)}` : ""}`,
+        `${peak === null ? "≈ " : ""}${bytes(need)}${usable ? ` of ${bytes(usable)}` : ""}`,
       ),
     ),
     usable
@@ -43,6 +51,7 @@ export function fitBar(app, m, c) {
           h("span", { style: { width: `${Math.round(share * 100)}%` } }),
         )
       : null,
+    verdict ? verdictLines(app, verdict) : null,
   );
 }
 
@@ -65,6 +74,7 @@ export function loadPanel(app, m, o = {}) {
     "button.desk-btn.desk-btn-primary.lm-load-btn",
     {
       type: "button",
+      disabled: isMeasuring(app, m.path),
       onClick: async () => {
         button.setAttribute("disabled", "");
         fill(button, h("span.lm-spinner"), "Loading…");
@@ -180,6 +190,7 @@ export function loadPanel(app, m, o = {}) {
         )
       : null,
     fitHost,
-    button,
+    h("div.lm-load-actions", null, button, app.measure ? measureButton(app, m, () => c) : null),
+    app.measure ? runStatus(app, m.path) : null,
   );
 }

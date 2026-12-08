@@ -24,6 +24,7 @@ export const fakeMachine = (patch = {}) => ({
     "/usr/sbin/ioreg": fixture("ioreg.txt"),
     "/usr/bin/pmset -g batt": fixture("pmset-batt.txt"),
     "/usr/bin/pmset -g therm": fixture("pmset-therm.txt"),
+    "sysctl -n kern.osproductversion": "26.1\n",
     ...patch.outputs,
   },
 });

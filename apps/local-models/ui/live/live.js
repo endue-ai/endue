@@ -2,6 +2,8 @@
 // (the panels, endue.local-models.status). Nothing here is ever written to disk, and closing frees it
 // all (ADR 0413).
 import { createAsk } from "./ask.js";
+import { readMachine } from "./machine.js";
+import { createFollower } from "./process.js";
 import { createPrograms } from "./programs.js";
 import { CLOCK } from "./reading.js";
 import { createRing } from "./ring.js";
@@ -48,6 +50,7 @@ export function createLive(app, options) {
   const ring = createRing(clock);
   const ask = createAsk({ sockets, clock });
   const sample = createSample({ app, ask, run: programs.run, clock, platform });
+  const follow = createFollower({ run: programs.run, clock, platform });
   /** @type {Set<(sample: Sample) => void>} */
   const listeners = new Set();
   /** @type {Sample | undefined} */
@@ -108,6 +111,31 @@ export function createLive(app, options) {
       const granted = await programs.allow(messages.t("live.allowReason"));
       if (granted) sampler.soon();
       return granted;
+    },
+    platform,
+    /**
+     * One look for Measure, in sight or not: the computer's memory, with `conditions` its power and
+     * heat too, and the memory of the process a server is.
+     * @param {{ server?: Parameters<typeof follow>[0], conditions?: boolean }} what @param {AbortSignal} signal
+     * @returns {Promise<import("./reading.js").Readings>}
+     */
+    async look({ server, conditions = false }, signal) {
+      const [computer, memory] = await Promise.all([
+        readMachine({
+          run: programs.run,
+          clock,
+          platform,
+          signal,
+          only: conditions ? ["memory", "power", "thermal"] : ["memory"],
+        }),
+        server ? follow(server, signal) : undefined,
+      ]);
+      return memory ? { ...computer, memory } : computer;
+    },
+    /** Whether a model is answering now, here or for another app, in sight or not. */
+    async answering() {
+      if (S.get().generating !== null) return true;
+      return loaded().length > 0 && (await sampler.ask())?.answering === true;
     },
     /**
      * The loaded models' readings: the newest sample when it is still the pace's, else one taken for

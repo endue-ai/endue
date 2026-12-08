@@ -262,6 +262,43 @@
         "agent": true
       },
       {
+        "id": "endue.local-models.measurements",
+        "title": "Local models: Read the measurements kept",
+        "description": "Read what Measure found of model files on this computer, newest first: load time, speeds, peak memory and the conditions of each run, of every file or of the one named. Loads nothing.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.local-models.measure",
+        "title": "Local models: Measure a model file",
+        "description": "Load a library file cold with its load settings, time two fixed prompts three times each, keep the record and unload it. It takes minutes, and an answer that comes too late is in measurements.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "required": ["model"],
+          "additionalProperties": false
+        },
+        "agent": true,
+        "irreversible": true
+      },
+      {
         "id": "endue.local-models.delete-model",
         "title": "Local models: Delete a model",
         "description": "Move a named local model to the Trash or delete the named model from its Ollama library.",

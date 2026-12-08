@@ -1,8 +1,9 @@
 // A bridge on real things for the tests: net.* opens node:net sockets (the usual model-server ports
 // sent to the made-up servers when a remap is given), fs.* works under a temporary folder, store.*
 // keeps values in memory, perm.request answers as told, and proc.spawn runs the made-up programs of
-// dev/, answering a process id as the desk does. With `asks`, a program by its full path is refused
-// until it was asked for, as one only the manifest's `*` covers is.
+// dev/, answering a process id as the desk does, an engine on a port no other test file has. With
+// `asks`, a program by its full path is refused until it was asked for, as one only the manifest's `*`
+// covers is.
 import {
   closeSync,
   mkdirSync,
@@ -22,11 +23,22 @@ import { dirname, join, resolve } from "node:path";
 import { startFakeCurl } from "../dev/fake-curl.mjs";
 import { startFakeEngine } from "../dev/fake-engine.mjs";
 import { hubAnswer } from "../dev/fake-hub.mjs";
+import type { Hooks } from "../dev/fake-openai.mjs";
 import { fakeMachine, type Machine, osAnswer } from "../dev/fake-os.mjs";
 
 // biome-ignore lint/suspicious/noExplicitAny: bridge parameters and results take any JSON shape
 type Json = any;
 type Listener = (event: { event: string; data: Record<string, unknown> }) => void;
+
+/** How the made-up llama-server runs; `rss` is its memory in KiB, and `gate` holds its start back. */
+export type EngineOptions = Hooks & {
+  onReady?: () => void;
+  loadMs?: number;
+  tokenMs?: number;
+  deaf?: boolean;
+  rss?: number;
+  gate?: Promise<unknown>;
+};
 
 export type NodeBridge = {
   call(method: string, params?: Json): Promise<Json>;
@@ -35,6 +47,8 @@ export type NodeBridge = {
   root: string;
   store: Map<string, unknown>;
   machine: Machine;
+  /** The programs started and not ended, by their command. */
+  running(): string[];
   close(): void;
 };
 
@@ -50,6 +64,7 @@ export function nodeBridge(
     offline?: boolean;
     machine?: Partial<Machine>;
     asks?: boolean;
+    llama?: EngineOptions;
   } = {},
 ): NodeBridge {
   const machine = fakeMachine(options.machine);
@@ -58,7 +73,10 @@ export function nodeBridge(
   const sockets = new Map<string, Socket>();
   const store = new Map<string, unknown>();
   const calls: { method: string; params: Json }[] = [];
-  const procs = new Map<string, () => void>();
+  const procs = new Map<string, (signal: string) => void>();
+  const running = new Map<string, string>();
+  /** The port each made-up engine really listens on, by the one it was given. */
+  const engines = new Map<number, number>();
   let next = 0;
   const emit = (event: string, data: Record<string, unknown>) => {
     for (const l of listeners) l({ event, data });
@@ -77,8 +95,9 @@ export function nodeBridge(
         const local = params.host === "127.0.0.1" || params.host === "localhost";
         if (!local && !granted.has(`${params.host}:${params.port}`))
           throw fail("permission_denied", "not granted");
-        const port =
-          options.remap && params.port < 39281 ? options.remap.get(params.port) : params.port;
+        const port = options.remap
+          ? (options.remap.get(params.port) ?? engines.get(params.port))
+          : params.port;
         if (port === undefined) throw fail("io_error", "connection refused");
         return await new Promise((done, reject) => {
           const socket = connect({ host: "127.0.0.1", port });
@@ -210,26 +229,38 @@ export function nodeBridge(
             data: Buffer.from(`${text}\n`).toString("base64"),
             encoding: "base64",
           });
-        const exit = (code: number | null) =>
+        const exit = (code: number | null) => {
+          running.delete(id);
+          procs.delete(id);
           emit("proc.exit", { procId: id, ...(code === null ? { signal: "term" } : { code }) });
+        };
         if (name === "llama-server" && options.engine !== false) {
           const cwd = params.cwd ? inside(params.cwd) : root;
+          const port = Number(params.args[params.args.indexOf("--port") + 1]);
           const args = (params.args as string[]).map((a, i, all) =>
-            all[i - 1] === "-m" || all[i - 1] === "--mmproj" ? resolve(cwd, a) : a,
+            all[i - 1] === "--port"
+              ? "0"
+              : all[i - 1] === "-m" || all[i - 1] === "--mmproj"
+                ? resolve(cwd, a)
+                : a,
           );
+          await options.llama?.gate;
           const engine = await startFakeEngine(args, {
-            onLine: out,
-            onExit: exit,
             loadMs: 150,
             tokenMs: 0,
+            ...options.llama,
+            onLine: out,
+            onExit(code) {
+              engines.delete(port);
+              machine.processes = machine.processes.filter((p) => p.pid !== pid);
+              exit(code);
+            },
           });
-          const port = params.args[params.args.indexOf("--port") + 1];
+          if (engine.port) engines.set(port, engine.port);
           const { uid } = machine;
-          machine.processes.push({ pid, uid, rss: 3_145_728, listens: `127.0.0.1:${port}` });
-          procs.set(id, () => {
-            machine.processes = machine.processes.filter((p) => p.pid !== pid);
-            engine.kill();
-          });
+          const rss = options.llama?.rss ?? 3_145_728;
+          machine.processes.push({ pid, uid, rss, listens: `127.0.0.1:${port}` });
+          procs.set(id, (signal) => engine.kill(signal));
         } else if (name === "curl") {
           const cwd = params.cwd ? inside(params.cwd) : root;
           const curl = startFakeCurl(params.args, cwd, {
@@ -250,12 +281,18 @@ export function nodeBridge(
             exit(0);
           }, 5);
         } else throw fail("not_found", `${params.command} is not installed`);
+        running.set(id, params.command);
         return { procId: id, pid };
       }
-      case "proc.kill":
-        procs.get(params.procId)?.();
-        procs.delete(params.procId);
+      case "proc.kill": {
+        // As the core does: the scope has to hold the process's program.
+        if (!params.scope?.commands) throw fail("invalid_params", "proc.kill needs a scope");
+        if (!running.has(params.procId)) throw fail("not_found", params.procId);
+        if (!params.scope.commands.includes(running.get(params.procId)))
+          throw fail("permission_denied", params.procId);
+        procs.get(params.procId)?.(params.signal ?? "term");
         return {};
+      }
       case "dialog.open":
         return options.pick
           ? { cancelled: false, paths: [options.pick] }
@@ -285,7 +322,9 @@ export function nodeBridge(
     root,
     store,
     machine,
+    running: () => [...running.values()],
     close() {
+      for (const kill of procs.values()) kill("kill");
       for (const s of sockets.values()) s.destroy();
       rmSync(root, { recursive: true, force: true });
     },

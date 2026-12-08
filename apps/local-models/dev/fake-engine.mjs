@@ -11,9 +11,10 @@ const argOf = (args, flag) => {
 };
 
 /**
- * Start one; `onLine` hears its log, `onExit` its end.
+ * Start one; `onLine` hears its log, `onReady` that its model is loaded, `onExit` its end. A `deaf`
+ * one ends only when killed.
  * @param {string[]} args
- * @param {{ onLine: (stream: "stdout" | "stderr", text: string) => void, onExit: (code: number | null) => void, loadMs?: number, tokenMs?: number }} o
+ * @param {{ onLine: (stream: "stdout" | "stderr", text: string) => void, onExit: (code: number | null) => void, onReady?: () => void, loadMs?: number, tokenMs?: number, deaf?: boolean } & import("./fake-openai.mjs").Hooks} o
  */
 export async function startFakeEngine(args, o) {
   const path = argOf(args, "-m") ?? "";
@@ -40,14 +41,17 @@ export async function startFakeEngine(args, o) {
     say(`gguf_init_from_file: failed to open GGUF file '${path}'`, 50);
     say("llama_model_load: error loading model: failed to load model", 80);
     timers.push(setTimeout(() => o.onExit(1), 120));
-    return { kill() {} };
+    return { port: undefined, kill() {} };
   }
   let ready = false;
   const load = o.loadMs ?? 1200;
   const server = await startOpenAiServer(port, {
     tokenMs: o.tokenMs ?? 14,
     model: { id: alias, n_params: 4_022_468_096, size: 2_497_280_256, n_ctx_train: 262144 },
+    ctx,
     ready: () => ready,
+    onChat: o.onChat,
+    speeds: o.speeds,
   });
   say("build: 6904 (3f1a2c8) with Apple clang version 17.0.0 for arm64-apple-darwin25.2.0", 10);
   say("system info: n_threads = 4, n_threads_batch = 4, total_threads = 10", 40);
@@ -75,6 +79,7 @@ export async function startFakeEngine(args, o) {
   timers.push(
     setTimeout(() => {
       ready = true;
+      o.onReady?.();
       o.onLine("stderr", `main: model loaded`);
       o.onLine(
         "stderr",
@@ -85,9 +90,10 @@ export async function startFakeEngine(args, o) {
   );
   let ended = false;
   return {
-    port,
-    kill() {
-      if (ended) return;
+    port: server.port,
+    /** @param {string} [signal] */
+    kill(signal) {
+      if (ended || (o.deaf && signal !== "kill")) return;
       ended = true;
       for (const t of timers) clearTimeout(t);
       void server.close().then(() => o.onExit(null));

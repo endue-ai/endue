@@ -12,7 +12,7 @@ import { createProcs } from "./proc.js";
  * @typedef {import("./app.js").App} App
  * @typedef {import("./library.js").LocalModel} LocalModel
  * @typedef {import("./engine.js").LoadConfig} LoadConfig
- * @typedef {Omit<import("./engine.js").Instance, "kill" | "log"> & { lines: number }} EngineView
+ * @typedef {import("./engine.js").Saved & { lines: number }} EngineView
  */
 
 /** A stable, short key for a path in the store. @param {string} path */
@@ -41,19 +41,16 @@ export function createLocal(app, state) {
     sockets: app.sockets,
     program: () => S.get().enginePath || "llama-server",
     onChange: (list) => {
-      S.set({
-        engines: list.map(({ kill: _k, log, ...rest }) => ({ ...rest, lines: log.length })),
-      });
-      const running = list.filter(
-        (i) => i.procId && (i.state === "ready" || i.state === "starting"),
-      );
-      state?.set({ engines: running.map(({ kill: _k, log: _l, ...rest }) => rest) });
+      const shown = list.filter((i) => i.state !== "stopped");
+      S.set({ engines: shown.map(({ own, ...rest }) => ({ ...rest, lines: own.log.length })) });
+      const running = list.filter((i) => i.procId && i.state !== "failed");
+      state?.set({ engines: running.map(({ own: _own, ...rest }) => rest) });
     },
   });
   app.setExtraServers(() =>
     engine
       .list()
-      .filter((i) => i.state === "ready")
+      .filter((i) => i.state === "ready" && !i.measuring)
       .map((i) => ({
         host: "127.0.0.1",
         port: i.port,
@@ -155,7 +152,8 @@ export function createLocal(app, state) {
   }
 
   /** The loaded instance of a file, if any. @param {string} path */
-  const instanceOf = (path) => engine.list().find((i) => i.path === path && i.state !== "failed");
+  const instanceOf = (path) =>
+    engine.list().find((i) => i.path === path && (i.state === "ready" || i.state === "starting"));
 
   /**
    * Load a model file and make it the chat's model.
@@ -164,6 +162,10 @@ export function createLocal(app, state) {
   async function load(m, config = configFor(m), o = {}) {
     const running = instanceOf(m.path);
     const alias = aliasOf(m);
+    if (running?.measuring) {
+      app.measure?.sayBusy();
+      return undefined;
+    }
     if (!running) {
       app.toast(`Loading ${m.name}…`);
       try {
@@ -234,9 +236,10 @@ export function createLocal(app, state) {
     setEnginePath,
     instanceOf,
     /** @param {string} id */
-    logOf: (id) => engine.get(id)?.log ?? [],
+    logOf: (id) => engine.get(id)?.own.log ?? [],
     dismiss: (/** @type {string} */ id) => engine.dismiss(id),
     procs,
+    engine,
     downloads,
   };
 }

@@ -146,7 +146,7 @@ async function startProc(p) {
   const out = (/** @type {string} */ stream, /** @type {string} */ text) =>
     push({ stream, data: Buffer.from(`${text}\n`).toString("base64") });
   const exit = (/** @type {number | null} */ code) => {
-    push({ exit: code ?? undefined });
+    push({ exit: code });
     entry.ended = true;
     entry.wake?.();
   };

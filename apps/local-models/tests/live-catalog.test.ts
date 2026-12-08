@@ -40,7 +40,8 @@ describe("the live readings' words and files", () => {
       expect(ko[reason], reason).not.toMatch(/\d/);
     }
     // No module spells a reason of its own, and no word is left that nothing reads.
-    const source = files("ui/live")
+    const source = files("ui")
+      .filter((name) => name.endsWith(".js"))
       .map((name) => readFileSync(join(folder, name), "utf8"))
       .join("\n");
     expect(source).not.toMatch(/missing: "(?!live\.missing\.)/);
