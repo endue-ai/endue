@@ -1,0 +1,266 @@
+// The page: the views and filters above, the radar or the list with the detail beside it, and the
+// sentence that stands for them when there is nothing to show.
+import { problemText } from "./app.js";
+import { projectsOf } from "./commands.js";
+import { mountDetail } from "./detail.js";
+import { h, write } from "./dom.js";
+import { commandOf } from "./keys.js";
+import { mountList } from "./list.js";
+import { markOf } from "./marks.js";
+import { KINDS } from "./model.js";
+import { mountRadar } from "./radar-view.js";
+
+const FILTER = "endue.ports.filter-";
+
+/**
+ * @param {{
+ *   doc: Document,
+ *   app: ReturnType<typeof import("./app.js").createPorts>,
+ *   say: ReturnType<typeof import("./words.js").createWords>,
+ *   clock: import("./sampler.js").Clock,
+ *   frames: import("./motion.js").Frames,
+ *   context: (canvas: HTMLCanvasElement) => any,
+ *   platform: string | undefined,
+ *   kept: any,
+ * }} deps `kept` is what `keep` answered before the page was unloaded
+ */
+export function mountPage(deps) {
+  const { doc, app, say, kept } = deps;
+  const { t } = say;
+  const { state } = app;
+  const find = (/** @type {string} */ selector) =>
+    /** @type {HTMLElement} */ (doc.querySelector(selector));
+  const select = (/** @type {string} */ id) => /** @type {HTMLSelectElement} */ (find(id));
+  const text = /** @type {HTMLInputElement} */ (find("#text"));
+  const [owner, project, group] = [select("#owner"), select("#project"), select("#group")];
+  const views = [...doc.querySelectorAll("[data-view]")].map(
+    (el) => /** @type {HTMLElement} */ (el),
+  );
+  const radar = mountRadar(deps);
+  const list = mountList(deps);
+  const detail = mountDetail(deps);
+  /** @type {"radar" | "list"} */
+  let view = kept?.view === "list" ? "list" : "radar";
+  if (kept?.order) Object.assign(list.order, kept.order);
+  if (kept?.filters) app.narrow(kept.filters);
+  let open = false;
+
+  /** The page's own words. */
+  function label() {
+    const each = (
+      /** @type {string} */ name,
+      /** @type {(el: HTMLElement, id: string) => void} */ set,
+    ) => {
+      for (const el of doc.querySelectorAll(`[data-${name}]`))
+        set(
+          /** @type {HTMLElement} */ (el),
+          t(/** @type {HTMLElement} */ (el).dataset[name] ?? ""),
+        );
+    };
+    each("t", write);
+    each("label", (el, words) => el.setAttribute("aria-label", words));
+    each("example", (el, words) => el.setAttribute("placeholder", words));
+    doc.title = t("title");
+    const kinds = KINDS.map((kind) => /** @type {const} */ ([kind, say.kind(kind)]));
+    options(owner, [["", t("filter.anyOwner")], ...kinds]);
+    options(group, [
+      ...[
+        ["none", t("group.none")],
+        ["project", t("group.project")],
+        ["owner", t("group.owner")],
+      ],
+    ]);
+    group.value = list.order.group;
+    find("#legend").replaceChildren(
+      ...kinds.map(([kind, name]) => h(doc, "li", {}, markOf(doc, kind), name)),
+    );
+  }
+
+  /** A select's options, made anew only when they are others. */
+  function options(
+    /** @type {HTMLSelectElement} */ el,
+    /** @type {readonly (readonly string[])[]} */ list,
+  ) {
+    const same = el.options.length === list.length;
+    if (
+      same &&
+      list.every(
+        ([value, name], at) => el.options[at]?.value === value && el.options[at]?.text === name,
+      )
+    )
+      return;
+    el.replaceChildren(...list.map(([value = "", name = ""]) => h(doc, "option", { value }, name)));
+  }
+
+  /** The controls, as the filters are. */
+  function controls() {
+    const { filters, rows } = state;
+    if (text.value.trim() !== (filters.text ?? "")) text.value = filters.text ?? "";
+    const names = [
+      ...new Set([...projectsOf(rows), ...(filters.project ? [filters.project] : [])]),
+    ];
+    options(project, [["", t("filter.anyProject")], ...names.map((name) => [name, name])]);
+    owner.value = filters.owner ?? "";
+    project.value = filters.project ?? "";
+    find("#left").setAttribute("aria-pressed", String(Boolean(filters.left)));
+    find("#network").setAttribute("aria-pressed", String(Boolean(filters.network)));
+    // What only a command narrows by shows as a chip that takes it off.
+    const others = [
+      ...(filters.run ? [t("filter.run", { run: filters.run })] : []),
+      ...(filters.ports ? [t("filter.ports", { ports: filters.ports.join(", ") })] : []),
+    ];
+    find("#other").hidden = others.length === 0;
+    write(find("#other"), others.join(", "));
+    find("#clear").hidden = Object.keys(filters).length === 0;
+    find("#grouping").hidden = view !== "list";
+    for (const el of views) el.setAttribute("aria-pressed", String(el.dataset.view === view));
+  }
+
+  /** The sentence that stands for the views, or undefined when they have something to show. */
+  function standing() {
+    const { problem, sample, rows, shown } = state;
+    if (problem && (!sample || problem.kind !== "failed")) {
+      const again = problem.kind === "refused" ? t("again.ask") : t("again.look");
+      const button = problem.kind === "unsupported" ? undefined : again;
+      const title = t(`problemTitle.${problem.kind}`);
+      return { title, body: problemText(problem, say), button, press: () => void app.again() };
+    }
+    if (!sample) return { title: t("loading"), busy: true };
+    if (rows.length === 0) return { title: t("nothing.title"), body: t("nothing.body") };
+    if (shown.length > 0) return undefined;
+    const press = () => app.narrow({});
+    return { title: t("noMatch.title"), body: t("noMatch.body"), button: t("filter.clear"), press };
+  }
+
+  /** @param {ReturnType<typeof standing>} said */
+  function sentence(said) {
+    const el = find("#state");
+    el.hidden = !said;
+    if (!said) return;
+    const key = JSON.stringify(said);
+    // One that says the same stays, with the keys where they are.
+    if (el.dataset.key === key) return;
+    el.dataset.key = key;
+    const button = said.button
+      ? h(doc, "button", { type: "button", class: "desk-btn" }, said.button)
+      : undefined;
+    button?.addEventListener("click", () => said.press?.());
+    const parts = [
+      ...(said.busy ? [h(doc, "span", { class: "desk-spinner", "aria-hidden": "true" })] : []),
+      h(doc, "p", { class: "desk-empty-title" }, said.title),
+      ...(said.body ? [h(doc, "p", {}, said.body)] : []),
+      ...(button ? [button] : []),
+    ];
+    el.replaceChildren(...parts);
+  }
+
+  /** What the sample could not read, said once under the views. */
+  function notes() {
+    const { off, problem, sample } = state;
+    const names = off.map((name) => t(`source.${name}`));
+    const toolless = sample?.answer.projects === "no-developer-tools";
+    const said = [
+      ...(sample && problem?.kind === "failed" ? [problemText(problem, say)] : []),
+      ...(names.length > 0 ? [t("sourcesOff", { names: say.list(names) })] : []),
+      ...(toolless ? [t("noGit")] : []),
+    ];
+    const hidden = said.length === 0 || !find("#state").hidden;
+    find("#notes").hidden = hidden;
+    write(find("#notes p"), said.join(" "));
+  }
+
+  /** Show what the app holds now. */
+  function show(sampled = false) {
+    const said = standing();
+    sentence(said);
+    find("#radar").hidden = Boolean(said) || view !== "radar";
+    find("#list").hidden = Boolean(said) || view !== "list";
+    const [count, total] = [state.shown.length, state.rows.length];
+    const counted = count === total ? t("count", { count }) : t("countSome", { count, total });
+    write(find("#count"), said ? "" : counted);
+    controls();
+    notes();
+    const [main, other] = view === "radar" ? [radar, list] : [list, radar];
+    other.clear();
+    if (said) main.clear();
+    else main.show(sampled);
+    showDetail();
+  }
+
+  function showDetail() {
+    const active = doc.activeElement;
+    const idle = active === doc.body || find("#detail").contains(active);
+    detail.show();
+    const shown = state.selected !== null && !find("#detail").hidden && find("#state").hidden;
+    find("#detail").hidden = !shown;
+    find("#board").toggleAttribute("data-detail", shown);
+    if (shown === open) return;
+    open = shown;
+    const main = view === "radar" ? radar : list;
+    // In a narrow window the detail stands over the view, and takes the keys with it.
+    const covered = find(`#${view}`).getClientRects().length === 0;
+    if (open && covered) detail.focus();
+    else if (!open && idle && find("#state").hidden) main.focus();
+  }
+
+  app.on((change) => {
+    if (change === "find") text.focus();
+    else if (change === "detail") {
+      showDetail();
+      if (view === "radar") radar.draw();
+      else list.show();
+    } else show(change === "sample");
+  });
+
+  for (const el of views)
+    el.addEventListener("click", () => {
+      view = el.dataset.view === "list" ? "list" : "radar";
+      show();
+    });
+  text.addEventListener("input", () => app.run(`${FILTER}text`, { text: text.value.trim() }));
+  owner.addEventListener("change", () => app.run(`${FILTER}owner`, { owner: owner.value }));
+  project.addEventListener("change", () => app.run(`${FILTER}project`, { project: project.value }));
+  group.addEventListener("change", () => list.group(/** @type {"none"} */ (group.value)));
+  find("#left").addEventListener("click", () => app.run(`${FILTER}left`));
+  find("#network").addEventListener("click", () => app.run(`${FILTER}network`));
+  find("#clear").addEventListener("click", () => app.narrow({}));
+  find("#other").addEventListener("click", () =>
+    app.narrow({ ...state.filters, run: undefined, ports: undefined }),
+  );
+  find("#notes button").addEventListener("click", () => void app.again());
+
+  function press(/** @type {KeyboardEvent} */ event) {
+    const id = commandOf(event);
+    if (id) app.run(id);
+    else if (event.key === "Escape" && state.selected !== null && event.target !== text)
+      app.select(null);
+    else return;
+    event.preventDefault();
+  }
+  doc.addEventListener("keydown", press);
+  const sight = () => {
+    if (doc.visibilityState === "hidden") radar.rest();
+  };
+  doc.addEventListener("visibilitychange", sight);
+
+  label();
+  show();
+  return {
+    radar,
+    /** The language or the theme is another. */
+    restyle() {
+      label();
+      list.restyle();
+      show();
+      radar.restyle();
+    },
+    /** What to keep for when the page is loaded again. */
+    keep: () => ({ view, filters: state.filters, order: { ...list.order } }),
+    close() {
+      doc.removeEventListener("keydown", press);
+      doc.removeEventListener("visibilitychange", sight);
+      radar.close();
+      list.close();
+    },
+  };
+}

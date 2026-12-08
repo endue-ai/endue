@@ -1,0 +1,183 @@
+{
+  "id": "endue.ports",
+  "name": "Ports",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "autoload": true,
+  "messages": "messages",
+  "description": "See every port this computer listens on and who holds it, on a radar or in a list.",
+  "permissions": [
+    {
+      "permission": "proc:spawn",
+      "commands": [
+        "/bin/ps",
+        "/usr/sbin/lsof",
+        "/usr/bin/git",
+        "/usr/bin/xcode-select",
+        "/usr/bin/ps",
+        "/usr/bin/pwdx",
+        "/usr/bin/ss"
+      ]
+    },
+    {
+      "permission": "cmd:invoke",
+      "ids": ["desk.agents.runs", "endue.terminal.sessions", "endue.docker-studio.containers"]
+    },
+    { "permission": "ui:notify" }
+  ],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Ports",
+      "titleMessage": "title",
+      "placement": "center",
+      "window": { "size": { "width": 1100, "height": 720 } }
+    }
+  ],
+  "contributes": {
+    "settings": {
+      "endue.ports.interval": {
+        "kind": "integer",
+        "default": 2,
+        "minimum": 1,
+        "maximum": 30,
+        "description": "How often Ports looks while its window shows, in seconds."
+      }
+    },
+    "commands": [
+      {
+        "id": "endue.ports.open",
+        "title": "Open Ports",
+        "titleMessage": "command.open",
+        "keywords": ["port", "localhost", "listen", "server", "lsof", "포트", "서버"],
+        "description": "Open Ports. With filters, show only what they match.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "text": { "type": "string", "description": "Words every row shown must have" },
+            "owner": {
+              "enum": ["run", "agent", "terminal", "container", "app", "shell", "system", "unknown"]
+            },
+            "project": { "type": "string", "description": "A project's name or its folder" },
+            "run": { "type": "string", "description": "A run's id, as desk.agents.runs lists it" },
+            "left": { "type": "boolean", "description": "Only what was left behind" },
+            "network": { "type": "boolean", "description": "Only what your network reaches" },
+            "ports": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 1, "maximum": 65535 }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.ports.list",
+        "title": "List listening ports",
+        "titleMessage": "command.list",
+        "keywords": ["port", "localhost", "listen", "포트"],
+        "description": "Every TCP port this computer listens on: its process and pid, when that started, its owner, project and branch, how far it reaches, and whether it was left behind.",
+        "agent": true,
+        "readOnly": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "project": { "type": "string", "description": "A project's name or its folder" },
+            "owner": {
+              "enum": ["run", "agent", "terminal", "container", "app", "shell", "system", "unknown"]
+            },
+            "run": { "type": "string", "description": "A run's id, as desk.agents.runs lists it" }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.ports.who",
+        "title": "See who holds a port",
+        "titleMessage": "command.who",
+        "keywords": ["port", "taken", "EADDRINUSE", "포트"],
+        "description": "Who listens on a TCP port of this computer: the process, pid, start time, owner and project of each listener, or that the port is free.",
+        "agent": true,
+        "readOnly": true,
+        "args": {
+          "type": "object",
+          "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 65535 } },
+          "required": ["port"],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.ports.free",
+        "title": "Find a free port",
+        "titleMessage": "command.free",
+        "keywords": ["port", "unused", "포트"],
+        "description": "The free TCP ports of this computer nearest to one, from 1024 up, the nearest first.",
+        "agent": true,
+        "readOnly": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "near": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 3000 },
+            "count": { "type": "integer", "minimum": 1, "maximum": 20, "default": 1 }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.ports.filter-text",
+        "title": "Ports: filter by text",
+        "titleMessage": "command.filterText",
+        "description": "Show only the ports whose rows have every word. Without text, go to the field.",
+        "args": {
+          "type": "object",
+          "properties": { "text": { "type": "string" } },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.ports.filter-owner",
+        "title": "Ports: filter by owner",
+        "titleMessage": "command.filterOwner",
+        "description": "Show only one kind of owner's ports; an empty one shows them all. Without an owner, go to the next kind.",
+        "args": {
+          "type": "object",
+          "properties": { "owner": { "type": "string" } },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.ports.filter-project",
+        "title": "Ports: filter by project",
+        "titleMessage": "command.filterProject",
+        "description": "Show only one project's ports; an empty one shows them all. Without a project, go to the next.",
+        "args": {
+          "type": "object",
+          "properties": { "project": { "type": "string" } },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.ports.filter-left",
+        "title": "Ports: show what was left behind",
+        "titleMessage": "command.filterLeft",
+        "description": "Show only the ports of processes nothing holds any more, or all of them again.",
+        "args": {
+          "type": "object",
+          "properties": { "on": { "type": "boolean" } },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.ports.filter-network",
+        "title": "Ports: show what is open to the network",
+        "titleMessage": "command.filterNetwork",
+        "description": "Show only the ports your network reaches, or all of them again.",
+        "args": {
+          "type": "object",
+          "properties": { "on": { "type": "boolean" } },
+          "additionalProperties": false
+        }
+      }
+    ]
+  }
+}

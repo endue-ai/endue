@@ -1,0 +1,129 @@
+/* The list: a heading and rows of one height (list.js), with as many columns as there is room for. */
+#list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  container-type: inline-size;
+  font-size: var(--desk-text-xs);
+}
+#list:focus-visible {
+  outline-offset: calc(-1 * var(--desk-focus-width));
+}
+/* The row the keys are on shows the focus. */
+#list:focus-visible:has([data-current]) {
+  outline: none;
+}
+#head {
+  flex: none;
+  border-bottom: 1px solid var(--desk-border);
+}
+#rows {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+}
+#all {
+  position: relative;
+}
+#list [role="row"] {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.2fr) 44px;
+  align-items: center;
+  gap: var(--desk-space-2);
+  height: 36px;
+  padding: 0 var(--desk-space-3);
+}
+#all [role="row"] {
+  position: absolute;
+  inset-inline: 0;
+  border-bottom: 1px solid var(--desk-border);
+  cursor: pointer;
+}
+#all [role="row"]:hover,
+#all [role="row"][aria-selected="true"] {
+  background: var(--desk-hover);
+}
+#all [aria-selected="true"] {
+  font-weight: 600;
+}
+#list:focus-visible [data-current] {
+  box-shadow: inset 0 0 0 var(--desk-focus-width) var(--desk-ring);
+}
+#all .group {
+  display: flex;
+  background: var(--desk-muted);
+  font-weight: 600;
+  cursor: default;
+}
+#list [role="gridcell"] {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--desk-space-1) * 1.5);
+  min-width: 0;
+}
+#list [role="gridcell"] > span:first-of-type {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#list [data-column="port"] {
+  font-weight: 600;
+}
+#list :is([data-column="port"], [data-column="pid"], [data-column="age"], [data-column="cpu"], [data-column="memory"]) {
+  font-variant-numeric: tabular-nums;
+}
+#all [data-column="command"] {
+  color: var(--desk-text-muted);
+  font-family: var(--desk-font-mono);
+}
+#list [role="columnheader"] {
+  min-width: 0;
+}
+#head .desk-btn {
+  justify-content: start;
+  width: 100%;
+  min-height: var(--desk-control-xs);
+  margin-inline: calc(-1 * var(--desk-space-1));
+  padding-inline: var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-family: inherit;
+  font-size: var(--desk-text-xs);
+  font-weight: 500;
+}
+#head [aria-sort="ascending"] .desk-btn,
+#head [aria-sort="descending"] .desk-btn {
+  color: var(--desk-text);
+  font-weight: 600;
+}
+#head [aria-sort="ascending"] .desk-btn::after {
+  content: "↑";
+}
+#head [aria-sort="descending"] .desk-btn::after {
+  content: "↓";
+}
+
+/* Narrow: what a port is, who has it and how long. The detail says the rest. */
+@container (max-width: 639px) {
+  #list :is([data-column="protocol"], [data-column="reach"], [data-column="pid"], [data-column="project"], [data-column="cpu"], [data-column="memory"], [data-column="command"], .desk-badge) {
+    display: none;
+  }
+}
+@container (min-width: 640px) {
+  #list [role="row"] {
+    grid-template-columns: 56px 132px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 44px 64px;
+  }
+}
+@container (min-width: 640px) and (max-width: 999px) {
+  #list :is([data-column="protocol"], [data-column="pid"], [data-column="cpu"], [data-column="command"]) {
+    display: none;
+  }
+}
+@container (min-width: 1000px) {
+  #list [role="row"] {
+    grid-template-columns:
+      56px 60px 132px minmax(0, 1.1fr) 52px minmax(0, 1.2fr) minmax(0, 1fr)
+      40px 48px 64px minmax(0, 1.4fr);
+  }
+}
