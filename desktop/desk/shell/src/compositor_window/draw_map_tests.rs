@@ -13,6 +13,7 @@ use super::{MapSource, layout, tall};
 use crate::compositor_window::draw::{Sources, Texture, draw};
 use crate::compositor_window::hosted::Hosted;
 use crate::compositor_window::report::DeskReport;
+use crate::compositor_window::test_windows::side_by_side;
 
 /// A 1440×900 desk with Notes and Files, the map as the page reports it.
 fn hosted(height: f64, map: serde_json::Value) -> Hosted {
@@ -28,15 +29,8 @@ fn hosted(height: f64, map: serde_json::Value) -> Hosted {
     }))
     .unwrap();
     let mut hosted = Hosted::new(1.0);
-    let adopt = |id: &str, title: &str| desk_wm::edits::Edit::Adopt {
-        id: id.into(),
-        title: title.into(),
-        window: None,
-    };
-    hosted.wm.edit(
-        1,
-        &[adopt("endue.notes", "Notes"), adopt("endue.files", "Files")],
-    );
+    let windows = side_by_side(&[("endue.notes", "Notes"), ("endue.files", "Files")]);
+    hosted.wm.edit(1, &windows);
     hosted.apply(report, Instant::now());
     hosted
 }

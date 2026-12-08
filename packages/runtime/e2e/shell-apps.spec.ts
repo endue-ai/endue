@@ -23,7 +23,7 @@ test.describe("app surfaces as shell windows", () => {
     await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
   });
 
-  test("a UI app's surface opens inside a shell window, in the slot beside the other", async ({
+  test("a UI app's surface opens inside a shell window, large enough to work in, a step from the other", async ({
     page,
   }) => {
     await expect(window_(page)).toBeVisible();
@@ -31,12 +31,16 @@ test.describe("app surfaces as shell windows", () => {
     await expect(window_(page).locator(`[data-pane][data-view="app:${COUNTER}"]`)).toHaveCount(1);
     await expect(inner(page)).toBeVisible();
     await expect(frame(page).getByRole("button")).toBeVisible();
-    // Two unplaced windows take the first two slots under Eris: side by side, one size.
+    // Two unplaced windows take the first two slots under the top bars: one size, the second a step
+    // down and right of the first.
+    for (const id of [COUNTER, HELLO]) {
+      await expect(window_(page, id)).toHaveCSS("width", "962px");
+      await expect(window_(page, id)).toHaveCSS("height", "652px");
+    }
     await expect(window_(page)).toHaveCSS("left", "104px");
-    await expect(window_(page)).toHaveCSS("top", "190px");
-    await expect(window_(page, HELLO)).toHaveCSS("left", "497px");
-    await expect(window_(page)).toHaveCSS("width", "381px");
-    await expect(window_(page)).toHaveCSS("height", "261px");
+    await expect(window_(page)).toHaveCSS("top", "72px");
+    await expect(window_(page, HELLO)).toHaveCSS("left", "134px");
+    await expect(window_(page, HELLO)).toHaveCSS("top", "104px");
     // The runtime's surfaces layer holds nothing but overlays: the window manager placed them.
     await expect(
       page.locator(".desk-surfaces > .desk-surface:not(.desk-surface--overlay)"),
@@ -66,8 +70,8 @@ test.describe("app surfaces as shell windows", () => {
     );
     await expect(window_(page)).toHaveCount(0);
     // The other window stays where it was, at its size.
-    await expect(window_(page, HELLO)).toHaveCSS("left", "497px");
-    await expect(window_(page, HELLO)).toHaveCSS("width", "381px");
+    await expect(window_(page, HELLO)).toHaveCSS("left", "134px");
+    await expect(window_(page, HELLO)).toHaveCSS("width", "962px");
     await page.evaluate(
       (id) =>
         window.__shell.stub.emit({

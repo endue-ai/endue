@@ -5,5 +5,12 @@
   "kind": "ui",
   "entry": "ui/index.html",
   "description": "The app e2e's popup app (#156): a select, a date, a time and a colour field, whose lists and pickers the engine paints as popup widgets the compositor draws over the surface.",
-  "surfaces": [{ "id": "main", "title": "E2E Popup", "placement": "center" }]
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "E2E Popup",
+      "placement": "center",
+      "window": { "size": { "width": 326, "height": 169 } }
+    }
+  ]
 }

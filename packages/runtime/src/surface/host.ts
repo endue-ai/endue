@@ -34,7 +34,7 @@ export function appWindows(
       const container = containers.get(spec.id);
       if (container && section.parentElement !== container) container.append(section);
       // A surface handed over again keeps its slot; a new one takes the first slot left free.
-      const window = windowHints(spec.window);
+      const window = windowHints(spec.window, spec.placement);
       void wm().edit([{ op: "adopt", id: spec.id, title: spec.title, ...(window && { window }) }]);
     },
     release(id) {

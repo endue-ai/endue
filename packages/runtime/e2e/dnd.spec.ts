@@ -2,7 +2,7 @@
 // page, under the desk's content security policy for app surfaces: the desk draws the drag image above every frame, the frame under
 // the pointer marks where it would land, and the drop reaches that frame alone.
 import { expect, type Page, test } from "@playwright/test";
-import { DESK, openShell } from "./shell-helpers";
+import { DESK, openShell, sideBySide } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 const frame = (page: Page, id: string) =>
@@ -33,6 +33,7 @@ test.beforeEach(async ({ page }) => {
   await run(page, "desk.apps.open", { app: "endue.explorer" });
   await run(page, "desk.apps.open", { app: "endue.notes" });
   await expect(frame(page, "endue.notes").locator("#note-name")).toHaveText("No note open");
+  await sideBySide(page, ["endue.explorer", "endue.notes"]);
 });
 
 test("a file dragged from the Explorer to Notes is offered, marked and dropped there", async ({
