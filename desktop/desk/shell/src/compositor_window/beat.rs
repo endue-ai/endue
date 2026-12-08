@@ -11,6 +11,9 @@
 //! told, the slots go on by its interval, so a link may rest. With none told (off screen, macOS 13,
 //! the other platforms: #61) the beat is the desk's own (`Due::beat`).
 
+// Only macOS has a link that tells.
+#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
+
 use std::time::{Duration, Instant};
 
 use crate::web_host::frames::{MOST_RATE, interval};

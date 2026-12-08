@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use desk_bridge::{BridgeError, ErrorCode};
 use desk_core::{Core, Delivery};
-use serde_json::{Value, json};
+use serde_json::json;
 use support::*;
 
 const ERIS: &str = "agent:eris";
@@ -168,6 +168,7 @@ fn an_approval_cannot_grant_access_outside_the_callers_allowlist() {
 #[cfg(unix)]
 #[test]
 fn a_terminal_approval_authorizes_only_one_matching_spawn_by_its_provider() {
+    use serde_json::Value;
     let home = home("terminal-approval-scope");
     let terminal = "endue.terminal";
     let id = "endue.terminal.run";

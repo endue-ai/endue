@@ -49,6 +49,7 @@ fn is_readonly(path: &Path) -> bool {
     fs::metadata(path).unwrap().permissions().readonly()
 }
 
+#[cfg(unix)]
 fn is_symlink(path: &Path) -> bool {
     fs::symlink_metadata(path)
         .map(|meta| meta.file_type().is_symlink())

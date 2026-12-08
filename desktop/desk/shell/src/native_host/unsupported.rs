@@ -76,6 +76,8 @@ impl NativeHost {
 
     pub fn close_all(&self) {}
 
+    pub fn repaint(&self) {}
+
     pub fn stats(&self) -> Value {
         json!({})
     }

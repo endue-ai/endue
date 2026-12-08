@@ -7,7 +7,6 @@ mod common;
 mod eris_brain;
 mod support;
 
-use std::fs;
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
@@ -246,6 +245,7 @@ fn stop_starts_no_further_call_and_ends_the_turn_as_stopped() {
 #[cfg(unix)]
 #[test]
 fn stop_ends_a_local_run_the_turn_started() {
+    use std::fs;
     use std::os::unix::fs::PermissionsExt;
     let echo = Echo::start();
     let home = home("eris-stop-run");
