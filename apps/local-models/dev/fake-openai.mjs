@@ -15,12 +15,25 @@ export const OPENAI_MODEL = {
 };
 
 /**
+ * What a test says of the chat request `n`, counted from 0: `onChat` is waited for before its first
+ * token, and `speeds` are the tokens a second its timings give.
+ * @typedef {{
+ *   onChat?: (n: number, body: any) => unknown,
+ *   speeds?: (n: number) => { prompt: number, generation: number },
+ * }} Hooks
+ */
+
+const wordsOf = (/** @type {unknown} */ text) => String(text ?? "").match(/\S+/g) ?? [];
+
+/**
  * `gate.wait`, when set, holds the status answers back until it resolves.
- * @param {{ tokenMs: number, requests: { path: string, body: any }[], model?: typeof OPENAI_MODEL, ready?: () => boolean, gate?: { wait?: Promise<unknown> } }} o
+ * @param {{ tokenMs: number, requests: { path: string, body: any }[], model?: typeof OPENAI_MODEL, ctx?: number, ready?: () => boolean, gate?: { wait?: Promise<unknown> } } & Hooks} o
  */
 export function openaiHandler(o) {
   const M = o.model ?? OPENAI_MODEL;
-  const counters = createCounters();
+  const ctx = o.ctx ?? 16384;
+  const counters = createCounters({ ctx });
+  let chats = 0;
   return async (
     /** @type {import("node:http").IncomingMessage} */ req,
     /** @type {import("node:http").ServerResponse} */ res,
@@ -36,11 +49,14 @@ export function openaiHandler(o) {
         : json(res, 200, { status: "ok" });
     if (url.pathname === "/props")
       return json(res, 200, {
-        default_generation_settings: { n_ctx: 16384, params: { temperature: 0.15 } },
+        default_generation_settings: { n_ctx: ctx, params: { temperature: 0.15 } },
         total_slots: 1,
         model_path: `/models/${M.id}`,
         build_info: "b6904-3f1a2c8",
       });
+    // A word is a token here.
+    if (url.pathname === "/tokenize")
+      return json(res, 200, { tokens: wordsOf(body.content).map((_, i) => i) });
     if (url.pathname === "/slots") {
       await o.gate?.wait;
       return json(res, 200, counters.slots());
@@ -87,17 +103,25 @@ export function openaiHandler(o) {
       const answer = body.response_format
         ? jsonAnswer(body.messages ?? [])
         : answerFor(body.messages ?? []).answer;
+      let closed = false;
+      res.on("close", () => {
+        closed = true;
+      });
+      const n = chats++;
+      await o.onChat?.(n, body);
+      if (closed) return;
+      const speeds = o.speeds?.(n);
+      const read = speeds
+        ? (body.messages ?? []).flatMap((/** @type {any} */ m) => wordsOf(m.content)).length
+        : 31;
+      const readMs = speeds ? (read / speeds.prompt) * 1000 : 88.2;
       res.writeHead(200, {
         "content-type": "text/event-stream",
         "cache-control": "no-cache",
         "transfer-encoding": "chunked",
       });
-      const counted = counters.begin(31, 88.2);
-      let closed = false;
-      res.on("close", () => {
-        closed = true;
-        counted.end();
-      });
+      const counted = counters.begin(read, readMs);
+      res.on("close", counted.end);
       const id = `chatcmpl-${Date.now().toString(36)}`;
       const send = (/** @type {object} */ x) => res.write(`data: ${JSON.stringify(x)}\n\n`);
       const parts = tokens(answer);
@@ -120,6 +144,7 @@ export function openaiHandler(o) {
       counted.end();
       if (closed) return;
       const finish = count >= limit ? "length" : "stop";
+      const speed = speeds?.generation ?? 1000 / (o.tokenMs * 1.6);
       send({
         id,
         object: "chat.completion.chunk",
@@ -133,13 +158,14 @@ export function openaiHandler(o) {
         created: 0,
         model: M.id,
         choices: [],
-        usage: { prompt_tokens: 31, completion_tokens: count, total_tokens: 31 + count },
+        usage: { prompt_tokens: read, completion_tokens: count, total_tokens: read + count },
         timings: {
-          prompt_n: 31,
-          prompt_ms: 88.2,
+          prompt_n: read,
+          prompt_ms: readMs,
+          prompt_per_second: (read / readMs) * 1000,
           predicted_n: count,
-          predicted_ms: count * o.tokenMs * 1.6,
-          predicted_per_second: 1000 / (o.tokenMs * 1.6),
+          predicted_ms: (count / speed) * 1000,
+          predicted_per_second: speed,
         },
       });
       res.write("data: [DONE]\n\n");
@@ -153,16 +179,13 @@ export function openaiHandler(o) {
 /**
  * One OpenAI-compatible server for one model, the way llama-server serves a file: /health answers 503
  * until `ready()` says it loaded.
- * @param {number} port @param {{ tokenMs?: number, model: typeof OPENAI_MODEL, ready?: () => boolean }} o
+ * @param {number} port @param {{ tokenMs?: number, model: typeof OPENAI_MODEL, ctx?: number, ready?: () => boolean } & Hooks} o
  */
 export async function startOpenAiServer(port, o) {
   /** @type {{ path: string, body: any }[]} */
   const requests = [];
   const server = /** @type {import("node:http").Server} */ (
-    await listen(
-      port,
-      openaiHandler({ tokenMs: o.tokenMs ?? 14, requests, model: o.model, ready: o.ready }),
-    )
+    await listen(port, openaiHandler({ ...o, tokenMs: o.tokenMs ?? 14, requests }))
   );
   return {
     requests,

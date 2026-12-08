@@ -10,7 +10,7 @@ import { createApp } from "../ui/app.js";
 import { createLive } from "../ui/live/live.js";
 import type { Readings } from "../ui/live/reading.js";
 import { pageOf } from "../ui/live/sampler.js";
-import { nodeBridge } from "./node-bridge.js";
+import { type EngineOptions, nodeBridge } from "./node-bridge.js";
 
 const here = import.meta.dirname;
 const json = (path: string) => JSON.parse(readFileSync(join(here, "..", path), "utf8"));
@@ -66,6 +66,12 @@ type Options = {
   machine?: Partial<Machine>;
   asks?: boolean;
   tokenMs?: number;
+  /** This computer's memory, in bytes. */
+  memory?: number;
+  /** The made-up llama-server; `false` is one that is not installed. */
+  llama?: EngineOptions | false;
+  /** Puts the files under the home folder that are there when the app starts. */
+  files?: (home: string) => void;
 };
 
 export async function mountLive(options: Options = {}) {
@@ -75,7 +81,11 @@ export async function mountLive(options: Options = {}) {
     remap: new Map((options.servers ?? ["ollama", "llama"]).map((name) => ports[name])),
     machine: options.machine ?? {},
     asks: options.asks,
+    memory: options.memory,
+    engine: options.llama !== false,
+    llama: options.llama || undefined,
   });
+  options.files?.(bridge.root);
   const clock = fakeClock();
   /** When each sample started: each reads the computer's memory counters once. */
   const starts: number[] = [];
