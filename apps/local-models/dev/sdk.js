@@ -77,7 +77,8 @@ async function follow(procId) {
           event: "proc.output",
           data: { procId, stream: line.stream, data: line.data, encoding: "base64" },
         });
-      if ("exit" in line) emit({ event: "proc.exit", data: { procId, code: line.exit } });
+      if ("exit" in line)
+        emit({ event: "proc.exit", data: { procId, code: line.exit ?? undefined } });
       at = rest.indexOf("\n");
     }
   }
