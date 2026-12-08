@@ -113,7 +113,13 @@ describe("app.json", () => {
     });
     expect(existsSync(join(folder, db.entry ?? "missing"))).toBe(true);
     expect(db.surfaces).toEqual([
-      { id: "main", title: "Database", titleMessage: "database.surface.main", placement: "center" },
+      {
+        id: "main",
+        title: "Database",
+        titleMessage: "database.surface.main",
+        placement: "center",
+        window: { size: { width: 1200, height: 760 } },
+      },
     ]);
   });
 

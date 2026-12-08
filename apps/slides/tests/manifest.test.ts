@@ -51,7 +51,14 @@ describe("app.json", () => {
     expect(slides.entry).toBe("ui/index.html");
     expect(existsSync(join(folder, slides.entry ?? "missing"))).toBe(true);
     expect(slides).toMatchObject({ id: "endue.slides", name: "Slides", kind: "ui" });
-    expect(slides.surfaces).toEqual([{ id: "main", title: "Slides", placement: "center" }]);
+    expect(slides.surfaces).toEqual([
+      {
+        id: "main",
+        title: "Slides",
+        placement: "center",
+        window: { size: { width: 1080, height: 720 } },
+      },
+    ]);
     expect(slides.contributes?.files).toEqual(
       PATTERNS.map((pattern) => ({ pattern, app: "endue.slides" })),
     );

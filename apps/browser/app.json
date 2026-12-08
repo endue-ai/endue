@@ -18,7 +18,8 @@
     {
       "id": "main",
       "title": "Browser",
-      "placement": "center"
+      "placement": "center",
+      "window": { "size": { "width": 1200, "height": 780 } }
     }
   ],
   "contributes": {

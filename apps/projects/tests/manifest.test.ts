@@ -48,7 +48,14 @@ describe("app.json", () => {
       entry: "ui/index.html",
     });
     expect(existsSync(join(folder, projects.entry ?? "missing"))).toBe(true);
-    expect(projects.surfaces).toEqual([{ id: "main", title: "Projects", placement: "center" }]);
+    expect(projects.surfaces).toEqual([
+      {
+        id: "main",
+        title: "Projects",
+        placement: "center",
+        window: { size: { width: 1160, height: 720 } },
+      },
+    ]);
     expect(projects.permissions).toEqual([
       { permission: "data:read", kinds: ["task"] },
       {
