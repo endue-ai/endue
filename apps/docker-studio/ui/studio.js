@@ -32,6 +32,7 @@ export function createStudio(ctx, doc, pages) {
     onBusy: (running) => store.set({ busy: running }),
     context: () => store.state.context,
     path: () => settings.path,
+    onOwn: () => persist(),
   });
   /** @type {import("./settings.js").Settings} */
   const settings = { ...DEFAULTS };
@@ -43,7 +44,7 @@ export function createStudio(ctx, doc, pages) {
     runner,
     store,
     engine,
-    visible: () => doc.visibilityState !== "hidden",
+    visible: () => !hidden(),
   });
 
   /** @type {Page | null} */
@@ -55,7 +56,13 @@ export function createStudio(ctx, doc, pages) {
   /** @type {Record<string, any>} */
   const prefs = { ...(saved.prefs ?? {}) };
   const persist = () =>
-    ctx.state?.set?.({ page: store.state.page, detail: store.state.detail, prefs });
+    ctx.state?.set?.({
+      page: store.state.page,
+      detail: store.state.detail,
+      prefs,
+      streams: runner.own(),
+    });
+  const hidden = () => doc.visibilityState === "hidden";
   /** The stacks, made once per change of the containers or the projects. */
   /** @type {{ containers: unknown, projects: unknown, value: ReturnType<typeof stacksOf> } | null} */
   let stackMemo = null;
@@ -214,17 +221,22 @@ export function createStudio(ctx, doc, pages) {
       void live.start();
     },
     async start() {
+      // A window that closed was not asked to stop its streams: they are this page's to end.
+      void runner.end(saved.streams ?? []);
       await loadSettings(ctx, settings);
       store.state.context = app.prefs("context", { name: "" }).name;
       installFeatures(app);
       show(saved.page ?? "dashboard", saved.detail ?? null);
       shell.engine(store.state);
       void live.start();
-      // One docker stats stream feeds the status bar and every chart; it rests while the page is hidden.
-      live.wantStats(doc.visibilityState !== "hidden");
-      doc.addEventListener("visibilitychange", () =>
-        live.wantStats(doc.visibilityState !== "hidden"),
-      );
+      // One docker stats stream feeds the status bar and every chart.
+      live.wantStats(true);
+      doc.addEventListener("visibilitychange", () => (hidden() ? void live.rest() : live.wake()));
+      // Put to sleep, the page stops its streams first; shown again meanwhile, it stays and goes on.
+      ctx.surface?.onUnload?.(async () => {
+        await live.rest();
+        setTimeout(() => hidden() || live.wake(), 5000);
+      });
     },
   };
   return app;

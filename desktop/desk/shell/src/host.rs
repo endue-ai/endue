@@ -29,6 +29,7 @@ use crate::pump::Pump;
 use crate::renderer::{MESSAGE, SURFACE};
 
 mod lanes;
+mod threads;
 use lanes::Lanes;
 
 /// The started desk and what the shell's own commands need.
@@ -261,8 +262,11 @@ impl Pages {
     }
 }
 
-/// The windows that hear core events: the banner is an app page without the bridge.
-const HEARING: [Role; 2] = [Role::Main, Role::Palette];
+/// Whether the palette's page hears a core event: only the answers to its own commands. It is there,
+/// hidden, from the start, and every process's output went to it too.
+fn palettes(event: &Value) -> bool {
+    event["event"] == "cmd.answered" && event["data"]["caller"] == "palette"
+}
 
 /// Forward every core event to the pages as `bridge://event`, on a thread of its own.
 pub fn forward_events(events: std::sync::mpsc::Receiver<Delivery>, pages: Pages) {
@@ -271,9 +275,10 @@ pub fn forward_events(events: std::sync::mpsc::Receiver<Delivery>, pages: Pages)
         .spawn(move || {
             for delivery in events {
                 let payload = desk_boot::events::payload(delivery);
-                for role in HEARING {
-                    pages.emit(role, "bridge://event", payload.clone());
+                if palettes(&payload) {
+                    pages.emit(Role::Palette, "bridge://event", payload.clone());
                 }
+                pages.emit(Role::Main, "bridge://event", payload);
             }
         });
     if let Err(why) = spawned {
@@ -285,9 +290,20 @@ pub fn forward_events(events: std::sync::mpsc::Receiver<Delivery>, pages: Pages)
 
 #[cfg(test)]
 mod tests {
-    use super::Lane;
+    use super::{Lane, palettes};
     use desk_web::sender::Sender;
     use desk_web::wire::Call;
+    use serde_json::json;
+
+    #[test]
+    fn the_palettes_page_hears_the_answers_to_its_own_commands_alone() {
+        let answered =
+            |caller: &str| json!({ "event": "cmd.answered", "data": { "caller": caller } });
+        assert!(palettes(&answered("palette")));
+        assert!(!palettes(&answered("endue.terminal")));
+        let output = json!({ "event": "proc.output", "data": { "procId": "p1", "data": "x" } });
+        assert!(!palettes(&output));
+    }
 
     fn lane(sender: &Sender, text: &str) -> Lane {
         Lane::of(sender, &Call::parse(text).unwrap())

@@ -9,9 +9,10 @@ mod common;
 use std::collections::BTreeMap;
 
 use common::*;
+use desk_wm::arrange::tile_area;
 use desk_wm::{
-    ArrangeKind, Arranged, Arranger, CASCADE, Desk, Fill, Offset, Rect, Restore, arrange_area,
-    cascade_rects, tile_rects,
+    ArrangeKind, Arranged, Arranger, CASCADE, Desk, Fill, Offset, Rect, Restore, cascade_rects,
+    snap_rect, tile_rects,
 };
 
 /// `commands.test.ts`'s desk: four windows on desktop 1 (one filled to the left, one floating, one
@@ -68,8 +69,9 @@ fn arrange(d: &mut Desk, a: &mut Arranger, kind: ArrangeKind) -> Option<Arranged
     a.arrange(d, kind, 1440.0, 900.0, 12.0, WALL)
 }
 
+/// What tile and cascade fill at 1440×900: under Eris at home, the rail shown.
 fn area() -> Rect {
-    arrange_area(1440.0, 900.0, true)
+    tile_area(1440.0, 900.0, true, true)
 }
 
 mod desk_windows_tile_and_desk_windows_cascade {
@@ -219,5 +221,42 @@ mod undo_and_restore {
         assert_eq!(restored.map(|r| r.windows), Some(3));
         assert_eq!(rects(&d, "1")["notes"], before["notes"]);
         assert_eq!(rects(&d, "1")["calendar"], before["calendar"]);
+    }
+}
+
+mod the_bars_edges {
+    use super::*;
+
+    #[test]
+    fn tile_cascade_and_the_fills_share_the_bars_edges() {
+        for rail in [true, false] {
+            let mut d = arranged_desk();
+            d.set(|s| {
+                if let Some(layout) = s.session.get_mut("1") {
+                    layout.rail.visible = rail;
+                }
+            });
+            // The fills' outer edges: 8 px past the left bars, and 8 px before the rail while it
+            // shows, else the app's right edge (ADR 0447).
+            let left = snap_rect(Fill::Left, 1440.0, 900.0, rail).x;
+            let right = snap_rect(Fill::Right, 1440.0, 900.0, rail).right();
+            assert_eq!((left, right), (76.0, if rail { 1364.0 } else { 1440.0 }));
+            for kind in [ArrangeKind::Tile, ArrangeKind::Cascade] {
+                let mut d = d.clone();
+                arrange(&mut d, &mut Arranger::default(), kind).expect("arranged");
+                let now = rects(&d, "1");
+                let moved: Vec<Rect> = ["p.counter", "calendar", "notes"]
+                    .iter()
+                    .map(|id| now[*id].0)
+                    .collect();
+                let first = moved.iter().map(|r| r.x).fold(f64::INFINITY, f64::min);
+                let last = moved.iter().map(|r| r.right()).fold(0.0, f64::max);
+                assert_eq!(first, left, "{kind:?}, rail {rail}");
+                assert!(last <= right, "{kind:?}, rail {rail}: {last} past {right}");
+                if kind == ArrangeKind::Tile {
+                    assert_eq!(last, right, "the grid spans the area, rail {rail}");
+                }
+            }
+        }
     }
 }

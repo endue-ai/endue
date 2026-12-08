@@ -92,11 +92,11 @@ export function createTools(deps) {
   /** The selection's rows and columns, when the grid has one. */
   const picked = () => {
     const selection = view.selection();
-    if (!selection?.sorted) return {};
+    if (!selection?.row) return {};
     return {
       rows: selection.rows
-        ? selection.rows.map((i) => /** @type {(string | null)[]} */ (selection.sorted?.[i]))
-        : selection.sorted,
+        ? selection.rows.map((i) => /** @type {(string | null)[]} */ (selection.row?.(i)))
+        : (selection.sorted ?? []),
       ...(selection.columns ? { columns: selection.columns } : {}),
     };
   };

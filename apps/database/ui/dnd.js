@@ -32,7 +32,7 @@ export const ACCEPTS = ["desk/paths", "desk/text", "text/plain"];
  * @param {{
  *   current(): Console | null,
  *   connection(id: string): Connection | undefined,
- *   selection(): { sorted?: (string | null)[][], rows?: number[], columns?: number[], visible?: number[] } | undefined,
+ *   selection(): { row?(i: number): (string | null)[] | undefined, rows?: number[], columns?: number[], visible?: number[] } | undefined,
  * }} deps
  */
 export function createDrags(deps) {
@@ -46,15 +46,12 @@ export function createDrags(deps) {
       const shown = deps.current();
       const set = shown?.shown?.tabs[shown.tab]?.set;
       const picked = deps.selection();
-      if (!shown || !set || !picked?.sorted) return undefined;
+      if (!shown || !set || !picked?.row) return undefined;
       const all = set.columns.map((_, i) => i);
       const inBlock =
         !record && picked.rows?.includes(row) && picked.columns?.includes(col) && picked.columns;
-      const rows = record
-        ? picked.sorted.slice(0, 1)
-        : inBlock
-          ? (picked.rows ?? []).map((i) => picked.sorted?.[i])
-          : [picked.sorted[row]];
+      const at = inBlock ? (picked.rows ?? []) : [record ? 0 : row];
+      const rows = at.map((i) => picked.row?.(i));
       if (rows.length === 0 || rows.some((r) => !r)) return undefined;
       const full = /** @type {(string | null)[][]} */ (rows);
       // Outside the block a row goes with the columns on screen, in their order.

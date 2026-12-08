@@ -47,7 +47,7 @@ test.describe("surfaces as windows", () => {
 
   test("a window's menu opens from its tool, runs a row by keyboard and gives the focus back", async ({
     page,
-  }) => {
+  }, info) => {
     await newSurfaceWith(page, "notes");
     // Three tools at most (ADR 0255): one of the desk's own views has no Pop out.
     const tools = surface(page).locator(".surface-tools button:visible");
@@ -64,7 +64,15 @@ test.describe("surfaces as windows", () => {
     const [box, under] = [await tool.boundingBox(), await menu.boundingBox()];
     expect(under && box && under.y).toBeGreaterThanOrEqual((box?.y ?? 0) + (box?.height ?? 0));
     await expect(menu.getByRole("menuitem", { name: "최대화 또는 복원" })).toBeFocused();
-    // Down to Pin, which Enter runs: the menu goes and the bar shows the pin's mark.
+    const shot = info.outputPath("window-menu-places.png");
+    await menu.screenshot({ path: shot });
+    await info.attach("The window menu's Place grid", { path: shot, contentType: "image/png" });
+    // Down through the Place grid's first column and past Floating mode to Pin, which Enter runs:
+    // the menu goes and the bar shows the pin's mark.
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.getByRole("menuitem", { name: "왼쪽 절반" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.getByRole("menuitem", { name: "왼쪽 위 사분면" })).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     const pin = menu.getByRole("menuitemcheckbox", { name: "고정" });
@@ -81,6 +89,35 @@ test.describe("surfaces as windows", () => {
     await expect(menu).toBeHidden();
     await expect(tool).toBeFocused();
     await expect(tool).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("the window in use keeps its title in the text colour and the others' titles are muted", async ({
+    page,
+  }) => {
+    await newSurfaceWith(page, "notes");
+    await page.keyboard.press("Meta+n");
+    const second = page.locator('[data-surface="window-2"]');
+    await expect(second).toHaveClass(/is-focused/);
+    await expect(surface(page)).not.toHaveClass(/is-focused/);
+    // The tokens as a colour resolves them in this theme.
+    const resolved = (token: string) =>
+      page.evaluate((name) => {
+        const probe = document.createElement("span");
+        probe.style.color = `var(${name})`;
+        document.body.append(probe);
+        const colour = getComputedStyle(probe).color;
+        probe.remove();
+        return colour;
+      }, token);
+    const [text, muted] = [await resolved("--desk-text"), await resolved("--desk-text-muted")];
+    expect(text).not.toBe(muted);
+    await expect(second.locator(".surface-title")).toHaveCSS("color", text);
+    await expect(surface(page).locator(".surface-title")).toHaveCSS("color", muted);
+    // Muted by its colour, never faded.
+    for (const window of [surface(page), second]) {
+      await expect(window).toHaveCSS("opacity", "1");
+      await expect(window.locator(".surface-title")).toHaveCSS("opacity", "1");
+    }
   });
 
   test("⌘W closes the surface", async ({ page }) => {

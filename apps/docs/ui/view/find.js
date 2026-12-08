@@ -12,12 +12,13 @@ export function createFind(root) {
   let current = -1;
 
   const clear = () => {
+    // One paragraph may hold many marks: its text is joined again once, after the last.
+    const parents = new Set();
     for (const mark of Array.from(root.querySelectorAll("mark.find-hit"))) {
-      const parent = mark.parentNode;
-      if (!parent) continue;
-      parent.replaceChild(root.ownerDocument.createTextNode(mark.textContent ?? ""), mark);
-      parent.normalize();
+      parents.add(mark.parentNode);
+      mark.replaceWith(...mark.childNodes);
     }
+    for (const parent of parents) parent?.normalize();
     hits = [];
     current = -1;
   };

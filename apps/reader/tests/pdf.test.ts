@@ -36,7 +36,7 @@ describe("PDF through the vendored pdf.js", () => {
     expect(book.format).toBe("PDF");
     expect(book.pages).toHaveLength(2);
     expect(book.pages[0]).toEqual({ width: 816, height: 1056 });
-    expect(book.toc).toEqual([
+    expect(await book.outline()).toEqual([
       { title: "One", unit: 0, children: [] },
       { title: "Two", unit: 1, children: [{ title: "Two, a section", unit: 1, children: [] }] },
     ]);
@@ -76,7 +76,7 @@ describe("PDF through the vendored pdf.js", () => {
     const book = await openPdf(locked, { pdfjs, password: "hunter2" });
     expect(book.pages).toHaveLength(2);
     expect(await book.text(1)).toContain("lantern");
-    expect(book.toc[0]?.title).toBe("One");
+    expect((await book.outline())[0]?.title).toBe("One");
     await book.close();
   });
 });

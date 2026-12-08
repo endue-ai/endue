@@ -7,6 +7,7 @@
  * unless it answered meanwhile; Stop makes it `stopped` until the person loads it again. A frame that
  * leaves its first pings unanswered has an SDK from before them: it is not pinged again until its next
  * hello. A ping always gets one interval to be answered, so a desk that slept does not count the gap.
+ * A frame that answers is let be while nobody sees it: there is no window to ask in.
  */
 import type { FrameTimers } from "./policy";
 
@@ -38,6 +39,8 @@ export interface ResponsivenessDeps {
   timers: FrameTimers;
   /** Whether surface `id` has a frame the desk may ping: on the page, and it said hello. */
   live(id: string): boolean;
+  /** Whether the person can see surface `id`. */
+  inSight(id: string): boolean;
   /** Post ping `n` to surface `id`'s frame. */
   ping(id: string, n: number): void;
 }
@@ -192,7 +195,8 @@ export class ResponsivenessModel {
     this.#cancelTick = undefined;
   }
 
-  /** Every interval: ping each frame that is pinged; one no longer live waits for its next hello. */
+  /** Every interval: ping each frame that is pinged and in sight; one no longer live waits for its
+   * next hello. */
   #tick(): void {
     this.#cancelTick = undefined;
     const now = this.#deps.timers.now();
@@ -204,6 +208,11 @@ export class ResponsivenessModel {
       }
       if (!entry.watched && entry.unanswered >= FIRST_PINGS) {
         entry.pinged = false;
+        continue;
+      }
+      // Out of sight and all answered: as good as heard now, so coming back it has its 5 s.
+      if (entry.watched && entry.waiting === undefined && !this.#deps.inSight(id)) {
+        entry.heard = now;
         continue;
       }
       this.#deps.ping(id, this.#next++);

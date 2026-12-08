@@ -8,6 +8,7 @@ import { createActions } from "./actions.js";
 import { answerAgents } from "./agent.js";
 import { registerCommands } from "./commands.js";
 import { blank, NO_ACCOUNT } from "./compose.js";
+import { createLater } from "./later.js";
 import { latestOf, latestQuery } from "./latest.js";
 import {
   MAILBOXES,
@@ -23,6 +24,7 @@ import {
 import { emptyText, navOf, readerOf, rowsOf } from "./present.js";
 import { addressList, asArgs, asString, DEFAULTS, initialState } from "./state.js";
 import { createSync } from "./sync.js";
+import { createUnread } from "./unread.js";
 import { createWriting } from "./writing.js";
 
 /**
@@ -50,15 +52,13 @@ const ANSWERS_KEY = "answers";
 /**
  * @param {Pick<AppContext, "bridge" | "commands" | "settings" | "surface">} ctx
  * @param {View} view
- * @param {{ now?: () => number, recountMs?: number }} [options]
+ * @param {{ now?: () => number, recountMs?: number, batchMs?: number }} [options]
  */
 export function createMail({ bridge, commands, settings, surface }, view, options = {}) {
   const now = options.now ?? (() => Date.now());
   const s = initialState(now());
   const actions = createActions({ bridge, commands });
   let said = "";
-  /** @type {ReturnType<typeof setTimeout> | undefined} */
-  let recount;
 
   const say = (/** @type {string} */ text) => {
     if (text === said) return;
@@ -67,8 +67,14 @@ export function createMail({ bridge, commands, settings, surface }, view, option
   };
   const store = (/** @type {string} */ key, /** @type {unknown} */ value) =>
     bridge.call("store.set", { key, value }).catch(() => {});
-  const saveView = () =>
-    store(VIEW_KEY, { mailbox: s.mailboxId, account: s.account, selected: s.selected });
+  /** All the drafts are one value, so together they can outgrow the store; the screen still has them. */
+  const saveDrafts = () =>
+    bridge
+      .call("store.set", { key: DRAFTS_KEY, value: s.drafts })
+      .catch((error) => say(`Your drafts are not saved: ${error.message ?? error}.`));
+  const place = createLater((value) => store(VIEW_KEY, value));
+  const savePlace = () =>
+    place.set({ mailbox: s.mailboxId, account: s.account, selected: s.selected });
   const mailbox = () => mailboxOf(s.mailboxId) ?? MAILBOXES[0];
 
   const nav = () => view.nav(navOf(s));
@@ -83,18 +89,13 @@ export function createMail({ bridge, commands, settings, surface }, view, option
     });
   };
   const showReader = () => view.reader(readerOf(s, now));
-  const changed = () => {
-    render();
-    showReader();
-    clearTimeout(recount);
-    recount = setTimeout(() => void countUnread(), options.recountMs ?? 250);
-  };
 
   /** Fill the mailbox from the index: the first page, or the next one with `more`. */
   const load = async (more = false) => {
     if (!mailbox().live) {
       s.messages = [];
       s.cursor = undefined;
+      s.oldest = undefined;
       s.threads = [];
       s.failed = null;
       render();
@@ -113,6 +114,7 @@ export function createMail({ bridge, commands, settings, surface }, view, option
       const items = /** @type {MessageItem[]} */ (result.items.filter((i) => i.kind === "message"));
       s.messages = merged(more ? s.messages : [], items);
       s.cursor = result.cursor;
+      s.oldest = result.cursor ? items.at(-1)?.receivedAt : undefined;
       s.threads = threadsOf(s.messages);
       s.failed = null;
       say("");
@@ -127,25 +129,24 @@ export function createMail({ bridge, commands, settings, surface }, view, option
     }
   };
 
-  /** How many unread messages the inbox holds, as the navigation shows it ("500+" past a page). */
-  const countUnread = async () => {
-    const inbox = mailboxOf("inbox") ?? MAILBOXES[0];
-    try {
-      const result = await actions.query({
-        kinds: ["message"],
-        ...(s.account ? { sources: [s.account] } : {}),
-        where: [{ field: "unread", op: "eq", value: true }, ...inbox.where],
-        limit: 500,
-      });
-      const n = result.items.length;
-      s.unread = n === 0 ? "" : result.cursor ? "500+" : String(n);
-    } catch {
-      s.unread = "";
-    }
-    nav();
-  };
-
-  const sync = createSync({ state: s, actions, bridge, say, changed });
+  const unread = createUnread({
+    state: s,
+    query: actions.query,
+    changed: nav,
+    delayMs: options.recountMs ?? 250,
+  });
+  const sync = createSync({
+    state: s,
+    actions,
+    bridge,
+    say,
+    changed: (list, reader) => {
+      if (list) render();
+      if (reader) showReader();
+    },
+    counted: unread.take,
+    batchMs: options.batchMs ?? 80,
+  });
 
   /** Show one message: the thread's earlier messages, the connector's actions, the invitation. */
   const show = async (/** @type {Message} */ message) => {
@@ -171,7 +172,7 @@ export function createMail({ bridge, commands, settings, surface }, view, option
   const select = (/** @type {string | null} */ id) => {
     s.selected = id;
     render();
-    void saveView();
+    savePlace();
   };
   /** Enter or a click: a thread opens its latest message, a draft opens in the composer. */
   const activate = async (/** @type {string} */ id) => {
@@ -207,7 +208,8 @@ export function createMail({ bridge, commands, settings, surface }, view, option
     s.mailboxId = box.id;
     s.selected = null;
     nav();
-    void saveView();
+    savePlace();
+    void place.flush();
     await load();
     return s.mailboxId;
   };
@@ -216,8 +218,9 @@ export function createMail({ bridge, commands, settings, surface }, view, option
       throw new Error(`${account} is not a connected account.`);
     s.account = account;
     nav();
-    void saveView();
-    await Promise.all([load(), countUnread()]);
+    savePlace();
+    void place.flush();
+    await Promise.all([load(), unread.count()]);
   };
   const setSearch = async (/** @type {string} */ text) => {
     s.search = text.trim();
@@ -228,7 +231,7 @@ export function createMail({ bridge, commands, settings, surface }, view, option
   const refresh = async () => {
     [s.accounts, s.installed] = await Promise.all([actions.accounts(), actions.installed()]);
     nav();
-    await Promise.all([load(), countUnread()]);
+    await Promise.all([load(), unread.count()]);
     if (s.open) await show(s.open);
     if (s.accounts.length === 0) say(NO_ACCOUNT);
   };
@@ -260,11 +263,11 @@ export function createMail({ bridge, commands, settings, surface }, view, option
       all: () => s.drafts,
       put: (draft) => {
         s.drafts = [...s.drafts.filter((d) => d.id !== draft.id), draft];
-        void store(DRAFTS_KEY, s.drafts);
+        void saveDrafts();
       },
       remove: (id) => {
         s.drafts = s.drafts.filter((d) => d.id !== id);
-        void store(DRAFTS_KEY, s.drafts);
+        void saveDrafts();
       },
     },
     answers: {
@@ -322,6 +325,9 @@ export function createMail({ bridge, commands, settings, surface }, view, option
     now,
   });
 
+  surface.onUnload(async () => {
+    await place.flush();
+  });
   settings.onChange(({ key: name, value }) => {
     if (name === "notify" && typeof value === "boolean") s.conf.notify = value;
     if (name === "mark-read" && typeof value === "string") s.conf.markRead = value;
@@ -367,7 +373,7 @@ export function createMail({ bridge, commands, settings, surface }, view, option
     s.selected = asString(saved.selected) ?? null;
     nav();
     render();
-    await Promise.all([load(), countUnread(), sync.follow()]);
+    await Promise.all([load(), unread.count(), sync.follow()]);
     render();
   };
 
@@ -384,6 +390,8 @@ export function createMail({ bridge, commands, settings, surface }, view, option
     refresh,
     show,
     writing,
+    /** Save the place now: the page goes. */
+    flush: place.flush,
     /** The message the reader shows, for tests. */
     current: () => s.open,
   };

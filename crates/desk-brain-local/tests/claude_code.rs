@@ -11,7 +11,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use desk_brain::{Brain, TextPart, ToolDefinition, TurnRequest, UserMessage};
-use desk_brain_local::{ClaudeCodeOptions, LocalBrain};
+use desk_brain_local::{ClaudeCodeOptions, CodexOptions, LocalBrain};
 use serde_json::{Value, json};
 use support::{Contract, Folder, kinds, open, submit, text};
 
@@ -136,6 +136,47 @@ fn a_structured_call_goes_to_the_desk_and_its_result_back_to_claude_code() {
         stdin.contains(answered) || stdin.contains(other_order),
         "{stdin}"
     );
+}
+
+/// A fake `codex`: says hello in the file it is told to answer in.
+const FAKE_CODEX: &str = r#"#!/bin/sh
+while [ "$1" != "--output-last-message" ]; do shift; done
+cat > /dev/null
+echo '{ "say": "Hello.", "calls": [] }' > "$2"
+"#;
+
+/// Whether Claude Code and Codex were told that their answer to the turn must call a tool.
+fn must_call(choice: Option<Value>) -> [bool; 2] {
+    let folder = Folder::new();
+    let said = json!({ "type": "result", "is_error": false, "result": "",
+        "structured_output": { "say": "Hello.", "calls": [] } });
+    let program = fake(folder.path(), &[said]);
+    let options = ClaudeCodeOptions::new(&program);
+    let claude = LocalBrain::claude_code(folder.path().join("claude"), options).unwrap();
+    let codex_program = program.with_file_name("codex");
+    fs::write(&codex_program, FAKE_CODEX).unwrap();
+    fs::set_permissions(&codex_program, fs::Permissions::from_mode(0o755)).unwrap();
+    let codex_folder = folder.path().join("codex");
+    let codex = LocalBrain::codex(&codex_folder, CodexOptions::new(codex_program)).unwrap();
+    for brain in [&claude, &codex] {
+        let (session, lease) = open(brain, "desk-a");
+        let mut request = turn_request(&lease, &["hello"]);
+        request.tool_choice = choice.clone().map(|c| serde_json::from_value(c).unwrap());
+        let fact = json!({ "facts": [{ "id": "f1", "text": "Likes short answers." }] });
+        request.context = Some(serde_json::from_value(fact).unwrap());
+        brain.create_turn(&session, &request, &mut |_| {}).unwrap();
+    }
+    let schema = fs::read_to_string(codex_folder.join("codex-schema.json")).unwrap();
+    [read(&program, "args-0"), schema].map(|asked| asked.contains("\"minItems\":1"))
+}
+
+#[test]
+fn only_a_turn_that_must_call_a_tool_is_made_to() {
+    assert_eq!(must_call(None), [false, false], "an ordinary turn");
+    assert_eq!(must_call(Some(json!({ "type": "auto" }))), [false, false]);
+    assert_eq!(must_call(Some(json!({ "type": "required" }))), [true, true]);
+    let named = json!({ "type": "tool", "name": "endue_git_state" });
+    assert_eq!(must_call(Some(named)), [true, true]);
 }
 
 #[test]

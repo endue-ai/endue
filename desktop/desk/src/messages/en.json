@@ -50,5 +50,9 @@
   "desk.links.dontOpen": "Don't open it",
   "desk.links.askRun": "A link asks to run \"{title}\". Run it?",
   "desk.links.run": "Run \"{title}\"",
-  "desk.links.dontRun": "Don't run it"
+  "desk.links.dontRun": "Don't run it",
+  "desk.cli.install": "Install the endue command in PATH",
+  "desk.cli.installed": "The endue command is ready in your terminal",
+  "desk.cli.failed": "The endue command was not installed",
+  "desk.cli.personOnly": "Only you can install the endue command. Run it from the palette."
 }

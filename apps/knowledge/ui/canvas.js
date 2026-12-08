@@ -174,6 +174,18 @@ export function draw(
   labels(c, scene, v, p, o, focus);
 }
 
+/** The things of each scene, the biggest first. @type {WeakMap<Scene, number[]>} */
+const biggest = new WeakMap();
+function bySize(/** @type {Scene} */ scene) {
+  const known = biggest.get(scene);
+  if (known) return known;
+  const order = [...scene.ids.keys()]
+    .filter((i) => scene.kinds[i] !== "session")
+    .sort((a, b) => scene.r[b] - scene.r[a]);
+  biggest.set(scene, order);
+  return order;
+}
+
 /** Labels in screen space, the focus and the biggest first, none over another. */
 function labels(
   /** @type {CanvasRenderingContext2D} */ c,
@@ -188,11 +200,8 @@ function labels(
   for (const i of [o.hover, o.selected]) if (i >= 0) order.push(i);
   for (const i of focus ?? []) if (scene.kinds[i] !== "session") order.push(i);
   for (const i of o.marked ?? []) order.push(i);
-  const big = [...scene.ids.keys()]
-    .filter((i) => shown(i) && scene.kinds[i] !== "session")
-    .sort((a, b) => scene.r[b] - scene.r[a])
-    .slice(0, o.only ? LABELS * 2 : LABELS);
-  order.push(...big);
+  const big = o.only ? bySize(scene).filter(shown) : bySize(scene);
+  order.push(...big.slice(0, o.only ? LABELS * 2 : LABELS));
   c.globalAlpha = 1;
   c.font = p.font;
   c.textBaseline = "middle";

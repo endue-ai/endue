@@ -20,7 +20,7 @@ use serde_json::Value;
 use crate::handler::{Answer, Core, denied, error, json};
 use crate::paths::setting_match;
 use crate::perm::{Denied, Target};
-use crate::settings_check::{Layers, Schemas, is_key, problem};
+use crate::settings_check::{Layers, is_key, problem};
 use crate::store::Store;
 
 /// Settings by owner and then key, with the value in force and the earlier name it was read under.
@@ -32,7 +32,7 @@ impl Core {
     /// Without it they last until the core goes.
     pub fn with_settings_file(self, path: PathBuf) -> Self {
         self.screen_state(&path, crate::store::readable);
-        *self.set_values() = Store::new(Some(path));
+        *self.set_values() = Store::pretty(path);
         self
     }
 
@@ -63,7 +63,7 @@ impl Core {
 
     pub(crate) fn settings_set(&self, caller: &str, params: SettingsSetParams) -> Answer {
         valid_key(&params.key)?;
-        let schemas = Schemas::new(&self.apps());
+        let schemas = self.registry().schemas();
         if let Some(declared) = schemas
             .get(caller, &params.key)
             .filter(|d| d.owner == caller)
@@ -130,9 +130,10 @@ impl Core {
             .all()
             .map(|(owner, key, value)| ((owner.to_owned(), key.to_owned()), value.clone()))
             .collect();
+        let schemas = self.registry().schemas();
         Layers {
             set,
-            schemas: Schemas::new(&self.apps()),
+            schemas,
             init: self.init().settings,
         }
     }
@@ -145,8 +146,8 @@ impl Core {
     fn resolved(&self, caller: &str, patterns: &[String]) -> Resolved {
         let layers = self.layers();
         let mut known: BTreeSet<&str> = BTreeSet::from(["desk", caller]);
-        let apps = self.apps();
-        known.extend(apps.iter().map(|p| p.id.as_str()));
+        let apps = self.app_folders();
+        known.extend(apps.iter().map(|(id, _)| id.as_str()));
         known.extend(layers.set.keys().map(|(owner, _)| owner.as_str()));
         known.extend(
             patterns

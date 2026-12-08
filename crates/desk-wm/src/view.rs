@@ -67,8 +67,11 @@ impl View {
             .collect();
         let rects = (windows.iter())
             .map(|(id, list)| {
-                let pan = desk.pan_of(id);
-                let on = |p: &Placement| (p.id.clone(), screen_rect(p, pan, screen.w, screen.h));
+                let (pan, rail) = (desk.pan_of(id), desk.rail_shown(id.as_str()));
+                let on = |p: &Placement| {
+                    let rect = screen_rect(p, pan, screen.w, screen.h, rail);
+                    (p.id.clone(), rect)
+                };
                 (id.clone(), list.iter().map(on).collect())
             })
             .collect();
@@ -77,13 +80,13 @@ impl View {
             .collect();
         let moved = (desk.desktops.is_some() || !desk.session.is_empty())
             .then(|| write_moved(desk.desktops(), &desk.session));
-        let pan = desk.pan_of(&here);
+        let (pan, rail) = (desk.pan_of(&here), desk.rail_shown(here.as_str()));
         let shown = desk.windows();
         let levels = desk.used.levels(&shown, desk.focused.as_deref());
         let front = (shown.iter().zip(&levels))
             .map(|(p, z)| Shown {
                 id: p.id.clone(),
-                rect: screen_rect(p, pan, screen.w, screen.h),
+                rect: screen_rect(p, pan, screen.w, screen.h, rail),
                 z: *z,
             })
             .collect();
@@ -94,6 +97,7 @@ impl View {
             pan,
             screen.w,
             screen.h,
+            rail,
         );
         View {
             desktops,

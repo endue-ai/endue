@@ -41,8 +41,10 @@ const readers = () => import("./open.js");
 /** @type {OpenDocument} */
 const openDocument = async (bytes, path) => (await readers()).openDocument(bytes, path);
 
-/** Files over this many bytes open in a worker. */
+/** Files over this many bytes, or of more XML than that once unpacked, open in a worker. */
 export const LARGE = 8 * 1024 * 1024;
+const isLarge = async (/** @type {Uint8Array} */ bytes) =>
+  bytes.length > LARGE || (await import("./zip.js")).xmlSize(bytes) > LARGE;
 
 const nameOf = (/** @type {string} */ path) => path.slice(path.lastIndexOf("/") + 1);
 const bytesOf = (/** @type {number} */ done, /** @type {number} */ total) =>
@@ -179,7 +181,7 @@ export function createDocs({ bridge, commands, surface }, view, options) {
       const size = bytes.length;
       report("Opening");
       /** @type {Opened} */
-      const doc = await (startWorker && size > LARGE
+      const doc = await (startWorker && (await isLarge(bytes))
         ? openInWorker(bytes, path, { signal: job.signal, startWorker })
         : open(bytes, path)
       ).catch((error) => {

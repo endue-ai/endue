@@ -24,6 +24,20 @@ impl WebHost {
     }
 }
 
+/// Tell `browser`, whose view is `view`, that it is hidden, or shown again. Shown, it lays out and
+/// paints again (past ten browsers that were hidden together only some paint again until they lay
+/// out once more, the probe's `many`), and a surface that exports its accessibility starts that
+/// over (`a11y::shown`).
+pub fn hidden(browser: &Browser, view: &SharedView, hidden: bool) {
+    let Some(host) = browser.host() else { return };
+    host.was_hidden(i32::from(hidden));
+    if !hidden {
+        host.was_resized();
+        host.invalidate(PaintElementType::VIEW);
+        super::view::a11y::shown(browser, view);
+    }
+}
+
 /// `browser`, whose view is `view`, paints whole again, and the popup widget it has open.
 pub fn whole(browser: &Browser, view: &SharedView) {
     let Some(host) = browser.host() else { return };

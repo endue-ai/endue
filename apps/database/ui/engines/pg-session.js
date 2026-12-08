@@ -1,7 +1,8 @@
 // PostgreSQL on the core's sessions (db.*, ADR 0281), no client program. A console's or a table
 // view's run goes to the session that owner keeps (PG-02, ADR 0320: session/keeper.js), opened at its
 // first run and kept, so what one run sets the next sees; any other run (the catalog, a feature's
-// read, an agent's query) opens a short session of its own and closes it. The statements run as
+// read, an agent's query) opens a short session of its own and closes it, or shares one with the
+// other runs of its pass over the schemas (`shared`). The statements run as
 // pg-script.js says. A session asks for db:connect on the connection's host and port once the grant
 // is missing (ADR 0260), takes its TLS from pg-tls.js (a CA file, a client certificate and key, ADR
 // 0331), hands over the password the person typed (else names the one the keychain keeps,
@@ -88,7 +89,7 @@ export function createSessions(bridge, options = {}) {
     ((timer) => clearTimeout(/** @type {ReturnType<typeof setTimeout>} */ (timer)));
   /** @type {Set<Job>} */
   const jobs = new Set();
-  /** Every session this frame opened, so a frame that wakes closes only another's. */
+  /** The sessions this frame opened and still holds, so a frame that wakes closes only another's. */
   const own = new Set();
   /** Each session's own notices (db.notice: raised outside any call, ADR 0334) not shown yet, by
    * session id: a run on it shows them as the run's (pg-script.js). */
@@ -234,22 +235,30 @@ export function createSessions(bridge, options = {}) {
     /** @type {Exclude<ReturnType<typeof targetOf>, string>} */ target,
     /** @type {Plan} */ plan,
   ) => {
+    const { shared } = plan;
+    if (shared?.sessionId) {
+      job.sessionId = shared.sessionId;
+      return script(job, plan);
+    }
     await slots.take("short");
+    let close = async () => slots.give("short");
     try {
       if (job.cancelled) return failedRun(plan.statements, cancelled());
       const opened = await open(conn, target, plan);
       if ("error" in opened) return failedRun(plan.statements, opened.error);
-      job.sessionId = opened.sessionId;
-      try {
-        // Cancelled while it signed in: nothing ran.
-        if (job.cancelled) return failedRun(plan.statements, cancelled());
-        return await script(job, plan);
-      } finally {
-        sinks.delete(opened.sessionId);
-        await call("db.close", { sessionId: opened.sessionId }).catch(() => {});
-      }
+      const { sessionId } = opened;
+      job.sessionId = sessionId;
+      close = async () => {
+        sinks.delete(sessionId);
+        await call("db.close", { sessionId }).catch(() => {});
+        slots.give("short");
+      };
+      if (shared) Object.assign(shared, { sessionId, close });
+      // Cancelled while it signed in: nothing ran.
+      if (job.cancelled) return failedRun(plan.statements, cancelled());
+      return await script(job, plan);
     } finally {
-      slots.give("short");
+      if (!shared?.sessionId) await close();
     }
   };
 

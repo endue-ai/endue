@@ -189,7 +189,12 @@ fn notice(core: &Core) {
 /// The runtime coming up (its notices can show from then on), and desk.palette.shortcut changing
 /// while the desk runs: Settings › Keyboard writes it with settings.set, which says so.
 fn watch(desk: &Desk) -> std::io::Result<()> {
-    let events = desk.core.events().subscribe();
+    let events = desk.core.events().subscribe_to(|event| {
+        matches!(
+            event,
+            BridgeEvent::CmdChanged(_) | BridgeEvent::SettingsChanged(_)
+        )
+    });
     let (pump, core) = (desk.pump.clone(), Arc::clone(&desk.core));
     std::thread::Builder::new()
         .name("desk-palette-events".to_owned())

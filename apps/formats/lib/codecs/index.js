@@ -70,14 +70,15 @@ export const decodedInput = (codec, source, options = undefined) =>
   inputOfChunks(decodeStream(codec, inputFrom(source), options));
 
 /**
- * The first `limit` bytes of a stream of chunks, then the stream is let go.
- * @param {AsyncIterable<Uint8Array>} chunks @param {number} [limit] @param {number} [expect] a size hint
+ * The first `limit` bytes of a stream of chunks, then the stream is let go; `signal` lets go sooner.
+ * @param {AsyncIterable<Uint8Array>} chunks @param {number} [limit] @param {AbortSignal} [signal]
  */
-export async function collect(chunks, limit = Number.POSITIVE_INFINITY, expect = 0) {
+export async function collect(chunks, limit = Number.POSITIVE_INFINITY, signal = undefined) {
   /** @type {Uint8Array[]} */
   const parts = [];
   let total = 0;
   for await (const chunk of chunks) {
+    signal?.throwIfAborted();
     parts.push(chunk);
     total += chunk.length;
     if (total >= limit) break;
@@ -91,7 +92,6 @@ export async function collect(chunks, limit = Number.POSITIVE_INFINITY, expect =
     out.set(take, at);
     at += take.length;
   }
-  void expect;
   return out;
 }
 

@@ -42,6 +42,24 @@ async function provide(
 }
 
 describe("Commands", () => {
+  it("keeps the last 64 answers nobody waits for yet, and no more", async () => {
+    let invocationId = "";
+    const stub = browserStub({ "cmd.undo": () => ({ invocationId }) });
+    const commands = new Commands(new BridgeClient(stub));
+    for (let i = 0; i < 1000; i++) {
+      const data = { id: "desk.x", invocationId: `i-${i}`, caller: "desk", ok: true };
+      stub.emit({ event: "cmd.answered", data });
+    }
+    const kept = async (i: number) => {
+      invocationId = `i-${i}`;
+      const later = new Promise((resolve) => setTimeout(resolve, 0, "gone"));
+      return Promise.race([commands.stack("cmd.undo"), later]);
+    };
+    expect(await kept(999)).not.toBe("gone");
+    expect(await kept(936)).not.toBe("gone");
+    expect(await kept(935)).toBe("gone");
+  });
+
   it("offers a built-in to agents with what it says of itself (ADR 0088)", async () => {
     const { commands, client } = setup();
     commands.define("desk.buffers.list", {

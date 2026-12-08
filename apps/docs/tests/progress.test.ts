@@ -152,6 +152,19 @@ describe("a file over 8 MiB", () => {
     expect(view.shown.at(-1)).toMatchObject({ size: bytes.length });
   }, 20_000);
 
+  it("a small package of much XML opens in a worker too", async () => {
+    const bytes = await makeZip({
+      "word/document.xml": "<document><body/></document>",
+      "customXml/item1.xml": `<data>${" ".repeat(LARGE)}</data>`,
+    });
+    expect(bytes.length).toBeLessThan(LARGE / 100);
+    const workers = fakeWorkers();
+    const { host, view } = await mount({ handlers: disk({ [BIG.path]: bytes }), ...workers });
+    await host.command("desk.files.visit", BIG);
+    expect(workers.received).toEqual([bytes.length]);
+    expect(view.shown.at(-1)).toMatchObject({ doc: { kind: "document" } });
+  });
+
   it("a small file stays on the main thread", async () => {
     const workers = fakeWorkers();
     const { host, view } = await mount({ handlers: disk({ [A.path]: rtf("Alpha") }), ...workers });

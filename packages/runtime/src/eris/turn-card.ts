@@ -1,9 +1,10 @@
 /**
  * The card of Eris's turn in flight (FT-06, ADR 0409), inside her card under her (`said.ts`): the
- * line she took in, a row per component she goes to (`turn-model.ts`), her answer filling as it
- * comes, and a foot that says how far she is with Stop. Once the turn ends the rows fold into the
- * foot's one line, which opens them again. A turn with no step shows no card: her soul text or her
- * card's text says it, as before. Changes are announced politely, once per state change.
+ * line she took in ("Heard" or "You wrote"), a row per component she goes to (`turn-model.ts`), her
+ * answer filling as it comes, and while the turn runs a working line with the star and Stop (ER-01).
+ * Once the turn ends the working line goes; the rows and the answer stay. A turn with no step shows
+ * no card: her soul text or her card's text says it, as before. Changes are announced politely, once
+ * per state change, and the end in words for screen readers only.
  */
 import type { BrainReply, BrainStep } from "../bridge/types";
 import { h } from "../shell/dom";
@@ -30,8 +31,11 @@ export interface TurnActions {
 
 export interface TurnCard {
   readonly el: HTMLElement;
-  /** A new turn of `line`; `about` are the windows the line names, each a waiting row. */
-  begin(line: string, about?: Component[]): void;
+  /**
+   * A new turn of `line`; `about` are the windows the line names, each a waiting row. `spoken`: she
+   * heard the line, not read it.
+   */
+  begin(line: string, about?: Component[], spoken?: boolean): void;
   step(step: BrainStep, hint?: Hint): void;
   hint(command: string, hint: Hint): void;
   needs(approvalId: string, waiting: boolean): void;
@@ -43,7 +47,7 @@ export interface TurnCard {
   running(): boolean;
   /** The person closed it. */
   close(): void;
-  /** Keep the foot's seconds current. */
+  /** Keep the working line's seconds current. */
   tick(): void;
 }
 
@@ -68,16 +72,21 @@ export function mountTurnCard(
     for (const [k, v] of Object.entries(vars ?? {})) text = text.replaceAll(`{${k}}`, String(v));
     return text;
   };
-  const line = h("p", { class: "turn-line" });
-  const rows = h("ul", { class: "turn-rows", "aria-label": tr("turn.rows") });
+  const label = h("span", { class: "turn-line-label" });
+  const words = h("span", { class: "turn-line-words" });
+  const line = h("p", { class: "turn-line" }, label, " ", words);
+  const rows = h("ul", { class: "turn-rows", "aria-label": tr("turn.rows"), hidden: true });
   const answer = h("div", { class: "turn-answer", hidden: true });
-  const fold = h("button", {
-    class: "btn btn-xs turn-fold",
-    type: "button",
-    "aria-expanded": "true",
-  });
+  // The working line: the star (she is at work), how long, and Stop. It goes when the turn ends.
+  const status = h("span", { class: "turn-working-text" });
   const stop = h("button", { class: "btn btn-outline turn-stop", type: "button" });
-  const foot = h("footer", { class: "turn-foot" }, fold, stop);
+  const working = h(
+    "div",
+    { class: "turn-working", hidden: true },
+    h("span", { class: "turn-mark", "aria-hidden": "true" }),
+    status,
+    stop,
+  );
   const told = announce ? null : h("p", { class: "sr-only", "aria-live": "polite" });
   const say =
     announce ??
@@ -90,15 +99,20 @@ export function mountTurnCard(
     line,
     rows,
     answer,
-    foot,
+    working,
     told,
   );
   let turn: TurnModel | undefined;
   let closed = false;
-  let open = true;
   let announced = "";
   let shownAnswer = "";
-  let shownFoot = "";
+  let shownStatus = "";
+
+  /** A row's title, with how many times she called it when more than once (ER-01). */
+  const titled = (row: Row): string => {
+    const title = row.title ?? row.name;
+    return row.calls > 1 ? `${title} · ${tr("turn.times", { n: row.calls })}` : title;
+  };
 
   const sentence = (row: Row): string => {
     const title = row.title ?? row.name;
@@ -117,10 +131,10 @@ export function mountTurnCard(
         return tr("turn.sent");
       case "done":
         return row.took === undefined || row.took < 100
-          ? title
-          : `${title} · ${tr("turn.took", { s: (row.took / 1000).toFixed(1) })}`;
+          ? titled(row)
+          : `${titled(row)} · ${tr("turn.took", { s: (row.took / 1000).toFixed(1) })}`;
       default:
-        return title;
+        return titled(row);
     }
   };
   const extra = (row: Row): HTMLElement | null => {
@@ -148,7 +162,6 @@ export function mountTurnCard(
       row.name,
       row.place ? h("small", {}, row.place) : null,
     );
-    const count = row.calls > 1 ? h("span", { class: "turn-count" }, `×${row.calls}`) : null;
     const said = sentence(row);
     const main = h(
       "button",
@@ -161,7 +174,6 @@ export function mountTurnCard(
       mark,
       name,
       h("span", { class: "turn-say" }, said),
-      count,
     );
     return h(
       "li",
@@ -170,11 +182,12 @@ export function mountTurnCard(
       extra(row),
     );
   };
-  const footText = (t: TurnModel) => {
+  /** The working line's words while the turn runs, and how it ended, said once it does. */
+  const statusText = (t: TurnModel) => {
     const c = t.counts();
     const s = seconds((t.ended ?? now()) - t.started);
     if (!t.outcome && c.total === 0) return tr("turn.thinking", { s });
-    if (!t.outcome) return tr("turn.working", { over: c.over, total: c.total, s });
+    if (!t.outcome) return tr("turn.working", { s });
     if (t.outcome === "stopped") return tr("turn.endedStopped", { steps: c.steps, s });
     if (t.outcome === "failed") return tr("turn.endedFailed", { steps: c.steps, s });
     return c.failed
@@ -188,7 +201,7 @@ export function mountTurnCard(
     return t.rows().length > 0 || (!t.outcome && now() - t.started >= THINKING_MS);
   };
 
-  /** Draw what changed: rows on a state change, the answer as it fills, the foot's words. */
+  /** Draw what changed: rows on a state change, the answer as it fills, the working line's words. */
   const draw = (force = false) => {
     const t = turn;
     el.hidden = !visible(t);
@@ -197,8 +210,9 @@ export function mountTurnCard(
     if (force || key !== announced) {
       const list = t.rows();
       rows.replaceChildren(...list.map(rowEl));
+      rows.hidden = list.length === 0;
       if (key !== announced) {
-        const ended = t.outcome ? footText(t) : "";
+        const ended = t.outcome ? statusText(t) : "";
         const changed = list.map((r) => `${r.name}: ${sentence(r)}`).join(". ");
         say([changed, ended].filter(Boolean).join(". "));
         announced = key;
@@ -209,35 +223,28 @@ export function mountTurnCard(
       answer.replaceChildren(...prose(doc, t.answer));
       answer.hidden = !t.answer.trim();
     }
-    const words = footText(t);
-    if (words !== shownFoot) {
-      shownFoot = words;
-      fold.textContent = words;
-    }
     const over = t.outcome !== undefined;
-    stop.hidden = over;
-    fold.disabled = !over;
-    fold.setAttribute("aria-expanded", String(open || !over));
-    rows.hidden = over && !open;
+    working.hidden = over;
+    const text = over ? "" : statusText(t);
+    if (text !== shownStatus) {
+      shownStatus = text;
+      status.textContent = text;
+    }
     el.dataset.outcome = t.outcome ?? "running";
   };
 
   stop.textContent = tr("turn.stop");
   stop.addEventListener("click", () => act.stop());
-  fold.addEventListener("click", () => {
-    open = !open;
-    draw(true);
-  });
 
   return {
     el,
-    begin(said, about) {
+    begin(said, about, spoken = false) {
       turn = new TurnModel(said, now(), about);
       closed = false;
-      open = true;
       announced = "";
       shownAnswer = "";
-      line.textContent = said;
+      label.textContent = tr(spoken ? "turn.heard" : "turn.wrote");
+      words.textContent = `“${said.trim()}”`;
       line.title = said;
       line.hidden = !said.trim();
       draw(true);
@@ -261,8 +268,6 @@ export function mountTurnCard(
     end(reply) {
       if (!turn) return false;
       turn.end(reply, now());
-      // The rows fold into the foot's line; one that failed or needs the person stays open.
-      open = turn.rows().some((r) => r.state === "failed");
       draw(true);
       return visible(turn);
     },

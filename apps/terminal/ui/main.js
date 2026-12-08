@@ -78,6 +78,9 @@ defineUiApp({
     // happens there needs no desk notification (notices.js).
     const looking = () => document.visibilityState === "visible" && document.hasFocus();
     app = createTerminals(ctx, view, { platform, looking });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") app?.flush();
+    });
     wireCommands(ctx.commands, app, () => view.find(), view.scrollback);
     view.drops(ctx.dnd, app);
     ctx.theme.on(() => view.theme(options()));

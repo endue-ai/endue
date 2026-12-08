@@ -6,6 +6,7 @@
 // and a status live region at the bottom. Mod chords other than the surface's own are never
 // prevented, so the desk's keymap gets them.
 
+import { chartClient } from "./chart/client.js";
 import { createCharts } from "./chart/view.js";
 import { copyText } from "./clipboard.js";
 import { engineOf } from "./engines/index.js";
@@ -33,6 +34,9 @@ import { createValueViewer } from "./view-value.js";
  * @typedef {import("./engines/common.js").Connection} Connection
  * @typedef {(action: string, ...args: unknown[]) => unknown} Act
  */
+
+/** How long the explorer's filter waits for the next letter. */
+const FILTER_MS = 120;
 
 /**
  * @param {Document} doc
@@ -143,14 +147,25 @@ export function createView(doc, act, features = Object.values(all), options = {}
     event.preventDefault();
     act("page", { where: where.value, order: order.value });
   });
-  filter.addEventListener("input", () => act("filter", filter.value));
+  // The explorer draws every row a filter keeps, so it waits for a pause in the typing.
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let typed;
+  const filterNow = () => {
+    clearTimeout(typed);
+    typed = undefined;
+    act("filter", filter.value);
+  };
+  filter.addEventListener("input", () => {
+    clearTimeout(typed);
+    typed = setTimeout(filterNow, FILTER_MS);
+  });
   filter.addEventListener("keydown", (event) => {
     if (event.key === "Escape" || event.key === "Enter") {
       event.preventDefault();
       if (event.key === "Escape" && filter.value) {
         filter.value = "";
-        act("filter", "");
-      }
+        filterNow();
+      } else if (typed !== undefined) filterNow();
       tree.focus();
     }
   });
@@ -233,6 +248,7 @@ export function createView(doc, act, features = Object.values(all), options = {}
       bars.tabs(null);
       bars.toolbar(null);
       grid.render(null, true, { edit: null, server: false });
+      charts.hide();
       drawn = "";
       return;
     }
@@ -260,6 +276,7 @@ export function createView(doc, act, features = Object.values(all), options = {}
         filters: page?.filters ?? held?.filters ?? [],
       });
     if (charted) charts.show(byId("result"), tab);
+    else charts.hide();
     drawn = key;
     if (fresh) record.setAttribute("aria-pressed", String(grid.recording()));
     // What a session heard is no table's rows: nothing to edit (PG-25).
@@ -276,7 +293,12 @@ export function createView(doc, act, features = Object.values(all), options = {}
       editor.recheck();
     },
     console: draw,
-    closed: (id) => panels.closed(id),
+    closed(id) {
+      panels.closed(id);
+      editor.closed(id);
+      grid.closed();
+      chartClient(options.startWorker).release();
+    },
     form: forms.form,
     password: forms.password,
     dialog: (type, model) => dialogs.show(type, model),
@@ -334,7 +356,7 @@ export function createView(doc, act, features = Object.values(all), options = {}
     },
     selection: () => {
       const picked = grid.selection();
-      return picked ? { tab: shown?.tab ?? 0, ...picked } : undefined;
+      return picked && Object.assign(picked, { tab: shown?.tab ?? 0 });
     },
     /** An operation of the grid on screen by name, for the grid's commands (features/grid/). */
     grid: (op, args) => grid.command(op, args),

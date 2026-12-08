@@ -35,6 +35,7 @@ import { bridgeStore } from "./schema-cache/store.js";
 import { createAppSessions } from "./session/app.js";
 import { DEFAULTS } from "./settings.js";
 import { effectsOf, followSettings } from "./settings-follow.js";
+import { createSurfaceState } from "./surface-state.js";
 import { summaryOf } from "./tabs.js";
 import { createTools } from "./tools.js";
 
@@ -52,7 +53,7 @@ import { createTools } from "./tools.js";
  *   importer(model: import("./importer.js").ImportModel | null): void,
  *   nodeAt(target: unknown): Node | undefined,
  *   focus(where: "explorer" | "editor" | "grid"): void,
- *   selection(): { tab: number, rows?: number[], columns?: number[], sorted?: (string | null)[][], visible?: number[] } | undefined,
+ *   selection(): { tab: number, rows?: number[], columns?: number[], sorted?: (string | null)[][], row?(i: number): (string | null)[] | undefined, visible?: number[] } | undefined,
  *   grid?(op: string, args?: Record<string, unknown>): unknown,
  *   cell(): ReturnType<ReturnType<typeof import("./view-grid.js").createGrid>["cursorCell"]>,
  *   dialog?(type: string, model: unknown): Promise<unknown>,
@@ -161,7 +162,7 @@ export function createDatabase({ bridge, commands: raw, state, settings: source 
   // The schema cache (ADR 0285) is kept in the app's store; what it read is drawn again.
   const catalog = createCatalog(executor.execute, () => settings.systemSchemas, {
     store: bridgeStore(bridge),
-    changed: (connection) => explorer.reread(connection),
+    changed: (connection, status) => (status ? changed() : explorer.reread(connection)),
   });
   /** A run of the person's, an agent's or a feature's: a DDL statement in it refreshes the catalog. */
   const execute = /** @type {import("./catalog.js").Execute} */ (
@@ -242,18 +243,12 @@ export function createDatabase({ bridge, commands: raw, state, settings: source 
 
   /** What comes back after a restart: the connection on screen, the explorer, the consoles the
    * app opened, the kept panels, and the consoles' sessions for a frame that wakes. */
-  const save = () => {
-    const panels = consoles.kept();
-    const open = consoles.keptConsoles();
-    const consoleSessions = held.pg.kept();
-    state.set({
-      current: consoles.current()?.connection ?? null,
-      expanded: explorer.opened(),
-      ...(open.length ? { consoles: open } : {}),
-      ...(panels.length ? { panels } : {}),
-      ...(consoleSessions.length ? { sessions: consoleSessions } : {}),
-    });
-  };
+  const keep = createSurfaceState(state);
+  const save = () =>
+    keep(
+      { current: consoles.current()?.connection ?? null, expanded: explorer.opened() },
+      { consoles: consoles.keptConsoles(), panels: consoles.kept(), sessions: held.pg.kept() },
+    );
 
   /** A file the desk opens, in the buffer given: a .sql file's console, or a SQLite file's
    * connection (added the first time). */

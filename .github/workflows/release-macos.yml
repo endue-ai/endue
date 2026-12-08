@@ -43,6 +43,7 @@ jobs:
       commit: ${{ steps.version.outputs.commit }}
       updates: ${{ steps.version.outputs.updates }}
       cli: ${{ steps.version.outputs.cli }}
+      installer: ${{ steps.version.outputs.installer }}
       reuse: ${{ steps.reuse.outputs.reuse }}
     env:
       TAG: ${{ inputs.tag }}
@@ -76,6 +77,12 @@ jobs:
             cli=true
           fi
           echo "cli=$cli" >> "$GITHUB_OUTPUT"
+          # The CLI-only installer goes with the CLI from the tag that has one (ADR 0446).
+          installer=false
+          if [ "$cli" = true ] && git cat-file -e "$commit:desktop/desk/shell/packager/cli/install-cli.sh" 2>/dev/null; then
+            installer=true
+          fi
+          echo "installer=$installer" >> "$GITHUB_OUTPUT"
       - id: reuse
         name: The earlier run whose packages to publish, if one is named
         env:
@@ -152,6 +159,11 @@ jobs:
           cargo build --locked -p desk-cli --bin endue --release --target x86_64-unknown-linux-gnu
           python3 -B scripts/package-cli-licenses/test_archive.py
           python3 -B scripts/package-cli.py target/x86_64-unknown-linux-gnu/release/endue "$VERSION" --out dist
+      - name: Write the CLI-only installer for this release
+        if: needs.gate.outputs.installer == 'true'
+        run: |
+          sed "s/^version=\$/version=$VERSION/" desktop/desk/shell/packager/cli/install-cli.sh > dist/install-cli.sh
+          grep -qx "version=$VERSION" dist/install-cli.sh
       - name: Sign the CLI archive
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.ENDUE_UPDATER_PRIVATE_KEY }}
@@ -227,6 +239,7 @@ jobs:
       VERSION: ${{ needs.gate.outputs.version }}
       SIGNED: ${{ (needs.gate.outputs.reuse == 'true' || needs.build.outputs.apple-signed == 'true') && 'true' || 'false' }}
       CLI: ${{ needs.gate.outputs.cli }}
+      INSTALLER: ${{ needs.gate.outputs.installer }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -262,6 +275,7 @@ jobs:
           (cd dist && sha256sum "$DESKTOP_PREFIX"*.dmg > SHA256SUMS-macos)
           cli=()
           if [ "$CLI" = true ]; then cli+=(--cli); fi
+          if [ "$INSTALLER" = true ]; then cli+=(--installer); fi
           files="$(node scripts/release-assets.mjs files dist --version "$VERSION" "${cli[@]}")"
           mapfile -t files <<<"$files"
           gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
@@ -273,6 +287,7 @@ jobs:
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > body.md
           cli=()
           if [ "$CLI" = true ]; then cli+=(--cli); fi
+          if [ "$INSTALLER" = true ]; then cli+=(--installer); fi
           node scripts/release-assets.mjs notes body.md --repo "$GITHUB_REPOSITORY" --tag "$TAG" \
             --version "$VERSION" --signed "$SIGNED" "${cli[@]}" > notes.md
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md

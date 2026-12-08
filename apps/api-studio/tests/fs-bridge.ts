@@ -91,6 +91,9 @@ export async function fsBridge() {
       }
       throw Object.assign(new Error(method), { code: "unsupported" });
     },
+    emit: (event: unknown) => {
+      for (const l of listeners) l(event);
+    },
     cleanup: () => rm(home, { recursive: true, force: true }),
   };
   return bridge;

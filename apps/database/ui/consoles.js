@@ -306,6 +306,7 @@ export function createConsoles(deps) {
     more,
     edited,
     render,
+    sessionChanged: buffers.session,
     openNew: many.openNew,
     openFile: many.openFile,
     close: many.close,

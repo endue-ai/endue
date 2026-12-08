@@ -58,7 +58,7 @@ fn signed_in_her_run_answers_the_persons_last_line() {
     ];
     let mut said = String::new();
     let answer = eris
-        .chat(&[], &messages, &mut |piece| {
+        .chat(&[], false, &messages, &mut |piece| {
             if let Piece::Text(text) = piece {
                 said.push_str(text);
             }
@@ -100,7 +100,7 @@ fn a_turn_that_needs_the_desks_tools_goes_to_the_next_brain() {
         json!({ "role": "system", "content": "call a tool" }),
         json!({ "role": "user", "content": "sort" }),
     ];
-    let result = eris.chat(&[], &messages, &mut |_| {});
+    let result = eris.chat(&[], false, &messages, &mut |_| {});
     assert!(matches!(result, Err(BrainFailure::Unreachable(_))));
     assert!(sent.lock().unwrap().is_empty());
 }
@@ -109,6 +109,6 @@ fn a_turn_that_needs_the_desks_tools_goes_to_the_next_brain() {
 fn a_run_that_waits_for_the_person_says_so() {
     let (eris, _) = eris(Ok(Some(hers())), (ChatState::NeedsInput, None));
     let messages = [json!({ "role": "user", "content": "send it" })];
-    let answer = eris.chat(&[], &messages, &mut |_| {}).unwrap();
+    let answer = eris.chat(&[], false, &messages, &mut |_| {}).unwrap();
     assert_eq!(answer.text, NEEDS_YOU_LINE);
 }

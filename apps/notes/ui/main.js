@@ -10,7 +10,6 @@ import {
 } from "@endue-ai/app-sdk";
 import { defineElements } from "@endue-ai/ui";
 import { createCounter } from "./counter.js";
-import { createLibrary } from "./library.js";
 import { createNotes } from "./notes.js";
 import { createShelf } from "./shelf.js";
 import { createShelfView } from "./shelf-view.js";
@@ -57,7 +56,7 @@ defineUiApp({
       },
     };
     app = createNotes(ctx, view, { keepFiles, textChange, applyTextChange, isTextChange });
-    shelf = createShelf(ctx, app, createLibrary({ bridge: ctx.bridge }), tools);
+    shelf = createShelf(ctx, app, app.library, tools);
     // Unsaved text in ~/Notes is written before the window goes.
     addEventListener("pagehide", () => void shelf?.flush());
     // Brought back after the desk unloaded it: the desk's requests wait until the notes are open.

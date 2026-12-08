@@ -22,6 +22,9 @@ use crate::web_host::view::SharedView;
 /// DevTools message ids of the desk's commands, clear of anyone else's on the browser.
 const FIRST_ID: i32 = 570_000;
 
+/// The group of the objects a scroll read resolves: DevTools holds each until its group is let go.
+const SCROLLERS: &str = "desk-scrollers";
+
 /// A scrollable element's offsets, in CSS pixels; the document's are its scrolling element's.
 const OFFSETS: &str = "function () { const e = this.nodeType === 9 ? (this.scrollingElement || \
      this.documentElement) : this; return [e.scrollLeft, e.scrollTop]; }";
@@ -85,6 +88,12 @@ impl DevTools {
         self.watch = registration.map(|r| (id, r));
     }
 
+    /// The page's accessibility starts over (`a11y::shown`): the DOM nodes found so far were
+    /// another tree's.
+    pub fn forget(&mut self) {
+        self.backends.clear();
+    }
+
     /// Read where the scrollable nodes `scrollers` are scrolled to (one read at a time).
     pub fn read_scrolls(&mut self, scrollers: Vec<i64>) -> Vec<Command> {
         if self.reading > 0 {
@@ -96,15 +105,11 @@ impl DevTools {
             return scrollers.iter().map(|ax| self.element(*ax)).collect();
         }
         self.reading = scrollers.len().max(1);
-        vec![(
-            "Accessibility.getFullAXTree",
-            json!({}),
-            Some(Then::Scrollers(scrollers)),
-        )]
+        full_tree(Then::Scrollers(scrollers))
     }
 
     fn element(&self, ax: i64) -> Command {
-        let node = json!({ "backendNodeId": self.backends[&ax] });
+        let node = json!({ "backendNodeId": self.backends[&ax], "objectGroup": SCROLLERS });
         ("DOM.resolveNode", node, Some(Then::Element(ax)))
     }
 
@@ -113,6 +118,26 @@ impl DevTools {
         self.reading = self.reading.saturating_sub(1);
         self.reading == 0
     }
+}
+
+/// Read the page's whole accessibility tree for `then`, and let go of what the read made. Blink's
+/// accessibility agent keeps a context for its DevTools session from the first read on, and with
+/// it the page's accessibility cache. Once Chromium's own accessibility is off for the page nobody
+/// serializes that cache, and it queues every change for good: 75 MB an hour in the desk's page
+/// (#1039). `Accessibility.disable` lets the context go, and only after `Accessibility.enable`:
+/// before it the agent has nothing to disable.
+pub fn full_tree(then: Then) -> Vec<Command> {
+    vec![
+        ("Accessibility.getFullAXTree", json!({}), Some(then)),
+        ("Accessibility.enable", json!({}), None),
+        ("Accessibility.disable", json!({}), None),
+    ]
+}
+
+/// Let go of the objects a scroll read resolved.
+fn release() -> Command {
+    let group = json!({ "objectGroup": SCROLLERS });
+    ("Runtime.releaseObjectGroup", group, None)
 }
 
 /// Send `messages` to the browser.
@@ -224,9 +249,10 @@ impl DevToolsWatch {
                 }
                 if export.devtools.read_one() {
                     update = export.tree.update(&self.surface, scale);
+                    commands = vec![release()];
                     if std::mem::take(&mut export.devtools.again) {
                         let scrollers = export.tree.scrollers();
-                        commands = export.devtools.read_scrolls(scrollers);
+                        commands.extend(export.devtools.read_scrolls(scrollers));
                     }
                 }
             }
@@ -234,6 +260,7 @@ impl DevToolsWatch {
             (Then::Scrollers(_) | Then::Element(_), None) => {
                 devtools.reading = 0;
                 devtools.again = false;
+                commands = vec![release()];
             }
             _ => {}
         }
@@ -266,3 +293,7 @@ pub fn observer(
         view.clone(),
     )
 }
+
+#[cfg(test)]
+#[path = "a11y_devtools_tests.rs"]
+mod tests;

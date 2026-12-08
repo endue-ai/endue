@@ -87,20 +87,19 @@ export function createEditing({ bridge, commands }, hooks) {
     }
   };
 
-  /** Set the value at `path` of `file` from `text`; false when it already reads so. */
+  /** Set `values` of `file`; false when it already reads so. */
   const apply = async (
     /** @type {EditedFile} */ file,
-    /** @type {number[]} */ path,
-    /** @type {string} */ text,
+    /** @type {import("../keep.js").Value[]} */ values,
   ) => {
     const remote = file.opened.remote;
     if (remote) {
-      const { changed, ...meta } = await remote.request("edit", { path, text });
+      const { changed, ...meta } = await remote.request("edit", { values });
       if (changed) file.opened = { ...meta, remote };
       return changed;
     }
     const session = /** @type {NonNullable<EditedFile["session"]>} */ (file.session);
-    const { changed } = session.edit(path, text);
+    const { changed } = session.editAll(values);
     if (changed) file.opened = session.opened;
     return changed;
   };
@@ -113,7 +112,7 @@ export function createEditing({ bridge, commands }, hooks) {
   ) => {
     const done = (file.pending ?? Promise.resolve()).then(async () => {
       if (file.tier === "read-only") throw readOnly(file);
-      if (!(await apply(file, path, text))) return false;
+      if (!(await apply(file, [[path, text]]))) return false;
       file.values = new Map(file.values).set(path.join("/"), [path, text]);
       if (!file.edited) {
         file.edited = true;
@@ -137,7 +136,7 @@ export function createEditing({ bridge, commands }, hooks) {
     async restore(file, values) {
       if (file.tier === "read-only") return false;
       try {
-        for (const [path, text] of values) await apply(file, path, text);
+        await apply(file, values);
       } catch {
         return false;
       }

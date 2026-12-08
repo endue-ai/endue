@@ -3,6 +3,8 @@ export interface Clock {
   now(): number;
   /** Run `callback` on the next frame; returns a function that cancels it. */
   requestFrame(callback: (now: number) => void): () => void;
+  /** Run `callback` once `ms` have passed, with no frame asked; returns a function that cancels it. */
+  after(ms: number, callback: () => void): () => void;
 }
 
 /** How far apart a hidden page's frames are: nobody sees them, and what waits on one still ends. */
@@ -53,14 +55,19 @@ export function realClock(page: ClockPage = document): Clock {
         waiting.delete(id);
       };
     },
+    after: (ms, callback) => {
+      const timer = setTimeout(callback, ms);
+      return () => clearTimeout(timer);
+    },
   };
 }
 
-/** A clock that only moves when told to. `advance` runs the frames that were pending. */
+/** A clock that only moves when told to. `advance` runs the pending frames, then what is due. */
 export class ManualClock implements Clock {
   #now = 0;
   #nextId = 1;
   readonly #frames = new Map<number, (now: number) => void>();
+  readonly #timers = new Map<number, { at: number; callback: () => void }>();
 
   now(): number {
     return this.#now;
@@ -72,11 +79,20 @@ export class ManualClock implements Clock {
     return () => this.#frames.delete(id);
   }
 
+  after(ms: number, callback: () => void): () => void {
+    const id = this.#nextId++;
+    this.#timers.set(id, { at: this.#now + ms, callback });
+    return () => this.#timers.delete(id);
+  }
+
   advance(ms: number): void {
     this.#now += ms;
-    const due = [...this.#frames.values()];
+    const frames = [...this.#frames.values()];
     this.#frames.clear();
-    for (const callback of due) callback(this.#now);
+    for (const callback of frames) callback(this.#now);
+    for (const [id, timer] of [...this.#timers]) {
+      if (timer.at <= this.#now && this.#timers.delete(id)) timer.callback();
+    }
   }
 }
 

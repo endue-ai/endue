@@ -79,6 +79,7 @@ export function watchFrames(
   const model = new ResponsivenessModel({
     timers: deps.timers,
     live: (id) => surfaces.frame(id) !== null && deps.host()?.greeted(id) === true,
+    inSight: (id) => !win.document.hidden && surfaces.visible(id),
     ping: (id, n) => surfaces.frame(id)?.postMessage({ type: "desk:ping", n }, "*"),
   });
   /** Whether the keys are in a surface: its frame, or the question over it. */

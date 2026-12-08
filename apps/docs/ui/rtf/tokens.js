@@ -8,6 +8,8 @@
  *   | { t: "text", text: string }} Token
  */
 
+/** Bytes under 128 as text, however many. */
+const ascii = new TextDecoder();
 const isLetter = (/** @type {number} */ c) => (c >= 97 && c <= 122) || (c >= 65 && c <= 90);
 const isDigit = (/** @type {number} */ c) => c >= 48 && c <= 57;
 const hexValue = (/** @type {number} */ c) =>
@@ -33,7 +35,7 @@ export function* tokens(bytes) {
       if (isLetter(next)) {
         let j = i + 1;
         while (j < n && isLetter(bytes[j] ?? 0)) j++;
-        const word = String.fromCharCode(...bytes.subarray(i + 1, j));
+        const word = ascii.decode(bytes.subarray(i + 1, j));
         let param;
         let k = j;
         if (bytes[k] === 0x2d || isDigit(bytes[k] ?? 0)) {
@@ -76,7 +78,7 @@ export function* tokens(bytes) {
         if (d === 0x7b || d === 0x7d || d === 0x5c || d === 0x0a || d === 0x0d || d >= 0x80) break;
         j++;
       }
-      yield { t: "text", text: String.fromCharCode(...bytes.subarray(i, j)) };
+      yield { t: "text", text: ascii.decode(bytes.subarray(i, j)) };
       i = j;
     }
   }

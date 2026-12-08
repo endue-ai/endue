@@ -28,10 +28,10 @@ export function programName(program, sessions, id) {
 /**
  * @param {{
  *   view: View, commands: Pick<AppCommands, "run">, sessions: Map<string, Session>,
- *   held(id: string): Session, changed(): void,
+ *   held(id: string): Session, changed(): void, printed(): void,
  * }} deps
  */
-export function createNames({ view, commands, sessions, held, changed }) {
+export function createNames({ view, commands, sessions, held, changed, printed }) {
   const name = (/** @type {Session} */ session, /** @type {string} */ title) => {
     if (title === "" || title === session.title) return;
     session.title = title;
@@ -39,7 +39,7 @@ export function createNames({ view, commands, sessions, held, changed }) {
     if (session.buffer) {
       commands.run("desk.buffers.update", { id: session.buffer, name: title }).catch(() => {});
     }
-    changed();
+    printed();
   };
   return {
     /**

@@ -1,5 +1,7 @@
 // Install the app from a disk image into a writable Applications folder, including a user-renamed
 // Desk. The signed bundle identifier and executable identify the app independently of its filename.
+// Then put the endue command the app carries on PATH (ADR 0446): --no-cli installs the app alone,
+// --cli-only copies only the command, to ~/.local/share/endue/cli or --cli-dir.
 #import <Foundation/Foundation.h>
 #import <Security/Security.h>
 #include <errno.h>
@@ -42,7 +44,7 @@ static BOOL sealed(NSURL *url) {
     return status == errSecSuccess;
 }
 
-static int install(NSURL *source, NSURL *folder, NSURL *chosen) {
+static int install(NSURL *source, NSURL *folder, NSURL *chosen, NSURL **installed) {
     NSError *error = nil;
     if (!ours(source) || !sealed(source)) return refuse(@"The source app's identity or signature is invalid.");
     NSURL *target = chosen;
@@ -88,6 +90,7 @@ static int install(NSURL *source, NSURL *folder, NSURL *chosen) {
             refuse(@"The destination changed during installation. Check the location and try again.");
         } else {
             printf("Installed endue at %s\n", target.fileSystemRepresentation);
+            *installed = target;
             result = 0;
         }
     }
@@ -95,28 +98,111 @@ static int install(NSURL *source, NSURL *folder, NSURL *chosen) {
     return result;
 }
 
+// A folder an endue CLI ships in: its activator says so on its second line (see cli/activate).
+static BOOL cliFolder(NSURL *folder) {
+    NSString *text = [NSString stringWithContentsOfURL:[folder URLByAppendingPathComponent:@"activate"]
+                                              encoding:NSUTF8StringEncoding error:NULL];
+    NSArray *lines = [text componentsSeparatedByString:@"\n"];
+    return lines.count > 1 && ([lines[1] hasPrefix:@"# endue CLI"] ||
+                               [lines[1] hasPrefix:@"# Expose the two packaged commands"]);
+}
+
+// Link endue and desk from `cli` into ~/.local/bin and name that folder in the shell's startup file.
+static int activate(NSURL *cli) {
+    NSTask *task = [NSTask new];
+    task.executableURL = [NSURL fileURLWithPath:@"/bin/sh"];
+    task.arguments = @[[cli URLByAppendingPathComponent:@"activate"].path, @"--profile"];
+    NSError *error = nil;
+    if (!cliFolder(cli) || ![task launchAndReturnError:&error]) return refuse(@"This app carries no endue command.");
+    [task waitUntilExit];
+    return task.terminationStatus == 0 ? 0 : 1;
+}
+
+// Copy the app's signed CLI to `prefix`/bin, replacing an earlier endue CLI there, then activate it.
+static int installCli(NSURL *source, NSURL *prefix) {
+    NSError *error = nil;
+    if (!ours(source) || !sealed(source)) return refuse(@"The source app's identity or signature is invalid.");
+    NSURL *cli = [source URLByAppendingPathComponent:@"Contents/Resources/cli"];
+    if (!cliFolder(cli)) return refuse(@"This app carries no endue command.");
+    struct stat before;
+    BOOL replacing = present(prefix, &before);
+    if (replacing && !cliFolder([prefix URLByAppendingPathComponent:@"bin"]))
+        return refuse(@"That folder holds something other than the endue CLI. Choose another with --cli-dir.");
+    NSURL *parent = prefix.URLByDeletingLastPathComponent;
+    if (![files() createDirectoryAtURL:parent withIntermediateDirectories:YES attributes:nil error:&error])
+        return refuse(error.localizedDescription);
+    NSString *pattern = [parent.path stringByAppendingPathComponent:@".endue-cli.XXXXXX"];
+    char *buffer = strdup(pattern.fileSystemRepresentation);
+    char *path = buffer ? mkdtemp(buffer) : NULL;
+    if (!path) { free(buffer); return refuse(@"Cannot stage the command there. Choose a writable --cli-dir."); }
+    NSURL *temporary = [NSURL fileURLWithFileSystemRepresentation:path isDirectory:YES relativeToURL:nil];
+    free(buffer);
+    NSURL *stage = [temporary URLByAppendingPathComponent:@"cli"];
+    NSURL *bin = [stage URLByAppendingPathComponent:@"bin"];
+    int result = 1;
+    if (![files() createDirectoryAtURL:stage withIntermediateDirectories:NO attributes:nil error:&error] ||
+        ![files() copyItemAtURL:cli toURL:bin error:&error]) {
+        refuse(error.localizedDescription);
+    } else if (!sealed([bin URLByAppendingPathComponent:@"endue"]) ||
+               !sealed([bin URLByAppendingPathComponent:@"desk"])) {
+        refuse(@"The copied command did not pass signature verification.");
+    } else if (renamex_np(stage.fileSystemRepresentation, prefix.fileSystemRepresentation,
+                          replacing ? RENAME_SWAP : RENAME_EXCL) != 0) {
+        refuse(@"The folder changed during installation. Check it and try again.");
+    } else {
+        printf("Installed the endue command at %s\n", [prefix URLByAppendingPathComponent:@"bin"].fileSystemRepresentation);
+        result = 0;
+    }
+    [files() removeItemAtURL:temporary error:NULL];
+    return result == 0 ? activate([prefix URLByAppendingPathComponent:@"bin"]) : result;
+}
+
+static NSURL *defaultCliDir(void) {
+    const char *data = getenv("XDG_DATA_HOME");
+    const char *home = getenv("HOME");
+    NSString *base = data && data[0] == '/' ? @(data) :
+        [(home && home[0] == '/' ? @(home) : NSHomeDirectory()) stringByAppendingPathComponent:@".local/share"];
+    return [NSURL fileURLWithPath:[base stringByAppendingPathComponent:@"endue/cli"] isDirectory:YES];
+}
+
 int main(int argc, char **argv) {
     @autoreleasepool {
         NSURL *folder = [NSURL fileURLWithPath:@"/Applications" isDirectory:YES];
         NSURL *chosen = nil;
+        NSURL *cliDir = defaultCliDir();
+        BOOL cli = YES, cliOnly = NO;
         for (int i = 1; i < argc; i++) {
             NSString *option = [NSString stringWithUTF8String:argv[i]];
-            if (i + 1 >= argc || (![option isEqual:@"--apps-dir"] && ![option isEqual:@"--to"]))
-                return refuse(@"Usage: install-endue [--apps-dir FOLDER] [--to /path/to/Chosen.app]");
+            if ([option isEqual:@"--no-cli"]) { cli = NO; continue; }
+            if ([option isEqual:@"--cli-only"]) { cliOnly = YES; continue; }
+            if (i + 1 >= argc || (![option isEqual:@"--apps-dir"] && ![option isEqual:@"--to"] &&
+                                  ![option isEqual:@"--cli-dir"]))
+                return refuse(@"Usage: install-endue [--apps-dir FOLDER] [--to /path/to/Chosen.app] "
+                              @"[--no-cli | --cli-only [--cli-dir FOLDER]]");
             NSString *arg = [NSString stringWithUTF8String:argv[++i]];
             if (!arg.isAbsolutePath) return refuse(@"Choose an absolute installation path.");
             NSURL *url = [NSURL fileURLWithPath:arg.stringByStandardizingPath];
             if ([option isEqual:@"--to"]) chosen = url;
+            else if ([option isEqual:@"--cli-dir"]) cliDir = url;
             else folder = url;
         }
+        if (cliOnly && !cli) return refuse(@"Choose --no-cli or --cli-only, not both.");
+        NSURL *tool = [NSURL fileURLWithPath:NSProcessInfo.processInfo.arguments.firstObject].URLByResolvingSymlinksInPath;
+        NSURL *source = tool.URLByDeletingLastPathComponent.URLByDeletingLastPathComponent.URLByDeletingLastPathComponent;
+        if (cliOnly) return installCli(source, cliDir);
         NSURL *parent = chosen ? chosen.URLByDeletingLastPathComponent : folder;
         int lock = open(parent.fileSystemRepresentation, O_RDONLY | O_DIRECTORY);
         if (lock == -1 || flock(lock, LOCK_EX) == -1)
             return refuse(@"Cannot open the destination folder. Choose an existing writable folder.");
-        NSURL *tool = [NSURL fileURLWithPath:NSProcessInfo.processInfo.arguments.firstObject].URLByResolvingSymlinksInPath;
-        NSURL *source = tool.URLByDeletingLastPathComponent.URLByDeletingLastPathComponent.URLByDeletingLastPathComponent;
-        int status = install(source, folder, chosen);
+        NSURL *installed = nil;
+        int status = install(source, folder, chosen, &installed);
         close(lock);
-        return status;
+        if (status != 0 || !cli) return status;
+        // The app stays installed when its command cannot go on PATH: the reason is above.
+        NSURL *commands = [installed URLByAppendingPathComponent:@"Contents/Resources/cli"];
+        if (activate(commands) != 0)
+            fprintf(stderr, "endue: The app is installed. Run %s/endue to use its command.\n",
+                    commands.fileSystemRepresentation);
+        return 0;
     }
 }

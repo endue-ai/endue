@@ -6,6 +6,7 @@
 //   node scripts/release-assets.mjs files dist --version 0.1.0        prints the files to attach
 //   node scripts/release-assets.mjs notes body.md --repo owner/name --tag v0.1.0 --version 0.1.0
 //     --signed true|false                                             prints the notes with the section
+// --cli adds the Linux CLI's downloads; --installer also the CLI-only installer (ADR 0446).
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -45,13 +46,26 @@ export function cliFiles(version) {
   return [archive, `${archive}.sig`, "SHA256SUMS-cli"];
 }
 
+/** The CLI-only installer a release carries, its version written in (ADR 0446). */
+export const CLI_INSTALLER = "install-cli.sh";
+
 /** Downloadable CLI files and their verification data at the same tag as the app. */
-export function cliSection({ repo, tag, version }) {
+export function cliSection({ repo, tag, version, installer = false }) {
   const [archive, signature, sums] = cliFiles(version);
   const url = (name) => `https://github.com/${repo}/releases/download/${tag}/${name}`;
   return [
     "## endue CLI for Linux x86_64",
     "",
+    ...(installer
+      ? [
+          "Install only the CLI, checked against its SHA-256 and linked into `~/.local/bin`:",
+          "",
+          "```sh",
+          `curl -fsSL ${url(CLI_INSTALLER)} | sh`,
+          "```",
+          "",
+        ]
+      : []),
     `[${archive}](${url(archive)}) · [SHA-256](${url(sums)}) · [versioned signature](${url(signature)})`,
     "",
     "Verify the publisher with `gh attestation verify <archive> --repo endue-ai/endue`.",
@@ -60,15 +74,20 @@ export function cliSection({ repo, tag, version }) {
 }
 
 /** The files in `dist` to attach: the disk image and its checksums; a missing one fails. */
-export function macFiles(dist, version, exists = existsSync, cli = false) {
-  const names = [...macImages(version), SUMS, ...(cli ? cliFiles(version) : [])];
+export function macFiles(dist, version, exists = existsSync, cli = false, installer = false) {
+  const names = [
+    ...macImages(version),
+    SUMS,
+    ...(cli ? cliFiles(version) : []),
+    ...(cli && installer ? [CLI_INSTALLER] : []),
+  ];
   const missing = names.filter((name) => !exists(join(dist, name)));
   if (missing.length > 0) throw new Error(`${dist} lacks ${missing.join(", ")}`);
   return names;
 }
 
 /** The notes' macOS section. */
-export function macSection({ repo, tag, version, signed, cli = false }) {
+export function macSection({ repo, tag, version, signed, cli = false, installer = false }) {
   const url = (name) => `https://github.com/${repo}/releases/download/${tag}/${name}`;
   const images = macImages(version);
   const endue = cli || branded(version);
@@ -89,7 +108,7 @@ export function macSection({ repo, tag, version, signed, cli = false }) {
             ? "Anyway."
             : 'Anyway, or run `xattr -dr com.apple.quarantine "/Applications/endue Desk.app"`.',
         ].join(" "),
-    ...(cli ? ["", cliSection({ repo, tag, version })] : []),
+    ...(cli ? ["", cliSection({ repo, tag, version, installer })] : []),
     END,
   ];
   return lines.join("\n");
@@ -118,7 +137,9 @@ function main(args) {
   } else if (command === "desktop-prefix") {
     console.log(desktopPrefix(subject));
   } else if (command === "files") {
-    for (const name of macFiles(subject, value("--version"), existsSync, args.includes("--cli")))
+    const cli = args.includes("--cli");
+    const installer = args.includes("--installer");
+    for (const name of macFiles(subject, value("--version"), existsSync, cli, installer))
       console.log(join(subject, name));
   } else if (command === "cli-section") {
     const version = tagVersion(`v${subject}`);
@@ -135,6 +156,7 @@ function main(args) {
       version,
       signed: signed === "true",
       cli: args.includes("--cli"),
+      installer: args.includes("--installer"),
     });
     process.stdout.write(withMacSection(readFileSync(subject, "utf8"), section));
   } else {

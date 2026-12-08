@@ -1,16 +1,27 @@
 /**
  * The talk line's chip (FT-04, ADR 0407): `→ <window title>` names what the next line is about, at
- * rest too. A press pins it (`aria-pressed`), its close button clears it to Eris. Its accessible
- * name is "About <title>" or "To <agent>"; a window on another desktop says so.
+ * rest too; an app's window shows the app's icon before its title (ER-02). A press pins it
+ * (`aria-pressed`), its close button clears it to Eris. Its accessible name is "About <title>" or
+ * "To <agent>"; a window on another desktop says so.
  */
 import { shownTab } from "../surface/tree";
 import { agentName } from "../system/agents";
 import { localName } from "../system/local-ids";
+import { viewIcon } from "./app-icons";
 import type { ShellCtx } from "./context";
 import { h } from "./dom";
 import { icon } from "./icons";
 import { addressBook, elsewhere, type TalkAddress, whereIs, windowsOf } from "./talk-address";
 import { surfaceTitle } from "./titles";
+
+/** The view an address's one window shows; none for Eris, several windows or an agent. */
+function windowView(ctx: ShellCtx, address: TalkAddress): string | undefined {
+  if (address.kind !== "window") return undefined;
+  const window = Object.values(ctx.store.get().wm.windows)
+    .flat()
+    .find((w) => w.id === address.id);
+  return window ? shownTab(window).view : address.id;
+}
 
 /** What an address is called: the window's title, the agent's name, or how many windows. */
 export function addressName(ctx: ShellCtx, address: TalkAddress): string {
@@ -23,9 +34,7 @@ export function addressName(ctx: ShellCtx, address: TalkAddress): string {
     if (address.view.startsWith("agent:")) return agentName(s, address.agent);
     return surfaceTitle(ctx, address.view);
   }
-  const all = Object.values(s.wm.windows).flat();
-  const window = all.find((w) => w.id === address.id);
-  return surfaceTitle(ctx, window ? shownTab(window).view : address.id);
+  return surfaceTitle(ctx, windowView(ctx, address) ?? address.id);
 }
 
 /** Where an address's window is, when not on the desktop in front: "on desktop 2", "put away". */
@@ -44,6 +53,7 @@ export function talkChip(ctx: ShellCtx, changed: () => void) {
   const book = addressBook(ctx.store);
   const text = h("span", { class: "talk-chip-text" });
   const mark = h("span", { class: "talk-chip-mark", "aria-hidden": "true" });
+  const glyph = h("span", { class: "talk-chip-icon", "aria-hidden": "true", hidden: true });
   const where = h("span", { class: "talk-chip-where" });
   const pin = h(
     "button",
@@ -57,6 +67,7 @@ export function talkChip(ctx: ShellCtx, changed: () => void) {
       },
     },
     mark,
+    glyph,
     text,
     where,
   );
@@ -93,11 +104,16 @@ export function talkChip(ctx: ShellCtx, changed: () => void) {
     pin.setAttribute("aria-pressed", String(book.pinned()));
     // Pinned, a pin; following the window in use, an arrow.
     mark.replaceChildren(book.pinned() ? icon("pin", 12) : "→");
+    // An app's window: its icon, and its id in the tooltip for who needs it.
+    const view = windowView(ctx, address);
+    const app = view?.startsWith("app:") ? view : undefined;
+    glyph.hidden = !app;
+    glyph.replaceChildren(...(app ? [icon(viewIcon(app), 12)] : []));
     pin.setAttribute(
       "aria-label",
       [ctx.tr(agent ? "talkTo" : "talkAbout", { x: name }), said].filter(Boolean).join(", "),
     );
-    pin.title = name;
+    pin.title = app ? `${name} · ${app.slice("app:".length)}` : name;
     return address;
   };
   return { el, draw };

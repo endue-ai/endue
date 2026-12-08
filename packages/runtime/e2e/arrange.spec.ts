@@ -150,10 +150,11 @@ test.describe("arranging", () => {
     await expect(actions(page)).toHaveCount(0);
     await expect.poll(() => boxes(page)).not.toEqual(before);
     const tiled = await boxes(page);
-    // Three columns across the free area (104 to 1336) under Eris and above the dock, 12 px apart.
-    expect(tiled.calendar).toEqual([104, 190, 403, 598]);
-    expect(tiled.notes).toEqual([519, 190, 402, 598]);
-    expect(tiled.tomorrow).toEqual([933, 190, 403, 598]);
+    // Three columns 12 px apart under Eris and above the dock, between the side bars with 8 px
+    // clear of each (76 to 1364), the edges a half or a quarter has (ADR 0447).
+    expect(tiled.calendar).toEqual([76, 190, 421, 598]);
+    expect(tiled.notes).toEqual([509, 190, 422, 598]);
+    expect(tiled.tomorrow).toEqual([943, 190, 421, 598]);
     expect(tiled["window-1"]).toEqual(before["window-1"]);
     expect(await shellTree(page, ".surfaces")).toMatchSnapshot("tiled.json");
     await page.mouse.move(700, 120);
@@ -170,10 +171,10 @@ test.describe("arranging", () => {
     await seed(page);
     const before = await boxes(page);
     await page.keyboard.press("Meta+Alt+c");
-    await expect.poll(async () => (await boxes(page)).notes).toEqual([168, 254, 739, 389]);
+    await expect.poll(async () => (await boxes(page)).notes).toEqual([140, 254, 773, 389]);
     const cascaded = await boxes(page);
-    expect(cascaded.calendar).toEqual([104, 190, 739, 389]);
-    expect(cascaded.tomorrow).toEqual([136, 222, 739, 389]);
+    expect(cascaded.calendar).toEqual([76, 190, 773, 389]);
+    expect(cascaded.tomorrow).toEqual([108, 222, 773, 389]);
     const z = (id: string) =>
       page.locator(`[data-surface="${id}"]`).evaluate((el) => Number(getComputedStyle(el).zIndex));
     expect(await z("notes")).toBeGreaterThan(await z("tomorrow"));

@@ -8,12 +8,17 @@
  */
 
 export class Input {
-  /** @param {() => Promise<Uint8Array | null>} pull the next chunk; null at the end */
+  /**
+   * @param {(want: number) => Promise<Uint8Array | null>} pull the next chunk; null at the end. `want`
+   *   is how many bytes are still missing: a chunk may hold fewer or more.
+   */
   constructor(pull) {
     this.pull = pull;
     this.buf = new Uint8Array(0);
     this.pos = 0;
     this.done = false;
+    /** The work this read belongs to: aborted, nothing more is pulled. @type {AbortSignal | undefined} */
+    this.signal = undefined;
     /** Bytes dropped from before buf[0]. */
     this.dropped = 0;
   }
@@ -34,22 +39,30 @@ export class Input {
    * @param {number} n
    */
   async need(n) {
-    while (this.buf.length - this.pos < n && !this.done) {
-      const chunk = await this.pull();
+    let have = this.buf.length - this.pos;
+    if (have >= n || this.done) return have >= n;
+    // Joined once, when there is enough: joining chunk by chunk copies a long read over and over.
+    const parts = [this.buf.subarray(this.pos)];
+    while (have < n) {
+      this.signal?.throwIfAborted();
+      const chunk = await this.pull(n - have);
       if (!chunk) {
         this.done = true;
         break;
       }
-      if (chunk.length === 0) continue;
-      const left = this.buf.length - this.pos;
-      const next = new Uint8Array(left + chunk.length);
-      next.set(this.buf.subarray(this.pos));
-      next.set(chunk, left);
-      this.dropped += this.pos;
-      this.buf = next;
-      this.pos = 0;
+      parts.push(chunk);
+      have += chunk.length;
     }
-    return this.buf.length - this.pos >= n;
+    const next = new Uint8Array(have);
+    let at = 0;
+    for (const part of parts) {
+      next.set(part, at);
+      at += part.length;
+    }
+    this.dropped += this.pos;
+    this.buf = next;
+    this.pos = 0;
+    return have >= n;
   }
 
   /** Whether nothing is left. */
@@ -79,7 +92,7 @@ export class Input {
   /** @param {number} n */
   async skip(n) {
     while (n > 0) {
-      if (!(await this.need(Math.min(n, 1 << 20)))) throw this.ends();
+      if (!(await this.need(1))) throw this.ends();
       const step = Math.min(n, this.available);
       this.pos += step;
       n -= step;
@@ -144,15 +157,16 @@ export function named(codec, error) {
 }
 
 /**
- * A source read forward `chunk` bytes at a time, where a skip past what is buffered moves the read
- * offset instead of reading: a plain tar's data is passed over without a single read.
+ * A source read forward `chunk` bytes at a time, or all a longer read wants at once, where a skip
+ * past what is buffered moves the read offset instead of reading: a plain tar's data is passed over
+ * without a single read.
  * @param {Source} source @param {number} [offset] @param {number} [chunk]
  */
 export function inputSeekable(source, offset = 0, chunk = 64 * 1024) {
   let at = offset;
-  const input = new Input(async () => {
+  const input = new Input(async (want) => {
     if (at >= source.size) return null;
-    const got = await source.read(at, Math.min(chunk, source.size - at));
+    const got = await source.read(at, Math.min(Math.max(chunk, want), source.size - at));
     at += got.length;
     return got.length ? got : null;
   });

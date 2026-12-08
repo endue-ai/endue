@@ -70,9 +70,14 @@ impl Core {
         self.registry().list()
     }
 
+    pub(crate) fn app(&self, id: &str) -> Option<AppInfo> {
+        self.registry().get(id)
+    }
+
     /// A file of an installed app, for the app surface URL scheme.
     pub fn app_file(&self, id: &str, path: &str) -> io::Result<Vec<u8>> {
-        self.registry().file(id, path)
+        let file = self.registry().path(id, path)?;
+        desk_sys::fs::read(&file)
     }
 
     /// Start hot reload for the apps installed so far.
@@ -157,13 +162,11 @@ impl Core {
     /// Whether `caller` can act: callers that are not apps always can, apps while enabled and
     /// ready.
     pub(crate) fn running(&self, caller: &str) -> bool {
-        self.registry()
-            .get(caller)
-            .is_none_or(|info| info.enabled && info.status == AppStatus::Ready)
+        self.registry().running(caller).unwrap_or(true)
     }
 
     /// An app that stops provides no commands, waits for no answer, hears no subscriptions, runs
-    /// no processes, captures no audio, holds no sockets or database sessions, shows no surfaces and serves no file URLs; if it was the last perm:manage
+    /// no processes, watches no files, captures no audio, holds no sockets or database sessions, shows no surfaces and serves no file URLs; if it was the last perm:manage
     /// holder, the Prompter decides what waits.
     pub(crate) fn unloaded(&self, id: &str) {
         self.drop_provider(id);
@@ -171,6 +174,7 @@ impl Core {
         self.drop_subscriber(id);
         self.drop_data(id);
         self.drop_processes(id);
+        self.drop_watches(id);
         self.drop_captures(id);
         self.drop_sockets(id);
         self.drop_databases(id);

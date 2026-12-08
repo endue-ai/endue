@@ -1,13 +1,15 @@
 //! apps.lock on the core's side (ADR 0079): with `with_lock_file`, the core rewrites the lock after
 //! every install, removal, version change and turn on or off (every `app.changed`), only when its
-//! text changes, atomically. A whole folder of installs writes once. Folder digests are kept by
-//! app revision, so only installs and reloads hash a folder.
+//! text changes, atomically. A whole folder of installs writes once, and so does a start, which does
+//! not wait for it. Folder digests are kept by app revision, so only installs and reloads hash a
+//! folder.
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
-use std::sync::MutexGuard;
+use std::sync::{Arc, MutexGuard};
+use std::thread::{self, JoinHandle};
 
 use desk_bridge::{AppChange, AppStatus, AppsLock, LockedApp};
 
@@ -89,6 +91,23 @@ impl Core {
         self.app_views_changed(&info);
         self.app_changed(id, AppChange::Removed, info.revision);
         true
+    }
+
+    /// Install the apps of a start with `install`, then hash their folders and write the lock on a
+    /// thread of its own: hashing reads every file of every app.
+    pub fn install_at_start(self: &Arc<Self>, install: impl FnOnce(&Self)) -> JoinHandle<()> {
+        self.lock_state().holds += 1;
+        install(self);
+        let core = Arc::clone(self);
+        thread::spawn(move || {
+            let _hold = LockHold(&core);
+            // Under the hold, so the lock says what the registry holds once they are hashed.
+            for app in core.apps() {
+                if let (AppStatus::Ready, Some(folder)) = (app.status, &app.folder) {
+                    core.digest(&app.id, app.revision, Path::new(folder));
+                }
+            }
+        })
     }
 
     /// Hold the lock's writes until the returned guard drops.

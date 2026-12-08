@@ -1,7 +1,8 @@
 // The built-in engine: a model file loaded by running llama.cpp's `llama-server` on a free local port
 // with the person's load settings (context, GPU layers, threads, flash attention, cache type, memory
 // locking), followed until it answers /health, then chatted with as any OpenAI-compatible server.
-// Each loaded model is one process; ejecting it ends the process. Its log is kept for the window.
+// Each loaded model is one process; ejecting it ends the process. Its log is kept for the window. The
+// core keeps the process when the window sleeps or closes, so the next page takes the model up again.
 import { fetchJson } from "./http.js";
 
 /**
@@ -29,8 +30,10 @@ import { fetchJson } from "./http.js";
  *   progress?: number,
  *   log: string[],
  *   pid?: number,
+ *   procId?: string,
  *   kill: () => Promise<unknown>,
  * }} Instance
+ * @typedef {Omit<Instance, "kill" | "log">} Saved What the next page needs to take a model up.
  */
 
 export const FIRST_PORT = 39281;
@@ -110,26 +113,27 @@ export function createEngine({ procs, sockets, program, onChange, readyTimeoutMs
   const instances = new Map();
   const changed = () => onChange([...instances.values()]);
 
+  /** Whether anything answers on a port. @param {number} port */
+  const answers = (port) =>
+    sockets
+      .connect({ host: "127.0.0.1", port, timeoutMs: 600 })
+      .then((s) => {
+        s.close();
+        return true;
+      })
+      .catch(() => false);
+
   /** A port nothing answers on, from FIRST_PORT up. */
   async function freePort() {
     const taken = new Set([...instances.values()].map((i) => i.port));
-    for (let port = FIRST_PORT; port < FIRST_PORT + 64; port++) {
-      if (taken.has(port)) continue;
-      const busy = await sockets
-        .connect({ host: "127.0.0.1", port, timeoutMs: 600 })
-        .then((s) => {
-          s.close();
-          return true;
-        })
-        .catch(() => false);
-      if (!busy) return port;
-    }
+    for (let port = FIRST_PORT; port < FIRST_PORT + 64; port++)
+      if (!taken.has(port) && !(await answers(port))) return port;
     throw new Error("No free port from 39281 to 39344");
   }
 
   /** Poll /health until the model answers, the process ends, or time runs out. @param {Instance} inst */
   async function untilReady(inst) {
-    const until = Date.now() + readyTimeoutMs;
+    const until = inst.startedAt + readyTimeoutMs;
     while (Date.now() < until) {
       if (inst.state !== "starting") return;
       const ok = await fetchJson(sockets, `http://127.0.0.1:${inst.port}/health`, {
@@ -151,6 +155,53 @@ export function createEngine({ procs, sockets, program, onChange, readyTimeoutMs
       await inst.kill();
       changed();
     }
+  }
+
+  /** What a model's process says and its end, into its instance. @param {Instance} inst */
+  const listening = (inst) => {
+    let ticks = 0;
+    return {
+      /** @param {string} _stream @param {string} text */
+      onLine: (_stream, text) => {
+        inst.log.push(text);
+        if (inst.log.length > LOG_LINES) inst.log.splice(0, inst.log.length - LOG_LINES);
+        const next = progressOf(text, inst.progress ?? 0);
+        if (next !== inst.progress || ++ticks % 20 === 0) {
+          inst.progress = next;
+          changed();
+        }
+      },
+      /** @param {number | undefined} code */
+      onExit: (code) => {
+        if (inst.state === "stopped") return;
+        inst.error =
+          inst.state === "ready"
+            ? `The engine stopped${code ? ` (${code})` : ""}.`
+            : failureOf(inst.log, code);
+        inst.state = "failed";
+        changed();
+      },
+    };
+  };
+
+  /**
+   * Take up the models a page before this one loaded: the ready ones that still answer, and those
+   * still loading, whose promises it answers.
+   * @param {Saved[]} saved
+   */
+  async function adopt(saved) {
+    const alive = await Promise.all(
+      saved.map(async (s) => s.state === "starting" || (await answers(s.port))),
+    );
+    const found = saved.filter((_, i) => alive[i]);
+    /** @type {Instance[]} */
+    const taken = found.map((s) => ({ ...s, log: [], kill: async () => {} }));
+    for (const inst of taken) {
+      instances.set(inst.id, inst);
+      inst.kill = procs.follow(inst.procId ?? "", listening(inst));
+    }
+    changed();
+    return taken.filter((inst) => inst.state === "starting").map(untilReady);
   }
 
   /**
@@ -176,7 +227,6 @@ export function createEngine({ procs, sockets, program, onChange, readyTimeoutMs
     };
     instances.set(id, inst);
     changed();
-    let ticks = 0;
     try {
       // No shell expands "~": a file under the home folder is named from there, the home folder the cwd.
       const home = (/** @type {string | undefined} */ p) => (p?.startsWith("~/") ? p.slice(2) : p);
@@ -185,28 +235,12 @@ export function createEngine({ procs, sockets, program, onChange, readyTimeoutMs
         serverArgs(home(o.path) ?? o.path, o.alias, port, o.config, home(o.projector)),
         {
           ...(o.path.startsWith("~/") ? { cwd: "~" } : {}),
-          onLine: (_stream, text) => {
-            inst.log.push(text);
-            if (inst.log.length > LOG_LINES) inst.log.splice(0, inst.log.length - LOG_LINES);
-            const next = progressOf(text, inst.progress ?? 0);
-            if (next !== inst.progress || ++ticks % 20 === 0) {
-              inst.progress = next;
-              changed();
-            }
-          },
-          onExit: (code) => {
-            if (inst.state === "stopped") return;
-            inst.error =
-              inst.state === "ready"
-                ? `The engine stopped${code ? ` (${code})` : ""}.`
-                : failureOf(inst.log, code);
-            inst.state = "failed";
-            changed();
-          },
+          ...listening(inst),
         },
       );
       inst.kill = handle.kill;
       inst.pid = handle.pid;
+      inst.procId = handle.procId;
     } catch (error) {
       inst.state = "failed";
       const code = /** @type {{ code?: string }} */ (error)?.code;
@@ -234,6 +268,7 @@ export function createEngine({ procs, sockets, program, onChange, readyTimeoutMs
 
   return {
     load,
+    adopt,
     eject,
     /** Forget a failed load. @param {string} id */
     dismiss(id) {

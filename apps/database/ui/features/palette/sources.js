@@ -1,7 +1,8 @@
 // Where the palette's database names come from (PG-80): every PostgreSQL connection the person has
 // not hidden, on its own database and on each other database of its server whose cache was kept
 // (PG-13). A cache read this session answers from memory; one that was not is read from the app's
-// store once, the way the cache restores it, and kept for the session. Nothing asks a server. No DOM.
+// store once, the way the cache restores it, and kept until the cache has it. Nothing asks a
+// server. No DOM.
 
 import { baseOf, listedDatabases, onDatabase, storeIdOf } from "../../databases.js";
 import { whereOf } from "../../schema-cache/index.js";
@@ -43,8 +44,9 @@ export function createSources(deps) {
   let hidden;
   const kinds = signature(POSTGRES_KINDS);
 
+  const keyOf = (/** @type {Connection} */ conn) => `${storeIdOf(conn.id)}\u0000${whereOf(conn)}`;
   const fromStore = (/** @type {Connection} */ conn) => {
-    const key = `${storeIdOf(conn.id)}\u0000${whereOf(conn)}`;
+    const key = keyOf(conn);
     let found = stored.get(key);
     if (!found) {
       found = restore(deps.store, storeIdOf(conn.id), { where: whereOf(conn), kinds }).then(
@@ -71,7 +73,11 @@ export function createSources(deps) {
   /** What the cache holds of a connection on a database: memory first, else the store. */
   const viewFor = async (/** @type {Connection} */ conn) => {
     const memory = deps.view(conn);
-    if (memory && (memory.schemas().length > 0 || memory.objects(DATABASE))) return memory;
+    if (memory && (memory.schemas().length > 0 || memory.objects(DATABASE))) {
+      // The same schemas are not kept twice.
+      stored.delete(keyOf(conn));
+      return memory;
+    }
     return (await fromStore(conn)) ?? memory;
   };
   const othersOf = (/** @type {string} */ id) => {

@@ -73,7 +73,7 @@ describe("put to sleep while hidden, and back", () => {
           ...B,
           place: {
             view: { zoom: 0.67, x: -40, y: -40, rotation: 0, flipped: true },
-            watchId: "w2",
+            watchId: "w1",
           },
         },
       ],
@@ -95,7 +95,7 @@ describe("put to sleep while hidden, and back", () => {
     expect(second.params("fs.watch")).toEqual([]);
     second.host.emit({
       event: "fs.changed",
-      data: { watchId: "w2", path: B.path, change: "modified" },
+      data: { watchId: "w1", path: B.path, change: "modified" },
     });
     await second.settle();
     expect(second.ran("desk.files.changed")).toEqual([{ path: B.path }]);

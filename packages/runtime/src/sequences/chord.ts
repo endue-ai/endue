@@ -114,14 +114,19 @@ const MAC_SYMBOLS: Record<string, string> = {
   Enter: "↩",
 };
 
+/** Each key of a canonical chord, one per keycap: ["⇧", "⌘", "K"] on macOS, ["Ctrl", "Shift", "K"]
+ * elsewhere. */
+export function chordKeys(chord: string, platform: Platform): string[] {
+  const { mods, key } = splitChord(chord);
+  if (platform !== "mac") return [...mods.map((m) => (m === "Control" ? "Ctrl" : m)), key];
+  const order = ["Control", "Alt", "Shift", "Meta"];
+  const symbols = order.filter((m) => mods.includes(m)).map((m) => MAC_SYMBOLS[m] ?? m);
+  return [...symbols, MAC_SYMBOLS[key] ?? key];
+}
+
 /** How a canonical chord reads: "⇧⌘K" on macOS, "Ctrl+Shift+K" elsewhere. */
 export function formatChord(chord: string, platform: Platform): string {
-  const { mods, key } = splitChord(chord);
-  if (platform !== "mac")
-    return [...mods.map((m) => (m === "Control" ? "Ctrl" : m)), key].join("+");
-  const order = ["Control", "Alt", "Shift", "Meta"];
-  const symbols = order.filter((m) => mods.includes(m)).map((m) => MAC_SYMBOLS[m]);
-  return [...symbols, MAC_SYMBOLS[key] ?? key].join("");
+  return chordKeys(chord, platform).join(platform === "mac" ? "" : "+");
 }
 
 /** Whether a canonical chord holds Meta, Control or Alt (what an app frame forwards). */

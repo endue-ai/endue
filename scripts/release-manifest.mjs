@@ -15,7 +15,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { cliFiles, desktopPrefix, macImages, SUMS } from "./release-assets.mjs";
+import { CLI_INSTALLER, cliFiles, desktopPrefix, macImages, SUMS } from "./release-assets.mjs";
 import { compare, lineOf, parse } from "./release-version.mjs";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -50,6 +50,7 @@ export function checkNames(names, version) {
     SUMS,
     ...macImages(version),
     ...cliFiles(version),
+    CLI_INSTALLER,
   ]);
   for (const name of names) {
     const unsigned = name.replace(/\.sig$/u, "");

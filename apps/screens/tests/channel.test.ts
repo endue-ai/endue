@@ -53,6 +53,25 @@ describe("createSockets", () => {
     expect(heard).toEqual(["RFB ", "003.008\n", "more"]);
   });
 
+  it("keeps nothing of a socket no call of this page is about to name, and only so much else", async () => {
+    const bridge = fakeBridge();
+    const said = (n: number, data: string) => {
+      for (let i = 0; i < n; i++) bridge.emit(dataEvent("s-1", data));
+    };
+    bridge.handlers["net.connect"] = () => {
+      said(2_000, ".");
+      return { socketId: "s-1" };
+    };
+    const sockets = createSockets(bridge);
+    // What a socket of the page before this one hears.
+    said(2_000, "old");
+    const channel = await sockets.connect(target);
+    const heard: string[] = [];
+    channel.onmessage = (event) => heard.push(text(event.data));
+    await settle(1);
+    expect(heard.join("")).toBe(".".repeat(512));
+  });
+
   it("sends in order, one call at a time, with what queued meanwhile in one call", async () => {
     const bridge = fakeBridge({ "net.connect": () => ({ socketId: "s-1" }) });
     let release: () => void = () => {};

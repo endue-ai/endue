@@ -14,7 +14,7 @@ const why = (error) =>
   error?.code === "permission_denied"
     ? "Native history access was declined."
     : error?.message || "Native history is unavailable.";
-export function createNativeHistory(bridge, changed) {
+export function createNativeHistory(bridge, changed, streamed = changed) {
   let agents = [],
     pages = [],
     problem = "",
@@ -224,7 +224,7 @@ export function createNativeHistory(bridge, changed) {
       const done = [...active.values()].find((x) => x.state !== "running");
       if (done) active.delete(done.runId);
     }
-    changed();
+    streamed();
   });
   return {
     open,

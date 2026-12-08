@@ -26,11 +26,12 @@
  *   details: Detail[],
  *   note?: string,
  *   refusal?: string,
- *   read(entry: Entry, limit?: number): Promise<Uint8Array>,
- *   each?(entries: Entry[], visit: (entry: Entry, bytes: Uint8Array) => Promise<unknown>): Promise<void>,
+ *   read(entry: Entry, limit?: number, job?: Job): Promise<Uint8Array>,
+ *   each?(entries: Entry[], visit: (entry: Entry, bytes: Uint8Array) => Promise<unknown>, job?: Job): Promise<void>,
  * }} Archive
  * `read` gives the entry's bytes (its first `limit` bytes when given); `each` reads several entries
  * in one pass (a solid block decoded once).
+ * @typedef {{ signal?: AbortSignal }} Job the work a read belongs to: its signal stops it
  */
 
 export const ENCRYPTED = "Encrypted: not extracted.";

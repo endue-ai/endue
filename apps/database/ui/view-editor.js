@@ -188,6 +188,12 @@ export function createEditor(doc, { box, editor, layer, list }, act, running) {
     problems: (/** @type {"list" | "next" | "previous"} */ what) => problems.step(view, what),
     /** What the problems are checked against may have changed (the schema cache, a setting). */
     recheck: () => problems.recheck(view),
+    /** A console closed: what was kept for it goes. */
+    closed(/** @type {string} */ key) {
+      kept.delete(key);
+      problems.closed(key);
+      if (shownKey === key) shownKey = undefined;
+    },
     /** A run of the console shown: the server's answers win over the check. */
     ran: (/** @type {import("./execute.js").Execution} */ execution) =>
       problems.ran(view, String(shownKey ?? ""), execution),

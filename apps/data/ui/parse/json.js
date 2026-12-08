@@ -23,32 +23,32 @@ const COLON = 0x3a;
 const MAX_WARNINGS = 100;
 
 /**
- * Parse a whole text, or the part between `from` and `to` (one line of JSON Lines).
+ * Parse a whole text.
  * @param {string} text
  * @param {Dialect} [dialect]
- * @param {{ from?: number, to?: number, starts?: Uint32Array, onProgress?: (fraction: number) => void }} [range]
+ * @param {{ onProgress?: (fraction: number) => void }} [options]
  * @returns {DataDoc}
  */
-export function parseJson(text, dialect = "json", range = {}) {
-  const parser = new JsonParser(text, dialect, range);
+export function parseJson(text, dialect = "json", options = {}) {
+  const parser = new JsonParser(text, dialect, options);
   return parser.parse();
 }
 
-class JsonParser {
+/** One parser reads a whole text, or its parts one after another (the lines of JSON Lines). */
+export class JsonParser {
   /**
    * @param {string} text
    * @param {Dialect} dialect
-   * @param {{ from?: number, to?: number, starts?: Uint32Array, onProgress?: (fraction: number) => void }} range
+   * @param {{ starts?: Uint32Array, onProgress?: (fraction: number) => void }} [options]
    */
-  constructor(text, dialect, range) {
+  constructor(text, dialect, options = {}) {
     this.text = text;
-    this.onProgress = range.onProgress;
+    this.onProgress = options.onProgress;
     this.nextProgress = 256 * 1024;
     this.dialect = dialect;
-    this.from = range.from ?? 0;
-    this.to = range.to ?? text.length;
-    this.lines = range.starts ?? lineStarts(text);
-    this.lex = new Lexer(text, dialect, this.from, this.to);
+    this.to = text.length;
+    this.lines = options.starts ?? lineStarts(text);
+    this.lex = new Lexer(text, dialect);
     /** Containers in the order they open: where each starts and ends, and its child count. */
     /** @type {number[]} */ this.starts = [];
     /** @type {number[]} */ this.ends = [];
@@ -59,8 +59,19 @@ class JsonParser {
     /** @type {Array<[number, number]>} */ this.secrets = [];
   }
 
-  /** @returns {DataDoc} */
-  parse() {
+  /**
+   * Parse the part between `from` and `to`. The parts are read in order: what is indexed of the ones
+   * before stays, so their containers still open.
+   * @returns {DataDoc}
+   */
+  parse(from = 0, to = this.text.length) {
+    this.to = to;
+    this.limit = to;
+    this.lex.pos = from;
+    this.lex.end = to;
+    this.warnings = [];
+    this.secrets = [];
+    const first = this.starts.length;
     /** @type {ParseError[]} */
     const errors = [];
     let rootStart = -1;
@@ -78,7 +89,7 @@ class JsonParser {
     if (rootStart >= 0 && rootStart < this.limit) {
       this.lex.pos = rootStart;
       this.lex.end = this.limit;
-      const root = this.node(rootStart, 0);
+      const root = this.node(rootStart, first);
       if (root) roots.push(root);
     }
     return { roots, errors, warnings: this.warnings, secretRanges: this.secrets };

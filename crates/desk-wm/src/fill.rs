@@ -1,24 +1,31 @@
 //! Filling and coming back (`filled`, `snapRect`, `unfilled`, `fillWith`, `toggleMaximize` and
-//! `toggleFloating` in `packages/runtime/src/shell/windows.ts`). A fill takes the whole app or a
-//! half or quarter of it, stored in the reference frame (ADR 0132), and floats the window
+//! `toggleFloating` in `packages/runtime/src/shell/windows.ts`). A fill takes the whole app (ADR
+//! 0132), or a half or a quarter of the app between the side bars (ADR 0447), stored in the
+//! reference frame with the rail shown, and floats the window
 //! (ADR 0128): it stays in its part whatever the pan and keeps filling it after the app is resized.
 //! Every fill keeps the place and the mode to come back to. Each function takes a placement and
 //! gives the changed one; the desk state applies it as a session edit (#79).
 
 use crate::coordinates::{is_floating, screen_rect, stored_rect};
-use crate::geometry::{REF, clamp_rect, screen_area};
+use crate::geometry::{REF, between_bars, clamp_rect, screen_area};
 use crate::snap::fill_rect;
 use crate::types::{Fill, Offset, Placement, Rect, Restore};
 
-/// Where a fill puts a window on a `vw`×`vh` app: what a drag's snap preview shows.
-pub fn snap_rect(fill: Fill, vw: f64, vh: f64) -> Rect {
-    fill_rect(fill, screen_area(vw, vh))
+/// Where a fill puts a window on a `vw`×`vh` app whose desktop shows the rail or not (`rail`): the
+/// whole app for `Full`, else its half or quarter of the app between the side bars. What a drag's
+/// snap preview shows.
+pub fn snap_rect(fill: Fill, vw: f64, vh: f64, rail: bool) -> Rect {
+    match fill {
+        Fill::Full => screen_area(vw, vh),
+        part => fill_rect(part, between_bars(vw, vh, rail)),
+    }
 }
 
-/// `p` taking `fill`: its part of the reference frame, floating.
+/// `p` taking `fill`: its part of the reference frame, the rail shown as a desktop shows it until
+/// it is hidden, floating. Where it is drawn is its fill's, whatever this says (`screen_rect`).
 fn filled(p: Placement, fill: Fill) -> Placement {
     let mut p = p;
-    p.set_rect(fill_rect(fill, screen_area(REF.w, REF.h)));
+    p.set_rect(snap_rect(fill, REF.w, REF.h, true));
     p.floating = Some(true);
     p.fill = Some(fill);
     p
@@ -101,10 +108,11 @@ pub fn toggle_maximize(p: &Placement) -> Placement {
 }
 
 /// Switch coordinate spaces while keeping the rect on screen: the window menu's Floating mode (ADR
-/// 0255), which also takes a window out of its fill.
-pub fn toggle_floating(p: &Placement, pan: Offset, vw: f64, vh: f64) -> Placement {
+/// 0255), which also takes a window out of its fill. A half or a quarter comes out where it is
+/// drawn on a desktop that shows the rail or not (`rail`, ADR 0447).
+pub fn toggle_floating(p: &Placement, pan: Offset, vw: f64, vh: f64, rail: bool) -> Placement {
     let floating = !is_floating(p);
-    let screen = screen_rect(p, pan, vw, vh);
+    let screen = screen_rect(p, pan, vw, vh, rail);
     let rect = if floating {
         clamp_rect(screen, vw, vh)
     } else {

@@ -80,6 +80,13 @@ function keep(
 }
 
 /**
+ * What the last query matched of a block. A query that goes on from it matches no other name: a
+ * text that fails at a letter fails whatever follows.
+ * @type {WeakMap<object, { q: string, items: readonly Named[] }>}
+ */
+const matched = new WeakMap();
+
+/**
  * The best `limit` names of the blocks for a query, best first, each with its block's index. Once one holds the query whole,
  * fragments are left out, as the palette leaves them out.
  * @template {Named} T
@@ -96,13 +103,19 @@ export function best(blocks, query, limit) {
   /** @type {Found[]} */
   const parts = [];
   for (let block = 0; block < blocks.length; block++) {
-    const items = /** @type {readonly T[]} */ (blocks[block]);
+    const names = /** @type {readonly T[]} */ (blocks[block]);
+    const last = matched.get(names);
+    const items = /** @type {readonly T[]} */ (last && q.startsWith(last.q) ? last.items : names);
+    /** @type {T[]} */
+    const hits = [];
+    matched.set(names, { q, items: hits });
     for (let at = 0; at < items.length; at++) {
       const item = /** @type {T} */ (items[at]);
       const shown = scoreLower(q, item.name);
       const other = item.qualified === item.name ? 0 : scoreLower(q, item.qualified);
       const top = Math.max(shown, other);
       if (top === 0) continue;
+      hits.push(item);
       const held = top >= CONTIGUOUS;
       if (!held && whole.length > 0) continue;
       const found = { item, block, at, score: top, tier: (held ? 2 : 0) + (shown > 0 ? 1 : 0) };

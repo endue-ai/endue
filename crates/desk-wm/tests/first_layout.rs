@@ -5,6 +5,7 @@
 //! it.
 
 use desk_wm::edits::{Edit, Kept, apply};
+use desk_wm::geometry::between_bars;
 use desk_wm::{
     ArrangeKind, BELOW_ERIS, Desk, MIN, Rect, SAFE, Size, View, flat_slots, spread_slots,
     spread_stage,
@@ -63,11 +64,23 @@ fn drawn(desk: &Desk, kept: &Kept, screen: Size) -> Vec<(String, Rect)> {
     view.front.into_iter().map(|s| (s.id, s.rect)).collect()
 }
 
-/// `r` lies between the side bars, under Eris and above the dock of a `screen`-sized app.
+/// `r` lies inside the free area (`SAFE` from each side), under Eris and above the dock of a
+/// `screen`-sized app.
 fn assert_clear(id: &str, r: Rect, screen: Size) {
     let what = format!("{id} at {r:?} on {}×{}", screen.w, screen.h);
     assert!(r.x >= SAFE.left, "{what}: under the agent bar");
     assert!(r.right() <= screen.w - SAFE.right, "{what}: past the rail");
+    assert!(r.y >= BELOW_ERIS, "{what}: under Eris");
+    assert!(r.bottom() <= screen.h - DOCK, "{what}: under the dock");
+}
+
+/// `r` lies between the side bars with 8 px clear of each (ADR 0447), under Eris and above the
+/// dock: where tile and cascade lay windows out.
+fn assert_arranged(id: &str, r: Rect, screen: Size) {
+    let what = format!("{id} at {r:?} on {}×{}", screen.w, screen.h);
+    let across = between_bars(screen.w, screen.h, true);
+    assert!(r.x >= across.x, "{what}: under the agent bar");
+    assert!(r.right() <= across.right(), "{what}: past the rail");
     assert!(r.y >= BELOW_ERIS, "{what}: under Eris");
     assert!(r.bottom() <= screen.h - DOCK, "{what}: under the dock");
 }
@@ -163,7 +176,7 @@ mod arranged {
                 let edit = Edit::Arrange { kind, now: 1 };
                 apply(&mut desk, &mut kept, &edit, screen);
                 for (id, r) in drawn(&desk, &kept, screen) {
-                    assert_clear(&id, r, screen);
+                    assert_arranged(&id, r, screen);
                 }
             }
         }

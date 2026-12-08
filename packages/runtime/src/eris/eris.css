@@ -195,9 +195,10 @@
 }
 .eris-said-close { position: absolute; top: var(--space-1); right: var(--space-1); }
 
-/* The card of her turn in flight (FT-06, ADR 0409): the line, a row per component, her answer, the
-   foot. The star marks only a row at work; a done row has a check, one that needs the person a
-   warning dot, one that failed its words in danger text. */
+/* The card of her turn in flight (FT-06, ADR 0409): the line she took in, a row per component, her
+   answer, and while the turn runs the working line (ER-01). The star marks only a row at work and the
+   working line; a done row has a check, one that needs the person a warning dot, one that failed its
+   words in danger text. */
 .turn-card {
   display: flex;
   flex-direction: column;
@@ -215,6 +216,8 @@
   white-space: nowrap;
 }
 .turn-line[hidden] { display: none; }
+.turn-line-label { color: var(--desk-text-muted); font-weight: 600; }
+.turn-line-words { color: var(--desk-text); }
 .turn-rows {
   display: flex;
   flex-direction: column;
@@ -231,7 +234,7 @@
 .turn-row-main {
   display: grid;
   flex: 1;
-  grid-template-columns: var(--space-4) auto 1fr auto;
+  grid-template-columns: var(--space-4) auto 1fr;
   gap: var(--space-2);
   min-width: 0;
   height: auto;
@@ -241,7 +244,8 @@
 }
 .turn-row-main > svg { color: var(--desk-text-muted); }
 .turn-mark { justify-self: center; width: var(--space-3); height: var(--space-3); }
-.turn-row[data-state="working"] .turn-mark {
+.turn-row[data-state="working"] .turn-mark,
+.turn-working .turn-mark {
   background: var(--desk-star);
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
   animation: turn-star calc(var(--motion-slow) * 5.5) ease-in-out infinite;
@@ -257,7 +261,6 @@
 .turn-name small { margin-left: var(--space-1); color: var(--desk-text-muted); font-weight: 400; }
 .turn-say { min-width: 0; overflow: hidden; color: var(--desk-text-muted); text-overflow: ellipsis; white-space: nowrap; }
 .turn-row[data-state="failed"] .turn-say { color: var(--desk-danger-text); white-space: normal; }
-.turn-count { color: var(--desk-text-muted); font-variant-numeric: tabular-nums; }
 .turn-answer {
   min-height: 0;
   overflow-y: auto;
@@ -270,17 +273,26 @@
 .turn-answer[hidden] { display: none; }
 .turn-answer p { margin: 0 0 var(--space-2); }
 .turn-answer p:last-child { margin-bottom: 0; }
-.turn-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.turn-fold {
-  padding: 0;
-  color: var(--desk-text-muted);
-  font-variant-numeric: tabular-nums;
-  text-decoration: underline;
+/* In the rows' columns, so its star sits under theirs. */
+.turn-working {
+  display: grid;
+  grid-template-columns: var(--space-4) 1fr auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: var(--space-2);
 }
-/* While the turn runs the foot's line is words, not a control. */
-.shell .turn-fold:disabled { opacity: 1; text-decoration: none; cursor: default; }
-.turn-stop[hidden] { display: none; }
-[data-motion="reduce"] .turn-row[data-state="working"] .turn-mark { animation: none; }
+.turn-working[hidden] { display: none; }
+.turn-working-text {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-motion="reduce"] .turn-row[data-state="working"] .turn-mark,
+[data-motion="reduce"] .turn-working .turn-mark { animation: none; }
 
 /* Soul text: one line at a time in one grid cell, so a line leaving and the next arriving overlap
    and the card is as tall as the taller of them; its words wrap. */

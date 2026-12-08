@@ -2,18 +2,20 @@
 
 mod support;
 
-use std::sync::Arc;
+use std::fs;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 
 use desk_brain::{
-    Brain, ClientInfo, CreateSessionRequest, LeaseHolder, LeaseRenewRequest, TextPart, TurnRequest,
-    UserMessage,
+    Brain, BrainFailure, ClientInfo, CreateSessionRequest, LeaseHolder, LeaseRenewRequest,
+    StopReason, TextPart, TurnRequest, UserMessage,
 };
-use desk_brain_local::LocalBrain;
-use serde_json::json;
+use desk_brain_local::{Answer, Call, LocalBrain, Model, Piece, STATE_FILE};
+use serde_json::{Map, Value, json};
 use support::{
     Contract, FakeOllama, Folder, Reply, acquire, brain, closed_url, done, open, options, refused,
-    say, turn,
+    say, submit, turn,
 };
 
 fn new_session(brain: &LocalBrain, title: Option<&str>) -> String {
@@ -199,4 +201,76 @@ fn bad_requests_are_invalid_and_unknown_sessions_not_found() {
         invalid
     );
     assert_eq!(refused(turn(&brain, "nope", &lease, "hi").0), not_found);
+}
+
+/// Calls `read` once, then answers; it notes the longest message it is asked with, and whether the
+/// state file is there by then.
+struct Reader {
+    file: PathBuf,
+    asked: Arc<Mutex<Vec<(usize, bool)>>>,
+}
+
+impl Model for Reader {
+    fn chat(
+        &self,
+        _tools: &[Value],
+        _required: bool,
+        messages: &[Value],
+        on: &mut dyn FnMut(Piece<'_>),
+    ) -> Result<Answer, BrainFailure> {
+        let longest = messages
+            .iter()
+            .map(|m| m["content"].as_str().unwrap().len());
+        let mut asked = self.asked.lock().unwrap();
+        asked.push((longest.max().unwrap(), self.file.exists()));
+        on(Piece::Opened);
+        let read = Call {
+            name: "read".to_owned(),
+            arguments: Map::new(),
+        };
+        let (text, calls, stop) = match asked.len() {
+            1 => ("", vec![read], StopReason::ToolCall),
+            _ => ("Read.", Vec::new(), StopReason::EndTurn),
+        };
+        Ok(Answer {
+            text: text.to_owned(),
+            calls,
+            stop,
+        })
+    }
+
+    fn reachable(&self) -> Result<(), BrainFailure> {
+        Ok(())
+    }
+
+    fn address(&self) -> String {
+        "tests".to_owned()
+    }
+}
+
+#[test]
+fn a_long_tool_result_is_read_whole_once_and_kept_cut() {
+    let folder = Folder::new();
+    let file = folder.path().join(STATE_FILE);
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let model = Reader {
+        file: file.clone(),
+        asked: Arc::clone(&asked),
+    };
+    let brain = LocalBrain::with_model(folder.path(), "reader", Box::new(model)).unwrap();
+    let (session, lease) = open(&brain, "desk-a");
+    let (_, events) = turn(&brain, &session, &lease, "read it");
+    let turn_id = events[0]["turnId"].as_str().unwrap();
+    let call = events[1]["call"]["callId"].as_str().unwrap();
+
+    // Asking the model with the result changes nothing yet, so it writes nothing.
+    fs::remove_file(&file).unwrap();
+    let page = json!("x".repeat(1_000_000));
+    let (sent, _) = submit(&brain, &session, turn_id, &lease, call, page);
+    sent.unwrap();
+    assert_eq!(asked.lock().unwrap()[1], (1_000_000, false));
+
+    assert!(fs::metadata(&file).unwrap().len() < 20_000);
+    turn(&brain, &session, &lease, "and now?").0.unwrap();
+    assert!(asked.lock().unwrap()[2].0 < 20_000);
 }

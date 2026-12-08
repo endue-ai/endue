@@ -33,6 +33,8 @@ import { calendarZones, UTC } from "../ical/zones.js";
  * @property {boolean} allDay
  * @property {(start: number) => number} endOf the end instant of an instance that starts at `start`
  *   (an instant; for all-day events the wall time of its first day)
+ * @property {number} startsAt the instant it starts
+ * @property {number} endsAt the instant it ends
  * @property {Rule} [rule]
  * @property {string} [ruleError]
  * @property {TimeValue} [recurrenceId]
@@ -169,6 +171,10 @@ function readEvent(component, calendar, zones, display, problems) {
       : (at) => zone.toUtc(at + zone.offset(at) + nominal) + exact;
   } else endOf = (at) => (allDay ? at + DAY : at);
 
+  const startWall = wallOf(start);
+  const startsAt = zone.toUtc(startWall);
+  const endsAt = allDay ? zone.toUtc(endOf(startWall)) : endOf(startsAt);
+
   const ruleProp = prop(component, "RRULE");
   const parsedRule = ruleProp && !recurrenceId ? parseRule(ruleProp.value) : undefined;
   if (parsedRule && "error" in parsedRule)
@@ -182,6 +188,8 @@ function readEvent(component, calendar, zones, display, problems) {
     zone,
     allDay,
     endOf,
+    startsAt,
+    endsAt,
     ...(parsedRule && "rule" in parsedRule ? { rule: parsedRule.rule } : {}),
     ...(parsedRule && "error" in parsedRule ? { ruleError: parsedRule.error } : {}),
     ...(recurrenceId
@@ -229,6 +237,21 @@ function dates(info, name, model) {
   return out;
 }
 
+/** @type {WeakMap<EventInfo, { excluded: Set<string>, added: ReturnType<typeof dates> }>} */
+const changes = new WeakMap();
+
+/** The instances EXDATE takes out of a series and the ones RDATE adds, read once. */
+function changesOf(/** @type {EventInfo} */ master, /** @type {Model} */ model) {
+  const known = changes.get(master);
+  if (known) return known;
+  const read = {
+    excluded: new Set(dates(master, "EXDATE", model).map((d) => d.key)),
+    added: dates(master, "RDATE", model),
+  };
+  changes.set(master, read);
+  return read;
+}
+
 /**
  * Every occurrence that overlaps [from, to), sorted by start, then all-day first, then title.
  * @param {Model} model
@@ -242,30 +265,27 @@ export function occurrences(model, from, to) {
   const display = model.display;
   for (const [uid, { master, overrides }] of model.series) {
     const recurring = Boolean(master?.rule || (master && props(master.component, "RDATE").length));
-    /** @param {EventInfo} event @param {number} wall the start's wall time in event.zone @param {string} [instance] @param {number} [end] */
-    const add = (event, wall, instance, end) => {
-      const start = event.allDay ? display.toUtc(wall) : event.zone.toUtc(wall);
-      const stop = end ?? (event.allDay ? display.toUtc(event.endOf(wall)) : event.endOf(start));
+    /** @param {EventInfo} event @param {number} start @param {number} stop @param {string} [instance] */
+    const add = (event, start, stop, instance) => {
       if (!(start < to && (stop > from || (stop === start && start >= from)))) return;
       out.push(occurrence(event, master, uid, start, stop, instance, display, recurring));
     };
     for (const [key, override] of overrides) {
       if (override.cancelled && master) continue;
-      add(override, wallOf(override.start), key);
+      add(override, override.startsAt, override.endsAt, key);
     }
     if (!master) continue;
     if (!recurring) {
-      add(master, wallOf(master.start));
+      add(master, master.startsAt, master.endsAt);
       continue;
     }
     const zone = master.zone;
     const startWall = wallOf(master.start);
     // The first instance's length bounds how early an instance may start and still reach `from`.
-    const first = master.allDay ? startWall : zone.toUtc(startWall);
-    const longest = Math.max(DAY, master.endOf(first) - first);
+    const longest = Math.max(DAY, master.endsAt - master.startsAt);
     const fromWall = from + zone.offset(from) - longest - DAY;
     const toWall = to + zone.offset(to) + DAY;
-    const excluded = new Set(dates(master, "EXDATE", model).map((d) => d.key));
+    const { excluded, added } = changesOf(master, model);
     const seen = new Set();
     /** @param {number} wall @param {number} [end] */
     const instance = (wall, end) => {
@@ -273,7 +293,9 @@ export function occurrences(model, from, to) {
       if (seen.has(key)) return;
       seen.add(key);
       if (excluded.has(key) || overrides.has(key)) return;
-      add(master, wall, key, end);
+      const start = zone.toUtc(wall);
+      const stop = end ?? (master.allDay ? zone.toUtc(master.endOf(wall)) : master.endOf(start));
+      add(master, start, stop, key);
     };
     if (master.rule) {
       const until = master.rule.until;
@@ -288,7 +310,7 @@ export function occurrences(model, from, to) {
       for (const wall of expand(master.rule, startWall, { end: toWall, from: fromWall, pastUntil }))
         instance(wall);
     } else instance(startWall);
-    for (const rdate of dates(master, "RDATE", model)) instance(rdate.wall, rdate.end);
+    for (const { wall, end } of added) instance(wall, end);
   }
   return out.sort(byStart);
 }

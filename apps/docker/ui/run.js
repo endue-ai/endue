@@ -44,7 +44,9 @@ export const FALLBACK_PATH = [
 
 export const DEFAULT_TIMEOUT_MS = 15_000;
 const OUTPUT_LIMIT = 8 * 1024 * 1024;
+/** What is kept of processes whose spawn has not answered: this many of them, this much of each. */
 const EARLY_PROCS = 32;
+const EARLY_EVENTS = 512;
 /** A line longer than this is cut, so one runaway line cannot hold the whole stream. */
 const LINE_LIMIT = 64 * 1024;
 
@@ -71,19 +73,25 @@ export function globalFlags(/** @type {string} */ context) {
 
 /**
  * @param {Pick<AppBridge, "call" | "onEvent">} bridge
- * @param {{ onBusy?(running: number): void, context?(): string, path?(): string }} [options]
- *   `path` is the PATH docker is looked up on and runs with; "" keeps the desk's.
+ * @param {{ onBusy?(running: number): void, context?(): string, path?(): string,
+ *   onStreams?(): void }} [options] `path` is the PATH docker is looked up on and runs with; ""
+ *   keeps the desk's. `onStreams` hears each stream's start and end.
  */
 export function createRunner(bridge, options = {}) {
   const onBusy = options.onBusy ?? (() => {});
   const context = options.context ?? (() => "");
   const path = options.path ?? (() => "");
+  const onStreams = options.onStreams ?? (() => {});
   /** Set once docker was found only on FALLBACK_PATH. */
   let fallback = false;
   /** @type {Map<string, Job>} */
   const jobs = new Map();
   /** Jobs that count as busy (runs, not streams). */
   let running = 0;
+  /** The streams running now. @type {Set<string>} */
+  const streams = new Set();
+  /** Spawns that have not answered yet. */
+  let spawning = 0;
   /** Events for processes whose spawn answer has not arrived yet. @type {Map<string, BridgeEvent[]>} */
   const early = new Map();
 
@@ -94,8 +102,10 @@ export function createRunner(bridge, options = {}) {
       job.feed(event);
       return;
     }
+    // With no spawn to answer it is a process of the page before this one, which nobody reads here.
+    if (spawning === 0) return;
     const kept = early.get(event.data.procId) ?? [];
-    kept.push(event);
+    if (kept.length < EARLY_EVENTS || event.event === "proc.exit") kept.push(event);
     early.set(event.data.procId, kept);
     const oldest = early.keys().next().value;
     if (early.size > EARLY_PROCS && oldest !== undefined) early.delete(oldest);
@@ -106,6 +116,22 @@ export function createRunner(bridge, options = {}) {
     jobs.set(procId, job);
     for (const event of early.get(procId) ?? []) job.feed(event);
     early.delete(procId);
+    answered();
+  };
+  const answered = () => {
+    spawning -= 1;
+    if (spawning === 0) early.clear();
+  };
+
+  /** Start docker for a job that is handed over with `adopt`, its early events kept until then. */
+  const spawn = async (/** @type {string[]} */ args, /** @type {string | undefined} */ cwd) => {
+    spawning += 1;
+    try {
+      return await start(args, cwd);
+    } catch (error) {
+      answered();
+      throw error;
+    }
   };
 
   /**
@@ -114,7 +140,7 @@ export function createRunner(bridge, options = {}) {
    * @param {string | undefined} cwd
    * @returns {Promise<{ procId: string }>}
    */
-  const spawn = async (args, cwd) => {
+  const start = async (args, cwd) => {
     const chosen = path() || (fallback ? FALLBACK_PATH : "");
     const params = {
       command: "docker",
@@ -255,6 +281,8 @@ export function createRunner(bridge, options = {}) {
     /** @type {string[]} */
     const tail = [];
     let ended = false;
+    streams.add(procId);
+    onStreams();
     adopt(procId, {
       feed: (event) => {
         if (event.event === "proc.output") {
@@ -266,6 +294,8 @@ export function createRunner(bridge, options = {}) {
         } else if (event.event === "proc.exit") {
           ended = true;
           jobs.delete(procId);
+          streams.delete(procId);
+          onStreams();
           for (const which of /** @type {const} */ (["stdout", "stderr"])) {
             const rest = splitters[which].end();
             if (rest !== undefined) options.onLine(which, rest);
@@ -292,7 +322,11 @@ export function createRunner(bridge, options = {}) {
     for (const job of [...jobs.values()]) job.cancel?.();
   };
 
-  return { run, stream, cancel, running: () => running };
+  /** End streams a page before this one left running, by the ids it was heard to have. */
+  const end = (/** @type {string[]} */ procIds) =>
+    Promise.all(procIds.map((procId) => kill(procId, "term")));
+
+  return { run, stream, cancel, end, streams: () => [...streams], running: () => running };
 }
 
 const codeOf = (/** @type {unknown} */ error) =>

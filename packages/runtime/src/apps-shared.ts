@@ -9,17 +9,22 @@ export class SharedMessages {
   readonly all = new Map<string, SharedMessage>();
   readonly #byApp = new Map<string, Map<string, SharedMessage>>();
 
-  /** Keep `message` for every app, or for `app`'s windows; `drop` forgets that one's instead. */
-  keep(message: SharedMessage, app?: string, drop = false): void {
+  /**
+   * Keep `message` for every app, or for `app`'s windows; `drop` forgets that one's instead. False
+   * when it is the one every app has (the theme is read again whenever the apps are listed).
+   */
+  keep(message: SharedMessage, app?: string, drop = false): boolean {
     if (app === undefined) {
+      const same = JSON.stringify(this.all.get(message.type)) === JSON.stringify(message);
       this.all.set(message.type, message);
-      return;
+      return !same;
     }
     const kept = this.#byApp.get(app) ?? new Map<string, SharedMessage>();
     if (drop) kept.delete(message.type);
     else kept.set(message.type, message);
     if (kept.size > 0) this.#byApp.set(app, kept);
     else this.#byApp.delete(app);
+    return true;
   }
 
   /** What window `key` gets after its init: every app's messages, then its own app's. */

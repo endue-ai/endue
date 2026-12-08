@@ -118,6 +118,8 @@ export interface Mounted {
   params(method: string): unknown[];
   /** The args of every run of one desk command. */
   ran(name: string): unknown[];
+  /** How many times the app kept its state with the desk. */
+  saves(): number;
   /** Wait until the app is quiet: calls answered, follow-ups answered, the snapshot written. */
   settle(): Promise<void>;
 }
@@ -190,6 +192,9 @@ export async function mount(
     looking?: (id: string) => boolean;
     /** The clock notices read, in ms. */
     now?: () => number;
+    /** When the state is kept (keep.js createPace); both at once by default. */
+    snapshotMs?: number;
+    restMs?: number;
   } = {},
 ): Promise<Mounted> {
   const host = createTestHost({
@@ -204,12 +209,19 @@ export async function mount(
   });
   const view = recordingView(options.size);
   let app: ReturnType<typeof createTerminals> | undefined;
+  let saves = 0;
   await defineUiApp(
     {
       mount(ctx) {
-        app = createTerminals(ctx, view, {
+        const set = (value: unknown) => {
+          saves += 1;
+          ctx.state.set(value);
+        };
+        const state = { get: ctx.state.get, set } as typeof ctx.state;
+        app = createTerminals({ ...ctx, state }, view, {
           platform: options.platform ?? "mac",
-          snapshotMs: 0,
+          snapshotMs: options.snapshotMs ?? 0,
+          restMs: options.restMs ?? 0,
           ...(options.looking ? { looking: options.looking } : {}),
           ...(options.now ? { now: options.now } : {}),
         });
@@ -231,6 +243,7 @@ export async function mount(
     app,
     params: (method) => host.calls.filter((c) => c.method === method).map((c) => c.params),
     ran: (name) => host.ran.filter((r) => r.name === name).map((r) => r.args),
+    saves: () => saves,
     settle,
   };
 }

@@ -108,7 +108,7 @@ mod normal_and_floating_windows {
 
     fn on_screen(c: &Desk, id: &str) -> Option<Rect> {
         let p = c.windows().into_iter().find(|w| w.id == id)?;
-        Some(screen_rect(&p, c.pan_of("1"), 1440.0, 900.0))
+        Some(screen_rect(&p, c.pan_of("1"), 1440.0, 900.0, true))
     }
 
     #[test]
@@ -236,7 +236,8 @@ mod the_snapshot {
         assert_eq!((mail.floating, mail.focused), (Some(true), None));
         assert_eq!(mail.state, Some(BrainDeskWindowState::Snapped));
         assert_eq!(mail.fill, Some(BrainDeskFill::Right));
-        assert_eq!((mail.x, mail.y, mail.w, mail.h), (726, 0, 714, 900));
+        // The right half of the app between the bars, 8 px before the rail (ADR 0447).
+        assert_eq!((mail.x, mail.y, mail.w, mail.h), (726, 0, 638, 900));
         // Ranks from the back: the app window in its slot, then Mail, then Notes in use.
         assert_eq!((by("p.x").z, mail.z, notes.z), (Some(0), Some(1), Some(2)));
         let px = by("p.x");

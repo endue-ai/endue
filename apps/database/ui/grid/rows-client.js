@@ -5,6 +5,7 @@
 // same functions run in the frame. Answers in the frame come back as they are, the worker's as a
 // promise; the grid draws only the answer to its latest question.
 
+import { countChanges } from "../edit/pending.js";
 import { valueAt } from "../grid-model.js";
 import { t } from "../strings/index.js";
 import { findMatches, orderRows } from "./rows.js";
@@ -32,6 +33,9 @@ export function createRowsClient(startWorker, threshold = LARGE) {
   const pending = new Map();
   /** @type {WeakMap<ResultSet, string>} */
   const ids = new WeakMap();
+  /** The last order of a set with no pending change, and what it answers: a draw asks again. */
+  /** @type {WeakMap<ResultSet, { key: string, got: number[] | Promise<number[]> }>} */
+  const orders = new WeakMap();
   /** The set the worker holds columns of, and which. */
   let held = { result: "", sent: /** @type {Set<number>} */ (new Set()) };
 
@@ -113,6 +117,28 @@ export function createRowsClient(startWorker, threshold = LARGE) {
     (/** @type {number} */ row, /** @type {number} */ col) =>
       valueAt(set, changes, row, col).value;
 
+  /** @returns {number[] | Promise<number[]>} */
+  const ordered = (
+    /** @type {ResultSet} */ set,
+    /** @type {Changes | null} */ changes,
+    /** @type {OrderAsk} */ input,
+  ) => {
+    const to = set.rows.length > threshold ? started() : undefined;
+    const busy = input.sort.length > 0 || input.filters.length > 0 || input.text.trim() !== "";
+    if (!to || !busy)
+      return orderRows({ ...input, count: set.rows.length, value: value(set, changes) });
+    const columns = [
+      ...input.sort.map((s) => s.column),
+      ...input.filters.map((f) => f.column),
+      ...(input.text.trim() ? input.search : []),
+    ];
+    return ask(to, set, changes, columns, {
+      kind: "order",
+      count: set.rows.length,
+      ...input,
+    }).then((reply) => Array.from(/** @type {{ order: Int32Array }} */ (reply).order));
+  };
+
   return {
     /**
      * The result rows kept, in order (without the added rows).
@@ -120,20 +146,20 @@ export function createRowsClient(startWorker, threshold = LARGE) {
      * @returns {number[] | Promise<number[]>}
      */
     order(set, changes, input) {
-      const to = set.rows.length > threshold ? started() : undefined;
-      const busy = input.sort.length > 0 || input.filters.length > 0 || input.text.trim() !== "";
-      if (!to || !busy)
-        return orderRows({ ...input, count: set.rows.length, value: value(set, changes) });
-      const columns = [
-        ...input.sort.map((s) => s.column),
-        ...input.filters.map((f) => f.column),
-        ...(input.text.trim() ? input.search : []),
-      ];
-      return ask(to, set, changes, columns, {
-        kind: "order",
-        count: set.rows.length,
-        ...input,
-      }).then((reply) => Array.from(/** @type {{ order: Int32Array }} */ (reply).order));
+      if (changes && countChanges(changes) > 0) return ordered(set, changes, input);
+      const key = JSON.stringify(input);
+      const last = orders.get(set);
+      if (last?.key === key) return last.got;
+      const entry = { key, got: ordered(set, changes, input) };
+      orders.set(set, entry);
+      if (!Array.isArray(entry.got))
+        entry.got.then(
+          (got) => {
+            entry.got = got;
+          },
+          () => orders.get(set) === entry && orders.delete(set),
+        );
+      return entry.got;
     },
     /**
      * Where a text is among the cells on screen.
@@ -147,6 +173,13 @@ export function createRowsClient(startWorker, threshold = LARGE) {
       return ask(to, set, changes, input.search, { kind: "find", ...input, order }).then(
         (reply) => /** @type {Found} */ (reply),
       );
+    },
+    /** A console closed: an idle worker goes, with the columns it holds. */
+    release() {
+      if (pending.size > 0) return;
+      worker?.terminate();
+      worker = undefined;
+      held = { result: "", sent: new Set() };
     },
   };
 }

@@ -6,7 +6,7 @@
 // to one connection's list go one after another, so none is lost. No DOM.
 
 import { baseOf } from "../../databases.js";
-import { keepable } from "../../history.js";
+import { fitting, keepable } from "../../history.js";
 
 /**
  * @typedef {"ran" | "failed" | "refused" | "declined" | "cancelled"} Outcome
@@ -66,9 +66,8 @@ export function createLog(bridge) {
       return after(key, async () => {
         const old = await bridge.call("store.get", { key }).catch(() => ({}));
         const value = /** @type {{ value?: unknown }} */ (old).value;
-        let list = [...fresh, ...(Array.isArray(value) ? value : [])].slice(0, AUDIT_MAX);
-        while (list.length > 1 && JSON.stringify(list).length > AUDIT_BYTES)
-          list = list.slice(0, -1);
+        const all = [...fresh, ...(Array.isArray(value) ? value : [])].slice(0, AUDIT_MAX);
+        const list = fitting(all, AUDIT_BYTES);
         await bridge.call("store.set", { key, value: list }).catch(() => {});
       });
     },

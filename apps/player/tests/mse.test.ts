@@ -169,6 +169,32 @@ describe("the remux engine feeds Media Source Extensions", () => {
     expect(element.srcObject).toBeNull();
   });
 
+  it("sets no timer while it is paused and full, and goes on once it plays", async () => {
+    const element = new FakeElement();
+    const { remuxed } = stream(100);
+    const naps = vi.fn();
+    const watched = {
+      ...win,
+      setTimeout: (run: () => void, ms: number) => {
+        naps();
+        return setTimeout(run, ms);
+      },
+    };
+    const options = { win: watched, ...hooks() };
+    const fed = playRemuxed(element as unknown as HTMLMediaElement, remuxed, options);
+    await until(() => (FakeMediaSource.last?.buffers[0]?.appended.length ?? 0) > 30);
+    for (let i = 0; i < 20; i++) await tick();
+    expect(naps).not.toHaveBeenCalled();
+    const buffer = FakeMediaSource.last?.buffers[0] as FakeBuffer;
+    const before = buffer.appended.length;
+    element.currentTime = 5;
+    element.paused = false;
+    element.dispatchEvent(new Event("play"));
+    await until(() => buffer.appended.length > before);
+    await until(() => naps.mock.calls.length > 0);
+    fed.close();
+  });
+
   it("a seek outside what is buffered starts again from there; one inside does not", async () => {
     const element = new FakeElement();
     const { remuxed, from } = stream(100);

@@ -113,11 +113,10 @@ impl Model for ClaudeCode {
     fn chat(
         &self,
         tools: &[Value],
+        required: bool,
         messages: &[Value],
         on: &mut dyn FnMut(Piece<'_>),
     ) -> Result<Answer, BrainFailure> {
-        // A system message first is the turn's toolChoice asking for a call (tools.rs).
-        let required = messages.first().is_some_and(|m| m["role"] == "system");
         let args = arguments(&self.options, tools, required);
         let prompt = claude_prompt::transcript(messages);
         let output = run(&self.options, &args, &prompt, &self.folder)?;

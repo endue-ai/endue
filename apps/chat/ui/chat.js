@@ -49,14 +49,14 @@ const VIEW_KEY = "view";
 const SAVED_KEY = "saved";
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "settings" | "surface">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "data" | "settings" | "surface">} ctx
  * @param {View} view
  * @param {{ now?: () => number, zone?: string, locale?: string, saveMs?: number }} [options]
  */
-export function createChat({ bridge, commands, settings, surface }, view, options = {}) {
+export function createChat({ bridge, commands, data, settings, surface }, view, options = {}) {
   const now = options.now ?? (() => Date.now());
   const s = initialState(now());
-  const actions = createActions({ bridge, commands });
+  const actions = createActions({ bridge, commands, data });
   let said = "";
   const say = (/** @type {string} */ text) => {
     if (text === said) return;
@@ -89,7 +89,7 @@ export function createChat({ bridge, commands, settings, surface }, view, option
   };
 
   const load = createLoad({ state: s, actions, say, render });
-  const sync = createSync({ state: s, actions, load, bridge, say, render });
+  const sync = createSync({ state: s, actions, load, surface, say, render });
   const writing = createWriting({
     state: s,
     actions,

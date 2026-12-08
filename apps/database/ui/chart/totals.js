@@ -63,6 +63,7 @@ export function createTotals(doc, scroller, read, startWorker) {
   };
   const clear = () => {
     key = "";
+    counted = undefined;
     asked++;
     say("");
   };

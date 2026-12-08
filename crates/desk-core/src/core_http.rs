@@ -272,7 +272,7 @@ impl Core {
 
     /// The connector block and its http block of a ready http connector app.
     pub(crate) fn http_manifest(&self, id: &str) -> Option<(ConnectorManifest, HttpBinding)> {
-        let info = self.apps().into_iter().find(|p| p.id == id)?;
+        let info = self.app(id)?;
         let connector = crate::core_wasm::listed(&info)?.clone();
         let binding = connector.http.clone()?;
         (connector.binding == desk_bridge::ConnectorBinding::Http).then_some((connector, binding))

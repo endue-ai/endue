@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { scaleToFit } from "../ui/fit.js";
 import { createView } from "../ui/view.js";
 import { deck, key, loadPage } from "./page";
@@ -20,6 +20,41 @@ const player = () => document.querySelector<HTMLElement>("#player");
 describe("the slides view", () => {
   beforeEach(() => {
     loadPage();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("draws the thumbnails in view, and the rest only while the page cannot tell", async () => {
+    vi.useFakeTimers();
+    type Report = (entries: Array<{ target: Element; isIntersecting: boolean }>) => void;
+    let report: Report = () => {};
+    class Observer {
+      constructor(callback: Report) {
+        report = callback;
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("IntersectionObserver", Observer);
+    const many = deck();
+    many.slides = Array.from({ length: 40 }, () => many.slides[0] as (typeof many.slides)[0]);
+    const drawn = () => document.querySelectorAll("#rail .slide").length;
+    const view = createView(document);
+    view.show(shown(many));
+    const thumbs = [...document.querySelectorAll("#rail .thumb")];
+    report(thumbs.map((target, i) => ({ target, isIntersecting: i < 6 })));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(drawn()).toBe(6);
+    report(thumbs.slice(6, 9).map((target) => ({ target, isIntersecting: true })));
+    expect(drawn()).toBe(9);
+
+    view.show(null);
+    view.show(shown(many));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(drawn()).toBe(40);
   });
 
   it("the rail lists every slide with its number and the notes follow the slide", () => {

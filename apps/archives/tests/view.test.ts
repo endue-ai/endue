@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createView } from "../ui/view.js";
 import { noise, zipOf } from "./fixtures";
 import { type App, file, mount, READ } from "./harness";
@@ -116,8 +116,7 @@ describe("the archive view", () => {
     const filter = $<HTMLInputElement>("#filter");
     filter.value = "txt";
     filter.dispatchEvent(new Event("input", { bubbles: true }));
-    await settle();
-    expect(names()).toEqual(["a.txt", "euc.txt", "secret.txt", "b.txt"]);
+    await vi.waitFor(() => expect(names()).toEqual(["a.txt", "euc.txt", "secret.txt", "b.txt"]));
     expect($("#summary").textContent).toMatch(/^4 of 7 files/);
   });
 
@@ -135,6 +134,8 @@ describe("the archive view", () => {
   it("previews text, EUC-KR text, an image and a hex dump", async () => {
     const { settle } = await opened();
     const pick = async (name: string) => {
+      // At a person's pace: rows picked faster than this are passed over (previews.js).
+      await new Promise((done) => setTimeout(done, 160));
       rows()
         .find((row) => row.dataset.name === name)
         ?.click();

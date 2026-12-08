@@ -18,7 +18,7 @@ const set = {
 };
 
 let grid: HTMLElement;
-let selection: { sorted: Row[]; rows?: number[]; columns?: number[] } | undefined;
+let selection: { row(i: number): Row | undefined; rows?: number[]; columns?: number[] } | undefined;
 let copyLarge: ReturnType<typeof vi.fn<() => void>>;
 
 const copy = () => {
@@ -39,7 +39,7 @@ beforeEach(() => {
   document.body.innerHTML = `<div role="grid" tabindex="0"></div>`;
   grid = document.querySelector("[role=grid]") as HTMLElement;
   copyLarge = vi.fn<() => void>();
-  selection = { sorted: set.rows, rows: [0, 1], columns: [1, 2] };
+  selection = { row: (i) => set.rows[i], rows: [0, 1], columns: [1, 2] };
   const screen = { grid, set: () => set, cursorColumn: () => 1 };
   attachPointer(document, screen as never, {
     record: () => false,
@@ -70,9 +70,11 @@ describe("the grid's Mod+C", () => {
 
   it("hands a block past 100,000 cells to Copy as TSV and writes nothing itself", () => {
     const rows = Array.from({ length: 50_001 }, (_, i) => i);
-    selection = { sorted: rows.map((i) => [String(i), "x", null]), rows, columns: [0, 1] };
+    const row = vi.fn((i: number) => [String(i), "x", null]);
+    selection = { row, rows, columns: [0, 1] };
     const { data, prevented } = copy();
     expect(copyLarge).toHaveBeenCalledOnce();
+    expect(row).not.toHaveBeenCalled();
     expect(data).toEqual({});
     expect(prevented).toBe(false);
   });

@@ -3,10 +3,10 @@
 // by curl into org/repo/file that the library then lists, pause and resume, and a pull into Ollama.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startFakeLlm } from "../dev/fake-llm.mjs";
 import { createApp } from "../ui/app.js";
-import { curlError, targetOf } from "../ui/downloads.js";
+import { createDownloads, curlError, type Download, targetOf } from "../ui/downloads.js";
 import { bestQuant, details, fileUrl, groupFiles, readme, repoCaps, search } from "../ui/hub.js";
 import { type NodeBridge, nodeBridge, until } from "./node-bridge.js";
 
@@ -166,6 +166,27 @@ describe("downloads", () => {
       total: 2_019_393_189,
       received: 2_019_393_189,
     });
+  });
+
+  it("writes down a download's changes, not each of its thousand steps", async () => {
+    let downloads: Download[] = [];
+    const set = vi.fn(async () => {});
+    const list = createDownloads({
+      S: {
+        get: () => ({ downloads }),
+        set: (next: { downloads: Download[] }) => {
+          downloads = next.downloads;
+        },
+      },
+      store: { get: async () => undefined, set },
+      pull: async (_d: Download, onProgress: (p: object) => void) => {
+        for (let i = 0; i < 1000; i++) onProgress({ total: 1000, completed: i, status: "pulling" });
+      },
+      onDone: () => {},
+    } as never);
+    list.add({ kind: "ollama", name: "llama3.2:3b", server: "127.0.0.1:11434", total: 0 });
+    await until(() => downloads[0]?.state === "done");
+    expect(set).toHaveBeenCalledTimes(3);
   });
 
   it("puts curl's failures in words", () => {

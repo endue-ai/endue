@@ -136,7 +136,8 @@ mod tests {
         );
         let run = json!({ "run": { "op": "snap", "fill": "left", "window": "window-1" } });
         let out = answer(&mut wm, &run.to_string());
-        assert_eq!(out["published"][0]["view"]["front"][0]["rect"]["x"], 0.0);
+        // A left half starts 8 px clear of the side bars, at 76 (ADR 0447).
+        assert_eq!(out["published"][0]["view"]["front"][0]["rect"]["x"], 76.0);
         let snap = answer(
             &mut wm,
             &json!({ "snapshot": { "titles": { "launcher": "Launcher" } } }).to_string(),

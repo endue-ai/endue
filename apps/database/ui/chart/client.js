@@ -146,6 +146,13 @@ export function createChartClient(startWorker, threshold = LARGE) {
         set.rows[row]?.[col] ?? null;
       return groupChart({ count, value, columns: set.columns, settings });
     },
+    /** A console closed: an idle worker goes, with the columns it holds. */
+    release() {
+      if (pending.size > 0) return;
+      worker?.terminate();
+      worker = undefined;
+      held = { result: "", sent: new Set() };
+    },
   };
 }
 

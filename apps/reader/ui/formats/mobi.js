@@ -6,7 +6,7 @@ import { Unreadable } from "./errors.js";
 import { readIndex } from "./indx.js";
 import { assembleKf8 } from "./kf8.js";
 import { huffcdic, palmdoc, readPdb, trailing } from "./palm.js";
-import { parseMarkup, sanitizeHtml, wrap } from "./sanitize.js";
+import { bodyOf, parseMarkup, plainText, sanitizeHtml, wrap } from "./sanitize.js";
 import { nest } from "./toc.js";
 
 /**
@@ -113,14 +113,17 @@ export const bytesOf = (/** @type {string} */ s) => Uint8Array.from(s, (c) => c.
 
 /** Put `<a id="...">` at each byte offset (before the tag the offset falls in, if any). */
 export function anchor(/** @type {string} */ text, /** @type {Map<number, string>} */ at) {
-  let out = text;
-  for (const pos of [...at.keys()].sort((a, b) => b - a)) {
-    let p = Math.min(pos, out.length);
-    const lt = out.lastIndexOf("<", p - 1);
-    if (lt > out.lastIndexOf(">", p - 1)) p = lt;
-    out = `${out.slice(0, p)}<a id="${at.get(pos)}"></a>${out.slice(p)}`;
+  const parts = [];
+  let done = 0;
+  for (const [pos, id] of [...at].sort(([a], [b]) => a - b)) {
+    let p = Math.min(pos, text.length);
+    const lt = text.lastIndexOf("<", p - 1);
+    if (lt > text.lastIndexOf(">", p - 1)) p = lt;
+    parts.push(text.slice(done, p), `<a id="${id}"></a>`);
+    done = p;
   }
-  return out;
+  parts.push(text.slice(done));
+  return parts.join("");
 }
 
 /** Parts with no text and no image join the part after them, so no chapter is blank. */
@@ -150,9 +153,9 @@ export function chaptersBook(
   });
   /** @type {Map<number, Promise<Chapter>>} */
   const cache = new Map();
+  const bodyAt = (/** @type {number} */ i) => bodyOf(parseMarkup(o.decode(o.parts[i] ?? "")));
   const build = async (/** @type {number} */ i) => {
-    const doc = parseMarkup(o.decode(o.parts[i] ?? ""));
-    const body = doc.getElementsByTagNameNS("*", "body")[0] ?? doc.documentElement;
+    const body = bodyAt(i);
     const result = sanitizeHtml(body, {
       image: o.image,
       link: o.link,
@@ -161,6 +164,8 @@ export function chaptersBook(
     const { css, fonts } = await o.css(i);
     return { html: wrap(body, result.html), css, fonts, text: result.text };
   };
+  /** @type {Map<number, string>} */
+  const texts = new Map();
   const chapter = (/** @type {number} */ i) => {
     let found = cache.get(i);
     if (!found) {
@@ -208,7 +213,11 @@ export function chaptersBook(
           : undefined
         : { unit, anchor: id };
     },
-    text: async (/** @type {number} */ i) => (await chapter(i)).text,
+    text: async (/** @type {number} */ i) => {
+      const found = texts.get(i) ?? plainText(bodyAt(i));
+      texts.set(i, found);
+      return found;
+    },
   };
 }
 

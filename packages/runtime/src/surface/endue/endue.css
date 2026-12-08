@@ -178,8 +178,12 @@
 .endue-notice { display: grid; justify-items: start; gap: var(--space-2); padding: var(--space-4); color: var(--desk-text-muted); }
 .endue-notice p { margin: 0; font-size: var(--text-sm); }
 
-/* The agent bar: an endue space shows its glyph on its colour. */
-.space[data-endue-space] { background: color-mix(in srgb, var(--endue-accent, transparent) 18%, transparent); }
+/* The agent bar: an endue space with a colour of its own shows its glyph on that colour, under the
+   hover's tint as every face is; one without keeps the face every letter has (chrome.css), never
+   bare (issue 1017). */
+.float-bar .space[data-endue-space][data-coloured] {
+  --face: color-mix(in srgb, var(--endue-accent) 18%, transparent);
+}
 .avatar[data-endue-agent].is-paused { border: 2px dashed var(--desk-input); opacity: 0.5; }
 
 .space-directory-list { display: grid; gap: var(--desk-space-2); }

@@ -122,28 +122,40 @@ export function createSession(name, original, first = openFile(name, original)) 
   const writtenOf = (/** @type {DataNode} */ node) =>
     (opened.text ?? "").slice(node.from ?? 0, node.to ?? 0).trim();
 
-  /** @param {number[]} path @param {DataNode} node @param {string} text */
-  const editJson = (path, node, text) => {
+  /** @param {Array<{ path: number[], node: DataNode, text: string }>} edits */
+  const editJson = (edits) => {
     cst ??= parseCst(bytes, opened.format === "jsonc" ? "jsonc" : "json");
-    const value = cst.valueAt(path);
-    if (!value || value.ref !== undefined) throw refused("That value is no longer in the file.");
-    const raw = decoder.decode(cst.rawOf(value));
-    const { token, expected } =
-      node.kind === "string"
-        ? { token: jsonStringToken(text, raw), expected: { kind: "string", value: text } }
-        : jsonLiteral(text);
-    const before = cst.setValue(path, encoder.encode(token));
-    const next = serialize(cst);
-    const reopened = openFile(name, next);
-    const chain = reopened.doc ? chainOf(reopened.doc, path) : [];
-    const after = chain.length === path.length ? chain.at(-1) : undefined;
-    const kept =
-      after?.kind === expected.kind && (after.kind !== "string" || after.value === expected.value);
-    if (reopened.doc?.errors.length || !kept) {
-      cst.setValue(path, before.slice());
-      throw refused("That value cannot be written here without changing the rest of the file.");
+    const model = cst;
+    /** @type {Array<[number[], Uint8Array]>} */
+    const before = [];
+    try {
+      const wanted = edits.map(({ path, node, text }) => {
+        const value = model.valueAt(path);
+        if (!value || value.ref !== undefined)
+          throw refused("That value is no longer in the file.");
+        const raw = decoder.decode(model.rawOf(value));
+        const { token, expected } =
+          node.kind === "string"
+            ? { token: jsonStringToken(text, raw), expected: { kind: "string", value: text } }
+            : jsonLiteral(text);
+        before.push([path, model.setValue(path, encoder.encode(token))]);
+        return { path, expected };
+      });
+      const next = serialize(model);
+      const reopened = openFile(name, next);
+      const kept = wanted.every(({ path, expected }) => {
+        const chain = reopened.doc ? chainOf(reopened.doc, path) : [];
+        const after = chain.length === path.length ? chain.at(-1) : undefined;
+        if (after?.kind !== expected.kind) return false;
+        return after.kind !== "string" || after.value === expected.value;
+      });
+      if (reopened.doc?.errors.length || !kept)
+        throw refused("That value cannot be written here without changing the rest of the file.");
+      return { next, reopened };
+    } catch (error) {
+      for (const [path, raw] of before.reverse()) model.setValue(path, raw.slice());
+      throw error;
     }
-    return { next, reopened };
   };
 
   /** @param {number[]} path @param {DataNode} node @param {string} text */
@@ -165,6 +177,21 @@ export function createSession(name, original, first = openFile(name, original)) 
         "Changing this value here would change other values too, so it was not changed.",
       );
     return { next, reopened };
+  };
+
+  const set = (/** @type {import("../keep.js").Value[]} */ values) => {
+    const edits = values
+      .map(([path, text]) => ({ path, node: scalarAt(path), text }))
+      .filter(({ node, text }) =>
+        node.kind === "string" ? text !== node.value : text.trim() !== writtenOf(node),
+      );
+    const [first] = edits;
+    if (!first) return { changed: false };
+    const { next, reopened } =
+      tier === "lossless" ? editJson(edits) : editText(first.path, first.node, first.text);
+    bytes = next;
+    opened = reopened;
+    return { changed: true };
   };
 
   return {
@@ -192,14 +219,16 @@ export function createSession(name, original, first = openFile(name, original)) 
      * @param {string} text
      */
     edit(path, text) {
-      const node = scalarAt(path);
-      const same = node.kind === "string" ? text === node.value : text.trim() === writtenOf(node);
-      if (same) return { changed: false };
-      const { next, reopened } =
-        tier === "lossless" ? editJson(path, node, text) : editText(path, node, text);
-      bytes = next;
-      opened = reopened;
-      return { changed: true };
+      return set([[path, text]]);
+    },
+    /**
+     * Set several values. JSON opens again once for all of them and is unchanged when one cannot be
+     * set; a YAML or TOML file opens after each, so the ones before it stay set.
+     * @param {import("../keep.js").Value[]} values
+     */
+    editAll(values) {
+      if (tier === "lossless") return set(values);
+      return { changed: values.filter((value) => set([value]).changed).length > 0 };
     },
   };
 }

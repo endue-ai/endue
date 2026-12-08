@@ -2,7 +2,7 @@
 // Only the file's own fields are edited, so its rows stay as ragged as they were. Each edited field
 // is written as the file writes it (csv-syntax.js fieldBytes); a field set back to its text on disk
 // is no longer an edit. A save becomes the file the next edits are measured against.
-import { cellOfText } from "./csv.js";
+import { cellOfText, numberOf } from "./csv.js";
 import {
   fieldBytes,
   fieldIndex,
@@ -171,6 +171,10 @@ export function editableSheet(sheet, doc) {
     filled: (r, c) => {
       const text = doc.text(r, c);
       return text === undefined ? sheet.filled(r, c) : text !== "";
+    },
+    number: (r, c) => {
+      const text = doc.text(r, c);
+      return text === undefined ? sheet.number(r, c) : numberOf(text);
     },
     text: (r, c) => doc.text(r, c) ?? sheet.text(r, c),
     input: (r, c) => doc.text(r, c) ?? sheet.cell(r, c)?.w ?? "",

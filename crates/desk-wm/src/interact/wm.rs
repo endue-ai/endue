@@ -247,8 +247,9 @@ impl Wm {
     /// whole device pixels (a fill or a floating window scaled with the app lands between them).
     pub(super) fn target(&self, id: &str) -> Option<Rect> {
         let p = self.drawn.window(id)?;
-        let pan = self.drawn.pan_of(&self.drawn.here());
-        let at = screen_rect(&p, pan, self.screen.w, self.screen.h);
+        let here = self.drawn.here();
+        let (pan, rail) = (self.drawn.pan_of(&here), self.drawn.rail_shown(here));
+        let at = screen_rect(&p, pan, self.screen.w, self.screen.h, rail);
         Some(on_pixels(at, self.scale))
     }
 
@@ -368,9 +369,11 @@ impl Wm {
         frame
     }
 
-    /// Where a fill puts a window on this app: what the preview shows.
+    /// Where a fill puts a window on this app, beside the rail of the desktop in front: what the
+    /// preview shows.
     pub(super) fn part(&self, fill: Fill) -> Rect {
-        snap_rect(fill, self.screen.w, self.screen.h)
+        let rail = self.drawn.rail_shown(self.drawn.here());
+        snap_rect(fill, self.screen.w, self.screen.h, rail)
     }
 
     /// The edge bars' surfaces where the compositor draws them (the dock), above every window.

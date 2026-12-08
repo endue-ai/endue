@@ -98,7 +98,7 @@ impl Desk {
         };
         let here = self.here();
         let pan = self.pan_of(&here);
-        let r = screen_rect(&p, pan, vw, vh);
+        let r = screen_rect(&p, pan, vw, vh, self.rail_shown(here.as_str()));
         let fit = |at: f64, length: f64, room: f64| {
             if length >= room || at < 0.0 {
                 -at

@@ -70,6 +70,7 @@ impl Desk {
             self.pan,
             1440.0,
             900.0,
+            true,
         );
         hidden.contains(id)
     }

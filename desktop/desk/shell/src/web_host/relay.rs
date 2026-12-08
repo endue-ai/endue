@@ -65,11 +65,7 @@ const SHELL_ONLY: [&str; 2] = ["desk:key", LEAVE];
 /// Whether a page's post says what only the shell may: its `type`, as JSON reads it (an escaped
 /// spelling reads the same), is one of `SHELL_ONLY`.
 fn shells_only(text: &str) -> bool {
-    let Ok(value) = serde_json::from_str::<serde_json::Value>(text) else {
-        return false;
-    };
-    let kind = value.get("type").and_then(serde_json::Value::as_str);
-    kind.is_some_and(|kind| SHELL_ONLY.contains(&kind))
+    super::post::kind(text).is_some_and(|kind| SHELL_ONLY.contains(&&*kind))
 }
 
 /// The runtime page's own `desk:surface-tab`: the Tab it wants pressed, `Some(true)` for Shift+Tab.

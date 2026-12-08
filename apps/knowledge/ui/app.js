@@ -24,6 +24,8 @@ import { layoutInput, positionsOf, sceneOf } from "./scene.js";
 const PAGE = 500;
 /** Items read at most: the index keeps 50 000 per source. */
 const MAX_ITEMS = 50_000;
+/** How long the search field rests before the graph is searched. */
+const SEARCH_MS = 120;
 const QUERY = Object.freeze({ kinds: ["record"], sources: [CONNECTOR] });
 
 /** Mount the controller on `ctx`, drawing through `view`. */
@@ -62,8 +64,18 @@ export function startApp(
   const offs = [];
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let pending;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let searching;
+  /** Whether the subscription keeps the items current, so that they are read once a connection. */
+  let live = false;
+  let read = false;
+  /** Whether the view was fitted to the connection's first whole sync: after that it is the person's. */
+  let fitted = false;
+  let refreshing = false;
+  let refreshAgain = false;
 
   const show = () => {
+    clearTimeout(searching);
     const graph = state.graph;
     const scene = state.scene;
     const drawn = scene ? new Set(scene.ids) : new Set();
@@ -111,9 +123,10 @@ export function startApp(
     const input = layoutInput(state.graph, drawn, positions);
     const placed = await layouts.run(input);
     if (!placed) return;
+    const first = !state.scene?.ids.length;
     state.scene = sceneOf(state.graph, drawn, input.ids, placed);
     positions = new Map([...positions, ...positionsOf(state.scene)]);
-    if (refit) state.fitKey += 1;
+    if (refit || first) state.fitKey += 1;
     show();
   };
 
@@ -169,19 +182,40 @@ export function startApp(
     return { status: /** @type {Status} */ (at === "syncing" ? "reading" : "ready"), message: "" };
   };
 
-  const refresh = async () => {
+  /** Show the connector's state; read its items and fit the view to them once. */
+  const check = async () => {
+    const before = { status: state.status, message: state.message };
     try {
       const found = await connection();
-      state.status = found.status;
-      state.message = found.message;
+      Object.assign(state, found);
+      if (found.status === "off") read = fitted = false;
       if (found.status === "off" || (found.status === "error" && !items.size)) return show();
-      await load();
+      if (!read) await load();
+      read = live;
       if (!items.size) state.status = "reading";
-      await rebuild(true);
+      else if (found.status === "reading") state.status = "ready";
+      if (!fitted) {
+        fitted = found.status !== "reading";
+        await rebuild(true);
+      } else if (state.status !== before.status || state.message !== before.message) show();
     } catch (error) {
       state.status = "error";
       state.message = describe(error);
       show();
+    }
+  };
+  /** One check at a time; what the connector says meanwhile is checked after. */
+  const refresh = async () => {
+    refreshAgain = true;
+    if (refreshing) return;
+    refreshing = true;
+    try {
+      while (refreshAgain) {
+        refreshAgain = false;
+        await check();
+      }
+    } finally {
+      refreshing = false;
     }
   };
 
@@ -231,7 +265,8 @@ export function startApp(
     },
     search(/** @type {string} */ text) {
       state.query = text.trim();
-      show();
+      clearTimeout(searching);
+      searching = setTimeout(show, SEARCH_MS);
     },
     /** Change one filter; a change of what is drawn lays the graph out again. */
     filter(/** @type {string} */ name, /** @type {any} */ value) {
@@ -289,6 +324,7 @@ export function startApp(
           { scope: READ },
         ),
       );
+      live = true;
     } catch (error) {
       state.message = describe(error);
     }
@@ -300,6 +336,7 @@ export function startApp(
     actions,
     stop() {
       clearTimeout(pending);
+      clearTimeout(searching);
       for (const off of offs.splice(0)) off();
       layouts.stop();
     },

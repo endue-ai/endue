@@ -9,9 +9,9 @@
    "aria-label": "Calendar",
    "data-surface": "calendar",
    "box": [
-    104,
+    76,
     190,
-    739,
+    773,
     389
    ],
    "style": {
@@ -35,7 +35,7 @@
          "tag": "span",
          "class": "surface-name",
          "style": {
-          "color": "rgb(243, 241, 236)"
+          "color": "rgb(179, 175, 165)"
          },
          "text": "Calendar"
         },
@@ -91,7 +91,7 @@
          "aria-label": "Window menu",
          "aria-expanded": "false",
          "box": [
-          758,
+          764,
           197,
           24,
           24
@@ -111,7 +111,7 @@
          "class": "icon-button tool",
          "aria-label": "Pop out",
          "box": [
-          784,
+          790,
           197,
           24,
           24
@@ -131,7 +131,7 @@
          "class": "icon-button tool",
          "aria-label": "Close",
          "box": [
-          810,
+          816,
           197,
           24,
           24
@@ -299,9 +299,9 @@
    "aria-label": "Notes",
    "data-surface": "notes",
    "box": [
-    168,
+    140,
     254,
-    739,
+    773,
     389
    ],
    "style": {
@@ -381,7 +381,7 @@
          "aria-label": "Window menu",
          "aria-expanded": "false",
          "box": [
-          822,
+          828,
           261,
           24,
           24
@@ -401,7 +401,7 @@
          "class": "icon-button tool",
          "aria-label": "Pop out",
          "box": [
-          848,
+          854,
           261,
           24,
           24
@@ -421,7 +421,7 @@
          "class": "icon-button tool",
          "aria-label": "Close",
          "box": [
-          874,
+          880,
           261,
           24,
           24
@@ -605,9 +605,9 @@
    "aria-label": "Tomorrow",
    "data-surface": "tomorrow",
    "box": [
-    136,
+    108,
     222,
-    739,
+    773,
     389
    ],
    "style": {
@@ -631,7 +631,7 @@
          "tag": "span",
          "class": "surface-name",
          "style": {
-          "color": "rgb(243, 241, 236)"
+          "color": "rgb(179, 175, 165)"
          },
          "text": "Tomorrow"
         },
@@ -696,7 +696,7 @@
          "aria-label": "Window menu",
          "aria-expanded": "false",
          "box": [
-          790,
+          796,
           229,
           24,
           24
@@ -716,7 +716,7 @@
          "class": "icon-button tool",
          "aria-label": "Pop out",
          "box": [
-          816,
+          822,
           229,
           24,
           24
@@ -736,7 +736,7 @@
          "class": "icon-button tool",
          "aria-label": "Close",
          "box": [
-          842,
+          848,
           229,
           24,
           24
@@ -930,7 +930,7 @@
          "tag": "span",
          "class": "surface-name",
          "style": {
-          "color": "rgb(243, 241, 236)"
+          "color": "rgb(179, 175, 165)"
          },
          "text": "New surface"
         },

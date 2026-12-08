@@ -18,8 +18,23 @@ export function workerTree(data, snapshot, kept) {
     new Set((data?.roots.length ?? 0) <= 20 ? data?.roots.map((_, i) => String(i)) : []);
   let selected = kept?.selected ?? "0";
   let rows = [];
-  let index = new Map();
   let opening = false;
+  // Kept, not made again as rows open and close: JSON Lines has one for every line of the file.
+  const roots = (data?.roots ?? []).map((root, i, all) => ({
+    key: String(i),
+    label:
+      all.length === 1
+        ? "root"
+        : data.rootLabel === "Line"
+          ? `Line ${root.line}`
+          : `Document ${i + 1}`,
+    level: 1,
+    chain: [root],
+    setsize: all.length,
+    posinset: i + 1,
+  }));
+  /** The selected row's index. */
+  let position = 0;
   const open = (key) => {
     if (opening && rows.length < LIMIT) expanded.add(key);
     return expanded.has(key);
@@ -48,41 +63,27 @@ export function workerTree(data, snapshot, kept) {
       for (let i = from; i < to; i++) {
         const child = children[i];
         if (child)
-          addNode(
-            [...chain, child],
-            `${nodeKey}/${i}`,
-            node.kind === "array" ? String(i) : String(child.key ?? i),
+          addRow({
+            key: `${nodeKey}/${i}`,
+            label: node.kind === "array" ? String(i) : String(child.key ?? i),
             level,
-            n,
-            i - from + 1,
-          );
+            chain: [...chain, child],
+            setsize: n,
+            posinset: i - from + 1,
+          });
       }
     }
   };
-  const addNode = (chain, key, label, level, setsize, posinset) => {
-    rows.push({ key, label, level, chain, setsize, posinset });
+  const addRow = (row) => {
+    rows.push(row);
+    const { chain, key, level } = row;
     const node = chain.at(-1);
     if (isBranch(node) && open(key)) addChildren(chain, key, key, level + 1, 0, countOf(node));
   };
   const build = () => {
     rows = [];
-    const roots = data?.roots ?? [];
-    roots.forEach((root, i) => {
-      addNode(
-        [root],
-        String(i),
-        roots.length === 1
-          ? "root"
-          : data.rootLabel === "Line"
-            ? `Line ${root.line}`
-            : `Document ${i + 1}`,
-        1,
-        roots.length,
-        i + 1,
-      );
-    });
-    index = new Map(rows.map((row, i) => [row.key, i]));
-    if (!index.has(selected)) selected = rows[0]?.key;
+    for (const root of roots) addRow(root);
+    if (rows[position]?.key !== selected) select(rows.findIndex((row) => row.key === selected));
   };
   const safe = (row) => {
     if (!row) return undefined;
@@ -97,13 +98,10 @@ export function workerTree(data, snapshot, kept) {
       preview: row.group ? `${row.group.to - row.group.from} items` : node.preview,
     };
   };
-  const summary = () => ({
-    count: rows.length,
-    index: index.get(selected) ?? 0,
-    selected: safe(rows[index.get(selected) ?? 0]),
-  });
+  const summary = () => ({ count: rows.length, index: position, selected: safe(rows[position]) });
   const select = (i) => {
-    selected = rows[Math.max(0, Math.min(rows.length - 1, i))]?.key;
+    position = Math.max(0, Math.min(rows.length - 1, i));
+    selected = rows[position]?.key;
   };
   const toggle = (row, value = !expanded.has(row?.key)) => {
     if (!row || (!row.group && !isBranch(row.chain.at(-1)))) return;
@@ -119,13 +117,12 @@ export function workerTree(data, snapshot, kept) {
     },
     summary,
     act({ action, key, path, page = 20 }) {
-      let i = index.get(selected) ?? 0;
-      let row = rows[i];
-      if (key !== undefined && index.has(key)) {
-        selected = key;
-        i = index.get(key);
-        row = rows[i];
+      if (key !== undefined && key !== selected) {
+        const found = rows.findIndex((row) => row.key === key);
+        if (found >= 0) select(found);
       }
+      const i = position;
+      const row = rows[i];
       if (action === "toggle" || action === "Enter" || action === " ") toggle(row);
       else if (action === "ArrowDown") select(i + 1);
       else if (action === "ArrowUp") select(i - 1);

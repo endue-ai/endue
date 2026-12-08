@@ -61,15 +61,14 @@ pub fn note_apps(core: &Core, context: &Context) {
 
 /// Note the apps again on every app.changed, on a thread of its own, for the life of the app.
 pub fn follow_apps(core: &Arc<Core>, context: Arc<Context>) {
-    let events = core.events().subscribe();
+    let events = core
+        .events()
+        .subscribe_to(|event| matches!(event, BridgeEvent::AppChanged(_)));
     let core = Arc::downgrade(core);
     let _ = std::thread::Builder::new()
         .name("desk-crash-apps".to_owned())
         .spawn(move || {
-            while let Ok(event) = events.recv() {
-                if !matches!(event, BridgeEvent::AppChanged(_)) {
-                    continue;
-                }
+            while events.recv().is_ok() {
                 let Some(core) = core.upgrade() else { return };
                 note_apps(&core, &context);
             }

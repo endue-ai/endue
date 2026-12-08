@@ -5,10 +5,11 @@ import { answerAgents } from "./agent.js";
 import { commandRegistry } from "./command-registry.js";
 import { contextActions } from "./context-actions.js";
 import { createDeskLink } from "./desk.js";
-import { createDisk } from "./disk.js";
 import { createDrops } from "./drops.js";
 import { createEdits } from "./edits.js";
 import { narrow } from "./find.js";
+import { createLater } from "./later.js";
+import { createListing } from "./listing.js";
 import { createPreview } from "./preview.js";
 import { createReach } from "./reach.js";
 import { createPicking, createTypeAhead, pickable } from "./selection.js";
@@ -55,8 +56,6 @@ export function createExplorer({ bridge, commands, settings, surface, dnd }, vie
   let selected = null;
   let showHidden = DEFAULTS["show-hidden"];
   let page = DEFAULTS.page;
-  /** @type {Map<string, ReturnType<typeof setTimeout>>} */
-  const timers = new Map();
   /** @type {Row[]} */
   let list = [];
 
@@ -67,6 +66,7 @@ export function createExplorer({ bridge, commands, settings, surface, dnd }, vie
   /** @type {ReturnType<typeof answerTogether> | undefined} */
   let finding;
   const render = () => {
+    listing.drawn();
     list = flatten(roots, folders, expanded, { showHidden, page });
     const narrowing = finding?.narrowing();
     if (narrowing) list = narrow(list, narrowing.folder, narrowing.query);
@@ -76,48 +76,14 @@ export function createExplorer({ bridge, commands, settings, surface, dnd }, vie
     if (!focused) preview.close();
   };
   const header = () => view.header({ showHidden, folders: [...roots] });
-  const save = () =>
-    bridge
-      .call("store.set", { key: STORE_KEY, value: { expanded: [...expanded], selected } })
-      .catch(() => {});
+  const place = createLater((value) =>
+    bridge.call("store.set", { key: STORE_KEY, value }).catch(() => {}),
+  );
+  const save = () => place.set({ expanded: [...expanded], selected });
 
   const rootOf = (/** @type {string} */ path) => roots.find((root) => isUnder(root, path));
-  /**
-   * List one folder; a failure shows briefly on its row and in a sentence on the status line.
-   * Resolves whether it listed.
-   */
-  const load = async (/** @type {string} */ path) => {
-    const before = folders.get(path);
-    folders.set(path, { ...(before?.entries ? { entries: before.entries } : {}), loading: true });
-    render();
-    try {
-      const entries = await disk.list(path);
-      folders.set(path, { entries, ...(before?.shown ? { shown: before.shown } : {}) });
-      status.listed(path);
-      void disk.watch(path);
-      render();
-      return true;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      const brief = /** @type {{ brief?: string }} */ (error)?.brief ?? "could not list";
-      folders.set(path, {
-        ...(before?.entries ? { entries: before.entries } : {}),
-        error: brief,
-        reason: message,
-      });
-      status.failed(path, message);
-      render();
-      return false;
-    }
-  };
-
-  const changed = (/** @type {string} */ folder) => {
-    if (!expanded.has(folder)) return;
-    clearTimeout(timers.get(folder));
-    const reload = () => timers.delete(folder) && load(folder);
-    timers.set(folder, setTimeout(reload, debounceMs));
-  };
-  const disk = createDisk(bridge, { rootOf, changed });
+  const listing = createListing({ bridge, rootOf, folders, expanded, status, render, debounceMs });
+  const { disk, load } = listing;
   const desk = createDeskLink(commands);
   const preview = createPreview(disk, (model) => view.preview?.(model));
   // Paths dropped on a folder move or copy there; the folders they left and reached list again.
@@ -128,7 +94,7 @@ export function createExplorer({ bridge, commands, settings, surface, dnd }, vie
     placed: async (changed, first) => {
       if (changed[0]) expanded.add(changed[0]);
       await Promise.all(changed.filter((folder) => expanded.has(folder)).map(load));
-      void save();
+      save();
       if (rowOf(first)) select(first);
     },
   });
@@ -136,7 +102,7 @@ export function createExplorer({ bridge, commands, settings, surface, dnd }, vie
   const expand = async (/** @type {string} */ path) => {
     if (!expanded.has(path)) {
       expanded.add(path);
-      void save();
+      save();
     }
     if (folders.get(path)?.entries) {
       render();
@@ -147,14 +113,14 @@ export function createExplorer({ bridge, commands, settings, surface, dnd }, vie
   const collapse = (/** @type {string} */ path) => {
     if (!expanded.delete(path)) return;
     render();
-    void save();
+    save();
   };
   const shown = () => {
     if (view.selection) view.selection(selected, picking.marks());
     else render();
     view.focus(selected);
     void preview.select(rowOf(selected));
-    void save();
+    save();
   };
   /** A selection that moves ends the last message: it spoke of the row before. */
   const select = (/** @type {string | null} */ id) => {
@@ -246,7 +212,7 @@ export function createExplorer({ bridge, commands, settings, surface, dnd }, vie
     for (const folder of [...folders.keys()]) if (!rootOf(folder)) folders.delete(folder);
     header();
     render();
-    void save();
+    save();
   };
   const { reveal, addFolder, removeFolder } = createReach({
     bridge,
@@ -271,10 +237,8 @@ export function createExplorer({ bridge, commands, settings, surface, dnd }, vie
     void settings.set("show-hidden", value).catch(() => {});
   };
 
-  const refresh = async (/** @type {string | undefined} */ path) => {
-    const targets = path ? [path] : [...expanded];
-    await Promise.all(targets.map(load));
-  };
+  const refresh = (/** @type {string | undefined} */ path) =>
+    listing.loadAll(path ? [path] : [...expanded]);
 
   settings.onChange(({ key: name, value }) => {
     if (name === "show-hidden" && typeof value === "boolean") setHidden(value);
@@ -365,13 +329,16 @@ export function createExplorer({ bridge, commands, settings, surface, dnd }, vie
     selected = asString(saved.selected) ?? null;
     header();
     render();
-    await Promise.all([...expanded].map(load));
-    render();
+    await listing.loadAll([...expanded]);
   };
 
+  surface.onUnload(async () => {
+    await place.flush();
+  });
   const dispose = () => {
     preview.close();
-    for (const timer of timers.values()) clearTimeout(timer);
+    listing.dispose();
+    void place.flush();
   };
   return {
     start,

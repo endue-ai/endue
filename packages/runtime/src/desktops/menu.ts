@@ -1,7 +1,8 @@
 /**
  * Two menus (ADR 0117). A desktop's, from the switcher: rename, move left or right, a new desktop,
  * the overview, remove. A window's, from its title bar: what the bar's tools did before it kept three
- * (`window-rows.ts`, ADR 0255), then move it to another desktop or a new one. Both open with
+ * (`window-rows.ts`, ADR 0255), with the Place grid under Maximize (`window-places.ts`, #1016), then
+ * move it to another desktop or a new one. Both open with
  * right-click or the menu key, a window's also from the tool on its title bar, under it; both take
  * arrow keys, and close with Esc or a click outside. Esc and Tab give the focus back to what opened
  * the menu.
@@ -14,6 +15,7 @@ import { icon } from "../shell/icons";
 import type { DeskState } from "../shell/state";
 import { moveToNew, moveWindowTo, newDesktop, ownWindows, reorder, tx } from "./actions";
 import { MAX_DESKTOPS } from "./model";
+import { placeStep, windowPlaces } from "./window-places";
 import { type WindowRow, windowRows } from "./window-rows";
 
 /** The desktop that shows `window`: the one in front first, then those whose layout places it. */
@@ -134,9 +136,16 @@ export function mountMenus(root: HTMLElement, ctx: ShellCtx, switcher: HTMLEleme
     const s = ctx.store.get();
     const from = holderOf(s, window);
     const list = desktopsOf(s);
+    // The places snap this window, whichever is in use.
+    const places = windowPlaces(ctx, (fill) => {
+      close();
+      ctx.wm.run({ op: "snap", fill }, window);
+    });
     return [
       h("div", { class: "pop-title" }, tx(ctx, "windowMenu")),
-      ...windowRows(ctx, window).map(row),
+      ...windowRows(ctx, window).flatMap((r) =>
+        r.key === "menu-maximize" ? [row(r), places] : [row(r)],
+      ),
       h("div", { class: "desktops-menu-rule", role: "separator" }),
       ...list
         .filter((d) => d.id !== from)
@@ -214,12 +223,14 @@ export function mountMenus(root: HTMLElement, ctx: ShellCtx, switcher: HTMLEleme
       },
       { capture: true },
     ),
-    // Arrow keys walk the items; Esc and Tab close the menu.
+    // Arrow keys walk the items, and the Place grid by its rows; Esc and Tab close the menu.
     listen(el, "keydown", (e) => {
       const items = [...el.querySelectorAll<HTMLElement>(".menu-item:not(:disabled)")];
       const at = items.indexOf(doc.activeElement as HTMLElement);
       const go = (i: number) => items[(i + items.length) % items.length]?.focus();
-      if (e.key === "ArrowDown") go(at + 1);
+      const step = placeStep(items, at, e.key);
+      if (step !== undefined) go(step);
+      else if (e.key === "ArrowDown") go(at + 1);
       else if (e.key === "ArrowUp") go(at - 1);
       else if (e.key === "Home") go(0);
       else if (e.key === "End") go(items.length - 1);

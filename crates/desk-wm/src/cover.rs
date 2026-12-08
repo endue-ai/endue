@@ -126,8 +126,8 @@ pub fn z_of(p: &Placement, rank: usize, focused: Option<&str>) -> usize {
 }
 
 /// The app ids out of sight among those the `windows` of a desktop show (in desk order, at
-/// their stacking `levels`), with the canvas at `pan` on a `vw`×`vh` app. `apps_of` names what a
-/// window shows (`placed::shown_apps`).
+/// their stacking `levels`), with the canvas at `pan` on a `vw`×`vh` app, the rail shown or not
+/// (`rail`). `apps_of` names what a window shows (`placed::shown_apps`).
 pub fn covered_apps(
     windows: &[Placement],
     levels: &[usize],
@@ -135,13 +135,14 @@ pub fn covered_apps(
     pan: Offset,
     vw: f64,
     vh: f64,
+    rail: bool,
 ) -> BTreeSet<String> {
     let screen = Rect::new(0.0, 0.0, vw, vh);
     let drawn: Vec<(Option<Rect>, usize, Vec<String>)> = windows
         .iter()
         .zip(levels)
         .map(|(p, z)| {
-            let rect = clip(screen_rect(p, pan, vw, vh), screen);
+            let rect = clip(screen_rect(p, pan, vw, vh, rail), screen);
             (rect, *z, apps_of(p))
         })
         .collect();

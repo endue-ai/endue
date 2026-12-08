@@ -181,8 +181,6 @@
   "shell.file": "File",
   "shell.safeMode": "Safe mode",
   "shell.startNormally": "Start normally",
-  "shell.bar.more": "+{n} more",
-  "shell.bar.moreEndue": "+{n} more",
   "shell.bar.newAgent": "New agent",
   "shell.bar.newAgentLabel": "Create a new agent",
   "shell.bar.newSpace": "New space",

@@ -25,22 +25,30 @@ export function pathKey(path) {
 /** The name a loaded file answers to: its file name without .gguf. @param {LocalModel} m */
 export const aliasOf = (m) => m.file.replace(/(-\d{5}-of-\d{5})?\.gguf$/i, "");
 
-/** @param {App} app */
-export function createLocal(app) {
+/** @param {App} app @param {Pick<import("@endue-ai/app-sdk").AppState, "get" | "set">} [state] kept for the desk's session */
+export function createLocal(app, state) {
   const { S, store } = app;
   const bridge = store.bridge;
   const procs = createProcs(bridge);
   const library = createLibrary(store);
+  const left =
+    /** @type {{ engines: import("./engine.js").Saved[] } | undefined} */ (state?.get())?.engines ??
+    [];
   /** @type {Record<string, LoadConfig>} */
   let configs = {};
   const engine = createEngine({
     procs,
     sockets: app.sockets,
     program: () => S.get().enginePath || "llama-server",
-    onChange: (list) =>
+    onChange: (list) => {
       S.set({
         engines: list.map(({ kill: _k, log, ...rest }) => ({ ...rest, lines: log.length })),
-      }),
+      });
+      const running = list.filter(
+        (i) => i.procId && (i.state === "ready" || i.state === "starting"),
+      );
+      state?.set({ engines: running.map(({ kill: _k, log: _l, ...rest }) => rest) });
+    },
   });
   app.setExtraServers(() =>
     engine
@@ -79,6 +87,12 @@ export function createLocal(app) {
       }
     },
   });
+
+  /** Take up the models a page before this one loaded. */
+  async function adopt() {
+    const loading = await engine.adopt(left);
+    if (loading.length) void Promise.all(loading).then(app.scan);
+  }
 
   async function scan() {
     S.set({ libraryScanning: true });
@@ -206,6 +220,7 @@ export function createLocal(app) {
   }
 
   return {
+    adopt,
     start,
     scan,
     configFor,

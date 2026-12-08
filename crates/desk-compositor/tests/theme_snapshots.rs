@@ -1,8 +1,10 @@
-//! The desk's chrome under two looks, the tables the runtime sends (the bridge's theme.tokens
-//! vectors): the endue theme dark, the desk's default, and endue.theme-amber, which squares the
-//! corners, glows its shadows and sets everything in a monospace stack. Rendered headless (a
-//! software adapter on CI) with the bundled fonts and compared with `tests/snapshots/`;
-//! `UPDATE_SNAPSHOTS=1` rewrites them. A switch between them restyles every part in one frame.
+//! The desk's chrome under three looks, the tables the runtime sends (the bridge's theme.tokens
+//! vectors): the endue theme dark, the desk's default, endue light, and endue.theme-amber, which
+//! squares the corners, glows its shadows and sets everything in a monospace stack. Each draws a
+//! window in use, its title in the text colour, over one that is not, its title muted; both cast the
+//! medium shadow (#1015). Rendered headless (a software adapter on CI) with the bundled fonts and
+//! compared with `tests/snapshots/`; `UPDATE_SNAPSHOTS=1` rewrites them. A switch between them
+//! restyles every part in one frame.
 
 mod support;
 
@@ -313,6 +315,24 @@ fn chrome_in_the_amber_theme() {
         at(14, 30)
     );
     assert_snapshot(&gpu, "chrome_amber", SIZE, &rgba);
+}
+
+#[test]
+fn chrome_in_the_endue_light_theme() {
+    let Some(gpu) = gpu("chrome_in_the_endue_light_theme") else {
+        return;
+    };
+    let theme = ChromeTheme::from_tokens(&look("-light"));
+    let (scene, _, _) = desk(theme.clone());
+    let rgba = frame(&gpu, &mut compositor(&gpu), &scene);
+    let at = |x, y| pixel(&rgba, SIZE.0, x, y);
+    assert!(near(at(3, 3), behind(&theme)), "wallpaper: {:?}", at(3, 3));
+    assert!(
+        near(at(100, 120), bytes(theme.window.fill)),
+        "frame: {:?}",
+        at(100, 120)
+    );
+    assert_snapshot(&gpu, "chrome_endue_light", SIZE, &rgba);
 }
 
 #[test]

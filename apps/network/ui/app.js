@@ -64,6 +64,7 @@ export function createApp(deps) {
     t,
     platform: deps.platform,
     onChange: () => render(),
+    onBusy: () => view.busy(busyText(), state.busy),
   });
   const { state } = net;
 

@@ -187,6 +187,14 @@ export function sanitizeHtml(root, resolve) {
   };
 }
 
+/** A chapter's text alone, without the pictures and fonts it would show. */
+export const plainText = (/** @type {Element} */ body) =>
+  sanitizeHtml(body, {
+    image: () => "#",
+    link: () => undefined,
+    style: { url: () => undefined, font: () => undefined },
+  }).text;
+
 /** Parse a book's chapter: as XHTML first, as HTML when it is not well-formed. */
 export function parseMarkup(/** @type {string} */ markup) {
   const xml = new DOMParser().parseFromString(markup, "application/xhtml+xml");

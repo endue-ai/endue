@@ -14,6 +14,9 @@ import { memorySource } from "./source.js";
  * @typedef {import("./opening.js").Level} Level
  */
 
+/** Rows selected closer together than this (a held arrow key) read only the last of them. */
+const RAPID = 150;
+
 const message = (/** @type {unknown} */ error) =>
   error instanceof Error ? error.message : String(error);
 const aborted = (/** @type {unknown} */ error) =>
@@ -26,6 +29,7 @@ const aborted = (/** @type {unknown} */ error) =>
  */
 export function createPreviews(view, jobs, top) {
   let previewed = 0;
+  let asked = 0;
   /** Cancels the preview being read, when another is asked for. */
   let unpreview = () => {};
 
@@ -50,6 +54,8 @@ export function createPreviews(view, jobs, top) {
   const preview = async () => {
     const token = ++previewed;
     unpreview();
+    const rapid = Date.now() - asked < RAPID;
+    asked = Date.now();
     const at = top();
     const node = at?.selected == null ? undefined : at.tree.byId.get(at.selected);
     if (!at?.archive || !node) return view.preview(null);
@@ -71,6 +77,10 @@ export function createPreviews(view, jobs, top) {
     if (entry.refusal) return show({ kind: "message", name, text: entry.refusal });
     if (entry.kind === "link")
       return show({ kind: "message", name, text: `A link to ${entry.link ?? "a path not read"}.` });
+    if (rapid) {
+      await new Promise((resolve) => setTimeout(resolve, RAPID));
+      if (token !== previewed) return;
+    }
     const stop = new AbortController();
     unpreview = () => stop.abort();
     const read = (/** @type {number} */ limit) =>

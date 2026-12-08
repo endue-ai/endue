@@ -2,7 +2,7 @@
 // own and the lines after it still parse; blank lines are skipped.
 
 import { lineStarts } from "../lines.js";
-import { parseJson } from "./json.js";
+import { JsonParser } from "./json.js";
 
 /**
  * @typedef {import("../tree.js").DataDoc} DataDoc
@@ -15,6 +15,7 @@ import { parseJson } from "./json.js";
  */
 export function parseJsonLines(text) {
   const starts = lineStarts(text);
+  const parser = new JsonParser(text, "json", { starts });
   /** @type {DataDoc} */
   const out = { roots: [], errors: [], warnings: [], secretRanges: [], rootLabel: "Line" };
   for (let i = 0; i < starts.length; i++) {
@@ -22,7 +23,7 @@ export function parseJsonLines(text) {
     let to = i + 1 < starts.length ? (starts[i + 1] ?? 0) - 1 : text.length;
     if (text.charCodeAt(to - 1) === 0x0d) to--;
     if (text.slice(from, to).trim() === "") continue;
-    const doc = parseJson(text, "json", { from, to, starts });
+    const doc = parser.parse(from, to);
     const root = doc.roots[0];
     const error = doc.errors[0];
     out.warnings?.push(...(doc.warnings ?? []));

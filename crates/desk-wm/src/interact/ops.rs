@@ -130,9 +130,10 @@ impl Wm {
 
     /// Where `p` is on screen now and the mode a step keeps it in: its own, out of a fill.
     fn on_screen(&self, p: &crate::types::Placement) -> (Rect, bool) {
-        let pan = self.drawn.pan_of(&self.drawn.here());
+        let here = self.drawn.here();
+        let (pan, rail) = (self.drawn.pan_of(&here), self.drawn.rail_shown(here));
         (
-            screen_rect(p, pan, self.screen.w, self.screen.h),
+            screen_rect(p, pan, self.screen.w, self.screen.h, rail),
             own_floating(p),
         )
     }

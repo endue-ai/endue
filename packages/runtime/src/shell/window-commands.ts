@@ -20,6 +20,26 @@ type Spec = [string, CopyKey, string[], WindowOp];
 
 const snap = (fill: Fill): WindowOp => ({ op: "snap", fill });
 
+/**
+ * The eight snaps (ADR 0128): their ids, titles, words and the part each fills, in the order a
+ * window's menu shows them as pictures (`desktops/window-places.ts`, issue 1016).
+ */
+export const SNAPS: [string, CopyKey, string[], Fill][] = [
+  ["snap-left", "cmdSnapLeft", ["snap", "left", "half", "왼쪽", "절반"], "left"],
+  ["snap-right", "cmdSnapRight", ["snap", "right", "half", "오른쪽", "절반"], "right"],
+  ["snap-top", "cmdSnapTop", ["snap", "top", "half", "위쪽", "절반"], "top"],
+  ["snap-bottom", "cmdSnapBottom", ["snap", "bottom", "half", "아래쪽", "절반"], "bottom"],
+  ["snap-top-left", "cmdSnapTopLeft", ["snap", "quarter", "corner", "사분면"], "top-left"],
+  ["snap-top-right", "cmdSnapTopRight", ["snap", "quarter", "corner", "사분면"], "top-right"],
+  ["snap-bottom-left", "cmdSnapBottomLeft", ["snap", "quarter", "corner", "사분면"], "bottom-left"],
+  [
+    "snap-bottom-right",
+    "cmdSnapBottomRight",
+    ["snap", "quarter", "corner", "사분면"],
+    "bottom-right",
+  ],
+];
+
 export const WINDOW_COMMANDS: Spec[] = [
   [
     "maximize",
@@ -27,24 +47,7 @@ export const WINDOW_COMMANDS: Spec[] = [
     ["maximize", "restore", "fill", "최대화", "복원"],
     { op: "maximize" },
   ],
-  ["snap-left", "cmdSnapLeft", ["snap", "left", "half", "왼쪽", "절반"], snap("left")],
-  ["snap-right", "cmdSnapRight", ["snap", "right", "half", "오른쪽", "절반"], snap("right")],
-  ["snap-top", "cmdSnapTop", ["snap", "top", "half", "위쪽", "절반"], snap("top")],
-  ["snap-bottom", "cmdSnapBottom", ["snap", "bottom", "half", "아래쪽", "절반"], snap("bottom")],
-  ["snap-top-left", "cmdSnapTopLeft", ["snap", "quarter", "corner", "사분면"], snap("top-left")],
-  ["snap-top-right", "cmdSnapTopRight", ["snap", "quarter", "corner", "사분면"], snap("top-right")],
-  [
-    "snap-bottom-left",
-    "cmdSnapBottomLeft",
-    ["snap", "quarter", "corner", "사분면"],
-    snap("bottom-left"),
-  ],
-  [
-    "snap-bottom-right",
-    "cmdSnapBottomRight",
-    ["snap", "quarter", "corner", "사분면"],
-    snap("bottom-right"),
-  ],
+  ...SNAPS.map(([id, title, words, fill]): Spec => [id, title, words, snap(fill)]),
   ["move-left", "cmdMoveLeft", ["move", "left", "옮기기"], { op: "move", dx: -STEP, dy: 0 }],
   ["move-right", "cmdMoveRight", ["move", "right", "옮기기"], { op: "move", dx: STEP, dy: 0 }],
   ["move-up", "cmdMoveUp", ["move", "up", "옮기기"], { op: "move", dx: 0, dy: -STEP }],

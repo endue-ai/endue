@@ -332,12 +332,22 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
   function drawRuns() {
     render(runs, () => runsStrip(ctx, agent, (id) => void openSession(id), notice, composer.retry));
   }
+  let due = false;
+  /** Once for all an event changed: a run's step is heard here and changes the store too. */
+  const drawSoon = () => {
+    if (due) return;
+    due = true;
+    queueMicrotask(() => {
+      due = false;
+      draw();
+    });
+  };
   const counts = ctx.store.watch(
     (s) => [s.lang, s.localAgents.find((a) => a.id === agent)],
     () => {
       drawHead();
       composer.update();
-      draw();
+      drawSoon();
     },
   );
   const watchRuns = ctx.store.watch(
@@ -345,7 +355,7 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
     () => {
       drawRuns();
       composer.update();
-      draw();
+      drawSoon();
     },
   );
   const off = local()?.onEvent((event) => {
@@ -360,7 +370,7 @@ export function localAgentBody(ctx: ShellCtx, agent: LocalAgentId): Mounted {
           : { role: "assistant", text: e.text ?? "" }),
       });
       live.set(e.runId, parts);
-      draw();
+      drawSoon();
     } else if (["done", "failed", "stopped"].includes(e.kind)) {
       if (v.selected?.nativeId && e.run?.sessionId === v.selected.nativeId) void history.refresh();
       if (live.size > 50) {

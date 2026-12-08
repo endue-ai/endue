@@ -83,6 +83,7 @@ describe("rename", () => {
       "1:file:b.txt",
     ]);
     expect(view.selected()).toBe(`${DOCS}/Jobs`);
+    await host.surfaceState();
     expect(store.tree).toEqual({ expanded: [DOCS, `${DOCS}/Jobs`], selected: `${DOCS}/Jobs` });
   });
 });

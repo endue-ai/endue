@@ -18,6 +18,17 @@ import { lookupOf } from "./model.js";
  * @typedef {{ name: string, system: boolean, chosen: boolean, held: boolean, kept: boolean }} SchemaState
  */
 
+/** A number for each read of a schema. */
+/** @type {WeakMap<SchemaData, number>} */
+const reads = new WeakMap();
+let lastRead = 0;
+const readOf = (/** @type {SchemaData | undefined} */ data) => {
+  if (!data) return 0;
+  const read = reads.get(data) ?? ++lastRead;
+  reads.set(data, read);
+  return read;
+};
+
 /**
  * Whether a schema is read: the person's list, else every one but the system ones. The database
  * level (DATABASE) is always read.
@@ -36,6 +47,12 @@ export function viewOf(held, systemSchemas) {
   const lookup = (/** @type {string} */ schema) => {
     const data = held.schemas.get(schema);
     return data ? lookupOf(data) : undefined;
+  };
+  /** @type {Set<string> | undefined} */
+  let system;
+  const isSystem = (/** @type {string} */ schema) => {
+    system ??= new Set(held.all.flatMap(([name, s]) => (s === "s" ? [name] : [])));
+    return system.has(schema);
   };
   /** @type {() => SchemaState[]} */
   const all = () => {
@@ -75,8 +92,9 @@ export function viewOf(held, systemSchemas) {
     listed: () => all().flatMap((s) => (!s.system || systemSchemas || s.chosen ? [s.name] : [])),
     /** The schemas held in memory. */
     schemas: () => [...held.schemas.keys()].filter((name) => name !== DATABASE),
-    chosen: (/** @type {string} */ schema) =>
-      isChosen(held.chosen, schema, all().find((s) => s.name === schema)?.system ?? false),
+    chosen: (/** @type {string} */ schema) => isChosen(held.chosen, schema, isSystem(schema)),
+    /** A number that is another once the schema is read again; 0 while it is not held. */
+    read: (/** @type {string} */ schema) => readOf(held.schemas.get(schema)),
     held: (/** @type {string} */ schema) => held.schemas.has(schema),
     kept: (/** @type {string} */ schema) => held.schemas.has(schema) && !held.over.has(schema),
     objects: (/** @type {string} */ schema) => lookup(schema)?.objects,

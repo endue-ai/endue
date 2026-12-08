@@ -42,13 +42,6 @@ describe("the view", () => {
     const { view, acts } = dom();
     const vm = await model();
     view.render(vm);
-    expect($$("#tabs button").map((b) => b.textContent)).toEqual([
-      "1 Agents",
-      "2 Chat",
-      "3 Compare",
-      "4 Board",
-      "5 Activity",
-    ]);
     expect($("#tab-agents").getAttribute("aria-selected")).toBe("true");
     expect($("#view-chat").hidden).toBe(true);
     view.render({ ...vm, view: "board" });
@@ -60,6 +53,18 @@ describe("the view", () => {
       ["show", "chat"],
       ["show", "activity"],
     ]);
+  });
+
+  it("tabs carry their names, with the key in the title and aria-keyshortcuts", async () => {
+    const { view, acts } = dom();
+    view.render(await model());
+    const names = ["Agents", "Chat", "Compare", "Board", "Activity"];
+    const tabs = $$("#tabs button");
+    expect(tabs.map((b) => b.textContent)).toEqual(names);
+    expect(tabs.map((b) => b.getAttribute("aria-keyshortcuts"))).toEqual(["1", "2", "3", "4", "5"]);
+    expect(tabs.map((b) => b.title)).toEqual(names.map((name, i) => `${name} (${i + 1})`));
+    key("2");
+    expect(acts).toEqual([["show", "chat"]]);
   });
 
   it("the head sentence counts installed programs and names the access", async () => {
@@ -234,10 +239,11 @@ describe("the view", () => {
     expect(vm.view).toBe("agents");
     view.render(vm);
     expect(locked()).toEqual(tabs);
-    // A locked tab says why on hover.
+    // A locked tab says why on hover instead of naming its key, which does nothing; it keeps the key.
     expect($("#tab-chat").title).toBe("Install an agent to open this view.");
+    expect($("#tab-chat").getAttribute("aria-keyshortcuts")).toBe("2");
     expect($("#tab-agents").getAttribute("aria-disabled")).toBeNull();
-    expect($("#tab-agents").title).toBe("");
+    expect($("#tab-agents").title).toBe("Agents (1)");
     expect($("#locked").hidden).toBe(false);
     expect($("#locked").textContent).toBe("Install an agent to open the other views.");
     expect($("#view-agents").hidden).toBe(false);
@@ -266,6 +272,7 @@ describe("the view", () => {
     // With one installed every view opens.
     view.render(await model());
     expect(locked()).toEqual([]);
+    expect($("#tab-chat").title).toBe("Chat (2)");
     expect($("#locked").hidden).toBe(true);
     key("4");
     expect(acts.at(-1)).toEqual(["show", "board"]);

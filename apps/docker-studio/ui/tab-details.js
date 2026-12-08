@@ -316,6 +316,8 @@ export function createTopView(app, c) {
     }
   };
   void read();
-  timer = setInterval(() => void read(), 5000);
+  timer = setInterval(() => {
+    if (document.visibilityState !== "hidden") void read();
+  }, 5000);
   return { element, dispose: () => clearInterval(timer) };
 }

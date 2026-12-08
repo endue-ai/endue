@@ -86,6 +86,30 @@ describe("createRunner", () => {
     expect(outcome.stdout).toBe("first");
   });
 
+  it("keeps nothing of a process no spawn of this page is about to name, and only so much else", async () => {
+    const said = (n: number, data: string) => {
+      for (let i = 0; i < n; i++)
+        host.emit({
+          event: "proc.output",
+          data: { procId: "p-1", stream: "stdout", data, encoding: "utf8" },
+        });
+    };
+    const { host, run } = await runner({
+      handlers: {
+        "proc.spawn": () => {
+          said(10_000, ".");
+          host.emit({ event: "proc.exit", data: { procId: "p-1", code: 0 } });
+          return { procId: "p-1" };
+        },
+      },
+    });
+    // What a process of the page before this one writes.
+    said(10_000, "old");
+    await host.settle();
+    const outcome = await run.run(["rev-parse", "HEAD"]);
+    expect(outcome.stdout).toBe(".".repeat(512));
+  });
+
   it("decodes base64 chunks together, so a character split across two still reads right", async () => {
     const { host, run } = await runner({
       handlers: {

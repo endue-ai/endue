@@ -5,7 +5,7 @@
  * at work, so it is muted, not the star, and its dashes stand still. It is laid again only on a
  * frame where the talk line, the window or the pan moved, and its tick never keeps the frame loop
  * running (ADR 0164). `desk.shell.talk-link` shows it always (60% at rest), under the pointer only,
- * or never.
+ * or never; under the pointer only by default (ER-03).
  */
 import { type Box, borderPoint, windowBox } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
@@ -22,7 +22,7 @@ const SVG = "http://www.w3.org/2000/svg";
 const ROOM = 8;
 
 export function linkMode(value: unknown): LinkMode {
-  return value === "hover" || value === "off" ? value : "always";
+  return value === "always" || value === "off" ? value : "hover";
 }
 
 const middle = (b: Box): Point => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
@@ -117,7 +117,7 @@ export function mountTalkLink(host: HTMLElement, ctx: ShellCtx, talk: Talk) {
     const address = talk.address();
     const s = ctx.store.get();
     const ids = windowsOf(address);
-    const strength = strengthOf(linkMode(settings.get(LINK, "always")), talk.lit());
+    const strength = strengthOf(linkMode(settings.get(LINK, "hover")), talk.lit());
     const id = ids[0];
     const visible = id && strength !== "hidden" && !elsewhere(s, address);
     if (!svg) {

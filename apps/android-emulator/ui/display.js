@@ -1,11 +1,21 @@
 import { transportLost } from "./connection.js";
 
+/** The wait after a frame. An unchanged screen doubles it up to STILL_MS; a change or an input ends that. */
+const FRAME_MS = 60;
+const STILL_MS = 1000;
+
 export function screenPoint(box, width, height, clientX, clientY) {
   const fit = Math.min(box.width / width, box.height / height);
   if (!Number.isFinite(fit) || fit <= 0) return null;
   const x = Math.floor((clientX - box.left - (box.width - width * fit) / 2) / fit);
   const y = Math.floor((clientY - box.top - (box.height - height * fit) / 2) / fit);
   return x >= 0 && x < width && y >= 0 && y < height ? { x, y } : null;
+}
+
+function same(a, b) {
+  if (a?.length !== b.length) return false;
+  for (let i = 0; i < b.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 export function createDisplay(
@@ -17,7 +27,10 @@ export function createDisplay(
   withoutPrompt = (signal) => signal,
 ) {
   const doc = canvas.ownerDocument;
-  let session, loop, timer, gesture;
+  let session, loop, timer, gesture, last;
+  let wait = FRAME_MS;
+  /** Something was sent to the device: look again soon. */
+  let wake = () => {};
   let paused = false;
   let drawn = false;
   let keys = Promise.resolve();
@@ -25,6 +38,9 @@ export function createDisplay(
 
   function suspend() {
     clearTimeout(timer);
+    timer = undefined;
+    last = undefined;
+    wait = FRAME_MS;
     loop?.abort();
     loop = undefined;
     gesture = undefined;
@@ -37,9 +53,19 @@ export function createDisplay(
     const signal = withoutPrompt(android.bindTransport(controller.signal, session.transportId));
     loop = controller;
     async function frame() {
+      timer = undefined;
       try {
         const blob = await android.capture(serial, signal);
         if (controller.signal.aborted) return;
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        if (controller.signal.aborted) return;
+        if (same(last, bytes)) {
+          wait = Math.min(wait * 2, STILL_MS);
+          timer = setTimeout(frame, wait);
+          return;
+        }
+        last = bytes;
+        wait = FRAME_MS;
         const bitmap = await createImageBitmap(blob);
         try {
           if (controller.signal.aborted) return;
@@ -58,7 +84,7 @@ export function createDisplay(
           bitmap.close();
         }
         // Backpressure: never capture another screen before the browser painted this one.
-        timer = setTimeout(frame, 60);
+        timer = setTimeout(frame, wait);
       } catch (error) {
         if (controller.signal.aborted) return;
         if (transportLost(error.message))
@@ -68,6 +94,13 @@ export function createDisplay(
         report(`Preview paused. ${error.message}`);
       }
     }
+    wake = () => {
+      if (wait === FRAME_MS) return;
+      wait = FRAME_MS;
+      if (timer === undefined) return;
+      clearTimeout(timer);
+      timer = setTimeout(frame, wait);
+    };
     void frame();
   }
   function select(next) {
@@ -95,7 +128,8 @@ export function createDisplay(
       })
       .catch((error) => {
         if (!target.signal.aborted) report(error.message);
-      });
+      })
+      .then(() => wake());
   }
   const point = (event) =>
     screenPoint(
@@ -168,6 +202,7 @@ export function createDisplay(
     select,
     toggle: () => setPaused(!paused),
     setPaused,
+    wake: () => wake(),
     state: () => ({ drawn, paused, ...(drawn && { width: canvas.width, height: canvas.height }) }),
     dispose() {
       suspend();

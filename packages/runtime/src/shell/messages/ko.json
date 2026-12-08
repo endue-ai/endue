@@ -181,8 +181,6 @@
   "shell.file": "파일",
   "shell.safeMode": "안전 모드",
   "shell.startNormally": "일반 모드로 시작",
-  "shell.bar.more": "+{n}명 더",
-  "shell.bar.moreEndue": "+{n}개 더",
   "shell.bar.newAgent": "새 에이전트",
   "shell.bar.newAgentLabel": "새 에이전트 만들기",
   "shell.bar.newSpace": "새 스페이스",

@@ -178,6 +178,8 @@ export function createStatsStream({ runner, clock, history, changed }) {
       // Resource use is extra: no stream leaves the numbers out, and the next start tries again.
     } finally {
       starting = false;
+      // Stopped and wanted again before this start's answer.
+      if (mine !== run) void begin();
     }
   };
 

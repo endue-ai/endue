@@ -11,8 +11,9 @@ import { explain, kindOf } from "./errors.js";
  * @typedef {"stdout" | "stderr"} Stream
  * @typedef {{ cwd?: string, timeoutMs?: number, ok?: number[], input?: string, context?: string,
  *   onLine?(stream: Stream, line: string): void }} RunOptions
- * @typedef {{ cwd?: string, onLine(stream: Stream, line: string): void,
- *   onExit?(outcome: Outcome): void }} StreamOptions
+ * @typedef {{ cwd?: string, own?: boolean, onLine(stream: Stream, line: string): void,
+ *   onExit?(outcome: Outcome): void }} StreamOptions `own`: the page runs it for itself (events,
+ *   stats, logs), unlike a console the person opened, so it ends with the page (`onOwn`, `end`).
  * @typedef {{ procId: string, stop(): Promise<void>, write(data: string, close?: boolean): Promise<void> }} StreamHandle
  * @typedef {{ feed(event: any): void, cancel?(): void }} Job
  * @typedef {{ call(method: string, params: any): Promise<any>, onEvent(listener: (event: any) => void): unknown }} Bridge
@@ -47,7 +48,9 @@ export const ownPath = (/** @type {string} */ value) =>
 export const TIMEOUT_MS = 20_000;
 const OUTPUT_LIMIT = 16 * 1024 * 1024;
 const LINE_LIMIT = 64 * 1024;
+/** What is kept of processes whose spawn has not answered: this many of them, this much of each. */
 const EARLY = 32;
+const EARLY_EVENTS = 512;
 
 export class DockerError extends Error {
   /** @param {string} message @param {Partial<Outcome> & { cancelled?: boolean, kind?: string }} [outcome] */
@@ -65,25 +68,33 @@ const codeOf = (/** @type {any} */ error) => error?.code ?? "error";
 
 /**
  * @param {Bridge} bridge
- * @param {{ onBusy?(running: number): void, context?(): string, path?(): string }} [options]
+ * @param {{ onBusy?(running: number): void, context?(): string, path?(): string,
+ *   onOwn?(): void }} [options] `onOwn` hears each start and end of a stream of the page's own.
  */
 export function createRunner(bridge, options = {}) {
   const onBusy = options.onBusy ?? (() => {});
   const context = options.context ?? (() => "");
   const path = options.path ?? (() => "");
+  const onOwn = options.onOwn ?? (() => {});
   let fallback = false;
   /** @type {Map<string, Job>} */
   const jobs = new Map();
   /** @type {Map<string, any[]>} */
   const early = new Map();
+  /** The page's own streams running now. @type {Set<string>} */
+  const own = new Set();
+  /** Spawns that have not answered yet. */
+  let spawning = 0;
   let running = 0;
 
   bridge.onEvent((event) => {
     if (event.event !== "proc.output" && event.event !== "proc.exit") return;
     const job = jobs.get(event.data.procId);
     if (job) return job.feed(event);
+    // With no spawn to answer it is a process of the page before this one, which nobody reads here.
+    if (spawning === 0) return;
     const kept = early.get(event.data.procId) ?? [];
-    kept.push(event);
+    if (kept.length < EARLY_EVENTS || event.event === "proc.exit") kept.push(event);
     early.set(event.data.procId, kept);
     const oldest = early.keys().next().value;
     if (early.size > EARLY && oldest !== undefined) early.delete(oldest);
@@ -93,10 +104,29 @@ export function createRunner(bridge, options = {}) {
     jobs.set(procId, job);
     for (const event of early.get(procId) ?? []) job.feed(event);
     early.delete(procId);
+    answered();
+  };
+  const answered = () => {
+    spawning -= 1;
+    if (spawning === 0) early.clear();
+  };
+
+  /**
+   * Start docker for a job that is handed over with `adopt`, its early events kept until then.
+   * @type {typeof start}
+   */
+  const spawn = async (args, cwd, only) => {
+    spawning += 1;
+    try {
+      return await start(args, cwd, only);
+    } catch (error) {
+      answered();
+      throw error;
+    }
   };
 
   /** @param {string[]} args @param {string | undefined} cwd @param {string} [only] Another context, for this call alone. */
-  const spawn = async (args, cwd, only) => {
+  const start = async (args, cwd, only) => {
     const chosen = ownPath(path()) || (fallback ? FALLBACK_PATH : "");
     const use = only ?? context();
     const flags = use ? ["--context", use] : [];
@@ -233,6 +263,10 @@ export function createRunner(bridge, options = {}) {
     /** @type {string[]} */
     const tail = [];
     let ended = false;
+    if (options.own) {
+      own.add(procId);
+      onOwn();
+    }
     adopt(procId, {
       feed: (event) => {
         if (event.event === "proc.output") {
@@ -244,6 +278,7 @@ export function createRunner(bridge, options = {}) {
         } else if (event.event === "proc.exit") {
           ended = true;
           jobs.delete(procId);
+          if (own.delete(procId)) onOwn();
           for (const which of /** @type {const} */ (["stdout", "stderr"])) {
             const rest = split[which].end();
             if (rest !== undefined) options.onLine(which, rest);
@@ -273,7 +308,11 @@ export function createRunner(bridge, options = {}) {
     for (const job of [...jobs.values()]) job.cancel?.();
   };
 
-  return { run, stream, cancel, running: () => running };
+  /** End streams a page before this one left running, by their process ids. */
+  const end = (/** @type {string[]} */ procIds) =>
+    Promise.all(procIds.map((procId) => kill(procId, "term")));
+
+  return { run, stream, cancel, end, own: () => [...own], running: () => running };
 }
 
 /** Bytes gathered in order, decoded once at the end so a split character still reads right. */

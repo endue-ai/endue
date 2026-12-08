@@ -9,13 +9,13 @@
  * control, and says what a working agent does and for how long (bar-tip.ts). Past six agents, the
  * last place opens the rest in a popover. The bar unfolds into a list that says all of it at once,
  * each avatar a row under its group's caption (bar-unfold.ts, bar-list.ts). New agent ends the
- * agents and New space the spaces (bar-new.ts): folded, they and the place of the rest are the only
- * ones with their name under them; unfolded, they are rows of the list.
+ * agents and New space the spaces (bar-new.ts). Folded, the bar has no captions: the rest is a round
+ * "+N", New agent and New space are icon buttons, and the tooltip names each (issue 1017); unfolded,
+ * they are rows of the list.
  */
 import type { A2ATask, Agent, LocalAgent, Space } from "@endue-ai/bridge";
 import { localText } from "../surface/local-agent/copy";
 import { type Presence, presenceOf, selectAgent, selectSpace, spaceAgents } from "../system/agents";
-import { hexColour } from "../system/endue-ids";
 import {
   badgeOf,
   isRunning,
@@ -24,7 +24,7 @@ import {
   selectLocalAgent,
 } from "../system/local-agents";
 import { type BarEntry, barCaption, barControl, oneLine, tickTimes } from "./bar-list";
-import { barMore, barWord, newAgentControl, newSpaceControl } from "./bar-new";
+import { newAgentControl, newSpaceControl } from "./bar-new";
 import { mountBarTip, workLine } from "./bar-tip";
 import { mountBarUnfold } from "./bar-unfold";
 import type { ShellCtx } from "./context";
@@ -170,15 +170,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
         },
         barCaption(unfolded, ctx.tr("agents")),
         shown.map((a) => barControl(agent(a, s), unfolded, now)),
-        hidden.length
-          ? barMore(rest, {
-              caption: barWord(s.lang, "more", hidden.length),
-              // Each agent's own colour; one with none takes the chart's, in turn (bar-new.css).
-              faces: hidden.map((a) => ({ colour: hexColour(a.personalColor) })),
-              unfolded,
-              now,
-            })
-          : null,
+        hidden.length ? barControl(rest, unfolded, now) : null,
         s.directory === "offline"
           ? h(
               "span",
@@ -274,7 +266,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
     );
     tip.refresh();
     unfold.settle();
-    // A row that counts a time has its frames; otherwise the ticker sleeps again.
+    // A row may count a time now: `tickTimes` looks, and the ticker sleeps again.
     ctx.ticker.wake();
   };
   draw();

@@ -278,7 +278,9 @@ export function createView(doc, actions) {
       const readable = b?.kind === "pages" || b?.kind === "chapters";
       tools.hidden = !readable;
       if (!readable) side.open(false);
-      side.contents(readable && b ? b : null);
+      const outline = b?.kind === "pages" ? b.outline : undefined;
+      side.contents(readable && !outline ? b : null);
+      void outline?.().then((toc) => book() === b && side.contents({ toc }));
       side.marks(readable && next ? next : null);
       if (!next || !b) {
         pages.clear();

@@ -9,6 +9,7 @@
 
 import { oneExpression } from "./catalog-expressions.js";
 import { baseOf, homeOf, listedDatabases } from "./databases.js";
+import { forgetModels } from "./diagnose/model.js";
 import { countSql, engineOf, pageSql } from "./engines/index.js";
 import { pathOf } from "./engines/pg-options.js";
 import { objectsOf, partsOf, RELATIONS } from "./schema/common.js";
@@ -62,12 +63,14 @@ const memoryStore = () => {
 /**
  * @param {Execute} execute
  * @param {() => boolean} systemSchemas
- * @param {{ store?: import("./schema-cache/store.js").Store, changed?(connection: string): void, now?(): number }} [options]
+ * @param {{ store?: import("./schema-cache/store.js").Store, changed?(connection: string, status?: boolean): void, now?(): number }} [options]
  *   `store` keeps the schema cache (the app's store); `changed` hears that what a connection
- *   holds changed (a cache read, a DDL statement ran), so the explorer reads it again.
+ *   holds changed (a cache read, a DDL statement ran), so the explorer reads it again, or
+ *   (`status`) only what the cache says of itself.
  */
 export function createCatalog(execute, systemSchemas, options = {}) {
-  const changed = (/** @type {string} */ connection) => options.changed?.(connection);
+  const changed = (/** @type {string} */ connection, status = false) =>
+    options.changed?.(connection, status);
   const cache = createSchemaCache({
     execute,
     store: options.store ?? memoryStore(),
@@ -330,6 +333,7 @@ export function createCatalog(execute, systemSchemas, options = {}) {
     /** A connection was removed: forget everything of it, the cache on disk too. */
     async drop(/** @type {string} */ connection) {
       forget(connection);
+      forgetModels(connection);
       await cache.drop(connection);
     },
     forget,

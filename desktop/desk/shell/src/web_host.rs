@@ -25,6 +25,7 @@ pub mod input;
 pub mod key_codes;
 pub mod lifecycle;
 pub mod paint;
+mod post;
 pub mod relay;
 pub mod render;
 pub mod repaint;
@@ -246,14 +247,8 @@ impl WebHost {
                 }
             }
             Action::Hide(hidden) => {
-                if let Some(host) = host {
-                    host.was_hidden(i32::from(hidden));
-                    if !hidden {
-                        // Shown again, past ten browsers that were hidden together only some
-                        // paint again until they lay out once more (the probe's `many`).
-                        host.was_resized();
-                        host.invalidate(PaintElementType::VIEW);
-                    }
+                if let Some(browser) = browser {
+                    repaint::hidden(browser, view, hidden);
                 }
             }
             Action::Restart => self.load_again(surface, view, browser),

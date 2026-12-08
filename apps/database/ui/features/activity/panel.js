@@ -72,6 +72,8 @@ export function activityPanel(doc, first, act, buffer) {
   let timer;
   let armed = "";
   let told = "";
+  /** What the sections were drawn from. */
+  let drawn = { read: /** @type {ActivityState["read"]} */ (null), looks: "" };
   /** @type {number | undefined} The session to focus once its selection is drawn. */
   let focusPid;
   const id = buffer.id;
@@ -287,17 +289,22 @@ export function activityPanel(doc, first, act, buffer) {
       focused && root.contains(focused)
         ? /** @type {HTMLElement | null} */ (focused.closest("tr[data-pid]"))
         : null;
-    const shown = s.read ? sorted(visible(s.read.sessions, s.filters), s.sort) : [];
-    const next = el(
-      doc,
-      "div",
-      { class: "activity-sections" },
-      ...(s.read
-        ? [treeSection(doc, s), sessionsSection(doc, s, shown), locksSection(doc, s)]
-        : []),
-    );
-    sections.replaceWith(next);
-    sections = next;
+    // That a read goes on is the status line's: the sections stay as they are until it lands.
+    const looks = JSON.stringify([s.filters, s.sort, s.selected, s.whole, s.conn]);
+    if (s.read !== drawn.read || looks !== drawn.looks) {
+      drawn = { read: s.read, looks };
+      const shown = s.read ? sorted(visible(s.read.sessions, s.filters), s.sort) : [];
+      const next = el(
+        doc,
+        "div",
+        { class: "activity-sections" },
+        ...(s.read
+          ? [treeSection(doc, s), sessionsSection(doc, s, shown), locksSection(doc, s)]
+          : []),
+      );
+      sections.replaceWith(next);
+      sections = next;
+    }
     const want =
       focusPid ?? (row?.closest('[data-part="sessions"]') ? Number(row.dataset.pid) : undefined);
     focusPid = undefined;

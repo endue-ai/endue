@@ -25,7 +25,7 @@ import { addNode, createThread, entryOf, leaf, removeNode, titleFrom } from "./t
 
 const message = (/** @type {unknown} */ e) => (e instanceof Error ? e.message : String(e));
 
-/** @param {Bridge} bridge @param {{ storeDelayMs?: number, autoTitle?: boolean }} [options] */
+/** @param {Bridge} bridge @param {{ storeDelayMs?: number, autoTitle?: boolean, state?: Parameters<typeof createLocal>[1] }} [options] */
 export function createApp(bridge, options = {}) {
   const S = createState();
   const sockets = createSockets(bridge, { askForRemote: false });
@@ -279,6 +279,7 @@ export function createApp(bridge, options = {}) {
       selected: typeof selected === "string" ? selected : "",
       ...(prefs && typeof prefs === "object" ? prefs : {}),
     });
+    await local.adopt();
     await scan();
     await local.start().catch(() => {});
     S.set({ ready: true });
@@ -372,7 +373,7 @@ export function createApp(bridge, options = {}) {
       autoTitle = on;
     },
   };
-  const local = createLocal(api);
+  const local = createLocal(api, options.state);
   return Object.assign(api, { local });
 }
 

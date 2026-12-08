@@ -140,7 +140,26 @@ export interface DeskState {
 
 type Listener = (state: DeskState, previous: DeskState) => void;
 
-/** The shell's state. */
+/**
+ * Whether each value differs from the one before it, by JSON. The state never changes in place, so
+ * a value, or an item of an array, that is the same object as before is taken as it was and not
+ * written out again: the faces of a bar of agents are megabytes.
+ */
+function changes(first: unknown): (value: unknown) => boolean {
+  const itemsOf = (value: unknown) => (Array.isArray(value) ? value : [value]);
+  let items: unknown[] = itemsOf(first);
+  let texts = items.map((item) => JSON.stringify(item));
+  return (value) => {
+    const [before, last] = [items, texts];
+    items = itemsOf(value);
+    texts = items.map((item, i) =>
+      i < before.length && Object.is(item, before[i]) ? (last[i] as string) : JSON.stringify(item),
+    );
+    return texts.length !== last.length || texts.some((text, i) => text !== last[i]);
+  };
+}
+
+/** The shell's state: each `set` makes a new one, and what it holds is never changed in place. */
 export class Store {
   #state: DeskState;
   #listeners = new Set<Listener>();
@@ -162,13 +181,10 @@ export class Store {
 
   /** Call `listener` whenever `select` returns something new (compared by JSON). */
   watch<T>(select: (s: DeskState) => T, listener: (value: T) => void): () => void {
-    let last = JSON.stringify(select(this.#state));
+    const changed = changes(select(this.#state));
     const wrapped: Listener = (s) => {
       const value = select(s);
-      const json = JSON.stringify(value);
-      if (json === last) return;
-      last = json;
-      listener(value);
+      if (changed(value)) listener(value);
     };
     this.#listeners.add(wrapped);
     return () => this.#listeners.delete(wrapped);

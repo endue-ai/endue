@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { dataUrl } from "../ui/formats/bytes.js";
 import { readEpub } from "../ui/formats/epub.js";
 import { readZip } from "../ui/formats/zip.js";
 import { epub } from "./build/books";
+
+vi.mock("../ui/formats/bytes.js", async (original) => {
+  const real = await original<typeof import("../ui/formats/bytes.js")>();
+  return { ...real, dataUrl: vi.fn(real.dataUrl) };
+});
 
 const open = async (version: 2 | 3) => readEpub(await readZip(epub(version)));
 
@@ -57,5 +63,16 @@ describe("EPUB", () => {
     expect(css.join("\n")).toMatch(/font-size: 1\.6em/);
     expect(css.join("\n")).toMatch(/url\("data:image\/png;base64,/);
     expect(await book.text(1)).toContain("The lantern swung.");
+  });
+
+  it("a chapter's text is read without its pictures and fonts", async () => {
+    vi.mocked(dataUrl).mockClear();
+    const book = await open(3);
+    const units = [...book.chapters.keys()];
+    const texts = await Promise.all(units.map((i) => book.text(i)));
+    expect(dataUrl).toHaveBeenCalledTimes(0);
+    const shown = await Promise.all(units.map((i) => book.chapter(i)));
+    expect(dataUrl).toHaveBeenCalled();
+    expect(texts).toEqual(shown.map((c) => c.text));
   });
 });

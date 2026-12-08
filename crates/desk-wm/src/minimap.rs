@@ -144,12 +144,13 @@ pub fn map_shows(desk: &crate::desk::Desk) -> bool {
 /// Whether a filled window (maximized or snapped) is in sight on a `vw`×`vh` app: the open map
 /// folds by itself over it, so the fill keeps all of itself (`fillInSight`).
 pub fn fill_in_sight(desk: &crate::desk::Desk, vw: f64, vh: f64) -> bool {
-    let pan = desk.pan_of(&desk.here());
+    let here = desk.here();
+    let (pan, rail) = (desk.pan_of(&here), desk.rail_shown(here.as_str()));
     desk.windows().iter().any(|p| {
         if p.fill.is_none() && p.restore.is_none() {
             return false;
         }
-        let r = crate::coordinates::screen_rect(p, pan, vw, vh);
+        let r = crate::coordinates::screen_rect(p, pan, vw, vh, rail);
         r.x < vw && r.right() > 0.0 && r.y < vh && r.bottom() > 0.0
     })
 }

@@ -10,12 +10,13 @@
  */
 
 import { WORKSPACE_TOOLS } from "../agent-specs";
-import { baseName, windowOf } from "../buffers";
+import { type Buffer, baseName, windowOf } from "../buffers";
 import { type AgentSpec, CommandError, type CommandHandler } from "../commands";
 import type { NoticeInput } from "../notify";
 import { autoloads } from "../policy";
 import type { BufferEvents, BuffersPolicy } from "./buffers";
 import { type DeskContext, disposer, type Installed } from "./context";
+import { fileChanges } from "./files-changed";
 import { installFileChoices, pickFileChoice } from "./files-choices";
 import { OPEN_FOR_AGENTS, onePath, opener, openers, personChose } from "./files-open";
 import { fileWindows } from "./files-windows";
@@ -41,8 +42,6 @@ const RECENT_KEY = "files.recent";
 /** The autoload apps the desk turned on for a file, kept so that a restart still knows them. */
 const AUTOLOADED_KEY = "files.autoloaded";
 const MANAGE = { permission: "app:manage" } as const;
-/** How long after desk.files.save a change on disk at that path counts as the save itself. */
-const OWN_SAVE_MS = 3000;
 
 /** The message of a failed request, without the error's class name in front. */
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -240,12 +239,13 @@ export function installFiles(
     return buffer as typeof buffer & { path: string };
   };
 
+  /** Have a file's app read it again. */
+  const read = (buffer: Buffer) =>
+    ctx.request(windowOf(buffer), "desk.files.revert", { buffer: buffer.id, path: buffer.path });
+
   const revert = async (args: unknown) => {
     const buffer = fileBuffer(args);
-    await ctx.request(windowOf(buffer), "desk.files.revert", {
-      buffer: buffer.id,
-      path: buffer.path,
-    });
+    await read(buffer);
     list.update(buffer.id, { modified: false });
     return buffer.id;
   };
@@ -334,36 +334,7 @@ export function installFiles(
   define(
     "desk.files.changed",
     "Handle a file that changed on disk",
-    async (args) => {
-      const path = onePath((args as { path?: string } | undefined)?.path ?? "");
-      const buffer = list.byPath(path);
-      if (!buffer) return "not open";
-      // The watch fires for the app's own write too: just saved and unchanged since means it.
-      const saved = savedAt.get(path);
-      if (saved !== undefined && Date.now() - saved < OWN_SAVE_MS && !buffer.modified) {
-        savedAt.delete(path);
-        return "own-save";
-      }
-      const rule = settings.get<"reload" | "ask" | "ignore">("desk.files.on-change", "reload");
-      if (rule === "ignore") return "ignored";
-      if (rule === "reload" && !buffer.modified) {
-        await revert({ buffer: buffer.id });
-        notify({ caller: "desk", title: `Reloaded ${buffer.name}`, body: "It changed on disk." });
-        return "reloaded";
-      }
-      notify({ caller: "desk", title: `${buffer.name} changed on disk`, level: "warning" });
-      const choice = await pickFileChoice(commands, `${buffer.name} changed on disk`, [
-        {
-          id: "reload",
-          label: "Reload it from disk",
-          detail: buffer.modified ? "loses your changes" : "",
-        },
-        { id: "keep", label: "Keep the version open here" },
-      ]);
-      if (choice !== "reload") return "kept";
-      await revert({ buffer: buffer.id });
-      return "reloaded";
-    },
+    fileChanges({ hub, list, notify, savedAt, read, revert: (id) => revert({ buffer: id }) }),
     ["auto-revert"],
   );
 

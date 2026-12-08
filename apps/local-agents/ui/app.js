@@ -7,7 +7,7 @@ import { createTalk } from "./talk.js";
 import { createTasks } from "./tasks.js";
 
 /**
- * @param {Pick<import("@endue-ai/app-sdk").AppContext, "bridge" | "commands">} ctx
+ * @param {Parameters<typeof createApp>[0]} ctx
  * @param {import("./agents.js").View} view
  * @param {Parameters<typeof createApp>[2]} [options]
  */

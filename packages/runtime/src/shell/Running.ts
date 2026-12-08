@@ -1,7 +1,6 @@
 /**
  * Bottom right: what is happening now. One chip per working A2A task: the agent doing it, the goal,
- * the time since it started and its progress. Nothing at all when nothing runs, and then it asks
- * the ticker for no frames (ADR 0164).
+ * the time since it started and its progress. Nothing at all when nothing runs.
  */
 import { agentName, selectAgent } from "../system/agents";
 import type { ShellCtx } from "./context";
@@ -14,6 +13,31 @@ export function elapsed(ms: number): string {
   const m = Math.floor(total / 60);
   const s = total % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+/**
+ * Keep the elapsed times in `root` going, the spans of class `time` with their start in
+ * `data-since`: once a second on a timer, for a frame loop would run as long as the work does
+ * (ADR 0164). What draws such a span wakes the ticker, whose tick starts the timer.
+ */
+export function countTimes(root: HTMLElement, time: string, ctx: ShellCtx): () => void {
+  let cancel: (() => void) | undefined;
+  const count = () => {
+    cancel = undefined;
+    const spans = root.querySelectorAll<HTMLElement>(`.${time}`);
+    if (spans.length === 0) return;
+    const now = ctx.wall();
+    for (const span of spans) span.textContent = elapsed(now - Number(span.dataset.since));
+    cancel = ctx.ticker.after(1000 - (now % 1000), count);
+  };
+  const off = ctx.ticker.add(() => {
+    if (!cancel) count();
+    return IDLE;
+  });
+  return () => {
+    off();
+    cancel?.();
+  };
 }
 
 export function mountRunning(root: HTMLElement, ctx: ShellCtx): () => void {
@@ -44,7 +68,7 @@ export function mountRunning(root: HTMLElement, ctx: ShellCtx): () => void {
             h("span", { class: "run-title" }, title),
             h(
               "span",
-              { class: "run-time", "data-started": Date.parse(t.insertedAt) },
+              { class: "run-time", "data-since": Date.parse(t.insertedAt) },
               elapsed(ctx.wall() - Date.parse(t.insertedAt)),
             ),
             t.progress === undefined
@@ -63,7 +87,6 @@ export function mountRunning(root: HTMLElement, ctx: ShellCtx): () => void {
     );
   };
   draw();
-  let second = -1;
   const offs = [
     ctx.store.watch(
       (s) => [s.tasks, s.agents],
@@ -72,17 +95,7 @@ export function mountRunning(root: HTMLElement, ctx: ShellCtx): () => void {
         ctx.ticker.wake();
       },
     ),
-    ctx.ticker.add(() => {
-      const spans = el.querySelectorAll<HTMLElement>(".run-time");
-      if (spans.length === 0) return IDLE;
-      const now = ctx.wall();
-      const sec = Math.floor(now / 1000);
-      if (sec === second) return;
-      second = sec;
-      for (const span of spans) {
-        span.textContent = elapsed(now - Number(span.dataset.started));
-      }
-    }),
+    countTimes(el, "run-time", ctx),
   ];
   return () => {
     for (const off of offs) off();

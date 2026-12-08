@@ -28,7 +28,7 @@ export { BUDGET };
 export const SLICE_OVER = 2 * 1024 * 1024;
 const SLICE = 256 * 1024;
 const FIRST = 30000;
-/** Copying work per task, in milliseconds, before the browser gets a turn to lay out and paint. */
+/** Work per task, in milliseconds, before the browser gets a turn to lay out and paint. */
 const WORK = 15;
 
 /** The browser's defaults the page builds on, for the wrappers that stand in for html and body. */
@@ -50,6 +50,17 @@ const pause = () =>
     };
     channel.port2.postMessage(null);
   });
+
+/** What long work awaits between its steps: a pause whenever WORK milliseconds have gone by. */
+function pacer(/** @type {AbortSignal | undefined} */ signal) {
+  let since = performance.now();
+  return async () => {
+    if (performance.now() - since < WORK) return;
+    await pause();
+    signal?.throwIfAborted();
+    since = performance.now();
+  };
+}
 
 /** Parse as the page says: XHTML as XML (HTML when it is not well-formed), the rest as HTML. */
 export function parse(/** @type {string} */ text, /** @type {string} */ mime) {
@@ -149,7 +160,7 @@ export async function preparePage(input, target, options = {}) {
 export async function startPage(input, target, options = {}) {
   const { signal, progress } = options;
   const doc = await parseSlowly(input.text, input.mime, target, options);
-  const collected = await collect(doc, input.resolver, options.budget);
+  const collected = await collect(doc, input.resolver, options.budget, pacer(signal));
   signal?.throwIfAborted();
   const links = basePolicy(input.resolver.base);
   /** @type {import("./sanitize.js").Policy} */

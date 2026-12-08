@@ -5,14 +5,13 @@
  * change of form. A row shows the face with its ring, the name, what the agent does or its state
  * in a word, and the time since it started; a space's row is lower and the selected one has a
  * check. A row has no tooltip: it says what the tooltip would. The times go on once a second
- * while a row counts one, and ask the ticker for no frames otherwise (ADR 0164).
+ * while a row counts one, and ask the ticker for no frames (ADR 0164).
  */
 import { withTip } from "./bar-tip";
 import type { ShellCtx } from "./context";
 import { type Child, h, type Props } from "./dom";
 import { icon } from "./icons";
-import { elapsed } from "./Running";
-import { IDLE } from "./ticker";
+import { countTimes, elapsed } from "./Running";
 
 /** One control of the bar, whichever form the bar draws it in. */
 export interface BarEntry {
@@ -93,15 +92,4 @@ export const barCaption = (unfolded: boolean, text: string) =>
   unfolded ? h("span", { class: "bar-caption", "aria-hidden": "true" }, text) : null;
 
 /** Keep the rows' times going in `bar`, once a second, while a row counts one. */
-export function tickTimes(bar: HTMLElement, ctx: ShellCtx): () => void {
-  let second = -1;
-  return ctx.ticker.add(() => {
-    const times = bar.querySelectorAll<HTMLElement>(".bar-row-time");
-    if (times.length === 0) return IDLE;
-    const now = ctx.wall();
-    const sec = Math.floor(now / 1000);
-    if (sec === second) return;
-    second = sec;
-    for (const time of times) time.textContent = elapsed(now - Number(time.dataset.since));
-  });
-}
+export const tickTimes = (bar: HTMLElement, ctx: ShellCtx) => countTimes(bar, "bar-row-time", ctx);

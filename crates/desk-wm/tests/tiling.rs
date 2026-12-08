@@ -72,7 +72,7 @@ mod normal_and_floating_windows {
         }];
         let windows = slot_windows(&adopted, |_| false);
         assert_eq!(windows.len(), 1);
-        let r = screen_rect(&windows[0], pan, 1440.0, 900.0);
+        let r = screen_rect(&windows[0], pan, 1440.0, 900.0, true);
         assert_eq!((r.x, r.y), (slot_rect(0).x, slot_rect(0).y));
     }
 }

@@ -47,6 +47,17 @@ export async function readOoxml(zip, format) {
   /** @type {import("../model.js").Note[]} */
   const notes = [];
   const counts = { footnote: 0, endnote: 0 };
+  const byId = (/** @type {Part | undefined} */ part, /** @type {string} */ kind) =>
+    // Of two with one id, the first is kept.
+    new Map(
+      kids(part?.doc.documentElement, kind)
+        .reverse()
+        .map((n) => [attr(n, "id"), n]),
+    );
+  const noteEls = {
+    footnote: byId(footnotesPart, "footnote"),
+    endnote: byId(endnotesPart, "endnote"),
+  };
   const commentEls = kids(commentsPart?.doc.documentElement, "comment");
   const known = new Set(commentEls.map((c) => attr(c, "id") ?? ""));
 
@@ -72,7 +83,7 @@ export async function readOoxml(zip, format) {
    */
   function noteRef(kind, id) {
     const part = kind === "footnote" ? footnotesPart : endnotesPart;
-    const el = kids(part?.doc.documentElement, kind).find((n) => attr(n, "id") === id);
+    const el = noteEls[kind].get(id);
     if (!part || !el) return undefined;
     counts[kind]++;
     const label =

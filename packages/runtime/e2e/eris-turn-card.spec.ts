@@ -3,19 +3,28 @@ import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { openShell, step } from "./shell-helpers";
 
-// The card of Eris's turn in flight (FT-06, ADR 0409): a scripted turn with four components shows
-// four rows in the order she went to them (one done, one at work, one that needs the person, one
-// that failed); Stop ends it with every row said; a turn that ends folds its rows into one line
-// that opens them again. It holds with reduced motion and on the narrowest desk.
+// The card of Eris's turn in flight (FT-06, ADR 0409, ER-01): a scripted turn with four components
+// shows what the person wrote, then four rows in the order she went to them (one done, one at work,
+// one that needs the person, one that failed), then her answer, and a working line with the star and
+// Stop; Stop ends it with every row said; a turn that ends keeps its rows and answer, and its working
+// line goes. It holds with reduced motion and on the narrowest desk.
 test.use({ viewport: { width: 1280, height: 800 } });
 
-/** Where the PR's frames go, when asked: `TURN_SHOTS=<dir>`. */
+/** Where the PR's frames go, when asked: `TURN_SHOTS=<dir>`, each in the dark scheme and the light. */
 const SHOTS = process.env.TURN_SHOTS;
 
 async function shot(page: Page, name: string): Promise<void> {
   if (!SHOTS) return;
   mkdirSync(SHOTS, { recursive: true });
-  await page.screenshot({ path: join(SHOTS, `${name}.png`) });
+  for (const scheme of ["dark", "light"]) {
+    await page.evaluate(
+      (s) => window.__shell.desk.runtime.settings.set("desk.theme.scheme", s),
+      scheme,
+    );
+    await expect(page.locator("html")).toHaveAttribute("data-scheme", scheme);
+    await page.screenshot({ path: join(SHOTS, `${name}-${scheme}.png`) });
+  }
+  await page.evaluate(() => window.__shell.desk.runtime.settings.set("desk.theme.scheme", "dark"));
 }
 
 /** Hold Eris's next turn, say `text` on the talk line, and let it fly into her. */
@@ -73,7 +82,8 @@ test("a turn with four components shows four rows in order, and Stop ends it", a
   await fourComponents(page);
   const card = page.locator(".turn-card");
   await expect(card).toBeVisible();
-  await expect(card.locator(".turn-line")).toHaveText("Go through my morning");
+  // The line she took in comes first: typed on the talk line, so what the person wrote.
+  await expect(card.locator(".turn-line")).toHaveText("You wrote “Go through my morning”");
   expect(await rows(page)).toEqual([
     ["Mail", "done"],
     ["Files", "working"],
@@ -92,19 +102,30 @@ test("a turn with four components shows four rows in order, and Stop ends it", a
     "aria-label",
     "Notes: Needs your answer",
   );
-  // The star marks only the row at work.
+  // Among the rows the star marks only the one at work (the dot after it is the approval's).
   const marked = await card
-    .locator(".turn-mark")
+    .locator(".turn-row .turn-mark")
     .evaluateAll((els) =>
       els.map((el) => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)"),
     );
   expect(marked).toEqual([true, true, false]);
+  // The last line while she works: the star, how long, and Stop. No count of rows over.
+  const working = card.locator(".turn-working");
+  await expect(working).toBeVisible();
+  await expect(working.locator(".turn-working-text")).toHaveText(/^Eris is still working · \d+ s$/);
+  expect(
+    await working
+      .locator(".turn-mark")
+      .evaluate((el) => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)"),
+  ).toBe(true);
+  await expect(card.locator(".turn-count")).toHaveCount(0);
   await shot(page, "1-four-components");
 
-  await card.locator(".turn-stop").click();
+  await working.locator(".turn-stop").click();
   await step(page, 400);
   await step(page, 1600);
   await expect(card).toHaveAttribute("data-outcome", "stopped");
+  await expect(working).toBeHidden();
   expect(await rows(page)).toEqual([
     ["Mail", "done"],
     ["Files", "sent"],
@@ -118,7 +139,7 @@ test("a turn with four components shows four rows in order, and Stop ends it", a
   await expect(page.locator(".eris")).not.toHaveAttribute("data-state", "oops");
 });
 
-test("a turn that ends folds its rows into one line that opens again", async ({ page }) => {
+test("a turn that ends keeps its rows and answer, and its working line goes", async ({ page }) => {
   await openShell(page, "?lang=en");
   await tell(page, "Go through my morning");
   await page.evaluate(() => {
@@ -135,19 +156,23 @@ test("a turn that ends folds its rows into one line that opens again", async ({ 
   await step(page, 1600);
   await step(page, 1600);
   const card = page.locator(".turn-card");
-  const fold = card.locator(".turn-fold");
   await expect(card).toHaveAttribute("data-outcome", "done");
-  await expect(fold).toHaveText(/^Done · 2 steps · \d+ s$/);
-  await expect(fold).toHaveAttribute("aria-expanded", "false");
-  await expect(card.locator(".turn-rows")).toBeHidden();
-  await expect(card.locator(".turn-stop")).toBeHidden();
-  await shot(page, "2-folded");
-  await fold.click();
+  await expect(card.locator(".turn-working")).toBeHidden();
+  await expect(card.locator(".turn-fold")).toHaveCount(0);
+  await expect(card).not.toContainText(/Done · \d+ steps/);
   await expect(card.locator(".turn-rows")).toBeVisible();
   expect(await rows(page)).toEqual([
     ["Files", "done"],
     ["Mail", "done"],
   ]);
+  await expect(card.locator(".turn-answer")).toHaveText(
+    "Your Downloads hold three new files, and two messages wait in your mail.",
+  );
+  // Her answer shows once in her card: in the turn's card, not again as her card's text.
+  await expect(
+    page.locator(".eris-said").getByText("Your Downloads hold").filter({ visible: true }),
+  ).toHaveCount(1);
+  await shot(page, "2-ended");
   // Escape closes her card, the turn's with it.
   await card.locator(".turn-row-main").first().focus();
   await page.keyboard.press("Escape");
@@ -169,7 +194,8 @@ test("with reduced motion and on the narrowest desk the card holds", async ({ pa
     expect(box.x + box.width).toBeLessThanOrEqual(1024 - 16);
   }
   const moving = await page
-    .locator(".turn-row[data-state=working] .turn-mark")
-    .evaluate((el) => getComputedStyle(el).animationName);
-  expect(moving).toBe("none");
+    .locator(".turn-row[data-state=working] .turn-mark, .turn-working .turn-mark")
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
+  expect(moving).toEqual(["none", "none"]);
+  await shot(page, "3-narrow");
 });
