@@ -123,11 +123,11 @@ contained! { wrap_app:
             // Development builds open Chromium's DevTools protocol on request: screenshots for
             // pull requests and the app-level e2e (ADR 0144) drive the desk through it.
             if cfg!(debug_assertions)
-                && let Ok(port) = std::env::var("DESK_REMOTE_DEBUGGING_PORT")
+                && let Some(port) = desk_env::DESK_REMOTE_DEBUGGING_PORT.get::<u16>()
             {
                 command_line.append_switch_with_value(
                     Some(&"remote-debugging-port".into()),
-                    Some(&port.as_str().into()),
+                    Some(&port.to_string().as_str().into()),
                 );
                 command_line.append_switch_with_value(
                     Some(&"remote-allow-origins".into()),

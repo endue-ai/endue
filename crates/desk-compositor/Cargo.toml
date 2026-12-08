@@ -9,6 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+desk-env.workspace = true
 # The frames surfaces attach (specs/surface/v0) through the texture import entry (#52).
 desk-surface.workspace = true
 wgpu.workspace = true

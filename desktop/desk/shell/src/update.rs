@@ -11,7 +11,7 @@
 //! carries an updater key and was installed from a package; a development build answers `update.*`
 //! with `unsupported`.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use desk_boot::report::{self, Channel, reports};
@@ -68,8 +68,8 @@ pub fn updater(data: &Path, pump: &Pump) -> Option<Updater> {
 /// How the running desk is installed, from its executable and the environment.
 fn layout() -> Option<Layout> {
     let exe = std::env::current_exe().ok()?;
-    let appimage = std::env::var_os("APPIMAGE").map(PathBuf::from);
-    let program_files = std::env::var_os("ProgramFiles").map(PathBuf::from);
+    let appimage = desk_env::APPIMAGE.get();
+    let program_files = desk_env::ProgramFiles.get();
     let running = Running {
         appimage: appimage.as_deref(),
         program_files: program_files.as_deref(),

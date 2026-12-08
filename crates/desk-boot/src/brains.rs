@@ -21,7 +21,7 @@ use crate::endue_eris::EndueEris;
 use crate::report::Channel;
 
 /// examples/brain-echo (`just brain-echo`) unless `DESK_ECHO_URL` says otherwise.
-pub const DEFAULT_ECHO_URL: &str = "http://127.0.0.1:8787/v0";
+pub const DEFAULT_ECHO_URL: &str = desk_env::DESK_ECHO_URL.default();
 
 /// Every brain this desk can reach, keeping their sessions in `data`. endue is the person's Eris on
 /// endue AI, asked with `account`'s token (`DESK_BRAIN_URL` points it at a `specs/brain/v0` brain
@@ -34,31 +34,31 @@ pub fn brains(data: &Path, home: &Path, account: Arc<Account>) -> Brains {
         Ok(brain) => brains = brains.with_endue(brain),
         Err(why) => no_brain("endue AI", &why),
     }
-    match HttpBrain::new(&url("DESK_ECHO_URL", DEFAULT_ECHO_URL)) {
+    match HttpBrain::new(&url(desk_env::DESK_ECHO_URL, DEFAULT_ECHO_URL)) {
         Ok(brain) => brains = brains.with_echo(Arc::new(brain)),
         Err(why) => no_brain("echo", &why),
     }
-    let path = std::env::var_os("PATH");
+    let path = desk_env::PATH.os();
     // A Codex or Claude Code not found now still answers as the name on PATH, or is unreachable,
     // so the choice exists and the next brain stands in.
-    let codex = std::env::var_os("DESK_CODEX_PATH")
-        .map(PathBuf::from)
+    let codex = desk_env::DESK_CODEX_PATH
+        .get()
         .or_else(|| find_codex(path.clone(), Some(home.to_path_buf())))
         .unwrap_or_else(|| PathBuf::from("codex"));
     let mut options = CodexOptions::new(codex);
-    if let Ok(model) = std::env::var("DESK_CODEX_MODEL") {
+    if let Some(model) = desk_env::DESK_CODEX_MODEL.get() {
         options = options.with_model(model);
     }
     match LocalBrain::codex(data.join("codex-brain"), options) {
         Ok(brain) => brains = brains.with_codex(Arc::new(brain)),
         Err(why) => no_brain("Codex", &why),
     }
-    let program = std::env::var_os("DESK_CLAUDE_PATH")
-        .map(PathBuf::from)
+    let program = desk_env::DESK_CLAUDE_PATH
+        .get()
         .or_else(|| find_claude(path, Some(home.to_path_buf())))
         .unwrap_or_else(|| PathBuf::from("claude"));
     let mut claude = ClaudeCodeOptions::new(program.clone());
-    if let Ok(model) = std::env::var("DESK_CLAUDE_MODEL") {
+    if let Some(model) = desk_env::DESK_CLAUDE_MODEL.get() {
         claude = claude.with_model(model);
     }
     match LocalBrain::claude_code(data.join("claude-brain"), claude) {
@@ -72,7 +72,7 @@ pub fn brains(data: &Path, home: &Path, account: Arc<Account>) -> Brains {
         let brain = LocalBrain::claude_code(claude_models.join(file_safe(model)), options)?;
         Ok(Arc::new(brain) as Arc<dyn Brain>)
     });
-    let ollama = url("DESK_OLLAMA_URL", DEFAULT_BASE_URL);
+    let ollama = url(desk_env::DESK_OLLAMA_URL, DEFAULT_BASE_URL);
     let folder = data.join("local-brain");
     brains.with_local(move |model: &str| {
         let options = LocalBrainOptions::new(model).with_base_url(ollama.clone());
@@ -86,8 +86,8 @@ pub fn brains(data: &Path, home: &Path, account: Arc<Account>) -> Brains {
 /// A release build hands the person's endue ID token only to endue's own service: a brain at an
 /// address set by a variable gets none.
 fn endue(data: &Path, account: Arc<Account>) -> Result<Arc<dyn Brain>, String> {
-    if let Some(at) = std::env::var("DESK_BRAIN_URL")
-        .ok()
+    if let Some(at) = desk_env::DESK_BRAIN_URL
+        .get()
         .filter(|at| !at.trim().is_empty())
     {
         let brain = HttpBrain::new(&at).map_err(|e| e.to_string())?;
@@ -109,8 +109,8 @@ fn no_brain(name: &str, why: &impl std::fmt::Display) {
     said.about("brain", name).say();
 }
 
-fn url(variable: &str, default: &str) -> String {
-    std::env::var(variable).unwrap_or_else(|_| default.to_owned())
+fn url(variable: desk_env::Text, default: &str) -> String {
+    variable.get().unwrap_or_else(|| default.to_owned())
 }
 
 /// A model name as a folder name: letters, digits, `.`, `-` and `_`; anything else is `_`.

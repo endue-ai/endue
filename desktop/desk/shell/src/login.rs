@@ -15,9 +15,6 @@ use desk_boot::report::Channel;
 use desk_sys::login::{self, Change, LoginItems};
 use serde_json::{Value, json};
 
-/// The folder a development build keeps its login item in.
-pub const DIR_ENV: &str = "DESK_LOGIN_ITEMS";
-
 /// The page's `desk_login { start }`: make the login item match, and say what was done
 /// (`registered`, `removed`, `unchanged`, or `none` where this build registers nothing).
 pub fn answer(args: &Value) -> Result<Value, String> {
@@ -52,10 +49,13 @@ pub fn match_setting(
     login::apply(items, wanted, &login::desk(program)).map_err(|why| why.message)
 }
 
-/// The OS's login items; a development build's are a LaunchAgent in `DIR_ENV`'s folder, or none.
+/// The OS's login items; a development build's are a LaunchAgent in the folder `DESK_LOGIN_ITEMS`
+/// names, or none.
 fn items() -> Option<Box<dyn LoginItems>> {
     if cfg!(debug_assertions) {
-        let dir = std::env::var_os(DIR_ENV).filter(|dir| !dir.is_empty())?;
+        let dir = desk_env::DESK_LOGIN_ITEMS
+            .get()
+            .filter(|dir| !dir.as_os_str().is_empty())?;
         return Some(Box::new(login::LaunchAgent::in_dir(dir, login::ID)));
     }
     login::os(login::ID)

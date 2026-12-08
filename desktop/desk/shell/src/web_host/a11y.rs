@@ -62,7 +62,7 @@ impl Exports {
 fn json_of(value: Option<&mut cef::Value>) -> Option<Value> {
     let text = cef::write_json(value, JsonWriterOptions::default());
     let text = CefString::from(&text).to_string();
-    if std::env::var_os("DESK_A11Y_DUMP").is_some() {
+    if desk_env::DESK_A11Y_DUMP.on() {
         // What a page says is not for the log (ADR 0431).
         terminal(format_args!("A11Y-DUMP {text}"));
     }

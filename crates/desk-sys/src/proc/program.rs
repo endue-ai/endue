@@ -30,7 +30,7 @@ pub(super) fn resolve(
             .find(|c| c.is_file())
             .ok_or_else(not_found);
     }
-    let own = std::env::var_os("PATH");
+    let own = desk_env::PATH.os();
     [own, spawn_path(env)]
         .into_iter()
         .flatten()
@@ -80,7 +80,8 @@ fn under_home(dir: &Path) -> Option<&str> {
 fn candidates(path: &Path) -> impl Iterator<Item = PathBuf> {
     let mut list = vec![path.to_path_buf()];
     if cfg!(windows) {
-        let exts = std::env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".to_owned());
+        let exts = desk_env::PATHEXT.get();
+        let exts = exts.as_deref().unwrap_or(desk_env::PATHEXT.default());
         for ext in exts.split(';').filter(|e| !e.is_empty()) {
             let mut name = path.as_os_str().to_owned();
             name.push(ext);

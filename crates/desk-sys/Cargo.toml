@@ -87,6 +87,7 @@ keychain = [
 
 [dependencies]
 desk-bridge.workspace = true
+desk-env.workspace = true
 notify = { workspace = true, optional = true }
 trash = { version = "5.4", optional = true }
 portable-pty = { version = "0.9", optional = true }

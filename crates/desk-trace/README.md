@@ -15,7 +15,7 @@ Layer: Rust core (see `docs/architecture.md`). Status: used by the app and the C
   replaces the previous report; `write()` writes the file whole (a temp file renamed over it).
 - `summarize(text) -> Summary`: phases by start, marks (`ready line`, the end of
   `first interactive frame`), totals per category, the five longest; `Display` and `to_json`.
-- `ENV`, `FILE`, `READY_LINE`, `FIRST_FRAME`, `WEBVIEW_START`, `MOUNT`, `enabled(value)`.
+- `FILE`, `READY_LINE`, `FIRST_FRAME`, `WEBVIEW_START`, `MOUNT`.
 
 Phases the app writes: core `shell start`, `core init`, `app registry`, `connectors and views`,
 `app services`; `webview start`; runtime `webview load`, `desk mount`, `app list`,

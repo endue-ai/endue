@@ -176,8 +176,8 @@ pub(crate) fn computer_name() -> String {
             return name;
         }
     }
-    for var in ["COMPUTERNAME", "HOSTNAME"] {
-        if let Ok(name) = std::env::var(var)
+    for var in [desk_env::COMPUTERNAME, desk_env::HOSTNAME] {
+        if let Some(name) = var.get()
             && !name.trim().is_empty()
         {
             return name.trim().to_owned();

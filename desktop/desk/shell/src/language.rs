@@ -64,10 +64,10 @@ pub fn os_languages() -> Vec<String> {
     return windows_languages();
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
-        let var = |name: &str| std::env::var(name).unwrap_or_default();
-        let listed = var("LANGUAGE");
+        let var = |var: desk_env::Text| var.get().unwrap_or_default();
+        let listed = var(desk_env::LANGUAGE);
         (listed.split(':').map(str::to_owned))
-            .chain(["LC_ALL", "LC_MESSAGES", "LANG"].map(var))
+            .chain([desk_env::LC_ALL, desk_env::LC_MESSAGES, desk_env::LANG].map(var))
             .filter(|tag| !tag.is_empty())
             .collect()
     }

@@ -198,8 +198,8 @@ pub fn encoded(script: &str) -> Vec<String> {
 
 /// Windows PowerShell, from the system folder rather than whatever `PATH` finds first.
 fn powershell() -> PathBuf {
-    std::env::var_os("SystemRoot")
-        .map(PathBuf::from)
+    desk_env::SystemRoot
+        .get()
         .map(|root| root.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
         .unwrap_or_else(|| PathBuf::from("powershell.exe"))
 }

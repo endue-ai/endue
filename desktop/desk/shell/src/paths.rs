@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 pub const IDENTIFIER: &str = "ai.endue.desktop";
 
 /// The page the main window opens unless `DESK_SHELL_URL` names another.
-pub const START_URL: &str = "desk-app://app/index.html";
+pub const START_URL: &str = desk_env::DESK_SHELL_URL.default();
 
 /// The built web runtime the `desk-app` scheme serves: `DESK_SHELL_DIST` in a development build,
 /// else the bundle's copy (`Contents/Resources/shell` on macOS, `shell/` beside the binary
@@ -16,8 +16,11 @@ pub const START_URL: &str = "desk-app://app/index.html";
 /// built-in apps sit beside it (`app_dirs`). An error says what is missing and what the person can
 /// do: without these files there is no desk.
 pub fn dist() -> Result<PathBuf, String> {
-    if let Some(dir) = std::env::var_os("DESK_SHELL_DIST").filter(|_| cfg!(debug_assertions)) {
-        return Ok(PathBuf::from(dir));
+    if let Some(dir) = desk_env::DESK_SHELL_DIST
+        .get()
+        .filter(|_| cfg!(debug_assertions))
+    {
+        return Ok(dir);
     }
     let exe = std::env::current_exe().unwrap_or_default();
     let development = option_env!("DESK_PACKAGED_SHELL")
@@ -62,8 +65,8 @@ pub(crate) fn resource(exe: &Path, name: &str) -> Option<PathBuf> {
 /// the e2e point it at the repository's `apps/`), else the package's own copy of `apps/`
 /// (#47; in the development bundle a link to the repository's), else none.
 pub fn app_dirs() -> Vec<PathBuf> {
-    if desk_boot::boot::dev_var("DESK_APP_DIRS").is_some() {
-        return desk_boot::boot::env_paths("DESK_APP_DIRS");
+    if desk_boot::boot::dev_var(desk_env::DESK_APP_DIRS).is_some() {
+        return desk_boot::boot::env_paths(desk_env::DESK_APP_DIRS);
     }
     bundled_apps(&std::env::current_exe().unwrap_or_default())
         .into_iter()
@@ -77,8 +80,8 @@ fn bundled_apps(exe: &Path) -> Option<PathBuf> {
 
 /// The URL the main window opens: `DESK_SHELL_URL` in a development build, else the desk's own.
 pub fn start_url() -> String {
-    std::env::var("DESK_SHELL_URL")
-        .ok()
+    desk_env::DESK_SHELL_URL
+        .get()
         .filter(|_| cfg!(debug_assertions))
         .unwrap_or_else(|| START_URL.to_owned())
 }
@@ -90,12 +93,12 @@ pub fn data_dir() -> PathBuf {
     let base = if cfg!(target_os = "macos") {
         home.join("Library").join("Application Support")
     } else if cfg!(target_os = "windows") {
-        std::env::var_os("APPDATA")
-            .map(PathBuf::from)
+        desk_env::APPDATA
+            .get()
             .unwrap_or_else(|| home.join("AppData").join("Roaming"))
     } else {
-        std::env::var_os("XDG_DATA_HOME")
-            .map(PathBuf::from)
+        desk_env::XDG_DATA_HOME
+            .get()
             .unwrap_or_else(|| home.join(".local").join("share"))
     };
     base.join(IDENTIFIER)
@@ -108,9 +111,9 @@ pub fn cef_root() -> PathBuf {
 
 /// The person's home folder.
 pub fn home_dir() -> PathBuf {
-    std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
+    desk_env::HOME
+        .get()
+        .or_else(|| desk_env::USERPROFILE.get())
         .unwrap_or_else(std::env::temp_dir)
 }
 

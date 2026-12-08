@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 base64.workspace = true
+desk-env.workspace = true
 getrandom = "0.4"
 # The verifier the Tauri updater uses, so both read the same signatures.
 minisign-verify = "0.3"

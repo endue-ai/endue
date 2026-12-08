@@ -33,9 +33,8 @@ impl Pipeline {
     pub fn now() -> Pipeline {
         static NOW: OnceLock<Pipeline> = OnceLock::new();
         *NOW.get_or_init(|| {
-            let asked = std::env::var("DESK_FULL_PIPELINE").ok();
-            (asked.as_deref())
-                .filter(|_| cfg!(debug_assertions))
+            let asked = cfg!(debug_assertions).then(|| desk_env::DESK_FULL_PIPELINE.get());
+            (asked.flatten())
                 .and_then(Pipeline::named)
                 .unwrap_or(CHOSEN)
         })

@@ -114,7 +114,7 @@ fn register(shell: &mut Shell) {
     let Some(state) = shell.desk.eris.get().cloned() else {
         return;
     };
-    let env = std::env::var("DESK_ERIS_SHORTCUT").ok();
+    let env = desk_env::DESK_ERIS_SHORTCUT.get();
     let set = setting(&state.core, "shortcut");
     let wanted = shortcut::chosen(env.as_deref(), set.as_deref());
     let before = lock(&state.shortcut).clone();

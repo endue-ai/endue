@@ -157,7 +157,5 @@ fn quarantined(data: &Path) -> Vec<Value> {
 }
 
 fn home() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
+    desk_env::HOME.get().or_else(|| desk_env::USERPROFILE.get())
 }

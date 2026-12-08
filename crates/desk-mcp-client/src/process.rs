@@ -104,7 +104,7 @@ impl Server {
             .chain(config.env.iter().map(String::as_str))
         {
             if let Some(value) =
-                std::env::var_os(name).filter(|v| !v.to_string_lossy().starts_with("()"))
+                desk_env::named(name).filter(|v| !v.to_string_lossy().starts_with("()"))
             {
                 command.env(name, value);
             }
@@ -163,7 +163,8 @@ impl Drop for Server {
 
 /// The desk's PATH, then the usual folders it leaves out.
 fn search_path() -> OsString {
-    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
+    let mut dirs: Vec<PathBuf> = desk_env::PATH
+        .os()
         .map(|path| std::env::split_paths(&path).collect())
         .unwrap_or_default();
     for usual in USUAL.iter().map(PathBuf::from) {
@@ -180,7 +181,8 @@ fn resolve(program: &str, path: &OsString) -> Option<PathBuf> {
     let candidates = |base: PathBuf| {
         let mut list = vec![base.clone()];
         if cfg!(windows) {
-            let exts = std::env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".into());
+            let exts = desk_env::PATHEXT.get();
+            let exts = exts.as_deref().unwrap_or(desk_env::PATHEXT.default());
             for ext in exts.split(';').filter(|e| !e.is_empty()) {
                 let mut name = base.as_os_str().to_owned();
                 name.push(ext);

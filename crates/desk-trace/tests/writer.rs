@@ -1,7 +1,6 @@
 //! The trace writer: core phases and the ready line on the process clock, the runtime's User Timing
 //! measures shifted onto it, and the file written whole into the data folder.
 
-use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant, UNIX_EPOCH};
@@ -143,16 +142,6 @@ fn a_later_runtime_report_replaces_the_earlier_one() {
     let lists = events.iter().filter(|e| e["name"] == "app list").count();
     assert_eq!(lists, 1, "{events:#?}");
     assert_eq!(named(&events, desk_trace::FIRST_FRAME)["ts"], 900_000);
-}
-
-#[test]
-fn desk_trace_is_on_for_any_value_but_empty_or_0() {
-    assert!(!desk_trace::enabled(None));
-    assert!(!desk_trace::enabled(Some(OsStr::new(""))));
-    assert!(!desk_trace::enabled(Some(OsStr::new("0"))));
-    assert!(desk_trace::enabled(Some(OsStr::new("1"))));
-    assert!(desk_trace::enabled(Some(OsStr::new("yes"))));
-    assert_eq!(desk_trace::ENV, "DESK_TRACE");
 }
 
 #[test]

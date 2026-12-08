@@ -1952,6 +1952,7 @@ dependencies = [
  "desk-bridge",
  "desk-core",
  "desk-crash",
+ "desk-env",
  "desk-ipc",
  "desk-mcp-client",
  "desk-platform",
@@ -2032,6 +2033,7 @@ dependencies = [
  "accesskit_consumer",
  "bytemuck",
  "cosmic-text",
+ "desk-env",
  "desk-surface",
  "desk-wm",
  "etagere",
@@ -2078,6 +2080,7 @@ dependencies = [
  "desk-brain-local",
  "desk-bridge",
  "desk-computer",
+ "desk-env",
  "desk-handsfree",
  "desk-index",
  "desk-memory",
@@ -2149,6 +2152,7 @@ version = "0.0.0"
 dependencies = [
  "desk-bridge",
  "desk-core",
+ "desk-env",
  "desk-sys",
  "dirs",
  "serde_json",
@@ -2174,6 +2178,7 @@ version = "0.0.0"
 dependencies = [
  "desk-bridge",
  "desk-core",
+ "desk-env",
  "jsonschema",
  "serde_json",
 ]
@@ -2195,6 +2200,7 @@ name = "desk-pg"
 version = "0.0.0"
 dependencies = [
  "bytes",
+ "desk-env",
  "fallible-iterator 0.2.0",
  "pkcs8",
  "postgres-protocol",
@@ -2210,6 +2216,7 @@ dependencies = [
 name = "desk-platform"
 version = "0.0.0"
 dependencies = [
+ "desk-env",
  "desk-platform",
  "desk-sys",
  "jsonschema",
@@ -2224,6 +2231,7 @@ name = "desk-sessions"
 version = "0.0.0"
 dependencies = [
  "desk-bridge",
+ "desk-env",
  "regex",
  "ruzstd",
  "serde",
@@ -2245,6 +2253,7 @@ dependencies = [
  "desk-compositor",
  "desk-computer",
  "desk-core",
+ "desk-env",
  "desk-link",
  "desk-surface",
  "desk-sys",
@@ -2292,6 +2301,7 @@ dependencies = [
 name = "desk-ssh"
 version = "0.0.0"
 dependencies = [
+ "desk-env",
  "desk-ssh",
  "rand",
  "russh",
@@ -2302,6 +2312,7 @@ dependencies = [
 name = "desk-surface"
 version = "0.0.0"
 dependencies = [
+ "desk-env",
  "jsonschema",
  "libc",
  "mach2",
@@ -2322,6 +2333,7 @@ dependencies = [
  "boa_engine",
  "cpal",
  "desk-bridge",
+ "desk-env",
  "futures-core",
  "keyring-core",
  "libc",
@@ -2355,6 +2367,7 @@ dependencies = [
 name = "desk-trace"
 version = "0.0.0"
 dependencies = [
+ "desk-env",
  "serde",
  "serde_json",
 ]
@@ -2364,6 +2377,7 @@ name = "desk-update"
 version = "0.0.0"
 dependencies = [
  "base64 0.23.1",
+ "desk-env",
  "flate2",
  "getrandom 0.4.3",
  "jsonschema",

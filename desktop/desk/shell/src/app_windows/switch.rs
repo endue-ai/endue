@@ -14,9 +14,6 @@ use desk_core::Core;
 
 pub use desk_wm::app_of;
 
-/// The switch's environment variable.
-pub const SWITCH: &str = "DESK_APP_WINDOWS";
-
 /// What the switch says.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Switch {
@@ -140,7 +137,7 @@ struct Known {
 fn known() -> &'static Known {
     static KNOWN: OnceLock<Known> = OnceLock::new();
     KNOWN.get_or_init(|| Known {
-        switch: Switch::parse(std::env::var(SWITCH).ok().as_deref()),
+        switch: Switch::parse(desk_env::DESK_APP_WINDOWS.get().as_deref()),
         core: OnceLock::new(),
         apps: Mutex::default(),
         handed: Mutex::default(),

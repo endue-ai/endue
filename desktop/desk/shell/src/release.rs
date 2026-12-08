@@ -33,18 +33,17 @@ fn valid_commit(built: Option<&str>) -> Option<String> {
 
 /// The updater key and the origin this build updates from; none when it carries no key.
 pub fn origin() -> Option<(String, String)> {
-    let run = |name| {
-        cfg!(debug_assertions)
-            .then(|| std::env::var(name).ok())
-            .flatten()
-    };
+    let run = |var: desk_env::Text| cfg!(debug_assertions).then(|| var.get()).flatten();
     let key = pick(
-        run("DESK_UPDATER_PUBKEY"),
+        run(desk_env::DESK_UPDATER_PUBKEY),
         option_env!("DESK_UPDATER_PUBKEY"),
     )?;
-    let base = pick(run("DESK_UPDATE_URL"), option_env!("DESK_UPDATE_URL"))
-        .filter(|url| loopback_origin(url))
-        .unwrap_or_else(|| DEFAULT_ORIGIN.to_owned());
+    let base = pick(
+        run(desk_env::DESK_UPDATE_URL),
+        option_env!("DESK_UPDATE_URL"),
+    )
+    .filter(|url| loopback_origin(url))
+    .unwrap_or_else(|| DEFAULT_ORIGIN.to_owned());
     Some((key, base))
 }
 

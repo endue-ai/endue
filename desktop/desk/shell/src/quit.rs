@@ -168,8 +168,8 @@ pub fn requested(shell: &mut Shell, event_loop: &ActiveEventLoop) {
 /// The desk's own page stopped painting (ADR 0202): quit and start again, unless the page says
 /// something is unsaved or a desk started for a stall a short while ago already.
 pub fn stalled(shell: &mut Shell, event_loop: &ActiveEventLoop) {
-    let last = std::env::var(crate::stall_restart::ENV).ok();
-    if !crate::stall_restart::may(last.as_deref(), std::time::SystemTime::now()) {
+    let last = desk_env::DESK_STALL_RESTART.get();
+    if !crate::stall_restart::may(last, std::time::SystemTime::now()) {
         Channel::Shell
             .error(format!(
                 "this desk started for a stall less than {} min ago, so it does not start again: \

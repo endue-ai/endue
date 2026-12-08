@@ -60,15 +60,15 @@ pub struct Roots {
 impl Roots {
     /// The usual folders under `home`, or where the environment moved them.
     pub fn new(home: &Path) -> Self {
-        let from = |name: &str, default: &str| {
-            std::env::var_os(name)
-                .filter(|value| !value.is_empty())
-                .map_or_else(|| home.join(default), PathBuf::from)
+        let from = |var: desk_env::Path, default: &str| {
+            var.get()
+                .filter(|dir| !dir.as_os_str().is_empty())
+                .unwrap_or_else(|| home.join(default))
         };
         Self {
             home: home.to_path_buf(),
-            claude: from("CLAUDE_CONFIG_DIR", ".claude"),
-            codex: from("CODEX_HOME", ".codex"),
+            claude: from(desk_env::CLAUDE_CONFIG_DIR, ".claude"),
+            codex: from(desk_env::CODEX_HOME, ".codex"),
         }
     }
 

@@ -66,9 +66,12 @@ impl Channel {
     }
 }
 
-/// This process's reports.
+/// This process's reports. An environment variable whose value does not parse is one of them.
 pub fn reports() -> &'static Reports {
-    static REPORTS: LazyLock<Reports> = LazyLock::new(|| Reports::new(cfg!(debug_assertions)));
+    static REPORTS: LazyLock<Reports> = LazyLock::new(|| {
+        desk_env::say_with(|name, line| Channel::Boot.warn(line).about("variable", name).say());
+        Reports::new(cfg!(debug_assertions))
+    });
     &REPORTS
 }
 

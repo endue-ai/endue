@@ -60,7 +60,7 @@ pub use keys::{lately as desk_key_lately, report as report_keys};
 pub use menu::{Item, removed};
 pub use places::{Display, Kept, Place};
 pub use registry::Registry;
-pub use switch::{App, SWITCH, Switch, app, app_of, handed, handed_surface, know, switch};
+pub use switch::{App, Switch, app, app_of, handed, handed_surface, know, switch};
 
 /// The desk command that closes the runtime's window holding an app.
 pub const CLOSE: &str = "desk.windows.close";

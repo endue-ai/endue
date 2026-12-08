@@ -35,13 +35,11 @@ impl LaunchAgent {
 
     /// The agent labelled `id` in `~/Library/LaunchAgents`; `io_error` when `HOME` is not set.
     pub fn user(id: &str) -> Result<Self, Error> {
-        let home = std::env::var_os("HOME")
-            .filter(|home| !home.is_empty())
+        let home = desk_env::HOME
+            .get()
+            .filter(|home| !home.as_os_str().is_empty())
             .ok_or_else(|| io_error("HOME is not set", "~/Library/LaunchAgents"))?;
-        Ok(Self::in_dir(
-            Path::new(&home).join("Library/LaunchAgents"),
-            id,
-        ))
+        Ok(Self::in_dir(home.join("Library/LaunchAgents"), id))
     }
 
     /// The plist's path.

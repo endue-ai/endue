@@ -26,13 +26,13 @@ pub enum Route {
 }
 
 /// The variables that name a proxy, lowercase first.
-const PROXY_VARS: [&str; 6] = [
-    "http_proxy",
-    "HTTP_PROXY",
-    "https_proxy",
-    "HTTPS_PROXY",
-    "all_proxy",
-    "ALL_PROXY",
+const PROXY_VARS: [desk_env::Text; 6] = [
+    desk_env::http_proxy,
+    desk_env::HTTP_PROXY,
+    desk_env::https_proxy,
+    desk_env::HTTPS_PROXY,
+    desk_env::all_proxy,
+    desk_env::ALL_PROXY,
 ];
 
 /// An environment's proxy variables: `http_proxy`, `https_proxy`, `all_proxy` and `no_proxy`, each
@@ -47,8 +47,8 @@ impl Env {
     pub fn current() -> Self {
         PROXY_VARS
             .iter()
-            .chain(&["no_proxy", "NO_PROXY"])
-            .filter_map(|name| std::env::var(name).ok().map(|value| (*name, value)))
+            .chain(&[desk_env::no_proxy, desk_env::NO_PROXY])
+            .filter_map(|var| var.get().map(|value| (var.name(), value)))
             .collect()
     }
 
@@ -65,7 +65,7 @@ impl Env {
 
     /// Whether a proxy variable is set, so the environment decides alone.
     fn decides(&self) -> bool {
-        PROXY_VARS.iter().any(|name| self.get(name).is_some())
+        PROXY_VARS.iter().any(|var| self.get(var.name()).is_some())
     }
 
     /// The scheme's variable, then `all_proxy`, minus `no_proxy`.

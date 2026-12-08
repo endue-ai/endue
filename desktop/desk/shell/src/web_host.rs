@@ -124,7 +124,7 @@ impl WebHost {
             sink,
             relay,
             desk,
-            shared_textures: std::env::var_os("DESK_SURFACE_SOFTWARE").is_none(),
+            shared_textures: !desk_env::DESK_SURFACE_SOFTWARE.on(),
         };
         crate::contained::hosted(&host);
         host
