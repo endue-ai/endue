@@ -2,9 +2,13 @@
 //! with an absolute path or a canonical link, and the desk's single-instance hand-off does the rest.
 //! A link the desk would refuse starts nothing; no argument is a usage error.
 
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
-use std::time::{Duration, Instant};
+use std::process::Command;
+#[cfg(unix)]
+use std::{
+    path::{Path, PathBuf},
+    process::Output,
+    time::{Duration, Instant},
+};
 
 #[test]
 fn both_commands_name_the_same_app_when_it_cannot_start() {
@@ -25,7 +29,9 @@ fn both_commands_name_the_same_app_when_it_cannot_start() {
 }
 
 /// A fresh folder with a fake desk that writes the argument it was started with to `started`.
+#[cfg(unix)]
 fn fake_desk(tag: &str) -> (PathBuf, PathBuf) {
+    use std::os::unix::fs::PermissionsExt;
     let dir = std::env::temp_dir().join(format!("desk-cli-open-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -36,14 +42,11 @@ fn fake_desk(tag: &str) -> (PathBuf, PathBuf) {
         format!("#!/bin/sh\nprintf '%s' \"$1\" > '{}'\n", started.display()),
     )
     .unwrap();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&app, std::fs::Permissions::from_mode(0o755)).unwrap();
-    }
+    std::fs::set_permissions(&app, std::fs::Permissions::from_mode(0o755)).unwrap();
     (dir, app)
 }
 
+#[cfg(unix)]
 fn desk_open(app: &Path, cwd: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_desk"))
         .arg("open")
@@ -55,6 +58,7 @@ fn desk_open(app: &Path, cwd: &Path, args: &[&str]) -> Output {
 }
 
 /// What the fake desk was started with, once it wrote it.
+#[cfg(unix)]
 fn started(dir: &Path) -> Option<String> {
     let deadline = Instant::now() + Duration::from_secs(10);
     while Instant::now() < deadline {

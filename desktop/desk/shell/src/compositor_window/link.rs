@@ -9,6 +9,9 @@
 //! desk at rest has nothing more that wakes, and a caret's blink wakes nothing (`RUN`). macOS alone
 //! has one, from 14 on. Off screen and elsewhere nothing is told.
 
+// Only macOS has a link that tells.
+#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
+
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};

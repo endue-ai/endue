@@ -91,6 +91,11 @@ check:
     node scripts/theme-market.mjs
     pnpm exec spectral lint specs/brain/v0/openapi.yaml --fail-severity=warn --quiet
 
+# The Rust code, the shell's too, linted for Linux and Windows from any machine (#924): for a change
+# under a cfg of an OS. Once: rustup target add x86_64-unknown-linux-gnu x86_64-pc-windows-msvc
+check-targets: build-sdk build-ui
+    node scripts/check-targets.mjs
+
 # Build the CEF shell (ADR 0143) with the web runtime it serves; on macOS also assemble
 # target/bundle/endue.app, which opens with its built-in apps outside `just dev` too
 # (the CEF framework, its helper apps and a link to apps/)
