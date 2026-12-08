@@ -11,6 +11,8 @@
 # Without one, it builds the desk (`just build-shell`) and launches that build, as the app e2e does
 # (ADR 0144): the .app bundle's binary on macOS, target/debug/endue-desk(.exe) elsewhere. Nothing is
 # installed or checked then.
+# The disk image's installer runs with the run's temp HOME, so the endue command it puts on PATH (ADR
+# 0446) lands there and nothing of the caller's home is written (#1041).
 # Either way the app starts with a temp HOME and e2e/fixtures/init.yaml, the script waits for the ready
 # line it prints (desk_ready; DESK_SMOKE_READY_WITHIN seconds, 60 by default, the end of the app's
 # stdout and stderr printed when it fails) and quits it with SIGTERM: the app within 10 s, then its CEF
@@ -100,7 +102,9 @@ install_package() {
       local found=("$work/mnt/"*.app)
       [ -d "${found[0]}" ] || fail "no .app on the disk image"
       if [[ -x "$work/mnt/Install endue.command" ]]; then
-        "$work/mnt/Install endue.command" --apps-dir "$work/Applications" || fail "installing endue"
+        # In the run's own home: the installer also puts the endue command on PATH (ADR 0446).
+        env -u ZDOTDIR -u XDG_CONFIG_HOME -u XDG_DATA_HOME HOME="$home" \
+          "$work/mnt/Install endue.command" --apps-dir "$work/Applications" || fail "installing endue"
       else
         ditto "${found[0]}" "$work/Applications/$(basename "${found[0]}")"
       fi
@@ -168,6 +172,10 @@ record_sizes() {
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then echo "- $line" >>"$GITHUB_STEP_SUMMARY"; fi
 }
 
+# A short HOME: on macOS the desk socket's path under Library/Application Support must fit in 104 bytes.
+# Made before the install, which writes to it too (#1041).
+home="$(mktemp -d /tmp/desk-smoke-XXXXXX)"
+
 if [ -n "$package" ]; then
   step="install"
   echo "smoke: $step $(basename "$package")"
@@ -208,8 +216,6 @@ step="launch"
 mkdir -p "$results"
 out="$results/smoke.stdout.log"
 err="$results/smoke.stderr.log"
-# A short HOME: on macOS the desk socket's path under Library/Application Support must fit in 104 bytes.
-home="$(mktemp -d /tmp/desk-smoke-XXXXXX)"
 echo "smoke: $step $app (HOME=$home)"
 pgpassfile=""
 if [ -n "${DESK_SMOKE_POSTGRES:-}" ]; then
