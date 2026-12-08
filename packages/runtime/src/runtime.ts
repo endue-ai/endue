@@ -337,7 +337,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       command: (id, name, args) => host.command(id, name, args),
       unmount: (id) => host.unmount(id),
       wake: (id) => host.wake(id),
-      another: (id, before) => host.another(id, before),
+      another: (id, before, taken) => host.another(id, before, taken),
       keep: (id, surface) => keepState(host, id, surface),
       listed: () => hub.apps,
       onListed: (listener) => hub.onPolicy(() => listener()),

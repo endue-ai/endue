@@ -37,10 +37,10 @@ export interface RuntimeApps {
   /** Open the surface of an app that started asleep (#590), as a window placing it asks. */
   wake(id: string): void;
   /**
-   * Another window of a running app (ADR 0212): its key. `before` hears the key before the
-   * window opens, to ask the window manager for the tab that takes it (ADR 0270).
+   * Another window of a running app (ADR 0212): its key, none that is `taken`. `before` hears the
+   * key before the window opens, to ask the window manager for the tab that takes it (ADR 0270).
    */
-  another?(id: string, before?: (key: string) => void): string;
+  another?(id: string, before?: (key: string) => void, taken?: (key: string) => boolean): string;
   /**
    * Ask an app for its surface's state and keep it for its next page, as an unload does: before
    * its window moves into or out of an OS window (issue 235), which loads its page again.

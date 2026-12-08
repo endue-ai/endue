@@ -4,6 +4,8 @@
 // (crates/desk-wm/tests/tabs.rs).
 import { describe, expect, it, vi } from "vitest";
 import { Buffers } from "../buffers";
+import { AppInstances } from "../instances";
+import type { RuntimeApps } from "../runtime-api";
 import { tabsOf } from "../surface/tree";
 import { testWindowManager } from "../wm/testing";
 import { takeDesk } from "../wm/view";
@@ -22,19 +24,25 @@ async function ctx() {
   const focusSurface = vi.fn((id: string | null) => {
     shortcuts.focused = id;
   });
-  const unmount = vi.fn((id: string) => void wm.edit([{ op: "release", id }]));
   // As the app host opens another window of an app: its key is told first, then its surface
   // is handed over.
-  const opened = new Map<string, number>();
-  const another = vi.fn((app: string, before?: (key: string) => void) => {
-    const n = (opened.get(app) ?? 1) + 1;
-    opened.set(app, n);
-    const key = `${app}@${n}`;
+  const open = new AppInstances();
+  const adopt = (id: string) => {
+    open.add(id);
+    return wm.edit([{ op: "adopt", id, title: id }]);
+  };
+  const unmount = vi.fn((id: string) => {
+    open.delete(id);
+    void wm.edit([{ op: "release", id }]);
+  });
+  type Another = NonNullable<RuntimeApps["another"]>;
+  const another = vi.fn<Another>((app, before, taken) => {
+    const key = open.mint(app, taken);
     before?.(key);
-    void wm.edit([{ op: "adopt", id: key, title: key }]);
+    void adopt(key);
     return key;
   });
-  await wm.edit(["p.a", "p.b"].map((id) => ({ op: "adopt", id, title: id })));
+  await Promise.all(["p.a", "p.b"].map(adopt));
   return {
     store,
     wm,
@@ -66,7 +74,7 @@ describe("a window's tabs (ADR 0270)", () => {
     await focusTab(c, "p.a");
     expect(await newTab(c)).toBe("p2");
     await settled(c);
-    expect(c.another).toHaveBeenCalledWith("p.a", expect.any(Function));
+    expect(c.another).toHaveBeenCalledWith("p.a", expect.any(Function), expect.any(Function));
     const s = c.store.get();
     expect(tabs(c, "p.a")).toEqual(["app:p.a", "app:p.a@2"]);
     // The app's second window is that tab: it never has a window of its own.
@@ -81,6 +89,27 @@ describe("a window's tabs (ADR 0270)", () => {
     await settled(c);
     expect(tabs(c, "p.b")).toEqual(["app:p.b", "app:p.b@2"]);
     expect(tabs(c, "p.a")).toEqual(["app:p.a"]);
+  });
+
+  it("a new tab is no window of the app that another window has, though that one is closed (issue 1049)", async () => {
+    const c = await ctx();
+    await focusTab(c, "p.a");
+    const second = await newFocusedWindow(c);
+    // The first one is at a place of its own, and its app closes it.
+    await c.wm.edit([
+      {
+        op: "place",
+        placement: { id: "p.a", app: "p.a", x: 700, y: 400, w: 500, h: 320, pinned: false },
+      },
+    ]);
+    c.unmount("p.a");
+    await settled(c);
+    expect(await newTab(c, second)).toBe("p2");
+    await settled(c);
+    expect(tabs(c, second)).toEqual(["app:p.a@2", "app:p.a@3"]);
+    // Opened again it is where it was.
+    await c.wm.edit([{ op: "adopt", id: "p.a", title: "p.a" }]);
+    expect(tabs(c, "p.a")).toEqual(["p.a"]);
   });
 
   it("a window of the shell's own view takes no tab, and no app opens a window for it", async () => {

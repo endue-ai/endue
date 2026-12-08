@@ -206,7 +206,11 @@ describe("a window's menu", () => {
     });
     open();
     d.row("New tab").click();
-    expect(d.another).toHaveBeenCalledWith("endue.mail", expect.any(Function));
+    expect(d.another).toHaveBeenCalledWith(
+      "endue.mail",
+      expect.any(Function),
+      expect.any(Function),
+    );
     const run = vi.spyOn(d.wm, "run").mockImplementation(() => {
       closed();
     });

@@ -125,11 +125,11 @@ export class AppHost {
   }
 
   /** Open another window of a mounted app (ADR 0212): its key; its frame may still connect.
-   * `before` hears the key before the window opens, to ask for the tab that takes it (ADR 0270). */
-  another(id: string, before?: (key: string) => void): string {
+   * `before` hears the key, none that is `taken`, for the tab that takes it (ADR 0270). */
+  another(id: string, before?: (key: string) => void, taken?: (key: string) => boolean): string {
     const info = this.#mounted.get(id);
     if (!info) throw new Error(`${id} is not running`);
-    const key = this.#instances.mint(id);
+    const key = this.#instances.mint(id, taken);
     before?.(key);
     this.#open(info, key);
     return key;
