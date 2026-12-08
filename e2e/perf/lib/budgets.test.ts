@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { type Budgets, compare, failed, MEASURES, report, withBaselines } from "./budgets";
+import { round1 } from "./stats";
 
 const OPENING = {
   p50Ms: 17,
@@ -69,8 +70,8 @@ const measured = {
 
 /** The budgets' verdicts: the five without a baseline, then the seven the budgets gate. */
 const FIRST_RUN = [...Array(5).fill("no-baseline"), ...Array(7).fill("ok")];
-/** The committed budgets.json's verdicts: input latency waits for a baseline; start-up has one (#370). */
-const COMMITTED = ["ok", "ok", "ok", "no-baseline", "no-baseline", ...Array(7).fill("ok")];
+/** The committed budgets.json's verdicts: each value has a baseline or a budget. */
+const COMMITTED = Array(12).fill("ok");
 /** The RT-16 targets, by measure. */
 const TARGETS = [1200, 1200, null, 16, 16, null, null, null, null, null, null, null];
 
@@ -177,6 +178,20 @@ describe("budgets", () => {
     expect(report(verdicts)).toMatch(/no window, its tree's RSS.*4200.0 MB.*over/);
     const rest = compare(budgets(), measured).filter((v) => v.section === "residentAtRest");
     expect(rest.map((v) => v.status)).toEqual(["ok", "ok", "ok"]);
+  });
+
+  it("the recorded input latency fails a value more than a quarter past it (#931)", () => {
+    const { inputLatency } = JSON.parse(
+      readFileSync(new URL("../budgets.json", import.meta.url), "utf8"),
+    ) as Budgets;
+    expect(inputLatency).toMatchObject({ platform: "darwin-arm64", allowedRegression: 0.25 });
+    for (const key of ["paletteP95Ms", "focusP95Ms"]) {
+      const status = (ms: number) =>
+        compare({ inputLatency }, { inputLatency: { [key]: ms } }).find((v) => v.key === key)
+          ?.status;
+      const limit = round1(Number(inputLatency?.[key]) * 1.25);
+      expect([key, status(limit), status(round1(limit + 0.1))]).toEqual([key, "ok", "over"]);
+    }
   });
 
   it("a measurement that is missing is reported as missing", () => {

@@ -44,3 +44,10 @@ async function seen(what: string): Promise<Probe> {
 export function paletteShown(): Promise<boolean> {
   return browser.execute(palette);
 }
+
+/** The surface whose place has the focus, "" when none has. */
+export function focusedSurface(): Promise<string> {
+  return browser.execute(
+    () => document.activeElement?.closest("[data-surface]")?.getAttribute("data-surface") ?? "",
+  );
+}
