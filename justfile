@@ -56,6 +56,14 @@ test-unit:
 coverage:
     node scripts/coverage.mjs
 
+# For a change to a file that allows unsafe_code. macOS on Apple silicon; it names the nightly compiler
+# it needs. The shell is left out: its tests need the engine. `--planted` shows that each sanitizer
+# catches the fault in scripts/sanitized/planted.
+# The tests of the crates that call the OS, under the address and the thread sanitizer (#926)
+[positional-arguments]
+test-sanitized *args:
+    node scripts/sanitized.mjs "$@"
+
 # Runtime tests in headless Chromium on the browser bridge stub, four workers at most; Playwright
 # arguments pass through (`just test-e2e e2e/shell.spec.ts --update-snapshots`; ADR 0018, ADR 0144)
 [positional-arguments]
