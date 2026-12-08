@@ -1,13 +1,13 @@
-// Where each mark's port number goes: beside the mark, on the first side where it covers nothing. A
-// crowded radar has none.
+// Where each mark's port number goes: beside the mark, on the first side where it covers nothing and is
+// no nearer to another mark. A crowded radar has none.
 
 /** The most marks that get a number, and a digit's size at the theme's smallest text. */
 const MOST = 60;
 const DIGIT = 6.5;
 const HIGH = 14;
 
-/** The room a mark's line takes around it: what was left behind, or the one that is selected. */
-const RING = 6;
+/** The room around a mark: for the line around what was left behind or is selected, and a bit more. */
+const ROOM = 8;
 
 /** @typedef {{ x: number, y: number, w: number, h: number }} Box from its middle, half its size */
 
@@ -16,7 +16,7 @@ const apart = (/** @type {Box} */ a, /** @type {Box} */ b) =>
 
 /**
  * How far from each mark's middle its number's is, by the mark's id.
- * @param {Array<{ id: string, x: number, y: number, size: number, row: { port: number, left?: unknown } }>} marks
+ * @param {Array<{ id: string, x: number, y: number, size: number, row: { port: number } }>} marks
  * @param {Box[]} taken what is drawn there already
  * @param {number} width the field's
  * @returns {Map<string, { x: number, y: number }>}
@@ -26,15 +26,12 @@ export function labelsOf(marks, taken, width) {
   if (marks.length > MOST) return labels;
   const boxes = [
     ...taken,
-    ...marks.map(({ x, y, size, row }) => {
-      const reach = size + (row.left ? RING : 0);
-      return { x, y, w: reach, h: reach };
-    }),
+    ...marks.map(({ x, y, size }) => ({ x, y, w: size + ROOM, h: size + ROOM })),
   ];
   for (const [at, mark] of marks.entries()) {
     const own = taken.length + at;
     const [w, h] = [(String(mark.row.port).length * DIGIT) / 2 + 1, HIGH / 2];
-    const [side, over] = [mark.size + RING + w + 2, mark.size + RING + h];
+    const [side, over] = [mark.size + ROOM + w, mark.size + ROOM + h];
     const sides = [
       { x: side, y: 0 },
       { x: -side, y: 0 },

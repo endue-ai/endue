@@ -2,6 +2,7 @@
 import { expect, it } from "vitest";
 import { linux } from "../../owners/tests/fixtures";
 import { layout } from "../ui/radar.js";
+import { labelsOf } from "../ui/radar-labels.js";
 import { $$, computer, crowd, listed, mount, START, view } from "./harness";
 
 it("draws one mark per row, so the radar and the list never differ in count", async () => {
@@ -55,4 +56,24 @@ it("draws on one canvas and adds no element per mark", async () => {
     return found;
   };
   expect(await elements(300)).toBe(await elements(1));
+});
+
+it("puts each port's number nearer to its own mark than to any other", () => {
+  const mark = (port: number, x: number, y: number) => ({
+    ...{ id: String(port), x, y, size: 8, row: { port } },
+  });
+  // The number of 17321 fits beside its mark, but there it is against the mark of 9000.
+  const marks = [mark(17321, 230, 100), mark(9000, 210, 120), mark(8080, 250, 100)];
+  const labels = labelsOf(marks, [], 400);
+  expect(labels.size).toBe(3);
+  for (const own of marks) {
+    const by = labels.get(own.id) ?? { x: 0, y: 0 };
+    const half = { w: String(own.row.port).length * 3.25, h: 7 };
+    const away = marks.map(({ id, x, y, size }) => {
+      const dx = Math.max(0, Math.abs(own.x + by.x - x) - half.w);
+      const dy = Math.max(0, Math.abs(own.y + by.y - y) - half.h);
+      return { id, gap: Math.hypot(dx, dy) - size };
+    });
+    expect(away.sort((a, b) => a.gap - b.gap)[0]?.id).toBe(own.id);
+  }
 });
