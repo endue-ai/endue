@@ -7,6 +7,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { $, browser, expect } from "@wdio/globals";
+import { feed } from "../support/compositor";
 import { inFrame, press, shellReady } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
 import {
@@ -15,11 +16,13 @@ import {
   drag,
   gripAt,
   KEY,
+  MOD,
   menuRowAt,
   TITLE_BAR,
   titleAt,
   toolAt,
 } from "../support/gestures";
+import { inWindowPage } from "../support/pages";
 import { difference, settled } from "../support/pixels";
 import {
   byId,
@@ -261,5 +264,48 @@ describe("apps: app windows in the window manager (#82)", () => {
     await browser.waitUntil(async () => (await count().catch(() => "")) === kept, {
       timeoutMsg: `Hello's count is not ${kept} after it woke`,
     });
+  });
+  it("a tab dragged out keeps its app instance and Mod+N opens a fresh one", async () => {
+    await show(HELLO);
+    await run("desk.display.new-tab");
+    const second = `app:${HELLO}@2`;
+    const third = `${HELLO}@3`;
+    const placed = await windowUntil(HELLO, (w) => w.panes.length === 2, "both tabs");
+    const grab = await browser.waitUntil(
+      async () => {
+        const local = await inWindowPage(HELLO, () =>
+          browser.execute(() => {
+            const tab = document.querySelector('.tab[data-tab="p2"] .tab-name');
+            const r = tab?.getBoundingClientRect();
+            return r && r.width && r.height ? [r.x + r.width / 2, r.y + r.height / 2] : null;
+          }),
+        );
+        if (!local) return false;
+        const [x = 0, y = 0] = local;
+        return { x: Math.round(placed.x + x), y: Math.round(placed.y + y) };
+      },
+      { timeoutMsg: "the second tab must be painted and exposed to input" },
+    );
+    const { x, y } = grab;
+    await feed([
+      { type: "pointerMoved", x, y },
+      { type: "pointerButton", button: "left", pressed: true },
+    ]);
+    await feed([{ type: "pointerMoved", x, y: y + 110 }]);
+    await feed([{ type: "pointerButton", button: "left", pressed: false }]);
+
+    const split = await until(
+      (d) => inUse(d)?.panes[0]?.view === second && inUse(d)?.id !== HELLO,
+      "the detached tab in use",
+    );
+    const id = inUse(split)?.id;
+    if (!id) throw new Error("The detached tab has no window");
+    expect(byId(split, HELLO)?.panes.map((p) => p.app)).toEqual([HELLO]);
+    await chord(MOD, "n");
+    await until((d) => inUse(d)?.panes[0]?.view === `app:${third}`, "a new Hello window in use");
+    expect((await windowNow(id)).panes.map((p) => p.view)).toEqual([second]);
+
+    await run("desk.windows.close", { window: third });
+    await run("desk.windows.close", { window: id });
   });
 });

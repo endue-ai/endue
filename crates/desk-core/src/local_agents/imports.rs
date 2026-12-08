@@ -107,7 +107,12 @@ impl Imports {
             .get(&agent)
             .and_then(|entries| entries.get(&found.session.id))
             .is_some_and(|e| {
-                e.source_size == found.session.size && e.source_modified == found.modified
+                e.source_size == found.session.size
+                    && e.source_modified == found.modified
+                    && (agent != LocalAgentId::Claude
+                        || (e.session.origin_cwd == found.session.origin_cwd
+                            && e.session.parent_session_id == found.session.parent_session_id
+                            && e.session.started_at == found.session.started_at))
             })
     }
 
@@ -193,10 +198,14 @@ mod tests {
     fn found(id: &str, size: u64) -> Found {
         Found {
             session: LocalAgentSession {
+                project_root: None,
+                preview: None,
                 id: id.to_owned(),
                 agent: LocalAgentId::Codex,
                 title: "Rename the loader".to_owned(),
                 cwd: None,
+                origin_cwd: None,
+                parent_session_id: None,
                 branch: None,
                 started_at: None,
                 updated_at: "2026-11-05T09:00:00Z".to_owned(),

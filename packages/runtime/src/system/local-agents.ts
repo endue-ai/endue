@@ -7,6 +7,7 @@
 import type { LocalAgentId, LocalAgentRun, LocalAgentRunData } from "@endue-ai/bridge";
 import type { Ctx } from "../shell/actions";
 import { openView } from "../shell/windows";
+import { codexActivity } from "./codex-activity";
 import { LOCAL_VIEW } from "./local-ids";
 
 export { badgeOf, isLocalAgent, LOCAL_VIEW, localName } from "./local-ids";
@@ -80,6 +81,7 @@ export function watchLocalAgents(ctx: Ctx): () => void {
     const data = event.data;
     ctx.store.set((s) => ({ localRuns: applyRunStep(s.localRuns, data) }));
     if (data.kind === "done" || data.kind === "failed" || data.kind === "stopped") {
+      if (data.run?.agent === "codex") codexActivity(ctx).record(data.run);
       void local.list().then(
         (agents) => ctx.store.set({ localAgents: agents }),
         () => undefined,

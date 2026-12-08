@@ -140,9 +140,18 @@ impl Submitted {
 }
 
 /// The frames every surface attached, beside the [`Compositor`] that draws them.
-#[derive(Default)]
 pub struct Frames {
     held: HashMap<TextureId, Held>,
+    copy_whole: bool,
+}
+
+impl Default for Frames {
+    fn default() -> Self {
+        Self {
+            held: HashMap::new(),
+            copy_whole: std::env::var_os("DESK_COPY_WHOLE").is_some(),
+        }
+    }
 }
 
 /// The wgpu format of a protocol format.
@@ -208,7 +217,7 @@ impl Frames {
             let (shown, part, (copied_px, copy)) = match (copies, own) {
                 (false, _) => (source, None, (0, None)),
                 (true, Some(own)) => {
-                    let damage = if follows {
+                    let damage = if follows && !self.copy_whole {
                         clamp(&attach.damage, size)
                     } else {
                         vec![whole(size)]

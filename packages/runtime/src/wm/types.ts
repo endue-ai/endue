@@ -167,6 +167,7 @@ export type Edit =
   | { op: "blur" }
   | { op: "focus-next"; step: number }
   | { op: "add-tab"; window: string; view: string }
+  | { op: "detach-tab"; window: string; tab: string; at: { x: number; y: number } }
   | { op: "close-tab"; window?: string; tab?: string }
   | { op: "step-tab"; step: number }
   | { op: "close-window"; id: string }

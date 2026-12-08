@@ -134,10 +134,10 @@ export const inUse = (desk: Desk) => onScreen(desk).find((w) => w.focused);
 /** The highest rank on the desktop in front: the window drawn on top. */
 export const topZ = (desk: Desk) => Math.max(...onScreen(desk).map((w) => w.z ?? -1));
 
-/** A new window with a launcher (desk.display.new-surface, ⌘N): its id, once it is in use. */
+/** A new window with a launcher (desk.windows.new): its id, once it is in use. */
 export async function openWindow(): Promise<string> {
   const before = new Set(onScreen(await deskNow()).map((w) => w.id));
-  await run("desk.display.new-surface");
+  await run("desk.windows.new");
   const desk = await until((d) => {
     const w = inUse(d);
     return w !== undefined && !before.has(w.id);

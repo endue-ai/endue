@@ -1,0 +1,67 @@
+.camera:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-1);
+}
+.camera .desk-icon-btn { font-size: var(--desk-text-lg); }
+#spatial { align-self: start; border-radius: var(--desk-radius-lg); background: color-mix(in srgb, var(--desk-chart-8) 6%, var(--desk-background)); }
+#spatial-scene {
+  position: relative;
+  overflow: hidden;
+  block-size: clamp(25rem, 64vh, 41rem);
+  border-radius: var(--desk-radius-lg) var(--desk-radius-lg) 0 0;
+  background: var(--desk-background);
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+#spatial-scene[data-over-node] { cursor: pointer; }
+#spatial-scene:active { cursor: grabbing; }
+#spatial-scene canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+#scene-nodes { position: absolute; inset: 0; pointer-events: none; }
+.map-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  max-inline-size: 34%;
+  min-height: var(--desk-control-xs);
+  height: auto;
+  padding-inline: var(--desk-space-2);
+  gap: var(--desk-space-2);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--desk-text);
+  font-size: var(--desk-text-sm);
+  font-weight: 500;
+  pointer-events: auto;
+}
+.map-node:disabled { opacity: 1; cursor: inherit; }
+.map-node .count:empty { display: none; }
+.map-node .count {
+  color: var(--desk-text-muted);
+  font-family: var(--desk-font-mono);
+  font-size: var(--desk-text-xs);
+}
+.map-node[aria-current="true"] { background: var(--desk-hover); }
+.map-node[data-map-node="computer"] { font-size: var(--desk-text-xs); }
+#top-view[aria-pressed="true"] { background: var(--desk-hover); }
+.scene-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-top: 1px solid var(--desk-border);
+  background: transparent;
+  border-radius: 0 0 var(--desk-radius-lg) var(--desk-radius-lg);
+}
+#scene-hint { margin: 0; font-size: var(--desk-text-xs); }
+@media (forced-colors: active) {
+  #spatial-scene { background: Canvas; color: CanvasText; }
+  .map-node[aria-current="true"] { outline: 1px solid Highlight; }
+}
+@media (max-width: 400px) {
+  .map-node { font-size: var(--desk-text-xs); gap: var(--desk-space-1); padding-inline: var(--desk-space-1); }
+}

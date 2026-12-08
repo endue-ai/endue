@@ -1,12 +1,13 @@
 /**
- * Surfaces as windows: ⌘N opens a new one with a launcher, an app's window takes further
+ * Surfaces as windows: ⌘N opens a new window of the focused app, a app's window takes further
  * windows of that app as tabs (ADR 0270), and a tab closes or takes another view. Each is an edit the window manager makes (crates/desk-wm, #83),
  * as are maximizing, snapping and moving or resizing by a step (`window-commands.ts`, ADR 0153).
  * What stays the runtime's: the app surface in use takes the keys once the desk that made it is
  * in, and closing a window unmounts the apps it showed for the session (ADR 0040), once the
  * person said what becomes of their unsaved changes (desk.buffers).
  */
-import { windowApps } from "../surface/placed";
+import { appOf } from "../instances";
+import { outWindows, windowApps } from "../surface/placed";
 import { shownTab, tabKind, tabsOf } from "../surface/tree";
 import { resolveView } from "../surface/views";
 import type { Edit, Published } from "../wm/types";
@@ -141,6 +142,31 @@ export function focusedWindow(ctx: Ctx): string | undefined {
 export async function newWindow(ctx: Ctx): Promise<string> {
   const [id] = await focusing(ctx, { op: "new-window" });
   return typeof id === "string" ? id : "";
+}
+
+/** Open a separate instance of the app in use. A launcher is the fallback for shell views. */
+export async function newFocusedWindow(ctx: Ctx): Promise<string> {
+  const s = ctx.store.get();
+  const out = outWindows(s).find((p) => p.id === s.focused);
+  // A browser iframe forwards its shortcut directly, without a compositor press to focus it.
+  const keyed = ctx.runtime.shortcuts.focused;
+  const fromFrame = !ctx.wm.decidesPress && s.adopted.some((a) => a.id === keyed);
+  const instance = fromFrame ? keyed : (s.wm.focusedApp ?? (out && windowApps(s, out.id)[0]));
+  const another = ctx.runtime.apps?.another;
+  if (!instance || !another) return newWindow(ctx);
+  const key = another(appOf(instance));
+  await showApp(ctx, key);
+  return key;
+}
+
+/** Move the existing tab to a new window. Used by the browser host, which has no native pointer. */
+export function detachTab(
+  ctx: Ctx,
+  window: string,
+  tab: string,
+  at: { x: number; y: number },
+): Promise<unknown[]> {
+  return focusing(ctx, { op: "detach-tab", window, tab, at });
 }
 
 /** The app whose windows window `id` takes as tabs; none for a window of the shell's own view. */

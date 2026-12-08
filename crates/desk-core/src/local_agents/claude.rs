@@ -5,7 +5,6 @@
 //! in `<app data>/Claude/claude-code-sessions/<account>/<org>/local_<id>.json`, which names the CLI
 //! session as `cliSessionId`.
 
-use std::collections::HashMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -13,22 +12,13 @@ use std::path::{Path, PathBuf};
 use desk_bridge::{LocalAgentId, LocalAgentRole, LocalAgentSession};
 use serde_json::Value;
 
+use super::claude_desktop;
 use super::lines::{self, text};
 use super::{Found, LocalAgents, Turns, is_session_id, timestamp, title_of};
 
-/// What the desktop app says of one CLI session.
-#[derive(Debug, Clone, Default)]
-pub(crate) struct Desktop {
-    archived: bool,
-    title: Option<String>,
-    cwd: Option<String>,
-    model: Option<String>,
-    active_at: Option<u64>,
-}
-
 /// Every session file, read through the cache, with what the desktop app says of it.
 pub(super) fn scan(agents: &LocalAgents) -> Vec<Found> {
-    let desktop = desktop(agents);
+    let desktop = claude_desktop::read(agents);
     let projects = agents.options.claude_home.join("projects");
     let mut found = Vec::new();
     for folder in children(&projects).into_iter().filter(|p| p.is_dir()) {
@@ -47,7 +37,7 @@ pub(super) fn scan(agents: &LocalAgents) -> Vec<Found> {
                 continue;
             };
             if let Some(d) = desktop.get(&f.session.id) {
-                apply(&mut f.session, d);
+                d.apply(&mut f.session);
             }
             found.push(f);
         }
@@ -64,24 +54,6 @@ pub(super) fn children(dir: &Path) -> Vec<PathBuf> {
     paths
 }
 
-fn apply(session: &mut LocalAgentSession, d: &Desktop) {
-    session.archived = d.archived;
-    if let Some(title) = &d.title {
-        session.title = title_of(title);
-    }
-    if session.cwd.is_none() {
-        session.cwd.clone_from(&d.cwd);
-    }
-    if session.model.is_none() {
-        session.model.clone_from(&d.model);
-    }
-    if let Some(at) = d.active_at.map(crate::time::rfc3339)
-        && at > session.updated_at
-    {
-        session.updated_at = at;
-    }
-}
-
 /// One session from the head and tail of its file.
 fn summarize(path: &Path, size: u64, modified: u64) -> Option<LocalAgentSession> {
     let id = path.file_stem()?.to_str()?.to_owned();
@@ -96,10 +68,14 @@ fn summarize(path: &Path, size: u64, modified: u64) -> Option<LocalAgentSession>
         .or_else(|| s.prompt.as_deref().map(title_of))
         .unwrap_or_default();
     Some(LocalAgentSession {
+        project_root: None,
+        preview: None,
         id,
         agent: LocalAgentId::Claude,
         title,
         cwd: s.cwd,
+        origin_cwd: None,
+        parent_session_id: None,
         branch: s.branch,
         started_at: s.first.clone(),
         updated_at: s.last.unwrap_or_else(|| crate::time::rfc3339(modified)),
@@ -257,62 +233,6 @@ pub(super) fn describe(input: &Value) -> String {
         Value::String(s) => super::clip(s, 500).0,
         other => super::clip(&other.to_string(), 500).0,
     }
-}
-
-/// What the desktop app says of each CLI session, by CLI session id. Each metadata file is read
-/// again only when it changed.
-fn desktop(agents: &LocalAgents) -> HashMap<String, Desktop> {
-    let Some(app_data) = &agents.options.app_data else {
-        return HashMap::new();
-    };
-    let root = app_data.join("Claude").join("claude-code-sessions");
-    let mut cache = crate::sync::lock(&agents.desktop);
-    let mut seen = HashMap::new();
-    for account in children(&root).into_iter().filter(|p| p.is_dir()) {
-        for org in children(&account).into_iter().filter(|p| p.is_dir()) {
-            for file in children(&org) {
-                let name = file
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or_default();
-                if !(name.starts_with("local_") && name.ends_with(".json")) {
-                    continue;
-                }
-                let Ok(meta) = fs::metadata(&file) else {
-                    continue;
-                };
-                let stamp = (meta.len(), meta.modified().map(super::seconds).unwrap_or(0));
-                let entry = match cache.get(&file) {
-                    Some((size, at, entry)) if (*size, *at) == stamp => entry.clone(),
-                    _ => {
-                        let entry = read_desktop(&file);
-                        cache.insert(file.clone(), (stamp.0, stamp.1, entry.clone()));
-                        entry
-                    }
-                };
-                if let Some((id, d)) = entry {
-                    seen.insert(id, d);
-                }
-            }
-        }
-    }
-    seen
-}
-
-pub(crate) type DesktopCache = HashMap<PathBuf, (u64, u64, Option<(String, Desktop)>)>;
-
-fn read_desktop(file: &Path) -> Option<(String, Desktop)> {
-    let value: Value = serde_json::from_slice(&fs::read(file).ok()?).ok()?;
-    let id = text(&value, &["cliSessionId"]).filter(|id| is_session_id(id))?;
-    let millis = |key: &str| value[key].as_u64().map(|ms| ms / 1000);
-    let d = Desktop {
-        archived: value["isArchived"] == true,
-        title: text(&value, &["title"]).map(str::to_owned),
-        cwd: text(&value, &["cwd"]).map(str::to_owned),
-        model: text(&value, &["model"]).map(str::to_owned),
-        active_at: millis("lastActivityAt"),
-    };
-    Some((id.to_owned(), d))
 }
 
 #[cfg(test)]

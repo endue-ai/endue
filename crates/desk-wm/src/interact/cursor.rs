@@ -26,7 +26,9 @@ impl Wm {
         if let Some(gesture) = self.gesture.as_ref().filter(|g| !g.over()) {
             match &gesture.kind {
                 Kind::Resize { grip, .. } => return Some(grip.cursor()),
-                Kind::Move { .. } | Kind::Pan if gesture.dragging() => return Some(GRABBING),
+                Kind::Move { .. } | Kind::Pan | Kind::Tab { .. } if gesture.dragging() => {
+                    return Some(GRABBING);
+                }
                 _ => {}
             }
         }

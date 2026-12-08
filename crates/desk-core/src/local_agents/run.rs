@@ -39,6 +39,8 @@ pub(crate) struct AskPlan {
     pub(crate) path: Option<String>,
     pub(crate) prompt: String,
     pub(crate) session_id: Option<String>,
+    pub(crate) fork: bool,
+    pub(crate) images: super::Images,
     pub(crate) access: LocalAgentAccess,
     pub(crate) caller: String,
     /// Who hears the run's steps.
@@ -51,6 +53,7 @@ struct Entry {
     to: Vec<String>,
     pending: Vec<u8>,
     stderr: String,
+    images: super::Images,
     answer: Option<String>,
     fatal: Option<String>,
 }
@@ -74,10 +77,7 @@ impl Runs {
     /// Room for one more: the oldest run that ended goes once more than `KEEP` are kept.
     fn make_room(&mut self) {
         while self.entries.len() >= KEEP {
-            let ended = self
-                .entries
-                .iter()
-                .position(|e| e.run.state != LocalAgentRunState::Running);
+            let ended = self.entries.iter().position(|e| e.process.is_none());
             match ended {
                 Some(at) => {
                     self.entries.remove(at);
@@ -95,6 +95,20 @@ pub(crate) fn start(
     plan: AskPlan,
 ) -> Result<LocalAgentRun, desk_sys::Error> {
     let mut table = lock(runs);
+    if !plan.fork
+        && plan.agent == LocalAgentId::Codex
+        && let Some(id) = &plan.session_id
+        && table.entries.iter().any(|e| {
+            e.process.is_some()
+                && e.run.agent == plan.agent
+                && e.run.session_id.as_ref() == Some(id)
+        })
+    {
+        return Err(desk_sys::Error::new(
+            desk_bridge::ErrorCode::AlreadyExists,
+            "Codex is already working in this session",
+        ));
+    }
     table.make_room();
     table.next += 1;
     let run_id = format!("run-{}", table.next);
@@ -104,7 +118,11 @@ pub(crate) fn start(
         caller: plan.caller.clone(),
         prompt: clip(&plan.prompt, 500).0,
         cwd: plan.cwd.display().to_string(),
-        session_id: plan.session_id.clone(),
+        session_id: if plan.fork {
+            None
+        } else {
+            plan.session_id.clone()
+        },
         access: plan.access,
         state: LocalAgentRunState::Running,
         started_at: rfc3339_now(),
@@ -113,6 +131,7 @@ pub(crate) fn start(
         tools: 0,
         error: None,
         pid: None,
+        session_busy: None,
     };
     let mut env = std::collections::BTreeMap::new();
     if let Some(path) = &plan.path {
@@ -135,6 +154,7 @@ pub(crate) fn start(
         to: plan.to.clone(),
         pending: Vec::new(),
         stderr: String::new(),
+        images: plan.images,
         answer: None,
         fatal: None,
     });
@@ -243,6 +263,7 @@ fn reporter(
                 let rest = std::mem::take(&mut entry.pending);
                 read_line(entry, &rest, &events);
                 let process = entry.process.take();
+                drop(std::mem::take(&mut entry.images));
                 end(entry, exit.code, &events);
                 drop(table);
                 drop(process);
@@ -305,6 +326,16 @@ fn end(entry: &mut Entry, code: Option<i32>, events: &EventBus) {
                 Some(code) => format!("The program ended with code {code}."),
                 None => "The program was ended.".to_owned(),
             });
+            let active_writer = |line: &str| {
+                line.contains("thread-store conflict")
+                    && line.contains("already has an active writer")
+            };
+            if run.agent == LocalAgentId::Codex
+                && run.session_id.is_some()
+                && (active_writer(&why) || active_writer(&entry.stderr))
+            {
+                run.session_busy = Some(true);
+            }
             run.error = Some(clip(&why, 2000).0);
             LocalAgentRunKind::Failed
         } else {

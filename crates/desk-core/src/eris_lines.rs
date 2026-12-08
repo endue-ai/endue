@@ -41,3 +41,19 @@ pub(crate) fn localized(
         _ => line,
     }
 }
+
+/// A provider can explain when a person may resume after a rate limit.
+pub(crate) fn limit_message(failure: &desk_brain::BrainFailure) -> Option<&str> {
+    match failure {
+        desk_brain::BrainFailure::Refused { error, .. }
+            if error.code == desk_brain::BrainErrorCode::RateLimited =>
+        {
+            Some(if error.message.trim().is_empty() {
+                "The brain is limiting requests. Try again later or choose another model."
+            } else {
+                error.message.trim()
+            })
+        }
+        _ => None,
+    }
+}

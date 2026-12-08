@@ -65,6 +65,9 @@ export class SessionNav {
       v.selected?.key,
       v.lang,
       v.pages,
+      v.ordered,
+      v.groupByFolder,
+      v.projects,
       v.listNotice,
       !!v.onRetryList,
       v.now ? Math.floor(v.now / 60000) : 0,
@@ -123,9 +126,18 @@ export class SessionNav {
         return b;
       }),
     );
-    const rows = mergeSessionRows(v.rows);
+    const rows = v.ordered ? v.rows : mergeSessionRows(v.rows);
     const query = this.search.value.trim().toLocaleLowerCase();
     const groups = new Map<string, SessionRow[]>();
+    if (
+      v.groupByFolder !== false &&
+      !query &&
+      !this.#needs &&
+      !this.#source.value &&
+      !this.#agent.value
+    ) {
+      for (const project of v.projects ?? []) groups.set(project.root, []);
+    }
     for (const row of rows) {
       if (
         (this.#needs && row.status !== "waiting") ||
@@ -141,7 +153,7 @@ export class SessionNav {
           .includes(query)
       )
         continue;
-      const group = row.workspace ?? "";
+      const group = v.groupByFolder === false ? "" : (row.workspace ?? "");
       if (!groups.has(group)) groups.set(group, []);
       groups.get(group)!.push(row);
     }
@@ -166,9 +178,25 @@ export class SessionNav {
       fold.setAttribute("aria-label", name);
       fold.dataset.focus = `group-${path}`;
       fold.setAttribute("aria-expanded", String(!this.#collapsed.has(path)));
-      this.#list.append(fold);
-      if (this.#collapsed.has(path)) continue;
-      for (const row of items) {
+      if (v.groupByFolder !== false) {
+        this.#list.append(fold);
+        if (path && v.newInProject && v.projectAction) {
+          this.#list.append(
+            action(v.projectAction(path), () => {
+              this.fresh();
+              v.newInProject?.(path);
+            }),
+          );
+        }
+        if (this.#collapsed.has(path)) continue;
+      }
+      const children = new Map<string, SessionRow[]>();
+      for (const item of items)
+        if (item.parent) children.set(item.parent, [...(children.get(item.parent) ?? []), item]);
+      const seen = new Set<string>();
+      const show = (row: SessionRow, depth: number) => {
+        if (seen.has(row.key)) return;
+        seen.add(row.key);
         const b = action(
           "",
           () => this.pick(row, (this.#source.value as SessionSource) || undefined),
@@ -193,7 +221,17 @@ export class SessionNav {
         const when = recent(row.updatedAt, lang, v.now ?? Date.now());
         if (when) line.append(node("time", "", when));
         b.append(node("strong", "row-title", row.title), line);
+        if (depth) b.style.marginInlineStart = `calc(var(--desk-space-2) * ${Math.min(depth, 4)})`;
         this.#list.append(b);
+        if (row.nativeId)
+          for (const child of children.get(row.nativeId) ?? []) show(child, depth + 1);
+      };
+      for (const item of items)
+        if (!item.parent || !items.some((p) => p.nativeId === item.parent)) show(item, 0);
+      for (const item of items) show(item, 0);
+      const count = v.projects?.find((project) => project.root === path)?.count ?? 0;
+      if (count > items.length && v.moreInProject && v.moreLabel) {
+        this.#list.append(action(v.moreLabel(count - items.length), () => v.moreInProject?.(path)));
       }
     }
     if (!groups.size)

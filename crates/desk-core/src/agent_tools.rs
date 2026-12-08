@@ -235,7 +235,13 @@ impl Tools for Core {
 
     /// Every failed turn is in the desk's log, channel `brain` (FT-01): the turn, the brain's mode,
     /// the reason and what the brain said. Never the person's line, never a token.
-    fn failed(&self, turn: &str, mode: &BrainMode, reason: BrainTurnReason, why: Option<String>) {
+    fn failed(
+        &self,
+        turn: &str,
+        mode: &BrainMode,
+        reason: BrainTurnReason,
+        why: Option<desk_brain::BrainFailure>,
+    ) {
         let reason = serde_json::to_value(reason).unwrap_or(Value::Null);
         let mut fields = Map::new();
         fields.insert("turn".to_owned(), json!(turn));
@@ -246,7 +252,16 @@ impl Tools for Core {
         };
         fields.insert("brain".to_owned(), mode);
         if let Some(why) = why {
-            fields.insert("why".to_owned(), json!(why));
+            let kind = match why {
+                desk_brain::BrainFailure::Refused { status, error } => {
+                    fields.insert("status".to_owned(), json!(status));
+                    fields.insert("code".to_owned(), json!(error.code));
+                    "refused"
+                }
+                desk_brain::BrainFailure::Protocol(_) => "protocol",
+                desk_brain::BrainFailure::Unreachable(_) => "unreachable",
+            };
+            fields.insert("kind".to_owned(), json!(kind));
         }
         let message = format!(
             "a turn to Eris failed: {}",

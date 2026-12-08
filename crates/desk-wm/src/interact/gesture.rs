@@ -40,6 +40,8 @@ pub enum Kind {
     Move { window: String },
     /// One of the window's grips.
     Resize { window: String, grip: Grip },
+    /// A tab in its window's strip, away from the close button.
+    Tab { window: String, tab: String },
     /// Shift on the empty canvas or on a title bar.
     Pan,
 }
@@ -53,6 +55,8 @@ pub enum Live {
         rect: Rect,
         aim: Option<Fill>,
     },
+    /// The preview of the window that would take the tab.
+    Tab { window: String, rect: Option<Rect> },
     /// The canvas of `desktop` panned to `pan`.
     Pan { desktop: String, pan: Offset },
 }
@@ -68,6 +72,12 @@ pub enum Done {
     },
     /// Dropped at `from` with the pointer at an edge or a corner: it fills `fill`.
     Snap { id: String, fill: Fill, from: Rect },
+    /// A tab dropped outside its strip.
+    DetachTab {
+        window: String,
+        tab: String,
+        at: Point,
+    },
     /// The canvas of `desktop` at `pan`: where the drop left it, or where it started again.
     Pan { desktop: String, pan: Offset },
     /// Cancelled: the window is drawn where it was again.
@@ -112,10 +122,16 @@ impl Gesture {
         }
     }
 
-    /// The window it moves or resizes.
+    /// The window whose title, grip or tab was grabbed.
     pub fn window_id(&self) -> Option<&str> {
-        match &self.kind {
-            Kind::Move { window } | Kind::Resize { window, .. } => Some(window),
+        Self::window_of(&self.kind)
+    }
+
+    pub(super) fn window_of(kind: &Kind) -> Option<&str> {
+        match kind {
+            Kind::Move { window } | Kind::Resize { window, .. } | Kind::Tab { window, .. } => {
+                Some(window)
+            }
             Kind::Pan => None,
         }
     }
@@ -149,6 +165,7 @@ impl Gesture {
             .map(|p| screen_rect(p, pan, screen.w, screen.h, rail))
             .collect();
         match &self.kind {
+            Kind::Tab { .. } => true,
             Kind::Pan => {
                 let here = desk.here();
                 self.pan = Some(PanDrag::start(desk.pan_of(&here), here));
@@ -251,6 +268,10 @@ impl Gesture {
 
     fn show(&mut self, desk: &Desk, dx: f64, dy: f64, at: Point, screen: Size) -> Option<Live> {
         let live = match &self.kind {
+            Kind::Tab { window, tab } => Live::Tab {
+                window: window.clone(),
+                rect: desk.tab_drop(window, tab, at, screen),
+            },
             Kind::Pan => {
                 let pan = self.pan.as_ref()?.moved(dx, dy, &desk.here())?;
                 Live::Pan {
@@ -273,9 +294,7 @@ impl Gesture {
         Some(live)
     }
 
-    /// The pointer moved to `at`; the window is drawn at `drawn` now. What the gesture shows, once
-    /// it is a drag; `None` while it is a press, or when it cannot start (the window is gone or
-    /// pinned), which ends it.
+    /// Show the drag after a move, or return nothing for a press or a gone or pinned window.
     pub fn moved(
         &mut self,
         desk: &Desk,
@@ -310,6 +329,16 @@ impl Gesture {
         let live = self.show(desk, dx, dy, at, screen);
         self.live = None;
         match live? {
+            Live::Tab { window, rect } => {
+                let Kind::Tab { tab, .. } = &self.kind else {
+                    return None;
+                };
+                rect.map(|_| Done::DetachTab {
+                    window,
+                    tab: tab.clone(),
+                    at,
+                })
+            }
             Live::Pan { desktop, pan } => Some(Done::Pan { desktop, pan }),
             Live::Window { id, rect, aim } => {
                 let floating = self.window.as_ref()?.floating;
@@ -338,6 +367,7 @@ impl Gesture {
                 let back = pan.cancelled(&desktop)?;
                 Some(Done::Pan { desktop, pan: back })
             }
+            Kind::Tab { .. } => None,
             Kind::Move { window } | Kind::Resize { window, .. } => {
                 Some(Done::Back { id: window.clone() })
             }

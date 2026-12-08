@@ -6,11 +6,15 @@
 
 mod args;
 mod claude;
+mod claude_desktop;
 mod codex;
 mod discover;
+mod images;
 mod imports;
 mod lines;
+pub(crate) mod models;
 mod output;
+mod project;
 mod run;
 
 use std::collections::HashMap;
@@ -20,8 +24,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use desk_bridge::{LocalAgentId, LocalAgentMessage, LocalAgentRole, LocalAgentSession};
 
-pub(crate) use args::{args as run_args, is_value};
+pub(crate) use args::{CodexInput, args as run_args, is_value};
 pub(crate) use discover::program_for;
+pub(crate) use images::Images;
 pub(crate) use imports::Imports;
 pub(crate) use run::{AskPlan, Runs, start as start_run, stop as stop_run};
 
@@ -49,7 +54,7 @@ pub struct LocalAgentsOptions {
     /// Codex's data folder: `$CODEX_HOME`, else `~/.codex`.
     pub codex_home: PathBuf,
     /// The folder apps keep their data in (`~/Library/Application Support` on macOS), where the
-    /// Claude desktop app keeps which sessions are archived. None reads no such metadata.
+    /// Claude desktop app keeps session metadata. None reads no such metadata.
     pub app_data: Option<PathBuf>,
     /// Where the desk keeps imported sessions (`<data>/agents`). None keeps them in memory only.
     pub data: Option<PathBuf>,
@@ -98,7 +103,7 @@ fn app_data(home: &Path) -> Option<PathBuf> {
 pub struct LocalAgents {
     pub(crate) options: LocalAgentsOptions,
     scans: Mutex<HashMap<PathBuf, Scanned>>,
-    pub(crate) desktop: Mutex<claude::DesktopCache>,
+    desktop: Mutex<claude_desktop::DesktopCache>,
     pub(crate) codex_index: Mutex<codex::Index>,
     pub(crate) imports: Mutex<Imports>,
     pub(crate) runs: Arc<Mutex<Runs>>,

@@ -191,7 +191,7 @@ fn paned(hosted: &Hosted, scale: f32) -> Vec<Paned> {
         (!dead).then(|| frame.host.clone())
     };
     (plan.windows.iter())
-        .filter(|w| waits_for(w.panes.len()))
+        .filter(|w| waits_for(w.panes.len()) && !hosted.follows_snap(w))
         .filter_map(|w| {
             let laid = draw::rect(w.rect);
             let placed = if hosted.on_its_way(&w.id) {

@@ -20,13 +20,13 @@ import type {
   BrainStatus,
   BrainStep,
   BrainTurnHooks,
-  LocalAgentsBridge,
   ShellBridge,
 } from "@endue-ai/runtime";
 
 type Audio = Required<ShellBridge["audio"]>;
 type CaptureInForce = Parameters<Parameters<Audio["captures"]>[0]>[0][number];
 
+import { localAgents } from "./shell-local-agents";
 import { studioShell } from "./shell-studio";
 
 type BrainReply = Awaited<ReturnType<ShellBridge["brain"]["say"]>>;
@@ -37,7 +37,6 @@ const BRAIN_MODEL_KEYS = { local: "brain.model", claude: "brain.claude-model" } 
 /** Where a sweep's snapshots go (ADR 0296). */
 const SNAPSHOTS = "~/.desk/snapshots";
 const ACCOUNT = { scope: { permission: "account:manage" } } as const;
-const AGENTS = { scope: { permission: "agents:manage" } } as const;
 const MIC = { permission: "audio:capture" } as const;
 /** The shell's keys in the runtime's store, apart from the runtime's own (session, profiles). */
 const PREFIX = "shell.";
@@ -253,32 +252,6 @@ function microphone(core: BridgeClient): Pick<Audio, "capture" | "captures" | "s
 }
 
 /** agents.* as the runtime: every call under agents:manage, steps and imports as one listener. */
-function localAgents(core: BridgeClient): LocalAgentsBridge {
-  return {
-    list: async () => (await core.call("agents.list", AGENTS)).agents,
-    sessions: (agent, query = {}) => core.call("agents.sessions", { agent, ...query, ...AGENTS }),
-    transcript: (agent, sessionId, limit) =>
-      core.call("agents.transcript", {
-        agent,
-        sessionId,
-        ...(limit === undefined ? {} : { limit }),
-        ...AGENTS,
-      }),
-    import: (agent, from, sessionIds) =>
-      core.call("agents.import", { agent, from, ...(sessionIds ? { sessionIds } : {}), ...AGENTS }),
-    ask: async (ask) => (await core.call("agents.ask", { ...ask, ...AGENTS })).run,
-    runs: async (agent) =>
-      (await core.call("agents.runs", { ...(agent ? { agent } : {}), ...AGENTS })).runs,
-    stop: async (runId) => (await core.call("agents.stop", { runId, ...AGENTS })).run,
-    onEvent: (listener) =>
-      core.onEvent((event) => {
-        if (event.event === "agents.run") listener({ kind: "run", data: event.data });
-        else if (event.event === "agents.changed")
-          listener({ kind: "changed", agent: event.data.agent });
-      }),
-  };
-}
-
 export function shellBridge(core: BridgeClient): ShellBridge {
   const status = async () => statusOf(await core.call("brain.status", { scope: SCOPE }));
   return {
