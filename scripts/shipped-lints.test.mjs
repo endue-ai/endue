@@ -6,7 +6,12 @@ import { join, resolve } from "node:path";
 import { test } from "node:test";
 
 const root = resolve(import.meta.dirname, "..");
-const LINTS = ["clippy::unwrap_used", "clippy::expect_used", "clippy::panic"];
+const LINTS = [
+  "clippy::unwrap_used",
+  "clippy::expect_used",
+  "clippy::panic",
+  "clippy::disallowed_methods",
+];
 const PRINTS = "clippy::print_stderr";
 
 /** The commands of the justfile's recipe `name`. */
@@ -59,7 +64,7 @@ function textErrors(text) {
   });
 }
 
-test("the checks deny unwrap, expect and panic in code that ships", () => {
+test("the checks deny unwrap, expect, panic and reading the environment in code that ships", () => {
   const denied = ["warnings", ...LINTS].map((lint) => `-D ${lint}`).join(" ");
   // `check` names the workspace: cef-bzip2 is no default member, and only the shell needs it.
   const checks = { check: "--workspace --exclude desk-shell", "check-shell": "-p desk-shell" };
