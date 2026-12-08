@@ -51,6 +51,11 @@ test-unit:
     pnpm exec vitest run
     node --test scripts/*.test.mjs
 
+# How many of each crate's lines the Rust tests run, the least first (#929): the table, also in
+# coverage/table.md, and every line in coverage/html. Builds in target/coverage
+coverage:
+    node scripts/coverage.mjs
+
 # Runtime tests in headless Chromium on the browser bridge stub, four workers at most; Playwright
 # arguments pass through (`just test-e2e e2e/shell.spec.ts --update-snapshots`; ADR 0018, ADR 0144)
 [positional-arguments]
