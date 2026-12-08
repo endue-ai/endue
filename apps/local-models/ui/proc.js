@@ -18,6 +18,10 @@ export const FALLBACK_PATH = [
   "/snap/bin",
 ].join(":");
 
+/** The scope a program is started and ended under. @param {string} command */
+const scopeOf = (command) =>
+  PROGRAMS.includes(command) ? PROC_SCOPE : { permission: "proc:spawn", commands: [command] };
+
 /** @typedef {import("./net.js").Bridge} Bridge */
 
 /** @param {Bridge} bridge */
@@ -67,7 +71,7 @@ export function createProcs(bridge) {
    */
   async function spawn(command, args, { env, cwd, ask = true }) {
     const named = PROGRAMS.includes(command);
-    const scope = named ? PROC_SCOPE : { permission: "proc:spawn", commands: [command] };
+    const scope = scopeOf(command);
     const params = { command, args, scope, ...(env ? { env } : {}), ...(cwd ? { cwd } : {}) };
     const codeOf = (/** @type {unknown} */ e) => /** @type {{ code?: string }} */ (e)?.code;
     try {
@@ -87,16 +91,19 @@ export function createProcs(bridge) {
 
   /**
    * Follow a process this page started, or one before it: the core keeps an app's processes when its
-   * window sleeps or closes. Answers what ends it.
-   * @param {string} procId
+   * window sleeps or closes. Answers what sends it a signal: true when it was still there to get it.
+   * @param {string} procId @param {string} command
    * @param {{ onLine?: (stream: string, text: string) => void, onExit?: (code: number | undefined, signal?: string) => void }} o
    */
-  function follow(procId, o) {
+  function follow(procId, command, o) {
     live.set(procId, { line: o.onLine ?? (() => {}), exit: o.onExit ?? (() => {}), rest: {} });
     for (const event of early.get(procId) ?? []) deliver(event);
     early.delete(procId);
     return (/** @type {"term" | "kill" | "int"} */ signal = "term") =>
-      bridge.call("proc.kill", { procId, signal }).catch(() => {});
+      bridge.call("proc.kill", { procId, signal, scope: scopeOf(command) }).then(
+        () => true,
+        () => false,
+      );
   }
 
   /**
@@ -106,7 +113,7 @@ export function createProcs(bridge) {
    */
   async function start(command, args, o = {}) {
     const { procId, pid } = await spawn(command, args, o);
-    return { procId, pid, kill: follow(procId, o) };
+    return { procId, pid, kill: follow(procId, command, o) };
   }
 
   /**

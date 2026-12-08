@@ -3,13 +3,14 @@
 // takes LOAD_MS and the first token of an answer FIRST_MS, so that two runs take the same time.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { modelMeta, writeGguf } from "../dev/gguf-write.mjs";
 import type { LoadConfig } from "../ui/engine.js";
 import { createMeasure } from "../ui/measure/measure.js";
 import { fixture, mountLive, words } from "./live-harness.js";
+import { type File, putFile, QWEN } from "./model-files.js";
 import type { EngineOptions } from "./node-bridge.js";
 
-export const GB = 1_000_000_000;
+export { GB, pathOf, QWEN } from "./model-files.js";
+
 export const GIB = 1024 ** 3;
 export const LOAD_MS = 1500;
 export const FIRST_MS = 120;
@@ -22,28 +23,6 @@ export const sysctl = (level: 1 | 2 | 4, freePages = 20000) =>
   fixture("sysctl.txt")
     .replace(/(pressure_level: )\d/, `$1${level}`)
     .replace(/(page_free_count: )\d+/, `$1${freePages}`);
-
-export type File = { name: string; size: number; org?: string };
-export const QWEN = { name: "Qwen3 4B", size: 2.5 * GB };
-
-/** Where a file of the library lies, from the home folder. */
-export const pathOf = ({ name }: File) =>
-  `.endue/local-models/models/org/repo/${name.replace(/\W+/g, "-")}-Q4_K_M.gguf`;
-
-export function putFile(home: string, file: File) {
-  const meta = modelMeta({
-    arch: "qwen3",
-    name: file.name,
-    sizeLabel: "4B",
-    fileType: 15,
-    ctx: 262144,
-    layers: 36,
-    embd: 2560,
-    heads: 32,
-    kvHeads: 8,
-  });
-  writeGguf(join(home, pathOf(file)), meta, file.size);
-}
 
 type Options = {
   files?: File[];
