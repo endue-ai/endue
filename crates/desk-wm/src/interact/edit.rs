@@ -12,28 +12,43 @@ use super::wm::{Out, Wm};
 impl Wm {
     /// Apply the runtime's batch `seq` of `edits`; what that calls for.
     pub fn edit(&mut self, seq: u64, edits: &[Edit]) -> Vec<Out> {
-        let screen = self.screen;
-        let values = edits
-            .iter()
-            .map(|edit| apply(&mut self.drawn, &mut self.kept, edit, screen))
-            .collect();
+        let values = edits.iter().map(|edit| self.apply(edit)).collect();
         self.edited(seq, values)
     }
 
     /// The same from the batch as the page sent it: an edit that does not read as one changes
     /// nothing and answers null, and the rest still apply, so the runtime hears the batch settle.
     pub fn edit_json(&mut self, seq: u64, edits: &[Value]) -> Vec<Out> {
-        let screen = self.screen;
         let values = edits
             .iter()
             .map(
                 |value| match serde_json::from_value::<Edit>(value.clone()) {
-                    Ok(edit) => apply(&mut self.drawn, &mut self.kept, &edit, screen),
+                    Ok(edit) => self.apply(&edit),
                     Err(_) => Value::Null,
                 },
             )
             .collect();
         self.edited(seq, values)
+    }
+
+    /// Apply one edit. The window it opens where the desk chooses has its title bar within reach.
+    fn apply(&mut self, edit: &Edit) -> Value {
+        let placed = match edit {
+            Edit::Open { placement, .. } if placement.is_some() => None,
+            Edit::Open { .. } | Edit::OpenView { .. } | Edit::NewWindow => {
+                Some(self.drawn.ids_on_desktops())
+            }
+            // A window put away comes back where it was.
+            Edit::ShowApp { .. } | Edit::BringBack { .. } => Some(self.drawn.window_ids()),
+            _ => None,
+        };
+        let value = apply(&mut self.drawn, &mut self.kept, edit, self.screen);
+        if let (Some(placed), Some(id)) = (placed, self.drawn.focused.clone())
+            && !placed.contains(&id)
+        {
+            self.drawn.opened_in_reach(&id, self.screen, &self.edges);
+        }
+        value
     }
 
     fn edited(&mut self, seq: u64, values: Vec<Value>) -> Vec<Out> {

@@ -1,9 +1,9 @@
 //! A window's title bar within reach (#159 findings 4 and 7): wherever a drop or a move command
-//! leaves a window, the pointer can take it again by its title bar. The bar stays in the app from
-//! its top to its bottom line, enough of the stretch that drags it stays in sight on either side,
-//! and it keeps clear of the edge bars' surfaces (the dock), which lie above every window and hear
-//! the presses there (ADR 0167). While the pointer holds the window it follows the pointer anywhere;
-//! the drop brings it back within reach.
+//! leaves a window, or the desk opens one (#1048), the pointer can take it by its title bar. The bar
+//! stays in the app from its top to its bottom line, enough of the stretch that drags it stays in
+//! sight on either side, and it keeps clear of the edge bars' surfaces (the dock), which lie above
+//! every window and hear the presses there (ADR 0167). While the pointer holds the window it follows
+//! the pointer anywhere; the drop brings it back within reach.
 
 use crate::host::{BORDER, TITLE, TITLE_END};
 use crate::types::{Rect, Size};

@@ -6,8 +6,9 @@
 
 use crate::desktops::{DesktopRef, id_at, step_from};
 use crate::layout::DesktopLayout;
+use crate::reach::within_reach;
 use crate::tiling::free_slot;
-use crate::types::{Adopted, Offset, Placement, Rect};
+use crate::types::{Adopted, Offset, Placement, Rect, Size};
 
 use super::{Desk, InUse};
 
@@ -42,11 +43,17 @@ pub fn default_placement(id: &str) -> Placement {
     Placement::new(id, app, rect)
 }
 
-/// A place no other window takes at exactly the same spot: the next one steps down and right.
-fn cascade(mut p: Placement, others: &[Placement]) -> Placement {
-    while others.iter().any(|o| o.x == p.x && o.y == p.y) {
+/// A place `kept` allows that no other window takes at exactly the same spot: the next one steps
+/// down and right. Where `kept` allows no further step, they share the spot.
+fn cascade(p: Placement, others: &[Placement], kept: impl Fn(Placement) -> Placement) -> Placement {
+    let mut p = kept(p);
+    for _ in others {
+        if !others.iter().any(|o| o.x == p.x && o.y == p.y) {
+            break;
+        }
         p.x += STEP;
         p.y += STEP;
+        p = kept(p);
     }
     p
 }
@@ -137,13 +144,33 @@ impl Desk {
         } else if !self.layout().surfaces.iter().any(|p| p.id == id) {
             let p = placement.unwrap_or_else(|| self.in_view(default_placement(id)));
             self.edit(|l| {
-                let placed = cascade(p, &l.surfaces);
+                let placed = cascade(p, &l.surfaces, |p| p);
                 l.surfaces.push(placed);
             });
         }
         self.focused = Some(id.to_string());
         self.used.touch(id);
         self.tab = None;
+    }
+
+    /// Window `id` of the desktop in front, opened where the desk chose, moved as little as it takes
+    /// to have its title bar within reach on a `screen`-sized app with the edge bars `bars` (#1048).
+    pub(crate) fn opened_in_reach(&mut self, id: &str, screen: Size, bars: &[Rect]) {
+        let pan = self.pan_of(&self.here());
+        let in_reach = |mut p: Placement| {
+            let on_screen = Rect::new(p.x + pan.x, p.y + pan.y, p.w, p.h);
+            let r = within_reach(on_screen, screen, bars);
+            p.x = r.x - pan.x;
+            p.y = r.y - pan.y;
+            p
+        };
+        self.edit(|l| {
+            if let Some(at) = l.surfaces.iter().position(|p| p.id == id) {
+                let p = l.surfaces.remove(at);
+                let placed = cascade(p, &l.surfaces, in_reach);
+                l.surfaces.insert(at, placed);
+            }
+        });
     }
 
     /// Where Eris sits on the desktop in front; `None`: her default place.

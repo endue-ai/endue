@@ -125,11 +125,10 @@ impl Known {
             "after {step:?}, {} of desktop {desktop} at {r:?} of {screen:?}",
             p.id
         );
-        let small = r.w < MIN.w || r.h < MIN.h;
-        prop_assert!(
-            !small || self.tiled.contains(&Size { w: r.w, h: r.h }),
-            "small: {said}"
-        );
+        // Tile goes below the smallest; a side pulled then leaves the other as it was.
+        let wide = r.w >= MIN.w || self.tiled.iter().any(|t| t.w == r.w);
+        let tall = r.h >= MIN.h || self.tiled.iter().any(|t| t.h == r.h);
+        prop_assert!(wide && tall, "small: {said}");
         if is_floating(p) {
             prop_assert_eq!(*r, clamp_rect(*r, screen.w, screen.h), "{}", said);
             return Ok(());
