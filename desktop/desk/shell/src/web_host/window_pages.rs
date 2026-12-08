@@ -131,7 +131,7 @@ impl WebHost {
         info.shared_texture_enabled = i32::from(self.shared_textures);
         info.external_begin_frame_enabled = 1;
         // Transparent where it paints nothing: the compositor draws the window's frame under it.
-        settings.windowless_frame_rate = DEFAULT_PACE as i32;
+        settings.windowless_frame_rate = DEFAULT_PACE.cast_signed();
         settings.background_color = 0;
         view.lock().restart();
         let render = render::SurfaceRender::new(view.clone(), Arc::clone(&self.sink), self.room());

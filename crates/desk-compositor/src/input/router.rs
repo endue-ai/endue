@@ -20,6 +20,7 @@ use super::ime::Ime;
 use super::keymap::{KeyDecision, KeyLike, Keymap, Platform};
 use super::pointer::{Pointer, PointerSettings};
 use super::targets::Targets;
+use crate::convert::millis;
 use crate::scene::Scene;
 use crate::types::Rect;
 
@@ -115,7 +116,7 @@ impl InputRouter {
     }
 
     pub(super) fn millis(&self, now: Instant) -> u64 {
-        now.saturating_duration_since(self.epoch).as_millis() as u64
+        millis(now.saturating_duration_since(self.epoch))
     }
 
     /// One event of the window.

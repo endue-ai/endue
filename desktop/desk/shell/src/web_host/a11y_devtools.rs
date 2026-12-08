@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, Weak};
 
 use cef::*;
+use desk_compositor::convert::px_near_signed;
 use desk_compositor::input::Button;
 use desk_surface::generated::{SurfaceA11yActionName as Name, SurfaceMessage};
 use serde_json::{Value, json};
@@ -243,8 +244,8 @@ impl DevToolsWatch {
                 if let [x, y] = xy.as_slice() {
                     export.tree.scrolled(
                         ax,
-                        (x * scale).round() as i64,
-                        (y * scale).round() as i64,
+                        px_near_signed(x * scale).into(),
+                        px_near_signed(y * scale).into(),
                     );
                 }
                 if export.devtools.read_one() {

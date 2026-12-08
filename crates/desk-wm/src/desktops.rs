@@ -5,6 +5,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::math::{signed, step_round};
+
 /// No more desktops than this: past it the switcher and the overview stop being readable.
 pub const MAX_DESKTOPS: usize = 32;
 /// A name longer than this, in characters, is cut.
@@ -191,13 +193,9 @@ pub fn neighbour_of(list: &[Desktop], id: &str) -> Option<DesktopId> {
 
 /// The desktop `step` places after (before, when negative) `id`, round the list.
 pub fn step_from(list: &[Desktop], id: &str, step: i64) -> DesktopId {
-    if list.is_empty() {
-        return id.to_string();
-    }
-    let at = list.iter().position(|d| d.id == id).unwrap_or(0) as i64;
-    let n = list.len() as i64;
-    let i = usize::try_from((at + step).rem_euclid(n)).unwrap_or(0);
-    list[i].id.clone()
+    let at = list.iter().position(|d| d.id == id).unwrap_or(0);
+    let next = step_round(signed(at), step, list.len()).and_then(|next| list.get(next));
+    next.map_or_else(|| id.to_string(), |desktop| desktop.id.clone())
 }
 
 /// Whether two lists name the same desktops in the same order.

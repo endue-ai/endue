@@ -151,6 +151,11 @@ impl Timer {
                 // wgpu may hold the old one mapped, or about to be.
                 slot.buffer = buffer(device, BYTES, READ);
             } else if let Some(ticks) = slot.ticks() {
+                #[expect(
+                    clippy::cast_possible_truncation,
+                    clippy::cast_sign_loss,
+                    reason = "whole nanoseconds; no frame takes the 584 years they end at"
+                )]
                 let took = Duration::from_nanos((ticks as f64 * self.period) as u64);
                 times.push(GpuTime { frame, took });
             }

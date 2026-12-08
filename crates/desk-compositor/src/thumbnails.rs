@@ -11,6 +11,7 @@
 use std::collections::HashMap;
 
 use crate::compositor::Compositor;
+use crate::convert::px_near;
 use crate::headless::{HeadlessError, Target};
 use crate::node::SurfaceNode;
 use crate::scene::{Scene, Wallpaper};
@@ -245,10 +246,7 @@ pub fn bounded(size: (u32, u32), max: (Option<u32>, Option<u32>)) -> (u32, u32) 
     if k >= 1.0 {
         return (size.0.max(1), size.1.max(1));
     }
-    (
-        ((w * k).round() as u32).max(1),
-        ((h * k).round() as u32).max(1),
-    )
+    (px_near(w * k).max(1), px_near(h * k).max(1))
 }
 
 /// Premultiplied RGBA to straight, as a PNG holds it.

@@ -4,10 +4,14 @@
 //! popup widget is (#156: its frames attach as a surface of their own, drawn over it). Shared by
 //! the compositor window and the surface probe.
 
+#![cfg_attr(not(test), warn(clippy::cast_possible_truncation))]
+#![cfg_attr(not(test), warn(clippy::cast_possible_wrap, clippy::cast_sign_loss))]
+
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Instant;
 
+use desk_compositor::attach::size_of;
 use desk_compositor::headless::Target;
 use desk_compositor::{
     AttachError, Attached, Compositor, Frames, GpuTime, Scene, Source, Submitted, TextureId,
@@ -231,7 +235,9 @@ impl Composed {
         attach: &SurfaceAttach,
         source: Source<'_>,
     ) -> Result<Submitted, AttachError> {
-        let size = (attach.texture.width as u32, attach.texture.height as u32);
+        let size = size_of(&attach.texture).inspect_err(|_| {
+            self.attached.entry(attach.surface.clone()).or_default().1 += 1;
+        })?;
         let (id, aside, whole) = if attach.surface == super::PAGE {
             let (id, aside) = self.page_texture(size);
             (id, aside, false)

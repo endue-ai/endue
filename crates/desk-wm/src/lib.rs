@@ -30,6 +30,9 @@
 //! - `interact`: dragging, resizing, snapping, the pan and the window commands on the compositor's
 //!   input (#80), and what the runtime takes back from them.
 
+#![cfg_attr(not(test), warn(clippy::cast_possible_truncation))]
+#![cfg_attr(not(test), warn(clippy::cast_possible_wrap, clippy::cast_sign_loss))]
+
 pub mod arrange;
 pub mod buffers;
 pub mod clearance;

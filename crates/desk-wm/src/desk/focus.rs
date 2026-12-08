@@ -6,6 +6,7 @@
 //! spread does before it gives a window the focus (ADR 0116).
 
 use crate::coordinates::{is_floating, screen_rect};
+use crate::math::{signed, step_round};
 use crate::placed::APP_VIEW;
 use crate::types::Offset;
 
@@ -14,15 +15,10 @@ use super::Desk;
 /// The stop `step` places from `focused` in `order`, wrapping around: from none, `step` counts
 /// from just before the first (`ids[(at + step + n) % n]` with `at` = -1, as the runtime counts).
 pub fn cycle<'a>(order: &'a [String], focused: Option<&str>, step: i64) -> Option<&'a String> {
-    let n = order.len() as i64;
-    if n == 0 {
-        return None;
-    }
     let at = focused
         .and_then(|id| order.iter().position(|o| o == id))
-        .map_or(-1, |i| i as i64);
-    let i = usize::try_from((at + step + n).rem_euclid(n)).unwrap_or(0);
-    order.get(i)
+        .map_or(-1, signed);
+    order.get(step_round(at, step, order.len())?)
 }
 
 impl Desk {

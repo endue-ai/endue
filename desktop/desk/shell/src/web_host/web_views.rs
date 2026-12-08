@@ -13,6 +13,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use cef::*;
+use desk_compositor::convert::px_near;
 use desk_core::{WebError, WebPlace, WebState};
 
 use super::lifecycle::{Action, State};
@@ -52,7 +53,7 @@ impl Views {
 
 /// The size a view's page is laid out at: its box, a pixel at least.
 fn size_of(place: &WebPlace) -> (u32, u32) {
-    let px = |v: f64| v.round().clamp(1.0, 16384.0) as u32;
+    let px = |v: f64| px_near(v).clamp(1, 16384);
     (px(place.width), px(place.height))
 }
 
@@ -150,7 +151,7 @@ impl WebHost {
         };
         // White where the page paints nothing, as a browser's window is.
         let settings = BrowserSettings {
-            windowless_frame_rate: DEFAULT_PACE as i32,
+            windowless_frame_rate: DEFAULT_PACE.cast_signed(),
             background_color: 0xFFFF_FFFF,
             ..Default::default()
         };

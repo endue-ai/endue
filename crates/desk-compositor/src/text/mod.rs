@@ -11,6 +11,7 @@ mod style;
 pub use fonts::{Fonts, ThemeFont};
 pub use style::{FontStack, TextAlign, TextNode, TextStyle};
 
+use crate::convert::count;
 use crate::types::Color;
 use atlas::{Atlas, Slot};
 use bytemuck::Zeroable;
@@ -107,7 +108,7 @@ impl TextSystem {
         let layout = self.layouts.get(fonts, node);
         self.missing += layout.missing;
         let (scale, offset) = raster(world);
-        let start = self.pending.len() as u32;
+        let start = count(self.pending.len());
         let origin = node.rect.min();
         for shaped in &layout.glyphs {
             let at = (
@@ -124,7 +125,7 @@ impl TextSystem {
                 offset,
             });
         }
-        let end = self.pending.len() as u32;
+        let end = count(self.pending.len());
         (end > start).then_some(start..end)
     }
 

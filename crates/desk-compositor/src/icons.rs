@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use zeno::{Cap, Join, Mask, Stroke, Transform};
 
 use crate::compositor::Compositor;
+use crate::convert::byte_near;
 use crate::headless::upload_rgba;
 use crate::types::{Color, TextureId};
 
@@ -41,7 +42,7 @@ pub fn rasterize(path: &str, px: u32, color: Color) -> Option<Vec<u8>> {
     if mask.iter().all(|coverage| *coverage == 0) {
         return None;
     }
-    let channel = |c: f32, a: f32| (c * a * 255.0).round().clamp(0.0, 255.0) as u8;
+    let channel = |c: f32, a: f32| byte_near(c * a * 255.0);
     let rgba = (mask.iter())
         .flat_map(|coverage| {
             let a = color.a * f32::from(*coverage) / 255.0;
@@ -88,7 +89,7 @@ impl Icons {
         px: u32,
         color: Color,
     ) -> Option<TextureId> {
-        let byte = |v: f32| (v * 255.0).round().clamp(0.0, 255.0) as u8;
+        let byte = |v: f32| byte_near(v * 255.0);
         let key = Key {
             path: path.to_owned(),
             px,

@@ -10,6 +10,9 @@
 //! each one over the remote debugging port in development builds (ADR 0144); `view::a11y`: #57. A
 //! page that stops painting is found and loaded again (`stall.rs`, `revive.rs`, #157).
 
+#![cfg_attr(not(test), warn(clippy::cast_possible_truncation))]
+#![cfg_attr(not(test), warn(clippy::cast_possible_wrap, clippy::cast_sign_loss))]
+
 mod app_surfaces;
 pub mod client;
 pub mod clipboard;
@@ -50,6 +53,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use cef::*;
 use desk_boot::report::Channel;
+use desk_compositor::convert::{count, single};
 use desk_surface::generated::{
     CompositorMessage, SurfaceMessage, SurfaceReady, SurfaceReadyType, SurfaceTitle,
     SurfaceTitleType,
@@ -177,11 +181,11 @@ impl WebHost {
                     hidden: next.is_some_and(State::hidden),
                 })
             {
-                let size = (create.size.width as u32, create.size.height as u32);
+                let size = (count(create.size.width), count(create.size.height));
                 let view = View::new(
                     &surface,
                     size,
-                    create.scale as f32,
+                    single(create.scale),
                     create.hidden == Some(true),
                 );
                 let record = Record {
@@ -254,7 +258,7 @@ impl WebHost {
             Action::Restart => self.load_again(surface, view, browser),
             Action::Pace(fps) => {
                 if let Some(host) = host {
-                    host.set_windowless_frame_rate(fps.min(60) as i32);
+                    host.set_windowless_frame_rate(fps.min(60).cast_signed());
                 }
             }
             Action::Close => {
@@ -287,7 +291,7 @@ impl WebHost {
         };
         // Transparent where the page paints nothing, as the frame was over its window.
         let settings = BrowserSettings {
-            windowless_frame_rate: pace.min(60) as i32,
+            windowless_frame_rate: pace.min(60).cast_signed(),
             background_color: 0,
             ..Default::default()
         };

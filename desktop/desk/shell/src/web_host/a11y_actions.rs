@@ -7,6 +7,7 @@
 //! view and presses the middle of its box (`DOM.getBoxModel`) with the mouse. A node DevTools cannot
 //! name (in another frame's document) is pressed where its box is, when the action is a press.
 
+use desk_compositor::convert::point;
 use desk_compositor::glam::Vec2;
 use desk_compositor::input::messages::{pointer_button, pointer_move};
 use desk_compositor::input::{Button, Modifiers};
@@ -35,10 +36,7 @@ pub fn middle(result: &Value) -> Option<Vec2> {
     let [x0, y0, _, _, x1, y1, ..] = n.as_slice() else {
         return None;
     };
-    Some(Vec2::new(
-        ((x0 + x1) / 2.0) as f32,
-        ((y0 + y1) / 2.0) as f32,
-    ))
+    Some(point((x0 + x1) / 2.0, (y0 + y1) / 2.0))
 }
 
 fn button_of(action: Name) -> Button {
@@ -123,7 +121,7 @@ pub fn start(tree: &WebTree, action: &SurfaceA11yAction) -> (Vec<Command>, Vec<C
     let bounds = tree.node(action.node).and_then(|(_, b)| b);
     match (is_press(action.action), bounds) {
         (true, Some([x, y, w, h])) => {
-            let at = Vec2::new((x + w / 2.0) as f32, (y + h / 2.0) as f32);
+            let at = point(x + w / 2.0, y + h / 2.0);
             (
                 Vec::new(),
                 presses(&action.surface, at, button_of(action.action)),

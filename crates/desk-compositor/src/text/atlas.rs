@@ -64,7 +64,7 @@ impl Page {
             view_formats: &[],
         });
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let alloc = BucketedAtlasAllocator::new(size2(side as i32, side as i32));
+        let alloc = BucketedAtlasAllocator::new(area(side, side));
         Page {
             texture,
             view,
@@ -83,7 +83,7 @@ impl Page {
         let side = self.side() * 2;
         let mut next = Page::new(device, self.format, side, self.max_side);
         next.alloc = self.alloc.clone();
-        next.alloc.grow(size2(side as i32, side as i32));
+        next.alloc.grow(area(side, side));
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("desk-compositor glyphs grow"),
         });
@@ -173,6 +173,7 @@ impl Atlas {
         let alloc = self.allocate(device, queue, kind, w, h, frame)?;
         let page = self.page(kind);
         let origin = alloc.rectangle.min;
+        #[expect(clippy::cast_sign_loss, reason = "a page's first texel is at 0, 0")]
         let (x, y) = (origin.x as u32, origin.y as u32);
         // The space around it is written too (zero): what was there before, an evicted glyph or
         // one of the fonts before, never shows at an edge (ADR 0428).
@@ -235,7 +236,7 @@ impl Atlas {
         frame: u64,
     ) -> Option<etagere::Allocation> {
         // A texel of space around each glyph keeps linear filtering from bleeding neighbours in.
-        let size = size2(w as i32 + 2, h as i32 + 2);
+        let size = area(w + 2, h + 2);
         let mut evicted = false;
         loop {
             if let Some(alloc) = self.page_mut(kind).alloc.allocate(size) {
@@ -315,7 +316,7 @@ fn pixels(image: &SwashImage, kind: Kind) -> Vec<u8> {
             .as_chunks::<4>()
             .0
             .iter()
-            .map(|&[r, g, b, _]| ((u16::from(r) + u16::from(g) + u16::from(b)) / 3) as u8)
+            .map(|&[r, g, b, _]| mean(r, g, b))
             .collect(),
         _ => image.data.clone(),
     }
@@ -324,3 +325,17 @@ fn pixels(image: &SwashImage, kind: Kind) -> Vec<u8> {
 #[cfg(test)]
 #[path = "atlas_tests.rs"]
 mod tests;
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "no mean of bytes is more than the largest of them"
+)]
+fn mean(r: u8, g: u8, b: u8) -> u8 {
+    ((u16::from(r) + u16::from(g) + u16::from(b)) / 3) as u8
+}
+
+/// Texels as the allocator has them. What its type has no room for has no room on a page either.
+fn area(width: u32, height: u32) -> etagere::Size {
+    let side = |texels| i32::try_from(texels).unwrap_or(i32::MAX);
+    size2(side(width), side(height))
+}

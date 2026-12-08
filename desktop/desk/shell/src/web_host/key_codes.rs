@@ -152,17 +152,18 @@ pub fn virtual_key(code: &str) -> i32 {
 /// The OS's own code for a key: macOS's virtual key code; Windows's `lParam` with the scan code
 /// (the extended bit, and the release's transition bits when `up`); X11's XKB key code.
 pub fn native_key(code: &str, up: bool) -> i32 {
-    let Some(scancode) = row(code).and_then(|(_, k, _)| PhysicalKey::Code(*k).to_scancode()) else {
+    let scancode = row(code).and_then(|(_, k, _)| PhysicalKey::Code(*k).to_scancode());
+    let Some(scancode) = scancode.and_then(|code| i32::try_from(code).ok()) else {
         return 0;
     };
     if cfg!(target_os = "windows") {
         let extended = i32::from(scancode & 0xe000 != 0) << 24;
         let transition = if up { (1 << 30) | (1 << 31) } else { 0 };
-        1 | ((scancode as i32 & 0xff) << 16) | extended | transition
+        1 | ((scancode & 0xff) << 16) | extended | transition
     } else if cfg!(target_os = "macos") {
-        scancode as i32
+        scancode
     } else {
-        scancode as i32 + 8
+        scancode + 8
     }
 }
 

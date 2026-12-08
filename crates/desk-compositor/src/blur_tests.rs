@@ -132,5 +132,5 @@ fn a_gaussians_weights_add_up_to_one() {
         }
         assert_eq!(pass.along[..2], [0.0, 1.0]);
     }
-    assert_eq!(size_of::<Pass>() as u64, crate::pipelines::ITEM_SIZE);
+    assert_eq!(size_of::<Pass>(), crate::pipelines::ITEM_SIZE);
 }

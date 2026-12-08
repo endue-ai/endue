@@ -222,7 +222,12 @@ impl Copies {
 
 /// Desk frame `k` after `epoch`, frames `every` apart.
 fn frame_at(epoch: Instant, k: u64, every: Duration) -> Instant {
-    epoch + Duration::from_nanos(every.as_nanos() as u64 * k)
+    epoch + Duration::from_nanos(nanos(every).saturating_mul(k))
+}
+
+/// The nanoseconds in `time`: the most there are past 584 years.
+fn nanos(time: Duration) -> u64 {
+    u64::try_from(time.as_nanos()).unwrap_or(u64::MAX)
 }
 
 impl Clock {
@@ -253,7 +258,7 @@ impl Clock {
             return Some(0);
         };
         let every = self.interval();
-        let k = (now.saturating_duration_since(epoch).as_nanos() / every.as_nanos()) as u64;
+        let k = nanos(now.saturating_duration_since(epoch)) / nanos(every);
         if k <= self.last {
             return None;
         }

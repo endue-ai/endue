@@ -8,6 +8,7 @@
 //! repeats the last texels.
 
 use crate::camera::Camera;
+use crate::convert::px_in;
 use crate::types::Rect;
 use glam::{Mat4, Vec2};
 
@@ -76,7 +77,7 @@ impl Layout {
     /// Where the copy may be read at `level` for the part `uv` of the texture, so that nothing
     /// beside a cut shows (ADR 0209); `None` where no texel of the level is wholly in the part.
     pub fn inside(&self, uv: Rect, level: f32) -> Option<Rect> {
-        let step = (2 << level.ceil() as u32) as f32;
+        let step = (2 << px_in(level.ceil())) as f32;
         let (min, max) = (uv.min(), uv.max());
         let x = along((min.x, max.x), self.texture.0, self.size.0, step)?;
         let y = along((min.y, max.y), self.texture.1, self.size.1, step)?;

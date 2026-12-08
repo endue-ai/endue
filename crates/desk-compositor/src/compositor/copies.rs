@@ -7,6 +7,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use super::Registered;
+use crate::convert::px_in;
 use crate::faults::{self, Fault};
 use crate::pipelines::{COPIES, Pipelines};
 use crate::smaller::Layout;
@@ -163,7 +164,7 @@ impl Copies {
         let (w, h) = copy.layout.texture;
         let part = part.map_or([0, 0, w, h], |part| {
             let (min, max) = (part.min(), part.max());
-            [min.x as u32, min.y as u32, max.x as u32, max.y as u32]
+            [min.x, min.y, max.x, max.y].map(px_in)
         });
         let [x0, y0, x1, y1] = part;
         for Level { stale, .. } in &mut copy.levels {

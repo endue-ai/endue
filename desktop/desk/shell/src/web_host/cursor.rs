@@ -89,10 +89,8 @@ pub fn png_of(bgra: &[u8], width: u32, height: u32) -> Option<String> {
 pub fn change(surface: &str, kind: CursorType, custom: Option<&CursorInfo>) -> SurfaceCursorChange {
     let raw: T = kind.into();
     let image = custom.filter(|_| raw == T::CT_CUSTOM).and_then(|info| {
-        let (w, h) = (
-            info.size.width.max(0) as u32,
-            info.size.height.max(0) as u32,
-        );
+        let from_0 = |v: i32| v.max(0).unsigned_abs();
+        let (w, h) = (from_0(info.size.width), from_0(info.size.height));
         if info.buffer.is_null() {
             return None;
         }
@@ -105,8 +103,8 @@ pub fn change(surface: &str, kind: CursorType, custom: Option<&CursorInfo>) -> S
         Some(SurfaceCursor::SurfaceImage(SurfaceImageCursor {
             kind: Default::default(),
             png,
-            hotspot_x: info.hotspot.x.max(0) as u64,
-            hotspot_y: info.hotspot.y.max(0) as u64,
+            hotspot_x: u64::from(from_0(info.hotspot.x)),
+            hotspot_y: u64::from(from_0(info.hotspot.y)),
             scale: f64::from(info.image_scale_factor.max(0.25)),
         }))
     });

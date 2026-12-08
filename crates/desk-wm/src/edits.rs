@@ -333,8 +333,8 @@ pub fn apply(desk: &mut Desk, kept: &mut Kept, edit: &Edit, screen: Size) -> Val
         Edit::RenameDesktop { desktop, name } => desk.rename_desktop(desktop.clone(), name),
         Edit::ReorderDesktop { desktop, at, by } => {
             let id = desk.id_of(desktop.clone());
-            let here = crate::desktops::position_of(desk.desktops(), &id) as i64;
-            let to = at.unwrap_or(here + by.unwrap_or(0));
+            let here = crate::math::signed(crate::desktops::position_of(desk.desktops(), &id));
+            let to = at.unwrap_or(here.saturating_add(by.unwrap_or(0)));
             desk.reorder_desktop(id.as_str(), to);
         }
         Edit::RemoveDesktop { desktop, windows } => {

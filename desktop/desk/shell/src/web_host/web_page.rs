@@ -14,7 +14,7 @@ use std::sync::mpsc;
 
 use cef::*;
 use desk_bridge::WebKeyName;
-use desk_compositor::glam::Vec2;
+use desk_compositor::convert::point;
 use desk_compositor::input::Button;
 use desk_core::WebError;
 use serde_json::{Value, json};
@@ -200,7 +200,7 @@ impl WebHost {
         let browser = self.web_browser(view)?;
         let host = browser.host().ok_or_else(|| missing(view))?;
         let window = (self.inner().web.host_of(view)).ok_or_else(|| missing(view))?;
-        let at = Vec2::new(x as f32, y as f32);
+        let at = point(x, y);
         for press in presses(&surface_of(&window), at, Button::Left) {
             input::deliver(&host, &press, &mut None, 0.0);
         }

@@ -12,6 +12,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
+use desk_compositor::convert::px_near;
 use desk_compositor::{Rect, TextureId};
 
 use super::Composed;
@@ -48,7 +49,7 @@ impl Paned {
     /// pane: the frame drawn at that size, each pane in it as `draw::window` draws it.
     pub fn leaves(&self, size: (u32, u32), scale: f32) -> Vec<(&str, (u32, u32))> {
         let at = anchor::pictured(self.placed, size, scale, self.corner);
-        let px = |v: f32| (v * scale).round().max(1.0) as u32;
+        let px = |v: f32| px_near(v * scale).max(1);
         (self.panes.iter())
             .map(|(surface, body)| {
                 let to = anchor::within(*body, self.laid, (at.width, at.height));

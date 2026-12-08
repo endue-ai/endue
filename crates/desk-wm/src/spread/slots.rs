@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::arrange::{grid_shape, row_sizes};
 use crate::geometry::{DOCK_BAND, MIN};
-use crate::math::{round, round_to};
+use crate::math::{integer, round_to, signed};
 use crate::types::{Insets, Rect};
 
 /// One place in the spread: a box the window is fitted into, and how it sits in depth.
@@ -108,7 +108,7 @@ pub fn fan_rows(n: usize, stage: Rect) -> Vec<usize> {
                 (w * w) / CARD_ASPECT
             })
             .fold(f64::INFINITY, f64::min);
-        let score = smallest * 0.75f64.powi(rows as i32 - 1);
+        let score = smallest * 0.75f64.powi(i32::try_from(rows - 1).unwrap_or(i32::MAX));
         if score > best.1 + 1e-9 {
             best = (sizes, score);
         }
@@ -153,7 +153,7 @@ pub fn spread_slots(n: usize, stage: Rect, flat: bool) -> Vec<Slot> {
                 rotate_x: back * 3.0,
                 row,
                 col,
-                order: (row as i64 + 1) * 100 - round(t.abs() * 10.0) as i64,
+                order: (signed(row) + 1) * 100 - integer(t.abs() * 10.0),
             });
         }
     }

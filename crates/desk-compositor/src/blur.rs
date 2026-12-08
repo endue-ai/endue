@@ -6,6 +6,7 @@
 
 use glam::{Mat4, Vec2};
 
+use crate::convert::px_in;
 use crate::types::Rect;
 
 /// From this many pixels on a blur is seen: under it, less than half of an 8-bit step changes.
@@ -117,7 +118,7 @@ impl Blur {
 
     /// The size of its area, halved `halves` times.
     fn size(&self, halves: u32) -> (u32, u32) {
-        let side = |length: f32| length as u32 >> halves;
+        let side = |length: f32| px_in(length) >> halves;
         (side(self.area.width), side(self.area.height))
     }
 
@@ -194,7 +195,7 @@ impl Pass {
     /// The same, blurred along `way` by a Gaussian of standard deviation `sigma` texels. Each tap
     /// reads two texels, between them by their weights.
     fn blurred(self, way: Vec2, sigma: f32) -> Pass {
-        let reach = (3.0 * sigma).ceil() as usize;
+        let reach = px_in((3.0 * sigma).ceil()) as usize;
         let weight = |n: usize| (-((n * n) as f32) / (2.0 * sigma * sigma)).exp();
         let sum = weight(0) + 2.0 * (1..=reach).map(weight).sum::<f32>();
         let mut taps = [[0.0; 4]; TAPS];

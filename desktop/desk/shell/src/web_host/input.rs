@@ -7,6 +7,7 @@
 //! up for "towards the top", the DOM's for "towards the end".
 
 use cef::*;
+use desk_compositor::convert::{count, px_near_signed};
 use desk_surface::generated::{
     CompositorMessage as M, SurfaceModifier, SurfacePointerButton, SurfaceUnderlineStyle,
     SurfaceWheelUnit,
@@ -46,8 +47,8 @@ fn modifiers(mods: &[SurfaceModifier], buttons: &[SurfacePointerButton]) -> u32 
 
 fn mouse(x: f64, y: f64, mods: u32) -> MouseEvent {
     MouseEvent {
-        x: x.round() as i32,
-        y: y.round() as i32,
+        x: px_near_signed(x),
+        y: px_near_signed(y),
         modifiers: mods,
     }
 }
@@ -64,8 +65,8 @@ fn button(b: SurfacePointerButton) -> Option<MouseButtonType> {
 
 fn range(start: u64, end: u64) -> Range {
     Range {
-        from: start as u32,
-        to: end as u32,
+        from: count(start),
+        to: count(end),
     }
 }
 
@@ -144,8 +145,8 @@ pub fn deliver(host: &BrowserHost, message: &M, composing: &mut Option<String>, 
                 SurfaceWheelUnit::Page => view_height.max(LINE),
             };
             let event = mouse(m.x, m.y, modifiers(&m.modifiers, &[]));
-            let (dx, dy) = ((-m.delta_x * per).round(), (-m.delta_y * per).round());
-            host.send_mouse_wheel_event(Some(&event), dx as i32, dy as i32);
+            let [dx, dy] = [m.delta_x, m.delta_y].map(|delta| px_near_signed(-delta * per));
+            host.send_mouse_wheel_event(Some(&event), dx, dy);
         }
         M::SurfaceKeyDown(k) => {
             let mut event = key_event(

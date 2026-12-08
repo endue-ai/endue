@@ -43,7 +43,8 @@ pub fn damage(dirty: Option<&[Rect]>, size: (u32, u32)) -> Vec<SurfacePixelRect>
             let (x0, y0) = (i64::from(r.x).clamp(0, w), i64::from(r.y).clamp(0, h));
             let x1 = (i64::from(r.x) + i64::from(r.width)).clamp(0, w);
             let y1 = (i64::from(r.y) + i64::from(r.height)).clamp(0, h);
-            (x1 > x0 && y1 > y0).then(|| pixel_rect(x0, y0, x1 - x0, y1 - y0))
+            let [x, y, width, height] = [x0, y0, x1 - x0, y1 - y0].map(i64::unsigned_abs);
+            (x1 > x0 && y1 > y0).then(|| pixel_rect(x, y, width, height))
         })
         .collect();
     if rects.len() > MOST_DAMAGE {
@@ -51,25 +52,20 @@ pub fn damage(dirty: Option<&[Rect]>, size: (u32, u32)) -> Vec<SurfacePixelRect>
         let y0 = rects.iter().map(|r| r.y).min().unwrap_or(0);
         let x1 = rects.iter().map(|r| r.x + r.width).max().unwrap_or(0);
         let y1 = rects.iter().map(|r| r.y + r.height).max().unwrap_or(0);
-        rects = vec![pixel_rect(
-            x0 as i64,
-            y0 as i64,
-            (x1 - x0) as i64,
-            (y1 - y0) as i64,
-        )];
+        rects = vec![pixel_rect(x0, y0, x1 - x0, y1 - y0)];
     }
     if rects.is_empty() {
-        rects.push(pixel_rect(0, 0, w, h));
+        rects.push(pixel_rect(0, 0, size.0.into(), size.1.into()));
     }
     rects
 }
 
-fn pixel_rect(x: i64, y: i64, width: i64, height: i64) -> SurfacePixelRect {
+fn pixel_rect(x: u64, y: u64, width: u64, height: u64) -> SurfacePixelRect {
     SurfacePixelRect {
-        x: x as u64,
-        y: y as u64,
-        width: width as u64,
-        height: height as u64,
+        x,
+        y,
+        width,
+        height,
     }
 }
 
@@ -189,7 +185,10 @@ impl Skips {
 /// The size CEF says the shared texture has.
 fn coded_size(info: &AcceleratedPaintInfo) -> (u32, u32) {
     let size = &info.extra.coded_size;
-    (size.width.max(0) as u32, size.height.max(0) as u32)
+    (
+        size.width.max(0).unsigned_abs(),
+        size.height.max(0).unsigned_abs(),
+    )
 }
 
 /// macOS: the IOSurface, named by its IOSurfaceID; the compositor imports it in this process.
@@ -237,7 +236,7 @@ pub fn painted(info: &AcceleratedPaintInfo) -> Option<Painted> {
     use desk_surface::generated::{
         SurfaceDmaBufHandle, SurfaceDmaBufHandleKind, SurfaceDmaBufPlane,
     };
-    let count = info.plane_count.clamp(0, 4) as usize;
+    let count = usize::try_from(info.plane_count).unwrap_or(0).min(4);
     let planes: Vec<SurfaceDmaBufPlane> = info.planes[..count]
         .iter()
         .enumerate()
@@ -247,15 +246,15 @@ pub fn painted(info: &AcceleratedPaintInfo) -> Option<Painted> {
             offset: p.offset,
         })
         .collect();
-    let first = info.planes.first().map(|p| p.fd).unwrap_or(-1);
+    let first = u64::try_from(info.planes.first()?.fd).ok()?;
     let format = format_of(&info.format);
     let fourcc = if format == SurfaceFormat::Rgba8 {
         "AB24"
     } else {
         "AR24"
     };
-    (count > 0 && first >= 0).then(|| Painted {
-        id: first as u64,
+    (count > 0).then(|| Painted {
+        id: first,
         size: coded_size(info),
         format,
         handle: SurfaceTextureHandle::SurfaceDmaBuf(SurfaceDmaBufHandle {
