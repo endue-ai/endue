@@ -5,7 +5,7 @@
 // palette's.
 
 import { buildForCommand, wireResources } from "./agent-resources.js";
-import { problemOf, stackState, stateLabel } from "./model.js";
+import { problemOf, stackState, stateEnglish } from "./model.js";
 import { imageRef, objectRef, projectName } from "./refs.js";
 import { CONTAINER_OPERATIONS } from "./schemas.js";
 
@@ -34,7 +34,7 @@ export function containerData(c) {
     id: c.id.slice(0, 12),
     image: c.image,
     state: c.state,
-    status: stateLabel(c),
+    status: stateEnglish(c),
     health: c.health || undefined,
     exitCode: c.state === "exited" ? c.exitCode : undefined,
     problem: problemOf(c)?.text,

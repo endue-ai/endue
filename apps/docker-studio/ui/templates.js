@@ -8,50 +8,50 @@
  *   nonRoot: boolean, health: boolean, compose: boolean, db: "" | "postgres" | "mysql", cache: boolean }} Scaffold
  */
 
-/** @type {Record<Platform, { label: string, version: string, entry: string, port: number, hint: string }>} */
+/** Names are the products'; a label or hint that starts with `templates.` is a message id. @type {Record<Platform, { label: string, version: string, entry: string, port: number, hint: string }>} */
 export const PLATFORMS = {
   node: {
     label: "Node.js",
     version: "22",
     entry: "server.js",
     port: 3000,
-    hint: "The file node starts",
+    hint: "templates.hint.node",
   },
   python: {
     label: "Python",
     version: "3.12",
     entry: "app:app",
     port: 8000,
-    hint: "module:app for gunicorn",
+    hint: "templates.hint.python",
   },
   go: {
     label: "Go",
     version: "1.23",
     entry: "./cmd/server",
     port: 8080,
-    hint: "The package to build",
+    hint: "templates.hint.go",
   },
   java: {
     label: "Java (Maven)",
     version: "21",
     entry: "app.jar",
     port: 8080,
-    hint: "The jar Maven makes",
+    hint: "templates.hint.java",
   },
   dotnet: {
     label: ".NET",
     version: "8.0",
     entry: "App.dll",
     port: 8080,
-    hint: "The assembly to run",
+    hint: "templates.hint.dotnet",
   },
-  rust: { label: "Rust", version: "1.82", entry: "app", port: 8080, hint: "The binary's name" },
+  rust: { label: "Rust", version: "1.82", entry: "app", port: 8080, hint: "templates.hint.rust" },
   static: {
-    label: "Static site (nginx)",
+    label: "templates.static",
     version: "1.27",
     entry: "dist",
     port: 80,
-    hint: "The folder of built files",
+    hint: "templates.hint.static",
   },
 };
 

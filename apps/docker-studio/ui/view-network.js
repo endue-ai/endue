@@ -7,6 +7,7 @@ import { ago } from "./format.js";
 import { createInspectView } from "./json-tree.js";
 import { dotState } from "./model.js";
 import { page } from "./view-objects.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
 
@@ -18,7 +19,7 @@ function networkMap(/** @type {App} */ app, /** @type {import("./parse.js").Netw
     class: "net-map",
     viewBox: `0 0 ${W} ${H}`,
     role: "img",
-    "aria-label": `${n.name} and its containers`,
+    "aria-label": t("network.mapLabel", { name: n.name }),
   });
   const cx = W / 2;
   const cy = H / 2;
@@ -61,19 +62,23 @@ function networkMap(/** @type {App} */ app, /** @type {import("./parse.js").Netw
 }
 
 /** @param {App} app @param {{ id: string, tab?: string }} target */
-export function createNetworkPage(app, target) {
+export function createNetworkPage(app, target, kept = null) {
   const find = () =>
     app.store.state.networks.find((n) => n.id === target.id || n.name === target.id);
   let n = find();
-  const p = page(app, {
-    back: "Networks",
-    icon: "network",
-    tab: target.tab ?? "map",
-    tabs: [
-      ["map", "Containers", "network"],
-      ["inspect", "Inspect", "eye"],
-    ],
-  });
+  const p = page(
+    app,
+    {
+      back: t("common.networks"),
+      icon: "network",
+      tab: target.tab ?? "map",
+      tabs: [
+        ["map", t("common.containers"), "network"],
+        ["inspect", t("common.inspect"), "eye"],
+      ],
+    },
+    kept,
+  );
   const drawHero = () => {
     if (!n)
       return p.hero.replaceChildren(
@@ -81,15 +86,15 @@ export function createNetworkPage(app, target) {
           "div.gone",
           null,
           icon("network", 28),
-          h("b", null, "This network is gone."),
-          button({ label: "Back to networks", icon: "arrowLeft", onClick: () => app.back() }),
+          h("b", null, t("network.gone")),
+          button({ label: t("network.back"), icon: "arrowLeft", onClick: () => app.back() }),
         ),
       );
     const x = n;
     p.hero.replaceChildren(
       p.top([
         button({
-          label: "Remove",
+          label: t("common.remove"),
           icon: "trash",
           kind: "danger-hover",
           disabled: x.builtin,
@@ -108,20 +113,22 @@ export function createNetworkPage(app, target) {
             null,
             x.name,
             " ",
-            x.builtin ? pill("built in") : null,
-            x.internal ? pill("internal", "warn") : null,
+            x.builtin ? pill(t("networks.builtIn")) : null,
+            x.internal ? pill(t("networks.internal"), "warn") : null,
           ),
           h(
             "p.hero-meta",
             null,
             x.driver,
             h("span.meta-sep", null, "·"),
-            x.subnet || "no subnet",
-            x.gateway ? [h("span.meta-sep", null, "·"), `gateway ${x.gateway}`] : null,
+            x.subnet || t("network.noSubnet"),
+            x.gateway
+              ? [h("span.meta-sep", null, "·"), t("networks.gateway", { address: x.gateway })]
+              : null,
             h("span.meta-sep", null, "·"),
-            `${x.members.length} connected`,
+            t("network.connected", { count: x.members.length }),
             h("span.meta-sep", null, "·"),
-            `Created ${ago(x.created)}`,
+            t("objects.created", { when: ago(x.created) }),
           ),
         ),
       ),
@@ -144,7 +151,7 @@ export function createNetworkPage(app, target) {
           null,
           x.members.length
             ? networkMap(app, x)
-            : h("p.card-empty", null, icon("info"), "No container is connected."),
+            : h("p.card-empty", null, icon("info"), t("network.none")),
         ),
         h(
           "article.card",
@@ -152,7 +159,7 @@ export function createNetworkPage(app, target) {
           h(
             "header.card-head",
             null,
-            h("h2", null, "Connected"),
+            h("h2", null, t("network.connectedHead")),
             h("span.card-sub", null, String(x.members.length)),
             x.driver !== "host" && x.driver !== "null" && others.length
               ? h(
@@ -164,10 +171,10 @@ export function createNetworkPage(app, target) {
                     (value) => {
                       pick = value;
                     },
-                    "Container",
+                    t("network.container"),
                   ),
                   button({
-                    label: "Connect",
+                    label: t("network.connect"),
                     icon: "link",
                     onClick: () => void app.objects.connect("connect", x.name, pick),
                   }),
@@ -190,10 +197,10 @@ export function createNetworkPage(app, target) {
                 x.builtin
                   ? null
                   : button({
-                      label: "Disconnect",
+                      label: t("network.disconnect"),
                       icon: "x",
                       kind: "desk-btn-quiet",
-                      title: `Disconnect ${m.name}`,
+                      title: t("network.disconnectNamed", { name: m.name }),
                       onClick: () => void app.objects.connect("disconnect", x.name, m.name),
                     }),
               ),
@@ -209,9 +216,9 @@ export function createNetworkPage(app, target) {
   return {
     element: p.element,
     get title() {
-      return n?.name ?? "Network";
+      return n?.name ?? t("networks.one");
     },
-    subtitle: "Network",
+    subtitle: t("networks.one"),
     /** @param {any} _s @param {Set<string>} changed */
     update(_s, changed) {
       if (!changed.has("networks")) return;
@@ -219,6 +226,7 @@ export function createNetworkPage(app, target) {
       drawHero();
       p.redraw();
     },
+    takeView: p.takeView,
     dispose: p.dispose,
   };
 }

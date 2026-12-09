@@ -5,6 +5,9 @@ import { ago, bytes, duration, memory, parsePercent, parseSize, time } from "../
 import { problemOf, splitRef, stackState, stateLabel } from "../ui/model.js";
 import * as parse from "../ui/parse.js";
 import { event, sample, touches } from "../ui/parse-live.js";
+import { say, useEnglish } from "./words";
+
+useEnglish();
 
 const inspected = {
   Id: "a".repeat(64),
@@ -53,7 +56,7 @@ describe("parse", () => {
     expect(c.ports).toEqual([{ ip: "0.0.0.0", host: 3000, container: 3000, proto: "tcp" }]);
     expect(c.networks[0]).toMatchObject({ name: "shop_default", ip: "172.20.0.3" });
     expect(c.mounts[0]).toMatchObject({ type: "volume", name: "shop_data", rw: true });
-    expect(stateLabel(c)).toBe("Running · healthy");
+    expect(stateLabel(c)).toBe(say("state.runningHealth", { health: say("state.healthy") }));
   });
 
   it("says what is wrong with a container", () => {

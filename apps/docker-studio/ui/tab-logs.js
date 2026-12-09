@@ -3,8 +3,10 @@
 // wrapping, a colour per service, JSON lines as their message and fields, and AI that explains.
 
 import { button, h, icon } from "./dom.js";
+import { errorText } from "./errors.js";
 import { clock } from "./format.js";
 import { createRing, filterLines, levelCounts, logArgs, sourcesOf, stampOf } from "./logs.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").App} App
@@ -13,9 +15,9 @@ import { createRing, filterLines, levelCounts, logArgs, sourcesOf, stampOf } fro
  */
 
 const LEVELS = /** @type {const} */ ([
-  ["error", "Errors"],
-  ["warn", "Warnings"],
-  ["info", "Info"],
+  ["error", "logs.errors"],
+  ["warn", "logs.warnings"],
+  ["info", "logs.info"],
 ]);
 
 /** @param {App} app @param {import("./logs.js").Target} target @param {{ name: string, running: boolean }} about */
@@ -43,12 +45,12 @@ export function createLogView(app, target, about) {
 
   const lines = h("div.log-lines", {
     role: "log",
-    "aria-label": `Logs of ${about.name}`,
+    "aria-label": t("logs.of", { name: about.name }),
     tabindex: "0",
   });
   const count = h("span.log-count");
   const jump = button({
-    label: "Jump to latest",
+    label: t("logs.jump"),
     icon: "arrowDown",
     kind: "desk-btn-primary jump",
     onClick: () => resume(),
@@ -57,8 +59,8 @@ export function createLogView(app, target, about) {
   const searchBox = /** @type {HTMLInputElement} */ (
     h("input.desk-field.log-search", {
       type: "search",
-      placeholder: "Search the lines",
-      "aria-label": "Search the lines",
+      placeholder: t("logs.searchLines"),
+      "aria-label": t("logs.searchLines"),
       spellcheck: "false",
       onInput: () => {
         search = searchBox.value;
@@ -66,7 +68,7 @@ export function createLogView(app, target, about) {
       },
     })
   );
-  const chips = h("div.level-chips", { role: "group", "aria-label": "Levels" });
+  const chips = h("div.level-chips", { role: "group", "aria-label": t("logs.levels") });
   const toggle = (
     /** @type {string} */ label,
     /** @type {import("./dom.js").IconName} */ name,
@@ -93,13 +95,13 @@ export function createLogView(app, target, about) {
     count,
     h("span.grow"),
     toggle(
-      "Follow",
+      t("logs.follow"),
       "arrowDown",
       () => follow,
       () => (follow ? pause() : resume()),
     ),
     toggle(
-      "Times",
+      t("logs.times"),
       "clock",
       () => prefs.times,
       () => {
@@ -109,7 +111,7 @@ export function createLogView(app, target, about) {
       },
     ),
     toggle(
-      "Wrap",
+      t("logs.wrap"),
       "wrap",
       () => prefs.wrap,
       () => {
@@ -119,7 +121,7 @@ export function createLogView(app, target, about) {
       },
     ),
     button({
-      label: "Copy the lines",
+      label: t("logs.copyLines"),
       icon: "copy",
       hideLabel: true,
       onClick: () =>
@@ -127,11 +129,11 @@ export function createLogView(app, target, about) {
           shown()
             .map((l) => l.text)
             .join("\n"),
-          "the lines",
+          t("logs.theLines"),
         ),
     }),
     button({
-      label: "Clear",
+      label: t("common.clear"),
       icon: "x",
       hideLabel: true,
       onClick: () => {
@@ -140,7 +142,7 @@ export function createLogView(app, target, about) {
       },
     }),
     button({
-      label: "Explain",
+      label: t("logs.explain"),
       icon: "sparkle",
       kind: "desk-btn-quiet ai",
       onClick: () => app.ai.explainLogs(about.name, shown().slice(-200)),
@@ -198,7 +200,7 @@ export function createLogView(app, target, about) {
     );
   };
 
-  const chipOf = LEVELS.map(([id, label]) => {
+  const chipOf = LEVELS.map(([id, message]) => {
     const n = h("span.tab-count", null, "0");
     const chip = h(
       `button.desk-btn.desk-btn-quiet.level-chip.lv-${id}`,
@@ -213,7 +215,7 @@ export function createLogView(app, target, about) {
         },
       },
       h("span.level-dot"),
-      label,
+      t(message),
       n,
     );
     return { id, n, chip };
@@ -234,13 +236,11 @@ export function createLogView(app, target, about) {
     const list = shown();
     lines.replaceChildren(...list.map(lineOf), ...(ended ? [h("p.log-ended", null, ended)] : []));
     if (list.length === 0)
-      lines.append(
-        h("p.log-empty", null, ring.lines.length ? "No line matches." : "No lines yet."),
-      );
+      lines.append(h("p.log-empty", null, ring.lines.length ? t("logs.noMatch") : t("logs.none")));
     count.textContent =
       search || levels.size
-        ? `${list.length} of ${ring.lines.length}`
-        : `${ring.lines.length} lines`;
+        ? t("logs.countOf", { shown: list.length, total: ring.lines.length })
+        : t("logs.count", { count: ring.lines.length });
     drawChips();
     if (follow) toBottom();
   };
@@ -258,8 +258,8 @@ export function createLogView(app, target, about) {
     while (lines.childElementCount > ring.lines.length + 1) lines.firstElementChild?.remove();
     count.textContent =
       search || levels.size
-        ? `${shown().length} of ${ring.lines.length}`
-        : `${ring.lines.length} lines`;
+        ? t("logs.countOf", { shown: shown().length, total: ring.lines.length })
+        : t("logs.count", { count: ring.lines.length });
     drawChips();
     if (follow) toBottom();
   };
@@ -303,10 +303,7 @@ export function createLogView(app, target, about) {
           },
           onExit: (outcome) => {
             if (mine !== turn) return;
-            ended =
-              about.running && outcome.signal === null
-                ? "The log ended: the container stopped."
-                : "";
+            ended = about.running && outcome.signal === null ? t("logs.ended") : "";
             on = false;
             stream = null;
             requestAnimationFrame(() => {
@@ -320,9 +317,7 @@ export function createLogView(app, target, about) {
       else if (on) stream = started;
     } catch (error) {
       if (mine === turn) on = false;
-      lines.replaceChildren(
-        h("p.log-empty", null, String(/** @type {any} */ (error)?.message ?? error)),
-      );
+      lines.replaceChildren(h("p.log-empty", null, errorText(error)));
     }
   };
 
@@ -351,6 +346,7 @@ export function createLogView(app, target, about) {
   return {
     element,
     focusSearch: () => searchBox.focus(),
+    keep: true,
     dispose() {
       document.removeEventListener("visibilitychange", seen);
       letGo();

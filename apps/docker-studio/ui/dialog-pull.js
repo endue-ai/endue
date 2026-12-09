@@ -3,12 +3,14 @@
 // pushing an image show the same progress.
 
 import { button, h, icon, pill } from "./dom.js";
+import { errorText } from "./errors.js";
 import { field, input } from "./form.js";
 import { bytes, count } from "./format.js";
 import { progressOf } from "./images.js";
 import { imageName } from "./model.js";
 import { jsonLines } from "./parse.js";
 import { imageRef } from "./refs.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App @typedef {import("./images.js").LayerProgress} LayerProgress */
 
@@ -31,7 +33,7 @@ export function progressView() {
     update(map, line) {
       const f = progressOf(map);
       bar.style.width = `${(f * 100).toFixed(1)}%`;
-      label.textContent = `${Math.round(f * 100)}% · ${map.size} layer${map.size === 1 ? "" : "s"}`;
+      label.textContent = t("pull.progress", { percent: Math.round(f * 100), count: map.size });
       layers.replaceChildren(
         ...[...map.values()].map((l) => {
           const done = /complete|exists|pushed/i.test(l.status);
@@ -40,7 +42,7 @@ export function progressView() {
             `div.layer-row${done ? ".done" : ""}`,
             null,
             h("span.mono", null, l.id),
-            h("span.layer-status", null, l.status || "Waiting"),
+            h("span.layer-status", null, l.status || t("pull.waiting")),
             h(
               "span.mini-bar",
               null,
@@ -71,14 +73,19 @@ export function openPullDialog(app, preset = "", auto = true) {
   let timer;
   const results = h("div.search-results", {
     role: "listbox",
-    "aria-label": "Images in the registry",
+    "aria-label": t("pull.resultsLabel"),
   });
-  const tagInput = input({ value: "latest", mono: true, label: "Tag", onInput: () => sync() });
+  const tagInput = input({
+    value: "latest",
+    mono: true,
+    label: t("common.tag"),
+    onInput: () => sync(),
+  });
   const refLine = h("code.cmd-line");
   const progress = progressView();
   progress.element.hidden = true;
   const pullBtn = button({
-    label: "Pull",
+    label: t("common.pull"),
     icon: "download",
     kind: "desk-btn-primary",
     onClick: () => void go(),
@@ -94,7 +101,7 @@ export function openPullDialog(app, preset = "", auto = true) {
   };
   const sync = () => {
     const r = chosen();
-    refLine.textContent = r ? `docker pull ${r}` : "Choose an image";
+    refLine.textContent = r ? `docker pull ${r}` : t("pull.choose");
     pullBtn.disabled = !r;
     for (const el of results.querySelectorAll(".result"))
       el.classList.toggle("chosen", /** @type {HTMLElement} */ (el).dataset.name === ref);
@@ -102,8 +109,8 @@ export function openPullDialog(app, preset = "", auto = true) {
 
   const search = async (/** @type {string} */ term) => {
     if (term.trim().length < 2)
-      return results.replaceChildren(h("p.muted.pad", null, "Type two letters or more to search."));
-    results.replaceChildren(h("p.muted.pad", null, h("span.spinner"), " Searching…"));
+      return results.replaceChildren(h("p.muted.pad", null, t("pull.typeMore")));
+    results.replaceChildren(h("p.muted.pad", null, h("span.spinner"), ` ${t("pull.searching")}`));
     try {
       const { stdout } = await app.docker(
         ["search", "--limit", "25", "--format", "{{json .}}", "--", term.trim()],
@@ -136,9 +143,11 @@ export function openPullDialog(app, preset = "", auto = true) {
                 null,
                 String(r.Name),
                 r.IsOfficial === true || r.IsOfficial === "true"
-                  ? pill("Official", "accent")
+                  ? pill(t("hub.official"), "accent")
                   : null,
-                [...local].some((l) => l.startsWith(`${r.Name}:`)) ? pill("Here", "ok") : null,
+                [...local].some((l) => l.startsWith(`${r.Name}:`))
+                  ? pill(t("hub.here"), "ok")
+                  : null,
               ),
               h("small", null, String(r.Description ?? "")),
             ),
@@ -146,19 +155,17 @@ export function openPullDialog(app, preset = "", auto = true) {
           ),
         ),
       );
-      if (found.length === 0) results.append(h("p.muted.pad", null, "Nothing found."));
+      if (found.length === 0) results.append(h("p.muted.pad", null, t("pull.nothing")));
       sync();
     } catch (error) {
-      results.replaceChildren(
-        h("p.error-text.pad", null, String(/** @type {any} */ (error)?.message ?? error)),
-      );
+      results.replaceChildren(h("p.error-text.pad", null, errorText(error)));
     }
   };
 
   const searchBox = input({
     value: preset,
-    placeholder: "Search images, or type a full reference (ghcr.io/org/app:1.2)",
-    label: "Image",
+    placeholder: t("pull.placeholder"),
+    label: t("common.image"),
     onInput: (v) => {
       ref = v.trim();
       sync();
@@ -174,19 +181,19 @@ export function openPullDialog(app, preset = "", auto = true) {
     h(
       "div.form-grid",
       null,
-      field("Tag", tagInput, "Used when the name has none"),
-      h("div.field", null, h("span.field-label", null, "Pulls"), refLine),
+      field(t("common.tag"), tagInput, t("pull.tagHint")),
+      h("div.field", null, h("span.field-label", null, t("pull.pulls")), refLine),
     ),
     progress.element,
   );
   const dialog = app.overlay.dialog({
-    title: "Pull an image",
-    subtitle: "From Docker Hub or any registry this engine can reach",
+    title: t("pull.title"),
+    subtitle: t("pull.subtitle"),
     icon: "download",
     wide: true,
     body,
     actions: [
-      button({ label: "Close", kind: "desk-btn-quiet", onClick: () => dialog.close() }),
+      button({ label: t("common.close"), kind: "desk-btn-quiet", onClick: () => dialog.close() }),
       pullBtn,
     ],
   });
@@ -196,7 +203,7 @@ export function openPullDialog(app, preset = "", auto = true) {
     try {
       imageRef(r);
     } catch (error) {
-      return app.toast(String(/** @type {any} */ (error)?.message), "danger");
+      return app.toast(errorText(error), "danger");
     }
     pullBtn.disabled = true;
     progress.element.hidden = false;
@@ -204,12 +211,12 @@ export function openPullDialog(app, preset = "", auto = true) {
     const ok = await app.images.transfer("pull", r, (layers, line) =>
       progress.update(layers, line),
     );
-    progress.done(ok, ok ? `Pulled ${r}` : "The pull failed");
+    progress.done(ok, ok ? t("pull.pulled", { ref: r }) : t("pull.failed"));
     pullBtn.disabled = false;
     if (ok)
       pullBtn.replaceWith(
         button({
-          label: "Run it",
+          label: t("pull.runIt"),
           icon: "play",
           kind: "desk-btn-primary",
           onClick: () => {
@@ -233,18 +240,18 @@ export function openTagDialog(app, image) {
   const box = input({
     value: target,
     mono: true,
-    label: "New reference",
+    label: t("pull.newRef"),
     onInput: (v) => {
       target = v.trim();
     },
   });
   const tagBtn = button({
-    label: "Tag",
+    label: t("common.tag"),
     icon: "tag",
     onClick: () => void app.images.tag(image, target),
   });
   const pushBtn = button({
-    label: "Tag and push",
+    label: t("pull.tagAndPush"),
     icon: "upload",
     kind: "desk-btn-primary",
     onClick: async () => {
@@ -254,23 +261,17 @@ export function openTagDialog(app, image) {
       const ok = await app.images.transfer("push", target, (layers, line) =>
         progress.update(layers, line),
       );
-      progress.done(
-        ok,
-        ok ? `Pushed ${target}` : "The push failed: is this engine logged in to the registry?",
-      );
+      progress.done(ok, ok ? t("pull.pushed", { ref: target }) : t("pull.pushFailed"));
       pushBtn.disabled = false;
     },
   });
   const dialog = app.overlay.dialog({
-    title: `Tag ${imageName(image)}`,
-    subtitle: "Give it another name, for a registry: registry.example.com/team/app:1.0",
+    title: t("pull.tagTitle", { name: imageName(image) }),
+    subtitle: t("pull.tagSub"),
     icon: "tag",
-    body: [
-      field("New reference", box, "name[:tag], with the registry's host first to push there"),
-      progress.element,
-    ],
+    body: [field(t("pull.newRef"), box, t("pull.newRefHint")), progress.element],
     actions: [
-      button({ label: "Close", kind: "desk-btn-quiet", onClick: () => dialog.close() }),
+      button({ label: t("common.close"), kind: "desk-btn-quiet", onClick: () => dialog.close() }),
       tagBtn,
       pushBtn,
     ],

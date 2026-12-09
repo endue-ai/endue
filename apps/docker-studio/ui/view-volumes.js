@@ -7,14 +7,15 @@ import { ago, bytes } from "./format.js";
 import { dotState, volumeUse } from "./model.js";
 import { matches, parseQuery } from "./query.js";
 import { createTable } from "./table.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./parse.js").Volume} Volume @typedef {import("./studio.js").App} App */
 
 const FILTERS = /** @type {const} */ ([
-  ["all", "All"],
-  ["used", "In use"],
-  ["unused", "Unused"],
-  ["anonymous", "Anonymous"],
+  ["all", "common.all"],
+  ["used", "objects.filter.used"],
+  ["unused", "objects.filter.unused"],
+  ["anonymous", "volumes.filter.anonymous"],
 ]);
 
 /** @param {App} app */
@@ -34,7 +35,7 @@ export function createVolumes(app) {
   let largest = 1;
 
   const table = createTable({
-    label: "Volumes",
+    label: t("common.volumes"),
     keyOf: (v) => v.name,
     sortKey: prefs.sort,
     sortDir: prefs.dir,
@@ -42,11 +43,11 @@ export function createVolumes(app) {
     open: (v) => app.open({ kind: "volume", id: v.name }),
     menu: (rows, at) => menu(rows, at),
     selected: () => drawBulk(),
-    empty: () => h("div.table-empty", null, icon("volume", 28), h("b", null, "No volumes match.")),
+    empty: () => h("div.table-empty", null, icon("volume", 28), h("b", null, t("volumes.empty"))),
     columns: [
       {
         key: "name",
-        title: "Volume",
+        title: t("volumes.col.volume"),
         sort: (a, b) => a.name.localeCompare(b.name),
         cell: (v) =>
           h(
@@ -60,19 +61,23 @@ export function createVolumes(app) {
               h(
                 "small",
                 null,
-                v.anonymous ? "anonymous" : v.project ? `stack ${v.project}` : v.driver,
+                v.anonymous
+                  ? t("volumes.anonymous")
+                  : v.project
+                    ? t("objects.stack", { name: v.project })
+                    : v.driver,
               ),
             ),
           ),
       },
       {
         key: "use",
-        title: "Mounted by",
+        title: t("volumes.col.mountedBy"),
         width: "24%",
         sort: (a, b) => (use.get(a.name)?.length ?? 0) - (use.get(b.name)?.length ?? 0),
         cell: (v) => {
           const users = use.get(v.name) ?? [];
-          if (!users.length) return pill("Unused");
+          if (!users.length) return pill(t("objects.filter.unused"));
           return h(
             "div.users",
             null,
@@ -92,7 +97,7 @@ export function createVolumes(app) {
       },
       {
         key: "size",
-        title: "Size",
+        title: t("common.size"),
         width: "17%",
         sort: (a, b) => (size(b) ?? -1) - (size(a) ?? -1),
         cell: (v) => {
@@ -115,7 +120,7 @@ export function createVolumes(app) {
       },
       {
         key: "created",
-        title: "Created",
+        title: t("common.created"),
         width: "12%",
         sort: (a, b) => b.created - a.created,
         cell: (v) => h("span.muted", null, ago(v.created)),
@@ -130,19 +135,19 @@ export function createVolumes(app) {
             "div.row-actions",
             null,
             button({
-              label: `Browse ${v.name}`,
+              label: t("volumes.browse", { name: v.name }),
               icon: "folder",
               hideLabel: true,
               onClick: () => app.open({ kind: "volume", id: v.name, tab: "files" }),
             }),
             button({
-              label: `More for ${v.name}`,
+              label: t("objects.moreFor", { name: v.name }),
               icon: "more",
               hideLabel: true,
               onClick: (e) => menu([v], /** @type {HTMLElement} */ (e.currentTarget)),
             }),
             button({
-              label: `Delete ${v.name}`,
+              label: t("volumes.delete", { name: v.name }),
               icon: "trash",
               hideLabel: true,
               kind: "danger-hover",
@@ -160,25 +165,26 @@ export function createVolumes(app) {
         ...(one
           ? [
               {
-                label: "Open",
+                label: t("common.open"),
                 icon: /** @type {const} */ ("volume"),
                 run: () => app.open({ kind: "volume", id: one.name }),
               },
               {
-                label: "Browse files",
+                label: t("volumes.browseFiles"),
                 icon: /** @type {const} */ ("folder"),
                 run: () => app.open({ kind: "volume", id: one.name, tab: "files" }),
               },
               {
-                label: "Copy the name",
+                label: t("volumes.copyName"),
                 icon: /** @type {const} */ ("copy"),
-                run: () => void app.act.copy(one.name, "the name"),
+                run: () => void app.act.copy(one.name, t("copy.what.name")),
               },
               /** @type {"-"} */ ("-"),
             ]
           : []),
         {
-          label: rows.length > 1 ? `Delete ${rows.length} volumes` : "Delete",
+          label:
+            rows.length > 1 ? t("volumes.deleteMany", { count: rows.length }) : t("objects.delete"),
           icon: "trash",
           danger: true,
           run: () => void app.objects.removeVolumes(rows),
@@ -188,9 +194,9 @@ export function createVolumes(app) {
     );
   };
 
-  const filters = h("div.desk-tabs.filters", { role: "tablist", "aria-label": "Show" });
+  const filters = h("div.desk-tabs.filters", { role: "tablist", "aria-label": t("objects.show") });
   const summary = h("div.list-summary");
-  const bulk = h("div.bulk", { hidden: true, role: "toolbar", "aria-label": "Marked volumes" });
+  const bulk = h("div.bulk", { hidden: true, role: "toolbar", "aria-label": t("volumes.marked") });
   const element = h(
     "div.page.list-page",
     null,
@@ -204,15 +210,15 @@ export function createVolumes(app) {
     bulk.hidden = !marked.length;
     if (!marked.length) return;
     bulk.replaceChildren(
-      h("b", null, `${marked.length} marked`),
+      h("b", null, t("objects.marked", { count: marked.length })),
       button({
-        label: "Delete",
+        label: t("objects.delete"),
         icon: "trash",
         kind: "desk-btn-quiet danger-text",
         onClick: () => void app.objects.removeVolumes(marked).then((ok) => ok && table.clear()),
       }),
       h("span.grow"),
-      button({ label: "Clear", kind: "desk-btn-quiet", onClick: () => table.clear() }),
+      button({ label: t("common.clear"), kind: "desk-btn-quiet", onClick: () => table.clear() }),
     );
   };
 
@@ -234,17 +240,21 @@ export function createVolumes(app) {
               draw();
             },
           },
-          label,
+          t(label),
           h("span.tab-count", null, String(volumes.filter((v) => pass(id, v)).length)),
         ),
       ),
     );
     const total = [...volumeSizes.values()].reduce((s, n) => s + n, 0);
     summary.replaceChildren(
-      h("span.muted", null, total ? `${bytes(total)} in all` : "Measuring…"),
+      h(
+        "span.muted",
+        null,
+        total ? t("objects.total", { size: bytes(total) }) : t("volumes.measuring"),
+      ),
       volumes.some((v) => !use.has(v.name))
         ? button({
-            label: "Delete unused",
+            label: t("volumes.deleteUnused"),
             icon: "broom",
             kind: "desk-btn-quiet",
             onClick: () => void app.objects.pruneVolumes(),
@@ -268,13 +278,13 @@ export function createVolumes(app) {
 
   return {
     element,
-    title: "Volumes",
+    title: t("common.volumes"),
     get subtitle() {
-      return "Data that outlives its containers";
+      return t("volumes.subtitle");
     },
     tools: () => [
       button({
-        label: "Create a volume",
+        label: t("volumes.create"),
         icon: "plus",
         kind: "desk-btn-primary",
         onClick: () => app.dialogs.createVolume(),

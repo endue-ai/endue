@@ -3,6 +3,9 @@
 import { describe, expect, it } from "vitest";
 import { buildArgs, buildForm, createBuild, summary } from "../ui/build.js";
 import { filesFor, scaffoldFor } from "../ui/templates.js";
+import { say, useEnglish } from "./words";
+
+useEnglish();
 
 describe("build", () => {
   it("makes docker build from the form, every part checked", () => {
@@ -57,7 +60,9 @@ describe("build", () => {
     expect(b.steps[0]?.seconds).toBe(0.1);
     expect(b.steps[2]?.output[0]).toBe("added 412 packages");
     expect(b.error).toMatch(/^failed to solve/);
-    expect(summary(b)).toBe("3 steps, 1 cached, 0.1 s of work");
+    expect(summary(b)).toBe(
+      say("build.summaryCachedWork", { count: 3, cached: 1, seconds: "0.1" }),
+    );
   });
 
   it("writes starting files for a platform", () => {

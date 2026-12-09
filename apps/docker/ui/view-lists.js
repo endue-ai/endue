@@ -8,6 +8,7 @@ import { el, empty, row, span } from "./dom.js";
 import { parseSize } from "./overview.js";
 import { viewImages, viewNetworks, viewVolumes } from "./query.js";
 import { drawn, noMatch } from "./view-list-head.js";
+import { t } from "./words.js";
 
 export { renderCompose, renderContainers } from "./view-containers.js";
 
@@ -25,9 +26,7 @@ const shortDigest = (/** @type {string} */ ref) =>
 /** @param {Document} doc @param {import("./lists.js").ImagesModel} model @param {Prefs} prefs @returns {Drawn} */
 export function renderImages(doc, model, prefs) {
   if (model.images.length === 0)
-    return drawn(doc, "images", prefs, [
-      empty(doc, "No images. U pulls one, B builds one from a Dockerfile."),
-    ]);
+    return drawn(doc, "images", prefs, [empty(doc, t("list.noImages"))]);
   const shown = viewImages(model.images, prefs.query, prefs.sort);
   if (shown.length === 0) return drawn(doc, "images", prefs, [noMatch(doc, prefs)]);
   const largest = Math.max(1, ...model.images.map((i) => parseSize(i.size)));
@@ -40,8 +39,8 @@ export function renderImages(doc, model, prefs) {
         image.containers === null
           ? NONE
           : image.containers === 0
-            ? "unused"
-            : `${image.containers} container${image.containers === 1 ? "" : "s"}`;
+            ? t("list.unused")
+            : t("list.usedBy", { count: image.containers });
       const share = Math.max(2, Math.round((parseSize(image.size) / largest) * 100));
       const bar = el(
         doc,
@@ -84,9 +83,7 @@ export function renderImages(doc, model, prefs) {
 /** @param {Document} doc @param {import("./lists.js").VolumesModel} model @param {Prefs} prefs @returns {Drawn} */
 export function renderVolumes(doc, model, prefs) {
   if (model.volumes.length === 0)
-    return drawn(doc, "volumes", prefs, [
-      empty(doc, "No volumes. Containers make them when they mount one."),
-    ]);
+    return drawn(doc, "volumes", prefs, [empty(doc, t("list.noVolumes"))]);
   const shown = viewVolumes(model.volumes, prefs.query, prefs.sort);
   if (shown.length === 0) return drawn(doc, "volumes", prefs, [noMatch(doc, prefs)]);
   return drawn(
@@ -107,7 +104,7 @@ export function renderVolumes(doc, model, prefs) {
             v.anonymous ? `${v.name.slice(0, 12)}…` : v.name,
           ),
           span(doc, "driver muted", v.driver),
-          v.anonymous ? span(doc, "desk-badge", "anonymous") : undefined,
+          v.anonymous ? span(doc, "desk-badge", t("list.anonymous")) : undefined,
           v.project ? span(doc, "project muted", v.project) : undefined,
         ],
         undefined,
@@ -135,8 +132,8 @@ export function renderNetworks(doc, model, prefs) {
           span(doc, "name", n.name),
           span(doc, "driver muted", n.driver),
           span(doc, "scope muted", n.scope),
-          n.internal ? span(doc, "desk-badge", "internal") : undefined,
-          n.builtin ? span(doc, "desk-badge", "built in") : undefined,
+          n.internal ? span(doc, "desk-badge", t("list.internal")) : undefined,
+          n.builtin ? span(doc, "desk-badge", t("list.builtIn")) : undefined,
           n.project ? span(doc, "project muted", n.project) : undefined,
         ],
         undefined,

@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "description": "Containers, Compose stacks, images, volumes and networks of the engine the docker program reaches: an overview first, dense lists with live resource use, marks for bulk actions, a detail pane with logs, stats, files and the inspect tree, image history, pulls and builds with progress, every operation a command that runs docker without a shell.",
   "permissions": [
     {
@@ -32,6 +33,7 @@
     {
       "id": "main",
       "title": "Docker",
+      "titleMessage": "surface.main",
       "placement": "center"
     }
   ],
@@ -40,6 +42,7 @@
       {
         "id": "endue.docker.open",
         "title": "Docker: open",
+        "titleMessage": "command.open",
         "keywords": ["containers", "whale", "engine"],
         "description": "Show the Docker surface, on a list when view names one.",
         "args": {
@@ -63,6 +66,7 @@
       {
         "id": "endue.docker.refresh",
         "title": "Docker: refresh",
+        "titleMessage": "command.refresh",
         "keywords": ["reload"],
         "description": "Read what is on screen again.",
         "args": {
@@ -74,6 +78,7 @@
       {
         "id": "endue.docker.containers",
         "title": "Docker: containers",
+        "titleMessage": "command.containers",
         "keywords": ["ps", "list"],
         "description": "Show and return the containers (all, or only running ones with all: false), with resource use when sampled.",
         "args": {
@@ -91,6 +96,7 @@
       {
         "id": "endue.docker.compose",
         "title": "Docker: Compose projects",
+        "titleMessage": "command.compose",
         "keywords": ["compose", "stack", "services"],
         "description": "Show and return the Compose projects with their status and files.",
         "args": {
@@ -104,6 +110,7 @@
       {
         "id": "endue.docker.images",
         "title": "Docker: images",
+        "titleMessage": "command.images",
         "keywords": ["image", "tags"],
         "description": "Show and return the images.",
         "args": {
@@ -117,6 +124,7 @@
       {
         "id": "endue.docker.volumes",
         "title": "Docker: volumes",
+        "titleMessage": "command.volumes",
         "keywords": ["volume", "storage"],
         "description": "Show and return the volumes.",
         "args": {
@@ -130,6 +138,7 @@
       {
         "id": "endue.docker.networks",
         "title": "Docker: networks",
+        "titleMessage": "command.networks",
         "keywords": ["network"],
         "description": "Show and return the networks.",
         "args": {
@@ -143,6 +152,7 @@
       {
         "id": "endue.docker.system",
         "title": "Docker: engine and disk use",
+        "titleMessage": "command.system",
         "keywords": ["df", "version", "info"],
         "description": "Show and return the engine's versions, the contexts and disk use.",
         "args": {
@@ -156,6 +166,7 @@
       {
         "id": "endue.docker.start",
         "title": "Docker: start the container",
+        "titleMessage": "command.start",
         "keywords": ["run", "up"],
         "description": "Start a stopped container.",
         "args": {
@@ -181,6 +192,7 @@
       {
         "id": "endue.docker.stop",
         "title": "Docker: stop the container",
+        "titleMessage": "command.stop",
         "keywords": ["halt"],
         "description": "Stop a container, killing it after the stop timeout.",
         "args": {
@@ -206,6 +218,7 @@
       {
         "id": "endue.docker.restart",
         "title": "Docker: restart the container",
+        "titleMessage": "command.restart",
         "keywords": ["reboot"],
         "description": "Restart a container.",
         "args": {
@@ -231,6 +244,7 @@
       {
         "id": "endue.docker.pause",
         "title": "Docker: pause the container",
+        "titleMessage": "command.pause",
         "keywords": ["freeze"],
         "description": "Pause every process in a container.",
         "args": {
@@ -256,6 +270,7 @@
       {
         "id": "endue.docker.unpause",
         "title": "Docker: unpause the container",
+        "titleMessage": "command.unpause",
         "keywords": ["resume"],
         "description": "Resume a paused container.",
         "args": {
@@ -281,6 +296,7 @@
       {
         "id": "endue.docker.kill",
         "title": "Docker: kill the container",
+        "titleMessage": "command.kill",
         "keywords": ["sigkill"],
         "irreversible": true,
         "description": "Kill a container's processes at once. Asks first.",
@@ -307,6 +323,7 @@
       {
         "id": "endue.docker.remove",
         "title": "Docker: remove the container",
+        "titleMessage": "command.remove",
         "keywords": ["rm", "delete"],
         "irreversible": true,
         "description": "Remove a container (or several), stopping it first when it runs. Asks first.",
@@ -337,6 +354,7 @@
       {
         "id": "endue.docker.logs",
         "title": "Docker: logs",
+        "titleMessage": "command.logs",
         "keywords": ["tail", "follow", "output"],
         "description": "Show a container's or project's logs, following them unless follow is false.",
         "args": {
@@ -364,6 +382,7 @@
       {
         "id": "endue.docker.tail",
         "title": "Docker: read the last log lines",
+        "titleMessage": "command.tail",
         "keywords": ["logs", "read"],
         "description": "Return a container's or project's last log lines (both streams, in time order) without showing them.",
         "args": {
@@ -395,6 +414,7 @@
       {
         "id": "endue.docker.inspect",
         "title": "Docker: container detail",
+        "titleMessage": "command.inspect",
         "keywords": ["inspect", "env", "mounts"],
         "description": "Show and return a container's state, health, ports, mounts, networks, environment (secrets masked), labels and limits.",
         "args": {
@@ -413,6 +433,7 @@
       {
         "id": "endue.docker.stats",
         "title": "Docker: resource use",
+        "titleMessage": "command.stats",
         "keywords": ["cpu", "memory", "top"],
         "description": "Return one sample of every running container's CPU, memory, network and disk use.",
         "args": {
@@ -427,6 +448,7 @@
         "id": "endue.docker.shell",
         "irreversible": true,
         "title": "Docker: open a shell in the container",
+        "titleMessage": "command.shell",
         "keywords": ["exec", "attach", "terminal"],
         "description": "Open a terminal running a shell (or command) inside a running container.",
         "args": {
@@ -451,6 +473,7 @@
       {
         "id": "endue.docker.run",
         "title": "Docker: run a container from an image",
+        "titleMessage": "command.run",
         "keywords": ["create", "new"],
         "irreversible": true,
         "description": "Start a new container in the background from an image.",
@@ -498,6 +521,7 @@
       {
         "id": "endue.docker.pull",
         "title": "Docker: pull an image",
+        "titleMessage": "command.pull",
         "keywords": ["download", "update"],
         "description": "Pull an image by its reference.",
         "args": {
@@ -514,6 +538,7 @@
       {
         "id": "endue.docker.remove-image",
         "title": "Docker: remove the image",
+        "titleMessage": "command.removeImage",
         "keywords": ["rmi", "delete"],
         "irreversible": true,
         "description": "Remove an image no container uses. Asks first.",
@@ -531,6 +556,7 @@
       {
         "id": "endue.docker.prune-images",
         "title": "Docker: remove dangling images",
+        "titleMessage": "command.pruneImages",
         "keywords": ["prune", "clean"],
         "irreversible": true,
         "description": "Remove dangling images, or every unused one with all. Asks first.",
@@ -548,6 +574,7 @@
       {
         "id": "endue.docker.remove-volume",
         "title": "Docker: remove the volume",
+        "titleMessage": "command.removeVolume",
         "keywords": ["delete"],
         "irreversible": true,
         "description": "Remove a volume and its data. Asks first.",
@@ -565,6 +592,7 @@
       {
         "id": "endue.docker.prune-volumes",
         "title": "Docker: remove unused volumes",
+        "titleMessage": "command.pruneVolumes",
         "keywords": ["prune", "clean"],
         "irreversible": true,
         "description": "Remove anonymous volumes no container uses, named ones too with all. Asks first.",
@@ -582,6 +610,7 @@
       {
         "id": "endue.docker.remove-network",
         "title": "Docker: remove the network",
+        "titleMessage": "command.removeNetwork",
         "keywords": ["delete"],
         "irreversible": true,
         "description": "Remove a network. Asks first.",
@@ -599,6 +628,7 @@
       {
         "id": "endue.docker.prune-networks",
         "title": "Docker: remove unused networks",
+        "titleMessage": "command.pruneNetworks",
         "keywords": ["prune", "clean"],
         "irreversible": true,
         "description": "Remove every network no container uses. Asks first.",
@@ -613,6 +643,7 @@
         "id": "endue.docker.up",
         "irreversible": true,
         "title": "Docker: Compose up",
+        "titleMessage": "command.up",
         "keywords": ["compose", "start", "deploy"],
         "description": "Create and start a Compose project's services in the background.",
         "args": {
@@ -634,6 +665,7 @@
       {
         "id": "endue.docker.down",
         "title": "Docker: Compose down",
+        "titleMessage": "command.down",
         "keywords": ["compose", "teardown"],
         "irreversible": true,
         "description": "Stop and remove a project's containers and networks; its volumes too with volumes. Asks first.",
@@ -660,6 +692,7 @@
         "id": "endue.docker.compose-start",
         "irreversible": true,
         "title": "Docker: start the Compose project",
+        "titleMessage": "command.composeStart",
         "keywords": ["compose"],
         "description": "Start a project's stopped services.",
         "args": {
@@ -681,6 +714,7 @@
       {
         "id": "endue.docker.compose-stop",
         "title": "Docker: stop the Compose project",
+        "titleMessage": "command.composeStop",
         "keywords": ["compose"],
         "description": "Stop a project's services.",
         "args": {
@@ -703,6 +737,7 @@
         "id": "endue.docker.compose-restart",
         "irreversible": true,
         "title": "Docker: restart the Compose project",
+        "titleMessage": "command.composeRestart",
         "keywords": ["compose"],
         "description": "Restart a project's services.",
         "args": {
@@ -724,6 +759,7 @@
       {
         "id": "endue.docker.compose-pull",
         "title": "Docker: pull the Compose project's images",
+        "titleMessage": "command.composePull",
         "keywords": ["compose", "update"],
         "description": "Pull the images a project's services use.",
         "args": {
@@ -745,6 +781,7 @@
       {
         "id": "endue.docker.open-file",
         "title": "Docker: open the Compose file",
+        "titleMessage": "command.openFile",
         "keywords": ["compose", "yaml", "edit"],
         "description": "Open a project's Compose file on the desk.",
         "args": {
@@ -762,6 +799,7 @@
       {
         "id": "endue.docker.prune",
         "title": "Docker: clean up",
+        "titleMessage": "command.prune",
         "keywords": ["system", "prune", "disk"],
         "irreversible": true,
         "description": "Remove stopped containers, unused networks, dangling images and the build cache; unused images with all, anonymous volumes with volumes. Asks first.",
@@ -782,6 +820,7 @@
       {
         "id": "endue.docker.context",
         "title": "Docker: switch context",
+        "titleMessage": "command.context",
         "keywords": ["engine", "remote", "host"],
         "description": "Talk to another Docker context (\"\" for the CLI's current one). Picks when name is absent.",
         "args": {
@@ -798,6 +837,7 @@
       {
         "id": "endue.docker.cancel",
         "title": "Docker: cancel the running operation",
+        "titleMessage": "command.cancel",
         "keywords": ["kill", "abort"],
         "description": "Stop a pull, Compose up or other command still running.",
         "args": {
@@ -810,6 +850,7 @@
       {
         "id": "endue.docker.overview",
         "title": "Docker: overview",
+        "titleMessage": "command.overview",
         "keywords": ["dashboard", "summary", "status"],
         "description": "Show and return the overview: the engine, containers counted by state, the Compose stacks, disk use per kind with what could be reclaimed, and the images, volumes and networks.",
         "args": {
@@ -823,6 +864,7 @@
       {
         "id": "endue.docker.filter",
         "title": "Docker: filter the list",
+        "titleMessage": "command.filter",
         "keywords": ["search", "find", "query"],
         "description": "Show a list with only what matches: words, and terms like state:running, is:stopped, project:shop, image:postgres, port:8080 (a leading - negates). Empty shows all.",
         "args": {
@@ -844,6 +886,7 @@
       {
         "id": "endue.docker.sort",
         "title": "Docker: sort the list",
+        "titleMessage": "command.sort",
         "keywords": ["order"],
         "description": "Sort a list: containers by name, state, cpu, memory, uptime or image; images by name, size, created or used; the others by name.",
         "args": {
@@ -867,6 +910,7 @@
       {
         "id": "endue.docker.open-port",
         "title": "Docker: open the container's port in the browser",
+        "titleMessage": "command.openPort",
         "keywords": ["web", "url", "localhost", "link"],
         "description": "Open a container's published TCP port in the browser; picks when it has several.",
         "args": {
@@ -888,6 +932,7 @@
       {
         "id": "endue.docker.history",
         "title": "Docker: image history",
+        "titleMessage": "command.history",
         "keywords": ["layers", "image"],
         "description": "Show and return an image's layers: the instruction each ran and its size.",
         "args": {
@@ -905,6 +950,7 @@
       {
         "id": "endue.docker.build",
         "title": "Docker: build an image",
+        "titleMessage": "command.build",
         "keywords": ["dockerfile", "image", "tag"],
         "irreversible": true,
         "description": "Build an image from a Dockerfile (its folder the context unless one is named), showing BuildKit's steps as they run.",
@@ -937,6 +983,7 @@
       {
         "id": "endue.docker.files",
         "title": "Docker: browse the container's files",
+        "titleMessage": "command.files",
         "keywords": ["ls", "folder", "explore"],
         "description": "Show and return a folder of a running container, read with its own ls.",
         "args": {
@@ -959,6 +1006,7 @@
       {
         "id": "endue.docker.copy-out",
         "title": "Docker: copy out of the container",
+        "titleMessage": "command.copyOut",
         "keywords": ["cp", "download", "export"],
         "irreversible": true,
         "description": "Copy a file or folder of a container into a folder of this computer (docker cp).",
@@ -986,6 +1034,7 @@
       {
         "id": "endue.docker.copy-in",
         "title": "Docker: copy into the container",
+        "titleMessage": "command.copyIn",
         "keywords": ["cp", "upload", "import"],
         "irreversible": true,
         "description": "Copy a file or folder of this computer into a folder of a container (docker cp); what a drop on a container or its Files tab runs.",
@@ -1012,6 +1061,7 @@
       {
         "id": "endue.docker.view",
         "title": "Docker: Read the current view",
+        "titleMessage": "command.view",
         "description": "Read the current list, search, sort, selection, marked items and detail pane tab.",
         "args": {
           "type": "object",

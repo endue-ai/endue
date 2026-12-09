@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { bulkSentence, runEach } from "../ui/bulk.js";
 import { DB_ID, OLD_ID, WEB_ID } from "./fixtures";
 import { engine, mount } from "./harness";
+import { useEnglish } from "./words";
+
+useEnglish();
 
 const web = {
   kind: "container",

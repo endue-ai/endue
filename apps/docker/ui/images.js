@@ -2,10 +2,11 @@
 // what `image inspect` says it runs, a pull's progress from its plain output, and a build
 // (DOCK-20): its arguments, checked, and its steps from BuildKit's plain progress. Parsing never throws.
 
-import { stripAnsi } from "./errors.js";
+import { faulty, stripAnsi, whatOf } from "./errors.js";
 import { parseSize } from "./overview.js";
 import { records } from "./parse-list.js";
 import { imageRef } from "./refs.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {{ id: string, created: string, createdBy: string, size: string, bytes: number,
@@ -82,7 +83,7 @@ export function imageInfo(/** @type {unknown} */ json) {
 export function createPullProgress() {
   /** @type {Map<string, string>} */
   const layers = new Map();
-  let status = "Starting…";
+  let status = t("images.starting");
   return {
     /** @param {string} raw @returns {Progress} */
     feed(raw) {
@@ -110,7 +111,7 @@ export function createPullProgress() {
 export function createBuildProgress() {
   /** @type {Map<string, { name: string, index: number, of: number, done: boolean }>} */
   const steps = new Map();
-  let status = "Starting…";
+  let status = t("images.starting");
   let error = "";
   return {
     /** @param {string} raw @returns {Progress & { error: string }} */
@@ -127,7 +128,11 @@ export function createBuildProgress() {
             of: Number(step[2]),
             done: false,
           });
-          status = `Step ${step[1]}/${step[2]}: ${step[3]}`;
+          status = t("images.step", {
+            index: step[1] ?? "",
+            of: step[2] ?? "",
+            name: step[3] ?? "",
+          });
         } else if (/^(DONE|CACHED)\b/.test(rest)) {
           const known = steps.get(id);
           if (known) known.done = true;
@@ -146,7 +151,11 @@ export function createBuildProgress() {
 /** A path on this computer: absolute, without a NUL. */
 export function hostPath(/** @type {unknown} */ value, /** @type {string} */ what = "The path") {
   if (typeof value !== "string" || !value.startsWith("/") || value.includes("\0"))
-    throw new Error(`${what} ${JSON.stringify(value)} is not an absolute path on this computer.`);
+    throw faulty(
+      `${what} ${JSON.stringify(value)} is not an absolute path on this computer.`,
+      "hostPath",
+      { value: JSON.stringify(value), ...(whatOf(what) ? { what: whatOf(what) } : {}) },
+    );
   return value.replace(/\/+$/, "") || "/";
 }
 

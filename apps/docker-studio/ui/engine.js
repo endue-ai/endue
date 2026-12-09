@@ -109,6 +109,8 @@ export function createEngine({ docker, store }) {
         ...store.state.engine,
         status: "down",
         problem: String(error?.message ?? error),
+        fault: error?.fault ?? "",
+        params: error?.params ?? {},
         kind: error?.kind ?? "",
       },
     });
@@ -133,7 +135,14 @@ export function createEngine({ docker, store }) {
       // info is slow on some engines; the versions are enough to go on.
     }
     store.set({
-      engine: { status: "up", problem: "", kind: "", info: parse.engine(version, info) },
+      engine: {
+        status: "up",
+        problem: "",
+        fault: "",
+        params: {},
+        kind: "",
+        info: parse.engine(version, info),
+      },
     });
     return true;
   };

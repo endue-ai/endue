@@ -1,3 +1,4 @@
+import { errorText } from "./errors.js";
 import { PRUNE_ARGS } from "./schemas.js";
 
 /** @typedef {keyof typeof PRUNE_ARGS} Kind */
@@ -36,7 +37,7 @@ export async function runPrune(app, kinds, started = () => {}, finished = () => 
       const freed = /Total(?: reclaimed space)?:\s*(.+)/.exec(stdout)?.[1]?.trim();
       result = { kind, done: true, ...(freed ? { freed } : {}) };
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorText(error);
       app.toast(message, "danger");
       result = { kind, done: false, error: message };
     }

@@ -1,0 +1,99 @@
+// The texts of the actions, the errors and the detail in the desk's languages: what the person
+// reads follows the language, what an agent reads stays English.
+import { afterEach, describe, expect, it } from "vitest";
+import { names, reclaimedSaid } from "../ui/actions.js";
+import { errorText, faulty } from "../ui/errors.js";
+import { containerPath, copyInCommand, lsProblem } from "../ui/files.js";
+import { imageRef, objectRef } from "../ui/refs.js";
+import { useMessages } from "../ui/words.js";
+import { say, useEnglish, words } from "./words";
+
+useEnglish();
+afterEach(useEnglish);
+
+const failure = (run: () => unknown) => {
+  try {
+    run();
+  } catch (error) {
+    return error as Error;
+  }
+  throw new Error("it did not throw");
+};
+
+describe("errorText", () => {
+  it("words the app's own failures in the desk's language and keeps English for agents", async () => {
+    const error = failure(() => objectRef("-bad", "The container"));
+    expect(error.message).toMatch(/^The container "-bad" is not a name docker allows/);
+    expect(errorText(error)).toBe(error.message);
+    for (const [language, part] of [
+      ["de", "Container"],
+      ["ja", "コンテナ"],
+      ["ko", "컨테이너"],
+    ] as const) {
+      useMessages(await words(language));
+      const text = errorText(error);
+      expect(text).toContain(part);
+      expect(text).toContain('"-bad"');
+      expect(text).not.toBe(error.message);
+    }
+  });
+
+  it("words the failures of the files, the images and the copies", async () => {
+    const path = failure(() => containerPath("etc"));
+    const image = failure(() => imageRef("A B"));
+    const source = failure(() => copyInCommand("rel", "abc", "/tmp"));
+    expect(errorText(path)).toBe(path.message);
+    expect(errorText(source)).toBe(source.message);
+    useMessages(await words("fr"));
+    expect(errorText(path)).toContain("n’est pas un chemin absolu");
+    expect(errorText(image)).not.toBe(image.message);
+    expect(errorText(source)).toContain("La source");
+  });
+
+  it("shows what docker said as it came, in every language", async () => {
+    const said = new Error("No such container: ghost");
+    useMessages(await words("zh"));
+    expect(errorText(said)).toBe("No such container: ghost");
+    expect(errorText(faulty("x", "cancelled"))).toBe("已取消。");
+  });
+
+  it("puts the bulk sentence it was given over the English error", () => {
+    const sentence = Object.assign(new Error("Could not stop any."), { said: "Nichts gestoppt." });
+    expect(errorText(sentence)).toBe("Nichts gestoppt.");
+  });
+});
+
+describe("what the actions say", () => {
+  it("lists names with the desk's conjunction and counts the rest", async () => {
+    const list = ["a", "b", "c"];
+    expect(names(list)).toBe("a, b and c");
+    expect(names([...list, "d", "e", "f", "g"])).toBe(
+      say("act.names.more", { list: "a, b, c, d, e", count: 2 }),
+    );
+    useMessages(await words("de"));
+    expect(names(list)).toBe("a, b und c");
+    expect(names([...list, "d", "e", "f", "g"])).toBe("a, b, c, d, e und 2 weitere");
+    useMessages(await words("ja"));
+    expect(names([...list, "d", "e", "f", "g"])).toBe("a、b、c、d、e ほか2件");
+  });
+
+  it("says what a prune freed in the desk's language", async () => {
+    expect(reclaimedSaid("Total reclaimed space: 1.2GB", "act.pruneImages.none")).toBe(
+      "Freed 1.2GB.",
+    );
+    expect(reclaimedSaid("Total reclaimed space: 0B", "act.pruneImages.none")).toBe(
+      "No image was removed.",
+    );
+    useMessages(await words("ko"));
+    expect(reclaimedSaid("Total reclaimed space: 1.2GB", "act.pruneImages.none")).toBe(
+      "1.2GB 확보됨",
+    );
+    expect(reclaimedSaid("", "act.pruneImages.none")).toBe("삭제된 이미지가 없습니다.");
+  });
+
+  it("words why a container's files cannot be listed", async () => {
+    useMessages(await words("de"));
+    expect(lsProblem("Container 3f77 is not running")).toContain("Starten Sie den Container");
+    expect(lsProblem("permission denied")).toBe("permission denied");
+  });
+});

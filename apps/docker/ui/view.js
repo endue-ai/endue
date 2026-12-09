@@ -5,14 +5,14 @@
 // never prevented, so the desk's keymap gets them, and Tab is left to move between the list and
 // the pane.
 
-import { el } from "./dom.js";
 import { lineOf, nameOf, rowOf } from "./key-help.js";
-import { actionFor, LISTS, pressOf, VIEW_ONLY } from "./keys.js";
+import { actionFor, pressOf, VIEW_ONLY } from "./keys.js";
 import { fillMetrics } from "./sparkline.js";
 import { createTree } from "./tree.js";
 import { createHead } from "./view-head.js";
 import { createKeyLine } from "./view-keyline.js";
 import { createKeysCard } from "./view-keys.js";
+import { label } from "./view-label.js";
 import {
   renderCompose,
   renderContainers,
@@ -20,10 +20,11 @@ import {
   renderNetworks,
   renderVolumes,
 } from "./view-lists.js";
-import { COUNTED, emptyRow, TITLES } from "./view-names.js";
+import { COUNTED, createTabs, emptyRow, titleOf } from "./view-names.js";
 import { renderOverview } from "./view-overview.js";
 import { createPaneView } from "./view-pane.js";
 import { createToolbar } from "./view-toolbar.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./docker.js").View} View
@@ -82,26 +83,9 @@ export function createView(doc, act) {
   let wrap = true;
   let problem = "";
 
-  // A tab reads as its name; the digit that opens it is its shortcut, not a count (AW-01).
-  for (const [index, name] of LISTS.entries()) {
-    const button = el(
-      doc,
-      "button",
-      {
-        type: "button",
-        class: "desk-tab",
-        role: "tab",
-        id: `tab-${name}`,
-        "aria-controls": "view",
-        "aria-keyshortcuts": String(index + 1),
-        title: `${TITLES[name]} (${index + 1})`,
-        tabindex: "-1",
-      },
-      TITLES[name],
-    );
-    button.addEventListener("click", () => void act(name));
-    tabs.append(button);
-  }
+  const tabWords = createTabs(doc, tabs, act);
+  label(doc);
+  tabWords();
 
   /** Enter on a row: the overview's lines lead somewhere, a project opens its logs. */
   const activate = (/** @type {Spec} */ spec) => {
@@ -146,7 +130,7 @@ export function createView(doc, act) {
                 ? renderVolumes(doc, model, p)
                 : renderNetworks(doc, model, p);
     list.set(drawn.rows, drawn.nodes);
-    listEl.setAttribute("aria-label", `Docker ${TITLES[shownList].toLowerCase()}`);
+    listEl.setAttribute("aria-label", t(`list.aria.${shownList}`));
     listEl.setAttribute("aria-multiselectable", String(shownList !== "overview"));
     const kind = COUNTED[shownList];
     const total = /** @type {any[]} */ (model[`${kind}s`] ?? []).length;
@@ -168,8 +152,8 @@ export function createView(doc, act) {
     button: byId("keys-btn"),
     title: (where) =>
       where === "inspect" || where === "logs"
-        ? "the pane"
-        : TITLES[/** @type {ListName} */ (where)],
+        ? t("keys.cardPane")
+        : t("keys.cardList", { list: titleOf(/** @type {ListName} */ (where)) }),
   });
   /** The key line for the row the keys act on: the list's cursor row, or the pane's subject. */
   const drawLine = () => {
@@ -379,6 +363,20 @@ export function createView(doc, act) {
         toolbar.show(name, value);
         render();
       }
+    },
+    /**
+     * The desk's language is another: every text on screen is worded again from what the view
+     * holds, and the selection, marks, search, scroll, pane and typed text stay as they are.
+     */
+    relabel() {
+      label(doc);
+      tabWords();
+      head.relabel();
+      toolbar.relabel();
+      render();
+      pane.relabel();
+      line.forget();
+      showHints(keysAt);
     },
     say(text) {
       statusEl.textContent = text;

@@ -3,7 +3,8 @@
 // kept in a ring of at most `max` lines. No DOM: the view gets a model whose `first` says how many
 // lines have dropped off the front, so it appends what is new instead of drawing everything again.
 
-import { stripAnsi } from "./errors.js";
+import { errorText, faulty, stripAnsi } from "./errors.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./run.js").Stream} Stream
@@ -194,7 +195,7 @@ export function createLogs({ runner, onChange, limits, flushMs = 50 }) {
       // Another open came first, or nobody sees it any more: that one says how it went.
       if (mine === run) {
         model.running = false;
-        model.ended = error instanceof Error ? error.message : String(error);
+        model.ended = errorText(error);
         onChange(model);
       }
       throw error;
@@ -246,11 +247,11 @@ export function createLogs({ runner, onChange, limits, flushMs = 50 }) {
 
   /** Follow again from where the logs are, or stop following. */
   const setFollow = async (/** @type {boolean} */ follow) => {
-    if (!model.target) throw new Error("No logs are open.");
+    if (!model.target) throw faulty("No logs are open.", "noLogsOpen");
     if (!follow) {
       model.follow = false;
       await stop();
-      model.ended = "Stopped following.";
+      model.ended = t("logs.stoppedFollowing");
       onChange(model);
       return;
     }
@@ -274,15 +275,15 @@ function endedWith(
   /** @type {import("./run.js").Outcome} */ outcome,
   /** @type {boolean} */ follow,
 ) {
-  if (outcome.signal) return follow ? "Stopped following." : "";
+  if (outcome.signal) return follow ? t("logs.stoppedFollowing") : "";
   if (outcome.code !== 0) {
     const said = outcome.stderr.split("\n").map(stripAnsi).filter(Boolean).pop() ?? "";
     return (
       said.replace(/^(error response from daemon|error):\s*/i, "") ||
-      `docker exited with ${outcome.code}.`
+      t("logs.exited", { code: String(outcome.code) })
     );
   }
-  return follow ? "The container stopped: the logs end here." : "";
+  return follow ? t("logs.containerStopped") : "";
 }
 
 /**

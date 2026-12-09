@@ -4,6 +4,7 @@
 
 import { readLogs, titleOf } from "./logs.js";
 import { containerTarget, logTarget } from "./refs.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./docker.js").View} View
@@ -77,7 +78,7 @@ export function createPaneControl(deps) {
     detail = await pane.loadDetail(ref);
     view.detail(detail);
     pane.showDetail(detail, tab);
-    await deps.buffer("inspect", `docker inspect: ${detail.name}`);
+    await deps.buffer("inspect", t("view.inspectBuffer", { name: detail.name }));
     deps.show("inspect");
     return detail;
   };
@@ -138,7 +139,7 @@ export function createPaneControl(deps) {
         }
         pane.close();
         if (inPane()) await deps.showList(deps.back());
-        deps.say(`${name} is gone.`);
+        deps.say(t("pane.gone", { name }));
       }
     },
 

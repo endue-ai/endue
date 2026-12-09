@@ -1,5 +1,8 @@
 // Numbers and times as people read them: sizes (docker's own "1.2GB" and "30MiB" read back into
-// bytes), percentages, "3 minutes ago", "2h 4m", short ids. Pure.
+// bytes), percentages, "3 minutes ago", "2h 4m", short ids. Words and digits follow the desk's
+// language (words.js); units of size and time stay as docker writes them.
+
+import { language, t } from "./words.js";
 
 const UNITS = /** @type {Record<string, number>} */ ({
   b: 1,
@@ -69,7 +72,7 @@ export function percent(/** @type {number} */ n) {
 
 /** A number with thousands separated. */
 export function count(/** @type {number} */ n) {
-  return Number.isFinite(n) ? Math.round(n).toLocaleString("en-US") : "–";
+  return Number.isFinite(n) ? Math.round(n).toLocaleString(language()) : "–";
 }
 
 /** Milliseconds as "2h 4m", "3m 20s", "12s", "850 ms". */
@@ -89,24 +92,25 @@ export function duration(/** @type {number} */ ms) {
 export function ago(/** @type {number} */ time, now = Date.now()) {
   if (!Number.isFinite(time) || time <= 0) return "–";
   const s = Math.max(0, Math.round((now - time) / 1000));
-  if (s < 10) return "just now";
-  if (s < 60) return `${s} seconds ago`;
+  if (s < 10) return t("format.justNow");
   const steps = /** @type {const} */ ([
+    [60, "second"],
     [60, "minute"],
     [24, "hour"],
     [30, "day"],
     [12, "month"],
     [Number.POSITIVE_INFINITY, "year"],
   ]);
-  let value = s / 60;
-  for (const [size, name] of steps) {
-    if (value < size) {
-      const n = Math.floor(value);
-      return `${n} ${name}${n === 1 ? "" : "s"} ago`;
-    }
+  let value = s;
+  for (const [size, unit] of steps) {
+    if (value < size)
+      return new Intl.RelativeTimeFormat(language(), { numeric: "always" }).format(
+        -Math.floor(value),
+        unit,
+      );
     value /= size;
   }
-  return "long ago";
+  return t("format.longAgo");
 }
 
 /** A docker time ("2024-05-01T10:00:00.123456789Z", "0001-01-01T00:00:00Z", "2024-05-01 10:00:00 +0900 KST") in ms; 0 when unset. */

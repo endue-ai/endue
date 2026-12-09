@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Docker</title>
+    <title data-t="head.title">Docker</title>
     <script type="importmap">
       { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
     </script>
@@ -15,34 +15,34 @@
   </head>
   <body>
     <header class="desk-bar top">
-      <h1 class="sr-only">Docker</h1>
-      <nav id="tabs" class="desk-tabs lists" role="tablist" aria-label="Docker lists"></nav>
+      <h1 class="sr-only" data-t="head.title">Docker</h1>
+      <nav id="tabs" class="desk-tabs lists" role="tablist" data-label="tabs.label" aria-label="Docker lists"></nav>
       <p id="head" class="state-line">Checking Docker…</p>
-      <progress id="busy" class="desk-progress" aria-label="Working" hidden></progress>
+      <progress id="busy" class="desk-progress" data-label="busy.label" aria-label="Working" hidden></progress>
     </header>
     <div id="problem" class="desk-error problem" role="alert" hidden>
       <p id="problem-text"></p>
-      <button type="button" class="desk-btn" data-act="refresh">Try again</button>
+      <button type="button" class="desk-btn" data-act="refresh" data-t="common.retry">Try again</button>
     </div>
     <main id="split" class="split">
-      <section id="list-pane" class="list-pane" aria-label="List">
+      <section id="list-pane" class="list-pane" data-label="list.label" aria-label="List">
         <form id="toolbar" class="toolbar" role="search" hidden>
           <div class="search-box">
-            <input id="search" type="search" class="desk-field search" aria-label="Search the list (/)" spellcheck="false" autocomplete="off" />
-            <button type="button" id="query-help" class="desk-icon-btn" aria-label="What the search understands" title="What the search understands" aria-expanded="false" aria-controls="query-card">?</button>
+            <input id="search" type="search" class="desk-field search" data-label="toolbar.searchLabel" aria-label="Search the list (/)" spellcheck="false" autocomplete="off" />
+            <button type="button" id="query-help" class="desk-icon-btn" data-label="toolbar.queryHelp" aria-label="What the search understands" data-title="toolbar.queryHelp" title="What the search understands" aria-expanded="false" aria-controls="query-card">?</button>
             <div id="query-card" class="desk-card query-card" hidden></div>
           </div>
-          <div id="chips" class="desk-tabs chips" role="group" aria-label="Show only"></div>
-          <label class="sort-label">Sort <select id="sort" class="desk-field" aria-label="Sort by (S)"></select></label>
-          <button type="button" id="sort-dir" class="desk-icon-btn" aria-label="Reverse the sort (Z)">↑</button>
+          <div id="chips" class="desk-tabs chips" role="group" data-label="toolbar.chips" aria-label="Show only"></div>
+          <label class="sort-label"><span data-t="toolbar.sort">Sort</span> <select id="sort" class="desk-field" data-label="toolbar.sortBy" aria-label="Sort by (S)"></select></label>
+          <button type="button" id="sort-dir" class="desk-icon-btn" data-label="toolbar.reverseSort" aria-label="Reverse the sort (Z)">↑</button>
           <span id="count" class="count desk-muted" aria-live="polite"></span>
         </form>
-        <div id="marks" class="marks" role="toolbar" aria-label="Marked" hidden>
+        <div id="marks" class="marks" role="toolbar" data-label="toolbar.marks" aria-label="Marked" hidden>
           <span id="marks-count" class="marks-count"></span>
           <span id="marks-actions" class="marks-actions"></span>
-          <button type="button" class="desk-btn desk-btn-quiet" data-act="clearMarks">Clear (Esc)</button>
+          <button type="button" class="desk-btn desk-btn-quiet" data-act="clearMarks" data-t="toolbar.clearMarks">Clear (Esc)</button>
         </div>
-        <div id="view" class="list" role="tree" aria-label="Docker" tabindex="0"></div>
+        <div id="view" class="list" role="tree" data-label="head.title" aria-label="Docker" tabindex="0"></div>
       </section>
       <section id="pane" class="pane" aria-labelledby="pane-title" hidden>
         <div class="desk-bar pane-bar">
@@ -51,28 +51,28 @@
           <span id="pane-sub" class="pane-sub desk-muted"></span>
           <span class="desk-bar-spacer"></span>
           <span id="pane-actions" class="pane-actions"></span>
-          <button type="button" class="desk-icon-btn" data-act="closePane" aria-label="Close the pane (q)">×</button>
+          <button type="button" class="desk-icon-btn" data-act="closePane" data-label="pane.close" aria-label="Close the pane (q)">×</button>
         </div>
-        <nav id="pane-tabs" class="desk-tabs pane-tabs" role="tablist" aria-label="Detail"></nav>
+        <nav id="pane-tabs" class="desk-tabs pane-tabs" role="tablist" data-label="pane.detail" aria-label="Detail"></nav>
         <div id="pane-body" class="pane-body" role="tree" tabindex="0"></div>
         <section id="logs" class="logs" aria-labelledby="logs-head" hidden>
           <div class="logs-bar">
             <p id="logs-head" class="logs-head"></p>
-            <input id="log-search" type="search" class="desk-field" placeholder="Search the lines (/)" aria-label="Search the log lines" spellcheck="false" autocomplete="off" />
-            <button type="button" id="log-follow" class="desk-btn desk-btn-quiet" data-act="toggleFollow" aria-pressed="false" title="Follow new lines (f)">Follow</button>
-            <button type="button" id="log-times" class="desk-btn desk-btn-quiet" data-act="toggleTimestamps" aria-pressed="false" title="Show each line's time (t)">Times</button>
-            <button type="button" class="desk-btn desk-btn-quiet" data-act="toggleWrap" title="Wrap long lines (w)">Wrap</button>
-            <button type="button" class="desk-btn desk-btn-quiet" data-act="clearLogs" title="Forget the lines on screen (c)">Clear</button>
+            <input id="log-search" type="search" class="desk-field" data-placeholder="logs.searchPlaceholder" placeholder="Search the lines (/)" data-label="logs.searchLabel" aria-label="Search the log lines" spellcheck="false" autocomplete="off" />
+            <button type="button" id="log-follow" class="desk-btn desk-btn-quiet" data-act="toggleFollow" aria-pressed="false" data-title="logs.followTitle" title="Follow new lines (f)" data-t="logs.follow">Follow</button>
+            <button type="button" id="log-times" class="desk-btn desk-btn-quiet" data-act="toggleTimestamps" aria-pressed="false" data-title="logs.timesTitle" title="Show each line's time (t)" data-t="logs.times">Times</button>
+            <button type="button" class="desk-btn desk-btn-quiet" data-act="toggleWrap" data-title="logs.wrapTitle" title="Wrap long lines (w)" data-t="logs.wrap">Wrap</button>
+            <button type="button" class="desk-btn desk-btn-quiet" data-act="clearLogs" data-title="logs.clearTitle" title="Forget the lines on screen (c)" data-t="common.clear">Clear</button>
           </div>
           <div id="log-lines" class="log-lines" role="log" aria-labelledby="logs-head" tabindex="0"></div>
           <p id="logs-end" class="logs-end"></p>
         </section>
       </section>
     </main>
-    <aside id="keys" class="keys desk-card" aria-label="Keys" hidden></aside>
+    <aside id="keys" class="keys desk-card" data-label="keys.label" aria-label="Keys" hidden></aside>
     <footer>
-      <div id="hints" class="keyline" role="group" aria-label="Keys for the selected row"></div>
-      <button type="button" id="keys-btn" class="desk-btn desk-btn-quiet" aria-keyshortcuts="?" aria-expanded="false" aria-controls="keys"><kbd class="desk-kbd">?</kbd>All keys</button>
+      <div id="hints" class="keyline" role="group" data-label="keys.lineLabel" aria-label="Keys for the selected row"></div>
+      <button type="button" id="keys-btn" class="desk-btn desk-btn-quiet" aria-keyshortcuts="?" aria-expanded="false" aria-controls="keys"><kbd class="desk-kbd">?</kbd><span data-t="keys.all">All keys</span></button>
       <p id="status" role="status"></p>
     </footer>
     <script type="module" src="./main.js"></script>

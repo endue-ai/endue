@@ -2,16 +2,17 @@
 // named), remove every unused one, and connect or disconnect a container.
 
 import { h } from "./dom.js";
+import { errorText } from "./errors.js";
 import { bytes } from "./format.js";
 import { volumeUse } from "./model.js";
 import { objectRef } from "./refs.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App @typedef {import("./parse.js").Volume} Volume @typedef {import("./parse.js").Network} Network */
 
 /** @param {App} app */
 export function createObjectActions(app) {
-  const say = (/** @type {unknown} */ error) =>
-    app.toast(String(/** @type {any} */ (error)?.message ?? error), "danger");
+  const say = (/** @type {unknown} */ error) => app.toast(errorText(error), "danger");
   const reload = (/** @type {...string} */ ...names) => {
     for (const name of names) void app.engine.load(/** @type {any} */ (name));
   };
@@ -25,10 +26,23 @@ export function createObjectActions(app) {
       const yes = await app.overlay.confirm({
         title:
           list.length === 1
-            ? `Remove the volume ${list[0]?.name}?`
-            : `Remove ${list.length} volumes?`,
-        text: `What they hold is deleted for good${size ? ` (${bytes(size)})` : ""}.${used.length ? ` Containers mount ${used.length === 1 ? "one of them" : `${used.length} of them`}: remove those containers first.` : ""}`,
-        ok: "Delete for good",
+            ? t("act.removeVolumeTitle", { name: list[0]?.name ?? "" })
+            : t("act.removeVolumesTitle", { count: list.length }),
+        text: t(
+          used.length === 0
+            ? size
+              ? "act.volumeGoneSize"
+              : "act.volumeGone"
+            : used.length === 1
+              ? size
+                ? "act.volumeGoneSizeUsedOne"
+                : "act.volumeGoneUsedOne"
+              : size
+                ? "act.volumeGoneSizeUsed"
+                : "act.volumeGoneUsed",
+          { size: bytes(size), used: used.length },
+        ),
+        ok: t("act.deleteForGood"),
         danger: true,
       });
       if (!yes) return false;
@@ -36,7 +50,9 @@ export function createObjectActions(app) {
     try {
       await app.docker(["volume", "rm", "--", ...list.map((v) => objectRef(v.name, "The volume"))]);
       app.toast(
-        list.length === 1 ? `Removed ${list[0]?.name}.` : `Removed ${list.length} volumes.`,
+        list.length === 1
+          ? t("act.removed", { name: list[0]?.name ?? "" })
+          : t("act.removedVolumes", { count: list.length }),
         "success",
       );
       return true;
@@ -51,11 +67,11 @@ export function createObjectActions(app) {
   const pruneVolumes = async () => {
     const use = volumeUse(app.store.state.containers);
     const unused = app.store.state.volumes.filter((v) => !use.has(v.name));
-    if (!unused.length) return app.toast("Every volume is in use.", "info");
+    if (!unused.length) return app.toast(t("act.volumesAllUsed"), "info");
     const yes = await app.overlay.confirm({
-      title: `Delete ${unused.length} unused volumes?`,
-      text: "No container mounts them. What they hold is deleted for good: databases, uploads, caches.",
-      ok: "Delete for good",
+      title: t("act.pruneVolumesTitle", { count: unused.length }),
+      text: t("act.pruneVolumesText"),
+      ok: t("act.deleteForGood"),
       danger: true,
       detail: h(
         "ul.confirm-list",
@@ -66,7 +82,11 @@ export function createObjectActions(app) {
             h(
               "li",
               null,
-              h("span", null, v.anonymous ? `${v.name.slice(0, 12)}… (anonymous)` : v.name),
+              h(
+                "span",
+                null,
+                v.anonymous ? t("act.anonymous", { name: `${v.name.slice(0, 12)}…` }) : v.name,
+              ),
               h("small", null, bytes(app.store.state.volumeSizes.get(v.name) ?? 0)),
             ),
           ),
@@ -75,7 +95,7 @@ export function createObjectActions(app) {
     if (!yes) return;
     try {
       await app.docker(["volume", "prune", "--all", "--force"], { timeoutMs: 0 });
-      app.toast("Deleted the unused volumes.", "success");
+      app.toast(t("act.prunedVolumes"), "success");
     } catch (error) {
       say(error);
     } finally {
@@ -96,7 +116,7 @@ export function createObjectActions(app) {
         "--",
         objectRef(name, "The volume"),
       ]);
-      app.toast(`Created the volume ${name}.`, "success");
+      app.toast(t("act.createdVolume", { name }), "success");
       reload("volumes");
       return true;
     } catch (error) {
@@ -112,12 +132,10 @@ export function createObjectActions(app) {
       const yes = await app.overlay.confirm({
         title:
           mine.length === 1
-            ? `Remove the network ${mine[0]?.name}?`
-            : `Remove ${mine.length} networks?`,
-        text: mine.some((n) => n.members.length)
-          ? "Containers are connected to it: docker refuses until they leave."
-          : "Containers that would join it later will not find it.",
-        ok: "Remove",
+            ? t("act.removeNetworkTitle", { name: mine[0]?.name ?? "" })
+            : t("act.removeNetworksTitle", { count: mine.length }),
+        text: t(mine.some((n) => n.members.length) ? "act.networkBusy" : "act.networkGone"),
+        ok: t("common.remove"),
         danger: true,
       });
       if (!yes) return false;
@@ -130,7 +148,9 @@ export function createObjectActions(app) {
         ...mine.map((n) => objectRef(n.name, "The network")),
       ]);
       app.toast(
-        mine.length === 1 ? `Removed ${mine[0]?.name}.` : `Removed ${mine.length} networks.`,
+        mine.length === 1
+          ? t("act.removed", { name: mine[0]?.name ?? "" })
+          : t("act.removedNetworks", { count: mine.length }),
         "success",
       );
       return true;
@@ -144,17 +164,17 @@ export function createObjectActions(app) {
 
   const pruneNetworks = async () => {
     const unused = app.store.state.networks.filter((n) => !n.builtin && n.members.length === 0);
-    if (!unused.length) return app.toast("No network is unused.", "info");
+    if (!unused.length) return app.toast(t("act.networksAllUsed"), "info");
     const yes = await app.overlay.confirm({
-      title: `Remove ${unused.length} unused networks?`,
+      title: t("act.pruneNetworksTitle", { count: unused.length }),
       text: unused.map((n) => n.name).join(", "),
-      ok: "Remove unused",
+      ok: t("act.removeUnused"),
       danger: true,
     });
     if (!yes) return;
     try {
       await app.docker(["network", "prune", "--force"]);
-      app.toast("Removed the unused networks.", "success");
+      app.toast(t("act.prunedNetworks"), "success");
     } catch (error) {
       say(error);
     } finally {
@@ -167,7 +187,7 @@ export function createObjectActions(app) {
     const args = ["network", "create", "--driver", objectRef(spec.driver, "The driver")];
     if (spec.subnet.trim()) {
       if (!/^[\d.]+\/\d{1,2}$|^[0-9a-fA-F:]+\/\d{1,3}$/.test(spec.subnet.trim())) {
-        say(`${spec.subnet} is not a subnet like 172.30.0.0/16.`);
+        say(t("act.badSubnet", { subnet: spec.subnet }));
         return false;
       }
       args.push("--subnet", spec.subnet.trim());
@@ -177,7 +197,7 @@ export function createObjectActions(app) {
     if (spec.attachable) args.push("--attachable");
     try {
       await app.docker([...args, "--", objectRef(spec.name, "The network")]);
-      app.toast(`Created the network ${spec.name}.`, "success");
+      app.toast(t("act.createdNetwork", { name: spec.name }), "success");
       reload("networks");
       return true;
     } catch (error) {
@@ -200,9 +220,7 @@ export function createObjectActions(app) {
         objectRef(container),
       ]);
       app.toast(
-        verb === "connect"
-          ? `Connected ${container} to ${network}.`
-          : `Disconnected ${container} from ${network}.`,
+        t(verb === "connect" ? "act.connected" : "act.disconnected", { container, network }),
         "success",
       );
       return true;

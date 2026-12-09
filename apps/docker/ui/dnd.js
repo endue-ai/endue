@@ -7,6 +7,7 @@
 // over paths, not access: docker reads them under the app's one grant, after the person says where.
 
 import { createCopyIn } from "./drop.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppDnd} AppDnd
@@ -41,7 +42,7 @@ export function itemDrag(item) {
         { type: "desk/text", text: id },
       ],
       effectAllowed: ["copy", "link"],
-      image: { label: name || id.slice(0, 12), detail: "container" },
+      image: { label: name || id.slice(0, 12), detail: t("dnd.container") },
     };
   }
   if (item?.kind === "image") {
@@ -52,7 +53,7 @@ export function itemDrag(item) {
         { type: "desk/text", text: id },
       ],
       effectAllowed: ["copy", "link"],
-      image: { label: item.dangling ? "<none>" : ref, detail: "image" },
+      image: { label: item.dangling ? "<none>" : ref, detail: t("dnd.image") },
     };
   }
   return undefined;
@@ -101,7 +102,7 @@ export function createDockerDrops({ dnd }, app, view) {
       if (!target || sources.length === 0) return "none";
       const outside = sources.find((path) => !isLocal(path));
       if (outside) {
-        app.say(`Docker copies files of this computer only: ${outside} is not one.`);
+        app.say(t("drop.localOnly", { path: outside }));
         return "none";
       }
       return copyIn(target, sources);

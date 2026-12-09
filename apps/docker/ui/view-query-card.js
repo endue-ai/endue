@@ -4,6 +4,7 @@
 
 import { el } from "./dom.js";
 import { FORMS } from "./query-forms.js";
+import { t } from "./words.js";
 
 /**
  * @param {Document} doc
@@ -14,8 +15,11 @@ export function createQueryCard(doc, { card, button, list }) {
     card.hidden = !open;
     button.setAttribute("aria-expanded", String(open));
     if (!open) return;
+    draw();
+  };
+  const draw = () => {
     card.replaceChildren(
-      el(doc, "h2", {}, "The search understands"),
+      el(doc, "h2", {}, t("toolbar.queryTitle")),
       el(
         doc,
         "dl",
@@ -31,6 +35,10 @@ export function createQueryCard(doc, { card, button, list }) {
 
   return {
     close: () => set(false),
+    /** The open card's words, in the desk's language now. */
+    relabel() {
+      if (!card.hidden) draw();
+    },
     /** Escape while the card is open is the card's: true when it closed it. */
     escape(/** @type {KeyboardEvent} */ event) {
       if (event.key !== "Escape" || card.hidden || event.defaultPrevented) return false;

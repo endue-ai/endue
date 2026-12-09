@@ -164,6 +164,8 @@ createServer(async (req, res) => {
     else if (url.pathname === "/_desk/brain-demo.js") file = join(HERE, "brain-demo.js");
     else if (url.pathname === "/_desk/tokens.css") file = join(KIT, "tokens.css");
     else if (url.pathname === "/_desk/base.css") file = join(KIT, "base.css");
+    else if (/^\/_dev\/messages\/[a-z]{2}\.json$/.test(url.pathname))
+      file = join(HERE, "..", url.pathname.replace("/_dev", ""));
     else {
       const path = normalize(url.pathname === "/" ? "/index.html" : url.pathname).replace(
         /^(\.\.[/\\])+/,

@@ -3,7 +3,9 @@
 // cache cleared on request.
 
 import { buildArgs, createBuild, summary } from "./build.js";
+import { errorText } from "./errors.js";
 import { bytes } from "./format.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./build.js").BuildForm} BuildForm
@@ -43,7 +45,7 @@ export function createBuilds(app) {
     /** @type {BuildRecord} */
     const record = {
       id,
-      tag: form.tag.trim() || "(untagged)",
+      tag: form.tag.trim() || t("act.untagged"),
       context: form.context,
       started: Date.now(),
       ended: 0,
@@ -69,14 +71,14 @@ export function createBuilds(app) {
     try {
       await job;
       record.status = "ok";
-      app.toast(`Built ${record.tag}.`, "success");
+      app.toast(t("act.built", { tag: record.tag }), "success");
       void app.engine.load("images");
       void app.engine.load("disk");
     } catch (error) {
       const e = /** @type {any} */ (error);
       record.status = e?.cancelled ? "cancelled" : "failed";
-      record.error = model.error || String(e?.message ?? e);
-      if (!e?.cancelled) app.toast(`The build of ${record.tag} failed.`, "danger");
+      record.error = model.error || errorText(e);
+      if (!e?.cancelled) app.toast(t("act.buildFailed", { tag: record.tag }), "danger");
     }
     record.ended = Date.now();
     record.summary = summary(model);
@@ -102,18 +104,21 @@ export function createBuilds(app) {
   const pruneCache = async () => {
     const cache = app.store.state.disk.find((d) => d.kind === "cache");
     const yes = await app.overlay.confirm({
-      title: "Clear the build cache?",
-      text: `${cache ? `${bytes(cache.reclaimable)} of ${bytes(cache.size)} can go. ` : ""}The next builds run every step again, so they take longer once.`,
-      ok: "Clear the cache",
+      title: t("act.cacheTitle"),
+      text: t(cache ? "act.cacheTextSize" : "act.cacheText", {
+        free: bytes(cache?.reclaimable ?? 0),
+        size: bytes(cache?.size ?? 0),
+      }),
+      ok: t("act.cacheOk"),
       danger: true,
     });
     if (!yes) return;
     try {
       const { stdout } = await app.docker(["builder", "prune", "--force"], { timeoutMs: 0 });
       const freed = /Total:\s*(.+)/.exec(stdout)?.[1] ?? "";
-      app.toast(`Cleared the build cache${freed ? `: ${freed}` : ""}.`, "success");
+      app.toast(t(freed ? "act.cacheClearedSize" : "act.cacheCleared", { freed }), "success");
     } catch (error) {
-      app.toast(String(/** @type {any} */ (error)?.message ?? error), "danger");
+      app.toast(errorText(error), "danger");
     } finally {
       void app.engine.load("disk");
     }

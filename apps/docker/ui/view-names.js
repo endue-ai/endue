@@ -3,17 +3,23 @@
 // engine is away, why; another failure's words are in the status line).
 
 import { el } from "./dom.js";
+import { LISTS } from "./keys.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./view-types.js").ListName} ListName */
 
-export const TITLES = /** @type {Record<ListName, string>} */ ({
-  overview: "Overview",
-  containers: "Containers",
-  compose: "Compose",
-  images: "Images",
-  volumes: "Volumes",
-  networks: "Networks",
+/** The message of each list's name. */
+const TITLES = /** @type {Record<ListName, string>} */ ({
+  overview: "tabs.overview",
+  containers: "common.containers",
+  compose: "tabs.compose",
+  images: "common.images",
+  volumes: "common.volumes",
+  networks: "common.networks",
 });
+
+/** What a list is called, in the desk's language. @param {ListName} name */
+export const titleOf = (name) => t(TITLES[name]);
 
 /** The kind of row each list counts. */
 export const COUNTED = /** @type {Record<string, string>} */ ({
@@ -24,16 +30,6 @@ export const COUNTED = /** @type {Record<string, string>} */ ({
   networks: "network",
 });
 
-/** What each list holds, as "Could not read …" names it. */
-const HOLDS = /** @type {Record<ListName, string>} */ ({
-  overview: "the overview",
-  containers: "the containers",
-  compose: "the Compose projects",
-  images: "the images",
-  volumes: "the volumes",
-  networks: "the networks",
-});
-
 /**
  * The row of a list with no model.
  * @param {Document} doc
@@ -42,8 +38,36 @@ const HOLDS = /** @type {Record<ListName, string>} */ ({
  * @param {boolean} away The engine does not answer.
  */
 export function emptyRow(doc, name, failed, away) {
-  const text = failed
-    ? `Could not read ${HOLDS[name]}${away ? ": Docker is not reachable" : ""}.`
-    : "Reading…";
+  const text = failed ? t(`list.${away ? "unreadAway" : "unread"}.${name}`) : t("list.reading");
   return el(doc, "div", { class: "row empty" }, el(doc, "span", { class: "desk-muted" }, text));
+}
+
+/**
+ * The row of tabs for the six lists: a tab reads as its name, and the digit that opens it is its
+ * shortcut, not a count (AW-01). Returns what words them again in the desk's language.
+ * @param {Document} doc
+ * @param {HTMLElement} nav
+ * @param {(action: string, ...args: unknown[]) => unknown} act
+ */
+export function createTabs(doc, nav, act) {
+  const buttons = LISTS.map((name, index) => {
+    const button = el(doc, "button", {
+      type: "button",
+      class: "desk-tab",
+      role: "tab",
+      id: `tab-${name}`,
+      "aria-controls": "view",
+      "aria-keyshortcuts": String(index + 1),
+      tabindex: "-1",
+    });
+    button.addEventListener("click", () => void act(name));
+    nav.append(button);
+    return button;
+  });
+  return () =>
+    LISTS.forEach((name, index) => {
+      const button = /** @type {HTMLElement} */ (buttons[index]);
+      button.setAttribute("title", `${titleOf(name)} (${index + 1})`);
+      button.textContent = titleOf(name);
+    });
 }

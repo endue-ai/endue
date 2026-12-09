@@ -9,6 +9,9 @@ import { parseContainers, parseProjects } from "../ui/parse-list.js";
 import { renderCompose, renderContainers } from "../ui/view-lists.js";
 import { type FakeNode, fakeDocument, texts } from "./fake-dom";
 import { PROJECTS, PS, STATS } from "./fixtures";
+import { useEnglish } from "./words";
+
+useEnglish();
 
 const doc = fakeDocument();
 const prefs = { query: "", sort: { key: "name", desc: false } };

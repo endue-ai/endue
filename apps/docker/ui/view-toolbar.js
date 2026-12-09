@@ -6,52 +6,48 @@
 import { el } from "./dom.js";
 import { CHIPS, chipOf, SORTS, withChip } from "./query.js";
 import { createQueryCard } from "./view-query-card.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./query.js").Prefs} Prefs
  * @typedef {(action: string, ...args: unknown[]) => unknown} Act
  */
 
+/** The message of each sort key's name. */
 const SORT_TITLES = /** @type {Record<string, string>} */ ({
-  name: "Name",
-  state: "State",
-  cpu: "CPU",
-  memory: "Memory",
-  uptime: "Uptime",
-  image: "Image",
-  size: "Size",
-  created: "Created",
-  used: "Used by",
+  name: "common.name",
+  state: "toolbar.sort.state",
+  cpu: "list.col.cpu",
+  memory: "list.col.memory",
+  uptime: "toolbar.sort.uptime",
+  image: "common.image",
+  size: "common.size",
+  created: "common.created",
+  used: "list.col.used",
 });
 
-/** What the marks bar offers on each list: label, action, variant. */
+/** What the marks bar offers on each list: label message, action, variant. */
 const BULK = /** @type {Record<string, Array<[string, string, string]>>} */ ({
   containers: [
-    ["Start", "start", ""],
-    ["Stop", "stop", ""],
-    ["Restart", "restart", ""],
-    ["Pause", "togglePause", ""],
-    ["Remove", "remove", "danger"],
+    ["common.start", "start", ""],
+    ["common.stop", "stop", ""],
+    ["common.restart", "restart", ""],
+    ["common.pause", "togglePause", ""],
+    ["common.remove", "remove", "danger"],
   ],
   compose: [
-    ["Start", "start", ""],
-    ["Stop", "stop", ""],
-    ["Restart", "restart", ""],
-    ["Remove", "remove", "danger"],
+    ["common.start", "start", ""],
+    ["common.stop", "stop", ""],
+    ["common.restart", "restart", ""],
+    ["common.remove", "remove", "danger"],
   ],
-  images: [["Remove", "removeImage", "danger"]],
-  volumes: [["Remove", "removeVolume", "danger"]],
-  networks: [["Remove", "removeNetwork", "danger"]],
+  images: [["common.remove", "removeImage", "danger"]],
+  volumes: [["common.remove", "removeVolume", "danger"]],
+  networks: [["common.remove", "removeNetwork", "danger"]],
 });
 
-/** What each list holds, one and many: the placeholder and the count name it. */
-const NOUNS = /** @type {Record<string, [string, string]>} */ ({
-  containers: ["container", "containers"],
-  compose: ["project", "projects"],
-  images: ["image", "images"],
-  volumes: ["volume", "volumes"],
-  networks: ["network", "networks"],
-});
+/** The lists that have their own words for what they hold (the rest are "rows"). */
+const NOUNS = new Set(["containers", "compose", "images", "volumes", "networks"]);
 
 /** "8 containers", "3 of 8 containers", "1 image", "No images". */
 export function countWords(
@@ -59,10 +55,11 @@ export function countWords(
   /** @type {number} */ shown,
   /** @type {number} */ total,
 ) {
-  const [one, many] = NOUNS[list] ?? ["row", "rows"];
-  const noun = total === 1 ? one : many;
-  if (total === 0) return `No ${many}`;
-  return shown === total ? `${total} ${noun}` : `${shown} of ${total} ${noun}`;
+  const kind = NOUNS.has(list) ? list : "row";
+  if (total === 0) return t(`toolbar.none.${kind}`);
+  return shown === total
+    ? t(`toolbar.count.${kind}`, { count: total })
+    : t(`toolbar.countOf.${kind}`, { shown, total, count: total });
 }
 
 /**
@@ -81,6 +78,8 @@ export function createToolbar(doc, act) {
   const marksCount = byId("marks-count");
   const marksActions = byId("marks-actions");
   let list = "";
+  let lastMarked = 0;
+  let lastCount = /** @type {[number, number] | undefined} */ (undefined);
   /** @type {Prefs} */
   let prefs = { query: "", sort: { key: "name", desc: false } };
   const forms = createQueryCard(doc, {
@@ -118,7 +117,7 @@ export function createToolbar(doc, act) {
       if (next) prefs = next;
       if (search.value !== prefs.query && doc.activeElement !== search) search.value = prefs.query;
       else if (switched) search.value = prefs.query;
-      search.placeholder = `Search ${NOUNS[name]?.[1] ?? "the list"}`;
+      search.placeholder = t(NOUNS.has(name) ? `toolbar.search.${name}` : "toolbar.search.list");
       if (switched) forms.close();
       const chosen = chipOf(prefs.query);
       // A chip that had the focus is drawn anew: the focus goes to the chip now chosen.
@@ -145,27 +144,39 @@ export function createToolbar(doc, act) {
         )?.focus();
       const keys = SORTS[name] ?? [];
       sort.replaceChildren(
-        ...keys.map((key) => el(doc, "option", { value: key }, SORT_TITLES[key] ?? key)),
+        ...keys.map((key) =>
+          el(doc, "option", { value: key }, t(SORT_TITLES[key] ?? "common.name")),
+        ),
       );
       sort.value = prefs.sort.key;
       sort.disabled = keys.length < 2;
       dir.textContent = prefs.sort.desc ? "↓" : "↑";
       dir.setAttribute(
         "aria-label",
-        prefs.sort.desc ? "Sorted high to low; reverse (Z)" : "Sorted low to high; reverse (Z)",
+        t(prefs.sort.desc ? "toolbar.sortedDesc" : "toolbar.sortedAsc"),
       );
     },
     /** How many rows show of how many, naming what they are. */
     counted(/** @type {number} */ shown, /** @type {number} */ total) {
+      lastCount = [shown, total];
       count.textContent = countWords(list, shown, total);
+    },
+    /** The words of what is drawn, in the desk's language now (the typed search stays). */
+    relabel() {
+      if (!(list in SORTS)) return;
+      forms.relabel();
+      this.show(list, prefs);
+      if (lastCount) this.counted(...lastCount);
+      this.marked(lastMarked);
     },
     /** Escape while the search's card is open is the card's: true when it closed it. */
     escape: (/** @type {KeyboardEvent} */ event) => forms.escape(event),
     /** The marks bar: how many are marked and what can be done to all of them. */
     marked(/** @type {number} */ n) {
+      lastMarked = n;
       marks.hidden = n === 0 || !BULK[list];
       if (marks.hidden) return;
-      marksCount.textContent = `${n} marked`;
+      marksCount.textContent = t("toolbar.marked", { count: n });
       marksActions.replaceChildren(
         ...(BULK[list] ?? []).map(([label, action, variant]) =>
           el(
@@ -176,7 +187,7 @@ export function createToolbar(doc, act) {
               class: `desk-btn desk-btn-${variant || "quiet"}`,
               "data-act": action,
             },
-            label,
+            t(label),
           ),
         ),
       );

@@ -4,7 +4,8 @@
 // events, stats, an exec console) are streams: their lines arrive as they come until they are
 // stopped, and a console's stdin takes writes. Every failure is a DockerError in words.
 
-import { explain, kindOf } from "./errors.js";
+import { diagnose, kindOf } from "./errors.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {{ code: number | null, signal: string | null, stdout: string, stderr: string }} Outcome
@@ -53,12 +54,15 @@ const EARLY = 32;
 const EARLY_EVENTS = 512;
 
 export class DockerError extends Error {
-  /** @param {string} message @param {Partial<Outcome> & { cancelled?: boolean, kind?: string }} [outcome] */
+  /** @param {string} message @param {Partial<Outcome> & { cancelled?: boolean, kind?: string, fault?: string, params?: Record<string, string | number> }} [outcome] */
   constructor(message, outcome = {}) {
     super(message);
     this.name = "DockerError";
     this.outcome = outcome;
     this.cancelled = outcome.cancelled === true;
+    /** The id of the sentence the page words in the desk's language (errors.js errorText), and its values. */
+    this.fault = outcome.fault;
+    this.params = outcome.params;
     /** missing, unsupported, denied, daemon, socket, compose, context or undefined. */
     this.kind = outcome.kind ?? kindOf(outcome.stderr ?? "");
   }
@@ -142,13 +146,17 @@ export function createRunner(bridge, options = {}) {
       if (code === "unsupported")
         return new DockerError("This desk cannot run programs: proc.spawn is unsupported.", {
           kind: "unsupported",
+          fault: "unsupported",
         });
       if (code === "not_found")
         return new DockerError(
           "The docker program is not installed or not on PATH: install the Docker engine and its CLI, or set the folder it is in under Settings.",
-          { kind: "missing" },
+          { kind: "missing", fault: "missing" },
         );
-      return new DockerError(`Could not run docker: ${code}.`);
+      return new DockerError(`Could not run docker: ${code}.`, {
+        fault: "spawnFailed",
+        params: { code },
+      });
     };
     try {
       return await bridge.call("proc.spawn", params);
@@ -165,9 +173,10 @@ export function createRunner(bridge, options = {}) {
       if (codeOf(error) !== "permission_denied") throw refused(error);
     }
     const decision = await bridge
-      .call("perm.request", { permission: scope(), reason: "To run docker" })
+      .call("perm.request", { permission: scope(), reason: t("error.permReason") })
       .catch(() => ({ granted: false }));
-    if (!decision?.granted) throw new DockerError("Not allowed to run docker.", { kind: "denied" });
+    if (!decision?.granted)
+      throw new DockerError("Not allowed to run docker.", { kind: "denied", fault: "denied" });
     try {
       return await bridge.call("proc.spawn", params);
     } catch (error) {
@@ -211,7 +220,13 @@ export function createRunner(bridge, options = {}) {
       if (timeoutMs > 0)
         timer = setTimeout(() => {
           const what = args.find((arg) => !arg.startsWith("-")) ?? "";
-          fail(new DockerError(`docker ${what} took longer than ${timeoutMs / 1000} s.`), "term");
+          fail(
+            new DockerError(`docker ${what} took longer than ${timeoutMs / 1000} s.`, {
+              fault: "timeout",
+              params: { what, seconds: timeoutMs / 1000 },
+            }),
+            "term",
+          );
         }, timeoutMs);
       const heard = options.onLine;
       const split = heard ? { stdout: lines(), stderr: lines() } : undefined;
@@ -224,7 +239,9 @@ export function createRunner(bridge, options = {}) {
               (which === "stderr" ? err : out).push(bytes);
             else if (!heard)
               fail(
-                new DockerError("docker wrote more than 16 MiB; the output was dropped."),
+                new DockerError("docker wrote more than 16 MiB; the output was dropped.", {
+                  fault: "tooMuch",
+                }),
                 "kill",
               );
             if (heard && split)
@@ -244,12 +261,14 @@ export function createRunner(bridge, options = {}) {
             });
           }
         },
-        cancel: () => fail(new DockerError("Cancelled.", { cancelled: true }), "term"),
+        cancel: () =>
+          fail(new DockerError("Cancelled.", { cancelled: true, fault: "cancelled" }), "term"),
       });
       if (options.input !== undefined) void write(procId, options.input, true).catch(() => {});
     });
     if (outcome.code === 0 || (options.ok ?? []).includes(outcome.code ?? -1)) return outcome;
-    throw new DockerError(explain(args, outcome), outcome);
+    const said = diagnose(args, outcome);
+    throw new DockerError(said.text, { ...outcome, fault: said.fault, params: said.params });
   };
 
   /**

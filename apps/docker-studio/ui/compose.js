@@ -3,6 +3,7 @@
 // service sits right of everything it depends on), and the arguments of compose commands. Pure.
 
 import { objectRef, projectName } from "./refs.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {{ name: string, condition: string }} Dependency
@@ -43,7 +44,9 @@ export function upArgs(
   /** @type {{ file: string, project: string, build: boolean, pull: boolean }} */ o,
 ) {
   if (!o.file.startsWith("/") || o.file.includes("\0"))
-    throw new Error(`${o.file || "The file"} is not an absolute path.`);
+    throw new Error(
+      o.file ? t("compose.notAbsolute", { file: o.file }) : t("compose.fileNotAbsolute"),
+    );
   return [
     "compose",
     "--ansi",

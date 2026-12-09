@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { bytes, firstOf, inspectModel } from "../ui/inspect.js";
+import {
+  bytes,
+  fieldLabel,
+  fieldValue,
+  firstOf,
+  inspectModel,
+  sectionTitle,
+} from "../ui/inspect.js";
+import { useMessages } from "../ui/words.js";
 import { DB_ID, INSPECT } from "./fixtures";
+import { say, useEnglish, words } from "./words";
+
+useEnglish();
 
 const detail = (reveal = false) => inspectModel(firstOf(INSPECT), { reveal });
 const section = (id: string, reveal = false) => detail(reveal).sections.find((s) => s.id === id);
@@ -36,18 +47,20 @@ describe("inspectModel", () => {
     expect(value("state", "Health")).toBe("healthy");
     expect(value("state", "Finished")).toBeUndefined();
     expect(value("state", "Exit code")).toBeUndefined();
-    expect(section("state")?.fields.at(-1)).toEqual({
+    expect(section("state")?.fields.at(-1)).toMatchObject({
       label: "Check 2026-10-31T06:00:00Z",
       value: "exit 0: accepting connections",
     });
   });
 
   it("reads ports, mounts and networks as one line each", () => {
-    expect(section("ports")?.fields).toEqual([{ label: "5432/tcp", value: "127.0.0.1:5432" }]);
-    expect(section("mounts")?.fields).toEqual([
+    expect(section("ports")?.fields).toMatchObject([
+      { label: "5432/tcp", value: "127.0.0.1:5432" },
+    ]);
+    expect(section("mounts")?.fields).toMatchObject([
       { label: "/var/lib/postgresql/data", value: "volume shop_db-data" },
     ]);
-    expect(section("networks")?.fields).toEqual([
+    expect(section("networks")?.fields).toMatchObject([
       { label: "shop_default", value: "172.18.0.2/16 · via 172.18.0.1 · aliases db" },
     ]);
   });
@@ -87,8 +100,8 @@ describe("inspectModel", () => {
     });
     expect(stopped.sections[0]?.fields).toEqual(
       expect.arrayContaining([
-        { label: "Exit code", value: "137" },
-        { label: "Out of memory", value: "yes, it was killed" },
+        expect.objectContaining({ label: "Exit code", value: "137" }),
+        expect.objectContaining({ label: "Out of memory", value: "yes, it was killed" }),
       ]),
     );
     expect(inspectModel(null)).toEqual({ id: "", name: "", image: "", state: "", sections: [] });
@@ -100,5 +113,28 @@ describe("inspectModel", () => {
     expect(bytes(0)).toBe("");
     expect(bytes(1536)).toBe("1.5 KiB");
     expect(bytes(2 * 1024 ** 3)).toBe("2 GiB");
+  });
+
+  it("words the labels, titles and sentences when drawn, in the desk's language, English staying for agents", async () => {
+    const networks = section("networks")?.fields[0];
+    const oom = inspectModel({ State: { Status: "exited", OOMKilled: true } }).sections[0];
+    const killed = oom?.fields.find((f) => f.id === "outOfMemory");
+    // English: what the page and an agent read are the same.
+    expect(sectionTitle(section("networks") as never)).toBe(say("inspect.section.networks"));
+    expect(fieldValue(networks as never)).toBe(networks?.value);
+    expect(fieldValue(killed as never)).toBe(say("inspect.oomKilled"));
+    useMessages(await words("de"));
+    try {
+      expect(sectionTitle(section("networks") as never)).toBe("Netzwerke");
+      expect(fieldLabel(section("overview")?.fields.find((f) => f.id === "created") as never)).toBe(
+        "Erstellt",
+      );
+      // A variable's name is data: it is never worded.
+      expect(fieldLabel(section("env")?.fields[0] as never)).toBe("POSTGRES_PASSWORD");
+      expect(fieldValue(networks as never)).toBe("172.18.0.2/16 · über 172.18.0.1 · Aliase db");
+      expect(fieldValue(killed as never)).toBe("ja, er wurde beendet");
+    } finally {
+      useEnglish();
+    }
   });
 });

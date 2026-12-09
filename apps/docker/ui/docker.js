@@ -11,6 +11,7 @@ import { createOps } from "./actions-ops.js";
 import { createDesk, guarded } from "./desk.js";
 import { createPaneControl } from "./docker-pane.js";
 import { createEngine } from "./engine.js";
+import { errorText } from "./errors.js";
 import { createFollow } from "./follow.js";
 import { hints, listNamed } from "./keys.js";
 import { createLoaders } from "./lists.js";
@@ -26,6 +27,7 @@ import { DEFAULTS, loadSettings } from "./settings.js";
 import { createShelf } from "./shelf.js";
 import { createUse } from "./stats.js";
 import { SYSTEM_CLOCK } from "./watch.js";
+import { useMessages } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -51,12 +53,13 @@ const SHOWS_CONTAINERS = new Set(["overview", "containers", "compose"]);
 const inPane = (/** @type {ViewName} */ name) => name === "inspect" || name === "logs";
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "state" | "surface">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "state" | "surface" | "messages">} ctx
  * @param {View} view
  * @param {Options} [options] `cancelled` makes the error a cancelled command answers with;
  *   `page` says whether the page can be seen (what streams, and the wait for an engine, rest if not).
  */
-export function createDocker({ bridge, commands, state, surface }, view, options = {}) {
+export function createDocker({ bridge, commands, state, surface, messages }, view, options = {}) {
+  useMessages(messages);
   const { clock = SYSTEM_CLOCK, page = ALWAYS_SHOWN } = options;
   let settings = DEFAULTS;
   let context = "";
@@ -216,7 +219,7 @@ export function createDocker({ bridge, commands, state, surface }, view, options
     forget: (name) => delete models[name],
     detailId: () => pane.containerId(),
     reloadDetail: control.reloadDetail,
-    failed: (error) => say(error instanceof Error ? error.message : String(error)),
+    failed: (error) => say(errorText(error)),
     hidden: page.hidden,
   });
   createRest({ page, clock, surface, logs, live, watch, stream, engine, wantStats });
@@ -289,7 +292,15 @@ export function createDocker({ bridge, commands, state, surface }, view, options
     said = "";
   });
 
+  // The desk's language is another: what the header and the view say is worded again.
+  messages?.onChange?.(() => {
+    engine.header();
+    view.relabel();
+  });
+
   const ready = (async () => {
+    await messages?.ready;
+    view.relabel();
     // Read what a reload handed back before show() saves the state anew.
     const saved = /** @type {Saved | undefined} */ (state.get());
     void runner.end(saved?.streams ?? []);
@@ -324,13 +335,7 @@ export function createDocker({ bridge, commands, state, surface }, view, options
     showList,
     load,
     refresh,
-    openLogs: control.openLogs,
-    tail: control.tail,
-    inspect: control.inspect,
-    paneTab: control.paneTab,
-    reveal: control.reveal,
-    shown: control.shown,
-    selection,
+    ...control,
     pane,
     prefs,
     useContext,
@@ -350,16 +355,6 @@ export function createDocker({ bridge, commands, state, surface }, view, options
     },
     current: () => current,
     back: () => back,
-    viewState: () => ({
-      list: back,
-      view: current,
-      query: prefs.get(back).query,
-      sort: prefs.get(back).sort,
-      selection: selection() ?? null,
-      marks: view.marked().slice(0, 200),
-      paneTab: pane.model()?.tab ?? null,
-      context,
-    }),
     settings: () => settings,
     context: () => context,
     model: (/** @type {ListName} */ name) => models[name],

@@ -2,10 +2,12 @@
 // detail pane's tabs, an image's history, a published port in the browser, a container's files and
 // copies, and a build. No DOM: the view hands in what the person chose.
 
+import { faulty } from "./errors.js";
 import { LINKS, portUrl } from "./ports.js";
 import { queriedList } from "./prefs.js";
-import { nextSort, SORTS } from "./query.js";
+import { nextSort, SORTS, sortWord } from "./query.js";
 import { containerTarget, objectRef } from "./refs.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {ReturnType<typeof import("./docker.js").createDocker>} App
@@ -60,7 +62,8 @@ export function wireMore({ bridge }, app, answer) {
       const url = portUrl(p);
       return url ? [{ port: p, url }] : [];
     });
-    if (open.length === 0) throw new Error(`${name} publishes no TCP port on this computer.`);
+    if (open.length === 0)
+      throw faulty(`${name} publishes no TCP port on this computer.`, "noPort", { name });
     let chosen = open[0];
     if (args.port !== undefined)
       chosen = open.find(
@@ -69,30 +72,32 @@ export function wireMore({ bridge }, app, answer) {
     else if (open.length > 1) {
       if (agent) throw new Error(`Name the port: ${open.map(({ port }) => port.host).join(", ")}.`);
       const picked = await app.pick(
-        `Docker: open which port of ${name}?`,
+        t("port.pick", { name }),
         open.map((o) => ({
           id: o.url,
           label: o.url,
-          detail: `${o.port.container}/${o.port.proto} in the container`,
+          detail: t("port.inContainer", { port: `${o.port.container}/${o.port.proto}` }),
         })),
       );
       if (picked === undefined || picked === "") return undefined;
       chosen = open.find((o) => o.url === picked);
     }
-    if (!chosen) throw new Error(`${name} does not publish the port ${String(args.port)}.`);
+    if (!chosen)
+      throw faulty(`${name} does not publish the port ${String(args.port)}.`, "portNotPublished", {
+        name,
+        port: String(args.port),
+      });
     try {
       await bridge.call("shell.open", {
         target: chosen.url,
         scope: { ...LINKS, schemes: [...LINKS.schemes] },
       });
     } catch (error) {
-      throw new Error(
-        codeOf(error) === "permission_denied"
-          ? "Not allowed to open links."
-          : `Could not open ${chosen.url}.`,
-      );
+      throw codeOf(error) === "permission_denied"
+        ? faulty("Not allowed to open links.", "linksDenied")
+        : faulty(`Could not open ${chosen.url}.`, "openFailed", { url: chosen.url });
     }
-    app.say(`Opened ${chosen.url}.`);
+    app.say(t("port.opened", { url: chosen.url }));
     return chosen.url;
   };
 
@@ -107,7 +112,8 @@ export function wireMore({ bridge }, app, answer) {
   const files = async (/** @type {Args} */ args = {}, agent = false) => {
     const shown = app.pane.containerId();
     const wanted = args.container === undefined ? shown : objectRef(args.container);
-    if (!wanted) throw new Error("Select a container, or name one with container.");
+    if (!wanted)
+      throw faulty("Select a container, or name one with container.", "selectContainerFiles");
     const model = app.pane.model();
     const same = shown !== undefined && (shown === wanted || model?.title === wanted);
     if (agent)
@@ -163,7 +169,7 @@ export function wireMore({ bridge }, app, answer) {
       const name = listOf({});
       const next = nextSort(name, app.prefs.get(name).sort);
       app.setPrefs(name, app.prefs.sort(name, next.key, next.desc));
-      app.say(`Sorted by ${next.key}.`);
+      app.say(t("query.sortedBy", { key: sortWord(next.key) }));
     }),
     reverseSort: g(() => {
       const name = listOf({});

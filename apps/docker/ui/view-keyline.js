@@ -36,6 +36,10 @@ export function createKeyLine(doc, { root, run }) {
   if (typeof ResizeObserver !== "undefined") new ResizeObserver(clip).observe(root);
 
   return {
+    /** Forget what is drawn, so the next `draw` words the same line again. */
+    forget() {
+      drawn = "";
+    },
     /** Show `entries` for the row called `title` ("" when it has no name). */
     draw(/** @type {string} */ title, /** @type {LineEntry[]} */ entries) {
       // The same line again keeps its buttons, and a button that has the focus keeps it.

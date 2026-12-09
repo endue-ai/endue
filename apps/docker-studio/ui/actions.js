@@ -2,7 +2,9 @@
 // when it cannot be undone, said in a toast when done or failed, and the lists read again (the
 // events stream would do it too; this is for an engine whose events lag).
 
+import { errorText } from "./errors.js";
 import { objectRef, projectName } from "./refs.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").App} App
@@ -10,25 +12,15 @@ import { objectRef, projectName } from "./refs.js";
  * @typedef {"start" | "stop" | "restart" | "pause" | "unpause" | "kill" | "remove"} ContainerOp
  */
 
-const PAST = /** @type {Record<ContainerOp, string>} */ ({
-  start: "Started",
-  stop: "Stopped",
-  restart: "Restarted",
-  pause: "Paused",
-  unpause: "Resumed",
-  kill: "Killed",
-  remove: "Removed",
-});
-
-const plural = (/** @type {Target[]} */ list) =>
-  list.length === 1 ? (list[0]?.name ?? "") : `${list.length} containers`;
+/** The containers a sentence is about: a name, or how many. */
+const target = (/** @type {Target[]} */ list) =>
+  list.length === 1 ? (list[0]?.name ?? "") : t("act.containers", { count: list.length });
 
 /** @param {App} app */
 export function createActions(app) {
   /** @type {Set<string>} */
   const busy = new Set();
-  const say = (/** @type {unknown} */ error) =>
-    app.toast(String(/** @type {any} */ (error)?.message ?? error), "danger");
+  const say = (/** @type {unknown} */ error) => app.toast(errorText(error), "danger");
 
   /** The args of one container operation. */
   const argsOf = (/** @type {ContainerOp} */ op, /** @type {Target} */ t) => {
@@ -44,12 +36,19 @@ export function createActions(app) {
     if (!app.settings.confirm || (op !== "remove" && op !== "kill")) return true;
     const running = list.filter((t) => t.state === "running").length;
     return app.overlay.confirm({
-      title: op === "remove" ? `Remove ${plural(list)}?` : `Kill ${plural(list)}?`,
+      title: t(op === "remove" ? "act.removeTitle" : "act.killTitle", { target: target(list) }),
       text:
         op === "remove"
-          ? `${running ? `${running === list.length ? "They run now and" : `${running} of them run now and`} stop first. ` : ""}Their files that are not in a volume go with them; named volumes stay.`
-          : "They stop at once, without the time to shut down cleanly.",
-      ok: op === "remove" ? "Remove" : "Kill",
+          ? t(
+              running === 0
+                ? "act.removeText"
+                : running === list.length
+                  ? "act.removeTextAll"
+                  : "act.removeTextSome",
+              { running },
+            )
+          : t("act.killText"),
+      ok: t(op === "remove" ? "common.remove" : "common.kill"),
       danger: true,
     });
   };
@@ -77,7 +76,7 @@ export function createActions(app) {
     );
     void app.engine.load("containers");
     if (failed.length) say(failed[0]);
-    else app.toast(`${PAST[op]} ${plural(list)}.`, "success");
+    else app.toast(t(`act.done.${op}`, { target: target(list) }), "success");
     return failed.length === 0;
   };
 
@@ -91,9 +90,9 @@ export function createActions(app) {
     const stack = app.stacks().find((s) => s.name === project);
     if (op === "down" && !reviewed && app.settings.confirm) {
       const yes = await app.overlay.confirm({
-        title: `Take ${project} down?`,
-        text: "Its containers stop and are removed, with the networks Compose made for it. Named volumes stay.",
-        ok: "Take down",
+        title: t("act.downTitle", { project }),
+        text: t("act.downText"),
+        ok: t("act.downOk"),
         danger: true,
       });
       if (!yes) return false;
@@ -101,7 +100,7 @@ export function createActions(app) {
     const files = (stack?.files ?? []).flatMap((f) => ["--file", f]);
     const needsFiles = op === "up" || op === "pull";
     if (needsFiles && files.length === 0) {
-      app.toast(`${project} has no Compose file this engine knows of.`, "danger");
+      app.toast(t("act.noFile", { project }), "danger");
       return false;
     }
     const args = [
@@ -117,15 +116,7 @@ export function createActions(app) {
     app.store.touch("containers");
     try {
       await app.docker(args, { timeoutMs: 0, cwd: stack?.dir || undefined });
-      const verbs = {
-        start: "Started",
-        stop: "Stopped",
-        restart: "Restarted",
-        down: "Took down",
-        up: "Brought up",
-        pull: "Pulled the images of",
-      };
-      app.toast(`${verbs[op]} ${project}.`, "success");
+      app.toast(t(`act.compose.${op}`, { project }), "success");
       return true;
     } catch (error) {
       say(error);
@@ -155,7 +146,7 @@ export function createActions(app) {
         dockerShell: true,
       });
     } catch (error) {
-      say(`Could not open a terminal: ${/** @type {any} */ (error)?.message ?? error}`);
+      say(t("act.terminalFailed", { message: errorText(error) }));
     }
   };
 
@@ -174,9 +165,9 @@ export function createActions(app) {
   const copy = async (/** @type {string} */ text, /** @type {string} */ what) => {
     try {
       await navigator.clipboard.writeText(text);
-      app.toast(`Copied ${what}.`, "success");
+      app.toast(t("act.copied", { what }), "success");
     } catch {
-      app.toast(`Could not copy ${what}.`, "danger");
+      app.toast(t("act.copyFailed", { what }), "danger");
     }
   };
 
@@ -185,7 +176,7 @@ export function createActions(app) {
     try {
       await app.ctx.commands.run("desk.files.open", { path });
     } catch {
-      app.toast(`Could not open ${path}.`, "danger");
+      app.toast(t("act.cannotOpen", { path }), "danger");
     }
   };
 

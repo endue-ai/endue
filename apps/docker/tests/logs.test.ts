@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createLogs, type LogModel, logArgs, matches, parseLine, readLogs } from "../ui/logs.js";
 import type { Outcome, StreamOptions } from "../ui/run.js";
+import { say, useEnglish } from "./words";
+
+useEnglish();
 
 /** A runner whose streams the test drives by hand. */
 function fakeRunner(outcome: Partial<Outcome> = {}) {
@@ -121,7 +124,7 @@ describe("createLogs", () => {
     await wait();
     expect(models.at(-1)).toMatchObject({
       running: false,
-      ended: "The container stopped: the logs end here.",
+      ended: say("logs.containerStopped"),
     });
   });
 
@@ -173,7 +176,7 @@ describe("createLogs", () => {
     expect(models.at(-1)).toMatchObject({
       follow: false,
       running: false,
-      ended: "Stopped following.",
+      ended: say("logs.stoppedFollowing"),
     });
     await app.setFollow(true);
     expect(runner.streams).toHaveLength(2);

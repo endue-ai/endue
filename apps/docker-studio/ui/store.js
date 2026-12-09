@@ -9,7 +9,7 @@
  * @typedef {import("./parse.js").ProjectRow} ProjectRow
  * @typedef {import("./parse.js").DiskRow} DiskRow
  * @typedef {ReturnType<typeof import("./parse.js").engine>} EngineInfo
- * @typedef {{ status: "connecting" | "up" | "down", problem: string, kind: string, info: EngineInfo | null }} Engine
+ * @typedef {{ status: "connecting" | "up" | "down", problem: string, fault?: string, params?: Record<string, string | number>, kind: string, info: EngineInfo | null }} Engine
  * @typedef {{ kind: string, action: string, name: string, id: string, time: number, detail: string }} Activity
  * @typedef {{ engine: Engine, contexts: ReturnType<typeof import("./parse.js").contexts>,
  *   context: string, containers: Container[], images: Image[], volumes: Volume[],

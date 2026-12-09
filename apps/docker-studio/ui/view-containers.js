@@ -10,15 +10,16 @@ import { dotState, portUrl, problemOf, since, stateLabel } from "./model.js";
 import { containerFields, matches, parseQuery } from "./query.js";
 import { createTable } from "./table.js";
 import { rowActions, stackHead } from "./view-rows.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./parse.js").Container} Container @typedef {import("./studio.js").App} App */
 
 const FILTERS = /** @type {const} */ ([
-  ["all", "All"],
-  ["running", "Running"],
-  ["stopped", "Stopped"],
-  ["paused", "Paused"],
-  ["problems", "Problems"],
+  ["all", "common.all"],
+  ["running", "containers.filterRunning"],
+  ["stopped", "containers.filterStopped"],
+  ["paused", "containers.filterPaused"],
+  ["problems", "containers.filterProblems"],
 ]);
 
 const pass = (/** @type {string} */ filter, /** @type {Container} */ c) =>
@@ -39,7 +40,7 @@ export function createContainers(app) {
   const stats = (/** @type {string} */ id) => app.live.history.get(id);
 
   const table = createTable({
-    label: "Containers",
+    label: t("common.containers"),
     keyOf: (c) => c.id,
     sortKey: prefs.sort,
     sortDir: prefs.dir,
@@ -57,11 +58,11 @@ export function createContainers(app) {
           "b",
           null,
           query.words.length || query.fields.length
-            ? "No container matches."
-            : "No containers yet.",
+            ? t("containers.noMatch")
+            : t("containers.none"),
         ),
         button({
-          label: "Run a container",
+          label: t("dash.runContainer"),
           icon: "play",
           kind: "desk-btn-primary",
           onClick: () => app.dialogs.run(),
@@ -70,7 +71,7 @@ export function createContainers(app) {
     columns: [
       {
         key: "name",
-        title: "Name",
+        title: t("common.name"),
         sort: (a, b) => a.name.localeCompare(b.name),
         cell: (c) =>
           h(
@@ -87,7 +88,7 @@ export function createContainers(app) {
       },
       {
         key: "image",
-        title: "Image",
+        title: t("common.image"),
         width: "21%",
         sort: (a, b) => a.image.localeCompare(b.image),
         cell: (c) =>
@@ -95,7 +96,7 @@ export function createContainers(app) {
             "button.desk-btn.desk-btn-quiet.cell-link",
             {
               type: "button",
-              title: `Open ${c.image}`,
+              title: t("containers.openImage", { image: c.image }),
               onClick: () => app.open({ kind: "image", id: c.imageId }),
             },
             c.image,
@@ -103,7 +104,7 @@ export function createContainers(app) {
       },
       {
         key: "status",
-        title: "Status",
+        title: t("common.status"),
         width: "15%",
         sort: (a, b) => a.state.localeCompare(b.state) || b.startedAt - a.startedAt,
         cell: (c) => {
@@ -120,7 +121,7 @@ export function createContainers(app) {
       },
       {
         key: "ports",
-        title: "Ports",
+        title: t("common.ports"),
         width: "13%",
         cell: (c) =>
           h(
@@ -132,7 +133,7 @@ export function createContainers(app) {
                     "button.desk-btn.desk-btn-quiet.port",
                     {
                       type: "button",
-                      title: `Open ${portUrl(p)}`,
+                      title: t("containers.openUrl", { url: portUrl(p) }),
                       onClick: () => app.act.browse(portUrl(p)),
                     },
                     `${p.host}:${p.container}`,
@@ -164,7 +165,7 @@ export function createContainers(app) {
       },
       {
         key: "mem",
-        title: "Memory",
+        title: t("dash.memory"),
         width: "96px",
         live: true,
         sort: (a, b) => (stats(a.id)?.latest.mem ?? -1) - (stats(b.id)?.latest.mem ?? -1),
@@ -185,7 +186,10 @@ export function createContainers(app) {
     ],
   });
 
-  const filters = h("div.desk-tabs.filters", { role: "tablist", "aria-label": "Show" });
+  const filters = h("div.desk-tabs.filters", {
+    role: "tablist",
+    "aria-label": t("containers.show"),
+  });
   const groupToggle = h(
     "label.toggle",
     null,
@@ -198,9 +202,13 @@ export function createContainers(app) {
         draw();
       },
     }),
-    "Group by stack",
+    t("containers.groupByStack"),
   );
-  const bulk = h("div.bulk", { hidden: true, role: "toolbar", "aria-label": "Marked containers" });
+  const bulk = h("div.bulk", {
+    hidden: true,
+    role: "toolbar",
+    "aria-label": t("containers.marked"),
+  });
   const element = h(
     "div.page.list-page",
     null,
@@ -211,7 +219,7 @@ export function createContainers(app) {
 
   const drawFilters = (/** @type {Container[]} */ all) => {
     filters.replaceChildren(
-      ...FILTERS.map(([id, label]) =>
+      ...FILTERS.map(([id, message]) =>
         h(
           "button.desk-tab",
           {
@@ -224,7 +232,7 @@ export function createContainers(app) {
               draw();
             },
           },
-          label,
+          t(message),
           h("span.tab-count", null, String(all.filter((c) => pass(id, c)).length)),
         ),
       ),
@@ -239,19 +247,39 @@ export function createContainers(app) {
       void app.act.container(op, marked).then((ok) => ok && table.clear());
     };
     bulk.replaceChildren(
-      h("b", null, `${marked.length} marked`),
-      button({ label: "Start", icon: "play", kind: "desk-btn-quiet", onClick: go("start") }),
-      button({ label: "Stop", icon: "stop", kind: "desk-btn-quiet", onClick: go("stop") }),
-      button({ label: "Restart", icon: "restart", kind: "desk-btn-quiet", onClick: go("restart") }),
-      button({ label: "Pause", icon: "pause", kind: "desk-btn-quiet", onClick: go("pause") }),
+      h("b", null, t("containers.markedCount", { count: marked.length })),
       button({
-        label: "Remove",
+        label: t("common.start"),
+        icon: "play",
+        kind: "desk-btn-quiet",
+        onClick: go("start"),
+      }),
+      button({
+        label: t("common.stop"),
+        icon: "stop",
+        kind: "desk-btn-quiet",
+        onClick: go("stop"),
+      }),
+      button({
+        label: t("common.restart"),
+        icon: "restart",
+        kind: "desk-btn-quiet",
+        onClick: go("restart"),
+      }),
+      button({
+        label: t("common.pause"),
+        icon: "pause",
+        kind: "desk-btn-quiet",
+        onClick: go("pause"),
+      }),
+      button({
+        label: t("common.remove"),
         icon: "trash",
         kind: "desk-btn-quiet danger-text",
         onClick: go("remove"),
       }),
       h("span.grow"),
-      button({ label: "Clear", kind: "desk-btn-quiet", onClick: () => table.clear() }),
+      button({ label: t("common.clear"), kind: "desk-btn-quiet", onClick: () => table.clear() }),
     );
   };
 
@@ -281,16 +309,16 @@ export function createContainers(app) {
 
   return {
     element,
-    title: "Containers",
+    title: t("common.containers"),
     get subtitle() {
       const all = app.store.state.containers;
       const running = all.filter((c) => c.state === "running").length;
-      return `${running} running of ${all.length}`;
+      return t("containers.subtitle", { running, total: all.length });
     },
     stats: true,
     tools: () => [
       button({
-        label: "Run a container",
+        label: t("dash.runContainer"),
         icon: "play",
         kind: "desk-btn-primary",
         onClick: () => app.dialogs.run(),

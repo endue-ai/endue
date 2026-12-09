@@ -174,6 +174,9 @@ export class FakeDocument {
   addEventListener(type: string, fn: Listener) {
     this.listeners[type] = [...(this.listeners[type] ?? []), fn];
   }
+  querySelectorAll(selector: string) {
+    return this.body.all(selector);
+  }
   getElementById(id: string): FakeNode | null {
     const find = (node: FakeNode): FakeNode | null => {
       if (node.id === id) return node;

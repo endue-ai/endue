@@ -3,7 +3,9 @@
 
 import { upArgs } from "./compose.js";
 import { button, h, icon } from "./dom.js";
+import { errorText } from "./errors.js";
 import { check, field, input } from "./form.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
 
@@ -17,12 +19,12 @@ export function openComposeDialog(app) {
       line.textContent = `docker ${upArgs(o).join(" ")}`;
       go.disabled = false;
     } catch (error) {
-      line.textContent = String(/** @type {any} */ (error)?.message ?? error);
+      line.textContent = errorText(error);
       go.disabled = true;
     }
   };
   const go = button({
-    label: "Compose up",
+    label: t("compose.up"),
     icon: "play",
     kind: "desk-btn-primary",
     onClick: async () => {
@@ -39,41 +41,41 @@ export function openComposeDialog(app) {
             out.scrollTop = out.scrollHeight;
           },
         });
-        app.toast("The stack is up.", "success");
+        app.toast(t("compose.isUp"), "success");
         void app.engine.load("projects");
         void app.engine.load("containers");
         dialog.close();
         app.go("compose");
       } catch (error) {
-        out.textContent += `\n${String(/** @type {any} */ (error)?.message ?? error)}\n`;
+        out.textContent += `\n${errorText(error)}\n`;
         go.disabled = false;
       }
     },
   });
   const dialog = app.overlay.dialog({
-    title: "Compose up a file",
-    subtitle: "Create and start every service a compose.yaml describes",
+    title: t("compose.upFile"),
+    subtitle: t("compose.dialogSubtitle"),
     icon: "stack",
     wide: true,
     body: [
       field(
-        "Compose file",
+        t("compose.file"),
         input({
           placeholder: "/Users/you/code/app/compose.yaml",
           mono: true,
-          label: "Compose file",
+          label: t("compose.file"),
           onInput: (v) => {
             o.file = v.trim();
             sync();
           },
         }),
-        "The whole path: Compose runs in its folder, where .env and relative paths are read",
+        t("compose.fileHint"),
       ),
       field(
-        "Project name",
+        t("compose.project"),
         input({
-          placeholder: "Compose names it after the folder",
-          label: "Project name",
+          placeholder: t("compose.projectPlaceholder"),
+          label: t("compose.project"),
           onInput: (v) => {
             o.project = v;
             sync();
@@ -83,11 +85,11 @@ export function openComposeDialog(app) {
       h(
         "div.checks",
         null,
-        check("Build images that have a build section first (--build)", false, (on) => {
+        check(t("compose.build"), false, (on) => {
           o.build = on;
           sync();
         }),
-        check("Pull every image again (--pull always)", false, (on) => {
+        check(t("compose.pull"), false, (on) => {
           o.pull = on;
           sync();
         }),
@@ -95,13 +97,13 @@ export function openComposeDialog(app) {
       h(
         "div.cmd-preview",
         null,
-        h("span.field-label", null, "Command line"),
+        h("span.field-label", null, t("build.commandLine")),
         h("div.cmd-box", null, icon("terminal", 14), line),
       ),
       out,
     ],
     actions: [
-      button({ label: "Close", kind: "desk-btn-quiet", onClick: () => dialog.close() }),
+      button({ label: t("common.close"), kind: "desk-btn-quiet", onClick: () => dialog.close() }),
       go,
     ],
   });

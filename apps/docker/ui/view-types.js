@@ -18,6 +18,7 @@
  *   pane(model: import("./pane.js").PaneModel | null): void,
  *   stats(read: StatsRead): void,
  *   prefs(list: string, prefs: import("./query.js").Prefs): void,
+ *   relabel(): void,
  *   say(text: string): void,
  *   busy(running: number): void,
  *   focus(): void,

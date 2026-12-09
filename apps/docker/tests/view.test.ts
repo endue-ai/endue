@@ -38,7 +38,9 @@ describe("the surface", () => {
   it("the app's name shows only in its h1", () => {
     const { doc, view, byId } = surface();
     // The window's title bar says Docker: the page names itself once, for assistive technology.
-    expect(html.match(/<h1\b[^>]*>[^<]*<\/h1>/g)).toEqual(['<h1 class="sr-only">Docker</h1>']);
+    expect(html.match(/<h1\b[^>]*>[^<]*<\/h1>/g)).toEqual([
+      '<h1 class="sr-only" data-t="head.title">Docker</h1>',
+    ]);
     expect(html).not.toContain('desk-bar-title">Docker');
     const body = doc.body as unknown as FakeNode;
     const sentence = () => byId("head").textContent.replace(/\s+/g, " ").trim();

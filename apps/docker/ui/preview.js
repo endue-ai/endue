@@ -14,15 +14,18 @@ import {
   parseVolumes,
   VOLUME_FORMAT,
 } from "./parse-list.js";
+import { t } from "./words.js";
 
 /** @typedef {(args: string[], options?: import("./run.js").RunOptions) => Promise<import("./run.js").Outcome>} Docker */
 
-const plural = (/** @type {number} */ n, /** @type {string} */ noun) =>
-  `${n} ${noun}${n === 1 ? "" : "s"}`;
-
 /** "a, b, c, d and 3 more". */
 const some = (/** @type {string[]} */ list) =>
-  list.length <= 4 ? list.join(", ") : `${list.slice(0, 4).join(", ")} and ${list.length - 4} more`;
+  list.length <= 4
+    ? list.join(t("act.names.sep"))
+    : t("act.names.more", {
+        list: list.slice(0, 4).join(t("act.names.sep")),
+        count: list.length - 4,
+      });
 
 const shortId = (/** @type {string} */ id) => id.replace(/^sha256:/, "").slice(0, 12);
 
@@ -37,9 +40,13 @@ async function prunable(/** @type {Docker} */ docker, /** @type {boolean} */ all
 /** "2 images, 1.2 GB: a, b". */
 export async function previewImages(/** @type {Docker} */ docker, /** @type {boolean} */ all) {
   const gone = await prunable(docker, all);
-  if (gone.length === 0) return "Nothing looks unused";
+  if (gone.length === 0) return t("preview.none");
   const bytes = gone.reduce((sum, i) => sum + parseSize(i.size), 0);
-  return `${plural(gone.length, "image")}, ${formatBytes(bytes)}: ${some(gone.map((i) => (i.dangling ? shortId(i.id) : i.ref)))}`;
+  return t("preview.images", {
+    count: gone.length,
+    size: formatBytes(bytes),
+    list: some(gone.map((i) => (i.dangling ? shortId(i.id) : i.ref))),
+  });
 }
 
 /** The volumes no container uses: anonymous ones, or (`all`) named ones too. */
@@ -53,8 +60,11 @@ export async function previewVolumes(/** @type {Docker} */ docker, /** @type {bo
     VOLUME_FORMAT,
   ]);
   const gone = parseVolumes(stdout).filter((v) => all || v.anonymous);
-  if (gone.length === 0) return "Nothing looks unused";
-  return `${plural(gone.length, "volume")}: ${some(gone.map((v) => (v.anonymous ? `${v.name.slice(0, 12)}…` : v.name)))}`;
+  if (gone.length === 0) return t("preview.none");
+  return t("preview.volumes", {
+    count: gone.length,
+    list: some(gone.map((v) => (v.anonymous ? `${v.name.slice(0, 12)}…` : v.name))),
+  });
 }
 
 /** The networks no container uses, never the engine's own. */
@@ -73,8 +83,8 @@ async function unusedNetworks(/** @type {Docker} */ docker) {
 
 export async function previewNetworks(/** @type {Docker} */ docker) {
   const gone = await unusedNetworks(docker);
-  if (gone.length === 0) return "Nothing looks unused";
-  return `${plural(gone.length, "network")}: ${some(gone.map((n) => n.name))}`;
+  if (gone.length === 0) return t("preview.none");
+  return t("preview.networks", { count: gone.length, list: some(gone.map((n) => n.name)) });
 }
 
 /**
@@ -105,13 +115,16 @@ export async function previewSystem(docker, { all, volumes }) {
   const imageBytes = images.reduce((sum, i) => sum + parseSize(i.size), 0);
   const cache = parseSize(df.find((d) => d.type === "Build Cache")?.reclaimable ?? "");
   const parts = [
-    stopped.length ? `${plural(stopped.length, "stopped container")}` : "",
+    stopped.length ? t("preview.stopped", { count: stopped.length }) : "",
     images.length
-      ? `${plural(images.length, all ? "unused image" : "dangling image")} (${formatBytes(imageBytes)})`
+      ? t(all ? "preview.unusedImages" : "preview.danglingImages", {
+          count: images.length,
+          size: formatBytes(imageBytes),
+        })
       : "",
-    networks.length ? plural(networks.length, "unused network") : "",
-    cache > 0 ? `${formatBytes(cache)} of build cache` : "",
-    vols.length ? plural(vols.length, "anonymous volume") : "",
+    networks.length ? t("preview.unusedNetworks", { count: networks.length }) : "",
+    cache > 0 ? t("preview.buildCache", { size: formatBytes(cache) }) : "",
+    vols.length ? t("preview.anonymousVolumes", { count: vols.length }) : "",
   ].filter(Boolean);
-  return parts.length ? parts.join(", ") : "Nothing looks unused";
+  return parts.length ? parts.join(t("act.names.sep")) : t("preview.none");
 }

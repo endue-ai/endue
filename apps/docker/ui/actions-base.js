@@ -2,8 +2,10 @@
 // undone with a preview of what goes, finishing with a refresh and a sentence, finding the target
 // (named, under the cursor or marked), and one docker call per marked object (DOCK-19).
 
-import { bulkSentence, runEach } from "./bulk.js";
+import { bulkSaid, bulkSentence, runEach } from "./bulk.js";
+import { faulty } from "./errors.js";
 import { objectRef } from "./refs.js";
+import { language, t } from "./words.js";
 
 /**
  * @typedef {import("./settings.js").Settings} Settings
@@ -39,14 +41,13 @@ import { objectRef } from "./refs.js";
  * @typedef {{ ref: string, name: string, state: string, item?: Item }} Target
  */
 
-/** "a, b and c", the first five and how many more. */
+/** "a, b and c", the first five and how many more, in the desk's language. */
 export function names(/** @type {string[]} */ list) {
   const shown = list.slice(0, 5);
   const more = list.length - shown.length;
-  if (more > 0) return `${shown.join(", ")} and ${more} more`;
-  return shown.length < 2
-    ? (shown[0] ?? "")
-    : `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}`;
+  if (more > 0) return t("act.names.more", { list: shown.join(t("act.names.sep")), count: more });
+  const lang = language() === "en" ? "en-GB" : language();
+  return new Intl.ListFormat(lang, { type: "conjunction" }).format(shown);
 }
 
 /** The parts every group of actions shares: confirming, finishing, and finding what to act on. */
@@ -63,7 +64,7 @@ export function basics(/** @type {Deps} */ deps) {
   ) => {
     if (!deps.settings().confirm) return true;
     const answer = await deps.pick(question, [
-      { id: "no", label: "Keep everything as it is" },
+      { id: "no", label: t("act.keep") },
       { id: "yes", label: yes, ...(detail ? { detail } : {}) },
     ]);
     return answer === "yes";
@@ -78,10 +79,14 @@ export function basics(/** @type {Deps} */ deps) {
     if (!(await confirm(question, yes, detail))) throw deps.cancelled("Nothing was changed.");
   };
 
-  const done = async (/** @type {string} */ words) => {
+  /**
+   * Finish: refresh, say `said` (the person's sentence) and answer with `words`, the English an
+   * agent reads. Without `said` the one sentence serves both.
+   */
+  const done = async (/** @type {string} */ words, /** @type {string} */ said = words) => {
     // The change happened: a screen that fails to read again does not make it a failure.
     await deps.refresh().catch(() => {});
-    deps.say(words);
+    deps.say(said);
     return words;
   };
 
@@ -98,7 +103,7 @@ export function basics(/** @type {Deps} */ deps) {
     if (named !== undefined) return { kind, named: String(named) };
     const item = deps.selection();
     if (item?.kind === kind) return /** @type {Extract<Item, { kind: K }>} */ (item);
-    throw new Error(`Select a ${kind}, or name one with ${key}.`);
+    throw faulty(`Select a ${kind}, or name one with ${key}.`, "selectKind", { kind, key });
   };
 
   /**
@@ -113,7 +118,7 @@ export function basics(/** @type {Deps} */ deps) {
     const listed = args[plural];
     if (listed !== undefined) {
       if (!Array.isArray(listed) || listed.length === 0)
-        throw new Error(`${plural} is a list of names.`);
+        throw faulty(`${plural} is a list of names.`, "listOfNames", { name: plural });
       return listed.map((named) => {
         const ref = objectRef(named, `The ${kind}`);
         return { ref, name: ref, state: "" };
@@ -135,16 +140,17 @@ export function basics(/** @type {Deps} */ deps) {
    */
   const bulk = async (targets, words, noun, fn, answer) => {
     const outcome = await runEach(targets, fn);
-    const sentence = bulkSentence(
-      words,
-      noun,
-      outcome.done.length,
-      outcome.failed.map((f) => ({ name: f.item.name, message: f.message })),
-    );
+    const failures = outcome.failed.map((f) => ({
+      name: f.item.name,
+      message: f.message,
+      ...(f.text ? { text: f.text } : {}),
+    }));
+    const sentence = bulkSentence(words, noun, outcome.done.length, failures);
+    const said = bulkSaid(words, noun, outcome.done.length, failures);
     deps.setMarks(outcome.failed.flatMap((f) => (f.item.item ? [f.item.item] : [])));
     await deps.refresh().catch(() => {});
-    deps.say(sentence);
-    if (outcome.done.length === 0) throw new Error(sentence);
+    deps.say(said);
+    if (outcome.done.length === 0) throw Object.assign(new Error(sentence), { said });
     if (!answer) return sentence;
     return {
       done: outcome.done.map((t) => t.name),

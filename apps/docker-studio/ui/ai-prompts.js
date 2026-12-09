@@ -5,7 +5,8 @@
 
 import { clip } from "./ai-ask.js";
 import { masked } from "./masked.js";
-import { problemOf, stateLabel } from "./model.js";
+import { problemOf, stateEnglish } from "./model.js";
+import { language } from "./words.js";
 
 const COMMAND = {
   type: "object",
@@ -164,12 +165,20 @@ export const TOOLS = {
 const ROLE =
   "You are the assistant of Docker Studio, a client for the Docker engine. Be specific to the facts given; say when they are not enough. Suggest docker commands only with names that exist in the facts. Never print secrets.";
 
+/** The role; for a person who reads another language, the language the answer's prose is wanted in. */
+function role() {
+  const code = language();
+  if (code === "en") return ROLE;
+  const name = new Intl.DisplayNames(["en"], { type: "language" }).of(code);
+  return `${ROLE} Write the prose of your answer in ${name}; names, code and commands stay as they are.`;
+}
+
 /** A container as facts: state, health, restarts, image, ports, mounts, networks, variable names. */
 export function containerFacts(/** @type {import("./parse.js").Container} */ c) {
   const health = c.raw?.State?.Health;
   return [
     `Container ${c.name} (${c.id.slice(0, 12)}), image ${c.image}${c.project ? `, service ${c.service} of the Compose stack ${c.project}` : ""}.`,
-    `State: ${stateLabel(c)}; exit code ${c.exitCode}; OOM killed: ${c.oom}; restarts: ${c.restarts}; restart policy: ${c.restartPolicy || "no"}.`,
+    `State: ${stateEnglish(c)}; exit code ${c.exitCode}; OOM killed: ${c.oom}; restarts: ${c.restarts}; restart policy: ${c.restartPolicy || "no"}.`,
     c.error ? `Engine error: ${c.error}` : "",
     `Started ${c.startedAt ? new Date(c.startedAt).toISOString() : "never"}; finished ${c.finishedAt ? new Date(c.finishedAt).toISOString() : "–"}.`,
     `Command: ${c.command || "(the image's)"}; workdir ${c.workdir || "/"}; user ${c.user || "root"}.`,
@@ -190,12 +199,12 @@ export function containerFacts(/** @type {import("./parse.js").Container} */ c) 
 
 /** @param {import("./parse.js").Container} c @param {string[]} lines */
 export function diagnosePrompt(c, lines) {
-  return `${ROLE}\n\nDiagnose this container: ${problemOf(c)?.text ?? stateLabel(c)}.\n\n${containerFacts(c)}\n\nIts last log lines:\n${clip(masked(lines.join("\n")), 14_000)}`;
+  return `${role()}\n\nDiagnose this container: ${problemOf(c)?.text ?? stateEnglish(c)}.\n\n${containerFacts(c)}\n\nIts last log lines:\n${clip(masked(lines.join("\n")), 14_000)}`;
 }
 
 /** @param {string} name @param {string[]} lines */
 export function logsPrompt(name, lines) {
-  return `${ROLE}\n\nExplain these log lines of ${name}: what is happening, what is wrong, what to do. Group repeated lines into one issue.\n\n${clip(masked(lines.join("\n")), 20_000)}`;
+  return `${role()}\n\nExplain these log lines of ${name}: what is happening, what is wrong, what to do. Group repeated lines into one issue.\n\n${clip(masked(lines.join("\n")), 20_000)}`;
 }
 
 /** @param {import("./parse.js").Image} image @param {import("./images.js").Layer[]} layers */
@@ -203,18 +212,18 @@ export function optimizePrompt(image, layers) {
   const rows = layers.map(
     (l, i) => `${i + 1}. ${l.size ? `${Math.round(l.size / 1e6)} MB` : "0 B"} ${l.by}`,
   );
-  return `${ROLE}\n\nThe image ${image.refs[0] ?? image.id} is ${Math.round(image.size / 1e6)} MB, ${image.os}/${image.arch}. Its layers, oldest first:\n${clip(rows.join("\n"), 12_000)}\n\nSuggest Dockerfile changes that make it smaller (a smaller base, multi-stage, fewer files, caches cleaned in the same RUN, .dockerignore) and say roughly how much each saves.`;
+  return `${role()}\n\nThe image ${image.refs[0] ?? image.id} is ${Math.round(image.size / 1e6)} MB, ${image.os}/${image.arch}. Its layers, oldest first:\n${clip(rows.join("\n"), 12_000)}\n\nSuggest Dockerfile changes that make it smaller (a smaller base, multi-stage, fewer files, caches cleaned in the same RUN, .dockerignore) and say roughly how much each saves.`;
 }
 
 /** @param {{ tag: string, error: string, context: string }} record @param {Array<{ name: string, status: string, output?: string[] }>} steps */
 export function buildPrompt(record, steps) {
   const failed = steps.find((s) => s.status === "error");
-  return `${ROLE}\n\nThe build of ${record.tag} in ${record.context} failed: ${record.error}\n\nSteps:\n${steps.map((s) => `- [${s.status}] ${s.name}`).join("\n")}\n\n${failed?.output?.length ? `Output of the failed step:\n${clip(failed.output.join("\n"), 8_000)}` : ""}`;
+  return `${role()}\n\nThe build of ${record.tag} in ${record.context} failed: ${record.error}\n\nSteps:\n${steps.map((s) => `- [${s.status}] ${s.name}`).join("\n")}\n\n${failed?.output?.length ? `Output of the failed step:\n${clip(failed.output.join("\n"), 8_000)}` : ""}`;
 }
 
 /** @param {string} description @param {Array<[string, string]>} files */
 export function tailorPrompt(description, files) {
-  return `${ROLE}\n\nThe project: ${description}\n\nAdapt these starting files to it, keeping what still fits. Return every file whole.\n\n${files.map(([n, c]) => `--- ${n}\n${c}`).join("\n")}`;
+  return `${role()}\n\nThe project: ${description}\n\nAdapt these starting files to it, keeping what still fits. Return every file whole.\n\n${files.map(([n, c]) => `--- ${n}\n${c}`).join("\n")}`;
 }
 
 /** The engine as facts for a question: containers, stacks, images, volumes, disk. @param {any} state */
@@ -229,7 +238,7 @@ export function engineFacts(state) {
       .slice(0, 60)
       .map(
         (/** @type {any} */ c) =>
-          `- ${c.name}: ${stateLabel(c)}, image ${c.image}${c.project ? `, stack ${c.project}` : ""}${c.ports.length ? `, ports ${c.ports.map((/** @type {any} */ p) => `${p.host}->${p.container}`).join(" ")}` : ""}`,
+          `- ${c.name}: ${stateEnglish(c)}, image ${c.image}${c.project ? `, stack ${c.project}` : ""}${c.ports.length ? `, ports ${c.ports.map((/** @type {any} */ p) => `${p.host}->${p.container}`).join(" ")}` : ""}`,
       ),
     "Images:",
     ...state.images
@@ -250,5 +259,5 @@ export function engineFacts(state) {
 
 /** @param {string} question @param {any} state @param {string} focus What the person is looking at. */
 export function answerPrompt(question, state, focus) {
-  return `${ROLE}\n\nThe person asks: ${question}\n\n${focus ? `They are looking at: ${focus}\n\n` : ""}This engine now:\n${engineFacts(state)}`;
+  return `${role()}\n\nThe person asks: ${question}\n\n${focus ? `They are looking at: ${focus}\n\n` : ""}This engine now:\n${engineFacts(state)}`;
 }

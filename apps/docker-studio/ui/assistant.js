@@ -6,46 +6,26 @@ import { createAsker } from "./ai-ask.js";
 import { answerCard, diagnosisCard, filesCard, fixesCard, logsCard } from "./ai-cards.js";
 import * as P from "./ai-prompts.js";
 import { button, h, icon } from "./dom.js";
+import { errorText } from "./errors.js";
 import { historyArgs, parseHistory } from "./images.js";
 import { imageName, problemOf } from "./model.js";
 import { objectRef } from "./refs.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
 
 /** @param {App} app */
 export function createAssistant(app) {
   const asker = createAsker(app.ctx.bridge);
-  const thread = h("div.ai-thread", { role: "log", "aria-label": "Answers" });
+  const thread = h("div.ai-thread", { role: "log" });
   const chips = h("div.ai-chips");
-  const box = /** @type {HTMLTextAreaElement} */ (
-    h("textarea.desk-field.ai-input", {
-      rows: "2",
-      placeholder: "Ask about your containers, images, stacks…",
-      "aria-label": "Question",
-    })
-  );
+  const box = /** @type {HTMLTextAreaElement} */ (h("textarea.desk-field.ai-input", { rows: "2" }));
+  const head = h("header.ai-head");
+  const row = h("div.ai-input-row");
   const panel = h(
     "aside.ai-panel",
-    { "aria-label": "Ask AI", hidden: true },
-    h(
-      "header.ai-head",
-      null,
-      h("span.ai-mark", null, icon("sparkle", 16)),
-      h(
-        "div",
-        null,
-        h("b", null, "Ask AI"),
-        h("small", null, "Answers from this engine's facts; you run what it suggests"),
-      ),
-      h("span.grow"),
-      button({
-        label: "Clear",
-        icon: "trash",
-        hideLabel: true,
-        onClick: () => thread.replaceChildren(empty()),
-      }),
-      button({ label: "Close", icon: "x", hideLabel: true, onClick: () => close() }),
-    ),
+    { hidden: true },
+    head,
     thread,
     h(
       "form.ai-compose",
@@ -56,18 +36,7 @@ export function createAssistant(app) {
         },
       },
       chips,
-      h(
-        "div.ai-input-row",
-        null,
-        box,
-        button({
-          label: "Send",
-          icon: "send",
-          hideLabel: true,
-          kind: "desk-btn-primary",
-          attrs: { type: "submit" },
-        }),
-      ),
+      row,
     ),
   );
   document.body.append(panel);
@@ -77,14 +46,44 @@ export function createAssistant(app) {
       "div.ai-empty",
       null,
       h("span.ai-mark.big", null, icon("sparkle", 22)),
-      h("b", null, "What do you want to know?"),
-      h(
-        "p",
-        null,
-        "Ask why something failed, what uses your disk, or how to run something. Answers come from what this engine says; commands run only when you say so.",
-      ),
+      h("b", null, t("ai.emptyTitle")),
+      h("p", null, t("ai.emptyText")),
     );
+
+  /** The panel's own words, in the language now: drawn at the start and again at a change. */
+  const label = () => {
+    panel.setAttribute("aria-label", t("ai.title"));
+    thread.setAttribute("aria-label", t("ai.answers"));
+    box.placeholder = t("ai.placeholder");
+    box.setAttribute("aria-label", t("ai.question"));
+    head.replaceChildren(
+      h("span.ai-mark", null, icon("sparkle", 16)),
+      h("div", null, h("b", null, t("ai.title")), h("small", null, t("ai.subtitle"))),
+      h("span.grow"),
+      button({
+        label: t("common.clear"),
+        icon: "trash",
+        hideLabel: true,
+        onClick: () => thread.replaceChildren(empty()),
+      }),
+      button({ label: t("common.close"), icon: "x", hideLabel: true, onClick: () => close() }),
+    );
+    row.replaceChildren(
+      box,
+      button({
+        label: t("ai.send"),
+        icon: "send",
+        hideLabel: true,
+        kind: "desk-btn-primary",
+        attrs: { type: "submit" },
+      }),
+    );
+    if (thread.querySelector(".ai-empty")) thread.replaceChildren(empty());
+    if (!panel.hidden) drawChips();
+  };
+  label();
   thread.append(empty());
+  app.ctx.messages?.onChange?.(label);
 
   const close = () => {
     panel.hidden = true;
@@ -122,10 +121,10 @@ export function createAssistant(app) {
   const drawChips = () => {
     const troubled = app.store.state.containers.find((c) => problemOf(c));
     const ideas = [
-      troubled ? `Why did ${troubled.name} fail?` : "Is anything unhealthy?",
-      "What uses the most memory?",
-      "How do I free disk space?",
-      "Which ports are published?",
+      troubled ? t("ai.whyFailed", { name: troubled.name }) : t("ai.anyUnhealthy"),
+      t("ai.mostMemory"),
+      t("ai.freeDisk"),
+      t("ai.whichPorts"),
     ];
     chips.replaceChildren(
       ...ideas.map((q) =>
@@ -151,7 +150,11 @@ export function createAssistant(app) {
   const entry = async (title, asked, job, draw) => {
     open();
     thread.querySelector(".ai-empty")?.remove();
-    const body = h("div.ai-body", null, h("div.ai-thinking", null, h("span.spinner"), "Thinking…"));
+    const body = h(
+      "div.ai-body",
+      null,
+      h("div.ai-thinking", null, h("span.spinner"), t("ai.thinking")),
+    );
     const el = h(
       "article.ai-entry",
       null,
@@ -162,20 +165,9 @@ export function createAssistant(app) {
     el.scrollIntoView({ block: "end" });
     try {
       const answer = await job();
-      body.replaceChildren(
-        answer
-          ? draw(answer)
-          : h("p.muted", null, "The brain answered in words, not in the form asked; try again."),
-      );
+      body.replaceChildren(answer ? draw(answer) : h("p.muted", null, t("ai.wordsOnly")));
     } catch (error) {
-      body.replaceChildren(
-        h(
-          "p.ai-error",
-          null,
-          icon("alert", 14),
-          String(/** @type {any} */ (error)?.message ?? error),
-        ),
-      );
+      body.replaceChildren(h("p.ai-error", null, icon("alert", 14), errorText(error)));
     }
     el.scrollIntoView({ block: "nearest" });
   };
@@ -185,7 +177,7 @@ export function createAssistant(app) {
     if (!q) return;
     box.value = "";
     void entry(
-      "You asked",
+      t("ai.youAsked"),
       q,
       () => asker.ask(P.answerPrompt(q, app.store.state, focus()), P.TOOLS.answer),
       (a) => answerCard(app, a),
@@ -201,7 +193,7 @@ export function createAssistant(app) {
       const c = app.store.state.containers.find((x) => x.id === id || x.name === id);
       if (!c) return;
       void entry(
-        `Diagnosis · ${c.name}`,
+        t("ai.diagnosis", { name: c.name }),
         problemOf(c)?.text ?? "",
         async () => {
           const { stdout, stderr } = await app.docker(
@@ -218,8 +210,8 @@ export function createAssistant(app) {
     explainLogs(name, lines) {
       const text = lines.map((l) => `${l.source ? `${l.source} | ` : ""}${l.text}`);
       void entry(
-        `Logs · ${name}`,
-        `Explain the last ${text.length} lines`,
+        t("ai.logsOf", { name }),
+        t("ai.explainLines", { count: text.length }),
         () => asker.ask(P.logsPrompt(name, text), P.TOOLS.logs),
         (a) => logsCard(app, a),
       );
@@ -227,8 +219,8 @@ export function createAssistant(app) {
     /** @param {import("./parse.js").Image} image @param {import("./images.js").Layer[]} layers */
     optimizeImage(image, layers) {
       void entry(
-        `Image · ${imageName(image)}`,
-        "How to make it smaller",
+        t("ai.imageOf", { name: imageName(image) }),
+        t("ai.smaller"),
         async () => {
           const list = layers.length
             ? layers
@@ -241,8 +233,8 @@ export function createAssistant(app) {
     /** @param {any} record @param {any} model */
     explainBuild(record, model) {
       void entry(
-        `Build · ${record.tag}`,
-        "Why did it fail?",
+        t("ai.buildOf", { tag: record.tag }),
+        t("ai.whyBuildFailed"),
         () => asker.ask(P.buildPrompt(record, model?.steps ?? record.steps), P.TOOLS.build),
         (a) => fixesCard(app, a),
       );
@@ -254,8 +246,8 @@ export function createAssistant(app) {
       const about = /** @type {HTMLTextAreaElement} */ (
         h("textarea.desk-field.ai-input", {
           rows: "3",
-          placeholder: "A Next.js app with Prisma and a background worker…",
-          "aria-label": "The project",
+          placeholder: t("ai.projectPlaceholder"),
+          "aria-label": t("ai.project"),
         })
       );
       const form = h(
@@ -264,12 +256,12 @@ export function createAssistant(app) {
         h(
           "div.ai-asked",
           null,
-          h("small", null, "Tailor the Docker files"),
-          h("p", null, "What is the project? Its framework, how it starts, what it needs."),
+          h("small", null, t("ai.tailorTitle")),
+          h("p", null, t("ai.tailorAsk")),
         ),
         about,
         button({
-          label: "Tailor",
+          label: t("ai.tailor"),
           icon: "sparkle",
           kind: "desk-btn-primary",
           onClick: () => {
@@ -277,7 +269,7 @@ export function createAssistant(app) {
             if (!d) return;
             form.remove();
             void entry(
-              "Tailor the Docker files",
+              t("ai.tailorTitle"),
               d,
               () => asker.ask(P.tailorPrompt(d, files), P.TOOLS.tailor),
               (a) => filesCard(app, a, use),

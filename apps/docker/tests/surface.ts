@@ -4,11 +4,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createView } from "../ui/view.js";
 import { documentOf, type FakeNode } from "./fake-dom";
+import { useEnglish } from "./words";
 
 export const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 export const prefs = { query: "", sort: { key: "name", desc: false } };
 
 export function surface() {
+  useEnglish();
   const doc = documentOf(html);
   const acts: unknown[][] = [];
   const view = createView(doc, (...args) => acts.push(args));

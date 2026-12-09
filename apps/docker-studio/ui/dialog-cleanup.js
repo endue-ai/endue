@@ -7,6 +7,7 @@ import { button, h, icon } from "./dom.js";
 import { check } from "./form.js";
 import { bytes } from "./format.js";
 import { imageUse, volumeUse } from "./model.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
 
@@ -28,51 +29,48 @@ export function openCleanupDialog(app) {
   const items = /** @type {const} */ ([
     {
       id: "containers",
-      label: "Stopped containers",
-      note: `${stopped.length}: ${stopped
-        .slice(0, 4)
-        .map((c) => c.name)
-        .join(", ")}${stopped.length > 4 ? "…" : ""}`,
+      note: t("cleanup.noteStopped", {
+        count: stopped.length,
+        names: `${stopped
+          .slice(0, 4)
+          .map((c) => c.name)
+          .join(", ")}${stopped.length > 4 ? "…" : ""}`,
+      }),
       size: disk("containers")?.reclaimable ?? 0,
       on: stopped.length > 0,
       n: stopped.length,
     },
     {
       id: "dangling",
-      label: "Dangling images",
-      note: `${dangling.length} without a name, left by builds`,
+      note: t("cleanup.noteDangling", { count: dangling.length }),
       size: sum(dangling.map((i) => i.size)),
       on: dangling.length > 0,
       n: dangling.length,
     },
     {
       id: "images",
-      label: "Every unused image",
-      note: `${unused.length} no container uses; pulled or built again when needed`,
+      note: t("cleanup.noteImages", { count: unused.length }),
       size: sum(unused.map((i) => i.size)),
       on: false,
       n: unused.length,
     },
     {
       id: "cache",
-      label: "Build cache",
-      note: "Builds run every step again once",
+      note: t("cleanup.noteCache"),
       size: disk("cache")?.reclaimable ?? 0,
       on: (disk("cache")?.reclaimable ?? 0) > 0,
       n: 1,
     },
     {
       id: "networks",
-      label: "Unused networks",
-      note: networks.map((n) => n.name).join(", ") || "none",
+      note: networks.map((n) => n.name).join(", ") || t("cleanup.none"),
       size: 0,
       on: networks.length > 0,
       n: networks.length,
     },
     {
       id: "volumes",
-      label: "Unused volumes",
-      note: `${volumes.length} no container mounts — their data is deleted for good`,
+      note: t("cleanup.noteVolumes", { count: volumes.length }),
       size: sum(volumes.map((v) => s.volumeSizes.get(v.name) ?? 0)),
       on: false,
       n: volumes.length,
@@ -92,14 +90,16 @@ export function openCleanupDialog(app) {
     );
     total.textContent = bytes(free);
     go.disabled = chosen.length === 0;
-    go.querySelector(".label")?.replaceChildren(document.createTextNode(`Clean up ${bytes(free)}`));
+    go.querySelector(".label")?.replaceChildren(
+      document.createTextNode(t("cleanup.go", { size: bytes(free) })),
+    );
   };
   const rows = items.map((i) => {
     const result = h("span.cleanup-result");
     const row = h(
       `div.cleanup-row${i.danger ? ".danger" : ""}`,
       null,
-      check(i.label, i.on, (on) => {
+      check(t(`cleanup.kind.${i.id}`), i.on, (on) => {
         i.on = on;
         sync();
       }),
@@ -110,7 +110,7 @@ export function openCleanupDialog(app) {
     return { i, row, result };
   });
   const go = button({
-    label: "Clean up",
+    label: t("shell.cleanUp"),
     icon: "broom",
     kind: "desk-btn-primary",
     onClick: async () => {
@@ -128,15 +128,19 @@ export function openCleanupDialog(app) {
               freed ? ` ${freed}` : "",
             ),
       );
-      app.toast("Cleaned up.", "success");
+      app.toast(t("cleanup.done"), "success");
       go.replaceWith(
-        button({ label: "Done", kind: "desk-btn-primary", onClick: () => dialog.close() }),
+        button({
+          label: t("cleanup.finish"),
+          kind: "desk-btn-primary",
+          onClick: () => dialog.close(),
+        }),
       );
     },
   });
   const dialog = app.overlay.dialog({
-    title: "Clean up",
-    subtitle: "Give disk space back to this computer",
+    title: t("shell.cleanUp"),
+    subtitle: t("cleanup.subtitle"),
     icon: "broom",
     body: items.length
       ? [
@@ -145,11 +149,11 @@ export function openCleanupDialog(app) {
             null,
             rows.map((r) => r.row),
           ),
-          h("p.cleanup-sum", null, "Comes back: ", total),
+          h("p.cleanup-sum", null, t("cleanup.comesBack"), " ", total),
         ]
-      : [h("p.card-empty", null, icon("check"), "Nothing to clean up: everything is in use.")],
+      : [h("p.card-empty", null, icon("check"), t("cleanup.nothing"))],
     actions: [
-      button({ label: "Cancel", kind: "desk-btn-quiet", onClick: () => dialog.close() }),
+      button({ label: t("common.cancel"), kind: "desk-btn-quiet", onClick: () => dialog.close() }),
       go,
     ],
   });

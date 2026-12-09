@@ -1,10 +1,20 @@
 // AI: what a suggested command may do before it runs, and what a prompt never carries.
 import { describe, expect, it } from "vitest";
 import { checkSuggested } from "../ui/ai-commands.js";
-import { containerFacts, diagnosePrompt, engineFacts, TOOLS } from "../ui/ai-prompts.js";
+import {
+  containerFacts,
+  diagnosePrompt,
+  engineFacts,
+  logsPrompt,
+  TOOLS,
+} from "../ui/ai-prompts.js";
 import { stacksOf } from "../ui/model.js";
 import * as parse from "../ui/parse.js";
 import { ownPath } from "../ui/run.js";
+import { useMessages } from "../ui/words.js";
+import { say, useEnglish, words } from "./words";
+
+useEnglish();
 
 describe("suggested commands", () => {
   it("runs docker's own reads and changes, asking first", () => {
@@ -81,7 +91,9 @@ describe("suggested commands", () => {
     expect(ok("build", "--secret", "id=k,src=/Users/me/k", "/Users/me/app")).toBe(false);
     expect(ok("compose", "-f", "/etc/compose.yaml", "up")).toBe(false);
     expect(ok("ps", "-H", "tcp://elsewhere:2375")).toBe(false);
-    expect(checkSuggested(["run", "--privileged", "alpine"]).why).toMatch(/Copy the command/);
+    expect(checkSuggested(["run", "--privileged", "alpine"]).why).toContain(
+      say("ai.copyToRun", { why: "" }).trim(),
+    );
   });
 });
 
@@ -158,5 +170,18 @@ describe("the PATH setting", () => {
       "/opt/docker/bin:/usr/local/bin",
     );
     expect(ownPath("")).toBe("");
+  });
+});
+
+describe("a prompt in the person's language", () => {
+  it("names the language the prose is wanted in, and stays English otherwise", async () => {
+    const lines = ["boom"];
+    expect(logsPrompt("web", lines)).not.toContain("Write the prose");
+    useMessages(await words("ko"));
+    try {
+      expect(logsPrompt("web", lines)).toContain("Write the prose of your answer in Korean");
+    } finally {
+      useEnglish();
+    }
   });
 });

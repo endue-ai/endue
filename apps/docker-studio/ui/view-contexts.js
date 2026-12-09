@@ -3,7 +3,9 @@
 // check that says whether each answers and with which version, and Use to switch the studio to it.
 
 import { button, h, icon, pill } from "./dom.js";
+import { errorText } from "./errors.js";
 import { contextName } from "./refs.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
 
@@ -12,16 +14,7 @@ export function createContexts(app) {
   /** @type {Map<string, { ok: boolean, text: string } | "checking">} */
   const checks = new Map();
   const list = h("div.context-list");
-  const element = h(
-    "div.page",
-    null,
-    h(
-      "p.muted.head-note",
-      null,
-      "A context is an engine the docker program can talk to: this computer's, a remote one over SSH, a cloud one. The studio's choice is its own; your terminal's docker is left as it is.",
-    ),
-    list,
-  );
+  const element = h("div.page", null, h("p.muted.head-note", null, t("contexts.note")), list);
 
   const check = async (/** @type {string} */ name) => {
     checks.set(name, "checking");
@@ -31,9 +24,9 @@ export function createContexts(app) {
         timeoutMs: 15_000,
         context: contextName(name),
       });
-      checks.set(name, { ok: true, text: `Engine ${stdout.trim()} answers` });
+      checks.set(name, { ok: true, text: stdout.trim() });
     } catch (error) {
-      checks.set(name, { ok: false, text: String(/** @type {any} */ (error)?.message ?? error) });
+      checks.set(name, { ok: false, text: errorText(error) });
     }
     draw();
   };
@@ -57,23 +50,19 @@ export function createContexts(app) {
               "h3",
               null,
               c.name,
-              mine ? pill("The studio uses it", "ok") : null,
-              c.current ? pill("The CLI's default") : null,
+              mine ? pill(t("contexts.mine"), "ok") : null,
+              c.current ? pill(t("contexts.cliDefault")) : null,
             ),
-            h(
-              "p.muted",
-              null,
-              c.description || (remote ? "A remote engine" : "An engine on this computer"),
-            ),
+            h("p.muted", null, c.description || t(remote ? "contexts.remote" : "contexts.local")),
             h("code.mono", null, c.endpoint),
             result === "checking"
-              ? h("p.context-check", null, h("span.spinner"), " Checking…")
+              ? h("p.context-check", null, h("span.spinner"), ` ${t("contexts.checking")}`)
               : result
                 ? h(
                     `p.context-check.${result.ok ? "ok" : "bad"}`,
                     null,
                     icon(result.ok ? "check" : "alert", 13),
-                    ` ${result.text}`,
+                    ` ${result.ok ? t("contexts.answers", { version: result.text }) : result.text}`,
                   )
                 : c.error
                   ? h("p.context-check.bad", null, icon("alert", 13), ` ${c.error}`)
@@ -83,7 +72,7 @@ export function createContexts(app) {
             "div.context-actions",
             null,
             button({
-              label: "Check",
+              label: t("contexts.check"),
               icon: "pulse",
               kind: "desk-btn-quiet",
               onClick: () => void check(c.name),
@@ -91,7 +80,7 @@ export function createContexts(app) {
             mine
               ? null
               : button({
-                  label: "Use",
+                  label: t("contexts.use"),
                   icon: "plug",
                   kind: "desk-btn-primary",
                   onClick: () => app.useContext(c.name),
@@ -101,18 +90,17 @@ export function createContexts(app) {
       }),
     );
     if (contexts.length === 0)
-      list.append(
-        h("p.card-empty", null, icon("info"), "docker knows no contexts, or does not answer."),
-      );
+      list.append(h("p.card-empty", null, icon("info"), t("contexts.none")));
   };
 
   draw();
   void app.engine.load("contexts").catch(() => {});
   return {
     element,
-    title: "Contexts",
+    title: t("contexts.title"),
     get subtitle() {
-      return `The studio uses ${app.store.state.context || "the CLI's default"}`;
+      const { context } = app.store.state;
+      return context ? t("contexts.subtitle", { context }) : t("contexts.subtitleDefault");
     },
     /** @param {any} _s @param {Set<string>} changed */
     update(_s, changed) {

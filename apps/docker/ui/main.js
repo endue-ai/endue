@@ -8,11 +8,13 @@ import { createDocker } from "./docker.js";
 import { pageOf } from "./reach.js";
 import { createView } from "./view.js";
 import { createDropView } from "./view-dnd.js";
+import { useMessages } from "./words.js";
 
 defineUiApp({
   mount(ctx) {
     /** @type {Record<string, (...args: unknown[]) => unknown>} */
     let keys = {};
+    useMessages(ctx.messages);
     const view = createView(document, (action, ...args) => keys[action]?.(...args));
     const cancelled = (/** @type {string} */ message) =>
       new CommandFailed("endue.docker.cancel", "cancelled", message);

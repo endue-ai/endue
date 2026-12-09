@@ -2,6 +2,7 @@
 // Docker Studio uses. proc.* goes to dev/serve.mjs (the seeded engine, or docker with --real);
 // everything the desk would ask the person is granted. `?scheme=light` picks the light theme;
 // `?brain=demo` answers brain.ask with the canned answers of dev/brain-demo.js (screenshots).
+// `?lang=ko` (ja, zh, fr, de; English otherwise) speaks that language from the app's messages/.
 
 import { DEMO_ANSWERS } from "./brain-demo.js";
 
@@ -12,6 +13,32 @@ if (query.get("scheme") === "light") {
   link.rel = "stylesheet";
   link.href = "/_dev/theme.css?id=desk.theme.light";
   document.head.append(link);
+}
+
+const asked = query.get("lang") ?? "";
+const language = ["ko", "ja", "zh", "fr", "de"].includes(asked) ? asked : "en";
+document.documentElement.lang = language;
+
+/** ctx.messages over the app's catalogs, which dev/serve.mjs serves. */
+async function messages() {
+  const load = async (/** @type {string} */ l) => (await fetch(`/_dev/messages/${l}.json`)).json();
+  const catalogs = { en: await load("en"), [language]: await load(language) };
+  const rules = new Intl.PluralRules(language);
+  return {
+    ready: Promise.resolve(),
+    language: () => language,
+    onChange: () => () => {},
+    t: (/** @type {string} */ id, /** @type {any} */ params = {}) => {
+      const entry = catalogs[language][id] ?? catalogs.en[id] ?? id;
+      const text =
+        typeof entry === "string"
+          ? entry
+          : (entry[rules.select(Number(params.count))] ?? entry.other);
+      return text.replace(/\{(\w+)\}/g, (/** @type {string} */ _, /** @type {string} */ k) =>
+        String(params[k] ?? ""),
+      );
+    },
+  };
 }
 
 export class CommandFailed extends Error {
@@ -141,6 +168,7 @@ export async function defineUiApp(app) {
   /** @type {Record<string, unknown>} */
   const settings = {};
   app.mount({
+    messages: await messages(),
     appId: "endue.docker-studio",
     instance: "endue.docker-studio",
     bridge: {

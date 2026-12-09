@@ -3,7 +3,8 @@
 // card `?` opens, every binding of a view once, grouped under headings: what acts on the row, what
 // opens something, and the list's (or the pane's) own keys.
 
-import { actionFor, BINDINGS, LINE } from "./keys.js";
+import { actionFor, BINDINGS, LINE, labelOf } from "./keys.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./keys.js").ViewName} ViewName
@@ -53,7 +54,7 @@ export function lineOf(view, row) {
       key: entry.key,
       action: actionFor(view, press(entry.key)) ?? "",
       cap: capOf(entry.key),
-      word: entry.word,
+      word: capitalised(labelOf(entry.word)),
     }));
 }
 
@@ -74,7 +75,9 @@ export function nameOf(/** @type {Item | undefined} */ item) {
   if (!item) return "";
   if (item.kind === "image") return item.ref;
   if (item.kind === "section")
-    return item.section === "standalone" ? "Other containers" : item.section.replace(/^\w+:/, "");
+    return item.section === "standalone"
+      ? t("help.otherContainers")
+      : item.section.replace(/^\w+:/, "");
   return "name" in item ? item.name : "";
 }
 
@@ -90,38 +93,38 @@ const OWN = new Set([
   ...["prevTab", "nextTab", "overview", "containers", "compose", "images", "volumes", "networks"],
 ]);
 
-/** Actions that read as one entry, with their word. */
+/** Actions that read as one entry, with the id of their word (`help.pair.`). */
 const PAIRS = /** @type {Array<[string[], string]>} */ ([
-  [["previous", "next"], "Move"],
-  [["first", "last"], "First, last"],
-  [["pageUp", "pageDown"], "Page up, down"],
-  [["collapse", "expand"], "Fold, unfold"],
-  [["prevTab", "nextTab"], "Tabs"],
-  [["top", "end"], "First, last line"],
-  [["overview", "containers", "compose", "images", "volumes", "networks"], "Lists"],
+  [["previous", "next"], "move"],
+  [["first", "last"], "firstLast"],
+  [["pageUp", "pageDown"], "page"],
+  [["collapse", "expand"], "fold"],
+  [["prevTab", "nextTab"], "tabs"],
+  [["top", "end"], "lines"],
+  [["overview", "containers", "compose", "images", "volumes", "networks"], "lists"],
 ]);
 
-/** Words for actions whose binding has no label, or a label that says too little. */
+/** Ids (`help.word.`) of the words for actions whose binding has no label, or a label that says too little. */
 const WORDS = /** @type {Record<string, string>} */ ({
-  activate: "Open",
-  inspect: "Detail",
-  mark: "Mark",
-  up: "Up a folder",
-  help: "All keys",
-  toggleAll: "All or running",
-  openPort: "Open in the browser",
+  activate: "open",
+  inspect: "detail",
+  mark: "mark",
+  up: "up",
+  help: "keys",
+  toggleAll: "allRunning",
+  openPort: "browser",
 });
 
-/** What the row group is called in each view. */
+/** The ids (`help.this.`) of what the row group is called in each view. */
 const THIS = /** @type {Record<ViewName, string>} */ ({
-  overview: "Docker",
-  containers: "This container",
-  compose: "This project",
-  images: "This image",
-  volumes: "This volume",
-  networks: "This network",
-  logs: "The lines",
-  inspect: "This container",
+  overview: "overview",
+  containers: "container",
+  compose: "project",
+  images: "image",
+  volumes: "volume",
+  networks: "network",
+  logs: "lines",
+  inspect: "container",
 });
 
 const capitalised = (/** @type {string} */ text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -148,15 +151,22 @@ export function groupsOf(view) {
       found.order.splice(at < 0 ? found.order.length : at, 0, order);
       continue;
     }
-    const back = pane ? "Back to the list" : "Clear the marks or the search";
-    const word =
-      pair?.[1] ??
-      (binding.action === "escape" ? back : WORDS[binding.action]) ??
-      capitalised(binding.label);
+    const back = pane ? "backToList" : "clearMarks";
+    const word = pair
+      ? t(`help.pair.${pair[1]}`)
+      : binding.action === "escape"
+        ? t(`help.word.${back}`)
+        : WORDS[binding.action]
+          ? t(`help.word.${WORDS[binding.action]}`)
+          : capitalised(labelOf(binding.label));
     const group = OPEN.has(binding.action) ? 1 : OWN.has(binding.action) ? 2 : 0;
     entries.set(id, { keys: [binding.key], cap: "", word, group, order: [order] });
   }
-  const titles = [THIS[view], "Open", pane ? "The pane" : "List"];
+  const titles = [
+    t(`help.this.${THIS[view]}`),
+    t("help.opens"),
+    pane ? t("help.pane") : t("help.list"),
+  ];
   return titles
     .map((title, group) => ({
       title,

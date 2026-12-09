@@ -2,17 +2,18 @@
 // one, pull and push with their progress, tag, and run a container from the Run form.
 
 import { h } from "./dom.js";
+import { errorText } from "./errors.js";
 import { bytes } from "./format.js";
 import { progressLine } from "./images.js";
 import { imageName, imageUse } from "./model.js";
 import { imageRef } from "./refs.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App @typedef {import("./parse.js").Image} Image */
 
 /** @param {App} app */
 export function createImageActions(app) {
-  const say = (/** @type {unknown} */ error) =>
-    app.toast(String(/** @type {any} */ (error)?.message ?? error), "danger");
+  const say = (/** @type {unknown} */ error) => app.toast(errorText(error), "danger");
 
   /** Remove images; one used by a container (even a stopped one) is said, not forced. */
   const removeImages = async (/** @type {Image[]} */ list, reviewed = false) => {
@@ -24,10 +25,17 @@ export function createImageActions(app) {
       const yes = await app.overlay.confirm({
         title:
           list.length === 1
-            ? `Remove ${imageName(/** @type {Image} */ (list[0]))}?`
-            : `Remove ${list.length} images?`,
-        text: `${bytes(total)} of disk come back.${used.length ? ` ${used.length === list.length ? "Containers use them" : `Containers use ${used.length} of them`}: remove those containers first, or docker refuses.` : ""}`,
-        ok: "Remove",
+            ? t("act.removeImageTitle", { name: imageName(/** @type {Image} */ (list[0])) })
+            : t("act.removeImagesTitle", { count: list.length }),
+        text: t(
+          used.length === 0
+            ? "act.imageDisk"
+            : used.length === list.length
+              ? "act.imageDiskUsedAll"
+              : "act.imageDiskUsedSome",
+          { size: bytes(total), used: used.length },
+        ),
+        ok: t("common.remove"),
         danger: true,
       });
       if (!yes) return false;
@@ -47,8 +55,8 @@ export function createImageActions(app) {
     if (!failed)
       app.toast(
         list.length === 1
-          ? `Removed ${imageName(/** @type {Image} */ (list[0]))}.`
-          : `Removed ${list.length} images.`,
+          ? t("act.removedImage", { name: imageName(/** @type {Image} */ (list[0])) })
+          : t("act.removedImages", { count: list.length }),
         "success",
       );
     return failed === 0;
@@ -58,11 +66,11 @@ export function createImageActions(app) {
   const pruneImages = async () => {
     const use = imageUse(app.store.state.containers);
     const unused = app.store.state.images.filter((i) => !(use.get(i.id) ?? 0));
-    if (unused.length === 0) return app.toast("Every image is in use.", "info");
+    if (unused.length === 0) return app.toast(t("act.imagesAllUsed"), "info");
     const yes = await app.overlay.confirm({
-      title: `Remove ${unused.length} unused images?`,
-      text: `No container uses them; ${bytes(unused.reduce((s, i) => s + i.size, 0))} of disk come back. Pull or build them again when you need them.`,
-      ok: "Remove unused",
+      title: t("act.pruneImagesTitle", { count: unused.length }),
+      text: t("act.pruneImagesText", { size: bytes(unused.reduce((s, i) => s + i.size, 0)) }),
+      ok: t("act.removeUnused"),
       danger: true,
       detail: h(
         "ul.confirm-list",
@@ -72,14 +80,16 @@ export function createImageActions(app) {
           .map((i) =>
             h("li", null, h("span", null, imageName(i)), h("small", null, bytes(i.size))),
           ),
-        unused.length > 12 ? h("li.muted", null, `and ${unused.length - 12} more`) : null,
+        unused.length > 12
+          ? h("li.muted", null, t("act.andMore", { count: unused.length - 12 }))
+          : null,
       ),
     });
     if (!yes) return;
     try {
       const { stdout } = await app.docker(["image", "prune", "--all", "--force"], { timeoutMs: 0 });
       const freed = /Total reclaimed space:\s*(.+)/.exec(stdout)?.[1] ?? "";
-      app.toast(`Removed the unused images${freed ? `: ${freed} came back` : ""}.`, "success");
+      app.toast(t(freed ? "act.prunedImagesSize" : "act.prunedImages", { freed }), "success");
     } catch (error) {
       say(error);
     } finally {
@@ -115,7 +125,7 @@ export function createImageActions(app) {
   const tag = async (/** @type {Image} */ image, /** @type {string} */ target) => {
     try {
       await app.docker(["image", "tag", "--", image.id, imageRef(target)]);
-      app.toast(`Tagged ${imageName(image)} as ${target}.`, "success");
+      app.toast(t("act.tagged", { name: imageName(image), target }), "success");
       void app.engine.load("images");
       return true;
     } catch (error) {
@@ -129,7 +139,7 @@ export function createImageActions(app) {
     try {
       const { stdout } = await app.docker(args, { timeoutMs: 0 });
       const id = stdout.trim().split("\n").at(-1) ?? "";
-      app.toast(`Started ${label}.`, "success");
+      app.toast(t("act.startedLabel", { label }), "success");
       await app.engine.load("containers");
       if (/^[0-9a-f]{12,64}$/.test(id)) app.open({ kind: "container", id });
       return true;

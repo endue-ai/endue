@@ -4,19 +4,21 @@
 // the inspect tree.
 
 import { button, h, icon, pill } from "./dom.js";
+import { errorText } from "./errors.js";
 import { ago, bytes, short } from "./format.js";
 import { historyArgs, parseHistory, verbOf } from "./images.js";
 import { createInspectView } from "./json-tree.js";
 import { dotState, imageName, stateLabel } from "./model.js";
 import { facts } from "./tab-details.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App @typedef {import("./parse.js").Image} Image */
 
 const TABS = /** @type {const} */ ([
-  ["layers", "Layers", "layers"],
-  ["config", "How it runs", "info"],
-  ["containers", "Containers", "container"],
-  ["inspect", "Inspect", "eye"],
+  ["layers", "image.tab.layers", "layers"],
+  ["config", "image.tab.config", "info"],
+  ["containers", "common.containers", "container"],
+  ["inspect", "common.inspect", "eye"],
 ]);
 
 /** @param {App} app @param {{ id: string, tab?: string }} target */
@@ -26,7 +28,7 @@ export function createImagePage(app, target) {
   let image = find();
   let tab = target.tab ?? "layers";
   const hero = h("section.hero");
-  const tabs = h("nav.desk-tabs.detail-tabs", { role: "tablist", "aria-label": "Image" });
+  const tabs = h("nav.desk-tabs.detail-tabs", { role: "tablist", "aria-label": t("common.image") });
   const host = h("div.tab-host");
   const element = h("div.page.detail-page", null, hero, tabs, host);
   /** @type {import("./images.js").Layer[] | null} */
@@ -41,8 +43,8 @@ export function createImagePage(app, target) {
           "div.gone",
           null,
           icon("image", 28),
-          h("b", null, "This image is gone."),
-          button({ label: "Back to images", icon: "arrowLeft", onClick: () => app.back() }),
+          h("b", null, t("image.gone")),
+          button({ label: t("image.backToImages"), icon: "arrowLeft", onClick: () => app.back() }),
         ),
       );
       return;
@@ -54,7 +56,7 @@ export function createImagePage(app, target) {
         "div.hero-top",
         null,
         button({
-          label: "Images",
+          label: t("common.images"),
           icon: "arrowLeft",
           kind: "desk-btn-quiet back",
           onClick: () => app.back(),
@@ -64,27 +66,27 @@ export function createImagePage(app, target) {
           "div.hero-actions",
           null,
           button({
-            label: "Run",
+            label: t("common.run"),
             icon: "play",
             kind: "desk-btn-primary",
             onClick: () => app.dialogs.run(i.refs[0] ?? i.id),
           }),
           i.refs[0]
             ? button({
-                label: "Pull",
+                label: t("common.pull"),
                 icon: "download",
                 onClick: () => app.dialogs.pullRef(i.refs[0] ?? ""),
               })
             : null,
-          button({ label: "Tag or push", icon: "tag", onClick: () => app.dialogs.tag(i) }),
+          button({ label: t("image.tagOrPush"), icon: "tag", onClick: () => app.dialogs.tag(i) }),
           button({
-            label: "More",
+            label: t("objects.more"),
             icon: "more",
             hideLabel: true,
             onClick: (e) => app.menus.image([i], /** @type {HTMLElement} */ (e.currentTarget)),
           }),
           button({
-            label: "Remove",
+            label: t("common.remove"),
             icon: "trash",
             hideLabel: true,
             kind: "danger-hover",
@@ -105,21 +107,28 @@ export function createImagePage(app, target) {
             imageName(i),
             " ",
             n
-              ? pill(`Used by ${n}`, "ok")
-              : pill(i.dangling ? "Dangling" : "Unused", i.dangling ? "warn" : ""),
+              ? pill(t("image.usedBy", { count: n }), "ok")
+              : pill(
+                  t(i.dangling ? "images.filter.dangling" : "objects.filter.unused"),
+                  i.dangling ? "warn" : "",
+                ),
           ),
           h(
             "p.hero-meta",
             null,
             h("b", null, bytes(i.size)),
             h("span.meta-sep", null, "·"),
-            `Created ${ago(i.created)}`,
+            t("objects.created", { when: ago(i.created) }),
             h("span.meta-sep", null, "·"),
             `${i.os}/${i.arch}`,
             h("span.meta-sep", null, "·"),
             h(
               "button.desk-btn.desk-btn-quiet.cell-link.inline.mono",
-              { type: "button", title: "Copy the id", onClick: () => app.act.copy(i.id, "the id") },
+              {
+                type: "button",
+                title: t("image.copyId"),
+                onClick: () => app.act.copy(i.id, t("copy.what.id")),
+              },
               short(i.id),
               icon("copy", 12),
             ),
@@ -146,9 +155,13 @@ export function createImagePage(app, target) {
     const list = h("div.layers");
     const summary = h("span.muted");
     const draw = () => {
-      if (!layers) return list.replaceChildren(h("p.muted.pad", null, "Reading the layers…"));
+      if (!layers) return list.replaceChildren(h("p.muted.pad", null, t("image.reading")));
       const total = layers.reduce((s, l) => s + l.size, 0);
-      summary.textContent = `${layers.length} steps · ${layers.filter((l) => !l.empty).length} with files · ${bytes(total)}`;
+      summary.textContent = t("image.summary", {
+        count: layers.length,
+        files: layers.filter((l) => !l.empty).length,
+        size: bytes(total),
+      });
       const top = Math.max(1, ...layers.map((l) => l.size));
       const heavy = [...layers]
         .sort((a, b) => b.size - a.size)
@@ -184,9 +197,7 @@ export function createImagePage(app, target) {
           layers = parseHistory(stdout);
           draw();
         })
-        .catch((error) =>
-          list.replaceChildren(h("p.error-text.pad", null, String(error?.message ?? error))),
-        );
+        .catch((error) => list.replaceChildren(h("p.error-text.pad", null, errorText(error))));
     return {
       element: h(
         "section.layers-view",
@@ -197,7 +208,7 @@ export function createImagePage(app, target) {
           summary,
           h("span.grow"),
           button({
-            label: "How to make it smaller",
+            label: t("image.slim"),
             icon: "sparkle",
             kind: "desk-btn-quiet ai",
             onClick: () => image && app.ai.optimizeImage(image, layers ?? []),
@@ -221,21 +232,24 @@ export function createImagePage(app, target) {
           h(
             "article.card",
             null,
-            h("header.card-head", null, h("h2", null, "How it runs")),
+            h("header.card-head", null, h("h2", null, t("image.tab.config"))),
             facts([
-              ["Command", i.cmd.length ? h("code", null, i.cmd.join(" ")) : "–"],
-              ["Entrypoint", i.entrypoint.length ? h("code", null, i.entrypoint.join(" ")) : ""],
-              ["Folder", i.workdir],
-              ["User", i.user || "root"],
-              ["Ports", i.exposed.length ? i.exposed.join(", ") : "none exposed"],
-              ["Layers", String(i.layers)],
-              ["Platform", `${i.os}/${i.arch}`],
+              [t("common.command"), i.cmd.length ? h("code", null, i.cmd.join(" ")) : "–"],
+              [
+                t("image.entrypoint"),
+                i.entrypoint.length ? h("code", null, i.entrypoint.join(" ")) : "",
+              ],
+              [t("image.folder"), i.workdir],
+              [t("image.user"), i.user || "root"],
+              [t("common.ports"), i.exposed.length ? i.exposed.join(", ") : t("image.noPorts")],
+              [t("image.tab.layers"), String(i.layers)],
+              [t("image.platform"), `${i.os}/${i.arch}`],
             ]),
           ),
           h(
             "article.card",
             null,
-            h("header.card-head", null, h("h2", null, "Labels")),
+            h("header.card-head", null, h("h2", null, t("image.labels"))),
             h(
               "div.kv-list",
               null,
@@ -254,7 +268,7 @@ export function createImagePage(app, target) {
             h(
               "header.card-head",
               null,
-              h("h2", null, "Environment"),
+              h("h2", null, t("image.environment")),
               h("span.card-sub", null, String(i.env.length)),
             ),
             h(
@@ -288,7 +302,7 @@ export function createImagePage(app, target) {
           h(
             "header.card-head",
             null,
-            h("h2", null, "Containers made from it"),
+            h("h2", null, t("image.madeFrom")),
             h("span.card-sub", null, String(list.length)),
           ),
           list.length
@@ -309,7 +323,7 @@ export function createImagePage(app, target) {
                   ),
                 ),
               )
-            : h("p.card-empty", null, icon("info"), "No container uses it."),
+            : h("p.card-empty", null, icon("info"), t("image.noUsers")),
         ),
       ),
       dispose() {},
@@ -340,7 +354,7 @@ export function createImagePage(app, target) {
         "button.desk-tab",
         { type: "button", role: "tab", dataset: { tab: id }, onClick: () => show(id) },
         icon(name, 14),
-        label,
+        t(label),
       ),
     ),
   );
@@ -350,7 +364,7 @@ export function createImagePage(app, target) {
   return {
     element,
     get title() {
-      return image ? imageName(image) : "Image";
+      return image ? imageName(image) : t("common.image");
     },
     get subtitle() {
       return image ? `${bytes(image.size)} · ${short(image.id)}` : "";

@@ -5,13 +5,14 @@ import { button, dot, h, icon, pill } from "./dom.js";
 import { memory, percent } from "./format.js";
 import { dotState, portUrl, stackState, stateLabel } from "./model.js";
 import { matches, parseQuery } from "./query.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
 
 const STATE = /** @type {Record<string, [string, string]>} */ ({
-  running: ["Running", "ok"],
-  partial: ["Partly running", "warn"],
-  stopped: ["Stopped", ""],
+  running: ["compose.running", "ok"],
+  partial: ["compose.partial", "warn"],
+  stopped: ["compose.stopped", ""],
 });
 
 /** @param {App} app */
@@ -54,9 +55,9 @@ export function createCompose(app) {
           "button.desk-btn.desk-btn-quiet.stack-title",
           { type: "button", onClick: () => app.open({ kind: "project", id: s.name }) },
           h("b", null, s.name),
-          h("small.mono", null, s.dir || s.files[0] || "no folder known"),
+          h("small.mono", null, s.dir || s.files[0] || t("compose.noFolder")),
         ),
-        pill(label, kind),
+        pill(label ? t(label) : "", kind),
       ),
       h(
         "ul.service-list",
@@ -101,26 +102,26 @@ export function createCompose(app) {
         app.pending.has(s.name) ? h("span.spinner") : null,
         state === "running"
           ? button({
-              label: `Stop ${s.name}`,
+              label: t("stack.stopService", { name: s.name }),
               icon: "stop",
               hideLabel: true,
               onClick: () => app.act.compose("stop", s.name),
             })
           : button({
-              label: `Start ${s.name}`,
+              label: t("stack.startService", { name: s.name }),
               icon: "play",
               hideLabel: true,
               onClick: () =>
                 app.act.compose(state === "stopped" && s.files.length ? "up" : "start", s.name),
             }),
         button({
-          label: `Restart ${s.name}`,
+          label: t("stack.restartService", { name: s.name }),
           icon: "restart",
           hideLabel: true,
           onClick: () => app.act.compose("restart", s.name),
         }),
         button({
-          label: `More for ${s.name}`,
+          label: t("compose.moreFor", { name: s.name }),
           icon: "more",
           hideLabel: true,
           onClick: (e) => app.menus.stack(s, /** @type {HTMLElement} */ (e.currentTarget)),
@@ -145,8 +146,8 @@ export function createCompose(app) {
         "button.desk-btn.desk-btn-quiet.stack-card.add-card",
         { type: "button", onClick: () => app.dialogs.composeUp() },
         icon("plus", 22),
-        h("b", null, "Compose up a file"),
-        h("small", null, "Start a stack from a compose.yaml"),
+        h("b", null, t("compose.upFile")),
+        h("small", null, t("compose.upFileHint")),
       ),
     );
   };
@@ -166,11 +167,14 @@ export function createCompose(app) {
     title: "Compose",
     get subtitle() {
       const stacks = app.stacks();
-      return `${stacks.length} stack${stacks.length === 1 ? "" : "s"} · ${stacks.filter((s) => stackState(s) !== "stopped").length} running`;
+      return t("compose.subtitle", {
+        count: stacks.length,
+        running: stacks.filter((s) => stackState(s) !== "stopped").length,
+      });
     },
     tools: () => [
       button({
-        label: "Compose up",
+        label: t("compose.up"),
         icon: "play",
         kind: "desk-btn-primary",
         onClick: () => app.dialogs.composeUp(),

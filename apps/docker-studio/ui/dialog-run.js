@@ -3,9 +3,11 @@
 // variables offered, and the docker run line it makes shown as it is typed, to copy.
 
 import { button, h, icon } from "./dom.js";
+import { errorText } from "./errors.js";
 import { check, field, input, rows, select } from "./form.js";
 import { formFor, runArgs, shellLine } from "./images.js";
 import { imageName } from "./model.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
 
@@ -21,7 +23,7 @@ export function openRunDialog(app, ref = "") {
   const line = h("code.cmd-line");
   const problem = h("p.form-error", { role: "alert" });
   const runBtn = button({
-    label: "Run",
+    label: t("common.run"),
     icon: "play",
     kind: "desk-btn-primary",
     onClick: () => void go(),
@@ -34,7 +36,7 @@ export function openRunDialog(app, ref = "") {
       problem.textContent = "";
       runBtn.disabled = !form.image.trim();
     } catch (error) {
-      problem.textContent = String(/** @type {any} */ (error)?.message ?? error);
+      problem.textContent = errorText(error);
       runBtn.disabled = true;
     }
   };
@@ -42,17 +44,17 @@ export function openRunDialog(app, ref = "") {
   const listId = "ds-image-list";
   const imageField = input({
     value: form.image,
-    placeholder: "nginx:latest, or one of yours",
+    placeholder: t("run.imagePlaceholder"),
     mono: true,
     list: listId,
-    label: "Image",
+    label: t("common.image"),
     onInput: (v) => {
       form.image = v;
       const known = find(v);
       hint.textContent = known
-        ? `${imageName(known)} is here: it runs at once.`
+        ? t("run.hereRuns", { image: imageName(known) })
         : v.trim()
-          ? "Not on this engine: docker pulls it first."
+          ? t("run.pullsFirst")
           : "";
       changed();
     },
@@ -60,7 +62,7 @@ export function openRunDialog(app, ref = "") {
   const hint = h(
     "small.field-hint",
     null,
-    first ? `${imageName(first)} is here: it runs at once.` : "",
+    first ? t("run.hereRuns", { image: imageName(first) }) : "",
   );
   const datalist = h(
     "datalist",
@@ -69,18 +71,18 @@ export function openRunDialog(app, ref = "") {
   );
 
   const portRows = rows({
-    title: "Ports",
+    title: t("common.ports"),
     items: form.ports,
     make: () => ({ host: "", container: "", proto: "tcp" }),
-    add: "Publish a port",
-    empty: "No port published: reach it from other containers only.",
+    add: t("run.addPort"),
+    empty: t("run.noPort"),
     changed,
     row: (p, ch) => [
       input({
         value: p.host,
-        placeholder: "Host (any)",
+        placeholder: t("run.hostPort"),
         mono: true,
-        label: "Port on this computer",
+        label: t("run.portHere"),
         onInput: (v) => {
           p.host = v;
           ch();
@@ -89,9 +91,9 @@ export function openRunDialog(app, ref = "") {
       h("span.rows-arrow", null, icon("chevronRight", 14)),
       input({
         value: p.container,
-        placeholder: "Container",
+        placeholder: t("run.containerPort"),
         mono: true,
-        label: "Port in the container",
+        label: t("run.portInside"),
         onInput: (v) => {
           p.container = v;
           ch();
@@ -107,23 +109,23 @@ export function openRunDialog(app, ref = "") {
           p.proto = v;
           ch();
         },
-        "Protocol",
+        t("run.protocol"),
       ),
     ],
   });
   const volumeRows = rows({
-    title: "Volumes",
+    title: t("common.volumes"),
     items: form.volumes,
     make: () => ({ source: "", target: "", readOnly: false }),
-    add: "Mount a volume or folder",
-    empty: "Nothing mounted: what it writes goes with it.",
+    add: t("run.addMount"),
+    empty: t("run.noMount"),
     changed,
     row: (v, ch) => [
       input({
         value: v.source,
-        placeholder: "Volume name or /host/folder",
+        placeholder: t("run.sourcePlaceholder"),
         mono: true,
-        label: "Source",
+        label: t("run.source"),
         list: "ds-volume-list",
         onInput: (x) => {
           v.source = x;
@@ -135,13 +137,13 @@ export function openRunDialog(app, ref = "") {
         value: v.target,
         placeholder: "/path/in/container",
         mono: true,
-        label: "Target",
+        label: t("run.target"),
         onInput: (x) => {
           v.target = x;
           ch();
         },
       }),
-      check("Read-only", v.readOnly, (on) => {
+      check(t("run.readOnly"), v.readOnly, (on) => {
         v.readOnly = on;
         ch();
       }),
@@ -153,17 +155,17 @@ export function openRunDialog(app, ref = "") {
     app.store.state.volumes.map((v) => h("option", { value: v.name })),
   );
   const envRows = rows({
-    title: "Environment variables",
+    title: t("run.env"),
     items: form.env,
     make: () => ({ key: "", value: "" }),
-    add: "Add a variable",
+    add: t("run.addVariable"),
     changed,
     row: (e, ch) => [
       input({
         value: e.key,
         placeholder: "NAME",
         mono: true,
-        label: "Name",
+        label: t("common.name"),
         onInput: (v) => {
           e.key = v;
           ch();
@@ -172,9 +174,9 @@ export function openRunDialog(app, ref = "") {
       h("span.rows-arrow", null, "="),
       input({
         value: e.value,
-        placeholder: "value",
+        placeholder: t("build.argValuePlaceholder"),
         mono: true,
-        label: "Value",
+        label: t("build.value"),
         onInput: (v) => {
           e.value = v;
           ch();
@@ -192,16 +194,16 @@ export function openRunDialog(app, ref = "") {
       h(
         "label.field.span2",
         null,
-        h("span.field-label", null, "Image"),
+        h("span.field-label", null, t("common.image")),
         imageField,
         hint,
         datalist,
       ),
       field(
-        "Name",
+        t("common.name"),
         input({
-          placeholder: "A name, or docker picks one",
-          label: "Name",
+          placeholder: t("run.namePlaceholder"),
+          label: t("common.name"),
           onInput: (v) => {
             form.name = v;
             changed();
@@ -209,27 +211,27 @@ export function openRunDialog(app, ref = "") {
         }),
       ),
       field(
-        "Restart",
+        t("common.restart"),
         select(
           [
-            ["no", "Never"],
-            ["unless-stopped", "Unless stopped"],
-            ["always", "Always"],
-            ["on-failure", "On failure"],
+            ["no", t("run.never")],
+            ["unless-stopped", t("run.unlessStopped")],
+            ["always", t("run.always")],
+            ["on-failure", t("run.onFailure")],
           ],
           form.restart,
           (v) => {
             form.restart = v;
             changed();
           },
-          "Restart policy",
+          t("run.restartPolicy"),
         ),
       ),
       field(
-        "Network",
+        t("run.network"),
         select(
           [
-            ["", "Default (bridge)"],
+            ["", t("run.defaultNetwork")],
             ...networks.map((n) => /** @type {[string, string]} */ ([n.name, n.name])),
           ],
           "",
@@ -237,15 +239,15 @@ export function openRunDialog(app, ref = "") {
             form.network = v;
             changed();
           },
-          "Network",
+          t("run.network"),
         ),
       ),
       field(
-        "Command",
+        t("common.command"),
         input({
-          placeholder: "The image's own when empty",
+          placeholder: t("run.commandPlaceholder"),
           mono: true,
-          label: "Command",
+          label: t("common.command"),
           onInput: (v) => {
             form.command = v;
             changed();
@@ -260,11 +262,11 @@ export function openRunDialog(app, ref = "") {
     h(
       "div.checks",
       null,
-      check("Remove it when it stops", false, (on) => {
+      check(t("run.autoRemove"), false, (on) => {
         form.remove = on;
         changed();
       }),
-      check("Keep stdin open with a terminal (-it)", false, (on) => {
+      check(t("run.interactive"), false, (on) => {
         form.interactive = on;
         changed();
       }),
@@ -272,40 +274,40 @@ export function openRunDialog(app, ref = "") {
     h(
       "div.cmd-preview",
       null,
-      h("span.field-label", null, "Command line"),
+      h("span.field-label", null, t("build.commandLine")),
       h(
         "div.cmd-box",
         null,
         line,
         button({
-          label: "Copy the command",
+          label: t("run.copyCommand"),
           icon: "copy",
           hideLabel: true,
-          onClick: () => void app.act.copy(line.textContent ?? "", "the command"),
+          onClick: () => void app.act.copy(line.textContent ?? "", t("run.theCommand")),
         }),
       ),
     ),
     problem,
   );
   const dialog = app.overlay.dialog({
-    title: "Run a container",
-    subtitle: "Start a new container from an image",
+    title: t("run.title"),
+    subtitle: t("run.subtitle"),
     icon: "play",
     wide: true,
     body,
     actions: [
-      button({ label: "Cancel", kind: "desk-btn-quiet", onClick: () => dialog.close() }),
+      button({ label: t("common.cancel"), kind: "desk-btn-quiet", onClick: () => dialog.close() }),
       runBtn,
     ],
   });
   const go = async () => {
     runBtn.disabled = true;
-    runBtn.replaceChildren(h("span.spinner"), " Starting…");
+    runBtn.replaceChildren(h("span.spinner"), ` ${t("run.starting")}`);
     const ok = await app.images.run(runArgs(form), form.name || form.image);
     if (ok) dialog.close();
     else {
       runBtn.disabled = false;
-      runBtn.replaceChildren(icon("play"), h("span.label", null, "Run"));
+      runBtn.replaceChildren(icon("play"), h("span.label", null, t("common.run")));
     }
   };
   changed();

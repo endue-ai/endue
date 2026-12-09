@@ -2,6 +2,8 @@
 // arguments are the answer, so nothing is read out of prose. The answer arrives as brain.turn
 // events for this app only; a turn that answers before its id came back is kept until it does.
 
+import { t } from "./words.js";
+
 export const SCOPE = Object.freeze({ permission: "brain:ask" });
 const PROMPT_MAX = 40_000;
 const WAIT_MS = 120_000;
@@ -29,10 +31,7 @@ export function createAsker(bridge) {
     if (data.kind === "completed") turn.resolve(data.structured ?? null);
     else if (data.kind === "error" || data.kind === "offline")
       turn.reject(
-        new Error(
-          data.text ||
-            (data.kind === "offline" ? "The brain is offline." : "The brain could not answer."),
-        ),
+        new Error(data.text || (data.kind === "offline" ? t("ai.offline") : t("ai.cannotAnswer"))),
       );
     else return true;
     clearTimeout(turn.timer);
@@ -61,15 +60,14 @@ export function createAsker(bridge) {
       }));
     } catch (error) {
       const code = /** @type {any} */ (error)?.code;
-      if (code === "permission_denied")
-        throw new Error("Docker Studio may not ask the brain: allow it in the app's permissions.");
-      if (code === "unsupported") throw new Error("This desk has no brain to ask.");
-      throw new Error(`Could not ask the brain: ${code ?? "error"}.`);
+      if (code === "permission_denied") throw new Error(t("ai.denied"));
+      if (code === "unsupported") throw new Error(t("ai.noBrain"));
+      throw new Error(t("ai.couldNotAsk", { code: code ?? "error" }));
     }
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         waiting.delete(turnId);
-        reject(new Error("The brain took too long to answer."));
+        reject(new Error(t("ai.tooLong")));
       }, WAIT_MS);
       waiting.set(turnId, { resolve, reject, timer });
       const kept = early.get(turnId);

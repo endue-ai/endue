@@ -3,9 +3,11 @@
 // networks and labels. The Processes tab (`docker top`) is here too.
 
 import { button, h, icon } from "./dom.js";
+import { errorText } from "./errors.js";
 import { ago, short } from "./format.js";
 import { portUrl } from "./model.js";
 import { objectRef } from "./refs.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App @typedef {import("./parse.js").Container} Container */
 
@@ -35,10 +37,10 @@ export function createDetailsView(app, c) {
       h(
         "header.card-head",
         null,
-        h("h2", null, "Environment"),
+        h("h2", null, t("tab.environment")),
         h("span.card-sub", null, String(rows.length)),
         button({
-          label: reveal ? "Hide secrets" : "Show secrets",
+          label: reveal ? t("tab.hideSecrets") : t("tab.showSecrets"),
           icon: reveal ? "lock" : "eye",
           kind: "desk-btn-quiet link",
           onClick: () => {
@@ -58,7 +60,7 @@ export function createDetailsView(app, c) {
             h("span.kv-key.mono", null, k),
             h(`span.kv-value.mono${hidden ? ".masked" : ""}`, null, hidden ? "••••••••" : v),
             button({
-              label: `Copy ${k}`,
+              label: t("tab.copyKey", { name: k }),
               icon: "copy",
               hideLabel: true,
               onClick: () => void app.act.copy(v, k),
@@ -73,43 +75,43 @@ export function createDetailsView(app, c) {
   const run = h(
     "article.card",
     null,
-    h("header.card-head", null, h("h2", null, "How it runs")),
+    h("header.card-head", null, h("h2", null, t("tab.howItRuns"))),
     facts([
       [
-        "Image",
+        t("common.image"),
         h(
           "button.desk-btn.desk-btn-quiet.cell-link",
           { type: "button", onClick: () => app.open({ kind: "image", id: c.imageId }) },
           c.image,
         ),
       ],
-      ["Image id", h("span.mono", null, short(c.imageId))],
+      [t("tab.imageId"), h("span.mono", null, short(c.imageId))],
       [
-        "Container id",
+        t("tab.containerId"),
         h(
           "span.mono.copyable",
           null,
           c.id.slice(0, 24),
           "…",
           button({
-            label: "Copy the id",
+            label: t("container.copyId"),
             icon: "copy",
             hideLabel: true,
-            onClick: () => void app.act.copy(c.id, "the id"),
+            onClick: () => void app.act.copy(c.id, t("container.theId")),
           }),
         ),
       ],
-      ["Command", h("code", null, c.command || "–")],
-      ["Entrypoint", c.entrypoint.length ? h("code", null, c.entrypoint.join(" ")) : ""],
-      ["Folder", c.workdir],
-      ["User", c.user || "root (the image's)"],
-      ["Restart", c.restartPolicy || "no"],
-      ["Restarts", c.restarts ? String(c.restarts) : ""],
-      ["Created", ago(c.created)],
-      ["Started", c.startedAt ? ago(c.startedAt) : "never"],
-      ["Platform", c.platform],
+      [t("common.command"), h("code", null, c.command || "–")],
+      [t("tab.entrypoint"), c.entrypoint.length ? h("code", null, c.entrypoint.join(" ")) : ""],
+      [t("tab.folder"), c.workdir],
+      [t("tab.user"), c.user || t("tab.rootOfImage")],
+      [t("tab.restartPolicy"), c.restartPolicy || "no"],
+      [t("tab.restarts"), c.restarts ? String(c.restarts) : ""],
+      [t("common.created"), ago(c.created)],
+      [t("tab.started"), c.startedAt ? ago(c.startedAt) : t("tab.never")],
+      [t("tab.platform"), c.platform],
       [
-        "Stack",
+        t("tab.stack"),
         c.project
           ? h(
               "button.desk-btn.desk-btn-quiet.cell-link",
@@ -124,7 +126,7 @@ export function createDetailsView(app, c) {
   const ports = h(
     "article.card",
     null,
-    h("header.card-head", null, h("h2", null, "Ports")),
+    h("header.card-head", null, h("h2", null, t("common.ports"))),
     c.ports.length || c.exposed.length
       ? h(
           "div.kv-list",
@@ -136,7 +138,7 @@ export function createDetailsView(app, c) {
               h("span.kv-key.mono", null, `${p.container}/${p.proto}`),
               h("span.kv-value.mono", null, `${p.ip || "0.0.0.0"}:${p.host}`),
               button({
-                label: `Open ${portUrl(p)}`,
+                label: t("containers.openUrl", { url: portUrl(p) }),
                 icon: "external",
                 hideLabel: true,
                 onClick: () => void app.act.browse(portUrl(p)),
@@ -150,11 +152,11 @@ export function createDetailsView(app, c) {
                 "div.kv",
                 null,
                 h("span.kv-key.mono", null, e),
-                h("span.kv-value.muted", null, "not published"),
+                h("span.kv-value.muted", null, t("tab.notPublished")),
               ),
             ),
         )
-      : h("p.card-empty", null, icon("info"), "No ports."),
+      : h("p.card-empty", null, icon("info"), t("tab.noPorts")),
   );
 
   const mounts = h(
@@ -163,7 +165,7 @@ export function createDetailsView(app, c) {
     h(
       "header.card-head",
       null,
-      h("h2", null, "Mounts"),
+      h("h2", null, t("tab.mounts")),
       h("span.card-sub", null, String(c.mounts.length)),
     ),
     c.mounts.length
@@ -187,23 +189,18 @@ export function createDetailsView(app, c) {
                       m.name,
                     )
                   : h("span.mono", null, m.source),
-                m.rw ? "" : h("span.pill.warn", null, "read-only"),
+                m.rw ? "" : h("span.pill.warn", null, t("tab.readOnly")),
               ),
             ),
           ),
         )
-      : h(
-          "p.card-empty",
-          null,
-          icon("info"),
-          "Nothing mounted: what it writes lives in the container.",
-        ),
+      : h("p.card-empty", null, icon("info"), t("tab.noMounts")),
   );
 
   const networks = h(
     "article.card",
     null,
-    h("header.card-head", null, h("h2", null, "Networks")),
+    h("header.card-head", null, h("h2", null, t("common.networks"))),
     c.networks.length
       ? h(
           "div.kv-list",
@@ -216,7 +213,7 @@ export function createDetailsView(app, c) {
               h(
                 "span.kv-value.mono",
                 null,
-                [n.ip, n.aliases.length ? `aliases ${n.aliases.join(", ")}` : ""]
+                [n.ip, n.aliases.length ? t("tab.aliases", { list: n.aliases.join(", ") }) : ""]
                   .filter(Boolean)
                   .join(" · ") || "–",
               ),
@@ -227,7 +224,7 @@ export function createDetailsView(app, c) {
           "p.card-empty",
           null,
           icon("info"),
-          c.state === "running" ? "No network." : "Not running: no address.",
+          c.state === "running" ? t("tab.noNetwork") : t("tab.noAddress"),
         ),
   );
 
@@ -238,7 +235,7 @@ export function createDetailsView(app, c) {
     h(
       "header.card-head",
       null,
-      h("h2", null, "Labels"),
+      h("h2", null, t("tab.labels")),
       h("span.card-sub", null, String(labels.length)),
     ),
     labels.length
@@ -249,7 +246,7 @@ export function createDetailsView(app, c) {
             h("div.kv", null, h("span.kv-key.mono", null, k), h("span.kv-value.mono", null, v)),
           ),
         )
-      : h("p.card-empty", null, icon("info"), "No labels."),
+      : h("p.card-empty", null, icon("info"), t("tab.noLabels")),
   );
 
   const element = h(
@@ -270,7 +267,7 @@ export function createTopView(app, c) {
   const read = async () => {
     if (c.state !== "running") {
       body.replaceChildren(
-        h("div.preview-empty", null, icon("pulse", 28), h("p", null, "Not running: no processes.")),
+        h("div.preview-empty", null, icon("pulse", 28), h("p", null, t("tab.noProcesses"))),
       );
       return;
     }
@@ -310,9 +307,7 @@ export function createTopView(app, c) {
         ),
       );
     } catch (error) {
-      body.replaceChildren(
-        h("p.error-text.pad", null, String(/** @type {any} */ (error)?.message ?? error)),
-      );
+      body.replaceChildren(h("p.error-text.pad", null, errorText(error)));
     }
   };
   void read();

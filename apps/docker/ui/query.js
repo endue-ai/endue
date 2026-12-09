@@ -6,6 +6,7 @@
 import { bucketOf, parseSize } from "./overview.js";
 import { statsFor } from "./parse-engine.js";
 import { portText } from "./parse-list.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./parse-list.js").Container} Container
@@ -39,26 +40,37 @@ export const SORTS = /** @type {Record<string, readonly string[]>} */ ({
   networks: NAME_SORTS,
 });
 
+/** A chip: its label is worded when it is read, in the desk's language of then. */
+const chip = (/** @type {string} */ id, /** @type {string} */ term) => ({
+  get label() {
+    return t(id);
+  },
+  term,
+});
+
 /** The state chips over a list: a label and the term it puts in the query. */
 export const CHIPS = /** @type {Record<string, Array<{ label: string, term: string }>>} */ ({
   containers: [
-    { label: "All", term: "" },
-    { label: "Running", term: "is:running" },
-    { label: "Unhealthy", term: "is:unhealthy" },
-    { label: "Stopped", term: "is:stopped" },
+    chip("common.all", ""),
+    chip("query.chip.running", "is:running"),
+    chip("query.chip.unhealthy", "is:unhealthy"),
+    chip("query.chip.stopped", "is:stopped"),
   ],
   images: [
-    { label: "All", term: "" },
-    { label: "In use", term: "is:used" },
-    { label: "Unused", term: "is:unused" },
-    { label: "Dangling", term: "is:dangling" },
+    chip("common.all", ""),
+    chip("query.chip.inUse", "is:used"),
+    chip("query.chip.unused", "is:unused"),
+    chip("query.chip.dangling", "is:dangling"),
   ],
   volumes: [
-    { label: "All", term: "" },
-    { label: "Named", term: "is:named" },
-    { label: "Anonymous", term: "is:anonymous" },
+    chip("common.all", ""),
+    chip("query.chip.named", "is:named"),
+    chip("query.chip.anonymous", "is:anonymous"),
   ],
 });
+
+/** A sort key as the status line names it ("Sorted by cpu."). */
+export const sortWord = (/** @type {string} */ key) => t(`query.by.${key}`);
 
 /** @param {string} text @returns {Query} */
 export function parseQuery(text) {

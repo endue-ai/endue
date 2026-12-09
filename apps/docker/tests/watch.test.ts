@@ -4,6 +4,9 @@ import { DockerError, type StreamOptions } from "../ui/run.js";
 import { createAlerts, createWatcher, EVENT_ARGS, type WatchState } from "../ui/watch.js";
 import { DB_ID, event, WEB_ID } from "./fixtures";
 import { fakeClock } from "./harness";
+import { useEnglish } from "./words";
+
+useEnglish();
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, 2));
 

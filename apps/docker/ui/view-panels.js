@@ -3,10 +3,12 @@
 // of the panel's cursor (tree.js) and the nodes to draw.
 
 import { el, empty, heading, row, span } from "./dom.js";
+import { fieldLabel, fieldValue, sectionTitle } from "./inspect.js";
 import { formatBytes } from "./overview.js";
 import { portText } from "./parse-list.js";
 import { portUrl } from "./ports.js";
 import { cpuText, rateText, sparkline } from "./sparkline.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./tree.js").RowSpec} RowSpec
@@ -33,16 +35,16 @@ export function renderInfo(
   /** @type {FullDetail | null | undefined} */ detail,
   /** @type {Set<string>} */ folded,
 ) {
-  if (!detail) return { rows: [empty(doc, "Reading the container…")] };
+  if (!detail) return { rows: [empty(doc, t("pane.readingContainer"))] };
   /** @type {RowSpec[]} */
   const rows = [];
   for (const section of detail.sections) {
     if (section.id === "env" || section.id === "ports") continue;
     const key = `detail:${section.id}`;
-    rows.push(heading(doc, key, section.title, folded, String(section.fields.length)));
+    rows.push(heading(doc, key, sectionTitle(section), folded, String(section.fields.length)));
     if (folded.has(key)) continue;
     for (const f of section.fields)
-      rows.push(field(doc, section.id, f.label, f.value, f.masked ? "masked" : ""));
+      rows.push(field(doc, section.id, fieldLabel(f), fieldValue(f), f.masked ? "masked" : ""));
   }
   return { rows };
 }
@@ -54,7 +56,7 @@ export function renderEnv(
 ) {
   const env = detail?.sections.find((s) => s.id === "env")?.fields ?? [];
   if (env.length === 0)
-    return { rows: [empty(doc, detail ? "No environment variables." : "Reading the container…")] };
+    return { rows: [empty(doc, detail ? t("pane.noEnv") : t("pane.readingContainer"))] };
   return { rows: env.map((f) => field(doc, "env", f.label, f.value, f.masked ? "masked" : "")) };
 }
 
@@ -66,13 +68,13 @@ export function renderPorts(
   const ports = detail?.ports ?? [];
   if (ports.length === 0)
     return {
-      rows: [empty(doc, detail ? "This container publishes no port." : "Reading the container…")],
+      rows: [empty(doc, detail ? t("pane.noPorts") : t("pane.readingContainer"))],
     };
   return {
     rows: ports.map((p) => {
       const url = portUrl(p);
       const inside = `${p.container}/${p.proto}`;
-      const where = p.host ? portText(p) : "not published";
+      const where = p.host ? portText(p) : t("pane.notPublished");
       return row(
         doc,
         `field port-row${url ? " link" : ""}`,
@@ -113,9 +115,7 @@ export function renderStats(
       rows: [
         empty(
           doc,
-          state === "running" || state === ""
-            ? "Waiting for docker stats…"
-            : "Resource use shows while the container runs.",
+          state === "running" || state === "" ? t("pane.waitingStats") : t("pane.statsRunning"),
         ),
       ],
     };
@@ -157,25 +157,25 @@ export function renderStats(
   const limit = snap.latest.memText.split("/")[1]?.trim() ?? "";
   return {
     rows: [
-      chart("cpu", "CPU", cpuText(snap.latest.cpu), snap.cpu, 100, "of one core = 100%"),
+      chart("cpu", t("list.col.cpu"), cpuText(snap.latest.cpu), snap.cpu, 100, t("pane.cpuNote")),
       chart(
         "mem",
-        "Memory",
+        t("list.col.memory"),
         memUsed,
         snap.mem,
         snap.memLimit || Math.max(...snap.mem, 1),
-        limit ? `of ${limit} (${snap.latest.memPerc.toFixed(1)}%)` : "",
+        limit ? t("pane.memNote", { limit, percent: snap.latest.memPerc.toFixed(1) }) : "",
       ),
       chart(
         "net",
-        "Network",
+        t("pane.network"),
         rateText(snap.rate),
         snap.net,
         1000,
-        `in / out so far ${snap.latest.net}`,
+        t("pane.netNote", { net: snap.latest.net }),
       ),
-      field(doc, "stats", "Processes", String(snap.latest.pids)),
-      field(doc, "stats", "Disk in / out", snap.latest.block),
+      field(doc, "stats", t("pane.processes"), String(snap.latest.pids)),
+      field(doc, "stats", t("pane.diskIO"), snap.latest.block),
     ],
   };
 }
@@ -207,7 +207,7 @@ export function renderFiles(
         [
           span(doc, "mark", "↰"),
           span(doc, "name", ".."),
-          span(doc, "desk-muted", "the folder above"),
+          span(doc, "desk-muted", t("pane.folderAbove")),
         ],
         undefined,
         { key: "entry:.." },
@@ -239,14 +239,14 @@ export function renderFiles(
     );
   if (files?.problem) rows.push(empty(doc, files.problem));
   else if (files && !files.loading && files.entries.length === 0)
-    rows.push(empty(doc, "This folder is empty. Y copies a file of this computer into it."));
-  else if (!files || files.loading) rows.push(empty(doc, "Reading the folder…"));
+    rows.push(empty(doc, t("pane.folderEmpty")));
+  else if (!files || files.loading) rows.push(empty(doc, t("pane.readingFolder")));
   const crumbs = el(
     doc,
     "p",
-    { class: "crumbs", "aria-label": "Folder" },
+    { class: "crumbs", "aria-label": t("pane.folder") },
     span(doc, "path", path),
-    span(doc, "desk-muted", "  ↵ open · ⌫ up · y copy out · Y copy in"),
+    span(doc, "desk-muted", `  ${t("pane.filesHint")}`),
   );
   const list = el(
     doc,
@@ -269,19 +269,19 @@ export function renderImageInfo(
   /** @type {import("./pane.js").PaneModel["image"]} */ image,
 ) {
   const info = image?.info;
-  if (!info) return { rows: [empty(doc, "Reading the image…")] };
+  if (!info) return { rows: [empty(doc, t("pane.readingImage"))] };
   const pairs = /** @type {Array<[string, string]>} */ ([
-    ["Id", info.id],
-    ["Platform", [info.os, info.arch].filter(Boolean).join("/")],
-    ["Created", info.created],
-    ["Size", formatBytes(info.size)],
-    ["Layers", String(info.layers)],
-    ["Entrypoint", info.entrypoint],
-    ["Command", info.cmd],
-    ["Working dir", info.workdir],
-    ["User", info.user],
-    ["Exposes", info.ports.join(", ")],
-    ...info.env.map((e) => /** @type {[string, string]} */ (["Env", e])),
+    [t("list.col.id"), info.id],
+    [t("pane.field.platform"), [info.os, info.arch].filter(Boolean).join("/")],
+    [t("common.created"), info.created],
+    [t("common.size"), formatBytes(info.size)],
+    [t("pane.field.layers"), String(info.layers)],
+    [t("pane.field.entrypoint"), info.entrypoint],
+    [t("common.command"), info.cmd],
+    [t("pane.field.workdir"), info.workdir],
+    [t("pane.field.user"), info.user],
+    [t("pane.field.exposes"), info.ports.join(", ")],
+    ...info.env.map((e) => /** @type {[string, string]} */ ([t("pane.tab.env"), e])),
     ...info.labels.map(([k, v]) => /** @type {[string, string]} */ ([k, v])),
   ]);
   return {
@@ -299,7 +299,7 @@ export function renderHistory(
   const layers = image?.layers ?? [];
   if (layers.length === 0)
     return {
-      rows: [empty(doc, image ? "docker keeps no history for this image." : "Reading the image…")],
+      rows: [empty(doc, image ? t("pane.noHistory") : t("pane.readingImage"))],
     };
   const largest = Math.max(1, ...layers.map((l) => l.bytes));
   return {
@@ -340,7 +340,7 @@ export function renderOutput(
 ) {
   if (!op) return { rows: [] };
   const progress = /** @type {HTMLProgressElement} */ (
-    el(doc, "progress", { class: "desk-progress", "aria-label": "Progress" })
+    el(doc, "progress", { class: "desk-progress", "aria-label": t("pane.progress") })
   );
   if (op.progress.total > 0) {
     progress.max = op.progress.total;
@@ -351,10 +351,10 @@ export function renderOutput(
   }
   const status =
     op.state === "failed"
-      ? op.error || "It failed."
+      ? op.error || t("pane.failed")
       : op.state === "done"
-        ? "Done."
-        : op.progress.status || "Working…";
+        ? t("pane.done")
+        : op.progress.status || t("pane.working");
   const head = el(
     doc,
     "div",
@@ -370,7 +370,7 @@ export function renderOutput(
   const lines = el(
     doc,
     "pre",
-    { class: "op-lines", role: "log", tabindex: "0", "aria-label": "Output" },
+    { class: "op-lines", role: "log", tabindex: "0", "aria-label": t("pane.tab.output") },
     op.lines.join("\n"),
   );
   return { rows: [], nodes: [head, lines], focus: lines };

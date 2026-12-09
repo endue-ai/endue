@@ -7,6 +7,7 @@ import { searchImages } from "./image-search.js";
 import { historyArgs, parseHistory } from "./images.js";
 import { sample } from "./parse-live.js";
 import { contextName, imageRef, objectRef } from "./refs.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
 /** @typedef {import("@endue-ai/app-sdk").Invocation} Invocation */
@@ -233,9 +234,9 @@ export function wireResources(app, on, ready, findContainer) {
     await ready();
     if (!invocation?.approved) {
       const ok = await app.overlay.confirm({
-        title: "Clean up Docker resources?",
-        text: `Clean up ${chosen.join(", ")}. Removed data is gone for good.`,
-        ok: "Clean up",
+        title: t("agent.cleanTitle"),
+        text: t("agent.cleanText", { kinds: chosen.join(", ") }),
+        ok: t("agent.clean"),
         danger: true,
       });
       if (!ok) return { done: false, results: [] };

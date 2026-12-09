@@ -2,6 +2,7 @@
 // filter on keys and values, and the raw JSON to copy.
 
 import { button, h, icon } from "./dom.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
 
@@ -60,8 +61,8 @@ export function createInspectView(app, raw, name) {
   const box = /** @type {HTMLInputElement} */ (
     h("input.desk-field.jt-filter", {
       type: "search",
-      placeholder: "Filter keys and values",
-      "aria-label": "Filter",
+      placeholder: t("inspect.filterPlaceholder"),
+      "aria-label": t("inspect.filter"),
       onInput: () => {
         filter = box.value.trim().toLowerCase();
         draw();
@@ -69,7 +70,7 @@ export function createInspectView(app, raw, name) {
     })
   );
   const modeBtn = button({
-    label: "Raw JSON",
+    label: t("inspect.raw"),
     icon: "file",
     kind: "desk-btn-quiet",
     onClick: () => {
@@ -92,10 +93,11 @@ export function createInspectView(app, raw, name) {
       h("span.grow"),
       modeBtn,
       button({
-        label: "Copy the JSON",
+        label: t("inspect.copy"),
         icon: "copy",
         kind: "desk-btn-quiet",
-        onClick: () => void app.act.copy(JSON.stringify(raw, null, 2), `the JSON of ${name}`),
+        onClick: () =>
+          void app.act.copy(JSON.stringify(raw, null, 2), t("inspect.theJson", { name })),
       }),
     ),
     host,
