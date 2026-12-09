@@ -8,13 +8,13 @@ import { browserCore, memoryStore } from "../bridge/core";
 import { PolicyHub } from "../hub";
 import type { BuffersPolicy } from "./buffers";
 import type { DeskContext } from "./context";
-import { installSession, SESSION_KEY } from "./session";
+import { installSession, SESSION_KEY, type SessionOptions } from "./session";
 
 const MANAGE = { permission: "app:manage" } as const;
 const policy = (id: string): AppManifest => ({ id, version: "0.1.0", kind: "policy" });
 
-/** desk.session on the stub core over a saved session with `parts`. */
-async function shows(parts: unknown) {
+/** desk.session on the stub core over a saved session with `parts`, or over none. */
+async function shows(parts: unknown, options: SessionOptions & { settings?: object } = {}) {
   const saved = {
     version: 1,
     files: [{ path: "~/a.md", app: "test.notes" }],
@@ -24,10 +24,11 @@ async function shows(parts: unknown) {
   };
   const core = browserCore({
     manifests: [policy("desk.session")],
-    store: memoryStore({ [SESSION_KEY]: saved }),
+    store: memoryStore(parts === undefined ? {} : { [SESSION_KEY]: saved }),
   });
   const hub = new PolicyHub(core.client);
   hub.apply((await core.client.call("app.list", { scope: MANAGE })).apps);
+  hub.settings.setLayer("session", { ...options.settings });
   const ctx = { hub, bridge: core.client, win: window, surfaces: { get: () => undefined } };
   const buffers = { buffers: { list: () => [], onChange: () => () => {} } };
   const session = installSession(
@@ -39,6 +40,7 @@ async function shows(parts: unknown) {
       notices: () => [],
       restoreNotices: () => {},
     },
+    options,
   );
   const shown = await session.shows();
   session.dispose();
@@ -65,5 +67,12 @@ describe("desk.session shows what its parts name", () => {
     });
     expect([...(shown ?? [])].sort()).toEqual(["test.focused", "test.notes", "test.three"].sort());
     expect(await shows("not parts")).toEqual(new Set(["test.notes", "test.focused"]));
+  });
+
+  it("with no session to put back nothing is shown; in safe mode there is none to go by (ADR 0456)", async () => {
+    expect(await shows(undefined)).toEqual(new Set());
+    const settings = { "desk.session.restore": false };
+    expect(await shows({}, { settings })).toEqual(new Set());
+    expect(await shows({}, { hold: true })).toBeUndefined();
   });
 });

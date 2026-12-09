@@ -24,7 +24,8 @@
     {
       "id": "main",
       "title": "Docs",
-      "placement": "center"
+      "placement": "center",
+      "window": { "size": { "width": 960, "height": 760 } }
     }
   ],
   "contributes": {

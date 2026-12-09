@@ -16,7 +16,7 @@ import { click, feed, inputState, keyPress, shellCommand } from "../support/comp
 import { inFrame, press, shellReady } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
 import { drag, titleAt } from "../support/gestures";
-import { deskNow, inUse, rectOf, run, windowUntil } from "../support/windows";
+import { deskNow, inUse, openApps, rectOf, run, windowUntil } from "../support/windows";
 
 const PERMISSIONS = "endue.permissions";
 const PALETTE = "main.desk-palette";
@@ -101,6 +101,7 @@ async function tabToAllowOnce(): Promise<void> {
 describe("a permission question always reaches the person", () => {
   before(async () => {
     await shellReady();
+    await openApps("endue.notes");
     const frame = await shellCommand<{ x: number; y: number }>("compositor_window", {
       frame: true,
     });

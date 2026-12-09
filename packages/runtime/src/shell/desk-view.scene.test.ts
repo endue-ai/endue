@@ -71,6 +71,8 @@ async function scene() {
   const one = await newWindow(c);
   const two = await newWindow(c);
   wm.run({ op: "maximize" }, two);
+  const hello = { id: "e2e.hello", x: 104, y: 463, w: 381, h: 261 };
+  await edit(c, { op: "set-geometry", geometry: hello });
   await stash(c, "e2e.hello", "Hello");
   // A shell view on desktop 2, its canvas panned; then back to desktop 1, panned too.
   await setDesktop(c, "2");

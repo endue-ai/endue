@@ -7,6 +7,7 @@ import projectsManifest from "../../../../apps/projects/app.json";
 import { sample } from "../../../../apps/projects/tests/fixtures";
 import "../../src/desk.css";
 import { browserCore } from "../../src/bridge/core";
+import { openApps } from "../../src/frames/testing";
 import { createRuntime, ManualClock } from "../../src/index";
 
 const params = new URLSearchParams(location.search);
@@ -57,3 +58,4 @@ const runtime = createRuntime({
 });
 
 window.__desk = { clock, runtime, stub: core.stub, commands: [] };
+void openApps(runtime);

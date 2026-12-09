@@ -7,11 +7,12 @@
 import { $, browser, expect } from "@wdio/globals";
 import { inFrame, shellReady } from "../support/desk";
 import { APP, appWindow, count, countTo, framed, PAGE, pageIs } from "../support/hello-window";
-import { deskNow, openWindow, run } from "../support/windows";
+import { deskNow, openApps, openWindow, run } from "../support/windows";
 
 describe("an app that opens out of the canvas", () => {
   it("opens in an OS window of its own, its page as large as its manifest asks", async () => {
     await shellReady();
+    await openApps(APP);
     const out = await appWindow((w) => w.out !== undefined, "never popped out");
     expect(out.out).toBeDefined();
     await pageIs(PAGE);

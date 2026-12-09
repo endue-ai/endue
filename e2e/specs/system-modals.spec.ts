@@ -8,7 +8,7 @@ import { browser, expect } from "@wdio/globals";
 import { feed, inputState, keyPress, shellCommand } from "../support/compositor";
 import { shellReady } from "../support/desk";
 import { decodePng, type Image, pixel, settled } from "../support/pixels";
-import { deskNow, onScreen, type Rect, run } from "../support/windows";
+import { deskNow, onScreen, openApps, type Rect, run } from "../support/windows";
 
 /** The page's box of the first element `selector` finds, once it shows. */
 async function boxOf(selector: string): Promise<Rect> {
@@ -122,6 +122,7 @@ describe("system modals: what the desk opens lies whole over every window, its s
 
   before(async () => {
     await shellReady();
+    await openApps("endue.calendar", "endue.mail", "endue.notes");
     await feed([{ type: "windowFocused", focused: true }]);
     ({ w: width, h: height } = (await deskNow()).screen);
   });

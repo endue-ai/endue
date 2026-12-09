@@ -22,6 +22,8 @@ export interface DisplayActions {
   /** Surfaces that can take the focus now, in reading order. */
   visible(): string[];
   focused(): string | null;
+  /** Put away the views that cover the desk's windows. */
+  uncover(): void;
 }
 
 export function installDisplay(ctx: DeskContext, actions: DisplayActions): DisplayPolicy {
@@ -69,6 +71,7 @@ export function installDisplay(ctx: DeskContext, actions: DisplayActions): Displ
       if (!app) throw new Error("say which app: { app }");
       if (await bring(app)) return "shown";
       // Not running: turning it on mounts it where the rules say.
+      actions.uncover();
       await bridge.call("app.setEnabled", {
         app,
         enabled: true,

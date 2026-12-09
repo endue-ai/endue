@@ -1,6 +1,7 @@
 /**
  * The drawer, in the strip under the canvas map (`MapStrip.ts`, issue 296): put-away surfaces, dropped
- * files, and Eris's temporary screens ("recent"). Its panel opens above the strip.
+ * files, and Eris's temporary screens ("recent"). Its panel opens above the strip, by its button or
+ * desk.drawer.open, which needs no pointer and starts the keyboard in the panel.
  */
 import { layoutOf, raise } from "./actions";
 import type { ShellCtx } from "./context";
@@ -74,9 +75,13 @@ export function mountDrawer(root: HTMLElement, ctx: ShellCtx): () => void {
       ),
     );
   };
+  const toggle = () =>
+    ctx.store.set((s) => ({ popover: s.popover === "drawer" ? null : "drawer" }));
   const draw = () => {
     const s = ctx.store.get();
-    el.hidden = !layoutOf(s).drawer.visible;
+    // Whether the panel had the focus before it is drawn anew.
+    const held = panel.contains(root.ownerDocument.activeElement);
+    el.hidden = !layoutOf(s).drawer.visible && s.popover !== "drawer";
     const items = visible();
     const label = ctx.tr("drawer", { n: items.length });
     render(button, () => [
@@ -86,7 +91,7 @@ export function mountDrawer(root: HTMLElement, ctx: ShellCtx): () => void {
     button.setAttribute("aria-label", label);
     button.title = label;
     button.setAttribute("aria-expanded", String(s.popover === "drawer"));
-    button.onclick = () => ctx.store.set({ popover: s.popover === "drawer" ? null : "drawer" });
+    button.onclick = toggle;
     const kept = items.filter((i) => i.kind !== "recent");
     const recent = items.filter((i) => i.kind === "recent");
     render(panel, () =>
@@ -108,8 +113,19 @@ export function mountDrawer(root: HTMLElement, ctx: ShellCtx): () => void {
           ]
         : [],
     );
+    if (held && s.popover === null) button.focus();
   };
   draw();
+  const offCommand = ctx.runtime.commands.define("desk.drawer.open", {
+    title: () => ctx.tr("drawerTitle"),
+    keywords: ["drawer", "put away", "서랍", "넣어 둔 창"],
+    owner: "desk",
+    run: () => {
+      toggle();
+      if (ctx.store.get().popover === "drawer")
+        (panel.querySelector<HTMLElement>("button") ?? button).focus();
+    },
+  });
   const off = ctx.store.watch(
     (s) => [s.drawer, s.popover === "drawer", s.lang, layoutOf(s).drawer],
     draw,
@@ -119,6 +135,7 @@ export function mountDrawer(root: HTMLElement, ctx: ShellCtx): () => void {
   const offHands = mountHandOvers(shell, button, ctx);
   return () => {
     off();
+    offCommand();
     offHands();
     el.remove();
   };

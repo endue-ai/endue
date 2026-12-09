@@ -5,6 +5,7 @@ import type { AppManifest } from "@endue-ai/bridge";
 import mailManifest from "../../../../apps/mail/app.json";
 import "../../src/desk.css";
 import { browserCore } from "../../src/bridge/core";
+import { openApps } from "../../src/frames/testing";
 import { createRuntime, ManualClock } from "../../src/index";
 
 const manifests = import.meta.glob<AppManifest>("../../../../apps/*/app.json", {
@@ -29,3 +30,4 @@ const runtime = createRuntime({
 });
 
 window.__desk = { clock, runtime, stub: core.stub, commands: [] };
+void openApps(runtime);

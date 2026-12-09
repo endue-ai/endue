@@ -10,9 +10,10 @@
 //! through here.
 
 use std::collections::{BTreeMap, HashSet};
-use std::sync::{Mutex, OnceLock};
+use std::sync::OnceLock;
 use std::time::Instant;
 
+use desk_handoff::Ranked;
 use desk_web::sender::Role;
 use desk_wm::Rect;
 use desk_wm::interact::Op;
@@ -20,20 +21,18 @@ use serde_json::json;
 
 use super::CompositorWindow;
 use super::wm::RUN;
+use crate::locks;
 use crate::web_host::OutAsk;
 
 /// The windows popped out by the switch this session: each pops out once, so one the person
 /// docked stays on the canvas.
-fn defaulted() -> &'static Mutex<HashSet<String>> {
-    static ONCE: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
-    ONCE.get_or_init(Mutex::default)
+fn defaulted() -> &'static Ranked<locks::PoppedOut, HashSet<String>> {
+    static ONCE: OnceLock<Ranked<locks::PoppedOut, HashSet<String>>> = OnceLock::new();
+    ONCE.get_or_init(Ranked::default)
 }
 
 /// The window out of the canvas last in use, as the shell raised it: one raise a change.
-fn raised() -> &'static Mutex<Option<String>> {
-    static ONCE: OnceLock<Mutex<Option<String>>> = OnceLock::new();
-    ONCE.get_or_init(Mutex::default)
-}
+static RAISED: Ranked<locks::Raised, Option<String>> = Ranked::new(None);
 
 impl CompositorWindow {
     /// Hand the windows out of the canvas to the web host, by surface host, and pop out the
@@ -57,7 +56,7 @@ impl CompositorWindow {
         }
         let switch = crate::app_windows::switch();
         let pops: Vec<String> = if switch.is_on() {
-            let mut done = defaulted().lock().unwrap_or_else(|e| e.into_inner());
+            let mut done = defaulted().lock();
             (plan.windows.iter())
                 .filter(|w| w.panes.len() == 1)
                 .filter(|w| (w.panes[0].app.as_deref()).is_some_and(crate::app_windows::handed))
@@ -73,7 +72,7 @@ impl CompositorWindow {
             let run = json!({ "command": "desk.windows.pop-out", "args": { "window": window } });
             self.desk.pages.emit(Role::Main, RUN, run);
         }
-        let mut last = raised().lock().unwrap_or_else(|e| e.into_inner());
+        let mut last = RAISED.lock();
         if *last != in_use {
             let left = last.is_some() && in_use.is_none();
             last.clone_from(&in_use);

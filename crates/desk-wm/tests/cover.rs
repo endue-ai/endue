@@ -117,11 +117,11 @@ mod covered_app_windows {
         // Pinned windows are drawn above the tiled app windows, as the layout's others are.
         let left = Placement {
             pinned: true,
-            ..window("left", 104.0, 190.0, 320.0, 622.0)
+            ..window("left", 104.0, 190.0, 500.0, 622.0)
         };
         let right = Placement {
             pinned: true,
-            ..window("right", 420.0, 190.0, 300.0, 622.0)
+            ..window("right", 600.0, 190.0, 480.0, 622.0)
         };
         let d = desk(vec![left, right], None);
         assert!(d.covered(A));

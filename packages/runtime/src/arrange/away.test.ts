@@ -54,7 +54,7 @@ async function desk() {
   const ctx = {
     store,
     wm,
-    runtime: { commands, shortcuts: { focused: null } },
+    runtime: { commands, shortcuts: { focused: null }, uncover() {} },
     wall: () => epoch + 1000,
     tr: (key: CopyKey, vars?: Record<string, string | number>) => t("en", key, vars),
   } as unknown as ShellCtx;

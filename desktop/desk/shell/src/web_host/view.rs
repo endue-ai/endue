@@ -8,13 +8,15 @@ pub mod a11y;
 #[path = "catch_up.rs"]
 pub mod catch_up;
 
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use desk_compositor::convert::{millis, px_near};
+use desk_handoff::{Guard, Ranked};
 use serde::Serialize;
 
 use super::stall::Watch;
+use crate::locks;
 
 /// A surface's paints, for the compositor's stats and the probe (a hidden surface paints nothing).
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -199,16 +201,16 @@ impl View {
 
 /// A view shared by a browser's handlers and its host.
 #[derive(Clone, Debug)]
-pub struct SharedView(Arc<Mutex<View>>);
+pub struct SharedView(Arc<Ranked<locks::View, View>>);
 
 impl SharedView {
     pub fn new(view: View) -> SharedView {
-        SharedView(Arc::new(Mutex::new(view)))
+        SharedView(Arc::new(Ranked::new(view)))
     }
 
     /// Lock it; never across a call into CEF, which may call back into the handlers.
-    pub fn lock(&self) -> MutexGuard<'_, View> {
-        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    pub fn lock(&self) -> Guard<'_, View> {
+        self.0.lock()
     }
 }
 

@@ -49,6 +49,8 @@ desk-computer = { path = "../../../crates/desk-computer" }
 # Compositor mode (#52): off-screen surfaces composited by desk-compositor over specs/surface.
 desk-compositor.workspace = true
 desk-env.workspace = true
+# The frames on their way to the render thread, and the order the shell's locks are taken in (#925).
+desk-handoff.workspace = true
 # endue:// links (#310): their v1 grammar.
 desk-link = { path = "../../../crates/desk-link" }
 desk-surface = { workspace = true, features = ["native"] }
@@ -69,11 +71,11 @@ http = "1"
 png.workspace = true
 pollster.workspace = true
 raw-window-handle = "0.6"
-rfd = { version = "0.17", default-features = false, features = ["gtk3"] }
+rfd = { version = "0.18", default-features = false, features = ["gtk3"] }
 semver = { version = "1", optional = true }
 serde.workspace = true
 serde_json.workspace = true
-tray-icon = "0.25"
+tray-icon = "0.28"
 url = "2.5"
 # Crossfont draws native Wayland titles with the system font rasterizer.
 winit = { version = "0.30", default-features = false, features = [

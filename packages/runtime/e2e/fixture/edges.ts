@@ -6,6 +6,7 @@
 //                   counter under that id on the bottom edge
 import { type AppInfo, type AppManifest, BridgeClient, browserStub } from "@endue-ai/bridge";
 import "../../src/desk.css";
+import { openApps } from "../../src/frames/testing";
 import { createRuntime, ManualClock } from "../../src/index";
 
 const root = document.getElementById("desk");
@@ -88,4 +89,5 @@ const runtime = createRuntime({
 });
 
 window.__desk = { clock, runtime, stub, commands: [] };
+void openApps(runtime);
 window.__deskApps = apps;

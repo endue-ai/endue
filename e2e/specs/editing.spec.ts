@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 import { browser, expect } from "@wdio/globals";
 import { feed, INPUT, inputState, inSurface, keyPress, raise } from "../support/compositor";
 import { shellReady } from "../support/desk";
-import { byId, deskNow, run, windowUntil } from "../support/windows";
+import { byId, deskNow, openApps, run, windowUntil } from "../support/windows";
 
 interface Text {
   value: string;
@@ -163,6 +163,7 @@ const clipboard = () => execFileSync("pbpaste", { encoding: "utf8" });
 
 before(async () => {
   await shellReady();
+  await openApps(WINDOW);
   await browser.waitUntil(
     async () =>
       (await inSurface<string>(

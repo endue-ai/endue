@@ -1,7 +1,7 @@
 // The motion gate (`just perf-motion [check|record] [--debug] [--screen] [--runs N] [--no-build]
 // [--home DIR] [--open]`, #247 and #258, ADR 0208): a change to the compositor, desk-wm or the
 // off-screen host is judged on rendered pixels while windows move. It builds the optimized shell
-// (development commands on), starts it on the Default profile's 13 app windows, and per run
+// (development commands on), starts it on the Default profile with its apps' windows open, and per run
 // shakes one window by its title bar three times (2 Hz, ±200 px, a move every 8 ms): once timed,
 // once reading frames back, once with the main thread held 20 ms right after a frame every 250 ms
 // (`busy`, #249); then the main scenario (`motion-sway.ts`): the app window itself grown and shrunk

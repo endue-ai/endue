@@ -1,7 +1,8 @@
-//! Eris's device-local model installation and consent (ADR 0422).
+//! Eris's device-local model installation and consent (ADR 0422, ADR 0457).
 mod model;
 mod player;
 mod system_voice;
+mod transfer;
 pub use player::Player;
 
 use model::Release;
@@ -14,6 +15,7 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+use transfer::Transfer;
 
 #[derive(Clone, Copy)]
 pub struct Hardware {
@@ -37,11 +39,8 @@ impl Hardware {
             memory: read("hw.memsize"),
         }
     }
-    fn prefetch(self) -> bool {
-        self.memory >= 16 * 1024 * 1024 * 1024
-    }
     fn offer(self) -> bool {
-        self.apple_silicon && self.prefetch()
+        self.apple_silicon && self.memory >= 16 * 1024 * 1024 * 1024
     }
 }
 
@@ -70,6 +69,9 @@ pub struct Status {
     pub local: bool,
     pub never_ask: bool,
     phase: Phase,
+    /// The model's size in bytes, and how much of it is on this computer.
+    size: u64,
+    received: u64,
 }
 
 struct State {
@@ -79,6 +81,17 @@ struct State {
     busy: bool,
     checked: Option<Instant>,
     last_attempt: Option<Instant>,
+    transfer: Arc<Transfer>,
+    /// "Not now": the next run asks again.
+    later: bool,
+    closed: bool,
+}
+
+impl State {
+    /// Only a yes to this version downloads it.
+    fn wanted(&self) -> bool {
+        !self.closed && self.choice.local && self.choice.version == self.release.revision
+    }
 }
 
 pub struct Voice {
@@ -128,6 +141,9 @@ impl Voice {
                 busy: false,
                 checked: None,
                 last_attempt: None,
+                transfer: Arc::default(),
+                later: false,
+                closed: false,
             }),
         })
     }
@@ -138,10 +154,27 @@ impl Voice {
         Status {
             version: s.release.revision.clone(),
             local: current && s.choice.local,
-            ask: self.hardware.offer() && !current && !s.choice.never_ask,
+            ask: self.hardware.offer() && !current && !s.choice.never_ask && !s.later,
             never_ask: s.choice.never_ask,
             phase: s.phase,
+            size: s.release.size(),
+            received: match s.phase {
+                Phase::Ready => s.release.size(),
+                _ => s.release.received(&self.root),
+            },
         }
+    }
+
+    /// The person answers the question another time: it comes back in the next run.
+    pub fn later(&self) {
+        held(&self.state).later = true;
+    }
+
+    /// The desk ends, and a download with it.
+    pub fn close(&self) {
+        let mut s = held(&self.state);
+        s.closed = true;
+        s.transfer.stop();
     }
 
     /// Fail closed at the point of use, including between discovery of a new version and an answer.
@@ -151,8 +184,8 @@ impl Voice {
             .then(|| s.release.directory(&self.root))
     }
 
-    /// Settings can explicitly select local on any Mac. Changing the global suppression flag
-    /// alone neither grants a version nor revokes the currently selected voice.
+    /// Settings can explicitly select local on any Mac. Taking it back stops its download. Changing
+    /// the global suppression flag alone neither grants a version nor revokes the selected voice.
     pub fn choose(
         &self,
         version: &str,
@@ -173,18 +206,24 @@ impl Voice {
         }
         save(&self.root.join("choice.json"), &choice)?;
         s.choice = choice;
+        if !s.wanted() && s.phase == Phase::Downloading {
+            s.phase = Phase::Idle;
+            s.transfer.stop();
+        }
         Ok(())
     }
 
-    /// Check at startup and on spoken requests. The caller never waits for metadata or model bytes.
+    /// Download the version the person chose, and look for a newer one once a day after that. Asked
+    /// for at a yes and on spoken replies. The caller never waits for metadata or model bytes.
     pub fn prepare(self: &Arc<Self>, retry: bool) {
         let mut s = held(&self.state);
-        if s.busy || !(self.hardware.prefetch() || s.choice.local) {
+        if s.busy || s.closed || !s.choice.local {
             return;
         }
-        let check = s
-            .checked
-            .is_none_or(|t| t.elapsed() >= Duration::from_secs(86400));
+        // A version just agreed to is downloaded before the desk looks for another.
+        let check = s.phase != Phase::Idle
+            && s.checked
+                .is_none_or(|t| t.elapsed() >= Duration::from_secs(86400));
         let fetch = s.phase != Phase::Ready
             && (retry
                 || s.last_attempt
@@ -196,20 +235,30 @@ impl Voice {
         if check {
             s.checked = Some(Instant::now());
         }
+        if fetch && s.wanted() {
+            s.phase = Phase::Downloading;
+        }
         drop(s);
         let this = Arc::clone(self);
-        let started = thread::Builder::new().spawn(move || this.maintain(check));
+        let started = thread::Builder::new().spawn(move || {
+            this.maintain(check, |release, transfer| {
+                release.install(&this.root, transfer)
+            });
+        });
         if started.is_err() {
             // The next call tries again.
             let mut s = held(&self.state);
             s.busy = false;
+            if fetch {
+                s.phase = Phase::Idle;
+            }
             if check {
                 s.checked = None;
             }
         }
     }
 
-    fn maintain(&self, check: bool) {
+    fn maintain(&self, check: bool, install: impl Fn(&Release, &Transfer) -> io::Result<()>) {
         if check && let Ok(new) = Release::latest() {
             let mut s = held(&self.state);
             if new.files != s.release.files && save(&self.root.join("release.json"), &new).is_ok() {
@@ -221,25 +270,31 @@ impl Voice {
                 s.release = new;
             }
         }
-        let mut s = held(&self.state);
-        let wanted =
-            self.hardware.prefetch() || (s.choice.local && s.choice.version == s.release.revision);
-        if !wanted || s.phase == Phase::Ready {
-            s.busy = false;
-            return;
+        // Stopped, it looks again: the person may have chosen the voice once more meanwhile.
+        loop {
+            let mut s = held(&self.state);
+            if !s.wanted() || s.phase == Phase::Ready {
+                s.busy = false;
+                return;
+            }
+            let release = s.release.clone();
+            let transfer = Arc::new(Transfer::default());
+            s.transfer = Arc::clone(&transfer);
+            s.phase = Phase::Downloading;
+            s.last_attempt = Some(Instant::now());
+            drop(s);
+            let installed = install(&release, &transfer).is_ok();
+            let mut s = held(&self.state);
+            s.phase = match (installed, transfer.stopped()) {
+                (true, _) => Phase::Ready,
+                (false, true) => Phase::Idle,
+                (false, false) => Phase::Error,
+            };
+            if !transfer.stopped() {
+                s.busy = false;
+                return;
+            }
         }
-        let release = s.release.clone();
-        s.phase = Phase::Downloading;
-        s.last_attempt = Some(Instant::now());
-        drop(s);
-        let installed = release.install(&self.root).is_ok();
-        let mut s = held(&self.state);
-        s.phase = if installed {
-            Phase::Ready
-        } else {
-            Phase::Error
-        };
-        s.busy = false;
     }
 }
 
@@ -255,91 +310,4 @@ fn poison<T>(lock: &Mutex<T>) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    const GIB: u64 = 1024 * 1024 * 1024;
-    #[test]
-    fn a_poisoned_lock_still_answers() {
-        let dir = tempfile::tempdir().unwrap();
-        let hardware = Hardware {
-            apple_silicon: true,
-            memory: 8 * GIB,
-        };
-        let voice = Voice::open(dir.path().into(), hardware);
-        let rev = voice.status().version;
-        voice.choose(&rev, Some(true), None).unwrap();
-        voice.state.lock().unwrap().phase = Phase::Ready;
-        let approved = voice.approved_model();
-        assert!(approved.is_some());
-
-        poison(&voice.state);
-        assert!(voice.status().local);
-        assert_eq!(voice.approved_model(), approved);
-        // The person can still take the voice back. Then this hardware has nothing to fetch.
-        voice.choose(&rev, Some(false), None).unwrap();
-        assert_eq!(voice.approved_model(), None);
-        voice.prepare(true);
-        assert!(!voice.status().local);
-    }
-    #[test]
-    fn download_and_prompt_have_distinct_hardware_gates() {
-        for (arm, gb, download, ask) in [
-            (true, 16, true, true),
-            (true, 15, false, false),
-            (false, 16, true, false),
-            (false, 8, false, false),
-        ] {
-            let h = Hardware {
-                apple_silicon: arm,
-                memory: gb * GIB,
-            };
-            assert_eq!((h.prefetch(), h.offer()), (download, ask));
-        }
-    }
-    #[test]
-    fn manual_selection_works_on_smaller_and_intel_macs_and_requires_a_ready_model() {
-        let dir = tempfile::tempdir().unwrap();
-        for apple_silicon in [true, false] {
-            let voice = Voice::open(
-                dir.path().into(),
-                Hardware {
-                    apple_silicon,
-                    memory: 8 * GIB,
-                },
-            );
-            let rev = voice.status().version;
-            assert!(!voice.status().ask);
-            voice.choose(&rev, Some(true), Some(true)).unwrap();
-            assert!(voice.approved_model().is_none());
-            voice.state.lock().unwrap().phase = Phase::Ready;
-            assert_eq!(voice.approved_model(), Some(dir.path().join(&rev)));
-            voice.choose(&rev, Some(false), None).unwrap();
-            assert!(voice.approved_model().is_none() && voice.status().never_ask);
-        }
-    }
-    #[test]
-    fn decisions_survive_restart_and_suppression_outlives_versions_and_manual_activation() {
-        let dir = tempfile::tempdir().unwrap();
-        let h = Hardware {
-            apple_silicon: true,
-            memory: 16 * GIB,
-        };
-        let restart = || Voice::open(dir.path().into(), h);
-        let voice = restart();
-        let rev = voice.status().version;
-        assert!(voice.status().ask);
-        voice.choose(&rev, Some(false), None).unwrap();
-        assert!(!restart().status().ask);
-        let voice = restart();
-        voice.state.lock().unwrap().release.revision = "2".repeat(40);
-        assert!(voice.status().ask);
-        assert!(voice.choose(&rev, Some(true), None).is_err());
-        let rev = voice.status().version;
-        voice.choose(&rev, Some(false), Some(true)).unwrap();
-        voice.choose(&rev, Some(true), None).unwrap();
-        assert!(voice.status().local && voice.status().never_ask);
-        assert!(voice.approved_model().is_none());
-        voice.state.lock().unwrap().release.revision = "3".repeat(40);
-        assert!(!voice.status().ask && !voice.status().local);
-    }
-}
+mod tests;

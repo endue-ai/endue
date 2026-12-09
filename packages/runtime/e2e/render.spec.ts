@@ -7,9 +7,10 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => window.__desk.runtime.ready);
 });
 
-test("an empty desk with its status line", async ({ page }) => {
+test("an empty desk with its status line, which says nothing", async ({ page }) => {
   await page.evaluate(() => window.__desk.clock.advance(1000));
-  await expect(page.getByRole("status")).toHaveText("endue ready · bridge: browser");
+  await expect(page.getByRole("status")).toHaveAttribute("data-start", /^endue ready/);
+  await expect(page.getByRole("status")).toBeEmpty();
   expect(await renderTree(page)).toMatchSnapshot("empty-desk.json");
 });
 

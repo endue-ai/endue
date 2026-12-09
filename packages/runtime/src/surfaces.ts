@@ -49,6 +49,8 @@ export class SurfaceHost {
   /** Each surface's page view, in its section or out of the page while unloaded (ADR 0070). */
   readonly #views = new Map<string, HTMLElement>();
   readonly #parked = new Set<string>();
+  /** The overlays that hold the person's work, as each last said. */
+  readonly #kept = new Set<string>();
   /** The surfaces a saved session puts back that have not opened yet (`returning`). */
   readonly #returning = new Set<string>();
   readonly #listeners = new Set<() => void>();
@@ -117,6 +119,7 @@ export class SurfaceHost {
     this.#surfaces.delete(id);
     this.#views.delete(id);
     this.#parked.delete(id);
+    this.#kept.delete(id);
     this.#pages.close(id);
     this.#edges?.prune();
     this.#changed();
@@ -201,7 +204,7 @@ export class SurfaceHost {
     // An overlay shown over another (the palette over a view) is drawn above it; the asking
     // app's stays above every other, and while one of its shows, another takes no focus.
     const asks = section.dataset.asks !== undefined;
-    if (section.classList.contains("desk-surface--overlay"))
+    if (this.overlay(id))
       section.style.zIndex = String((asks ? ASKS_Z : OVERLAY_Z) + ++this.#raised);
     if (!asks && this.#asking()) return;
     this.#focusView(id);
@@ -224,11 +227,35 @@ export class SurfaceHost {
     let front: string | undefined;
     let top = Number.NEGATIVE_INFINITY;
     for (const [id, section] of this.#surfaces) {
-      if (!section.classList.contains("desk-surface--overlay") || !this.visible(id)) continue;
+      if (!this.overlay(id) || !this.visible(id)) continue;
       const z = Number(section.style.zIndex) || 0;
       if (z >= top) [front, top] = [id, z];
     }
     return front;
+  }
+
+  /** Whether a surface is an overlay: not a window nor an edge bar. */
+  overlay(id: string): boolean {
+    return this.#surfaces.get(id)?.classList.contains("desk-surface--overlay") === true;
+  }
+
+  /** The overlays shown now that a command of their own shows, besides the one that asks. */
+  covering(): string[] {
+    return this.ids().filter((id) => {
+      const section = this.#surfaces.get(id);
+      const called = section?.classList.contains("desk-surface--transient");
+      return called && section?.dataset.asks === undefined && this.overlay(id) && this.visible(id);
+    });
+  }
+
+  /** Whether an overlay holds the person's work: its page stays loaded while it is hidden. */
+  keep(id: string, held: boolean): void {
+    if (held) this.#kept.add(id);
+    else this.#kept.delete(id);
+  }
+
+  kept(id: string): boolean {
+    return this.#kept.has(id);
   }
 
   /** Shown and on the page: a section a window host put away is not one to cycle to. */

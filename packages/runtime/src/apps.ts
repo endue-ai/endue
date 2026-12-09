@@ -19,6 +19,7 @@ import { greeting } from "./apps-init";
 import { enableForLaunch, hasSurface, type LaunchAppOptions, MANAGE_APPS } from "./apps-launch";
 import { WindowSearch } from "./apps-search";
 import { type SharedMessage, SharedMessages } from "./apps-shared";
+import { windowSpec } from "./apps-window";
 import { CommandError } from "./commands";
 import { type Dnd, installDnd } from "./dnd/install";
 import { Sleepers } from "./frames/sleepers";
@@ -55,6 +56,8 @@ export class AppHost {
   readonly #sleepers = new Sleepers((id) => this.#deps.wake?.(id) === true);
   readonly #dnd: Dnd;
   readonly #background = new Set<string>();
+  /** Apps that open no window as they next turn on: a profile brings them back (ADR 0456). */
+  readonly quiet = new Set<string>();
 
   constructor(deps: AppHostDeps, options: AppHostOptions) {
     this.#deps = deps;
@@ -77,14 +80,14 @@ export class AppHost {
       unready: (id) => this.#unready.has(id),
       windows: (id) => this.#instances.of(id),
       list: () => this.#list(),
-      mount: (info) => this.#mount(info),
+      mount: (info) => this.#mount(info, this.quiet.has(info.id)),
       unmount: (id) => this.#unmount(id),
       dropOwners: (key) => this.#owners.drop(key),
       reload: (key, info) => {
         const src = surfaceUrl(this.#options, info, instanceNumber(key));
         if (!this.#sleepers.dozing(key)) this.#reload(key, src);
       },
-      rise: (id) => this.#sleepers.rise(id),
+      rise: (id) => this.quiet.delete(id) || this.#sleepers.rise(id),
     };
     this.#dnd = installDnd(deps, () => this.#instances.keys(), this.#mounted);
   }
@@ -121,6 +124,14 @@ export class AppHost {
       if (waitForReady) await this.whenReady(key);
     } finally {
       this.#background.delete(id);
+    }
+  }
+
+  /** Open the windows of those of `ids` that are on and have none; none takes the focus. */
+  async open(ids: readonly string[]): Promise<void> {
+    for (const info of (await this.#list()).filter(({ id }) => ids.includes(id))) {
+      this.#mount(info);
+      this.#sleepers.rise(info.id);
     }
   }
 
@@ -264,23 +275,12 @@ export class AppHost {
 
   /** Open window `key` of a mounted app: its surface opens now, or on its first use (#590). */
   #open(info: AppInfo, key: string, asleep = false): void {
-    const manifest = info.manifest;
-    const surface = manifest?.surfaces?.[0];
     this.#instances.add(key);
     const open = () => {
       this.#mounting.set(key, now());
-      this.#deps.open({
-        id: key,
-        title: surface?.title ?? manifest?.name ?? info.id,
-        // The revision as it is when the surface opens: an update may come while it sleeps.
-        src: surfaceUrl(this.#options, this.#mounted.get(info.id) ?? info, instanceNumber(key)),
-        ...(surface ? { surface: surface.id, placement: surface.placement } : {}),
-        ...(this.#background.delete(key) || surface?.hidden ? { hidden: true } : {}),
-        ...(surface?.window ? { window: surface.window } : {}),
-        ...(manifest?.permissions?.some((p) => p.permission === "perm:manage") && info.builtIn
-          ? { asks: true }
-          : {}),
-      });
+      // The revision as it is when the surface opens: an update may come while it sleeps.
+      const latest = this.#mounted.get(info.id) ?? info;
+      this.#deps.open(windowSpec(this.#options, latest, key, this.#background.delete(key)));
     };
     if (asleep) this.#sleepers.doze(key, open);
     else this.#sleepers.load(key, open);
@@ -342,11 +342,11 @@ export class AppHost {
       this.#deps.frame(id)?.postMessage(message, "*");
       return;
     }
-    if (
-      this.#sleepers.dozing(id) &&
-      this.#commands.background((message as { event?: BridgeEvent }).event)
-    )
-      this.#background.add(id);
+    if (this.#sleepers.dozing(id)) {
+      const { event } = message as { event?: BridgeEvent };
+      if (this.#commands.background(event)) this.#background.add(id);
+      else if (this.#commands.asked(event)) this.#deps.uncover?.();
+    }
     if (this.#sleepers.hold(id, message) === "stuck")
       this.#commands.refuse(message, appOf(id), `${id} is asleep and its frame cannot load`);
   }

@@ -11,24 +11,22 @@
 //! One web host a process, so its state is the process's: `input::deliver` asks, `clock.rs` says
 //! when a surface painted.
 
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use desk_boot::report::Channel;
+use desk_handoff::Ranked;
 
 use super::SurfaceSink;
 use super::frames::Copies;
+use crate::locks;
 
 /// The side of the textures it copies, in pixels.
 const SIDE: u32 = 64;
 
 /// When the desk last copied, and the thread's wake-up.
-static WAKE: Mutex<Option<(Copies, Sender<()>)>> = Mutex::new(None);
-
-fn wake() -> std::sync::MutexGuard<'static, Option<(Copies, Sender<()>)>> {
-    WAKE.lock().unwrap_or_else(|e| e.into_inner())
-}
+static WAKE: Ranked<locks::CopyWake, Option<(Copies, Sender<()>)>> = Ranked::new(None);
 
 /// Start the thread on `sink`'s device (the web host's). Without it there are no wake-ups.
 pub fn start(sink: Arc<dyn SurfaceSink>) {
@@ -37,7 +35,7 @@ pub fn start(sink: Arc<dyn SurfaceSink>) {
         .name("desk-copy-wake-up".to_owned())
         .spawn(move || run(&*sink, &wakes));
     match spawned {
-        Ok(_) => *wake() = Some((Copies::default(), send)),
+        Ok(_) => *WAKE.lock() = Some((Copies::default(), send)),
         Err(why) => Channel::WebHost
             .warn(format!("no wake-ups for the GPU's copies ({why})"))
             .say(),
@@ -46,14 +44,14 @@ pub fn start(sink: Arc<dyn SurfaceSink>) {
 
 /// A surface painted at `at`: a copy.
 pub fn painted(at: Instant) {
-    if let Some((copies, _)) = wake().as_mut() {
+    if let Some((copies, _)) = WAKE.lock().as_mut() {
         copies.copied(at);
     }
 }
 
 /// Input is about to reach a browser: wake the GPU's copies if the desk's are cold.
 pub fn input() {
-    if let Some((copies, send)) = wake().as_mut()
+    if let Some((copies, send)) = WAKE.lock().as_mut()
         && copies.wake(Instant::now())
     {
         let _ = send.send(());

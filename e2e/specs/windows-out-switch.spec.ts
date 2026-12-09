@@ -6,7 +6,7 @@
 import { browser, expect } from "@wdio/globals";
 import { shellReady } from "../support/desk";
 import { appWindows, appWindowUntil } from "../support/out";
-import { byId, deskNow, run, until, windowUntil } from "../support/windows";
+import { byId, deskNow, openApps, run, until, windowUntil } from "../support/windows";
 
 const HELLO = "e2e.hello";
 const NOTES = "endue.notes";
@@ -19,10 +19,11 @@ const mac = process.platform === "darwin";
   () => {
     before(async () => {
       await shellReady();
+      await openApps(HELLO, NOTES);
     });
 
     it("the app it names opens in an OS window of its own, and the others on the canvas", async () => {
-      const out = await windowUntil(HELLO, (w) => w.out !== undefined, "out as the desk started");
+      const out = await windowUntil(HELLO, (w) => w.out !== undefined, "out as it opened");
       expect(out.panes[0]?.app).toBe(HELLO);
       expect(await appWindowUntil(HELLO)).toMatchObject({ window: HELLO, title: "E2E Hello" });
       const desk = await until((d) => byId(d, NOTES) !== undefined, "Notes's window");

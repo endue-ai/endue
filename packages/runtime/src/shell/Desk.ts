@@ -232,9 +232,9 @@ export function mountDesk(options: DeskOptions): Desk {
     }),
   );
 
-  const restored = keepShell(ctx);
   // An app that started asleep (ADR 0070) wakes when a window of the desktop in front places it.
   const placed = wakePlaced(ctx);
+  const restored = keepShell(ctx, placed);
   const offs = [
     defineCommands(ctx),
     // Eris sees the windows (ADR 0109): desk.windows.list answers what the composer sends.

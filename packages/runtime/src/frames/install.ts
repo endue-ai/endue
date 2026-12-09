@@ -9,7 +9,8 @@
  * frame already sent, its last desk:state with it (`reload.ts`). In the app a hidden overlay (the
  * launcher, the palette's app, a permission prompt not asked yet) sleeps too while the desk's page
  * is hidden, its window closed or out of sight, and loads again when the page shows or the overlay
- * does (#312, ADR 0246): nobody can see it, and each is a renderer of its own.
+ * does (#312, ADR 0246): nobody can see it, and each is a renderer of its own. One that holds the
+ * person's work (`uncover.ts`) stays.
  */
 
 import { appMic } from "../app-mic";
@@ -101,7 +102,7 @@ export function installFrames(
   /** And the overlays, in the app only: one hidden sleeps while the desk is out of sight. */
   const overlays = new Set<string>();
   const doc = win.document;
-  const overlayKept = (id: string) => !doc.hidden || surfaces.visible(id);
+  const overlayKept = (id: string) => !doc.hidden || surfaces.visible(id) || surfaces.kept(id);
   /** desk.surfaces.live, for the inspector: the window manager's budget reads it. */
   const budget = () => {
     const value = settings.get<unknown>(LIVE_SURFACES, 8);

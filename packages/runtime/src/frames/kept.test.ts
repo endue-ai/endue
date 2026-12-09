@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import display from "../../../../apps/display/app.json";
 import { browserCore } from "../bridge/core";
 import { createRuntime, type WindowHost } from "../runtime";
+import { openApps } from "./testing";
 
 const STATE = "ui.surface.state";
 type Message = { type: string; name?: string; call?: number; [field: string]: unknown };
@@ -81,7 +82,7 @@ describe("a live budget kept by the window host", () => {
       windows: host,
     });
     let started = false;
-    void runtime.apps?.ready.then(() => {
+    void openApps(runtime).then(() => {
       started = true;
     });
     for (let i = 0; i < 50 && !started; i++) await flush(10);

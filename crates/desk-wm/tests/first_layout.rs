@@ -1,15 +1,19 @@
 //! The first layout fits the app (#158, #159, #160, #162): the app windows a fresh desk opens in
 //! their slots, tile, cascade and the spread stay inside the app, clear of the side bars and above
-//! the dock. At 1280×800 the slots of the 1440×900 reference frame put a third column past the
-//! right edge and the second row under the dock, and tile and the spread laid their last row under
-//! it.
+//! the dock, and each app window is large enough to work in. At 1280×800 the slots of the 1440×900
+//! reference frame put a third column past the right edge and the second row under the dock, and
+//! tile and the spread laid their last row under it.
+
+use std::collections::BTreeSet;
+use std::path::Path;
 
 use desk_wm::edits::{Edit, Kept, apply};
 use desk_wm::geometry::between_bars;
 use desk_wm::{
-    ArrangeKind, BELOW_ERIS, Desk, MIN, Rect, SAFE, Size, View, flat_slots, spread_slots,
-    spread_stage,
+    ArrangeKind, BELOW_ERIS, Desk, MIN, Rect, SAFE, Size, View, WindowHints, flat_slots,
+    spread_slots, spread_stage,
 };
+use serde_json::Value;
 
 /// The dock's band, up from the app's bottom: the bottom edge's 72 px (`apps/display`) over the
 /// status line's 28 px track (`packages/runtime/src/desk.css`).
@@ -36,10 +40,11 @@ const fn size(w: f64, h: f64) -> Size {
     Size { w, h }
 }
 /// The app's first size and the others a person's display gives it.
-const SCREEN_SIZES: [Size; 5] = [
+const SCREEN_SIZES: [Size; 6] = [
     size(1280.0, 800.0),
     size(1440.0, 900.0),
     size(1024.0, 768.0),
+    size(1600.0, 1000.0),
     size(1728.0, 1000.0),
     size(2560.0, 1440.0),
 ];
@@ -58,19 +63,60 @@ fn opened(screen: Size, ids: &[&str]) -> (Desk, Kept) {
     (desk, kept)
 }
 
+/// Every built-in app whose first surface is a centre window, with what its manifest asks of it.
+fn built_in() -> Vec<(String, WindowHints)> {
+    let apps = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps");
+    let size = |v: &Value| {
+        Some(Size {
+            w: v.get("width")?.as_f64()?,
+            h: v.get("height")?.as_f64()?,
+        })
+    };
+    let mut all = Vec::new();
+    for entry in std::fs::read_dir(apps).expect("the apps folder") {
+        let path = entry.expect("an entry").path().join("app.json");
+        let Ok(text) = std::fs::read_to_string(path) else {
+            continue;
+        };
+        let manifest: Value = serde_json::from_str(&text).expect("a manifest");
+        let surface = &manifest["surfaces"][0];
+        if surface["placement"] == "center" {
+            let hints = WindowHints {
+                size: size(&surface["window"]["size"]),
+                min: size(&surface["window"]["minSize"]),
+                fixed: surface["window"]["resizable"] == false,
+            };
+            all.push((manifest["id"].as_str().expect("its id").to_string(), hints));
+        }
+    }
+    all.sort_by(|a, b| a.0.cmp(&b.0));
+    assert!(all.len() > 30, "{} built-in apps with a window", all.len());
+    all
+}
+
+/// Hand `app` over to `desk`, as the runtime mounts it.
+fn open(desk: &mut Desk, kept: &mut Kept, (id, hints): &(String, WindowHints), screen: Size) {
+    let edit = Edit::Adopt {
+        id: id.clone(),
+        title: id.clone(),
+        window: Some(*hints),
+    };
+    apply(desk, kept, &edit, screen);
+}
+
 /// Where each window of the desktop in front is drawn, by id.
 fn drawn(desk: &Desk, kept: &Kept, screen: Size) -> Vec<(String, Rect)> {
     let view = View::of(desk, &kept.arranger, screen);
     view.front.into_iter().map(|s| (s.id, s.rect)).collect()
 }
 
-/// `r` lies inside the free area (`SAFE` from each side), under Eris and above the dock of a
-/// `screen`-sized app.
+/// `r` lies inside the free area (`SAFE` from each side), under the top bars and above the dock of
+/// a `screen`-sized app.
 fn assert_clear(id: &str, r: Rect, screen: Size) {
     let what = format!("{id} at {r:?} on {}×{}", screen.w, screen.h);
     assert!(r.x >= SAFE.left, "{what}: under the agent bar");
     assert!(r.right() <= screen.w - SAFE.right, "{what}: past the rail");
-    assert!(r.y >= BELOW_ERIS, "{what}: under Eris");
+    assert!(r.y >= SAFE.top, "{what}: under the top bars");
     assert!(r.bottom() <= screen.h - DOCK, "{what}: under the dock");
 }
 
@@ -111,6 +157,68 @@ mod windows_in_their_slots {
                 }
             }
         }
+    }
+
+    #[test]
+    fn every_built_in_app_opens_large_enough_to_work_in() {
+        for (screen, least) in [
+            (size(1280.0, 800.0), size(900.0, 540.0)),
+            (size(1600.0, 1000.0), size(900.0, 670.0)),
+            // The app's smallest.
+            (size(1024.0, 500.0), size(700.0, 270.0)),
+        ] {
+            for app in built_in() {
+                let (mut desk, mut kept) = (Desk::default(), Kept::default());
+                open(&mut desk, &mut kept, &app, screen);
+                let (id, r) = &drawn(&desk, &kept, screen)[0];
+                assert_clear(id, *r, screen);
+                assert!(r.w >= least.w && r.h >= least.h, "{id} at {r:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn built_in_apps_opened_one_after_another_have_their_title_bars_at_different_places() {
+        for screen in [
+            size(1280.0, 800.0),
+            size(1600.0, 1000.0),
+            size(1024.0, 500.0),
+        ] {
+            for apps in built_in().chunks(18) {
+                let (mut desk, mut kept) = (Desk::default(), Kept::default());
+                for app in apps {
+                    open(&mut desk, &mut kept, app, screen);
+                }
+                let windows = drawn(&desk, &kept, screen);
+                let corners: BTreeSet<(i64, i64)> = (windows.iter())
+                    .map(|(_, r)| (r.x as i64, r.y as i64))
+                    .collect();
+                assert_eq!(corners.len(), apps.len(), "{windows:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_place_a_person_gave_a_window_stays_when_others_open_and_when_its_app_comes_back() {
+        let screen = size(1280.0, 800.0);
+        let (mut desk, mut kept) = opened(screen, &APPS[..1]);
+        let given = Rect::new(420.0, 260.0, 500.0, 300.0);
+        desk.place(APPS[0], given);
+        let place = |desk: &Desk, kept: &Kept| {
+            (drawn(desk, kept, screen).into_iter())
+                .find(|(id, _)| id == APPS[0])
+                .map(|(_, r)| r)
+        };
+        for app in built_in().iter().take(3) {
+            open(&mut desk, &mut kept, app, screen);
+        }
+        assert_eq!(place(&desk, &kept), Some(given));
+        let gone = Edit::Release { id: APPS[0].into() };
+        apply(&mut desk, &mut kept, &gone, screen);
+        assert_eq!(place(&desk, &kept), None);
+        let back = (APPS[0].to_string(), WindowHints::default());
+        open(&mut desk, &mut kept, &back, screen);
+        assert_eq!(place(&desk, &kept), Some(given));
     }
 
     #[test]

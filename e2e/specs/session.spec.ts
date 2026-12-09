@@ -24,7 +24,7 @@ import {
   waitForData,
 } from "../support/desk";
 import { click, titleAt } from "../support/gestures";
-import { deskNow, onScreen } from "../support/windows";
+import { deskNow, onScreen, openApps } from "../support/windows";
 
 const HELLO = "e2e.hello";
 const DOCK = "endue.dock";
@@ -48,6 +48,7 @@ const session = (value: unknown) => (value as Store | undefined)?.desk?.session;
 describe("session: the shell across a relaunch", () => {
   it("a surface put away from the dock under the shell stays away, and one in use comes back focused", async () => {
     await shellReady();
+    await openApps(HELLO);
     await expectSurface(HELLO);
 
     // Put it away from the dock. A tile puts away the window in front and brings any other forward

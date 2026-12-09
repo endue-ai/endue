@@ -6,6 +6,7 @@
 import type { AppManifest } from "@endue-ai/bridge";
 import "../../src/desk.css";
 import { browserCore, memoryStore } from "../../src/bridge/core";
+import { openApps } from "../../src/frames/testing";
 import {
   createRuntime,
   ManualClock,
@@ -106,4 +107,5 @@ const look = () => {
 requestAnimationFrame(look);
 
 window.__desk = { clock, runtime, stub, commands: [] };
+void openApps(runtime);
 window.__system = { posted, pages };

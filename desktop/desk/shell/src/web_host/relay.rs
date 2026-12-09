@@ -20,10 +20,13 @@
 //! Tab in the page (`desk:surface-tab`), which leaves the place by the page's own focus order.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard, Weak};
+use std::sync::{Arc, Weak};
 
 use cef::*;
+use desk_handoff::{Guard, Ranked};
 use desk_web::app_scheme::hosts::Host;
+
+use crate::locks;
 
 #[derive(Default)]
 struct Tables {
@@ -40,10 +43,10 @@ struct Tables {
 
 /// The relay's tables, shared by the runtime page's client and every surface's.
 #[derive(Clone, Default)]
-pub struct Relay(Arc<Mutex<Tables>>);
+pub struct Relay(Arc<Ranked<locks::Relay, Tables>>);
 
 /// The relay's tables, for one that does not keep them.
-pub(super) struct WeakRelay(Weak<Mutex<Tables>>);
+pub(super) struct WeakRelay(Weak<Ranked<locks::Relay, Tables>>);
 
 impl WeakRelay {
     pub fn upgrade(&self) -> Option<Relay> {
@@ -95,8 +98,8 @@ impl Relay {
         WeakRelay(Arc::downgrade(&self.0))
     }
 
-    fn tables(&self) -> MutexGuard<'_, Tables> {
-        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    fn tables(&self) -> Guard<'_, Tables> {
+        self.0.lock()
     }
 
     /// The runtime's page is `browser` (or none: the desk closes).

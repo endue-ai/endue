@@ -24,6 +24,7 @@ desk-brain-local = { path = "crates/desk-brain-local" }
 desk-core = { path = "crates/desk-core" }
 desk-crash = { path = "crates/desk-crash" }
 desk-env = { path = "crates/desk-env" }
+desk-handoff = { path = "crates/desk-handoff" }
 desk-index = { path = "crates/desk-index" }
 desk-memory = { path = "crates/desk-memory" }
 desk-pg = { path = "crates/desk-pg" }
@@ -72,6 +73,8 @@ accesskit_winit = "0.34"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
+# The model checker's builds (`just test-loom`).
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(loom)"] }
 
 [workspace.lints.clippy]
 dbg_macro = "deny"

@@ -15,10 +15,12 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use desk_boot::report::{self, Channel, reports};
+use desk_handoff::Ranked;
 use desk_update::https::Https;
 use desk_update::install::{self, Layout, PackageInstaller, Relaunch, Running, SystemPrompt};
 use desk_update::{Config, Prefs, State, Status, UpdateError, Updater};
 
+use crate::locks;
 use crate::menu::Choice;
 use crate::pump::Pump;
 use crate::release;
@@ -118,11 +120,11 @@ pub fn offered(status: &Status) -> Option<&str> {
 
 /// Keep the tray's update item in step with `updater`.
 pub fn follow(updater: &Updater, pump: &Pump) {
-    let shown = Mutex::new(None::<String>);
+    let shown: Ranked<locks::UpdateOffer, Option<String>> = Ranked::default();
     let pump = pump.clone();
     let show = move |status: &Status| {
         let offer = offered(status).map(str::to_owned);
-        let mut last = lock(&shown);
+        let mut last = shown.lock();
         if *last != offer {
             last.clone_from(&offer);
             pump.run(move |shell, _| shell.offer_update(offer));

@@ -1,16 +1,19 @@
 /**
  * The desk's chrome goes away while a window fills the whole app (ADR 0221): the shortcut bar
- * (ADR 0274), the agent bar, the rail, the strip under the canvas map, the profile switcher, the desktops, Eris, the talk pill and
- * the running work each slide out past the app's edge, and the window has the app to itself. The
- * account bar, bottom left, stays alone (ADR 0253). What went past an edge comes back while the
+ * (ADR 0274), the agent bar, the account bar (ADR 0455), the rail, the strip under the canvas map,
+ * the profile switcher, the desktops, Eris, the talk pill and the running work each slide out past
+ * the app's edge, and the window has the app to itself. What went past an edge comes back while the
  * pointer is at that edge of the app (the compositor says so where a window's page has the pointer,
  * `edges`; this page's own pointer says so where it hears it), while the pointer or the keyboard's
  * focus is on it, and while something of it is open; it goes again `LEAVE_MS` after none of these
- * holds. The slide is CSS's (`away.css`): reduced motion zeroes its time.
+ * holds. The account bar alone stays while an app has the microphone: it is what says so (ADR 0245);
+ * when the runtime has it, Eris listens and is in sight herself.
+ * The slide is CSS's (`away.css`): reduced motion zeroes its time.
  */
 import { windowsOf } from "./actions";
 import type { ShellCtx } from "./context";
 import { listen } from "./dom";
+import { watchMic } from "./mic";
 import type { DeskState, Popover } from "./state";
 
 export type Edge = "left" | "right" | "top" | "bottom";
@@ -19,6 +22,9 @@ const EDGES: readonly Edge[] = ["left", "right", "top", "bottom"];
 /** How near an edge of the app the pointer brings back what slid out past it, in CSS pixels: the
  * compositor's band is the same (`compositor_window/edges.rs`). */
 export const BAND = 10;
+/** How far along the bottom edge the pointer is still at the left one: where the account bar went
+ * out, and a little past it. The compositor's is the same. */
+export const CORNER = 100;
 /** How long nothing holds a part before it goes again: the time to cross from the edge to it. */
 export const LEAVE_MS = 400;
 /** How far past the edge a part stops, clear of its shadow. */
@@ -29,6 +35,7 @@ const PAST = 16;
 const PARTS: ReadonlyArray<readonly [selector: string, side: Edge | "nearest"]> = [
   ['[data-layer="system"] .shortcuts', "left"],
   ['[data-layer="system"] .sidebar', "left"],
+  ['[data-layer="system"] .account-bar', "left"],
   [".rail", "right"],
   // The map's strip with its Drawer and origin buttons: the compositor slides the map by its shift.
   [".map-strip", "right"],
@@ -41,7 +48,7 @@ const PARTS: ReadonlyArray<readonly [selector: string, side: Edge | "nearest"]> 
 
 /** The popovers that belong to each edge's parts: one open keeps its part in sight. */
 const OPEN: Record<Edge, readonly Popover[]> = {
-  left: ["agents-more", "shortcuts", "shortcut-menu"],
+  left: ["agents-more", "shortcuts", "shortcut-menu", "account", "attention"],
   right: ["brain", "sees", "tasks", "desks", "vm", "listen", "arrange", "drawer"],
   top: ["mode-menu", "desktop-menu", "desktops-overview"],
   bottom: [],
@@ -50,13 +57,15 @@ const OPEN: Record<Edge, readonly Popover[]> = {
 /** Whether a window fills the whole app on the desktop in front. */
 export const filled = (s: DeskState) => windowsOf(s).some((p) => p.fill === "full");
 
-/** The edges of a `w`×`h` app the point is within `BAND` of. */
+/** The edges of a `w`×`h` app the point is within `BAND` of; the left one's bottom corner reaches
+ * `CORNER` along the bottom. */
 export function bandOf(x: number, y: number, w: number, h: number): Edge[] {
   const at: Edge[] = [];
-  if (x < BAND) at.push("left");
+  const bottom = y >= h - BAND;
+  if (x < BAND || (bottom && x < CORNER)) at.push("left");
   if (x >= w - BAND) at.push("right");
   if (y < BAND) at.push("top");
-  if (y >= h - BAND) at.push("bottom");
+  if (bottom) at.push("bottom");
   return at;
 }
 
@@ -111,7 +120,8 @@ export function mountAway(root: HTMLElement, ctx: ShellCtx): () => void {
 
   const apply = () => {
     for (const { el } of parts()) {
-      el.classList.toggle("is-out", away && !shown.has(el.dataset.away as Edge));
+      const says = el.matches(".account-bar") && mic.captures().some((c) => c.caller !== "desk");
+      el.classList.toggle("is-out", away && !says && !shown.has(el.dataset.away as Edge));
     }
   };
 
@@ -142,9 +152,11 @@ export function mountAway(root: HTMLElement, ctx: ShellCtx): () => void {
     }
     apply();
   };
+  const mic = watchMic(ctx, update);
   update();
 
   const offs = [
+    mic.dispose,
     ctx.store.watch(
       (s) => [filled(s), s.edges, s.popover, s.composer.open, s.eris.state, s.eris.saying],
       update,

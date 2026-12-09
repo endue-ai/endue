@@ -45,7 +45,8 @@ it("keeps a list with literal titles on its existing synchronous path", () => {
   expect(url).not.toHaveBeenCalled();
 });
 
-it("registers catalog command titles and opens the surface before an app frame can greet the desk", async () => {
+/** A Korean desk's host over one app, as the core lists it, whose catalogs are served. */
+function koreanDesk(listed: AppInfo) {
   const fetch = vi.fn(async (url: string) =>
     Response.json(
       url.includes("/ko.json")
@@ -55,7 +56,8 @@ it("registers catalog command titles and opens the surface before an app frame c
   );
   vi.stubGlobal("fetch", fetch);
   const stub = browserStub({
-    "app.list": () => ({ apps: [info] }),
+    "app.list": () => ({ apps: [listed] }),
+    "app.setEnabled": ({ enabled }) => ({ app: { ...listed, enabled } }),
     "cmd.register": () => ({}),
     "cmd.unregister": () => ({}),
   });
@@ -73,12 +75,18 @@ it("registers catalog command titles and opens the surface before an app frame c
     url: (app, path, revision, surface) =>
       `https://local.invalid/${surface}/${app}/${path}?v=${revision}`,
   });
-  try {
-    await host.start();
-    const titles = stub.log.flatMap(({ request }) =>
+  const titles = () =>
+    stub.log.flatMap(({ request }) =>
       request.method === "cmd.register" ? [[request.params.id, request.params.title]] : [],
     );
-    expect(titles).toEqual([
+  return { host, fetch, open, titles };
+}
+
+it("registers catalog command titles and opens the surface before an app frame can greet the desk", async () => {
+  const { host, fetch, open, titles } = koreanDesk(info);
+  try {
+    await host.start();
+    expect(titles()).toEqual([
       ["test.catalog.open", "열기"],
       ["test.catalog.read", "Read"],
       ["test.catalog.legacy", "Literal"],
@@ -89,6 +97,19 @@ it("registers catalog command titles and opens the surface before an app frame c
       "https://local.invalid/main/test.catalog/words/en.json?v=1",
       "https://local.invalid/main/test.catalog/words/ko.json?v=1",
     ]);
+  } finally {
+    host.stop();
+  }
+});
+
+it("an app that was off has its titles in the desk's language when it is opened", async () => {
+  const { host, open, titles } = koreanDesk({ ...info, enabled: false });
+  try {
+    await host.start();
+    expect(open).not.toHaveBeenCalled();
+    await host.launch(ID);
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: ID, title: "카탈로그" }));
+    expect(titles()).toContainEqual(["test.catalog.open", "열기"]);
   } finally {
     host.stop();
   }

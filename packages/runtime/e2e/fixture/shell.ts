@@ -33,6 +33,7 @@ import userHello from "../../src/bridge/envelopes/user-hello.json";
 import { studioHandlers } from "../../src/bridge/studio";
 import { ManualClock } from "../../src/clock";
 import type { ErisVoiceHost, VoiceStatus } from "../../src/eris/local-voice";
+import { openApps } from "../../src/frames/testing";
 import { proposalFor } from "../../src/propose/fixtures";
 import { mountDesk } from "../../src/shell/Desk";
 import { sampleState } from "../../src/shell/state";
@@ -221,13 +222,24 @@ function voiceFixture(): ErisVoiceHost {
     ask: true,
     neverAsk: false,
     local: false,
-    phase: "ready",
+    phase: params.get("nativeVoice") === "ready" ? "ready" : "idle",
+    size: 2_498_375_584,
+    received: 0,
   };
   return {
     status: async () => state,
     retry: async () => state,
+    later: async () => {
+      state = { ...state, ask: false };
+      return state;
+    },
     choose: async (_version, change) => {
       state = { ...state, ...change, ask: false };
+      // A download that has come half the way.
+      if (change.local !== undefined && state.phase !== "ready")
+        state = change.local
+          ? { ...state, phase: "downloading", received: state.size / 2 }
+          : { ...state, phase: "idle" };
       return state;
     },
     speak: () => ({ done: Promise.resolve(), stop() {} }),
@@ -326,6 +338,7 @@ if (params.has("say")) {
 // once its window says it is not responding (#39).
 const hangMode = params.get("hang");
 if (hangMode === "late" || hangMode === "stopped") {
+  void openApps(desk.runtime, ["test.hang"]);
   desk.runtime.frames.onChange((id, state) => {
     if (id !== "test.hang") return;
     if (state === "responding") desk.runtime.apps?.command(id, "wedge");

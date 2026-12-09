@@ -6,6 +6,8 @@ decision-makers: Team endue
 
 # Hidden surfaces are unloaded and their state kept
 
+Amended by ADR 0456: a start opens the windows open at the quit, and every other app's starts asleep.
+
 ## Context and Problem Statement
 
 Every UI app surface is a sandboxed iframe with a page of its own, and the shell keeps every

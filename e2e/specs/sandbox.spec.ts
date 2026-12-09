@@ -14,6 +14,7 @@ import { dataDir } from "../support/cef";
 import { expectSurface, inFrame, press, shellReady } from "../support/desk";
 import { appPid, HOME_VAR } from "../support/driver";
 import { deskSubprocesses, probe, probeBinary, type Subprocess } from "../support/sandbox";
+import { openApps } from "../support/windows";
 
 const APP = "e2e.sandbox";
 const PERMISSIONS = "endue.permissions";
@@ -62,6 +63,7 @@ describe("sandbox: Chromium's sandbox on the CEF desk (macOS)", () => {
 
   it("every renderer, the GPU process and each sandboxed utility run in it, and none reads the person's files", async () => {
     await shellReady();
+    await openApps(APP);
     await expectSurface(APP);
     const { files } = personsFiles();
     const desk = appPid();
