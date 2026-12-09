@@ -60,7 +60,7 @@ async function desk() {
     whenReady: async () => {},
     unmount: vi.fn(),
   } as unknown as DeskContext;
-  installFiles(ctx, installBuffers(ctx, { focus: vi.fn() }), vi.fn());
+  installFiles(ctx, installBuffers(ctx, { focus: vi.fn() }), vi.fn(), async () => PATH);
   hub.apply(core.apps);
   await hub.commands.settled();
   /** desk.files.open as `caller` (an app, an agent), through the registry as the core runs it. */
@@ -114,6 +114,22 @@ describe("opening a file the person chose", () => {
       expect(await d.held(IMAGES)).toEqual([FOLDER]);
     },
   );
+
+  it("does the same for the file the person picks when an app asks for the picker", async () => {
+    const d = await desk();
+    await expect(d.openAs(IMAGES, {})).resolves.toBe(true);
+    expect(d.heldAtVisit).toEqual([[FOLDER]]);
+  });
+
+  it("gives nothing for a picked file that an agent asked for, or an app that names the opener", async () => {
+    const d = await desk();
+    await expect(d.openAs("agent:mira", {})).resolves.toBe(true);
+    const named = await desk();
+    await expect(named.openAs("example.sneaky", { app: OTHER })).resolves.toBe(true);
+    const refused = await desk();
+    await expect(refused.openAs(IMAGES, { grant: false })).resolves.toBe(true);
+    expect([d, named, refused].map((each) => each.heldAtVisit)).toEqual([[[]], [[]], [[]]]);
+  });
 
   it("gives nothing for an agent's open, or for an app that names the app to open with", async () => {
     const d = await desk();

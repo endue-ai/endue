@@ -18,7 +18,15 @@ import type { BufferEvents, BuffersPolicy } from "./buffers";
 import { type DeskContext, disposer, type Installed } from "./context";
 import { fileChanges } from "./files-changed";
 import { installFileChoices, pickFileChoice } from "./files-choices";
-import { OPEN_FOR_AGENTS, onePath, opener, openers, personChose } from "./files-open";
+import {
+  type FileFilter,
+  filterFor,
+  OPEN_FOR_AGENTS,
+  onePath,
+  opener,
+  openers,
+  personChose,
+} from "./files-open";
 import { fileWindows } from "./files-windows";
 
 export { folderRead, opener, personChose } from "./files-open";
@@ -50,7 +58,7 @@ export function installFiles(
   ctx: DeskContext,
   buffers: BuffersPolicy & BufferEvents,
   notify: (input: NoticeInput) => void,
-  pickFile?: () => Promise<string | null>,
+  pickFile?: (filter?: FileFilter) => Promise<string | null>,
   /** The recent list in the store could not be read; it was kept as `<key>.broken` (ADR 0061). */
   broken?: (key: string) => void,
   /**
@@ -281,7 +289,12 @@ export function installFiles(
       const chosen =
         path ??
         (pickFile
-          ? await pickFile()
+          ? await pickFile(
+              filterFor(
+                hub.policy.files,
+                hub.apps.find((p) => p.id === from.caller),
+              ),
+            )
           : await pickFileChoice(
               commands,
               "Open a file",
@@ -289,7 +302,7 @@ export function installFiles(
               true,
             ));
       if (!chosen) return null;
-      const chose = personChose(from, app) && grant !== false;
+      const chose = personChose(from, app, path === undefined) && grant !== false;
       return open(chosen, app, show !== false, chose, from.caller);
     },
     ["find-file"],

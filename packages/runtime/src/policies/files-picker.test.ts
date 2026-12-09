@@ -6,8 +6,9 @@ import { invokeAsEris } from "./agent-tool-test";
 import { installBuffers } from "./buffers";
 import type { DeskContext } from "./context";
 import { installFiles } from "./files";
+import { type FileFilter, filterFor } from "./files-open";
 
-async function desk(pickFile?: () => Promise<string | null>) {
+async function desk(pickFile?: (filter?: FileFilter) => Promise<string | null>) {
   const manifests: AppManifest[] = [
     { id: "desk.files", kind: "policy", version: "0.1.0" },
     { id: "desk.buffers", kind: "policy", version: "0.1.0" },
@@ -102,10 +103,50 @@ describe("the host's native picker", () => {
     expect(d.request.mock.calls.filter((call) => call[1] === "desk.files.visit")).toHaveLength(1);
   });
 
+  it("offers an app that asks for the picker the files it opens, and the desk every file", async () => {
+    const picker = vi.fn(async (_filter?: FileFilter) => null);
+    const d = await desk(picker);
+    await d.run();
+    expect(picker).toHaveBeenLastCalledWith(undefined);
+    const scope = { permission: "cmd:invoke" as const, ids: ["desk.files.open"] };
+    await d.core.client.call(
+      "cmd.invoke",
+      { id: "desk.files.open", scope },
+      { caller: "endue.sheets" },
+    );
+    await vi.waitFor(() =>
+      expect(picker).toHaveBeenLastCalledWith({ name: "endue.sheets", extensions: ["csv"] }),
+    );
+  });
+
   it("retains the path palette for a host with no native picker", async () => {
     const d = await desk();
     expect(await d.run()).toBe("file:/from/palette.md");
     expect(d.palette).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the files an app opens, for the picker", () => {
+  const app = { id: "test.data", manifest: { name: "Data" } };
+  const filter = (...patterns: string[]) =>
+    filterFor(
+      patterns.map((pattern) => ({ pattern, app: app.id, owner: app.id })),
+      app,
+    );
+
+  it("are the endings of its rules, each once", () => {
+    expect(filter("*.json", "*.warc.gz", "*.gz")).toEqual({
+      name: "Data",
+      extensions: ["json", "gz"],
+    });
+  });
+
+  it("are any file when a rule names more than an ending, or it has none", () => {
+    expect(filter("*.json", ".env")).toBeUndefined();
+    expect(filter("*.json", ".env.*")).toBeUndefined();
+    expect(filter("*.json", "notes/*.md")).toBeUndefined();
+    expect(filter()).toBeUndefined();
+    expect(filterFor([{ pattern: "*.md", app: "x", owner: "x" }], undefined)).toBeUndefined();
   });
 });
 

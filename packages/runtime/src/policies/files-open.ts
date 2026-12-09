@@ -64,15 +64,41 @@ export function onePath(path: string): string {
   return `${root === "/" ? "" : root}/${segments.join("/")}`;
 }
 
+/** What the host's file picker lets the person choose: the files with one of `extensions`. */
+export interface FileFilter {
+  name: string;
+  extensions: string[];
+}
+
+/**
+ * The files `app` opens, for a picker it asks for. Undefined, so any file, when it opens none or a
+ * rule of it (`.env.*`) names more than a file name's ending.
+ */
+export function filterFor(
+  rules: PolicySet["files"],
+  app: { id: string; manifest?: { name?: string } } | undefined,
+): FileFilter | undefined {
+  const own = rules.filter((rule) => rule.app === app?.id);
+  const extensions = own.flatMap((rule) => /^\*[^*?/]*\.([^.*?/]+)$/.exec(rule.pattern)?.[1] ?? []);
+  if (!app || own.length === 0 || extensions.length < own.length) return undefined;
+  return { name: app.manifest?.name ?? app.id, extensions: [...new Set(extensions)] };
+}
+
 /**
  * Whether an open is the person's own choice, which answers the opener's ask for the file: the desk's
- * own (keys, the palette, the file picker, a restored session), or an open the core authenticated
- * on the person's behalf. The latter always uses the desk's rule-selected opener.
+ * own (keys, the palette, the file picker, a restored session), a file the person picked in the
+ * picker an app asked for (`picked`), or an open the core authenticated on the person's behalf. The
+ * last two always use the desk's rule-selected opener.
  */
-export function personChose(from: CommandCaller, named: string | undefined): boolean {
+export function personChose(
+  from: CommandCaller,
+  named: string | undefined,
+  picked = false,
+): boolean {
   const { caller } = from;
   if (caller === undefined) return true;
-  return from.fileOpenGranted === true && named === undefined;
+  if (named !== undefined) return false;
+  return from.fileOpenGranted === true || (picked && !/^(agent|mcp):/.test(caller));
 }
 
 /**

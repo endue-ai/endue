@@ -24,6 +24,7 @@ import { keepLooks } from "./policies/design";
 import { deskFolder } from "./policies/desk-folder";
 import { installDisplay } from "./policies/display";
 import { installFiles } from "./policies/files";
+import type { FileFilter } from "./policies/files-open";
 import { installGithubWork } from "./policies/github-work";
 import { installKeys } from "./policies/keys";
 import { installKeysFile } from "./policies/keys-file";
@@ -72,8 +73,8 @@ export interface RuntimeOptions {
    * (`remotePages`); without it, sandboxed frames of this page (ADR 0160).
    */
   pages?: SurfacePages;
-  /** Native hosts may pick a file; null means the person cancelled. */
-  pickFile?: () => Promise<string | null>;
+  /** Native hosts may pick a file, one `filter` takes; null means the person cancelled. */
+  pickFile?: (filter?: FileFilter) => Promise<string | null>;
   /** The host's name for a file, links followed and home as `~`, so one file is one buffer. */
   realPath?: (path: string) => Promise<string>;
   /** What the host found at start (ADR 0061), and how it starts the desk again without safe mode. */
