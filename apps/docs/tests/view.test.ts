@@ -85,6 +85,9 @@ describe("the page view", () => {
     expect(pages).toHaveLength(2);
     expect(pages[0]?.style.width).toBe("612pt");
     expect(pages[0]?.style.minHeight).toBe("792pt");
+    // A page not drawn yet is as large: the size inside its padding, which the browser adds.
+    expect(pages[0]?.style.padding).toBe("36pt 72pt");
+    expect(pages[0]?.style.containIntrinsicSize).toBe("auto 468pt auto 720pt");
     expect(pages.map((p) => p.querySelector(".page-header")?.textContent)).toEqual([
       "Header text",
       "Header text",
