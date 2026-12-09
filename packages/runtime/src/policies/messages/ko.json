@@ -1,6 +1,6 @@
 {
-  "policies.keysQuit": "진행 중인 작업 닫기",
+  "policies.keysQuit": "진행 중인 작업 취소",
   "policies.keysList": "단축키 목록 보기",
   "policies.keysConflicts": "단축키 충돌 보기",
-  "policies.startFailed": "endue가 제대로 시작되지 않았어요. endue를 종료하고 다시 열어 주세요."
+  "policies.startFailed": "endue가 제대로 시작되지 않았습니다. endue를 종료하고 다시 여세요."
 }

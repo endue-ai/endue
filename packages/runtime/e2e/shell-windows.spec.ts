@@ -20,7 +20,7 @@ test.describe("surfaces as windows", () => {
   test("⌘N opens a new surface with a launcher; a choice fills it", async ({ page }) => {
     await page.keyboard.press("Meta+n");
     await expect(surface(page)).toHaveClass(/is-focused/);
-    await expect(surface(page).locator(".surface-name")).toHaveText("새 표면");
+    await expect(surface(page).locator(".surface-name")).toHaveText("새 창");
     await surface(page).locator('.launcher [data-view="calendar"]').click();
     await expect(panes(page)).toHaveCount(1);
     await expect(panes(page).first()).toHaveAttribute("data-view", "calendar");
@@ -157,7 +157,7 @@ test.describe("command bindings", () => {
   test("the palette shows each command's key", async ({ page }) => {
     await openShell(page);
     await page.keyboard.type("surface");
-    const option = page.getByRole("option", { name: /표면 · 새 표면/ });
+    const option = page.getByRole("option", { name: /창 · 새 창/ });
     await expect(option.locator("kbd")).toHaveText("⌘N");
   });
 

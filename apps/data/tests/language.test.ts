@@ -42,7 +42,7 @@ it("shows the page in the desk's language, with and without a file", async () =>
 it("words a parse error on the page; an agent reads it in English", async () => {
   const { host } = await open("ko");
   await host.command("desk.files.visit", BAD);
-  expect($("#problems").textContent).toContain('3행 14열: 예상하지 못한 ","입니다.');
+  expect($("#problems").textContent).toContain('3행 14열: 여기에는 ","이(가) 올 수 없습니다.');
   expect($("#status").textContent).toContain("구문 오류 1개, 첫 오류는 3행입니다.");
   const read = (await host.command("endue.data.read", {})) as { errors: unknown };
   expect(read.errors).toEqual([

@@ -88,7 +88,7 @@ describe("what the actions say", () => {
     expect(reclaimedSaid("Total reclaimed space: 1.2GB", "act.pruneImages.none")).toBe(
       "1.2GB 확보됨",
     );
-    expect(reclaimedSaid("", "act.pruneImages.none")).toBe("삭제된 이미지가 없습니다.");
+    expect(reclaimedSaid("", "act.pruneImages.none")).toBe("지운 이미지가 없습니다.");
   });
 
   it("words why a container's files cannot be listed", async () => {

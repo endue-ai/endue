@@ -123,7 +123,7 @@ describe("an endue agent's Studio board, without a DOM (ADR 0232)", () => {
     expect(board.hub.sentence.filter((s) => s.tone === "warn")).toHaveLength(1);
     const ko = studioBoard("ko", { ...agent, mcpEnabled: true }, undefined, []);
     expect(sentence(ko)).toBe(
-      "콘솔 채팅 · 라이브 · MCP 에서 요청을 받아 대화만으로 처리하고, 결과를 결과물에 남겨요.",
+      "콘솔 채팅 · 라이브 · MCP에서 요청을 받아 대화만으로 처리하고, 결과를 결과물에 남깁니다.",
     );
   });
 

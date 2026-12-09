@@ -135,10 +135,10 @@ describe("the desk's endue ID (ADR 0089, ADR 0111)", () => {
     const signIn = (await bridge.account.status()).signIn;
     bridge.fake.setAccount({ state: "signing-in", signIn, problem: PROBLEM, reason: "slow-down" });
     expect(el.querySelector(".account-problem.is-notice")?.textContent).toBe(
-      "endue 가 조금 천천히 확인해 달래요. 계속 기다리는 중이에요.",
+      "endue가 조금 천천히 확인해 달래요. 계속 기다리는 중이에요.",
     );
     bridge.fake.setAccount({ state: "signing-in", signIn, problem: PROBLEM, reason: "offline" });
-    expect(el.textContent).toContain("코드는 아직 유효해요");
+    expect(el.textContent).toContain("코드는 아직 유효하니 계속 확인할게요");
     expect(keys()).toEqual(["account-open-again", "account-cancel"]);
     expect(say).toHaveBeenCalledTimes(1);
 

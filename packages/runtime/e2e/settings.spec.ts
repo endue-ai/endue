@@ -39,7 +39,7 @@ test.describe("core settings", () => {
     ).toBeVisible();
     await dialog(page).getByRole("button", { name: "라이트 모드", exact: true }).click();
     await expect(page.locator("#desk")).toHaveAttribute("data-scheme", "light");
-    await expect(dialog(page).getByRole("status")).toHaveText("모든 변경사항 저장됨");
+    await expect(dialog(page).getByRole("status")).toHaveText("모든 변경 사항 저장됨");
     await dialog(page).getByRole("searchbox", { name: "설정 검색" }).fill("");
     await page.screenshot({ path: info.outputPath("settings-light.png") });
     await page.keyboard.press("Escape");
@@ -223,7 +223,7 @@ test.describe("core settings", () => {
     await expect(box).toBeChecked();
     await box.uncheck();
     expect(await confirm()).toBe(false);
-    await expect(dialog(page).getByRole("status")).toHaveText("모든 변경사항 저장됨");
+    await expect(dialog(page).getByRole("status")).toHaveText("모든 변경 사항 저장됨");
     const stored = await page.evaluate(() => window.__deskStore);
     await open(page, `?platform=mac&store=${encodeURIComponent(JSON.stringify(stored))}`);
     await expect.poll(confirm).toBe(false);
@@ -341,14 +341,14 @@ test.describe("endue account settings", () => {
     await dialog(page).locator('[data-key="settings-connections"]').click();
     const section = dialog(page).locator("[data-endue-connectors]");
     await expect(section.getByRole("heading", { name: "endue 계정" })).toBeVisible();
-    await expect(section).toContainText("켜기 전에는 endue 에 아무것도 보내지 않습니다.");
+    await expect(section).toContainText("켜기 전에는 endue에 아무것도 보내지 않습니다.");
     await page.screenshot({ path: info.outputPath("settings-endue-connectors-off.png") });
 
     await section.getByRole("button", { name: "켜기", exact: true }).click();
     await expect(section).toContainText("이 데스크가 할 수 있는 일: 읽기.");
     const rows = section.locator("[data-endue-connector]");
     await expect(rows).toHaveCount(2);
-    await expect(rows.nth(1)).toContainText("만료됐습니다. endue.ai 에서 다시 연결하세요.");
+    await expect(rows.nth(1)).toContainText("만료됐습니다. endue.ai에서 다시 연결하세요.");
     await expect(rows.nth(1).getByRole("button", { name: "endue.ai 열기" })).toBeVisible();
     await page.screenshot({ path: info.outputPath("settings-endue-connectors-on.png") });
 
@@ -364,7 +364,7 @@ test.describe("endue account settings", () => {
     await expect(
       dialog(page).getByRole("heading", { name: "endue 계정", exact: true, level: 1 }),
     ).toBeVisible();
-    await dialog(page).getByRole("button", { name: "endue ID 로 로그인", exact: true }).click();
+    await dialog(page).getByRole("button", { name: "endue ID로 로그인", exact: true }).click();
     await expect(dialog(page).locator('[data-key="account-code"]')).toHaveText("WDJB-MJHT");
     await expect(dialog(page).getByRole("button", { name: "브라우저 다시 열기" })).toBeVisible();
   });

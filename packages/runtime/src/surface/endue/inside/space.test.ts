@@ -32,7 +32,7 @@ it("browses the selected space's real room summaries and finds a topic in Korean
   const { el } = await mount("ko");
   click(el, "browse-rooms");
   const search = el.querySelector<HTMLInputElement>('input[type="search"]')!;
-  expect(search.getAttribute("aria-label")).toBe("방 검색");
+  expect(search.getAttribute("aria-label")).toBe("룸 검색");
   search.value = "launch MAIL";
   search.dispatchEvent(new Event("input"));
   expect(el.textContent).toContain("Copy");

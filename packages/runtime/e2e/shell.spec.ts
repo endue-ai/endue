@@ -188,7 +188,7 @@ test.describe("the desk shell", () => {
     await panel.locator('[data-item="recent-weather"] button').click();
     await expect(page.locator('[data-surface="recent:recent-weather"]')).toBeVisible();
     await expect(page.locator('[data-surface="recent:recent-weather"] .eris-badge')).toHaveText(
-      "Eris 가 만듦",
+      "Eris가 만듦",
     );
     await expect(page.locator(".drawer-button .badge")).toHaveText("2");
   });
@@ -208,7 +208,7 @@ test.describe("the desk shell", () => {
     await page.keyboard.press("Enter");
     await expect(page.locator(".mode-chip.is-current")).toHaveAttribute("data-mode", "night");
     await page.keyboard.type("hello there");
-    await expect(page.getByRole("option").last()).toHaveText("Eris 에게 말하기 · hello there");
+    await expect(page.getByRole("option").last()).toHaveText("Eris에게 말하기 · hello there");
     await page.keyboard.press("Enter");
     await expect(page.locator(".absorb")).toHaveText("hello there");
     // It fades where it stands (200 ms) while its trail flies into her (ADR 0408).

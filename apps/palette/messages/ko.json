@@ -11,7 +11,7 @@
   "use": "“{text}” 사용",
   "typed": "입력한 값",
   "searching": "검색 중…",
-  "empty": "일치하는 항목 없음",
+  "empty": "결과 없음",
   "result": "검색 결과",
   "failed": "{what} 실패",
   "section.recent": "최근",
@@ -31,9 +31,9 @@
   "action.original": "원본 열기",
   "error.system": "시스템 검색을 사용할 수 없습니다. 시스템 검색 색인을 확인하세요.",
   "error.apps": "앱 검색을 사용할 수 없습니다.",
-  "error.gone": "이 결과는 더 이상 사용할 수 없습니다. 다시 검색하세요.",
+  "error.gone": "이제 없는 결과입니다. 다시 검색하세요.",
   "ask.integer": "{title}: 정수를 입력하세요",
   "ask.number": "{title}: 숫자를 입력하세요",
-  "ask.pick": "{title}: 다음 중 하나를 선택하세요: {choices}",
+  "ask.pick": "{title}: {choices} 중에서 고르세요",
   "ask.text": "{title}: 내용을 입력하세요"
 }

@@ -33,7 +33,7 @@ fn the_shortcut_reads_as_symbols_on_macos() {
     assert!(body.contains("endue.eris.shortcut"), "{body}");
     assert!(body.contains("already registered"), "{body}");
     let (title, body) = taken(Language::Ko, "Alt+Enter", true, "already registered");
-    assert_eq!(title, "⌥↩ 로 Eris를 부를 수 없습니다");
+    assert_eq!(title, "⌥↩ 키로 Eris를 부를 수 없습니다");
     assert!(
         body.contains("Eris에게 말하기"),
         "the tray's item, in its words: {body}"
