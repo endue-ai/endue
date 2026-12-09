@@ -3,6 +3,7 @@
 // list of entries beside a page, a link card, an outline or a file's details. A status live
 // region says what happened. Links go to the app: within the page, to a local file, or out to
 // the browser. Chords (Mod+S, Mod+O, Mod+W, Mod+K) are never prevented, so the SDK passes them on.
+import { createEmpty } from "./empty.js";
 import { localPath } from "./links.js";
 import { createSource } from "./source.js";
 import { createPageView } from "./view-page.js";
@@ -79,6 +80,7 @@ export function createView(doc, actions, options = {}) {
   const sourceBox = byId("source");
   const status = byId("status");
   const source = createSource(doc, sourceBox);
+  const empty = createEmpty(doc);
   const progressBar = /** @type {import("@endue-ai/ui").DeskProgress | null} */ (
     doc.querySelector("desk-progress")
   );
@@ -214,6 +216,7 @@ export function createView(doc, actions, options = {}) {
     async show(shown, job, where) {
       const changed = shown?.model !== file?.model;
       file = shown;
+      empty.show(!shown);
       name.textContent = shown ? shown.name : "No file open";
       const title =
         shown && "title" in shown.model && shown.model.kind !== "card" ? shown.model.title : "";
@@ -262,7 +265,8 @@ export function createView(doc, actions, options = {}) {
     },
 
     focus() {
-      const model = file?.model;
+      if (!file) return empty.focus();
+      const model = file.model;
       const target = !sourceBox.hidden
         ? sourceBox
         : model?.kind === "entries"

@@ -1,0 +1,37 @@
+// What the window shows with no file open: the button that opens one. It has the focus while the
+// window has the keys.
+
+/** @param {Document} doc */
+export function createEmpty(doc) {
+  const section = /** @type {HTMLElement} */ (doc.getElementById("empty"));
+  const button = /** @type {HTMLElement} */ (doc.getElementById("open-file"));
+  const focus = () => {
+    if (!section.hidden) button.focus();
+  };
+  const arrived = () => {
+    if (doc.hasFocus() && doc.activeElement === doc.body) focus();
+  };
+  doc.defaultView?.addEventListener("focus", arrived);
+  arrived();
+  return {
+    focus,
+    /** @param {boolean} on */
+    show(on) {
+      if (section.hidden === !on) return;
+      section.hidden = !on;
+      if (doc.hasFocus()) focus();
+    },
+  };
+}
+
+/**
+ * The button opens a file as the desk does: its own picker, and the app its rules name.
+ * @param {Document} doc
+ * @param {Pick<import("@endue-ai/app-sdk").AppContext, "commands">} ctx
+ * @param {(words: string) => void} say
+ */
+export function offerFile(doc, ctx, say) {
+  doc.getElementById("open-file")?.addEventListener("click", () => {
+    ctx.commands.run("desk.files.open").catch(() => say("The file did not open."));
+  });
+}

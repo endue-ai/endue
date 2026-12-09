@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/_desk/tokens.css" />
     <link rel="stylesheet" href="/_desk/base.css" />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./empty.css" />
   </head>
   <body>
     <header>
@@ -45,6 +46,10 @@
     </header>
     <desk-progress id="opening" hidden></desk-progress>
     <main>
+      <div id="empty" class="desk-empty">
+        <p class="desk-empty-title">Images opens PNG, JPEG, WebP, SVG, camera RAW and other images.</p>
+        <button type="button" id="open-file" class="desk-btn desk-btn-primary">Open file…</button>
+      </div>
       <div id="stage" tabindex="0" role="group" aria-label="Image view" aria-describedby="hint">
         <figure id="pane-a" class="pane"><div class="frame"></div><figcaption></figcaption></figure>
         <figure id="pane-b" class="pane" hidden><div class="frame"></div><figcaption></figcaption></figure>
