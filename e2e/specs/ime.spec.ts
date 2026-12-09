@@ -26,16 +26,15 @@ describe("ime: keys and a Korean composition reach an app's input through the co
   before(async () => {
     await shellReady();
     await openApps("e2e.input");
+    // Mounted and drawn: Chromium drops a press on a page that has painted nothing yet.
     await browser.waitUntil(
-      async () =>
-        (await inSurface<string>(
+      () =>
+        inSurface<boolean>(
           INPUT,
-          "document.querySelector('[data-testid=ready]').textContent",
-        )) === "ready",
-      {
-        timeout: 20_000,
-        timeoutMsg: "the input app never mounted",
-      },
+          `document.querySelector('[data-testid=ready]').textContent === 'ready' &&
+            performance.getEntriesByType('paint').length > 0`,
+        ),
+      { timeout: 20_000, timeoutMsg: "the input app never showed" },
     );
     await feed([{ type: "windowFocused", focused: true }]);
   });

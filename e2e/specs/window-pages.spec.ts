@@ -4,10 +4,12 @@
 // page lays out no window, so nothing of a window is cut out of its picture: a window dragged at any
 // speed shows only its own pixels and leaves nothing behind, and its page paints nothing for a move.
 // Its title bar still moves it (and pans the canvas on Shift), and a press on an app's pane in it
-// still makes it the window in use, as when the page held its DOM.
+// still makes it the window in use, as when the page held its DOM. Every page ends with the desk.
 import { expect } from "@wdio/globals";
+import { closeBrowser } from "../support/cef";
 import { click, feed, shellCommand, visiblePoint } from "../support/compositor";
 import { shellReady } from "../support/desk";
+import { appPid } from "../support/driver";
 import { drag, KEY, titleAt } from "../support/gestures";
 import {
   clearDesk,
@@ -157,5 +159,33 @@ describe("window pages: each window draws from a page of its own (#227)", () => 
     expect(inUse(await deskNow())?.id).toBe(terminal.id);
     const { focused } = await shellCommand<{ focused: string | null }>("compositor_input_state");
     expect(focused).toBe("main.endue-terminal");
+  });
+});
+
+describe("window pages: a desk that quits", () => {
+  it("ends, though its page opens a window's page anew as the first ones close", async function () {
+    // Browser.close reaches the menu's Quit by `terminate:`, which is macOS's (`run_event.rs`).
+    if (process.platform !== "darwin") this.skip();
+    await shellReady();
+    const pid = appPid();
+    if (!pid) throw new Error("no desk runs");
+    await browser.execute(() => {
+      const open = (id: string) =>
+        window.open("", `desk-window:${id}`, "popup,width=100,height=100");
+      open("first")?.addEventListener("pagehide", () => open("anew"));
+    });
+    const { debuggerAddress } =
+      (browser.requestedCapabilities as { "goog:chromeOptions"?: { debuggerAddress?: string } })[
+        "goog:chromeOptions"
+      ] ?? {};
+    expect(await closeBrowser(Number(debuggerAddress?.split(":")[1]))).toBe(true);
+    const runs = () => {
+      try {
+        return process.kill(pid, 0);
+      } catch {
+        return false;
+      }
+    };
+    await browser.waitUntil(() => !runs(), { timeout: 8000, timeoutMsg: "the desk still runs" });
   });
 });
