@@ -8,9 +8,11 @@ use super::{Event, Message};
 use crate::net::MAX_BODY_BYTES;
 
 const BOM: [u8; 3] = [0xEF, 0xBB, 0xBF];
+/// The longest id that is kept: every event after it carries it, and a server gets it back in a header.
+const ID_MAX: usize = 8 * 1024;
 
 /// Bytes in, events out; a line or an event may span any number of reads.
-pub(super) struct Parser {
+pub(crate) struct Parser {
     /// The first bytes, until they are known to be a BOM or not.
     head: Option<Vec<u8>>,
     line: Vec<u8>,
@@ -23,7 +25,7 @@ pub(super) struct Parser {
 
 impl Parser {
     /// A stream that continues from `last_id`: events without an `id` field carry it.
-    pub(super) fn new(last_id: &str) -> Self {
+    pub(crate) fn new(last_id: &str) -> Self {
         Self {
             head: Some(Vec::new()),
             line: Vec::new(),
@@ -36,7 +38,7 @@ impl Parser {
 
     /// Read `bytes`, sending each complete event to `emit`. An event larger than `MAX_BODY_BYTES`
     /// is an error.
-    pub(super) fn feed(
+    pub(crate) fn feed(
         &mut self,
         bytes: &[u8],
         emit: &mut impl FnMut(Event),
@@ -100,7 +102,9 @@ impl Parser {
                 self.data.push_str(value);
                 self.data.push('\n');
             }
-            "id" if !value.contains('\0') => self.last_id = value.to_owned(),
+            "id" if value.len() <= ID_MAX && !value.contains('\0') => {
+                self.last_id = value.to_owned();
+            }
             "retry" if !value.is_empty() && value.bytes().all(|b| b.is_ascii_digit()) => {
                 if let Ok(millis) = value.parse::<u64>() {
                     emit(Event::Retry(Duration::from_millis(millis)));

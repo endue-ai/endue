@@ -39,6 +39,8 @@ mod core_cmd_list;
 mod core_codex;
 mod desk_context;
 mod fs_reach;
+#[cfg(any(fuzzing, test))]
+pub mod fuzzing;
 mod install_guard;
 pub mod lock;
 

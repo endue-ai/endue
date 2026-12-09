@@ -55,6 +55,8 @@ desk-platform = { path = "../desk-platform", features = ["fake"] }
 wat = "1"
 # The SSH server db.open's tunnel tests sign in to (ADR 0359).
 desk-ssh = { workspace = true, features = ["testing"] }
+# The properties of the parsers (#927): no forking or timeouts, a fixed seed, no regression files.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
 
 [lints]
 workspace = true

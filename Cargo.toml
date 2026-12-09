@@ -73,8 +73,8 @@ accesskit_winit = "0.34"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
-# The model checker's builds (`just test-loom`).
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(loom)"] }
+# The model checker's builds (`just test-loom`) and the fuzz targets' (`just fuzz`).
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(loom)", "cfg(fuzzing)"] }
 
 [workspace.lints.clippy]
 dbg_macro = "deny"

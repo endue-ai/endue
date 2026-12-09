@@ -20,6 +20,8 @@ use desk_bridge::{
 
 #[cfg(unix)]
 mod client;
+#[cfg(all(unix, any(fuzzing, test)))]
+pub mod fuzzing;
 #[cfg(unix)]
 mod listener;
 #[cfg(unix)]

@@ -11,7 +11,7 @@ mod codex;
 mod discover;
 mod images;
 mod imports;
-mod lines;
+pub(crate) mod lines;
 pub(crate) mod models;
 mod output;
 mod project;

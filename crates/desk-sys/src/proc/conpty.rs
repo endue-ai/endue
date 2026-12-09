@@ -8,12 +8,12 @@ use std::io::{self, Read, Write};
 use std::sync::{Arc, Mutex};
 
 /// Device Status Report: where is the cursor?
-const QUERY: &[u8] = b"\x1b[6n";
+pub(crate) const QUERY: &[u8] = b"\x1b[6n";
 /// Cursor Position Report: row 1, column 1.
-const ANSWER: &[u8] = b"\x1b[1;1R";
+pub(crate) const ANSWER: &[u8] = b"\x1b[1;1R";
 
 /// The PTY output, with ConPTY's first cursor query answered on `input` and removed.
-pub(super) struct Handshake<R, W> {
+pub(crate) struct Handshake<R, W> {
     output: R,
     /// Where the answer goes; None once the query is answered or the output has ended.
     input: Option<Arc<Mutex<W>>>,
@@ -22,7 +22,7 @@ pub(super) struct Handshake<R, W> {
 }
 
 impl<R: Read, W: Write> Handshake<R, W> {
-    pub(super) fn new(output: R, input: Arc<Mutex<W>>) -> Self {
+    pub(crate) fn new(output: R, input: Arc<Mutex<W>>) -> Self {
         Self {
             output,
             input: Some(input),

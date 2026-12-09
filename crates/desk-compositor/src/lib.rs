@@ -50,6 +50,8 @@ pub mod convert;
 mod damage;
 mod draw_list;
 pub mod faults;
+#[cfg(any(fuzzing, test))]
+pub mod fuzzing;
 mod gpu_time;
 pub mod headless;
 mod hit;

@@ -10,6 +10,8 @@ use std::collections::BTreeMap;
 
 /// How many references deep a value is followed before it reads as unknown (a cycle).
 const DEPTH: usize = 8;
+/// How many bytes of values one value is read from: references multiply, as each value names others.
+const MOST: usize = 64 * 1024;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Tokens {
@@ -44,34 +46,36 @@ impl Tokens {
     /// A token's value with every `var(--desk-<token>[, fallback])` replaced by what it names (or
     /// its fallback); `None` when the token is missing or a reference cannot be resolved.
     pub fn resolve(&self, name: &str) -> Option<String> {
-        self.expand(self.raw(name)?, DEPTH)
+        let (mut resolved, mut left) = (String::new(), MOST);
+        self.expand(self.raw(name)?, DEPTH, &mut left, &mut resolved)?;
+        Some(resolved)
     }
 
-    fn expand(&self, value: &str, depth: usize) -> Option<String> {
-        let Some(start) = value.find("var(") else {
-            return Some(value.to_owned());
-        };
-        if depth == 0 {
-            return None;
+    /// `value` after `out`, its references followed, while `left` more bytes may be read.
+    fn expand(
+        &self,
+        mut value: &str,
+        depth: usize,
+        left: &mut usize,
+        out: &mut String,
+    ) -> Option<()> {
+        *left = left.checked_sub(value.len() + 1)?;
+        while let Some((before, reference)) = value.split_once("var(") {
+            let depth = depth.checked_sub(1)?;
+            let end = closing(reference)?;
+            let (property, fallback) = match reference[..end].split_once(',') {
+                Some((p, f)) => (p.trim(), Some(f.trim())),
+                None => (reference[..end].trim(), None),
+            };
+            let named = property
+                .strip_prefix("--desk-")
+                .and_then(|property| self.raw(&token_name(property)));
+            out.push_str(before);
+            self.expand(named.or(fallback)?, depth, left, out)?;
+            value = &reference[end + 1..];
         }
-        let inner_start = start + 4;
-        let end = closing(value, inner_start)?;
-        let inner = &value[inner_start..end];
-        let (property, fallback) = match inner.split_once(',') {
-            Some((p, f)) => (p.trim(), Some(f.trim())),
-            None => (inner.trim(), None),
-        };
-        let named = property
-            .strip_prefix("--desk-")
-            .map(token_name)
-            .and_then(|n| self.raw(&n).map(str::to_owned));
-        let replacement = match (named, fallback) {
-            (Some(v), _) => self.expand(&v, depth - 1)?,
-            (None, Some(f)) => self.expand(f, depth - 1)?,
-            (None, None) => return None,
-        };
-        let rest = self.expand(&value[end + 1..], depth)?;
-        Some(format!("{}{replacement}{rest}", &value[..start]))
+        out.push_str(value);
+        Some(())
     }
 
     pub fn color(&self, name: &str) -> Option<Color> {
@@ -98,20 +102,21 @@ impl Tokens {
     }
 
     pub fn number(&self, name: &str) -> Option<f32> {
-        self.resolve(name)?.trim().parse().ok()
+        let number: f32 = self.resolve(name)?.trim().parse().ok()?;
+        number.is_finite().then_some(number)
     }
 }
 
-/// The index of the `)` closing the parenthesis opened before `from`.
-fn closing(value: &str, from: usize) -> Option<usize> {
+/// The index of the `)` closing the parenthesis opened before `value`.
+fn closing(value: &str) -> Option<usize> {
     let mut depth = 1usize;
-    for (i, c) in value[from..].char_indices() {
+    for (i, c) in value.char_indices() {
         match c {
             '(' => depth += 1,
             ')' => {
                 depth -= 1;
                 if depth == 0 {
-                    return Some(from + i);
+                    return Some(i);
                 }
             }
             _ => {}
@@ -162,6 +167,10 @@ mod tests {
             ("loopA", "var(--desk-loop-b)"),
             ("loopB", "var(--desk-loop-a)"),
             ("dangling", "var(--desk-nowhere)"),
+            (
+                "two",
+                "0 var(--desk-deep) var(--desk-missing, var(--desk-primary)) end",
+            ),
         ]
         .into_iter()
         .collect();
@@ -172,6 +181,7 @@ mod tests {
             tokens.resolve("shadow").as_deref(),
             Some("inset 0 -2px 0 #b6a3f5")
         );
+        assert_eq!(tokens.resolve("two").as_deref(), Some("0 12px #b6a3f5 end"));
         assert_eq!(tokens.resolve("loopA"), None);
         assert_eq!(tokens.resolve("dangling"), None);
         assert_eq!(tokens.resolve("missing"), None);

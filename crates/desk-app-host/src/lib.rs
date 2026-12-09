@@ -13,6 +13,8 @@ mod bindings;
 mod clock;
 mod connector;
 mod connector_bindings;
+#[cfg(any(fuzzing, test))]
+pub mod fuzzing;
 pub mod harness;
 mod host;
 mod imports;

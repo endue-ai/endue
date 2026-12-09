@@ -5,8 +5,15 @@
 use crate::types::{Color, Gradient, Shadow};
 use glam::Vec2;
 
+/// How deep colours are mixed of mixed ones: deeper is not a colour this reads.
+const MIXES: usize = 8;
+
 /// A CSS colour, `None` when it is not one this reads.
 pub fn color(input: &str) -> Option<Color> {
+    mixed(input, MIXES)
+}
+
+fn mixed(input: &str, mixes: usize) -> Option<Color> {
     let s = input.trim().to_ascii_lowercase();
     match s.as_str() {
         "transparent" => return Some(Color::TRANSPARENT),
@@ -21,7 +28,7 @@ pub fn color(input: &str) -> Option<Color> {
         .strip_prefix("color-mix(")
         .and_then(|a| a.strip_suffix(')'))
     {
-        return color_mix(args);
+        return color_mix(args, mixes.checked_sub(1)?);
     }
     let (name, args) = s.strip_suffix(')')?.split_once('(')?;
     let parts: Vec<&str> = args
@@ -68,7 +75,7 @@ pub fn color(input: &str) -> Option<Color> {
 
 /// `color-mix(in srgb, A [p%], B [q%])`, as a translucent theme's `surface` is the card mixed with
 /// transparency: premultiplied, in sRGB, the percentages filling in each other.
-fn color_mix(args: &str) -> Option<Color> {
+fn color_mix(args: &str, mixes: usize) -> Option<Color> {
     let parts = split_top(args, ',');
     let [space, a, b] = parts.as_slice() else {
         return None;
@@ -78,13 +85,16 @@ fn color_mix(args: &str) -> Option<Color> {
     }
     let side = |part: &str| -> Option<(Color, Option<f32>)> {
         let (c, pct) = match part.rsplit_once(' ') {
-            Some((c, p)) if p.ends_with('%') => (
-                c,
-                Some(p.trim_end_matches('%').parse::<f32>().ok()? / 100.0),
-            ),
+            Some((c, p)) if p.ends_with('%') => {
+                let pct = p.trim_end_matches('%').parse::<f32>().ok()? / 100.0;
+                if !(0.0..=1.0).contains(&pct) {
+                    return None;
+                }
+                (c, Some(pct))
+            }
             _ => (part, None),
         };
-        Some((color(c)?, pct))
+        Some((mixed(c, mixes)?, pct))
     };
     let ((ca, pa), (cb, pb)) = (side(a)?, side(b)?);
     let (pa, pb) = match (pa, pb) {
@@ -102,9 +112,9 @@ fn color_mix(args: &str) -> Option<Color> {
     if alpha <= 0.0 {
         return Some(Color::TRANSPARENT);
     }
-    let mix = |x: f32, y: f32| (x * ca.a * wa + y * cb.a * wb) / alpha;
+    let mix = |x: f32, y: f32| ((x * ca.a * wa + y * cb.a * wb) / alpha).min(1.0);
     // Percentages summing under 100% leave the rest transparent.
-    let alpha = alpha * total.min(1.0);
+    let alpha = (alpha * total.min(1.0)).min(1.0);
     Some(Color::new(
         mix(ca.r, cb.r),
         mix(ca.g, cb.g),
@@ -296,6 +306,10 @@ mod tests {
         );
         let half = color("color-mix(in srgb, #000000, #ffffff)").unwrap();
         assert!(near(half, Color::new(0.5, 0.5, 0.5, 1.0)), "{half:?}");
+        for outside in ["150%", "-50%", "NaN%"] {
+            let mix = format!("color-mix(in srgb, #ffffff {outside}, #000000)");
+            assert_eq!(color(&mix), None, "{mix}");
+        }
         assert_eq!(color("var(--desk-card)"), None);
         assert_eq!(color("#12"), None);
         assert_eq!(color("rgb(1, 2)"), None);

@@ -10,6 +10,8 @@
 pub const NAME: &str = env!("CARGO_PKG_NAME");
 
 pub mod env;
+#[cfg(all(feature = "native", any(fuzzing, test)))]
+pub mod fuzzing;
 pub mod generated;
 #[cfg(feature = "native")]
 pub mod native;

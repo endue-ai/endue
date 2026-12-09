@@ -64,6 +64,8 @@ required-features = ["install"]
 jsonschema.workspace = true
 # Signs test data with keys made at test time; nothing key-like is committed.
 minisign = "0.10"
+# The properties of the parsers (#927): no forking or timeouts, a fixed seed, no regression files.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
 
 [lints]
 workspace = true

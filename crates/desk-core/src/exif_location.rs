@@ -19,7 +19,9 @@ fn jpeg(mut bytes: Vec<u8>) -> Vec<u8> {
     if !bytes.starts_with(&[0xFF, 0xD8]) {
         return bytes;
     }
-    let mut drop = Vec::new();
+    let mut out = Vec::with_capacity(bytes.len());
+    // Where what `out` does not have yet starts.
+    let mut kept = 0;
     let mut at = 2;
     while at + 4 <= bytes.len() && bytes[at] == 0xFF {
         let marker = bytes[at + 1];
@@ -37,15 +39,14 @@ fn jpeg(mut bytes: Vec<u8>) -> Vec<u8> {
             if bytes[body..end].starts_with(b"Exif\0\0") {
                 tiff(&mut bytes[body + 6..end]);
             } else if bytes[body..end].starts_with(XMP) {
-                drop.push(at..end);
+                out.extend_from_slice(&bytes[kept..at]);
+                kept = end;
             }
         }
         at = end;
     }
-    for range in drop.into_iter().rev() {
-        bytes.drain(range);
-    }
-    bytes
+    out.extend_from_slice(&bytes[kept..]);
+    out
 }
 
 /// A TIFF block's numbers in its own byte order.
@@ -197,11 +198,11 @@ fn webp(bytes: Vec<u8>) -> Vec<u8> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// A JPEG whose EXIF (big-endian) has the camera's make and a GPS latitude, and an XMP block.
-    fn jpeg_with_location() -> Vec<u8> {
+    pub(crate) fn jpeg_with_location() -> Vec<u8> {
         let mut tiff = b"MM\0\x2a\0\0\0\x08".to_vec();
         // IFD0 at 8: two entries, Make "Cam" inline and the GPS pointer to 38.
         tiff.extend([0, 2]);
@@ -249,8 +250,8 @@ mod tests {
         assert!(after.ends_with(&[0xFF, 0xDA, 0, 2, 1, 2, 3, 0xFF, 0xD9]));
     }
 
-    #[test]
-    fn a_png_loses_its_exif_chunk_and_a_webp_its_exif_and_xmp() {
+    /// A PNG with an EXIF chunk.
+    pub(crate) fn png_with_location() -> Vec<u8> {
         let chunk = |kind: &[u8], data: &[u8]| {
             let mut c = u32::try_from(data.len()).unwrap().to_be_bytes().to_vec();
             c.extend(kind);
@@ -262,10 +263,11 @@ mod tests {
         png.extend(chunk(b"IHDR", &[1; 13]));
         png.extend(chunk(b"eXIf", b"MM\0\x2a"));
         png.extend(chunk(b"IEND", &[]));
-        let png = without_location(png, "image/png");
-        assert!(!png.windows(4).any(|w| w == b"eXIf"));
-        assert!(png.windows(4).any(|w| w == b"IHDR") && png.ends_with(b"IEND\0\0\0\0"));
+        png
+    }
 
+    /// A WebP with an EXIF chunk and an XMP one.
+    pub(crate) fn webp_with_location() -> Vec<u8> {
         let riff = |kind: &[u8], data: &[u8]| {
             let mut c = kind.to_vec();
             c.extend(u32::try_from(data.len()).unwrap().to_le_bytes());
@@ -280,7 +282,16 @@ mod tests {
         let mut webp = b"RIFF".to_vec();
         webp.extend(u32::try_from(body.len()).unwrap().to_le_bytes());
         webp.extend(body);
-        let webp = without_location(webp, "image/webp");
+        webp
+    }
+
+    #[test]
+    fn a_png_loses_its_exif_chunk_and_a_webp_its_exif_and_xmp() {
+        let png = without_location(png_with_location(), "image/png");
+        assert!(!png.windows(4).any(|w| w == b"eXIf"));
+        assert!(png.windows(4).any(|w| w == b"IHDR") && png.ends_with(b"IEND\0\0\0\0"));
+
+        let webp = without_location(webp_with_location(), "image/webp");
         assert_eq!(webp.len(), 12 + 18 + 12);
         assert_eq!(u32::from_le_bytes(webp[4..8].try_into().unwrap()), 34);
         assert_eq!(webp[20], 0, "the flags no longer announce EXIF or XMP");
