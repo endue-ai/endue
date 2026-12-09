@@ -179,6 +179,8 @@ const core = browserCore({
     },
   },
 });
+// ?on=<app>: an autoload app the last start turned on for a file, which desk-core keeps on.
+for (const app of core.apps) if (params.get("on") === app.id) app.enabled = true;
 if (params.has("files")) {
   const more = [
     ...(params.has("heavy") ? ["endue.notes"] : []),

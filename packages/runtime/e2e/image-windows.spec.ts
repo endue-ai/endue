@@ -119,3 +119,27 @@ test("closing one image's window leaves the others, and the image opens again in
   await expect(frame(page, "endue.images@4").locator("#name")).toHaveText("picture.png");
   await expect(imageWindows(page)).toHaveCount(3);
 });
+
+test("at the next start each image is in its window again, at its place", async ({ page }) => {
+  const query = "?files=1&persist=1&lang=en";
+  await openShell(page, query);
+  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+  await openThree(page);
+  const second = windowOf(page, "endue.images@2");
+  await page.evaluate(() =>
+    window.__shell.wm.place("endue.images@2", { x: 300, y: 200, w: 500, h: 420 }),
+  );
+  await expect(second).toHaveCSS("left", "300px");
+  // The first image is the one used last.
+  await run(page, "desk.files.open", { path: PHOTO });
+  await page.waitForTimeout(500);
+
+  await openShell(page, `${query}&on=endue.images`);
+  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+  await expect(imageWindows(page)).toHaveCount(3);
+  for (const [key, , name] of OPENED)
+    await expect(frame(page, key).locator("#name")).toHaveText(name);
+  await expect(second).toHaveCSS("left", "300px");
+  await expect(second).toHaveCSS("top", "200px");
+  await expect(windowOf(page, "endue.images")).toHaveClass(/is-focused/);
+});

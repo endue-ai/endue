@@ -80,7 +80,7 @@ export class AppHost {
       unready: (id) => this.#unready.has(id),
       windows: (id) => this.#instances.of(id),
       list: () => this.#list(),
-      mount: (info) => this.#mount(info, this.quiet.has(info.id)),
+      mount: (info) => this.#mount(info, this.quiet),
       unmount: (id) => this.#unmount(id),
       dropOwners: (key) => this.#owners.drop(key),
       reload: (key, info) => {
@@ -99,8 +99,8 @@ export class AppHost {
     const all = await this.#list();
     await this.#listed(all);
     // Whatever goes wrong deciding it, every app mounts as before.
-    const asleep = (await this.#deps.startAsleep?.(all).catch(() => undefined)) ?? new Set();
-    for (const info of all) this.#mount(info, asleep.has(info.id));
+    const at = await this.#deps.atStart?.(all).catch(() => undefined);
+    for (const info of all) this.#mount(info, at?.asleep, at?.windows.get(info.id));
     phase("app list", start);
   }
 
@@ -265,11 +265,11 @@ export class AppHost {
     await this.#commands.prepare(all.filter((info) => this.#eligible(info)));
   }
 
-  /** Mount an app: its surface opens now, or on its first use when it starts `asleep` (#590). */
-  #mount(info: AppInfo, asleep = false): void {
+  /** Mount an app with windows `keys`: each opens now, or on its first use if `asleep` (#590). */
+  #mount(info: AppInfo, asleep?: ReadonlySet<string>, keys: readonly string[] = [info.id]): void {
     if (!info.enabled || this.#mounted.has(info.id) || !this.#eligible(info)) return;
     this.#mounted.set(info.id, info);
-    this.#open(info, info.id, asleep);
+    for (const key of keys) this.#open(info, key, asleep?.has(key));
     this.#commands.mounted(info);
   }
 

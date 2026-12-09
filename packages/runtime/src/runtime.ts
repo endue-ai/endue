@@ -8,7 +8,7 @@ import { appWindowed } from "./display";
 import { Edges } from "./edges";
 import { surfaceFocus } from "./focus-surface";
 import { installFrames } from "./frames/install";
-import { startsAsleep } from "./frames/start-asleep";
+import { startsAsleep, startWindows } from "./frames/start-asleep";
 import { keepState } from "./frames/state";
 import { PolicyHub } from "./hub";
 import { listenForShortcuts, type Platform, ShortcutRouter } from "./input";
@@ -301,8 +301,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         wake: (id) => frames.wake(id),
         // A role named in desk.roles is its provider's alone (ADR 0104).
         mayMount: (info) => mayMount(info, roles()),
-        startAsleep: async (all) =>
-          startsAsleep(all, surfaces.returning(await session.shows()), sleep()),
+        atStart: async (all) => {
+          const away = await session.away();
+          return startWindows(all, surfaces.returning(await session.shows()), away, sleep());
+        },
       },
       options.apps,
     );

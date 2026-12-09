@@ -3,7 +3,7 @@
 import { type AppInfo, BridgeClient, type BridgeEvent, browserStub } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { AppHost } from "../apps";
-import { startsAsleep } from "./start-asleep";
+import { startsAsleep, startWindows } from "./start-asleep";
 
 type Placement = "center" | "floating" | "left" | "right" | "bottom" | "overlay";
 
@@ -29,8 +29,11 @@ function app(id: string, placement: Placement = "center", more: object = {}): Ap
 
 type Posted = { type: string; name?: string; call?: number; event?: BridgeEvent };
 
-/** A host whose `asleep` apps start asleep, over frames that record what they are sent. */
-async function host(apps: AppInfo[], asleep: string[]) {
+/**
+ * A host whose `asleep` windows start asleep, over frames that record what they are sent; `windows`
+ * are those of an app that starts with others than its first alone.
+ */
+async function host(apps: AppInfo[], asleep: string[], windows: Record<string, string[]> = {}) {
   const registered: Array<{ id: string; caller: string | undefined }> = [];
   const stub = browserStub({
     "app.list": () => ({ apps }),
@@ -68,7 +71,7 @@ async function host(apps: AppInfo[], asleep: string[]) {
       show,
       frame: (id) => frames.get(id) ?? null,
       wake: () => false,
-      startAsleep: async () => new Set(asleep),
+      atStart: async () => ({ asleep: new Set(asleep), windows: new Map(Object.entries(windows)) }),
     },
     { url: () => "about:blank" },
   );
@@ -237,5 +240,64 @@ describe("startsAsleep", () => {
     ]);
     expect([...startsAsleep(apps, shown, { windows: false })]).toEqual(["p.window"]);
     expect([...startsAsleep(apps, undefined, { windows: true })]).toEqual([]);
+  });
+});
+
+describe("an app's later windows at a start (ADR 0456)", () => {
+  const A = "p.app";
+  const plan = (shown: string[], away: string[] = [], options = {}) => {
+    const apps = [app(A), app("p.other"), app("p.palette", "overlay")];
+    const { asleep, windows } = startWindows(apps, new Set(shown), new Set(away), options);
+    return { windows: windows.get(A), asleep: [...asleep].filter((id) => id.startsWith(A)) };
+  };
+
+  it("one the session shows opens, beside the first or alone, as it was", () => {
+    expect(plan([`${A}@3`, A, `${A}@2`])).toEqual({ windows: [A, `${A}@2`, `${A}@3`], asleep: [] });
+    expect(plan([`${A}@2`])).toEqual({ windows: [`${A}@2`], asleep: [] });
+  });
+
+  it("one in the drawer starts asleep, and so does a first window that is there", () => {
+    expect(plan([A], [`${A}@2`])).toEqual({ windows: [A, `${A}@2`], asleep: [`${A}@2`] });
+    expect(plan([`${A}@2`], [A])).toEqual({ windows: [A, `${A}@2`], asleep: [A] });
+    expect(plan([], [`${A}@2`])).toEqual({ windows: [A, `${A}@2`], asleep: [A, `${A}@2`] });
+  });
+
+  it("an app with its first window alone, or none, starts as before, and so does every app in safe mode", () => {
+    expect(plan([A])).toEqual({ windows: undefined, asleep: [] });
+    expect(plan([], [A])).toEqual({ windows: undefined, asleep: [A] });
+    expect(startWindows([app(A)], undefined, new Set([`${A}@2`]))).toEqual({
+      asleep: new Set(),
+      windows: new Map(),
+    });
+  });
+
+  it("an overlay has none, a role's app always has its first, and a key no window has is nothing", () => {
+    expect(startWindows([app(A, "overlay")], new Set([`${A}@2`]), new Set()).windows).toEqual(
+      new Map(),
+    );
+    expect(plan([`${A}@2`], [], { parts: new Set([A]) })).toEqual({
+      windows: [A, `${A}@2`],
+      asleep: [],
+    });
+    expect(plan([A, `${A}@1`, `${A}@02`, `${A}@x`])).toEqual({ windows: undefined, asleep: [] });
+  });
+
+  it("the host opens each on its own key, and the next new window takes a number none has", async () => {
+    const started = await host([app(A)], [`${A}@3`], { [A]: [A, `${A}@2`, `${A}@3`] });
+    const { host: apps, opened } = started;
+    expect(opened).toEqual([A, `${A}@2`]);
+    expect(apps.instances(A)).toEqual([A, `${A}@2`, `${A}@3`]);
+    apps.wake(`${A}@3`);
+    expect(opened).toEqual([A, `${A}@2`, `${A}@3`]);
+    expect(apps.another(A)).toBe(`${A}@4`);
+    apps.stop();
+  });
+
+  it("an app open in its second window alone is that window: a launch shows it", async () => {
+    const { host: apps, opened, show } = await host([app(A)], [], { [A]: [`${A}@2`] });
+    await apps.launch(A);
+    expect(opened).toEqual([`${A}@2`]);
+    expect(show).toHaveBeenLastCalledWith(`${A}@2`, true);
+    apps.stop();
   });
 });

@@ -261,7 +261,10 @@ describe("read-only commands (ADR 0412)", () => {
       undefined,
       {
         show: (key, visible) => visible && shown.push(key),
-        startAsleep: async () => new Set(provider === "asleep" ? [READER] : []),
+        atStart: async () => ({
+          asleep: new Set(provider === "asleep" ? [READER] : []),
+          windows: new Map(),
+        }),
       },
     );
     if (provider === "closed") {

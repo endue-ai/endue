@@ -104,19 +104,21 @@ interface SavedShell extends SavedOpen {
    * `shows`, so they mount at the next start instead of starting asleep (ADR 0070).
    */
   shows?: string[];
+  /** Those in the drawer, asleep at the next start until they are used. */
+  away?: string[];
   /** Each one's slot and the pan it arrived at (`DeskState.adopted`), so it comes back there. */
   slots?: Record<string, Slot>;
 }
 
 type Slot = { slot: number; at?: { x: number; y: number } };
 
-/** The app windows open and not put away in the drawer, with their slots. */
-export function openWindows(s: DeskState): Required<Pick<SavedShell, "shows" | "slots">> {
-  const away = new Set(s.drawer.map((d) => d.placement?.app));
+/** The app windows open, with their slots, and those put away in the drawer. */
+export function openWindows(s: DeskState): Required<Pick<SavedShell, "shows" | "away" | "slots">> {
+  const away = s.drawer.flatMap((d) => d.placement?.app ?? []);
   const open = s.adopted.flatMap((a, i): [string, Slot][] =>
-    away.has(a.id) ? [] : [[a.id, { slot: a.slot ?? i, ...(a.at ? { at: a.at } : {}) }]],
+    away.includes(a.id) ? [] : [[a.id, { slot: a.slot ?? i, ...(a.at ? { at: a.at } : {}) }]],
   );
-  return { shows: open.map(([id]) => id), slots: Object.fromEntries(open) };
+  return { shows: open.map(([id]) => id), away, slots: Object.fromEntries(open) };
 }
 
 /** Keep the shell in the session record; `done` resolves once a restore has finished. */

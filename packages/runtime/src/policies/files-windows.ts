@@ -5,7 +5,8 @@
  * opens for it. A file the opener opens itself (Images walking a folder, Notes following a link)
  * stays in the window it was opened from. With `shared`, or for any other opener, the app's one
  * window shows every file, as before. A file's window closes with the file while another window of
- * its app stays; the app's last window stays as one window always did.
+ * its app stays; the app's last window stays as one window always did. A file a session puts back
+ * opens in the window it was in, when that came back too (ADR 0456).
  */
 import { type Buffer, type Buffers, windowOf } from "../buffers";
 import { appOf, perFile } from "../instances";
@@ -16,12 +17,14 @@ export const WINDOW_SETTING = "desk.files.window";
 export interface FileWindows {
   /**
    * The window of `app` that opens a file, connected, and whether it opened for it. `ready`
-   * turns the app on when it is off. `caller` is who asked to open the file.
+   * turns the app on when it is off. `caller` is who asked to open the file, `window` the window
+   * it was in when a session puts it back.
    */
   place(
     app: string,
     caller: string | undefined,
     ready: () => Promise<void>,
+    window?: string,
   ): Promise<{ key: string; opened: boolean }>;
   /**
    * The file's buffer went into the list, or out of it again when its visit failed: its window
@@ -44,9 +47,11 @@ export function fileWindows(ctx: DeskContext, list: Buffers): FileWindows {
     perFile(hub.apps.find((p) => p.id === app)?.manifest);
 
   return {
-    async place(app, caller, ready) {
+    async place(app, caller, ready, window) {
+      const own = windows(app).find((key) => key === window);
+      const later = own !== undefined && own !== app;
       // One window shows every file, as before.
-      if (!perFileNow(app)) {
+      if (!perFileNow(app) && !later) {
         await ready();
         return { key: app, opened: false };
       }
@@ -55,7 +60,7 @@ export function fileWindows(ctx: DeskContext, list: Buffers): FileWindows {
         return { key: ctx.inUse?.(app) ?? app, opened: false };
       // Off: it comes on with its first window, which takes the file.
       if (!ctx.mounted(app)) await ready();
-      const free = windows(app).find((key) => !holds(key));
+      const free = own ?? windows(app).find((key) => !holds(key));
       const key = free ?? ctx.another?.(app) ?? app;
       taken.add(key);
       try {
@@ -64,7 +69,7 @@ export function fileWindows(ctx: DeskContext, list: Buffers): FileWindows {
         taken.delete(key);
         throw error;
       }
-      return { key, opened: free === undefined };
+      return { key, opened: free === undefined || (later && perFileNow(app)) };
     },
     placed(key, opened) {
       taken.delete(key);
