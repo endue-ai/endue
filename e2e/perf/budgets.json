@@ -11,15 +11,15 @@
     "allowedRegression": 0.25
   },
   "startup": {
-    "readyMs": 1839.5,
-    "firstFrameMs": 1856,
+    "readyMs": 1023.3,
+    "firstFrameMs": 1044.7,
     "targetMs": 1200,
     "sessionSurfaces": 6,
     "runs": 3,
     "platform": "darwin-arm64",
-    "recorded": "2026-11-21",
+    "recorded": "2026-12-09",
     "allowedRegression": 0.25,
-    "reason": "#370 (ADR 0261): a second start with a saved session of six surfaces, through just perf-app's start-up spec (e2e/perf/startup.perf.ts), the median of two runs' medians of three relaunches each on the reference machine on 2026-11-21, a debug bundle of main a6a50ba9 with chromedriver attached, started at a load average of 4.2 and 9.5 with other sessions building: readyMs 1838.5 and 1840.4, firstFrameMs 1851.1 and 1860.8. All six opens answered and every relaunch's trace had the six mount phases; no GPU process exited. A third run at a load of 6.8 read 1993.1 and 2008.4. Fails past allowedRegression on the platform its baseline was recorded on."
+    "reason": "#933 (ADR 0454): a second start with a saved session of six surfaces, through just perf-app's start-up spec (e2e/perf/startup.perf.ts), the median of three runs' medians of three relaunches each on the reference machine on 2026-12-09, a release bundle of main 11372779f with the perf run off screen of this PR (optimized, with the debug assertions of desk-shell and desk-boot that just perf-motion's bundle has, so the specs' development commands answer) with chromedriver attached, off screen (DESK_COMPOSITOR_HEADLESS=1, drawing under a frame trace), started at a load average of 4.2 to 6: readyMs 1019.1, 1041.2 and 1023.3, firstFrameMs 1032.9, 1059.4 and 1044.7. A debug build read 1022.1 and 1043.1. All six opens answered and every relaunch's trace had the six mount phases; no GPU process exited. Fails past allowedRegression on the platform its baseline was recorded on."
   },
   "idleMemory": {
     "rssMb": 3560.3,

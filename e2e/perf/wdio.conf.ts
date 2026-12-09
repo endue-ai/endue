@@ -96,7 +96,12 @@ export const config: WebdriverIO.Config = {
   async beforeSession(_config, capabilities, specs) {
     spec = specName(specs[0]);
     const results = join(root, "e2e/test-results");
-    const env = ENV[spec] ?? DEFAULT_ENV;
+    // Off screen (DESK_COMPOSITOR_HEADLESS=1), a desk draws as one in sight does only while it
+    // writes a frame trace (ADR 0208), so what it holds is what a desk in sight holds.
+    const offScreen = process.env.DESK_COMPOSITOR_HEADLESS
+      ? { DESK_FRAME_TRACE: join(OUT, `${spec}.frames.jsonl`) }
+      : {};
+    const env = { ...offScreen, ...(ENV[spec] ?? DEFAULT_ENV) };
     const init = INIT[spec] ?? "init-no-first-run.yaml";
     const extra = await startDriver({ root, results, spec, init, env });
     Object.assign(capabilities, extra);
