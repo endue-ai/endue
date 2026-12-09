@@ -130,7 +130,7 @@ const disposeOpened = installOpenedFiles({
       {
         commands: desk.runtime.commands,
         notify: (n) => desk.runtime.notify(n),
-        lang,
+        lang: desk.store.get().lang,
         appOn: async (id) => {
           const scope = { permission: "app:manage" } as const;
           const { apps } = await core.call("app.list", { scope });
@@ -142,7 +142,7 @@ const disposeOpened = installOpenedFiles({
   report: (error) =>
     desk.runtime.notify({
       caller: "desk",
-      title: words(lang, "desk.notice.openFileFailed"),
+      title: words(desk.store.get().lang, "desk.notice.openFileFailed"),
       body: error instanceof Error ? error.message : String(error),
       level: "error",
     }),
@@ -158,7 +158,7 @@ const disposeQuit = installQuit({
   report: (error) =>
     desk.runtime.notify({
       caller: "desk",
-      title: words(lang, "desk.notice.quitFailed"),
+      title: words(desk.store.get().lang, "desk.notice.quitFailed"),
       body: error instanceof Error ? error.message : String(error),
       level: "error",
     }),
@@ -312,7 +312,7 @@ void showLastCrash(
   document.body,
   (command, args) => invoke(command, args),
   (text) => navigator.clipboard.writeText(text),
-  lang,
+  desk.store.get().lang,
 );
 void reportStartup({
   tracing,
