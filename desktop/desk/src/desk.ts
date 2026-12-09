@@ -34,6 +34,7 @@ import { followLogin } from "./login";
 import { pickNativeFile, realNativePath } from "./native-files";
 import { installOpenedFiles } from "./open-files";
 import { openLink } from "./open-links";
+import { sendLanguageToPalette } from "./palette-language";
 import { sendThemeToPalette } from "./palette-theme";
 import { installQuit } from "./quit";
 import { shellBridge } from "./shell-bridge";
@@ -300,9 +301,10 @@ await desk.ready;
 deskReady();
 const ready = performance.now();
 const painted = nextPaint();
-// The native palette window has no runtime of its own: it follows the theme in force here (TH-08).
-const disposePaletteTheme = sendThemeToPalette(desk.runtime);
-window.addEventListener("pagehide", disposePaletteTheme, { once: true });
+// The native palette window has no runtime of its own: it follows the theme in force here (TH-08)
+// and the language.
+for (const stop of [sendThemeToPalette(desk.runtime), sendLanguageToPalette(desk.store)])
+  window.addEventListener("pagehide", stop, { once: true });
 // The ready line; the answer says whether the app keeps a start-up trace to report to.
 const tracing = await invoke<boolean>("desk_ready", { status: desk.runtime.status() });
 // Last time's crash, once: a card with the report, kept on this computer (#322).
