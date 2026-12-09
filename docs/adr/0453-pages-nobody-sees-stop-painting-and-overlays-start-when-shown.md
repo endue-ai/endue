@@ -73,7 +73,8 @@ Which of these can the desk let go without a person noticing?
   (`compositor_window/hosted_unseen.rs`). A hidden page makes no frames, and Chromium lets go of its
   tiles. The compositor keeps its last picture, so a page that comes into sight is drawn at once and
   paints again in its next frame. While a window is held or glides, what was shown stays shown, and
-  what comes into sight shows at once. The spread shows every window.
+  what comes into sight shows at once. The spread shows every window, and the window with the keys
+  is always in sight.
 * **The desk's own process: explained, kept.** Its copies are what a window that comes into sight is
   drawn from at once, and what a sleeping window shows. Without them a window uncovered would be drawn
   empty until its page paints. Fewer pages paint now, but every surface still has its picture.

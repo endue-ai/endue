@@ -236,9 +236,11 @@ fn stacked(mail_y: f64) -> Desk {
             "pinned": false, "floating": false })
     };
     let surfaces = [at("endue.notes", 100.0), at("endue.mail", mail_y)];
-    serde_json::from_value(json!({ "desktop": "1", "session": { "1": { "surfaces": surfaces } },
+    serde_json::from_value(
+        json!({ "desktop": "1", "session": { "1": { "surfaces": surfaces } },
         "adopted": [{ "id": "endue.notes", "title": "Notes", "slot": 0 },
-            { "id": "endue.mail", "title": "Mail", "slot": 1 }] }))
+            { "id": "endue.mail", "title": "Mail", "slot": 1 }] }),
+    )
     .unwrap()
 }
 
@@ -247,7 +249,13 @@ fn on(hosted: &mut Hosted, now: Instant, seq: u64, desk: Desk, live: usize) -> O
         frame("endue.notes", NOTES, "live", 1),
         frame("endue.mail", MAIL, "live", 1),
     ];
-    hosted.wm.start(desk, Size { w: 1440.0, h: 900.0 });
+    hosted.wm.start(
+        desk,
+        Size {
+            w: 1440.0,
+            h: 900.0,
+        },
+    );
     hosted.apply(reported(seq, both, live), now)
 }
 
@@ -258,7 +266,10 @@ fn a_window_whose_title_bar_alone_is_in_sight_paints_nothing_and_counts_out_of_s
     // None out of sight may stay live: Notes, of which only the title bar shows, goes (#932).
     let out = on(&mut hosted, now, 1, stacked(130.0), 0);
     assert_eq!(out.live, Some(vec!["endue.mail".into()]));
-    let notes = out.steps.iter().find(|s| matches!(s, Step::Create { .. }) && s.surface() == NOTES);
+    let notes = out
+        .steps
+        .iter()
+        .find(|s| matches!(s, Step::Create { .. }) && s.surface() == NOTES);
     assert!(
         matches!(notes, Some(Step::Create { hidden: true, .. })),
         "{:?}",
