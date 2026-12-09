@@ -2,7 +2,7 @@
 // the person asks for an app, whose window would open behind it: from the shortcut bar, the palette,
 // the drawer or a command. A window that opens by itself leaves it.
 import { expect, type Page, test } from "@playwright/test";
-import { DESK, openShell } from "./shell-helpers";
+import { DESK, openApps, openShell } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 
@@ -27,7 +27,7 @@ const inUse = (page: Page) => page.evaluate(() => window.__shell.desk.store.get(
 
 test.beforeEach(async ({ page }) => {
   await openShell(page, "?views=1&testApps=1&lang=en");
-  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+  await openApps(page, COUNTER);
   await run(page, "desk.shortcuts.add", { app: COUNTER });
   await expect
     .poll(() =>

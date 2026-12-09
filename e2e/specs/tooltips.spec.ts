@@ -11,7 +11,7 @@ import { feed, INPUT, inputState, inSurface, raise } from "../support/compositor
 import { shellReady } from "../support/desk";
 import { drag, titleAt, toolAt } from "../support/gestures";
 import { type Image, screenshot } from "../support/pixels";
-import { deskNow, rectOf, run, windowUntil } from "../support/windows";
+import { deskNow, openApps, rectOf, run, windowUntil } from "../support/windows";
 
 interface Shown {
   surface: string;
@@ -95,6 +95,7 @@ describe("tooltips: a page's hover title is drawn by the compositor, in the them
 
   before(async () => {
     await shellReady();
+    await openApps("e2e.input");
     await browser.waitUntil(
       async () =>
         (await inSurface<string>(

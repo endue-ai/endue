@@ -1,12 +1,14 @@
 /**
  * desk.palette's side in the runtime: `desk.palette.providers`, the palette providers the enabled
  * apps contribute (`contributes.paletteProviders`), in layer order. desk.palette reads it when it
- * opens, as it reads `desk.keys.list`, and asks each provider as the person types. The desk's own
- * come first (#304): its open windows (`desk.windows.find`, `arrange/find.ts`) and its settings
- * (`desk.settings.find`, `settings-ui/find.ts`), each while its command is there.
+ * opens, as it reads `desk.keys.list`, and asks each provider as the person types. One whose app
+ * has no window is left out: to answer, the app would open one as the person types (ADR 0456). The
+ * desk's own come first (#304): its open windows (`desk.windows.find`, `arrange/find.ts`) and its
+ * settings (`desk.settings.find`, `settings-ui/find.ts`), each while its command is there.
  */
 import type { PaletteResult, PaletteResults } from "@endue-ai/bridge";
 import { WORKSPACE_TOOLS } from "../agent-specs";
+import { hasSurface } from "../apps-launch";
 import { type DeskContext, disposer, type Installed } from "./context";
 
 /** The desk's own providers, in the order the palette shows their groups. */
@@ -15,9 +17,15 @@ export const DESK_PROVIDERS = [
   { command: "desk.settings.find", title: "Settings", owner: "desk" },
 ] as const;
 
-export function installPalette(ctx: Pick<DeskContext, "hub">): Installed {
+export function installPalette(ctx: Pick<DeskContext, "hub" | "hasWindow">): Installed {
   const { hub } = ctx;
   const offs = disposer();
+  /** Whether a provider answers without opening a window: the desk does, as does an open app. */
+  const runs = ({ command }: { command: string }) => {
+    const app = hub.commands.providerOf(command);
+    const pages = hub.apps.some((p) => p.id === app && hasSurface(p, true));
+    return !pages || !app || ctx.hasWindow?.(app) !== false;
+  };
   const providers = () => [
     ...DESK_PROVIDERS.filter((p) => hub.commands.has(p.command)).map((p) => ({ ...p })),
     ...hub.policy.paletteProviders.map(({ command, title, owner }) => ({ command, title, owner })),
@@ -27,7 +35,7 @@ export function installPalette(ctx: Pick<DeskContext, "hub">): Installed {
       title: "List the palette's providers",
       keywords: ["palette", "search", "providers"],
       owner: "desk.palette",
-      run: providers,
+      run: () => providers().filter(runs),
     }),
   );
   offs.add(
@@ -55,10 +63,10 @@ export function installPalette(ctx: Pick<DeskContext, "hub">): Installed {
             .filter((cmd) => cmd.irreversible)
             .map((cmd) => cmd.id),
         );
+        const named = ({ command, title }: { command: string; title: string }) =>
+          names.has(command) || names.has(title.toLowerCase());
         const selected = providers().filter(
-          ({ command, title }) =>
-            !unsafe.has(command) &&
-            (names.size === 0 || names.has(command) || names.has(title.toLowerCase())),
+          (p) => !unsafe.has(p.command) && (names.size === 0 ? runs(p) : named(p)),
         );
         const results = await Promise.all(
           selected.map(async ({ command, title }) => {

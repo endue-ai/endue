@@ -66,6 +66,7 @@ import { tableDesignServer } from "../../../../apps/database/tests/table-design-
 import { transferServer } from "../../../../apps/database/tests/transfer-fixture";
 import "../../src/desk.css";
 import { browserCore, memoryStore } from "../../src/bridge/core";
+import { openApps } from "../../src/frames/testing";
 import { createRuntime, ManualClock } from "../../src/index";
 
 const manifests = import.meta.glob<AppManifest>("../../../../apps/*/app.json", {
@@ -245,3 +246,4 @@ const runtime = createRuntime({
 });
 
 window.__desk = { clock, runtime, stub: core.stub, commands: [] };
+void openApps(runtime);

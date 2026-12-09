@@ -4,7 +4,7 @@
 // wholly under a fill is out of sight, crates/desk-wm tests/host.rs); this page has no compositor, so
 // it names the set the budget would (`fixture/wm.ts`'s `keep`), and the runtime carries it out.
 import { expect, type Page, test } from "@playwright/test";
-import { DESK, openShell, sideBySide } from "./shell-helpers";
+import { DESK, openApps, openShell, sideBySide } from "./shell-helpers";
 import { shellTree } from "./shell-tree";
 
 test.use({ viewport: DESK });
@@ -25,7 +25,7 @@ const keep = (page: Page, ids: string[]) =>
 
 test.beforeEach(async ({ page }) => {
   await openShell(page, `?testApps=1&lang=en&init=${init}`);
-  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+  await openApps(page, COUNTER, HELLO);
   await sideBySide(page, [COUNTER, HELLO]);
 });
 

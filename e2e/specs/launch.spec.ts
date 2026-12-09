@@ -7,6 +7,7 @@ import { $, browser, expect } from "@wdio/globals";
 import { feed, inputState, shellCommand } from "../support/compositor";
 import { appLog, inFrame, MODE, READY, SYSTEM, shellReady } from "../support/desk";
 import { drawing } from "../support/frames";
+import { deskNow, openApps } from "../support/windows";
 
 const ONBOARDING = "endue.onboarding";
 
@@ -24,6 +25,10 @@ describe("launch: the desk shell on a fresh data folder", () => {
       timeout: 10_000,
       timeoutMsg: `the app's stdout has no "${READY}" line`,
     });
+  });
+
+  it("opens no app's window (ADR 0456)", async () => {
+    expect((await deskNow()).windows).toEqual([]);
   });
 
   it("the first run arrives over the shell", async () => {
@@ -80,7 +85,8 @@ describe("launch: the desk shell on a fresh data folder", () => {
 
   it("the first run lies over the canvas map", async () => {
     // The map is the compositor's, drawn under the overlays' surfaces (#161): a press on it is
-    // the first run's.
+    // the first run's. An empty canvas has no map, so a window opens first.
+    await openApps("endue.notes");
     type Map = { shows: boolean; folded?: boolean; outer?: number[] };
     let map: Map | undefined;
     await browser.waitUntil(

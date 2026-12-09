@@ -5,7 +5,7 @@ import { anotherWindow, defineOpenApp } from "./apps-open";
 import { type Clock, realClock } from "./clock";
 import { installDescribe } from "./describe/install";
 import { appWindowed } from "./display";
-import { Edges, takesBuffer } from "./edges";
+import { Edges } from "./edges";
 import { surfaceFocus } from "./focus-surface";
 import { installFrames } from "./frames/install";
 import { startsAsleep } from "./frames/start-asleep";
@@ -41,7 +41,8 @@ import type { Runtime, RuntimeApps } from "./runtime-api";
 import type { SettingsLanguage } from "./settings-ui/copy";
 import { installLiveSettingsWindow } from "./settings-ui/live-window";
 import { brokenRecordNotice, installStart, type StartInfo } from "./start";
-import { SurfaceHost, type SurfaceSpec } from "./surfaces";
+import { surfaceOpener } from "./surface-opener";
+import { SurfaceHost } from "./surfaces";
 import { applyTheme } from "./theme";
 import { timed } from "./timing";
 import { uncover as uncoverDesk } from "./uncover";
@@ -153,7 +154,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     instances: (app) => appHost?.instances(app) ?? [],
     another: (app) => appHost?.another(app) ?? app,
     inUse: (app) => appHost?.inUse(app),
+    hasWindow: (app) => ctx.instances?.(app).some((key) => surfaces.get(key)) ?? false,
+    quietly: (app) => {
+      if (!windows) return;
+      const on = hub.apps.filter((p) => p.id === app).map((p) => ({ ...p, enabled: true }));
+      if (startsAsleep(on, new Set(), sleep()).has(app)) appHost?.quiet.add(app);
+    },
   };
+  // Under a window host the side surfaces are windows too (#163); desk.roles names the desk's parts.
+  const roles = () => chosenOf(hub.settings.get(ROLES_SETTING));
+  const sleep = () => ({ windows: windows !== undefined, parts: new Set(Object.values(roles())) });
   const theme = installTheme(ctx, options.themeRoot, options.apps?.url);
   const customize = installCustomize(ctx, !!options.start?.safe);
   const notify = installNotify(ctx, statusLine);
@@ -193,7 +203,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const inSight = (id: string) => surfaces.get(id) === undefined || surfaces.visible(id);
   const buffers = installBuffers(ctx, { focus: focusAny, inSight });
   const appTools = installAppTools(ctx, {
-    opened: (id) => ctx.mounted(id) || surfaces.get(id) !== undefined || routing.owns(id),
+    opened: (id) => ctx.hasWindow?.(id) || surfaces.get(id) !== undefined || routing.owns(id),
     confirmClose: buffers.confirmAppClose,
   });
   routing = connectViews(views, buffers);
@@ -251,30 +261,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     () => startup.over(false),
   );
-  const openSurface = (spec: SurfaceSpec) => {
-    const decision = display.decide(spec);
-    const windowed =
-      options.windows !== undefined && !["overlay", "bottom"].includes(decision.area);
-    const placed = { ...spec, placement: decision.area };
-    const section = surfaces.open(placed, windowed ? null : undefined);
-    if (windowed) options.windows?.adopt(placed, section);
-    display.sizeEdge(section, decision);
-    if ((windowed || takesBuffer(decision.area)) && !spec.hidden) {
-      buffers.surfaceOpened(spec.id, spec.title);
-    }
-    const modal = root.querySelector(".desk-surface--overlay:not([hidden])");
-    if (decision.focus && !spec.hidden && (decision.area === "overlay" || !modal)) {
-      focusSurface(spec.id);
-    }
-    frames.opened(placed, windowed);
-  };
-  function closeSurface(id: string) {
-    frames.closed(id);
-    surfaces.close(id);
-    options.windows?.release(id);
-    buffers.surfaceClosed(id);
-    if (shortcuts.focused === id) shortcuts.focus(null);
-  }
+  const { openSurface, closeSurface } = surfaceOpener({
+    root,
+    windows,
+    surfaces,
+    shortcuts,
+    display,
+    buffers,
+    frames,
+    focus: focusSurface,
+  });
 
   let apps: RuntimeApps | undefined;
   if (!options.apps) void ready.then(() => keysFile.start()).then(() => session.restore());
@@ -305,24 +301,27 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         outcome: (id, ok) => start.outcome(id, ok),
         wake: (id) => frames.wake(id),
         // A role named in desk.roles is its provider's alone (ADR 0104).
-        mayMount: (info) => mayMount(info, chosenOf(hub.settings.get(ROLES_SETTING))),
-        // Under a window host the side surfaces are windows: a closed one stays closed (#163).
+        mayMount: (info) => mayMount(info, roles()),
         startAsleep: async (all) =>
-          startsAsleep(all, surfaces.returning(await session.shows()), {
-            windows: options.windows !== undefined,
-          }),
+          startsAsleep(all, surfaces.returning(await session.shows()), sleep()),
       },
       options.apps,
     );
     appHost = host;
-    hub.settings.onChange((keys) => keys.includes(ROLES_SETTING) && void host.reconcile());
+    hub.settings.onChange((keys) => {
+      if (!keys.includes(ROLES_SETTING)) return;
+      // A named app that slept is a part of the desk from now on.
+      void host.reconcile().then(() => {
+        for (const id of sleep().parts) host.wake(String(id));
+      });
+    });
     defineOpenApp({
       commands,
       bridge,
       launch: (id, waitForReady, mayEnable) => host.launch(id, { waitForReady, mayEnable }),
       focus: focusSurface,
       windowed: (info) => appWindowed(info, hub.policy.display, windows !== undefined),
-      openWindow: anotherWindow(host, focusSurface),
+      openWindow: anotherWindow(host, focusSurface, (id) => ctx.hasWindow?.(id) ?? false),
     });
     apps = {
       // A desk without app:manage still works: it shows no apps and says why (start.failed).
@@ -338,6 +337,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       command: (id, name, args) => host.command(id, name, args),
       unmount: (id) => host.unmount(id),
       wake: (id) => host.wake(id),
+      // As those a session puts back, they leave the focus where it is while they load.
+      open: (ids) => host.open([...(surfaces.returning(new Set(ids)) ?? [])]),
       another: (id, before) => host.another(id, before),
       keep: (id, surface) => keepState(host, id, surface),
       listed: () => hub.apps,

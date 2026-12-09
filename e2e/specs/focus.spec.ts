@@ -1,8 +1,8 @@
 // The focus at a start (issues 160 and 163). The window desk.windows.list marks in use has the
 // keys without a click: the compositor's router names its surface, and what is typed reaches it
-// (the Terminal of the Default profile, whose shell starts in HOME, so a `touch` shows where the
-// keys went). A relaunch with files open in two apps (a note and an image) used to loop the
-// focus between their windows for good: it settles on the window in use when the desk quit, and
+// (the Terminal, whose shell starts in HOME, so a `touch` shows where the keys went). A relaunch
+// with files open in two apps (a note and an image) used to loop the focus between their windows
+// for good: it settles on the window in use when the desk quit, and
 // the window manager publishes nothing more. Keys are winit's, fed to the compositor window
 // (support/compositor.ts): the screen may be locked. browser.reloadSession() quits the app and
 // starts it again with the same HOME (support/driver.ts).
@@ -14,7 +14,7 @@ import { feed, inputState, keyPress, shellCommand } from "../support/compositor"
 import { shellReady, waitForData } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
 import { openFile } from "../support/files";
-import { deskNow, inUse, run } from "../support/windows";
+import { deskNow, inUse, openApps, run } from "../support/windows";
 
 const TERMINAL = "endue.terminal";
 const TERMINAL_HOST = "main.endue-terminal";
@@ -86,10 +86,19 @@ describe("focus: the window in use at a start has the keys, and the focus settle
     await feed([{ type: "windowFocused", focused: true }]);
   });
 
-  it("a fresh start: keys typed without a click reach the window marked in use", async () => {
+  it("a start: keys typed without a click reach the window marked in use", async () => {
+    await openApps(TERMINAL);
+    await waitForData(
+      "store.json",
+      (value) => session(value)?.focused === TERMINAL,
+      "desk.session with the Terminal in use",
+    );
+    await browser.reloadSession();
+    await shellReady();
+    await feed([{ type: "windowFocused", focused: true }]);
     await holds(
       async () => inUse(await deskNow())?.id === TERMINAL,
-      "the Terminal is not the window in use at a fresh start",
+      "the Terminal is not the window in use at the start",
     );
     await keysReachTerminal("typedatstart");
   });

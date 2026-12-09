@@ -8,7 +8,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import type { SurfacePlacement } from "../src/modes/types";
-import { DESK, openShell, step } from "./shell-helpers";
+import { DESK, openApps, openShell, step } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 
@@ -245,7 +245,7 @@ test("the answers button opens the agents, the key is keycaps, and the grip and 
 
 test("an app's window is named by the app's title, with its icon", async ({ page }) => {
   await openShell(page, "?testApps=1&lang=en");
-  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+  await openApps(page);
   await page.evaluate(() => window.__shell.wm.focus("test.counter"));
   await expect(chip(page)).toHaveAccessibleName("About Counter");
   await expect(chip(page).locator(".talk-chip-text")).toHaveText("Counter");

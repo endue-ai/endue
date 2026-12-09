@@ -19,6 +19,7 @@ import {
   type StubHandlers,
 } from "@endue-ai/bridge";
 import "../../src/desk.css";
+import { openApps } from "../../src/frames/testing";
 import { createRuntime, ManualClock } from "../../src/index";
 
 const root = document.getElementById("desk");
@@ -172,3 +173,4 @@ const runtime = createRuntime({
 });
 
 window.__desk = { clock, runtime, stub, commands: [] };
+void openApps(runtime);

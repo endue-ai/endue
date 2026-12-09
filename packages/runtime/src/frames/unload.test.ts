@@ -11,6 +11,7 @@ import display from "../../../../apps/display/app.json";
 import { browserCore } from "../bridge/core";
 import { createRuntime, type WindowHost } from "../runtime";
 import { LOADING_MS } from "./install";
+import { openApps } from "./testing";
 
 const STATE = "ui.surface.state";
 
@@ -116,7 +117,7 @@ async function desk(ids: string[], bare = false) {
     ...(bare ? {} : { windows: host }),
   });
   let started = false;
-  void runtime.apps?.ready.then(() => {
+  void openApps(runtime).then(() => {
     started = true;
   });
   for (let i = 0; i < 50 && !started; i++) await flush(10);

@@ -13,7 +13,7 @@ import { browser, expect } from "@wdio/globals";
 import { gripOf } from "../perf/lib/motion";
 import { feed, inputState, keyPress, shellCommand } from "../support/compositor";
 import { focusedSurface, shellReady } from "../support/desk";
-import { partOf, run, windowUntil } from "../support/windows";
+import { openApps, partOf, run, windowUntil } from "../support/windows";
 
 const APP = "example.native-wgpu";
 const SURFACE = "main.example-native--wgpu";
@@ -109,6 +109,7 @@ function titleGrip(win: Stats["windows"][number]): [number, number] {
 describe("native app: a process of its own draws a window like any other (#59)", () => {
   before(async () => {
     await shellReady();
+    await openApps(APP);
     await browser.waitUntil(async () => (await frames()) > 10, {
       timeout: 30_000,
       timeoutMsg: "the native app never attached a frame",

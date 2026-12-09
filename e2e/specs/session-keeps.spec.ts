@@ -16,6 +16,7 @@ import {
   type Desk,
   deskNow,
   onScreen,
+  openApps,
   putAway,
   type Rect,
   rectOf,
@@ -66,6 +67,7 @@ async function press(at: Point): Promise<void> {
 describe("session: what the person closed, put away and placed stays so", () => {
   it("windows closed by their × stay closed across a relaunch, a side window too, and none comes back twice", async () => {
     await shellReady();
+    await openApps(CALENDAR, STATUS, NOTES, MAIL, TERMINAL, DATABASE);
     for (const id of [STATUS, CALENDAR]) {
       await press(toolAt(await inFront(id), "close"));
       await until((d) => byId(d, id) === undefined, `${id} never closed`);

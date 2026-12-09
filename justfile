@@ -216,8 +216,8 @@ perf-app mode="check":
 perf-compositor mode="check":
     node e2e/perf/compositor.ts {{mode}}
 
-# The motion gate (#247, ADR 0208): the optimized shell (development commands on) on the Default
-# profile's 13 app windows, one shaken by its title bar at 2 Hz ±200 px, a move every 8 ms, headless
+# The motion gate (#247, ADR 0208): the optimized shell (development commands on) with its
+# apps' windows open, one shaken by its title bar at 2 Hz ±200 px, a move every 8 ms, headless
 # (no screen, pointer or keyboard of the machine's), three runs; fails on dropped frames, a window
 # showing pixels not its own, a page that stops painting, a window softer at rest than at a whole
 # pixel. Then the sway (#258, ADR 0213): the app window grown and shrunk on a sine (±300×±200 points, a

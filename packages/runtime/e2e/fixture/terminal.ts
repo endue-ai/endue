@@ -7,6 +7,7 @@ import type { AppManifest, BridgeEvent } from "@endue-ai/bridge";
 import terminalManifest from "../../../../apps/terminal/app.json";
 import "../../src/desk.css";
 import { browserCore, memoryStore } from "../../src/bridge/core";
+import { openApps } from "../../src/frames/testing";
 import { createRuntime, ManualClock } from "../../src/index";
 import { PATTERN } from "./terminal-pattern";
 
@@ -75,4 +76,5 @@ const runtime = createRuntime({
 });
 
 window.__desk = { clock, runtime, stub: core.stub, commands: [] };
+void openApps(runtime);
 window.__terminal = { writes, print, pattern: PATTERN };

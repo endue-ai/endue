@@ -8,7 +8,7 @@ import { browser, expect } from "@wdio/globals";
 import { feed, shellCommand } from "../support/compositor";
 import { shellReady } from "../support/desk";
 import type { Point } from "../support/gestures";
-import { type Desk, deskNow, run } from "../support/windows";
+import { type Desk, deskNow, openApps, run } from "../support/windows";
 
 interface Stats {
   system: {
@@ -75,6 +75,7 @@ const settingsOpen = () =>
 describe("Set up GitHub: the token form in front, and Undo takes Apply back (#161)", () => {
   before(async () => {
     await shellReady();
+    await openApps("endue.calendar", "endue.notes");
     await feed([{ type: "windowFocused", focused: true }]);
   });
 

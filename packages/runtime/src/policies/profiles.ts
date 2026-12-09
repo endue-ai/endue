@@ -78,13 +78,19 @@ export function installProfiles(
     const disabled = new Set((profile.apps?.disabled ?? []).filter((p) => !lazy.has(p)));
     // What an earlier switch turned off comes back under a profile that leaves it on; what the
     // person turned off by hand is not in this list and stays off.
-    for (const app of turnedOff) {
-      if (!disabled.has(app) && !lazy.has(app) && installed.get(app) === false)
-        await setEnabled(app, true);
+    const back = new Set(turnedOff.filter((p) => !disabled.has(p) && installed.get(p) === false));
+    for (const app of back) {
+      if (lazy.has(app)) continue;
+      // Its window opens if it was open under this profile, which the shell knows (ADR 0456).
+      ctx.quietly?.(app);
+      await setEnabled(app, true);
     }
     const off = new Set(turnedOff.filter((app) => disabled.has(app)));
     for (const app of profile.apps?.enabled ?? []) {
-      if (!lazy.has(app) && installed.get(app) === false) await setEnabled(app, true);
+      if (lazy.has(app) || back.has(app) || installed.get(app) !== false) continue;
+      // At a start, or laid out again by hand, it opens no window either.
+      if (quiet) ctx.quietly?.(app);
+      await setEnabled(app, true);
     }
     // The app that asks the person (perm:manage) stays on: with it off, nobody is asked.
     const asks = (id: string) =>

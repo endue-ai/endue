@@ -6,6 +6,7 @@ import type { AppManifest, BridgeEvent } from "@endue-ai/bridge";
 import { afterEach, expect, it, vi } from "vitest";
 import display from "../../../apps/display/app.json";
 import { browserCore } from "./bridge/core";
+import { openApps } from "./frames/testing";
 import { createRuntime } from "./runtime";
 
 const VIEW = "test.view";
@@ -54,7 +55,7 @@ async function desk() {
       release: () => {},
     },
   });
-  await runtime.apps?.ready;
+  await openApps(runtime, [NOTES]);
   await vi.waitFor(() => expect(runtime.commands.has(`${VIEW}.close`)).toBe(true));
   /** The commands the view's page was asked to run, as Escape in it would. */
   const closed: string[] = [];

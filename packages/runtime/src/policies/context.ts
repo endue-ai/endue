@@ -41,6 +41,10 @@ export interface DeskContext {
   another?(app: string): string;
   /** An app's window in use: the one that last had the focus or called the desk. */
   inUse?(app: string): string | undefined;
+  /** Whether an app has a window: one that started asleep has none until its first use. */
+  hasWindow?(app: string): boolean;
+  /** As `app` next turns on it opens no window: a profile brings it back (ADR 0456). */
+  quietly?(app: string): void;
   /** The desk's language in force (desk.language, ADR 0250), once its policy is installed. */
   language?(): Language;
 }

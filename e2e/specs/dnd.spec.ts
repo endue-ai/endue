@@ -10,6 +10,7 @@ import { browser, expect } from "@wdio/globals";
 import { DRAG, feed, INPUT, inputState, inSurface, raise } from "../support/compositor";
 import { shellReady } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
+import { openApps } from "../support/windows";
 
 interface Dropped {
   text?: string;
@@ -32,6 +33,7 @@ const mounted = (host: string) =>
 describe("dnd: between two apps and from the OS through the compositor's broker", () => {
   before(async () => {
     await shellReady();
+    await openApps("e2e.drag", "e2e.input");
     await mounted(INPUT);
     await mounted(DRAG);
     await feed([{ type: "windowFocused", focused: true }]);

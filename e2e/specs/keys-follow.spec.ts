@@ -17,7 +17,7 @@ import { HOME_VAR } from "../support/driver";
 import { openFile } from "../support/files";
 import { bodyAt, drag, drawerButtonAt, release, titleAt } from "../support/gestures";
 import { inWindowPage } from "../support/pages";
-import { deskNow, inUse, rectOf, run, windowNow, windowUntil } from "../support/windows";
+import { deskNow, inUse, openApps, rectOf, run, windowNow, windowUntil } from "../support/windows";
 
 const TERMINAL = "endue.terminal";
 const TERMINAL_HOST = "main.endue-terminal";
@@ -113,6 +113,7 @@ const windowHosts = async () =>
 describe("keys follow the window in use", () => {
   before(async () => {
     await shellReady();
+    await openApps("endue.chat", "endue.git", "e2e.ask", TERMINAL);
     await feed([{ type: "windowFocused", focused: true }]);
     await holds(async () => inUse(await deskNow())?.id === TERMINAL, "no Terminal in use");
   });

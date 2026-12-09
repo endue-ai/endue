@@ -3,6 +3,7 @@ import manifest from "../../../../apps/android-emulator/app.json";
 import theme from "../../../../apps/theme/app.json";
 import "../../src/desk.css";
 import { browserCore, memoryStore } from "../../src/bridge/core";
+import { openApps } from "../../src/frames/testing";
 import { createRuntime, ManualClock } from "../../src/index";
 
 const commands: string[] = [];
@@ -59,3 +60,4 @@ const runtime = createRuntime({
   apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 window.__desk = { clock, runtime, stub: core.stub, commands };
+void openApps(runtime);

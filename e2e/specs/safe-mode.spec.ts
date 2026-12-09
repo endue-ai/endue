@@ -5,13 +5,25 @@
 // with the same HOME). Two such starts in a row make the third one safe mode: only the desk.* policy
 // apps run, the system layer shows the badge, and a notice names the apps that were on.
 import { $, browser, expect } from "@wdio/globals";
-import { appLog, dataFile, expectSurface, MODE, SYSTEM, writeDataFile } from "../support/desk";
+import {
+  appLog,
+  dataFile,
+  expectSurface,
+  MODE,
+  SYSTEM,
+  waitForData,
+  writeDataFile,
+} from "../support/desk";
+import { openApps } from "../support/windows";
 
 const HELLO = "e2e.hello";
 const BADGE = `${SYSTEM} .safe-badge`;
 
 type LastStart = { at?: string; pid?: number; phase?: string; failed?: number };
 type Apps = { enabled?: Record<string, boolean> };
+type Store = { desk?: { session?: { parts?: { shell?: { shows?: string[] } } } } };
+const showsHello = (value: unknown) =>
+  (value as Store | undefined)?.desk?.session?.parts?.shell?.shows?.includes(HELLO) === true;
 const last = () => dataFile("last-start.json") as LastStart | undefined;
 
 /** The shell is in and this start reached its ready line (the status line may carry a notice). */
@@ -32,7 +44,9 @@ describe("safe mode: a crash loop counted across relaunches", () => {
   it("two starts in a row that never reached ready make the third start safe mode", async () => {
     await started();
     expect(last()?.failed).toBe(0);
+    await openApps(HELLO);
     await expectSurface(HELLO);
+    await waitForData("store.json", showsHello, `a session that shows ${HELLO}`);
     const flags = JSON.stringify(dataFile("apps.json") ?? null);
 
     neverReady();

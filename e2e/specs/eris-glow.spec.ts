@@ -16,6 +16,7 @@ import {
   deskNow,
   inUse,
   onScreen,
+  openApps,
   type Rect,
   rectOf,
   run,
@@ -103,6 +104,7 @@ describe("eris: a window glows around its frame only while she uses it", () => {
   before(async () => {
     echo = await startEcho();
     await shellReady();
+    await openApps("endue.notes");
     await feed([{ type: "windowFocused", focused: true }]);
     // The echo brain, picked in the rail as a person does (`persist.spec.ts`).
     const brains = `${MODE} [data-popover=brain]`;

@@ -195,7 +195,7 @@ describe("an app that starts asleep (#590)", () => {
 });
 
 describe("startsAsleep", () => {
-  it("startsAsleep: with a saved session, only enabled UI apps that are not autoload, whose surface is a window and that the session does not show; without one, none", () => {
+  it("every app that is on, whose surface is a window and that the session does not show starts asleep, autoload and native ones too (ADR 0456)", () => {
     const off = { ...app("p.off"), enabled: false };
     const policy = { ...app("p.policy"), manifest: { id: "p.policy", kind: "policy" } };
     const bare = app("p.bare");
@@ -206,7 +206,9 @@ describe("startsAsleep", () => {
       bare,
       app("p.shown"),
       app("p.file"),
+      app("p.second"),
       app("p.auto", "center", { autoload: true }),
+      app("p.native", "center", { kind: "native" }),
       app("p.left", "left"),
       app("p.right", "right"),
       app("p.dock", "bottom"),
@@ -214,9 +216,22 @@ describe("startsAsleep", () => {
       off,
       policy,
     ] as AppInfo[];
-    const shown = new Set(["p.shown", "p.file"]);
-    expect([...startsAsleep(apps, shown)].sort()).toEqual(["p.bare", "p.floating", "p.window"]);
+    // The second window of an app open by it alone counts too (ADR 0212).
+    const shown = new Set(["p.shown", "p.file", "p.second@2"]);
+    const windows = ["p.auto", "p.bare", "p.floating", "p.native", "p.window"];
+    expect([...startsAsleep(apps, shown)].sort()).toEqual(windows);
+    // A first start: no session shows anything.
+    expect([...startsAsleep(apps, new Set())].sort()).toEqual(
+      [...windows, ...["p.file", "p.second", "p.shown"]].sort(),
+    );
+    // Safe mode, which goes by no session.
     expect([...startsAsleep(apps, undefined)]).toEqual([]);
+  });
+
+  it("an app that fills a role of the desk's mounts, shown or not", () => {
+    const apps = [app("p.rail", "right"), app("p.window")];
+    const options = { windows: true, parts: new Set(["p.rail"]) };
+    expect([...startsAsleep(apps, new Set(), options)]).toEqual(["p.window"]);
   });
 
   it("on a desk whose window host holds the side surfaces too, a side window the session does not show starts asleep: one the person closed stays closed (issue 163, finding 3)", () => {

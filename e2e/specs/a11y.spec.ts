@@ -12,6 +12,7 @@
 import { browser, expect } from "@wdio/globals";
 import { feed, inputState, inSurface, keyPress, shellCommand } from "../support/compositor";
 import { focusedSurface, shellReady } from "../support/desk";
+import { openApps } from "../support/windows";
 
 const A11Y = "main.e2e-a11y";
 
@@ -75,6 +76,7 @@ describe("a11y: the desk is one accessibility tree a screen reader walks and act
 
   before(async () => {
     await shellReady();
+    await openApps("e2e.a11y");
     await browser.waitUntil(
       async () =>
         (await inSurface<string>(

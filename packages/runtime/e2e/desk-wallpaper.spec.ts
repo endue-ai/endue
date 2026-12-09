@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { DESK, openShell, sideBySide, step, windowMenu } from "./shell-helpers";
+import { DESK, openApps, openShell, sideBySide, step, windowMenu } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 /**
@@ -101,6 +101,7 @@ test("app side windows use the same normal and floating modes", async ({ page })
     window.__shell.desk.runtime.commands.run("desk.profiles.switch", { id: "default" }),
   );
   const sides = ["endue.sidebar", "endue.toolbar"];
+  await openApps(page, ...sides);
   await sideBySide(page, sides);
   for (const id of sides) {
     const win = page.locator(`.surface[data-surface="${id}"]`);

@@ -11,6 +11,7 @@ import type { AppManifest } from "@endue-ai/bridge";
 import "../../src/desk.css";
 import { accountStub } from "../../src/bridge/account-stub";
 import { browserCore, memoryStore } from "../../src/bridge/core";
+import { openApps } from "../../src/frames/testing";
 import { createRuntime, ManualClock } from "../../src/index";
 
 const params = new URLSearchParams(location.search);
@@ -129,6 +130,7 @@ const runtime = createRuntime({
 });
 
 window.__desk = { clock, runtime, stub, commands: [] };
+void openApps(runtime, ["test.echo", "test.counter", "endue.astronomy"]);
 window.__deskStore = store;
 window.__deskWritten = written;
 window.__deskFolder = folder;

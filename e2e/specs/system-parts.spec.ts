@@ -7,7 +7,7 @@
 import { browser, expect } from "@wdio/globals";
 import { click, feed, inputState, keyPress } from "../support/compositor";
 import { shellReady } from "../support/desk";
-import { deskNow } from "../support/windows";
+import { deskNow, openApps } from "../support/windows";
 
 interface Control {
   name: string;
@@ -71,6 +71,7 @@ const typed = () =>
 describe("system parts: what the desk draws over the dock and the windows takes its own presses", () => {
   before(async () => {
     await shellReady();
+    await openApps("endue.calendar", "endue.notes");
     await feed([{ type: "windowFocused", focused: true }]);
     // The dock lies along the bottom edge, under the pill and the Drawer button.
     await browser.waitUntil(async () => (await box("[data-surface-host*='endue-dock']")) !== null, {

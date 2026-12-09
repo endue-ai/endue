@@ -36,6 +36,8 @@ export interface RuntimeApps {
   unmount(id: string): void;
   /** Open the surface of an app that started asleep (#590), as a window placing it asks. */
   wake(id: string): void;
+  /** Open the windows of those of `ids` that are on and have none; none takes the focus. */
+  open?(ids: readonly string[]): Promise<void>;
   /**
    * Another window of a running app (ADR 0212): its key. `before` hears the key before the
    * window opens, to ask the window manager for the tab that takes it (ADR 0270).
