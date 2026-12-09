@@ -1,3 +1,4 @@
+use super::unseen::Unseen;
 use super::{Hosted, Outcome, look};
 use crate::compositor_window::report::DeskReport;
 use desk_bridge::ThemeContrast;
@@ -225,6 +226,85 @@ fn a_desk_out_of_sight_keeps_only_the_live_budget_and_wakes_what_shows_again() {
     ];
     let out = budget(&mut hosted, 3, back);
     assert!(kinds(&out).contains(&format!("wake {NOTES}")));
+}
+
+/// Notes at (100, 100), Mail over it at (100, `mail_y`), both 600×400 on the canvas: at 100 Mail
+/// covers Notes whole, at 130 Notes' title bar (36 high) is in sight and none of its content.
+fn stacked(mail_y: f64) -> Desk {
+    let at = |id: &str, y: f64| {
+        json!({ "id": id, "app": id, "x": 100.0, "y": y, "w": 600.0, "h": 400.0,
+            "pinned": false, "floating": false })
+    };
+    let surfaces = [at("endue.notes", 100.0), at("endue.mail", mail_y)];
+    serde_json::from_value(json!({ "desktop": "1", "session": { "1": { "surfaces": surfaces } },
+        "adopted": [{ "id": "endue.notes", "title": "Notes", "slot": 0 },
+            { "id": "endue.mail", "title": "Mail", "slot": 1 }] }))
+    .unwrap()
+}
+
+fn on(hosted: &mut Hosted, now: Instant, seq: u64, desk: Desk, live: usize) -> Outcome {
+    let both = vec![
+        frame("endue.notes", NOTES, "live", 1),
+        frame("endue.mail", MAIL, "live", 1),
+    ];
+    hosted.wm.start(desk, Size { w: 1440.0, h: 900.0 });
+    hosted.apply(reported(seq, both, live), now)
+}
+
+#[test]
+fn a_window_whose_title_bar_alone_is_in_sight_paints_nothing_and_counts_out_of_sight() {
+    let mut hosted = Hosted::new(1.0);
+    let now = Instant::now();
+    // None out of sight may stay live: Notes, of which only the title bar shows, goes (#932).
+    let out = on(&mut hosted, now, 1, stacked(130.0), 0);
+    assert_eq!(out.live, Some(vec!["endue.mail".into()]));
+    let notes = out.steps.iter().find(|s| matches!(s, Step::Create { .. }) && s.surface() == NOTES);
+    assert!(
+        matches!(notes, Some(Step::Create { hidden: true, .. })),
+        "{:?}",
+        out.steps
+    );
+    // Mail moved off it: Notes is in sight again, kept and shown.
+    let out = on(&mut hosted, now, 2, stacked(600.0), 0);
+    assert_eq!(
+        out.live,
+        Some(vec!["endue.mail".into(), "endue.notes".into()])
+    );
+    assert!(kinds(&out).contains(&format!("show {NOTES}")));
+}
+
+#[test]
+fn a_window_wholly_covered_is_unseen_and_its_own_page_may_stop_painting() {
+    let mut hosted = Hosted::new(1.0);
+    let now = Instant::now();
+    on(&mut hosted, now, 1, stacked(100.0), 8);
+    let unseen = hosted.unseen();
+    assert!(unseen.windows.contains("endue.notes"));
+    assert!(unseen.apps.contains("endue.notes"));
+    assert!(!unseen.windows.contains("endue.mail") && !unseen.apps.contains("endue.mail"));
+    // Its title bar in sight: its own page paints it, its app's surface paints nothing.
+    on(&mut hosted, now, 2, stacked(130.0), 8);
+    let unseen = hosted.unseen();
+    assert!(!unseen.windows.contains("endue.notes"));
+    assert!(unseen.apps.contains("endue.notes"));
+}
+
+#[test]
+fn while_a_gesture_is_under_way_nothing_goes_out_of_sight_and_what_comes_in_does_at_once() {
+    let set = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect();
+    let was = Unseen {
+        windows: set(&["a", "b"]),
+        apps: set(&["x", "y"]),
+    };
+    let now = Unseen {
+        windows: set(&["b", "c"]),
+        apps: set(&["y", "z"]),
+    };
+    let kept = Unseen {
+        windows: set(&["b"]),
+        apps: set(&["y"]),
+    };
+    assert_eq!(was.within(&now), kept);
 }
 
 #[test]
