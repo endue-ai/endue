@@ -1,5 +1,6 @@
 //! `desk perm log [--agent <id>]` against a scripted desk on `DESK_SOCKET`: it reads the `perm`
-//! channel with log.tail and prints one line per entry, only the agent's with `--agent` (ADR 0072).
+//! channel with log.tail and prints one line per entry, only the agent's with `--agent` (ADR 0072),
+//! and what became of an agent's call on lines of its own (ADR 0463).
 #![cfg(unix)]
 
 use std::io::{BufRead, BufReader, Write};
@@ -150,5 +151,49 @@ fn perm_log_prints_how_an_approval_was_given() {
             "2026-11-02T10:00:02.000Z\tagent:mira\trefused\tproc:spawn\tgit\tnot-approved\n",
         )
     );
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn perm_log_tells_a_failed_call_from_one_that_worked() {
+    let run = json!({ "permission": "cmd:invoke", "ids": ["endue.terminal.run"] });
+    let entries = json!([
+        entry(
+            "2026-12-09T10:00:00.000Z",
+            json!({ "caller": "agent:eris", "permission": "cmd:invoke", "scope": run,
+            "decision": "approved", "approval": "once", "approvalId": "a-1",
+            "target": "endue.terminal.run" })
+        ),
+        entry(
+            "2026-12-09T10:00:01.000Z",
+            json!({ "caller": "agent:eris", "command": "endue.terminal.run", "outcome": "failed",
+            "durationMs": 12, "turn": "t-3", "args": { "command": "ps aux" },
+            "error": "Say which program to run: a name or a path, without arguments." })
+        ),
+        entry(
+            "2026-12-09T10:00:02.000Z",
+            json!({ "caller": "agent:eris", "command": "endue.terminal.output", "outcome": "done",
+            "durationMs": 3, "turn": "t-3", "args": { "tab": 1 } })
+        ),
+    ]);
+    let (path, _) = serve("outcomes", entries.clone());
+    let out = desk(&path, &["perm", "log", "--agent", "eris"]);
+    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        concat!(
+            "2026-12-09T10:00:00.000Z\tagent:eris\tapproved\tcmd:invoke\tendue.terminal.run\tonce\n",
+            "2026-12-09T10:00:01.000Z\tagent:eris\tfailed\tendue.terminal.run\t12 ms\t",
+            "Say which program to run: a name or a path, without arguments.\n",
+            "2026-12-09T10:00:02.000Z\tagent:eris\tdone\tendue.terminal.output\t3 ms\n",
+        )
+    );
+    // With --json every field is there: the turn and the arguments too.
+    let out = desk(&path, &["--json", "perm", "log", "--agent", "eris"]);
+    let lines: Vec<Value> = String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(lines, entries.as_array().unwrap().clone());
     let _ = std::fs::remove_file(&path);
 }
