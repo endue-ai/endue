@@ -363,6 +363,30 @@ fn a_window_restored_under_another_opens_its_surface_shown_and_kept() {
 }
 
 #[test]
+fn a_window_whose_title_bar_alone_is_in_sight_keeps_its_surface_painting() {
+    let mut hosted = Hosted::new(1.0);
+    let now = Instant::now();
+    on(&mut hosted, now, 1, stacked(130.0), 8);
+    pictured(&mut hosted);
+    // Pictured and long out of sight: hidden, it would paint its tiles anew when uncovered, during
+    // a sway as well (the motion gate), for little the GPU holds less (ADR 0453).
+    for secs in [5, 60] {
+        let out = on(&mut hosted, after(now, secs), 2, stacked(130.0), 8);
+        assert!(
+            !kinds(&out).contains(&format!("hide {NOTES}")),
+            "{:?}",
+            out.steps
+        );
+    }
+    let out = on(&mut hosted, after(now, 61), 3, stacked(600.0), 8);
+    assert!(
+        !kinds(&out).contains(&format!("show {NOTES}")),
+        "never hidden: {:?}",
+        out.steps
+    );
+}
+
+#[test]
 fn more_contrast_takes_the_blur_away() {
     let tokens = [("blur", "20px"), ("card", "rgba(20, 24, 40, 0.5)")];
     let table = |contrast: ThemeContrast, reduced_motion: bool| TokenTable {
