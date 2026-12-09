@@ -20,74 +20,74 @@
   <body>
     <header>
       <div id="heading">
-        <h1 id="title">No document open</h1>
+        <h1 id="title"></h1>
         <p id="detail"></p>
       </div>
-      <div role="toolbar" id="tools" aria-label="Reader" aria-controls="doc" hidden>
-        <button type="button" id="contents-toggle" class="desk-btn desk-btn-quiet" aria-expanded="false" aria-controls="side">Contents</button>
+      <div role="toolbar" id="tools" data-label="tools.label" aria-controls="doc" hidden>
+        <button type="button" id="contents-toggle" class="desk-btn desk-btn-quiet" aria-expanded="false" aria-controls="side" data-t="tab.contents"></button>
         <span class="group">
-          <button type="button" id="prev" class="desk-icon-btn" aria-label="Previous page"><span aria-hidden="true">‹</span></button>
-          <label for="page" id="page-label">Page</label>
+          <button type="button" id="prev" class="desk-icon-btn" data-label="nav.previousPage"><span aria-hidden="true">‹</span></button>
+          <label for="page" id="page-label" data-t="unit.page"></label>
           <input id="page" class="desk-field" type="number" min="1" value="1" inputmode="numeric" aria-describedby="count" />
           <span id="count">/ 0</span>
-          <button type="button" id="next" class="desk-icon-btn" aria-label="Next page"><span aria-hidden="true">›</span></button>
+          <button type="button" id="next" class="desk-icon-btn" data-label="nav.nextPage"><span aria-hidden="true">›</span></button>
         </span>
         <span class="group">
-          <button type="button" id="zoom-out" class="desk-icon-btn" aria-label="Zoom out"><span aria-hidden="true">−</span></button>
-          <span id="zoom" role="img" aria-label="Zoom 100%">100%</span>
-          <button type="button" id="zoom-in" class="desk-icon-btn" aria-label="Zoom in"><span aria-hidden="true">+</span></button>
-          <button type="button" id="fit-width" class="desk-btn desk-btn-quiet">Fit width</button>
-          <button type="button" id="fit-page" class="desk-btn desk-btn-quiet">Fit page</button>
+          <button type="button" id="zoom-out" class="desk-icon-btn" data-label="zoom.out"><span aria-hidden="true">−</span></button>
+          <span id="zoom" role="img">100%</span>
+          <button type="button" id="zoom-in" class="desk-icon-btn" data-label="zoom.in"><span aria-hidden="true">+</span></button>
+          <button type="button" id="fit-width" class="desk-btn desk-btn-quiet" data-t="zoom.fitWidth"></button>
+          <button type="button" id="fit-page" class="desk-btn desk-btn-quiet" data-t="zoom.fitPage"></button>
         </span>
         <span class="group">
-          <button type="button" id="find-toggle" class="desk-btn desk-btn-quiet" aria-controls="find" aria-keyshortcuts="Meta+F Control+F">Search</button>
-          <button type="button" id="bookmark" class="desk-btn desk-btn-quiet">Bookmark</button>
-          <button type="button" id="add-note" class="desk-btn desk-btn-quiet">Add note</button>
+          <button type="button" id="find-toggle" class="desk-btn desk-btn-quiet" aria-controls="find" aria-keyshortcuts="Meta+F Control+F" data-t="find.open"></button>
+          <button type="button" id="bookmark" class="desk-btn desk-btn-quiet" data-t="mark.bookmark"></button>
+          <button type="button" id="add-note" class="desk-btn desk-btn-quiet" data-t="mark.addNote"></button>
         </span>
       </div>
     </header>
-    <form id="find" role="search" aria-label="Search in the document" hidden>
-      <input id="find-text" class="desk-field" type="search" aria-label="Search for" autocomplete="off" spellcheck="false" />
-      <button type="button" id="find-prev" class="desk-icon-btn" aria-label="Previous match" aria-keyshortcuts="Shift+Meta+G Shift+Control+G"><span aria-hidden="true">↑</span></button>
-      <button type="submit" id="find-next" class="desk-icon-btn" aria-label="Next match" aria-keyshortcuts="Meta+G Control+G"><span aria-hidden="true">↓</span></button>
+    <form id="find" role="search" data-label="find.label" hidden>
+      <input id="find-text" class="desk-field" type="search" data-label="find.for" autocomplete="off" spellcheck="false" />
+      <button type="button" id="find-prev" class="desk-icon-btn" data-label="find.previous" aria-keyshortcuts="Shift+Meta+G Shift+Control+G"><span aria-hidden="true">↑</span></button>
+      <button type="submit" id="find-next" class="desk-icon-btn" data-label="find.next" aria-keyshortcuts="Meta+G Control+G"><span aria-hidden="true">↓</span></button>
       <span id="find-status" aria-live="polite"></span>
-      <button type="button" id="find-close" class="desk-icon-btn" aria-label="Close search"><span aria-hidden="true">×</span></button>
+      <button type="button" id="find-close" class="desk-icon-btn" data-label="find.close"><span aria-hidden="true">×</span></button>
     </form>
     <desk-progress id="opening" hidden></desk-progress>
     <div id="body">
-      <aside id="side" aria-label="Contents, bookmarks and notes" hidden>
-        <div class="desk-tabs" role="tablist" aria-label="Panels">
-          <button type="button" role="tab" id="tab-contents" class="desk-tab" aria-controls="contents" aria-selected="true">Contents</button>
-          <button type="button" role="tab" id="tab-bookmarks" class="desk-tab" aria-controls="bookmarks" aria-selected="false" tabindex="-1">Bookmarks</button>
-          <button type="button" role="tab" id="tab-notes" class="desk-tab" aria-controls="notes" aria-selected="false" tabindex="-1">Notes</button>
+      <aside id="side" data-label="side.label" hidden>
+        <div class="desk-tabs" role="tablist" data-label="side.panels">
+          <button type="button" role="tab" id="tab-contents" class="desk-tab" aria-controls="contents" aria-selected="true" data-t="tab.contents"></button>
+          <button type="button" role="tab" id="tab-bookmarks" class="desk-tab" aria-controls="bookmarks" aria-selected="false" tabindex="-1" data-t="tab.bookmarks"></button>
+          <button type="button" role="tab" id="tab-notes" class="desk-tab" aria-controls="notes" aria-selected="false" tabindex="-1" data-t="tab.notes"></button>
         </div>
         <div role="tabpanel" id="contents" aria-labelledby="tab-contents"></div>
         <div role="tabpanel" id="bookmarks" aria-labelledby="tab-bookmarks" hidden></div>
         <div role="tabpanel" id="notes" aria-labelledby="tab-notes" hidden>
           <form id="note-form" hidden>
-            <label for="note-text" id="note-label">Note</label>
+            <label for="note-text" id="note-label" data-t="note.label"></label>
             <textarea id="note-text" class="desk-field" rows="4" maxlength="4000"></textarea>
             <div class="row">
-              <button type="submit" class="desk-btn desk-btn-primary">Keep note</button>
-              <button type="button" id="note-cancel" class="desk-btn">Cancel</button>
+              <button type="submit" class="desk-btn desk-btn-primary" data-t="note.keep"></button>
+              <button type="button" id="note-cancel" class="desk-btn" data-t="note.cancel"></button>
             </div>
           </form>
           <ul id="note-list"></ul>
         </div>
       </aside>
-      <main id="doc" tabindex="0" aria-label="Document">
-        <p id="empty">Open a PDF, an e-book, a comic or a DjVu book from the files list, or with Mod+O.</p>
+      <main id="doc" tabindex="0" data-label="doc.label">
+        <p id="empty" data-t="empty.hint"></p>
         <div id="pages" hidden></div>
         <article id="chapter" hidden></article>
-        <nav id="chapter-nav" aria-label="Chapters" hidden>
-          <button type="button" id="chapter-prev" class="desk-btn desk-btn-quiet">Previous chapter</button>
-          <button type="button" id="chapter-next" class="desk-btn desk-btn-quiet">Next chapter</button>
+        <nav id="chapter-nav" data-label="chapter.nav" hidden>
+          <button type="button" id="chapter-prev" class="desk-btn desk-btn-quiet" data-t="chapter.previous"></button>
+          <button type="button" id="chapter-next" class="desk-btn desk-btn-quiet" data-t="chapter.next"></button>
         </nav>
         <form id="unlock" hidden>
-          <p id="unlock-why">This PDF is protected by a password.</p>
-          <label for="password">Password</label>
+          <p id="unlock-why" data-t="unlock.locked"></p>
+          <label for="password" data-t="unlock.password"></label>
           <input id="password" class="desk-field" type="password" autocomplete="off" />
-          <button type="submit" class="desk-btn desk-btn-primary">Open</button>
+          <button type="submit" class="desk-btn desk-btn-primary" data-t="unlock.open"></button>
         </form>
         <section id="details" aria-labelledby="details-title" hidden>
           <h2 id="details-title"></h2>

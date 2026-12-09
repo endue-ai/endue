@@ -1,3 +1,5 @@
+import { Coded } from "./words.js";
+
 const MAX_OPERATIONS = 2048;
 const MAX_DRAFT_BYTES = 1024 * 1024 - 4096;
 
@@ -50,9 +52,12 @@ export function createSession(files, engine, paint, remember = () => {}) {
   }
 
   function checked(args) {
-    if (!current) throw new Error("Open an image first.");
+    if (!current) throw new Coded("Open an image first.", "error.openFirst");
     if (args?.document !== current.document || args.revision !== current.revision) {
-      throw new Error("The document changed. Inspect the current image before trying again.");
+      throw new Coded(
+        "The document changed. Inspect the current image before trying again.",
+        "error.changed",
+      );
     }
   }
 
@@ -66,7 +71,10 @@ export function createSession(files, engine, paint, remember = () => {}) {
     async open(path) {
       if (current?.path === path && path !== undefined) return inspect();
       if (inspect().dirty)
-        throw new Error("Export or discard the current draft before opening another image.");
+        throw new Coded(
+          "Export or discard the current draft before opening another image.",
+          "error.draft",
+        );
       const chosen = path ?? (await files.choose());
       return chosen ? load(chosen) : inspect();
     },
@@ -78,10 +86,13 @@ export function createSession(files, engine, paint, remember = () => {}) {
         const earlier = current.steps.slice(0, current.cursor);
         const count = earlier.reduce((total, step) => total + step.operations.length, 0);
         if (!Array.isArray(operations) || operations.length === 0 || operations.length > 16) {
-          throw new Error("Apply one to sixteen operations in a batch.");
+          throw new Coded("Apply one to sixteen operations in a batch.", "error.batch");
         }
         if (count + operations.length > MAX_OPERATIONS) {
-          throw new Error("Export and reopen the image to continue after 2,048 operations.");
+          throw new Coded(
+            "Export and reopen the image to continue after 2,048 operations.",
+            "error.operations",
+          );
         }
         const id = current.next + 1;
         next = {
@@ -92,7 +103,10 @@ export function createSession(files, engine, paint, remember = () => {}) {
         };
         const bytes = new TextEncoder().encode(JSON.stringify(next)).length;
         if (bytes > MAX_DRAFT_BYTES)
-          throw new Error("Export and reopen the image to continue after the draft reaches 1 MiB.");
+          throw new Coded(
+            "Export and reopen the image to continue after the draft reaches 1 MiB.",
+            "error.draftLarge",
+          );
       } else {
         next.cursor += type === "undo" ? -1 : 1;
       }
@@ -105,7 +119,7 @@ export function createSession(files, engine, paint, remember = () => {}) {
       return inspect();
     },
     async export() {
-      if (!current) throw new Error("Open an image first.");
+      if (!current) throw new Coded("Open an image first.", "error.openFirst");
       const path = await files.destination(current.path);
       if (!path) return { cancelled: true };
       await recover();

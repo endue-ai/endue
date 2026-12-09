@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { probe } from "../ui/probe/index.js";
 import { type Caps, route, routeUnread } from "../ui/route.js";
 import { memorySource } from "../ui/source.js";
-import { file, fixture, mount } from "./harness";
+import { file, fixture, mount, words } from "./harness";
+
+/** A route with its sentence worded, as the page reads it. */
+const worded = (route: ReturnType<typeof import("../ui/route.js").route>) => ({
+  ...route,
+  why: String(route.why),
+});
 
 /** What WKWebView on macOS answered in the live check (canPlayType and MSE's isTypeSupported). */
 const CONTAINERS: Record<string, string> = {
@@ -79,7 +85,7 @@ describe("this build's engine, Chromium without its proprietary codecs", () => {
       why: `This build of the desk has no ${codec} decoder, so it cannot play this ${container} file.`,
     });
     const routed = async (name: string) =>
-      route(await probe(memorySource(fixture(name)), name), chromium);
+      worded(route(await probe(memorySource(fixture(name)), name), chromium));
     expect(await routed("clip.mp4")).toEqual(lacks("H.264", "MP4"));
     expect(await routed("clip.mov")).toEqual(lacks("H.264", "QuickTime"));
     expect(await routed("clip.mkv")).toEqual(lacks("HEVC", "Matroska"));
@@ -145,7 +151,7 @@ describe("which engine plays each extension", () => {
     expect(await engines("clip.wmv", bare)).toEqual([]);
     expect(await engines("clip.avi", bare)).toEqual(["native"]);
     const info = await probe(memorySource(fixture("clip.wmv")), "clip.wmv");
-    expect(route(info, bare).why).toBe(
+    expect(String(route(info, bare).why)).toBe(
       "This build of the desk cannot play Windows Media with Windows Media Video 8 and Windows Media Audio 2.",
     );
   });
@@ -177,7 +183,7 @@ describe("protected and damaged files open the details view", () => {
     const bytes = patch(fixture("clip.mp4"), ascii("avc1"), ascii("encv"));
     const info = await probe(memorySource(bytes), "locked.mp4");
     expect(info.drm).toBe("Common Encryption");
-    expect(route(info, webkit)).toEqual({
+    expect(worded(route(info, webkit))).toEqual({
       engines: [],
       why: "This MP4 file is protected with Common Encryption: the player cannot play it.",
     });
@@ -187,7 +193,7 @@ describe("protected and damaged files open the details view", () => {
     const content = guid("75B22633-668E-11CF-A6D9-00AA0062CE6C");
     const drm = guid("2211B3FB-BD23-11D2-B4B7-00A0C955FC6E");
     const info = await probe(memorySource(patch(fixture("tone.wma"), content, drm)), "x.wma");
-    expect(route(info, webkit).why).toBe(
+    expect(String(route(info, webkit).why)).toBe(
       "This Windows Media file is protected with Windows Media DRM: the player cannot play it.",
     );
   });
@@ -247,7 +253,9 @@ describe("the player follows the route", () => {
     await settle();
     expect(shown()).toMatchObject({
       mode: "details",
-      why: "The player's decoders cannot decode this file.",
+      why: words("why.unsupported", {
+        detail: "The player's decoders cannot decode this file.",
+      }),
     });
   });
 

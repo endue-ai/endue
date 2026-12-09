@@ -6,8 +6,10 @@
 /**
  * @typedef {{ text(i: number): Promise<string> }} Searchable
  * @typedef {{ book(): (Searchable & { kind: string, format: string }) | null, count(): number, current(): number,
- *   show(unit: number): Promise<ParentNode | null>, unitName(unit: number): string, status(text: string): void }} FindHooks
+ *   show(unit: number): Promise<ParentNode | null>, unitName(unit: number): string, reflowed(): boolean, status(text: string): void }} FindHooks
  */
+
+import { t } from "./words.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const fold = (/** @type {string} */ s) => s.toLocaleLowerCase().replace(/\s+/g, " ");
@@ -71,9 +73,12 @@ export function createFind(doc, hooks) {
   let state = { query: "", unit: -1, index: -1, marks: [], root: null };
   let run = 0;
 
-  const say = (/** @type {string} */ text) => {
-    said.textContent = text;
-    hooks.status(text);
+  /** What the bar says, to say again in another language. @type {(() => string) | null} */
+  let line = null;
+  const say = (/** @type {() => string} */ words) => {
+    line = words;
+    said.textContent = words();
+    hooks.status(said.textContent);
   };
   const select = (/** @type {number} */ index) => {
     for (const mark of state.marks) mark.classList.remove("current");
@@ -82,7 +87,10 @@ export function createFind(doc, hooks) {
     if (!mark) return;
     mark.classList.add("current");
     /** @type {any} */ (mark).scrollIntoView?.({ block: "center" });
-    say(`${hooks.unitName(state.unit)}: match ${index + 1} of ${state.marks.length}`);
+    const where = state.unit;
+    say(() =>
+      t("find.match", { place: hooks.unitName(where), n: index + 1, count: state.marks.length }),
+    );
   };
 
   /** Move to the next (1) or previous (-1) match. */
@@ -103,7 +111,12 @@ export function createFind(doc, hooks) {
     for (let n = fresh ? 0 : 1; n <= count; n++) {
       const unit = (((start + direction * n) % count) + count) % count;
       if (n > 0 && n % 20 === 0)
-        say(`Searching ${hooks.unitName(unit).toLowerCase()} of ${count}…`);
+        say(() =>
+          t(hooks.reflowed() ? "find.searchingChapter" : "find.searchingPage", {
+            n: unit + 1,
+            count,
+          }),
+        );
       const text = fold(await book.text(unit).catch(() => ""));
       if (mine !== run) return;
       if (!text.includes(query)) continue;
@@ -111,11 +124,15 @@ export function createFind(doc, hooks) {
       if (mine !== run) return;
       const marks = root ? markAll(root, query) : [];
       state = { query, unit, index: -1, marks, root };
-      if (marks.length === 0) return say(`${hooks.unitName(unit)} has “${input.value.trim()}”.`);
+      if (marks.length === 0) {
+        const words = input.value.trim();
+        return say(() => t("find.has", { place: hooks.unitName(unit), query: words }));
+      }
       return select(direction === 1 ? 0 : marks.length - 1);
     }
     const empty = book.kind === "pages" && /comic/i.test(book.format);
-    say(empty ? "This comic has no text to search." : `No match for “${input.value.trim()}”.`);
+    const words = input.value.trim();
+    say(() => (empty ? t("find.noText") : t("find.none", { query: words })));
   };
 
   bar.addEventListener("submit", (event) => {
@@ -131,15 +148,19 @@ export function createFind(doc, hooks) {
     }
   });
   input.addEventListener("input", () => {
-    if (fold(input.value.trim()) !== state.query) said.textContent = "";
+    if (fold(input.value.trim()) !== state.query) clearLine();
   });
 
+  const clearLine = () => {
+    line = null;
+    said.textContent = "";
+  };
   const close = () => {
     run++;
     bar.hidden = true;
     unmark(state.root);
     state = { query: "", unit: -1, index: -1, marks: [], root: null };
-    said.textContent = "";
+    clearLine();
     byId("doc").focus();
   };
 
@@ -157,7 +178,11 @@ export function createFind(doc, hooks) {
     reset() {
       run++;
       state = { query: "", unit: -1, index: -1, marks: [], root: null };
-      said.textContent = "";
+      clearLine();
+    },
+    /** The desk's language changed: what the bar said, said again. */
+    relabel() {
+      if (line) said.textContent = line();
     },
   };
 }

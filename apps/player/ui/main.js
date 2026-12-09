@@ -7,13 +7,16 @@ import { scopeOf } from "./access.js";
 import { offerFile } from "./empty.js";
 import { createPlayer } from "./player.js";
 import { createView } from "./view.js";
+import { bindWords } from "./words.js";
 
 const Offline =
   globalThis.OfflineAudioContext ?? /** @type {any} */ (globalThis).webkitOfflineAudioContext;
 const Live = globalThis.AudioContext ?? /** @type {any} */ (globalThis).webkitAudioContext;
 
 defineUiApp({
-  mount(ctx) {
+  async mount(ctx) {
+    await ctx.messages.ready;
+    bindWords(ctx.messages);
     /** @type {Record<string, (...args: unknown[]) => unknown> | undefined} */
     let app;
     const file = (/** @type {string} */ path) => ({ path, scope: scopeOf(path) });

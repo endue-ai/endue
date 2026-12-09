@@ -43,7 +43,9 @@ describe("app.json", () => {
     expect(player.entry).toBe("ui/index.html");
     expect(existsSync(join(folder, player.entry ?? "missing"))).toBe(true);
     expect(player).toMatchObject({ id: "endue.player", name: "Player", kind: "ui" });
-    expect(player.surfaces).toEqual([{ id: "main", title: "Player", placement: "center" }]);
+    expect(player.surfaces).toEqual([
+      { id: "main", title: "Player", titleMessage: "title", placement: "center" },
+    ]);
     const fs = (player.permissions ?? []).filter((p) => p.permission.startsWith("fs:"));
     // Any folder may be asked for, and none is held: an install grants no `/**` (ADR 0260).
     expect(fs).toEqual([{ permission: "fs:read", paths: ["/**"] }]);

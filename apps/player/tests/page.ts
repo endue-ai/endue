@@ -57,9 +57,14 @@ export async function mountPage(options: MountOptions & { duration?: number } = 
   const video = fakeMedia(byId<HTMLVideoElement>("video"), options.duration ?? 100);
   const audio = fakeMedia(byId<HTMLAudioElement>("audio"), options.duration ?? 100);
   let app: Record<string, (...args: unknown[]) => unknown> | undefined;
-  const view = createView(document, (name, ...args) => app?.[name]?.(...args));
-  views.add(view);
-  const mounted = await mount({ ...options, view });
+  const mounted = await mount({
+    ...options,
+    view: () => {
+      const view = createView(document, (name, ...args) => app?.[name]?.(...args));
+      views.add(view);
+      return view;
+    },
+  });
   app = mounted.app as unknown as Record<string, (...args: unknown[]) => unknown>;
   /** Press a key where the focus is (the body when nothing has it). */
   const press = (key: string, init: KeyboardEventInit = {}) => {

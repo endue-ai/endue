@@ -2,6 +2,7 @@
 // listed with fs.list under the file's folder scope, its watch, and the walk through them. Without a
 // listing there is no walk.
 import { scopeOf } from "./opening.js";
+import { Coded } from "./words.js";
 
 /** Every extension the app opens, as the folder walk filters names. */
 export const EXTENSIONS = new Set(
@@ -122,13 +123,14 @@ export function createWalk(commands, { current, folder: listed, left }) {
   return async (/** @type {(index: number, count: number) => number} */ where) => {
     const entry = current();
     const folder = listed();
-    if (moving) throw new Error("Another image is already opening.");
+    if (moving) throw new Coded("Another image is already opening.", "error.walkBusy");
     if (!entry || !folder || folderOf(entry.path) !== folder.dir)
-      throw new Error("The active image's folder is not available.");
+      throw new Coded("The active image's folder is not available.", "error.walkFolder");
     const index = folder.names.indexOf(entry.name);
     const target = where(index, folder.names.length);
-    if (target < 0) throw new Error("This is the first image in the folder.");
-    if (target >= folder.names.length) throw new Error("This is the last image in the folder.");
+    if (target < 0) throw new Coded("This is the first image in the folder.", "error.walkFirst");
+    if (target >= folder.names.length)
+      throw new Coded("This is the last image in the folder.", "error.walkLast");
     const path = `${folder.dir}/${folder.names[target]}`;
     if (target === index) return { path, index: target + 1, count: folder.names.length };
     moving = true;

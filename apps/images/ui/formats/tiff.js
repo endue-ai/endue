@@ -126,7 +126,7 @@ function ifdAt(r, base, offset) {
  */
 export function openTiff(bytes, base = 0) {
   const order = ascii(bytes, base, 2);
-  if (order !== "II" && order !== "MM") fail("Its TIFF header is damaged.");
+  if (order !== "II" && order !== "MM") fail("Its TIFF header is damaged.", "fail.tiffHeader");
   const r = reader(bytes, order === "II");
   const first = r.u32(base + 4);
   return {

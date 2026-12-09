@@ -1,11 +1,13 @@
 // The transport shares playback, subtitles, resume, loop and theatre mode across the native and
 // software engines. A stalled element shows Try again (stall.js).
 import { bindTransportKeys } from "./keys.js";
+import { createNavigate } from "./navigate.js";
 import { createStallWatch } from "./stall.js";
 import { activeAt } from "./subtitles.js";
-import { clock } from "./time.js";
+import { clock, offsetText } from "./time.js";
 import { createEngineSlot } from "./view-engine.js";
 import { createVolume } from "./volume.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./player.js").Model} Model
@@ -53,6 +55,7 @@ export function createMedia(doc, act, engines) {
   let model = null;
   let pending = 0;
   let offered = "";
+  let offeredAt = 0;
   /** @type {ReturnType<typeof setInterval> | undefined} */
   let ticker;
   const stall = createStallWatch();
@@ -85,13 +88,13 @@ export function createMedia(doc, act, engines) {
     length.textContent = clock(total);
     seek.max = String(total || 0);
     seek.value = String(now);
-    seek.setAttribute("aria-valuetext", `${clock(now)} of ${clock(total)}`);
+    seek.setAttribute("aria-valuetext", t("time.of", { now: clock(now), total: clock(total) }));
     drawCues();
     onTime?.(now);
   };
   const drawPlay = () => {
     const paused = !media || media.paused;
-    play.setAttribute("aria-label", paused ? "Play" : "Pause");
+    play.setAttribute("aria-label", t(paused ? "transport.play" : "transport.pause"));
     play.textContent = paused ? "▶" : "⏸";
   };
 
@@ -250,23 +253,7 @@ export function createMedia(doc, act, engines) {
     act("resumed");
   });
 
-  /** Next or previous: the playlist's entry, else the chapter; false when there is neither. */
-  const navigate = (/** @type {number} */ step) => {
-    if ((model?.playlist?.rows.length ?? 0) > 1) {
-      act(step > 0 ? "next" : "previous");
-      return true;
-    }
-    const chapters = model?.chapters ?? [];
-    if (chapters.length === 0 || !media) return false;
-    const now = media.currentTime;
-    const index = chapters.findLastIndex((c) => c.start <= now + 0.5);
-    const target =
-      step > 0
-        ? chapters[index + 1]
-        : chapters[Math.max(0, now - (chapters[index]?.start ?? 0) > 3 ? index : index - 1)];
-    if (target) seekTo(target.start);
-    return true;
-  };
+  const navigate = createNavigate({ model: () => model, media: () => media, act, seekTo });
   bindTransportKeys(doc, () => model?.mode === "media" && loaded !== "", {
     toggle,
     back5: () => seekTo((media?.currentTime ?? 0) - 5),
@@ -328,14 +315,15 @@ export function createMedia(doc, act, engines) {
       const options = next.subtitles?.options ?? [];
       subtitleControls.hidden = options.length === 0;
       subs.replaceChildren(
-        new Option("Subtitles off", ""),
+        new Option(t("subs.off"), ""),
         ...options.map((o) => new Option(o.label, o.id, false, o.id === next.subtitles?.selected)),
       );
       subs.value = next.subtitles?.selected ?? "";
-      offset.textContent = `${(next.subtitles?.offset ?? 0) >= 0 ? "+" : "−"}${Math.abs(next.subtitles?.offset ?? 0).toFixed(1)} s`;
+      offset.textContent = offsetText(next.subtitles?.offset ?? 0);
       const offer = next.resume && loaded && offered !== loaded ? next.resume : 0;
       resume.hidden = !offer;
-      if (offer) resumeText.textContent = `Resume at ${clock(offer)}?`;
+      if (offer) resumeText.textContent = t("resume.at", { time: clock(offer) });
+      offeredAt = offer || offeredAt;
       offered = offer ? loaded : offered;
       shownCues = "\0";
       drawTime();
@@ -359,6 +347,14 @@ export function createMedia(doc, act, engines) {
       setTheatre(false);
     },
     seekTo,
+    /** The desk's language changed: the words the transport keeps itself. */
+    relabel() {
+      drawPlay();
+      drawTime();
+      const off = subs.options[0];
+      if (off) off.text = t("subs.off");
+      if (!resume.hidden) resumeText.textContent = t("resume.at", { time: clock(offeredAt) });
+    },
     transport: {
       state: () =>
         loaded && media

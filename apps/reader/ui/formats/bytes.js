@@ -1,3 +1,5 @@
+import { number, t } from "../words.js";
+
 // Byte helpers every reader shares: base64 both ways, data: URLs, text decoding, big-endian reads,
 // the media type of a file name and the natural order of names ("2.jpg" before "10.jpg").
 
@@ -111,7 +113,7 @@ export const naturalCompare = (/** @type {string} */ a, /** @type {string} */ b)
 
 /** A size in words: "812 bytes", "1.4 MB". */
 export function sizeInWords(/** @type {number} */ bytes) {
-  if (bytes < 1024) return `${bytes} bytes`;
+  if (bytes < 1024) return t("size.bytes", { count: bytes });
   const units = ["KB", "MB", "GB"];
   let value = bytes / 1024;
   let unit = 0;
@@ -119,5 +121,7 @@ export function sizeInWords(/** @type {number} */ bytes) {
     value /= 1024;
     unit++;
   }
-  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
+  const digits = value < 10 ? 1 : 0;
+  const shown = number(value, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return `${shown} ${units[unit]}`;
 }

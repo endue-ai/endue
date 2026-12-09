@@ -1,8 +1,10 @@
 // File acquisition owns the read signal until its book closes. Opening is transactional: the
 // previous view stays usable while metadata and the first page's dimensions are read.
 import { openBook } from "./open.js";
+import { Coded, number, t } from "./words.js";
 
 const nameOf = (path) => path.slice(path.lastIndexOf("/") + 1);
+const denied = (path) => new Coded(`Not allowed to read ${path}.`, "error.denied", { path });
 const scopeOf = (path) => ({
   permission: "fs:read",
   paths: [`${path.slice(0, path.lastIndexOf("/"))}/**`],
@@ -40,8 +42,8 @@ export function createLoading(
         return raw;
       };
       try {
-        progress("Reading");
-        view.status(`Opening ${name}…`);
+        progress(t("progress.reading"));
+        view.status(() => t("status.opening", { name }));
         let raw;
         try {
           raw = await acquire();
@@ -51,11 +53,11 @@ export function createLoading(
           const granted = await bridge
             .call("perm.request", {
               permission: file.scope,
-              reason: `To open ${path} in Reader`,
+              reason: t("permission.reason", { path }),
             })
             .catch(() => ({ granted: false }));
           job.signal.throwIfAborted();
-          if (!granted.granted) throw new Error(`Not allowed to read ${path}.`);
+          if (!granted.granted) throw denied(path);
           raw = await acquire();
         }
         const decoding = new WeakMap();
@@ -80,7 +82,7 @@ export function createLoading(
             signal?.throwIfAborted();
             job.signal.throwIfAborted();
             bytesRead += bytes.length;
-            progress("Reading", null, 1, `${bytesRead.toLocaleString("en-US")} bytes read`);
+            progress(t("progress.reading"), null, 1, t("progress.read", { n: number(bytesRead) }));
             return bytes;
           },
         };
@@ -97,10 +99,10 @@ export function createLoading(
               signal: job.signal,
               onProgress: (done, total) =>
                 progress(
-                  "Reading",
+                  t("progress.reading"),
                   done,
                   total,
-                  `${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} bytes`,
+                  t("progress.readOf", { done: number(done), total: number(total) }),
                 ),
             }),
         });
@@ -109,9 +111,14 @@ export function createLoading(
       } catch (error) {
         const cancelled = job.signal.aborted && job.signal.reason?.name === "AbortError";
         job.abort();
-        if (cancelled) throw new Error(`Opening ${name} was cancelled.`);
-        if (error?.code === "permission_denied") throw new Error(`Not allowed to read ${path}.`);
-        if (error?.code) throw new Error(`Could not read ${path}: ${error.code}.`);
+        if (cancelled)
+          throw new Coded(`Opening ${name} was cancelled.`, "error.cancelled", { name });
+        if (error?.code === "permission_denied") throw denied(path);
+        if (error?.code)
+          throw new Coded(`Could not read ${path}: ${error.code}.`, "error.read", {
+            path,
+            code: error.code,
+          });
         throw error;
       } finally {
         if (opening === job) {

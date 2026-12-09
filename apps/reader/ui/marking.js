@@ -1,6 +1,7 @@
 // The person's bookmarks and notes on the file on screen: added and removed in memory, kept in the
 // reader's store (marks.js) when they fit, put back when they do not, and said on the status line.
 import { marksFit, NOTE_MAX } from "./marks.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./reader.js").Open} Open
@@ -16,13 +17,14 @@ import { marksFit, NOTE_MAX } from "./marks.js";
 export function createMarking({ current, keep, view, model, showing }) {
   /**
    * The marks changed: keep them and show the panel again. With `offer`, the status line offers
-   * to take the change back (Undo, CT-22), which `undo` does and keeps.
+   * to take the change back (Undo, CT-22), which `undo` does and keeps. What it says is a function:
+   * the status line says it again in the desk's language when that changes.
    */
   const changed = async (
     /** @type {Open} */ file,
-    /** @type {string} */ said,
+    /** @type {() => string} */ said,
     /** @type {() => void} */ undo,
-    /** @type {string | undefined} */ offer = undefined,
+    /** @type {(() => string) | undefined} */ offer = undefined,
   ) => {
     const full = !marksFit(file.path, file);
     if (full) undo();
@@ -34,17 +36,11 @@ export function createMarking({ current, keep, view, model, showing }) {
       const kept = await keep(file);
       if (!showing(file)) return;
       view.marks(model(file));
-      view.status(kept ? /** @type {string} */ (offer) : "The reader could not keep that.");
+      view.status(kept ? /** @type {() => string} */ (offer) : () => t("mark.notKept"));
     };
-    if (ok && offer) view.status(said, { label: "Undo", run: () => void back() });
-    else
-      view.status(
-        ok
-          ? said
-          : full
-            ? "This file's notes are full; remove a note or a bookmark first."
-            : "The reader could not keep that: its store refused it.",
-      );
+    if (ok && offer)
+      view.status(said, { label: t("mark.undo"), id: "mark.undo", run: () => void back() });
+    else view.status(ok ? said : () => t(full ? "mark.full" : "mark.refused"));
     return ok;
   };
 
@@ -56,9 +52,13 @@ export function createMarking({ current, keep, view, model, showing }) {
       file.bookmarks = [...file.bookmarks, bookmark].sort(
         (a, b) => a.unit - b.unit || a.offset - b.offset,
       );
-      return changed(file, `Bookmarked ${label}.`, () => {
-        file.bookmarks = file.bookmarks.filter((item) => item !== bookmark);
-      });
+      return changed(
+        file,
+        () => t("mark.bookmarked", { label }),
+        () => {
+          file.bookmarks = file.bookmarks.filter((item) => item !== bookmark);
+        },
+      );
     },
     note(/** @type {At} */ at, /** @type {string} */ text) {
       const file = current();
@@ -71,9 +71,13 @@ export function createMarking({ current, keep, view, model, showing }) {
         added: new Date().toISOString(),
       };
       file.notes = [...file.notes, note];
-      return changed(file, "Note kept.", () => {
-        file.notes = file.notes.filter((item) => item !== note);
-      });
+      return changed(
+        file,
+        () => t("mark.noteKept"),
+        () => {
+          file.notes = file.notes.filter((item) => item !== note);
+        },
+      );
     },
     forget(/** @type {"bookmarks" | "notes"} */ kind, /** @type {number} */ index) {
       const file = current();
@@ -94,9 +98,9 @@ export function createMarking({ current, keep, view, model, showing }) {
       const bookmarks = kind === "bookmarks";
       return changed(
         file,
-        bookmarks ? "Bookmark removed." : "Note removed.",
+        () => t(bookmarks ? "mark.bookmarkRemoved" : "mark.noteRemoved"),
         restore,
-        bookmarks ? "Bookmark restored." : "Note restored.",
+        () => t(bookmarks ? "mark.bookmarkRestored" : "mark.noteRestored"),
       );
     },
   };

@@ -2,7 +2,7 @@
 import { fail } from "../bytes.js";
 
 /**
- * @typedef {{ label: string, value: string }} Row
+ * @typedef {{ label: string, value: string, say?: import("../words.js").Words }} Row
  * @typedef {{ count: number, index: number, at(index: number): Uint8ClampedArray }} Slices
  * @typedef {{ width: number, height: number, rgba: Uint8ClampedArray, float?: Float32Array,
  *   depth?: string, rows?: Row[], slices?: Slices }} Pixels
@@ -16,8 +16,12 @@ export const MAX_PIXELS = 2 ** 27;
 /** An RGBA buffer for an image of this size, after checking the size is one to show. */
 export function canvasFor(/** @type {number} */ width, /** @type {number} */ height) {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0)
-    fail("Its header gives no pixel size.");
-  if (width * height > MAX_PIXELS) fail(`It is too large to show (${width} × ${height} pixels).`);
+    fail("Its header gives no pixel size.", "fail.noSize");
+  if (width * height > MAX_PIXELS)
+    fail(`It is too large to show (${width} × ${height} pixels).`, "fail.tooLarge", {
+      width,
+      height,
+    });
   return new Uint8ClampedArray(width * height * 4);
 }
 
@@ -27,7 +31,7 @@ export function enough(
   /** @type {number} */ at,
   /** @type {number} */ need,
 ) {
-  if (at + need > bytes.length) fail("The file ends before its pixels do.");
+  if (at + need > bytes.length) fail("The file ends before its pixels do.", "fail.pixelsEnd");
 }
 
 /**

@@ -2,7 +2,8 @@
 // fs.read calls, with its block cache), asking once with perm.request for the file's folder when its
 // grants do not cover it (never while a window comes back from a sleep); fs.watch; and the scopes
 // extraction writes under, with the grant it was given. Every failure is an Error whose message is
-// the sentence the person reads.
+// the sentence the person reads in English, and a Coded one carries what words it in her language.
+import { Coded, t } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext["bridge"]} Bridge
@@ -103,13 +104,15 @@ export function createFiles(bridge, byteSource) {
    */
   const open = async (path, { ask: asking = true } = {}) => {
     const scope = /** @type {const} */ (scopeUnder("fs:read", folderOf(path)));
-    const refused = new Error(`Not allowed to read ${path}.`);
+    const refused = new Coded(`Not allowed to read ${path}.`, "error.denied", { path });
     /** @param {unknown} error */
     const failed = (error) => {
       const code = /** @type {{ code?: string }} */ (error)?.code;
       if (code === "permission_denied") return refused;
-      if (code) return new Error(`Could not read ${path}: ${code}.`);
-      return error instanceof Error ? error : new Error(`Could not read ${path}.`);
+      if (code) return new Coded(`Could not read ${path}: ${code}.`, "error.read", { path, code });
+      return error instanceof Error
+        ? error
+        : new Coded(`Could not read ${path}.`, "error.readPlain", { path });
     };
     const acquire = async () => {
       const raw = await byteSource({ bridge }, { path, scope });
@@ -122,7 +125,7 @@ export function createFiles(bridge, byteSource) {
       raw = await acquire();
     } catch (error) {
       if (codeOf(error) !== "permission_denied") throw failed(error);
-      if (!asking || !(await ask(scope, `To open ${path} in Archives`))) throw refused;
+      if (!asking || !(await ask(scope, t("permission.reason", { path })))) throw refused;
       raw = await acquire().catch((e) => Promise.reject(failed(e)));
     }
     const from = blockwise(raw);

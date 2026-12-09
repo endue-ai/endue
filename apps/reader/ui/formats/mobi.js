@@ -68,11 +68,13 @@ function textOf(
   if (h.compression === 2) decompress = palmdoc;
   else if (h.compression === 17480) {
     const [offset, count] = h.huff;
-    if (!valid(offset ?? NULL)) throw new Unreadable("The book's HUFF table is missing.");
+    if (!valid(offset ?? NULL))
+      throw new Unreadable("The book's HUFF table is missing.", { code: "huffMissing" });
     decompress = huffcdic(records.slice(base + (offset ?? 0), base + (offset ?? 0) + (count ?? 0)));
   } else if (h.compression !== 1)
     throw new Unreadable(
       `The book uses a compression the reader does not know (${h.compression}).`,
+      { code: "mobiCompression", params: { n: h.compression } },
     );
   const parts = [];
   let size = 0;
@@ -226,14 +228,17 @@ export async function readMobi(bytes) {
   if (ascii(bytes, 0, 3) === "TPZ")
     throw new Unreadable("This is a Topaz book, a Kindle format the reader does not read.", {
       format: "Topaz",
+      code: "topaz",
     });
   if (ascii(bytes, 0, 4) === "CONT" || ascii(bytes, 1, 6) === "DRMION")
     throw new Unreadable("This is a KFX book, a Kindle format the reader does not read.", {
       format: "KFX",
+      code: "kfx",
     });
   const { records, type, creator } = readPdb(bytes);
   const first = records[0];
-  if (!first) throw new Unreadable("The book is damaged: it has no header record.");
+  if (!first)
+    throw new Unreadable("The book is damaged: it has no header record.", { code: "bookNoHeader" });
   let base = 0;
   const opening = header(first);
   let h = opening;
@@ -254,7 +259,8 @@ export async function readMobi(bytes) {
   }
   const kf8 = h.version >= 8 && valid(h.skel);
   const format = kf8 ? "KF8" : type === "TEXt" && creator === "REAd" ? "PalmDOC" : "MOBI";
-  if (h.encryption !== 0) throw new Unreadable("This book is protected by DRM.", { format });
+  if (h.encryption !== 0)
+    throw new Unreadable("This book is protected by DRM.", { format, code: "drm" });
   const title = new TextDecoder(h.encoding).decode(h.exth.get(503) ?? h.title).trim() || "";
   const raw = textOf(records, base, h);
   const image = (/** @type {number} */ index) => {

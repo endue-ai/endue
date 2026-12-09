@@ -4,6 +4,7 @@
 // only the first call of a visit asks, so one file costs the person at most one question.
 import { fromBase64 } from "./bytes.js";
 import { createSource } from "./source.js";
+import { Coded, t } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -36,14 +37,26 @@ const WHY = /** @type {Record<string, string>} */ ({
   timeout: ": reading it took too long",
 });
 
-/** An Error whose message is the sentence the person reads, and whose code says what happened. */
-export class FileError extends Error {
+/** The catalog id of each failed read's reason. */
+const READ_ID = /** @type {Record<string, string>} */ ({
+  not_found: "notFound",
+  io_error: "ioError",
+  timeout: "timeout",
+});
+
+/**
+ * An Error whose message is the English sentence (agents, logs), whose `id` and `params` are what
+ * the page words in the desk's language, and whose code says what happened.
+ */
+export class FileError extends Coded {
   /**
    * @param {string} message
    * @param {string} code
+   * @param {string} [id]
+   * @param {Record<string, string | number>} [params]
    */
-  constructor(message, code) {
-    super(message);
+  constructor(message, code, id = "error.read", params = {}) {
+    super(message, id, params);
     this.code = code;
   }
 }
@@ -61,11 +74,23 @@ export function createAccess({ bridge }) {
    */
   const withGrant = async (path, call, ask) => {
     const scope = scopeOf(path);
-    const refused = new FileError(`Not allowed to read ${path}.`, "permission_denied");
+    const refused = new FileError(
+      `Not allowed to read ${path}.`,
+      "permission_denied",
+      "error.denied",
+      {
+        path,
+      },
+    );
     const failed = (/** @type {unknown} */ error) =>
       codeOf(error) === "permission_denied"
         ? refused
-        : new FileError(`Could not read ${path}${WHY[codeOf(error)] ?? ""}.`, codeOf(error));
+        : new FileError(
+            `Could not read ${path}${WHY[codeOf(error)] ?? ""}.`,
+            codeOf(error),
+            WHY[codeOf(error)] ? `error.read.${READ_ID[codeOf(error)]}` : "error.read",
+            { path },
+          );
     try {
       return await call(scope);
     } catch (error) {
@@ -75,7 +100,7 @@ export function createAccess({ bridge }) {
     const decision = await bridge
       .call("perm.request", {
         permission: /** @type {Permission} */ (scope),
-        reason: `To open ${path} in Player`,
+        reason: t("permission.reason", { path }),
       })
       .catch(() => ({ granted: false }));
     if (!decision.granted) throw refused;
@@ -127,6 +152,8 @@ export function createAccess({ bridge }) {
         throw new FileError(
           `${nameOf(path)} is larger than ${Math.round(max / CHUNK)} MiB.`,
           "too_large",
+          "error.large",
+          { name: nameOf(path), size: Math.round(max / CHUNK) },
         );
       const out = new Uint8Array(size);
       let at = 0;

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createEmpty, offerFile } from "../ui/empty.js";
 import { createView } from "../ui/view.js";
+import { words } from "./harness";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const byId = (id: string) => document.getElementById(id) as HTMLElement;
@@ -51,7 +52,8 @@ it("opens a file with the desk's picker, and says when it does not open", async 
   expect(run).toHaveBeenCalledExactlyOnceWith("desk.files.open");
   run.mockRejectedValueOnce(new Error("no app opens it"));
   byId("open-file").click();
-  await vi.waitFor(() => expect(say).toHaveBeenCalledExactlyOnceWith("The file did not open."));
+  await vi.waitFor(() => expect(say).toHaveBeenCalledOnce());
+  expect(String(say.mock.calls[0]?.[0])).toBe(words("say.noOpen"));
 });
 
 it("has the focus on Open file when the empty window takes the keys, and when the last file closes", () => {

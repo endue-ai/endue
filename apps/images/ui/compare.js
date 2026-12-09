@@ -72,13 +72,15 @@ export function createChooser(doc, { act, comparing, stage }) {
   };
 }
 
+import { Coded, Said } from "./words.js";
+
 /** @typedef {import("./images.js").Entry} Entry */
 
 /**
  * The comparison loaded for this pane. A later choice, or another primary image, wins the load.
  * @param {{ current(): Entry | undefined, held(path: string): Entry | undefined,
  *   load(buffer: string, path: string, ask: boolean): Promise<Entry>,
- *   render(): void, drop(entry: Entry | null): void, say(words: string): void }} parts
+ *   render(): void, drop(entry: Entry | null): void, say(words: { toString(): string }): void }} parts
  */
 export function createComparison({ current, held, load, render, drop, say }) {
   /** @type {Entry | null} */
@@ -91,16 +93,19 @@ export function createComparison({ current, held, load, render, drop, say }) {
       const before = partner;
       const base = current();
       if (path && (!base || path === base.path))
-        throw new Error("Choose another image to compare.");
+        throw new Coded("Choose another image to compare.", "error.compareSame");
       const next = path ? (held(path) ?? (await load("", path, ask))) : null;
       if (ticket !== request || current() !== base) {
         drop(next);
-        throw new Error("The comparison changed while the image was opening.");
+        throw new Coded(
+          "The comparison changed while the image was opening.",
+          "error.compareChanged",
+        );
       }
       partner = next;
       render();
       drop(before);
-      if (next) say(`Comparing with ${next.name}.`);
+      if (next) say(new Said("say.comparing", { name: next.name }, `Comparing with ${next.name}.`));
       return { path: next?.path ?? null };
     },
   };

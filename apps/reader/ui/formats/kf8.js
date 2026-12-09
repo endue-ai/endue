@@ -53,7 +53,10 @@ export async function assembleKf8(o) {
     length: e.tags.get(6)?.[1] ?? 0,
   }));
   if (skeletons.length === 0)
-    throw new Unreadable("The KF8 book is damaged: it has no skeleton table.", { format: "KF8" });
+    throw new Unreadable("The KF8 book is damaged: it has no skeleton table.", {
+      format: "KF8",
+      code: "kf8Skeleton",
+    });
 
   /** @type {Array<{ start: number, end: number, html: string }>} */
   const parts = [];

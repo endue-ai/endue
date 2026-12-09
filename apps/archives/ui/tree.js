@@ -2,6 +2,7 @@
 // or date (folders first), filtered by name, flattened to the rows that are open. No DOM.
 import { formatSize } from "./bytes.js";
 import { baseName, outside, parentOf } from "./formats/archive.js";
+import { language, t } from "./words.js";
 
 /** @typedef {import("./formats/archive.js").Entry} Entry */
 /**
@@ -118,7 +119,7 @@ const shown = new WeakMap();
  */
 export function visibleRows(root, state) {
   const { expanded, marked, sort, filter } = state;
-  const key = [sort.by, sort.descending, filter, ...expanded, "", ...marked].join("\0");
+  const key = [language(), sort.by, sort.descending, filter, ...expanded, "", ...marked].join("\0");
   const known = shown.get(root);
   if (known?.key === key) return /** @type {ReturnType<typeof rowsOf>} */ (known.listed);
   const listed = rowsOf(root, state);
@@ -180,15 +181,17 @@ function rowsOf(root, state) {
     });
   };
   walk(root, 1);
-  const plural = (/** @type {number} */ n, /** @type {string} */ word) =>
-    `${n} ${word}${n === 1 ? "" : "s"}`;
   // A stream's size is known only once it is decoded: then the total is not given.
-  const total = root.unsized ? "size unknown" : formatSize(needle ? size : root.size);
+  const total = root.unsized ? t("summary.unsized") : formatSize(needle ? size : root.size);
   const summary = needle
-    ? `${files} of ${plural(root.files, "file")} match, ${total}`
-    : [plural(root.files, "file"), root.folders ? plural(root.folders, "folder") : "", total]
+    ? t("summary.match", { matches: files, count: root.files, total })
+    : [
+        t("count.files", { count: root.files }),
+        root.folders ? t("count.folders", { count: root.folders }) : "",
+        total,
+      ]
         .filter(Boolean)
-        .join(", ");
+        .join(t("summary.join"));
   return { rows, summary };
 }
 

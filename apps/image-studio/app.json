@@ -3,6 +3,7 @@
   "name": "Image Studio",
   "version": "0.1.0",
   "kind": "ui",
+  "messages": "messages",
   "entry": "ui/index.html",
   "description": "Edit raster images with layers, masks, brushes, geometry and color adjustments. Export the visible composite as PNG.",
   "permissions": [
@@ -13,6 +14,7 @@
     {
       "id": "main",
       "title": "Image Studio",
+      "titleMessage": "title",
       "placement": "center",
       "window": {
         "size": { "width": 1000, "height": 700 }
@@ -24,6 +26,7 @@
       {
         "id": "endue.image-studio.open",
         "title": "Image Studio: Open an image",
+        "titleMessage": "command.open",
         "description": "Open a PNG, JPEG or WebP from an exact path already granted to Image Studio. Export or discard a current draft before replacing it.",
         "agent": true,
         "args": {
@@ -38,6 +41,7 @@
       {
         "id": "endue.image-studio.inspect",
         "title": "Image Studio: Inspect the current image",
+        "titleMessage": "command.inspect",
         "description": "Read the document ID, revision, dimensions, ordered layers with IDs, and undo and redo availability. Use the document ID and revision for edits.",
         "agent": true,
         "readOnly": true,
@@ -51,6 +55,7 @@
       {
         "id": "endue.image-studio.apply",
         "title": "Image Studio: Apply image edits",
+        "titleMessage": "command.apply",
         "description": "Apply an ordered batch of up to 16 edits to the identified revision. Geometry transforms the canvas and its masks; filters may name a layer. Layers are ordered bottom to top and brush points are in canvas pixels.",
         "agent": true,
         "args": {
@@ -262,6 +267,7 @@
       {
         "id": "endue.image-studio.undo",
         "title": "Image Studio: Undo an edit batch",
+        "titleMessage": "command.undo",
         "description": "Undo the last batch for the identified document revision.",
         "agent": true,
         "args": {
@@ -277,6 +283,7 @@
       {
         "id": "endue.image-studio.redo",
         "title": "Image Studio: Redo an edit batch",
+        "titleMessage": "command.redo",
         "description": "Redo the next batch for the identified document revision.",
         "agent": true,
         "args": {
@@ -292,6 +299,7 @@
       {
         "id": "endue.image-studio.export",
         "title": "Image Studio: Export a PNG",
+        "titleMessage": "command.export",
         "description": "Export the current image to a destination chosen in the save dialog."
       }
     ]

@@ -25,15 +25,15 @@
       </header>
       <div id="body">
         <div id="empty" class="desk-empty">
-          <p class="desk-empty-title">Player opens video, audio, subtitles and playlists.</p>
-          <button type="button" id="open-file" class="desk-btn desk-btn-primary">Open file…</button>
+          <p class="desk-empty-title" data-t="empty.title"></p>
+          <button type="button" id="open-file" class="desk-btn desk-btn-primary" data-t="empty.open"></button>
         </div>
-        <section id="stage" aria-label="Player" tabindex="-1" hidden>
+        <section id="stage" data-label="stage.label" tabindex="-1" hidden>
           <video id="video" playsinline preload="metadata" hidden></video>
-          <canvas id="screen" role="img" aria-label="Video" hidden></canvas>
+          <canvas id="screen" role="img" data-label="stage.video" hidden></canvas>
           <div id="overlay" aria-hidden="true"></div>
           <div id="card" hidden>
-            <img id="cover" alt="Cover" hidden />
+            <img id="cover" data-alt="cover.alt" hidden />
             <div id="no-cover" aria-hidden="true">♪</div>
             <dl id="tags"></dl>
           </div>
@@ -42,46 +42,46 @@
           <desk-progress id="progress" cancelable hidden></desk-progress>
         </section>
         <section id="details" aria-labelledby="details-title" hidden>
-          <h2 id="details-title">Details</h2>
+          <h2 id="details-title" data-t="details.title"></h2>
           <p id="why"></p>
-          <p id="elsewhere"><button type="button" id="reveal" class="desk-btn">Show in Finder</button></p>
+          <p id="elsewhere"><button type="button" id="reveal" class="desk-btn"></button></p>
           <dl id="facts"></dl>
           <table id="tracks" hidden>
-            <caption>Tracks</caption>
-            <thead><tr><th scope="col">Kind</th><th scope="col">Codec</th><th scope="col">Details</th></tr></thead>
+            <caption data-t="tracks.caption"></caption>
+            <thead><tr><th scope="col" data-t="tracks.kind"></th><th scope="col" data-t="tracks.codec"></th><th scope="col" data-t="tracks.details"></th></tr></thead>
             <tbody></tbody>
           </table>
         </section>
         <section id="cuelist" aria-labelledby="cues-title" hidden>
-          <h2 id="cues-title">Cues</h2>
+          <h2 id="cues-title" data-t="cues.title"></h2>
           <table>
-            <thead><tr><th scope="col">Start</th><th scope="col">End</th><th scope="col">Text</th></tr></thead>
+            <thead><tr><th scope="col" data-t="cues.start"></th><th scope="col" data-t="cues.end"></th><th scope="col" data-t="cues.text"></th></tr></thead>
             <tbody id="cue-rows"></tbody>
           </table>
-          <button type="button" id="more-cues" class="desk-btn desk-btn-quiet" hidden>Show more cues</button>
+          <button type="button" id="more-cues" class="desk-btn desk-btn-quiet" data-t="cues.more" hidden></button>
         </section>
-        <aside id="side" aria-label="Playlist and chapters" hidden>
-          <h2 id="rows-title">Playlist</h2>
+        <aside id="side" data-label="side.label" hidden>
+          <h2 id="rows-title" data-t="side.playlist"></h2>
           <ol id="rows" aria-labelledby="rows-title"></ol>
-          <h2 id="chapters-title">Chapters</h2>
+          <h2 id="chapters-title" data-t="side.chapters"></h2>
           <ol id="chapters" aria-labelledby="chapters-title"></ol>
         </aside>
       </div>
-      <div id="resume" role="group" aria-label="Resume" hidden>
+      <div id="resume" role="group" data-label="resume.label" hidden>
         <span id="resume-text"></span>
-        <button type="button" id="resume-yes" class="desk-btn desk-btn-primary">Resume</button>
-        <button type="button" id="resume-no" class="desk-btn">Start over</button>
+        <button type="button" id="resume-yes" class="desk-btn desk-btn-primary" data-t="resume.yes"></button>
+        <button type="button" id="resume-no" class="desk-btn" data-t="resume.no"></button>
       </div>
-      <div id="transport" role="toolbar" aria-label="Transport" hidden>
-        <button type="button" id="previous" class="desk-icon-btn" aria-label="Previous" hidden>⏮</button>
-        <button type="button" id="play" class="desk-icon-btn" aria-label="Play">▶</button>
-        <button type="button" id="next" class="desk-icon-btn" aria-label="Next" hidden>⏭</button>
+      <div id="transport" role="toolbar" data-label="transport.label" hidden>
+        <button type="button" id="previous" class="desk-icon-btn" data-label="transport.previous" hidden>⏮</button>
+        <button type="button" id="play" class="desk-icon-btn" data-label="transport.play">▶</button>
+        <button type="button" id="next" class="desk-icon-btn" data-label="transport.next" hidden>⏭</button>
         <span id="time" aria-hidden="true">0:00</span>
-        <input id="seek" type="range" min="0" max="0" step="any" value="0" aria-label="Seek" />
+        <input id="seek" type="range" min="0" max="0" step="any" value="0" data-label="transport.seek" />
         <span id="duration" aria-hidden="true">0:00</span>
-        <button type="button" id="mute" class="desk-btn desk-btn-quiet" aria-pressed="false">Mute</button>
-        <input id="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume" />
-        <select id="speed" class="desk-field" aria-label="Speed">
+        <button type="button" id="mute" class="desk-btn desk-btn-quiet" aria-pressed="false" data-t="transport.mute"></button>
+        <input id="volume" type="range" min="0" max="1" step="0.05" value="1" data-label="transport.volume" />
+        <select id="speed" class="desk-field" data-label="transport.speed">
           <option value="0.5">0.5×</option>
           <option value="0.75">0.75×</option>
           <option value="1" selected>1×</option>
@@ -90,15 +90,15 @@
           <option value="1.75">1.75×</option>
           <option value="2">2×</option>
         </select>
-        <button type="button" id="loop" class="desk-btn desk-btn-quiet" aria-pressed="false">Loop</button>
+        <button type="button" id="loop" class="desk-btn desk-btn-quiet" aria-pressed="false" data-t="transport.loop"></button>
         <span id="subtitle-controls" hidden>
-          <select id="subs" class="desk-field" aria-label="Subtitles"></select>
-          <button type="button" id="earlier" class="desk-icon-btn" aria-label="Subtitles 0.1 s earlier">−0.1 s</button>
-          <output id="offset" aria-label="Subtitle offset">0.0 s</output>
-          <button type="button" id="later" class="desk-icon-btn" aria-label="Subtitles 0.1 s later">+0.1 s</button>
+          <select id="subs" class="desk-field" data-label="transport.subtitles"></select>
+          <button type="button" id="earlier" class="desk-icon-btn" data-label="transport.earlier">−0.1 s</button>
+          <output id="offset" data-label="transport.offset">0.0 s</output>
+          <button type="button" id="later" class="desk-icon-btn" data-label="transport.later">+0.1 s</button>
         </span>
-        <button type="button" id="retry" class="desk-btn" hidden>Try again</button>
-        <button type="button" id="theatre" class="desk-btn desk-btn-quiet" aria-pressed="false">Theatre</button>
+        <button type="button" id="retry" class="desk-btn" data-t="transport.retry" hidden></button>
+        <button type="button" id="theatre" class="desk-btn desk-btn-quiet" aria-pressed="false" data-t="transport.theatre"></button>
       </div>
     </main>
     <p id="status" role="status"></p>

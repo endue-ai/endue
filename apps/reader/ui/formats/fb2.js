@@ -2,6 +2,8 @@
 // each, a cover first when there is one), titles become headings, nested sections the contents
 // panel's children, notes links jump, and <binary> images are inlined as data: URLs. The HTML is
 // written here from FB2's own small vocabulary, escaped, so nothing from the file runs.
+
+import { t } from "../words.js";
 import { ascii } from "./bytes.js";
 import { Unreadable } from "./errors.js";
 
@@ -48,7 +50,10 @@ export function readFb2(bytes) {
   const doc = new DOMParser().parseFromString(textOf(bytes), "application/xml");
   const root = doc.documentElement;
   if (root?.localName !== "FictionBook" || doc.getElementsByTagName("parsererror").length)
-    throw new Unreadable("The FB2 file is damaged: its XML does not parse.", { format: "FB2" });
+    throw new Unreadable("The FB2 file is damaged: its XML does not parse.", {
+      format: "FB2",
+      code: "fb2Xml",
+    });
   const info = root.getElementsByTagNameNS("*", "title-info")[0];
   const title = clean(info?.getElementsByTagNameNS("*", "book-title")[0]?.textContent);
   /** @type {Map<string, string>} */
@@ -148,7 +153,7 @@ export function readFb2(bytes) {
   const tocOf = (/** @type {Element} */ section, /** @type {number} */ unit) =>
     kids(section, "section").map((sub) => {
       const anchor = sub.getAttribute("id") ?? "";
-      const name = clean(kids(sub, "title")[0]?.textContent) || "Untitled";
+      const name = clean(kids(sub, "title")[0]?.textContent) || t("toc.untitled");
       return { title: name, unit, ...(anchor ? { anchor } : {}), children: tocOf(sub, unit) };
     });
 
@@ -160,8 +165,8 @@ export function readFb2(bytes) {
   const coverSrc = cover && images.get(hrefOf(cover).replace(/^#/, ""));
   if (coverSrc)
     parts.push({
-      title: "Cover",
-      html: `<p class="image"><img src="${esc(coverSrc)}" alt="Cover"></p>`,
+      title: t("toc.cover"),
+      html: `<p class="image"><img src="${esc(coverSrc)}" alt="${esc(t("toc.cover"))}"></p>`,
       text: "",
       toc: [],
     });
@@ -185,7 +190,9 @@ export function readFb2(bytes) {
       const unit = parts.length;
       const markup = html(section, unit, 1);
       const name =
-        clean(kids(section, "title")[0]?.textContent) || lead(section) || `Chapter ${unit + 1}`;
+        clean(kids(section, "title")[0]?.textContent) ||
+        lead(section) ||
+        t("chapter.n", { n: unit + 1 });
       parts.push({
         title: name,
         html: markup,
@@ -194,7 +201,8 @@ export function readFb2(bytes) {
       });
     }
   }
-  if (parts.length === 0) throw new Unreadable("The FB2 file has no text.", { format: "FB2" });
+  if (parts.length === 0)
+    throw new Unreadable("The FB2 file has no text.", { format: "FB2", code: "fb2Empty" });
 
   return {
     kind: /** @type {const} */ ("chapters"),

@@ -1,5 +1,6 @@
 // Bytes: integers at an offset, text in the encodings archives use, dates in their epochs, base64,
 // and sizes as the person reads them. Pure functions over Uint8Array; no DOM.
+import { number, t } from "./words.js";
 
 /** @param {Uint8Array} b @param {number} o */
 export const u16 = (b, o) => (b[o] ?? 0) | ((b[o + 1] ?? 0) << 8);
@@ -107,22 +108,22 @@ export function fileTime(/** @type {number} */ low, /** @type {number} */ high) 
   return high || low ? new Date(Math.round(ms)) : undefined;
 }
 
+const ONE = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 const UNITS = ["KiB", "MiB", "GiB", "TiB", "PiB"];
 /** "17 bytes", "1.5 KiB", "64 MiB": one decimal below ten. */
 export function formatSize(/** @type {number} */ n) {
   if (!Number.isFinite(n)) return "";
-  if (n < 1024) return `${n} ${n === 1 ? "byte" : "bytes"}`;
+  if (n < 1024) return t("size.bytes", { count: n, n: number(n) });
   let value = n / 1024;
   let unit = 0;
   while (value >= 1024 && unit < UNITS.length - 1) {
     value /= 1024;
     unit++;
   }
-  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${UNITS[unit]}`;
+  return `${value < 10 ? number(value, ONE) : number(Math.round(value))} ${UNITS[unit]}`;
 }
 /** "67,125,248 bytes". */
-export const formatBytes = (/** @type {number} */ n) =>
-  `${n.toLocaleString("en-US")} ${n === 1 ? "byte" : "bytes"}`;
+export const formatBytes = (/** @type {number} */ n) => t("size.bytes", { count: n, n: number(n) });
 
 /** @param {Uint8Array} b */
 export function toBase64(b) {

@@ -6,6 +6,7 @@ import { ENCRYPTED } from "./formats/archive.js";
 import { detectFormat } from "./formats/index.js";
 import { HEX_LIMIT, previewOf, TEXT_LIMIT } from "./preview.js";
 import { memorySource } from "./source.js";
+import { Said, spoken, t, worded } from "./words.js";
 
 /**
  * @typedef {import("./formats/archive.js").Archive} Archive
@@ -17,8 +18,6 @@ import { memorySource } from "./source.js";
 /** Rows selected closer together than this (a held arrow key) read only the last of them. */
 const RAPID = 150;
 
-const message = (/** @type {unknown} */ error) =>
-  error instanceof Error ? error.message : String(error);
 const aborted = (/** @type {unknown} */ error) =>
   /** @type {{ name?: string } | null} */ (error)?.name === "AbortError";
 
@@ -44,7 +43,11 @@ export function createPreviews(view, jobs, top) {
       "",
       (job) => {
         const report = (/** @type {number} */ done, /** @type {number} */ total) =>
-          job.report(done, total, `${formatSize(done)} of ${formatSize(total)} decoded`);
+          job.report(
+            done,
+            total,
+            t("progress.decoded", { done: formatSize(done), total: formatSize(total) }),
+          );
         return archive.read(entry, limit, { signal: job.signal, report });
       },
       { signal },
@@ -70,13 +73,22 @@ export function createPreviews(view, jobs, top) {
       return show({
         kind: "folder",
         name,
-        caption: `${node.files} ${node.files === 1 ? "file" : "files"}, ${formatSize(node.size)}`,
+        caption: t("caption.folder", { count: node.files, size: formatSize(node.size) }),
       });
     if (!entry) return view.preview(null);
-    if (entry.encrypted) return show({ kind: "message", name, text: ENCRYPTED });
-    if (entry.refusal) return show({ kind: "message", name, text: entry.refusal });
+    if (entry.encrypted)
+      return show({ kind: "message", name, text: worded(ENCRYPTED) ?? ENCRYPTED });
+    if (entry.refusal)
+      return show({ kind: "message", name, text: worded(entry.refusal) ?? entry.refusal });
     if (entry.kind === "link")
-      return show({ kind: "message", name, text: `A link to ${entry.link ?? "a path not read"}.` });
+      return show({
+        kind: "message",
+        name,
+        text:
+          entry.link === undefined
+            ? new Said("preview.linkUnread")
+            : new Said("preview.link", { target: entry.link }),
+      });
     if (rapid) {
       await new Promise((resolve) => setTimeout(resolve, RAPID));
       if (token !== previewed) return;
@@ -84,7 +96,7 @@ export function createPreviews(view, jobs, top) {
     const stop = new AbortController();
     unpreview = () => stop.abort();
     const read = (/** @type {number} */ limit) =>
-      reading(archive, entry, limit, `Reading ${name}`, stop.signal);
+      reading(archive, entry, limit, t("progress.reading", { name }), stop.signal);
     try {
       const big = entry.size > TEXT_LIMIT;
       const bytes = await read(big ? TEXT_LIMIT : Number.POSITIVE_INFINITY);
@@ -112,7 +124,7 @@ export function createPreviews(view, jobs, top) {
       show({
         kind: "message",
         name,
-        text: aborted(error) ? `Reading ${name} was cancelled.` : message(error),
+        text: aborted(error) ? new Said("preview.cancelled", { name }) : spoken(error),
       });
     }
   };

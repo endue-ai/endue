@@ -6,9 +6,11 @@
 import { createChapters } from "./chapters.js";
 import { createFind } from "./find.js";
 import { sizeInWords } from "./formats/bytes.js";
+import { whyOf } from "./formats/errors.js";
 import { createPages } from "./pages.js";
 import { createProgress } from "./progress.js";
 import { createSide } from "./side.js";
+import { fillWords, formatName, number, onChange, t } from "./words.js";
 
 /**
  * @typedef {import("./reader.js").ShownModel} ShownModel
@@ -41,26 +43,39 @@ export function createView(doc, actions) {
     const b = book();
     return b?.kind === "pages" ? b.pages.length : b?.kind === "chapters" ? b.chapters.length : 0;
   };
-  /** Say `text`; with `act`, a button after it (Undo, CT-22) until the next words. */
-  const say = (/** @type {string} */ text, /** @type {{ label: string, run(): void }} */ act) => {
-    status.textContent = text;
+  /** What the status line says, and its button, to say again when the language changes. @type {{ text: string | (() => string), act?: { label: string, id?: string, run(): void } }} */
+  let said = { text: "" };
+  const sayAgain = () => {
+    const { text, act } = said;
+    status.textContent = typeof text === "function" ? text() : text;
     if (!act) return;
     const b = doc.createElement("button");
     b.type = "button";
     b.className = "desk-btn desk-btn-quiet";
-    b.textContent = act.label;
+    b.textContent = act.id ? t(act.id) : act.label;
     b.addEventListener("click", () => {
+      said = { text: "" };
       status.textContent = "";
       act.run();
     });
     status.append(" ", b);
   };
-  const unitWord = () => (reflowed() ? "Chapter" : "Page");
+  /** Say `text` (or what it returns, again after a change of language); with `act`, a button after it (Undo, CT-22) labelled by `label` (and `id`, its words, to say again), until the next words. */
+  const say = (
+    /** @type {string | (() => string)} */ text,
+    /** @type {{ label: string, id?: string, run(): void } | undefined} */ act = undefined,
+  ) => {
+    said = { text, act };
+    sayAgain();
+  };
+  const unitWord = () => t(reflowed() ? "unit.chapter" : "unit.page");
+  const unitName = (/** @type {number} */ unit) =>
+    t(reflowed() ? "chapter.n" : "page.n", { n: unit + 1 });
   const placeName = (/** @type {number} */ unit, /** @type {number} */ offset = 0) => {
     const b = book();
-    if (b?.kind !== "chapters") return `Page ${unit + 1}`;
-    const name = b.chapters[unit]?.title || `Chapter ${unit + 1}`;
-    return offset > 0.02 ? `${name} (${Math.round(offset * 100)}%)` : name;
+    if (b?.kind !== "chapters") return t("page.n", { n: unit + 1 });
+    const name = b.chapters[unit]?.title || t("chapter.n", { n: unit + 1 });
+    return offset > 0.02 ? t("place.percent", { name, percent: Math.round(offset * 100) }) : name;
   };
   const current = () => (reflowed() ? chapters.current() : pages.current());
 
@@ -105,7 +120,7 @@ export function createView(doc, actions) {
     if (!b || count() === 0) return null;
     const unit = Math.max(0, Math.min(count() - 1, target.unit));
     counter(unit);
-    say(`${unitWord()} ${unit + 1} of ${count()}`);
+    say(() => t(reflowed() ? "go.chapter" : "go.page", { n: unit + 1, count: count() }));
     if (b.kind === "chapters") {
       const root = await chapters.show(b, unit, target);
       if (generation !== currentGeneration) return null;
@@ -130,13 +145,15 @@ export function createView(doc, actions) {
     count,
     current: () => current().unit,
     show: (unit) => goTo({ unit }),
-    unitName: (unit) => `${unitWord()} ${unit + 1}`,
+    unitName,
+    reflowed,
     status: () => {},
   });
 
   const showZoom = () => {
-    zoomShown.textContent = `${Math.round(zoom * 100)}%`;
-    zoomShown.setAttribute("aria-label", `Zoom ${Math.round(zoom * 100)}%`);
+    const percent = number(Math.round(zoom * 100) / 100, { style: "percent" });
+    zoomShown.textContent = percent;
+    zoomShown.setAttribute("aria-label", t("zoom.label", { percent }));
   };
   const updateZoomButtons = () => {
     /** @type {HTMLButtonElement} */ (zoomOut).disabled = zoom <= (STEPS[0] ?? 0.25);
@@ -165,24 +182,68 @@ export function createView(doc, actions) {
   };
 
   const details = (/** @type {Extract<ShownModel["book"], { kind: "details" }>} */ d) => {
-    byId("details-title").textContent = `${d.name} cannot be shown`;
-    byId("details-why").textContent = d.why;
+    byId("details-title").textContent = t("details.title", { name: d.name });
+    byId("details-why").textContent = whyOf(d);
     const facts = [
       { label: "Name", value: d.name },
       { label: "Size", value: sizeInWords(d.size) },
-      { label: "Format", value: d.format },
+      { label: "Format", value: formatName(d.format) },
       ...d.facts,
     ];
     byId("details-facts").replaceChildren(
       ...facts.flatMap(({ label, value }) => {
         const dt = doc.createElement("dt");
-        dt.textContent = label;
+        const known = t(`fact.${label.toLowerCase()}`);
+        dt.textContent = known === `fact.${label.toLowerCase()}` ? label : known;
         const dd = doc.createElement("dd");
         dd.textContent = value;
         return [dt, dd];
       }),
     );
   };
+
+  /** The title and what is under it. */
+  const heading = () => {
+    const b = book();
+    title.textContent = model ? model.name : t("title.empty");
+    detail.textContent =
+      !model || !b
+        ? ""
+        : b.kind === "details" || b.kind === "password"
+          ? `${formatName(b.format)} · ${model.path}`
+          : `${formatName(b.format)}${b.title ? ` · ${b.title}` : ""} · ${model.path}`;
+  };
+  const unlockWhy = () => {
+    const b = book();
+    byId("unlock-why").textContent = t(
+      b?.kind === "password" && b.wrong ? "unlock.wrong" : "unlock.locked",
+    );
+  };
+  /** The words that say page or chapter, by what is open. */
+  const units = () => {
+    byId("page-label").textContent = unitWord();
+    byId("prev").setAttribute(
+      "aria-label",
+      t(reflowed() ? "nav.previousChapter" : "nav.previousPage"),
+    );
+    byId("next").setAttribute("aria-label", t(reflowed() ? "nav.nextChapter" : "nav.nextPage"));
+  };
+  /** The desk's language changed: every word on the page again, in place. */
+  const relabel = () => {
+    fillWords(doc);
+    heading();
+    if (book()?.kind === "password") unlockWhy();
+    if (book()?.kind === "details") details(/** @type {any} */ (book()));
+    if (count() > 0) units();
+    showZoom();
+    side.relabel();
+    find.relabel();
+    pages.relabel();
+    sayAgain();
+  };
+  fillWords(doc);
+  showZoom();
+  onChange(relabel);
 
   // The toolbar.
   byId("prev").addEventListener("click", () => void goTo({ unit: current().unit - 1 }));
@@ -268,13 +329,7 @@ export function createView(doc, actions) {
       model = next;
       find.reset();
       const b = next?.book;
-      title.textContent = next ? next.name : "No document open";
-      detail.textContent =
-        !next || !b
-          ? ""
-          : b.kind === "details" || b.kind === "password"
-            ? `${b.format} · ${next.path}`
-            : `${b.format}${b.title ? ` · ${b.title}` : ""} · ${next.path}`;
+      heading();
       const readable = b?.kind === "pages" || b?.kind === "chapters";
       tools.hidden = !readable;
       if (!readable) side.open(false);
@@ -296,14 +351,10 @@ export function createView(doc, actions) {
       if (b.kind === "password") {
         pages.clear();
         chapters.clear();
-        byId("unlock-why").textContent = b.wrong
-          ? "That password is not right. Try again."
-          : "This PDF is protected by a password.";
+        unlockWhy();
         return body("unlock");
       }
-      byId("page-label").textContent = unitWord();
-      byId("prev").setAttribute("aria-label", `Previous ${unitWord().toLowerCase()}`);
-      byId("next").setAttribute("aria-label", `Next ${unitWord().toLowerCase()}`);
+      units();
       /** @type {HTMLButtonElement} */ for (const id of ["fit-width", "fit-page"])
         byId(id).disabled = b.kind === "chapters";
       const at = { unit: Math.min(next.at.unit, count() - 1), offset: next.at.offset };

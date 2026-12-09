@@ -11,6 +11,7 @@ import { cancel, capsOf, fallBack, SAYINGS } from "./outcome.js";
 import { createPlaying } from "./playing.js";
 import { createResume } from "./resume.js";
 import { reveal as showInFolder } from "./reveal.js";
+import { Coded, onChange, Said, text } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -24,11 +25,11 @@ import { reveal as showInFolder } from "./reveal.js";
  * @typedef {import("./route.js").Engine} Engine
  * @typedef {{ path: string, name: string, size: number, url?: string, blob?: string, info?: Info,
  *   problem?: string, format: string, element: "video" | "audio", engine?: Engine,
- *   engines?: Engine[], why?: string }} Item
+ *   engines?: Engine[], why?: string | Said }} Item
  *   engine: what plays it now; engines: the ones to try after it; why: the details' sentence.
  * @typedef {{
  *   buffer: string, path: string, name: string, size: number, format: string,
- *   mode: "loading" | "media" | "details" | "cues", why?: string, message?: string,
+ *   mode: "loading" | "media" | "details" | "cues", why?: string | Said, message?: string | Said,
  *   item?: Item, cues?: Cue[],
  *   subs?: { options: { id: string, label: string }[], selected: string, offset: number, cues: Cue[] },
  *   playlist?: { entries: ListEntry[], states: string[], index: number },
@@ -43,7 +44,7 @@ import { reveal as showInFolder } from "./reveal.js";
  *   subtitles?: { options: { id: string, label: string }[], selected: string, offset: number },
  *   playlist?: { rows: Row[], index: number }, chapters?: Chapter[],
  * }} Model
- * @typedef {{ show(model: Model | null): void, status(text: string): void, focus(): void,
+ * @typedef {{ show(model: Model | null): void, status(text: string | Said | Coded): void, focus(): void,
  *   canPlay(type: string): string, canRemux?(type: string): boolean, software?: boolean,
  *   loadVolume?(bridge: AppContext["bridge"]): Promise<void>,
  *   transport?: ReturnType<typeof import("./view-media.js").createMedia>["transport"] }} PlayerView
@@ -66,9 +67,6 @@ const requested = (/** @type {unknown} */ args) => {
     path: typeof path === "string" && path !== "" ? path : undefined,
   };
 };
-
-const text = (/** @type {unknown} */ error) =>
-  error instanceof Error ? error.message : String(error);
 
 /**
  * @param {Pick<AppContext, "bridge" | "commands" | "surface">} ctx
@@ -99,10 +97,10 @@ export function createPlayer({ bridge, commands, surface }, view, options) {
   /** The kept file of a buffer this frame does not hold yet. */
   const keptOf = (/** @type {string} */ buffer) => kept.files().find((f) => f.buffer === buffer);
 
-  const say = (/** @type {string} */ words) => {
+  const say = (/** @type {string | Said | Coded} */ words) => {
     sayings++;
-    if (words === said) return;
-    said = words;
+    if (String(words) === said) return;
+    said = String(words);
     view.status(words);
   };
   const render = () => {
@@ -241,7 +239,7 @@ export function createPlayer({ bridge, commands, surface }, view, options) {
     await open(buffer, path);
   });
   answer("desk.files.save", () => {
-    throw new Error("Player opens files read-only.");
+    throw new Coded("Player opens files read-only.", "error.readOnly");
   });
   answer("desk.files.revert", async (args) => {
     const { buffer, path } = requested(args);
@@ -281,6 +279,8 @@ export function createPlayer({ bridge, commands, surface }, view, options) {
   });
 
   render();
+  // The desk's language changed: the model is made again, its sentences in the new one.
+  onChange(render);
 
   // Back from a sleep, the file that was on screen opens again where it was, paused; the others
   // open when they are shown.

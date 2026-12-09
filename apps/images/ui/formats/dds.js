@@ -132,12 +132,22 @@ export function decodeDds(/** @type {Uint8Array} */ bytes) {
   if (flags & 4) {
     if (fourcc === "DX10") {
       const format = r.u32(128);
-      kind = DXGI[format] ?? fail(`It uses DXGI format ${format}, which Images does not read.`);
+      kind =
+        DXGI[format] ??
+        fail(`It uses DXGI format ${format}, which Images does not read.`, "fail.dxgi", {
+          format,
+        });
       start = 148;
     } else
       kind =
         FOURCC[fourcc] ??
-        fail(`It uses ${fourcc.trim() || "a"} compression, which Images does not read.`);
+        (fourcc.trim()
+          ? fail(
+              `It uses ${fourcc.trim()} compression, which Images does not read.`,
+              "fail.compression",
+              { name: fourcc.trim() },
+            )
+          : fail("It uses a compression, which Images does not read.", "fail.compressionUnnamed"));
   }
   if (kind.startsWith("BC")) {
     blocks(bytes, start, kind, width, height, out);
@@ -154,7 +164,7 @@ export function decodeDds(/** @type {Uint8Array} */ bytes) {
   const alphaOnly = !order && (flags & 2) !== 0 && !(flags & 0x40) && !luminance;
   const step = bits / 8;
   if (![1, 2, 3, 4].includes(step))
-    fail(`It stores ${bits}-bit pixels, which Images does not read.`);
+    fail(`It stores ${bits}-bit pixels, which Images does not read.`, "fail.pixelBits", { bits });
   enough(bytes, start, width * height * step);
   const [cr, cg, cb, ca] = masks.map(channel);
   const alphaMask = alphaOnly ? (ca ?? channel(r.u32(104))) : ca;

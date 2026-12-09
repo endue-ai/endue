@@ -15,11 +15,12 @@ export function decodeQoi(/** @type {Uint8Array} */ bytes) {
   const end = bytes.length;
   const total = width * height * 4;
   for (let p = 0; p < total; ) {
-    if (at >= end) fail("The file ends before its pixels do.");
+    if (at >= end) fail("The file ends before its pixels do.", "fail.pixelsEnd");
     const b = bytes[at++] ?? 0;
     let run = 1;
     if (b === 0xfe || b === 0xff) {
-      if (at + (b === 0xff ? 4 : 3) > end) fail("The file ends before its pixels do.");
+      if (at + (b === 0xff ? 4 : 3) > end)
+        fail("The file ends before its pixels do.", "fail.pixelsEnd");
       pr = bytes[at++] ?? 0;
       pg = bytes[at++] ?? 0;
       pb = bytes[at++] ?? 0;
@@ -32,7 +33,7 @@ export function decodeQoi(/** @type {Uint8Array} */ bytes) {
       pg = (pg + ((b >> 2) & 3) - 2) & 255;
       pb = (pb + (b & 3) - 2) & 255;
     } else if (b >> 6 === 2) {
-      if (at >= end) fail("The file ends before its pixels do.");
+      if (at >= end) fail("The file ends before its pixels do.", "fail.pixelsEnd");
       const next = bytes[at++] ?? 0;
       const dg = (b & 63) - 32;
       pr = (pr + dg - 8 + ((next >> 4) & 15)) & 255;

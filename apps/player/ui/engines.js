@@ -7,6 +7,7 @@ import { words } from "./codecs.js";
 import { openRemux } from "./remux/index.js";
 import { mediaSourceOf, playRemuxed } from "./remux/mse.js";
 import { createSoftwareMedia } from "./software/element.js";
+import { Said, t } from "./words.js";
 
 /**
  * @typedef {import("./player.js").Model} Model
@@ -20,7 +21,7 @@ import { createSoftwareMedia } from "./software/element.js";
  *   audioContext?: () => AudioContext,
  * }} EngineDeps
  *   What main.js gives from the SDK: the decoder worker and its WebAssembly, ranged and whole reads.
- * @typedef {{ busy(label: string | null): void, fail(reason?: string): void, say(words: string): void,
+ * @typedef {{ busy(label: string | null): void, fail(reason?: string): void, say(words: string | Said): void,
  *   listen(target: EventTarget): void }} Hooks
  * @typedef {{ media: Media, close(): void }} Playing
  */
@@ -116,8 +117,7 @@ export function createEngines(win, deps) {
     const picture = await openRemux(source, target.format, { audio: null }).catch(() => null);
     if (!picture?.tracks.some((t) => t.kind === "video") || !supported(picture.mime)) throw refused;
     const audio = picture.choices.find((c) => c.kind === "audio");
-    if (audio && !software)
-      hooks.say(`The sound (${audio.codec}) cannot be played here: the picture plays without it.`);
+    if (audio && !software) hooks.say(new Said("say.noSound", { codec: audio.codec }));
     return { remuxed: picture, sound: Boolean(audio) && software };
   };
 
@@ -140,7 +140,7 @@ export function createEngines(win, deps) {
       if (model.engine === "software" && model.target) {
         const media = decoder(model.target, src, model.element === "video" ? canvas : undefined);
         hooks.listen(media);
-        hooks.busy("Starting the decoder…");
+        hooks.busy(t("busy.decoder"));
         return { media, close: () => media.close() };
       }
       if (model.engine !== "remux") {
@@ -157,7 +157,7 @@ export function createEngines(win, deps) {
       let closed = false;
       /** @type {Array<() => void>} */
       const undo = [];
-      hooks.busy("Remuxing…");
+      hooks.busy(t("busy.remux"));
       remux(model, hooks)
         .then(({ remuxed, sound }) => {
           if (closed) return;

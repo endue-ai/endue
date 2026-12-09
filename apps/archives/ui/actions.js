@@ -5,6 +5,7 @@ import { MEMORY_LIMIT } from "./extract.js";
 import { folderOf, nameOf } from "./files.js";
 import { closeLevels } from "./opening.js";
 import { entriesUnder } from "./tree.js";
+import { Said, spoken } from "./words.js";
 
 /**
  * @typedef {import("./opening.js").Level} Level
@@ -14,7 +15,7 @@ import { entriesUnder } from "./tree.js";
  *   frame: { sort: Sort, filter: string },
  *   current(): Held | undefined, shownLevel(): Level | undefined,
  *   render(): void, preview(): Promise<void>, present(buffer: string): unknown,
- *   say(text: string): void,
+ *   say(text: string | Said | { toString(): string }): void,
  *   openInner(archive: NonNullable<Level["archive"]>, entry: import("./formats/archive.js").Entry,
  *     id: string): Promise<Level>,
  *   extractor: ReturnType<typeof import("./extract.js").createExtractor>,
@@ -25,8 +26,6 @@ import { entriesUnder } from "./tree.js";
 /** How long the filter waits for the next letter typed. */
 const TYPING = 100;
 
-const message = (/** @type {unknown} */ error) =>
-  error instanceof Error ? error.message : String(error);
 const aborted = (/** @type {unknown} */ error) =>
   /** @type {{ name?: string } | null} */ (error)?.name === "AbortError";
 
@@ -77,7 +76,7 @@ export function createActions(app) {
       const at = shownLevel();
       const entry = at?.tree.byId.get(id)?.entry;
       if (!file || !at?.archive || !entry || entry.kind !== "file") return;
-      if (entry.size > MEMORY_LIMIT) return say(`${nameOf(id)} is too large to open here.`);
+      if (entry.size > MEMORY_LIMIT) return say(new Said("say.tooLarge", { name: nameOf(id) }));
       try {
         const inner = await app.openInner(at.archive, entry, id);
         if (current() !== file) return closeLevels([inner]);
@@ -86,7 +85,7 @@ export function createActions(app) {
           closeLevels([inner]);
           return say(
             inner.format === "Unknown"
-              ? `${nameOf(id)} is not an archive Archives opens.`
+              ? new Said("say.notOpened", { name: nameOf(id) })
               : (inner.note ?? ""),
           );
         }
@@ -94,7 +93,7 @@ export function createActions(app) {
         say("");
         void present(file.buffer);
       } catch (error) {
-        say(aborted(error) ? `Opening ${nameOf(id)} was cancelled.` : message(error));
+        say(aborted(error) ? new Said("say.openCancelled", { name: nameOf(id) }) : spoken(error));
       }
     },
     /** Back to the archive this one is inside. */
@@ -109,7 +108,7 @@ export function createActions(app) {
       const file = current();
       const at = shownLevel();
       if (!file || !at) return;
-      if (!at.archive) return say(at.note ?? "Nothing to extract.");
+      if (!at.archive) return say(at.note ?? new Said("say.nothing"));
       const order = new Map(at.archive.entries.map((e, i) => [e, i]));
       const ids =
         which === "all"

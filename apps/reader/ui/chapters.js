@@ -3,6 +3,7 @@
 // book's target()), links out of it are not followed from the sandboxed frame. The position is
 // the chapter and how far down it the pane is scrolled.
 import { loadFonts } from "./paint.js";
+import { failed, t } from "./words.js";
 
 /**
  * @typedef {import("./open.js").ChaptersBook} ChaptersBook
@@ -117,13 +118,13 @@ export function createChapters(host, scroller, hooks) {
         return root;
       }
       const work = hooks.work ?? ((_detail, run) => run());
-      const chapter = await work(`Chapter ${target + 1}`, (signal) =>
+      const chapter = await work(t("chapter.n", { n: target + 1 }), (signal) =>
         next.chapter(target, signal),
       ).catch((error) =>
         error?.name === "AbortError"
           ? null
           : {
-              html: `<div class="body"><p>This chapter could not be shown: ${String(error?.message ?? error).replace(/[<&]/g, "")}</p></div>`,
+              html: `<div class="body"><p>${t("chapter.failed", { why: failed(error) }).replace(/[<&]/g, "")}</p></div>`,
               css: [],
               fonts: [],
             },

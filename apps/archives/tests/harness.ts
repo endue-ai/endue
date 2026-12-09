@@ -4,9 +4,11 @@
 // test asks for it: byteSource then reads by ranged fs.read calls, as it does where the desk gives
 // no URL.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { byteSource, defineUiApp, keepFiles } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
-import { StubError } from "../../../packages/bridge/src/index";
+import { type MessageCatalog, StubError } from "../../../packages/bridge/src/index";
 import {
   type ArchiveModel,
   createArchives,
@@ -15,6 +17,31 @@ import {
   type View,
 } from "../ui/archives.js";
 import type { StartWorker } from "../ui/library-client.js";
+import { bindWords } from "../ui/words.js";
+
+/** The app's catalogs, as its manifest's `messages` folder holds them. */
+export const LANGUAGES = ["en", "ko", "ja", "zh", "fr", "de"] as const;
+export const catalogs = Object.fromEntries(
+  LANGUAGES.map((language) => [
+    language,
+    JSON.parse(readFileSync(join(import.meta.dirname, `../messages/${language}.json`), "utf8")),
+  ]),
+) as Record<(typeof LANGUAGES)[number], MessageCatalog>;
+
+/** English words as the page says them: `words("say.nothing")`. */
+export function words(id: string, params: Record<string, string | number> = {}): string {
+  const entry = catalogs.en[id];
+  const text =
+    typeof entry === "string" ? entry : entry && (params.count === 1 ? entry.one : entry.other);
+  if (text === undefined) throw new Error(`no English message ${id}`);
+  return text.replace(/\{(\w+)\}/g, (_, name) => String(params[name]));
+}
+
+/** What a test that builds a piece of the page binds, as main.js binds ctx.messages. */
+export function bindEnglish() {
+  bindWords({ t: words, language: () => "en", onChange: () => () => {} });
+}
+bindEnglish();
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -42,12 +69,22 @@ export function recordingView(): RecordingView {
     focused: 0,
     row: 0,
     archive: (model) => {
-      view.archives.push(model);
+      // The words a model holds are read as the page reads them.
+      view.archives.push(
+        model && {
+          ...model,
+          ...(model.note === undefined ? {} : { note: String(model.note) }),
+          ...(model.refusal === undefined ? {} : { refusal: String(model.refusal) }),
+        },
+      );
       if (model?.top !== undefined) view.row = model.top;
     },
     top: () => view.row,
-    preview: (model) => view.previews.push(model),
-    status: (text) => view.statuses.push(text),
+    preview: (model) =>
+      view.previews.push(
+        model?.kind === "message" ? { ...model, text: String(model.text) } : model,
+      ),
+    status: (text) => view.statuses.push(String(text)),
     progress: (progress) => view.progresses.push(progress),
     focus: () => {
       view.focused++;
@@ -84,6 +121,8 @@ export interface MountOptions<V extends View> {
   startWorker?: StartWorker;
   /** What the last sleep kept (ctx.surface.restored). */
   restored?: unknown;
+  /** The desk's language at start; English by default. */
+  language?: (typeof LANGUAGES)[number];
   /** False: resolve once mounted, without waiting for its calls (a test races one). */
   settled?: boolean;
 }
@@ -93,6 +132,8 @@ export async function mount<V extends View = RecordingView>(
 ): Promise<Mounted<V>> {
   const host = createTestHost({
     appId: "endue.archives",
+    language: options.language ?? "en",
+    messages: { folder: "messages", catalogs },
     files: options.files,
     grants: options.grants,
     prompt: options.prompt,
@@ -102,10 +143,14 @@ export async function mount<V extends View = RecordingView>(
     ...(options.restored === undefined ? {} : { restored: options.restored }),
   });
   let app: App | undefined;
-  const view = options.view ? options.view(() => app) : (recordingView() as unknown as V);
+  let view: V | undefined;
   await defineUiApp(
     {
-      mount(ctx) {
+      async mount(ctx) {
+        await ctx.messages.ready;
+        bindWords(ctx.messages);
+        // A page reads its words when it is built, so a view is made once they are bound.
+        view = options.view ? options.view(() => app) : (recordingView() as unknown as V);
         app = createArchives(ctx, view, {
           byteSource,
           startWorker: options.startWorker,
@@ -119,7 +164,7 @@ export async function mount<V extends View = RecordingView>(
     for (let i = 0; i < 6; i++) await host.settle();
   };
   if (options.settled !== false) await settle();
-  if (!app) throw new Error("the app did not mount");
+  if (!app || !view) throw new Error("the app did not mount");
   return {
     host,
     view,

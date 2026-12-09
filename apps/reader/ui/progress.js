@@ -1,6 +1,8 @@
 // The same delayed progress element covers file opening and active page/chapter decoding. It shows
 // the opening, else the newest decoding job; Cancel on decoding stops every page being decoded,
 // since the one bar stands for all of them.
+import { t } from "./words.js";
+
 /** @typedef {{ label: string, value: number | null, max: number, detail: string, cancel(): void }} Progress */
 export function createProgress(element, status) {
   let opening = null;
@@ -39,7 +41,7 @@ export function createProgress(element, status) {
       const controller = new AbortController();
       const { signal } = controller;
       const job = {
-        label: "Decoding",
+        label: t("progress.decoding"),
         value: null,
         max: 1,
         detail,
@@ -62,7 +64,7 @@ export function createProgress(element, status) {
       try {
         return await Promise.race([operation(signal, report), stopped]);
       } catch (error) {
-        if (signal.aborted && jobs.has(controller)) status(`Decoding ${detail} was cancelled.`);
+        if (signal.aborted && jobs.has(controller)) status(t("status.decodeCancelled", { detail }));
         throw error;
       } finally {
         signal.removeEventListener("abort", abort);

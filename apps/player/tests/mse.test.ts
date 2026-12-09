@@ -288,7 +288,7 @@ describe("a remuxed picture whose sound MSE refuses", () => {
   it("without the decoder the picture plays alone, and that is said", async () => {
     const { say } = open({});
     await until(() => say.mock.calls.length > 0);
-    expect(say).toHaveBeenCalledWith(
+    expect(say.mock.calls.map(([words]) => String(words))).toContain(
       "The sound (MP3) cannot be played here: the picture plays without it.",
     );
   });

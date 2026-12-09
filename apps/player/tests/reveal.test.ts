@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import "./harness";
 import { reveal, revealLabel } from "../ui/reveal.js";
 
 describe("Show in Finder", () => {

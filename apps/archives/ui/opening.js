@@ -10,6 +10,7 @@ import { applyLevel } from "./keep.js";
 import { connect, openRemote, startLibraryWorker, unavailable } from "./library-client.js";
 import { memorySource } from "./source.js";
 import { buildTree } from "./tree.js";
+import { Said, spoken, t, worded } from "./words.js";
 
 /**
  * @typedef {import("./formats/archive.js").Archive} Archive
@@ -18,20 +19,19 @@ import { buildTree } from "./tree.js";
  * @typedef {import("./library-client.js").StartWorker} StartWorker
  * @typedef {import("./formats/archive.js").Entry} Entry
  * @typedef {import("./keep.js").KeptLevel} KeptLevel
- * @typedef {{ name: string, format: string, archive?: Archive, note?: string,
+ * @typedef {{ name: string, format: string, archive?: Archive, note?: string | Said,
  *   tree: ReturnType<typeof buildTree>, expanded: Set<string>, marked: Set<string>,
  *   selected: string | null, from?: string }} Level `from`: the entry of the level above it was
  *   opened from (none for the file itself)
  */
 
 export const NOT_ARCHIVE = "This is not an archive, package or disk image that Archives reads.";
+const NOT_ARCHIVE_SAID = new Said("sentence.notArchive");
 
-const message = (/** @type {unknown} */ error) =>
-  error instanceof Error ? error.message : String(error);
 const aborted = (/** @type {unknown} */ error) =>
   /** @type {{ name?: string } | null} */ (error)?.name === "AbortError";
 
-/** A level for an opened archive, or for a file shown as details only. @param {string} name @param {string} format @param {Archive} [archive] @param {string} [note] */
+/** A level for an opened archive, or for a file shown as details only. @param {string} name @param {string} format @param {Archive} [archive] @param {string | Said} [note] */
 export function level(name, format, archive, note) {
   const tree = buildTree(archive?.entries ?? []);
   /** @type {Level} */
@@ -42,7 +42,7 @@ export function level(name, format, archive, note) {
     made.expanded.add(node.id);
   }
   if (archive) made.archive = archive;
-  const why = note ?? archive?.note;
+  const why = note ?? worded(archive?.note);
   if (why) made.note = why;
   return made;
 }
@@ -80,7 +80,7 @@ async function readerOf(source, name, kind, startWorker, job) {
  */
 export async function openLevel(source, name, { startWorker, job = {} } = {}) {
   const kind = await detectFormat(source, name).catch(() => null);
-  if (!kind) return level(name, "Unknown", undefined, NOT_ARCHIVE);
+  if (!kind) return level(name, "Unknown", undefined, NOT_ARCHIVE_SAID);
   try {
     const work = readerOf(source, name, kind, startWorker, job);
     // A cancel answers at once, also where the reader does not stop; what it opens later is closed.
@@ -92,9 +92,8 @@ export async function openLevel(source, name, { startWorker, job = {} } = {}) {
     return level(name, archive.format, archive);
   } catch (error) {
     if (job.signal?.aborted || aborted(error))
-      return level(name, kind.label, undefined, `Listing ${name} was cancelled.`);
-    const why = message(error);
-    return level(name, kind.label, undefined, /\.$/.test(why) ? why : `${why}.`);
+      return level(name, kind.label, undefined, new Said("note.cancelled", { name }));
+    return level(name, kind.label, undefined, spoken(error));
   }
 }
 
@@ -118,7 +117,7 @@ export function createOpener({ jobs, reading, startWorker }) {
    * @param {Source} source @param {string} name
    */
   const opening = (source, name) =>
-    jobs.run(`Opening ${name}`, "", async (job) => {
+    jobs.run(t("progress.opening", { name }), "", async (job) => {
       let read = 0;
       let done = false;
       /** @type {Source} */
@@ -127,7 +126,7 @@ export function createOpener({ jobs, reading, startWorker }) {
         read: async (offset, length) => {
           const bytes = await source.read(offset, length);
           read += bytes.length;
-          if (!done) job.report(null, 1, `${formatSize(read)} read`);
+          if (!done) job.report(null, 1, t("progress.read", { size: formatSize(read) }));
           return bytes;
         },
       };
@@ -140,7 +139,12 @@ export function createOpener({ jobs, reading, startWorker }) {
 
   /** The archive in `entry`, read whole, as the level below. @param {Archive} archive @param {Entry} entry @param {string} id */
   const openInner = async (archive, entry, id) => {
-    const bytes = await reading(archive, entry, Infinity, `Reading ${nameOf(id)}`);
+    const bytes = await reading(
+      archive,
+      entry,
+      Infinity,
+      t("progress.reading", { name: nameOf(id) }),
+    );
     const inner = await opening(memorySource(bytes), nameOf(id));
     inner.from = id;
     return inner;

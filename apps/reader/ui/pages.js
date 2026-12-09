@@ -12,6 +12,9 @@
  *   work?(detail: string, run: (signal?: AbortSignal, report?: Report) => Promise<unknown>): Promise<unknown> }} Hooks
  */
 
+import { whyOf } from "./formats/errors.js";
+import { t } from "./words.js";
+
 const PAD = 16;
 const GAP = 12;
 const px = (/** @type {number} */ n) => `${Math.round(n * 100) / 100}px`;
@@ -43,6 +46,14 @@ export function createPages(doc, host, scroller, hooks) {
   };
 
   const heightOf = (/** @type {number} */ i) => (book?.pages[i]?.height ?? 0) * zoom;
+  /** What each box that failed or stopped says, to say again in another language. @type {Map<HTMLElement, () => void>} */
+  const spoken = new Map();
+  /** The sentence a drawing error brings: the reader's words for its own, else a program's English one. */
+  const sentenceOf = (/** @type {any} */ error) => {
+    if (error?.code && error.why) return whyOf(error);
+    const message = error?.message;
+    return typeof message === "string" && /\.$/.test(message) ? message : "";
+  };
   /** A page that cannot be drawn says so, with the reader's sentence when it has one. */
   const failed = (
     /** @type {HTMLElement} */ box,
@@ -50,12 +61,16 @@ export function createPages(doc, host, scroller, hooks) {
     /** @type {any} */ error,
   ) => {
     box.dataset.failed = "true";
-    const why =
-      typeof error?.message === "string" && /\.$/.test(error.message) ? ` ${error.message}` : "";
-    box.textContent = `Page ${i + 1} could not be drawn.${why}`;
+    const say = () => {
+      const why = sentenceOf(error);
+      box.textContent = t(why ? "page.failedWhy" : "page.failed", { n: i + 1, why });
+    };
+    spoken.set(box, say);
+    say();
   };
   /** Empty a page far from the screen; a canvas without a size gives its pixels back at once. */
   const empty = (/** @type {HTMLElement} */ box) => {
+    spoken.delete(box);
     for (const canvas of box.querySelectorAll("canvas")) canvas.width = canvas.height = 0;
     box.replaceChildren();
     delete box.dataset.drawn;
@@ -102,7 +117,7 @@ export function createPages(doc, host, scroller, hooks) {
     const mine = generation;
     const target = book;
     const work = hooks.work ?? ((_detail, run) => run());
-    const done = work(`Page ${i + 1}`, async (signal, progress) => {
+    const done = work(t("page.n", { n: i + 1 }), async (signal, progress) => {
       const release = target.beginDecode?.(signal);
       try {
         const before = target.pages[i];
@@ -136,13 +151,19 @@ export function createPages(doc, host, scroller, hooks) {
     }).catch((error) => {
       if (target.stopped?.() && mine === generation) {
         box.dataset.cancelled = "true";
-        box.replaceChildren(doc.createTextNode(`${target.format} decoding stopped. `));
-        const retry = doc.createElement("button");
-        retry.type = "button";
-        retry.className = "desk-btn";
-        retry.textContent = "Reload document";
-        retry.addEventListener("click", () => hooks.reload?.());
-        box.append(retry);
+        const say = () => {
+          box.replaceChildren(
+            doc.createTextNode(`${t("page.stopped", { format: target.format })} `),
+          );
+          const retry = doc.createElement("button");
+          retry.type = "button";
+          retry.className = "desk-btn";
+          retry.textContent = t("page.reload");
+          retry.addEventListener("click", () => hooks.reload?.());
+          box.append(retry);
+        };
+        spoken.set(box, say);
+        say();
       } else if (error?.name !== "AbortError" && !left.aborted) failed(box, i, error);
       if (mine === generation && drawn.get(i)?.done === done) drawn.delete(i);
       return box;
@@ -223,7 +244,7 @@ export function createPages(doc, host, scroller, hooks) {
       boxes = next.pages.map((_, i) => {
         const box = doc.createElement("section");
         box.className = "page";
-        box.setAttribute("aria-label", `Page ${i + 1}`);
+        box.setAttribute("aria-label", t("page.n", { n: i + 1 }));
         box.dataset.unit = String(i);
         return box;
       });
@@ -239,7 +260,18 @@ export function createPages(doc, host, scroller, hooks) {
       book = null;
       boxes = [];
       drawn.clear();
+      spoken.clear();
       host.replaceChildren();
+    },
+    /** The desk's language changed: the pages' names and what failed ones say, in place. */
+    relabel() {
+      for (const [i, box] of boxes.entries()) {
+        const name = t("page.n", { n: i + 1 });
+        box.setAttribute("aria-label", name);
+        const image = box.querySelector("img");
+        if (image) image.alt = name;
+      }
+      for (const say of spoken.values()) say();
     },
     goTo,
     /** Change the zoom, keeping the current place on screen. */

@@ -11,6 +11,8 @@
  *   note(text: string): void, placeName(unit: number, offset: number): string }} SideHooks
  */
 
+import { t } from "./words.js";
+
 const TABS = /** @type {const} */ (["contents", "bookmarks", "notes"]);
 
 /** @param {Document} doc @param {SideHooks} hooks */
@@ -102,30 +104,41 @@ export function createSide(doc, hooks) {
     return list;
   };
 
-  return {
+  /** What each list shows, to draw again in another language. */
+  const shown = {
+    toc: /** @type {{ toc: Toc[] } | null} */ (null),
+    marks: /** @type {{ bookmarks: Bookmark[], notes: Note[] } | null} */ (null),
+  };
+  const noteLabel = () => {
+    label.textContent = t("note.on", { place: hooks.placeName(place.unit, place.offset) });
+  };
+
+  const api = {
     /** @param {{ toc: Toc[] } | null} book */
     contents(book) {
+      shown.toc = book;
       contents.replaceChildren(
-        book?.toc.length
-          ? tree(book.toc)
-          : el("p", book ? "This document has no table of contents." : "", "quiet"),
+        book?.toc.length ? tree(book.toc) : el("p", book ? t("contents.none") : "", "quiet"),
       );
     },
     /** @param {{ bookmarks: Bookmark[], notes: Note[] } | null} marks */
     marks(marks) {
+      shown.marks = marks;
       const list = el("ul");
       for (const [i, mark] of (marks?.bookmarks ?? []).entries()) {
         const item = el("li");
         item.append(
           button(mark.label, () => hooks.go(mark)),
-          button("Remove", () => hooks.forget("bookmarks", i), `Remove bookmark ${mark.label}`),
+          button(
+            t("mark.remove"),
+            () => hooks.forget("bookmarks", i),
+            t("mark.removeBookmark", { label: mark.label }),
+          ),
         );
         list.append(item);
       }
       bookmarks.replaceChildren(
-        marks?.bookmarks.length
-          ? list
-          : el("p", marks ? "No bookmarks yet: Bookmark keeps the place on screen." : "", "quiet"),
+        marks?.bookmarks.length ? list : el("p", marks ? t("mark.noBookmarks") : "", "quiet"),
       );
       notesList.replaceChildren();
       for (const [i, note] of (marks?.notes ?? []).entries()) {
@@ -133,27 +146,35 @@ export function createSide(doc, hooks) {
         const where = hooks.placeName(note.unit, note.offset);
         item.append(
           el("p", note.text, "note"),
-          button(where, () => hooks.go(note), `Go to ${where}`),
-          button("Remove", () => hooks.forget("notes", i), `Remove note at ${where}`),
+          button(where, () => hooks.go(note), t("mark.goTo", { place: where })),
+          button(
+            t("mark.remove"),
+            () => hooks.forget("notes", i),
+            t("mark.removeNote", { place: where }),
+          ),
         );
         notesList.append(item);
       }
-      if (marks && !marks.notes.length)
-        notesList.append(
-          el("li", "No notes yet: Add note writes one for the place on screen.", "quiet"),
-        );
+      if (marks && !marks.notes.length) notesList.append(el("li", t("mark.noNotes"), "quiet"));
     },
     /** Open the notes tab with the form, for a note on `at`. */
     addNote(/** @type {{ unit: number, offset: number }} */ at) {
       place = at;
       open(true);
       select("notes");
-      label.textContent = `Note on ${hooks.placeName(place.unit, place.offset)}`;
+      noteLabel();
       form.hidden = false;
       text.focus();
     },
     noteAt: () => place,
     open,
     isOpen: () => !side.hidden,
+    /** The desk's language changed: the lists and the note's label again, what was typed kept. */
+    relabel() {
+      api.contents(shown.toc);
+      api.marks(shown.marks);
+      if (!form.hidden) noteLabel();
+    },
   };
+  return api;
 }

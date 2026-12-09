@@ -6,8 +6,33 @@ import { join } from "node:path";
 import { vi } from "vitest";
 import { defineUiApp, keepFiles, readBytes } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
-import { StubError } from "../../../packages/bridge/src/index";
+import { type MessageCatalog, StubError } from "../../../packages/bridge/src/index";
 import { createImages, type ImagesState } from "../ui/images.js";
+import { bindWords } from "../ui/words.js";
+
+/** The app's catalogs, as its manifest's `messages` folder holds them. */
+export const LANGUAGES = ["en", "ko", "ja", "zh", "fr", "de"] as const;
+export const catalogs = Object.fromEntries(
+  LANGUAGES.map((language) => [
+    language,
+    JSON.parse(readFileSync(join(import.meta.dirname, `../messages/${language}.json`), "utf8")),
+  ]),
+) as Record<(typeof LANGUAGES)[number], MessageCatalog>;
+
+/** English words as the page says them: `words("say.noOpen")`. */
+export function words(id: string, params: Record<string, string | number> = {}): string {
+  const entry = catalogs.en[id];
+  const text =
+    typeof entry === "string" ? entry : entry && (params.count === 1 ? entry.one : entry.other);
+  if (text === undefined) throw new Error(`no English message ${id}`);
+  return text.replace(/\{(\w+)\}/g, (_, name) => String(params[name]));
+}
+
+/** What a test that builds a piece of the page binds, as main.js binds ctx.messages. */
+export function bindEnglish() {
+  bindWords({ t: words, language: () => "en", onChange: () => () => {} });
+}
+bindEnglish();
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -16,7 +41,7 @@ export type Commands = NonNullable<Options["commands"]>;
 /** What the controller asks of a view. */
 export interface View {
   render(state: ImagesState): void;
-  status(text: string): void;
+  status(text: { toString(): string }): void;
   focus(): void;
 }
 
@@ -34,7 +59,7 @@ export function recordingView(): RecordingView {
     statuses: [],
     focused: 0,
     render: (state) => view.states.push(state),
-    status: (text) => view.statuses.push(text),
+    status: (text) => view.statuses.push(String(text)),
     focus: () => {
       view.focused++;
     },
@@ -70,21 +95,29 @@ export async function mount<V extends View = RecordingView>(
     startWorker?: (url: string | URL, options?: { name?: string }) => Worker;
     /** What the last sleep kept (ctx.surface.restored). */
     restored?: unknown;
+    /** The desk's language at start; English by default. */
+    language?: (typeof LANGUAGES)[number];
     /** False: resolve once mounted, without waiting for its calls (a test holds one back). */
     settled?: boolean;
   } = {},
 ): Promise<Mounted<V>> {
   const host = createTestHost({
     appId: "endue.images",
+    language: options.language ?? "en",
+    messages: { folder: "messages", catalogs },
     handlers: options.handlers ?? {},
     commands: { ...DESK, ...options.commands },
     ...(options.restored === undefined ? {} : { restored: options.restored }),
   });
   let app: ReturnType<typeof createImages> | undefined;
-  const view = (options.view?.(() => app) ?? recordingView()) as V;
+  let view: V | undefined;
   await defineUiApp(
     {
-      mount(ctx) {
+      async mount(ctx) {
+        await ctx.messages.ready;
+        bindWords(ctx.messages);
+        // A page reads its words when it is built, so a view is made once they are bound.
+        view = (options.view?.(() => app) ?? recordingView()) as V;
         app = createImages(ctx, view, {
           read: readBytes,
           startWorker: options.startWorker,
@@ -98,7 +131,7 @@ export async function mount<V extends View = RecordingView>(
     for (let i = 0; i < 6; i++) await host.settle();
   };
   if (options.settled !== false) await settle();
-  if (!app) throw new Error("the app did not mount");
+  if (!app || !view) throw new Error("the app did not mount");
   return {
     host,
     view,

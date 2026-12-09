@@ -1,12 +1,22 @@
 // Bytes: readers for both byte orders, inflate through DecompressionStream, and the error a decoder
 // throws with the sentence the person reads.
 
-/** A decoder's failure, in words for the details view. */
-export class Unreadable extends Error {}
+/**
+ * A decoder's failure: `message` is the English sentence an agent reads, `id` and `params` what the
+ * details view words in the desk's language (decoders run in a worker too, so it is plain data).
+ */
+export class Unreadable extends Error {
+  /** @param {string} message @param {string} id @param {Record<string, string | number>} [params] */
+  constructor(message, id, params) {
+    super(message);
+    this.id = id;
+    this.params = params;
+  }
+}
 
-/** @param {string} message @returns {never} */
-export const fail = (message) => {
-  throw new Unreadable(message);
+/** @param {string} message @param {string} id @param {Record<string, string | number>} [params] @returns {never} */
+export const fail = (message, id, params) => {
+  throw new Unreadable(message, id, params);
 };
 
 /** @param {Uint8Array} bytes @param {number} at @param {number} length */
@@ -36,7 +46,8 @@ export const has = (
 export function reader(bytes, le = true) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const need = (/** @type {number} */ at, /** @type {number} */ n) => {
-    if (at < 0 || at + n > bytes.length) fail("The file ends before its header does.");
+    if (at < 0 || at + n > bytes.length)
+      fail("The file ends before its header does.", "fail.headerEnds");
   };
   /** @param {(at: number) => number} read @param {number} n */
   const checked = (read, n) => (/** @type {number} */ at) => {
@@ -92,15 +103,4 @@ export const extensionOf = (/** @type {string} */ name) => {
   return dot <= 0 ? "" : base.slice(dot + 1).toLowerCase();
 };
 
-/** "1.2 MB", "37 bytes". */
-export function sizeText(/** @type {number} */ bytes) {
-  if (bytes < 1024) return `${bytes} ${bytes === 1 ? "byte" : "bytes"}`;
-  const units = ["KB", "MB", "GB"];
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
-}
+export { sizeText } from "./words.js";

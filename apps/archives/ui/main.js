@@ -6,11 +6,14 @@ import { defineElements } from "@endue-ai/ui";
 import { createArchives } from "./archives.js";
 import { offerFile } from "./empty.js";
 import { createView } from "./view.js";
+import { bindWords } from "./words.js";
 
 defineElements();
 
 defineUiApp({
-  mount(ctx) {
+  async mount(ctx) {
+    await ctx.messages.ready;
+    bindWords(ctx.messages);
     /** @type {ReturnType<typeof createArchives> | undefined} */
     let app;
     const view = createView(document, {

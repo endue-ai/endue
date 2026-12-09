@@ -23,36 +23,36 @@
       <div class="title">
         <h1 id="archive-name">No archive open</h1>
         <p id="archive-about"></p>
-        <nav id="levels" aria-label="Archive levels" hidden></nav>
+        <nav id="levels" data-label="levels.label" hidden></nav>
       </div>
       <div class="actions">
-        <input id="filter" class="desk-field" type="search" placeholder="Filter by name" aria-label="Filter by name" />
-        <button id="up" class="desk-btn desk-btn-quiet" type="button" hidden>Up one level</button>
-        <button id="extract-selected" class="desk-btn" type="button">Extract selected</button>
-        <button id="extract-all" class="desk-btn" type="button">Extract all</button>
+        <input id="filter" class="desk-field" type="search" data-example="filter.label" data-label="filter.label" />
+        <button id="up" class="desk-btn desk-btn-quiet" type="button" data-t="up" hidden></button>
+        <button id="extract-selected" class="desk-btn" type="button" data-t="extract.selected"></button>
+        <button id="extract-all" class="desk-btn" type="button" data-t="extract.all"></button>
       </div>
     </header>
-    <section id="about" aria-label="Details" tabindex="0">
+    <section id="about" data-label="details.label" tabindex="0">
       <p id="note" hidden></p>
       <dl id="details" hidden></dl>
     </section>
     <main id="browser" hidden>
       <div id="listing">
         <div class="columns" role="row">
-          <span role="columnheader" aria-sort="ascending" class="name"><button type="button" data-sort="name" class="desk-btn desk-btn-quiet">Name</button></span>
-          <span role="columnheader" aria-sort="none" class="size"><button type="button" data-sort="size" class="desk-btn desk-btn-quiet">Size</button></span>
-          <span role="columnheader" class="packed">Packed</span>
-          <span role="columnheader" aria-sort="none" class="date"><button type="button" data-sort="date" class="desk-btn desk-btn-quiet">Date</button></span>
-          <span role="columnheader" class="method">Method</span>
+          <span role="columnheader" aria-sort="ascending" class="name"><button type="button" data-sort="name" class="desk-btn desk-btn-quiet" data-t="column.name"></button></span>
+          <span role="columnheader" aria-sort="none" class="size"><button type="button" data-sort="size" class="desk-btn desk-btn-quiet" data-t="column.size"></button></span>
+          <span role="columnheader" class="packed" data-t="column.packed"></span>
+          <span role="columnheader" aria-sort="none" class="date"><button type="button" data-sort="date" class="desk-btn desk-btn-quiet" data-t="column.date"></button></span>
+          <span role="columnheader" class="method" data-t="column.method"></span>
         </div>
-        <div id="tree" role="tree" tabindex="0" aria-label="Contents" aria-describedby="summary"></div>
+        <div id="tree" role="tree" tabindex="0" data-label="tree.label" aria-describedby="summary"></div>
         <p id="summary"></p>
       </div>
-      <section id="preview" aria-label="Preview" hidden></section>
+      <section id="preview" data-label="preview.label" hidden></section>
     </main>
     <div id="empty" class="desk-empty">
-      <p class="desk-empty-title">Archives opens ZIP, 7z, RAR and other archives, packages and disk images.</p>
-      <button type="button" id="open-file" class="desk-btn desk-btn-primary">Open file…</button>
+      <p class="desk-empty-title" data-t="empty.title"></p>
+      <button type="button" id="open-file" class="desk-btn desk-btn-primary" data-t="empty.open"></button>
     </div>
     <footer>
       <desk-progress id="progress" hidden></desk-progress>

@@ -2,6 +2,7 @@
 // 1 MiB, images the webview shows as data: URLs (SVG only as an image), an archive to open one level
 // down, or the first 4 KiB as hex. Nothing is ever run. No DOM.
 import { at, formatBytes, formatSize, toBase64 } from "./bytes.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {{ kind: "text", name: string, text: string, encoding: string, caption: string }
@@ -9,7 +10,7 @@ import { at, formatBytes, formatSize, toBase64 } from "./bytes.js";
  *   | { kind: "hex", name: string, hex: string, caption: string }
  *   | { kind: "archive", name: string, format: string, caption: string }
  *   | { kind: "folder", name: string, caption: string }
- *   | { kind: "message", name: string, text: string }} PreviewModel
+ *   | { kind: "message", name: string, text: string | import("./words.js").Said }} PreviewModel
  */
 
 export const TEXT_LIMIT = 1024 * 1024;
@@ -73,7 +74,7 @@ export function hexDump(bytes) {
 /** "4.9 KiB (5,000 bytes)" @param {number} size */
 const sized = (size) =>
   size < 0
-    ? "Size unknown"
+    ? t("size.unknown")
     : size < 1024
       ? formatBytes(size)
       : `${formatSize(size)} (${formatBytes(size)})`;
@@ -92,7 +93,7 @@ export function previewOf(name, size, bytes, archive) {
       kind: "archive",
       name,
       format: archive,
-      caption: `${archive}, ${sized(size)}. Open it to see what it holds.`,
+      caption: t("caption.archive", { format: archive, size: sized(size) }),
     };
   const type = imageType(bytes, name);
   if (type && whole && bytes.length <= IMAGE_LIMIT)
@@ -100,23 +101,31 @@ export function previewOf(name, size, bytes, archive) {
       kind: "image",
       name,
       url: `data:${type};base64,${toBase64(bytes)}`,
-      caption: `${type.slice(6).toUpperCase().replace("SVG+XML", "SVG")} image, ${sized(size)}`,
+      caption: t("caption.image", {
+        format: type.slice(6).toUpperCase().replace("SVG+XML", "SVG"),
+        size: sized(size),
+      }),
     };
   const text = asText(bytes, !whole);
   if (text) {
     const shown = whole
       ? sized(size)
-      : `the first ${formatSize(bytes.length)} of ${sized(size).replace("Size unknown", "more")}`;
+      : t("caption.firstOf", {
+          part: formatSize(bytes.length),
+          size: size < 0 ? t("caption.more") : sized(size),
+        });
     return {
       kind: "text",
       name,
       text: text.text,
       encoding: text.encoding,
-      caption: `${text.encoding} text, ${shown}`,
+      caption: t("caption.text", { encoding: text.encoding, shown }),
     };
   }
   const part = bytes.subarray(0, HEX_LIMIT);
   const shown =
-    part.length < bytes.length || !whole ? `; the first ${formatSize(part.length)} as hex` : "";
-  return { kind: "hex", name, hex: hexDump(part), caption: `${sized(size)}${shown}` };
+    part.length < bytes.length || !whole
+      ? t("caption.hexPart", { size: sized(size), part: formatSize(part.length) })
+      : sized(size);
+  return { kind: "hex", name, hex: hexDump(part), caption: shown };
 }

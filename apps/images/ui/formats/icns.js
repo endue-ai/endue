@@ -62,8 +62,8 @@ export function decodeIcns(/** @type {Uint8Array} */ bytes) {
   const rows = [{ label: "Entries", value: [...entries.keys()].join(", ") }];
   if (!best) {
     if ([...entries.values()].some((d) => has(d, 4, "jP  ")))
-      return fail("Its icons are JPEG 2000, which Images does not read.");
-    return fail("It holds no icon Images can show.");
+      return fail("Its icons are JPEG 2000, which Images does not read.", "fail.icnsJp2");
+    return fail("It holds no icon Images can show.", "fail.icnsNone");
   }
   if (has(best.data, 0, [0x89, 0x50, 0x4e, 0x47]))
     return {

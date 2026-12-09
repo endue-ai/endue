@@ -22,18 +22,24 @@ export function decodeNifti(/** @type {Uint8Array} */ bytes) {
   const r = reader(bytes, le);
   if (r.u32(0) !== 348)
     fail(
-      r.u32(0) === 540 || reader(bytes, !le).u32(0) === 540
-        ? "It is NIfTI-2; Images reads NIfTI-1."
-        : "Its NIfTI header is damaged.",
+      ...(r.u32(0) === 540 || reader(bytes, !le).u32(0) === 540
+        ? /** @type {const} */ (["It is NIfTI-2; Images reads NIfTI-1.", "fail.nifti2"])
+        : /** @type {const} */ (["Its NIfTI header is damaged.", "fail.niftiHeader"])),
     );
   if (has(bytes, 344, "ni1\0"))
-    fail("Its voxels are in a separate .img file; Images reads single-file .nii volumes.");
+    fail(
+      "Its voxels are in a separate .img file; Images reads single-file .nii volumes.",
+      "fail.niftiSeparate",
+    );
   const dims = Array.from({ length: 8 }, (_, i) => r.i16(40 + i * 2));
   const [nx = 0, ny = 0] = [dims[1], dims[2]];
   const nz = Math.max(1, (dims[0] ?? 0) >= 3 ? (dims[3] ?? 1) : 1);
   const code = r.i16(70);
   const [type, size] =
-    TYPES[code] ?? fail(`Its voxels are of NIfTI type ${code}, which Images does not read.`);
+    TYPES[code] ??
+    fail(`Its voxels are of NIfTI type ${code}, which Images does not read.`, "fail.niftiType", {
+      code,
+    });
   const offset = Math.max(352, Math.floor(r.f32(108)));
   canvasFor(nx, ny);
   const count = nx * ny * nz;

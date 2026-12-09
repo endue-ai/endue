@@ -2,6 +2,7 @@
 // 8, 16, 32, 64, -32 and -64 through BZERO and BSCALE, min-max stretched. FITS stores the bottom
 // row first; the image is shown the right way up.
 import { ascii, fail, reader } from "../bytes.js";
+import { words } from "../words.js";
 import { canvasFor, enough, range, stretch } from "./pixels.js";
 
 /** One header: its keywords and where its data starts. */
@@ -23,7 +24,7 @@ function header(/** @type {Uint8Array} */ bytes, /** @type {number} */ start) {
           .trim(),
       );
   }
-  return fail("Its header has no END.");
+  return fail("Its header has no END.", "fail.fitsEnd");
 }
 
 /** @returns {import("./pixels.js").Pixels} */
@@ -40,10 +41,10 @@ export function decodeFits(/** @type {Uint8Array} */ bytes) {
     if ((hdu === 0 || kind === "IMAGE") && naxis >= 2 && (axes[0] ?? 0) > 0 && (axes[1] ?? 0) > 0)
       return image(bytes, data, cards, bitpix, axes, hdu);
     if (kind === "BINTABLE" && cards.get("ZIMAGE") === "T")
-      fail("Its image is tile-compressed, which Images does not read.");
+      fail("Its image is tile-compressed, which Images does not read.", "fail.fitsTiles");
     start = data + Math.ceil(size / 2880) * 2880 + (int("PCOUNT") || 0);
   }
-  return fail("It holds no 2-D image.");
+  return fail("It holds no 2-D image.", "fail.fitsNo2d");
 }
 
 function image(
@@ -58,7 +59,7 @@ function image(
   const out = canvasFor(width, height);
   const step = Math.abs(bitpix) / 8;
   if (![8, 16, 32, 64, -32, -64].includes(bitpix))
-    fail(`Its BITPIX is ${bitpix}, which FITS does not define.`);
+    fail(`Its BITPIX is ${bitpix}, which FITS does not define.`, "fail.fitsBitpix", { bitpix });
   const count = width * height;
   enough(bytes, data, count * step);
   const r = reader(bytes, false);
@@ -81,7 +82,11 @@ function image(
   stretch(values, lo, hi, out, (i) => (height - 1 - Math.floor(i / width)) * width + (i % width));
   const rows = [
     { label: "BITPIX", value: String(bitpix) },
-    { label: "Range", value: `${Number(lo.toPrecision(6))} to ${Number(hi.toPrecision(6))}` },
+    {
+      label: "Range",
+      value: `${Number(lo.toPrecision(6))} to ${Number(hi.toPrecision(6))}`,
+      say: words("value.range", { lo: Number(lo.toPrecision(6)), hi: Number(hi.toPrecision(6)) }),
+    },
     ...["OBJECT", "TELESCOP", "INSTRUME"].flatMap((k) =>
       cards.get(k) ? [{ label: k[0] + k.slice(1).toLowerCase(), value: cards.get(k) ?? "" }] : [],
     ),
@@ -90,10 +95,13 @@ function image(
           {
             label: "Shown",
             value: `the first plane of ${axes.slice(2).reduce((n, a) => n * a, 1)}`,
+            say: words("value.firstPlane", { n: axes.slice(2).reduce((n, a) => n * a, 1) }),
           },
         ]
       : []),
-    ...(hdu > 0 ? [{ label: "HDU", value: `extension ${hdu}` }] : []),
+    ...(hdu > 0
+      ? [{ label: "HDU", value: `extension ${hdu}`, say: words("value.extension", { n: hdu }) }]
+      : []),
   ];
   return {
     width,

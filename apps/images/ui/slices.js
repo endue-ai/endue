@@ -1,8 +1,10 @@
 // Change the active volume's displayed slice using the same request as the arrow keys.
+import { Coded, Said } from "./words.js";
+
 /**
  * @typedef {import("./images.js").Entry} Entry
  * @param {{ current(): Entry | undefined, remodel(entry: Entry, decoded: Entry["decoded"]): void,
- *   render(): void, say(message: string): void }} parts
+ *   render(): void, say(message: { toString(): string }): void }} parts
  */
 export function volumeSlices({ current, remodel, render, say }) {
   /** @type {WeakMap<Entry, object>} */
@@ -10,9 +12,11 @@ export function volumeSlices({ current, remodel, render, say }) {
   async function show(/** @type {number} */ at) {
     const entry = current();
     const slices = entry?.decoded.slices;
-    if (!entry || !slices) throw new Error("The current image has no volume slices.");
+    if (!entry || !slices)
+      throw new Coded("The current image has no volume slices.", "error.noSlices");
     const index = at - 1;
-    if (index < 0 || index >= slices.count) throw new Error("That image slice is out of range.");
+    if (index < 0 || index >= slices.count)
+      throw new Coded("That image slice is out of range.", "error.sliceRange");
     if (index === slices.index && !pending.has(entry)) return { at, count: slices.count };
     const request = {};
     pending.set(entry, request);
@@ -20,10 +24,10 @@ export function volumeSlices({ current, remodel, render, say }) {
     try {
       const rgba = await slices.at(index);
       if (pending.get(entry) !== request || entry.decoded.slices !== slices || current() !== entry)
-        throw new Error("The active image slice changed.");
+        throw new Coded("The active image slice changed.", "error.sliceChanged");
       remodel(entry, { ...entry.decoded, rgba, slices: { ...slices, index } });
       render();
-      say(`Slice ${at} of ${slices.count}.`);
+      say(new Said("say.slice", { at, count: slices.count }, `Slice ${at} of ${slices.count}.`));
       return { at, count: slices.count };
     } finally {
       if (pending.get(entry) === request) {

@@ -2,9 +2,12 @@
 // sort buttons and a name filter, the preview, the extract buttons, the desk's progress element
 // (with Cancel) and a status live region. Chords the desk binds are never prevented; Mod+F and
 // Escape inside the surface are the app's (Escape only while long work runs: it cancels it).
+
+import { detailLabel, detailValue } from "./details.js";
 import { createEmpty } from "./empty.js";
 import { createPreview } from "./view-preview.js";
 import { createTree } from "./view-tree.js";
+import { fillWords, onChange, t } from "./words.js";
 
 /**
  * @typedef {import("./archives.js").ArchiveModel} ArchiveModel
@@ -35,6 +38,8 @@ export function createView(doc, actions) {
     /** @type {unknown} */ (doc.querySelector("desk-progress"))
   );
   const status = byId("status");
+  /** What the status line says now, kept to say again in another language. @type {unknown} */
+  let said = "";
   const treeElement = byId("tree");
   const empty = createEmpty(doc);
   /** @type {ArchiveModel | null} */
@@ -81,11 +86,18 @@ export function createView(doc, actions) {
     }
   });
 
+  fillWords(doc);
+  // The desk's language changed: the page's words again; Archives shows the model anew.
+  onChange(() => {
+    fillWords(doc);
+    status.textContent = String(said);
+  });
+
   return {
     /** @param {ArchiveModel | null} next */
     archive(next) {
       model = next;
-      name.textContent = next ? next.name : "No archive open";
+      name.textContent = next ? next.name : t("empty.heading");
       about.textContent = next ? `${next.format}, ${next.path}` : "";
       // A small window hides the line under the name; the name still says it on hover.
       name.title = about.textContent;
@@ -103,14 +115,14 @@ export function createView(doc, actions) {
       );
       up.hidden = levels.hidden;
       note.hidden = !next?.note;
-      note.textContent = next?.note ?? "";
+      note.textContent = next?.note === undefined ? "" : String(next.note);
       details.hidden = !next?.details.length;
       details.replaceChildren(
         ...(next?.details ?? []).flatMap((d) => {
           const dt = doc.createElement("dt");
-          dt.textContent = d.label;
+          dt.textContent = detailLabel(d.label);
           const dd = doc.createElement("dd");
-          dd.textContent = d.value;
+          dd.textContent = detailValue(d.value);
           return [dt, dd];
         }),
       );
@@ -132,8 +144,8 @@ export function createView(doc, actions) {
       const refused = next?.refusal;
       selectedButton.disabled = !listing || !!refused || !!next?.extracting;
       allButton.disabled = !listing || !!refused || !!next?.extracting;
-      allButton.title = refused ?? "";
-      selectedButton.title = refused ?? "";
+      allButton.title = refused === undefined ? "" : String(refused);
+      selectedButton.title = allButton.title;
       tree.render(listing ? (next?.rows ?? []) : [], next?.selected ?? null, next?.top);
     },
 
@@ -145,9 +157,10 @@ export function createView(doc, actions) {
       preview(next);
     },
 
-    /** @param {string} words */
+    /** @param {string | { toString(): string }} words */
     status(words) {
-      status.textContent = words;
+      said = words;
+      status.textContent = String(words);
     },
 
     /** The work that runs, or null when none does. @param {Progress | null} next */

@@ -4,8 +4,33 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { defineUiApp, keepFiles } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
-import { StubError } from "../../../packages/bridge/src/index";
+import { type MessageCatalog, StubError } from "../../../packages/bridge/src/index";
 import { createPlayer, type Model, type PlayerOptions, type PlayerView } from "../ui/player.js";
+import { bindWords } from "../ui/words.js";
+
+/** The app's catalogs, as its manifest's `messages` folder holds them. */
+export const LANGUAGES = ["en", "ko", "ja", "zh", "fr", "de"] as const;
+export const catalogs = Object.fromEntries(
+  LANGUAGES.map((language) => [
+    language,
+    JSON.parse(readFileSync(join(import.meta.dirname, `../messages/${language}.json`), "utf8")),
+  ]),
+) as Record<(typeof LANGUAGES)[number], MessageCatalog>;
+
+/** English words as the page says them: `words("resume.at", { time: "1:00" })`. */
+export function words(id: string, params: Record<string, string | number> = {}): string {
+  const entry = catalogs.en[id];
+  const text =
+    typeof entry === "string" ? entry : entry && (params.count === 1 ? entry.one : entry.other);
+  if (text === undefined) throw new Error(`no English message ${id}`);
+  return text.replace(/\{(\w+)\}/g, (_, name) => String(params[name]));
+}
+
+/** What a test that builds a piece of the page binds, as main.js binds ctx.messages. */
+export function bindEnglish() {
+  bindWords({ t: words, language: () => "en", onChange: () => () => {} });
+}
+bindEnglish();
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -43,7 +68,7 @@ export function recordingView(): RecordingView {
     remuxable: () => false,
     decodes: false,
     show: (model) => view.models.push(model === null ? null : structuredClone(model)),
-    status: (text) => view.statuses.push(text),
+    status: (text) => view.statuses.push(String(text)),
     focus: () => {
       view.focused++;
     },
@@ -100,16 +125,20 @@ export interface MountOptions {
   restored?: unknown;
   /** False: resolve once mounted, without waiting for its calls (a test holds one back). */
   settled?: boolean;
+  /** The desk's language at start; English by default. */
+  language?: (typeof LANGUAGES)[number];
 }
 
 export async function mount<V extends PlayerView = RecordingView>(
-  options: MountOptions & { view?: V } = {},
+  options: MountOptions & { view?: V | (() => V) } = {},
 ): Promise<Mounted<V>> {
   const files = options.files ?? {};
   const store: Record<string, unknown> = { ...options.store };
   let watches = 0;
   const host = createTestHost({
     appId: "endue.player",
+    language: options.language ?? "en",
+    messages: { folder: "messages", catalogs },
     files,
     grants: (options.grants ?? []).map((path) => ({ permission: "fs:read", paths: [path] })),
     prompt: options.prompt,
@@ -127,7 +156,7 @@ export async function mount<V extends PlayerView = RecordingView>(
     commands: { ...DESK, ...options.commands },
     ...(options.restored === undefined ? {} : { restored: options.restored }),
   });
-  const view = (options.view ?? recordingView()) as V;
+  let view: V | undefined;
   let app: ReturnType<typeof createPlayer> | undefined;
   let urls = 0;
   const player: PlayerOptions = {
@@ -138,7 +167,13 @@ export async function mount<V extends PlayerView = RecordingView>(
   };
   await defineUiApp(
     {
-      mount(ctx) {
+      async mount(ctx) {
+        await ctx.messages.ready;
+        bindWords(ctx.messages);
+        // A page reads its words when it is built, so a view that is made is made once they are bound.
+        view = (
+          typeof options.view === "function" ? options.view() : (options.view ?? recordingView())
+        ) as V;
         app = createPlayer(ctx, view, player);
       },
     },
@@ -148,7 +183,7 @@ export async function mount<V extends PlayerView = RecordingView>(
     for (let i = 0; i < 6; i++) await host.settle();
   };
   if (options.settled !== false) await settle();
-  if (!app) throw new Error("the app did not mount");
+  if (!app || !view) throw new Error("the app did not mount");
   return {
     host,
     view,

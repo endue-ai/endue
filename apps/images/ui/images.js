@@ -6,7 +6,7 @@
 // ctx.commands, ctx.bridge, ctx.surface and a view, so the SDK's test host runs it.
 import { installAgentCommands } from "./agent.js";
 import { createComparison } from "./compare.js";
-import { webviewReason } from "./decode.js";
+import { webviewReason, webviewWhy } from "./decode.js";
 import { release } from "./decoding.js";
 import { modelOf, rowsOf } from "./details.js";
 import { createFolders, createWalk, folderOf, nameOf } from "./folder.js";
@@ -14,6 +14,7 @@ import { readPlace } from "./keep.js";
 import { createOpening } from "./opening.js";
 import { reveal as showInFolder } from "./reveal.js";
 import { volumeSlices } from "./slices.js";
+import { Coded, text } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -25,7 +26,7 @@ import { volumeSlices } from "./slices.js";
  * @typedef {{ path: string, name: string }} Choice
  * @typedef {{ image: ImageModel | null, partner: ImageModel | null,
  *   position: { index: number, count: number } | null, choices: Choice[] }} ImagesState
- * @typedef {{ render(state: ImagesState): void, status(text: string): void, focus(): void,
+ * @typedef {{ render(state: ImagesState): void, status(text: { toString(): string }): void, focus(): void,
  *   progress?(value: import("./opening.js").Progress | null): void,
  *   place?(): ViewPlace | null, restore?(place: ViewPlace): void, setZoom?(level: number | "fit"): void,
  *   turn?(degrees?: number, flip?: boolean): void, pan?(dx: number, dy: number): void,
@@ -46,8 +47,6 @@ const requested = (/** @type {unknown} */ args) => {
     path: typeof path === "string" && path !== "" ? path : undefined,
   };
 };
-const text = (/** @type {unknown} */ error) =>
-  error instanceof Error ? error.message : String(error);
 
 /**
  * @param {Pick<AppContext, "bridge" | "commands" | "surface">} ctx
@@ -82,9 +81,9 @@ export function createImages({ bridge, commands, surface }, view, options) {
   /** The kept file of a buffer this frame does not hold yet. */
   const keptOf = (/** @type {string} */ buffer) => kept.files().find((f) => f.buffer === buffer);
 
-  const say = (/** @type {string} */ words) => {
-    if (words === said) return;
-    said = words;
+  const say = (/** @type {{ toString(): string }} */ words) => {
+    if (String(words) === said) return;
+    said = String(words);
     view.status(words);
   };
   const current = () => (shown === null ? undefined : images.get(shown));
@@ -120,10 +119,11 @@ export function createImages({ bridge, commands, surface }, view, options) {
     if ((await folders.list(entry.path)) && current() === entry) render();
   };
 
-  const held = (/** @type {string} */ buffer) => images.get(buffer) ?? fail(`No image ${buffer}.`);
-  /** @param {string} message @returns {never} */
-  function fail(message) {
-    throw new Error(message);
+  const held = (/** @type {string} */ buffer) =>
+    images.get(buffer) ?? fail(`No image ${buffer}.`, "error.noImage", { buffer });
+  /** @param {string} message @param {string} id @param {Record<string, string>} [params] @returns {never} */
+  function fail(message, id, params) {
+    throw new Coded(message, id, params);
   }
 
   /** Read and decode one file. Decoding never throws: a file it cannot show is a details view. */
@@ -197,7 +197,7 @@ export function createImages({ bridge, commands, surface }, view, options) {
 
   answer("desk.files.visit", async (args) => {
     const { buffer, path } = requested(args);
-    if (!buffer || !path) throw new Error("A visit needs a buffer and a path.");
+    if (!buffer || !path) throw new Coded("A visit needs a buffer and a path.", "error.visit");
     const loading = load(buffer, path);
     visiting.set(buffer, loading);
     /** @type {Entry} */
@@ -218,7 +218,7 @@ export function createImages({ bridge, commands, surface }, view, options) {
     around = look(entry);
   });
 
-  answer("desk.files.save", () => fail("Images opens files read-only."));
+  answer("desk.files.save", () => fail("Images opens files read-only.", "error.readOnly"));
 
   answer("desk.files.revert", async (args) => {
     const { buffer, path: asked } = requested(args);
@@ -347,13 +347,14 @@ export function createImages({ bridge, commands, surface }, view, options) {
           ...entry.decoded,
           kind: "details",
           reason: webviewReason(id, format, mime),
+          why: webviewWhy(id, format, mime),
         });
       }
       render();
     },
     /** Show a card's file in the file manager, for another app to open. */
     reveal(/** @type {ImageModel} */ model) {
-      return showInFolder(bridge, model.path).catch((error) => say(error.message));
+      return showInFolder(bridge, model.path).catch((error) => say(text(error)));
     },
     /** The webview decoded an image whose header gave no size. */
     loaded(/** @type {ImageModel} */ model, /** @type {{ width: number, height: number }} */ size) {

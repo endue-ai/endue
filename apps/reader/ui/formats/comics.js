@@ -27,7 +27,10 @@ export async function readComic(archive, kind) {
   const format = `${kind} comic`;
   const names = archive.names.filter((n) => isImage(n) && !hidden(n)).sort(naturalCompare);
   if (names.length === 0)
-    throw new Unreadable("The archive holds no images to show as pages.", { format });
+    throw new Unreadable("The archive holds no images to show as pages.", {
+      format,
+      code: "noImages",
+    });
   /** @type {Map<number, Size>} */
   const measured = new Map();
   const image = async (
@@ -37,7 +40,12 @@ export async function readComic(archive, kind) {
   ) => {
     signal?.throwIfAborted();
     const name = names[i];
-    if (name === undefined) throw new Unreadable(`There is no page ${i + 1}.`, { format });
+    if (name === undefined)
+      throw new Unreadable(`There is no page ${i + 1}.`, {
+        format,
+        code: "noPage",
+        params: { n: i + 1 },
+      });
     return { mime: mimeOf(name), bytes: await archive.read(name, signal, report) };
   };
   const measure = async (

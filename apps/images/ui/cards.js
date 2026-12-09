@@ -2,16 +2,19 @@
 // card a file Images cannot show opens as (its name, why, Show in Finder for another app, and every
 // row it has: a metafile's bounds and records, say). Text only ever goes in as text.
 import { revealLabel } from "./reveal.js";
+import { rowText } from "./rowtext.js";
+import { wording } from "./words.js";
 
 /**
  * @typedef {import("./details.js").ImageModel} ImageModel
- * @typedef {{ label: string, value: string }} Row
+ * @typedef {import("./details.js").Row} Row
  * @typedef {(action: string, ...args: unknown[]) => unknown} Act
  */
 
 /** Term and description elements for each row. */
 export function rows(/** @type {Document} */ doc, /** @type {Row[]} */ list) {
-  return list.flatMap(({ label, value }) => {
+  return list.flatMap((row) => {
+    const { label, value } = rowText(row);
     const dt = doc.createElement("dt");
     dt.textContent = label;
     const dd = doc.createElement("dd");
@@ -32,7 +35,7 @@ export function notice(
   title.textContent = model.name;
   const reason = doc.createElement("p");
   reason.className = "reason";
-  reason.textContent = model.reason ?? "";
+  reason.textContent = model.why ? wording(model.why) : (model.reason ?? "");
   const elsewhere = doc.createElement("p");
   elsewhere.className = "elsewhere";
   const show = doc.createElement("button");

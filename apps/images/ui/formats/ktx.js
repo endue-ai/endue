@@ -2,6 +2,7 @@
 // 8-bit RGBA, RGB, BGRA, red, RG, luminance or luminance-alpha, and half or float texels, which are
 // tone-mapped. KTX 2 and compressed textures open the details view.
 import { ascii, fail, has, reader } from "../bytes.js";
+import { words } from "../words.js";
 import { half } from "./exr.js";
 import { canvasFor, enough } from "./pixels.js";
 import { toneMap } from "./tonemap.js";
@@ -24,8 +25,8 @@ const TYPES = /** @type {Record<number, [string, number]>} */ ({
 
 /** @returns {import("./pixels.js").Pixels} */
 export function decodeKtx(/** @type {Uint8Array} */ bytes) {
-  if (has(bytes, 1, "KTX 20")) fail("It is KTX 2; Images reads KTX 1.");
-  if (!has(bytes, 1, "KTX 11")) fail("Its KTX identifier is damaged.");
+  if (has(bytes, 1, "KTX 20")) fail("It is KTX 2; Images reads KTX 1.", "fail.ktx2");
+  if (!has(bytes, 1, "KTX 11")) fail("Its KTX identifier is damaged.", "fail.ktxId");
   const le = reader(bytes).u32(12) === 0x04030201;
   const r = reader(bytes, le);
   const [type, format, internal] = [r.u32(16), r.u32(24), r.u32(28)];
@@ -34,13 +35,23 @@ export function decodeKtx(/** @type {Uint8Array} */ bytes) {
   if (type === 0)
     fail(
       `It holds compressed textures (format 0x${internal.toString(16)}), which Images does not read.`,
+      "fail.ktxCompressed",
+      { format: `0x${internal.toString(16)}` },
     );
   const [kind, size] =
     TYPES[type] ??
-    fail(`Its texels are of type 0x${type.toString(16)}, which Images does not read.`);
+    fail(
+      `Its texels are of type 0x${type.toString(16)}, which Images does not read.`,
+      "fail.ktxType",
+      { type: `0x${type.toString(16)}` },
+    );
   const [name, slots] =
     FORMATS[format] ??
-    fail(`It uses texture format 0x${format.toString(16)}, which Images does not read.`);
+    fail(
+      `It uses texture format 0x${format.toString(16)}, which Images does not read.`,
+      "fail.ktxFormat",
+      { format: `0x${format.toString(16)}` },
+    );
   // Luminance fills R, G and B from one component; luminance-alpha adds alpha from the second.
   const components = name === "luminance" ? 1 : name === "luminance-alpha" ? 2 : slots.length;
   // The orientation key says whether rows run down (T=d) or up (T=u) from the first one.
@@ -71,6 +82,7 @@ export function decodeKtx(/** @type {Uint8Array} */ bytes) {
     rows.push({
       label: "Shown",
       value: depth > 1 ? "the first slice" : `the first of ${faces} faces`,
+      say: depth > 1 ? words("value.firstSlice") : words("value.firstFaces", { n: faces }),
     });
   if (size === 1) {
     // 8-bit texels are shown as they are, not tone-mapped.

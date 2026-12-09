@@ -19,14 +19,14 @@ function header(/** @type {Uint8Array} */ bytes, /** @type {number} */ count) {
       tokens.push(ascii(bytes, start, at - start));
     }
   }
-  if (tokens.length < count) fail("Its Netpbm header is cut short.");
+  if (tokens.length < count) fail("Its Netpbm header is cut short.", "fail.netpbmShort");
   return { values: tokens.map(Number), end: at + 1 };
 }
 
 /** The PAM header: WIDTH, HEIGHT, DEPTH, MAXVAL and TUPLTYPE lines up to ENDHDR. */
 function pamHeader(/** @type {Uint8Array} */ bytes) {
   const stop = ascii(bytes, 0, 4096).indexOf("ENDHDR");
-  if (stop < 0) fail("Its PAM header has no ENDHDR.");
+  if (stop < 0) fail("Its PAM header has no ENDHDR.", "fail.pamEnd");
   /** @type {Record<string, string>} */
   const fields = {};
   for (const line of ascii(bytes, 3, stop - 3).split(/\r?\n/)) {
@@ -59,7 +59,7 @@ export function decodeNetpbm(/** @type {Uint8Array} */ bytes) {
     start = end;
   }
   if (!(max >= 1 && max <= 65535) || !(channels >= 1 && channels <= 4))
-    fail("Its Netpbm header is damaged.");
+    fail("Its Netpbm header is damaged.", "fail.netpbmDamaged");
   const out = canvasFor(width ?? 0, height ?? 0);
   const total = (width ?? 0) * (height ?? 0);
   const scale = 255 / max;
@@ -119,7 +119,7 @@ export function decodeNetpbm(/** @type {Uint8Array} */ bytes) {
         );
       }
   }
-  if (filled < count) fail("The file ends before its pixels do.");
+  if (filled < count) fail("The file ends before its pixels do.", "fail.pixelsEnd");
   const colour =
     channels >= 3
       ? alpha

@@ -17,46 +17,46 @@
         <h1 id="name">No image open</h1>
         <p id="summary">
           <span id="format"></span>
-          <span id="position" aria-label="Position in the folder"></span>
+          <span id="position" data-label="position.label"></span>
         </p>
       </div>
-      <div id="toolbar" role="toolbar" aria-label="Image" aria-controls="stage">
-        <button type="button" id="previous" class="desk-icon-btn" aria-label="Previous image" title="Previous image (Left)">‹</button>
-        <button type="button" id="next" class="desk-icon-btn" aria-label="Next image" title="Next image (Right)">›</button>
+      <div id="toolbar" role="toolbar" data-label="toolbar.label" aria-controls="stage">
+        <button type="button" id="previous" class="desk-icon-btn" data-label="previous.label" data-tip="previous.tip">‹</button>
+        <button type="button" id="next" class="desk-icon-btn" data-label="next.label" data-tip="next.tip">›</button>
         <span class="gap" aria-hidden="true"></span>
-        <button type="button" id="zoom-out" class="desk-icon-btn" aria-label="Zoom out" title="Zoom out (Mod+-)">−</button>
-        <output id="zoom-level" aria-label="Zoom">100%</output>
-        <button type="button" id="zoom-in" class="desk-icon-btn" aria-label="Zoom in" title="Zoom in (Mod+=)">+</button>
-        <button type="button" id="zoom-fit" class="desk-btn desk-btn-quiet" title="Fit to the surface (Mod+0)">Fit</button>
-        <button type="button" id="zoom-actual" class="desk-btn desk-btn-quiet" title="Actual pixels">100%</button>
+        <button type="button" id="zoom-out" class="desk-icon-btn" data-label="zoomOut.label" data-tip="zoomOut.tip">−</button>
+        <output id="zoom-level" data-label="zoom.label">100%</output>
+        <button type="button" id="zoom-in" class="desk-icon-btn" data-label="zoomIn.label" data-tip="zoomIn.tip">+</button>
+        <button type="button" id="zoom-fit" class="desk-btn desk-btn-quiet" data-tip="fit.tip" data-t="fit.label">Fit</button>
+        <button type="button" id="zoom-actual" class="desk-btn desk-btn-quiet" data-tip="actual.tip">100%</button>
         <span class="gap" aria-hidden="true"></span>
-        <button type="button" id="rotate-left" class="desk-icon-btn" aria-label="Rotate left" title="Rotate left">⟲</button>
-        <button type="button" id="rotate-right" class="desk-icon-btn" aria-label="Rotate right" title="Rotate right">⟳</button>
-        <button type="button" id="flip" class="desk-icon-btn" aria-label="Flip" aria-pressed="false" title="Flip horizontally">⇋</button>
+        <button type="button" id="rotate-left" class="desk-icon-btn" data-label="rotateLeft.label" data-tip="rotateLeft.label">⟲</button>
+        <button type="button" id="rotate-right" class="desk-icon-btn" data-label="rotateRight.label" data-tip="rotateRight.label">⟳</button>
+        <button type="button" id="flip" class="desk-icon-btn" data-label="flip.label" aria-pressed="false" data-tip="flip.tip">⇋</button>
         <span class="gap" aria-hidden="true"></span>
-        <button type="button" id="compare" class="desk-btn desk-btn-quiet" aria-pressed="false" aria-expanded="false" aria-controls="compare-pick" title="Compare with another image (Escape ends)">Compare</button>
+        <button type="button" id="compare" class="desk-btn desk-btn-quiet" aria-pressed="false" aria-expanded="false" aria-controls="compare-pick" data-tip="compare.tip" data-t="compare.label">Compare</button>
         <label id="compare-pick" hidden>
-          <span>with</span>
-          <select id="compare-with" class="desk-field" aria-label="Compare with">
-            <option value="">Choose an image</option>
+          <span data-t="compare.with">with</span>
+          <select id="compare-with" class="desk-field" data-label="compare.withLabel">
+            <option value="" data-t="compare.choose">Choose an image</option>
           </select>
         </label>
-        <button type="button" id="details-toggle" class="desk-btn desk-btn-quiet" aria-expanded="false" aria-controls="details">Details</button>
+        <button type="button" id="details-toggle" class="desk-btn desk-btn-quiet" aria-expanded="false" aria-controls="details" data-t="details.label">Details</button>
       </div>
     </header>
     <desk-progress id="opening" hidden></desk-progress>
     <main>
       <div id="empty" class="desk-empty">
-        <p class="desk-empty-title">Images opens PNG, JPEG, WebP, SVG, camera RAW and other images.</p>
-        <button type="button" id="open-file" class="desk-btn desk-btn-primary">Open file…</button>
+        <p class="desk-empty-title" data-t="empty.title">Images opens PNG, JPEG, WebP, SVG, camera RAW and other images.</p>
+        <button type="button" id="open-file" class="desk-btn desk-btn-primary" data-t="empty.open">Open file…</button>
       </div>
-      <div id="stage" tabindex="0" role="group" aria-label="Image view" aria-describedby="hint">
+      <div id="stage" tabindex="0" role="group" data-label="stage.label" aria-describedby="hint">
         <figure id="pane-a" class="pane"><div class="frame"></div><figcaption></figcaption></figure>
         <figure id="pane-b" class="pane" hidden><div class="frame"></div><figcaption></figcaption></figure>
-        <p id="hint" hidden>Mod+= and Mod+- zoom, Mod+0 fits. Left and Right go through the folder; when zoomed in, the arrows pan.</p>
+        <p id="hint" hidden data-t="hint">Mod+= and Mod+- zoom, Mod+0 fits. Left and Right go through the folder; when zoomed in, the arrows pan.</p>
       </div>
-      <aside id="details" aria-label="Details" hidden>
-        <h2>Details</h2>
+      <aside id="details" data-label="details.label" hidden>
+        <h2 data-t="details.label">Details</h2>
         <dl id="details-list"></dl>
       </aside>
     </main>

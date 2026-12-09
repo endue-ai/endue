@@ -5,6 +5,7 @@
   "kind": "ui",
   "entry": "ui/index.html",
   "autoload": true,
+  "messages": "messages",
   "description": "Plays video and audio files in one player: one transport, subtitles drawn over the video, playlists and CUE chapters, and each file's tags and cover. What the desk's engine cannot play itself is remuxed for Media Source Extensions or decoded by FFmpeg in WebAssembly; a codec neither decodes, and damaged and protected files, open as their details, which say why and show the file in the file manager for another app. It never writes a file.",
   "permissions": [
     {
@@ -15,12 +16,13 @@
     { "permission": "fs:read", "paths": ["/**"] },
     { "permission": "shell:open", "paths": ["/**"] }
   ],
-  "surfaces": [{ "id": "main", "title": "Player", "placement": "center" }],
+  "surfaces": [{ "id": "main", "title": "Player", "titleMessage": "title", "placement": "center" }],
   "contributes": {
     "commands": [
       {
         "id": "endue.player.view",
         "title": "Player: Set loop and theatre mode",
+        "titleMessage": "command.view",
         "description": "Set loop, theatre mode for a video, or both, using the existing transport controls.",
         "agent": true,
         "args": {
@@ -32,6 +34,7 @@
       {
         "id": "endue.player.chapter",
         "title": "Player: Show a chapter",
+        "titleMessage": "command.chapter",
         "description": "Seek to the one-based chapter of the current item. The state tool lists chapters.",
         "agent": true,
         "args": {
@@ -44,6 +47,7 @@
       {
         "id": "endue.player.retry",
         "title": "Player: Retry the current media",
+        "titleMessage": "command.retry",
         "description": "Retry the current item at its kept position with the existing file read grant.",
         "agent": true,
         "args": { "type": "object", "properties": {}, "additionalProperties": false }
@@ -51,6 +55,7 @@
       {
         "id": "endue.player.state",
         "title": "Player: Read the current player",
+        "titleMessage": "command.state",
         "description": "Read the current item, playback position, duration, playing state, tags, subtitle tracks, loop, theatre mode, chapters and playlist entry.",
         "args": {
           "type": "object",
@@ -63,6 +68,7 @@
       {
         "id": "endue.player.play",
         "title": "Player: Play the current item",
+        "titleMessage": "command.play",
         "description": "Start or continue the current item.",
         "args": {
           "type": "object",
@@ -74,6 +80,7 @@
       {
         "id": "endue.player.pause",
         "title": "Player: Pause the current item",
+        "titleMessage": "command.pause",
         "description": "Pause the current item at its current position.",
         "args": {
           "type": "object",
@@ -85,6 +92,7 @@
       {
         "id": "endue.player.seek",
         "title": "Player: Seek in the current item",
+        "titleMessage": "command.seek",
         "description": "Seek to an absolute time or relative to the current position, in seconds. Give exactly one of to or by.",
         "args": {
           "type": "object",
@@ -99,6 +107,7 @@
       {
         "id": "endue.player.volume",
         "title": "Player: Set volume or mute",
+        "titleMessage": "command.volume",
         "description": "Set the volume from 0 to 1 or set mute explicitly. Give exactly one of level or mute.",
         "args": {
           "type": "object",
@@ -113,6 +122,7 @@
       {
         "id": "endue.player.speed",
         "title": "Player: Set playback speed",
+        "titleMessage": "command.speed",
         "description": "Set the transport's playback rate.",
         "args": {
           "type": "object",
@@ -127,6 +137,7 @@
       {
         "id": "endue.player.subtitles",
         "title": "Player: Choose subtitles",
+        "titleMessage": "command.subtitles",
         "description": "Choose a track id from state, on for the first available track, or off. An optional offset is in seconds, positive for later.",
         "args": {
           "type": "object",
@@ -142,6 +153,7 @@
       {
         "id": "endue.player.entry",
         "title": "Player: Choose a playlist entry",
+        "titleMessage": "command.entry",
         "description": "Open the one-based playlist entry, or move next, previous, first or last among readable local entries.",
         "args": {
           "type": "object",

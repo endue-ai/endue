@@ -14,6 +14,7 @@ import { parseSubtitles, sameName } from "./subtitles.js";
 import { parseSami } from "./subtitles-xml.js";
 import { render } from "./synth.js";
 import { decodeText, looksLikeText } from "./text.js";
+import { Coded, explain, explained, Said } from "./words.js";
 
 /**
  * @typedef {import("./player.js").Entry} Entry
@@ -77,8 +78,10 @@ export async function playMedia(entry, path, deps, how) {
   ) => {
     if (result.problem) item.problem = result.problem;
     if (!result.info) {
-      if (result.problem)
-        plan(entry, item, routeUnread(found.format, result.problem, deps.caps), item.format);
+      if (result.problem) {
+        const route = routeUnread(found.format, result.problem, deps.caps);
+        plan(entry, item, { ...route, why: explain(result.problem) }, item.format);
+      }
       return;
     }
     const info = result.info;
@@ -151,7 +154,7 @@ export async function playDecoded(entry, path, size, head, deps, how) {
       };
       entry.mode = "media";
     } catch (error) {
-      details(entry, message(error), "Sun AU");
+      details(entry, explain(error), "Sun AU");
     }
     return;
   }
@@ -159,11 +162,10 @@ export async function playDecoded(entry, path, size, head, deps, how) {
   try {
     song = readMidi(bytes);
   } catch (error) {
-    return details(entry, message(error), "Standard MIDI File");
+    return details(entry, explain(error), "Standard MIDI File");
   }
   const create = deps.options.audioContext;
-  if (!create)
-    return details(entry, "This system has no Web Audio to play MIDI with.", "Standard MIDI File");
+  if (!create) return details(entry, new Said("why.noAudio"), "Standard MIDI File");
   const notes = song.notes.length;
   item.info = {
     format: "midi",
@@ -175,29 +177,30 @@ export async function playDecoded(entry, path, size, head, deps, how) {
       {
         kind: "audio",
         codec: "MIDI",
-        name: `${notes} notes on ${new Set(song.notes.map((n) => n.channel)).size} channels`,
+        name: /** @type {any} */ (
+          new Said("track.midi", {
+            notes,
+            channels: new Set(song.notes.map((n) => n.channel)).size,
+          })
+        ),
       },
     ],
     tags: song.title ? { title: song.title } : {},
   };
   entry.mode = "loading";
-  entry.message = `Rendering ${name}…`;
+  entry.message = new Said("rendering", { name });
   // The visit answers now; the song plays when it is rendered.
   void render(song, create).then(
     (rendered) => {
       if (entry.token !== how.token) return;
       item.blob = deps.options.objectUrl(rendered.wav, "audio/wav");
       entry.mode = "media";
-      entry.message = rendered.cut ? `${name} is played up to its first twenty minutes.` : "";
+      entry.message = rendered.cut ? new Said("note.cut", { name }) : "";
       deps.show(entry);
     },
     (error) => {
       if (entry.token !== how.token) return;
-      details(
-        entry,
-        `The MIDI file could not be rendered: ${message(error)}`,
-        "Standard MIDI File",
-      );
+      details(entry, new Said("why.render", { detail: message(error) }), "Standard MIDI File");
       deps.show(entry);
     },
   );
@@ -210,7 +213,7 @@ export async function openCues(/** @type {Entry} */ entry, /** @type {Uint8Array
   if (!parsed || parsed.cues.length === 0)
     return details(
       entry,
-      `${entry.name} has no cues the player can read.`,
+      new Said("why.noCues", { name: entry.name }),
       parsed?.name ?? "Subtitles",
     );
   entry.mode = "cues";
@@ -241,7 +244,7 @@ export function openPlaylist(/** @type {Entry} */ entry, /** @type {Uint8Array} 
   };
   const format = list ? names[/** @type {keyof typeof names} */ (list.format)] : "Playlist";
   if (!list || list.entries.length === 0)
-    return details(entry, `${entry.name} lists nothing to play.`, format);
+    return details(entry, new Said("why.empty", { name: entry.name }), format);
   entry.format = format;
   entry.playlist = { entries: list.entries, states: list.entries.map(() => ""), index: -1 };
 }
@@ -301,7 +304,10 @@ export async function showSubtitles(deps, entry, id) {
   subtitleRequests.set(subs, request);
   const cues = id === "" ? [] : await subtitleCues(deps, id);
   if (entry.subs !== subs || subtitleRequests.get(subs) !== request)
-    throw new Error("The subtitle choice changed while the track was opening.");
+    throw new Coded(
+      "The subtitle choice changed while the track was opening.",
+      "error.subtitleChanged",
+    );
   subs.cues = cues;
   subs.selected = id;
 }
@@ -312,8 +318,16 @@ const subtitleRequests = new WeakMap();
 export async function subtitleCues(/** @type {Deps} */ deps, /** @type {string} */ id) {
   const [path = "", language] = id.split("#");
   const text = await readText(deps, path);
-  const parsed = parseSubtitles(text, nameOf(path), { language });
+  /** @type {ReturnType<typeof parseSubtitles>} */
+  let parsed;
+  try {
+    parsed = parseSubtitles(text, nameOf(path), { language });
+  } catch (error) {
+    throw explained(error);
+  }
   if (parsed.cues.length === 0)
-    throw new FileError(`${nameOf(path)} has no cues the player can read.`, "empty");
+    throw new FileError(`${nameOf(path)} has no cues the player can read.`, "empty", "why.noCues", {
+      name: nameOf(path),
+    });
   return parsed.cues;
 }

@@ -5,6 +5,8 @@
  *   call(): number }} Exports
  */
 
+import { Coded } from "./words.js";
+
 // Copy responses out before the next request can grow or reuse the module's memory.
 export async function createEngine(wasm) {
   const { instance } = await WebAssembly.instantiate(wasm);
@@ -13,7 +15,7 @@ export async function createEngine(wasm) {
   const decoder = new TextDecoder();
   function write(bytes) {
     const pointer = engine.input(bytes.length);
-    if (!pointer) throw new Error("The image or request is too large.");
+    if (!pointer) throw new Coded("The image or request is too large.", "error.tooLarge");
     new Uint8Array(engine.memory.buffer, pointer, bytes.length).set(bytes);
   }
   function read(length) {
