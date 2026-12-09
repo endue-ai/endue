@@ -1,5 +1,5 @@
 // What the terminal keeps of its tabs across a restart (issue 315, ADR 0249), in its own store key
-// `layout`: each tab's split layout with every pane's folder, title and whether a person named it,
+// `layout` (`layout-2` for its second window): each tab's split layout with every pane's folder, title and whether a person named it,
 // the pane in use per tab and the tab on screen, by position. The processes do not outlive the app,
 // so no ids are kept: after a restart each pane starts a fresh shell in its folder. No DOM.
 import { panesOf, SPLITS } from "./layout.js";
@@ -15,8 +15,11 @@ import { snapshotOf } from "./snapshot.js";
  * @typedef {ReturnType<typeof import("./panes.js").createTabSet>} TabSet
  */
 
-/** The store key the layout is kept under. */
-export const KEY = "layout";
+/** The store key the layout of window `instance` (ctx.instance) is kept under. */
+export function keyOf(/** @type {string} */ instance) {
+  const n = instance.split("@")[1];
+  return n ? `layout-${n}` : "layout";
+}
 
 /**
  * What to keep of `tabs` (in order, `shown` the index of the one on screen), `info` saying each
@@ -138,9 +141,9 @@ export function createPace(write, settleMs, restMs) {
 /**
  * Writes what is kept: the reload snapshot with ctx.state each time, the layout with store.set
  * only when it changed.
- * @param {{ state: { set(value: unknown): void }, bridge: { call(method: "store.set", params: { key: string, value: unknown }): Promise<unknown> } }} deps
+ * @param {{ state: { set(value: unknown): void }, bridge: { call(method: "store.set", params: { key: string, value: unknown }): Promise<unknown> }, key: string }} deps
  */
-export function createKeeper({ state, bridge }) {
+export function createKeeper({ state, bridge, key }) {
   let stored = "";
   return {
     /**
@@ -164,7 +167,7 @@ export function createKeeper({ state, bridge }) {
       const text = JSON.stringify(value);
       if (text === stored) return;
       stored = text;
-      bridge.call("store.set", { key: KEY, value }).catch(() => {});
+      bridge.call("store.set", { key, value }).catch(() => {});
     },
   };
 }

@@ -149,6 +149,23 @@ describe("split panes", () => {
     expect(again.app.tabs()).toHaveLength(1);
   });
 
+  it("each window of the terminal comes back with its own tabs (ADR 0456)", async () => {
+    const kept = store();
+    const instance = "endue.terminal@2";
+    const first = await mount({ handlers: kept.handlers });
+    first.app.osc("t-1", 7, "file://host/src");
+    await first.settle();
+    const second = await mount({ handlers: kept.handlers, instance });
+    expect(second.params("proc.spawn")).toHaveLength(1);
+    second.app.osc("t-1", 7, "file://host/var/log");
+    await second.settle();
+
+    const again = { handlers: store(kept.kept).handlers };
+    expect((await mount(again)).params("proc.spawn")).toMatchObject([{ cwd: "/src" }]);
+    const spawned = (await mount({ ...again, instance })).params("proc.spawn");
+    expect(spawned).toMatchObject([{ cwd: "/var/log" }]);
+  });
+
   it("a kept layout that does not read starts one terminal, as with none", async () => {
     const { params, app } = await mount({ handlers: store({ layout: { v: 9 } }).handlers });
     expect(params("proc.spawn")).toHaveLength(1);
