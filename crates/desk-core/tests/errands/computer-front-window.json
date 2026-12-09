@@ -29,9 +29,7 @@
       "ran": "endue.computer.look"
     },
     {
-      "answer-has": [
-        "sketchpad"
-      ]
+      "answer-has": ["sketchpad"]
     }
   ],
   "script": {

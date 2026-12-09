@@ -3,9 +3,7 @@
   "lang": "en",
   "line": "What's on my calendar today?",
   "desk": {
-    "windows": [
-      "endue.calendar"
-    ],
+    "windows": ["endue.calendar"],
     "focused": "endue.calendar"
   },
   "answers": {
@@ -32,10 +30,7 @@
       "ran": "endue.calendar.events"
     },
     {
-      "answer-has": [
-        "standup",
-        "dentist"
-      ]
+      "answer-has": ["standup", "dentist"]
     }
   ],
   "script": {

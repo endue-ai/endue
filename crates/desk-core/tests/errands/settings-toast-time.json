@@ -15,9 +15,7 @@
       "ran": "desk.settings.get"
     },
     {
-      "answer-has": [
-        "5"
-      ]
+      "answer-has": ["5"]
     }
   ],
   "script": {

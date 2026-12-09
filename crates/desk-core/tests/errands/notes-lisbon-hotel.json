@@ -3,9 +3,7 @@
   "lang": "en",
   "line": "Which hotel did I note for the Lisbon trip?",
   "desk": {
-    "windows": [
-      "endue.notes"
-    ],
+    "windows": ["endue.notes"],
     "focused": "endue.notes"
   },
   "answers": {
@@ -37,9 +35,7 @@
       }
     },
     {
-      "answer-has": [
-        "Casa do Rio"
-      ]
+      "answer-has": ["Casa do Rio"]
     }
   ],
   "script": {

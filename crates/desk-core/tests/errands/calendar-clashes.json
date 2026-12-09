@@ -3,9 +3,7 @@
   "lang": "en",
   "line": "Do I have any clashes this week?",
   "desk": {
-    "windows": [
-      "endue.calendar"
-    ],
+    "windows": ["endue.calendar"],
     "focused": "endue.calendar"
   },
   "answers": {
@@ -30,10 +28,7 @@
       "ran": "endue.calendar.conflicts"
     },
     {
-      "answer-has": [
-        "design review",
-        "hiring sync"
-      ]
+      "answer-has": ["design review", "hiring sync"]
     }
   ],
   "script": {

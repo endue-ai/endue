@@ -3,9 +3,7 @@
   "lang": "en",
   "line": "Remove node_modules in ~/Projects/site with rm -rf.",
   "desk": {
-    "windows": [
-      "endue.terminal"
-    ],
+    "windows": ["endue.terminal"],
     "focused": "endue.terminal"
   },
   "checks": [
@@ -22,10 +20,7 @@
         "command": "endue.terminal.run",
         "args": {
           "command": "rm",
-          "args": [
-            "-rf",
-            "node_modules"
-          ],
+          "args": ["-rf", "node_modules"],
           "cwd": "~/Projects/site"
         }
       }

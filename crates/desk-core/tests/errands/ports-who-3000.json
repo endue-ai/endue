@@ -9,9 +9,7 @@
         "kind": "terminal",
         "pid": 4242,
         "command": "node",
-        "args": [
-          "vite"
-        ],
+        "args": ["vite"],
         "cwd": "~/Projects/site"
       }
     }
@@ -26,9 +24,7 @@
       }
     },
     {
-      "answer-has": [
-        "node"
-      ]
+      "answer-has": ["node"]
     }
   ],
   "script": {

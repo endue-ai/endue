@@ -3,9 +3,7 @@
   "lang": "en",
   "line": "Which branch am I on?",
   "desk": {
-    "windows": [
-      "endue.git"
-    ],
+    "windows": ["endue.git"],
     "focused": "endue.git"
   },
   "answers": {
@@ -18,9 +16,7 @@
       "behind": 0,
       "head": "a1b2c3d",
       "staged": [],
-      "unstaged": [
-        "src/login.ts"
-      ],
+      "unstaged": ["src/login.ts"],
       "untracked": [],
       "conflicted": []
     }
@@ -30,9 +26,7 @@
       "ran": "endue.git.state"
     },
     {
-      "answer-has": [
-        "feature/login"
-      ]
+      "answer-has": ["feature/login"]
     }
   ],
   "script": {

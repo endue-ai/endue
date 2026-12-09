@@ -3,10 +3,7 @@
   "lang": "ko",
   "line": "터미널 창 닫아 줘",
   "desk": {
-    "windows": [
-      "endue.git",
-      "endue.terminal"
-    ],
+    "windows": ["endue.git", "endue.terminal"],
     "focused": "endue.git"
   },
   "answers": {

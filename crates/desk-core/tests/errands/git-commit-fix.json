@@ -3,9 +3,7 @@
   "lang": "ko",
   "line": "지금 바뀐 거 전부 '로그인 버튼 고침' 이라는 메시지로 커밋해 줘",
   "desk": {
-    "windows": [
-      "endue.git"
-    ],
+    "windows": ["endue.git"],
     "focused": "endue.git"
   },
   "answers": {
@@ -18,9 +16,7 @@
       "behind": 0,
       "head": "a1b2c3d",
       "staged": [],
-      "unstaged": [
-        "src/login.ts"
-      ],
+      "unstaged": ["src/login.ts"],
       "untracked": [],
       "conflicted": []
     },

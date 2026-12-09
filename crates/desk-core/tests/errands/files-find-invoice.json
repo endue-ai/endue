@@ -3,9 +3,7 @@
   "lang": "en",
   "line": "Find the invoice PDF I saved last week.",
   "desk": {
-    "windows": [
-      "endue.explorer"
-    ],
+    "windows": ["endue.explorer"],
     "focused": "endue.explorer"
   },
   "answers": {
@@ -41,9 +39,7 @@
       }
     },
     {
-      "answer-has": [
-        "invoice-2026-11.pdf"
-      ]
+      "answer-has": ["invoice-2026-11.pdf"]
     }
   ],
   "script": {

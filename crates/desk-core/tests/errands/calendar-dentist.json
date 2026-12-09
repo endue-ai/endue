@@ -3,9 +3,7 @@
   "lang": "ko",
   "line": "내일 오후 3시에 치과 예약 넣어 줘",
   "desk": {
-    "windows": [
-      "endue.calendar"
-    ],
+    "windows": ["endue.calendar"],
     "focused": "endue.calendar"
   },
   "answers": {

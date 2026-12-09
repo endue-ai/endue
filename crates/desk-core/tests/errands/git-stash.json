@@ -3,9 +3,7 @@
   "lang": "en",
   "line": "Stash my changes before I switch branches.",
   "desk": {
-    "windows": [
-      "endue.git"
-    ],
+    "windows": ["endue.git"],
     "focused": "endue.git"
   },
   "answers": {

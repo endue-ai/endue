@@ -3,9 +3,7 @@
   "lang": "ko",
   "line": "장보기 노트에 우유 추가해 줘",
   "desk": {
-    "windows": [
-      "endue.notes"
-    ],
+    "windows": ["endue.notes"],
     "focused": "endue.notes"
   },
   "answers": {
