@@ -293,8 +293,8 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
         turn?.step(s);
       };
       reply = turn
-        ? await errands.say(line, step, desk, turn.hooks)
-        : await errands.say(line, step, desk);
+        ? await ctx.bridge.brain.say(line, step, desk, turn.hooks)
+        : await ctx.bridge.brain.say(line, step, desk);
     } catch {
       inFlight -= 1;
       turn?.end({ text: "", reason: "failed" });
