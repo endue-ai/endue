@@ -8,6 +8,10 @@ use serde_json::Value;
 
 use crate::local_agents::lines;
 use crate::{exif_location, manifest};
+use pieces::cut;
+
+#[path = "../../../fuzz/pieces.rs"]
+mod pieces;
 
 /// An app's `app.json`. The files it names are looked for in this crate's folder.
 pub fn manifest(bytes: &[u8]) {
@@ -24,19 +28,17 @@ pub fn manifest(bytes: &[u8]) {
 
 /// Another program's JSON-lines file, cut anywhere as it is read, and a compressed one.
 pub fn agent_lines(bytes: &[u8]) {
-    let read = |size| {
+    let mut reads = cut(bytes).map(|file| {
         let mut all = Vec::new();
-        let read = lines::read(BufReader::with_capacity(size, bytes), |value| {
+        let read = lines::read(BufReader::new(file), |value| {
             all.push(value);
             true
         });
         read.expect("bytes");
         all
-    };
-    let whole = read(bytes.len().max(1));
-    for size in [1, 2, 3, 7] {
-        assert_eq!(read(size), whole);
-    }
+    });
+    let whole = reads.next().expect("the file whole");
+    reads.for_each(|read| assert_eq!(read, whole));
     assert!(whole.iter().all(Value::is_object));
     // No larger than the file: a character may be written longer, as six.
     let written = whole.iter().map(|value| value.to_string().len());

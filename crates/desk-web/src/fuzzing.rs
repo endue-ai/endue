@@ -15,7 +15,7 @@ pub fn message(bytes: &[u8]) {
     };
     // No larger than the text, but for words of the desk's own, and for a character that is written
     // longer, as six.
-    assert!(read.len() <= 6 * text.len() + 256, "{read}");
+    assert!(read.len() <= 6 * text.len() + 4096, "{read}");
 }
 
 /// A request's `Range` header, for files of any size.

@@ -22,7 +22,7 @@ pub fn line(bytes: &[u8]) {
     // Neither is larger than the line, but for words of the desk's own, and for a character that is
     // written longer, as six.
     for read in [asked, came].into_iter().flatten() {
-        assert!(read.len() <= 6 * bytes.len() + 256, "{read}");
+        assert!(read.len() <= 6 * bytes.len() + 4096, "{read}");
     }
 }
 

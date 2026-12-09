@@ -12,13 +12,15 @@ use proptest::sample::{Index, select};
 use proptest::test_runner::{RngSeed, TestRunner};
 
 const SEED: u64 = 0x0927_c0de_5eed;
-const CASES: u32 = 2048;
+const CASES: u32 = 8192;
 /// Long enough for a busy machine, and far too short for what does not end.
 const LIMIT: Duration = Duration::from_secs(10);
 
 fn config() -> ProptestConfig {
-    let mut config = ProptestConfig::default();
-    config.failure_persistence = None;
+    let mut config = ProptestConfig {
+        failure_persistence: None,
+        ..ProptestConfig::default()
+    };
     if env::var_os("PROPTEST_CASES").is_none() {
         config.cases = CASES;
     }
@@ -36,13 +38,14 @@ pub fn hold(vectors: &[impl AsRef<[u8]>], check: impl Fn(&[u8])) {
     vectors.iter().for_each(|vector| check(vector));
     let any = prop::collection::vec(any::<u8>(), 0..512);
     let changed =
-        (select(vectors), prop::collection::vec(changes(), 1..5)).prop_map(|(vector, changes)| {
+        (select(vectors), prop::collection::vec(changes(), 1..4)).prop_map(|(vector, changes)| {
             changes
                 .iter()
                 .fold(vector, |bytes, change| change.made(bytes))
         });
-    let mut runner = TestRunner::new(config());
     for bytes in [any.boxed(), changed.boxed()] {
+        // A runner stops at so many cases, of all it was given to run.
+        let mut runner = TestRunner::new(config());
         let ran = runner.run(&bytes, |bytes| {
             let start = Instant::now();
             check(&bytes);

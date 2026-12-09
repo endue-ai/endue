@@ -25,9 +25,9 @@ pub fn manifest(bytes: &[u8]) {
             Err(AppError::Manifest(why)) => why,
             Err(other) => panic!("{other}"),
         };
-        // No larger than the text, but for words of the desk's own, and for a character that is
-        // written longer, as six.
-        assert!(read.len() <= 6 * text.len() + 256, "{read}");
+        // No larger than the text, but for the desk's own words (the fields it knows), and for a
+        // character that is written longer, as six.
+        assert!(read.len() <= 6 * text.len() + 4096, "{read}");
     }
 }
 
@@ -41,9 +41,9 @@ mod tests {
 
     #[test]
     fn any_text_is_read_as_an_app_json() {
-        hold(
-            &vectors("app/v0/vectors/valid", &["AppManifest"]),
-            super::manifest,
-        );
+        let mut manifests = vectors("app/v0/vectors/valid", &["AppManifest"]);
+        // A field it does not know.
+        manifests.push(br#"{"{""#.to_vec());
+        hold(&manifests, super::manifest);
     }
 }

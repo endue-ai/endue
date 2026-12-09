@@ -1,28 +1,31 @@
 //! What must hold for any bytes this crate reads from outside (#927). The property tests check it
 //! here, and the fuzz targets in `fuzz/` as they search for bytes it does not hold for.
 
-use std::io::{self, Read};
+use std::io::Read;
 use std::sync::{Arc, Mutex};
 
 use crate::net::{proxy, sse};
 use crate::proc::conpty;
+use pieces::{Pieces, cut};
 
-/// What a stream is cut into pieces of, to be read as it is whole.
-const PIECES: [usize; 4] = [1, 2, 3, 7];
+#[path = "../../../fuzz/pieces.rs"]
+mod pieces;
 
 /// An event stream, cut anywhere.
 pub fn event_stream(bytes: &[u8]) {
-    let read = |size| {
-        let mut events = Vec::new();
+    let mut reads = cut(bytes).map(|mut stream| {
+        let (mut events, mut buf) = (Vec::new(), vec![0; bytes.len().max(1)]);
         let mut parser = sse::parse::Parser::new("");
-        let mut parts = bytes.chunks(size);
-        let read = parts.try_for_each(|part| parser.feed(part, &mut |event| events.push(event)));
-        (events, read)
-    };
-    let whole = read(bytes.len().max(1));
-    for size in PIECES {
-        assert_eq!(read(size), whole);
-    }
+        loop {
+            let n = stream.read(&mut buf).expect("bytes");
+            let read = parser.feed(&buf[..n], &mut |event| events.push(event));
+            if n == 0 || read.is_err() {
+                return (events, read);
+            }
+        }
+    });
+    let whole = reads.next().expect("the stream whole");
+    reads.for_each(|read| assert_eq!(read, whole));
     // A byte that is no UTF-8 is read as the three of U+FFFD, and an event without a name has one.
     let held = whole.0.iter().map(|event| match event {
         sse::Event::Message(message) => {
@@ -58,31 +61,24 @@ pub fn console(bytes: &[u8]) {
         Some(at) => ([&bytes[..at], &bytes[at + 4..]].concat(), conpty::ANSWER),
         None => (bytes.to_vec(), &b""[..]),
     };
-    for size in PIECES.into_iter().chain([bytes.len().max(1)]) {
-        let input = Arc::new(Mutex::new(Vec::new()));
-        let mut console = conpty::Handshake::new(Pieces { bytes, size }, Arc::clone(&input));
-        let (mut output, mut buf) = (Vec::new(), vec![0; size]);
-        loop {
-            match console.read(&mut buf).expect("bytes") {
-                0 => break,
-                n => output.extend_from_slice(&buf[..n]),
-            }
+    for size in [1, 3, 1 << 12] {
+        for stream in cut(bytes) {
+            let input = Arc::new(Mutex::new(Vec::new()));
+            assert_eq!(output(stream, size, &input), left);
+            assert_eq!(*input.lock().expect("no panic"), answer);
         }
-        assert_eq!(output, left);
-        assert_eq!(*input.lock().expect("no panic"), answer);
     }
 }
 
-/// `bytes`, at most `size` at a time.
-struct Pieces<'a> {
-    bytes: &'a [u8],
-    size: usize,
-}
-
-impl Read for Pieces<'_> {
-    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        let n = self.size.min(buf.len());
-        self.bytes.read(&mut buf[..n])
+/// What is read of a console's `stream`, at most `size` at a time.
+fn output(stream: Pieces<'_>, size: usize, input: &Arc<Mutex<Vec<u8>>>) -> Vec<u8> {
+    let mut console = conpty::Handshake::new(stream, Arc::clone(input));
+    let (mut output, mut buf) = (Vec::new(), vec![0; size]);
+    loop {
+        match console.read(&mut buf).expect("bytes") {
+            0 => return output,
+            n => output.extend_from_slice(&buf[..n]),
+        }
     }
 }
 

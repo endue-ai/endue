@@ -6,13 +6,16 @@ use std::io::{self, ErrorKind, Read};
 use serde::Serialize;
 
 use crate::native::lines::{LineReader, MOST_LINE, Next, compositor_message, surface_message};
+use pieces::{Pieces, cut};
+
+#[path = "../../../fuzz/pieces.rs"]
+mod pieces;
 
 /// An app's lines, or the desk's, cut anywhere: up to the first that is refused.
 pub fn lines(bytes: &[u8]) {
-    let whole = read(bytes, bytes.len().max(1));
-    for size in [1, 2, 3, 7] {
-        assert_eq!(read(bytes, size), whole);
-    }
+    let mut reads = cut(bytes).map(read);
+    let whole = reads.next().expect("the stream whole");
+    reads.for_each(|read| assert_eq!(read, whole));
     for line in &whole.0 {
         assert!(line.len() < MOST_LINE);
         let desks = compositor_message(line).map(|message| written(&message));
@@ -28,13 +31,9 @@ fn written(message: &impl Serialize) -> usize {
     serde_json::to_vec(message).expect("JSON").len()
 }
 
-/// The lines of `bytes` that come `size` at a time, with a wait before each, and why no more.
-fn read(bytes: &[u8], size: usize) -> (Vec<String>, Option<ErrorKind>) {
-    let mut reader = LineReader::new(Pieces {
-        bytes,
-        size,
-        waited: false,
-    });
+/// The lines of a stream with a wait before each piece, and why there are no more.
+fn read(stream: Pieces<'_>) -> (Vec<String>, Option<ErrorKind>) {
+    let mut reader = LineReader::new(Waits(stream, false));
     let mut lines = Vec::new();
     loop {
         match reader.next_line() {
@@ -46,20 +45,16 @@ fn read(bytes: &[u8], size: usize) -> (Vec<String>, Option<ErrorKind>) {
     }
 }
 
-struct Pieces<'a> {
-    bytes: &'a [u8],
-    size: usize,
-    waited: bool,
-}
+/// A stream, and whether it waited for the piece that is next.
+struct Waits<'a>(Pieces<'a>, bool);
 
-impl Read for Pieces<'_> {
+impl Read for Waits<'_> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        self.waited = !self.waited;
-        if self.waited {
+        self.1 = !self.1;
+        if self.1 {
             return Err(ErrorKind::WouldBlock.into());
         }
-        let n = self.size.min(buf.len());
-        self.bytes.read(&mut buf[..n])
+        self.0.read(buf)
     }
 }
 
