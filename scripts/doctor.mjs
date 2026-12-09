@@ -5,12 +5,14 @@
 // `claude agents` daemon and every background agent) keep running but lose the system services:
 // getaddrinfo, TLS trust and user lookups fail while the network and DNS servers are fine. Agents then
 // fail at random with "Could not resolve host". This check names the cause and the fix instead.
+// It also names a tool that `just check` needs and this machine does not have.
 //
 //   node scripts/doctor.mjs     exit 0: healthy or offline (a warning); exit 3: the session has ended
 
 import { promises as dns } from "node:dns";
 import { userInfo } from "node:os";
 import { pathToFileURL } from "node:url";
+import { hasCargoDeny, INSTALL } from "./deny.mjs";
 
 const HOST = "github.com";
 
@@ -86,10 +88,17 @@ export function report(result) {
   ].join("\n");
 }
 
+/** What to tell the person of the tools this machine does not have. */
+export function missingTools({ cargoDeny = hasCargoDeny } = {}) {
+  if (cargoDeny()) return [];
+  return [`doctor: cargo-deny is not here, and just check needs it: ${INSTALL}`];
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const result = await checkSession();
   const text = report(result);
   if (result.ok) console.log(text);
   else console.error(text);
+  for (const line of missingTools()) console.error(line);
   process.exit(result.ok ? 0 : 3);
 }
