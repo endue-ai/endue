@@ -4,10 +4,10 @@ date: 2026-12-09
 decision-makers: Team endue
 ---
 
+# Overlays start when first shown, and a window counts in sight by its content
+
 Amends ADR 0134 (a window counts in sight by its content, not by its title bar) and ADR 0246 (a desk
 in sight no longer keeps an overlay that was never shown).
-
-# Overlays start when first shown, and a window counts in sight by its content
 
 ## Context and Problem Statement
 
@@ -102,16 +102,21 @@ Which of these can the desk let go without a person noticing?
 The cut is what the run tells apart: three overlays, 109.2 MB of footprint and 359.0 MB of RSS, and
 a renderer of about 41 MB footprint and 130 MB RSS for each window counted by its title bar alone.
 The three overlays mounted at every start, inside `profile start` (ADR 0454); asleep, they leave the
-start sooner too. The main session measures the run again on the same machine and build kinds, and
-the PR shows both runs; `idleMemory` is recorded again from them.
+start sooner too. `idleMemory` is recorded again from the runs below.
 
 ### What was measured
 
-The same run on the same machine, before and after, with the overlays asleep and the budget
-counting a window by its content, and the surfaces of title-bar-only windows still hidden (the
-26 MB above): a release bundle held 3,493.1 MB RSS, from 4,191.9 MB, in 22
-renderers, from 27; a debug build 3,594.7 MB, from 4,268.4 MB. A second start was ready in 943 and
-996 ms, where `main` took 1,023 ms (its limit 1,279 ms): `profile start` mounts three overlays fewer.
+The same run on the same machine, before and after, each a release bundle and a debug build off
+screen with a frame trace, the apps' windows open, five minutes after start:
+
+| Run | Release (MB RSS) | Debug (MB RSS) | Renderers | Second start, ready (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| `main` | 4,191.9 | 4,268.4 | 27 | 1,019.1, 1,041.2, 1,023.3 |
+| This change | 3,497.3 and 3,503.8 | 3,614.2 | 22 | 970.6 and 962.3 |
+
+`idleMemory`'s baseline is now 3,500.6 MB, the median of the two release runs. The palette opened in
+112.1 ms (p95, its baseline 119.9) and the focus switched in 51.1 ms (46.0, limit 57.5). The motion
+gate passed twice, its loop with no page that stopped painting.
 
 ### Consequences
 
