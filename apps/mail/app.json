@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "description": "Shows the person's mail from the desk's index as threads in mailboxes, reads messages and their meeting invitations (iCalendar, iTIP), writes replies and new mail, and acts through the mail connector's commands.",
   "permissions": [
     {
@@ -25,6 +26,7 @@
     {
       "id": "main",
       "title": "Mail",
+      "titleMessage": "title",
       "placement": "center",
       "window": { "size": { "width": 1080, "height": 720 } }
     }
@@ -34,11 +36,13 @@
       {
         "id": "endue.mail.open",
         "title": "Show mail",
+        "titleMessage": "command.open",
         "keywords": ["mail", "email", "inbox", "messages"]
       },
       {
         "id": "endue.mail.show",
         "title": "Open a message",
+        "titleMessage": "command.show",
         "keywords": ["mail", "read", "message"],
         "description": "Open a message in the mail app's reader and bring the window up. The message is { source, id } as endue.mail.latest, find or read answer them; without them, the message open on screen. Answers its key.",
         "args": {
@@ -70,6 +74,7 @@
       {
         "id": "endue.mail.mailbox",
         "title": "Go to a mailbox",
+        "titleMessage": "command.mailbox",
         "keywords": ["mail", "inbox", "archive", "sent", "drafts", "trash", "folder"],
         "description": "Show a mailbox in the mail app: inbox, unread, flagged, sent, drafts, archive, trash or junk. Answers the mailbox shown.",
         "args": {
@@ -86,11 +91,13 @@
       {
         "id": "endue.mail.search",
         "title": "Search mail",
+        "titleMessage": "command.search",
         "keywords": ["mail", "find", "search"]
       },
       {
         "id": "endue.mail.refresh",
         "title": "Refresh mail",
+        "titleMessage": "command.refresh",
         "keywords": ["mail", "reload", "sync"],
         "description": "Ask the mail accounts for new mail and list the mailbox again.",
         "args": {
@@ -103,6 +110,7 @@
       {
         "id": "endue.mail.latest",
         "title": "Latest mail",
+        "titleMessage": "command.latest",
         "keywords": ["mail", "latest", "newest", "recent", "inbox", "check"],
         "description": "The newest messages of a mailbox (the inbox unless mailbox names another), newest first: who sent each, its subject, when it arrived, whether it is unread and its first line, with text, a one-line summary. Read it to answer questions about the person's mail; the screen stays as it is.",
         "args": {
@@ -128,6 +136,7 @@
       {
         "id": "endue.mail.find",
         "title": "Mail: find messages as data",
+        "titleMessage": "command.find",
         "keywords": ["mail", "find", "search", "email"],
         "description": "Messages whose sender, subject or text hold text, newest first, in mailbox (inbox without it), as data, leaving the screen as it is: each with source and id (to read, show, archive or reply to it), thread, from, subject, receivedAt, unread and snippet, up to limit (10, at most 20), and a line for people.",
         "args": {
@@ -209,6 +218,7 @@
       {
         "id": "endue.mail.read",
         "title": "Mail: a message and its thread as data",
+        "titleMessage": "command.read",
         "keywords": ["mail", "read", "message", "thread", "body"],
         "description": "One message as data, leaving the screen as it is and marking nothing read: subject, from, to, cc, receivedAt, mailbox, unread, flagged, the whole body (to 20000 characters, truncated when longer), attachments by name and whether it holds an invitation; threadMessages lists the thread's other messages (source, id, from, receivedAt, snippet) unless thread is false. The message is { source, id } as endue.mail.latest, find or read answer them; without them, the message open on screen.",
         "args": {
@@ -277,6 +287,7 @@
       {
         "id": "endue.mail.send-message",
         "title": "Mail: send a message",
+        "titleMessage": "command.sendMessage",
         "keywords": ["mail", "send", "email", "reply", "write"],
         "description": "Send once the desk receives approval, leaving the composer as it is. Pass to, cc, bcc, subject and plain-text body. For a reply, give replyTo { source, id } and all true to reply to everyone. For a forward, give forward { source, id } and a recipient. Replies and forwards use the original account and quote the source below the body. New messages use account or the selected account. Answers sent, account, to and subject.",
         "args": {
@@ -380,6 +391,7 @@
       {
         "id": "endue.mail.compose",
         "title": "New message",
+        "titleMessage": "command.compose",
         "keywords": ["mail", "write", "compose", "email", "send"],
         "description": "Prepare a new message for the person to review and send. Pass to, cc, bcc, subject and body. Use replyTo { source, id } with optional all for a reply, or forward { source, id } for a forward. Keeps the previous draft.",
         "args": {
@@ -455,6 +467,7 @@
       {
         "id": "endue.mail.draft",
         "title": "Mail: read the open draft",
+        "titleMessage": "command.draft",
         "keywords": ["mail", "draft", "composer", "read"],
         "description": "Read the open draft's id, account, recipients, subject and body. A body over 20,000 characters is truncated. Answers null if the composer is empty.",
         "args": { "type": "object", "properties": {}, "additionalProperties": false },
@@ -464,6 +477,7 @@
       {
         "id": "endue.mail.edit-draft",
         "title": "Edit the open mail draft",
+        "titleMessage": "command.editDraft",
         "keywords": ["mail", "draft", "composer", "edit"],
         "description": "Change to, cc, subject or body in the open composer. Omitted fields are kept and the draft stays open for review.",
         "args": {
@@ -481,28 +495,33 @@
       {
         "id": "endue.mail.reply",
         "title": "Reply to the open message",
+        "titleMessage": "command.reply",
         "keywords": ["mail", "reply", "answer", "respond"]
       },
       {
         "id": "endue.mail.forward",
         "title": "Forward the open message",
+        "titleMessage": "command.forward",
         "keywords": ["mail", "forward"]
       },
       {
         "id": "endue.mail.send",
         "title": "Send the message being written",
+        "titleMessage": "command.send",
         "keywords": ["mail", "send"],
         "irreversible": true
       },
       {
         "id": "endue.mail.discard",
         "title": "Discard the message being written",
+        "titleMessage": "command.discard",
         "keywords": ["mail", "discard", "draft", "cancel"],
         "irreversible": true
       },
       {
         "id": "endue.mail.move",
         "title": "Move a message to a mailbox",
+        "titleMessage": "command.move",
         "keywords": ["mail", "move", "inbox", "archive", "trash", "junk"],
         "description": "Move the message { source, id } to inbox, archive, trash or junk on its account. Use inbox to return a message from Archive or Trash.",
         "args": {
@@ -525,6 +544,7 @@
       {
         "id": "endue.mail.archive",
         "title": "Archive the open message",
+        "titleMessage": "command.archive",
         "keywords": ["mail", "archive", "done"],
         "description": "Move a message to the archive. The message is { source, id } as endue.mail.latest, find or read answer them; without them, the message open on screen.",
         "args": {
@@ -556,6 +576,7 @@
       {
         "id": "endue.mail.trash",
         "title": "Move the open message to the trash",
+        "titleMessage": "command.trash",
         "keywords": ["mail", "delete", "trash", "remove"],
         "description": "Move a message to the trash, where it can still be found. The message is { source, id } as endue.mail.latest, find or read answer them; without them, the message open on screen.",
         "args": {
@@ -587,6 +608,7 @@
       {
         "id": "endue.mail.flag",
         "title": "Flag or unflag the open message",
+        "titleMessage": "command.flag",
         "keywords": ["mail", "flag", "star", "important"],
         "description": "Flag a message, or unflag it with flagged false; without flagged it flips. The message is { source, id } as endue.mail.latest, find or read answer them; without them, the message open on screen. Answers whether it is flagged now.",
         "args": {
@@ -621,6 +643,7 @@
       {
         "id": "endue.mail.toggle-unread",
         "title": "Mark the open message read or unread",
+        "titleMessage": "command.toggleUnread",
         "keywords": ["mail", "read", "unread", "seen"],
         "description": "Mark a message unread, or read with unread false; without unread it flips. The message is { source, id } as endue.mail.latest, find or read answer them; without them, the message open on screen. Answers whether it is unread now.",
         "args": {
@@ -655,6 +678,7 @@
       {
         "id": "endue.mail.rsvp",
         "title": "Answer the open message's invitation",
+        "titleMessage": "command.rsvp",
         "keywords": [
           "mail",
           "invitation",

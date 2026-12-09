@@ -11,8 +11,9 @@
 /**
  * @param {Document} doc
  * @param {Actions} actions
+ * @param {import("./words.js").Say} t
  */
-export function createView(doc, actions) {
+export function createView(doc, actions, t) {
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const bar = byId("bar");
   const tablist = byId("sections");
@@ -37,8 +38,8 @@ export function createView(doc, actions) {
     return node;
   };
   const tabs = () =>
-    [...tablist.querySelectorAll("[role=tab]")].map((t) => /** @type {HTMLElement} */ (t));
-  const tabOf = (/** @type {string} */ id) => tabs().find((t) => t.dataset.section === id);
+    [...tablist.querySelectorAll("[role=tab]")].map((tab) => /** @type {HTMLElement} */ (tab));
+  const tabOf = (/** @type {string} */ id) => tabs().find((tab) => tab.dataset.section === id);
 
   tablist.addEventListener("click", (event) => {
     const tab = /** @type {HTMLElement} */ (event.target).closest("[role=tab]");
@@ -75,10 +76,10 @@ export function createView(doc, actions) {
     text.select();
     try {
       await doc.defaultView?.navigator.clipboard.writeText(text.value);
-      status.textContent = "Copied the JSON.";
+      status.textContent = t("copied");
     } catch {
       // A frame without a gesture or the clipboard API: the text is selected to copy by hand.
-      status.textContent = "The JSON is selected: copy it with the keyboard.";
+      status.textContent = t("selected");
     }
   });
 
@@ -118,7 +119,7 @@ export function createView(doc, actions) {
     const head = el("tr", {}, ...group.columns.map((c) => el("th", { scope: "col" }, c)));
     const rows = group.rows.map((row) => el("tr", {}, ...row.map((cell) => el("td", {}, cell))));
     if (rows.length === 0) {
-      const none = el("td", { className: "none", colSpan: group.columns.length }, "None");
+      const none = el("td", { className: "none", colSpan: group.columns.length }, t("none"));
       rows.push(el("tr", {}, none));
     }
     return el(
@@ -138,7 +139,7 @@ export function createView(doc, actions) {
     sections(list, current) {
       if (
         tabs()
-          .map((t) => t.dataset.section)
+          .map((tab) => tab.dataset.section)
           .join() !== list.map((s) => s.id).join()
       ) {
         tablist.replaceChildren(
@@ -157,6 +158,7 @@ export function createView(doc, actions) {
       }
       for (const tab of tabs()) {
         const selected = tab.dataset.section === current;
+        tab.textContent = list.find((s) => s.id === tab.dataset.section)?.label ?? "";
         tab.setAttribute("aria-selected", String(selected));
         tab.tabIndex = selected ? 0 : -1;
       }

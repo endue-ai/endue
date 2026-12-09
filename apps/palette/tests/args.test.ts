@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { answer, back, questions, start } from "../ui/args.js";
 import { commandEntries } from "../ui/match.js";
 import { type Command, mount } from "./harness";
+import { say } from "./say";
 
 const schema = {
   type: "object",
@@ -63,16 +64,16 @@ describe("a command's arguments", () => {
 
   it("Enter on the last argument runs the command with them", () => {
     const first = start({ id: rename.id, label: rename.title, argsSchema: schema });
-    const step = answer(first, "Work");
+    const step = answer(first, "Work", say);
     expect(step.run).toBeUndefined();
     const second = asked(step);
     expect(second.at).toBe(1);
-    const third = asked(answer(second, "right"));
+    const third = asked(answer(second, "right", say));
     // An integer that does not read as one is asked again, saying why.
-    const wrong = answer(third, "three");
+    const wrong = answer(third, "three", say);
     expect(asked(wrong).at).toBe(2);
     expect("invalid" in wrong && wrong.invalid).toMatch(/whole number/);
-    expect(answer(third, "3")).toEqual({
+    expect(answer(third, "3", say)).toEqual({
       run: rename.id,
       args: { name: "Work", side: "right", count: 3 },
     });
@@ -80,7 +81,7 @@ describe("a command's arguments", () => {
 
   it("Escape steps back one argument, then out", () => {
     const first = start({ id: rename.id, label: rename.title, argsSchema: schema });
-    const second = asked(answer(first, "Work"));
+    const second = asked(answer(first, "Work", say));
     const before = back(second);
     expect(before?.at).toBe(0);
     // The answer given stays, to change or keep.

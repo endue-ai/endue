@@ -1,59 +1,54 @@
 // The choices the editor offers: repeat presets made from the start date (every week on its weekday,
 // every month on its day or on its n-th weekday) and reminder times. A rule that is none of them is
 // "custom" and kept as written, so the editor never rewrites a rule it did not make.
+import { wallText } from "./format.js";
 import { WEEKDAYS } from "./ical/rrule.js";
 import { DAY, daysInMonth, weekday, ymd } from "./ical/values.js";
 
-const ORDINALS = ["first", "second", "third", "fourth", "last"];
-const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+const ORDINALS = ["First", "Second", "Third", "Fourth", "Last"];
 
 /**
- * The repeat presets for an event that starts at `start` (a wall time).
+ * The repeat presets for an event that starts at `start` (a wall time), worded in `locale`.
  * @param {number} start
+ * @param {string} locale
+ * @param {import("./words.js").Say} t
  * @returns {Array<{ id: string, label: string, rrule: string | null }>}
  */
-export function repeatPresets(start) {
+export function repeatPresets(start, locale, t) {
   const day = Math.floor(start / DAY);
   const { y, m, d } = ymd(day);
   const wd = weekday(day);
   const last = d + 7 > daysInMonth(y, m);
   const n = last ? -1 : Math.ceil(d / 7);
+  const name = (/** @type {Intl.DateTimeFormatOptions} */ options, /** @type {number} */ at) =>
+    wallText(locale, at, options);
+  const weekdayName = name({ weekday: "long" }, day * DAY);
   return [
-    { id: "none", label: "Does not repeat", rrule: null },
-    { id: "daily", label: "Every day", rrule: "FREQ=DAILY" },
+    { id: "none", label: t("repeat.none"), rrule: null },
+    { id: "daily", label: t("repeat.daily"), rrule: "FREQ=DAILY" },
     {
       id: "weekdays",
-      label: "Every weekday (Monday to Friday)",
+      label: t("repeat.weekdays"),
       rrule: "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR",
     },
     {
       id: "weekly",
-      label: `Every week on ${DAY_NAMES[wd]}`,
+      label: t("repeat.weekly", { weekday: weekdayName }),
       rrule: `FREQ=WEEKLY;BYDAY=${WEEKDAYS[wd]}`,
     },
-    { id: "monthly-day", label: `Every month on day ${d}`, rrule: `FREQ=MONTHLY;BYMONTHDAY=${d}` },
+    {
+      id: "monthly-day",
+      label: t("repeat.monthlyDay", { day: d }),
+      rrule: `FREQ=MONTHLY;BYMONTHDAY=${d}`,
+    },
     {
       id: "monthly-weekday",
-      label: `Every month on the ${ORDINALS[n < 0 ? 4 : n - 1]} ${DAY_NAMES[wd]}`,
+      label: t(`repeat.monthly${ORDINALS[n < 0 ? 4 : n - 1]}`, { weekday: weekdayName }),
       rrule: `FREQ=MONTHLY;BYDAY=${n}${WEEKDAYS[wd]}`,
     },
     {
       id: "yearly",
-      label: `Every year on ${MONTH_NAMES[m - 1]} ${d}`,
+      label: t("repeat.yearly", { date: name({ month: "long", day: "numeric" }, day * DAY) }),
       rrule: `FREQ=YEARLY;BYMONTH=${m};BYMONTHDAY=${d}`,
     },
   ];
@@ -77,24 +72,24 @@ export function presetOf(rrule, start) {
   const text = rrule.trim().toUpperCase();
   const bare = BARE[text];
   if (bare) return bare;
-  return repeatPresets(start).find((p) => p.rrule === text)?.id ?? "custom";
+  return repeatPresets(start, "en", (id) => id).find((p) => p.rrule === text)?.id ?? "custom";
 }
 
 /** The reminder choices, in minutes before the start, for a timed and for an all-day event. */
 export const REMINDERS = {
   timed: [
-    { minutes: 0, label: "At the start" },
-    { minutes: 5, label: "5 minutes before" },
-    { minutes: 10, label: "10 minutes before" },
-    { minutes: 15, label: "15 minutes before" },
-    { minutes: 30, label: "30 minutes before" },
-    { minutes: 60, label: "1 hour before" },
-    { minutes: 120, label: "2 hours before" },
-    { minutes: 1440, label: "1 day before" },
+    { minutes: 0, id: "reminder.start" },
+    { minutes: 5, id: "reminder.min5" },
+    { minutes: 10, id: "reminder.min10" },
+    { minutes: 15, id: "reminder.min15" },
+    { minutes: 30, id: "reminder.min30" },
+    { minutes: 60, id: "reminder.hour1" },
+    { minutes: 120, id: "reminder.hour2" },
+    { minutes: 1440, id: "reminder.day1" },
   ],
   allDay: [
-    { minutes: -540, label: "On the day at 9:00" },
-    { minutes: 900, label: "The day before at 9:00" },
-    { minutes: 9540, label: "A week before at 9:00" },
+    { minutes: -540, id: "reminder.sameDay" },
+    { minutes: 900, id: "reminder.dayBefore" },
+    { minutes: 9540, id: "reminder.weekBefore" },
   ],
 };

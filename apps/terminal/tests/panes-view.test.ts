@@ -14,7 +14,9 @@ import { createTerminals } from "../ui/sessions.js";
 import { DEFAULTS, platformOf } from "../ui/shell.js";
 import { THEME_VARIABLES, terminalOptions } from "../ui/theme.js";
 import { createView } from "../ui/view.js";
+import { label } from "../ui/words.js";
 import { desk, processes } from "./harness";
+import { catalogs, say } from "./say";
 
 const mocks = vi.hoisted(() => ({
   terminals: [] as Array<{
@@ -28,6 +30,7 @@ const mocks = vi.hoisted(() => ({
 // Replace xterm with a focusable input in jsdom.
 vi.mock("../ui/vendor/xterm.mjs", () => ({
   Terminal: class {
+    static strings = { promptLabel: "", tooMuchOutput: "" };
     cols = 80;
     rows = 24;
     unicode = { activeVersion: "" };
@@ -171,6 +174,7 @@ beforeEach(() => {
 async function mounted() {
   const host = createTestHost({
     appId: "endue.terminal",
+    messages: { folder: "messages", catalogs },
     handlers: { ...processes(), "init.get": () => ({ profile: "default", settings: {} }) },
     commands: desk(),
   });
@@ -192,6 +196,7 @@ async function mounted() {
     "THEME_VARIABLES",
     "terminalOptions",
     "createView",
+    "label",
     main,
   )(
     mount,
@@ -203,6 +208,7 @@ async function mounted() {
     THEME_VARIABLES,
     terminalOptions,
     createView,
+    label,
   );
   await ready;
   for (let i = 0; i < 6; i++) await host.settle();
@@ -268,7 +274,9 @@ describe("split panes in the page", () => {
     $("#pane-t-2").dispatchEvent(open);
     expect(open.defaultPrevented).toBe(true);
     expect(menuItems().map((m) => m.label)).toEqual(
-      expect.arrayContaining(["Split right", "Split down", "Close pane"]),
+      expect.arrayContaining(
+        ["menu.splitRight", "menu.splitDown", "menu.closePane"].map((id) => say(id)),
+      ),
     );
     menuItems()
       .find((m) => m.label === "Split down")
@@ -282,7 +290,7 @@ describe("split panes in the page", () => {
     for (let i = 0; i < 6; i++) await host.settle();
     $("#tab-t-1").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
     menuItems()
-      .find((m) => m.label === "Close pane")
+      .find((m) => m.label === say("menu.closePane"))
       ?.item.click();
     for (let i = 0; i < 6; i++) await host.settle();
     expect(document.querySelector("#pane-t-3")).toBeNull();

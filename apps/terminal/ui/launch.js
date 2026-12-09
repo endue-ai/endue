@@ -17,12 +17,17 @@ import { codeOf, scopeOf, spawnProgram } from "./spawn.js";
  *   byProc: Map<string, string>, sessions: Map<string, Session>, settings(): Settings,
  *   held(id: string): Session,
  *   retitle(id: string, title: string): void, say(text: string): void, changed(): void,
- *   started(session: Session): void,
+ *   started(session: Session): void, t: import("./words.js").Say,
  * }} deps
  */
 export function createLaunch(deps) {
   const { bridge, view, byProc, sessions, settings, retitle, say, changed, held } = deps;
-  const ended = (/** @type {Session} */ session, /** @type {string | null} */ text) => {
+  const ended = (
+    /** @type {Session} */ session,
+    /** @type {string | null} */ text,
+    /** @type {Session["why"]} */ why = null,
+  ) => {
+    session.why = why;
     if (session.ended === text) return;
     session.ended = text;
     view.end(session.id, text);
@@ -40,6 +45,7 @@ export function createLaunch(deps) {
           env: environment(settings()),
           ...size,
           invocationId,
+          reason: deps.t("spawn.reason", { command: program.command }),
         });
         session.program = program;
         session.procId = procId;
@@ -47,20 +53,25 @@ export function createLaunch(deps) {
         session.exit = null;
         ended(session, null);
         byProc.set(procId, session.id);
-        retitle(session.id, programName(program, sessions.values(), session.id));
+        retitle(session.id, programName(program, sessions.values(), session.id, deps.t("title")));
         deps.started(session);
         changed();
         return;
       } catch (error) {
         const code = codeOf(error);
         if (code === "not_found" && index < session.programs.length - 1) continue;
-        const text =
+        const { command } = program;
+        session.exit =
           code === "permission_denied"
-            ? `Not allowed to run ${program.command}.`
-            : `Could not start ${program.command}: ${code}.`;
-        session.exit = text;
+            ? `Not allowed to run ${command}.`
+            : `Could not start ${command}: ${code}.`;
+        const why = /** @type {const} */ ([
+          code === "permission_denied" ? "launch.denied" : "launch.failed",
+          { command, code },
+        ]);
+        const text = deps.t(...why);
         view.line(session.id, text);
-        ended(session, text);
+        ended(session, text, why);
         say(text);
         changed();
         return;
@@ -79,11 +90,20 @@ export function createLaunch(deps) {
     return bridge.call("proc.kill", params).then(
       () => true,
       (error) => {
-        say(`Could not signal ${session.title}: ${codeOf(error)}.`);
+        say(deps.t("launch.signalFailed", { title: session.title, code: codeOf(error) }));
         return false;
       },
     );
   };
 
-  return { ended, launch, signal };
+  /** The language changed: the banners of ended programs are worded again. */
+  const speak = () => {
+    for (const session of sessions.values()) {
+      if (session.ended === null || !session.why) continue;
+      session.ended = deps.t(...session.why);
+      view.end(session.id, session.ended);
+    }
+  };
+
+  return { ended, launch, signal, speak };
 }

@@ -4,8 +4,9 @@
 
 /**
  * @typedef {import("./sections.js").Section} Section
+ * @typedef {import("./words.js").Say} Say
  * @typedef {{ title: string, columns: string[], rows: string[][] }} Group
- * @typedef {{ summary: string, groups: Group[], total: number, noun: string }} Table
+ * @typedef {{ summary: string, groups: Group[], total: number, match: string }} Table
  * @typedef {{ tag: string, id?: string, class?: string, role?: string, box?: number[],
  *   text?: string, children?: TreeNode[], [field: string]: unknown }} TreeNode
  */
@@ -13,13 +14,11 @@
 /** Rows past this many are left out of the page (the export keeps them all). */
 export const LIMIT = 2000;
 
-const plural = (/** @type {number} */ n, /** @type {string} */ noun) =>
-  `${n} ${noun}${n === 1 ? "" : "s"}`;
+/** The ids of the words of each settings layer; init.yaml is a file name. */
 const LAYERS = /** @type {Record<string, string>} */ ({
-  default: "manifest default",
-  init: "init.yaml",
-  profile: "profile",
-  session: "this session",
+  default: "layer.default",
+  profile: "layer.profile",
+  session: "layer.session",
 });
 const json = (/** @type {unknown} */ value) => {
   const text = JSON.stringify(value) ?? "";
@@ -29,29 +28,33 @@ const json = (/** @type {unknown} */ value) => {
 /**
  * @param {Section} section
  * @param {any} data
+ * @param {Say} t
  * @returns {Table}
  */
-export function tableOf(section, data) {
+export function tableOf(section, data, t) {
   switch (section) {
     case "tree":
-      return tree(data);
+      return tree(data, t);
     case "surfaces":
-      return surfaces(data);
+      return surfaces(data, t);
     case "commands":
-      return commands(data);
+      return commands(data, t);
     case "grants":
-      return grants(data);
+      return grants(data, t);
     case "settings":
-      return settings(data);
+      return settings(data, t);
     case "apps":
-      return apps(data);
+      return apps(data, t);
     case "calls":
-      return calls(data);
+      return calls(data, t);
   }
 }
 
-/** @param {TreeNode} root */
-function tree(root) {
+/**
+ * @param {TreeNode} root
+ * @param {Say} t
+ */
+function tree(root, t) {
   /** @type {string[][]} */
   const rows = [];
   const walk = (/** @type {TreeNode} */ node, /** @type {number} */ depth) => {
@@ -66,13 +69,13 @@ function tree(root) {
     for (const child of node.children ?? []) walk(child, depth + 1);
   };
   if (root) walk(root, 0);
-  const columns = ["Element", "Box", "Text"];
-  const summary = plural(rows.length, "element");
+  const columns = [t("col.element"), t("col.box"), t("col.text")];
+  const summary = t("summary.elements", { count: rows.length });
   return {
     summary,
     groups: [{ title: "#desk", columns, rows }],
     total: rows.length,
-    noun: "elements",
+    match: "match.elements",
   };
 }
 
@@ -82,45 +85,56 @@ function tree(root) {
  * @typedef {{ live: number, hidden: number, asleep: number, budget: number }} Frames
  */
 
-/** @param {Frames} frames */
-const liveFrames = (frames) =>
-  `${plural(frames.live, "live frame")} (${frames.hidden} of ${frames.budget} out of sight, ${frames.asleep} asleep)`;
-
-/** @param {{ surfaces: any[], views: any[], buffers: any[], frames?: Frames }} data */
-function surfaces({ surfaces = [], views = [], buffers = [], frames }) {
+/**
+ * @param {{ surfaces: any[], views: any[], buffers: any[], frames?: Frames }} data
+ * @param {Say} t
+ */
+function surfaces({ surfaces = [], views = [], buffers = [], frames }, t) {
   const state = (/** @type {any} */ s) =>
-    [s.visible ? "visible" : "hidden", s.focused ? "focused" : "", s.asleep ? "asleep" : ""]
+    [
+      s.visible ? t("state.visible") : t("state.hidden"),
+      s.focused ? t("state.focused") : "",
+      s.asleep ? t("state.asleep") : "",
+    ]
       .filter(Boolean)
       .join(" · ");
   const groups = [
     {
-      title: "Surfaces",
-      columns: ["Surface", "App", "Placement", "State"],
+      title: t("group.surfaces"),
+      columns: [t("col.surface"), t("col.app"), t("col.placement"), t("col.state")],
       rows: surfaces.map((s) => [s.id, s.app ?? "", s.placement, state(s)]),
     },
     {
-      title: "Views",
-      columns: ["View", "Title", "State"],
-      rows: views.map((v) => [v.id, v.title, v.focused ? "focused" : ""]),
+      title: t("group.views"),
+      columns: [t("col.view"), t("col.title"), t("col.state")],
+      rows: views.map((v) => [v.id, v.title, v.focused ? t("state.focused") : ""]),
     },
     {
-      title: "Buffers",
-      columns: ["Buffer", "App", "File", "State"],
-      rows: buffers.map((b) => [b.name, b.app, b.path ?? "", b.modified ? "modified" : ""]),
+      title: t("group.buffers"),
+      columns: [t("col.buffer"), t("col.app"), t("col.file"), t("col.state")],
+      rows: buffers.map((b) => [
+        b.name,
+        b.app,
+        b.path ?? "",
+        b.modified ? t("state.modified") : "",
+      ]),
     },
   ];
   const parts = [
-    plural(surfaces.length, "surface"),
-    ...(frames ? [liveFrames(frames)] : []),
-    plural(views.length, "view"),
-    plural(buffers.length, "buffer"),
+    t("summary.surfaces", { count: surfaces.length }),
+    ...(frames ? [t("summary.frames", { count: frames.live, ...frames })] : []),
+    t("summary.views", { count: views.length }),
+    t("summary.buffers", { count: buffers.length }),
   ];
   const total = surfaces.length + views.length + buffers.length;
-  return { summary: parts.join(", "), groups, total, noun: "entries" };
+  return { summary: parts.join(t("sep")), groups, total, match: "match.entries" };
 }
 
-/** @param {import("@endue-ai/bridge").CommandInvocation[]} invocations */
-function commands(invocations = []) {
+/**
+ * @param {import("@endue-ai/bridge").CommandInvocation[]} invocations
+ * @param {Say} t
+ */
+function commands(invocations = [], t) {
   const rows = [...invocations]
     .reverse()
     .map((i) => [
@@ -129,19 +143,33 @@ function commands(invocations = []) {
       i.caller,
       i.provider,
       i.durationMs === undefined ? "" : `${i.durationMs} ms`,
-      i.ok === undefined ? "waiting" : i.ok ? "ok" : (i.error ?? "failed"),
+      i.ok === undefined
+        ? t("state.waiting")
+        : i.ok
+          ? t("state.ok")
+          : (i.error ?? t("state.failed")),
     ]);
-  const columns = ["Time (UTC)", "Command", "Caller", "Provider", "Duration", "Outcome"];
+  const columns = [
+    t("col.time"),
+    t("col.command"),
+    t("col.caller"),
+    t("col.provider"),
+    t("col.duration"),
+    t("col.outcome"),
+  ];
   return {
-    summary: `${plural(rows.length, "invocation")}, newest first`,
-    groups: [{ title: "Invocations", columns, rows }],
+    summary: t("summary.invocations", { count: rows.length }),
+    groups: [{ title: t("group.invocations"), columns, rows }],
     total: rows.length,
-    noun: "invocations",
+    match: "match.invocations",
   };
 }
 
-/** @param {import("@endue-ai/bridge").CallerGrant[]} held */
-function grants(held = []) {
+/**
+ * @param {import("@endue-ai/bridge").CallerGrant[]} held
+ * @param {Say} t
+ */
+function grants(held = [], t) {
   /** @type {Map<string, string[][]>} */
   const byCaller = new Map();
   for (const { caller, grant } of held) {
@@ -153,63 +181,89 @@ function grants(held = []) {
     rows.push([grant.grantId, permission, words, grant.duration]);
     byCaller.set(caller, rows);
   }
-  const columns = ["Grant", "Permission", "Scope", "Duration"];
+  const columns = [t("col.grant"), t("col.permission"), t("col.scope"), t("col.duration")];
   const groups = [...byCaller.keys()]
     .sort()
     .map((caller) => ({ title: caller, columns, rows: byCaller.get(caller) ?? [] }));
-  const summary = `${plural(held.length, "grant")} held by ${plural(groups.length, "caller")}`;
-  return { summary, groups, total: held.length, noun: "grants" };
+  const summary =
+    groups.length === 1
+      ? t("summary.grantsOne", { count: held.length })
+      : t("summary.grants", { count: held.length, callers: groups.length });
+  return { summary, groups, total: held.length, match: "match.grants" };
 }
 
-/** @param {Array<{ key: string, value: unknown, layer: string, owner?: string,
- *   skipped?: Array<{ layer: string, value: unknown }> }>} all */
-function settings(all = []) {
+/**
+ * @param {Array<{ key: string, value: unknown, layer: string, owner?: string,
+ *   skipped?: Array<{ layer: string, value: unknown }> }>} all
+ * @param {Say} t
+ */
+function settings(all = [], t) {
+  const layerOf = (/** @type {string} */ layer) =>
+    LAYERS[layer] ? t(LAYERS[layer]) : layer === "init" ? "init.yaml" : layer;
   const rows = all.map((s) => {
-    const skipped = (s.skipped ?? []).map((k) => `${LAYERS[k.layer] ?? k.layer} ${json(k.value)}`);
-    const layer = LAYERS[s.layer] ?? s.layer;
+    const skipped = (s.skipped ?? []).map((k) => `${layerOf(k.layer)} ${json(k.value)}`);
+    const layer = layerOf(s.layer);
     return [
       s.key,
       json(s.value),
-      skipped.length > 0 ? `${layer} (skipped: ${skipped.join(", ")})` : layer,
+      skipped.length > 0 ? t("layer.skipped", { layer, skipped: skipped.join(", ") }) : layer,
       s.owner ?? "",
     ];
   });
-  const columns = ["Setting", "Value", "Layer", "App"];
-  const groups = [{ title: "Settings", columns, rows }];
-  return { summary: plural(rows.length, "setting"), groups, total: rows.length, noun: "settings" };
-}
-
-/** @param {Array<ReturnType<typeof import("./sections.js").appState>>} all */
-function apps(all = []) {
-  const rows = all.map((p) => {
-    const state = [
-      p.state,
-      p.autoload ? "autoload" : "",
-      p.quarantined === true ? "quarantined" : "",
-      p.notResponding === true ? "not responding" : "",
-    ];
-    const status = p.status === "failed" && p.error ? `failed: ${p.error}` : p.status;
-    return [p.id, p.name ?? "", p.kind ?? "", state.filter(Boolean).join(" · "), status];
-  });
-  const on = all.filter((p) => p.state === "on").length;
-  const columns = ["App", "Name", "Kind", "State", "Status"];
+  const columns = [t("col.setting"), t("col.value"), t("col.layer"), t("col.app")];
+  const groups = [{ title: t("group.settings"), columns, rows }];
   return {
-    summary: `${plural(all.length, "app")}, ${on} on`,
-    groups: [{ title: "Apps", columns, rows }],
-    total: all.length,
-    noun: "apps",
+    summary: t("summary.settings", { count: rows.length }),
+    groups,
+    total: rows.length,
+    match: "match.settings",
   };
 }
 
-/** @param {import("@endue-ai/bridge").AppStatsResult} stats */
-function calls(stats) {
+/**
+ * @param {Array<ReturnType<typeof import("./sections.js").appState>>} all
+ * @param {Say} t
+ */
+function apps(all = [], t) {
+  const rows = all.map((p) => {
+    const state = [
+      p.state === "on" ? t("state.on") : t("state.off"),
+      p.autoload ? t("state.autoload") : "",
+      p.quarantined === true ? t("state.quarantined") : "",
+      p.notResponding === true ? t("state.notResponding") : "",
+    ];
+    const status =
+      p.status === "failed" && p.error ? t("apps.failed", { error: p.error }) : p.status;
+    return [p.id, p.name ?? "", p.kind ?? "", state.filter(Boolean).join(" · "), status];
+  });
+  const on = all.filter((p) => p.state === "on").length;
+  const columns = [t("col.app"), t("col.name"), t("col.kind"), t("col.state"), t("col.status")];
+  return {
+    summary: t("summary.apps", { count: all.length, on }),
+    groups: [{ title: t("group.apps"), columns, rows }],
+    total: all.length,
+    match: "match.apps",
+  };
+}
+
+/**
+ * @param {import("@endue-ai/bridge").AppStatsResult} stats
+ * @param {Say} t
+ */
+function calls(stats, t) {
   const callers = stats?.callers ?? [];
   const rows = callers.map((c) => [c.caller, String(c.calls), String(c.failed)]);
   return {
-    summary: `Bridge calls over the last ${stats?.windowSeconds ?? 60} s, by caller`,
-    groups: [{ title: "Callers", columns: ["Caller", "Calls", "Failed"], rows }],
+    summary: t("summary.calls", { seconds: stats?.windowSeconds ?? 60 }),
+    groups: [
+      {
+        title: t("group.callers"),
+        columns: [t("col.caller"), t("col.calls"), t("col.failed")],
+        rows,
+      },
+    ],
     total: rows.length,
-    noun: "callers",
+    match: "match.callers",
   };
 }
 
@@ -217,9 +271,10 @@ function calls(stats) {
  * The rows that match `query` (a group whose title matches keeps every row), at most LIMIT.
  * @param {Table} table
  * @param {string} query
+ * @param {Say} t
  * @returns {Table}
  */
-export function filtered(table, query) {
+export function filtered(table, query, t) {
   const q = query.trim().toLowerCase();
   const matches = (/** @type {string} */ cell) => cell.toLowerCase().includes(q);
   let left = LIMIT;
@@ -234,9 +289,9 @@ export function filtered(table, query) {
     .filter((group) => !q || group.matched > 0);
   const shown = groups.reduce((n, g) => n + g.matched, 0);
   let summary = q
-    ? `${shown} of ${table.total} ${table.noun} match “${query.trim()}”`
+    ? t(table.match, { shown, total: table.total, query: query.trim() })
     : table.summary;
-  if (left < 0 || shown > LIMIT) summary += `; the first ${LIMIT} shown`;
+  if (left < 0 || shown > LIMIT) summary = t("summary.limited", { summary, limit: LIMIT });
   return {
     ...table,
     summary,

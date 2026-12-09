@@ -13,15 +13,16 @@
 /** @type {readonly Section[]} */
 export const SECTIONS = ["tree", "surfaces", "commands", "grants", "settings", "apps", "calls"];
 
-/** @type {Record<Section, string>} */
-export const LABELS = {
-  tree: "Render tree",
-  surfaces: "Surfaces and buffers",
-  commands: "Commands",
-  grants: "Grants",
-  settings: "Settings",
-  apps: "Apps",
-  calls: "Bridge calls",
+/** The ids of the words of each section: its tab, and what a sentence calls it. */
+/** @type {Record<Section, { tab: string, part: string }>} */
+export const WORDS = {
+  tree: { tab: "section.tree", part: "part.tree" },
+  surfaces: { tab: "section.surfaces", part: "part.surfaces" },
+  commands: { tab: "section.commands", part: "part.commands" },
+  grants: { tab: "section.grants", part: "part.grants" },
+  settings: { tab: "section.settings", part: "part.settings" },
+  apps: { tab: "section.apps", part: "part.apps" },
+  calls: { tab: "section.calls", part: "part.calls" },
 };
 
 /** The sections the runtime answers. Each read is a command invocation, so they refresh less often. */

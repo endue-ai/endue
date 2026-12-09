@@ -28,6 +28,7 @@ const TITLES = {
  * @typedef {import("./page.js").View} View
  * @typedef {{ bridge: import("./page.js").Bridge,
  *   settings: import("./page.js").Settings & { onChange(listener: (setting: any) => void): () => void },
+ *   messages: import("./page.js").Messages,
  *   commands: { on(name: string, handler: (args: unknown) => unknown): () => void } }} Context
  */
 

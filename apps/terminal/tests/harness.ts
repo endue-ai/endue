@@ -9,6 +9,7 @@ import { createDrops } from "../ui/drops.js";
 import { createPasteGuard } from "../ui/paste.js";
 import { createTerminals } from "../ui/sessions.js";
 import type { Platform } from "../ui/shell.js";
+import { catalogs } from "./say";
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -197,10 +198,14 @@ export async function mount(
     /** When the state is kept (keep.js createPace); both at once by default. */
     snapshotMs?: number;
     restMs?: number;
+    /** The desk's language; English by default. */
+    language?: "en" | "ko" | "ja" | "zh" | "fr" | "de";
   } = {},
 ): Promise<Mounted> {
   const host = createTestHost({
     appId: "endue.terminal",
+    ...(options.language ? { language: options.language } : {}),
+    messages: { folder: "messages", catalogs },
     state: options.state,
     ...(options.instance ? { instance: options.instance } : {}),
     handlers: {

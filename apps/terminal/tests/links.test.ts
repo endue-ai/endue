@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { StubError } from "../../../packages/bridge/src/index";
 import { createLinks, LINKS } from "../ui/links.js";
+import { say } from "./say";
 
 type Call = { method: string; params: unknown };
 
@@ -17,7 +18,7 @@ function links(platform: "mac" | "linux" | "windows" = "mac", fail?: unknown) {
       return { opened: true };
     },
   };
-  const made = createLinks({ bridge, say: (text: string) => said.push(text), platform });
+  const made = createLinks({ bridge, say: (text: string) => said.push(text), platform, t: say });
   return { ...made, calls, said };
 }
 

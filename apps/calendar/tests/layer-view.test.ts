@@ -12,6 +12,7 @@ import { layerOccurrence } from "../ui/layer.js";
 import { createView } from "../ui/view.js";
 import { documentOf, type El, key } from "./dom";
 import { at, ics, model, SEOUL } from "./fixtures";
+import { say } from "./say";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const DAY = 86_400_000;
@@ -96,7 +97,7 @@ function setup() {
     ask: vi.fn(),
     layer: vi.fn(),
   };
-  const view = createView(doc as never, actions);
+  const view = createView(doc as never, actions, say);
   const grid = doc.getElementById("grid") as El;
   return { doc, view, actions, grid };
 }

@@ -1,10 +1,11 @@
 // Terminal sessions, PTY I/O, split layout, shell integration, and desk buffers.
 import { createKeeper, createPace, keyOf, whereOf } from "./keep.js";
 import { createLaunch } from "./launch.js";
+import { createMoves } from "./moves.js";
 import { createNames, programName } from "./names.js";
 import { createNotices } from "./notices.js";
 import { cwdOf } from "./osc.js";
-import { decode, exitText, keep } from "./output.js";
+import { decode, exitText, exitWhy, keep } from "./output.js";
 import { createTabSet } from "./panes.js";
 import { createPipes } from "./pipe.js";
 import { createRestore } from "./restore.js";
@@ -27,11 +28,16 @@ import { scopeOf } from "./spawn.js";
  */
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "state" | "surface" | "instance">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "state" | "surface" | "instance" | "messages">} ctx
  * @param {View} view
  * @param {{ platform: Platform, snapshotMs?: number, restMs?: number, looking?: (id: string) => boolean, now?: () => number }} options
  */
-export function createTerminals({ bridge, commands, state, surface, instance }, view, options) {
+export function createTerminals(
+  { bridge, commands, state, surface, instance, messages },
+  view,
+  options,
+) {
+  const { t } = messages;
   const { platform, snapshotMs = 250, restMs = 5000, looking = () => false } = options;
   const { now = Date.now } = options;
   /** @type {Map<string, Session>} */
@@ -65,8 +71,8 @@ export function createTerminals({ bridge, commands, state, surface, instance }, 
   const looks = (/** @type {string} */ id) => shown === id && looking(id);
   const notices = createNotices({
     bridge: /** @type {any} */ (bridge),
-    ...{ view, commands, say },
-    title: (id) => sessions.get(id)?.title ?? "Terminal",
+    ...{ view, commands, say, t },
+    title: (id) => sessions.get(id)?.title ?? t("title"),
     looking: looks,
     now,
     settings: () => settings,
@@ -82,10 +88,11 @@ export function createTerminals({ bridge, commands, state, surface, instance }, 
   );
   surface.onUnload(flush);
 
-  const protection = createSessionProtection(commands, changed);
-  const { retitle, rename } = createNames({ view, commands, sessions, held, changed, printed });
+  const protection = createSessionProtection(commands, changed, t);
+  const { retitle, rename } = createNames({ view, commands, sessions, held, changed, printed, t });
+  const { move, ratio } = createMoves({ tabset, view, changed });
 
-  const { ended, launch, signal } = createLaunch({
+  const { ended, launch, signal, speak } = createLaunch({
     bridge,
     view,
     held,
@@ -96,6 +103,7 @@ export function createTerminals({ bridge, commands, state, surface, instance }, 
     say,
     changed,
     started: protection.reset,
+    t,
   });
 
   const show = (/** @type {string} */ id) => {
@@ -146,7 +154,8 @@ export function createTerminals({ bridge, commands, state, surface, instance }, 
     const programs = program
       ? [program]
       : candidates(platform, settings).map((p) => ({ ...p, cwd: where }));
-    const session = blankSession(id, programName(programs[0], sessions.values(), id), programs);
+    const title = programName(programs[0], sessions.values(), id, t("title"));
+    const session = blankSession(id, title, programs);
     sessions.set(id, session);
     const tab = (place && tabset.split(place.beside, place.direction, id)) ?? tabset.add(id);
     const size = view.open(id, session.title, tab.id);
@@ -180,7 +189,7 @@ export function createTerminals({ bridge, commands, state, surface, instance }, 
       // The pane beside it in its tab, else the last tab's pane in use.
       shown = left && !left.closed ? left.tab.focused : (tabset.all().at(-1)?.focused ?? null);
       if (shown !== null) view.show(shown);
-      else say("No terminal is open.");
+      else say(t("status.none"));
     }
     changed();
     return session;
@@ -236,34 +245,12 @@ export function createTerminals({ bridge, commands, state, surface, instance }, 
     notices.osc(id, code, data);
   };
 
-  /** Move the tab `id` is in to `index` among the tabs. */
-  const move = (/** @type {string} */ id, /** @type {number} */ index) => {
-    const tab = tabset.tabOf(id);
-    const to = tab ? tabset.move(tab.id, index) : -1;
-    if (!tab || to < 0) return;
-    view.move(tab.id, to);
-    changed();
-  };
-
   /** The focus to the pane beside the one on screen, on `direction`'s side; the pane it is on. */
   const focusPane = (/** @type {Direction} */ direction) => {
     if (shown === null) throw new Error("No terminal is open.");
     const id = tabset.neighbour(shown, direction);
     present(id);
     return id;
-  };
-
-  /** A divider of `tab` dragged to `ratio` of its split, no pane smaller than `min` (layout.js). */
-  const ratio = (
-    /** @type {string} */ tab,
-    /** @type {string} */ path,
-    /** @type {number} */ value,
-    /** @type {import("./layout.js").Min} */ min,
-  ) => {
-    const t = tabset.ratio(tab, path, value, min);
-    if (!t) return;
-    view.layout(t.id, t.layout);
-    changed();
   };
 
   /**
@@ -280,20 +267,21 @@ export function createTerminals({ bridge, commands, state, surface, instance }, 
     session.procId = null;
     protection.reset(session);
     session.exit = exitText(session.title, exit);
+    const why = exitWhy(session.title, exit);
     changed();
     if (session.relaunch) {
       session.relaunch = false;
       void restart(session.id);
       return;
     }
-    ended(session, session.exit);
+    ended(session, t(...why), why);
     notices.exited(session.id, exit);
   };
   const pipes = createPipes(bridge, (procId, method, code) => {
     const session = sessions.get(byProc.get(procId) ?? "");
     if (!session) return;
     if (code === "not_found") exited(session, { procId });
-    else if (method === "proc.write") say(`Could not write to ${session.title}: ${code}.`);
+    else if (method === "proc.write") say(t("launch.writeFailed", { title: session.title, code }));
   });
 
   bridge.onEvent((/** @type {BridgeEvent} */ event) => {
@@ -310,6 +298,8 @@ export function createTerminals({ bridge, commands, state, surface, instance }, 
     }
     exited(session, event.data);
   });
+
+  messages.onChange(speak);
 
   const restoring = createRestore({
     bridge: /** @type {any} */ (bridge),
@@ -387,5 +377,6 @@ export function createTerminals({ bridge, commands, state, surface, instance }, 
       [...sessions.values()].find((s) => s.buffer === buffer)?.id,
     settings: () => settings,
     sessions: () => [...sessions.values()],
+    t,
   };
 }

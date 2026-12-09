@@ -10,7 +10,9 @@ import { createTerminals } from "../ui/sessions.js";
 import { DEFAULTS, platformOf } from "../ui/shell.js";
 import { THEME_VARIABLES, terminalOptions } from "../ui/theme.js";
 import { createView } from "../ui/view.js";
+import { label as labelPage } from "../ui/words.js";
 import { desk, processes } from "./harness";
+import { catalogs, say } from "./say";
 
 const mocks = vi.hoisted(() => ({
   terminals: [] as Array<{
@@ -23,6 +25,7 @@ const mocks = vi.hoisted(() => ({
 // Replace xterm with a focusable input in jsdom.
 vi.mock("../ui/vendor/xterm.mjs", () => ({
   Terminal: class {
+    static strings = { promptLabel: "", tooMuchOutput: "" };
     cols = 80;
     rows = 24;
     unicode = { activeVersion: "" };
@@ -124,6 +127,7 @@ beforeEach(() => {
 async function mounted() {
   const host = createTestHost({
     appId: "endue.terminal",
+    messages: { folder: "messages", catalogs },
     handlers: { ...processes(), "init.get": () => ({ profile: "default", settings: {} }) },
     commands: desk(),
   });
@@ -147,6 +151,7 @@ async function mounted() {
     "THEME_VARIABLES",
     "terminalOptions",
     "createView",
+    "label",
     main,
   )(
     mount,
@@ -158,6 +163,7 @@ async function mounted() {
     THEME_VARIABLES,
     terminalOptions,
     createView,
+    labelPage,
   );
   await ready;
   for (let i = 0; i < 6; i++) await host.settle();
@@ -238,7 +244,9 @@ describe("terminal tabs", () => {
     const badge = document.querySelector<HTMLElement>("#tab-t-1 .unread");
     expect(badge?.hidden).toBe(false);
     expect(badge?.textContent).toBe("1");
-    expect(label(1).getAttribute("aria-label")).toMatch(/, 1 unread$/);
+    expect(label(1).getAttribute("aria-label")).toBe(
+      say("tab.unread", { title: "bash", count: 1 }),
+    );
     label(1).click();
     expect(badge?.hidden).toBe(true);
   });
@@ -248,12 +256,12 @@ describe("terminal tabs", () => {
     host.emit({ event: "proc.exit", data: { procId: "p1", code: 1 } });
     for (let i = 0; i < 3; i++) await host.settle();
     const note = document.querySelector("#pane-t-1 .pane-note");
-    expect(note?.textContent).toMatch(/exited with code 1\./);
+    expect(note?.textContent).toContain(say("exit.code", { title: "bash", code: 1 }));
     expect(
       document.querySelector('#tabs .tab[data-id="t-1"]')?.classList.contains("is-ended"),
     ).toBe(true);
     const restart = [...(note?.querySelectorAll("button") ?? [])].find(
-      (button) => button.textContent === "Restart",
+      (button) => button.textContent === say("ended.restart"),
     );
     restart?.click();
     for (let i = 0; i < 6; i++) await host.settle();
@@ -268,10 +276,10 @@ describe("terminal tabs", () => {
     input(3).dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
     const note = document.querySelector("#pane-t-3 .pane-note");
-    expect(note?.textContent).toContain("Paste 2 lines?");
+    expect(note?.textContent).toContain(say("paste.ask", { count: 2 }));
     expect(mocks.terminals[2]?.pasted).toEqual([]);
     [...(note?.querySelectorAll("button") ?? [])]
-      .find((button) => button.textContent === "Paste")
+      .find((button) => button.textContent === say("menu.paste"))
       ?.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(mocks.terminals[2]?.pasted).toEqual(["make\nmake test"]);
@@ -285,15 +293,8 @@ describe("terminal tabs", () => {
     expect(click.defaultPrevented).toBe(true);
     const items = [...document.querySelectorAll<HTMLButtonElement>(".terminal-menu .menu-item")];
     expect(items.map((item) => item.querySelector("span")?.textContent)).toEqual([
-      "Copy",
-      "Paste",
-      "Select all",
-      "Clear",
-      "Find",
-      "Rename tab",
-      "Split right",
-      "Split down",
-      "Close pane",
+      ...["copy", "paste", "selectAll", "clear", "find", "rename"].map((id) => say(`menu.${id}`)),
+      ...["splitRight", "splitDown", "closePane"].map((id) => say(`menu.${id}`)),
     ]);
     expect(items[0]?.disabled).toBe(true);
     expect(document.activeElement).toBe(items[1]);

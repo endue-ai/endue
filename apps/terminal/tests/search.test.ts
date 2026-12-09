@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { decide, type KeyPress } from "../ui/keys.js";
 import { createSearch } from "../ui/search.js";
+import { say } from "./say";
 
 type Options = {
   caseSensitive?: boolean;
@@ -42,6 +43,7 @@ function searching() {
   const search = createSearch(a, {
     decorations: DECORATIONS,
     render: (state) => shown.push(state.label),
+    t: say,
   });
   return { a, search, shown };
 }

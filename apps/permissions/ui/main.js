@@ -5,20 +5,33 @@ import { defineUiApp } from "@endue-ai/app-sdk";
 import { createPermissions } from "./controller.js";
 import { wireRuns } from "./runs.js";
 import { createView } from "./view.js";
+import { label } from "./words.js";
 
 defineUiApp({
   async mount(ctx) {
+    await ctx.messages.ready;
+    const { t, onChange } = ctx.messages;
     /** @type {ReturnType<typeof createPermissions> | undefined} */
     let app;
-    const view = createView(document, {
-      revoke: (grantId) => app?.revoke(grantId),
-      allow: (key) => app?.allow(key),
-      answer: (choice) => app?.answer(choice),
-      key: (key) => app?.key(key) ?? false,
-      close: () => app?.close(),
-      dismiss: () => app?.dismiss(),
-    });
+    const view = createView(
+      document,
+      {
+        revoke: (grantId) => app?.revoke(grantId),
+        allow: (key) => app?.allow(key),
+        answer: (choice) => app?.answer(choice),
+        key: (key) => app?.key(key) ?? false,
+        close: () => app?.close(),
+        dismiss: () => app?.dismiss(),
+      },
+      t,
+    );
+    label(document, t);
     app = createPermissions(ctx, view);
+    // The cards and lists on screen are worded again; the fixed words follow here.
+    onChange(() => {
+      label(document, t);
+      app?.speak();
+    });
     // The desk shows the overlay itself when the person opens Permissions (the palette, Eris): the
     // page hears it as being shown (the app's browser) or focused (a frame), and shows the list. A
     // card it raised for itself says so first, so this is no list then.

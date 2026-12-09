@@ -43,6 +43,7 @@ describe("app.json", () => {
       {
         id: "main",
         title: "Screen Sharing",
+        titleMessage: "title",
         placement: "center",
         window: { size: { width: 1200, height: 760 } },
       },

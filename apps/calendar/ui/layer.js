@@ -215,7 +215,7 @@ export function createLayer({ data }, host) {
     readOnly: (/** @type {string} */ id, /** @type {Zone} */ display) => {
       const item = id.startsWith(PREFIX) ? items.get(id.slice(PREFIX.length)) : undefined;
       const occ = item && layerOccurrence(item, display);
-      return occ && `"${occ.title}" is from ${occ.sourceName}; it is read-only here.`;
+      return occ && { title: occ.title, source: occ.sourceName };
     },
   };
 }

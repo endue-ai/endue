@@ -5,8 +5,9 @@
  * @param {Document} doc
  * @param {{ go(typed: string): void, back(): void, forward(): void, reload(): void, stop(): void,
  *   resized(): void }} on
+ * @param {import("./words.js").Say} t
  */
-export function createView(doc, on) {
+export function createView(doc, on, t) {
   const el = (id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const back = /** @type {HTMLButtonElement} */ (el("back"));
   const forward = /** @type {HTMLButtonElement} */ (el("forward"));
@@ -17,6 +18,13 @@ export function createView(doc, on) {
   let loading = false;
   /** What the page shows, put back when the person leaves the field without entering. */
   let shown = "";
+
+  /** The reload button says Stop while the page loads. */
+  const speak = () => {
+    const label = t(loading ? "stop" : "reload");
+    reload.title = label;
+    reload.setAttribute("aria-label", label);
+  };
 
   back.addEventListener("click", () => on.back());
   forward.addEventListener("click", () => on.forward());
@@ -45,14 +53,14 @@ export function createView(doc, on) {
       back.disabled = !state.canGoBack;
       forward.disabled = !state.canGoForward;
       reload.textContent = loading ? "×" : "↻";
-      const label = loading ? "Stop" : "Load again";
-      reload.title = label;
-      reload.setAttribute("aria-label", label);
+      speak();
       // What the person is typing stays theirs until they enter or leave it.
       const typing = doc.activeElement === address && address.value !== shown;
       shown = state.url;
       if (!typing) address.value = state.url;
     },
+    /** The desk's language changed. */
+    speak,
     note(text) {
       note.textContent = text;
     },

@@ -35,7 +35,9 @@ describe("app.json", () => {
     expect(terminal).toMatchObject({ id: "endue.terminal", name: "Terminal", kind: "ui" });
     expect(terminal.entry).toBe("ui/index.html");
     expect(existsSync(join(folder, terminal.entry ?? "missing"))).toBe(true);
-    expect(terminal.surfaces).toEqual([{ id: "main", title: "Terminal", placement: "center" }]);
+    expect(terminal.surfaces).toEqual([
+      { id: "main", title: "Terminal", titleMessage: "title", placement: "center" },
+    ]);
     expect(terminal.permissions).toEqual([
       { permission: "proc:spawn", commands: SHELLS, pty: true },
       { permission: "ui:notify" },

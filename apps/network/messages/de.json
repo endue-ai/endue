@@ -255,5 +255,14 @@
   "help.router": "Das Gerät, das dieses Netzwerk mit dem Internet verbindet und IP-Adressen vergibt (Standardgateway).",
   "help.congestion": "Wie viele Netzwerke sich einen Kanal teilen und wie stark sie senden. Je voller der Kanal, desto langsamer das WLAN.",
   "help.signal": "Wie stark dieser Computer das WLAN empfängt, in dBm: −50 ist stark, −70 schwach. Rauschen sind Störungen im Hintergrund.",
-  "help.kind": "Was für ein Gerät es ist. Bis Sie es sagen, rät die App anhand von Hersteller, mDNS-Name und offenen Ports."
+  "help.kind": "Was für ein Gerät es ist. Bis Sie es sagen, rät die App anhand von Hersteller, mDNS-Name und offenen Ports.",
+  "title": "Netzwerk",
+  "command.open": "Netzwerk: Anzeigen, wer in meinem Netzwerk ist",
+  "command.scan": "Netzwerk: jetzt scannen",
+  "command.devices": "Netzwerk: Wer im Netzwerk ist",
+  "command.name": "Netzwerk: Gerät benennen",
+  "command.checkup": "Netzwerk: Check",
+  "command.checkPorts": "Netzwerk: Ports eines bekannten Geräts prüfen",
+  "command.channels": "Netzwerk: WLAN-Kanäle in der Umgebung",
+  "command.log": "Netzwerk: Gekommene und gegangene Geräte"
 }

@@ -16,26 +16,12 @@ import { codeOf } from "./spawn.js";
  *   bridge: { call(method: string, params: object): Promise<any> },
  *   settings(): import("./shell.js").Settings, title(id: string): string,
  *   looking(id: string): boolean, now(): number, say(text: string): void,
+ *   t: import("./words.js").Say,
  * }} Deps
  */
 
 /** The events, as the setting names them. @type {readonly Kind[]} */
 export const EVENTS = Object.freeze(["bell", "notification", "command", "exit"]);
-
-/** When each event runs its command, as perm.request asks the person. */
-const WHEN = {
-  bell: "when a terminal rings the bell",
-  notification: "when a program in a terminal sends a notification",
-  command: "when a long command finishes in a terminal",
-  exit: "when a terminal's program ends",
-};
-/** What the status line calls each event. */
-const NOUN = {
-  bell: "bell",
-  notification: "notifications",
-  command: "finished commands",
-  exit: "exits",
-};
 
 /** @param {Deps} deps */
 export function createHooks(deps) {
@@ -54,7 +40,7 @@ export function createHooks(deps) {
     if (known) return known;
     const permission = { permission: "cmd:invoke", ids: [command] };
     const answer = deps.bridge
-      .call("perm.request", { permission, reason: `To run ${command} ${WHEN[kind]}` })
+      .call("perm.request", { permission, reason: deps.t(`hook.reason.${kind}`, { command }) })
       .then(
         (result) => result?.granted === true,
         () => false,
@@ -105,10 +91,11 @@ export function createHooks(deps) {
       };
       run(command, kind, args).catch((error) => {
         const code = codeOf(error);
+        const what = deps.t(`hook.what.${kind}`);
         sayOnce(
           code === "refused"
-            ? `Not allowed to run ${command} for the terminal's ${NOUN[kind]}.`
-            : `Could not run ${command} for the terminal's ${NOUN[kind]}: ${code}.`,
+            ? deps.t("hook.denied", { command, what })
+            : deps.t("hook.failed", { command, what, code }),
         );
       });
     },

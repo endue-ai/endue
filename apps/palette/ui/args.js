@@ -4,6 +4,7 @@
 // runs the command with them, each read as its schema's type. Escape steps back one, then out.
 
 /**
+ * @typedef {import("./words.js").Say} Say
  * @typedef {{ name: string, title: string, type: string, pick: string[] | null }} Question
  * @typedef {{ id: string, label: string, questions: Question[], at: number, values: Record<string, unknown> }} Asking
  */
@@ -62,21 +63,22 @@ export function start(entry) {
  * An answer as its schema's type; a string saying why when it does not read as one.
  * @param {Question} question
  * @param {string} text
+ * @param {Say} t
  * @returns {{ value: unknown } | { invalid: string }}
  */
-function read(question, text) {
+function read(question, text, t) {
   const typed = text.trim();
   if (question.type === "integer" || question.type === "number") {
     const n = Number(typed);
     const whole = question.type === "integer";
     if (typed === "" || !Number.isFinite(n) || (whole && !Number.isInteger(n)))
-      return { invalid: `${question.title}: type ${whole ? "a whole number" : "a number"}` };
+      return { invalid: t(whole ? "ask.integer" : "ask.number", { title: question.title }) };
     return { value: n };
   }
   if (question.type === "boolean") return { value: typed === "true" };
   if (question.pick && !question.pick.includes(typed))
-    return { invalid: `${question.title}: pick one of ${question.pick.join(", ")}` };
-  if (typed === "") return { invalid: `${question.title}: type something` };
+    return { invalid: t("ask.pick", { title: question.title, choices: question.pick.join(", ") }) };
+  if (typed === "") return { invalid: t("ask.text", { title: question.title }) };
   return { value: question.pick ? typed : text };
 }
 
@@ -85,12 +87,13 @@ function read(question, text) {
  * answer once the last is given, or the same question again saying why.
  * @param {Asking} asking
  * @param {string} text
+ * @param {Say} t
  * @returns {{ asking: Asking, invalid?: string, run?: undefined } | { run: string, args: Record<string, unknown> }}
  */
-export function answer(asking, text) {
+export function answer(asking, text, t) {
   const question = asking.questions[asking.at];
   if (!question) return { run: asking.id, args: { ...asking.values } };
-  const got = read(question, text);
+  const got = read(question, text, t);
   if ("invalid" in got) return { asking, invalid: got.invalid };
   const values = { ...asking.values, [question.name]: got.value };
   if (asking.at + 1 >= asking.questions.length) return { run: asking.id, args: values };

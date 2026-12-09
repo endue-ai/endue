@@ -18,14 +18,15 @@ const PER_CELL = 3;
  * @param {Document} doc
  * @param {HTMLElement} grid the element the view draws into
  * @param {Actions} actions
+ * @param {import("./words.js").Say} t
  */
-export function createMonth(doc, grid, actions) {
+export function createMonth(doc, grid, actions, t) {
   /** The day the grid's focus is on. */
   let focusDay = 0;
   const event = (
     /** @type {CalendarState} */ s,
     /** @type {import("./calendar/model.js").Occurrence} */ occ,
-  ) => eventButton(doc, s.locale, occ, actions.edit, banner(occ) ? "banner" : "");
+  ) => eventButton(doc, s.locale, t, occ, actions.edit, banner(occ) ? "banner" : "");
   const weekdays = (
     /** @type {CalendarState} */ s,
     /** @type {number} */ from,
@@ -64,7 +65,9 @@ export function createMonth(doc, grid, actions) {
               "data-day": day,
               class: [inMonth ? "" : "outside", today ? "today" : ""].join(" ").trim() || undefined,
               "aria-current": today ? "date" : undefined,
-              "aria-label": `${dayText(s.locale, day)}${events.length ? `, ${events.length} event${events.length > 1 ? "s" : ""}` : ""}`,
+              "aria-label": events.length
+                ? t("month.events", { day: dayText(s.locale, day), count: events.length })
+                : dayText(s.locale, day),
             },
             [
               h(doc, "span", {
@@ -97,7 +100,11 @@ export function createMonth(doc, grid, actions) {
   }
 
   const moreButton = (/** @type {number} */ day, /** @type {number} */ count) => {
-    const button = h(doc, "button", { type: "button", class: "more", text: `+${count} more` });
+    const button = h(doc, "button", {
+      type: "button",
+      class: "more",
+      text: t("month.more", { count }),
+    });
     button.addEventListener("click", (event) => {
       event.stopPropagation();
       actions.goto(day);

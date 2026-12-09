@@ -1,0 +1,19 @@
+{
+  "title": "ランチャー",
+  "command.open": "ランチャー: すべてのアプリを表示",
+  "command.close": "ランチャー: 閉じる",
+  "find.label": "アプリを検索",
+  "find.example": "名前を入力",
+  "failed.list": "アプリの一覧を取得できませんでした: {reason}。",
+  "failed.retry": "再試行",
+  "recent": "最近",
+  "all": "すべて",
+  "none": "その名前のアプリはありません。",
+  "hint": "Enter で開き、矢印キーで移動、Esc で閉じます。",
+  "tile.cannot": "開けません: {reason}",
+  "status.cannot": "{name} を開けません: {reason}。",
+  "notify.title": "{name} を開けませんでした",
+  "notify.body": "{reason}。ランチャーかパレットからもう一度お試しください。",
+  "reason.failed": "失敗",
+  "reason.none": "応答なし"
+}

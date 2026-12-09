@@ -4,6 +4,7 @@
 // actions, Escape closes the view. A preview floats in a card with its bar; a notice sits on top.
 
 import { drawComponent, drawContainer, drawNotice, drawPreview, make } from "./draw.js";
+import { speak } from "./words.js";
 
 /**
  * @typedef {import("./engine.js").Engine} Engine
@@ -26,10 +27,11 @@ const COMPACT = 480;
 /**
  * @param {Document} doc
  * @param {() => Engine | undefined} engine  the engine, once it exists
- * @param {() => import("./preview.js").Preview | undefined} [preview]  the preview, once it exists
+ * @param {() => import("./preview.js").Preview | undefined} preview  the preview, once it exists
+ * @param {import("./words.js").Say} t
  * @returns {Screen}
  */
-export function createScreen(doc, engine, preview = () => undefined) {
+export function createScreen(doc, engine, preview, t) {
   const win = /** @type {Window} */ (doc.defaultView);
   const root = /** @type {HTMLElement} */ (doc.getElementById("root"));
   const menu = /** @type {Menu} */ (doc.getElementById("actions"));
@@ -53,6 +55,7 @@ export function createScreen(doc, engine, preview = () => undefined) {
       if (el.localName.startsWith("desk-")) el.setAttribute("density", value);
   };
   win.addEventListener("resize", dense);
+  menu.setAttribute("label", t("menu.label"));
 
   const buttons = {
     reconnect: (/** @type {string} */ path) => engine()?.reconnect(path),
@@ -75,6 +78,23 @@ export function createScreen(doc, engine, preview = () => undefined) {
     if (el.localName === "desk-list")
       return el.children[el.selectedIndex ?? -1]?.getAttribute("data-key") ?? undefined;
     return (el.selectedRow ?? el.selectedEvent)?.key;
+  };
+  /** The key selected in a section's list or table, to select it again once the section is drawn anew. */
+  const selection = (/** @type {HTMLElement} */ section) => {
+    const el = /** @type {Lister | null} */ (section.querySelector("desk-list, desk-table"));
+    return el ? selectedKey(el) : undefined;
+  };
+  const reselect = (/** @type {HTMLElement} */ section, /** @type {string} */ key) => {
+    const el = /** @type {(Lister & { rows?: Array<{ key: string }> }) | null} */ (
+      section.querySelector("desk-list, desk-table")
+    );
+    if (!el) return;
+    const keys =
+      el.localName === "desk-list"
+        ? [...el.children].map((child) => child.getAttribute("data-key"))
+        : (el.rows ?? []).map((row) => row.key);
+    const at = keys.indexOf(key);
+    if (at >= 0) el.selectedIndex = at;
   };
   /** The key of the item a pointer event landed on, if any. */
   const keyAt = (/** @type {Lister} */ el, /** @type {Event} */ event) => {
@@ -129,8 +149,8 @@ export function createScreen(doc, engine, preview = () => undefined) {
 
   /** @param {NodeModel} node @param {Env} env @returns {HTMLElement} */
   const draw = (node, env) => {
-    if (node.kind === "container") return drawContainer(doc, node, (child) => draw(child, env));
-    const section = drawComponent(doc, node, env, buttons, wire);
+    if (node.kind === "container") return drawContainer(doc, node, (child) => draw(child, env), t);
+    const section = drawComponent(doc, node, env, buttons, wire, t);
     sections.set(node.path, section);
     return section;
   };
@@ -152,25 +172,32 @@ export function createScreen(doc, engine, preview = () => undefined) {
       const choose = (/** @type {string} */ choice, /** @type {string} */ text) =>
         preview()?.choose(choice, text);
       const bar = next.preview
-        ? [drawPreview(doc, next.preview, choose)]
+        ? [drawPreview(doc, next.preview, choose, t)]
         : next.notice
           ? [drawNotice(doc, next.notice, () => engine()?.noticeAction())]
           : [];
       root.replaceChildren(...bar, header, draw(next.root, next.env));
       dense();
     },
-    update: (component, env) => {
+    update: (component, env, again = false) => {
       const old = sections.get(component.path);
       if (!old || !model) return;
       const focused = old.contains(doc.activeElement);
-      const fresh = drawComponent(doc, component, env, buttons, wire);
+      const kept = again ? selection(old) : undefined;
+      const fresh = drawComponent(doc, component, env, buttons, wire, t);
       old.replaceWith(fresh);
+      if (kept) reselect(fresh, kept);
       sections.set(component.path, fresh);
       dense();
       if (focused)
         /** @type {HTMLElement | null} */ (
           fresh.querySelector("desk-list, desk-table, desk-agenda, desk-button")
         )?.focus();
+    },
+    /** The language changed: what the screen drew with words is worded again in place. */
+    speak: () => {
+      menu.setAttribute("label", t("menu.label"));
+      speak(doc, t);
     },
     notice: (text) => {
       root.replaceChildren(make(doc, "p", { class: "notice", role: "status" }, text));

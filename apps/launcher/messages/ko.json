@@ -1,0 +1,19 @@
+{
+  "title": "런처",
+  "command.open": "런처: 모든 앱 보기",
+  "command.close": "런처: 닫기",
+  "find.label": "앱 찾기",
+  "find.example": "이름 입력",
+  "failed.list": "앱 목록을 불러오지 못했습니다: {reason}.",
+  "failed.retry": "다시 시도",
+  "recent": "최근",
+  "all": "전체",
+  "none": "이 이름의 앱이 없습니다.",
+  "hint": "Enter로 열고, 화살표로 이동하고, Esc로 닫습니다.",
+  "tile.cannot": "열 수 없음: {reason}",
+  "status.cannot": "{name} 열기 불가: {reason}.",
+  "notify.title": "{name} 열기 실패",
+  "notify.body": "{reason}. 런처나 팔레트에서 다시 시도하세요.",
+  "reason.failed": "실패",
+  "reason.none": "응답 없음"
+}

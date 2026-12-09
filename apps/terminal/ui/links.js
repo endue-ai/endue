@@ -27,11 +27,12 @@ function openable(/** @type {string} */ uri) {
  *   bridge: { call(method: "shell.open", params: object): Promise<unknown> },
  *   say(text: string): void,
  *   platform: Platform,
+ *   t: import("./words.js").Say,
  * }} deps
  */
-export function createLinks({ bridge, say, platform }) {
+export function createLinks({ bridge, say, platform, t }) {
   const hint = (/** @type {string} */ uri) =>
-    `${platform === "mac" ? "⌘" : "Ctrl"}-click to open ${uri}`;
+    t("link.hint", { key: platform === "mac" ? "⌘" : "Ctrl", uri });
   const modified = (/** @type {MouseEvent} */ event) =>
     platform === "mac" ? event.metaKey : event.ctrlKey;
 
@@ -39,7 +40,7 @@ export function createLinks({ bridge, say, platform }) {
   const open = async (/** @type {MouseEvent} */ event, /** @type {string} */ uri) => {
     const target = openable(uri);
     if (!target) {
-      say("Only http, https and mailto links open.");
+      say(t("link.only"));
       return false;
     }
     if (!modified(event)) {
@@ -54,11 +55,7 @@ export function createLinks({ bridge, say, platform }) {
       return true;
     } catch (error) {
       const code = /** @type {{ code?: string }} */ (error)?.code ?? "error";
-      say(
-        code === "permission_denied"
-          ? "Not allowed to open links."
-          : `Could not open the link: ${code}.`,
-      );
+      say(code === "permission_denied" ? t("link.denied") : t("link.failed", { code }));
       return false;
     }
   };

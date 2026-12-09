@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { CHARS, createAgent } from "../ui/agent.js";
 import { createBrowser } from "../ui/browser.js";
 import { fakeDesk, PAGE, recordingView } from "./harness";
+import { say } from "./say";
 
 const SCOPE = { permission: "web:control" };
 const REST = { quiet: 0, most: 50 };
@@ -135,7 +136,7 @@ describe("the assistant in the Browser", () => {
     const { desk, agent } = await started({ control: false });
     await agent.read();
     await agent.scroll({ to: "bottom" });
-    expect(desk.asked).toEqual(["To read and operate the web page for you"]);
+    expect(desk.asked).toEqual([say("why.operate")]);
     const refused = await started({ control: false, allow: false });
     await expect(refused.agent.click({ ref: "e1" })).rejects.toThrow(/did not allow/);
     expect(refused.desk.of("web.act")).toHaveLength(1);

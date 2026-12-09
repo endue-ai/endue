@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createLauncher } from "../ui/launcher.js";
 import { createView } from "../ui/view.js";
+import { label } from "../ui/words.js";
+import { say } from "./say";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const appInfo = (id: string, name: string, more: object = {}) => ({
@@ -24,12 +26,18 @@ function mount(kept: unknown = ["endue.notes"], listed = true, opens = true) {
   const ran: Array<[string, any]> = [];
   let visible = false;
   let app: ReturnType<typeof createLauncher> | undefined;
-  const view = createView(document, {
-    type: (text) => app?.type(text),
-    move: (step) => app?.move(step),
-    launch: (id) => void app?.launch(id),
-    close: () => app?.close(),
-  });
+  const view = createView(
+    document,
+    {
+      type: (text) => app?.type(text),
+      move: (step) => app?.move(step),
+      launch: (id) => void app?.launch(id),
+      close: () => app?.close(),
+    },
+    say,
+  );
+  label(document, say);
+  view.status("");
   // jsdom lays nothing out: three tiles a row.
   view.columns = () => 3;
   app = createLauncher(
@@ -61,6 +69,7 @@ function mount(kept: unknown = ["endue.notes"], listed = true, opens = true) {
       hide: () => {
         visible = false;
       },
+      t: say,
     },
     view,
   );
@@ -133,7 +142,7 @@ describe("the launcher", () => {
     expect(ran).toEqual([]);
     expect(visible()).toBe(true);
     expect(document.getElementById("status")?.textContent).toBe(
-      "Git cannot open: entry is missing.",
+      say("status.cannot", { name: "Git", reason: "entry is missing" }),
     );
     (document.querySelector('#all [data-app="endue.browser"]') as HTMLElement).click();
     await settle();
@@ -145,12 +154,12 @@ describe("the launcher", () => {
     await app.toggle();
     (document.querySelector('#all [data-app="endue.git"]') as HTMLElement).click();
     await settle();
-    expect(document.getElementById("status")?.textContent).toContain("Git cannot open");
+    expect(document.getElementById("status")?.textContent).toContain(
+      say("status.cannot", { name: "Git", reason: "entry is missing" }),
+    );
     key("Escape");
     await app.toggle();
-    expect(document.getElementById("status")?.textContent).toBe(
-      "Enter opens, the arrows move, Escape closes.",
-    );
+    expect(document.getElementById("status")?.textContent).toBe(say("hint"));
   });
 
   it("goes away on Escape and on a press on the ground, not on a press on the field", async () => {
@@ -172,7 +181,7 @@ describe("the launcher", () => {
     expect(names("all")).toEqual([]);
     const failed = document.getElementById("failed") as HTMLElement;
     expect(failed.hidden).toBe(false);
-    expect(failed.textContent).toContain("Could not list the apps: permission_denied.");
+    expect(failed.textContent).toContain(say("failed.list", { reason: "permission_denied" }));
     answers.listed = true;
     // Enter on Try again is Try again's, not the (absent) selected tile's.
     const retry = document.getElementById("retry") as HTMLButtonElement;
@@ -193,8 +202,8 @@ describe("the launcher", () => {
     await settle();
     await settle();
     expect(calls.find(([method]) => method === "ui.notify")?.[1]).toEqual({
-      title: "Notes did not open",
-      body: "The app's entry did not load. Try again from the launcher or the palette.",
+      title: say("notify.title", { name: "Notes" }),
+      body: say("notify.body", { reason: "The app's entry did not load" }),
       level: "error",
       scope: { permission: "ui:notify" },
     });
@@ -212,7 +221,9 @@ describe("the launcher", () => {
     expect(chosen?.getAttribute("role")).toBe("option");
     expect(chosen?.dataset.app).toBe("endue.calendar");
     const git = document.querySelector('#all [data-app="endue.git"]') as HTMLElement;
-    expect(git.querySelector(".reason")?.textContent).toBe("Cannot open: entry is missing");
+    expect(git.querySelector(".reason")?.textContent).toBe(
+      say("tile.cannot", { reason: "entry is missing" }),
+    );
     expect(git.title).toBe("");
   });
 });

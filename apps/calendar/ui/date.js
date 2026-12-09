@@ -1,10 +1,15 @@
 // Days from words, and asking the person for one through the palette.
 import { DAY } from "./ical/values.js";
+import { Failure } from "./words.js";
 
 /** A day from words: 2026-11-03, 2026-11, today, tomorrow, yesterday. */
-export function dayFrom(/** @type {string} */ words, /** @type {number} */ today) {
+export function dayFrom(
+  /** @type {string} */ words,
+  /** @type {number} */ today,
+  /** @type {Record<string, number>} */ named = {},
+) {
   const text = words.trim().toLowerCase();
-  const relative = { today: 0, tomorrow: 1, yesterday: -1 }[text];
+  const relative = { today: 0, tomorrow: 1, yesterday: -1, ...named }[text];
   if (relative !== undefined) return today + relative;
   const match = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(text);
   if (!match) return undefined;
@@ -28,17 +33,18 @@ export function dayFrom(/** @type {string} */ words, /** @type {number} */ today
  * @param {Pick<import("@endue-ai/app-sdk").AppContext, "commands">} ctx
  * @param {unknown} given
  * @param {number} today
+ * @param {import("./words.js").Say} t
  */
-export async function askDay({ commands }, given, today) {
+export async function askDay({ commands }, given, today, t) {
   const words =
     typeof given === "string"
       ? given
       : await commands
           .run("desk.palette.pick", {
-            title: "Go to a date",
+            title: t("goto.title"),
             items: [
-              { id: "today", label: "Today" },
-              { id: "tomorrow", label: "Tomorrow" },
+              { id: "today", label: t("goto.today") },
+              { id: "tomorrow", label: t("goto.tomorrow") },
             ],
             free: true,
             placeholder: "2026-11-03",
@@ -48,7 +54,11 @@ export async function askDay({ commands }, given, today) {
             throw error;
           });
   if (typeof words !== "string" || words === "") return undefined;
-  const day = dayFrom(words, today);
-  if (day === undefined) throw new Error(`"${words}" is not a date; write it as 2026-11-03.`);
+  const day = dayFrom(words, today, {
+    [t("goto.today").toLowerCase()]: 0,
+    [t("goto.tomorrow").toLowerCase()]: 1,
+  });
+  if (day === undefined)
+    throw new Failure("notDate", { words }, `"${words}" is not a date; write it as 2026-11-03.`);
   return day;
 }

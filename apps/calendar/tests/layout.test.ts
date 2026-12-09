@@ -13,6 +13,7 @@ import { occurrences } from "../ui/calendar/model.js";
 import { presetOf, repeatPresets } from "../ui/choices.js";
 import { eventText, heading, whenText } from "../ui/format.js";
 import { at, ics, model } from "./fixtures";
+import { say } from "./say";
 
 const day = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / 86_400_000);
 const ev = (uid: string, start: string, end: string, title = uid) => [
@@ -103,7 +104,7 @@ describe("layout", () => {
 describe("repeat presets", () => {
   const start = Date.parse("2026-10-30T09:00:00Z");
   it("are made from the start date: the last Friday, day 30, October 30", () => {
-    expect(repeatPresets(start).map((p) => [p.id, p.label, p.rrule])).toEqual([
+    expect(repeatPresets(start, "en-US", say).map((p) => [p.id, p.label, p.rrule])).toEqual([
       ["none", "Does not repeat", null],
       ["daily", "Every day", "FREQ=DAILY"],
       ["weekdays", "Every weekday (Monday to Friday)", "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR"],
@@ -138,9 +139,9 @@ describe("words", () => {
     expect(heading("en-US", "day", span("day", day("2026-11-11"), 0), day("2026-11-11"))).toBe(
       "Wed, Nov 11, 2026",
     );
-    expect(a && s(whenText("en-US", a))).toBe("9:00 AM – 10:00 AM");
-    expect(late && s(whenText("en-GB", late))).toBe("30 Oct, 23:00 – 31 Oct, 01:00");
-    expect(trip && whenText("en-US", trip)).toBe("Oct 29 – Oct 31");
-    expect(a && s(eventText("en-US", a))).toBe("a, 9:00 AM – 10:00 AM");
+    expect(a && s(whenText("en-US", say, a))).toBe("9:00 AM – 10:00 AM");
+    expect(late && s(whenText("en-GB", say, late))).toBe("30 Oct, 23:00 – 31 Oct, 01:00");
+    expect(trip && whenText("en-US", say, trip)).toBe("Oct 29 – Oct 31");
+    expect(a && s(eventText("en-US", say, a))).toBe("a, 9:00 AM – 10:00 AM");
   });
 });

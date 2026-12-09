@@ -1,0 +1,17 @@
+{
+  "title": "应用",
+  "list.label": "已安装的应用",
+  "retry": "重试",
+  "hold.init": "本次启动已关闭：init.yaml 的 apps.disabled 中列出了它",
+  "hold.safeMode": "本次启动已关闭：安全模式",
+  "hold.quarantine": "本次启动已关闭：它曾导致之前的启动中断",
+  "load.failed": "未能加载：{error}。",
+  "load.failedPlain": "未能加载。",
+  "toggle.onDenied": "无法开启 {name}：此列表无权管理应用。",
+  "toggle.offDenied": "无法关闭 {name}：此列表无权管理应用。",
+  "toggle.onSilent": "无法开启 {name}：endue 没有响应。",
+  "toggle.offSilent": "无法关闭 {name}：endue 没有响应。",
+  "toggle.onError": "无法开启 {name}：{error}。",
+  "toggle.offError": "无法关闭 {name}：{error}。",
+  "status": "已安装 {count} 个 · 按 {key} 打开此列表"
+}

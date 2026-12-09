@@ -25,8 +25,9 @@ const opened = (/** @type {CalendarState | undefined} */ s) =>
 /**
  * @param {Document} doc
  * @param {Actions} actions
+ * @param {import("./words.js").Say} t
  */
-export function createView(doc, actions) {
+export function createView(doc, actions, t) {
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const title = byId("cal-title");
   const name = byId("cal-name");
@@ -36,8 +37,8 @@ export function createView(doc, actions) {
   const grid = byId("grid");
   const status = byId("status");
   const modes = [...doc.querySelectorAll("button[data-mode]")];
-  const month = createMonth(doc, grid, actions);
-  const timeline = createTimeline(doc, actions);
+  const month = createMonth(doc, grid, actions, t);
+  const timeline = createTimeline(doc, actions, t);
   /** @type {CalendarState | undefined} */
   let state;
 
@@ -85,7 +86,7 @@ export function createView(doc, actions) {
         "aria-pressed": String(!source.hidden),
         "data-source": source.key,
         style: sourceStyle(source.color),
-        title: `${source.hidden ? "Show" : "Hide"} ${source.name}`,
+        title: t(source.hidden ? "layer.show" : "layer.hide", { name: source.name }),
       },
       [h(doc, "span", { class: "swatch", "aria-hidden": "true" }), source.name],
     );
@@ -99,12 +100,12 @@ export function createView(doc, actions) {
       const moved = !state || state.mode !== s.mode || state.anchor !== s.anchor;
       state = s;
       const open = opened(s);
-      title.textContent = open ? s.title : "No calendar open";
+      title.textContent = open ? s.title : t("none.title");
       name.textContent = s.calendar
         ? `${s.calendar.name} · ${s.calendar.path}`
         : open
-          ? "System calendar · read-only"
-          : "Open an .ics file, or run Open my calendar.";
+          ? t("name.layer")
+          : t("name.hint");
       // A toggle keeps the focus across a redraw, so Space can flip it again.
       const pressed = layers.contains(doc.activeElement)
         ? doc.activeElement?.getAttribute("data-source")
@@ -118,9 +119,7 @@ export function createView(doc, actions) {
       mark.hidden = !s.calendar?.modified;
       const count = s.calendar?.problems.length ?? 0;
       problems.hidden = count === 0;
-      problems.textContent = count
-        ? `${count} thing${count > 1 ? "s" : ""} in this file could not be read`
-        : "";
+      problems.textContent = count ? t("problems", { count }) : "";
       problems.title = s.calendar?.problems.join("\n") ?? "";
       for (const button of modes)
         button.setAttribute("aria-checked", String(button.getAttribute("data-mode") === s.mode));
@@ -146,7 +145,7 @@ export function createView(doc, actions) {
         : null;
       grid.replaceChildren(
         !open
-          ? h(doc, "p", { class: "empty", text: "No calendar open." })
+          ? h(doc, "p", { class: "empty", text: t("none.empty") })
           : s.mode === "month"
             ? month.render(s)
             : s.mode === "agenda"

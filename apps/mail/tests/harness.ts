@@ -3,7 +3,7 @@
 // desk commands the test answers. The SDK is imported by its workspace path: app folders are not
 // workspace packages yet.
 
-import { defineUiApp } from "../../../packages/app-sdk/src/index";
+import { type AppMessages, defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
 import {
   type BridgeEvent,
@@ -17,6 +17,7 @@ import {
 } from "../../../packages/bridge/src/index";
 import { matches, page } from "../../../packages/bridge/src/stub-query";
 import { CONNECTOR, sample } from "./mail-fixtures";
+import { catalogs } from "./say";
 
 export { CONNECTOR, INVITE, ME, message, SOURCE, sample } from "./mail-fixtures";
 
@@ -27,7 +28,7 @@ import type { Nav, ReaderModel, Row } from "../ui/present.js";
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
 export type Commands = NonNullable<Options["commands"]>;
-type ListState = { more: boolean; loading: boolean; empty: string; failed?: string | null };
+type ListState = { more: boolean; loading: boolean; empty: string; failed?: unknown };
 
 export const ACCOUNT = `${CONNECTOR}/work`;
 /** The test's today: Friday 30 October 2026, 9 in the morning in Seoul. */
@@ -37,15 +38,16 @@ export interface RecordingView {
   navs: Nav[];
   lists: Array<{ rows: Row[]; selected: string | null; state: ListState }>;
   readers: Array<ReaderModel | null>;
-  composers: Array<{ draft: Draft | null; problems: string[] }>;
+  composers: Array<{ draft: Draft | null; problems: Error[] }>;
   statuses: string[];
   focused: string[];
   nav(nav: Nav): void;
   list(rows: Row[], selected: string | null, state: ListState): void;
   reader(model: ReaderModel | null): void;
-  composer(draft: Draft | null, problems: string[]): void;
+  composer(draft: Draft | null, problems: Error[]): void;
   status(text: string): void;
   focus(where: "list" | "reader" | "composer"): void;
+  speak(redraw: () => void): void;
   /** The latest list, one line per row: `title|people|unread|count`, `*` when flagged. */
   shown(): string[];
   selected(): string | null;
@@ -68,6 +70,7 @@ export function recordingView(): RecordingView {
     composer: (draft, problems) => view.composers.push({ draft, problems }),
     status: (text) => view.statuses.push(text),
     focus: (where) => view.focused.push(where),
+    speak: (redraw) => redraw(),
     shown: () =>
       (view.lists.at(-1)?.rows ?? []).map(
         (row) => `${row.title}|${row.people}|${row.unread}|${row.count}${row.flagged ? "*" : ""}`,
@@ -197,6 +200,8 @@ export interface Mounted {
   host: TestHost;
   view: RecordingView;
   app: ReturnType<typeof createMail>;
+  /** The app's `ctx.messages`: its words, and the desk's language. */
+  messages: AppMessages;
   index: Index;
   /** Every notification the app showed. */
   notices: unknown[];
@@ -221,6 +226,8 @@ export interface MountOptions {
   init?: Record<string, unknown>;
   store?: Record<string, unknown>;
   pick?: (args: unknown) => string | undefined;
+  /** The desk's language; English by default. */
+  language?: "en" | "ko" | "ja" | "zh" | "fr" | "de";
 }
 
 export const READ: DataReadPermission = { permission: "data:read", kinds: ["message"] };
@@ -267,6 +274,8 @@ export async function mount(options: MountOptions = {}): Promise<Mounted> {
   Object.assign(commands, options.commands);
   const host = createTestHost({
     appId: "endue.mail",
+    ...(options.language ? { language: options.language } : {}),
+    messages: { folder: "messages", catalogs },
     handlers: {
       ...core(store, options.init ?? {}, notices),
       ...data.handlers,
@@ -280,9 +289,12 @@ export async function mount(options: MountOptions = {}): Promise<Mounted> {
   data.attach(host);
   const view = recordingView();
   let app: ReturnType<typeof createMail> | undefined;
+  let messages: AppMessages | undefined;
   await defineUiApp(
     {
       async mount(ctx) {
+        await ctx.messages.ready;
+        messages = ctx.messages;
         app = createMail(ctx, view, { now: () => NOW, recountMs: 0, batchMs: 0 });
         await app.start();
       },
@@ -295,11 +307,12 @@ export async function mount(options: MountOptions = {}): Promise<Mounted> {
     for (let i = 0; i < 4; i++) await host.settle();
   };
   // defineUiApp awaits app.start(), including its initial queries and subscription.
-  if (!app) throw new Error("the app did not mount");
+  if (!app || !messages) throw new Error("the app did not mount");
   return {
     host,
     view,
     app,
+    messages,
     index: data,
     notices,
     store,

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Computer</title>
+    <title></title>
     <link rel="stylesheet" href="/_desk/tokens.css" />
     <link rel="stylesheet" href="/_desk/base.css" />
     <script type="importmap">
@@ -17,31 +17,27 @@
         <strong id="live-title"></strong>
         <span id="live-detail"></span>
       </div>
-      <button id="live-stop" class="desk-btn" type="button">Stop</button>
+      <button id="live-stop" class="desk-btn" type="button" data-t="stop"></button>
     </section>
     <header id="bar">
-      <h1>Eris uses your computer</h1>
-      <p>
-        She can look at the screen, find buttons and fields, click, type, press keys and open
-        apps. Each act waits for your approval, and each one is kept on the runs board with a
-        screenshot. Hold Esc while she acts to stop her at once.
-      </p>
+      <h1 data-t="bar.title"></h1>
+      <p data-t="bar.text"></p>
     </header>
     <main>
       <section aria-labelledby="os-title">
-        <h2 id="os-title">What macOS lets the desk do</h2>
+        <h2 id="os-title" data-t="os.title"></h2>
         <p id="message" class="muted"></p>
         <ul id="permissions"></ul>
-        <button id="refresh" class="desk-btn" type="button">Check again</button>
+        <button id="refresh" class="desk-btn" type="button" data-t="os.refresh"></button>
       </section>
       <section id="stopped" aria-labelledby="stop-title">
-        <h2 id="stop-title">Stop</h2>
+        <h2 id="stop-title" data-t="stop"></h2>
         <p id="stopped-text" class="muted"></p>
-        <button id="stop" class="desk-btn" type="button">Stop now</button>
-        <button id="resume" class="desk-btn" type="button" hidden>Resume</button>
+        <button id="stop" class="desk-btn" type="button" data-t="stop.now"></button>
+        <button id="resume" class="desk-btn" type="button" data-t="resume" hidden></button>
       </section>
       <section aria-labelledby="apps-title">
-        <h2 id="apps-title">Apps Eris may operate</h2>
+        <h2 id="apps-title" data-t="apps.title"></h2>
         <ul id="apps"></ul>
         <form id="app-form">
           <input
@@ -49,14 +45,14 @@
             class="desk-field"
             type="text"
             maxlength="255"
-            placeholder="A bundle id, such as com.apple.Safari"
-            aria-label="An app's bundle id"
+            data-example="apps.example"
+            data-label="apps.label"
           />
-          <button class="desk-btn" type="submit">Add</button>
+          <button class="desk-btn" type="submit" data-t="apps.add"></button>
         </form>
       </section>
       <section aria-labelledby="recent-title">
-        <h2 id="recent-title">Lately</h2>
+        <h2 id="recent-title" data-t="recent.title"></h2>
         <ul id="recent"></ul>
       </section>
     </main>

@@ -5,8 +5,9 @@
  * @param {Document} doc
  * @param {{ type(text: string): void, move(step: "left" | "right" | "up" | "down"): void,
  *   launch(id?: string): void, close(): void }} on
+ * @param {import("./words.js").Say} t
  */
-export function createView(doc, on) {
+export function createView(doc, on, t) {
   const el = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const find = /** @type {HTMLInputElement} */ (el("find"));
   const [recentGroup, recent, all, none, status, failed] = /** @type {any[]} */ (
@@ -15,7 +16,6 @@ export function createView(doc, on) {
   /** @type {(() => void) | undefined} */
   let retry;
   el("retry").addEventListener("click", () => retry?.());
-  const hint = status.textContent ?? "";
   const ARROWS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
 
   find.addEventListener("input", () => on.type(find.value));
@@ -66,7 +66,7 @@ export function createView(doc, on) {
     if (!tile.available) {
       const reason = doc.createElement("span");
       reason.className = "reason";
-      reason.textContent = `Cannot open: ${tile.reason ?? "it failed to load"}`;
+      reason.textContent = t("tile.cannot", { reason: tile.reason ?? t("reason.failed") });
       b.append(reason);
     }
     b.addEventListener("click", () => on.launch(tile.id));
@@ -89,7 +89,7 @@ export function createView(doc, on) {
       chosen?.scrollIntoView?.({ block: "nearest" });
     },
     status(/** @type {string} */ text) {
-      status.textContent = text || hint;
+      status.textContent = text || t("hint");
     },
     /**
      * Why the list is missing, with Try again; null hides it.

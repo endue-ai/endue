@@ -4,6 +4,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import type { AppManifest, PaletteResult } from "../../../packages/bridge/src/index";
 import { mount } from "./harness";
+import { say } from "./say";
 
 const root = join(import.meta.dirname, "../../..");
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
@@ -28,7 +29,7 @@ function paletteResults() {
 type Answer = { results: PaletteResult[] };
 
 const focus = (session: string) => [
-  { command: "endue.terminal.focus", title: "Focus the terminal", args: { session } },
+  { command: "endue.terminal.focus", title: say("command.focus"), args: { session } },
 ];
 
 /** The terminal with two tabs: t-1 renamed "build server" in ~, t-2 on screen in ~/repo. */

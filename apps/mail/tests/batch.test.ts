@@ -7,6 +7,7 @@ import { type Item, StubError } from "../../../packages/bridge/src/index";
 import type { Row } from "../ui/present.js";
 import { createView } from "../ui/view.js";
 import { ACCOUNT, type Mounted, message, mount, SOURCE } from "./harness";
+import { say } from "./say";
 
 const LUNCH = `${ACCOUNT}#t-lunch`;
 const mail = (id: string, receivedAt: string, unread = true) =>
@@ -145,7 +146,7 @@ describe("the list on the page", () => {
   it("keeps the rows that say the same when the selection moves or one row changes", () => {
     const html = readFileSync(resolve(import.meta.dirname, "../ui/index.html"), "utf8");
     document.body.innerHTML = new DOMParser().parseFromString(html, "text/html").body.innerHTML;
-    const view = createView(document, {} as never);
+    const view = createView(document, {} as never, { t: say, language: () => "en" });
     const rows = Array.from(
       { length: 5 },
       (_, i): Row => ({

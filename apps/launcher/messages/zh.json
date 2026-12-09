@@ -1,0 +1,19 @@
+{
+  "title": "启动器",
+  "command.open": "启动器：显示所有应用",
+  "command.close": "启动器：关闭",
+  "find.label": "查找应用",
+  "find.example": "输入名称",
+  "failed.list": "无法列出应用：{reason}。",
+  "failed.retry": "重试",
+  "recent": "最近",
+  "all": "全部",
+  "none": "没有该名称的应用。",
+  "hint": "按 Enter 打开，方向键移动，Esc 关闭。",
+  "tile.cannot": "无法打开：{reason}",
+  "status.cannot": "{name} 无法打开：{reason}。",
+  "notify.title": "{name} 未能打开",
+  "notify.body": "{reason}。请从启动器或命令面板重试。",
+  "reason.failed": "失败",
+  "reason.none": "无响应"
+}

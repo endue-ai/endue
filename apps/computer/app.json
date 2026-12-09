@@ -4,31 +4,38 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "autoload": true,
   "description": "Eris uses your computer (ADR 0123): tools for reading the screen and operating apps, with approval for input, macOS permission status and Stop.",
   "permissions": [{ "permission": "computer:see" }, { "permission": "computer:control" }],
-  "surfaces": [{ "id": "main", "title": "Computer", "placement": "center" }],
+  "surfaces": [
+    { "id": "main", "title": "Computer", "titleMessage": "title", "placement": "center" }
+  ],
   "contributes": {
     "commands": [
       {
         "id": "endue.computer.open-page",
         "title": "Computer: Permissions and activity",
+        "titleMessage": "command.openPage",
         "keywords": ["computer", "accessibility", "screen recording", "eris", "control", "apps"],
         "runs": { "command": "desk.apps.open", "args": { "app": "endue.computer" } }
       },
       {
         "id": "endue.computer.stop",
         "title": "Computer: Stop Eris using the computer",
+        "titleMessage": "command.stop",
         "keywords": ["stop", "computer", "eris", "emergency"]
       },
       {
         "id": "endue.computer.resume",
         "title": "Computer: Let Eris use the computer again",
+        "titleMessage": "command.resume",
         "keywords": ["resume", "computer", "eris"]
       },
       {
         "id": "endue.computer.look",
         "title": "Computer: Look at the screen",
+        "titleMessage": "command.look",
         "description": "See the computer now: a screenshot of the main display and the interface of the frontmost app's focused window, as elements with their pid, path, role, title and frame. Pass app (a name or bundle id) to read that app instead, screenshot: false to skip the image. Coordinates are screen points.",
         "args": {
           "type": "object",
@@ -45,6 +52,7 @@
       {
         "id": "endue.computer.find",
         "title": "Computer: Find on the screen",
+        "titleMessage": "command.find",
         "description": "Find interface elements by role (button, text field, link, menu item) and title, in the frontmost app or the app named. Answers each element's pid, path, role, title and centre point, for click.",
         "args": {
           "type": "object",
@@ -62,6 +70,7 @@
       {
         "id": "endue.computer.click",
         "title": "Computer: Click",
+        "titleMessage": "command.click",
         "description": "Click at a point (x, y in screen points), or press an element found with look or find (element: { pid, path, role }). button is left, right or middle; count 2 double-clicks. The person approves clicks unless this app has an allowance.",
         "args": {
           "type": "object",
@@ -87,6 +96,7 @@
       {
         "id": "endue.computer.type",
         "title": "Computer: Type",
+        "titleMessage": "command.type",
         "description": "Type text into the frontmost app as it is written, in any language; a line break presses Return. Click the field first. The person approves it unless this app has an allowance.",
         "args": {
           "type": "object",
@@ -98,6 +108,7 @@
       {
         "id": "endue.computer.keys",
         "title": "Computer: Press keys",
+        "titleMessage": "command.keys",
         "description": "Press key chords in the frontmost app, one after another: cmd+t, cmd+shift+n, return, tab, down. Escape is the stop key while you act: to dismiss a dialog, press its Cancel button. The person approves it unless this app has an allowance.",
         "args": {
           "type": "object",
@@ -121,6 +132,7 @@
       {
         "id": "endue.computer.scroll",
         "title": "Computer: Scroll",
+        "titleMessage": "command.scroll",
         "description": "Scroll by lines at a point (x, y), or where the pointer is: dy above 0 scrolls down, below 0 up; dx sideways. The person approves it unless this app has an allowance.",
         "args": {
           "type": "object",
@@ -137,6 +149,7 @@
       {
         "id": "endue.computer.move",
         "title": "Computer: Move the pointer",
+        "titleMessage": "command.move",
         "description": "Move the pointer to screen coordinates x and y with no click or approval card.",
         "args": {
           "type": "object",
@@ -156,6 +169,7 @@
       {
         "id": "endue.computer.drag",
         "title": "Computer: Drag",
+        "titleMessage": "command.drag",
         "description": "Drag from one screen point to another. Give from and to as objects with x and y. Approval is scoped to the reached apps.",
         "args": {
           "type": "object",
@@ -195,6 +209,7 @@
       {
         "id": "endue.computer.quit",
         "title": "Computer: Quit an app",
+        "titleMessage": "command.quit",
         "description": "Quit a running app by name, bundle id or pid. The person approves every quit.",
         "args": {
           "type": "object",
@@ -213,6 +228,7 @@
       {
         "id": "endue.computer.status",
         "title": "Computer: Check permissions",
+        "titleMessage": "command.status",
         "description": "Report macOS Accessibility and Screen Recording permissions, whether input is stopped, and the apps the person currently allows.",
         "args": {
           "type": "object",
@@ -225,6 +241,7 @@
       {
         "id": "endue.computer.open",
         "title": "Computer: Open an app",
+        "titleMessage": "command.open",
         "description": "Open an app, or bring it forward when it runs: by bundle id (com.apple.Safari) or by the name of a running app. The person approves it unless this app has an allowance.",
         "args": {
           "type": "object",
@@ -236,6 +253,7 @@
       {
         "id": "endue.computer.switch",
         "title": "Computer: Switch to an app",
+        "titleMessage": "command.switch",
         "description": "Bring a running app to the front, by its name, bundle id or pid, so keys and typing go to it. The person approves it unless this app has an allowance.",
         "args": {
           "type": "object",
@@ -247,6 +265,7 @@
       {
         "id": "endue.computer.apps",
         "title": "Computer: Running apps",
+        "titleMessage": "command.apps",
         "description": "The apps running now, with their name, bundle id, pid and which one is in front.",
         "args": { "type": "object", "properties": {}, "additionalProperties": false },
         "agent": true,

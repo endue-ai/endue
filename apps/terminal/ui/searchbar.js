@@ -8,22 +8,20 @@
  */
 
 const FLAGS = /** @type {const} */ ([
-  ["caseSensitive", "Aa", "Match case"],
-  ["regex", ".*", "Regular expression"],
-  ["wholeWord", "W", "Whole word"],
+  ["caseSensitive", "Aa", "search.case"],
+  ["regex", ".*", "search.regex"],
+  ["wholeWord", "W", "search.word"],
 ]);
 
 /**
  * @param {Document} doc
  * @param {HTMLElement} bar the page's #search element
- * @param {{ search(): Search | undefined, back(): void }} deps
+ * @param {{ search(): Search | undefined, back(): void, t: import("./words.js").Say }} deps
  */
 export function createSearchBar(doc, bar, deps) {
   const input = doc.createElement("input");
   input.type = "search";
   input.className = "desk-field search-query";
-  input.placeholder = "Find";
-  input.setAttribute("aria-label", "Find in the terminal");
   const count = doc.createElement("span");
   count.className = "search-count";
   count.setAttribute("role", "status");
@@ -34,8 +32,7 @@ export function createSearchBar(doc, bar, deps) {
     b.type = "button";
     b.className = "desk-icon-btn";
     b.textContent = text;
-    b.title = name;
-    b.setAttribute("aria-label", name);
+    b.dataset.name = name;
     return b;
   };
   const toggles = FLAGS.map(([flag, text, name]) => {
@@ -50,13 +47,23 @@ export function createSearchBar(doc, bar, deps) {
     });
     return b;
   });
-  const previous = button("↑", "Previous match");
-  const next = button("↓", "Next match");
-  const close = button("×", "Close the search");
+  const previous = button("↑", "search.previous");
+  const next = button("↓", "search.next");
+  const close = button("×", "search.close");
   previous.addEventListener("click", () => deps.search()?.find(input.value, "previous"));
   next.addEventListener("click", () => deps.search()?.find(input.value, "next"));
   close.addEventListener("click", () => hide());
   bar.append(input, ...toggles, count, previous, next, close);
+  /** The words of the bar's own controls, in the desk's language. */
+  const speak = () => {
+    input.placeholder = deps.t("search.find");
+    input.setAttribute("aria-label", deps.t("search.label"));
+    for (const b of bar.querySelectorAll("button")) {
+      b.title = deps.t(b.dataset.name ?? "");
+      b.setAttribute("aria-label", b.title);
+    }
+  };
+  speak();
 
   input.addEventListener("input", () => deps.search()?.type(input.value));
   input.addEventListener("keydown", (event) => {
@@ -89,6 +96,7 @@ export function createSearchBar(doc, bar, deps) {
       if (input.value) deps.search()?.type(input.value);
     },
     hide,
+    speak,
     /** What the search on screen says: which match of how many, or why it cannot search. */
     render(/** @type {string} */ label) {
       count.textContent = label;

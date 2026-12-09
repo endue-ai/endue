@@ -13,7 +13,7 @@
  * `live` mailboxes are filled from the index; `drafts` holds what the person writes here.
  * @typedef {{ name: string, mime?: string, size?: number }} Attachment
  * @typedef {{
- *   key: string, source: MessageItem["source"], id: string, thread: string, title: string,
+ *   key: string, source: MessageItem["source"], id: string, thread: string, title: string, untitled?: true,
  *   from: PersonRef, to: PersonRef[], cc: PersonRef[], receivedAt: string, unread: boolean,
  *   flagged: boolean, mailbox: string, snippet: string, body: string, attachments: Attachment[],
  *   calendar?: string, messageId?: string, inReplyTo?: string, references: string[],
@@ -21,9 +21,11 @@
  * }} Message
  * A message as the app shows it: the item's fields and the raw ones it reads (`raw.mailbox`,
  * `raw.flagged`, `raw.cc`, `raw.attachments`, `raw.calendar`, `raw.messageId`, `raw.inReplyTo`,
- * `raw.references`), each with a default when the connector did not say.
+ * `raw.references`), each with a default when the connector did not say. `title` of a message without
+ * a subject is the English placeholder an agent reads; `untitled` has the page word it in the person's language.
  * @typedef {{ id: string, latest: Message, messages: Message[], unread: number, flagged: boolean,
  *   people: string[] }} Thread
+ * `people` are the senders' names; "" is a sender with neither name nor address.
  */
 
 /** The mailbox roles a connector writes in `raw.mailbox`; a message without one is in the inbox. */
@@ -43,7 +45,7 @@ export const NOT_CHAT = /** @type {ItemCondition} */ ({
 });
 const FLAGGED = /** @type {ItemCondition} */ ({ field: "raw.flagged", op: "eq", value: true });
 
-/** The mailboxes, in the order the navigation shows them. */
+/** The mailboxes, in the order the navigation shows them; `title` is English, for what an agent reads. */
 export const MAILBOXES = /** @type {Mailbox[]} */ ([
   {
     id: "inbox",
@@ -207,6 +209,7 @@ export function messageOf(item) {
     id: item.id,
     thread: item.thread ?? item.id,
     title: item.title.trim() || "(No subject)",
+    ...(item.title.trim() ? {} : { untitled: true }),
     from: item.from,
     to: item.to ?? [],
     cc: people(raw.cc),
@@ -242,7 +245,7 @@ export function threadsOf(messages) {
       thread.messages.push(message);
       thread.unread += message.unread ? 1 : 0;
       thread.flagged = thread.flagged || message.flagged;
-      const who = message.from.name ?? message.from.email ?? "Unknown";
+      const who = message.from.name ?? message.from.email ?? "";
       if (!thread.people.includes(who)) thread.people.push(who);
     } else {
       threads.set(key, {
@@ -251,7 +254,7 @@ export function threadsOf(messages) {
         messages: [message],
         unread: message.unread ? 1 : 0,
         flagged: message.flagged,
-        people: [message.from.name ?? message.from.email ?? "Unknown"],
+        people: [message.from.name ?? message.from.email ?? ""],
       });
     }
   }

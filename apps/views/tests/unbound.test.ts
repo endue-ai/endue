@@ -8,6 +8,7 @@ import { fixtureConnector, type ItemKind, type View } from "../../../packages/br
 import { drawComponent } from "../ui/draw.js";
 import type { ComponentModel } from "../ui/engine.js";
 import { mount } from "./harness";
+import { say } from "./say";
 
 const list = (title: string, kind: ItemKind, source: string) => ({
   type: "list" as const,
@@ -61,9 +62,11 @@ async function opened(handlers: ReturnType<typeof listing>) {
   const none = () => undefined;
   const buttons = { reconnect: none, requestAccess: none, connect: none, link: none };
   const drawn = (component: ComponentModel) =>
-    [...drawComponent(document, component, env, buttons, none).querySelectorAll("desk-button")].map(
-      (button) => button.textContent,
-    );
+    [
+      ...drawComponent(document, component, env, buttons, none, say).querySelectorAll(
+        "desk-button",
+      ),
+    ].map((button) => button.textContent);
   return new Map(m.shown().map((c) => [c.title, { ...c, buttons: drawn(c) }]));
 }
 
@@ -76,12 +79,12 @@ describe("an item view's sections with nothing connected", () => {
     expect(sections.get("Unread")).toMatchObject({
       state: "unbound",
       message: "Connect Slack to show messages here.",
-      buttons: ["Connect a source"],
+      buttons: [say("button.connect")],
     });
     expect(sections.get("GitHub")).toMatchObject({
       state: "unbound",
       message: "Connect GitHub to show tasks here.",
-      buttons: ["Connect a source"],
+      buttons: [say("button.connect")],
     });
   });
 

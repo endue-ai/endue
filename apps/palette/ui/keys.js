@@ -24,23 +24,24 @@ export function keyHint(keys, make) {
  * chooses in a pick, and goes to the next question or runs while asking; Escape goes back a
  * question while asking and closes otherwise.
  * @param {{ kind: string, asking?: { at: number, questions: Array<{ pick?: unknown }> } } | null} mode
+ * @param {import("./words.js").Say} t
  * @returns {Array<[string, string]>}
  */
-export function modeKeys(mode) {
+export function modeKeys(mode, t) {
   if (mode?.kind === "args") {
     const asking = mode.asking;
     const last = !asking || asking.at + 1 >= asking.questions.length;
     const picks = Boolean(asking?.questions[asking.at]?.pick);
     return [
-      ...(picks ? [/** @type {[string, string]} */ (["↑↓", "Move"])] : []),
-      ["↵", last ? "Run" : "Next"],
-      ["Esc", "Back"],
+      ...(picks ? [/** @type {[string, string]} */ (["↑↓", t("hint.move")])] : []),
+      ["↵", t(last ? "hint.run" : "hint.next")],
+      ["Esc", t("hint.back")],
     ];
   }
   return [
-    ["↑↓", "Move"],
-    ["↵", mode?.kind === "pick" ? "Choose" : "Run"],
-    ["Esc", "Close"],
+    ["↑↓", t("hint.move")],
+    ["↵", t(mode?.kind === "pick" ? "hint.choose" : "hint.run")],
+    ["Esc", t("hint.close")],
   ];
 }
 
@@ -49,9 +50,10 @@ export function drawModeKeys(
   /** @type {HTMLElement} */ footer,
   /** @type {Parameters<typeof modeKeys>[0]} */ mode,
   /** @type {(tag: string, attributes?: Record<string, string>, text?: string) => HTMLElement} */ make,
+  /** @type {import("./words.js").Say} */ t,
 ) {
   footer.replaceChildren(
-    ...modeKeys(mode).map(([key, word]) => {
+    ...modeKeys(mode, t).map(([key, word]) => {
       const hint = make("span", { class: "hint" });
       hint.append(make("kbd", { class: "desk-kbd" }, key), ` ${word}`);
       return hint;

@@ -7,6 +7,7 @@ import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/tes
 import { StubError } from "../../../packages/bridge/src/index";
 import { createComputer } from "../ui/app.js";
 import type { Shown } from "../ui/page.js";
+import { catalogs } from "./say";
 
 export type Handlers = NonNullable<Parameters<typeof createTestHost>[0]["handlers"]>;
 export type Call = { method: string; params: Record<string, unknown> };
@@ -102,12 +103,19 @@ export function recordingView() {
 
 /** endue.computer mounted, with agent:eris allowed to run its commands. */
 export async function mount(
-  options: { handlers?: Handlers; settings?: Record<string, unknown> } = {},
+  options: {
+    handlers?: Handlers;
+    settings?: Record<string, unknown>;
+    /** The desk's language. */
+    language?: "en" | "ko" | "ja" | "zh" | "fr" | "de";
+  } = {},
 ) {
   const calls: Call[] = [];
   const recorded = recordingView();
   const host: TestHost = createTestHost({
     appId: "endue.computer",
+    ...(options.language ? { language: options.language } : {}),
+    messages: { folder: "messages", catalogs },
     handlers: computerHandlers(calls, options.handlers),
     settings: options.settings,
     callers: { "agent:eris": [{ permission: "cmd:invoke", ids: ["endue.computer.*"] }] },

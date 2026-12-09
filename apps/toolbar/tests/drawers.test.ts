@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { accessDrawer, appsDrawer, drawers } from "../ui/drawers.js";
+import { accessDrawer as access, drawers as all, appsDrawer as apps } from "../ui/drawers.js";
+import { say } from "./say";
 
 type Info = {
   id: string;
@@ -11,6 +12,10 @@ type Info = {
   manifest?: Record<string, unknown>;
   error?: string;
 };
+
+const appsDrawer = (list: Parameters<typeof apps>[0]) => apps(list, say);
+const accessDrawer = (list: Parameters<typeof access>[0]) => access(list, say);
+const drawers = (list: Parameters<typeof all>[0]) => all(list, say);
 
 const app = (
   id: string,
@@ -37,13 +42,17 @@ describe("the Apps drawer", () => {
     ]);
     expect(drawer).toMatchObject({
       id: "apps",
-      title: "Apps",
+      title: say("apps.title"),
       summary: "2 on · 1 off · 1 failed",
       warning: true,
     });
     expect(drawer.rows).toEqual([
-      { label: "Broken", detail: "Did not load: entry is missing.", warning: true },
-      { label: "Quiet", detail: "Off" },
+      {
+        label: "Broken",
+        detail: say("apps.notLoaded", { error: "entry is missing" }),
+        warning: true,
+      },
+      { label: "Quiet", detail: say("apps.off.row") },
     ]);
   });
 
@@ -58,7 +67,7 @@ describe("the Apps drawer", () => {
     ]);
     expect(drawer.summary).toBe("0 on · 1 failed");
     expect(drawer.rows).toEqual([
-      { label: "example.gone", detail: "Did not load.", warning: true },
+      { label: "example.gone", detail: say("apps.notLoadedPlain"), warning: true },
     ]);
   });
 });
@@ -83,18 +92,22 @@ describe("the Access drawer", () => {
         status: "failed",
       }),
     ]);
-    expect(drawer).toMatchObject({ id: "access", title: "Access", summary: "9 permissions" });
+    expect(drawer).toMatchObject({
+      id: "access",
+      title: say("access.title"),
+      summary: "9 permissions",
+    });
     expect(drawer.warning).toBe(false);
     expect(drawer.rows).toEqual([
-      { label: "Manage apps", detail: "Apps, Dock" },
-      { label: "Run programs", detail: "Notes (git, in a terminal)" },
-      { label: "Read files", detail: "Notes (~/Notes/**, /srv/shared)" },
-      { label: "Write files", detail: "Notes (~/Notes/**)" },
-      { label: "Network", detail: "Notes (api.example.com, *.example.org)" },
-      { label: "Microphone", detail: "Welcome (wake word)" },
-      { label: "Talk to the brain", detail: "Eris" },
-      { label: "Notifications", detail: "Notes" },
-      { label: "Open surfaces", detail: "Notes" },
+      { label: say("kind.appManage"), detail: "Apps, Dock" },
+      { label: say("kind.procSpawn"), detail: `Notes (git, ${say("scope.terminal")})` },
+      { label: say("kind.fsRead"), detail: "Notes (~/Notes/**, /srv/shared)" },
+      { label: say("kind.fsWrite"), detail: "Notes (~/Notes/**)" },
+      { label: say("kind.netFetch"), detail: "Notes (api.example.com, *.example.org)" },
+      { label: say("kind.audioCapture"), detail: `Welcome (${say("scope.wakeWord")})` },
+      { label: say("kind.brainConverse"), detail: "Eris" },
+      { label: say("kind.uiNotify"), detail: "Notes" },
+      { label: say("kind.uiSurface"), detail: "Notes" },
     ]);
   });
 
@@ -108,8 +121,8 @@ describe("the Access drawer", () => {
     ]);
     expect(drawer.summary).toBe("3 permissions");
     expect(drawer.rows).toHaveLength(3);
-    expect(drawer.rows[0]).toEqual({ label: "Manage permissions", detail: "Manager" });
-    expect(drawer.rows[1]?.label).toBe("Open links and show files");
+    expect(drawer.rows[0]).toEqual({ label: say("kind.permManage"), detail: "Manager" });
+    expect(drawer.rows[1]?.label).toBe(say("kind.shellOpen"));
     expect(drawer.rows[1]?.detail).toContain("https");
     expect(drawer.rows[1]?.detail).toContain("~/Documents/**");
     expect(drawer.rows[2]).toEqual({ label: "x:y", detail: "Manager" });

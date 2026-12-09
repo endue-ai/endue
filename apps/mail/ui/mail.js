@@ -7,7 +7,6 @@
 import { createActions } from "./actions.js";
 import { answerAgents } from "./agent.js";
 import { registerCommands } from "./commands.js";
-import { blank, NO_ACCOUNT } from "./compose.js";
 import { createLater } from "./later.js";
 import { latestOf, latestQuery } from "./latest.js";
 import {
@@ -22,9 +21,11 @@ import {
   threadsOf,
 } from "./model.js";
 import { emptyText, navOf, readerOf, rowsOf } from "./present.js";
-import { addressList, asArgs, asString, DEFAULTS, initialState } from "./state.js";
+import { ANSWERS_KEY, DRAFTS_KEY, restore, VIEW_KEY } from "./restore.js";
+import { addressList, asString, initialState } from "./state.js";
 import { createSync } from "./sync.js";
 import { createUnread } from "./unread.js";
+import { Failure, wording } from "./words.js";
 import { createWriting } from "./writing.js";
 
 /**
@@ -37,30 +38,33 @@ import { createWriting } from "./writing.js";
  * @typedef {import("./present.js").ReaderModel} ReaderModel
  * @typedef {{
  *   nav(nav: Nav): void,
- *   list(rows: Row[], selected: string | null, state: { more: boolean, loading: boolean, empty: string, failed?: string | null }): void,
+ *   list(rows: Row[], selected: string | null, state: { more: boolean, loading: boolean, empty: string, failed?: unknown }): void,
  *   reader(model: ReaderModel | null): void,
- *   composer(draft: Draft | null, problems: string[]): void,
+ *   composer(draft: Draft | null, problems: Error[]): void,
  *   status(text: string): void,
  *   focus(where: "list" | "reader" | "composer"): void,
+ *   speak(redraw: () => void): void,
  * }} View
  */
 
-const VIEW_KEY = "view";
-const DRAFTS_KEY = "drafts";
-const ANSWERS_KEY = "answers";
-
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "settings" | "surface">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "settings" | "surface" | "messages">} ctx
  * @param {View} view
  * @param {{ now?: () => number, recountMs?: number, batchMs?: number }} [options]
  */
-export function createMail({ bridge, commands, settings, surface }, view, options = {}) {
+export function createMail({ bridge, commands, settings, surface, messages }, view, options = {}) {
+  const { t, language } = messages;
   const now = options.now ?? (() => Date.now());
   const s = initialState(now());
-  const actions = createActions({ bridge, commands });
+  const actions = createActions({ bridge, commands }, t);
   let said = "";
+  /** What the status line says, worded again when the language changes. @type {string | (() => string)} */
+  let saying = "";
 
-  const say = (/** @type {string} */ text) => {
+  /** @param {string | (() => string)} what a sentence, or a function that words it now */
+  const say = (what) => {
+    saying = what;
+    const text = typeof what === "function" ? what() : what;
     if (text === said) return;
     said = text;
     view.status(text);
@@ -71,24 +75,26 @@ export function createMail({ bridge, commands, settings, surface }, view, option
   const saveDrafts = () =>
     bridge
       .call("store.set", { key: DRAFTS_KEY, value: s.drafts })
-      .catch((error) => say(`Your drafts are not saved: ${error.message ?? error}.`));
+      .catch((error) =>
+        say(() => t("status.draftsNotSaved", { why: error.message ?? String(error) })),
+      );
   const place = createLater((value) => store(VIEW_KEY, value));
   const savePlace = () =>
     place.set({ mailbox: s.mailboxId, account: s.account, selected: s.selected });
   const mailbox = () => mailboxOf(s.mailboxId) ?? MAILBOXES[0];
 
-  const nav = () => view.nav(navOf(s));
+  const nav = () => view.nav(navOf(s, t));
   const render = () => {
-    const rows = rowsOf(s);
+    const rows = rowsOf(s, t);
     if (s.selected !== null && !rows.some((row) => row.id === s.selected)) s.selected = null;
     view.list(rows, s.selected, {
       more: s.cursor !== undefined,
       loading: s.loading,
       failed: s.failed,
-      empty: emptyText(s),
+      empty: emptyText(s, t),
     });
   };
-  const showReader = () => view.reader(readerOf(s, now));
+  const showReader = () => view.reader(readerOf(s, now, t, language()));
 
   /** Fill the mailbox from the index: the first page, or the next one with `more`. */
   const load = async (more = false) => {
@@ -120,8 +126,8 @@ export function createMail({ bridge, commands, settings, surface }, view, option
       say("");
       return true;
     } catch (error) {
-      s.failed = error instanceof Error ? error.message : String(error);
-      say(s.failed);
+      s.failed = error;
+      say(() => wording(t, error));
       return false;
     } finally {
       s.loading = false;
@@ -140,6 +146,7 @@ export function createMail({ bridge, commands, settings, surface }, view, option
     actions,
     bridge,
     say,
+    t,
     changed: (list, reader) => {
       if (list) render();
       if (reader) showReader();
@@ -193,7 +200,7 @@ export function createMail({ bridge, commands, settings, surface }, view, option
       return s.selected !== null;
     }
     const next = move(
-      rowsOf(s).map((r) => ({ id: r.id })),
+      rowsOf(s, t).map((r) => ({ id: r.id })),
       s.selected,
       name,
     );
@@ -233,14 +240,14 @@ export function createMail({ bridge, commands, settings, surface }, view, option
     nav();
     await Promise.all([load(), unread.count()]);
     if (s.open) await show(s.open);
-    if (s.accounts.length === 0) say(NO_ACCOUNT);
+    if (s.accounts.length === 0) say(() => t("error.noAccount"));
   };
   /** The message a command names (`{ source, id }`, from an agent), or the open one. */
   const named = async (/** @type {Record<string, unknown>} */ a) => {
     const source = /** @type {{ connector?: unknown, instance?: unknown }} */ (a.source ?? {});
     const id = asString(a.id);
     if (!id || typeof source.connector !== "string" || typeof source.instance !== "string") {
-      if (!s.open) throw new Error("Open a message first.");
+      if (!s.open) throw new Failure("openFirst", {}, "Open a message first.");
       return s.open;
     }
     const key = `${source.connector}/${source.instance}#${id}`;
@@ -256,6 +263,7 @@ export function createMail({ bridge, commands, settings, surface }, view, option
     actions,
     view,
     say,
+    t,
     conf: () => ({ signature: s.conf.signature, addresses: s.conf.addresses }),
     current: () => s.open,
     account: () => s.account ?? s.accounts[0],
@@ -290,6 +298,7 @@ export function createMail({ bridge, commands, settings, surface }, view, option
     surface,
     view,
     say,
+    t,
     writing,
     app: {
       mailboxId: () => s.mailboxId,
@@ -322,9 +331,19 @@ export function createMail({ bridge, commands, settings, surface }, view, option
     account: () => s.account ?? s.accounts[0],
     conf: () => ({ signature: s.conf.signature, addresses: s.conf.addresses }),
     say,
+    t,
     now,
   });
 
+  // A change of language: the fixed words, then every list, the reader and the status line again.
+  messages.onChange(() =>
+    view.speak(() => {
+      nav();
+      render();
+      showReader();
+      if (typeof saying === "function") say(saying);
+    }),
+  );
   surface.onUnload(async () => {
     await place.flush();
   });
@@ -339,34 +358,7 @@ export function createMail({ bridge, commands, settings, surface }, view, option
   /** Read the settings and the saved state, show the mailbox, and follow the index. */
   const start = async () => {
     s.startedAt = now();
-    const init = await bridge.call("init.get", {}).catch(() => ({ settings: {} }));
-    const setting = async (/** @type {keyof typeof DEFAULTS} */ name) =>
-      (await settings.get(name).catch(() => undefined)) ??
-      /** @type {Record<string, unknown> | undefined} */ (init.settings)?.[`endue.mail.${name}`] ??
-      DEFAULTS[name];
-    const size = Number(await setting("page"));
-    s.page = Number.isInteger(size) && size > 0 && size <= 500 ? size : DEFAULTS.page;
-    s.conf = {
-      notify: (await setting("notify")) !== false,
-      markRead: asString(await setting("mark-read")) ?? DEFAULTS["mark-read"],
-      signature: asString(await setting("signature")) ?? "",
-      addresses: addressList(await setting("addresses")),
-    };
-    const read = async (/** @type {string} */ key) =>
-      /** @type {{ value?: unknown }} */ (await bridge.call("store.get", { key }).catch(() => ({})))
-        .value;
-    const saved = asArgs(await read(VIEW_KEY));
-    const drafts = await read(DRAFTS_KEY);
-    // A blank draft an earlier version kept (opened and closed empty) is not shown.
-    s.drafts = /** @type {Draft[]} */ (
-      (Array.isArray(drafts) ? drafts : []).filter(
-        (d) =>
-          d && typeof d === "object" && typeof d.id === "string" && !blank(d, s.conf.signature),
-      )
-    );
-    s.answers = /** @type {typeof s.answers} */ (asArgs(await read(ANSWERS_KEY)));
-    const box = mailboxOf(asString(saved.mailbox) ?? "");
-    if (box) s.mailboxId = box.id;
+    const saved = await restore({ bridge, settings, state: s });
     [s.accounts, s.installed] = await Promise.all([actions.accounts(), actions.installed()]);
     const chosen = asString(saved.account);
     s.account = chosen && s.accounts.includes(chosen) ? chosen : null;

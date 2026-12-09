@@ -10,6 +10,7 @@ import {
   supersedes,
 } from "../ui/ical/itip.js";
 import { INVITE, ME } from "./harness";
+import { say } from "./say";
 
 const NOW = Date.UTC(2026, 9, 30);
 
@@ -204,10 +205,10 @@ describe("answering (RFC 5546 §3.2.3, RFC 6047)", () => {
   });
 
   it("writes the subject and one sentence for people without calendar software", () => {
-    expect(replySubject("ACCEPTED", invitation())).toBe("Accepted: Design review");
-    expect(replySubject("TENTATIVE", invitation())).toBe("Tentative: Design review");
-    expect(replySubject("DECLINED", invitation())).toBe("Declined: Design review");
-    expect(replyBody({ name: "Me", email: ME }, "TENTATIVE", invitation())).toBe(
+    expect(replySubject("ACCEPTED", invitation(), say)).toBe("Accepted: Design review");
+    expect(replySubject("TENTATIVE", invitation(), say)).toBe("Tentative: Design review");
+    expect(replySubject("DECLINED", invitation(), say)).toBe("Declined: Design review");
+    expect(replyBody({ name: "Me", email: ME }, "TENTATIVE", invitation(), say)).toBe(
       "Me has tentatively accepted the invitation: Design review.",
     );
   });
@@ -215,21 +216,23 @@ describe("answering (RFC 5546 §3.2.3, RFC 6047)", () => {
   it("says when the meeting is, in the person's zone and in the organizer's when it differs", () => {
     const inv = invitation();
     const clock = { locale: "en-GB", zone: "Europe/Berlin" };
-    expect(whenLine(inv, clock)).toEqual({
+    expect(whenLine(inv, clock, say)).toEqual({
       line: "Tue, 3 Nov 2026, 08:00 – 09:00",
       elsewhere: "16:00 – 17:00 in Asia/Seoul",
     });
-    expect(whenLine(inv, { locale: "en-GB", zone: "Asia/Seoul" })).toEqual({
+    expect(whenLine(inv, { locale: "en-GB", zone: "Asia/Seoul" }, say)).toEqual({
       line: "Tue, 3 Nov 2026, 16:00 – 17:00",
     });
     const day = readCalendar(
       "BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:d\nDTSTART;VALUE=DATE:20261103\nDTEND;VALUE=DATE:20261105\nEND:VEVENT\nEND:VCALENDAR",
     ).invitations[0];
-    expect(whenLine(day as never, clock).line).toBe("Tue, 3 Nov 2026 – Wed, 4 Nov 2026 (all day)");
+    expect(whenLine(day as never, clock, say).line).toBe(
+      say("when.allDays", { from: "Tue, 3 Nov 2026", to: "Wed, 4 Nov 2026" }),
+    );
     const floating = readCalendar(
       "BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:f\nDTSTART:20261103T160000\nEND:VEVENT\nEND:VCALENDAR",
       "Europe/Berlin",
     ).invitations[0];
-    expect(whenLine(floating as never, clock).note).toContain("Written without a time zone");
+    expect(whenLine(floating as never, clock, say).note).toBe(say("when.floating"));
   });
 });

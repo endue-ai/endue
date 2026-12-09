@@ -12,6 +12,7 @@ import {
   SOURCE,
   sample,
 } from "./harness";
+import { say } from "./say";
 
 const LUNCH = `${ACCOUNT}#t-lunch`;
 const INVITE_THREAD = `${ACCOUNT}#m-invite`;
@@ -284,12 +285,13 @@ describe("permissions", () => {
       },
     });
     expect(params("perm.request")).toEqual([
-      { permission: READ, reason: "To show your mail in the mail app" },
+      { permission: READ, reason: say("permission.reason") },
     ]);
     expect(view.statuses.at(-1)).toBe("Not allowed to read messages.");
     expect(view.shown()).toEqual([]);
     // The list says why it is empty, not "Nothing in Inbox." (CT-11).
-    expect(view.lists.at(-1)?.state.failed).toBe("Not allowed to read messages.");
+    const failed = view.lists.at(-1)?.state.failed as Error | undefined;
+    expect(failed?.message).toBe("Not allowed to read messages.");
   });
 
   it("a granted ask reads again", async () => {

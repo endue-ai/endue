@@ -8,8 +8,8 @@ import { isShell } from "./shell.js";
 const runningWork = (/** @type {Session} */ session) =>
   !!session.procId && !!session.program && (!isShell(session.program.command) || session.working);
 
-/** @param {Commands} commands @param {() => void} changed */
-export function createSessionProtection(commands, changed) {
+/** @param {Commands} commands @param {() => void} changed @param {import("./words.js").Say} t */
+export function createSessionProtection(commands, changed, t) {
   /** @type {WeakMap<Session, boolean>} */
   const sent = new WeakMap();
   /** @type {WeakSet<Session>} */
@@ -75,10 +75,10 @@ export function createSessionProtection(commands, changed) {
     try {
       const choice = await commands
         .run("desk.palette.pick", {
-          title: `${session.title} has a running program. End it and ${verb}?`,
+          title: t(`protect.${verb}.title`, { title: session.title }),
           items: [
-            { id: "end", label: `End the program and ${verb}` },
-            { id: "cancel", label: "Keep it running" },
+            { id: "end", label: t(`protect.${verb}.end`) },
+            { id: "cancel", label: t("protect.keep") },
           ],
         })
         .catch(() => undefined);
@@ -133,8 +133,9 @@ export function createSessionProtection(commands, changed) {
         if (!(await signal(id, "term"))) session.relaunch = false;
         return;
       }
-      const again = `Starting ${session.title} again.`;
-      line(id, session.exit ? `${session.exit} ${again}` : again);
+      const title = session.title;
+      const was = session.ended ?? session.exit;
+      line(id, was ? t("exit.restartingAfter", { was, title }) : t("exit.restarting", { title }));
       await launch(session);
     };
     return { close, restart };

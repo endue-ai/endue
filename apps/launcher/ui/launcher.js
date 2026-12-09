@@ -5,10 +5,6 @@ import { matching, moved, opened, recent, tiles } from "./model.js";
 
 const KEY = "recent";
 
-/** An error's reason in words, without a trailing full stop. */
-const reasonOf = (/** @type {unknown} */ error) =>
-  (error instanceof Error ? error.message : String(error ?? "no answer")).replace(/\.$/u, "");
-
 /**
  * @typedef {import("./model.js").Tile} Tile
  * @typedef {{
@@ -17,6 +13,7 @@ const reasonOf = (/** @type {unknown} */ error) =>
  *   show(): void,
  *   hide(): void,
  *   language?(): string,
+ *   t: import("./words.js").Say,
  * }} Desk
  * @typedef {{
  *   draw(state: { recent: Tile[], all: Tile[], selected: string | undefined, typed: string }): void,
@@ -32,6 +29,13 @@ const reasonOf = (/** @type {unknown} */ error) =>
  * @param {View} view
  */
 export function createLauncher(desk, view) {
+  const { t } = desk;
+  /** An error's reason in words, without a trailing full stop. */
+  const reasonOf = (/** @type {unknown} */ error) =>
+    (error instanceof Error ? error.message : String(error ?? t("reason.none"))).replace(
+      /\.$/u,
+      "",
+    );
   /** @type {Tile[]} */
   let all = [];
   /** @type {unknown} */
@@ -40,6 +44,14 @@ export function createLauncher(desk, view) {
   /** @type {string | undefined} */
   let selected;
   let shown = false;
+  /** What the person was told and why the list is missing, worded again on a change of language. */
+  /** @type {(() => string) | undefined} */
+  let note;
+  /** @type {(() => string) | undefined} */
+  let failure;
+  const retry = () => {
+    void open();
+  };
 
   /** The tiles in the order the arrows walk them: the Recent row, then the rest. */
   const walk = () => {
@@ -58,21 +70,21 @@ export function createLauncher(desk, view) {
     typed = "";
     selected = undefined;
     /** @type {unknown} */
-    let failure;
+    let error;
     const [listed, stored] = await Promise.all([
-      desk.call("app.list", { scope: { permission: "app:manage" } }).catch((error) => {
-        failure = error;
+      desk.call("app.list", { scope: { permission: "app:manage" } }).catch((reason) => {
+        error = reason;
         return undefined;
       }),
       desk.call("store.get", { key: KEY }).catch(() => undefined),
     ]);
     all = tiles(listed?.apps ?? [], undefined, desk.language?.() ?? "en");
     kept = stored?.value;
+    note = undefined;
     view.status("");
     // A list that could not be read says why and can be asked for again (SH-05).
-    view.failed(listed ? null : `Could not list the apps: ${reasonOf(failure)}.`, () => {
-      void open();
-    });
+    failure = listed ? undefined : () => t("failed.list", { reason: reasonOf(error) });
+    view.failed(failure?.() ?? null, retry);
     draw();
     shown = true;
     desk.show();
@@ -85,6 +97,12 @@ export function createLauncher(desk, view) {
   }
 
   return {
+    /** The desk's language changed: say what is on the page again. */
+    speak() {
+      view.status(note?.() ?? "");
+      view.failed(failure?.() ?? null, retry);
+      draw();
+    },
     /** Show the grid, or put it away when it shows. */
     toggle: () => (shown ? close() : open()),
     close,
@@ -109,7 +127,10 @@ export function createLauncher(desk, view) {
       const tile = all.find((t) => t.id === id);
       if (!tile) return;
       if (!tile.available) {
-        view.status(`${tile.name} cannot open: ${tile.reason ?? "it failed to load"}.`);
+        const words = () =>
+          t("status.cannot", { name: tile.name, reason: tile.reason ?? t("reason.failed") });
+        note = words;
+        view.status(words());
         return;
       }
       close();
@@ -119,8 +140,8 @@ export function createLauncher(desk, view) {
       await desk.run("desk.apps.open", { app: tile.id }).catch((error) =>
         desk
           .call("ui.notify", {
-            title: `${tile.name} did not open`,
-            body: `${reasonOf(error)}. Try again from the launcher or the palette.`,
+            title: t("notify.title", { name: tile.name }),
+            body: t("notify.body", { reason: reasonOf(error) }),
             level: "error",
             scope: { permission: "ui:notify" },
           })

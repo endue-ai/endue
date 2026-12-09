@@ -23,7 +23,8 @@ const KEPT = 500;
  * @param {object} host
  * @param {() => Model[]} host.calendars
  * @param {() => number} host.now
- * @param {string} host.locale
+ * @param {() => string} host.locale
+ * @param {import("./words.js").Say} host.t
  * @param {() => boolean} host.enabled
  * @param {(run: () => void, ms: number) => unknown} [host.setTimer]
  * @param {(timer: unknown) => void} [host.clearTimer]
@@ -61,7 +62,9 @@ export function createReminders(ctx, host) {
           fired.add(reminder.key);
           any = true;
           const occ = reminder.occurrence;
-          const body = [whenText(host.locale, occ), occ.location].filter(Boolean).join(" · ");
+          const body = [whenText(host.locale(), host.t, occ), occ.location]
+            .filter(Boolean)
+            .join(" · ");
           void ctx.bridge
             .call("ui.notify", {
               title: reminder.message,

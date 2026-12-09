@@ -1,0 +1,5 @@
+{
+  "command.post.publish": "Publier une publication",
+  "command.post.reply": "Répondre à une publication",
+  "command.post.delete": "Supprimer une publication"
+}

@@ -4,6 +4,7 @@
 // password), and the states it goes through. The RFB class is handed in, so tests drive a fake one.
 import { scopeOf } from "./channel.js";
 import { addressOf } from "./computers.js";
+import { note } from "./words.js";
 
 /** The sign-ins that send the password as it is: VeNCrypt's Plain (256), Tight's Unix logon (129). */
 const CLEAR_TEXT = new Set([256, 129]);
@@ -15,7 +16,7 @@ const onThisComputer = (/** @type {string} */ host) =>
 /**
  * @typedef {import("./computers.js").Computer} Computer
  * @typedef {"connecting" | "signing-in" | "connected" | "ended"} Phase
- * @typedef {{ phase: Phase, detail: string, desktop?: string }} State
+ * @typedef {{ phase: Phase, detail: string, id?: string, params?: Record<string, string>, desktop?: string }} State
  * @typedef {{ types: string[], username?: string }} CredentialAsk
  * @typedef {{ username?: string, password?: string }} Credentials
  * @typedef {EventTarget & {
@@ -31,6 +32,7 @@ const onThisComputer = (/** @type {string} */ host) =>
  *   retryPermission?: boolean,
  *   sockets: { connect(target: { host: string, port: number }): Promise<{ close(): void }> },
  *   RFB: RfbClass,
+ *   t: import("./words.js").Say,
  *   target: Element,
  *   computer: Computer,
  *   credentials(ask: CredentialAsk): Promise<Credentials | null>,
@@ -44,20 +46,33 @@ const onThisComputer = (/** @type {string} */ host) =>
 const codeOf = (/** @type {unknown} */ error) =>
   /** @type {{ code?: string }} */ (error)?.code ?? "error";
 
-/** Why a connection did not open, in words. @param {unknown} error @param {Computer} c */
-export function failureText(error, c) {
+/**
+ * Why a connection did not open: in English for the agent, with the id and values the page words it.
+ * @param {unknown} error @param {Computer} c
+ */
+export function failureNote(error, c) {
   const where = addressOf(c);
+  const reason = error instanceof Error ? error.message : String(error);
   switch (codeOf(error)) {
     case "permission_denied":
-      return `Not allowed to connect to ${where}.`;
+      return note("fail.denied", { where }, `Not allowed to connect to ${where}.`);
     case "timeout":
-      return `${where} did not answer. Is Screen Sharing on, and is the Mac awake?`;
+      return note(
+        "fail.timeout",
+        { where },
+        `${where} did not answer. Is Screen Sharing on, and is the Mac awake?`,
+      );
     case "io_error":
-      return `Could not reach ${where}: ${error instanceof Error ? error.message : "no answer"}.`;
+      return error instanceof Error
+        ? note("fail.io", { where, reason }, `Could not reach ${where}: ${reason}.`)
+        : note("fail.ioNone", { where }, `Could not reach ${where}: no answer.`);
     default:
-      return `Could not connect to ${where}: ${error instanceof Error ? error.message : String(error)}.`;
+      return note("fail.other", { where, reason }, `Could not connect to ${where}: ${reason}.`);
   }
 }
+
+/** Why a connection did not open, in English. @param {unknown} error @param {Computer} c */
+export const failureText = (error, c) => failureNote(error, c).detail;
 
 /** A key's SHA-256, as colon-separated hex pairs, for the person to compare. @param {Uint8Array} key */
 export async function fingerprintOf(key) {
@@ -72,7 +87,7 @@ export async function fingerprintOf(key) {
  * @param {Options} options
  */
 async function open(
-  { bridge, sockets, computer, onGrant, retryPermission },
+  { bridge, sockets, computer, onGrant, retryPermission, t },
   /** @type {() => boolean} */ active,
 ) {
   const target = { host: computer.host, port: computer.port };
@@ -85,7 +100,7 @@ async function open(
   const asked = await bridge
     .call("perm.request", {
       permission: scopeOf(computer.host, computer.port),
-      reason: `To show ${computer.name}'s screen`,
+      reason: t("perm.reason", { name: computer.name }),
       duration: "always",
       ...(retryPermission === false ? {} : { again: true }),
     })
@@ -109,21 +124,31 @@ export function startSession(options) {
   let fit = options.fit ?? true;
   /** What the other Mac said when it refused the sign-in, for the end's words. */
   let refusal = "";
+  let refused = false;
   /** @type {State} */
-  let state = { phase: "connecting", detail: `Connecting to ${computer.name}…` };
+  let state = {
+    phase: "connecting",
+    ...note("state.connecting", { name: computer.name }, `Connecting to ${computer.name}…`),
+  };
   const report = (/** @type {Partial<State> & { phase: Phase, detail: string }} */ next) => {
     if (state.phase === "ended") return;
     state = { ...state, ...next };
     onState(state);
   };
-  const end = (/** @type {string} */ detail) => report({ phase: "ended", detail });
+  const end = (/** @type {ReturnType<typeof note>} */ words) =>
+    report({ phase: "ended", ...words });
+  const gone = () =>
+    note("state.disconnected", { name: computer.name }, `Disconnected from ${computer.name}.`);
   report(state);
 
   const listen = (/** @type {Rfb} */ r) => {
     const on = (/** @type {string} */ name, /** @type {(detail: any) => void} */ handler) =>
       r.addEventListener(name, (event) => handler(/** @type {CustomEvent} */ (event).detail ?? {}));
     on("connect", () => {
-      report({ phase: "connected", detail: `Connected to ${computer.name}.` });
+      report({
+        phase: "connected",
+        ...note("state.connected", { name: computer.name }, `Connected to ${computer.name}.`),
+      });
       r.focus();
     });
     on("desktopname", ({ name }) => {
@@ -137,13 +162,24 @@ export function startSession(options) {
       if (scheme !== undefined && CLEAR_TEXT.has(scheme) && !onThisComputer(computer.host)) {
         stopped = true;
         end(
-          `${computer.name} asks for the password in clear text over the network, so it was not sent. ` +
-            "Turn on its VNC password or Apple sign-in, or reach it through an SSH tunnel.",
+          note(
+            "state.clearText",
+            { name: computer.name },
+            `${computer.name} asks for the password in clear text over the network, so it was not sent. ` +
+              "Turn on its VNC password or Apple sign-in, or reach it through an SSH tunnel.",
+          ),
         );
         r.disconnect();
         return;
       }
-      report({ phase: "signing-in", detail: `${computer.name} asks you to sign in.` });
+      report({
+        phase: "signing-in",
+        ...note(
+          "state.signinAsk",
+          { name: computer.name },
+          `${computer.name} asks you to sign in.`,
+        ),
+      });
       const ask = { types: Array.isArray(types) ? types : ["password"] };
       const answer = await options.credentials(
         computer.username ? { ...ask, username: computer.username } : ask,
@@ -154,7 +190,10 @@ export function startSession(options) {
         rfb.disconnect();
         return;
       }
-      report({ phase: "connecting", detail: `Signing in to ${computer.name}…` });
+      report({
+        phase: "connecting",
+        ...note("state.signingIn", { name: computer.name }, `Signing in to ${computer.name}…`),
+      });
       rfb.sendCredentials(answer);
     });
     on("serververification", async ({ publickey }) => {
@@ -167,14 +206,31 @@ export function startSession(options) {
       }
     });
     on("securityfailure", ({ reason }) => {
-      refusal =
-        typeof reason === "string" && reason ? reason : "the user name or password is wrong";
+      refusal = typeof reason === "string" ? reason : "";
+      refused = true;
     });
     on("disconnect", ({ clean }) => {
       rfb = null;
-      if (refusal) end(`${computer.name} refused the sign-in: ${refusal}.`);
-      else if (stopped || clean) end(`Disconnected from ${computer.name}.`);
-      else end(`The connection to ${computer.name} ended.`);
+      if (refused) {
+        const reason = refusal || "the user name or password is wrong";
+        end(
+          refusal
+            ? note(
+                "state.refused",
+                { name: computer.name, reason },
+                `${computer.name} refused the sign-in: ${reason}.`,
+              )
+            : note(
+                "state.refusedDefault",
+                { name: computer.name },
+                `${computer.name} refused the sign-in: ${reason}.`,
+              ),
+        );
+      } else if (stopped || clean) end(gone());
+      else
+        end(
+          note("state.ended", { name: computer.name }, `The connection to ${computer.name} ended.`),
+        );
     });
   };
 
@@ -189,7 +245,7 @@ export function startSession(options) {
     (channel) => {
       if (stopped) {
         channel.close();
-        end(`Disconnected from ${computer.name}.`);
+        end(gone());
         return;
       }
       // Shared: whoever already looks at that screen stays connected.
@@ -202,7 +258,7 @@ export function startSession(options) {
       apply();
       listen(rfb);
     },
-    (error) => end(failureText(error, computer)),
+    (error) => end(failureNote(error, computer)),
   );
 
   return {
@@ -232,7 +288,7 @@ export function startSession(options) {
       if (state.phase === "ended") return;
       stopped = true;
       if (rfb) rfb.disconnect();
-      else if (state.phase === "connecting") end(`Disconnected from ${computer.name}.`);
+      else if (state.phase === "connecting") end(gone());
     },
   };
 }

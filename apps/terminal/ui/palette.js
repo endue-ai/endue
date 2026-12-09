@@ -12,7 +12,7 @@ const MOST = 50;
 /**
  * endue.terminal.tabs: a PaletteQuery answered with the open terminals; none without words.
  * @param {unknown} args
- * @param {Pick<Terminals, "sessions" | "shown">} app
+ * @param {Pick<Terminals, "sessions" | "shown" | "t">} app
  */
 export function findTerminals(args, app) {
   const { query, limit } = /** @type {{ query?: unknown, limit?: unknown }} */ (args ?? {});
@@ -36,7 +36,13 @@ export function findTerminals(args, app) {
     })
     .slice(0, Math.min(Math.max(n, 1), MOST))
     .map(({ session, name, folder }) => {
-      const state = session.procId === null ? "ended" : session.id === shown ? "on screen" : "";
+      const { t } = app;
+      const state =
+        session.procId === null
+          ? t("palette.ended")
+          : session.id === shown
+            ? t("palette.onScreen")
+            : "";
       return {
         id: session.id,
         title: session.title || name || session.id,
@@ -45,7 +51,7 @@ export function findTerminals(args, app) {
         actions: [
           {
             command: "endue.terminal.focus",
-            title: "Focus the terminal",
+            title: app.t("command.focus"),
             args: { session: session.id },
           },
         ],

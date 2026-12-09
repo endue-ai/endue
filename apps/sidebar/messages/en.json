@@ -1,0 +1,20 @@
+{
+  "title": "Apps",
+  "list.label": "Installed apps",
+  "retry": "Try again",
+  "hold.init": "Off for this start: init.yaml lists it in apps.disabled",
+  "hold.safeMode": "Off for this start: safe mode",
+  "hold.quarantine": "Off for this start: it stopped an earlier start",
+  "load.failed": "Did not load: {error}.",
+  "load.failedPlain": "Did not load.",
+  "toggle.onDenied": "Could not turn {name} on: this list may not manage apps.",
+  "toggle.offDenied": "Could not turn {name} off: this list may not manage apps.",
+  "toggle.onSilent": "Could not turn {name} on: the desk did not answer.",
+  "toggle.offSilent": "Could not turn {name} off: the desk did not answer.",
+  "toggle.onError": "Could not turn {name} on: {error}.",
+  "toggle.offError": "Could not turn {name} off: {error}.",
+  "status": {
+    "one": "{count} installed · {key} opens this list",
+    "other": "{count} installed · {key} opens this list"
+  }
+}

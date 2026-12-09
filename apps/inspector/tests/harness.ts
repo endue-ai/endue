@@ -3,10 +3,11 @@
 // same answers the CLI's test reads. The SDK is imported by its workspace path.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { defineUiApp } from "../../../packages/app-sdk/src/index";
+import { type AppMessages, defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
 import { createInspector } from "../ui/controller.js";
 import type { Table } from "../ui/model.js";
+import { catalogs } from "./say";
 
 export type Handlers = NonNullable<Parameters<typeof createTestHost>[0]["handlers"]>;
 
@@ -78,6 +79,8 @@ export interface Mounted {
   view: RecordingView;
   timers: Timers;
   app: ReturnType<typeof createInspector>;
+  /** The app's `ctx.messages`: its words, and the desk's language. */
+  messages: AppMessages;
   /** The methods the app called, in order (cmd.invoke as `cmd.invoke <id> <section>`). */
   methods(): string[];
   params(method: string): unknown[];
@@ -90,11 +93,16 @@ export async function mount(
     state?: unknown;
     hidden?: () => boolean;
     refuse?: Parameters<typeof createTestHost>[0]["refuse"];
+    language?: "en" | "ko" | "ja" | "zh" | "fr" | "de";
+    /** The page's own view, instead of the recording one. */
+    view?: Parameters<typeof createInspector>[1];
   } = {},
 ): Promise<Mounted> {
   const runtime = ANSWERS["desk.inspect.open"] as Record<string, unknown>;
   const host = createTestHost({
     appId: "desk.inspector",
+    ...(options.language ? { language: options.language } : {}),
+    messages: { folder: "messages", catalogs },
     handlers,
     state: options.state,
     refuse: options.refuse,
@@ -105,10 +113,17 @@ export async function mount(
   const view = recordingView();
   const clock = timers();
   let app: ReturnType<typeof createInspector> | undefined;
+  let messages: AppMessages | undefined;
   await defineUiApp(
     {
       async mount(ctx) {
-        app = createInspector(ctx, view, { every: clock.every, hidden: options.hidden });
+        await ctx.messages.ready;
+        messages = ctx.messages;
+        app = createInspector(ctx, options.view ?? view, {
+          every: clock.every,
+          hidden: options.hidden,
+        });
+        ctx.messages.onChange(() => app?.speak());
         await app.ready;
       },
     },
@@ -118,12 +133,13 @@ export async function mount(
     for (let i = 0; i < 4; i++) await host.settle();
   };
   await settle();
-  if (!app) throw new Error("the app did not mount");
+  if (!app || !messages) throw new Error("the app did not mount");
   return {
     host,
     view,
     timers: clock,
     app,
+    messages,
     methods: () =>
       host.calls.map((call) =>
         call.method === "cmd.invoke"

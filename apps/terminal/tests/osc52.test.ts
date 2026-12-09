@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { copied, createProgramCopy, OSC_COPY } from "../ui/clipboard.js";
 import { DEFAULTS, parseSettings } from "../ui/shell.js";
 import { wireProgram } from "../ui/wire.js";
+import { say } from "./say";
 import { emulator, written } from "./xterm";
 
 const b64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
@@ -67,6 +68,7 @@ describe("a program's copy", () => {
       title: () => "nvim",
       enabled: () => options.enabled ?? true,
       chord: "⌘C",
+      t: say,
     });
     return { copy, clipboard, said, listeners };
   };

@@ -1,10 +1,13 @@
 // Writing mail without the DOM: addresses as people type them (RFC 5322 mailbox lists, the common
 // forms), the draft a reply, a reply to all or a forward starts from, the quoted text, the Re: and
 // Fwd: subjects, and the checks before a send. Pure functions, so the tests run them in Node.
+import { subjectOf } from "./format.js";
 import { messageTarget } from "./state.js";
+import { Failure } from "./words.js";
 
 /**
  * @typedef {import("./model.js").Message} Message
+ * @typedef {import("./words.js").Say} Say
  * @typedef {{ name?: string, email?: string }} PersonRef
  * @typedef {{
  *   id: string, account?: string, to: string, cc: string, bcc: string, subject: string, body: string,
@@ -95,12 +98,13 @@ export const formatAddresses = (/** @type {PersonRef[]} */ people) =>
  * A subject with one prefix: "Re: x" stays "Re: x"; "RE: x", "Fwd: x" and "FW: x" are recognised.
  * @param {"Re" | "Fwd"} prefix
  * @param {string} subject
+ * @param {Say} t
  */
-export function prefixed(prefix, subject) {
+export function prefixed(prefix, subject, t) {
   const trimmed = subject.trim();
   const own = prefix === "Re" ? /^re\s*:\s*/i : /^(fwd?|wg)\s*:\s*/i;
   if (own.test(trimmed)) return `${prefix}: ${trimmed.replace(own, "")}`;
-  return `${prefix}: ${trimmed || "(No subject)"}`;
+  return `${prefix}: ${trimmed || t("noSubject")}`;
 }
 
 /** Every line of a text with "> " in front; already quoted lines gain another ">". */
@@ -139,9 +143,10 @@ export function threading(message) {
  * @param {Message} message
  * @param {{ all?: boolean, addresses?: string[], signature?: string, now?: string }} options
  * `addresses` are the person's own, left out of a reply to all.
+ * @param {Say} t the words of the quote line go into the mail, in the person's language
  * @returns {Draft}
  */
-export function replyDraft(message, options = {}) {
+export function replyDraft(message, options, t) {
   const me = mine(options.addresses ?? []);
   const sender = message.from;
   let to = [sender];
@@ -155,14 +160,18 @@ export function replyDraft(message, options = {}) {
   const from = sender.name
     ? `${sender.name} <${sender.email ?? ""}>`.replace(" <>", "")
     : sender.email;
-  const body = `\n\n${options.signature ? `${options.signature}\n\n` : ""}On ${message.receivedAt}, ${from ?? "someone"} wrote:\n${quoted(message.body)}\n`;
+  const wrote = t("reply.wrote", {
+    date: message.receivedAt,
+    who: from ?? t("reply.someone"),
+  });
+  const body = `\n\n${options.signature ? `${options.signature}\n\n` : ""}${wrote}\n${quoted(message.body)}\n`;
   return {
     id: fresh(),
     account: `${message.source.connector}/${message.source.instance}`,
     to: formatAddresses(to),
     cc: formatAddresses(cc),
     bcc: "",
-    subject: prefixed("Re", message.title),
+    subject: prefixed("Re", subjectOf(message, t), t),
     body,
     ...threading(message),
     replyTo: { source: message.source, id: message.id },
@@ -174,16 +183,17 @@ export function replyDraft(message, options = {}) {
  * The draft of a forward: no recipient yet, the Fwd: subject, the original under a header block.
  * @param {Message} message
  * @param {{ signature?: string, now?: string }} options
+ * @param {Say} t the words of the header go into the mail, in the person's language
  * @returns {Draft}
  */
-export function forwardDraft(message, options = {}) {
+export function forwardDraft(message, options, t) {
   const header = [
-    "---------- Forwarded message ----------",
-    `From: ${formatAddress(message.from)}`,
-    `Date: ${message.receivedAt}`,
-    `Subject: ${message.title}`,
-    `To: ${formatAddresses(message.to)}`,
-    ...(message.cc.length ? [`Cc: ${formatAddresses(message.cc)}`] : []),
+    t("forward.header"),
+    t("forward.from", { value: formatAddress(message.from) }),
+    t("forward.date", { value: message.receivedAt }),
+    t("forward.subject", { value: subjectOf(message, t) }),
+    t("forward.to", { value: formatAddresses(message.to) }),
+    ...(message.cc.length ? [t("forward.cc", { value: formatAddresses(message.cc) })] : []),
   ].join("\n");
   const body = `\n\n${options.signature ? `${options.signature}\n\n` : ""}${header}\n\n${message.body}\n`;
   return {
@@ -192,7 +202,7 @@ export function forwardDraft(message, options = {}) {
     to: "",
     cc: "",
     bcc: "",
-    subject: prefixed("Fwd", message.title),
+    subject: prefixed("Fwd", subjectOf(message, t), t),
     body,
     ...(message.messageId ? { references: [...message.references, message.messageId] } : {}),
     savedAt: options.now ?? new Date().toISOString(),
@@ -248,9 +258,10 @@ export function originalFor(given, named) {
  * The same draft for the composer and the reviewed send command.
  * @param {Record<string, unknown>} given
  * @param {{ signature: string, addresses: string[], now: string, account?: string | undefined }} options
- * @param {Message} [original]
+ * @param {Message | undefined} original
+ * @param {Say} t
  */
-export function composeDraft(given, options, original) {
+export function composeDraft(given, options, original, t) {
   const fields = draftFields(given);
   if (!original) {
     const account = typeof given.account === "string" ? given.account : options.account;
@@ -263,8 +274,8 @@ export function composeDraft(given, options, original) {
   }
   const base =
     given.forward === undefined
-      ? replyDraft(original, { ...options, all: given.all === true })
-      : forwardDraft(original, options);
+      ? replyDraft(original, { ...options, all: given.all === true }, t)
+      : forwardDraft(original, options, t);
   return { ...base, ...fields, body: (fields.body ?? "") + base.body };
 }
 
@@ -287,34 +298,44 @@ export function blank(draft, signature = "") {
 export const NO_ACCOUNT = "No mail account is connected yet.";
 
 /**
- * What stops a draft from being sent, in words; an empty list means it can go. `accounts` are the
- * ones there are to send from: with none, there is nothing to choose.
+ * What stops a draft from being sent; an empty list means it can go. Each is a Failure: English for
+ * an agent, a code for the page to word. `accounts` are the ones there are to send from: with none,
+ * there is nothing to choose.
  * @param {Draft} draft
  * @param {string[]} [accounts]
  */
-export function problemsOf(draft, accounts = []) {
-  /** @type {string[]} */
+export function problemsFor(draft, accounts = []) {
+  /** @type {Failure[]} */
   const problems = [];
   const to = parseAddresses(draft.to);
   const cc = parseAddresses(draft.cc);
   const bcc = parseAddresses(draft.bcc);
   if (!draft.account) {
-    problems.push(accounts.length === 0 ? NO_ACCOUNT : "Choose the account to send from.");
+    problems.push(
+      accounts.length === 0
+        ? new Failure("noAccount", {}, NO_ACCOUNT)
+        : new Failure("chooseAccount", {}, "Choose the account to send from."),
+    );
   }
   if (to.people.length + cc.people.length + bcc.people.length === 0)
-    problems.push("Add at least one recipient.");
+    problems.push(new Failure("noRecipient", {}, "Add at least one recipient."));
   for (const bad of [...to.invalid, ...cc.invalid, ...bcc.invalid])
-    problems.push(`${bad} is not an email address.`);
+    problems.push(new Failure("badAddress", { address: bad }, `${bad} is not an email address.`));
   return problems;
 }
+
+/** The same in English, as sentences. @param {Draft} draft @param {string[]} [accounts] */
+export const problemsOf = (draft, accounts = []) =>
+  problemsFor(draft, accounts).map((problem) => problem.message);
 
 /**
  * The arguments of the connector's send command for a draft: people as `{ name, email }`, the
  * subject, the body, the threading headers and the calendar part when the draft answers an
  * invitation. `instance` names the account the connector sends from.
  * @param {Draft} draft
+ * @param {Say} t
  */
-export function sendArgs(draft) {
+export function sendArgs(draft, t) {
   const [, instance = "default"] = (draft.account ?? "").split("/");
   const list = (/** @type {string} */ line) => parseAddresses(line).people;
   const cc = list(draft.cc);
@@ -324,7 +345,7 @@ export function sendArgs(draft) {
     to: list(draft.to),
     ...(cc.length ? { cc } : {}),
     ...(bcc.length ? { bcc } : {}),
-    subject: draft.subject.trim() || "(No subject)",
+    subject: draft.subject.trim() || t("noSubject"),
     body: draft.body,
     ...(draft.inReplyTo ? { inReplyTo: draft.inReplyTo } : {}),
     ...(draft.references?.length ? { references: draft.references } : {}),

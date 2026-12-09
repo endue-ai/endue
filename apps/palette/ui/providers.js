@@ -101,22 +101,23 @@ const capital = (/** @type {string} */ word) => word.charAt(0).toUpperCase() + w
  * An item as a result: Open in endue (desk.item through desk.views.open), then Open the original
  * when it has a deepLink.
  * @param {import("@endue-ai/bridge").Item} item
+ * @param {import("./words.js").Say} t
  * @returns {PaletteResult}
  */
-export function itemResult(item) {
+export function itemResult(item, t) {
   const { connector, instance } = item.source;
   /** @type {PaletteAction[]} */
   const actions = [
     {
       command: "desk.views.open",
-      title: "Open in endue",
+      title: t("action.open"),
       args: { id: "desk.item", params: { connector, instance, id: item.id } },
     },
   ];
   if (item.deepLink)
     actions.push({
       command: "desk.views.open-original",
-      title: "Open the original",
+      title: t("action.original"),
       args: { url: item.deepLink },
     });
   return {
@@ -132,14 +133,15 @@ export function itemResult(item) {
  * desk.palette.items: a PaletteQuery answered from the index's full-text search.
  * @param {unknown} args
  * @param {(query: { text: string, limit: number }) => Promise<{ items: import("@endue-ai/bridge").Item[] }>} search
+ * @param {import("./words.js").Say} t
  */
-export async function searchItems(args, search) {
+export async function searchItems(args, search, t) {
   const { query, limit } = /** @type {{ query?: unknown, limit?: unknown }} */ (args ?? {});
   if (typeof query !== "string" || query.trim() === "")
     throw new Error("desk.palette.items needs a query");
   const n = typeof limit === "number" && Number.isInteger(limit) ? limit : LIMIT;
   const page = await search({ text: query.slice(0, LONGEST), limit: Math.min(Math.max(n, 1), 50) });
-  return { results: page.items.map(itemResult) };
+  return { results: page.items.map((item) => itemResult(item, t)) };
 }
 
 /** The action Enter runs on a result (the first), or Mod+Enter (the second, else the first). */
@@ -261,4 +263,39 @@ export function rowIdentity(row) {
   return entry.hit
     ? JSON.stringify(["search", entry.source, entry.hit.app ?? entry.hit.kind, entry.id])
     : JSON.stringify(["command", entry.provider ?? "", entry.id]);
+}
+
+/**
+ * The list's nodes: each row's option, those of one provider or one section of the first list
+ * inside a group under its title (a section's is an id of its words).
+ * @param {any[]} shown
+ * @param {(row: any, index: number) => HTMLElement} option
+ * @param {import("./words.js").Say} t
+ * @param {(tag: string, attributes?: Record<string, string>, text?: string) => HTMLElement} make
+ */
+export function grouped(shown, option, t, make) {
+  /** @type {HTMLElement[]} */
+  const children = [];
+  /** The group the last row went into. @type {{ key: string, inner: HTMLElement } | null} */
+  let group = null;
+  shown.forEach((row, index) => {
+    const item = option(row, index);
+    const title = row.type === "result" ? row.group : row.entry.section && t(row.entry.section);
+    if (!title) {
+      group = null;
+      children.push(item);
+      return;
+    }
+    const key = row.type === "result" ? row.provider : row.entry.section;
+    if (group?.key !== key) {
+      const box = make("li", { role: "group", "aria-label": title });
+      if (row.type === "result") box.dataset.provider = row.provider;
+      const inner = make("ul", { role: "none" });
+      box.append(make("span", { class: "group", "aria-hidden": "true" }, title), inner);
+      children.push(box);
+      group = { key, inner };
+    }
+    group.inner.append(item);
+  });
+  return children;
 }

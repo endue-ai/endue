@@ -40,6 +40,7 @@ describe("app.json", () => {
       {
         id: "main",
         title: "Calendar",
+        titleMessage: "title",
         placement: "center",
         window: { size: { width: 1080, height: 720 } },
       },

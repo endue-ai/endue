@@ -97,6 +97,7 @@ describe("desk.today", () => {
       {
         id: "desk.today.open",
         title: "Open today",
+        titleMessage: "command.open",
         description: "Open the Today view for the person's agenda.",
         args: { type: "object" },
         agent: true,

@@ -1,0 +1,5 @@
+{
+  "command.post.publish": "게시물 올리기",
+  "command.post.reply": "게시물에 답글 달기",
+  "command.post.delete": "게시물 지우기"
+}

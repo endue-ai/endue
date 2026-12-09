@@ -2,11 +2,13 @@
 // without a DOM. A new drawer is one more function here and one more entry in `drawers`.
 
 /**
+ * @typedef {import("./words.js").Say} Say
  * @typedef {{ label: string, detail: string, warning?: boolean }} Row
  * @typedef {{ id: string, title: string, summary: string, warning: boolean, note?: string,
  *   empty: string, rows: Row[] }} Drawer
  * @typedef {import("@endue-ai/bridge").AppInfo} AppInfo
- * @typedef {[permission: string, label: string, scopeOf: (p: any) => string[] | undefined]} Kind
+ * @typedef {[permission: string, label: string, scopeOf: (p: any, t: Say) => string[] | undefined]} Kind
+ *   `label` is the id of the permission's words
  */
 
 const nameOf = (/** @type {AppInfo} */ app) => app.manifest?.name || app.id;
@@ -15,28 +17,31 @@ const isOn = (/** @type {AppInfo} */ app) => app.status === "ready" && app.enabl
 /**
  * Apps on, off and failed. Failed ones come first, with their reasons.
  * @param {AppInfo[]} apps
+ * @param {Say} t
  * @returns {Drawer}
  */
-export function appsDrawer(apps) {
+export function appsDrawer(apps, t) {
   const failed = apps.filter((p) => p.status === "failed");
   const off = apps.filter((p) => p.status === "ready" && !p.enabled);
   const on = apps.filter(isOn).length;
-  const counts = [`${on} on`];
-  if (off.length > 0) counts.push(`${off.length} off`);
-  if (failed.length > 0) counts.push(`${failed.length} failed`);
+  const counts = [t("apps.on", { count: on })];
+  if (off.length > 0) counts.push(t("apps.off", { count: off.length }));
+  if (failed.length > 0) counts.push(t("apps.failed", { count: failed.length }));
   return {
     id: "apps",
-    title: "Apps",
+    title: t("apps.title"),
     summary: counts.join(" · "),
     warning: failed.length > 0,
-    empty: "Every app is on.",
+    empty: t("apps.empty"),
     rows: [
       ...failed.map((p) => ({
         label: nameOf(p),
-        detail: p.error ? `Did not load: ${p.error.replace(/\.$/u, "")}.` : "Did not load.",
+        detail: p.error
+          ? t("apps.notLoaded", { error: p.error.replace(/\.$/u, "") })
+          : t("apps.notLoadedPlain"),
         warning: true,
       })),
-      ...off.map((p) => ({ label: nameOf(p), detail: "Off" })),
+      ...off.map((p) => ({ label: nameOf(p), detail: t("apps.off.row") })),
     ],
   };
 }
@@ -46,56 +51,59 @@ export function appsDrawer(apps) {
  * @type {Kind[]}
  */
 const KINDS = [
-  ["perm:manage", "Manage permissions", () => []],
-  ["computer:control", "Operate your computer", (p) => p.apps ?? []],
-  ["computer:see", "See your screen and apps", (p) => p.apps ?? []],
-  ["app:manage", "Manage apps", () => []],
-  ["update:manage", "Manage desk updates", () => []],
-  ["account:manage", "Sign the desk in to endue ID", () => []],
-  ["agents:manage", "Read local agents' sessions and hand them work", () => []],
-  ["studio:manage", "Create and manage your endue agents", () => []],
-  ["memory:read", "Read Eris's memory", () => []],
-  ["memory:write", "Keep and forget what Eris remembers", () => []],
-  ["connector:manage", "Manage connections", () => []],
-  ["cmd:advise", "Override commands", () => []],
+  ["perm:manage", "kind.permManage", () => []],
+  ["computer:control", "kind.computerControl", (p) => p.apps ?? []],
+  ["computer:see", "kind.computerSee", (p) => p.apps ?? []],
+  ["app:manage", "kind.appManage", () => []],
+  ["update:manage", "kind.updateManage", () => []],
+  ["account:manage", "kind.accountManage", () => []],
+  ["agents:manage", "kind.agentsManage", () => []],
+  ["studio:manage", "kind.studioManage", () => []],
+  ["memory:read", "kind.memoryRead", () => []],
+  ["memory:write", "kind.memoryWrite", () => []],
+  ["connector:manage", "kind.connectorManage", () => []],
+  ["cmd:advise", "kind.cmdAdvise", () => []],
   [
     "shell:open",
-    "Open links and show files",
-    (p) => [
-      ...(p.schemes ?? []).map((scheme) => `scheme: ${scheme}`),
-      ...(p.paths ?? []).map((path) => `path: ${path}`),
+    "kind.shellOpen",
+    (p, t) => [
+      ...(p.schemes ?? []).map((/** @type {string} */ value) => t("scope.scheme", { value })),
+      ...(p.paths ?? []).map((/** @type {string} */ value) => t("scope.path", { value })),
     ],
   ],
   [
     "proc:spawn",
-    "Run programs",
-    (p) => [...(p.commands ?? []), ...(p.pty ? ["in a terminal"] : [])],
+    "kind.procSpawn",
+    (p, t) => [...(p.commands ?? []), ...(p.pty ? [t("scope.terminal")] : [])],
   ],
-  ["fs:read", "Read files", (p) => p.paths],
-  ["fs:write", "Write files", (p) => p.paths],
-  ["search:system", "Search system files and apps", () => []],
-  ["net:fetch", "Network", (p) => p.hosts],
-  ["net:connect", "Connect to computers", (p) => p.hosts],
-  ["db:connect", "Sign in to databases", (p) => p.hosts],
-  ["web:browse", "Show web pages", (p) => p.hosts ?? []],
-  ["web:control", "Read and operate web pages", (p) => p.hosts ?? []],
-  ["audio:capture", "Microphone", (p) => (p.wakeWord ? ["wake word"] : [])],
+  ["fs:read", "kind.fsRead", (p) => p.paths],
+  ["fs:write", "kind.fsWrite", (p) => p.paths],
+  ["search:system", "kind.searchSystem", () => []],
+  ["net:fetch", "kind.netFetch", (p) => p.hosts],
+  ["net:connect", "kind.netConnect", (p) => p.hosts],
+  ["db:connect", "kind.dbConnect", (p) => p.hosts],
+  ["web:browse", "kind.webBrowse", (p) => p.hosts ?? []],
+  ["web:control", "kind.webControl", (p) => p.hosts ?? []],
+  ["audio:capture", "kind.audioCapture", (p, t) => (p.wakeWord ? [t("scope.wakeWord")] : [])],
   [
     "data:read",
-    "Read indexed data",
-    (p) => [`kinds: ${p.kinds?.join(", ") ?? "all"}`, `sources: ${p.sources?.join(", ") ?? "all"}`],
+    "kind.dataRead",
+    (p, t) => [
+      t("scope.kinds", { value: p.kinds?.join(", ") ?? t("scope.all") }),
+      t("scope.sources", { value: p.sources?.join(", ") ?? t("scope.all") }),
+    ],
   ],
-  ["settings:read", "Read settings", (p) => p.keys],
-  ["log:read", "Read logs", () => []],
-  ["events:subscribe", "Listen for events", (p) => p.names],
-  ["cmd:invoke", "Run commands", (p) => p.ids],
-  ["view:manage", "Manage views", () => []],
-  ["theme:manage", "Manage themes", () => []],
-  ["search:read", "Search published items", () => []],
-  ["brain:converse", "Talk to the brain", () => []],
-  ["brain:ask", "Ask the brain", () => []],
-  ["ui:notify", "Notifications", () => []],
-  ["ui:surface", "Open surfaces", () => []],
+  ["settings:read", "kind.settingsRead", (p) => p.keys],
+  ["log:read", "kind.logRead", () => []],
+  ["events:subscribe", "kind.eventsSubscribe", (p) => p.names],
+  ["cmd:invoke", "kind.cmdInvoke", (p) => p.ids],
+  ["view:manage", "kind.viewManage", () => []],
+  ["theme:manage", "kind.themeManage", () => []],
+  ["search:read", "kind.searchRead", () => []],
+  ["brain:converse", "kind.brainConverse", () => []],
+  ["brain:ask", "kind.brainAsk", () => []],
+  ["ui:notify", "kind.uiNotify", () => []],
+  ["ui:surface", "kind.uiSurface", () => []],
 ];
 
 /** Show fields of a permission introduced after this toolbar was released. */
@@ -111,9 +119,10 @@ const unknownScope = (/** @type {object} */ p) =>
  * What the apps that are on may ask for, grouped by permission. These come from the manifests:
  * each one is still granted by the person at first use.
  * @param {AppInfo[]} apps
+ * @param {Say} t
  * @returns {Drawer}
  */
-export function accessDrawer(apps) {
+export function accessDrawer(apps, t) {
   const on = apps.filter(isOn);
   /** @type {Row[]} */
   const rows = [];
@@ -134,19 +143,20 @@ export function accessDrawer(apps) {
       (app.manifest?.permissions ?? [])
         .filter((p) => p.permission === permission)
         .map((p) => {
-          const scope = scopeOf(p) ?? [];
+          const scope = scopeOf(p, t) ?? [];
           return scope.length > 0 ? `${nameOf(app)} (${scope.join(", ")})` : nameOf(app);
         }),
     );
-    if (askers.length > 0) rows.push({ label, detail: askers.join(", ") });
+    if (askers.length > 0)
+      rows.push({ label: known.has(permission) ? t(label) : label, detail: askers.join(", ") });
   }
   return {
     id: "access",
-    title: "Access",
-    summary: rows.length > 0 ? `${rows.length} permissions` : "None",
+    title: t("access.title"),
+    summary: rows.length > 0 ? t("access.count", { count: rows.length }) : t("access.none"),
     warning: false,
-    note: "What the enabled apps may ask for. Each is still yours to allow at first use.",
-    empty: "No app asks for access.",
+    note: t("access.note"),
+    empty: t("access.empty"),
     rows,
   };
 }
@@ -154,8 +164,9 @@ export function accessDrawer(apps) {
 /**
  * Every drawer, in the order the panel shows them.
  * @param {AppInfo[]} apps
+ * @param {Say} t
  * @returns {Drawer[]}
  */
-export function drawers(apps) {
-  return [appsDrawer(apps), accessDrawer(apps)];
+export function drawers(apps, t) {
+  return [appsDrawer(apps, t), accessDrawer(apps, t)];
 }

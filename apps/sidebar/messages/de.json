@@ -1,0 +1,20 @@
+{
+  "title": "Apps",
+  "list.label": "Installierte Apps",
+  "retry": "Erneut versuchen",
+  "hold.init": "Für diesen Start ausgeschaltet: init.yaml führt sie unter apps.disabled auf",
+  "hold.safeMode": "Für diesen Start ausgeschaltet: abgesicherter Modus",
+  "hold.quarantine": "Für diesen Start ausgeschaltet: sie hat einen früheren Start gestoppt",
+  "load.failed": "Nicht geladen: {error}.",
+  "load.failedPlain": "Nicht geladen.",
+  "toggle.onDenied": "{name} konnte nicht eingeschaltet werden: Diese Liste darf keine Apps verwalten.",
+  "toggle.offDenied": "{name} konnte nicht ausgeschaltet werden: Diese Liste darf keine Apps verwalten.",
+  "toggle.onSilent": "{name} konnte nicht eingeschaltet werden: endue hat nicht geantwortet.",
+  "toggle.offSilent": "{name} konnte nicht ausgeschaltet werden: endue hat nicht geantwortet.",
+  "toggle.onError": "{name} konnte nicht eingeschaltet werden: {error}.",
+  "toggle.offError": "{name} konnte nicht ausgeschaltet werden: {error}.",
+  "status": {
+    "one": "{count} installiert · {key} öffnet diese Liste",
+    "other": "{count} installiert · {key} öffnet diese Liste"
+  }
+}

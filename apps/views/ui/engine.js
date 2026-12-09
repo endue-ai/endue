@@ -28,8 +28,8 @@ import { fill, fillValue } from "./template.js";
  * @typedef {{ text: string, action?: { title: string, command: string, args?: unknown } }} Notice
  * @typedef {{ id: string, title: string, description: string, root: NodeModel, env: Env,
  *   preview?: { note: string }, notice?: Notice }} ViewModel
- * @typedef {{ draw(model: ViewModel | null): void, update(component: ComponentModel, env: Env): void,
- *   notice(text: string): void, toast(text: string): void }} Screen
+ * @typedef {{ draw(model: ViewModel | null): void, update(component: ComponentModel, env: Env, again?: boolean): void,
+ *   notice(text: string): void, toast(text: string): void, speak(): void }} Screen
  * @typedef {{ now?: () => number, zone?: string, locale?: string, readTools: import("./read.js").ReadTools }} EngineOptions
  * @typedef {{ label: string, action?: number, original?: string }} MenuEntry
  * @typedef {ReturnType<typeof createEngine>} Engine
@@ -38,7 +38,6 @@ import { fill, fillValue } from "./template.js";
 const CONNECTORS = /** @type {const} */ ({ permission: "connector:manage" });
 /** @type {import("@endue-ai/bridge").ShellOpenPermission} */
 const LINKS = { permission: "shell:open", schemes: ["http", "https", "mailto"] };
-const ORIGINAL = "endue could not open the link.";
 const codeOf = (/** @type {unknown} */ error) => /** @type {{ code?: string }} */ (error)?.code;
 const said = (/** @type {unknown} */ error) =>
   error instanceof Error ? error.message : String(error);
@@ -52,16 +51,21 @@ export function createEngine(ctx, screen, options) {
   const accounts = createAccounts(ctx);
   const clock = options.now ?? (() => Date.now());
   const zone = options.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const locale = options.locale ?? Intl.DateTimeFormat().resolvedOptions().locale;
+  const { t } = ctx.messages;
+  const localeNow = () => options.locale ?? ctx.messages.language();
+  let locale = localeNow();
   /** @type {ConnectorInfo[]} */
   let connectors = [];
   /** The view on screen, or null; `inline` a view not read from a file, `owner` what opened it,
    * `made` the caller it was opened for when not the desk (its actions run made for that caller).
    * @type {{ id: string, view: View, given: Record<string, unknown>, params: Record<string,
    *   unknown>, bound: Record<string, Bound>, live: Map<string, Live>, model: ViewModel,
+   *   opened?: { view: View, bound: Record<string, Bound> },
    *   inline?: View, owner?: unknown, made?: string } | null} */
   let current = null;
   let opens = 0;
+  /** The title of the view removed while on screen, whose notice is still up. @type {string | undefined} */
+  let removed;
   /** Told when the view on screen goes (closed, or another opened). @type {Set<(left: typeof current) => void>} */
   const leaving = new Set();
 
@@ -98,7 +102,7 @@ export function createEngine(ctx, screen, options) {
       const permission = /** @type {{ permission?: unknown }} */ (error).permission;
       if (codeOf(error) === "permission_denied")
         entry.refused = /** @type {Live["refused"]} */ (permission ?? scopeOf(query));
-      else entry.failed = `The items could not be read: ${said(error)}`;
+      else entry.failed = said(error);
     }
     entry.answered = true;
     show(entry);
@@ -214,7 +218,10 @@ export function createEngine(ctx, screen, options) {
       owner,
       ...(made ? { made } : {}),
     };
-    settleAll(live, connectors, env, ago, listed ? { view, bound: choice.bound } : undefined);
+    const opened = listed ? { view, bound: choice.bound } : undefined;
+    current.opened = opened;
+    removed = undefined;
+    settleAll(live, connectors, env, ago, opened, t);
     screen.draw(model);
     // Each binding's query and subscription leave together, in layout order.
     await Promise.all([...live.values()].flatMap((entry) => [refresh(entry), subscribe(entry)]));
@@ -233,6 +240,7 @@ export function createEngine(ctx, screen, options) {
     }
     opens++;
     end();
+    removed = undefined;
     screen.draw(null);
     ctx.surface.hide();
   };
@@ -263,7 +271,7 @@ export function createEngine(ctx, screen, options) {
   };
 
   const openOriginal = (/** @type {string} */ url) =>
-    run("desk.views.open-original", { url }, ORIGINAL);
+    run("desk.views.open-original", { url }, t("toast.linkFailed"));
 
   /** Run one of a component's actions on an item, its args filled from the item. */
   const act = async (
@@ -283,15 +291,28 @@ export function createEngine(ctx, screen, options) {
     const named = /** @type {Record<string, unknown>} */ (
       args && typeof args === "object" ? args : { value: args }
     );
-    await run(action.command, named, `${shown} did not work.`, current.made);
+    await run(action.command, named, t("toast.didNotWork", { title: shown }), current.made);
   };
+
+  /** The language changed: components are settled and drawn again, the rest worded in place. */
+  const speak = () => {
+    locale = localeNow();
+    if (current) {
+      const env = envOf(current.params);
+      current.model.env = env;
+      settleAll(current.live, connectors, env, ago, current.opened, t);
+      for (const entry of current.live.values()) screen.update(entry.model, env, true);
+    } else if (removed !== undefined) screen.notice(t("notice.removed", { title: removed }));
+    screen.speak();
+  };
+  ctx.messages.onChange(speak);
 
   ctx.commands.on("desk.views.open", open);
   ctx.commands.on("desk.views.list", async () => ({ views: await ctx.views.list() }));
   ctx.commands.on("desk.views.read", readSavedView(ctx, accounts, envOf, options.readTools));
   ctx.commands.on("desk.views.close", (args) => close(args));
   wireOwnCommands(ctx, {
-    title: () => current?.model.title ?? "this view",
+    title: () => current?.model.title ?? t("access.thisView"),
     refreshRefused: () =>
       Promise.all([...(current?.live.values() ?? [])].filter((e) => e.refused).map(refresh)),
   });
@@ -312,7 +333,8 @@ export function createEngine(ctx, screen, options) {
       else {
         end();
         screen.draw(null);
-        screen.notice(`${model.title} was removed.`);
+        removed = model.title;
+        screen.notice(t("notice.removed", { title: removed }));
       }
     }
   });
@@ -328,7 +350,13 @@ export function createEngine(ctx, screen, options) {
     noticeAction: async () => {
       const action = current?.model.notice?.action;
       const args = /** @type {Record<string, unknown>} */ (action?.args ?? {});
-      if (action) await run(action.command, args, `${action.title} did not work.`, current?.made);
+      if (action)
+        await run(
+          action.command,
+          args,
+          t("toast.didNotWork", { title: action.title }),
+          current?.made,
+        );
     },
     /** Reconnect the source a component reads (the Reconnect button). */
     reconnect: async (/** @type {string} */ path) => {
@@ -361,6 +389,8 @@ export function createEngine(ctx, screen, options) {
       } catch (error) {
         entry.model.message =
           codeOf(error) === "unknown_command" ? "Connecting a source comes later." : said(error);
+        if (codeOf(error) === "unknown_command") entry.model.say = { id: "state.connectLater" };
+        else delete entry.model.say;
         screen.update(entry.model, envOf(current.params));
       }
     },
@@ -380,8 +410,7 @@ export function createEngine(ctx, screen, options) {
         label: a.title ?? a.command,
         action: i,
       }));
-      if (item.deepLink)
-        entries.push({ label: "Open in the original app", original: item.deepLink });
+      if (item.deepLink) entries.push({ label: t("menu.original"), original: item.deepLink });
       return entries;
     },
     /** Run what a menu entry names. */

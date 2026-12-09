@@ -9,22 +9,18 @@ import { CommandFailed, defineUiApp } from "@endue-ai/app-sdk";
 import { answer, askingMode, back, start } from "./args.js";
 import { element, reportFailure } from "./dom.js";
 import { drawModeKeys, keyHint } from "./keys.js";
-import { commandEntries, filter, rank, remember, runnable } from "./match.js";
-import { actionOf, createAsker, rowIdentity, rows, searchItems } from "./providers.js";
+import { commandEntries, filter, OWN, rank, remember, runnable } from "./match.js";
+import { actionOf, createAsker, grouped, rowIdentity, rows, searchItems } from "./providers.js";
 import { createSearch, openSearchHit, searchEntry } from "./search.js";
+import { label } from "./words.js";
 
-const OWN = new Set([
-  "desk.palette.open",
-  "desk.palette.pick",
-  "desk.palette.cancel",
-  "desk.palette.items",
-  "desk.palette.providers",
-]);
 const MAC = /Mac|iPhone|iPad/.test(navigator.userAgent);
 const KEYS = ["Enter", MAC ? "⌘Enter" : "Ctrl+Enter"];
 
 defineUiApp({
   async mount(ctx) {
+    await ctx.messages.ready;
+    const { t } = ctx.messages;
     const $ = (id) => document.querySelector(`[data-testid=${id}]`);
     const input = $("query");
     const list = $("results");
@@ -40,6 +36,7 @@ defineUiApp({
     let lastInput = "";
     let history = [];
     let max = 50;
+    /** What the two searches found, as the bridge gave it; the rows are worded when drawn. */
     let appHits = [];
     let systemHits = [];
     let choosing = false;
@@ -48,9 +45,8 @@ defineUiApp({
     const search = createSearch(
       ctx.bridge,
       (source, hits) => {
-        const entries = hits.map((hit) => ({ ...searchEntry(hit), source }));
-        if (source === "apps") appHits = entries;
-        else systemHits = entries;
+        if (source === "apps") appHits = hits;
+        else systemHits = hits;
         render();
       },
       (text) => {
@@ -59,6 +55,7 @@ defineUiApp({
       () => {
         if (mode?.kind === "commands") render();
       },
+      t,
     );
     if (native) document.body.classList.add("native");
     const asker = createAsker(
@@ -69,7 +66,7 @@ defineUiApp({
     );
 
     const loaded = await ctx.bridge.call("store.get", { key: "history" }).catch(() => ({}));
-    if (Array.isArray(loaded.value)) history = loaded.value;
+    if (Array.isArray(loaded?.value)) history = loaded.value;
 
     /** One row as an option: a command with its keys, or a provider's result with its detail. */
     const option = (row, index) => {
@@ -120,42 +117,22 @@ defineUiApp({
     const render = () => {
       const previous = identity(shown[selected]);
       const commands = mode?.kind === "commands";
+      const found = (source, hits) => hits.map((hit) => ({ ...searchEntry(hit, t), source }));
       const entries = commands
-        ? rank(input.value, mode.entries, appHits, history)
+        ? rank(input.value, mode.entries, found("apps", appHits), history)
         : filter(input.value, mode?.entries ?? []);
       // A pick that takes free text offers what was typed as its first answer.
       const typed = input.value.trim();
       if (mode?.free && typed && !entries.some((entry) => entry.id === typed)) {
-        entries.unshift({ id: typed, label: `Use “${typed}”`, detail: "typed" });
+        entries.unshift({ id: typed, label: t("use", { text: typed }), detail: t("typed") });
       }
       shown = rows(entries, commands ? asker.groups() : []);
-      if (commands && typed) shown = [...shown, ...rows(systemHits, [])];
+      if (commands && typed) shown = [...shown, ...rows(found("system", systemHits), [])];
       // The first row is the selected one, whatever arrives ahead of it, until the person moves it.
       const kept = moved ? shown.findIndex((row) => identity(row) === previous) : -1;
       if (kept < 0) moved = false;
       selected = Math.max(0, kept);
-      const children = [];
-      /** The group the last row went into: a provider's results, or a section of the first list. */
-      let group = null;
-      shown.forEach((row, index) => {
-        const item = option(row, index);
-        const title = row.type === "result" ? row.group : row.entry.section;
-        if (!title) {
-          group = null;
-          children.push(item);
-          return;
-        }
-        const key = row.type === "result" ? row.provider : title;
-        if (group?.key !== key) {
-          const box = element("li", { role: "group", "aria-label": title });
-          if (row.type === "result") box.dataset.provider = row.provider;
-          const inner = element("ul", { role: "none" });
-          box.append(element("span", { class: "group", "aria-hidden": "true" }, title), inner);
-          children.push(box);
-          group = { key, inner };
-        }
-        group.inner.append(item);
-      });
+      const children = grouped(shown, option, t, element);
       list.replaceChildren(...children);
       // A question that takes typed text has nothing to match before something is typed.
       if (shown.length === 0 && !(mode?.free && !typed)) {
@@ -164,7 +141,7 @@ defineUiApp({
           element(
             "li",
             { class: "empty", role: "option", "aria-disabled": "true" },
-            pending ? "Searching…" : "No match",
+            t(pending ? "searching" : "empty"),
           ),
         );
       }
@@ -173,13 +150,19 @@ defineUiApp({
       showActions();
     };
 
+    /** The mode's own words: its title, its hints and its example. */
+    const words = () => {
+      if (!mode) return;
+      title.textContent = mode.titleId ? t(mode.titleId) : mode.title;
+      drawModeKeys($("hints"), mode, element, t);
+      input.placeholder = mode.placeholderId ? t(mode.placeholderId) : (mode.placeholder ?? "");
+    };
+
     const show = (next) => {
       mode?.cancel?.();
       mode = next;
       asker.reset(next.providers ?? []);
-      title.textContent = next.title;
-      drawModeKeys($("hints"), next, element);
-      input.placeholder = next.placeholder ?? "";
+      words();
       input.value = next.query ?? "";
       selected = 0;
       moved = false;
@@ -207,7 +190,7 @@ defineUiApp({
       return was;
     };
 
-    const report = (what, error) => reportFailure(ctx.bridge, what, error);
+    const report = (what, error) => reportFailure(ctx.bridge, what, error, t);
 
     /** What was run or opened from here comes first in the next first list. */
     const keep = (/** @type {string} */ id) => {
@@ -241,7 +224,7 @@ defineUiApp({
 
     /** The answer to the question asked now: the next one, the command run, or why not. */
     const answered = async (/** @type {string} */ text) => {
-      const step = answer(mode.asking, text);
+      const step = answer(mode.asking, text, t);
       if (step.run !== undefined)
         await run({ type: "command", entry: mode.asking }, step.run, step.args);
       else if (step.invalid) status.textContent = step.invalid;
@@ -259,10 +242,10 @@ defineUiApp({
       const entry = row.entry;
       choosing = true;
       const was = mode;
-      const label = action?.title ?? entry?.label ?? "Search result";
+      const label = action?.title ?? entry?.label ?? t("result");
       try {
         if (entry?.hit) {
-          await openSearchHit(ctx, entry.hit);
+          await openSearchHit(ctx, entry.hit, t);
           if (entry.hit.kind === "app") keep(entry.id);
           if (native && entry.hit.app)
             window.parent.postMessage({ type: "desk:palette-activated" }, "*");
@@ -351,8 +334,8 @@ defineUiApp({
       const hidden = new Set([...OWN, ...asked.map((p) => p.command)]);
       show({
         kind: "commands",
-        title: "Search endue",
-        placeholder: "calendar, ~/Notes, Wi-Fi",
+        titleId: "search.title",
+        placeholderId: "search.example",
         query: args?.query ?? "",
         providers: asked,
         entries: commandEntries(listed.commands, Array.isArray(bindings) ? bindings : [], hidden),
@@ -366,7 +349,8 @@ defineUiApp({
           const items = Array.isArray(args?.items) ? args.items : [];
           show({
             kind: "pick",
-            title: args?.title ?? "Pick one",
+            title: args?.title,
+            titleId: args?.title ? undefined : "pick.title",
             placeholder: args?.placeholder ?? "",
             // The text the input starts with, as for desk.palette.open: a rename's old name.
             query: typeof args?.query === "string" ? args.query : "",
@@ -389,7 +373,15 @@ defineUiApp({
 
     // The palette's own provider: items whose text matches, from the index (data:read).
     ctx.commands.on("desk.palette.items", (args) =>
-      searchItems(args, (query) => ctx.data.query(query)),
+      searchItems(args, (query) => ctx.data.query(query), t),
     );
+
+    label(document, t);
+    // The language changed: the fixed words, the title and hints, and the rows are worded again.
+    ctx.messages.onChange(() => {
+      label(document, t);
+      words();
+      render();
+    });
   },
 });

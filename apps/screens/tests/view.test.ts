@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createScreens } from "../ui/app.js";
 import { createView } from "../ui/view.js";
 import { fakeBridge, settle } from "./harness";
+import { say } from "./say";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const byId = (id: string) => document.getElementById(id) as HTMLElement;
@@ -46,15 +47,19 @@ function mount(kept: unknown[] = []) {
   });
   const commands: Handlers = {};
   let app: ReturnType<typeof createScreens> | undefined;
-  const view = createView(document, {
-    connect: (raw) => app?.connect(raw),
-    remove: (id) => app?.remove(id),
-    disconnect: () => app?.disconnect(),
-    viewOnly: (on) => app?.setViewOnly(on),
-    fit: (on) => app?.setFit(on),
-  });
+  const view = createView(
+    document,
+    {
+      connect: (raw) => app?.connect(raw),
+      remove: (id) => app?.remove(id),
+      disconnect: () => app?.disconnect(),
+      viewOnly: (on) => app?.setViewOnly(on),
+      fit: (on) => app?.setFit(on),
+    },
+    say,
+  );
   const sockets = { connect: async () => ({ close() {} }) };
-  app = createScreens({ bridge, sockets, RFB: FakeRfb as never, view });
+  app = createScreens({ bridge, sockets, RFB: FakeRfb as never, view, t: say });
   app.wire({
     on: (name: string, handler: (args: unknown) => unknown) => {
       commands[name] = handler;
@@ -100,13 +105,13 @@ describe("the Screen Sharing page", () => {
     expect(byId("screen").hidden).toBe(false);
     expect(byId("disconnect").hidden).toBe(false);
     FakeRfb.last?.fire("connect");
-    expect(byId("state").textContent).toBe("Connected to Studio.");
+    expect(byId("state").textContent).toBe(say("state.connected", { name: "Studio" }));
     byId("view-only").click();
     expect(FakeRfb.last?.viewOnly).toBe(true);
     expect(byId("view-only").getAttribute("aria-pressed")).toBe("true");
     byId("disconnect").click();
     expect(byId("home").hidden).toBe(false);
-    expect(byId("status").textContent).toBe("Disconnected from Studio.");
+    expect(byId("status").textContent).toBe(say("state.disconnected", { name: "Studio" }));
   });
 
   it("a wrong address is said in the status line and nothing is kept", async () => {
@@ -115,7 +120,7 @@ describe("the Screen Sharing page", () => {
     input("add", "host").value = "studio local";
     (byId("add") as HTMLFormElement).requestSubmit();
     await settle();
-    expect(byId("status").textContent).toBe('"studio local" is not a host name.');
+    expect(byId("status").textContent).toBe(say("error.notHost", { text: "studio local" }));
     expect(bridge.params("store.set")).toEqual([]);
   });
 
@@ -135,13 +140,17 @@ describe("the Screen Sharing page", () => {
   });
 
   it("asks for the sign-in, hands the answer over once and empties the password field", async () => {
-    const view = createView(document, {
-      connect: () => {},
-      remove: () => {},
-      disconnect: () => {},
-      viewOnly: () => {},
-      fit: () => {},
-    });
+    const view = createView(
+      document,
+      {
+        connect: () => {},
+        remove: () => {},
+        disconnect: () => {},
+        viewOnly: () => {},
+        fit: () => {},
+      },
+      say,
+    );
     const asked = view.askCredentials({ types: ["username", "password"], username: "ada" });
     expect(byId("signin").hidden).toBe(false);
     expect(input("signin", "username").value).toBe("ada");

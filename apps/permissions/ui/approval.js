@@ -2,6 +2,7 @@
 import { describeCaller, describePermission } from "./describe.js";
 
 /**
+ * @typedef {import("./words.js").Say} Say
  * @typedef {import("@endue-ai/bridge").PermApprovalData} PermApprovalData
  * @typedef {import("@endue-ai/bridge").AppInfo} AppInfo
  * @typedef {import("./describe.js").Caller} Caller
@@ -15,40 +16,57 @@ import { describeCaller, describePermission } from "./describe.js";
  * @typedef {ApprovalModel} CardModel
  */
 
-/** @type {Record<string, { verb: string, label: string }>} */
+// The ids of an action's words: the card's title (with the caller's name) and the label of its target.
+/** @type {Record<string, [string, string]>} */
 const ACTIONS = {
-  "fs.write": { verb: "write a file", label: "Write a file" },
-  "proc.spawn": { verb: "run a program", label: "Run a program" },
-  "net.fetch": { verb: "send a web request", label: "Send a web request" },
-  "cmd.invoke": { verb: "run a command", label: "Run a command" },
-  "web.act": { verb: "operate a web page", label: "Operate the page at" },
+  "fs.write": ["approval.title.fsWrite", "approval.action.fsWrite"],
+  "proc.spawn": ["approval.title.procSpawn", "approval.action.procSpawn"],
+  "net.fetch": ["approval.title.netFetch", "approval.action.netFetch"],
+  "cmd.invoke": ["approval.title.cmdInvoke", "approval.action.cmdInvoke"],
+  "web.act": ["approval.title.webAct", "approval.action.webAct"],
   // Eris keeping a fact in the person's memory (ADR 0096): the card asks before she remembers.
-  "memory.remember": { verb: "remember this", label: "Remember" },
+  "memory.remember": ["approval.title.memory", "approval.action.memory"],
   // An agent operating the computer (ADR 0123): the target is the app, the preview the act.
-  "computer.input.click": { verb: "click", label: "Click in" },
-  "computer.input.move": { verb: "move the pointer", label: "Move the pointer over" },
-  "computer.input.drag": { verb: "drag", label: "Drag in" },
-  "computer.input.scroll": { verb: "scroll", label: "Scroll in" },
-  "computer.input.type": { verb: "type", label: "Type in" },
-  "computer.input.keys": { verb: "press keys", label: "Press keys in" },
-  "computer.ax.perform": { verb: "press a control", label: "Press a control in" },
-  "computer.apps.launch": { verb: "open an app", label: "Open" },
-  "computer.apps.activate": { verb: "switch apps", label: "Switch to" },
-  "computer.apps.quit": { verb: "quit an app", label: "Quit" },
+  "computer.input.click": ["approval.title.click", "approval.action.click"],
+  "computer.input.move": ["approval.title.move", "approval.action.move"],
+  "computer.input.drag": ["approval.title.drag", "approval.action.drag"],
+  "computer.input.scroll": ["approval.title.scroll", "approval.action.scroll"],
+  "computer.input.type": ["approval.title.type", "approval.action.type"],
+  "computer.input.keys": ["approval.title.keys", "approval.action.keys"],
+  "computer.ax.perform": ["approval.title.ax", "approval.action.ax"],
+  "computer.apps.launch": ["approval.title.launch", "approval.action.launch"],
+  "computer.apps.activate": ["approval.title.activate", "approval.action.activate"],
+  "computer.apps.quit": ["approval.title.quit", "approval.action.quit"],
 };
 
-const actionOf = (/** @type {string} */ action) =>
-  ACTIONS[action] ?? { verb: action, label: action };
+/**
+ * The card's title for a caller, and the label of the target, in words.
+ * @param {string} action
+ * @param {string} name
+ * @param {Say} t
+ */
+const actionOf = (action, name, t) => {
+  const ids = ACTIONS[action];
+  return {
+    title: ids ? t(ids[0], { name }) : t("approval.title.other", { name, action }),
+    label: ids ? t(ids[1]) : action,
+  };
+};
 
 /**
  * A size in bytes, in words: "1 byte", "21 bytes", "1.5 KB", "3.2 MB".
  * @param {number} bytes
+ * @param {Say} t
+ * @param {string} [locale] how its number is written
  */
-export function sizeLabel(bytes) {
-  if (bytes === 1) return "1 byte";
-  if (bytes < 1024) return `${bytes} bytes`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+export function sizeLabel(bytes, t, locale = "en") {
+  if (bytes < 1024) return t("size.bytes", { count: bytes });
+  const tenths = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  if (bytes < 1024 * 1024) return t("size.kb", { size: tenths.format(bytes / 1024) });
+  return t("size.mb", { size: tenths.format(bytes / (1024 * 1024)) });
 }
 
 /**
@@ -80,20 +98,27 @@ export function previewOf(preview) {
 /**
  * What "Allow for this task" lets through, in words; null when the call belongs to no task.
  * @param {PermApprovalData} data
+ * @param {Say} t
  */
-function taskLabel(data) {
+function taskLabel(data, t) {
   if (!data.task) return null;
-  const { scope } = describePermission(data.permission);
-  const what = {
-    "fs.write": `its other writes in ${scope}`,
-    "net.fetch": `its other requests to ${scope}`,
-    "memory.remember": "the other facts it keeps",
-    "web.act": `its other actions in this view at ${data.target}`,
-  }[data.action];
-  // A computer act's task covers the same app: its other input to it.
-  const app = data.action.startsWith("computer.") ? `its other input to ${data.target}` : null;
-  const covered = what ?? app ?? `running ${data.target} again`;
-  return `Allow for this task: ${covered} until this turn ends.`;
+  const { scope } = describePermission(data.permission, t);
+  const { target } = data;
+  switch (data.action) {
+    case "fs.write":
+      return t("approval.task.fsWrite", { scope });
+    case "net.fetch":
+      return t("approval.task.netFetch", { scope });
+    case "memory.remember":
+      return t("approval.task.memory");
+    case "web.act":
+      return t("approval.task.web", { target });
+    default:
+      // A computer act's task covers the same app: its other input to it.
+      return data.action.startsWith("computer.")
+        ? t("approval.task.computer", { target })
+        : t("approval.task.again", { target });
+  }
 }
 
 /**
@@ -101,22 +126,24 @@ function taskLabel(data) {
  * @param {PermApprovalData} data
  * @param {AppInfo[]} apps
  * @param {number} waiting
+ * @param {Say} t
+ * @param {string} [locale]
  * @returns {ApprovalModel}
  */
-export function approvalModel(data, apps, waiting) {
-  const caller = describeCaller(data.caller, apps);
-  const { verb, label } = actionOf(data.action);
+export function approvalModel(data, apps, waiting, t, locale) {
+  const caller = describeCaller(data.caller, apps, t);
+  const { title, label } = actionOf(data.action, caller.name, t);
   return {
     kind: "approval",
     approvalId: data.approvalId,
-    title: `${caller.name} wants to ${verb}`,
+    title,
     caller,
     action: label,
     target: data.target,
     preview: previewOf(data.preview),
-    size: data.size === undefined ? "" : sizeLabel(data.size),
-    task: taskLabel(data),
-    app: data.untilStopApp ? `Allow in ${data.untilStopApp} until I stop` : null,
+    size: data.size === undefined ? "" : sizeLabel(data.size, t, locale),
+    task: taskLabel(data, t),
+    app: data.untilStopApp ? t("approval.untilStop", { app: data.untilStopApp }) : null,
     waiting,
   };
 }
@@ -126,12 +153,13 @@ export function approvalModel(data, apps, waiting) {
  * @param {PermApprovalData} data
  * @param {import("@endue-ai/bridge").ApprovalAnswer} answer
  * @param {AppInfo[]} apps
+ * @param {Say} t
  */
-export function answeredLabel(data, answer, apps) {
-  const { name } = describeCaller(data.caller, apps);
-  const what = `${actionOf(data.action).label} ${data.target}`;
-  if (answer === "deny") return `Denied ${name}: ${what}.`;
-  if (answer === "task") return `Allowed ${name} for this task: ${what}.`;
-  if (answer === "app") return `Allowed ${name} in ${data.untilStopApp} until you stop.`;
-  return `Allowed ${name} once: ${what}.`;
+export function answeredLabel(data, answer, apps, t) {
+  const { name } = describeCaller(data.caller, apps, t);
+  const said = { name, action: actionOf(data.action, name, t).label, target: data.target };
+  if (answer === "deny") return t("status.denied", said);
+  if (answer === "task") return t("status.allowedTask", said);
+  if (answer === "app") return t("status.allowedApp", { name, app: data.untilStopApp ?? "" });
+  return t("status.allowedOnce", said);
 }

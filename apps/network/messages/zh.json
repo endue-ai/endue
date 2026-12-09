@@ -228,5 +228,14 @@
   "help.router": "将此网络接入互联网并分配 IP 地址的设备（默认网关）。",
   "help.congestion": "有多少网络共用一个信道，以及它们的信号有多强。信道越忙，Wi-Fi 越慢。",
   "help.signal": "这台电脑接收 Wi-Fi 的强度，以 dBm 为单位：−50 为强，−70 为弱。噪声是背景杂音。",
-  "help.kind": "设备的种类。在你说明之前，应用会根据制造商、mDNS 名称和开放的端口来推测。"
+  "help.kind": "设备的种类。在你说明之前，应用会根据制造商、mDNS 名称和开放的端口来推测。",
+  "title": "网络",
+  "command.open": "网络：查看谁在我的网络上",
+  "command.scan": "网络：立即扫描",
+  "command.devices": "网络：谁在网络上",
+  "command.name": "网络：为设备命名",
+  "command.checkup": "网络：体检",
+  "command.checkPorts": "网络：检查已知设备的端口",
+  "command.channels": "网络：周围的 Wi-Fi 信道",
+  "command.log": "网络：来来去去的设备"
 }

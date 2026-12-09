@@ -3,6 +3,7 @@
 // connection may ask: the sign-in (a user name and a password, never kept) and a key to trust. Text
 // only through textContent; the look from the theme's --desk-* tokens.
 import { addressOf } from "./computers.js";
+import { wording } from "./words.js";
 
 /**
  * @typedef {import("./computers.js").Computer} Computer
@@ -21,8 +22,9 @@ import { addressOf } from "./computers.js";
 /**
  * @param {Document} doc
  * @param {Actions} actions
+ * @param {import("./words.js").Say} t
  */
-export function createView(doc, actions) {
+export function createView(doc, actions, t) {
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const home = byId("home");
   const screen = byId("screen");
@@ -39,6 +41,34 @@ export function createView(doc, actions) {
   const trust = /** @type {HTMLFormElement} */ (byId("trust"));
   const field = (/** @type {HTMLFormElement} */ f, /** @type {string} */ name) =>
     /** @type {HTMLInputElement} */ (f.elements.namedItem(name));
+  /**
+   * What the toolbar and the status line say, kept to be worded again when the language changes.
+   * @type {{ state: State | null, computer: Computer | null, status: unknown }}
+   */
+  const shown = { state: null, computer: null, status: "" };
+  const stateWords = (/** @type {State} */ state) =>
+    state.id ? t(state.id, state.params) : state.detail;
+  const draw = () => {
+    const { state, computer } = shown;
+    if (state && computer) {
+      const live = state.phase !== "ended";
+      title.textContent = live ? (state.desktop ?? computer.name) : t("title");
+      stateText.textContent = live ? stateWords(state) : "";
+    } else title.textContent = t("title");
+    status.textContent =
+      shown.status !== ""
+        ? wording(t, shown.status)
+        : state && state.phase === "ended"
+          ? stateWords(state)
+          : "";
+    for (const drop of doc.querySelectorAll(".computer-remove")) {
+      drop.textContent = t("computer.remove");
+      drop.setAttribute(
+        "aria-label",
+        t("computer.removeNamed", { name: drop.getAttribute("data-name") ?? "" }),
+      );
+    }
+  };
 
   /** Run an action; what goes wrong is said in the status line by the action itself. */
   const run = (/** @type {() => unknown} */ act) => {
@@ -135,9 +165,10 @@ export function createView(doc, actions) {
           open.addEventListener("click", () => run(() => actions.connect(computer)));
           const drop = doc.createElement("button");
           drop.type = "button";
-          drop.className = "desk-btn desk-btn-quiet";
-          drop.textContent = "Remove";
-          drop.setAttribute("aria-label", `Remove ${computer.name}`);
+          drop.className = "desk-btn desk-btn-quiet computer-remove";
+          drop.setAttribute("data-name", computer.name);
+          drop.textContent = t("computer.remove");
+          drop.setAttribute("aria-label", t("computer.removeNamed", { name: computer.name }));
           drop.addEventListener("click", () => run(() => actions.remove(computer.id)));
           row.append(open, drop);
           return row;
@@ -150,15 +181,18 @@ export function createView(doc, actions) {
       const live = state.phase !== "ended";
       home.hidden = live;
       screen.hidden = !live;
-      title.textContent = live ? (state.desktop ?? computer.name) : "Screen Sharing";
-      stateText.textContent = live ? state.detail : "";
+      shown.state = state;
+      shown.computer = computer;
+      shown.status = "";
+      title.textContent = live ? (state.desktop ?? computer.name) : t("title");
+      stateText.textContent = live ? stateWords(state) : "";
       for (const button of [viewOnly, fit, disconnect]) button.hidden = !live;
       if (!live) {
         signin.hidden = true;
         trust.hidden = true;
       }
       // While a screen is shown the toolbar says how it goes; the status line keeps the last word.
-      status.textContent = live ? "" : state.detail;
+      status.textContent = live ? "" : stateWords(state);
     },
 
     /** The toggles as a new session starts. */
@@ -178,10 +212,14 @@ export function createView(doc, actions) {
       field(form, "host").focus();
     },
 
-    /** @param {string} text */
-    status(text) {
-      status.textContent = text;
+    /** What went wrong, worded in the person's language: a Failure, an Error or a text. */
+    status(/** @type {unknown} */ error) {
+      shown.status = error;
+      status.textContent = wording(t, error);
     },
+
+    /** The language changed: the words the page drew itself are drawn again. */
+    speak: draw,
 
     /**
      * The sign-in the other Mac asks for; null when the person cancels. The password field is

@@ -6,6 +6,7 @@
 import { emptyDocument } from "./calendar/edit.js";
 import { formatComponent } from "./ical/component.js";
 import { lineEndsOf } from "./ical/lines.js";
+import { Failure } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -23,6 +24,7 @@ import { lineEndsOf } from "./ical/lines.js";
  * @property {(cal: Cal) => Cal} writable
  * @property {(buffer: string) => void} closed the buffer went: forget what refers to it
  * @property {(name: string, handler: (args: unknown) => unknown) => void} answer
+ * @property {import("./words.js").Say} t
  */
 
 export const nameOf = (/** @type {string} */ path) => path.slice(path.lastIndexOf("/") + 1);
@@ -49,7 +51,7 @@ const requested = (/** @type {unknown} */ args) => {
  * @param {Core} core
  */
 export function createFiles({ bridge, commands }, core) {
-  const { calendars } = core;
+  const { calendars, t } = core;
   /** Watch id -> the buffer it follows. @type {Map<string, string>} */
   const watches = new Map();
   /** @type {Map<string, string>} */
@@ -74,17 +76,21 @@ export function createFiles({ bridge, commands }, core) {
   const withGrant = async (permission, path, call, { ask = true, scope: pattern = path } = {}) => {
     const verb = permission === "fs:read" ? "read" : "write";
     const scope = scopeOf(permission, pattern);
-    const refused = new Error(`Not allowed to ${verb} ${path}.`);
+    const refused = new Failure(`${verb}Denied`, { path }, `Not allowed to ${verb} ${path}.`);
     const failed = (/** @type {unknown} */ error) =>
       codeOf(error) === "permission_denied"
         ? refused
-        : new Error(`Could not ${verb} ${path}: ${codeOf(error)}.`);
+        : new Failure(
+            `${verb}Failed`,
+            { path, code: codeOf(error) },
+            `Could not ${verb} ${path}: ${codeOf(error)}.`,
+          );
     try {
       return await call(scope);
     } catch (error) {
       if (!ask || !literal(path) || codeOf(error) !== "permission_denied") throw failed(error);
     }
-    const reason = verb === "read" ? `To open ${path} in Calendar` : `To save ${path}`;
+    const reason = t(verb === "read" ? "perm.read" : "perm.write", { path });
     // perm.request answers a refusal as a result; a failed ask counts as one.
     const decision = await bridge
       .call("perm.request", { permission: /** @type {Permission} */ (scope), reason })
@@ -144,7 +150,8 @@ export function createFiles({ bridge, commands }, core) {
 
   /** A reviewed save reuses a grant without starting a new permission question. */
   const save = async (/** @type {Cal} */ cal, byAgent = false) => {
-    if (agentSaves.has(cal.buffer)) throw new Error("This calendar is already being saved.");
+    if (agentSaves.has(cal.buffer))
+      throw new Failure("saving", {}, "This calendar is already being saved.");
     if (byAgent) agentSaves.set(cal.buffer, cal.path);
     try {
       return await commands.run("desk.files.save", { buffer: cal.buffer });

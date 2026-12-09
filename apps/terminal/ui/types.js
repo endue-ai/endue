@@ -8,9 +8,11 @@
  *   id: string, title: string, programs: Program[], program: Program | null, procId: string | null,
  *   buffer: string | null, cols: number, rows: number, exit: string | null, ended: string | null,
  *   chunks: Chunk[], kept: number, relaunch: boolean, cwd: string | null, named: boolean, working: boolean,
- *   pid: number | null,
+ *   pid: number | null, why?: [string, Record<string, string | number>] | null,
  * }} Session
  *   `pid` is the OS process id of the program `procId` names; without a `procId` it means nothing.
+ *   `why` is the id and values the `ended` banner was worded from (not kept over a reload), so that
+ *   a change of language words it again.
  * @typedef {Pick<Session, "id" | "title" | "program" | "procId" | "buffer" | "exit" | "ended" | "cwd" | "named"> & { tail: Chunk[], working?: boolean, pid?: number | null }} Saved
  * @typedef {{ id: string, layout: import("./layout.js").Layout, focused: string }} SavedTab
  * @typedef {{ next: number, shown: string | null, sessions: Saved[], tabs?: SavedTab[] }} Snapshot

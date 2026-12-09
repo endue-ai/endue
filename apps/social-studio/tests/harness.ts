@@ -8,9 +8,12 @@ import { defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
 import {
   type AccountConnectorPower,
+  type Catalogs,
   type ConnectorInfo,
   type ConnectorInstance,
   type Item,
+  LANGUAGES,
+  type Language,
   type MessageCatalog,
   type Permission,
   StubError,
@@ -30,6 +33,7 @@ export const vector = (name: string): Item =>
 export const manifest = () => json(join(here, "../app.json"));
 export const catalog = (language: string): MessageCatalog =>
   json(join(here, `../messages/${language}.json`));
+const catalogs = Object.fromEntries(LANGUAGES.map((l) => [l, catalog(l)])) as Catalogs;
 
 export const IG = { connector: "endue.social", instance: "conn_1" };
 export const RD = { connector: "endue.social", instance: "conn_2" };
@@ -165,7 +169,7 @@ type MountOptions = {
   items?: Item[];
   instances?: ConnectorInstance[];
   store?: Record<string, unknown>;
-  language?: "en" | "ko";
+  language?: Language;
   /** Files by path, kept between mounts when the same object is passed again. */
   files?: Map<string, string>;
   /** What dialog.open answers: the files the person picks. */
@@ -295,7 +299,7 @@ export async function mount(options: MountOptions = {}) {
     manifestCommands: manifest().contributes.commands,
     grants: GRANTS,
     language: options.language ?? "en",
-    messages: { folder: "messages", catalogs: { en: catalog("en"), ko: catalog("ko") } },
+    messages: { folder: "messages", catalogs },
   });
   for (const item of options.items ?? sample()) host.upsert(item);
   let mounted: Awaited<ReturnType<typeof mountStudio>> | undefined;

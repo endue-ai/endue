@@ -2,6 +2,7 @@
 // with a new view, holds the grants or not, answers web.read with a page and plays web.changed;
 // and a view that records what it was told to show.
 import type { createBrowser } from "../ui/browser.js";
+import { say } from "./say";
 
 type Desk = Parameters<typeof createBrowser>[0];
 type View = Parameters<typeof createBrowser>[1];
@@ -50,6 +51,7 @@ export function fakeDesk(
     calls: [],
     asked: [],
     restored: options.restored,
+    t: say,
     async call(method, params) {
       desk.calls.push({ method, params: params as Record<string, unknown> });
       const code = options.fail?.[method];

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Browser</title>
+    <title></title>
     <script type="importmap">
       { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
     </script>
@@ -11,10 +11,10 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <header class="desk-bar" aria-label="Browser">
-      <button class="desk-btn desk-btn-quiet step" id="back" type="button" aria-label="Back" title="Back" disabled>←</button>
-      <button class="desk-btn desk-btn-quiet step" id="forward" type="button" aria-label="Forward" title="Forward" disabled>→</button>
-      <button class="desk-btn desk-btn-quiet step" id="reload" type="button" aria-label="Load again" title="Load again">↻</button>
+    <header class="desk-bar" data-label="title">
+      <button class="desk-btn desk-btn-quiet step" id="back" type="button" data-label="back" data-title="back" disabled>←</button>
+      <button class="desk-btn desk-btn-quiet step" id="forward" type="button" data-label="forward" data-title="forward" disabled>→</button>
+      <button class="desk-btn desk-btn-quiet step" id="reload" type="button" data-label="reload" data-title="reload">↻</button>
       <div class="address">
         <input
           class="desk-field"
@@ -24,13 +24,13 @@
           inputmode="url"
           spellcheck="false"
           autocapitalize="off"
-          aria-label="Address"
-          placeholder="Search or type an address"
+          data-label="address"
+          data-example="address.example"
           autocomplete="off"
         />
       </div>
     </header>
-    <main class="page" id="page" aria-label="Web page">
+    <main class="page" id="page" data-label="page">
       <p class="desk-empty note" id="note" role="status"></p>
     </main>
     <script type="module" src="./main.js"></script>

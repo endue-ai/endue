@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import manifest from "../app.json";
 import { createScreens } from "../ui/app.js";
 import { bridgeError, fakeBridge, settle } from "./harness";
+import { say } from "./say";
 
 const studio = {
   id: "m-1",
@@ -61,6 +62,7 @@ describe("Screen Sharing agent commands", () => {
       bridge,
       sockets: { connect: socket },
       RFB: Rfb,
+      t: say,
       view: { computers() {}, phase() {}, toggles() {}, status() {}, screen: {} },
     } as never);
     await app.start();

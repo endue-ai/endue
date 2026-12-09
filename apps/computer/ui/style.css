@@ -30,7 +30,7 @@ body {
 #live .what,
 .permission .what {
   display: flex;
-  flex: 1;
+  flex: 1 1 10rem;
   flex-direction: column;
   min-width: 0;
 }
@@ -86,6 +86,7 @@ li {
 }
 
 .permission {
+  flex-wrap: wrap;
   padding: var(--desk-space-2);
   border: var(--desk-border-width) solid var(--desk-border);
   border-radius: var(--desk-radius-md);

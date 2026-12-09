@@ -32,7 +32,7 @@ describe("app.json", () => {
     expect(views.entry).toBe("ui/index.html");
     expect(existsSync(join(folder, views.entry ?? "missing"))).toBe(true);
     expect(views.surfaces).toEqual([
-      { id: "main", title: "Views", placement: "overlay", hidden: true },
+      { id: "main", title: "Views", titleMessage: "title", placement: "overlay", hidden: true },
     ]);
     expect(views.permissions).toEqual([
       { permission: "data:read" },

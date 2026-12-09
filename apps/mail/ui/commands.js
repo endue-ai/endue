@@ -3,6 +3,7 @@
 // ends the command with the same words, which the desk shows in its notice.
 import { draftFields, originalFor } from "./compose.js";
 import { asArgs, asString, messageTarget } from "./state.js";
+import { wording } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -10,7 +11,8 @@ import { asArgs, asString, messageTarget } from "./state.js";
  * @typedef {{
  *   commands: AppContext["commands"], surface: AppContext["surface"],
  *   view: { focus(where: "list" | "reader" | "composer"): void },
- *   say(text: string): void,
+ *   say(text: string | (() => string)): void,
+ *   t: import("./words.js").Say,
  *   app: {
  *     mailboxId(): string, search(): string, open(): Message | null,
  *     show(message: Message): Promise<void>, named(args: Record<string, unknown>): Promise<Message>,
@@ -28,7 +30,7 @@ const NAME = "the mail app";
 const MOVE_ROLES = new Set(["inbox", "archive", "trash", "junk"]);
 
 /** @param {Deps} deps */
-export function registerCommands({ commands, surface, view, say, app, writing }) {
+export function registerCommands({ commands, surface, view, say, t, app, writing }) {
   /** @type {Map<string, (args: Record<string, unknown>) => unknown>} */
   const own = new Map();
 
@@ -43,7 +45,7 @@ export function registerCommands({ commands, surface, view, say, app, writing })
     try {
       return await handler(asArgs(raw));
     } catch (error) {
-      say(error instanceof Error ? error.message : String(error));
+      say(() => wording(t, error));
       throw error;
     }
   };
@@ -72,7 +74,7 @@ export function registerCommands({ commands, surface, view, say, app, writing })
   });
   answer("endue.mail.mailbox", (a) => app.setMailbox(asString(a.mailbox) ?? "inbox"));
   answer("endue.mail.search", async (a) => {
-    const text = asString(a.text) ?? (await app.pick("Search mail", "words to find"));
+    const text = asString(a.text) ?? (await app.pick(t("search.label"), t("search.words")));
     return text === undefined ? app.search() : app.setSearch(text);
   });
   answer("endue.mail.refresh", () => app.refresh());

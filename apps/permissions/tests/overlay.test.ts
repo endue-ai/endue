@@ -45,7 +45,13 @@ describe("the manifest", () => {
   it("has one surface, a hidden overlay, so no window close ends the prompter", () => {
     const manifest = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8"));
     expect(manifest.surfaces).toEqual([
-      { id: "main", title: "Permissions", placement: "overlay", hidden: true },
+      {
+        id: "main",
+        title: "Permissions",
+        titleMessage: "title",
+        placement: "overlay",
+        hidden: true,
+      },
     ]);
   });
 });

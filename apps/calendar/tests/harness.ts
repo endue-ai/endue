@@ -2,10 +2,11 @@
 // a fixed clock, and a timer the test fires by hand. The SDK is imported by its workspace path: app
 // folders are not workspace packages yet.
 
-import { defineUiApp } from "../../../packages/app-sdk/src/index";
+import { type AppMessages, defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
 import { type Item, type Permission, StubError } from "../../../packages/bridge/src/index";
 import { type CalendarState, createCalendar, type EditorState } from "../ui/calendar.js";
+import { catalogs } from "./say";
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -58,6 +59,8 @@ export interface Mounted {
   host: TestHost;
   view: RecordingView;
   app: ReturnType<typeof createCalendar>;
+  /** The app's `ctx.messages`: its words, and the desk's language. */
+  messages: AppMessages;
   clock: { now: number };
   /** Fire each timer due at the current clock time. */
   tick(): void;
@@ -81,6 +84,8 @@ export async function mount(
     now?: number;
     view?: Parameters<typeof createCalendar>[1];
     paletteError?: Error;
+    /** The desk's language; the calendar then speaks it, where it is not given a locale. */
+    language?: "en" | "ko" | "ja" | "zh" | "fr" | "de";
     /** The app's grants, beyond its handlers (data:read for the system calendar's layer). */
     grants?: Permission[];
     /** Items in the stub's index before the app mounts. */
@@ -90,6 +95,8 @@ export async function mount(
   const settings = options.settings ?? { "endue.calendar.time-zone": "Asia/Seoul" };
   const host = createTestHost({
     appId: "endue.calendar",
+    ...(options.language ? { language: options.language } : {}),
+    messages: { folder: "messages", catalogs },
     ...(options.state ? { state: options.state } : {}),
     ...(options.grants ? { grants: options.grants } : {}),
     handlers: {
@@ -119,10 +126,12 @@ export async function mount(
     };
   }
   let app: ReturnType<typeof createCalendar> | undefined;
+  let messages: AppMessages | undefined;
   let ids = 0;
   await defineUiApp(
     {
       mount(ctx) {
+        messages = ctx.messages;
         const commands = options.paletteError
           ? {
               ...ctx.commands,
@@ -135,7 +144,7 @@ export async function mount(
         app = createCalendar({ ...ctx, commands }, view, {
           now: () => clock.now,
           uid: () => `uid-${++ids}@endue.ai`,
-          locale: "en-US",
+          ...(options.language ? {} : { locale: "en-US" }),
           setTimer: (run, ms) => {
             pending.set(run, clock.now + ms);
             return run;
@@ -152,11 +161,12 @@ export async function mount(
     for (let i = 0; i < 6; i++) await host.settle();
   };
   await settle();
-  if (!app) throw new Error("the app did not mount");
+  if (!app || !messages) throw new Error("the app did not mount");
   return {
     host,
     view,
     app,
+    messages,
     clock,
     tick: () => {
       const due = [...pending].filter(([, at]) => at <= clock.now);

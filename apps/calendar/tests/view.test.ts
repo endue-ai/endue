@@ -8,8 +8,10 @@ import { occurrences } from "../ui/calendar/model.js";
 import type { CalendarState, EditorState } from "../ui/calendar.js";
 import { createEditor } from "../ui/editor.js";
 import { createView } from "../ui/view.js";
+import { label } from "../ui/words.js";
 import { documentOf, type El, FakeEvent, key } from "./dom";
 import { at, ics, model } from "./fixtures";
+import { say } from "./say";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const day = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / 86_400_000);
@@ -79,7 +81,7 @@ function setup() {
     edit: vi.fn(),
     ask: vi.fn(),
   };
-  const view = createView(doc as never, actions);
+  const view = createView(doc as never, actions, say);
   const grid = doc.getElementById("grid") as El;
   return { doc, view, actions, grid };
 }
@@ -281,7 +283,8 @@ describe("the editor", () => {
   const open = (s: EditorState) => {
     const doc = documentOf(html);
     const actions = { save: vi.fn(), remove: vi.fn(), close: vi.fn() };
-    const editor = createEditor(doc as never, actions);
+    const editor = createEditor(doc as never, actions, { t: say, locale: () => "en-US" });
+    label(doc as never, say);
     editor.open(s);
     const field = (name: string) => doc.querySelector(`[name="${name}"]`) as El;
     const submit = () => doc.querySelector('button[type="submit"]')?.click();
@@ -386,7 +389,7 @@ describe("the editor", () => {
     const discard = doc.querySelector(".discard") as El;
     expect(discard.hidden).toBe(false);
     const [keep, drop] = [...discard.querySelectorAll("button")] as El[];
-    expect(keep?.textContent).toBe("Keep editing");
+    expect(keep?.textContent).toBe(say("discard.keep"));
     keep?.click();
     expect(discard.hidden).toBe(true);
     expect(actions.close).not.toHaveBeenCalled();

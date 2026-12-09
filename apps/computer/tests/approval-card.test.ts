@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { say } from "../../permissions/tests/say";
 import { approvalModel } from "../../permissions/ui/approval.js";
 
 const root = join(import.meta.dirname, "../../..");
@@ -15,7 +16,7 @@ const vector = JSON.parse(
 
 describe("the approval card for an act on the computer", () => {
   it("names the act and the app, and what Allow for this task lets through", () => {
-    const card = approvalModel(vector.instance.data, [], 0);
+    const card = approvalModel(vector.instance.data, [], 0, say);
     expect(card.title).toBe("Agent eris wants to click");
     expect(card.action).toBe("Click in");
     expect(card.target).toBe("Safari (com.apple.Safari)");
@@ -36,7 +37,7 @@ describe("the approval card for an act on the computer", () => {
       ["computer.apps.quit", "Agent eris wants to quit an app"],
     ];
     for (const [action, title] of acts) {
-      const card = approvalModel({ ...vector.instance.data, action }, [], 0);
+      const card = approvalModel({ ...vector.instance.data, action }, [], 0, say);
       expect(card.title, action).toBe(title);
     }
   });

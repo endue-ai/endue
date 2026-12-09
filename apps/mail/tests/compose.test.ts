@@ -15,6 +15,7 @@ import {
 } from "../ui/compose.js";
 import { messageOf } from "../ui/model.js";
 import { ME, sample } from "./harness";
+import { say } from "./say";
 
 const lunch = () => messageOf(sample()[0] as never);
 const NOW = "2026-10-30T00:00:00Z";
@@ -70,16 +71,16 @@ describe("addresses", () => {
 
 describe("drafts", () => {
   it("prefixes a subject once and quotes every line", () => {
-    expect(prefixed("Re", "Lunch")).toBe("Re: Lunch");
-    expect(prefixed("Re", "RE: Lunch")).toBe("Re: Lunch");
-    expect(prefixed("Re", "re:Lunch")).toBe("Re: Lunch");
-    expect(prefixed("Fwd", "FW: Lunch")).toBe("Fwd: Lunch");
-    expect(prefixed("Fwd", "")).toBe("Fwd: (No subject)");
+    expect(prefixed("Re", "Lunch", say)).toBe("Re: Lunch");
+    expect(prefixed("Re", "RE: Lunch", say)).toBe("Re: Lunch");
+    expect(prefixed("Re", "re:Lunch", say)).toBe("Re: Lunch");
+    expect(prefixed("Fwd", "FW: Lunch", say)).toBe("Fwd: Lunch");
+    expect(prefixed("Fwd", "", say)).toBe(`Fwd: ${say("noSubject")}`);
     expect(quoted("a\n> b\n\n")).toBe("> a\n>> b");
   });
 
   it("a reply goes to the sender with the original quoted and the threading headers", () => {
-    const draft = replyDraft(lunch(), { signature: "-- me", now: NOW });
+    const draft = replyDraft(lunch(), { signature: "-- me", now: NOW }, say);
     expect(draft).toMatchObject({
       account: "acme.imap/work",
       to: "Mina <mina@example.com>",
@@ -91,7 +92,7 @@ describe("drafts", () => {
       savedAt: NOW,
     });
     expect(draft.body).toBe(
-      "\n\n-- me\n\nOn 2026-10-30T08:12:00+09:00, Mina <mina@example.com> wrote:\n> Still on for 12:30 at the bistro?\n",
+      `\n\n-- me\n\n${say("reply.wrote", { date: "2026-10-30T08:12:00+09:00", who: "Mina <mina@example.com>" })}\n> Still on for 12:30 at the bistro?\n`,
     );
   });
 
@@ -101,22 +102,24 @@ describe("drafts", () => {
       to: [{ email: ME }, { name: "Jun", email: "jun@example.com" }],
       cc: [{ email: "jun@example.com" }, { email: "ci@example.com" }, { email: ME }],
     };
-    const draft = replyDraft(message, { all: true, addresses: [ME.toUpperCase()], now: NOW });
+    const draft = replyDraft(message, { all: true, addresses: [ME.toUpperCase()], now: NOW }, say);
     expect(draft.to).toBe("Mina <mina@example.com>, Jun <jun@example.com>");
     expect(draft.cc).toBe("ci@example.com");
     // When only the person was written to, the reply still goes to the sender.
     const own = { ...message, from: { email: ME }, to: [{ email: ME }], cc: [] };
-    expect(replyDraft(own, { all: true, addresses: [ME], now: NOW }).to).toBe(ME);
+    expect(replyDraft(own, { all: true, addresses: [ME], now: NOW }, say).to).toBe(ME);
   });
 
   it("a forward has no recipient and carries the original under a header block", () => {
-    const draft = forwardDraft(lunch(), { now: NOW });
+    const draft = forwardDraft(lunch(), { now: NOW }, say);
     expect(draft.to).toBe("");
     expect(draft.subject).toBe("Fwd: Lunch today?");
     expect(draft.body).toContain(
-      "---------- Forwarded message ----------\nFrom: Mina <mina@example.com>\n",
+      `${say("forward.header")}\n${say("forward.from", { value: "Mina <mina@example.com>" })}\n`,
     );
-    expect(draft.body).toContain("Subject: Lunch today?\nTo: me@example.com\n");
+    expect(draft.body).toContain(
+      `${say("forward.subject", { value: "Lunch today?" })}\n${say("forward.to", { value: "me@example.com" })}\n`,
+    );
     expect(draft.body).toContain("\n\nStill on for 12:30 at the bistro?\n");
     expect(draft.references).toEqual(["<lunch-1@example.com>", "<lunch-2@example.com>"]);
     expect(draft.inReplyTo).toBeUndefined();
@@ -162,17 +165,20 @@ describe("drafts", () => {
     };
     expect(problemsOf(good)).toEqual([]);
     expect(
-      sendArgs({
-        ...good,
-        inReplyTo: "<x@y>",
-        references: ["<x@y>"],
-        calendar: { method: "REPLY", ics: "BEGIN:VCALENDAR" },
-      }),
+      sendArgs(
+        {
+          ...good,
+          inReplyTo: "<x@y>",
+          references: ["<x@y>"],
+          calendar: { method: "REPLY", ics: "BEGIN:VCALENDAR" },
+        },
+        say,
+      ),
     ).toEqual({
       instance: "work",
       to: [{ name: "Mina", email: "mina@example.com" }],
       cc: [{ email: "a@b.co" }],
-      subject: "(No subject)",
+      subject: say("noSubject"),
       body: "",
       inReplyTo: "<x@y>",
       references: ["<x@y>"],

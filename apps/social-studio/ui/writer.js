@@ -16,9 +16,7 @@ import { createHelp } from "./help.js";
  */
 
 const ACCOUNT = Object.freeze({ permission: "account:manage" });
-const PICK = [
-  { name: "Pictures and videos", extensions: ["jpg", "jpeg", "png", "webp", "gif", "mp4", "mov"] },
-];
+const PICK_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "gif", "mp4", "mov"];
 const SAVE_MS = 300;
 /** How long a deleted draft can be taken back before it goes to the trash (CT-22). */
 export const UNDO_MS = 6000;
@@ -229,7 +227,7 @@ export function createWriter(ctx, deps) {
         kind: "files",
         multiple: true,
         title: deps.t("addPictures"),
-        filters: PICK,
+        filters: [{ name: deps.t("pickFilter"), extensions: PICK_EXTENSIONS }],
       });
       if (picked.cancelled) return;
       for (const path of picked.paths) {

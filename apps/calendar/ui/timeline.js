@@ -16,15 +16,16 @@ import { DAY, HOUR } from "./ical/values.js";
 /**
  * @param {Document} doc
  * @param {Actions} actions
+ * @param {import("./words.js").Say} t
  */
-export function createTimeline(doc, actions) {
+export function createTimeline(doc, actions, t) {
   let scrolledFor = "";
   const eventButtonOf = (
     /** @type {CalendarState} */ s,
     /** @type {Occurrence} */ occ,
     /** @type {string} */ extra,
     withTime = true,
-  ) => eventButton(doc, s.locale, occ, actions.edit, extra, withTime);
+  ) => eventButton(doc, s.locale, t, occ, actions.edit, extra, withTime);
 
   /** @param {CalendarState} s */
   function columns(s) {
@@ -39,12 +40,16 @@ export function createTimeline(doc, actions) {
       ),
     ]);
     const allDay = h(doc, "div", { class: "row all-day" }, [
-      h(doc, "div", { class: "gutter", text: "All day" }),
+      h(doc, "div", { class: "gutter", text: t("allDay") }),
       ...days.map((day) => {
         const col = h(
           doc,
           "div",
-          { class: "col", role: "group", "aria-label": `${dayText(s.locale, day)}, all day` },
+          {
+            class: "col",
+            role: "group",
+            "aria-label": t("day.allDay", { day: dayText(s.locale, day) }),
+          },
           s.occurrences
             .filter((o) => banner(o) && o.startWall < (day + 1) * DAY && o.endWall > day * DAY)
             .map((o) => eventButtonOf(s, o, "banner")),
@@ -61,7 +66,7 @@ export function createTimeline(doc, actions) {
         h(doc, "div", { class: "hour", text: hour ? timeText(s.locale, hour * HOUR) : "" }),
       ),
     );
-    const body = h(doc, "div", { class: "scroll", tabindex: 0, "aria-label": "Times of day" }, [
+    const body = h(doc, "div", { class: "scroll", tabindex: 0, "aria-label": t("day.hours") }, [
       hours,
       ...days.map((day) => {
         const col = h(
@@ -86,7 +91,7 @@ export function createTimeline(doc, actions) {
             button.style.height = `${(b.height / 1440) * 100}%`;
             button.style.left = `${(b.col / b.cols) * 100}%`;
             button.style.width = `${100 / b.cols}%`;
-            button.append(h(doc, "span", { class: "when", text: whenText(s.locale, b.occ) }));
+            button.append(h(doc, "span", { class: "when", text: whenText(s.locale, t, b.occ) }));
             return button;
           }),
         );
@@ -118,8 +123,7 @@ export function createTimeline(doc, actions) {
   /** @param {CalendarState} s */
   function agenda(s) {
     const days = agendaDays(s.occurrences, s.span.from, s.span.to);
-    if (days.length === 0)
-      return h(doc, "p", { class: "empty", text: "Nothing on the calendar for the next 30 days." });
+    if (days.length === 0) return h(doc, "p", { class: "empty", text: t("agenda.empty") });
     return h(
       doc,
       "div",
@@ -137,7 +141,7 @@ export function createTimeline(doc, actions) {
             {},
             events.map((occ) => {
               const button = eventButtonOf(s, occ, "row", false);
-              button.prepend(h(doc, "span", { class: "when", text: whenText(s.locale, occ) }));
+              button.prepend(h(doc, "span", { class: "when", text: whenText(s.locale, t, occ) }));
               if (occ.location)
                 button.append(h(doc, "span", { class: "where", text: occ.location }));
               return h(doc, "li", {}, [button]);

@@ -13,7 +13,12 @@ import { el, mark } from "./rows.js";
 
 /** One sentence per problem, in the account's network's name. */
 export const problemText = (/** @type {Words} */ w, /** @type {Choice} */ a) =>
-  a.fit.problems.map((p) => w.t(p.id, { network: a.network.name, ...(p.params ?? {}) }));
+  a.fit.problems.map((p) => {
+    const { megabytes, ...rest } = p.params ?? {};
+    const size =
+      megabytes === undefined ? {} : { max: `${w.number(Number(megabytes), "count")} MB` };
+    return w.t(p.id, { network: a.network.name, ...rest, ...size });
+  });
 
 /** What a post says about its pictures: "2 pictures · 1 video". */
 export function mediaText(/** @type {Words} */ w, /** @type {{ type: string }[]} */ media) {

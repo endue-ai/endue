@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "description": "The view engine: opens a view file, binds its requires to connected sources, and draws its items, live, with the desk's elements.",
   "permissions": [
     { "permission": "data:read" },
@@ -12,12 +13,21 @@
     { "permission": "cmd:invoke", "ids": ["*"] },
     { "permission": "shell:open", "schemes": ["http", "https", "mailto"] }
   ],
-  "surfaces": [{ "id": "main", "title": "Views", "placement": "overlay", "hidden": true }],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Views",
+      "titleMessage": "title",
+      "placement": "overlay",
+      "hidden": true
+    }
+  ],
   "contributes": {
     "commands": [
       {
         "id": "desk.views.open",
         "title": "Open a view",
+        "titleMessage": "command.open",
         "keywords": ["view", "dashboard", "today"],
         "description": "Open a saved view or page by id with optional params. Use desk.views.list to find saved views. Agent calls use id and params.",
         "args": {
@@ -38,6 +48,7 @@
       {
         "id": "desk.views.list",
         "title": "List saved views",
+        "titleMessage": "command.list",
         "keywords": ["views", "pages", "saved", "list"],
         "description": "List the IDs, titles and kinds of the saved views and pages.",
         "args": { "type": "object", "properties": {}, "additionalProperties": false },
@@ -47,6 +58,7 @@
       {
         "id": "desk.views.read",
         "title": "Read the item sections of a saved view",
+        "titleMessage": "command.read",
         "keywords": ["view", "page", "today", "items", "read"],
         "description": "Read the item-source sections of a saved view or page by id with optional params. Returns their entries and any unavailable section states without opening the view.",
         "args": {
@@ -64,22 +76,30 @@
       {
         "id": "desk.views.preview",
         "title": "Preview a proposed view",
+        "titleMessage": "command.preview",
         "keywords": ["view", "preview", "eris"]
       },
-      { "id": "desk.views.close", "title": "Close the view" },
+      {
+        "id": "desk.views.close",
+        "title": "Close the view",
+        "titleMessage": "command.close"
+      },
       {
         "id": "desk.views.reconnect",
         "title": "Reconnect a source",
+        "titleMessage": "command.reconnect",
         "keywords": ["sync", "connector"]
       },
       {
         "id": "desk.views.request-access",
         "title": "Ask for access to items",
+        "titleMessage": "command.requestAccess",
         "keywords": ["permission", "data"]
       },
       {
         "id": "desk.views.open-original",
         "title": "Open in the original app",
+        "titleMessage": "command.openOriginal",
         "keywords": ["deep link", "source"]
       }
     ]

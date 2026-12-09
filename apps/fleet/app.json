@@ -3,12 +3,14 @@
   "name": "Fleet",
   "version": "0.1.0",
   "kind": "policy",
+  "messages": "messages",
   "description": "The control center for agents (ADR 0100): one board of every agent's runs, from Eris's errands to local agents and apps over MCP, with what waits for your approval first. The board is a universal view, so you can change it.",
   "contributes": {
     "commands": [
       {
         "id": "desk.fleet.open",
         "title": "Fleet: open the agents' board",
+        "titleMessage": "command.open",
         "description": "Open the Fleet board with agents' runs and approvals.",
         "args": { "type": "object" },
         "agent": true,

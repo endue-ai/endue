@@ -5,6 +5,7 @@
   "kind": "ui",
   "provides": ["role:palette"],
   "entry": "ui/index.html",
+  "messages": "messages",
   "description": "Search Desk apps, their data, commands, and files and applications on this computer.",
   "permissions": [
     {
@@ -24,6 +25,7 @@
     {
       "id": "main",
       "title": "Palette",
+      "titleMessage": "title",
       "placement": "overlay",
       "hidden": true
     }
@@ -33,21 +35,25 @@
       {
         "id": "desk.palette.open",
         "title": "Search Desk and this computer",
+        "titleMessage": "command.open",
         "keywords": ["m-x", "commands", "palette", "search", "spotlight", "files", "apps"]
       },
       {
         "id": "desk.palette.pick",
         "title": "Pick one of many",
+        "titleMessage": "command.pick",
         "keywords": ["completing-read", "choose"]
       },
       {
         "id": "desk.palette.cancel",
         "title": "Close the palette",
+        "titleMessage": "command.cancel",
         "keywords": ["cancel", "quit"]
       },
       {
         "id": "desk.palette.items",
         "title": "Search items",
+        "titleMessage": "command.items",
         "keywords": ["search", "items", "find"]
       }
     ],

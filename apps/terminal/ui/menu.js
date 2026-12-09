@@ -4,8 +4,11 @@
 
 /** @typedef {{ label: string, keys?: string, disabled?: boolean, run(): unknown }} MenuItem */
 
-/** @param {Document} doc */
-export function createMenu(doc) {
+/**
+ * @param {Document} doc
+ * @param {import("./words.js").Say} t
+ */
+export function createMenu(doc, t) {
   /** @type {HTMLElement | null} */
   let open = null;
   /** @type {(() => void) | null} */
@@ -37,7 +40,7 @@ export function createMenu(doc) {
       const menu = doc.createElement("div");
       menu.className = "desk-menu terminal-menu";
       menu.setAttribute("role", "menu");
-      menu.setAttribute("aria-label", "Terminal");
+      menu.setAttribute("aria-label", t("title"));
       /** @type {HTMLButtonElement[]} */
       const buttons = items.map((item) => {
         const button = doc.createElement("button");
@@ -102,13 +105,14 @@ export function createMenu(doc) {
  *   term: { hasSelection(): boolean, focus(): void, selectAll(): void, clear(): void },
  *   chord(key: string): string, copy(): unknown, paste(): unknown, find(): unknown,
  *   rename(): unknown, split(direction: "right" | "down"): unknown, close(): unknown,
+ *   t: import("./words.js").Say,
  * }} the
  * @returns {MenuItem[]}
  */
-export function paneItems({ term, chord, copy, paste, find, rename, split, close }) {
+export function paneItems({ term, chord, copy, paste, find, rename, split, close, t }) {
   return [
     {
-      label: "Copy",
+      label: t("menu.copy"),
       keys: chord("C"),
       disabled: !term.hasSelection(),
       run: () => {
@@ -117,19 +121,19 @@ export function paneItems({ term, chord, copy, paste, find, rename, split, close
       },
     },
     {
-      label: "Paste",
+      label: t("menu.paste"),
       keys: chord("V"),
       run: () => {
         term.focus();
         paste();
       },
     },
-    { label: "Select all", run: () => term.selectAll() },
-    { label: "Clear", run: () => term.clear() },
-    { label: "Find", keys: chord("F"), run: find },
-    { label: "Rename tab", run: rename },
-    { label: "Split right", run: () => split("right") },
-    { label: "Split down", run: () => split("down") },
-    { label: "Close pane", run: close },
+    { label: t("menu.selectAll"), run: () => term.selectAll() },
+    { label: t("menu.clear"), run: () => term.clear() },
+    { label: t("menu.find"), keys: chord("F"), run: find },
+    { label: t("menu.rename"), run: rename },
+    { label: t("menu.splitRight"), run: () => split("right") },
+    { label: t("menu.splitDown"), run: () => split("down") },
+    { label: t("menu.closePane"), run: close },
   ];
 }

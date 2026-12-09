@@ -10,6 +10,7 @@ import { createProgramCopy } from "./clipboard.js";
 import { createDrops } from "./drops.js";
 import { watchFit } from "./fit.js";
 import { createImeGuard } from "./ime.js";
+import { keyHandler } from "./keys.js";
 import { createLinks } from "./links.js";
 import { createMenu, paneItems } from "./menu.js";
 import { createNotes } from "./notes.js";
@@ -45,7 +46,7 @@ import { wireProgram } from "./wire.js";
  * @typedef {{
  *   bridge: Parameters<typeof createLinks>[0]["bridge"], platform: import("./shell.js").Platform,
  *   pasteWarning(): import("./paste.js").Warn, dnd?: import("@endue-ai/app-sdk").AppDnd,
- *   programCopy?(): boolean,
+ *   programCopy?(): boolean, t: import("./words.js").Say,
  * }} Deps
  * @typedef {{ term: Terminal, fit: FitAddon, search: ReturnType<typeof createSearch>, pane: HTMLElement, note: HTMLElement | null, guard: ReturnType<typeof createPasteGuard> | null, tab: string, title: string, unread: number, ended: boolean }} Item
  */
@@ -57,6 +58,7 @@ import { wireProgram } from "./wire.js";
  * @param {Deps} deps
  */
 export function createView(doc, actions, options, deps) {
+  const { t } = deps;
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const panes = byId("panes");
   const status = byId("status");
@@ -78,6 +80,7 @@ export function createView(doc, actions, options, deps) {
     actions,
     items,
     deps.dnd,
+    t,
   );
   const fitTab = (/** @type {string} */ tab) => {
     for (const id of paneIds(tab)) {
@@ -98,11 +101,12 @@ export function createView(doc, actions, options, deps) {
       return { width: (8 * cell) / box.width, height: (3 * line) / box.height };
     },
   });
-  const menu = createMenu(doc);
-  const links = createLinks({ bridge: deps.bridge, say, platform: deps.platform });
+  const menu = createMenu(doc, t);
+  const links = createLinks({ bridge: deps.bridge, say, platform: deps.platform, t });
   const bar = createSearchBar(doc, byId("search"), {
     search: () => shownItem()?.search,
     back: () => shownItem()?.term.focus(),
+    t,
   });
   const fitShown = () => {
     const item = shownItem();
@@ -126,46 +130,14 @@ export function createView(doc, actions, options, deps) {
   }
 
   const copy = () => doc.execCommand("copy");
-  const title = (/** @type {string} */ id) => items.get(id)?.title ?? "The program";
+  const title = (/** @type {string} */ id) => items.get(id)?.title ?? t("who.program");
   const enabled = deps.programCopy ?? (() => true);
-  const programCopy = createProgramCopy({ doc, say, title, enabled, chord: chord("C") });
+  const programCopy = createProgramCopy({ doc, say, title, enabled, chord: chord("C"), t });
   const find = () => bar.show(shownItem()?.term.getSelection() ?? "");
 
-  /** xterm asks before it handles a key: false leaves the key to the browser, and so to the desk. */
-  const onKey = (
-    /** @type {string} */ id,
-    /** @type {Terminal} */ term,
-    /** @type {KeyboardEvent} */ event,
-  ) => {
-    if (event.type !== "keydown") return true;
-    const { key, metaKey, ctrlKey, altKey, shiftKey } = event;
-    const decision = actions.key({ key, metaKey, ctrlKey, altKey, shiftKey }, term.hasSelection());
-    if (typeof decision === "object") {
-      // The shell's key as text of the terminal's own (keys.js): ⌥← and ⌥→ on macOS.
-      event.preventDefault();
-      actions.input(id, decision.type);
-      return false;
-    }
-    switch (decision) {
-      case "desk":
-      case "paste":
-        // Not prevented: the SDK hands a chord on to the desk's keymap, and the browser pastes into
-        // the terminal's text area itself (the paste guard below catches it).
-        return false;
-      case "copy":
-        copy();
-        event.preventDefault();
-        return false;
-      case "find":
-        event.preventDefault();
-        find();
-        return false;
-      default:
-        return true;
-    }
-  };
+  const onKey = keyHandler({ actions, copy, find });
 
-  const { note, unnote, ask } = createNotes(doc);
+  const { note, unnote, ask, speak: speakNotes } = createNotes(doc, t);
 
   const contextMenu = (/** @type {string} */ id, /** @type {MouseEvent} */ event) => {
     const item = items.get(id);
@@ -176,12 +148,13 @@ export function createView(doc, actions, options, deps) {
       chord,
       copy,
       paste: () => {
-        if (!doc.execCommand("paste")) say(`Press ${chord("V")} to paste.`);
+        if (!doc.execCommand("paste")) say(t("paste.hint", { key: chord("V") }));
       },
       find,
       rename: () => tabs.rename(item.tab),
       split: (direction) => actions.split?.(id, direction),
       close: () => actions.close(id),
+      t,
     });
     menu.show(event.clientX, event.clientY, items_, () => term.focus());
   };
@@ -220,6 +193,7 @@ export function createView(doc, actions, options, deps) {
       const search = createSearch(searching, {
         decorations: () => searchDecorations(current),
         render: (state) => shown === id && bar.render(state.label),
+        t,
       });
       /** @type {Item} */
       const item = {
@@ -374,15 +348,25 @@ export function createView(doc, actions, options, deps) {
         unnote(item);
         return;
       }
-      note(item, `${text} Press Enter to start it again.`, [
-        ["Restart", true, () => actions.restart(id)],
-        ["Close", false, () => actions.close(id)],
+      note(item, t("ended.note", { text }), [
+        [t("ended.restart"), true, () => actions.restart(id)],
+        [t("ended.close"), false, () => actions.close(id)],
       ]);
     },
 
     move: (/** @type {string} */ id, /** @type {number} */ index) => tabs.move(id, index),
 
     find,
+    /** The language changed: the labels the view drew are worded again. */
+    speak() {
+      // What xterm tells a screen reader.
+      Terminal.strings.promptLabel = t("xterm.prompt");
+      Terminal.strings.tooMuchOutput = t("xterm.tooMuch");
+      tabs.speak();
+      bar.speak();
+      speakNotes();
+      for (const { search } of items.values()) search.speak();
+    },
     scrollback: (/** @type {string} */ id) => items.get(id)?.term.buffer.active,
     /** The settings or the theme changed: every terminal takes the new options. */
     theme(/** @type {Options & { copyOnSelect?: boolean }} */ next) {

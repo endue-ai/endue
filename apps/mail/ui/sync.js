@@ -1,7 +1,9 @@
 // Keeping the screen and the index in step: a change the connector reports (data.changed) joins,
 // updates or leaves the list and the reader, and a change the person makes (read, flagged, moved)
 // shows at once, goes to the connector's command, and is undone when the connector refuses.
+import { subjectOf } from "./format.js";
 import { inMailbox, keyOf, MAILBOXES, mailboxOf, merged, messageOf, threadsOf } from "./model.js";
+import { wording } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/bridge").BridgeEvent} BridgeEvent
@@ -12,7 +14,8 @@ import { inMailbox, keyOf, MAILBOXES, mailboxOf, merged, messageOf, threadsOf } 
  *   state: State,
  *   actions: ReturnType<typeof import("./actions.js").createActions>,
  *   bridge: { onEvent(listener: (event: BridgeEvent) => void): unknown },
- *   say(text: string): void,
+ *   say(text: string | (() => string)): void,
+ *   t: import("./words.js").Say,
  *   changed(list: boolean, reader: boolean): void,
  *   counted(changes: Changes): void,
  *   batchMs: number,
@@ -26,7 +29,7 @@ const same = (/** @type {unknown} */ a, /** @type {unknown} */ b) =>
   JSON.stringify(a) === JSON.stringify(b);
 
 /** @param {Deps} deps */
-export function createSync({ state, actions, bridge, say, changed, counted, batchMs }) {
+export function createSync({ state, actions, bridge, say, t, changed, counted, batchMs }) {
   const mailbox = () => mailboxOf(state.mailboxId) ?? MAILBOXES[0];
 
   /**
@@ -93,7 +96,7 @@ export function createSync({ state, actions, bridge, say, changed, counted, batc
    * @param {MessageItem} after
    * @param {"flag" | "move"} action
    * @param {Record<string, unknown>} args
-   * @param {string} done the sentence for the status line when it went
+   * @param {() => string} done the sentence for the status line when it went
    */
   const change = async (message, after, action, args, done) => {
     const before = message.item;
@@ -107,7 +110,7 @@ export function createSync({ state, actions, bridge, say, changed, counted, batc
       say(done);
     } catch (error) {
       apply(message, before);
-      say(error instanceof Error ? error.message : String(error));
+      say(() => wording(t, error));
       throw error;
     }
   };
@@ -128,14 +131,14 @@ export function createSync({ state, actions, bridge, say, changed, counted, batc
         ...(flags.unread === undefined ? {} : { unread: flags.unread }),
         raw,
       };
-      return change(message, after, "flag", flags, "");
+      return change(message, after, "flag", flags, () => "");
     },
 
     /** Move a message to a mailbox role: archive, trash, inbox, junk. */
     moveTo: (/** @type {Message} */ message, /** @type {string} */ role) => {
       const { item } = message;
       const after = { ...item, raw: { ...(item.raw ?? {}), mailbox: role } };
-      return change(message, after, "move", { mailbox: role }, `Moved to ${role}.`);
+      return change(message, after, "move", { mailbox: role }, () => t(`status.moved.${role}`));
     },
 
     /** Follow the index: new mail arrives, read and moved mail changes, deleted mail leaves. */
@@ -158,8 +161,8 @@ export function createSync({ state, actions, bridge, say, changed, counted, batc
           const recent = Date.parse(message.receivedAt) >= state.startedAt - 60_000;
           if (fresh && recent && message.unread && message.mailbox === "inbox" && state.conf.notify)
             void actions.notify(
-              message.from.name ?? message.from.email ?? "New mail",
-              message.title,
+              message.from.name ?? message.from.email ?? t("notify.newMail"),
+              subjectOf(message, t),
             );
         }
       });

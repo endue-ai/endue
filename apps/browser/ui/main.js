@@ -6,18 +6,31 @@ import { defineUiApp } from "@endue-ai/app-sdk";
 import { createAgent } from "./agent.js";
 import { createBrowser } from "./browser.js";
 import { createView } from "./view.js";
+import { label } from "./words.js";
 
 defineUiApp({
   async mount(ctx) {
+    await ctx.messages.ready;
+    const { t, onChange } = ctx.messages;
     /** @type {ReturnType<typeof createBrowser> | undefined} */
     let app;
-    const view = createView(document, {
-      go: (typed) => void app?.go(typed),
-      back: () => app?.back(),
-      forward: () => app?.forward(),
-      reload: () => app?.reload(),
-      stop: () => app?.stop(),
-      resized: () => void app?.place(),
+    const view = createView(
+      document,
+      {
+        go: (typed) => void app?.go(typed),
+        back: () => app?.back(),
+        forward: () => app?.forward(),
+        reload: () => app?.reload(),
+        stop: () => app?.stop(),
+        resized: () => void app?.place(),
+      },
+      t,
+    );
+    label(document, t);
+    onChange(() => {
+      label(document, t);
+      view.speak();
+      app?.speak();
     });
     app = createBrowser(
       {
@@ -26,6 +39,7 @@ defineUiApp({
         ask: (permission, reason) => ctx.perm.request(permission, reason),
         setting: (key) => ctx.settings.get(key),
         restored: ctx.surface.restored,
+        t,
       },
       view,
     );
@@ -35,6 +49,7 @@ defineUiApp({
       {
         call: (method, params) => ctx.bridge.call(method, params),
         ask: (permission, reason) => ctx.perm.request(permission, reason),
+        t,
       },
       app,
     );

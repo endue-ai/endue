@@ -2,7 +2,9 @@
 // data:read grant, with one ask on a refusal) and acting on them through the commands a mail
 // connector provides (cmd.invoke under cmd:invoke). A connector `acme.imap` that brings messages in
 // provides `acme.imap.mail.send`, `.mail.move` and `.mail.flag`; views, Eris and agents run the same
-// ids. Every failure is an Error whose message is the sentence the person reads.
+// ids. Every failure is a Failure: its message is the English sentence an agent reads, and its code
+// and values let the page word it in the person's language (words.js).
+import { Failure } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -25,7 +27,6 @@ export const READ = /** @type {DataReadPermission} */ ({
 });
 /** The scope of connector.list: which connectors are installed, connected or not. */
 export const CONNECTORS = /** @type {const} */ ({ permission: "connector:manage" });
-const NAME = "the mail app";
 
 const codeOf = (/** @type {unknown} */ error) =>
   /** @type {{ code?: string }} */ (error)?.code ?? "error";
@@ -39,37 +40,46 @@ export const actionId = (/** @type {string} */ connector, /** @type {Action} */ 
 
 /**
  * @param {Pick<AppContext, "bridge" | "commands">} ctx
+ * @param {import("./words.js").Say} t
  */
-export function createActions({ bridge, commands }) {
+export function createActions({ bridge, commands }, t) {
   let asked = false;
 
   /**
    * A read under the data:read scope; a refusal is asked for once per session, then said.
    * @template T
-   * @param {string} what
+   * @param {"messages" | "message" | "changes"} what
    * @param {() => Promise<T>} call
    * @returns {Promise<T>}
    */
   const read = async (what, call) => {
-    const refused = new Error(`Not allowed to read ${what}.`);
+    const words = {
+      messages: "messages",
+      message: "the message",
+      changes: "changes to messages",
+    }[what];
+    const refused = new Failure(`readDenied.${what}`, {}, `Not allowed to read ${words}.`);
+    const failed = (/** @type {unknown} */ error) =>
+      new Failure(
+        `readFailed.${what}`,
+        { code: codeOf(error) },
+        `Could not read ${words}: ${codeOf(error)}.`,
+      );
     try {
       return await call();
     } catch (error) {
-      if (codeOf(error) !== "permission_denied")
-        throw new Error(`Could not read ${what}: ${codeOf(error)}.`);
+      if (codeOf(error) !== "permission_denied") throw failed(error);
       if (asked) throw refused;
     }
     asked = true;
     const decision = await bridge
-      .call("perm.request", { permission: READ, reason: `To show your mail in ${NAME}` })
+      .call("perm.request", { permission: READ, reason: t("permission.reason") })
       .catch(() => ({ granted: false }));
     if (!decision.granted) throw refused;
     try {
       return await call();
     } catch (error) {
-      throw codeOf(error) === "permission_denied"
-        ? refused
-        : new Error(`Could not read ${what}: ${codeOf(error)}.`);
+      throw codeOf(error) === "permission_denied" ? refused : failed(error);
     }
   };
 
@@ -87,11 +97,11 @@ export function createActions({ bridge, commands }) {
 
     /** One message by its source and id, or undefined. */
     get: async (/** @type {ItemSource} */ source, /** @type {string} */ id) =>
-      (await read("the message", () => bridge.call("data.get", { source, id, scope: READ }))).item,
+      (await read("message", () => bridge.call("data.get", { source, id, scope: READ }))).item,
 
     /** Hear the index change for message items; resolves with the subscription id. */
     subscribe: (/** @type {ItemQuery} */ query) =>
-      read("changes to messages", () => bridge.call("data.subscribe", { query, scope: READ })).then(
+      read("changes", () => bridge.call("data.subscribe", { query, scope: READ })).then(
         ({ subscriptionId }) => subscriptionId,
       ),
 
@@ -133,9 +143,15 @@ export function createActions({ bridge, commands }) {
       } catch (error) {
         const code = codeOf(error);
         if (code === "unknown_command")
-          throw new Error(`${connector} cannot ${action} mail: it provides no ${id}.`);
-        if (code === "permission_denied") throw new Error(`Not allowed to run ${id}.`);
-        throw new Error(`Could not ${action}: ${whyOf(error)}`.replace(/\.?$/, "."));
+          throw new Failure(
+            `cannot.${action}`,
+            { connector, id },
+            `${connector} cannot ${action} mail: it provides no ${id}.`,
+          );
+        if (code === "permission_denied")
+          throw new Failure("notAllowedRun", { id }, `Not allowed to run ${id}.`);
+        const why = whyOf(error).replace(/\.$/, "");
+        throw new Failure(`failed.${action}`, { why }, `Could not ${action}: ${why}.`);
       }
     },
 
@@ -151,7 +167,7 @@ export function createActions({ bridge, commands }) {
         return typeof answer === "string" && answer !== "" ? answer : undefined;
       } catch (error) {
         if (codeOf(error) !== "unknown_command") return undefined;
-        throw new Error(`${title}: the palette is not available.`);
+        throw new Failure("noPalette", { title }, `${title}: the palette is not available.`);
       }
     },
 
@@ -166,7 +182,7 @@ export function createActions({ bridge, commands }) {
         return typeof answer === "string" ? answer : undefined;
       } catch (error) {
         if (codeOf(error) !== "unknown_command") return undefined;
-        throw new Error(`${title}: the palette is not available.`);
+        throw new Failure("noPalette", { title }, `${title}: the palette is not available.`);
       }
     },
 
