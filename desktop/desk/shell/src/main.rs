@@ -146,6 +146,7 @@ fn main() -> ExitCode {
     let restart = shell.restarts_for_stall();
     drop(shell);
     cef::shutdown();
+    kept.end_voice();
     // No database session outlives the desk: each ends, a running statement cancelled first, for
     // five seconds at most (ADR 0339).
     kept.core.quit_databases(std::time::Duration::from_secs(5));

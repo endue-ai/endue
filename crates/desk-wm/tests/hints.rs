@@ -49,22 +49,22 @@ fn a_window_without_hints_keeps_its_slots_size() {
 }
 
 #[test]
-fn a_first_size_larger_than_the_slot_stays_inside_the_free_area() {
+fn a_first_size_stays_inside_the_free_area_at_every_slot() {
     let hints = WindowHints {
         size: Some(Size { w: 900.0, h: 400.0 }),
         ..WindowHints::default()
     };
-    let slot = desk_wm::slot_rect_in(2, FREE);
-    let r = hints.first(slot, FREE, MIN);
-    assert_eq!(r.w, 902.0);
-    assert_eq!(r.right(), FREE.right());
-    assert!(r.x >= FREE.x && r.y >= FREE.y);
+    for n in 0..18 {
+        let r = hints.first(n, FREE, MIN);
+        assert_eq!((r.w, r.h), (902.0, 438.0));
+        assert!(r.x >= FREE.x && r.y >= FREE.y);
+        assert!(r.right() <= FREE.right() && r.bottom() <= FREE.bottom());
+    }
 }
 
 #[test]
 fn a_resizable_first_window_fits_the_area_except_for_its_minimum() {
     let area = desk_wm::Rect::new(104.0, 190.0, 1050.0, 498.0);
-    let slot = desk_wm::slot_rect_in(2, area);
     let hints = WindowHints {
         size: Some(Size {
             w: 1080.0,
@@ -72,20 +72,38 @@ fn a_resizable_first_window_fits_the_area_except_for_its_minimum() {
         }),
         ..WindowHints::default()
     };
-    assert_eq!(hints.first(slot, area, MIN), area);
+    let r = hints.first(2, area, MIN);
+    let most = desk_wm::slot_size(area);
+    assert_eq!((r.w, r.h), (most.w, most.h));
+    assert!(r.right() <= area.right() && r.bottom() <= area.bottom());
     let fixed = WindowHints {
         fixed: true,
         ..hints
     };
-    assert_eq!(fixed.first(slot, area, MIN).h, 720.0 + TITLE + 2.0 * BORDER);
+    assert_eq!(fixed.first(2, area, MIN).h, 720.0 + TITLE + 2.0 * BORDER);
     let minimum = WindowHints {
         min: Some(Size { w: 400.0, h: 600.0 }),
         ..hints
     };
-    assert_eq!(
-        minimum.first(slot, area, MIN).h,
-        600.0 + TITLE + 2.0 * BORDER
-    );
+    let r = minimum.first(2, area, MIN);
+    assert_eq!(r.h, 600.0 + TITLE + 2.0 * BORDER);
+    // Taller than the area: its title bar stays in it.
+    assert!(r.y >= area.y && r.y + TITLE <= area.bottom());
+}
+
+#[test]
+fn a_window_whose_minimum_leaves_less_room_steps_by_less_and_stays_inside() {
+    let area = desk_wm::Rect::new(104.0, 72.0, 816.0, 316.0);
+    let hints = WindowHints {
+        min: Some(Size { w: 790.0, h: 260.0 }),
+        ..WindowHints::default()
+    };
+    let first = hints.first(0, area, MIN);
+    for n in 1..18 {
+        let r = hints.first(n, area, MIN);
+        assert!(r.right() <= area.right() && r.bottom() <= area.bottom());
+        assert_ne!((r.x, r.y), (first.x, first.y), "slot {n}");
+    }
 }
 
 #[test]

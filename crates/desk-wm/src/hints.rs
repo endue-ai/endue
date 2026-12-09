@@ -10,12 +10,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::desk::Desk;
 use crate::host::{BORDER, TITLE};
+use crate::tiling::{PAGE, slot_place, slot_size};
 use crate::types::{Placement, Rect, Size};
 
 /// An app's window hints, as sizes of its page.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct WindowHints {
-    /// The page the first time the window opens; `None`: its slot's.
+    /// The page the first time the window opens; `None`: the desk's (`tiling::PAGE`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size: Option<Size>,
     /// The smallest page; `None`: the desk's minimum.
@@ -44,22 +45,21 @@ impl WindowHints {
         }
     }
 
-    /// Open at the slot, fitting a resizable window's preferred size in the available area.
-    /// A fixed size or an explicit minimum still takes precedence.
-    pub fn first(&self, slot: Rect, area: Rect, least: Size) -> Rect {
-        let Some(size) = self.size.map(framed) else {
-            return slot;
-        };
+    /// The rect the window first opens at: at slot `n`, as large as asked where `area` has the room
+    /// (`slot_size`). A fixed size or an explicit minimum still takes precedence.
+    pub fn first(&self, n: usize, area: Rect, least: Size) -> Rect {
+        let size = framed(self.size.unwrap_or(PAGE));
         let least = self.least(least);
-        let (w, h) = if self.fixed {
-            (size.w, size.h)
+        let most = if self.fixed && self.size.is_some() {
+            size
         } else {
-            (size.w.min(area.w), size.h.min(area.h))
+            slot_size(area)
         };
-        let (w, h) = (w.max(least.w), h.max(least.h));
-        let x = slot.x.min(area.right() - w).max(area.x);
-        let y = slot.y.min(area.bottom() - h).max(area.y);
-        Rect::new(x, y, w, h)
+        let size = Size {
+            w: size.w.min(most.w).max(least.w),
+            h: size.h.min(most.h).max(least.h),
+        };
+        slot_place(n, area, size)
     }
 }
 

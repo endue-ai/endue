@@ -37,7 +37,8 @@
     {
       "id": "main",
       "title": "Chat",
-      "placement": "center"
+      "placement": "center",
+      "window": { "size": { "width": 1080, "height": 720 } }
     }
   ],
   "contributes": {

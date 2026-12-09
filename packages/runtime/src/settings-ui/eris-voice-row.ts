@@ -3,9 +3,15 @@ import type { ErisVoiceHost, VoiceStatus } from "../eris/local-voice";
 import { h } from "../shell/dom";
 import type { SettingsLanguage } from "./copy";
 
-/** Device preferences. Poll only while the General panel is visible, including a transfer begun at startup. */
+/** Device preferences. Poll only while the General panel is visible. */
 export function voiceSettings(host: ErisVoiceHost, language: SettingsLanguage) {
   const tr = (key: Parameters<typeof erisText>[1]) => erisText(language, key);
+  const gigabytes = new Intl.NumberFormat(language, {
+    style: "unit",
+    unit: "gigabyte",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
   const title = tr("voice.title");
   const select = h(
     "select",
@@ -19,7 +25,13 @@ export function voiceSettings(host: ErisVoiceHost, language: SettingsLanguage) {
     "data-key": "eris-voice-never",
   });
   const status = h("p", { role: "status" });
-  const retry = h("button", { class: "btn btn-xs btn-outline", type: "button" }, tr("voice.retry"));
+  // Not in the status: a reader is not told how much has come every few seconds.
+  const amount = h("p", { hidden: true, "data-key": "eris-voice-amount" });
+  const button = (key: Parameters<typeof erisText>[1]) =>
+    h("button", { class: "btn btn-xs btn-outline", type: "button", hidden: true }, tr(key));
+  const retry = button("voice.retry");
+  const download = button("voice.download");
+  const stop = button("voice.stop");
   const row = h(
     "section",
     { class: "settings-group", "data-setting": "eris-voice" },
@@ -30,10 +42,17 @@ export function voiceSettings(host: ErisVoiceHost, language: SettingsLanguage) {
       h(
         "div",
         { class: "settings-row" },
-        h("div", { class: "settings-row-label" }, h("p", {}, tr("voice.explain")), status),
+        h("div", { class: "settings-row-label" }, h("p", {}, tr("voice.explain")), status, amount),
         select,
       ),
-      h("div", { class: "settings-row" }, h("label", {}, suppress, " ", tr("voice.never")), retry),
+      h(
+        "div",
+        { class: "settings-row" },
+        h("label", {}, suppress, " ", tr("voice.never")),
+        retry,
+        download,
+        stop,
+      ),
     ),
   );
   let state: VoiceStatus | undefined;
@@ -43,7 +62,18 @@ export function voiceSettings(host: ErisVoiceHost, language: SettingsLanguage) {
   const controls = (disabled: boolean) => {
     select.disabled = disabled;
     suppress.disabled = disabled;
-    retry.disabled = disabled;
+    for (const action of [retry, download, stop]) action.disabled = disabled;
+  };
+  const show = ({ phase, local, received, size }: VoiceStatus) => {
+    status.textContent = tr(`voice.${phase}`);
+    amount.textContent = erisText(language, "voice.amount", {
+      done: gigabytes.format(received / 1e9),
+      size: gigabytes.format(size / 1e9),
+    });
+    amount.hidden = stop.hidden = phase !== "downloading";
+    retry.hidden = phase !== "error";
+    // Chosen and cut short: the desk ended before it was here.
+    download.hidden = !(phase === "idle" && local);
   };
   const sync = async (request: Promise<VoiceStatus>, busy = false) => {
     clearTimeout(timer);
@@ -55,8 +85,7 @@ export function voiceSettings(host: ErisVoiceHost, language: SettingsLanguage) {
       state = next;
       select.value = next.local ? "local" : "system";
       suppress.checked = next.neverAsk;
-      status.textContent = tr(`voice.${next.phase}`);
-      retry.hidden = next.phase !== "error";
+      show(next);
       controls(false);
     } catch {
       if (disposed || current !== sequence) return;
@@ -77,8 +106,11 @@ export function voiceSettings(host: ErisVoiceHost, language: SettingsLanguage) {
   suppress.addEventListener("change", () => {
     if (state) void sync(host.choose(state.version, { neverAsk: suppress.checked }), true);
   });
-  retry.addEventListener("click", () => void sync(host.retry(), true));
-  retry.hidden = true;
+  for (const action of [retry, download])
+    action.addEventListener("click", () => void sync(host.retry(), true));
+  stop.addEventListener("click", () => {
+    if (state) void sync(host.choose(state.version, { local: false }), true);
+  });
   void sync(host.status(), true);
   return {
     el: row,

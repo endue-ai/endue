@@ -26,6 +26,8 @@ const initial: VoiceStatus = {
   local: false,
   neverAsk: false,
   phase: "idle",
+  size: 2_500_000_000,
+  received: 0,
 };
 const host = (status: VoiceStatus = initial) =>
   ({
@@ -34,6 +36,7 @@ const host = (status: VoiceStatus = initial) =>
       ...status,
       ...change,
     })),
+    later: vi.fn(async () => ({ ...status, ask: false })),
     retry: vi.fn(async () => ({ ...status, phase: "downloading" as const })),
     speak: vi.fn(() => ({ done: Promise.resolve(), stop: vi.fn() })),
   }) satisfies ErisVoiceHost;
@@ -42,28 +45,108 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("a cancelled microphone request does not save a model decision", async () => {
-  const voice = host();
-  const turn = new AbortController();
-  const prompt = offerVoice(voice, document.body, "ko", turn.signal);
+/** The open question, its answer by its words, and what it says. */
+async function question(voice: ErisVoiceHost, lang: "ko" | "en" = "en") {
+  const gone = new AbortController();
+  const closed = offerVoice(voice, document.body, lang, gone.signal);
   await vi.waitFor(() => expect(document.querySelector("dialog[open]")).toBeTruthy());
-  turn.abort();
-  await prompt;
+  const dialog = document.querySelector("dialog") as HTMLDialogElement;
+  const press = async (label: string) => {
+    const button = [...dialog.querySelectorAll("button")].find((b) => b.textContent === label);
+    if (!button) throw Error(`no ${label} in ${dialog.textContent}`);
+    button.click();
+    await closed;
+  };
+  return { dialog, gone, closed, press };
+}
+
+it("says what is downloaded and from where, and a yes names the version it showed", async () => {
+  const voice = host();
+  const { dialog, press } = await question(voice);
+  expect(dialog.textContent).toContain("2.5 GB from Hugging Face");
   expect(voice.choose).not.toHaveBeenCalled();
+  await press("Download");
+  expect(voice.choose).toHaveBeenCalledWith("first", { local: true });
+  expect(voice.later).not.toHaveBeenCalled();
+});
+
+it("not now, like closing the question, saves no choice and leaves it for the next run", async () => {
+  const voice = host();
+  const asked = await question(voice, "ko");
+  await asked.press("나중에");
+  const closed = await question(voice);
+  closed.dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+  await closed.closed;
+  expect(voice.later).toHaveBeenCalledTimes(2);
+  expect(voice.choose).not.toHaveBeenCalled();
+});
+
+it("never ask leaves the voice as it is", async () => {
+  const voice = host();
+  const { press } = await question(voice);
+  await press("Never ask about new voice models");
+  expect(voice.choose).toHaveBeenCalledWith("first", { neverAsk: true });
+});
+
+it("asks to use a model that is here already, not to download it", async () => {
+  const voice = host({ ...initial, phase: "ready", received: initial.size });
+  const { dialog, press } = await question(voice);
+  expect(dialog.textContent).not.toContain("Hugging Face");
+  await press("Use local Qwen3-TTS");
+  expect(voice.choose).toHaveBeenCalledWith("first", { local: true });
+});
+
+it("asks one question at a time, none when the host has none, and none once the desk is gone", async () => {
+  const voice = host();
+  const first = await question(voice);
+  await offerVoice(voice, document.body, "en", first.gone.signal);
+  expect(document.querySelectorAll("dialog")).toHaveLength(1);
+  first.gone.abort();
+  await first.closed;
+  expect(document.querySelector("dialog")).toBeNull();
+  expect(voice.choose).not.toHaveBeenCalled();
+  expect(voice.later).not.toHaveBeenCalled();
+  voice.status.mockResolvedValue({ ...initial, neverAsk: true, ask: false });
+  await offerVoice(voice, document.body, "en", new AbortController().signal);
   expect(document.querySelector("dialog")).toBeNull();
 });
 
-it("saves the selected model version and bypasses the prompt when the host declines to ask", async () => {
-  const voice = host();
-  const turn = new AbortController();
-  const prompt = offerVoice(voice, document.body, "en", turn.signal);
-  await vi.waitFor(() => expect(document.querySelector("dialog[open]")).toBeTruthy());
-  document.querySelector<HTMLButtonElement>(".btn-primary")?.click();
-  await prompt;
-  expect(voice.choose).toHaveBeenCalledWith("first", { local: true });
-  voice.status.mockResolvedValue({ ...initial, neverAsk: true, ask: false });
-  await offerVoice(voice, document.body, "en", turn.signal);
-  expect(document.querySelector("dialog")).toBeNull();
+it("Settings shows how much of a download has come, and stops it", async () => {
+  const half = { phase: "downloading" as const, local: true, ask: false, received: 1_250_000_000 };
+  const voice = host({ ...initial, ...half });
+  voice.choose.mockResolvedValue({ ...initial, ask: false, received: half.received });
+  const row = voiceSettings(voice, "en");
+  const button = (label: string) =>
+    [...row.el.querySelectorAll("button")].find((b) => b.textContent === label);
+  const amount = () => row.el.querySelector<HTMLElement>("[data-key=eris-voice-amount]");
+  try {
+    await vi.waitFor(() => expect(button("Stop download")?.hidden).toBe(false));
+    expect(amount()?.hidden).toBe(false);
+    expect(amount()?.textContent).toBe("1.3 GB of 2.5 GB");
+    expect(button("Download")?.hidden).toBe(true);
+    button("Stop download")?.click();
+    await vi.waitFor(() => expect(row.el.textContent).toContain("not downloaded"));
+    expect(voice.choose).toHaveBeenCalledWith("first", { local: false });
+    expect(button("Stop download")?.hidden).toBe(true);
+    expect(amount()?.hidden).toBe(true);
+    expect(row.el.querySelector("select")?.value).toBe("system");
+  } finally {
+    row.dispose();
+  }
+});
+
+it("Settings goes on with a download the desk's end cut short", async () => {
+  const voice = host({ ...initial, ask: false, local: true, received: 1 });
+  const row = voiceSettings(voice, "en");
+  const download = [...row.el.querySelectorAll("button")].find((b) => b.textContent === "Download");
+  try {
+    await vi.waitFor(() => expect(download?.hidden).toBe(false));
+    download?.click();
+    expect(voice.retry).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(row.el.textContent).toContain("Downloading the local voice."));
+  } finally {
+    row.dispose();
+  }
 });
 
 it("Settings retries a failed download and permits a manual choice with questions suppressed", async () => {

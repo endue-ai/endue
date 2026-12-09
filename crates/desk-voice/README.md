@@ -3,8 +3,8 @@
 The Mac desktop's local Qwen3-TTS voice, model cache, versioned choice, and system speech fallback.
 Only the main runtime can use it. First-run audio ships in the onboarding app.
 
-`Voice` checks the official 0.6B CustomVoice release and acquires it on eligible hardware or after
-manual activation. `Player` streams an approved reply locally and interrupts it when the turn ends.
+`Voice` downloads the official 0.6B CustomVoice release once the person has said yes, and looks for
+newer ones after that (ADR 0457). `Player` streams an approved reply locally and interrupts it when the turn ends.
 The bundled helper reuses its mapped weights between turns. See ADR 0422.
 
 Run `cargo test -p desk-voice`. With the official weights, set `ERIS_TEST_MODEL` and add

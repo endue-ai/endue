@@ -64,6 +64,7 @@ fn scene() -> Desk {
     let one = desk.new_window();
     let two = desk.new_window();
     desk.toggle_maximize(&two);
+    desk.place("e2e.hello", Rect::new(104.0, 463.0, 381.0, 261.0));
     desk.put_away("e2e.hello", "Hello", EPOCH + 1000);
     // A shell view on desktop 2, its canvas panned; then back to desktop 1, panned too.
     desk.set_desktop("2");

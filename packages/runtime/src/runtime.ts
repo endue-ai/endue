@@ -2,7 +2,7 @@ import type { BridgeClient } from "@endue-ai/bridge";
 import { appSettings, personalOf } from "./app-settings";
 import { AppHost, type AppHostOptions } from "./apps";
 import { anotherWindow, defineOpenApp } from "./apps-open";
-import { type Clock, realClock, tween } from "./clock";
+import { type Clock, realClock } from "./clock";
 import { installDescribe } from "./describe/install";
 import { appWindowed } from "./display";
 import { Edges } from "./edges";
@@ -33,6 +33,7 @@ import { installPalette } from "./policies/palette";
 import { installProfiles } from "./policies/profiles";
 import { installSession } from "./policies/session";
 import { installSettingCommands } from "./policies/settings-commands";
+import { startStatus } from "./policies/start-status";
 import { installTheme } from "./policies/theme";
 import { installWorkspaceTools } from "./policies/workspace-tools";
 import { chosenOf, mayMount, ROLES_SETTING } from "./roles";
@@ -44,6 +45,7 @@ import { surfaceOpener } from "./surface-opener";
 import { SurfaceHost } from "./surfaces";
 import { applyTheme } from "./theme";
 import { timed } from "./timing";
+import { uncover as uncoverDesk } from "./uncover";
 import { connectViews, type HostViews, type ViewRouting } from "./views";
 import type { WindowHost } from "./window-host";
 
@@ -84,7 +86,6 @@ export interface RuntimeOptions {
 
 export type { WindowHost } from "./window-host";
 
-const FADE_MS = 240;
 /** Mount the desk's system surface (ADR 0160). The compositor places surfaces when present,
  * and the desk without a window host displays them in opening order. */
 export function createRuntime(options: RuntimeOptions): Runtime {
@@ -176,13 +177,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   installGithubWork(commands, bridge);
   const show = (id: string) => options.windows?.show?.(id) ?? undefined;
   const moved = (id: string | null) => focusMoved(id);
-  const focusing = surfaceFocus({ root, shortcuts, surfaces, show, moved });
-  const { focus: focusSurface, follow: followSurface } = focusing;
+  const uncover = uncoverDesk(surfaces, commands);
+  const focusing = { root, shortcuts, surfaces, show, uncover, moved };
+  const { focus: focusSurface, follow: followSurface } = surfaceFocus(focusing);
   const { views, windows } = options;
   let routing: ViewRouting = { owns: () => false, dispose: () => {} };
   const focusAny = (id: string | null) => {
     if (!id || !routing.owns(id)) return focusSurface(id);
     focusSurface(null);
+    uncover();
     return views?.focus(id) ?? undefined;
   };
   const display = installDisplay(ctx, {
@@ -192,6 +195,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       ...surfaces.ids().filter((id) => surfaces.visible(id)),
     ],
     focused: () => shortcuts.focused ?? views?.focused() ?? null,
+    uncover,
   });
   // Windows out of sight are unloaded, their state kept (ADR 0070); every frame is watched (#39).
   const frames = installFrames(ctx, { windows, host: () => appHost, lang: speech.current() });
@@ -238,19 +242,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (commands.has("desk.palette.cancel"))
       void commands.run("desk.palette.cancel").catch(() => {});
   });
-  const showStatus = (text: string) => {
-    notify.setBase(text);
-    const durationMs = theme.state().reducedMotion ? 0 : FADE_MS;
-    void tween(clock, { from: 0, to: 1, durationMs }, (value) => {
-      statusLine.style.opacity = String(Math.round(value * 1000) / 1000);
-    });
-  };
+  const reducedMotion = () => theme.state().reducedMotion;
+  const startup = startStatus(ctx, statusLine, { say: notify.setBase, reducedMotion });
 
   const ready = bridge.call("perm.query", {}).then(
     async () => {
       await Promise.all([hub.readInit(bridge), files.load(), preferences.load()]);
       await Promise.all([commands.settled(), speech.loaded()]);
-      showStatus(`endue ready · bridge: ${bridge.adapterName}`);
+      startup.over(true);
       if (hub.initProblem) {
         notify.notify({
           caller: "desk",
@@ -260,7 +259,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         });
       }
     },
-    () => showStatus(`endue cannot reach the core · bridge: ${bridge.adapterName}`),
+    () => startup.over(false),
   );
   const { openSurface, closeSurface } = surfaceOpener({
     root,
@@ -285,7 +284,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         close: closeSurface,
         reload: (id, src) => frames.reload(id, src),
         frame: (id) => surfaces.frame(id),
+        uncover,
         show: (id, visible) => {
+          if (visible) uncover(id);
           surfaces.show(id, visible);
           if (visible) {
             options.windows?.show?.(id);
@@ -376,7 +377,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     closeSurface,
     focusSurface,
     followSurface,
-    status: () => notify.text(),
+    uncover,
+    status: startup.status,
     dispose() {
       appTools.dispose();
       settingsWindow.dispose();
@@ -384,10 +386,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       frames.dispose();
       routing.dispose();
       const policies = [speech, start, profiles, keysFile, folder, session, files, buffers];
-      for (const policy of [about, inspect, ...policies, display, customize, palette, aliases]) {
-        policy.dispose();
-      }
-      for (const policy of [keys, theme, notify]) policy.dispose();
+      const looks = [display, customize, palette, aliases, keys, theme, notify];
+      for (const policy of [about, inspect, ...policies, ...looks]) policy.dispose();
       appHost?.stop();
       commands.dispose();
       offKeys();

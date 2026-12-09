@@ -101,14 +101,13 @@ test.describe("desk.keys", () => {
 test.describe("desk.notify", () => {
   test("an app's ui.notify shows in the status line for its level's time", async ({ page }) => {
     await open(page);
-    const base = await page.evaluate(() => window.__desk.runtime.status());
     await page.frameLocator(echo).getByTestId("notify").click();
     await expect(page.locator(".desk-status")).toHaveText("Hello from echo — It works.");
     await expect(page.locator(".desk-status")).toHaveAttribute("data-level", "success");
     await page.evaluate(() => window.__desk.clock.advance(3999));
     await expect(page.locator(".desk-status")).toHaveText("Hello from echo — It works.");
     await page.evaluate(() => window.__desk.clock.advance(1));
-    await expect(page.locator(".desk-status")).toHaveText(base);
+    await expect(page.locator(".desk-status")).toBeEmpty();
   });
 
   test("do not disturb holds notifications back; Escape dismisses one", async ({ page }) => {

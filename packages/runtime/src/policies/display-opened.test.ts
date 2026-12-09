@@ -33,6 +33,7 @@ function desk() {
     focus: (id) => void log.push(`focus ${id}`),
     visible: () => [...mounted],
     focused: () => null,
+    uncover: () => void log.push("uncover"),
   });
   const opened = (caller: string) =>
     core.stub.emit({

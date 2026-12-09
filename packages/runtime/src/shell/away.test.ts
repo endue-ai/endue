@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CaptureInForce } from "../bridge/types";
 import { bandOf, filled, LEAVE_MS, mountAway } from "./away";
 import type { ShellCtx } from "./context";
 import { type DeskState, Store, sampleState } from "./state";
@@ -9,7 +10,7 @@ const HTML = `
     <nav class="modes"></nav>
     <nav class="desktops"></nav>
     <aside class="sidebar"><button class="agent"></button></aside>
-    <nav class="account-bar"></nav>
+    <nav class="account-bar"><button class="account-profile"></button></nav>
   </div>
   <div class="eris"></div>
   <aside class="rail"><button class="rail-button"></button></aside>
@@ -25,6 +26,7 @@ const BOXES: Record<string, [x: number, y: number, w: number, h: number]> = {
   modes: [24, 24, 100, 80],
   desktops: [760, 20, 240, 40],
   sidebar: [24, 200, 56, 220],
+  "account-bar": [16, 660, 52, 92],
   eris: [448, 40, 128, 138],
   rail: [944, 223, 56, 322],
   composer: [420, 700, 184, 48],
@@ -37,6 +39,7 @@ const full = { id: "notes", app: "endue.shell", x: 0, y: 0, w: 1024, h: 768, pin
 describe("the desk's chrome while a window fills the app (ADR 0221)", () => {
   let root: HTMLDivElement;
   let store: Store;
+  let captures: (now: CaptureInForce[]) => void;
   let dispose: () => void;
 
   const part = (name: string) => root.querySelector<HTMLElement>(`.${name}`) as HTMLElement;
@@ -63,7 +66,13 @@ describe("the desk's chrome while a window fills the app (ADR 0221)", () => {
       part(name).getBoundingClientRect = () => new DOMRect(x, y, w, h);
     }
     store = new Store(sampleState("en", 0));
-    dispose = mountAway(root, { store } as unknown as ShellCtx);
+    const audio = {
+      captures: (listener: typeof captures) => {
+        captures = listener;
+        return () => {};
+      },
+    };
+    dispose = mountAway(root, { store, bridge: { audio } } as unknown as ShellCtx);
   });
 
   afterEach(() => {
@@ -80,6 +89,10 @@ describe("the desk's chrome while a window fills the app (ADR 0221)", () => {
     expect(bandOf(1013, 400, 1024, 768)).toEqual([]);
     expect(bandOf(1020, 3, 1024, 768)).toEqual(["right", "top"]);
     expect(bandOf(500, 767, 1024, 768)).toEqual(["bottom"]);
+    // The bottom edge near its left corner, where the account bar went out, is the left one too.
+    expect(bandOf(99, 758, 1024, 768)).toEqual(["left", "bottom"]);
+    expect(bandOf(100, 758, 1024, 768)).toEqual(["bottom"]);
+    expect(bandOf(99, 757, 1024, 768)).toEqual([]);
   });
 
   it("leaves everything in place while no window fills the whole app", () => {
@@ -89,12 +102,13 @@ describe("the desk's chrome while a window fills the app (ADR 0221)", () => {
     expect(root.classList.contains("is-away")).toBe(false);
   });
 
-  it("sends each part out past its own edge, and leaves only the account bar", () => {
+  it("sends each part out past its own edge, and leaves none over the window (ADR 0455)", () => {
     windows("full");
     expect(root.classList.contains("is-away")).toBe(true);
     expect(out()).toEqual(all);
     const edges = Object.fromEntries(all.map((name) => [name, part(name).dataset.away]));
     expect(edges).toEqual({
+      "account-bar": "left",
       composer: "bottom",
       desktops: "top",
       eris: "top",
@@ -111,9 +125,8 @@ describe("the desk's chrome while a window fills the app (ADR 0221)", () => {
     expect(part("composer").style.getPropertyValue("--away-y")).toBe("84px");
     // The strip under the map goes with the rail, its own box and 16 more past the right edge.
     expect(part("map-strip").style.getPropertyValue("--away-x")).toBe("242px");
-    const bar = root.querySelector(".account-bar") as HTMLElement;
-    expect([bar.classList.contains("is-out"), bar.dataset.away]).toEqual([false, undefined]);
-    // Nothing else stays: the Drawer and the origin buttons go with the strip that holds them.
+    expect(part("account-bar").style.getPropertyValue("--away-x")).toBe("-84px");
+    // Nothing stays: the Drawer and the origin buttons go with the strip that holds them.
     for (const el of root.querySelectorAll(".drawer, .canvas-reset")) {
       expect(el.closest(".is-out")).not.toBeNull();
     }
@@ -128,7 +141,7 @@ describe("the desk's chrome while a window fills the app (ADR 0221)", () => {
   it("brings an edge's parts back while the compositor says the pointer is there, and sends them away after it has gone", () => {
     windows("full");
     store.set({ edges: ["left"] });
-    expect(out()).toEqual(all.filter((name) => name !== "sidebar"));
+    expect(out()).toEqual(all.filter((name) => name !== "sidebar" && name !== "account-bar"));
     store.set({ edges: [] });
     vi.advanceTimersByTime(LEAVE_MS - 1);
     expect(part("sidebar").classList.contains("is-out")).toBe(false);
@@ -136,7 +149,7 @@ describe("the desk's chrome while a window fills the app (ADR 0221)", () => {
     expect(out()).toEqual(all);
     // A corner is two edges.
     store.set({ edges: ["right", "top"] });
-    expect(out()).toEqual(["composer", "running", "sidebar"]);
+    expect(out()).toEqual(["account-bar", "composer", "running", "sidebar"]);
   });
 
   it("keeps a part in sight while the pointer is on it, from the edge and after", () => {
@@ -178,7 +191,7 @@ describe("the desk's chrome while a window fills the app (ADR 0221)", () => {
     expect(part("rail").classList.contains("is-out")).toBe(true);
 
     store.set((s) => ({ composer: { ...s.composer, open: true } }));
-    expect(out()).toEqual(["desktops", "eris", "map-strip", "modes", "rail", "sidebar"]);
+    expect(out()).toEqual(all.filter((name) => name !== "composer" && name !== "running"));
     store.set((s) => ({ composer: { ...s.composer, open: false } }));
     vi.advanceTimersByTime(LEAVE_MS);
 
@@ -186,6 +199,43 @@ describe("the desk's chrome while a window fills the app (ADR 0221)", () => {
     expect(part("eris").classList.contains("is-out")).toBe(false);
     store.set((s) => ({ eris: { ...s.eris, state: "idle" } }));
     vi.advanceTimersByTime(LEAVE_MS);
+    expect(out()).toEqual(all);
+  });
+
+  it("keeps the account bar in sight while its menu or the inbox is open, and while it has the focus", () => {
+    windows("full");
+    const bar = part("account-bar");
+    for (const popover of ["account", "attention"] as const) {
+      // A command of the palette opens it: no pointer, and the bar was out.
+      expect(bar.classList.contains("is-out")).toBe(true);
+      store.set({ popover });
+      expect(bar.classList.contains("is-out")).toBe(false);
+      vi.advanceTimersByTime(5000);
+      expect(bar.classList.contains("is-out")).toBe(false);
+      store.set({ popover: null });
+      vi.advanceTimersByTime(LEAVE_MS);
+    }
+    store.set({ edges: ["left"] });
+    const button = bar.querySelector("button") as HTMLElement;
+    button.focus();
+    store.set({ edges: [] });
+    vi.advanceTimersByTime(5000);
+    expect(bar.classList.contains("is-out")).toBe(false);
+    button.blur();
+    vi.advanceTimersByTime(LEAVE_MS);
+    expect(bar.classList.contains("is-out")).toBe(true);
+  });
+
+  it("keeps the account bar alone in sight while an app has the microphone (ADR 0245)", () => {
+    windows("full");
+    // Eris listens: she shows it herself.
+    captures([{ captureId: "c0", caller: "desk" }]);
+    expect(out()).toEqual(all);
+    captures([{ captureId: "c1", caller: "endue.notes" }]);
+    expect(out()).toEqual(all.filter((name) => name !== "account-bar"));
+    vi.advanceTimersByTime(5000);
+    expect(part("account-bar").classList.contains("is-out")).toBe(false);
+    captures([]);
     expect(out()).toEqual(all);
   });
 

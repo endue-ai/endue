@@ -129,6 +129,7 @@ export function openSurface(
 
 export function raise(ctx: Ctx, itemId: string): Promise<unknown[]> {
   ctx.store.set({ popover: null });
+  ctx.runtime.uncover();
   handOvers(ctx.store).tell({ act: "back", item: itemId });
   return edit(ctx, { op: "bring-back", item: itemId });
 }

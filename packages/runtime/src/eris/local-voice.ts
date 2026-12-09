@@ -9,17 +9,28 @@ export interface VoiceStatus {
   local: boolean;
   neverAsk: boolean;
   phase: "idle" | "downloading" | "ready" | "error";
+  /** The model's size in bytes, and how much of it is on this computer. */
+  size: number;
+  received: number;
 }
 
 export interface ErisVoiceHost {
   status(): Promise<VoiceStatus>;
+  /** `local: true` downloads the model when it is not here; `local: false` stops that. */
   choose(version: string, change: { local?: boolean; neverAsk?: boolean }): Promise<VoiceStatus>;
+  /** "Not now": the question comes back in the next run. */
+  later(): Promise<VoiceStatus>;
   retry(): Promise<VoiceStatus>;
   warm?(): void;
   speak(text: string, lang: TalkLang): Speech;
 }
 
-/** A spoken request owns the prompt. Closing it normally chooses the system voice for this release. */
+type Answer = "yes" | "later" | "never";
+
+/**
+ * The question, asked as she says a reply aloud: the reply does not wait for it. Nothing is
+ * downloaded before a yes (ADR 0457). Closing it is "Not now".
+ */
 export async function offerVoice(
   host: ErisVoiceHost,
   root: HTMLElement,
@@ -27,52 +38,66 @@ export async function offerVoice(
   signal: AbortSignal,
 ) {
   const state = await host.status().catch(() => null);
-  if (!state?.ask || signal.aborted) return;
+  if (!state?.ask || signal.aborted || root.querySelector(".eris-voice-offer")) return;
   const tr = (key: Parameters<typeof erisText>[1]) => erisText(lang, key);
+  const here = state.phase === "ready";
   const dialog = h("dialog", {
     class: "dialog eris-voice-offer",
     "aria-labelledby": "eris-voice-title",
     "aria-describedby": "eris-voice-hint",
   });
-  const choice = await new Promise<{ local: boolean; neverAsk?: boolean } | null>((resolve) => {
-    const finish = (answer: { local: boolean; neverAsk?: boolean } | null) => {
+  const answer = await new Promise<Answer | null>((resolve) => {
+    const finish = (answer: Answer | null) => {
       signal.removeEventListener("abort", abort);
       if (dialog.open) dialog.close();
       dialog.remove();
       resolve(answer);
     };
     const abort = () => finish(null);
-    const button = (key: Parameters<typeof erisText>[1], local: boolean, neverAsk?: boolean) =>
+    const button = (key: Parameters<typeof erisText>[1], answer: Answer) =>
       h(
         "button",
         {
           type: "button",
-          class: `btn ${local ? "btn-primary" : "btn-outline"}`,
-          onClick: () => finish(neverAsk ? { local, neverAsk } : { local }),
+          class: `btn ${answer === "yes" ? "btn-primary" : "btn-outline"}`,
+          onClick: () => finish(answer),
         },
         tr(key),
       );
     dialog.append(
-      h("h2", { id: "eris-voice-title", class: "dialog-title" }, tr("voice.offer")),
-      h("p", { id: "eris-voice-hint", class: "dialog-hint" }, tr("voice.explain")),
+      h(
+        "h2",
+        { id: "eris-voice-title", class: "dialog-title" },
+        tr(here ? "voice.offerReady" : "voice.offer"),
+      ),
+      h(
+        "p",
+        { id: "eris-voice-hint", class: "dialog-hint" },
+        tr(here ? "voice.explainReady" : "voice.explain"),
+      ),
       h(
         "div",
         { class: "dialog-actions" },
-        button("voice.useSystem", false),
-        button("voice.useLocal", true),
+        button("voice.later", "later"),
+        button(here ? "voice.useLocal" : "voice.download", "yes"),
       ),
-      button("voice.never", false, true),
+      button("voice.never", "never"),
     );
     dialog.addEventListener("cancel", (event) => {
       event.preventDefault();
-      finish({ local: false });
+      finish("later");
     });
     dialog.addEventListener("keydown", (event) => event.stopPropagation());
     signal.addEventListener("abort", abort, { once: true });
     root.append(dialog);
     dialog.showModal();
   });
-  if (choice) await host.choose(state.version, choice).catch(() => {});
+  if (!answer) return;
+  const saved =
+    answer === "later"
+      ? host.later()
+      : host.choose(state.version, answer === "yes" ? { local: true } : { neverAsk: true });
+  await saved.catch(() => {});
 }
 
 /** The native host already falls back to macOS speech. Hosts without native playback use Web Speech. */

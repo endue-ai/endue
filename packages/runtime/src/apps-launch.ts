@@ -14,6 +14,10 @@ export function hasSurface(info: AppInfo, native: boolean | undefined): boolean 
   return info.status === "ready" && (kind === "ui" || (kind === "native" && native === true));
 }
 
+/**
+ * Turn a listed app on when it is off. It mounts as it was listed, with its titles in the desk's
+ * language (`app-title-messages.ts`): the core's answer has them as the manifest writes them.
+ */
 export async function enableForLaunch(
   bridge: BridgeClient,
   info: AppInfo,
@@ -28,5 +32,5 @@ export async function enableForLaunch(
     ...(automatic ? { automatic } : {}),
     scope: MANAGE_APPS,
   });
-  return app;
+  return { ...info, enabled: app.enabled };
 }

@@ -819,8 +819,7 @@
        "aria-live": "polite",
        "style": {
         "color": "rgb(179, 175, 165)"
-       },
-       "text": "endue ready · bridge: browser"
+       }
       },
       {
        "tag": "button",

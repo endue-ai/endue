@@ -40,7 +40,14 @@ describe("app.json", () => {
     expect(validate(mail), JSON.stringify(validate.errors)).toBe(true);
     expect(mail).toMatchObject({ id: ID, name: "Mail", kind: "ui", entry: "ui/index.html" });
     expect(existsSync(join(folder, mail.entry ?? "missing"))).toBe(true);
-    expect(mail.surfaces).toEqual([{ id: "main", title: "Mail", placement: "center" }]);
+    expect(mail.surfaces).toEqual([
+      {
+        id: "main",
+        title: "Mail",
+        placement: "center",
+        window: { size: { width: 1080, height: 720 } },
+      },
+    ]);
     expect(mail.permissions).toEqual([
       { permission: "data:read", kinds: ["message"] },
       { permission: "cmd:invoke", ids: [...ACTION_PATTERNS, "desk.palette.pick"] },

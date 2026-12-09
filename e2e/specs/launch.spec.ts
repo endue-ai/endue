@@ -1,6 +1,6 @@
 // The packaged app on a fresh data folder mounts the desk shell: the system layer (profiles, desktops,
-// the agent bar) and the mode layer over the runtime. desk_ready is reported on the shell's status line
-// and on stdout, and the first run arrives over the shell as an overlay surface and can be skipped.
+// the agent bar) and the mode layer over the runtime. desk_ready is reported on stdout, with nothing on
+// the shell's status line for a person, and the first run arrives over the shell as an overlay surface and can be skipped.
 // init.yaml is specs/init/v0's template (e2e/fixtures/init.yaml, the Default profile); no brain is
 // running. The first run can continue locally when the sign-in page has no network.
 import { $, browser, expect } from "@wdio/globals";
@@ -18,7 +18,7 @@ describe("launch: the desk shell on a fresh data folder", () => {
     for (const part of [".modes", ".desktops", ".sidebar"]) {
       await expect($(`${SYSTEM} ${part}`)).toExist();
     }
-    await expect($(`${MODE} footer.desk-status`)).toHaveElementProperty("textContent", READY);
+    expect(await $(`${MODE} footer.desk-status`).getProperty("textContent")).toBe("");
     // commands/ready.rs prints the same line on the app's stdout once desk.ready resolved
     // (desktop/desk/src/main.ts).
     await browser.waitUntil(async () => appLog().includes(READY), {

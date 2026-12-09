@@ -11,11 +11,17 @@ pub const FAILED_LINE: &str = "Something went wrong on my side. Try that again i
 /// What Eris says when the brain wants an endue ID token the desk does not have (ADR 0089).
 pub const SIGN_IN_LINE: &str =
     "Sign in to endue so I can think with it: your account is at the bottom left.";
-/// What Eris says when the brain kept calling tools past `MAX_STEPS` in one turn.
+/// What Eris says when a turn may call no more tools and the brain does not say what it did.
 pub const TOO_MANY_LINE: &str =
     "I went back and forth too many times on that one. Try asking another way.";
-/// The most tool calls one brain.say turn runs (ADR 0089); past it the turn ends.
-pub const MAX_STEPS: usize = 12;
+/// The most tool calls one brain.say turn runs (ADR 0089, ADR 0459).
+pub const MAX_STEPS: usize = 50;
+/// The same call failing this often in a row is the turn's last one (ADR 0459).
+pub const MAX_SAME_FAILURES: usize = 3;
+/// What the brain reads before the person's line when the turn may call no more tools (ADR 0459).
+pub(crate) const LAST_ANSWER: &str = "[You may call no more tools for the line below. Say briefly \
+what you have done for it and what is left to do, and never that something is done when it is not.]\n\
+[The person says:]\n";
 /// What Eris says first when another brain answers in place of the chosen one, which cannot be
 /// reached (ADR 0094, ADR 0405); once, until the chosen brain answers again.
 pub const FALLBACK_LINE: &str =

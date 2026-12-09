@@ -1,5 +1,5 @@
 /** Opening and closing a surface across the parts of the runtime that hold one (`runtime.ts`). */
-import { edgeOf } from "./edges";
+import { takesBuffer } from "./edges";
 import type { Frames } from "./frames/install";
 import type { ShortcutRouter } from "./input";
 import type { BuffersPolicy } from "./policies/buffers";
@@ -17,9 +17,6 @@ export interface SurfaceOpenerDeps {
   frames: Frames;
   focus(id: string): unknown;
 }
-
-/** Overlays and edge surfaces are the desk's chrome; every other surface is a buffer. */
-const takesBuffer = (area: string) => area !== "overlay" && edgeOf(area) === undefined;
 
 export function surfaceOpener(deps: SurfaceOpenerDeps) {
   const { root, windows, surfaces, shortcuts, display, buffers, frames } = deps;

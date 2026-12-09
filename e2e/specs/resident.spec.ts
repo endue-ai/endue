@@ -88,14 +88,14 @@ describe("endue with every window closed", () => {
     expect(await shellCommand("compositor_window", { frame: true })).toBeNull();
     expect(await occluded()).toBe(true);
     expect(await hidden()).toBe(true);
-    // The ready line fades in on the runtime's clock: a hidden page gets no animation frame.
+    // The status line fades in on the runtime's clock: a hidden page gets no animation frame.
     await browser.waitUntil(
       () =>
         browser.execute(
           (s: string) => (document.querySelector(s) as HTMLElement | null)?.style.opacity === "1",
           `${MODE} footer.desk-status`,
         ),
-      { timeout: 5000, timeoutMsg: "the ready line's fade never ended on the hidden page" },
+      { timeout: 5000, timeoutMsg: "the status line's fade never ended on the hidden page" },
     );
   });
 

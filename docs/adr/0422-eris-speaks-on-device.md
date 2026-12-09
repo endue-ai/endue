@@ -4,6 +4,9 @@ date: 2026-11-30
 decision-makers: Team endue
 ---
 
+Status: amended by ADR 0457: nothing is downloaded before the person says yes, at the first reply Eris says
+aloud.
+
 # Eris speaks with a version the person chose
 
 ## Context and Problem Statement

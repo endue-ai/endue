@@ -13,6 +13,7 @@ use crate::compositor_window::draw::{Sources, Texture, draw};
 use crate::compositor_window::draw_map::{MapSource, layout};
 use crate::compositor_window::hosted::Hosted;
 use crate::compositor_window::report::DeskReport;
+use crate::compositor_window::test_windows::side_by_side;
 
 const NOTES: &str = "main.endue-notes";
 const PALETTE: &str = "main.desk-palette";
@@ -21,7 +22,7 @@ const DOCK: &str = "main.endue-dock";
 /// The dock along the bottom, clear of Notes's window.
 const DOCK_AT: [f64; 4] = [300.0, 820.0, 800.0, 60.0];
 
-/// Notes in its slot (104,190, 381 × 261), the dock along the bottom, the palette over the whole
+/// Notes at (104,190, 381 × 261), the dock along the bottom, the palette over the whole
 /// app while `palette` shows, and the agent bar's part lying over Notes's window.
 fn hosted(palette: bool) -> Hosted {
     hosted_with(palette, DOCK_AT)
@@ -57,12 +58,9 @@ fn hosted_parts(palette: bool, dock: [f64; 4], more: &[Value]) -> Hosted {
     }))
     .unwrap();
     let mut hosted = Hosted::new(1.0);
-    let adopt = desk_wm::edits::Edit::Adopt {
-        id: "endue.notes".into(),
-        title: "Notes".into(),
-        window: None,
-    };
-    hosted.wm.edit(1, &[adopt]);
+    hosted
+        .wm
+        .edit(1, &side_by_side(&[("endue.notes", "Notes")]));
     let now = Instant::now();
     hosted.apply(report, now);
     // The page has been quiet long enough to have painted what it laid out: Notes's parts are

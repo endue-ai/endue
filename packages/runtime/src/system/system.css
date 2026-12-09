@@ -220,6 +220,8 @@
   line-height: var(--control-xs);
   text-overflow: ellipsis;
 }
+/* With nothing to say it takes no room: the notification centre's control is after it. */
+.layer-desk .desk-status:empty { padding: 0; }
 /* A notice is a card over whatever lies under it, edged in its level's colour: one line until it is
    pointed at or focused, then the whole of it (safe mode names every app it held off), scrolling
    past half the app. One that stays until it is dismissed has a Dismiss button (notify policy). */

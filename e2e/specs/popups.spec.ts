@@ -229,12 +229,12 @@ describe("popups: select lists and the date, time and colour pickers are drawn a
   });
 });
 
-// A window at its first size (C1: 328 × 211 at 1280 × 800) has a pane 169 px tall, shorter than the
-// date picker (281 px), the time picker (260) and the colour picker (252). Each page's screen is the
+// The fixture's window opens small (its manifest's 326 × 169), its pane shorter than the date picker
+// (281 px), the time picker (260) and the colour picker (252). Each page's screen is the
 // app window, the pane at its place in it (`web_host/popup_screen.rs`), so Chromium puts a picker
 // under its field past the pane, and the compositor draws it whole above the windows, the pointer
 // reaching its parts outside the pane (`compositor_window/draw_popup.rs`; B6b, #156).
-describe("popups at a window's first size: drawn whole past the pane, and usable there", () => {
+describe("popups in a small window: drawn whole past the pane, and usable there", () => {
   /** Where the window takes back its own size: high in the app's free middle, so a picker under a
    * field has room below, clear of Eris above and of the dock and the canvas map below. */
   const DROP = { x: 420, y: 230 };

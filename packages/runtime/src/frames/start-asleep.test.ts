@@ -61,6 +61,7 @@ async function host(apps: AppInfo[], asleep: string[], windows: Record<string, s
   });
   const close = vi.fn();
   const show = vi.fn();
+  const uncover = vi.fn();
   const apps_ = new AppHost(
     {
       bridge: new BridgeClient(stub),
@@ -69,6 +70,7 @@ async function host(apps: AppInfo[], asleep: string[], windows: Record<string, s
       close,
       reload() {},
       show,
+      uncover,
       frame: (id) => frames.get(id) ?? null,
       wake: () => false,
       atStart: async () => ({ asleep: new Set(asleep), windows: new Map(Object.entries(windows)) }),
@@ -86,7 +88,7 @@ async function host(apps: AppInfo[], asleep: string[], windows: Record<string, s
       data: { type: "desk:reply", call, ok: true, result },
     } as unknown as MessageEvent);
   const posted = (id: string) => frames.get(id)?.posted ?? [];
-  return { stub, host: apps_, opened, close, show, registered, hello, reply, posted };
+  return { stub, host: apps_, opened, close, show, uncover, registered, hello, reply, posted };
 }
 
 describe("an app that starts asleep (#590)", () => {
@@ -129,6 +131,19 @@ describe("an app that starts asleep (#590)", () => {
     // Woken once: a second invocation goes straight to the frame.
     stub.emit(invoked);
     expect(opened).toEqual(["test.asleep"]);
+    apps.stop();
+  });
+
+  it.each([
+    ["the person's command", "desk", true],
+    ["an agent's", "agent:codex", false],
+    ["another app's", "test.other", false],
+  ])("%s that wakes it puts away the view over its window: %s, %s", async (_, caller, away) => {
+    const { stub, host: apps, opened, uncover } = await host([app("test.asleep")], ["test.asleep"]);
+    const data = { invocationId: "i-1", id: "test.asleep.hello", caller };
+    stub.emit({ event: "cmd.invoked", data } as unknown as BridgeEvent);
+    expect(opened).toEqual(["test.asleep"]);
+    expect(uncover).toHaveBeenCalledTimes(away ? 1 : 0);
     apps.stop();
   });
 

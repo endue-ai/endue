@@ -42,6 +42,7 @@ export function nativeVoice(): ErisVoiceHost {
   return {
     status: () => call("status"),
     choose: (version, change) => call("choose", { version, ...change }),
+    later: () => call("later"),
     retry: () => call("retry"),
     warm: () => void call("warm").catch(() => {}),
     speak: (text, lang) => playback("speak", crypto.randomUUID(), { text, lang }),

@@ -196,7 +196,7 @@ block to set how it opens (ADR 0226).
 
 | Hint | Meaning |
 | --- | --- |
-| `size` | Your page the first time its window opens, in CSS pixels; on the canvas the desk's title bar and border come on top. Later the window opens where the person left it |
+| `size` | Your page the first time its window opens, in CSS pixels; on the canvas the desk's title bar and border come on top. 960 × 640 without it, less in a small app window. Later the window opens where the person left it |
 | `minSize` | The smallest the person can make your page, at least 240 × 160 |
 | `resizable` | `false`: the window has no edge to drag and keeps the size it opened with |
 | `opens` | `canvas` (the default): on the desk. `out`: in an OS window of its own, the first time the window shows in a session |

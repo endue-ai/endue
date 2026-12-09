@@ -73,10 +73,11 @@ async function show(app: string): Promise<Window> {
 }
 
 /**
- * A window's frame, its left columns under the title bar: in sight wherever its slot put it (the
- * bars float over its right part), and away from the title bar the pointer rests on after a drag.
+ * A window's frame, its top left under the title bar: in sight wherever its slot put it (the bars
+ * float over its right part and the dock over its bottom), and away from the title bar the pointer
+ * rests on after a drag.
  */
-const leftOf = (w: Window) => ({ x: w.x, y: w.y + TITLE_BAR, w: 180, h: w.h - TITLE_BAR });
+const leftOf = (w: Window) => ({ x: w.x, y: w.y + TITLE_BAR, w: 180, h: 180 });
 /** The agent bar's right edge, 24 + 56 + 24 from the left (desk-wm's `SAFE.left`): it floats over windows. */
 const BESIDE_BARS = 104;
 
@@ -170,6 +171,12 @@ describe("apps: app windows in the window manager (#82)", () => {
     // The window pinned is the one whose tools are in sight (a slot may reach past the right
     // edge); the other is in use, shown last. Pin is a row of the window menu (ADR 0255).
     const { w } = (await deskNow()).screen;
+    // Side by side first: as they open, one lies over the other.
+    await run("desk.windows.tile");
+    await until((d) => {
+      const [a, b] = [byId(d, HELLO), byId(d, NOTES)];
+      return a !== undefined && b !== undefined && (a.x + a.w <= b.x || b.x + b.w <= a.x);
+    }, "both windows side by side");
     const inSight = async (id: string) => toolAt(rectOf(await show(id)), "close").x < w - 12;
     const [away, other] = (await inSight(HELLO)) ? [HELLO, NOTES] : [NOTES, HELLO];
     const using = rectOf(await show(other));

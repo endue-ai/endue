@@ -56,6 +56,28 @@ describe("desk.views.preview", () => {
     await expect(m.host.invoke("desk.views.preview", {})).rejects.toThrow(/needs a view/);
   });
 
+  it("a proposed view put aside for a window waits hidden, and shows again as it was", async () => {
+    const m = await mount();
+    const choice = m.host.invoke("desk.views.preview", { view: proposed, note: "Eris made this." });
+    await m.settle();
+    const draws = m.view.drawn.length;
+    expect(await m.host.invoke("desk.views.close", { aside: true })).toEqual({ kept: true });
+    expect(m.host.visible).toBe(false);
+    await m.host.invoke("desk.views.preview");
+    expect(m.host.visible).toBe(true);
+    expect(m.view.drawn).toHaveLength(draws);
+    m.preview.choose("apply");
+    expect(await choice).toEqual({ choice: "apply" });
+  });
+
+  it("a saved view put aside for a window is closed", async () => {
+    const m = await mount({ views: [vector("view-today")] });
+    await m.host.invoke("desk.views.open", { id: vector("view-today").id });
+    await m.host.invoke("desk.views.close", { aside: true });
+    expect(m.host.visible).toBe(false);
+    expect(m.view.drawn.at(-1)).toBeNull();
+  });
+
   it("a view.changed for the previewed id does not reload it; desk.views.open with a notice draws its text and its action runs the command", async () => {
     const undone: unknown[] = [];
     const m = await mount({

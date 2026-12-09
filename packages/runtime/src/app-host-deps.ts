@@ -29,6 +29,8 @@ export interface AppHostDeps {
   frame(id: string): Window | null;
   /** Show or hide an app's surface (a palette shows itself when asked). */
   show?(id: string, visible: boolean): void;
+  /** The person's command opens an app's window: put away what covers it. */
+  uncover?(): void;
   /** A key pressed inside an app's frame, for the desk's keymap. */
   key?(id: string, key: KeyLike): void;
   /** The installed apps, each time they are listed (at start and after every app.changed). */
