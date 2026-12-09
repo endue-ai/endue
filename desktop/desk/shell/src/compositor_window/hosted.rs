@@ -78,6 +78,8 @@ pub struct Hosted {
     held: reports::Held,
     /// The desktop that left, while the one in front slides in (`hosted_slide.rs`).
     leaving: Option<slide::Leaving>,
+    /// What nobody sees, for the budget (`hosted_unseen.rs`).
+    unseen: unseen::Sight,
 }
 
 impl Hosted {
@@ -108,6 +110,7 @@ impl Hosted {
             anchors: Default::default(),
             held: reports::Held::default(),
             leaving: None,
+            unseen: unseen::Sight::default(),
         }
     }
 
@@ -240,18 +243,21 @@ impl Hosted {
     /// Decide again and step the surfaces: after a report, a new scale, the window off screen or
     /// back, or when a hidden window's time runs out.
     fn look(&mut self, now: Instant) -> Outcome {
+        self.follow_unseen(now);
         let (Some(plan), Some(report)) = (&self.plan, &self.report) else {
             return Outcome::default();
         };
         let ms = now.duration_since(self.origin).as_secs_f64() * 1000.0;
         // A desk nobody sees (its window closed, minimized or covered) has no window in sight: the
         // budget keeps the most recent and `unload-after` runs, as on a desktop out of sight
-        // (#312, ADR 0246). The plan still says what shows once the window is back.
+        // (#312, ADR 0246). The plan still says what shows once the window is back. A window
+        // counts in sight by its content, not by its title bar alone (#932, ADR 0453).
         let nothing = BTreeSet::new();
+        let seen: BTreeSet<String> = plan.shown.difference(&self.unseen.apps).cloned().collect();
         let (shown, focused) = if self.occluded {
             (&nothing, None)
         } else {
-            (&plan.shown, plan.focused_app.as_deref())
+            (&seen, plan.focused_app.as_deref())
         };
         let decision = self.budget.decide(
             shown,
@@ -328,13 +334,12 @@ impl Hosted {
         }
     }
 
-    /// When the budget looks again by itself, or the page's picture counts as painted.
+    /// When the budget looks again by itself, the page's picture counts as painted, or an app out
+    /// of sight long enough counts so (`hosted_unseen.rs`).
     pub fn due(&self) -> Option<Instant> {
         let at = |ms: f64| self.origin + std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0);
-        [self.next.map(at), self.picture_due().map(at)]
-            .into_iter()
-            .flatten()
-            .min()
+        let due = [self.next, self.picture_due(), self.unseen.due()];
+        due.into_iter().flatten().map(at).min()
     }
 
     /// Surface `surface`'s renderer died: the runtime loads its window again (#44).
@@ -365,19 +370,6 @@ impl Hosted {
     }
 }
 
-/// A frame as `desk-wm` reads it: only an app surface's host names one.
-fn doc(frame: &FrameReport) -> Option<FrameDoc> {
-    let (_, view) = owner(&frame.host)?;
-    Some(FrameDoc {
-        app: frame.app.clone(),
-        surface: frame.host.clone(),
-        view,
-        src: frame.src.clone(),
-        loads: frame.loads,
-        state: frame.state,
-    })
-}
-
 #[path = "hosted_picture.rs"]
 mod picture;
 
@@ -389,7 +381,11 @@ mod slide;
 
 #[path = "hosted_protocol.rs"]
 mod protocol;
+use protocol::doc;
 pub use protocol::{message, owner};
+
+#[path = "hosted_unseen.rs"]
+mod unseen;
 
 #[cfg(test)]
 #[path = "hosted_tests.rs"]

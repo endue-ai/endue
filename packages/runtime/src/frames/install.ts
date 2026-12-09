@@ -10,7 +10,8 @@
  * launcher, the palette's app, a permission prompt not asked yet) sleeps too while the desk's page
  * is hidden, its window closed or out of sight, and loads again when the page shows or the overlay
  * does (#312, ADR 0246): nobody can see it, and each is a renderer of its own. One that holds the
- * person's work (`uncover.ts`) stays.
+ * person's work (`uncover.ts`) stays. One never shown since the desk started sleeps while the page
+ * shows too, until it is shown or asked (#932, ADR 0453).
  */
 
 import { appMic } from "../app-mic";
@@ -32,6 +33,11 @@ export { LIVE_SURFACES };
  * sleep: what waits for its hello, and the state it is to be handed, would go with it.
  */
 export const LOADING_MS = 10_000;
+/**
+ * The overlays live from the start: Mod+K opens the palette, whose first press would load it first,
+ * and a permission question comes while the person waits on what they did (ADR 0453).
+ */
+const AT_ONCE: ReadonlySet<string> = new Set(["desk.palette", "endue.permissions"]);
 
 /** What a window host tells the runtime about the surfaces it holds (the shell's windows). */
 export interface WindowVisibility {
@@ -102,7 +108,13 @@ export function installFrames(
   /** And the overlays, in the app only: one hidden sleeps while the desk is out of sight. */
   const overlays = new Set<string>();
   const doc = win.document;
-  const overlayKept = (id: string) => !doc.hidden || surfaces.visible(id) || surfaces.kept(id);
+  /** The overlays shown since the desk started. */
+  const shown = new Set<string>();
+  const overlayKept = (id: string) => {
+    if (surfaces.visible(id)) shown.add(id);
+    const sought = shown.has(id) || AT_ONCE.has(id);
+    return (sought && !doc.hidden) || surfaces.visible(id) || surfaces.kept(id);
+  };
   /** desk.surfaces.live, for the inspector: the window manager's budget reads it. */
   const budget = () => {
     const value = settings.get<unknown>(LIVE_SURFACES, 8);
@@ -231,6 +243,7 @@ export function installFrames(
       loaded.delete(id);
       windowed.delete(id);
       overlays.delete(id);
+      shown.delete(id);
       reloads.forget(id);
       watch.untrack(id);
       policy.untrack(id);

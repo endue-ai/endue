@@ -1,6 +1,7 @@
-// The desk's DevTools from the motion gate (`e2e/perf/motion.ts`), with no WebDriver: its page
-// targets, a session on one (`Runtime.evaluate`), and the CEF shell's development commands sent
-// through the desk's main page as the app e2e sends them (`e2e/support/compositor.ts`).
+// The desk's DevTools from the motion gate (`e2e/perf/motion.ts`) and the memory spec, with no
+// WebDriver: its targets, a session on one (`Runtime.evaluate`) or on the browser, and the CEF shell's
+// development commands sent through the desk's main page as the app e2e sends them
+// (`e2e/support/compositor.ts`).
 import { setTimeout as delay } from "node:timers/promises";
 
 export interface Target {
@@ -8,6 +9,8 @@ export interface Target {
   type: string;
   url: string;
   title: string;
+  /** A frame's or a worker's page. */
+  parentId?: string;
   webSocketDebuggerUrl?: string;
 }
 
@@ -20,14 +23,25 @@ export interface Session {
   send(method: string, params?: Record<string, unknown>): Promise<Record<string, unknown>>;
   /** An expression's value in the page (promises awaited). */
   evaluate<T>(expression: string): Promise<T>;
+  /** Hear every such event from now on. */
+  on(event: string, listener: (params: Record<string, unknown>) => void): void;
   close(): void;
 }
 
+/** A DevTools session on the browser itself. */
+export async function browserSession(port: number): Promise<Session> {
+  const version = await fetch(`http://127.0.0.1:${port}/json/version`);
+  return session({ ...((await version.json()) as object), url: "the browser" });
+}
+
 /** A DevTools session on `target`. */
-export async function session(target: Target): Promise<Session> {
+export async function session(
+  target: Pick<Target, "url" | "webSocketDebuggerUrl">,
+): Promise<Session> {
   if (!target.webSocketDebuggerUrl) throw new Error(`target ${target.url} has no socket`);
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   const pending = new Map<number, (message: Record<string, unknown>) => void>();
+  const listeners = new Map<unknown, (params: Record<string, unknown>) => void>();
   let next = 0;
   socket.onmessage = (event) => {
     const message = JSON.parse(String(event.data)) as Record<string, unknown>;
@@ -35,7 +49,7 @@ export async function session(target: Target): Promise<Session> {
     if (answer) {
       pending.delete(message.id as number);
       answer(message);
-    }
+    } else listeners.get(message.method)?.(message.params as Record<string, unknown>);
   };
   await new Promise<void>((done, fail) => {
     socket.onopen = () => done();
@@ -61,7 +75,12 @@ export async function session(target: Target): Promise<Session> {
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.text ?? "an exception");
     return result.result?.value as T;
   };
-  return { send, evaluate, close: () => socket.close() };
+  return {
+    send,
+    evaluate,
+    on: (event, listener) => listeners.set(event, listener),
+    close: () => socket.close(),
+  };
 }
 
 /** The desk's main page: the runtime's. */

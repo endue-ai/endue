@@ -1,9 +1,11 @@
 //! The hosted desk's words with the surfaces: a step as the protocol's message (`specs/surface/v0`),
-//! and the app and surface a surface host names.
+//! the app and surface a surface host names, and a frame as `desk-wm` reads it.
 
 use desk_surface::generated::CompositorMessage;
-use desk_wm::Step;
+use desk_wm::{FrameDoc, Step};
 use serde_json::json;
+
+use super::super::report::FrameReport;
 
 /// A step as the protocol's message; `None` for a load, which is the web host's own.
 pub fn message(step: &Step) -> Option<CompositorMessage> {
@@ -45,4 +47,17 @@ pub fn owner(host: &str) -> Option<(String, String)> {
         }
         _ => None,
     }
+}
+
+/// A frame as `desk-wm` reads it: only an app surface's host names one.
+pub fn doc(frame: &FrameReport) -> Option<FrameDoc> {
+    let (_, view) = owner(&frame.host)?;
+    Some(FrameDoc {
+        app: frame.app.clone(),
+        surface: frame.host.clone(),
+        view,
+        src: frame.src.clone(),
+        loads: frame.loads,
+        state: frame.state,
+    })
 }

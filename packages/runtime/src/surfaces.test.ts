@@ -3,7 +3,8 @@
 // takes the page's focus, which gives its surface the keys; one with the focus that hides gives it
 // to the overlay still shown in front, so a permission question answered over the palette leaves
 // the keys with the palette. The places are the app's (`pages/remote.ts`).
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { LOOK_MS } from "./frames/settle";
 import { remotePages } from "./pages/remote";
 import { SurfaceHost } from "./surfaces";
 
@@ -31,6 +32,7 @@ function desk() {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   document.body.replaceChildren();
 });
 
@@ -78,5 +80,26 @@ describe("overlays one over another", () => {
     surfaces.show("endue-permissions", false);
     expect(palette.hidden).toBe(true);
     expect(palette.contains(document.activeElement)).toBe(false);
+  });
+});
+
+describe("an overlay whose page loads again (#932, ADR 0453)", () => {
+  it("takes the focus when it shows, though its frame still settles", () => {
+    vi.useFakeTimers();
+    const container = document.createElement("div");
+    document.body.append(container);
+    const surfaces = new SurfaceHost(container, () => {});
+    const spec = { id: "launcher", title: "Launcher", placement: "overlay", hidden: true } as const;
+    const section = surfaces.open({ ...spec, src: "about:blank" });
+    const field = document.createElement("input");
+    container.append(field);
+    field.focus();
+    // Asleep since the start, and loaded again for the command that shows it.
+    surfaces.unload("launcher", document.createElement("div"));
+    surfaces.remount("launcher");
+    expect(document.activeElement).toBe(field);
+    surfaces.show("launcher", true);
+    vi.advanceTimersByTime(LOOK_MS * 2);
+    expect(document.activeElement).toBe(section.querySelector("iframe"));
   });
 });

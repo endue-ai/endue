@@ -242,8 +242,8 @@ describe("budgets", () => {
       treeBudgetPercent: 6,
       rssBudgetMb: 2500,
     });
-    // Idle memory's baseline is the Default profile's in sight (#312, ADR 0246).
-    expect(committed.idleMemory).toMatchObject({ rssMb: 3560.3, platform: "darwin-arm64" });
+    // Idle memory's baseline is the apps' windows open, on a release bundle (#932, ADR 0453).
+    expect(committed.idleMemory).toMatchObject({ rssMb: 3500.6, platform: "darwin-arm64" });
     // Start-up's is the median of three runs' medians on a release bundle (#933, ADR 0454).
     expect(committed.startup).toMatchObject({
       readyMs: 1023.3,

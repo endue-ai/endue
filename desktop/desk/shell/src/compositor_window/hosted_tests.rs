@@ -7,10 +7,10 @@ use desk_wm::{Desk, Size, Step};
 use serde_json::{Value, json};
 use std::time::Instant;
 
-const NOTES: &str = "main.endue-notes";
-const MAIL: &str = "main.endue-mail";
+pub(super) const NOTES: &str = "main.endue-notes";
+pub(super) const MAIL: &str = "main.endue-mail";
 
-fn frame(app: &str, host: &str, state: &str, loads: u64) -> Value {
+pub(super) fn frame(app: &str, host: &str, state: &str, loads: u64) -> Value {
     json!({ "app": app, "host": host, "src": format!("desk-app-surface://{host}/index.html"),
         "loads": loads, "state": state })
 }
@@ -32,7 +32,7 @@ fn desk(filled: bool) -> Desk {
 }
 
 /// The page's report of the frames, `live` kept out of sight.
-fn reported(seq: u64, frames: Vec<Value>, live: usize) -> DeskReport {
+pub(super) fn reported(seq: u64, frames: Vec<Value>, live: usize) -> DeskReport {
     serde_json::from_value(json!({
         "seq": seq, "width": 1440, "height": 900,
         "frames": frames,
@@ -58,7 +58,7 @@ fn report(
     hosted.apply(reported(seq, frames, live), now)
 }
 
-fn kinds(outcome: &Outcome) -> Vec<String> {
+pub(super) fn kinds(outcome: &Outcome) -> Vec<String> {
     (outcome.steps.iter())
         .map(|s| {
             let kind = match s {

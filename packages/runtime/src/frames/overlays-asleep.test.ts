@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 // A hidden overlay sleeps while the desk is out of sight (#312, ADR 0246): its state is asked for
 // and its frame taken away when the desk's page goes hidden (the window closed, ADR 0225), and it
-// loads again with its state when the page shows. A shown overlay keeps its frame. On the runtime
-// itself, as unload.test.ts plays it: the browser stub's core, app frames played by the test,
-// fake timers and a window host whose live set keeps every window.
+// loads again with its state when the page shows. A shown overlay keeps its frame. One never shown
+// since the desk started sleeps in sight too, but the palette's app (#932, ADR 0453). On the
+// runtime itself, as unload.test.ts plays it: the browser stub's core, app frames played by the
+// test, fake timers and a window host whose live set keeps every window.
 import type { AppManifest, BridgeEvent } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import display from "../../../../apps/display/app.json";
 import { browserCore } from "../bridge/core";
 import { createRuntime, type WindowHost } from "../runtime";
+import { LOADING_MS } from "./install";
 import { openApps } from "./testing";
 
 type Message = { type: string; name?: string; call?: number; [field: string]: unknown };
@@ -98,10 +100,31 @@ async function desk(overlays: string[], windows: string[]) {
   });
   for (let i = 0; i < 50 && !started; i++) await flush(10);
   const apps = Object.fromEntries([...overlays, ...windows].map((id) => [id, new App(id)]));
-  for (const app of Object.values(apps)) app.connect();
+  for (const app of Object.values(apps)) if (app.frame()) app.connect();
   await flush();
   const asleep = (id: string) => apps[id]?.frame() === null;
-  return { runtime, core, apps, asleep };
+  /**
+   * Overlay `id` shows, as one a command summoned: the keys wake it, it says it is visible, and the
+   * time a frame loading again is kept for passes.
+   */
+  const show = async (id: string) => {
+    const app = apps[id];
+    if (!app) throw new Error(`no ${id}`);
+    const woke = asleep(id);
+    runtime.focusSurface(id);
+    await flush();
+    if (woke) app.connect();
+    app.send({ type: "desk:visible", visible: true });
+    await flush(woke ? LOADING_MS : 0);
+  };
+  /** It hides again, the keys back with window `to`. */
+  const hide = async (id: string, to: string) => {
+    apps[id]?.send({ type: "desk:visible", visible: false });
+    runtime.focusSurface(to);
+    await flush();
+  };
+  const section = (id: string) => apps[id]?.section();
+  return { runtime, core, apps, asleep, show, hide, section };
 }
 
 afterEach(() => {
@@ -115,6 +138,8 @@ describe("a hidden overlay sleeps while the desk is out of sight", () => {
     const d = await desk(["a.launcher"], ["b.notes"]);
     const launcher = d.apps["a.launcher"];
     if (!launcher) throw new Error("no a.launcher");
+    await d.show("a.launcher");
+    await d.hide("a.launcher", "b.notes");
     expect(d.asleep("a.launcher")).toBe(false);
 
     await pageHidden(true);
@@ -135,8 +160,7 @@ describe("a hidden overlay sleeps while the desk is out of sight", () => {
 
   it("keeps a shown overlay, and one with the keys", async () => {
     const d = await desk(["a.palette", "c.permissions"], ["b.notes"]);
-    d.apps["a.palette"]?.send({ type: "desk:visible", visible: true });
-    await flush();
+    await d.show("a.palette");
     d.runtime.focusSurface("c.permissions");
     await flush();
 
@@ -149,6 +173,7 @@ describe("a hidden overlay sleeps while the desk is out of sight", () => {
     const d = await desk(["a.view"], ["b.notes"]);
     const view = d.apps["a.view"];
     if (!view) throw new Error("no a.view");
+    await d.show("a.view");
     const asked: unknown[] = [];
     let kept = true;
     view.frame()?.contentWindow?.addEventListener("message", ({ data }) => {
@@ -178,9 +203,40 @@ describe("a hidden overlay sleeps while the desk is out of sight", () => {
     expect(d.asleep("a.view")).toBe(true);
   });
 
-  it("a desk in sight keeps every hidden overlay", async () => {
+  it("a desk in sight keeps a hidden overlay once it was shown", async () => {
     const d = await desk(["a.launcher"], ["b.notes"]);
+    await d.show("a.launcher");
+    await d.hide("a.launcher", "b.notes");
     await flush(60_000);
     expect(d.asleep("a.launcher")).toBe(false);
+  });
+});
+
+describe("an overlay never shown starts when it is first shown (#932, ADR 0453)", () => {
+  it("sleeps while the desk is in sight, and loads when it shows", async () => {
+    const d = await desk(["a.launcher", "c.views"], ["b.notes"]);
+    await flush(60_000);
+    expect(d.asleep("a.launcher")).toBe(true);
+    expect(d.asleep("c.views")).toBe(true);
+    expect(d.asleep("b.notes"), "a window is the live budget's").toBe(false);
+
+    await d.show("a.launcher");
+    expect(d.asleep("a.launcher")).toBe(false);
+    expect(d.section("a.launcher")?.hidden).toBe(false);
+    expect(d.asleep("c.views"), "only the one shown loads").toBe(true);
+  });
+
+  it("keeps the palette's app from the start: Mod+K opens it at once", async () => {
+    const d = await desk(["desk.palette", "a.launcher"], ["b.notes"]);
+    await flush(60_000);
+    expect(d.asleep("desk.palette")).toBe(false);
+    expect(d.asleep("a.launcher")).toBe(true);
+  });
+
+  it("keeps the permissions app from the start: a question shows at once", async () => {
+    const d = await desk(["endue.permissions", "a.launcher"], ["b.notes"]);
+    await flush(60_000);
+    expect(d.asleep("endue.permissions")).toBe(false);
+    expect(d.asleep("a.launcher")).toBe(true);
   });
 });

@@ -129,6 +129,12 @@ impl CompositorWindow {
             self.carry(outcome);
             self.shared.lock().dirty = true;
         }
+        // An app's surface has its first picture: now the budget may count it out of sight.
+        let pictured: Vec<String> = self.shared.lock().surfaces().map(str::to_owned).collect();
+        if self.hosted.pictured(pictured) {
+            let outcome = self.hosted.replan(Instant::now());
+            self.carry(outcome);
+        }
         let pictures = crate::frame_trace::on().then(|| {
             let composed = self.shared.lock();
             let size = |s: &str| composed.frames.size(composed.texture_of(s)?);
