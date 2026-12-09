@@ -286,15 +286,11 @@ export function installFiles(
         /** false: grant the opener nothing, so it asks for its read as usual (a link's open, #310). */
         grant?: boolean;
       };
+      const asker = hub.apps.find((p) => p.id === from.caller);
       const chosen =
         path ??
         (pickFile
-          ? await pickFile(
-              filterFor(
-                hub.policy.files,
-                hub.apps.find((p) => p.id === from.caller),
-              ),
-            )
+          ? await pickFile(filterFor(hub.policy.files, asker))
           : await pickFileChoice(
               commands,
               "Open a file",
@@ -302,7 +298,9 @@ export function installFiles(
               true,
             ));
       if (!chosen) return null;
-      const chose = personChose(from, app, path === undefined) && grant !== false;
+      // The host's picker alone says the person chose: the palette's list answers to commands too.
+      const picked = path === undefined && pickFile !== undefined && asker !== undefined;
+      const chose = personChose(from, app, picked) && grant !== false;
       return open(chosen, app, show !== false, chose, from.caller);
     },
     ["find-file"],

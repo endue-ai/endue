@@ -128,7 +128,14 @@ describe("opening a file the person chose", () => {
     await expect(named.openAs("example.sneaky", { app: OTHER })).resolves.toBe(true);
     const refused = await desk();
     await expect(refused.openAs(IMAGES, { grant: false })).resolves.toBe(true);
-    expect([d, named, refused].map((each) => each.heldAtVisit)).toEqual([[[]], [[]], [[]]]);
+    const unknown = await desk();
+    await expect(unknown.openAs("example.gone", {})).resolves.toBe(true);
+    expect([d, named, refused, unknown].map((each) => each.heldAtVisit)).toEqual([
+      [[]],
+      [[]],
+      [[]],
+      [[]],
+    ]);
   });
 
   it("gives nothing for an agent's open, or for an app that names the app to open with", async () => {

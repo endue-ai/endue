@@ -86,19 +86,18 @@ export function filterFor(
 
 /**
  * Whether an open is the person's own choice, which answers the opener's ask for the file: the desk's
- * own (keys, the palette, the file picker, a restored session), a file the person picked in the
- * picker an app asked for (`picked`), or an open the core authenticated on the person's behalf. The
- * last two always use the desk's rule-selected opener.
+ * own (keys, the palette, the file picker, a restored session), a file the person picked in the host's
+ * picker, which an app asked for (`picked`), or an open the core authenticated on the person's
+ * behalf. The last two always use the desk's rule-selected opener.
  */
 export function personChose(
   from: CommandCaller,
   named: string | undefined,
   picked = false,
 ): boolean {
-  const { caller } = from;
-  if (caller === undefined) return true;
+  if (from.caller === undefined) return true;
   if (named !== undefined) return false;
-  return from.fileOpenGranted === true || (picked && !/^(agent|mcp):/.test(caller));
+  return from.fileOpenGranted === true || picked;
 }
 
 /**
