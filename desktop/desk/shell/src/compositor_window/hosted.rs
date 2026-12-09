@@ -78,7 +78,7 @@ pub struct Hosted {
     held: reports::Held,
     /// The desktop that left, while the one in front slides in (`hosted_slide.rs`).
     leaving: Option<slide::Leaving>,
-    /// What nobody sees (`hosted_unseen.rs`).
+    /// What nobody sees, for the budget (`hosted_unseen.rs`).
     unseen: unseen::Sight,
 }
 
@@ -252,9 +252,8 @@ impl Hosted {
         // budget keeps the most recent and `unload-after` runs, as on a desktop out of sight
         // (#312, ADR 0246). The plan still says what shows once the window is back. A window
         // counts in sight by its content, not by its title bar alone (#932, ADR 0453).
-        let unseen = &self.unseen.apps;
         let nothing = BTreeSet::new();
-        let seen: BTreeSet<String> = plan.shown.difference(unseen).cloned().collect();
+        let seen: BTreeSet<String> = plan.shown.difference(&self.unseen.apps).cloned().collect();
         let (shown, focused) = if self.occluded {
             (&nothing, None)
         } else {
@@ -293,7 +292,6 @@ impl Hosted {
                 },
                 None => {
                     let mut seat = plan.seat(app);
-                    seat.visible &= !unseen.contains(app);
                     seat.visible |= spreading && seat.size.is_some();
                     seat
                 }
@@ -337,7 +335,7 @@ impl Hosted {
     }
 
     /// When the budget looks again by itself, the page's picture counts as painted, or an app out
-    /// of sight long enough stops painting (`hosted_unseen.rs`).
+    /// of sight long enough counts so (`hosted_unseen.rs`).
     pub fn due(&self) -> Option<Instant> {
         let at = |ms: f64| self.origin + std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0);
         let due = [self.next, self.picture_due(), self.unseen.due()];

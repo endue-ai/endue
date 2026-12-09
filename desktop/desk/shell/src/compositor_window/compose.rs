@@ -129,7 +129,7 @@ impl CompositorWindow {
             self.carry(outcome);
             self.shared.lock().dirty = true;
         }
-        // An app's surface has its first picture: now it may go out of sight (`hosted_unseen.rs`).
+        // An app's surface has its first picture: now the budget may count it out of sight.
         let pictured: Vec<String> = self.shared.lock().surfaces().map(str::to_owned).collect();
         if self.hosted.pictured(pictured) {
             let outcome = self.hosted.replan(Instant::now());

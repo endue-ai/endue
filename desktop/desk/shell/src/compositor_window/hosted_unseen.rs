@@ -1,14 +1,14 @@
-//! What nobody sees of the desktop in front (#932, ADR 0453): the apps none of whose content is in
-//! sight, covered by the windows above them or off the screen, whose surfaces stop painting and
-//! which the live budget counts out of sight. A title bar alone in sight keeps no app in sight; the
-//! window with the keys is always in sight. A window's own page is not hidden for this: one hidden
-//! and shown again may never paint again (`steps.rs`). The compositor keeps each surface's last
-//! picture, so one that comes into sight is drawn at once. While a window is held or glides,
-//! nothing goes out of sight: only what comes into sight changes, at once.
+//! What nobody sees of the desktop in front, for the live budget (#932, ADR 0453): the apps none
+//! of whose content is in sight, covered by the windows above them or off the screen. A title bar
+//! alone in sight keeps no app in sight; the window with the keys is always in sight. The budget
+//! counts these out of sight, so past it they sleep. Their surfaces paint on: the window manager
+//! hides those of a window wholly covered, as ever, and one whose title bar shows would paint its
+//! tiles anew when uncovered, during a sway as well, for little the GPU holds less.
 //!
-//! A surface goes out of sight only once the compositor has a picture of it, and after its content
-//! has been out of sight a while: a start's windows lie over each other while their apps open the
-//! session's files, and a page hidden gets no frames to do it with.
+//! An app counts out of sight only once the compositor has a picture of its surface, and after its
+//! content has been out of sight a while: a window that never painted is never put to sleep, and a
+//! start's windows lie over each other while their apps open the session's files. While a window
+//! is held or glides, nothing goes out of sight: only what comes into sight changes, at once.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Instant;
@@ -18,7 +18,7 @@ use desk_wm::host::{intersect, subtract};
 
 use super::Hosted;
 
-/// How long an app's content is out of sight before its surface stops painting.
+/// How long an app's content is out of sight before the budget counts it so.
 pub const HIDE_AFTER_MS: f64 = 5_000.0;
 
 /// The apps nobody sees.
@@ -27,10 +27,10 @@ pub struct Unseen {
     pub apps: BTreeSet<String>,
 }
 
-/// The apps whose surfaces stop painting, and what decides it.
+/// The apps the budget counts out of sight, and what decides it.
 #[derive(Debug, Default)]
 pub struct Sight {
-    /// The apps nobody sees whose surfaces are hidden.
+    /// The apps nobody sees, pictured and out of sight long enough.
     pub apps: BTreeSet<String>,
     /// When each app's content went out of sight, in the hosted desk's milliseconds.
     since: BTreeMap<String, f64>,
@@ -84,7 +84,7 @@ impl Unseen {
 
 impl Hosted {
     /// The surfaces the compositor has a picture of now (`composed.rs`): true when an app's
-    /// surface has its first, which may let it go out of sight.
+    /// surface has its first, which may let the budget count it out of sight.
     pub fn pictured(&mut self, surfaces: impl IntoIterator<Item = String>) -> bool {
         let docs = &self.docs;
         let mut now: BTreeSet<String> = surfaces.into_iter().collect();
@@ -128,3 +128,7 @@ impl Hosted {
         sight.apps = if resting { ripe } else { was.within(&ripe) }.apps;
     }
 }
+
+#[cfg(test)]
+#[path = "hosted_unseen_tests.rs"]
+mod tests;

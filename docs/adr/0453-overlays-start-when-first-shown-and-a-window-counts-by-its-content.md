@@ -7,7 +7,7 @@ decision-makers: Team endue
 Amends ADR 0134 (a window counts in sight by its content, not by its title bar) and ADR 0246 (a desk
 in sight no longer keeps an overlay that was never shown).
 
-# Pages nobody sees stop painting, and overlays start when first shown
+# Overlays start when first shown, and a window counts in sight by its content
 
 ## Context and Problem Statement
 
@@ -59,8 +59,8 @@ Which of these can the desk let go without a person noticing?
 
 ## Considered Options
 
-* The GPU process: hide the pages nobody sees and keep their last picture; also let that picture go;
-  or leave it
+* The GPU process: hide the pages nobody sees and keep their last picture (the window's own page,
+  the app's surface of a window whose title bar alone shows); also let that picture go; or leave it
 * The desk's own process: let the copy of a hidden surface go, or keep it
 * The windows: count a window in sight by its content; lower `desk.surfaces.live`; or leave them
 * The overlays: start each when it is first shown, all of them or those the person waits on aside;
@@ -68,26 +68,27 @@ Which of these can the desk let go without a person noticing?
 
 ## Decision Outcome
 
-* **The GPU process: cut in part.** An app's surface was hidden while its window is wholly covered
-  or off the screen. It is now hidden too while its window shows its title bar alone, once the
-  compositor has a picture of it and after five seconds out of sight
-  (`compositor_window/hosted_unseen.rs`). A hidden page makes no frames, and Chromium lets go of its
-  tiles. The compositor keeps its last picture, so a surface that comes into sight is drawn at once
-  and paints again in its next frame; one never painted has none, so it stays in sight. The five
-  seconds are the start's: its windows lie over each other while their apps open the session's
-  files, and hidden at once, `session restore` took 347 ms where it takes 222. While a window is
-  held or glides, what was shown stays shown, and what comes into sight shows at once. The spread
-  shows every window, and the window with the keys is always in sight. A window's own page stays
-  shown, even wholly covered: one hidden and shown again may never paint again (ADR 0201,
-  `web_host/popup_room.rs`). Hidden while covered, five were replaced in the 300 turns of the motion
-  gate's loop, and none on `main`.
+* **The GPU process: not cut.** As before, an app's surface is hidden while its window is wholly
+  covered or off the screen, and its window's own page stays shown. Hiding more bought little and
+  cost what a person feels. A hidden page makes no frames and Chromium lets go of its tiles, but one
+  shown again paints them all anew: hiding the app's surface of a window whose title bar alone
+  shows took the GPU process's footprint from 644.6 to 618.6 MB (−26 MB, RSS 150.6 to 147.8), and
+  in one run of three the motion gate's sway had 1.3 to 1.5 % long frames, over its 1 %, where
+  `main` stays at or under 0.9 %. A window's own page hidden and shown again may never paint again
+  (ADR 0201, `web_host/popup_room.rs`): hidden while covered, five were replaced in the 300 turns of
+  the motion gate's loop, and none on `main`.
 * **The desk's own process: explained, kept.** Its copies are what a window that comes into sight is
   drawn from at once, and what a sleeping window shows. Without them a window uncovered would be drawn
-  empty until its page paints. Fewer pages paint now, but every surface still has its picture.
+  empty until its page paints. Fewer surfaces are live now, and each still has its picture.
 * **The windows: cut in part.** For the live budget, a window is in sight when part of its content is,
-  not its title bar alone, by the same rule and time. Brought forward past the budget, such a window wakes as any other does.
-  The eight most recent out of sight stay: that is the person's own setting (ADR 0134), which ADR
-  0246 kept. ADR 0246 already set aside lowering it for everyone.
+  not its title bar alone (`compositor_window/hosted_unseen.rs`); its surface paints on. It counts
+  out of sight only once the compositor has a picture of it, so a window that never painted is never
+  put to sleep, and after five seconds: a start's windows lie over each other while their apps open
+  the session's files. While a window is held or glides nothing goes out of sight, the spread shows
+  every window, and the window with the keys is always in sight. Brought forward past the budget,
+  such a window wakes as any other does. The eight most recent out of sight stay: that is the
+  person's own setting (ADR 0134), which ADR 0246 kept. ADR 0246 already set aside lowering it for
+  everyone.
 * **The overlays: cut in part.** A hidden overlay never shown since the desk started sleeps
   (`frames/install.ts`): the launcher, Universal View and Views, 109.2 MB of footprint and 359.0 MB
   of RSS. It loads when it is shown, or when something waits on its answer, as ADR 0246's sleeping
@@ -98,31 +99,31 @@ Which of these can the desk let go without a person noticing?
   is in sight to load it first. An overlay that shows takes the keys at once, its page loading again
   or not (`surfaces.ts`).
 
-The cut is what the run tells apart: three overlays, 109.2 MB of footprint and 359.0 MB of RSS, a
-renderer of about 41 MB footprint and 130 MB RSS for each window counted by its title bar alone, and
-the frames of the surfaces hidden. The three overlays mounted at every start, inside `profile start`
-(ADR 0454); asleep, they may leave the start sooner too. The main session measures the run again on
-the same machine and build kinds, and the PR shows both runs; `idleMemory` is recorded again from
-them.
+The cut is what the run tells apart: three overlays, 109.2 MB of footprint and 359.0 MB of RSS, and
+a renderer of about 41 MB footprint and 130 MB RSS for each window counted by its title bar alone.
+The three overlays mounted at every start, inside `profile start` (ADR 0454); asleep, they leave the
+start sooner too. The main session measures the run again on the same machine and build kinds, and
+the PR shows both runs; `idleMemory` is recorded again from them.
 
 ### What was measured
 
-The same run on the same machine, with window pages still hidden while covered: a release bundle
-held 3,482.0 MB RSS, from 4,191.9 MB, in 22 renderers, from 27; a debug build 3,598.8 MB, from
-4,268.4 MB. Three overlays and two windows counted by their title bars left; the GPU process held
-619.7 MB of footprint, from 644.6 (debug 600.3, from 646.2), so window pages kept shown give back at
-most that much. A second start was ready in 1,083 ms (its limit 1,279 ms).
+The same run on the same machine, before and after, with the overlays asleep and the budget
+counting a window by its content, and the surfaces of title-bar-only windows still hidden (the
+26 MB above): a release bundle held 3,493.1 MB RSS, from 4,191.9 MB, in 22
+renderers, from 27; a debug build 3,594.7 MB, from 4,268.4 MB. A second start was ready in 943 and
+996 ms, where `main` took 1,023 ms (its limit 1,279 ms): `profile start` mounts three overlays fewer.
 
 ### Consequences
 
-* Good, because what a person cannot see stops holding a renderer, or stops painting.
+* Good, because an overlay nobody opened, and a window nobody sees the content of past the budget,
+  stop holding a renderer.
 * Good, because the run names each holder, so the next cut starts from the table.
 * Bad, because the first launcher, Universal View or Views after start loads its page first, as
   after a desk out of sight (ADR 0246).
 * Bad, because a window brought forward by its title bar, past the budget, shows its last frame
   greyed until its first paint, where it showed at once before.
-* Bad, because a surface shown again draws its tiles anew. A window uncovered shows its app's last
-  picture until then, one or two frames.
+* Bad, because the GPU process holds what it held: what every surface paints, but those of windows
+  wholly covered.
 
 ## More Information
 
