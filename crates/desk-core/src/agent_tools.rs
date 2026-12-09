@@ -243,29 +243,30 @@ impl Tools for Core {
         why: Option<desk_brain::BrainFailure>,
     ) {
         let reason = serde_json::to_value(reason).unwrap_or(Value::Null);
-        let mut fields = Map::new();
-        fields.insert("turn".to_owned(), json!(turn));
+        let mut fields = turn_fields(turn, mode, why);
         fields.insert("reason".to_owned(), reason.clone());
-        let mode = match mode {
-            BrainMode::Cloud => json!({ "mode": "cloud" }),
-            BrainMode::Local { model } => json!({ "mode": "local", "model": model }),
-        };
-        fields.insert("brain".to_owned(), mode);
-        if let Some(why) = why {
-            let kind = match why {
-                desk_brain::BrainFailure::Refused { status, error } => {
-                    fields.insert("status".to_owned(), json!(status));
-                    fields.insert("code".to_owned(), json!(error.code));
-                    "refused"
-                }
-                desk_brain::BrainFailure::Protocol(_) => "protocol",
-                desk_brain::BrainFailure::Unreachable(_) => "unreachable",
-            };
-            fields.insert("kind".to_owned(), json!(kind));
-        }
         let message = format!(
             "a turn to Eris failed: {}",
             reason.as_str().unwrap_or("failed")
+        );
+        self.append("brain", LogLevel::Warn, message, Some(fields));
+    }
+
+    /// The first turn of an outage is in the desk's log, channel `brain` (#1110): the chosen
+    /// brain's mode, why it was out of reach and the brain that answers instead. Never the line.
+    fn stood_in(
+        &self,
+        turn: &str,
+        mode: &BrainMode,
+        answering: desk_bridge::BrainName,
+        why: Option<desk_brain::BrainFailure>,
+    ) {
+        let mut fields = turn_fields(turn, mode, why);
+        let answering = serde_json::to_value(answering).unwrap_or(Value::Null);
+        fields.insert("answering".to_owned(), answering.clone());
+        let message = format!(
+            "Eris's brain could not be reached: {} answers in its place",
+            answering.as_str().unwrap_or("another brain")
         );
         self.append("brain", LogLevel::Warn, message, Some(fields));
     }
@@ -321,4 +322,33 @@ pub(crate) fn echo(call: &ToolCall) -> (Value, bool) {
     }
     let unknown = format!("endue has no tool named {}", call.name);
     (json!({ "error": unknown }), true)
+}
+
+/// What the log keeps of a turn's brain: the turn, the brain's mode and what its call met (its
+/// kind, and a refusal's status and code), never the brain's own words or the person's line.
+fn turn_fields(
+    turn: &str,
+    mode: &BrainMode,
+    why: Option<desk_brain::BrainFailure>,
+) -> Map<String, Value> {
+    let mut fields = Map::new();
+    fields.insert("turn".to_owned(), json!(turn));
+    let mode = match mode {
+        BrainMode::Cloud => json!({ "mode": "cloud" }),
+        BrainMode::Local { model } => json!({ "mode": "local", "model": model }),
+    };
+    fields.insert("brain".to_owned(), mode);
+    if let Some(why) = why {
+        let kind = match why {
+            desk_brain::BrainFailure::Refused { status, error } => {
+                fields.insert("status".to_owned(), json!(status));
+                fields.insert("code".to_owned(), json!(error.code));
+                "refused"
+            }
+            desk_brain::BrainFailure::Protocol(_) => "protocol",
+            desk_brain::BrainFailure::Unreachable(_) => "unreachable",
+        };
+        fields.insert("kind".to_owned(), json!(kind));
+    }
+    fields
 }
