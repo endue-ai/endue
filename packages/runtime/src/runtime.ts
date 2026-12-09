@@ -5,7 +5,7 @@ import { anotherWindow, defineOpenApp } from "./apps-open";
 import { type Clock, realClock, tween } from "./clock";
 import { installDescribe } from "./describe/install";
 import { appWindowed } from "./display";
-import { Edges, edgeOf } from "./edges";
+import { Edges, takesBuffer } from "./edges";
 import { surfaceFocus } from "./focus-surface";
 import { installFrames } from "./frames/install";
 import { startsAsleep } from "./frames/start-asleep";
@@ -43,6 +43,7 @@ import { brokenRecordNotice, installStart, type StartInfo } from "./start";
 import { SurfaceHost, type SurfaceSpec } from "./surfaces";
 import { applyTheme } from "./theme";
 import { timed } from "./timing";
+import { uncover as uncoverDesk } from "./uncover";
 import { connectViews, type HostViews, type ViewRouting } from "./views";
 import type { WindowHost } from "./window-host";
 
@@ -166,13 +167,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   installGithubWork(commands, bridge);
   const show = (id: string) => options.windows?.show?.(id) ?? undefined;
   const moved = (id: string | null) => focusMoved(id);
-  const focusing = surfaceFocus({ root, shortcuts, surfaces, show, moved });
-  const { focus: focusSurface, follow: followSurface } = focusing;
+  const uncover = uncoverDesk(surfaces, commands);
+  const focusing = { root, shortcuts, surfaces, show, uncover, moved };
+  const { focus: focusSurface, follow: followSurface } = surfaceFocus(focusing);
   const { views, windows } = options;
   let routing: ViewRouting = { owns: () => false, dispose: () => {} };
   const focusAny = (id: string | null) => {
     if (!id || !routing.owns(id)) return focusSurface(id);
     focusSurface(null);
+    uncover();
     return views?.focus(id) ?? undefined;
   };
   const display = installDisplay(ctx, {
@@ -182,6 +185,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       ...surfaces.ids().filter((id) => surfaces.visible(id)),
     ],
     focused: () => shortcuts.focused ?? views?.focused() ?? null,
+    uncover,
   });
   // Windows out of sight are unloaded, their state kept (ADR 0070); every frame is watched (#39).
   const frames = installFrames(ctx, { windows, host: () => appHost, lang: speech.current() });
@@ -289,7 +293,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         close: closeSurface,
         reload: (id, src) => frames.reload(id, src),
         frame: (id) => surfaces.frame(id),
+        uncover,
         show: (id, visible) => {
+          if (visible) uncover(id);
           surfaces.show(id, visible);
           if (visible) {
             options.windows?.show?.(id);
@@ -373,6 +379,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     closeSurface,
     focusSurface,
     followSurface,
+    uncover,
     status: () => notify.text(),
     dispose() {
       appTools.dispose();
@@ -381,10 +388,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       frames.dispose();
       routing.dispose();
       const policies = [speech, start, profiles, keysFile, folder, session, files, buffers];
-      for (const policy of [about, inspect, ...policies, display, customize, palette, aliases]) {
-        policy.dispose();
-      }
-      for (const policy of [keys, theme, notify]) policy.dispose();
+      const looks = [display, customize, palette, aliases, keys, theme, notify];
+      for (const policy of [about, inspect, ...policies, ...looks]) policy.dispose();
       appHost?.stop();
       commands.dispose();
       offKeys();
@@ -393,5 +398,3 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
   };
 }
-/** Overlays and edge surfaces are the desk's chrome; every other surface is a buffer. */
-const takesBuffer = (area: string) => area !== "overlay" && edgeOf(area) === undefined;

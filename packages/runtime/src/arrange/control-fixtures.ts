@@ -59,6 +59,7 @@ export async function windowDesk(keep = () => Promise.resolve(true)) {
       shortcuts: { focused: null },
       focusSurface() {},
       followSurface() {},
+      uncover() {},
       buffers: { mayGo: keep },
       apps: { unmount() {} },
     },

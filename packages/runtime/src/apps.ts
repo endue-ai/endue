@@ -342,11 +342,11 @@ export class AppHost {
       this.#deps.frame(id)?.postMessage(message, "*");
       return;
     }
-    if (
-      this.#sleepers.dozing(id) &&
-      this.#commands.background((message as { event?: BridgeEvent }).event)
-    )
-      this.#background.add(id);
+    if (this.#sleepers.dozing(id)) {
+      const { event } = message as { event?: BridgeEvent };
+      if (this.#commands.background(event)) this.#background.add(id);
+      else if (this.#commands.asked(event)) this.#deps.uncover?.();
+    }
     if (this.#sleepers.hold(id, message) === "stuck")
       this.#commands.refuse(message, appOf(id), `${id} is asleep and its frame cannot load`);
   }
