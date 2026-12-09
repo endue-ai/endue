@@ -341,9 +341,11 @@ export function createBuilder(host, ctx, hooks) {
       labelAll(root, t);
       root.setAttribute("aria-label", t("builder.label"));
       preview.setAttribute("label", t("builder.preview"));
-      drawTabs();
-      drawShapes();
-      drawRoles();
+      if (tabs.hasChildNodes()) {
+        drawTabs();
+        drawShapes();
+        drawRoles();
+      }
       status.textContent = saying();
       if (reason && preview.hasAttribute("message")) preview.setAttribute("message", reason());
     },
