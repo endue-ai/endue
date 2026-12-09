@@ -174,8 +174,16 @@ export class Commands {
     } while (chain !== this.#chain || this.#queued);
   }
 
-  /** Run a command and await its answer. An alias can forward its authenticated agent caller. */
-  async run(id: string, args?: unknown, caller?: string, started?: () => void): Promise<unknown> {
+  /**
+   * Run a command and await its answer. An alias can forward its authenticated agent caller.
+   * `started` hears the invocation's id once the desk let it start.
+   */
+  async run(
+    id: string,
+    args?: unknown,
+    caller?: string,
+    started?: (invocationId: string) => void,
+  ): Promise<unknown> {
     let ok = false;
     try {
       const answer = await this.#invoke(id, args, caller, started);
@@ -219,7 +227,7 @@ export class Commands {
     id: string,
     args: unknown,
     caller?: string,
-    started?: () => void,
+    started?: (invocationId: string) => void,
   ): Promise<CmdAnsweredData> {
     const objectArgs =
       typeof args === "object" && args !== null && !Array.isArray(args)
@@ -233,7 +241,7 @@ export class Commands {
         { id, ...objectArgs, scope: { permission: "cmd:invoke", ids: [id] } },
         caller ? { caller } : {},
       );
-      started?.();
+      started?.(invocationId);
       return this.#answerFor(invocationId);
     } catch (error) {
       const code = (error as { code?: string }).code;

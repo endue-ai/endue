@@ -177,8 +177,14 @@ export const COMMANDS = [
     title: "Local agents: stop",
     keywords: ["cancel", "abort", "kill"],
     description:
-      "Stop a named work run you started. Without a run id, only the desk can stop all runs.",
-    args: object({ run: { type: "string" } }),
+      "Stop a run you started, named by its run id or by the invocation id of the ask or work call that started it. Without either, only the desk can stop all runs.",
+    args: object({
+      run: { type: "string" },
+      invocation: {
+        type: "string",
+        description: "The invocation id of the ask or work call that started the run",
+      },
+    }),
     agent: true,
   },
   {

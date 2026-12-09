@@ -63,6 +63,7 @@
   "eris.helpers.show": "Agenten von Eris anzeigen",
   "eris.helpers.title": "Agenten von Eris",
   "eris.helpers.delegate": "Aufgabe übergeben",
+  "eris.helpers.stopTask": "Übergebene Aufgabe stoppen",
   "eris.helpers.none": "Noch keine Aufgaben übergeben.",
   "eris.helpers.local": "Auf diesem Computer",
   "eris.helpers.cloud": "endue AI",

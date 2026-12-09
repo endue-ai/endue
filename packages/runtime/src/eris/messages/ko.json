@@ -63,6 +63,7 @@
   "eris.helpers.show": "Eris의 에이전트 보기",
   "eris.helpers.title": "Eris의 에이전트",
   "eris.helpers.delegate": "작업 맡기기",
+  "eris.helpers.stopTask": "맡긴 작업 멈추기",
   "eris.helpers.none": "아직 맡긴 작업이 없습니다.",
   "eris.helpers.local": "이 컴퓨터",
   "eris.helpers.cloud": "endue AI",

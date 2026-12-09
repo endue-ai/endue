@@ -271,12 +271,16 @@
         "titleMessage": "command.stop",
         "keywords": ["cancel", "abort", "kill"],
         "agent": true,
-        "description": "Stop a named work run you started. Without a run id, only the desk can stop all runs.",
+        "description": "Stop a run you started, named by its run id or by the invocation id of the ask or work call that started it. Without either, only the desk can stop all runs.",
         "args": {
           "type": "object",
           "properties": {
             "run": {
               "type": "string"
+            },
+            "invocation": {
+              "type": "string",
+              "description": "The invocation id of the ask or work call that started the run"
             }
           },
           "additionalProperties": false

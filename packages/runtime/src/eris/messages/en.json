@@ -63,6 +63,7 @@
   "eris.helpers.show": "Show Eris’s agents",
   "eris.helpers.title": "Eris’s agents",
   "eris.helpers.delegate": "Delegate work",
+  "eris.helpers.stopTask": "Stop a delegated task",
   "eris.helpers.none": "No tasks have been delegated yet.",
   "eris.helpers.local": "On this computer",
   "eris.helpers.cloud": "endue AI",

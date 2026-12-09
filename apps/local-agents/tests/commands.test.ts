@@ -111,6 +111,37 @@ describe("the commands", () => {
     await m.settle();
   });
 
+  it("lets an agent stop its own run by the call that started it, work or ask", async () => {
+    const m = await mount({ script: computer({ claude: { hang: true }, codex: { hang: true } }) });
+    const dispatch = (
+      name: string,
+      invocationId: string,
+      caller: string,
+      args: Record<string, unknown>,
+    ) =>
+      m.host.emit({
+        event: "cmd.invoked",
+        data: { id: `endue.local-agents.${name}`, invocationId, args, caller },
+      });
+    dispatch("work", "i-1", "agent:eris", { agent: "claude", prompt: "Own work" });
+    dispatch("ask", "i-2", "agent:eris", { agent: "codex", prompt: "Own question" });
+    dispatch("work", "i-3", "agent:other", { agent: "codex", prompt: "Other work" });
+    await m.settle();
+    expect(m.app.runs.running()).toHaveLength(3);
+    dispatch("stop", "i-4", "agent:eris", { invocation: "i-3" });
+    await m.settle();
+    expect(m.app.runs.running()).toHaveLength(3);
+    dispatch("stop", "i-5", "agent:eris", { invocation: "i-1" });
+    dispatch("stop", "i-6", "agent:eris", { invocation: "i-2" });
+    await m.settle();
+    expect(m.app.runs.running().map(({ prompt }) => prompt)).toEqual(["Other work"]);
+    await expect(m.host.invoke("endue.local-agents.stop", { invocation: "i-9" })).rejects.toThrow(
+      "No run started by i-9.",
+    );
+    m.app.runs.stopAll(undefined);
+    await m.settle();
+  });
+
   it("register every command again with its description and argument schema", async () => {
     const m = await mount();
     const registered = m.host.calls.filter((c) => c.method === "cmd.register").map((c) => c.params);

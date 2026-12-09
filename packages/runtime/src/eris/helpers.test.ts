@@ -7,11 +7,21 @@ import { workingMoons } from "./satellites";
 
 function desk() {
   const commands = new Map<string, CommandSpec>();
-  const pending: Array<{ start(): void; finish(answer: unknown): void; fail(error: Error): void }> =
-    [];
+  const pending: Array<{
+    start(invocation?: string): void;
+    finish(answer: unknown): void;
+    fail(error: Error): void;
+  }> = [];
+  let invocations = 0;
   const run = vi.fn(
-    (_id: string, _args: unknown, _caller: string, start: () => void) =>
-      new Promise((finish, fail) => pending.push({ start, finish, fail })),
+    (_id: string, _args: unknown, _caller: string, started?: (invocation: string) => void) =>
+      new Promise((finish, fail) =>
+        pending.push({
+          start: (invocation = `i-${++invocations}`) => started?.(invocation),
+          finish,
+          fail,
+        }),
+      ),
   );
   const store = new Store(emptyState("ko"));
   const notify = vi.fn();
@@ -109,6 +119,80 @@ describe("Eris coordinates background work", () => {
         .get()
         .helpers.some((row) => row.state === "failed" && row.text === "Approval declined"),
     ).toBe(true);
+    d.off();
+  });
+
+  it("stops a task by the id its receipt gave: a queued one never starts, a running local one through its call", async () => {
+    const d = desk();
+    const edit = { ...local, changeFiles: true };
+    await d.invoke("desk.eris.delegate", { tasks: [edit, { ...cloud, after: [1] }] });
+    await expect(d.invoke("desk.eris.stop-task", { id: "batch-9-9" })).rejects.toThrow(/No task/);
+    await expect(d.invoke("desk.eris.stop-task", { id: "batch-1-2" })).resolves.toEqual({
+      id: "batch-1-2",
+      state: "stopped",
+    });
+    d.pending[0]?.start("i-7");
+    const stopping = d.invoke("desk.eris.stop-task", { id: "batch-1-1" });
+    await flush();
+    expect(d.run.mock.calls[1]?.slice(0, 3)).toEqual([
+      "endue.local-agents.stop",
+      { invocation: "i-7" },
+      "agent:eris",
+    ]);
+    d.pending[1]?.finish(1);
+    await expect(stopping).resolves.toEqual({ id: "batch-1-1", state: "stopping" });
+    d.pending[0]?.finish({ ending: "stopped", answer: "" });
+    await flush();
+    // The task that needed the stopped one never ran.
+    expect(d.run).toHaveBeenCalledTimes(2);
+    expect(d.store.get().helpers.map((row) => [row.id, row.state])).toEqual([
+      ["batch-1-1", "stopped"],
+      ["batch-1-2", "stopped"],
+    ]);
+    await expect(d.invoke("desk.eris.stop-task", { id: "batch-1-1" })).resolves.toEqual({
+      id: "batch-1-1",
+      state: "stopped",
+    });
+    await expect(d.invoke("desk.eris.stop-task", { id: "batch-1-1" }, "other.app")).rejects.toThrow(
+      /Only Eris/,
+    );
+    d.off();
+  });
+
+  it("stops a local task asked to stop while it waited to start, and says an endue task cannot be", async () => {
+    const d = desk();
+    await d.invoke("desk.eris.delegate", { tasks: [local, cloud] });
+    await flush();
+    await expect(d.invoke("desk.eris.stop-task", { id: "batch-1-1" })).resolves.toEqual({
+      id: "batch-1-1",
+      state: "stopping",
+    });
+    expect(d.run).toHaveBeenCalledTimes(2);
+    d.pending[0]?.start("i-3");
+    await flush();
+    expect(d.run.mock.calls[2]?.slice(0, 2)).toEqual([
+      "endue.local-agents.stop",
+      { invocation: "i-3" },
+    ]);
+    d.pending[1]?.start();
+    await expect(d.invoke("desk.eris.stop-task", { id: "batch-1-2" })).rejects.toThrow(
+      /endue AI agent/,
+    );
+    d.off();
+  });
+
+  it("refuses to hand work to another agent while one still has it", async () => {
+    const d = desk();
+    await d.invoke("desk.eris.delegate", { tasks: [local] });
+    await flush();
+    expect(() =>
+      d.invoke("desk.eris.delegate", { tasks: [{ ...local, agent: "claude" }] }),
+    ).toThrow(/batch-1-1 .* is still on this work\. Stop it with desk\.eris\.stop-task first/);
+    expect(d.run).toHaveBeenCalledTimes(1);
+    d.pending[0]?.finish({ ending: "stopped", answer: "" });
+    await flush();
+    await d.invoke("desk.eris.delegate", { tasks: [{ ...local, agent: "claude" }] });
+    expect(d.run).toHaveBeenCalledTimes(2);
     d.off();
   });
 });

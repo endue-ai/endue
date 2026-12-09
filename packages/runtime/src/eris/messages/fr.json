@@ -63,6 +63,7 @@
   "eris.helpers.show": "Afficher les agents d’Eris",
   "eris.helpers.title": "Agents d’Eris",
   "eris.helpers.delegate": "Confier un travail",
+  "eris.helpers.stopTask": "Arrêter un travail confié",
   "eris.helpers.none": "Aucune tâche confiée pour l’instant.",
   "eris.helpers.local": "Sur cet ordinateur",
   "eris.helpers.cloud": "endue AI",
