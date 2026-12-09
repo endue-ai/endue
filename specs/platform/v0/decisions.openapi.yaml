@@ -40,9 +40,10 @@ paths:
                     action:
                       instructions: "What `message` asks this computer to do"
                       criteria:
-                        sound.volume.down: "Make the sound quieter"
-                        sound.volume.up: "Make the sound louder"
-                        sound.mute: "Turn the sound off"
+                        system.volume.down: "Make the sound quieter"
+                        system.volume.up: "Make the sound louder"
+                        system.mute: "Turn the sound off"
+                        system.sleep-display: "Turn the display off now"
                         chat: "Anything else: a question, a talk, or more than one request"
               app:
                 value:
@@ -51,8 +52,8 @@ paths:
                     action:
                       instructions: "What `message` asks this computer to do"
                       criteria:
-                        windows.place.left: "Put a window on the left half of the screen"
-                        windows.place.right: "Put a window on the right half of the screen"
+                        computer.place.left-half: "Put a window on the left half of the screen"
+                        computer.place.right-half: "Put a window on the right half of the screen"
                         chat: "Anything else: a question, a talk, or more than one request"
                     app:
                       instructions: "Which running app `message` names"
@@ -74,9 +75,9 @@ paths:
                       decided: true
                       answers:
                         action:
-                          choice: sound.volume.down
+                          choice: system.volume.down
                           confidence: 0.93
-                          probabilities: { sound.volume.down: 0.95, sound.mute: 0.03, chat: 0.01 }
+                          probabilities: { system.volume.down: 0.95, system.mute: 0.03, chat: 0.01 }
                       model: provider/model-1.13-20260917
                       ms: 212
                 undecided:
@@ -125,7 +126,7 @@ components:
           type: object
           minProperties: 2
           maxProperties: 64
-          propertyNames: { pattern: "^[a-z][a-z0-9_.]{0,47}$" }
+          propertyNames: { pattern: "^[a-z][a-z0-9_.-]{0,63}$" }
           additionalProperties: { type: string, minLength: 1, maxLength: 200 }
     DecisionEnvelope:
       type: object
