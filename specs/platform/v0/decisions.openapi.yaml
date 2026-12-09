@@ -1,0 +1,202 @@
+openapi: 3.1.0
+info:
+  title: endue AI decisions relay used by Desk
+  version: "0"
+  description: >-
+    Proposed (ADR 0461): endue AI does not serve this yet. The desk asks endue AI's decision model
+    which of the desk's own choices a short line of the person means. The desk writes the questions
+    and reads the answers; the platform holds the provider's key and the model version, caps what it
+    relays and reads no meaning into it. A decision model picks one key of each question and says
+    how sure it is; it writes no text. Bodies are snake_case. Readers ignore fields this document
+    does not name, and read null as absent.
+servers:
+  - url: https://platform.endue.ai
+security:
+  - account: []
+paths:
+  /api/v1/ai/desk/decisions:
+    post:
+      operationId: decide
+      summary: Ask the decision model the desk's questions about one line
+      description: >-
+        The model sees the line as `message` and answers every question at once; no question sees
+        another's answer. Nothing is sent to the model before the account acknowledged endue AI's
+        notice about decision models. A decision that failed (a timeout, the provider's error, no
+        key, no acknowledged notice) is a 200 with `decided` false, so the desk goes on to a turn of
+        the brain with the same words. A body over the caps is a 400 or 422 error envelope; over the
+        account's rate the answer is a 429 with Retry-After. The platform logs the question names,
+        the chosen keys, their confidences and the time taken, and never the line, the instructions
+        or the criteria.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DecisionRequest" }
+            examples:
+              volume:
+                value:
+                  text: "소리 좀 줄여줄래"
+                  questions:
+                    action:
+                      instructions: "What `message` asks this computer to do"
+                      criteria:
+                        sound.volume.down: "Make the sound quieter"
+                        sound.volume.up: "Make the sound louder"
+                        sound.mute: "Turn the sound off"
+                        chat: "Anything else: a question, a talk, or more than one request"
+              app:
+                value:
+                  text: "put Safari on the left half"
+                  questions:
+                    action:
+                      instructions: "What `message` asks this computer to do"
+                      criteria:
+                        windows.place.left: "Put a window on the left half of the screen"
+                        windows.place.right: "Put a window on the right half of the screen"
+                        chat: "Anything else: a question, a talk, or more than one request"
+                    app:
+                      instructions: "Which running app `message` names"
+                      criteria:
+                        a1: "Safari"
+                        a2: "Notes"
+                        none: "`message` names none of these apps"
+      responses:
+        "200":
+          description: The answers, or why there are none, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DecisionEnvelope" }
+              examples:
+                decided:
+                  value:
+                    success: true
+                    data:
+                      decided: true
+                      answers:
+                        action:
+                          choice: sound.volume.down
+                          confidence: 0.93
+                          probabilities: { sound.volume.down: 0.95, sound.mute: 0.03, chat: 0.01 }
+                      model: provider/model-1.13-20260917
+                      ms: 212
+                undecided:
+                  value:
+                    success: true
+                    data: { decided: false, reason: timeout, ms: 700 }
+        default:
+          description: A refusal or a failure, as an error envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+components:
+  securitySchemes:
+    account:
+      type: http
+      scheme: bearer
+      description: The endue ID access token of the desk's account, as every call of the desk's carries.
+  schemas:
+    DecisionRequest:
+      type: object
+      additionalProperties: false
+      required: [text, questions]
+      properties:
+        text:
+          description: The person's own line, as typed or heard. Never text others wrote.
+          type: string
+          minLength: 1
+          maxLength: 500
+        questions:
+          description: One to four questions by name, answered together.
+          type: object
+          minProperties: 1
+          maxProperties: 4
+          propertyNames: { pattern: "^[a-z][a-z0-9_]{0,31}$" }
+          additionalProperties: { $ref: "#/components/schemas/ChoiceQuestion" }
+    ChoiceQuestion:
+      description: >-
+        One of the keys of `criteria` is the answer. A criterion says in one sentence when its key
+        is the one to choose; English reads most surely.
+      type: object
+      additionalProperties: false
+      required: [instructions, criteria]
+      properties:
+        instructions: { type: string, minLength: 1, maxLength: 240 }
+        criteria:
+          type: object
+          minProperties: 2
+          maxProperties: 64
+          propertyNames: { pattern: "^[a-z][a-z0-9_.]{0,47}$" }
+          additionalProperties: { type: string, minLength: 1, maxLength: 200 }
+    DecisionEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/Decision" }
+    Decision:
+      oneOf:
+        - $ref: "#/components/schemas/Decided"
+        - $ref: "#/components/schemas/Undecided"
+    Decided:
+      type: object
+      required: [decided, answers, model, ms]
+      properties:
+        decided: { const: true }
+        answers:
+          description: An answer for each question asked, by its name. A question the model did not answer is absent.
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/ChoiceAnswer" }
+        model:
+          description: >-
+            The model version that answered. The desk keeps its thresholds with the version they
+            were scored on, and is stricter with any other.
+          type: string
+          minLength: 1
+        ms: { $ref: "#/components/schemas/Milliseconds" }
+    Undecided:
+      type: object
+      required: [decided, reason, ms]
+      properties:
+        decided: { const: false }
+        reason:
+          description: >-
+            timeout: the model did not answer in the platform's time. error: the provider failed or
+            answered in another shape. unconfigured: the platform has no key or the relay is off.
+            notice: the account has not acknowledged the notice.
+          enum: [timeout, error, unconfigured, notice]
+        ms: { $ref: "#/components/schemas/Milliseconds" }
+    ChoiceAnswer:
+      type: object
+      required: [choice]
+      properties:
+        choice:
+          description: A key of the question's criteria.
+          type: string
+          minLength: 1
+        confidence:
+          description: >-
+            How sure the model is, from 0 to 1: its own figure, or the chosen key's probability when
+            it gave none. Absent when neither is known; the desk then does not act on the answer.
+          type: [number, "null"]
+          minimum: 0
+          maximum: 1
+        probabilities:
+          description: The likeliest keys and their probabilities, three at most.
+          type: [object, "null"]
+          maxProperties: 3
+          additionalProperties: { type: number, minimum: 0, maximum: 1 }
+    Milliseconds:
+      description: How long the platform waited for the model.
+      type: integer
+      minimum: 0
+    ErrorEnvelope:
+      description: Every error of the platform, as openapi.yaml has it.
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, minLength: 1 }
+            message: { type: string }
