@@ -4,6 +4,8 @@
 // the collection's, then the globals. `{{$name}}` makes a fresh value each time (an id, a time, a
 // random number or word); a name nobody defines stays as typed, so the miss is visible.
 
+import { t } from "./words.js";
+
 /** @typedef {{ name: string, label: string, values: Map<string, string>, secret?: Set<string> }} Scope */
 
 const PATTERN = /\{\{\s*([^{}\s][^{}]*?)\s*\}\}/g;
@@ -84,58 +86,58 @@ export function uuid() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-/** The values that are made fresh on each use, with what each gives. */
+/** The values that are made fresh on each use, with the message that says what each gives. */
 export const DYNAMIC = /** @type {Record<string, { desc: string, make(): string }>} */ ({
-  $uuid: { desc: "A random UUID v4", make: uuid },
-  $guid: { desc: "A random UUID v4", make: uuid },
+  $uuid: { desc: "dynamic.uuid", make: uuid },
+  $guid: { desc: "dynamic.uuid", make: uuid },
   $timestamp: {
-    desc: "Seconds since 1970, now",
+    desc: "dynamic.timestamp",
     make: () => String(Math.floor(Date.now() / 1000)),
   },
-  $timestampMs: { desc: "Milliseconds since 1970, now", make: () => String(Date.now()) },
-  $isoTimestamp: { desc: "Now as an ISO 8601 time", make: () => new Date().toISOString() },
-  $date: { desc: "Today as YYYY-MM-DD", make: () => new Date().toISOString().slice(0, 10) },
-  $randomInt: { desc: "A whole number from 0 to 1000", make: () => String(int(0, 1000)) },
-  $randomFloat: { desc: "A number from 0 to 1", make: () => Math.random().toFixed(6) },
-  $randomBoolean: { desc: "true or false", make: () => String(Math.random() < 0.5) },
-  $randomWord: { desc: "A random word", make: () => pick(WORDS) },
-  $randomFirstName: { desc: "A first name", make: () => pick(FIRST) },
-  $randomLastName: { desc: "A last name", make: () => pick(LAST) },
-  $randomFullName: { desc: "A full name", make: () => `${pick(FIRST)} ${pick(LAST)}` },
+  $timestampMs: { desc: "dynamic.timestampMs", make: () => String(Date.now()) },
+  $isoTimestamp: { desc: "dynamic.isoTimestamp", make: () => new Date().toISOString() },
+  $date: { desc: "dynamic.date", make: () => new Date().toISOString().slice(0, 10) },
+  $randomInt: { desc: "dynamic.int", make: () => String(int(0, 1000)) },
+  $randomFloat: { desc: "dynamic.float", make: () => Math.random().toFixed(6) },
+  $randomBoolean: { desc: "dynamic.boolean", make: () => String(Math.random() < 0.5) },
+  $randomWord: { desc: "dynamic.word", make: () => pick(WORDS) },
+  $randomFirstName: { desc: "dynamic.firstName", make: () => pick(FIRST) },
+  $randomLastName: { desc: "dynamic.lastName", make: () => pick(LAST) },
+  $randomFullName: { desc: "dynamic.fullName", make: () => `${pick(FIRST)} ${pick(LAST)}` },
   $randomEmail: {
-    desc: "An e-mail address at example.com",
+    desc: "dynamic.email",
     make: () => `${pick(FIRST).toLowerCase()}.${pick(WORDS)}${int(1, 99)}@example.com`,
   },
   $randomUserName: {
-    desc: "A user name",
+    desc: "dynamic.userName",
     make: () => `${pick(WORDS)}_${pick(WORDS)}${int(1, 999)}`,
   },
   $randomPhone: {
-    desc: "A phone number",
+    desc: "dynamic.phone",
     make: () => `+1-555-${String(int(100, 999))}-${String(int(1000, 9999))}`,
   },
   $randomColor: {
-    desc: "A colour name",
+    desc: "dynamic.color",
     make: () => pick(["red", "green", "blue", "teal", "amber", "violet"]),
   },
   $randomHex: {
-    desc: "Eight hex digits",
+    desc: "dynamic.hex",
     make: () => int(0, 0xffffffff).toString(16).padStart(8, "0"),
   },
   $randomIp: {
-    desc: "An IPv4 address",
+    desc: "dynamic.ip",
     make: () => `${int(1, 223)}.${int(0, 255)}.${int(0, 255)}.${int(1, 254)}`,
   },
   $randomUrl: {
-    desc: "An https URL",
+    desc: "dynamic.url",
     make: () => `https://${pick(WORDS)}.example.com/${pick(WORDS)}`,
   },
   $randomCity: {
-    desc: "A city",
+    desc: "dynamic.city",
     make: () => pick(["Seoul", "Lisbon", "Oslo", "Nairobi", "Lima", "Osaka", "Tallinn"]),
   },
   $randomLoremSentence: {
-    desc: "A short sentence",
+    desc: "dynamic.sentence",
     make: () =>
       `${pick(WORDS)} ${pick(WORDS)} ${pick(WORDS)} ${pick(WORDS)}.`.replace(/^./, (c) =>
         c.toUpperCase(),
@@ -154,6 +156,10 @@ export function scope(name, label, source, secret = new Set()) {
     for (const [k, v] of Object.entries(source)) values.set(k, String(v ?? ""));
   return { name, label, values, secret };
 }
+
+/** A scope's name on the page: an environment's own, else its kind's. @param {string} kind @param {string} label */
+export const scopeLabel = (kind, label) =>
+  kind === "env" ? label : t(`scope.${kind}`, { name: label });
 
 /**
  * Where a name is defined: the narrowest scope that has it, its value and whether it is secret.

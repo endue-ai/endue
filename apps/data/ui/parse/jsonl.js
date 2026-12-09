@@ -2,6 +2,7 @@
 // own and the lines after it still parse; blank lines are skipped.
 
 import { lineStarts } from "../lines.js";
+import { said } from "../said.js";
 import { JsonParser } from "./json.js";
 
 /**
@@ -16,6 +17,7 @@ import { JsonParser } from "./json.js";
 export function parseJsonLines(text) {
   const starts = lineStarts(text);
   const parser = new JsonParser(text, "json", { starts });
+  parser.lex.last = said("json.endOfLine", "end of the line");
   /** @type {DataDoc} */
   const out = { roots: [], errors: [], warnings: [], secretRanges: [], rootLabel: "Line" };
   for (let i = 0; i < starts.length; i++) {
@@ -29,7 +31,6 @@ export function parseJsonLines(text) {
     out.warnings?.push(...(doc.warnings ?? []));
     out.secretRanges?.push(...(doc.secretRanges ?? []));
     if (error) {
-      error.message = error.message.replace("end of input", "end of the line");
       out.errors.push(error);
       /** @type {DataNode} */
       const bad = {
@@ -37,7 +38,7 @@ export function parseJsonLines(text) {
         value: text.slice(from, to),
         line: i + 1,
         col: 1,
-        error: error.message,
+        error,
       };
       bad.from = from;
       bad.to = to;

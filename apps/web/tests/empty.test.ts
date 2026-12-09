@@ -6,16 +6,18 @@ import { join } from "node:path";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createEmpty, offerFile } from "../ui/empty.js";
 import { createView } from "../ui/view.js";
+import { english, words } from "./harness";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const byId = (id: string) => document.getElementById(id) as HTMLElement;
+const ACTIONS = { open: () => {}, external: () => {}, say: () => {} };
 /** A file that shows as its details. */
 const FILE = {
   buffer: "file:~/a.x",
   path: "~/a.x",
   name: "a.x",
   size: 4,
-  model: { kind: "details", format: "HTML", reason: "Damaged." },
+  model: { kind: "details", format: "html", reason: "Damaged." },
 };
 
 beforeEach(() => {
@@ -23,10 +25,10 @@ beforeEach(() => {
 });
 
 it("shows what it opens and Open file while no file is open", async () => {
-  const view = createView(document, { open: () => {}, external: () => {}, say: () => {} });
+  const view = createView(document, ACTIONS, await words());
   expect(byId("empty").hidden).toBe(false);
-  expect(byId("empty").textContent).toContain("Web opens saved pages");
-  expect(byId("open-file").textContent).toBe("Open file…");
+  expect(byId("empty").textContent).toContain(english("empty.title"));
+  expect(byId("open-file").textContent).toBe(english("empty.open"));
   await view.show(FILE as never);
   expect(byId("empty").hidden).toBe(true);
   await view.show(null);
@@ -41,7 +43,7 @@ it("opens a file with the desk's picker, and says when it does not open", async 
   expect(run).toHaveBeenCalledExactlyOnceWith("desk.files.open");
   run.mockRejectedValueOnce(new Error("no app opens it"));
   byId("open-file").click();
-  await vi.waitFor(() => expect(say).toHaveBeenCalledExactlyOnceWith("The file did not open."));
+  await vi.waitFor(() => expect(say).toHaveBeenCalledExactlyOnceWith("status.notOpened"));
 });
 
 it("has the focus on Open file when the empty window takes the keys, and when the last file closes", () => {
@@ -62,7 +64,7 @@ it("has the focus on Open file when the empty window takes the keys, and when th
   focused.mockRestore();
 });
 
-it("takes the focus the app asks for while no file is open", () => {
-  createView(document, { open: () => {}, external: () => {}, say: () => {} }).focus();
+it("takes the focus the app asks for while no file is open", async () => {
+  createView(document, ACTIONS, await words()).focus();
   expect(document.activeElement).toBe(byId("open-file"));
 });

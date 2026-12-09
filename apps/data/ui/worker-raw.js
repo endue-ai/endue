@@ -1,6 +1,7 @@
 // Slice and mask source lines inside the worker; source text and offsets never need a main copy.
 import { hexRow, rawLines } from "./raw.js";
 import { union } from "./raw-view.js";
+import { clipped, only } from "./said.js";
 
 export function workerRaw(opened, hidden) {
   const lines = rawLines(opened);
@@ -31,11 +32,10 @@ export function workerRaw(opened, hidden) {
       at = Math.min(Math.max(at, b), to);
     }
     if (at < to) out += opened.text.slice(at, to);
-    if (to < end) out += ` … ${(end - to).toLocaleString("en-US")} more characters`;
-    return out;
+    return { text: out, more: end - to };
   };
   const errors = new Map(
-    opened.doc?.errors.map((error) => [error.line, error.message.slice(0, 500)]) ?? [],
+    opened.doc?.errors.map((error) => [error.line, clipped(only(error))]) ?? [],
   );
   return {
     count: lines.count,
@@ -45,14 +45,16 @@ export function workerRaw(opened, hidden) {
     read(from, count, current) {
       const items = [];
       for (let n = Math.max(1, from); n <= lines.count && items.length < count; n++) {
-        const text =
+        const shown =
           lines.kind === "hex"
-            ? hexRow(opened.bytes, lines.start(n), lines.end(n), (at) => {
-                const range = ranges[firstAfter(at)];
-                return range && range[0] <= at;
-              })
+            ? {
+                text: hexRow(opened.bytes, lines.start(n), lines.end(n), (at) => {
+                  const range = ranges[firstAfter(at)];
+                  return range && range[0] <= at;
+                }),
+              }
             : textLine(n, current);
-        items.push({ line: n, text, error: errors.get(n) });
+        items.push({ line: n, ...shown, error: errors.get(n) });
       }
       return { count: lines.count, kind: lines.kind, lines: items };
     },

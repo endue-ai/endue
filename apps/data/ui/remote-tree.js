@@ -1,5 +1,6 @@
 // A viewport of worker-owned tree rows. Keyboard navigation and grouping use the worker's model.
 import { createVirtual } from "./virtual.js";
+import { t, tagName, wording } from "./words.js";
 
 export function createRemoteTree(doc, el, hooks) {
   let source = null;
@@ -7,7 +8,7 @@ export function createRemoteTree(doc, el, hooks) {
   let version = 0;
   let drawing = 0;
   const failure = (error) => {
-    if (error.name !== "AbortError") hooks.status(error.message);
+    if (error.name !== "AbortError") hooks.status(error);
   };
   const select = (row) => {
     selected = row;
@@ -33,20 +34,20 @@ export function createRemoteTree(doc, el, hooks) {
     }
     const key = doc.createElement("span");
     key.className = "key";
-    key.textContent = row.label;
+    key.textContent = wording(row.label);
     const sep = doc.createElement("span");
     sep.className = "sep";
     sep.textContent = row.branch ? " " : ": ";
     const value = doc.createElement("span");
     value.className = `value kind-${row.kind}${row.masked && row.preview === "••••••••" ? " masked" : ""}`;
-    value.textContent = row.preview;
+    value.textContent = wording(row.preview);
     item.append(twisty, key, sep, value);
     if (!row.group) hooks.cell?.(row, value);
     for (const text of [
-      row.tag,
+      row.tag && tagName(row.tag),
       row.anchor && `&${row.anchor}`,
       row.alias && `*${row.alias}`,
-      row.duplicate && "duplicate key",
+      row.duplicate && t("badge.duplicate"),
     ]) {
       if (!text) continue;
       const badge = doc.createElement("span");
@@ -59,8 +60,8 @@ export function createRemoteTree(doc, el, hooks) {
       reveal.type = "button";
       reveal.className = "desk-btn desk-btn-quiet reveal";
       reveal.tabIndex = -1;
-      reveal.textContent = "Reveal";
-      reveal.setAttribute("aria-label", `Reveal the value of ${row.label}`);
+      reveal.textContent = t("reveal.short");
+      reveal.setAttribute("aria-label", t("reveal.of", { label: wording(row.label) }));
       reveal.addEventListener("click", (event) => {
         event.stopPropagation();
         const current = version;
@@ -170,6 +171,7 @@ export function createRemoteTree(doc, el, hooks) {
     collapseAll: () => act({ action: "collapse" }),
     reveal: (path) => act({ action: "reveal", path }),
     selected: () => selected,
+    relang: virtual.render,
     focus() {
       el.focus();
     },

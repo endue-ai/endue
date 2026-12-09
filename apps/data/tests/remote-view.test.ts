@@ -4,6 +4,7 @@ import { openFile } from "../ui/formats.js";
 import { createView } from "../ui/view.js";
 import { openWorker } from "../ui/worker-client.js";
 import { loadPage } from "./harness";
+import { say } from "./words";
 import { workerHarness } from "./worker-harness";
 
 it("worker rows support keyboard navigation, Reveal/Hide, search and raw-line selection", async () => {
@@ -43,7 +44,9 @@ it("worker rows support keyboard navigation, Reveal/Hide, search and raw-line se
     search.value = "Desk";
     search.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await vi.waitFor(() =>
-      expect(document.querySelector("#search-count")?.textContent).toContain("1 of 1"),
+      expect(document.querySelector("#search-count")?.textContent).toContain(
+        say("find.value", { at: 1, total: "1", where: "title", value: '"Desk"' }),
+      ),
     );
     await vi.waitFor(() =>
       expect(document.querySelector("#raw .current")?.getAttribute("data-line")).toBe("2"),

@@ -1,6 +1,8 @@
 // Raw lines arrive already masked and clipped; stale replies cannot repopulate a hidden value.
 import { tokenize } from "./raw.js";
+import { moreText } from "./raw-view.js";
 import { createVirtual } from "./virtual.js";
+import { wording } from "./words.js";
 
 export function createRemoteRaw(doc, el, status) {
   let source = null;
@@ -18,7 +20,7 @@ export function createRemoteRaw(doc, el, status) {
     number.setAttribute("aria-hidden", "true");
     const code = doc.createElement("span");
     code.className = "code";
-    for (const [kind, text] of tokenize(format, item.text)) {
+    for (const [kind, text] of tokenize(format, item.text + moreText(item.more))) {
       if (!kind) code.append(text);
       else {
         const token = doc.createElement("span");
@@ -30,7 +32,7 @@ export function createRemoteRaw(doc, el, status) {
     row.append(number, code);
     if (item.error) {
       row.classList.add("error");
-      row.title = item.error;
+      row.title = wording(item.error);
     }
     if (item.line === current.line) {
       row.classList.add("current");
@@ -50,7 +52,7 @@ export function createRemoteRaw(doc, el, status) {
         if (request === version) virtual.window.replaceChildren(...result.lines.map(draw));
       })
       .catch((error) => {
-        if (request === version && error.name !== "AbortError") status(error.message);
+        if (request === version && error.name !== "AbortError") status(error);
       });
   });
   return {
@@ -73,6 +75,7 @@ export function createRemoteRaw(doc, el, status) {
       virtual.reveal(current.line - 1);
       virtual.render();
     },
+    relang: virtual.render,
     focus() {
       el.focus();
     },

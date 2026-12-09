@@ -6,7 +6,7 @@ import { latin1, startsWith } from "./bytes.js";
  *   "webloc" | "desktop" | "lnk" | "rss" | "atom" | "opml" | "plist" | "gzip" | "zip" | "unknown"} Format
  */
 
-/** What each format is called on the surface. */
+/** What an agent reads for each format; the page's `format.` messages say the same in English. */
 export const LABELS = /** @type {Record<Format, string>} */ ({
   html: "HTML page",
   xhtml: "XHTML page",

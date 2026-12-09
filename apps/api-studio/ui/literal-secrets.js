@@ -12,6 +12,7 @@ import { literalSecrets, typed } from "./literals.js";
 import { dialog } from "./menu.js";
 import { uid } from "./model.js";
 import { isSecretName } from "./secret-names.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
@@ -19,9 +20,6 @@ import { isSecretName } from "./secret-names.js";
  * @typedef {import("./collection-fs.js").Collection} Collection
  * @typedef {import("./literals.js").Literal} Literal
  */
-
-/** The environment moved secrets go to when a collection uses none. */
-export const LOCAL = "Local secrets";
 
 /** @param {Studio} S */
 export function installLiteralSecrets(S) {
@@ -33,17 +31,17 @@ export function installLiteralSecrets(S) {
   const target = async (coll) => {
     let env = S.envs.activeEnv(coll);
     if (!env) {
-      let name = LOCAL;
-      for (let n = 2; coll.envs.some((e) => e.name === name); n++) name = `${LOCAL} ${n}`;
+      const local = t("secrets.local");
+      let name = local;
+      for (let n = 2; coll.envs.some((e) => e.name === name); n++) name = `${local} ${n}`;
       env = await S.envs.create(coll, name, { vars: [] });
     }
     const fresh = S.collections.byPath(coll.path) ?? coll;
-    if (!env) throw new Error("could not make an environment for the secrets");
+    if (!env) throw new Error(t("secrets.noEnv"));
     if (!S.envs.activeEnv(fresh)) await S.envs.use(fresh, env.name);
     const chosen = env;
     return {
       env: chosen,
-      label: `the environment “${chosen.name}”`,
       vars: S.envs.varsOf(fresh, chosen).map((/** @type {any} */ v) => ({ ...v })),
       write: (/** @type {any[]} */ vars) => S.envs.save(fresh, chosen, vars),
     };
@@ -85,31 +83,27 @@ export function installLiteralSecrets(S) {
     // Every editor shows {{name}} now, so none writes the typed value back.
     S.app.emit("tab");
     S.app.emit("req", { field: "auth" });
-    S.app.toast(`Moved ${found.length} to ${to.label}`, "ok");
+    S.app.toast(t("secrets.moved", { count: found.length, name: to.env.name }), "ok");
   };
 
-  /** @param {Tab} tab @param {string[]} labels @param {string} where */
-  const ask = (tab, labels, where) =>
+  /** @param {Tab} tab @param {string[]} labels @param {string} [env] the environment they would move to, when it is not the tab's own */
+  const ask = (tab, labels, env) =>
     dialog({
-      title: "Save secrets in the file?",
+      title: t("secrets.title"),
       className: "is-secrets",
       body: [
-        h(
-          "p.as-dialog-text",
-          null,
-          `“${tab.req.name}” holds secrets typed as they are. Saving writes them into its file, and into Git if the collection is kept there:`,
-        ),
+        h("p.as-dialog-text", null, t("secrets.found", { name: tab.req.name })),
         h("ul.as-dialog-list", null, ...labels.map((l) => h("li", null, l))),
         h(
           "p.as-dialog-text",
           null,
-          `Move them into secret variables of ${where}, kept in the desk and not in the files.`,
+          env === undefined ? t("secrets.moveHere") : t("secrets.moveTo", { name: env }),
         ),
       ],
       actions: [
-        { label: "Cancel", value: () => "cancel" },
-        { label: "Save as typed", value: () => "keep" },
-        { label: "Move to secrets", kind: "desk-btn-primary", value: () => "move" },
+        { label: t("dialog.cancel"), value: () => "cancel" },
+        { label: t("secrets.keep"), value: () => "keep" },
+        { label: t("secrets.move"), kind: "desk-btn-primary", value: () => "move" },
       ],
     });
 
@@ -128,8 +122,7 @@ export function installLiteralSecrets(S) {
       if (loose.length) {
         const answer = await ask(
           tab,
-          loose.map((/** @type {any} */ v) => `Variable ${v.key}`),
-          "this environment",
+          loose.map((/** @type {any} */ v) => t("secrets.variable", { name: v.key })),
         );
         if (answer === undefined || answer === "cancel") return false;
         if (answer === "move") for (const v of loose) /** @type {any} */ (v).secret = true;
@@ -146,11 +139,10 @@ export function installLiteralSecrets(S) {
   ) => {
     const found = literalSecrets(tab.req, { authDefault });
     if (!found.length) return true;
-    const where = S.envs.activeEnv(coll)?.name ?? LOCAL;
     const answer = await ask(
       tab,
       found.map((l) => l.label),
-      `the environment “${where}”`,
+      S.envs.activeEnv(coll)?.name ?? t("secrets.local"),
     );
     if (answer === undefined || answer === "cancel") return false;
     if (answer === "move") await move(coll, found);

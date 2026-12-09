@@ -4,9 +4,13 @@
 import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 import { failure } from "../ui/actions.js";
-import { check, expected } from "../ui/assert.js";
+import { check, expected, FAILED, OPS } from "../ui/assert.js";
+import { saidText } from "../ui/result-words.js";
 import { runScript, type Spawn } from "../ui/scripts.js";
 import type { Response } from "../ui/send.js";
+import { say, speak } from "./words";
+
+speak();
 
 const vmSpawn: Spawn = (source, timeoutMs) =>
   new Promise((resolve) => {
@@ -114,6 +118,50 @@ api.env.set("lastId", res.body.items[1].id);`,
     expect(out.env).toEqual({ lastId: "2" });
   });
 
+  it("words a failed expect on the page as it does for an agent", async () => {
+    const calls = [
+      "(1).to.be.true",
+      "(1).to.be.false",
+      "(1).to.be.null",
+      "(1).to.be.undefined",
+      "(1).to.be.NaN",
+      "(0).to.be.ok",
+      "(null).to.exist",
+      '("a").to.be.empty',
+      "(1).to.equal(2)",
+      "({}).to.eql({ a: 1 })",
+      '(1).to.be.a("string")',
+      '("a").to.include("b")',
+      '({}).to.have.property("a")',
+      '({ a: 1 }).to.have.property("a", 2)',
+      '("a").to.have.lengthOf(2)',
+      "(1).to.be.above(2)",
+      "(1).to.be.below(0)",
+      "(1).to.be.at.least(2)",
+      "(1).to.be.at.most(0)",
+      "(1).to.be.within(2, 3)",
+      '("a").to.match(/b/)',
+      "(1).to.be.oneOf([2, 3])",
+      "(res).to.have.status(500)",
+      '(res).to.have.header("x-none")',
+      '(res).to.have.header("x-id", "b")',
+      "(1).to.not.equal(1)",
+    ];
+    const out = await runScript(
+      calls.map((call) => `test("t", () => expect${call});`).join("\n"),
+      {
+        phase: "tests",
+        name: "List",
+        vars: {},
+        response: { status: 200, reason: "", headers: [], text: "", time: 1, size: 0, url: "" },
+      },
+      { spawn: vmSpawn },
+    );
+    expect(out.tests).toHaveLength(calls.length);
+    for (const test of out.tests) expect(test.said && saidText(test.said)).toBe(test.error);
+    expect(out.tests.at(-1)?.error).toBe("expected 1 not to equal 1");
+  });
+
   it("reports a throw and a syntax error with the script's line", async () => {
     const thrown = await runScript(
       `\nthrow new Error("nope");`,
@@ -155,5 +203,27 @@ describe("assertions", () => {
     expect(run("res.status", "in", "200, 204").ok).toBe(true);
     expect(run("res.time", "lt", "100").message).toBe("expected < 100, got 120");
     expect(run("res.body.missing", "isUndefined").ok).toBe(true);
+  });
+
+  it("fail on the page with the words an agent reads", () => {
+    for (const [why, text] of Object.entries(FAILED))
+      expect(say(`assert.fail.${why}`), why).toBe(text);
+    for (const [id, , sign] of OPS) {
+      const text = `assert.pass.${sign ? "compare" : id}`;
+      expect(say(text), id).not.toBe(text);
+    }
+    for (const [target, op, value] of [
+      ["res.body.missing", "eq", "1"],
+      ["res.time", "lt", "100"],
+      ["res.body.missing", "length", "2"],
+      ["res.status", "nope", ""],
+      ["status", "eq", "200"],
+      ["res.body.a..b", "eq", "200"],
+      ["res.nothing", "eq", "200"],
+    ] as const) {
+      const failed = run(target, op, value);
+      expect(saidText(failed.said), `${target} ${op}`).toBe(failed.message);
+    }
+    expect(saidText(run("res.status", "eq", "200").said)).toBe("res.status equals 200");
   });
 });

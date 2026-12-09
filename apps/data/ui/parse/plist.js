@@ -2,6 +2,7 @@
 // data (base64, shown as its size and first bytes). The XML is read by xml.js, so positions, errors
 // and the partial tree after an error work as they do for any XML file.
 
+import { said } from "../said.js";
 import { childrenOf } from "../tree.js";
 import { parseXml } from "./xml.js";
 
@@ -23,7 +24,11 @@ export function parsePlist(text, options = {}) {
   const value = top.key === "plist" ? elements(top)[0] : top;
   if (!value) {
     if (errors.length === 0)
-      errors.push({ message: "The property list is empty.", line: top.line, col: top.col });
+      errors.push({
+        ...said("plist.empty", "The property list is empty."),
+        line: top.line,
+        col: top.col,
+      });
     return { roots: [], errors, warnings: [] };
   }
   /** @type {import("../tree.js").ParseError[]} */
@@ -65,7 +70,7 @@ function convert(element, problems) {
       const value = items[i + 1];
       if (key.key !== "key" || !value) {
         problems.push({
-          message: "A dict needs a <key> before each value.",
+          ...said("plist.key", "A dict needs a <key> before each value."),
           line: key.line,
           col: key.col,
         });
@@ -97,7 +102,10 @@ function convert(element, problems) {
   if (name === "date") return { kind: "date", value: value.trim(), ...place, from, to };
   if (name === "data") return { kind: "binary", value: fromBase64(value), ...place, from, to };
   if (name !== "string")
-    problems.push({ message: `<${name}> is not a property list value.`, ...place });
+    problems.push({
+      ...said("plist.value", "<{name}> is not a property list value.", { name }),
+      ...place,
+    });
   return { kind: "string", value, ...place, from, to };
 }
 

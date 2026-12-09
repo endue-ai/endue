@@ -3,6 +3,7 @@
 // Each node knows its byte offset, which the hex dump shows as a row and a column. A damaged file
 // is an error, never a throw; shared and cyclic references are bounded.
 
+import { Problem, said } from "../said.js";
 import { bytesPosition, dateText, readUint } from "./binary.js";
 
 /**
@@ -15,7 +16,12 @@ const MAX_DEPTH = 512;
 /** Seconds from 1970 to 2001, the epoch of plist dates. */
 const APPLE_EPOCH = 978_307_200;
 
-class Damaged extends Error {}
+class Damaged extends Problem {
+  /** @param {string} id @param {string} text @param {Record<string, any>} [params] */
+  constructor(id, text, params) {
+    super(said(id, text, params));
+  }
+}
 
 /** @param {Uint8Array} bytes @returns {DataDoc} */
 export function parseBplist(bytes) {
@@ -23,9 +29,11 @@ export function parseBplist(bytes) {
     return { roots: [new Bplist(bytes).root()], errors: [], warnings: [] };
   } catch (error) {
     if (!(error instanceof Damaged) && !(error instanceof RangeError)) throw error;
-    const message =
-      error instanceof RangeError ? "The binary property list ends early." : error.message;
-    return { roots: [], errors: [{ message, line: 1, col: 1 }], warnings: [] };
+    const what =
+      error instanceof Damaged
+        ? error.said
+        : said("bplist.short", "The binary property list ends early.");
+    return { roots: [], errors: [{ ...what, line: 1, col: 1 }], warnings: [] };
   }
 }
 
@@ -35,7 +43,9 @@ class Bplist {
     this.bytes = bytes;
     this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     if (bytes.length < 40)
-      throw new Damaged(`The binary property list ends early (${bytes.length} bytes).`);
+      throw new Damaged("bplist.shortAt", "The binary property list ends early ({size} bytes).", {
+        size: bytes.length,
+      });
     const trailer = bytes.length - 32;
     this.offsetSize = bytes[trailer + 6] ?? 0;
     this.refSize = bytes[trailer + 7] ?? 0;
@@ -44,11 +54,20 @@ class Bplist {
     this.table = Number(readUint(bytes, trailer + 24, 8));
     const tableEnd = this.table + this.count * this.offsetSize;
     if (this.offsetSize < 1 || this.offsetSize > 8 || this.refSize < 1 || this.refSize > 8)
-      throw new Damaged("The binary property list is damaged: its trailer is not valid.");
+      throw new Damaged(
+        "bplist.trailer",
+        "The binary property list is damaged: its trailer is not valid.",
+      );
     if (this.table < 8 || tableEnd > trailer || !Number.isSafeInteger(tableEnd))
-      throw new Damaged("The binary property list is damaged: its offset table is out of range.");
+      throw new Damaged(
+        "bplist.table",
+        "The binary property list is damaged: its offset table is out of range.",
+      );
     if (this.top >= this.count)
-      throw new Damaged("The binary property list is damaged: its top object is missing.");
+      throw new Damaged(
+        "bplist.top",
+        "The binary property list is damaged: its top object is missing.",
+      );
     this.made = 0;
     /** @type {Set<number>} */
     this.path = new Set();
@@ -61,21 +80,35 @@ class Bplist {
   /** @param {number} ref */
   offsetOf(ref) {
     if (ref >= this.count)
-      throw new Damaged(`The binary property list is damaged: object ${ref} is out of range.`);
+      throw new Damaged(
+        "bplist.object",
+        "The binary property list is damaged: object {ref} is out of range.",
+        { ref },
+      );
     const offset = Number(
       readUint(this.bytes, this.table + ref * this.offsetSize, this.offsetSize),
     );
     if (offset < 8 || offset >= this.table)
-      throw new Damaged(`The binary property list is damaged: object ${ref} has a bad offset.`);
+      throw new Damaged(
+        "bplist.offset",
+        "The binary property list is damaged: object {ref} has a bad offset.",
+        { ref },
+      );
     return offset;
+  }
+
+  /** @param {number} at */
+  damaged(at) {
+    return new Damaged("bplist.damaged", "The binary property list is damaged at byte {at}.", {
+      at,
+    });
   }
 
   /** A count from the marker's low nibble, or from the int that follows when it is 0xF. */
   length(/** @type {number} */ at, /** @type {number} */ info) {
     if (info !== 0x0f) return { length: info, start: at + 1 };
     const marker = this.bytes[at + 1] ?? 0;
-    if (marker >> 4 !== 0x1)
-      throw new Damaged(`The binary property list is damaged at byte ${at}.`);
+    if (marker >> 4 !== 0x1) throw this.damaged(at);
     const size = 1 << (marker & 0x0f);
     return { length: Number(readUint(this.bytes, at + 2, size)), start: at + 2 + size };
   }
@@ -87,7 +120,10 @@ class Bplist {
    */
   object(ref, depth) {
     if (++this.made > MAX_NODES || depth > MAX_DEPTH)
-      throw new Damaged("The binary property list is too deep or too large to show.");
+      throw new Damaged(
+        "bplist.deep",
+        "The binary property list is too deep or too large to show.",
+      );
     const at = this.offsetOf(ref);
     const { bytes, view } = this;
     const marker = bytes[at] ?? 0;
@@ -96,7 +132,7 @@ class Bplist {
     const base = { ...bytesPosition(at), offset: at };
     /** @param {number} from @param {number} to */
     const span = (from, to) => {
-      if (to > this.table) throw new Damaged(`The binary property list is damaged at byte ${at}.`);
+      if (to > this.table) throw this.damaged(at);
       return { from, to };
     };
     if (marker === 0x00) return { kind: "null", value: null, ...base, ...span(at, at + 1) };
@@ -160,7 +196,9 @@ class Bplist {
     if (type === 0xa || type === 0xb || type === 0xc || type === 0xd)
       return this.collection(ref, type, length, start, base, depth);
     throw new Damaged(
-      `The binary property list holds an object it does not know (0x${marker.toString(16)}) at byte ${at}.`,
+      "bplist.unknown",
+      "The binary property list holds an object it does not know ({marker}) at byte {at}.",
+      { marker: `0x${marker.toString(16)}`, at },
     );
   }
 
@@ -175,7 +213,7 @@ class Bplist {
    */
   collection(ref, type, length, start, base, depth) {
     if (this.path.has(ref))
-      throw new Damaged("The binary property list refers to itself in a loop.");
+      throw new Damaged("bplist.loop", "The binary property list refers to itself in a loop.");
     this.path.add(ref);
     const refAt = (/** @type {number} */ i) =>
       Number(readUint(this.bytes, start + i * this.refSize, this.refSize));

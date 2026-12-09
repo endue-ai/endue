@@ -3,15 +3,9 @@
 // the text stops being what the dialect allows. Strings are checked in one pass and decoded only
 // when a node is built.
 
-/** @typedef {"json" | "jsonc" | "json5"} Dialect */
+import { Fail, said } from "../said.js";
 
-export class Fail extends Error {
-  /** @param {number} offset @param {string} message */
-  constructor(offset, message) {
-    super(message);
-    this.offset = offset;
-  }
-}
+/** @typedef {"json" | "jsonc" | "json5"} Dialect */
 
 const HEX = /^[0-9a-fA-F]+$/;
 const IDENT =
@@ -23,8 +17,6 @@ const ESCAPES = { b: "\b", f: "\f", n: "\n", r: "\r", t: "\t", v: "\v", 0: "\0" 
 
 /** @param {number} c */
 const isDigit = (c) => c >= 0x30 && c <= 0x39;
-/** @param {string} text @param {number} at */
-const quoted = (text, at) => (at < text.length ? JSON.stringify(text[at]) : "the end");
 
 export class Lexer {
   /**
@@ -40,13 +32,19 @@ export class Lexer {
     this.comments = dialect !== "json";
     this.trailing = dialect !== "json";
     this.five = dialect === "json5";
+    /** What the text ends with, as an error says it. */
+    this.last = said("json.end", "end of input");
   }
 
-  /** @param {string} [what] */
+  /** @param {import("../said.js").Said | string} what was expected */
   unexpected(what) {
     const at = this.pos;
-    const found = at >= this.end ? "end of input" : quoted(this.text, at);
-    return new Fail(at, `Unexpected ${found}${what ? `: expected ${what}` : ""}.`);
+    const found = at >= this.end ? this.last : JSON.stringify(this.text[at]);
+    return new Fail(at, "json.expected", "Unexpected {found}: expected {what}.", { found, what });
+  }
+
+  expectedValue() {
+    return this.unexpected(said("json.value", "a value"));
   }
 
   /** Skip white space and, where the dialect allows them, comments. */
@@ -63,7 +61,8 @@ export class Lexer {
           pos = nl < 0 || nl > end ? end : nl + 1;
         } else if (next === 0x2a) {
           const close = text.indexOf("*/", pos + 2);
-          if (close < 0 || close + 2 > end) throw new Fail(pos, "A comment is not closed.");
+          if (close < 0 || close + 2 > end)
+            throw new Fail(pos, "parse.comment", "A comment is not closed.");
           pos = close + 2;
         } else break;
       } else if (this.five && c > 0x7f && SPACE5.test(text[pos] ?? "")) pos++;
@@ -84,15 +83,17 @@ export class Lexer {
     const quote = text.charCodeAt(this.pos);
     let pos = this.pos + 1;
     for (;;) {
-      if (pos >= end) throw new Fail(pos, "A string is not closed.");
+      if (pos >= end) throw new Fail(pos, "parse.string", "A string is not closed.");
       const c = text.charCodeAt(pos);
       if (c === quote) break;
       if (c === 0x5c) {
         pos = this.escape(pos);
         continue;
       }
-      if (c === 0x0a || c === 0x0d) throw new Fail(pos, "A line break in a string.");
-      if (c < 0x20 && !this.five) throw new Fail(pos, "A control character in a string.");
+      if (c === 0x0a || c === 0x0d)
+        throw new Fail(pos, "parse.lineBreak", "A line break in a string.");
+      if (c < 0x20 && !this.five)
+        throw new Fail(pos, "parse.control", "A control character in a string.");
       pos++;
     }
     this.pos = pos + 1;
@@ -105,19 +106,19 @@ export class Lexer {
     const e = text[pos + 1] ?? "";
     if (e === "u") {
       if (!HEX.test(text.slice(pos + 2, pos + 6)) || pos + 6 > this.end)
-        throw new Fail(pos, "A \\u escape needs four hex digits.");
+        throw new Fail(pos, "json.unicode", "A \\u escape needs four hex digits.");
       return pos + 6;
     }
     if ('"\\/bfnrt'.includes(e) && e !== "") return pos + 2;
-    if (!this.five) throw new Fail(pos, `Unknown escape \\${e}.`);
+    if (!this.five) throw new Fail(pos, "parse.escape", "Unknown escape \\{char}.", { char: e });
     if (e === "x") {
       if (!HEX.test(text.slice(pos + 2, pos + 4)))
-        throw new Fail(pos, "A \\x escape needs two hex digits.");
+        throw new Fail(pos, "json.hexEscape", "A \\x escape needs two hex digits.");
       return pos + 4;
     }
     if (e === "\r" && text[pos + 2] === "\n") return pos + 3;
     if (/[1-9]/.test(e) || (e === "0" && isDigit(text.charCodeAt(pos + 2))))
-      throw new Fail(pos, "Digits cannot be escaped.");
+      throw new Fail(pos, "json.digitEscape", "Digits cannot be escaped.");
     return pos + 2;
   }
 
@@ -167,7 +168,7 @@ export class Lexer {
       if (c === 0x30 && (text[pos + 1] === "x" || text[pos + 1] === "X")) {
         let digits = pos + 2;
         while (/[0-9a-fA-F]/.test(text[digits] ?? "")) digits++;
-        if (digits === pos + 2) throw new Fail(pos, "A hex number needs digits.");
+        if (digits === pos + 2) throw new Fail(pos, "json.hex", "A hex number needs digits.");
         return this.after(digits);
       }
     }
@@ -177,30 +178,32 @@ export class Lexer {
     const intDigits = pos - intStart;
     if (intDigits === 0 && !(this.five && c === 0x2e)) {
       this.pos = pos;
-      throw this.unexpected("a value");
+      throw this.expectedValue();
     }
     if (intDigits > 0 && text.charCodeAt(intStart) === 0x30 && isDigit(c))
-      throw new Fail(pos, "A number cannot start with 0.");
+      throw new Fail(pos, "json.zero", "A number cannot start with 0.");
     if (c === 0x2e) {
       const fraction = ++pos;
       c = text.charCodeAt(pos);
       while (isDigit(c)) c = text.charCodeAt(++pos);
       if (pos === fraction && !(this.five && intDigits > 0))
-        throw new Fail(pos, "A number needs digits after its decimal point.");
+        throw new Fail(pos, "json.decimals", "A number needs digits after its decimal point.");
     }
     if (c === 0x65 || c === 0x45) {
       c = text.charCodeAt(++pos);
       if (c === 0x2b || c === 0x2d) c = text.charCodeAt(++pos);
       const exponent = pos;
       while (isDigit(c)) c = text.charCodeAt(++pos);
-      if (pos === exponent) throw new Fail(pos, "A number needs digits in its exponent.");
+      if (pos === exponent)
+        throw new Fail(pos, "json.exponent", "A number needs digits in its exponent.");
     }
     return this.after(pos);
   }
 
   /** @param {number} pos */
   after(pos) {
-    if (pos > this.end) throw new Fail(this.end, "Unexpected end of input.");
+    if (pos > this.end)
+      throw new Fail(this.end, "json.unexpected", "Unexpected {found}.", { found: this.last });
     this.pos = pos;
     return pos;
   }
@@ -213,7 +216,7 @@ export class Lexer {
         return word;
       }
     }
-    throw this.unexpected("a value");
+    throw this.expectedValue();
   }
 
   /** A member's name: a string, or in JSON5 an identifier. */
@@ -231,6 +234,6 @@ export class Lexer {
         );
       }
     }
-    throw this.unexpected("a key in quotes");
+    throw this.unexpected(said("json.key", "a key in quotes"));
   }
 }

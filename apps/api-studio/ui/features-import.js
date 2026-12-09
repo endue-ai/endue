@@ -21,8 +21,10 @@ import { h } from "./dom.js";
 import { COLORS } from "./environments.js";
 import { dialog } from "./menu.js";
 import { newRequest, pair } from "./model.js";
-import { fromHar, fromSpec, isSpec, readSpec } from "./openapi.js";
-import { bodyText, prepare, readResponse } from "./send.js";
+import { fromHar, fromSpec, isSpec, readSpec, refusal } from "./openapi.js";
+import { saidText } from "./result-words.js";
+import { bodyText, prepare, readResponse, whyFailed } from "./send.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
@@ -38,8 +40,11 @@ export function understand(raw, kind) {
   )
     return fromSpec(doc);
   if ((!kind || kind === "har") && Array.isArray(doc?.log?.entries)) return fromHar(doc);
-  throw new Error("Not an OpenAPI or Swagger description, nor a HAR file.");
+  throw refusal("import.notKnown", "Not an OpenAPI or Swagger description, nor a HAR file.");
 }
+
+/** What an error says on the page. @param {any} error */
+const why = (error) => (error?.said ? saidText(error.said) : String(error?.message ?? error));
 
 /** Write an import as a new collection folder in `parent`. @param {Studio} S @param {string} parent @param {Imported} imp */
 export async function writeImport(S, parent, imp) {
@@ -121,7 +126,7 @@ export function installImport(S) {
       if (/** @type {{ code?: string }} */ (error)?.code !== "permission_denied") throw error;
       const answer = await S.ctx.bridge.call("perm.request", {
         permission: scope,
-        reason: "Read the API description to import it.",
+        reason: t("import.permission"),
       });
       if (!answer?.granted) throw error;
       return String((await read())?.content ?? "");
@@ -133,7 +138,7 @@ export function installImport(S) {
     const picked = await S.ctx.bridge.call("dialog.open", {
       kind: "folders",
       intent: "destination",
-      title: `Where to keep “${imp.name.slice(0, 140)}” (${count} requests)`,
+      title: t("import.where", { name: imp.name.slice(0, 140), count }),
     });
     const parent = picked?.cancelled ? undefined : picked?.paths?.[0];
     if (!parent) return { imported: 0, cancelled: true };
@@ -156,7 +161,7 @@ export function installImport(S) {
       if (coll.envs[0]) await S.envs?.use(coll, coll.envs[0].name);
     }
     S.app.layout({ rail: "collections", side: true });
-    S.app.toast(`Imported ${count} requests into ${imp.name}`, "ok");
+    S.app.toast(t("import.done", { count, name: imp.name }), "ok");
     return { imported: count };
   };
 
@@ -171,8 +176,8 @@ export function installImport(S) {
     if (how === "file") {
       const chosen = await S.ctx.bridge
         .call("dialog.open", {
-          title: "An OpenAPI, Swagger or HAR file",
-          filters: [{ name: "API descriptions", extensions: ["json", "yaml", "yml", "har"] }],
+          title: t("import.pickTitle"),
+          filters: [{ name: t("import.fileKind"), extensions: ["json", "yaml", "yml", "har"] }],
         })
         .catch(() => undefined);
       const path = chosen?.cancelled ? undefined : chosen?.paths?.[0];
@@ -180,17 +185,14 @@ export function installImport(S) {
       try {
         raw = await readPath(path);
       } catch (error) {
-        S.app.toast(
-          `Could not read it: ${String(/** @type {Error} */ (error)?.message ?? error)}`,
-          "error",
-        );
+        S.app.toast(t("import.readFailed", { error: why(error) }), "error");
         return;
       }
     } else {
       const area = /** @type {HTMLTextAreaElement} */ (
         h("textarea.desk-field.as-paste", {
           spellcheck: "false",
-          "aria-label": how === "url" ? "URL" : "Description",
+          "aria-label": how === "url" ? "URL" : t("import.description"),
           placeholder:
             how === "url"
               ? "https://petstore3.example.com/api/v3/openapi.json"
@@ -198,21 +200,15 @@ export function installImport(S) {
         })
       );
       const answer = await dialog({
-        title: how === "url" ? "Import from a URL" : "Paste an API description",
+        title: t(how === "url" ? "import.urlTitle" : "import.pasteTitle"),
         className: "is-wide",
         body: [
-          h(
-            "p.as-dialog-text",
-            null,
-            how === "url"
-              ? "The description is fetched with curl, as a request would be."
-              : "OpenAPI 3, Swagger 2 (JSON or YAML) or a HAR file.",
-          ),
+          h("p.as-dialog-text", null, t(how === "url" ? "import.urlHint" : "import.pasteHint")),
           area,
         ],
         actions: [
-          { label: "Cancel", value: () => undefined },
-          { label: "Import", kind: "desk-btn-primary", value: () => area.value.trim() },
+          { label: t("dialog.cancel"), value: () => undefined },
+          { label: t("import.import"), kind: "desk-btn-primary", value: () => area.value.trim() },
         ],
         focus: "textarea",
       });
@@ -232,7 +228,10 @@ export function installImport(S) {
           [],
         );
         if (res.error || res.status >= 400)
-          return S.app.toast(`Could not fetch it: ${res.error ?? res.status}`, "error");
+          return S.app.toast(
+            t("import.fetchFailed", { error: whyFailed(res) || res.status }),
+            "error",
+          );
         raw = bodyText(res);
       } else raw = answer;
     }
@@ -241,19 +240,13 @@ export function installImport(S) {
     try {
       imp = understand(raw);
     } catch (error) {
-      S.app.toast(
-        `Could not read it: ${String(/** @type {any} */ (error)?.message ?? error)}`,
-        "error",
-      );
+      S.app.toast(t("import.readFailed", { error: why(error) }), "error");
       return;
     }
     try {
       await keepImport(imp);
     } catch (error) {
-      S.app.toast(
-        `Could not write the collection: ${String(/** @type {any} */ (error)?.message ?? error)}`,
-        "error",
-      );
+      S.app.toast(t("import.writeFailed", { error: why(error) }), "error");
     }
   };
 
@@ -261,17 +254,17 @@ export function installImport(S) {
   S.importMenu = () => [
     ...(imports?.() ?? []),
     "-",
-    { label: "Import an API description…", icon: "import", run: () => S.importSpec("file") },
-    { label: "Import from a URL…", icon: "link", run: () => S.importSpec("url") },
-    { label: "Paste an API description…", icon: "code", run: () => S.importSpec("paste") },
+    { label: t("import.file"), icon: "import", run: () => S.importSpec("file") },
+    { label: t("import.url"), icon: "link", run: () => S.importSpec("url") },
+    { label: t("import.paste"), icon: "code", run: () => S.importSpec("paste") },
   ];
   const home = S.homeActions;
   S.homeActions = () => [
     ...home(),
     {
       icon: "upload",
-      label: "Import OpenAPI",
-      text: "A description, a HAR file or a URL",
+      label: t("import.home"),
+      text: t("import.homeText"),
       run: () => S.importSpec("file"),
     },
   ];
@@ -280,10 +273,10 @@ export function installImport(S) {
   S.showCode = async (tab) => {
     const { prep, missing } = prepare(tab.req, sendContext(S, tab));
     await dialog({
-      title: "Code for this request",
+      title: t("code.title"),
       className: "is-code",
-      body: codeGen(prep, { missing, onCopy: (t) => S.copy(t, "Code copied") }),
-      actions: [{ label: "Done", kind: "desk-btn-primary", value: () => true }],
+      body: codeGen(prep, { missing, onCopy: (text) => S.copy(text, t("code.copied")) }),
+      actions: [{ label: t("code.done"), kind: "desk-btn-primary", value: () => true }],
     });
   };
 }

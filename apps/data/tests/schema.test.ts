@@ -212,7 +212,7 @@ describe("finding the schema", () => {
     await host.command("desk.files.visit", file("~/data/d.json"));
     await settle();
     expect(last(view)).toMatchObject({ state: "remote" });
-    expect((last(view) as { note: string }).note).toMatch(/not fetched/);
+    expect((last(view) as { note: { message: string } }).note.message).toMatch(/not fetched/);
     expect(params("fs.read").map((p) => (p as { path: string }).path)).not.toContain(
       "https://json-schema.org/draft/2020-12/schema",
     );

@@ -5,12 +5,14 @@
 // uses from the page's folder, and opens links with shell.open. Reading, opening and drawing are
 // one job: Cancel on the progress bar, or another request, stops it and keeps what was on screen. A
 // file the desk lists and the frame lost (it slept, or its page loaded again) opens again, where it
-// was when a sleep kept it (keep.js). It only talks to ctx.commands, ctx.bridge, ctx.surface and a
-// view, so the SDK's test host runs it.
+// was when a sleep kept it (keep.js). It only talks to ctx.commands, ctx.bridge, ctx.surface,
+// ctx.messages and a view, so the SDK's test host runs it.
 import { readEntry, readSaved } from "./agent.js";
 import { createExternal } from "./external.js";
 import { placeOf, readPlace } from "./keep.js";
 import { codeOf, folderOf, loadFile, readers, scopeOf } from "./reading.js";
+import { Problem } from "./said.js";
+import { createWords } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -20,10 +22,10 @@ import { codeOf, folderOf, loadFile, readers, scopeOf } from "./reading.js";
  * @typedef {import("./keep.js").KeptPlace} KeptPlace
  * @typedef {{ buffer: string, path: string, name: string, size: number, model: Model }} Shown
  * @typedef {{ label: string, value: number | null, max: number, detail: string, cancel(): void }} Progress
- * @typedef {(label: string, value: number | null, max: number, detail: string) => void} Report
+ * @typedef {(step: import("./words.js").Step, value: number | null, max: number, detail?: string) => void} Report
  * @typedef {{ signal: AbortSignal, progress: Report }} Job  what the view draws a new file under
  * @typedef {{ show(file: Shown | null, job?: Job, where?: Where): unknown, status(text: string): void,
- *   focus(): void, where?(): Where | null, progress?(value: Progress | null): void }} View
+ *   focus(): void, where?(): Where | null, progress?(value: Progress | null): void, reword?(): void }} View
  * @typedef {Shown & { watchId?: string, close?(): void, at?: Where }} OpenFile
  * @typedef {{ read: typeof import("@endue-ai/app-sdk").readBytes,
  *   startWorker?: import("./remote.js").StartWorker, workerOver?: number,
@@ -45,12 +47,15 @@ const requested = (/** @type {unknown} */ args) => {
 const visible = ({ buffer, path, name, size, model }) => ({ buffer, path, name, size, model });
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "surface">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "surface" | "messages">} ctx
  * @param {View} view
  * @param {Options} options
  */
-export function createWeb({ bridge, commands, surface }, view, options) {
+export function createWeb({ bridge, commands, surface, messages }, view, options) {
+  const words = createWords(messages);
+  const { t } = words;
   const { read: readBytes, startWorker, workerOver } = options;
+  const deps = { bridge, readBytes, startWorker, workerOver, t };
   readers().catch(() => {});
   /** Open files by the buffer the desk named them with. @type {Map<string, OpenFile>} */
   const files = new Map();
@@ -58,7 +63,9 @@ export function createWeb({ bridge, commands, surface }, view, options) {
   const watches = new Map();
   /** @type {string | null} */
   let shown = null;
+  /** What the status line says, and its words, to say it again in another language. */
   let said = "";
+  let saying = () => "";
   /** The job in flight, and the buffer it opens. @type {AbortController | undefined} */
   let opening;
   /** @type {string | undefined} */
@@ -82,11 +89,20 @@ export function createWeb({ bridge, commands, surface }, view, options) {
   /** The kept file of a buffer this frame does not hold yet. */
   const keptOf = (/** @type {string} */ buffer) => kept.files().find((f) => f.buffer === buffer);
 
-  const say = (/** @type {string} */ text) => {
+  const speak = (/** @type {() => string} */ next) => {
+    saying = next;
+    const text = next();
     if (text === said) return;
     said = text;
     view.status(text);
   };
+  /** Say a message, or what an error says. */
+  const say = (/** @type {string} */ id) => speak(() => t(id));
+  const sayError = (/** @type {unknown} */ error) => speak(() => words.error(error));
+  messages.onChange(() => {
+    view.reword?.();
+    speak(saying);
+  });
 
   const render = async () => {
     const file = shown === null ? undefined : files.get(shown);
@@ -120,7 +136,7 @@ export function createWeb({ bridge, commands, surface }, view, options) {
 
   const held = (/** @type {string} */ buffer) => {
     const file = files.get(buffer);
-    if (!file) throw new Error(`No file ${buffer}.`);
+    if (!file) throw new Problem("status.noFile", `No file ${buffer}.`, { buffer });
     return file;
   };
 
@@ -147,18 +163,14 @@ export function createWeb({ bridge, commands, surface }, view, options) {
     const { signal } = controller;
     const name = nameOf(path);
     /** @type {Report} */
-    const report = (label, value, max, detail) => {
+    const report = (...step) => {
       if (opening === controller)
-        view.progress?.({ label, value, max, detail, cancel: () => controller.abort() });
+        view.progress?.({ ...words.progress(...step), cancel: () => controller.abort() });
     };
     /** @type {OpenFile | undefined} */
     let file;
     try {
-      file = await loadFile({ bridge, readBytes, startWorker, workerOver }, buffer, path, {
-        signal,
-        report,
-        ask,
-      });
+      file = await loadFile(deps, buffer, path, { signal, report, ask });
       signal.throwIfAborted();
       if (draw) await view.show(visible(file), { signal, progress: report }, where);
       signal.throwIfAborted();
@@ -168,7 +180,7 @@ export function createWeb({ bridge, commands, surface }, view, options) {
       if (!signal.aborted) throw error;
       // Cancelled here (not by another request, which draws what it wants): put back what was shown.
       if (opening === controller) await render().catch(() => {});
-      throw new Error(`Opening ${name} was cancelled.`);
+      throw new Problem("status.cancelled", `Opening ${name} was cancelled.`, { name });
     } finally {
       if (opening === controller) {
         opening = undefined;
@@ -201,10 +213,10 @@ export function createWeb({ bridge, commands, surface }, view, options) {
     commands.on(name, async (args) => {
       try {
         await handler(args);
-        say("");
+        speak(() => "");
       } catch (error) {
-        say(error instanceof Error ? error.message : String(error));
-        throw error;
+        sayError(error);
+        throw error instanceof Problem ? new Error(words.error(error), { cause: error }) : error;
       }
     });
 
@@ -268,7 +280,7 @@ export function createWeb({ bridge, commands, surface }, view, options) {
   });
 
   answer("desk.files.save", () => {
-    throw new Error("Web opens files read-only.");
+    throw new Problem("status.readOnly", "Web opens files read-only.");
   });
 
   answer("desk.files.revert", async (args) => {
@@ -333,7 +345,7 @@ export function createWeb({ bridge, commands, surface }, view, options) {
   commands.on("endue.web.read", async (args) => {
     const range = /** @type {{ path?: string, from?: number, chars?: number }} */ (args ?? {});
     const file = range.path
-      ? await loadFile({ bridge, readBytes, startWorker, workerOver }, "", range.path, {
+      ? await loadFile(deps, "", range.path, {
           signal: new AbortController().signal,
           report: () => {},
           ask: false,
@@ -352,7 +364,7 @@ export function createWeb({ bridge, commands, surface }, view, options) {
   if (back) {
     const mine = generation + 1;
     begin(back.buffer, back.path, { place: back.place, waking: true }).catch((error) => {
-      if (generation === mine) say(error instanceof Error ? error.message : String(error));
+      if (generation === mine) sayError(error);
     });
   }
 
@@ -362,20 +374,17 @@ export function createWeb({ bridge, commands, surface }, view, options) {
       try {
         await commands.run("desk.files.open", { path });
       } catch (error) {
-        say(error instanceof Error ? error.message : String(error));
+        sayError(error);
       }
     },
     /** Open a link in the browser or mail app; one that may not leave the desk does nothing. */
     external: async (/** @type {string} */ url) => {
       try {
-        if (!(await external(url)))
-          say("This link does not open: Web opens http, https and mailto links and local files.");
+        if (!(await external(url))) say("status.linkKind");
       } catch (error) {
-        say(
-          codeOf(error) === "permission_denied"
-            ? "Not allowed to open links in the browser."
-            : `Could not open the link: ${codeOf(error)}.`,
-        );
+        const code = codeOf(error);
+        if (code === "permission_denied") say("status.linkRefused");
+        else speak(() => t("status.linkFailed", { code }));
       }
     },
     say,

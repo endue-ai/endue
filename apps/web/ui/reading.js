@@ -2,7 +2,8 @@
 // once with perm.request for its folder when the grants do not cover it (never for a window coming
 // back from a sleep), the files a page uses, read under the page's folder grant without ever asking,
 // and the model the bytes make (formats.js, in a worker for large pages and archives).
-import { detect, LABELS } from "./detect.js";
+import { detect } from "./detect.js";
+import { Problem, said } from "./said.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -25,9 +26,6 @@ const OFF_THREAD = new Set(["html", "xhtml", "mhtml", "webarchive", "warc", "war
 
 const nameOf = (/** @type {string} */ path) => path.slice(path.lastIndexOf("/") + 1);
 
-const bytesText = (/** @type {number} */ done, /** @type {number} */ total) =>
-  `${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} bytes`;
-
 /** The folder a file is in: Web asks for, and reads under, whole folders. */
 export const folderOf = (/** @type {string} */ path) => {
   const slash = path.lastIndexOf("/");
@@ -46,23 +44,24 @@ export const codeOf = (/** @type {unknown} */ error) =>
 /**
  * The file's bytes, in ranges with progress. A refusal asks once for its folder and reads again,
  * unless `ask` is false (a window coming back from a sleep never asks).
- * @param {Deps} deps
+ * @param {Deps & Pick<import("./words.js").Words, "t">} deps
  * @param {string} path
  * @param {{ signal: AbortSignal, onProgress: (done: number, total: number) => void, ask: boolean,
  *   scope?: import("@endue-ai/bridge").FsReadPermission }} how
  */
 export async function readWhole(
-  { bridge, readBytes },
+  { bridge, readBytes, t },
   path,
   { signal, onProgress, ask, scope = scopeOf(folderOf(path)) },
 ) {
-  const refused = new Error(`Not allowed to read ${path}.`);
+  const refused = new Problem("status.readRefused", `Not allowed to read ${path}.`, { path });
   const call = () => readBytes({ bridge }, { path, scope }, { signal, onProgress });
   const failed = (/** @type {unknown} */ error) => {
+    const code = codeOf(error);
     if (signal.aborted) return error;
-    return codeOf(error) === "permission_denied"
+    return code === "permission_denied"
       ? refused
-      : new Error(`Could not read ${path}: ${codeOf(error)}.`);
+      : new Problem("status.readFailed", `Could not read ${path}: ${code}.`, { path, code });
   };
   try {
     return await call();
@@ -73,7 +72,7 @@ export async function readWhole(
   const decision = await bridge
     .call("perm.request", {
       permission: /** @type {Permission} */ (scope),
-      reason: `To open ${path} in Web`,
+      reason: t("ask.folder", { path }),
     })
     .catch(() => ({ granted: false }));
   signal.throwIfAborted();
@@ -105,7 +104,7 @@ export const resourceOf =
 
 /**
  * Read a file and turn it into a model: in a worker when it is large and needs no DOM.
- * @param {Deps & { startWorker?: import("./remote.js").StartWorker, workerOver?: number }} deps
+ * @param {Parameters<typeof readWhole>[0] & { startWorker?: import("./remote.js").StartWorker, workerOver?: number }} deps
  * @param {string} buffer
  * @param {string} path
  * @param {{ signal: AbortSignal, report: Report, ask: boolean,
@@ -115,10 +114,10 @@ export const resourceOf =
 export async function loadFile(deps, buffer, path, { signal, report, ask, scope }) {
   const { bridge, readBytes, startWorker, workerOver = WORKER_OVER } = deps;
   const name = nameOf(path);
-  report("Reading", null, 1, name);
-  const bytes = await readWhole({ bridge, readBytes }, path, {
+  report("reading", null, 1, name);
+  const bytes = await readWhole(deps, path, {
     signal,
-    onProgress: (done, total) => report("Reading", done, total, bytesText(done, total)),
+    onProgress: (done, total) => report("reading", done, total),
     ask,
     scope,
   });
@@ -128,9 +127,9 @@ export async function loadFile(deps, buffer, path, { signal, report, ask, scope 
   const disk = { read: resourceOf({ bridge, readBytes }, path, signal) };
   const format = detect(bytes, path);
   /** @type {OpenFile} */
-  const file = { buffer, path, name, size, model: { kind: "details", format: "", reason: "" } };
+  const file = { buffer, path, name, size, model: { kind: "details", format, reason: "" } };
   if (startWorker && size > workerOver && OFF_THREAD.has(format)) {
-    report("Opening", null, 1, name);
+    report("opening", null, 1, name);
     try {
       const opened = await openInWorker(bytes, path, { startWorker, disk, signal });
       return Object.assign(file, opened);
@@ -140,8 +139,10 @@ export async function loadFile(deps, buffer, path, { signal, report, ask, scope 
         const reason = error instanceof Error ? error.message : String(error);
         file.model = {
           kind: "details",
-          format: LABELS[format],
-          reason: `Web could not open it: ${reason}`,
+          format,
+          reason: reason
+            ? said("reason.worker", `Web could not open it: ${reason}`, { reason })
+            : said("reason.workerStopped", "Web could not open it: The worker stopped."),
         };
         return file;
       }

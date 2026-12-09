@@ -3,6 +3,7 @@
 // the self-describe tag skipped, any other kept as the node's tag), simple values and half, single
 // and double floats. A CBOR sequence gives one root per item.
 
+import { said } from "../said.js";
 import { bytesPosition, dateText } from "./binary.js";
 import { keyOf, Reader } from "./bytes.js";
 
@@ -22,7 +23,7 @@ export function parseCbor(bytes) {
   try {
     while (r.pos < bytes.length) {
       if (read(r, roots, undefined, 0) === BREAK)
-        throw r.bad(r.pos - 1, "a break outside an indefinite item");
+        throw r.bad(r.pos - 1, said("cbor.break", "a break outside an indefinite item"));
     }
   } catch (error) {
     errors.push(r.failure(error, "CBOR"));
@@ -35,7 +36,10 @@ function argument(/** @type {Reader} */ r, /** @type {number} */ info) {
   if (info < 24) return BigInt(info);
   if (info <= 27) return r.big(1 << (info - 24), false);
   if (info === 31) return -1n;
-  throw r.bad(r.pos - 1, `the additional information ${info} is reserved`);
+  throw r.bad(
+    r.pos - 1,
+    said("cbor.info", "the additional information {info} is reserved", { info }),
+  );
 }
 
 /** @param {number} h A half float's 16 bits. */
@@ -101,9 +105,12 @@ function read(r, into, key, depth, at = r.pos) {
         const chunk = r.u8();
         if (chunk === 0xff) break;
         if (chunk >> 5 !== major)
-          throw r.bad(r.pos - 1, "a chunk of another type in an indefinite string");
+          throw r.bad(
+            r.pos - 1,
+            said("cbor.chunk", "a chunk of another type in an indefinite string"),
+          );
         const size = argument(r, chunk & 0x1f);
-        if (size < 0n) throw r.bad(r.pos - 1, "a nested indefinite string");
+        if (size < 0n) throw r.bad(r.pos - 1, said("cbor.nested", "a nested indefinite string"));
         parts.push(r.take(Number(size)));
       }
     } else parts.push(r.take(Number(arg)));
@@ -125,7 +132,8 @@ function read(r, into, key, depth, at = r.pos) {
       const itemAt = r.pos;
       if (major === 4) {
         if (read(r, children, i, depth + 1) === BREAK) {
-          if (count !== Infinity) throw r.bad(itemAt, "a break in a definite array");
+          if (count !== Infinity)
+            throw r.bad(itemAt, said("cbor.array", "a break in a definite array"));
           break;
         }
         continue;
@@ -133,11 +141,11 @@ function read(r, into, key, depth, at = r.pos) {
       /** @type {DataNode[]} */
       const keys = [];
       if (read(r, keys, undefined, depth + 1) === BREAK) {
-        if (count !== Infinity) throw r.bad(itemAt, "a break in a definite map");
+        if (count !== Infinity) throw r.bad(itemAt, said("cbor.map", "a break in a definite map"));
         break;
       }
       if (read(r, children, keyOf(keys[0]), depth + 1, itemAt) === BREAK)
-        throw r.bad(r.pos - 1, "a map key without a value");
+        throw r.bad(r.pos - 1, said("cbor.key", "a map key without a value"));
     }
     node.to = r.pos;
     return node;
@@ -147,7 +155,7 @@ function read(r, into, key, depth, at = r.pos) {
   /** @type {DataNode[]} */
   const inner = [];
   const item = read(r, inner, key, depth + 1, at);
-  if (item === BREAK) throw r.bad(r.pos - 1, "a tag on a break");
+  if (item === BREAK) throw r.bad(r.pos - 1, said("cbor.tag", "a tag on a break"));
   const node = /** @type {DataNode} */ (inner[0]);
   node.tag = `tag ${arg}`;
   if (arg === 0n && node.kind === "string") node.kind = "date";

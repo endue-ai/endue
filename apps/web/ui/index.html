@@ -14,27 +14,25 @@
   <body>
     <header>
       <div id="heading">
-        <h1 id="file-name">No file open</h1>
+        <h1 id="file-name"></h1>
         <p id="file-detail"></p>
       </div>
-      <button id="source-toggle" class="desk-btn desk-btn-quiet" type="button" aria-pressed="false" aria-controls="source" hidden>
-        Source
-      </button>
+      <button id="source-toggle" class="desk-btn desk-btn-quiet" type="button" aria-pressed="false" aria-controls="source" data-t="view.source" hidden></button>
     </header>
     <desk-progress id="opening" hidden></desk-progress>
     <p id="bar" role="status" hidden></p>
     <main id="body" tabindex="-1" aria-labelledby="file-name">
       <div id="empty" class="desk-empty">
-        <p class="desk-empty-title">Web opens saved pages, web archives, link files and feeds.</p>
-        <button type="button" id="open-file" class="desk-btn desk-btn-primary">Open file…</button>
+        <p class="desk-empty-title" data-t="empty.title"></p>
+        <button type="button" id="open-file" class="desk-btn desk-btn-primary" data-t="empty.open"></button>
       </div>
-      <nav id="entries" aria-label="Entries" hidden><ul id="entry-list"></ul></nav>
-      <div id="page" tabindex="0" role="document" aria-label="Page" hidden></div>
-      <pre id="text" tabindex="0" aria-label="Record" hidden></pre>
+      <nav id="entries" data-label="entries.entries" hidden><ul id="entry-list"></ul></nav>
+      <div id="page" tabindex="0" role="document" data-label="view.page" hidden></div>
+      <pre id="text" tabindex="0" data-label="view.record" hidden></pre>
       <section id="card" tabindex="-1" aria-labelledby="card-title" hidden></section>
-      <section id="outline" tabindex="-1" aria-label="Outline" hidden></section>
-      <section id="details" tabindex="-1" aria-label="Details" hidden></section>
-      <div id="source" tabindex="0" role="region" aria-label="Source" hidden></div>
+      <section id="outline" tabindex="-1" data-label="view.outline" hidden></section>
+      <section id="details" tabindex="-1" data-label="view.details" hidden></section>
+      <div id="source" tabindex="0" role="region" data-label="view.source" hidden></div>
     </main>
     <p id="status" role="status"></p>
     <script type="module" src="./main.js"></script>

@@ -11,10 +11,12 @@ import { createEditing } from "./edit/editing.js";
 import { createSession } from "./edit/session.js";
 import { bytesSum } from "./edit/sum.js";
 import { openFile } from "./formats.js";
+import { cancelled, Problem, said } from "./said.js";
 import { createSchemaCheck } from "./schema-check.js";
 import { CHECKED, nameOf } from "./schemas.js";
 import { createValidateWith } from "./validate-with.js";
 import { createWake } from "./wake.js";
+import { t, wording } from "./words.js";
 import { openWorker } from "./worker-client.js";
 
 /**
@@ -25,17 +27,17 @@ import { openWorker } from "./worker-client.js";
  * @typedef {import("./schema-check.js").SchemaState} SchemaState
  * @typedef {import("./edit/session.js").EditTier} EditTier
  * @typedef {{ buffer: string, path: string, name: string, size: number, opened: Opened,
- *   schema: SchemaState, maskKeys: boolean, tier?: EditTier, why?: string }} Shown
+ *   schema: SchemaState, maskKeys: boolean, tier?: EditTier, why?: import("./edit/session.js").Why }} Shown
+ * @typedef {import("./said.js").Said} Said
  * @typedef {{ show(model: Shown | null): void, schema(buffer: string, state: SchemaState): void,
- *   mask(keys: boolean): void, status(text: string): void, focus(): void,
- *   progress?(state: { phase: string, done: number, total: number } | null): void,
+ *   mask(keys: boolean): void, status(what: Said | Error): void, focus(): void,
+ *   progress?(state: { phase: "reading" | "parsing", done: number, total: number } | null): void,
  *   where?(buffer: string): import("./keep.js").Where | undefined,
  *   restore?(buffer: string, where: Partial<import("./keep.js").Where>): void }} View
  * @typedef {Omit<Shown, "maskKeys" | "tier"> & import("./edit/editing.js").EditedFile
  *   & { watchId?: string }} File
  */
 
-const NAME = "Data";
 const WORKER_THRESHOLD = 1024 * 1024;
 
 const codeOf = (/** @type {unknown} */ error) =>
@@ -66,14 +68,15 @@ export function createData({ bridge, commands, settings, surface }, view, option
   /** @type {string | null} */
   let shown = null;
   let maskKeys = true;
-  let said = "";
+  let last = "";
   /** @type {{ buffer: string, stop: AbortController } | null} */
   let loading = null;
 
-  const say = (/** @type {string} */ text) => {
-    if (text === said) return;
-    said = text;
-    view.status(text);
+  const say = (/** @type {Said | Error} */ what) => {
+    const text = wording(what);
+    if (text === last) return;
+    last = text;
+    view.status(what);
   };
 
   const ready = settings
@@ -100,7 +103,7 @@ export function createData({ bridge, commands, settings, surface }, view, option
   };
   const held = (/** @type {string} */ buffer) => {
     const file = files.get(buffer);
-    if (!file) throw new Error(`No file ${buffer}.`);
+    if (!file) throw new Problem(said("read.none", "No file {buffer}.", { buffer }));
     return file;
   };
   const forget = (/** @type {string} */ buffer) => {
@@ -112,22 +115,25 @@ export function createData({ bridge, commands, settings, surface }, view, option
 
   /** Read a file's bytes. If needed, ask for that file and try again. */
   const read = async (/** @type {string} */ path, ask = true, readOptions = {}) => {
-    if (/[*?]/u.test(path)) throw new Error("Give an exact file path to read.");
+    if (/[*?]/u.test(path))
+      throw new Problem(said("read.exact", "Give an exact file path to read."));
     const scope = scopeOf(path);
-    const refused = new Error(`Not allowed to read ${path}.`);
+    const refused = new Problem(said("read.refused", "Not allowed to read {path}.", { path }));
     const call = () => options.readBytes({ bridge }, { path, scope }, readOptions);
     const failed = (/** @type {unknown} */ error) =>
       error?.name === "AbortError"
-        ? error
+        ? cancelled()
         : codeOf(error) === "permission_denied"
           ? refused
-          : new Error(`Could not read ${path}: ${codeOf(error)}.`);
+          : new Problem(
+              said("read.failed", "Could not read {path}: {code}.", { path, code: codeOf(error) }),
+            );
     try {
       return await call();
     } catch (error) {
       if (codeOf(error) !== "permission_denied" || !ask) throw failed(error);
     }
-    const reason = `To open ${path} in ${NAME}`;
+    const reason = t("read.reason", { path });
     // perm.request answers a refusal as a result; a failed ask counts as one.
     const decision = await bridge
       .call("perm.request", { permission: /** @type {Permission} */ (scope), reason })
@@ -155,15 +161,15 @@ export function createData({ bridge, commands, settings, surface }, view, option
     );
   };
 
-  /** What the status line says about a file once it is open. */
-  const opening = (/** @type {File} */ file) => {
-    const { opened, name } = file;
-    if (opened.reason) return `${name}: ${opened.reason}`;
-    if (!opened.doc) return `${name}: ${opened.note ?? "opened as raw text."}`;
-    const [first, ...rest] = opened.doc.errors;
-    if (!first) return `Opened ${name} as ${opened.label}.`;
-    const count = rest.length === 0 ? "1 parse error" : `${rest.length + 1} parse errors`;
-    return `Opened ${name} as ${opened.label}: ${count}, the first at line ${first.line}.`;
+  /** What the status line says about a file once it is open. @returns {Said} */
+  const opening = (/** @type {File} */ { opened, name }) => {
+    const { reason, note, doc, label: format } = opened;
+    const what = reason ?? (doc ? undefined : note);
+    if (what) return { id: "status.file", params: { name, what } };
+    if (!doc) return { id: "status.raw", params: { name } };
+    const count = doc.errors.length;
+    if (!doc.errors[0]) return { id: "status.opened", params: { name, format } };
+    return { id: "status.errors", params: { name, format, count, line: doc.errors[0].line } };
   };
 
   const runSchema = async (/** @type {File} */ file) => {
@@ -177,23 +183,24 @@ export function createData({ bridge, commands, settings, surface }, view, option
   const load = async (/** @type {string} */ buffer, /** @type {string} */ path, ask = true) => {
     await ready;
     const name = nameOf(path);
-    loading?.stop.abort(new DOMException("Opening was cancelled.", "AbortError"));
+    loading?.stop.abort(cancelled());
     const stop = new AbortController();
     loading = { buffer, stop };
-    const progress = (phase) => (done, total) => view.progress?.({ phase, done, total });
-    view.progress?.({ phase: "Reading", done: 0, total: 0 });
+    const progress = (/** @type {"reading" | "parsing"} */ phase) => (done, total) =>
+      view.progress?.({ phase, done, total });
+    view.progress?.({ phase: "reading", done: 0, total: 0 });
     try {
       const bytes = await read(path, ask, {
         signal: stop.signal,
-        onProgress: progress("Reading"),
+        onProgress: progress("reading"),
       });
       const size = bytes.length;
-      view.progress?.({ phase: "Parsing", done: 0, total: size });
+      view.progress?.({ phase: "parsing", done: 0, total: size });
       const opened =
         size > WORKER_THRESHOLD
           ? await openWorker(name, bytes, options.startWorker, {
               signal: stop.signal,
-              onProgress: progress("Parsing"),
+              onProgress: progress("parsing"),
               maskKeys,
               bridge,
               read: (path) => read(path, false),
@@ -201,7 +208,7 @@ export function createData({ bridge, commands, settings, surface }, view, option
           : openFile(name, bytes, options);
       if (stop.signal.aborted) {
         opened.remote?.close();
-        throw new DOMException("Opening was cancelled.", "AbortError");
+        throw cancelled();
       }
       const checked = CHECKED.has(opened.format) && opened.doc !== undefined;
       /** @type {SchemaState} */
@@ -243,7 +250,8 @@ export function createData({ bridge, commands, settings, surface }, view, option
       try {
         await handler(args);
       } catch (error) {
-        say(error instanceof Error ? error.message : String(error));
+        say(error);
+        if (error instanceof Problem) error.message = wording(error);
         throw error;
       }
     });
@@ -284,7 +292,7 @@ export function createData({ bridge, commands, settings, surface }, view, option
       changed: async (file) => {
         if (files.get(file.buffer) !== file) return;
         if (shown === file.buffer) present(file.buffer);
-        say(`Edited ${file.name}.`);
+        say({ id: "status.edited", params: { name: file.name } });
         await runSchema(file);
       },
     },
@@ -340,7 +348,7 @@ export function createData({ bridge, commands, settings, surface }, view, option
     const { buffer } = requested(args);
     const keptOnly = wake.closed(buffer);
     if (loading?.buffer === buffer) {
-      loading.stop.abort();
+      loading.stop.abort(cancelled());
       if (!files.has(buffer)) return;
     }
     if (keptOnly && !files.has(buffer)) return;
@@ -386,7 +394,7 @@ export function createData({ bridge, commands, settings, surface }, view, option
     begin: editing.begin,
     edit: editing.edit,
     cancel() {
-      loading?.stop.abort(new DOMException("Opening was cancelled.", "AbortError"));
+      loading?.stop.abort(cancelled());
     },
   };
 }

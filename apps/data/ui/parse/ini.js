@@ -3,6 +3,7 @@
 // strings, as both formats have no types; a key without a value is null.
 
 import { errorAt, lineStarts, positionOf } from "../lines.js";
+import { said } from "../said.js";
 
 /**
  * @typedef {import("../tree.js").DataNode} DataNode
@@ -36,7 +37,9 @@ export function parseIni(text) {
       const close = trimmed.lastIndexOf("]");
       const rest = trimmed.slice(close + 1).trim();
       if (close < 0 || (rest !== "" && !/^[;#]/.test(rest))) {
-        errors.push(errorAt(lines, at, "A section header needs its closing ]."));
+        errors.push(
+          errorAt(lines, at, said("ini.section", "A section header needs its closing ].")),
+        );
         break;
       }
       const name = trimmed.slice(1, close).trim();
@@ -62,7 +65,8 @@ export function parseIni(text) {
         continue;
       }
       if (!BARE_KEY.test(trimmed)) {
-        errors.push(errorAt(lines, at, "This line is not a section, a key or a comment."));
+        const what = said("ini.line", "This line is not a section, a key or a comment.");
+        errors.push(errorAt(lines, at, what));
         break;
       }
       last = {
@@ -87,7 +91,7 @@ export function parseIni(text) {
     raw = raw.trimEnd();
     const value = /^(["']).*\1$/.test(raw) && raw.length >= 2 ? raw.slice(1, -1) : raw;
     if (key === "") {
-      errors.push(errorAt(lines, at, "A key needs a name before its = or :."));
+      errors.push(errorAt(lines, at, said("ini.key", "A key needs a name before its = or :.")));
       break;
     }
     last = {

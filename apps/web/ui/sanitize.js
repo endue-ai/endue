@@ -29,7 +29,9 @@ import { cleanStyle } from "./css.js";
  *   link(value: string): string | null,
  *   image(element: Element, attribute: string): string | null,
  *   style(element: Element, value: string): string | null,
+ *   frame?(box: Element, src: string | undefined): void,
  * }} Policy
+ * frame: says what stands in the box of a frame left out.
  */
 
 /** Link schemes a page may keep; clicks on them are the view's, never the browser's. */
@@ -79,7 +81,7 @@ function framePlaceholder(
   const box = target.createElement(link ? "a" : "span");
   box.className = "web-frame";
   if (link) box.setAttribute("href", link);
-  box.textContent = src ? `Frame not drawn: ${src}` : "Embedded frame not drawn";
+  policy.frame?.(box, src);
   return box;
 }
 

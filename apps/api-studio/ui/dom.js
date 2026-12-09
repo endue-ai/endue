@@ -2,6 +2,7 @@
 // inline SVG from icons.js. Every view is drawn with these, never innerHTML of what a server said.
 
 import { ICONS } from "./icons.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {string | number | Node | null | undefined | false} Child
@@ -106,6 +107,16 @@ export function button(spec) {
     spec.icon ? icon(spec.icon) : null,
     spec.hideLabel ? null : h("span.label", null, spec.label),
   );
+}
+
+/**
+ * A message with elements in it: each {name} of its text is what `parts` gives for it.
+ * @param {string} id @param {Record<string, Child | Child[]>} parts @returns {Child[]}
+ */
+export function phrase(id, parts) {
+  return t(id)
+    .split(/\{(\w+)\}/)
+    .flatMap((piece, i) => (i % 2 ? parts[piece] : piece));
 }
 
 /** A small pill of text (a state, a tag, a count). */

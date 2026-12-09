@@ -3,8 +3,9 @@
 // collection's files), and fetched again by itself before a request when it has run out.
 
 import { base64, effectiveAuth } from "./auth.js";
-import { bodyJson, formEncode, readResponse } from "./send.js";
+import { bodyJson, formEncode, readResponse, whyFailed } from "./send.js";
 import { resolve } from "./vars.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./model.js").Auth} Auth
@@ -50,11 +51,10 @@ export function createTokens(S) {
   /** Fetch a token for a tab's auth (its own or inherited), and keep it. @param {Tab} tab */
   const fetchToken = async (tab) => {
     const auth = authOf(tab);
-    if (auth.type !== "oauth2" || !auth.oauth2)
-      throw new Error("This request does not use OAuth 2.0.");
+    if (auth.type !== "oauth2" || !auth.oauth2) throw new Error(t("oauth.notUsed"));
     const fill = fillFor(tab);
     const url = fill(auth.oauth2.tokenUrl).trim();
-    if (!url) throw new Error("Set the token URL first.");
+    if (!url) throw new Error(t("oauth.noUrl"));
     const id = fill(auth.oauth2.clientId);
     const secret = fill(auth.oauth2.clientSecret);
     /** @type {import("./curl-config.js").Prepared} */
@@ -74,12 +74,14 @@ export function createTokens(S) {
       settings: { ...tab.req.settings, followRedirects: false },
     };
     const res = readResponse(await S.engine.send(prep, { verbose: false }).promise, prep, "", []);
-    if (res.error) throw new Error(res.error);
+    if (res.error) throw new Error(whyFailed(res));
     const json = /** @type {any} */ (bodyJson(res)?.value);
-    if (res.status >= 400 || !json?.access_token)
-      throw new Error(
-        `The token URL answered ${res.status}${json?.error ? `: ${json.error}${json.error_description ? ` (${json.error_description})` : ""}` : ""}.`,
-      );
+    if (res.status >= 400 || !json?.access_token) {
+      const { status } = res;
+      if (!json?.error) throw new Error(t("oauth.refused", { status }));
+      const about = json.error_description ? ` (${json.error_description})` : "";
+      throw new Error(t("oauth.refusedWhy", { status, error: `${json.error}${about}` }));
+    }
     const now = Date.now();
     held[tokenKey(auth, fill)] = {
       token: String(json.access_token),

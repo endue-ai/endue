@@ -6,6 +6,7 @@
 
 import { newRequest, pair } from "./model.js";
 import { paramsFromUrl } from "./url.js";
+import { t } from "./words.js";
 import { parseYaml } from "./yaml.js";
 
 export { fromHar } from "./har.js";
@@ -19,11 +20,15 @@ export { fromHar } from "./har.js";
 
 const METHODS = ["get", "post", "put", "patch", "delete", "head", "options"];
 
+/** An error in English, for agents; the page words `said`. @param {string} id @param {string} english */
+export const refusal = (id, english) => Object.assign(new Error(english), { said: { id } });
+
 /** Read a description's text as JSON or YAML. @param {string} text */
 export function readSpec(text) {
-  const t = text.trim();
-  const doc = t.startsWith("{") ? JSON.parse(t) : parseYaml(t);
-  if (!doc || typeof doc !== "object") throw new Error("That is not an API description.");
+  const raw = text.trim();
+  const doc = raw.startsWith("{") ? JSON.parse(raw) : parseYaml(raw);
+  if (!doc || typeof doc !== "object")
+    throw refusal("import.notDescription", "That is not an API description.");
   return /** @type {any} */ (doc);
 }
 
@@ -69,7 +74,7 @@ export function exampleOf(doc, schema, depth = 0) {
     );
   if (Array.isArray(s.oneOf) || Array.isArray(s.anyOf))
     return exampleOf(doc, (s.oneOf ?? s.anyOf)[0], depth + 1);
-  const type = Array.isArray(s.type) ? s.type.find((t) => t !== "null") : s.type;
+  const type = Array.isArray(s.type) ? s.type.find((x) => x !== "null") : s.type;
   if (type === "object" || s.properties) {
     /** @type {Record<string, unknown>} */
     const out = {};
@@ -135,6 +140,12 @@ export function authOf(scheme) {
 /** @param {string} url */
 const serverVar = (url) => url.replace(/\{([^}]+)\}/g, "{{$1}}");
 
+/** The head of the table of parameters in a request's docs. */
+const paramsHead = () => {
+  const columns = ["name", "in", "required", "about"].map((key) => t(`import.param.${key}`));
+  return `**${t("import.params")}**\n\n| ${columns.join(" | ")} |\n|---|---|---|---|`;
+};
+
 /** A collection from an API description. @param {any} doc @returns {Imported} */
 export function fromSpec(doc) {
   const v2 = doc.swagger === "2.0";
@@ -147,7 +158,7 @@ export function fromSpec(doc) {
   const envs = [];
   if (v2)
     envs.push({
-      name: "Default",
+      name: t("import.envDefault"),
       vars: [
         {
           key: "baseUrl",
@@ -167,7 +178,10 @@ export function fromSpec(doc) {
       for (const [k, sv] of Object.entries(server.variables ?? {}))
         vars.push({ key: k, value: String(/** @type {any} */ (sv).default ?? "") });
       envs.push({
-        name: String(server.description ?? (n === 0 ? "Default" : `Server ${n + 1}`)).slice(0, 40),
+        name: String(
+          server.description ??
+            (n === 0 ? t("import.envDefault") : t("import.envServer", { number: n + 1 })),
+        ).slice(0, 40),
         vars,
       });
     }
@@ -234,7 +248,7 @@ export function fromSpec(doc) {
       const content = deref(doc, op.requestBody)?.content ?? {};
       const bodyParam = params.find((p) => p.in === "body");
       const formParams = params.filter((p) => p.in === "formData");
-      const json = Object.keys(content).find((t) => /json/i.test(t));
+      const json = Object.keys(content).find((type) => /json/i.test(type));
       if (json || bodyParam) {
         const media = json ? content[json] : bodyParam;
         const ex =
@@ -279,7 +293,7 @@ export function fromSpec(doc) {
         if (multi) req.body.multipart = rows;
         else req.body.form = rows;
       } else if (Object.keys(content).length) {
-        req.body.mode = Object.keys(content).some((t) => /xml/.test(t)) ? "xml" : "text";
+        req.body.mode = Object.keys(content).some((type) => /xml/.test(type)) ? "xml" : "text";
       }
       const security = op.security ?? doc.security;
       const own = authOf(firstScheme(security));
@@ -292,7 +306,7 @@ export function fromSpec(doc) {
       req.docs = [
         op.description ? String(op.description) : "",
         params.length
-          ? `\n**Parameters**\n\n| Name | In | Required | About |\n|---|---|---|---|\n${params.map((p) => `| ${p.name} | ${p.in} | ${p.required ? "yes" : "no"} | ${String(p.description ?? "").replace(/\n/g, " ")} |`).join("\n")}`
+          ? `\n${paramsHead()}\n${params.map((p) => `| ${p.name} | ${p.in} | ${t(p.required ? "import.yes" : "import.no")} | ${String(p.description ?? "").replace(/\n/g, " ")} |`).join("\n")}`
           : "",
       ]
         .join("\n")
@@ -303,10 +317,13 @@ export function fromSpec(doc) {
     }
   }
   const tagDocs = new Map(
-    (doc.tags ?? []).map((/** @type {any} */ t) => [String(t.name), String(t.description ?? "")]),
+    (doc.tags ?? []).map((/** @type {any} */ tag) => [
+      String(tag.name),
+      String(tag.description ?? ""),
+    ]),
   );
   return {
-    name: String(doc.info?.title ?? "Imported API"),
+    name: String(doc.info?.title ?? t("import.apiName")),
     docs: [
       `# ${doc.info?.title ?? "API"}${doc.info?.version ? ` ${doc.info.version}` : ""}`,
       String(doc.info?.description ?? ""),

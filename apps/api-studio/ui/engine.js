@@ -3,6 +3,7 @@
 // `proc.exit`. A send can be cancelled (curl is killed); a missing grant is asked for once.
 
 import { ARGS, curlConfig } from "./curl-config.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {{ call(method: string, params: any): Promise<any>, onEvent(listener: (event: any) => void): unknown }} Bridge
@@ -21,10 +22,14 @@ export const FALLBACK_PATH = ["/usr/bin", "/bin", "/usr/local/bin", "/opt/homebr
 export const OUTPUT_LIMIT = 64 * 1024 * 1024;
 
 export class EngineError extends Error {
-  /** @param {string} message @param {string} [kind] missing, denied, unsupported or failed */
-  constructor(message, kind = "failed") {
+  /**
+   * @param {string} message in English @param {import("./result-words.js").Said} said the same for the person
+   * @param {string} [kind] missing, denied, unsupported or failed
+   */
+  constructor(message, said, kind = "failed") {
     super(message);
     this.name = "EngineError";
+    this.said = said;
     this.kind = kind;
   }
 }
@@ -109,14 +114,19 @@ export function createEngine(bridge, options = {}) {
       if (code === "unsupported")
         return new EngineError(
           "This desk cannot run programs, so requests cannot go out.",
+          { id: "curl.unsupported" },
           "unsupported",
         );
       if (code === "not_found")
         return new EngineError(
           "curl is not installed or not on PATH: install curl, or name its path under Settings.",
+          { id: "curl.missing" },
           "missing",
         );
-      return new EngineError(`Could not start curl: ${code}.`);
+      return new EngineError(`Could not start curl: ${code}.`, {
+        id: "curl.start",
+        params: { code },
+      });
     };
     try {
       return await spawnOnce(params);
@@ -133,9 +143,10 @@ export function createEngine(bridge, options = {}) {
       if (codeOf(error) !== "permission_denied") throw refused(error);
     }
     const decision = await bridge
-      .call("perm.request", { permission: params.scope, reason: "To send HTTP requests with curl" })
+      .call("perm.request", { permission: params.scope, reason: t("curl.reason") })
       .catch(() => ({ granted: false }));
-    if (!decision?.granted) throw new EngineError("Not allowed to run curl.", "denied");
+    if (!decision?.granted)
+      throw new EngineError("Not allowed to run curl.", { id: "curl.denied" }, "denied");
     try {
       return await spawnOnce(params);
     } catch (error) {
@@ -214,7 +225,13 @@ export function createEngine(bridge, options = {}) {
             .catch((/** @type {unknown} */ error) => {
               finish();
               stop?.();
-              reject(new EngineError(`Could not hand the request to curl: ${codeOf(error)}.`));
+              const code = codeOf(error);
+              reject(
+                new EngineError(`Could not hand the request to curl: ${code}.`, {
+                  id: "curl.write",
+                  params: { code },
+                }),
+              );
             });
         });
       } finally {

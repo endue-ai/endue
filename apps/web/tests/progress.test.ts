@@ -7,7 +7,16 @@ import type { DeskProgress } from "../../../packages/ui/src/elements/progress";
 import { createView } from "../ui/view.js";
 import { createServer } from "../ui/worker.js";
 import { PNG, pngData } from "./build";
-import { disk, file, type Handlers, loadPage, mount, type Progress } from "./harness";
+import {
+  disk,
+  english,
+  file,
+  type Handlers,
+  loadPage,
+  mount,
+  type Progress,
+  words,
+} from "./harness";
 
 defineElements();
 
@@ -53,12 +62,16 @@ function ranges(files: Record<string, Uint8Array>, hold?: Promise<void>) {
 }
 
 const utf8 = (text: string) => new Uint8Array(Buffer.from(text, "utf8"));
+const READING = english("progress.reading");
+const DRAWING = english("progress.drawing");
+const CANCELLED = english("status.cancelled", { name: "b.html" });
 const labels = (progress: Progress[]) => progress.map((p) => p?.label ?? null);
 
 describe("the progress bar", () => {
   it("shows after 300 ms, keeps one element across phases, cancels and hides", async () => {
+    const messages = await words();
     vi.useFakeTimers();
-    const view = createView(document, { open() {}, external() {}, say() {} });
+    const view = createView(document, { open() {}, external() {}, say() {} }, messages);
     const bar = document.querySelector("desk-progress") as DeskProgress;
     expect(bar, "the page has the shared progress element").not.toBeNull();
     expect(bar.hidden).toBe(true);
@@ -85,11 +98,10 @@ describe("reading with progress", () => {
     await host.command("desk.files.visit", A);
     expect(params("fs.read")).toEqual([]);
     expect(fetcher).toHaveBeenCalledTimes(3);
-    const reading = view.progresses.filter((p) => p?.label === "Reading" && p.value);
+    const reading = view.progresses.filter((p) => p?.label === READING && p.value);
     expect(reading.map((p) => p?.value)).toEqual([CHUNK, CHUNK * 2, page.length]);
-    expect(reading.at(-1)?.detail).toBe(
-      `${page.length.toLocaleString("en-US")} of ${page.length.toLocaleString("en-US")} bytes`,
-    );
+    const size = page.length.toLocaleString("en-US");
+    expect(reading.at(-1)?.detail).toBe(english("done.reading", { done: size, total: size }));
     expect(view.progresses.at(-1)).toBeNull();
     expect(view.shown.at(-1)).toMatchObject({ ...A, size: page.length, model: { kind: "page" } });
   });
@@ -105,17 +117,19 @@ describe("reading with progress", () => {
     await host.command("desk.files.visit", A);
     const shownBefore = view.shown.length;
     const visit = host.command("desk.files.visit", B);
-    await vi.waitFor(() => expect(view.progresses.at(-1)?.label).toBe("Reading"));
+    await vi.waitFor(() => expect(view.progresses.at(-1)?.label).toBe(READING));
     view.progresses.at(-1)?.cancel();
-    await expect(visit).rejects.toThrow("Opening b.html was cancelled.");
+    await expect(visit).rejects.toThrow(CANCELLED);
     release();
     expect(view.shown.slice(shownBefore).every((s) => s?.path === A.path)).toBe(true);
-    expect(view.statuses.at(-1)).toBe("Opening b.html was cancelled.");
+    expect(view.statuses.at(-1)).toBe(CANCELLED);
     expect(view.progresses.at(-1)).toBeNull();
     const asked = fetcher.mock.calls.length;
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(fetcher.mock.calls.length).toBe(asked);
-    await expect(host.command("desk.buffers.show", B)).rejects.toThrow(`No file ${B.buffer}.`);
+    await expect(host.command("desk.buffers.show", B)).rejects.toThrow(
+      english("status.noFile", { buffer: B.buffer }),
+    );
   });
 });
 
@@ -123,8 +137,12 @@ describe("large pages", () => {
   const LARGE = `<!doctype html><title>Large</title><h1>Large</h1>${"<p>row <a href='#end'>end</a></p>".repeat(1500)}<p id="end">End</p>`;
 
   /** The real view, with a small slice size, recording what it puts on the progress bar. */
-  const sliced = (actions: Parameters<typeof createView>[1], seen: Progress[]) => {
-    const view = createView(document, actions, { sliceOver: 1000 });
+  const sliced = (
+    actions: Parameters<typeof createView>[1],
+    messages: Parameters<typeof createView>[2],
+    seen: Progress[],
+  ) => {
+    const view = createView(document, actions, messages, { sliceOver: 1000 });
     const progress = view.progress;
     view.progress = (value: Progress) => {
       seen.push(value);
@@ -137,11 +155,13 @@ describe("large pages", () => {
     const seen: Progress[] = [];
     const { host } = await mount({
       handlers: disk({ [A.path]: LARGE }),
-      view: (actions) => sliced(actions, seen),
+      view: (actions, messages) => sliced(actions, messages, seen),
     });
     await host.command("desk.files.visit", A);
-    expect(labels(seen)).toEqual(expect.arrayContaining(["Reading", "Parsing", "Drawing"]));
-    const drawing = seen.filter((p) => p?.label === "Drawing");
+    expect(labels(seen)).toEqual(
+      expect.arrayContaining([READING, english("progress.parsing"), DRAWING]),
+    );
+    const drawing = seen.filter((p) => p?.label === DRAWING);
     expect(drawing.length).toBeGreaterThan(1);
     expect(drawing.every((p) => p && p.value !== null && p.value <= p.max)).toBe(true);
     expect(seen.at(-1)).toBeNull();
@@ -153,7 +173,8 @@ describe("large pages", () => {
     Element.prototype.scrollIntoView = vi.fn();
     const { host, settle } = await mount({
       handlers: disk({ [A.path]: LARGE }),
-      view: (actions) => createView(document, actions, { sliceOver: 1000, first: 1200 }),
+      view: (actions, messages) =>
+        createView(document, actions, messages, { sliceOver: 1000, first: 1200 }),
     });
     await host.command("desk.files.visit", A);
     const drawn = shadow().querySelectorAll("p").length;
@@ -175,13 +196,13 @@ describe("large pages", () => {
     const seen: Progress[] = [];
     const { host } = await mount({
       handlers: disk({ [A.path]: "<p id='small'>Small</p>", [B.path]: LARGE }),
-      view: (actions) => sliced(actions, seen),
+      view: (actions, messages) => sliced(actions, messages, seen),
     });
     await host.command("desk.files.visit", A);
     const visit = host.command("desk.files.visit", B);
-    await vi.waitFor(() => expect(seen.at(-1)?.label).toBe("Drawing"));
+    await vi.waitFor(() => expect(seen.at(-1)?.label).toBe(DRAWING));
     seen.at(-1)?.cancel();
-    await expect(visit).rejects.toThrow("Opening b.html was cancelled.");
+    await expect(visit).rejects.toThrow(CANCELLED);
     expect(byId("file-name").textContent).toBe("a.html");
     expect(shadow().getElementById("small")?.textContent).toBe("Small");
     expect(shadow().querySelectorAll("p")).toHaveLength(1);
@@ -250,7 +271,7 @@ describe("large archives in a worker", () => {
     const { startWorker, started } = workers();
     const { host } = await mount({
       handlers: disk({ [M.path]: MHTML }),
-      view: (actions) => createView(document, actions),
+      view: (actions, messages) => createView(document, actions, messages),
       options: { startWorker, workerOver: 1000 },
     });
     await host.command("desk.files.visit", M);

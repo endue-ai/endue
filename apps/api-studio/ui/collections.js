@@ -54,6 +54,7 @@ export function createCollections(S) {
       else list.push(fresh);
     } catch (error) {
       const at = list.findIndex((c) => c.path === path);
+      const why = String(/** @type {any} */ (error)?.message ?? error);
       /** @type {Collection} */
       const broken = {
         path,
@@ -68,7 +69,7 @@ export function createCollections(S) {
         },
         children: [],
         envs: [],
-        error: `Could not read the folder: ${String(/** @type {any} */ (error)?.message ?? error)}`,
+        problems: [{ error: why, said: { id: "coll.unreadable", params: { error: why } } }],
       };
       if (at >= 0) list[at] = broken;
       else list.push(broken);
@@ -222,7 +223,7 @@ export function createCollections(S) {
     const groups = parents(tab);
     const coll = groups.pop();
     return [
-      ...groups.map((g) => scope("folder", `Folder ${g.name}`, g.vars)),
+      ...groups.map((g) => scope("folder", g.name, g.vars)),
       ...S.envScopes(tab),
       ...(coll ? [scope("collection", "Collection", coll.vars)] : []),
       ...S.globalScopes(),

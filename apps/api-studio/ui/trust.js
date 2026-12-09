@@ -8,6 +8,7 @@
 import { h } from "./dom.js";
 import { dialog } from "./menu.js";
 import { sha256 } from "./sha256.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
@@ -40,7 +41,7 @@ export function scriptsIn(coll) {
     }
   };
   walk(coll.children);
-  return out.filter((t) => t.trim());
+  return out.filter((text) => text.trim());
 }
 
 /** @param {Studio} S */
@@ -60,7 +61,7 @@ export function installTrust(S) {
       ...(fields.has("tests") ? [tests] : []),
     ]
       .map(String)
-      .filter((t) => t.trim());
+      .filter((text) => text.trim());
   };
   /** Collections, or tabs, the person said no to in this session. @type {Set<string>} */
   const declined = new Set();
@@ -83,7 +84,7 @@ export function installTrust(S) {
     S.ctx.bridge.call("store.set", { key: KEY, value: { hashes: allowed } }).catch(() => {});
   /** Allow these scripts from now on. @param {string[]} texts */
   const allow = async (texts) => {
-    const fresh = new Set(texts.filter((t) => t.trim()).map(sha256));
+    const fresh = new Set(texts.filter((text) => text.trim()).map(sha256));
     if (!fresh.size) return;
     allowed = [...(await load()).filter((x) => !fresh.has(x)), ...fresh].slice(-KEEP);
     await keep();
@@ -114,34 +115,24 @@ export function installTrust(S) {
       String(g.scripts?.post ?? ""),
     ]);
     return {
-      groups: groups.filter((t) => t.trim()),
-      own: scriptsOf(tab.req).filter((t) => t.trim()),
+      groups: groups.filter((text) => text.trim()),
+      own: scriptsOf(tab.req).filter((text) => text.trim()),
     };
   };
 
   /** @param {string} name @param {string} where @param {boolean} changed */
   const ask = (name, where, changed) =>
     dialog({
-      title: changed ? "Run these changed scripts?" : "Run these scripts?",
+      title: t(changed ? "trust.titleChanged" : "trust.title"),
       className: "is-trust",
       body: [
-        h(
-          "p.as-dialog-text",
-          null,
-          changed
-            ? `Scripts of “${name}” changed since you allowed them.`
-            : `“${name}” has scripts that you did not write here.`,
-        ),
+        h("p.as-dialog-text", null, t(changed ? "trust.changed" : "trust.new", { name })),
         where ? h("p.as-dialog-text", null, h("code", null, where)) : null,
-        h(
-          "p.as-dialog-text",
-          null,
-          "Scripts read every variable, secrets included, and can change where a request goes. Run them only if you trust where they came from.",
-        ),
+        h("p.as-dialog-text", null, t("trust.warning")),
       ].filter(Boolean),
       actions: [
-        { label: "Don't run", value: () => false },
-        { label: "Run scripts", kind: "desk-btn-primary", value: () => true },
+        { label: t("trust.refuse"), value: () => false },
+        { label: t("trust.run"), kind: "desk-btn-primary", value: () => true },
       ],
     }).then((yes) => yes === true);
 
@@ -152,14 +143,14 @@ export function installTrust(S) {
       // The person's own edits are theirs to run, and stay allowed.
       await allow(theirs(tab));
       const hashes = await load();
-      const unknown = [...groups, ...own].filter((t) => !hashes.includes(sha256(t)));
+      const unknown = [...groups, ...own].filter((text) => !hashes.includes(sha256(text)));
       if (!unknown.length) return true;
       const coll = tab.ref ? S.collections.byPath(tab.ref.collection) : undefined;
       const key = coll ? coll.path : `tab:${tab.id}`;
       if (declined.has(key)) return false;
       const pending = asking.get(key);
       if (pending) return pending;
-      const changed = !!coll && scriptsIn(coll).some((t) => hashes.includes(sha256(t)));
+      const changed = !!coll && scriptsIn(coll).some((text) => hashes.includes(sha256(text)));
       const answer = ask(coll?.name ?? tab.req.name, coll?.path ?? "", changed).then(
         async (yes) => {
           if (yes) await allow([...(coll ? scriptsIn(coll) : []), ...unknown]);
@@ -207,8 +198,8 @@ export function installTrust(S) {
     items.splice(
       at,
       0,
-      { label: "Allow its scripts", icon: "shield", run: () => S.trust.allowAll(coll) },
-      { label: "Stop running its scripts", icon: "stop", run: () => S.trust.revoke(coll) },
+      { label: t("trust.allow"), icon: "shield", run: () => S.trust.allowAll(coll) },
+      { label: t("trust.stop"), icon: "stop", run: () => S.trust.revoke(coll) },
     );
     return items;
   };

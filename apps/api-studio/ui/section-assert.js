@@ -5,8 +5,10 @@
 import { OPS } from "./assert.js";
 import { button, h, icon } from "./dom.js";
 import { uid } from "./model.js";
+import { saidText } from "./result-words.js";
 import { varField } from "./var-field.js";
 import { addSections } from "./view-request.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").Studio} Studio @typedef {import("./app.js").Tab} Tab */
 
@@ -28,7 +30,7 @@ function drawAssert(S, tab) {
   const datalist = h(
     "datalist#as-assert-targets",
     null,
-    ...TARGETS.map((t) => h("option", { value: t })),
+    ...TARGETS.map((value) => h("option", { value })),
   );
 
   const draw = () => {
@@ -37,15 +39,15 @@ function drawAssert(S, tab) {
         "div.as-assert.as-assert-head",
         null,
         h("span"),
-        h("span", null, "Read"),
-        h("span", null, "Check"),
-        h("span", null, "Expected"),
+        h("span", null, t("assert.read")),
+        h("span", null, t("assert.check")),
+        h("span", null, t("assert.expected")),
         h("span"),
         h("span"),
       ),
       ...tab.req.asserts.map((a) => {
         const on = /** @type {HTMLInputElement} */ (
-          h("input.desk-check", { type: "checkbox", checked: a.on, "aria-label": "Use this check" })
+          h("input.desk-check", { type: "checkbox", checked: a.on, "aria-label": t("assert.use") })
         );
         on.addEventListener("change", () => {
           a.on = on.checked;
@@ -57,7 +59,7 @@ function drawAssert(S, tab) {
             value: a.target,
             list: "as-assert-targets",
             spellcheck: "false",
-            "aria-label": "What to read",
+            "aria-label": t("assert.target"),
           })
         );
         target.addEventListener("input", () => {
@@ -67,20 +69,22 @@ function drawAssert(S, tab) {
         const op = h(
           "select.desk-field.as-assert-op",
           {
-            "aria-label": "Operator",
+            "aria-label": t("assert.operator"),
             onChange: (/** @type {Event} */ e) => {
               a.op = /** @type {HTMLSelectElement} */ (e.target).value;
               changed();
               draw();
             },
           },
-          ...OPS.map(([id, label]) => h("option", { value: id, selected: a.op === id }, label)),
+          ...OPS.map(([id, , sign]) =>
+            h("option", { value: id, selected: a.op === id }, sign ?? t(`assert.op.${id}`)),
+          ),
         );
-        const takes = OPS.find(([id]) => id === a.op)?.[2] ?? true;
+        const takes = OPS.find(([id]) => id === a.op)?.[1] ?? true;
         const value = takes
           ? varField({
               value: a.value,
-              label: "Expected",
+              label: t("assert.expected"),
               placeholder: "200",
               scopes: () => S.scopes(tab),
               className: "as-assert-value",
@@ -101,12 +105,12 @@ function drawAssert(S, tab) {
           verdict
             ? h(
                 `span.as-verdict.${verdict.ok ? "is-ok" : "is-bad"}`,
-                { title: verdict.message },
+                { title: saidText(verdict.said) },
                 icon(verdict.ok ? "check" : "x", 14),
               )
             : h("span.as-verdict"),
           button({
-            label: "Remove",
+            label: t("kv.remove"),
             icon: "x",
             hideLabel: true,
             kind: "kv-remove",
@@ -135,28 +139,28 @@ function drawAssert(S, tab) {
       "div.as-section",
       null,
       datalist,
-      h("div.kv-bar", null, h("span.kv-title", null, "Checks on the response")),
+      h("div.kv-bar", null, h("span.kv-title", null, t("assert.title"))),
       list,
       h(
         "div.as-assert-add",
         null,
         button({
-          label: "Add a check",
+          label: t("assert.add"),
           icon: "plus",
           onClick: () => add("res.status", "eq", "200"),
         }),
         button({
-          label: "Status is 2xx",
+          label: t("assert.add.ok"),
           kind: "desk-btn-quiet",
           onClick: () => add("res.status", "lt", "300"),
         }),
         button({
-          label: "Faster than 500 ms",
+          label: t("assert.add.fast"),
           kind: "desk-btn-quiet",
           onClick: () => add("res.time", "lt", "500"),
         }),
         button({
-          label: "Body is JSON",
+          label: t("assert.add.json"),
           kind: "desk-btn-quiet",
           onClick: () => add("res.headers.content-type", "contains", "json"),
         }),
@@ -168,7 +172,7 @@ function drawAssert(S, tab) {
 addSections([
   {
     id: "assert",
-    label: "Assert",
+    label: "section.assert",
     badge: (tab) => tab.req.asserts.filter((a) => a.on).length,
     draw: drawAssert,
   },

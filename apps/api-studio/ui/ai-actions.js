@@ -4,6 +4,7 @@
 
 import { newRequest, pair, uid } from "./model.js";
 import { paramsFromUrl, urlFromParams } from "./url.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
@@ -15,7 +16,7 @@ import { paramsFromUrl, urlFromParams } from "./url.js";
 /** A request from an action's description. @param {any} r */
 export function requestFrom(r) {
   const req = newRequest({
-    name: String(r?.name ?? "Suggested request"),
+    name: String(r?.name ?? t("ai.requestName")),
     method: String(r?.method ?? "GET").toUpperCase(),
     url: String(r?.url ?? ""),
   });
@@ -56,55 +57,55 @@ export function requestFrom(r) {
   return req;
 }
 
-/** Apply one action. Returns words saying what changed. @param {Studio} S @param {Tab | undefined} tab @param {Action} a */
-export function applyAction(S, tab, a) {
+/** Apply one action. Returns what says, in the page's language, what changed. @param {Studio} S @param {Tab | undefined} front @param {Action} a @returns {() => string} */
+export function applyAction(S, front, a) {
   const needTab = () => {
-    if (!tab || tab.kind) throw new Error("Open a request first.");
-    return tab;
+    if (!front || front.kind) throw new Error(t("ai.openFirst"));
+    return front;
   };
   switch (a.kind) {
     case "create_request": {
       S.app.open(requestFrom(a.request));
-      return "Opened the request in a new tab; save it to keep it.";
+      return () => t("ai.created");
     }
     case "update_request": {
-      const t = needTab();
+      const tab = needTab();
       const next = requestFrom({
-        name: t.req.name,
-        method: a.request?.method ?? t.req.method,
-        url: a.request?.url ?? t.req.url,
+        name: tab.req.name,
+        method: a.request?.method ?? tab.req.method,
+        url: a.request?.url ?? tab.req.url,
         ...a.request,
       });
-      if (a.request?.method) t.req.method = next.method;
+      if (a.request?.method) tab.req.method = next.method;
       if (a.request?.url) {
-        t.req.url = next.url;
-        t.req.params = next.params;
+        tab.req.url = next.url;
+        tab.req.params = next.params;
       }
       if (Array.isArray(a.request?.headers))
         for (const h of next.headers)
-          t.req.headers = [
-            ...t.req.headers.filter((o) => o.key.toLowerCase() !== h.key.toLowerCase()),
+          tab.req.headers = [
+            ...tab.req.headers.filter((o) => o.key.toLowerCase() !== h.key.toLowerCase()),
             h,
           ];
-      if (a.request?.body) t.req.body = { ...t.req.body, ...next.body, mode: next.body.mode };
+      if (a.request?.body) tab.req.body = { ...tab.req.body, ...next.body, mode: next.body.mode };
       S.app.emit("tab");
-      return "Changed the request.";
+      return () => t("ai.changed");
     }
     case "add_tests": {
-      const t = needTab();
-      const before = t.req.tests;
-      t.req.tests = `${t.req.tests.trim() ? `${t.req.tests.trimEnd()}\n\n` : ""}${String(a.code ?? "").trim()}\n`;
-      t.reqTab = "tests";
+      const tab = needTab();
+      const before = tab.req.tests;
+      tab.req.tests = `${tab.req.tests.trim() ? `${tab.req.tests.trimEnd()}\n\n` : ""}${String(a.code ?? "").trim()}\n`;
+      tab.reqTab = "tests";
       S.app.emit("tab");
       // Applied by the person: their own, as if typed, when what it adds to is theirs too
       // (empty or allowed); added to tests that came from a file, it is asked about (trust.js).
-      S.app.emit("req", { field: "tests", which: "tests", tab: t, before });
-      return "Added the tests; send to run them.";
+      S.app.emit("req", { field: "tests", which: "tests", tab, before });
+      return () => t("ai.testsAdded");
     }
     case "add_checks": {
-      const t = needTab();
-      t.req.asserts = [
-        ...t.req.asserts,
+      const tab = needTab();
+      tab.req.asserts = [
+        ...tab.req.asserts,
         ...(a.checks ?? []).map((c) => ({
           id: uid("a"),
           on: true,
@@ -113,26 +114,27 @@ export function applyAction(S, tab, a) {
           value: String(c.value ?? ""),
         })),
       ];
-      t.reqTab = "assert";
+      tab.reqTab = "assert";
       S.app.emit("tab");
-      return `Added ${a.checks?.length ?? 0} checks.`;
+      return () => t("ai.checksAdded", { count: a.checks?.length ?? 0 });
     }
     case "write_docs": {
-      const t = needTab();
-      t.req.docs = String(a.markdown ?? "");
-      t.reqTab = "docs";
+      const tab = needTab();
+      tab.req.docs = String(a.markdown ?? "");
+      tab.reqTab = "docs";
       S.app.emit("tab");
-      return "Wrote the docs.";
+      return () => t("ai.docsWritten");
     }
     case "set_variable": {
-      if (!a.variable?.name) throw new Error("The action names no variable.");
+      if (!a.variable?.name) throw new Error(t("ai.noVariable"));
+      const { name } = a.variable;
       const value = String(a.variable.value ?? "");
-      if (S.setRuntime && tab) S.setRuntime(tab, a.variable.name, value);
-      else S.runtime.values.set(a.variable.name, value);
+      if (S.setRuntime && front) S.setRuntime(front, name, value);
+      else S.runtime.values.set(name, value);
       S.app.emit("env");
-      return `Set {{${a.variable.name}}} for this session.`;
+      return () => t("ai.variableSet", { variable: `{{${name}}}` });
     }
     default:
-      throw new Error(`Unknown action ${a.kind}.`);
+      throw new Error(t("ai.unknownAction", { kind: a.kind }));
   }
 }

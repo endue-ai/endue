@@ -205,6 +205,8 @@ createServer(async (req, res) => {
     if (url.pathname === "/_desk/app-sdk.js") file = join(HERE, "sdk.js");
     else if (url.pathname.startsWith("/_dev/") && url.pathname.endsWith(".js"))
       file = join(HERE, url.pathname.slice(6));
+    else if (/^\/messages\/[a-z]{2}\.json$/.test(url.pathname))
+      file = join(HERE, "..", url.pathname);
     else if (url.pathname === "/_desk/tokens.css") file = join(KIT, "tokens.css");
     else if (url.pathname === "/_desk/base.css") file = join(KIT, "base.css");
     else {

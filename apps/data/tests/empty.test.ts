@@ -6,6 +6,9 @@ import { join } from "node:path";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createEmpty, offerFile } from "../ui/empty.js";
 import { createView } from "../ui/view.js";
+import { say, speak } from "./words";
+
+speak();
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const byId = (id: string) => document.getElementById(id) as HTMLElement;
@@ -15,7 +18,7 @@ const FILE = {
   path: "~/a.x",
   name: "a.x",
   size: 4,
-  opened: { format: "json", label: "JSON", reason: "Damaged." },
+  opened: { format: "json", label: "JSON", reason: { message: "Damaged." } },
 };
 
 beforeEach(() => {
@@ -25,8 +28,8 @@ beforeEach(() => {
 it("shows what it opens and Open file while no file is open", () => {
   const view = createView(document, { validateWith: () => {} });
   expect(byId("empty").hidden).toBe(false);
-  expect(byId("empty").textContent).toContain("Data opens JSON");
-  expect(byId("open-file").textContent).toBe("Open file…");
+  expect(byId("empty").textContent).toContain(say("empty.title"));
+  expect(byId("open-file").textContent).toBe(say("empty.open"));
   view.show(FILE as never);
   expect(byId("empty").hidden).toBe(true);
   view.show(null);
@@ -35,13 +38,13 @@ it("shows what it opens and Open file while no file is open", () => {
 
 it("opens a file with the desk's picker, and says when it does not open", async () => {
   const run = vi.fn<(id: string) => Promise<unknown>>(async () => null);
-  const say = vi.fn();
-  offerFile(document, { commands: { run } } as never, say);
+  const status = vi.fn();
+  offerFile(document, { commands: { run } } as never, status);
   byId("open-file").click();
   expect(run).toHaveBeenCalledExactlyOnceWith("desk.files.open");
   run.mockRejectedValueOnce(new Error("no app opens it"));
   byId("open-file").click();
-  await vi.waitFor(() => expect(say).toHaveBeenCalledExactlyOnceWith("The file did not open."));
+  await vi.waitFor(() => expect(status).toHaveBeenCalledExactlyOnceWith({ id: "empty.failed" }));
 });
 
 it("has the focus on Open file when the empty window takes the keys, and when the last file closes", () => {

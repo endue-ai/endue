@@ -1,7 +1,7 @@
 // The preview's stand-in for /_desk/app-sdk.js: defineUiApp and the parts of the context API
 // Studio uses. proc.* runs the real curl through dev/serve.mjs, fs.* a folder of its own, store.*
 // and the state live in localStorage, and everything the desk would ask the person is granted.
-// `?scheme=light` picks the light theme, `?fresh` starts without saved state, `?brain=demo`
+// `?scheme=light` picks the light theme, `?lang=` one of ko, ja, zh, fr, de (English by default), `?fresh` starts without saved state, `?brain=demo`
 // answers brain.ask with the canned answers in dev/brain-demo.js (screenshots only).
 
 const query = new URLSearchParams(location.search);
@@ -148,6 +148,30 @@ async function call(method, params) {
   throw fail("unsupported", `${method} is not in the preview`);
 }
 
+const asked = query.get("lang") ?? "";
+const language = ["ko", "ja", "zh", "fr", "de"].includes(asked) ? asked : "en";
+document.documentElement.lang = language;
+
+async function messages() {
+  const load = async (/** @type {string} */ l) => (await fetch(`/messages/${l}.json`)).json();
+  const catalogs = { en: await load("en"), [language]: await load(language) };
+  const rules = new Intl.PluralRules(language);
+  return {
+    language: () => language,
+    onChange: () => () => {},
+    t: (/** @type {string} */ id, /** @type {any} */ params = {}) => {
+      const entry = catalogs[language][id] ?? catalogs.en[id] ?? id;
+      const text =
+        typeof entry === "string"
+          ? entry
+          : (entry[rules.select(Number(params.count))] ?? entry.other);
+      return text.replace(/\{(\w+)\}/g, (/** @type {string} */ _, /** @type {string} */ k) =>
+        String(params[k] ?? ""),
+      );
+    },
+  };
+}
+
 /** @type {Map<string, (args: unknown) => unknown>} */
 const handlers = new Map();
 
@@ -160,6 +184,7 @@ export async function defineUiApp(app) {
   /** @type {Set<(change: any) => void>} */
   const settingListeners = new Set();
   app.mount({
+    messages: await messages(),
     appId: "endue.api-studio",
     instance: "endue.api-studio",
     bridge: {

@@ -5,6 +5,9 @@
 // selection) while chords reach the desk, Mod+S after committing. It survives the virtual list
 // redrawing its row: `place` puts it back in the row's new value cell.
 
+import { formatName, t, wording } from "../words.js";
+import { readOnly } from "./session.js";
+
 /**
  * @typedef {import("../data.js").Shown} Shown
  * @typedef {import("../tree-view.js").Row} Row
@@ -17,8 +20,17 @@
  * @property {(path: number[], text: string) => unknown} commit
  * @property {() => void} redraw Draw the tree's rows again
  * @property {() => void} focus Give the tree the focus back
- * @property {(text: string) => void} say
+ * @property {(what: import("../said.js").Said | Error) => void} say
  */
+
+const TIERS = {
+  lossless: ["tier.lossless", "tier.losslessDetail"],
+  text: ["tier.text", "tier.textDetail"],
+  format: ["tier.readOnly", "tier.format"],
+  parse: ["tier.readOnly", "tier.parse"],
+  encoding: ["tier.readOnly", "tier.encoding"],
+  size: ["tier.readOnly", "tier.size"],
+};
 
 /**
  * Show the file's edit tier, and why it is read-only when it is.
@@ -29,16 +41,13 @@ export function showTier(element, model) {
   element.hidden = !model;
   if (!model) return;
   const tier = model.tier ?? "read-only";
+  const format = formatName(model.opened.label);
+  const [label = "", detail = ""] = TIERS[tier === "read-only" ? (model.why ?? "format") : tier];
   element.setAttribute("tier", tier);
-  element.setAttribute("format", model.opened.label);
-  if (tier === "read-only" && model.why)
-    element.setAttribute("detail", `This file opens for reading: ${model.why}.`);
-  else element.removeAttribute("detail");
+  element.setAttribute("format", format);
+  element.setAttribute("label", t(label));
+  element.setAttribute("detail", t(detail, { format }));
 }
-
-/** The sentence a read-only file's edit gets. */
-export const readOnlyText = (/** @type {Shown} */ model) =>
-  `${model.name} opens read-only: ${model.why ?? "it is not edited here"}.`;
 
 /**
  * @param {Document} doc
@@ -51,7 +60,7 @@ export function createEditField(doc, tree, hooks) {
   input.className = "desk-field edit";
   input.spellcheck = false;
   input.autocomplete = "off";
-  /** @type {{ key: string, path: number[], initial: string } | null} */
+  /** @type {{ key: string, label: Row["label"], path: number[], initial: string } | null} */
   let editing = null;
   /** While the input moves into a redrawn row: its blur is not a click elsewhere. */
   let moving = false;
@@ -85,6 +94,11 @@ export function createEditField(doc, tree, hooks) {
     if (!moving) finish(true);
   });
 
+  const name = () => {
+    if (editing)
+      input.setAttribute("aria-label", t("edit.value", { label: wording(editing.label) }));
+  };
+
   /** Open the editor on a row, when the file and the row allow it. */
   const edit = async (/** @type {AnyRow} */ row) => {
     const model = hooks.model();
@@ -93,21 +107,21 @@ export function createEditField(doc, tree, hooks) {
       row.group !== undefined ||
       (node ? ["object", "array", "element"].includes(node.kind) : row.branch);
     if (!model || editing) return;
-    if ((model.tier ?? "read-only") === "read-only") return hooks.say(readOnlyText(model));
+    if ((model.tier ?? "read-only") === "read-only") return hooks.say(readOnly(model));
     if (branch) return;
-    if (hooks.masked(row)) return hooks.say(`Reveal the value of ${row.label} to edit it.`);
+    if (hooks.masked(row)) return hooks.say({ id: "edit.reveal", params: { label: row.label } });
     const path = row.key.split("/").map(Number);
     /** @type {string} */
     let text;
     try {
       text = await hooks.begin(path);
     } catch (error) {
-      return hooks.say(error instanceof Error ? error.message : String(error));
+      return hooks.say(/** @type {Error} */ (error));
     }
     if (hooks.model() !== model || editing) return;
-    editing = { key: row.key, path, initial: text };
+    editing = { key: row.key, label: row.label, path, initial: text };
     input.value = text;
-    input.setAttribute("aria-label", `New value of ${row.label}`);
+    name();
     focusNext = true;
     hooks.redraw();
   };
@@ -121,6 +135,7 @@ export function createEditField(doc, tree, hooks) {
 
   return {
     edit,
+    relang: name,
     /** The tree drew `row` with `cell` as its value: the input takes its place when it edits it. */
     place(/** @type {AnyRow} */ row, /** @type {HTMLElement} */ cell) {
       if (editing?.key !== row.key) return;

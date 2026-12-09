@@ -280,7 +280,7 @@ footer { border-top: 1px solid var(--desk-border); }
 
 #where code { font: var(--desk-text-xs) var(--desk-font-mono); user-select: text; }
 
-#where[data-root="true"] #pointer::before, #where[data-root="true"] #dotted::before { content: "(the root)"; color: var(--desk-text-muted); }
+#where[data-root="true"] #pointer::before, #where[data-root="true"] #dotted::before { content: attr(data-root); color: var(--desk-text-muted); }
 
 #problems {
   max-height: 30vh;

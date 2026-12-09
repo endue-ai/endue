@@ -7,6 +7,9 @@ import { ANSWER_TOOL, promptFor } from "../ui/ai-context.js";
 import { createApp } from "../ui/app.js";
 import { normalize, pair } from "../ui/model.js";
 import { scope } from "../ui/vars.js";
+import { say, speak } from "./words";
+
+speak();
 
 function studio() {
   const app = createApp();
@@ -118,6 +121,15 @@ describe("the assistant", () => {
     expect(prompt).toContain('"echo":"(hidden)"');
   });
 
+  it("is told the language the person reads", () => {
+    const S = studio();
+    const tab = S.app.open(normalize({ name: "List", url: "https://x/users" }));
+    expect(promptFor(S as never, tab, "Why?")).toContain("The person reads English");
+    speak("ko");
+    expect(promptFor(S as never, tab, "왜?")).toContain("The person reads Korean");
+    speak();
+  });
+
   it("applies actions only to what they name", () => {
     const S = studio();
     const tab = S.app.open(normalize({ name: "List", url: "https://x/users" }));
@@ -126,8 +138,8 @@ describe("the assistant", () => {
         kind: "add_tests",
         title: "t",
         code: 'test("ok", () => {});',
-      }),
-    ).toMatch(/Added/);
+      })(),
+    ).toBe(say("ai.testsAdded"));
     expect(tab.req.tests).toBe('test("ok", () => {});\n');
     applyAction(S as never, tab, {
       kind: "add_checks",

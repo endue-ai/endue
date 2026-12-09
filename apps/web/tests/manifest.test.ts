@@ -56,7 +56,9 @@ describe("app.json", () => {
     expect(web.entry).toBe("ui/index.html");
     expect(existsSync(join(folder, web.entry ?? "missing"))).toBe(true);
     expect(web).toMatchObject({ id: "endue.web", name: "Web", kind: "ui" });
-    expect(web.surfaces).toEqual([{ id: "main", title: "Web", placement: "center" }]);
+    expect(web.surfaces).toEqual([
+      { id: "main", title: "Web", titleMessage: "title", placement: "center" },
+    ]);
     expect(web.contributes?.files).toEqual(
       EXTENSIONS.map((ext) => ({ pattern: `*.${ext}`, app: "endue.web" })),
     );

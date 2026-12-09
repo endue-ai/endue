@@ -1,6 +1,7 @@
 // A ZIP reader for MAFF: the central directory (ZIP64 too), stored and deflated entries, read
 // one at a time when asked for.
 import { inflateRaw } from "./inflate.js";
+import { Problem } from "./said.js";
 
 /** @typedef {{ name: string, size: number, encrypted: boolean, read(): Uint8Array }} ZipEntry */
 
@@ -35,7 +36,8 @@ export function readZip(bytes) {
       break;
     }
   }
-  if (eocd < 0) throw new Error("The ZIP archive has no central directory.");
+  if (eocd < 0)
+    throw new Problem("reason.zipNoDirectory", "The ZIP archive has no central directory.");
   let count = u16(bytes, eocd + 10);
   let offset = u32(bytes, eocd + 16);
   const locator = eocd - 20;
@@ -54,7 +56,8 @@ export function readZip(bytes) {
   const entries = [];
   let at = offset;
   for (let i = 0; i < count; i++) {
-    if (u32(bytes, at) !== 0x02014b50) throw new Error("The ZIP archive's directory is damaged.");
+    if (u32(bytes, at) !== 0x02014b50)
+      throw new Problem("reason.zipDamaged", "The ZIP archive's directory is damaged.");
     const flags = u16(bytes, at + 8);
     const method = u16(bytes, at + 10);
     let packed = u32(bytes, at + 20);
@@ -89,12 +92,20 @@ export function readZip(bytes) {
       size,
       encrypted,
       read: () => {
-        if (encrypted) throw new Error(`${entryName} is encrypted.`);
-        if (u32(bytes, start) !== 0x04034b50) throw new Error(`${entryName} is damaged.`);
+        if (encrypted)
+          throw new Problem("reason.entryEncrypted", `${entryName} is encrypted.`, {
+            name: entryName,
+          });
+        if (u32(bytes, start) !== 0x04034b50)
+          throw new Problem("reason.entryDamaged", `${entryName} is damaged.`, { name: entryName });
         const data = start + 30 + u16(bytes, start + 26) + u16(bytes, start + 28);
         if (method === 0) return bytes.subarray(data, data + packed);
         if (method === 8) return inflateRaw(bytes, data, size).data;
-        throw new Error(`${entryName} uses a compression method Web does not read.`);
+        throw new Problem(
+          "reason.entryMethod",
+          `${entryName} uses a compression method Web does not read.`,
+          { name: entryName },
+        );
       },
     });
     at += 46 + nameLength + extraLength + commentLength;

@@ -11,9 +11,10 @@ import { registerEdits } from "./commands-edit.js";
 import { registerReads } from "./commands-read.js";
 import { clone, newRequest, pair } from "./model.js";
 import { READ_METHODS, READ_ONLY_ERROR } from "./read-method.js";
-import { requestsOf, startRun, summarize } from "./runner.js";
+import { problemsOf, requestsOf, startRun, summarize } from "./runner.js";
 import { hideFailure, hideText, hideUrl, secretValues } from "./secret-names.js";
 import { paramsFromUrl } from "./url.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").Studio} Studio */
 /** @typedef {import("./app.js").Tab} Tab */
@@ -114,7 +115,7 @@ export function wireCommands(ctx, S) {
   on("new-request", (args) => {
     ctx.surface?.show?.();
     const req = newRequest({
-      name: String(args.name ?? "Untitled request"),
+      name: String(args.name ?? t("request.untitled")),
       method: String(args.method ?? "GET").toUpperCase(),
       url: String(args.url ?? ""),
     });
@@ -238,9 +239,7 @@ export function wireCommands(ctx, S) {
           request: r.item.name,
           iteration: r.iteration,
           status: r.status,
-          problems: [...(r.error ? [r.error] : []), ...r.failures].map((line) =>
-            safe(line, r.secrets ?? []),
-          ),
+          problems: problemsOf(r).map((line) => safe(line, r.secrets ?? [])),
         })),
     };
   });

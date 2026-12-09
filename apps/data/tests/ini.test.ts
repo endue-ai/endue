@@ -39,7 +39,7 @@ describe("INI, CFG and CONF", () => {
     const opened = openFile("nginx.conf", bytesOf(nginx));
     expect(opened.doc).toBeUndefined();
     expect(opened.text).toBe(nginx);
-    expect(opened.note).toMatch(/does not read as INI/);
+    expect(opened.note?.message).toMatch(/does not read as INI/);
     const setup = openFile("setup.cfg", bytesOf("[metadata]\nname = desk\n"));
     expect(plainOf(rootOf(setup.doc))).toEqual({ metadata: { name: "desk" } });
   });

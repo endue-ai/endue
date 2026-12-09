@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { isSecretKey } from "../ui/secrets.js";
 import { disk, file, mountPage } from "./harness";
+import { say } from "./words";
 
 const ENV = file("~/data/.env");
 const JSON_FILE = file("~/data/config.json");
@@ -93,7 +94,7 @@ describe("secrets stay masked", () => {
     expect(rowOf("password").getAttribute("aria-selected")).toBe("true");
     expect(html()).not.toContain("hunter2");
     search("hunter2");
-    expect($("#search-count").textContent).toMatch(/No matches/);
+    expect($("#search-count").textContent).toBe(say("find.none", { query: "hunter2" }));
   });
 
   it("reveal shows one value at a time, and showing the file again masks it", async () => {
@@ -103,7 +104,7 @@ describe("secrets stay masked", () => {
     rowOf("password").click();
     const reveal = $("#reveal") as HTMLButtonElement;
     expect(reveal.hidden).toBe(false);
-    expect(reveal.textContent).toBe("Reveal value");
+    expect(reveal.textContent).toBe(say("reveal.value"));
     reveal.click();
     expect(rowOf("password").textContent).toContain("hunter2");
     expect(count($("#tree").innerHTML, "hunter2")).toBe(1);

@@ -9,7 +9,9 @@ import { bytes, contentKind } from "./format.js";
 import { paint, prettyJson, prettyXml, runs } from "./highlight.js";
 import { mark, parseEvents } from "./res-find.js";
 import { jsonTree } from "./res-tree.js";
+import { saidText } from "./result-words.js";
 import { bodyText } from "./send.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./send.js").Response} Response
@@ -21,21 +23,31 @@ import { bodyText } from "./send.js";
 
 const PLAIN_PAST = 2_000_000;
 
+/** The kinds of body named by a word, not a format. @type {Record<string, string>} */
+const KINDS = {
+  image: "res.kindImage",
+  text: "res.kindText",
+  unknown: "res.kindText",
+  binary: "res.kindBinary",
+  events: "res.kindEvents",
+};
+
 /** What a body is and how to draw it. @param {Response} res */
 export function bodyInfo(res) {
   let kind = contentKind(res.contentType);
   if (/event-stream/i.test(res.contentType)) kind = "events";
   const text = kind === "image" || kind === "binary" ? "" : bodyText(res);
   if (kind === "unknown" || kind === "text") {
-    const t = text.trim();
-    if (/^[[{]/.test(t)) {
+    const trimmed = text.trim();
+    if (/^[[{]/.test(trimmed)) {
       try {
-        JSON.parse(t);
+        JSON.parse(trimmed);
         kind = "json";
       } catch {
         /* text */
       }
-    } else if (/^<(\?xml|!doctype html|html)/i.test(t)) kind = /^<\?xml/i.test(t) ? "xml" : "html";
+    } else if (/^<(\?xml|!doctype html|html)/i.test(trimmed))
+      kind = /^<\?xml/i.test(trimmed) ? "xml" : "html";
     else if (kind === "unknown") kind = isBinary(res.body) ? "binary" : "text";
   }
   return { kind, text };
@@ -52,29 +64,29 @@ function isBinary(body) {
   return head.length > 0 && control / head.length > 0.1;
 }
 
-/** The views a kind of body offers, first the default. @param {string} kind */
+/** The views a kind of body offers, first the default, each with its message's id. @param {string} kind */
 export function viewsOf(kind) {
   if (kind === "json")
     return [
-      ["pretty", "Pretty"],
-      ["tree", "Tree"],
-      ["raw", "Raw"],
+      ["pretty", "res.viewPretty"],
+      ["tree", "res.viewTree"],
+      ["raw", "res.viewRaw"],
     ];
   if (kind === "html")
     return [
-      ["pretty", "Pretty"],
-      ["preview", "Preview"],
-      ["raw", "Raw"],
+      ["pretty", "res.viewPretty"],
+      ["preview", "res.viewPreview"],
+      ["raw", "res.viewRaw"],
     ];
-  if (kind === "image") return [["preview", "Preview"]];
+  if (kind === "image") return [["preview", "res.viewPreview"]];
   if (kind === "events")
     return [
-      ["events", "Events"],
-      ["raw", "Raw"],
+      ["events", "res.viewEvents"],
+      ["raw", "res.viewRaw"],
     ];
   return [
-    ["pretty", "Pretty"],
-    ["raw", "Raw"],
+    ["pretty", "res.viewPretty"],
+    ["raw", "res.viewRaw"],
   ];
 }
 
@@ -143,15 +155,15 @@ export function responseBody(res, opts) {
           dataset: { view: v },
           onClick: () => opts.onView(v ?? "pretty"),
         },
-        label,
+        t(label ?? ""),
       ),
     ),
   );
   const find = /** @type {HTMLInputElement} */ (
     h("input.desk-field.as-find", {
       type: "search",
-      placeholder: "Find",
-      "aria-label": "Find in body",
+      placeholder: t("res.find"),
+      "aria-label": t("res.findIn"),
     })
   );
   const found = h("span.as-find-count");
@@ -159,8 +171,8 @@ export function responseBody(res, opts) {
     h("input.desk-field.as-filter", {
       type: "text",
       value: opts.filter,
-      placeholder: "Filter: $.data[*].name",
-      "aria-label": "Filter by a path",
+      placeholder: t("res.filter"),
+      "aria-label": t("res.filterLabel"),
       spellcheck: "false",
     })
   );
@@ -187,11 +199,10 @@ export function responseBody(res, opts) {
         q.startsWith("$") || q.startsWith("res") ? q : `$.${q.replace(/^\./, "")}`,
         res,
       );
-      return got === undefined
-        ? { value: undefined, problem: "Nothing at that path" }
-        : { value: got };
-    } catch (error) {
-      return { value: undefined, problem: String(/** @type {Error} */ (error).message) };
+      return got === undefined ? { value: undefined, problem: t("res.noPath") } : { value: got };
+    } catch (caught) {
+      const error = /** @type {any} */ (caught);
+      return { value: undefined, problem: error.said ? saidText(error.said) : error.message };
     }
   };
 
@@ -208,9 +219,12 @@ export function responseBody(res, opts) {
           h(
             "p",
             null,
-            `${bytes(res.size)} of binary data (${res.contentType || "no content type"}).`,
+            t("res.binary", {
+              size: bytes(res.size),
+              type: res.contentType || t("res.noType"),
+            }),
           ),
-          h("p.as-hint", null, "Save it to a file to open it with another program."),
+          h("p.as-hint", null, t("res.binaryHint")),
         ),
       );
       return;
@@ -221,7 +235,7 @@ export function responseBody(res, opts) {
       );
       fill(
         content,
-        h("div.as-preview-image", null, h("img", { src: url, alt: "The response's image" })),
+        h("div.as-preview-image", null, h("img", { src: url, alt: t("res.imageAlt") })),
       );
       return;
     }
@@ -231,7 +245,7 @@ export function responseBody(res, opts) {
         h(
           "div.as-preview",
           null,
-          h("img.as-preview-page", { src: pagePicture(text), alt: "The response drawn as a page" }),
+          h("img.as-preview-page", { src: pagePicture(text), alt: t("res.pageAlt") }),
         ),
       );
       return;
@@ -257,17 +271,17 @@ export function responseBody(res, opts) {
               eventData(e.data),
             ),
           ),
-          events.length ? null : h("p.as-hint", null, "No events in the body."),
+          events.length ? null : h("p.as-hint", null, t("res.noEvents")),
         ),
       );
       return;
     }
     const got = value();
-    filterNote.textContent = got.problem ?? (filter.value.trim() ? "Filtered" : "");
+    filterNote.textContent = got.problem ?? (filter.value.trim() ? t("res.filtered") : "");
     filterNote.classList.toggle("is-bad", !!got.problem);
     if (json && view === "tree") {
       if (got.value === undefined)
-        return fill(content, h("p.as-res-note", null, got.problem ?? "Nothing to show."));
+        return fill(content, h("p.as-res-note", null, got.problem ?? t("res.nothing")));
       tree = jsonTree(got.value, {
         onCopy: opts.onCopy,
         onCapture: opts.onCapture,
@@ -303,7 +317,7 @@ export function responseBody(res, opts) {
       return;
     }
     const n = mark(code, q);
-    found.textContent = n ? `${n}` : "None";
+    found.textContent = n ? `${n}` : t("res.findNone");
     code.querySelector("mark")?.scrollIntoView({ block: "center" });
   });
   filter.addEventListener("input", () => {
@@ -316,24 +330,24 @@ export function responseBody(res, opts) {
     "div.as-res-bar",
     null,
     seg,
-    h("span.as-kind", null, kind === "unknown" ? "TEXT" : kind.toUpperCase()),
+    h("span.as-kind", null, KINDS[kind] ? t(KINDS[kind]) : kind.toUpperCase()),
     h("span.as-grow"),
     view === "tree"
       ? h(
           "div.as-tree-tools",
           null,
           button({
-            label: "Expand",
+            label: t("res.expand"),
             icon: "plus",
             kind: "desk-btn-quiet as-tree-btn",
-            title: "Open every level",
+            title: t("res.expandAll"),
             onClick: () => tree?.all(true),
           }),
           button({
-            label: "Collapse",
+            label: t("res.collapse"),
             icon: "chevronRight",
             kind: "desk-btn-quiet as-tree-btn",
-            title: "Close every level",
+            title: t("res.collapseAll"),
             onClick: () => tree?.all(false),
           }),
         )
@@ -341,21 +355,21 @@ export function responseBody(res, opts) {
         ? h("div.as-find-box", null, icon("search", 14), find, found)
         : null,
     button({
-      label: "Wrap lines",
+      label: t("res.wrap"),
       icon: "wrap",
       hideLabel: true,
       kind: `as-wrap${opts.wrap ? " is-on" : ""}`,
       onClick: () => opts.onWrap(!opts.wrap),
     }),
     button({
-      label: "Copy body",
+      label: t("res.copyBody"),
       icon: "copy",
       hideLabel: true,
       onClick: () =>
-        opts.onCopy(view === "tree" ? asText(value().value) : shownText(), "Body copied"),
+        opts.onCopy(view === "tree" ? asText(value().value) : shownText(), t("res.bodyCopied")),
     }),
     button({
-      label: "Save body to a file",
+      label: t("res.saveBody"),
       icon: "download",
       hideLabel: true,
       onClick: opts.onSave,

@@ -1,6 +1,7 @@
 // Windows Shell Links (.lnk, MS-SHLLINK): the header, the LinkInfo's local or network path and the
 // StringData (description, relative path, working folder, arguments, icon location). Without
 // LinkInfo, the target comes from the ID list's drive and file entries, or the environment block.
+import { Problem } from "./said.js";
 
 const CLSID = "0114020000000000c000000000000046";
 const FLAGS = {
@@ -21,7 +22,7 @@ const FLAGS = {
 
 /** @param {Uint8Array} bytes @returns {ShellLink} */
 export function readShellLink(bytes) {
-  const damaged = () => new Error("The shortcut is damaged.");
+  const damaged = () => new Problem("reason.shortcutDamaged", "The shortcut is damaged.");
   const u16 = (/** @type {number} */ at) => {
     if (at + 2 > bytes.length) throw damaged();
     return (bytes[at] ?? 0) | ((bytes[at + 1] ?? 0) << 8);
@@ -35,9 +36,9 @@ export function readShellLink(bytes) {
     if (end >= bytes.length) throw damaged();
     return new TextDecoder(unicode ? "utf-16le" : "windows-1252").decode(bytes.subarray(at, end));
   };
-  if (u32(0) !== 0x4c) throw new Error("This is not a Windows shortcut.");
+  if (u32(0) !== 0x4c) throw new Problem("reason.notShortcut", "This is not a Windows shortcut.");
   const clsid = [...bytes.subarray(4, 20)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  if (clsid !== CLSID) throw new Error("This is not a Windows shortcut.");
+  if (clsid !== CLSID) throw new Problem("reason.notShortcut", "This is not a Windows shortcut.");
   const flags = u32(20);
   let at = 0x4c;
   let listed;

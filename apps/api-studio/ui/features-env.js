@@ -8,6 +8,7 @@ import { createEnvironments } from "./environments.js";
 import { newRequest, uid } from "./model.js";
 import { captures } from "./section-vars.js";
 import { askEnvName, envPicker } from "./view-envs.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
@@ -40,7 +41,7 @@ export function installEnvironments(S) {
   S.openGlobals = () => {
     const req = newRequest({
       id: "e-globals",
-      name: "Globals",
+      name: t("env.globals"),
       vars: { pre: envs.globals.map((v) => ({ ...v })), post: [] },
     });
     return S.app.open(req, { collection: "", path: "globals" }, { saved: true, kind: "env" });
@@ -71,7 +72,7 @@ export function installEnvironments(S) {
       else {
         const coll = tab.ref && S.collections.byPath(tab.ref.collection);
         const env = coll?.envs.find((e) => e.path === tab.ref?.path);
-        if (!coll || !env) throw new Error("the environment is gone");
+        if (!coll || !env) throw new Error(t("env.gone"));
         await envs.save(
           coll,
           { ...env, name: tab.req.name, color: tab.extra?.color ?? env.color },
@@ -80,13 +81,11 @@ export function installEnvironments(S) {
       }
       tab.saved = JSON.stringify(tab.req);
       S.app.emit("req", { field: "saved" });
-      S.app.toast("Saved", "ok");
+      S.app.toast(t("coll.saved"), "ok");
       return true;
     } catch (error) {
-      S.app.toast(
-        `Could not save: ${String(/** @type {any} */ (error)?.message ?? error)}`,
-        "error",
-      );
+      const why = String(/** @type {any} */ (error)?.message ?? error);
+      S.app.toast(t("coll.saveFailed", { error: why }), "error");
       return false;
     }
   };
@@ -100,6 +99,11 @@ export function installEnvironments(S) {
     },
   });
 
-  S.envPicker = () => envPicker(S);
+  /** @type {ReturnType<typeof envPicker> | undefined} */
+  let picker;
+  S.envPicker = () => {
+    picker ??= envPicker(S);
+    return picker();
+  };
   return envs;
 }

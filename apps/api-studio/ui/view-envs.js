@@ -5,15 +5,16 @@
 
 import { button, h, icon } from "./dom.js";
 import { ask, showMenu } from "./menu.js";
-import { DYNAMIC } from "./vars.js";
+import { DYNAMIC, scopeLabel } from "./vars.js";
 import { addRail, panelHead } from "./view-side.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
  * @typedef {import("./app.js").Tab} Tab
  */
 
-/** @param {Studio} S */
+/** The picker: a function that draws it again and gives its element. @param {Studio} S */
 export function envPicker(S) {
   const root = h("div.as-envbar");
   const draw = () => {
@@ -22,18 +23,22 @@ export function envPicker(S) {
     const env = S.envs.activeEnv(coll);
     if (!coll) {
       root.replaceChildren();
-      return;
+      return root;
     }
     const pick = h(
       `button.desk-btn.as-envpick${env ? "" : ".is-none"}`,
       {
         type: "button",
-        title: `${coll.name}: environment`,
+        title: t("env.of", { name: coll.name }),
         onClick: () =>
           showMenu(
             [
               { heading: coll.name },
-              { label: "No environment", checked: !env, run: () => S.envs.use(coll, undefined) },
+              {
+                label: t("env.none"),
+                checked: !env,
+                run: () => S.envs.use(coll, undefined),
+              },
               ...coll.envs.map((e) => ({
                 label: e.name,
                 checked: env?.path === e.path,
@@ -44,19 +49,19 @@ export function envPicker(S) {
               ...(env
                 ? [
                     {
-                      label: `Edit ${env.name}`,
+                      label: t("env.editNamed", { name: env.name }),
                       icon: /** @type {const} */ ("edit"),
                       run: () => S.openEnv(coll, env),
                     },
                   ]
                 : []),
               {
-                label: "New environment…",
+                label: t("env.new"),
                 icon: /** @type {const} */ ("plus"),
                 run: () => S.newEnv(coll),
               },
               {
-                label: "Globals",
+                label: t("env.globals"),
                 icon: /** @type {const} */ ("globe"),
                 run: () => S.openGlobals(),
               },
@@ -66,11 +71,11 @@ export function envPicker(S) {
           ),
       },
       h(`span.as-env-dot.env-${env ? (env.color ?? "gray") : "none"}`),
-      h("span.label", null, env?.name ?? "No environment"),
+      h("span.label", null, env?.name ?? t("env.none")),
       icon("chevronDown", 13),
     );
     const look = button({
-      label: "Variables in reach",
+      label: t("vars.reach"),
       icon: "eye",
       hideLabel: true,
       kind: "as-look",
@@ -78,12 +83,12 @@ export function envPicker(S) {
         tab ? showLook(S, tab, /** @type {Element} */ (e.currentTarget)) : undefined,
     });
     root.replaceChildren(look, pick);
+    return root;
   };
   S.app.on("env", draw);
   S.app.on("tab", draw);
   S.app.on("collections", draw);
-  draw();
-  return root;
+  return draw;
 }
 
 /** Every variable in reach of a tab: name, value, where it comes from, whether a narrower scope hides it. @param {Studio} S @param {Tab} tab @param {Element} at */
@@ -104,9 +109,9 @@ function showLook(S, tab, at) {
           h(
             "span.as-look-value",
             { title: secret ? "" : value },
-            secret ? (value ? "••••••••" : "(not set)") : value || "(empty)",
+            secret ? (value ? "••••••••" : t("vars.notSet")) : value || t("vars.empty"),
           ),
-          h(`span.as-look-scope.sc-${s.name}`, null, s.label),
+          h(`span.as-look-scope.sc-${s.name}`, null, scopeLabel(s.name, s.label)),
         ),
       );
     }
@@ -116,20 +121,14 @@ function showLook(S, tab, at) {
     h(
       "div.as-look-head",
       null,
-      h("strong", null, "Variables in reach"),
-      h("span.as-hint", null, "Narrowest first; a struck-out name is hidden by the one above it."),
+      h("strong", null, t("vars.reach")),
+      h("span.as-hint", null, t("vars.reachHint")),
     ),
-    rows.length
-      ? h("div.as-look-list", null, ...rows)
-      : h(
-          "p.as-hint",
-          null,
-          "No variables yet. Add some to an environment, a collection or the globals.",
-        ),
+    rows.length ? h("div.as-look-list", null, ...rows) : h("p.as-hint", null, t("vars.reachNone")),
     h(
       "div.as-look-dyn",
       null,
-      h("span.as-hint", null, "Made fresh each time: "),
+      h("span.as-hint", null, t("vars.fresh")),
       ...Object.keys(DYNAMIC)
         .slice(0, 6)
         .map((k) => h("code", null, `{{${k}}}`)),
@@ -152,7 +151,7 @@ function envPanel(S) {
           null,
           h("span", null, coll.name),
           button({
-            label: `New environment in ${coll.name}`,
+            label: t("env.newIn", { name: coll.name }),
             icon: "plus",
             hideLabel: true,
             kind: "as-node-more",
@@ -160,7 +159,7 @@ function envPanel(S) {
           }),
         ),
       );
-      if (!coll.envs.length) out.push(h("div.as-tree-empty", null, "No environments yet."));
+      if (!coll.envs.length) out.push(h("div.as-tree-empty", null, t("env.noneYet")));
       for (const env of coll.envs) {
         const on = activeEnv?.path === env.path;
         out.push(
@@ -175,12 +174,12 @@ function envPanel(S) {
                 showMenu(
                   [
                     {
-                      label: on ? "Stop using" : "Use",
+                      label: t(on ? "env.stop" : "env.use"),
                       icon: "check",
                       run: () => S.envs.use(coll, on ? undefined : env.name),
                     },
-                    { label: "Edit", icon: "edit", run: () => S.openEnv(coll, env) },
-                    { label: "Duplicate…", icon: "copy", run: () => S.newEnv(coll, env) },
+                    { label: t("env.edit"), icon: "edit", run: () => S.openEnv(coll, env) },
+                    { label: t("env.duplicate"), icon: "copy", run: () => S.newEnv(coll, env) },
                   ],
                   { x: e.clientX, y: e.clientY },
                 );
@@ -189,35 +188,30 @@ function envPanel(S) {
             h(`span.as-env-dot.env-${env.color ?? "gray"}`),
             h("span.as-node-name", null, env.name),
             h("span.as-env-count", null, `${env.vars.length}`),
-            on ? h("span.as-env-on", null, "In use") : null,
+            on ? h("span.as-env-on", null, t("env.inUse")) : null,
           ),
         );
       }
     }
-    out.push(h("div.as-side-group", null, "This desk"));
+    out.push(h("div.as-side-group", null, t("env.thisDesk")));
     out.push(
       h(
         `div.as-node.desk-row.as-env-row${S.app.current()?.ref?.path === "globals" ? ".is-selected" : ""}`,
         { role: "button", tabindex: "0", onClick: () => S.openGlobals() },
         h("span.as-node-icon", null, icon("globe", 15)),
-        h("span.as-node-name", null, "Globals"),
+        h("span.as-node-name", null, t("env.globals")),
         h("span.as-env-count", null, `${S.envs.globals.length}`),
       ),
     );
     if (!S.collections.list.length)
       out.unshift(
-        h(
-          "div.as-side-empty",
-          null,
-          icon("environments", 22),
-          h("p", null, "Open a collection to give it environments."),
-        ),
+        h("div.as-side-empty", null, icon("environments", 22), h("p", null, t("env.openFirst"))),
       );
     list.replaceChildren(...out);
   };
   draw();
   return {
-    el: h("div.as-panel", null, panelHead("Environments"), list),
+    el: h("div.as-panel", null, panelHead(t("rail.environments")), list),
     redraw: draw,
     topics: /** @type {import("./app.js").Topic[]} */ (["env", "collections", "tab"]),
   };
@@ -225,7 +219,7 @@ function envPanel(S) {
 
 addRail({
   id: "environments",
-  label: "Environments",
+  label: "rail.environments",
   icon: "environments",
   order: 20,
   draw: envPanel,
@@ -233,4 +227,9 @@ addRail({
 
 /** Ask a new environment's name. @param {string} [from] */
 export const askEnvName = (from) =>
-  ask(from ? `Duplicate ${from}` : "New environment", "Name", from ? `${from} copy` : "", "Create");
+  ask(
+    from ? t("env.duplicateNamed", { name: from }) : t("env.newTitle"),
+    t("coll.name"),
+    from ? t("request.copyName", { name: from }) : "",
+    t("coll.create"),
+  );

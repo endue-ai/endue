@@ -10,6 +10,8 @@
 // so a change to a request is a small diff. This module reads such a tree and writes its parts.
 
 import { defaultSettings, normalize, uid } from "./model.js";
+import { saidText } from "./result-words.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./model.js").Request} Request
@@ -20,7 +22,8 @@ import { defaultSettings, normalize, uid } from "./model.js";
  * @typedef {{ type: "folder", path: string, name: string, seq: number, meta: Group, children: Node[] }} FolderNode
  * @typedef {RequestNode | FolderNode} Node
  * @typedef {{ path: string, name: string, vars: (Pair & { secret?: boolean })[], color?: string }} Env
- * @typedef {{ path: string, name: string, meta: Group, children: Node[], envs: Env[], error?: string }} Collection
+ * @typedef {{ error: string, said?: import("./result-words.js").Said }} Problem
+ * @typedef {{ path: string, name: string, meta: Group, children: Node[], envs: Env[], problems?: Problem[] }} Collection
  * @typedef {{ call(method: string, params: any): Promise<any> }} Bridge
  */
 
@@ -171,7 +174,7 @@ export function createFiles(bridge) {
     const request = bridge
       .call("perm.request", {
         permission: scope(permission, root),
-        reason: `To keep the collection in ${root}`,
+        reason: t("coll.permission", { path: root }),
         ...(again ? { again: true } : {}),
       })
       .then(
@@ -246,9 +249,15 @@ function parse(raw, path) {
   try {
     return JSON.parse(raw);
   } catch (error) {
-    throw new Error(`${path} is not valid JSON: ${/** @type {Error} */ (error).message}`);
+    const { message } = /** @type {Error} */ (error);
+    const said = { id: "coll.badJson", params: { path, error: message } };
+    throw Object.assign(new Error(`${path} is not valid JSON: ${message}`), { said });
   }
 }
+
+/** What kept parts of a collection from being read, a line each. @param {Collection} coll */
+export const problemText = (coll) =>
+  (coll.problems ?? []).map((p) => (p.said ? saidText(p.said) : p.error)).join("\n");
 
 /** Files and folders that are never a collection's. @param {string} name */
 const skipped = (name) => name.startsWith(".") || name === "node_modules";
@@ -273,11 +282,11 @@ export function concerns(root, path) {
 
 /**
  * Read a collection folder: its settings, its environments and every folder and request in it.
- * A file that cannot be read is skipped and named in `error`; the rest still loads.
+ * A file that cannot be read is skipped and named in `problems`; the rest still loads.
  * @param {Files} files @param {string} root @returns {Promise<Collection>}
  */
 export async function readCollection(files, root) {
-  /** @type {string[]} */
+  /** @type {Problem[]} */
   const problems = [];
   const meta = normalizeGroup(
     await files
@@ -342,7 +351,8 @@ export async function readCollection(files, root) {
           });
         }
       } catch (error) {
-        problems.push(/** @type {Error} */ (error).message ?? String(error));
+        const { message, said } = /** @type {any} */ (error);
+        problems.push({ error: message ?? String(error), said });
       }
     }
     return sortNodes(out);
@@ -355,7 +365,7 @@ export async function readCollection(files, root) {
     meta,
     children,
     envs,
-    ...(problems.length ? { error: problems.join("\n") } : {}),
+    ...(problems.length ? { problems } : {}),
   };
 }
 

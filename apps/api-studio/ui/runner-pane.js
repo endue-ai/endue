@@ -5,7 +5,15 @@
 import { button, h, icon, methodBadge } from "./dom.js";
 import { bytes, duration, statusClass } from "./format.js";
 import { methodClass } from "./model.js";
-import { parseData, reportMarkdown, requestsOf, startRun, summarize } from "./runner.js";
+import {
+  parseData,
+  problemsOnPage,
+  reportMarkdown,
+  requestsOf,
+  startRun,
+  summarize,
+} from "./runner.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
@@ -16,15 +24,23 @@ import { parseData, reportMarkdown, requestsOf, startRun, summarize } from "./ru
  *   host?: HTMLElement }} RunnerState
  */
 
+const DATA_EXAMPLE = "email,password\nada@example.com,s3cret\nbo@example.com,hunter2";
+
 /** @type {WeakMap<Tab, RunnerState>} */
 const states = new WeakMap();
+
+/** A runner tab's name in the page's language: it is kept in English ("Run X"). @param {Tab} tab */
+export const runName = (tab) =>
+  tab.kind === "runner" && tab.req.name.startsWith("Run ")
+    ? t("run.title", { name: tab.req.name.slice("Run ".length) })
+    : undefined;
 
 /** @param {Studio} S @param {Tab} tab */
 export function runnerPane(S, tab) {
   const coll = tab.ref ? S.collections.byPath(tab.ref.collection) : undefined;
   if (!coll || !tab.ref)
     return {
-      el: h("div.as-res-empty", null, h("h3", null, "That collection is not open any more.")),
+      el: h("div.as-res-empty", null, h("h3", null, t("run.gone"))),
     };
   const folder =
     tab.ref.path === coll.path ? undefined : S.collections.locate(coll, tab.ref.path)?.node;
@@ -44,6 +60,8 @@ export function runnerPane(S, tab) {
   const redraw = () => void runnerPane(S, tab);
 
   // ── what runs ──
+  const chosenText = () =>
+    t("run.chosen", { count: items.length - state.skip.size, total: items.length });
   const list = h(
     "div.as-run-list",
     null,
@@ -52,13 +70,13 @@ export function runnerPane(S, tab) {
         h("input.desk-check", {
           type: "checkbox",
           checked: !state.skip.has(item.path),
-          "aria-label": `Run ${item.name}`,
+          "aria-label": t("run.title", { name: item.name }),
         })
       );
       box.addEventListener("change", () => {
         if (box.checked) state.skip.delete(item.path);
         else state.skip.add(item.path);
-        count.textContent = `${items.length - state.skip.size} of ${items.length}`;
+        count.textContent = chosenText();
       });
       return h(
         "label.as-run-item",
@@ -70,7 +88,7 @@ export function runnerPane(S, tab) {
       );
     }),
   );
-  const count = h("span.as-hint", null, `${items.length - state.skip.size} of ${items.length}`);
+  const count = h("span.as-hint", null, chosenText());
   /** @param {string} label @param {string} key @param {number} min @param {number} max */
   const number = (label, key, min, max) => {
     const input = /** @type {HTMLInputElement} */ (
@@ -107,9 +125,8 @@ export function runnerPane(S, tab) {
   const dataArea = /** @type {HTMLTextAreaElement} */ (
     h("textarea.desk-field.as-run-data", {
       spellcheck: "false",
-      placeholder:
-        "email,password\nada@example.com,s3cret\nbo@example.com,hunter2\n\nor a JSON array of objects",
-      "aria-label": "Data rows",
+      placeholder: `${DATA_EXAMPLE}\n\n${t("run.dataJson")}`,
+      "aria-label": t("run.data"),
     })
   );
   dataArea.value = state.dataText;
@@ -118,14 +135,14 @@ export function runnerPane(S, tab) {
     redraw();
   });
   const pickData = button({
-    label: "Choose a file…",
+    label: t("run.chooseFile"),
     icon: "file",
     kind: "desk-btn-quiet",
     onClick: async () => {
       const chosen = await S.ctx.bridge
         .call("dialog.open", {
-          title: "A CSV or JSON data file",
-          filters: [{ name: "Data", extensions: ["csv", "json"] }],
+          title: t("run.chooseTitle"),
+          filters: [{ name: t("run.fileKind"), extensions: ["csv", "json"] }],
         })
         .catch(() => undefined);
       const path = chosen?.cancelled ? undefined : chosen?.paths?.[0];
@@ -141,7 +158,7 @@ export function runnerPane(S, tab) {
         redraw();
       } catch (error) {
         S.app.toast(
-          `Could not read it: ${String(/** @type {any} */ (error)?.message ?? error)}`,
+          t("run.readFailed", { error: String(/** @type {any} */ (error)?.message ?? error) }),
           "error",
         );
       }
@@ -154,16 +171,16 @@ export function runnerPane(S, tab) {
     h(
       "div.as-run-card",
       null,
-      h("div.as-run-card-head", null, h("h3", null, "Requests"), count),
+      h("div.as-run-card-head", null, h("h3", null, t("run.requests")), count),
       list,
     ),
     h(
       "div.as-run-card",
       null,
-      h("div.as-run-card-head", null, h("h3", null, "Options")),
-      number("Iterations", "iterations", 1, 1000),
-      number("Pause between requests (ms)", "delayMs", 0, 60000),
-      h("label.as-run-opt", null, h("span", null, "Stop at the first failure"), stop),
+      h("div.as-run-card-head", null, h("h3", null, t("run.options"))),
+      number(t("run.iterations"), "iterations", 1, 1000),
+      number(t("run.pause"), "delayMs", 0, 60000),
+      h("label.as-run-opt", null, h("span", null, t("run.stopOnFail")), stop),
     ),
     h(
       "div.as-run-card",
@@ -171,7 +188,7 @@ export function runnerPane(S, tab) {
       h(
         "div.as-run-card-head",
         null,
-        h("h3", null, "Data rows"),
+        h("h3", null, t("run.data")),
         state.dataName ? h("span.as-hint", null, state.dataName) : null,
         h("span.as-grow"),
         pickData,
@@ -182,8 +199,11 @@ export function runnerPane(S, tab) {
         null,
         dataProblem ||
           (data.length
-            ? `${data.length} rows: iteration n uses row n, as {{${Object.keys(data[0] ?? {}).join("}}, {{")}}}.`
-            : "Each row's columns become variables for one iteration."),
+            ? t("run.dataRows", {
+                count: data.length,
+                variables: `{{${Object.keys(data[0] ?? {}).join("}}, {{")}}}`,
+              })
+            : t("run.dataHint")),
       ),
     ),
   );
@@ -200,15 +220,15 @@ export function runnerPane(S, tab) {
       "div.as-run-stats",
       null,
       ...[
-        [String(s.requests), "requests"],
-        [String(s.failedRequests), "failed", s.failedRequests ? "is-bad" : ""],
+        [String(s.requests), t("run.statRequests")],
+        [String(s.failedRequests), t("run.statFailed"), s.failedRequests ? "is-bad" : ""],
         [
           `${s.passed}/${s.passed + s.failed}`,
-          "checks passed",
+          t("run.statChecks"),
           s.failed ? "is-bad" : s.passed ? "is-ok" : "",
         ],
-        [duration(s.average), "average"],
-        [duration(s.total), "in all"],
+        [duration(s.average), t("run.statAverage")],
+        [duration(s.total), t("run.statTotal")],
       ].map(([n, label, cls]) =>
         h(
           `div.as-stat-card${cls ? `.${cls}` : ""}`,
@@ -221,7 +241,7 @@ export function runnerPane(S, tab) {
     state.rows.length
       ? h(
           "div.as-run-chart",
-          { "aria-label": "Each request's time" },
+          { "aria-label": t("run.chart") },
           ...state.rows.map((r) =>
             h(`span.as-run-bar.s-${outcome(r)}`, {
               style: { height: `${Math.max(4, (r.time / max) * 100)}%` },
@@ -245,7 +265,11 @@ export function runnerPane(S, tab) {
                 h("span.as-run-n", null, `#${r.iteration}`),
                 methodBadge(r.item.method, methodClass(r.item.method)),
                 h("span.as-run-name", null, r.item.name),
-                h(`span.status-pill.s-${outcome(r)}`, null, r.status ? String(r.status) : "Error"),
+                h(
+                  `span.status-pill.s-${outcome(r)}`,
+                  null,
+                  r.status ? String(r.status) : t("run.error"),
+                ),
                 h("span.as-run-time", null, duration(r.time)),
                 h("span.as-run-size", null, bytes(r.size)),
                 h(
@@ -257,11 +281,9 @@ export function runnerPane(S, tab) {
               h(
                 "div.as-run-fails",
                 null,
-                ...[...(r.error ? [r.error] : []), ...r.failures].map((f) =>
-                  h("div", null, icon("x", 12), f),
-                ),
+                ...problemsOnPage(r).map((line) => h("div", null, icon("x", 12), line)),
                 button({
-                  label: "Open the request",
+                  label: t("run.openRequest"),
                   icon: "send",
                   kind: "desk-btn-quiet",
                   onClick: () =>
@@ -282,18 +304,14 @@ export function runnerPane(S, tab) {
           "div.as-res-empty",
           null,
           h("div.as-res-empty-art", null, icon("runner", 28)),
-          h("h3", null, "Run the requests in order"),
-          h(
-            "p.as-hint",
-            null,
-            "Scripts, captures, checks and tests run for each one, as when sent by hand.",
-          ),
+          h("h3", null, t("run.empty")),
+          h("p.as-hint", null, t("run.emptyHint")),
         ),
   );
 
   const run = async () => {
     const chosen = items.filter((i) => !state.skip.has(i.path));
-    if (!chosen.length) return S.app.toast("Tick at least one request.", "error");
+    if (!chosen.length) return S.app.toast(t("run.pickOne"), "error");
     state.rows = [];
     const running = startRun(
       S,
@@ -318,10 +336,11 @@ export function runnerPane(S, tab) {
     if (S.app.current() === tab) redraw();
     const sum = summarize(state.rows);
     S.app.toast(
-      `Run finished: ${sum.requests} requests, ${sum.failedRequests} failed`,
+      t("run.finished", { count: sum.requests, failed: sum.failedRequests }),
       sum.failedRequests ? "error" : "ok",
     );
   };
+  const environment = S.envs?.activeEnv(coll)?.name;
   const title = `${coll.name}${folder ? ` / ${folder.name}` : ""}`;
   const head = h(
     "div.as-group-head",
@@ -330,31 +349,41 @@ export function runnerPane(S, tab) {
     h(
       "div.as-group-title",
       null,
-      h("strong.as-run-title", null, `Run ${title}`),
+      h("strong.as-run-title", null, t("run.title", { name: title })),
       h(
         "span.as-group-path",
         null,
-        `${items.length} requests · environment ${S.envs?.activeEnv(coll)?.name ?? "none"}`,
+        environment
+          ? t("run.about", { count: items.length, environment })
+          : t("run.aboutNoEnv", { count: items.length }),
       ),
     ),
     h("span.as-grow"),
     state.rows.length && !state.running
       ? button({
-          label: "Copy report",
+          label: t("run.copyReport"),
           icon: "copy",
           kind: "desk-btn-quiet",
           onClick: () =>
-            S.copy(reportMarkdown(`Run of ${title}`, state.rows), "Report copied as Markdown"),
+            S.copy(
+              reportMarkdown(t("run.reportTitle", { name: title }), state.rows),
+              t("run.reportCopied"),
+            ),
         })
       : null,
     state.running
       ? button({
-          label: "Stop",
+          label: t("run.stop"),
           icon: "stop",
           kind: "desk-btn-danger",
           onClick: () => state.running?.stop(),
         })
-      : button({ label: "Run", icon: "play", kind: "desk-btn-primary", onClick: () => void run() }),
+      : button({
+          label: t("run.run"),
+          icon: "play",
+          kind: "desk-btn-primary",
+          onClick: () => void run(),
+        }),
   );
   host.replaceChildren(head, h("div.as-run-body", null, config, results));
   return { el: host };

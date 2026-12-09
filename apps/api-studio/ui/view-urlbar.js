@@ -8,6 +8,7 @@ import { ask, showMenu } from "./menu.js";
 import { METHODS, methodClass } from "./model.js";
 import { paramsFromUrl } from "./url.js";
 import { varField } from "./var-field.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./app.js").Tab} Tab
@@ -18,7 +19,7 @@ import { varField } from "./var-field.js";
 export function urlBar(S, tab) {
   const method = h("button.desk-btn.as-method", {
     type: "button",
-    "aria-label": "Method",
+    "aria-label": t("url.method"),
     "aria-haspopup": "menu",
   });
   const drawMethod = () => {
@@ -41,10 +42,15 @@ export function urlBar(S, tab) {
         })),
         "-",
         {
-          label: "Custom method…",
+          label: t("url.customMethod"),
           icon: /** @type {const} */ ("edit"),
           run: async () => {
-            const custom = await ask("Custom method", "Method name", tab.req.method, "Use");
+            const custom = await ask(
+              t("url.customTitle"),
+              t("url.customName"),
+              tab.req.method,
+              t("url.customUse"),
+            );
             if (custom && /^[A-Za-z][A-Za-z-]*$/.test(custom)) setMethod(custom.toUpperCase());
           },
         },
@@ -58,7 +64,7 @@ export function urlBar(S, tab) {
   const url = varField({
     value: tab.req.url,
     label: "URL",
-    placeholder: "Enter a URL or paste a curl command",
+    placeholder: t("url.placeholder"),
     scopes: () => S.scopes(tab),
     className: "as-url",
     onChange: (value) => {
@@ -76,39 +82,39 @@ export function urlBar(S, tab) {
 
   const send = h("button.desk-btn.desk-btn-primary.as-send", {
     type: "button",
-    title: `Send (${keys("Mod+Enter")})`,
+    title: t("url.sendKeys", { keys: keys("Mod+Enter") }),
   });
   const drawSend = () => {
     const running = !!tab.running;
     send.classList.toggle("is-running", running);
     send.replaceChildren(
       running ? h("span.as-spin") : icon("send", 15),
-      h("span.label", null, running ? "Cancel" : "Send"),
+      h("span.label", null, t(running ? "url.cancel" : "url.send")),
     );
   };
   send.addEventListener("click", () => (tab.running ? S.cancel(tab) : S.send(tab)));
   drawSend();
 
   const save = button({
-    label: "Save",
+    label: t("url.save"),
     icon: "download",
     kind: "as-save",
-    title: `Save (${keys("Mod+S")})`,
+    title: t("url.saveKeys", { keys: keys("Mod+S") }),
     onClick: () => S.save(tab),
   });
   const more = button({
-    label: "More",
+    label: t("url.more"),
     icon: "more",
     hideLabel: true,
     kind: "as-more",
     onClick: () =>
       showMenu(
         [
-          { label: "Copy as curl", icon: "copy", run: () => S.copyCurl(tab) },
-          { label: "Generate code…", icon: "code", run: () => S.showCode?.(tab) },
+          { label: t("url.copyCurl"), icon: "copy", run: () => S.copyCurl(tab) },
+          { label: t("url.code"), icon: "code", run: () => S.showCode?.(tab) },
           "-",
-          { label: "Duplicate in a new tab", icon: "plus", run: () => S.duplicate(tab) },
-          { label: "Rename…", icon: "edit", run: () => S.rename(tab) },
+          { label: t("url.duplicate"), icon: "plus", run: () => S.duplicate(tab) },
+          { label: t("tabs.rename"), icon: "edit", run: () => S.rename(tab) },
         ],
         more,
         { width: 210 },
@@ -119,10 +125,10 @@ export function urlBar(S, tab) {
     "span.as-tls-off",
     {
       role: "status",
-      title: "This request does not check the server's certificate (Settings)",
+      title: t("url.tlsOffTitle"),
     },
     icon("unlock", 14),
-    h("span", null, "TLS not checked"),
+    h("span", null, t("url.tlsOff")),
   );
   const drawTls = () => {
     tls.hidden = tab.req.settings.verifyTls !== false;

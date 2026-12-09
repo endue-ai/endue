@@ -8,6 +8,7 @@ import { prettyJson, prettyXml } from "./highlight.js";
 import { kvTable } from "./kv-table.js";
 import { BODY_MODES } from "./model.js";
 import { varField } from "./var-field.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").Studio} Studio @typedef {import("./app.js").Tab} Tab */
 
@@ -30,8 +31,8 @@ export function drawBody(S, tab) {
   const b = tab.req.body;
   const modes = h(
     "div.as-body-modes",
-    { role: "radiogroup", "aria-label": "Body kind" },
-    ...BODY_MODES.map(([mode, label]) =>
+    { role: "radiogroup", "aria-label": t("body.kind") },
+    ...BODY_MODES.map((mode) =>
       h(
         `button.desk-tab.as-mode${b.mode === mode ? ".is-selected" : ""}`,
         {
@@ -44,7 +45,7 @@ export function drawBody(S, tab) {
             root.replaceWith(drawBody(S, tab).el);
           },
         },
-        label,
+        t(`body.mode.${mode}`),
       ),
     ),
   );
@@ -62,7 +63,7 @@ export function drawBody(S, tab) {
     const ed = codeEditor({
       value: b[b.mode],
       lang,
-      label: "Body",
+      label: t("section.body"),
       minLines: 12,
       placeholder: b.mode === "json" ? '{\n  "name": "{{name}}"\n}' : "",
       scopes: () => S.scopes(tab),
@@ -77,7 +78,7 @@ export function drawBody(S, tab) {
     if (b.mode !== "text")
       tools.append(
         button({
-          label: "Beautify",
+          label: t("body.beautify"),
           icon: "braces",
           kind: "desk-btn-quiet",
           onClick: () => {
@@ -96,8 +97,8 @@ export function drawBody(S, tab) {
       rows: multi ? b.multipart : b.form,
       scopes: () => S.scopes(tab),
       files: multi,
-      title: multi ? "Parts" : "Fields",
-      keyHint: "Add a field",
+      title: t(multi ? "body.parts" : "body.fields"),
+      keyHint: t("body.addField"),
       onPickFile: () => S.pickFile(),
       onChange: (rows) => {
         if (multi) b.multipart = rows;
@@ -108,7 +109,7 @@ export function drawBody(S, tab) {
   } else if (b.mode === "file") {
     const path = varField({
       value: b.file,
-      label: "File to send",
+      label: t("body.file"),
       placeholder: "~/Desktop/upload.bin",
       scopes: () => S.scopes(tab),
       onChange: (v) => {
@@ -119,13 +120,13 @@ export function drawBody(S, tab) {
     editorEl = h(
       "div.as-file",
       null,
-      h("p.as-hint", null, "The file's bytes are the body, as they are on disk."),
+      h("p.as-hint", null, t("body.fileHint")),
       h(
         "div.as-file-row",
         null,
         path.el,
         button({
-          label: "Choose…",
+          label: t("body.choose"),
           icon: "file",
           onClick: async () => {
             const chosen = await S.pickFile();
@@ -141,7 +142,7 @@ export function drawBody(S, tab) {
     const query = codeEditor({
       value: b.graphql.query,
       lang: "text",
-      label: "Query",
+      label: t("body.query"),
       minLines: 10,
       placeholder: "query {\n  users { id name }\n}",
       scopes: () => S.scopes(tab),
@@ -153,7 +154,7 @@ export function drawBody(S, tab) {
     const vars = codeEditor({
       value: b.graphql.variables,
       lang: "json",
-      label: "Variables",
+      label: t("body.variables"),
       minLines: 10,
       placeholder: '{ "first": 10 }',
       scopes: () => S.scopes(tab),
@@ -165,16 +166,16 @@ export function drawBody(S, tab) {
     editorEl = h(
       "div.as-gql",
       null,
-      h("div.as-gql-col", null, h("div.as-gql-label", null, "Query"), query.el),
-      h("div.as-gql-col", null, h("div.as-gql-label", null, "Variables"), vars.el),
+      h("div.as-gql-col", null, h("div.as-gql-label", null, t("body.query")), query.el),
+      h("div.as-gql-col", null, h("div.as-gql-label", null, t("body.variables")), vars.el),
     );
   } else {
     editorEl = h(
       "div.as-empty-note",
       null,
       icon("info", 18),
-      h("p", null, "This request sends no body."),
-      h("p.as-hint", null, "Choose JSON, a form or another kind above to add one."),
+      h("p", null, t("body.none")),
+      h("p.as-hint", null, t("body.noneHint")),
     );
   }
   const root = h(

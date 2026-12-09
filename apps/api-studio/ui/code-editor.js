@@ -5,6 +5,7 @@
 
 import { h } from "./dom.js";
 import { paint, runs, withVars } from "./highlight.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {{ value: string, lang: string, placeholder?: string, readOnly?: boolean,
@@ -25,7 +26,7 @@ export function codeEditor(spec) {
       spellcheck: "false",
       autocapitalize: "off",
       autocomplete: "off",
-      "aria-label": spec.label ?? "Editor",
+      "aria-label": spec.label ?? t("code.editor"),
       placeholder: spec.placeholder ?? "",
       readOnly: spec.readOnly ? true : undefined,
       wrap: "off",

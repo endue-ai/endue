@@ -8,6 +8,7 @@ import { filePart } from "./curl-config.js";
 import { h } from "./dom.js";
 import { dialog } from "./menu.js";
 import { hostOf } from "./url.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./curl-config.js").Prepared} Prepared
@@ -99,27 +100,23 @@ export function installFileGuard(S) {
       const key = path.trim();
       if (!key || allowed.has(key)) continue;
       if (root && inside(key, root) && !(await linked(S, key, root))) continue;
+      const name = tab.req.name;
+      const host = hostOf(prep.url);
       const yes = await dialog({
-        title: "Send a file from this computer?",
+        title: t("fileGuard.title"),
         className: "is-file-guard",
         body: [
           h(
             "p.as-dialog-text",
             null,
-            `“${tab.req.name}” would send this file to ${hostOf(prep.url) || "the server"}:`,
+            host ? t("fileGuard.toHost", { name, host }) : t("fileGuard.toServer", { name }),
           ),
           h("p.as-dialog-text", null, h("code", null, key)),
-          h(
-            "p.as-dialog-text",
-            null,
-            root
-              ? "It is outside the request's collection folder. A collection can name any file, so send it only if you chose it."
-              : "A request can name any file, so send it only if you chose it.",
-          ),
+          h("p.as-dialog-text", null, t(root ? "fileGuard.outside" : "fileGuard.any")),
         ],
         actions: [
-          { label: "Don't send", value: () => false },
-          { label: "Send the file", kind: "desk-btn-primary", value: () => true },
+          { label: t("fileGuard.no"), value: () => false },
+          { label: t("fileGuard.yes"), kind: "desk-btn-primary", value: () => true },
         ],
       });
       if (yes !== true) return false;

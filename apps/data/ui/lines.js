@@ -1,6 +1,8 @@
 // Lines and columns: where each line starts, built once per text, and an offset's 1-based line and
 // column by binary search. Columns count UTF-16 code units, as the editor and the raw view do.
 
+import { said } from "./said.js";
+
 /**
  * Where each line of `text` starts.
  * @param {string} text
@@ -33,6 +35,14 @@ export function positionOf(starts, offset) {
  * A position in a text: line, column, and a parse error at it.
  * @param {ArrayLike<number>} starts
  * @param {number} offset
- * @param {string} message
+ * @param {import("./said.js").Said} what
  */
-export const errorAt = (starts, offset, message) => ({ message, ...positionOf(starts, offset) });
+export const errorAt = (starts, offset, what) => ({ ...what, ...positionOf(starts, offset) });
+
+/** @param {ArrayLike<number>} starts @param {number} offset @param {string} key */
+export const duplicateAt = (starts, offset, key) =>
+  errorAt(
+    starts,
+    offset,
+    said("parse.duplicate", "Duplicate key {key}.", { key: JSON.stringify(key) }),
+  );

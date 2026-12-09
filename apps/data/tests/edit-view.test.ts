@@ -7,6 +7,7 @@ import { createSession } from "../ui/edit/session.js";
 import { createView } from "../ui/view.js";
 import { openWorker } from "../ui/worker-client.js";
 import { bytesOf, loadPage } from "./harness";
+import { say } from "./words";
 import { workerHarness } from "./worker-harness";
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
@@ -72,9 +73,7 @@ describe("the edit tier", () => {
   it("says why a file is read-only, and hides with no file", () => {
     show("broken.json", '{"a": }');
     expect($("#tier").getAttribute("tier")).toBe("read-only");
-    expect($("#tier").getAttribute("detail")).toBe(
-      "This file opens for reading: the file does not parse.",
-    );
+    expect($("#tier").getAttribute("detail")).toBe(say("tier.parse"));
     view.show(null);
     expect($("#tier").hidden).toBe(true);
   });
@@ -89,7 +88,7 @@ describe("editing in the tree", () => {
     expect(actions.begin).toHaveBeenCalledWith([0, 0]);
     const input = editor() as HTMLInputElement;
     expect(input.value).toBe("desk");
-    expect(input.getAttribute("aria-label")).toBe("New value of name");
+    expect(input.getAttribute("aria-label")).toBe(say("edit.value", { label: "name" }));
     expect(document.activeElement).toBe(input);
     input.value = "Desk";
     expect(press("Enter", input).defaultPrevented).toBe(true);
@@ -123,7 +122,7 @@ describe("editing in the tree", () => {
     press("Enter");
     await Promise.resolve();
     expect(actions.begin).not.toHaveBeenCalled();
-    expect($("#status").textContent).toBe("Reveal the value of password to edit it.");
+    expect($("#status").textContent).toBe(say("edit.reveal", { label: "password" }));
 
     show("feed.xml", "<a><b>1</b></a>");
     rowOf("b").click();
@@ -131,7 +130,7 @@ describe("editing in the tree", () => {
     await Promise.resolve();
     expect(actions.begin).not.toHaveBeenCalled();
     expect($("#status").textContent).toBe(
-      "feed.xml opens read-only: XML files are not edited here.",
+      say("readOnly.format", { name: "feed.xml", format: "XML" }),
     );
   });
 

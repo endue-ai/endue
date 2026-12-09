@@ -3,9 +3,10 @@
 // values under secret-looking keys; a container's children are built when the tree opens it, so a
 // 50 MB file opens. Numbers stay as written. After an error the tree keeps what parsed before it.
 
-import { errorAt, lineStarts, positionOf } from "../lines.js";
+import { duplicateAt, errorAt, lineStarts, positionOf } from "../lines.js";
+import { Fail, said } from "../said.js";
 import { isSecretKey } from "../secrets.js";
-import { Fail, Lexer } from "./json-lex.js";
+import { Lexer } from "./json-lex.js";
 
 /**
  * @typedef {import("../tree.js").DataNode} DataNode
@@ -78,12 +79,12 @@ export class JsonParser {
     try {
       this.lex.space();
       rootStart = this.lex.pos;
-      if (rootStart >= this.to) throw new Fail(rootStart, "The document is empty.");
+      if (rootStart >= this.to) throw new Fail(rootStart, "json.empty", "The document is empty.");
       this.scan();
     } catch (error) {
       if (!(error instanceof Fail)) throw error;
       this.limit = error.offset;
-      errors.push(errorAt(this.lines, error.offset, error.message));
+      errors.push(errorAt(this.lines, error.offset, error.said));
     }
     const roots = [];
     if (rootStart >= 0 && rootStart < this.limit) {
@@ -151,7 +152,11 @@ export class JsonParser {
           lex.space();
           if (lex.peek() === close) {
             if (!lex.trailing)
-              throw new Fail(lex.pos - 1, "A trailing comma: JSON does not allow one.");
+              throw new Fail(
+                lex.pos - 1,
+                "json.comma",
+                "A trailing comma: JSON does not allow one.",
+              );
             this.close(stack, keys, secret);
             continue;
           }
@@ -160,11 +165,14 @@ export class JsonParser {
         } else if (c === close) {
           this.close(stack, keys, secret);
         } else {
-          throw lex.unexpected(object ? '"," or "}"' : '"," or "]"');
+          throw lex.unexpected(
+            said("json.next", '"," or "{close}"', { close: object ? "}" : "]" }),
+          );
         }
       }
       lex.space();
-      if (lex.pos < this.to) throw new Fail(lex.pos, "Unexpected text after the document.");
+      if (lex.pos < this.to)
+        throw new Fail(lex.pos, "json.after", "Unexpected text after the document.");
     } catch (error) {
       // A value that failed half-way is not a child.
       if (scalar && stack.length > 0) counts[stack[stack.length - 1] ?? 0]--;
@@ -183,7 +191,7 @@ export class JsonParser {
     const seen = keys[keys.length - 1];
     if (seen?.has(key)) {
       if (this.warnings.length < MAX_WARNINGS)
-        this.warnings.push(errorAt(this.lines, start, `Duplicate key ${JSON.stringify(key)}.`));
+        this.warnings.push(duplicateAt(this.lines, start, key));
     } else seen?.add(key);
     lex.space();
     if (lex.peek() !== COLON) throw lex.unexpected('":"');

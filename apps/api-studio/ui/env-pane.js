@@ -6,6 +6,7 @@ import { button, h, icon, keys } from "./dom.js";
 import { COLORS } from "./environments.js";
 import { kvTable } from "./kv-table.js";
 import { confirm } from "./menu.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
@@ -23,8 +24,8 @@ export function envPane(S, tab) {
   const name = /** @type {HTMLInputElement} */ (
     h("input.desk-field.as-group-name", {
       type: "text",
-      value: tab.req.name,
-      "aria-label": "Name",
+      value: isGlobals ? t("env.globals") : tab.req.name,
+      "aria-label": t("coll.name"),
       disabled: isGlobals,
     })
   );
@@ -36,14 +37,14 @@ export function envPane(S, tab) {
     ? null
     : h(
         "div.as-swatches",
-        { role: "radiogroup", "aria-label": "Colour" },
+        { role: "radiogroup", "aria-label": t("env.color") },
         ...COLORS.map((c) =>
           h(`button.desk-icon-btn.as-swatch.env-${c}${c === color ? ".is-on" : ""}`, {
             type: "button",
             role: "radio",
             "aria-checked": String(c === color),
-            "aria-label": c,
-            title: c,
+            "aria-label": t(`env.color.${c}`),
+            title: t(`env.color.${c}`),
             onClick: async () => {
               tab.extra = { ...(tab.extra ?? {}), color: c };
               if (coll && env)
@@ -56,9 +57,9 @@ export function envPane(S, tab) {
   const table = kvTable({
     rows: tab.req.vars.pre,
     scopes: () => S.scopes(tab),
-    title: "Variables",
-    keyHint: "Add a variable",
-    valueHint: "Value",
+    title: t("vars.title"),
+    keyHint: t("vars.add"),
+    valueHint: t("vars.value"),
     notes: false,
     locks: true,
     onChange: (rows) => {
@@ -78,16 +79,12 @@ export function envPane(S, tab) {
       "div.as-group-title",
       null,
       name,
-      h(
-        "span.as-group-path",
-        null,
-        isGlobals ? "Kept on this desk, for every collection" : (tab.ref?.path ?? ""),
-      ),
+      h("span.as-group-path", null, isGlobals ? t("env.globalsPlace") : (tab.ref?.path ?? "")),
     ),
     h("span.as-grow"),
     coll && env
       ? button({
-          label: using ? "In use" : "Use this environment",
+          label: t(using ? "env.inUse" : "env.useThis"),
           icon: using ? "check" : "play",
           kind: using ? "as-in-use" : "",
           onClick: () => S.envs.use(coll, using ? undefined : env.name),
@@ -95,15 +92,15 @@ export function envPane(S, tab) {
       : null,
     coll && env
       ? button({
-          label: "Delete",
+          label: t("coll.delete"),
           icon: "trash",
           hideLabel: true,
           onClick: async () => {
             if (
               !(await confirm(
-                "Delete environment",
-                `Move “${env.name}” to the trash? Its secret values on this desk go too.`,
-                "Delete",
+                t("env.deleteTitle"),
+                t("env.deleteText", { name: env.name }),
+                t("coll.delete"),
                 true,
               ))
             )
@@ -114,10 +111,10 @@ export function envPane(S, tab) {
         })
       : null,
     button({
-      label: "Save",
+      label: t("dialog.save"),
       icon: "download",
       kind: "desk-btn-primary",
-      title: `Save (${keys("Mod+S")})`,
+      title: t("url.saveKeys", { keys: keys("Mod+S") }),
       onClick: () => S.save(tab),
     }),
   );
@@ -126,15 +123,13 @@ export function envPane(S, tab) {
     null,
     head,
     swatches
-      ? h("div.as-env-colors", null, h("span.as-field-label", null, "Colour"), swatches)
+      ? h("div.as-env-colors", null, h("span.as-field-label", null, t("env.color")), swatches)
       : null,
     h(
       "p.as-group-note",
       null,
       icon("lock", 14),
-      isGlobals
-        ? "Globals are the broadest scope: any collection, any environment. They never leave this desk."
-        : "Secret values stay on this desk; the environment's file keeps only their names.",
+      t(isGlobals ? "env.globalsNote" : "env.secretsNote"),
     ),
     h("div.as-section", null, table.el),
   );

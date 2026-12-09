@@ -83,7 +83,15 @@ describe("JSON", () => {
     const [first, second] = childrenOf(rootOf(doc));
     expect(first?.duplicate).toBeFalsy();
     expect(second?.duplicate).toBe(true);
-    expect(doc.warnings).toEqual([{ message: 'Duplicate key "a".', line: 3, col: 3 }]);
+    expect(doc.warnings).toEqual([
+      {
+        id: "parse.duplicate",
+        params: { key: '"a"' },
+        message: 'Duplicate key "a".',
+        line: 3,
+        col: 3,
+      },
+    ]);
   });
 
   it("strict JSON refuses comments and trailing commas", () => {
@@ -163,7 +171,7 @@ describe("JSON Lines and NDJSON", () => {
     expect(doc.roots).toHaveLength(3);
     expect(doc.roots.map((root) => root.line)).toEqual([1, 2, 4]);
     expect(plainOf(rootOf(doc))).toEqual({ id: 1 });
-    expect(doc.roots[1]?.error).toMatch(/end/i);
+    expect(doc.roots[1]?.error?.message).toMatch(/end/i);
     expect(plainOf(nthRoot(doc, 2))).toEqual(["three", 3]);
     expect(doc.errors).toHaveLength(1);
     expect(doc.errors[0]).toMatchObject({ line: 2 });

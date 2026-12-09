@@ -4,12 +4,14 @@
 
 import { h } from "./dom.js";
 import { active } from "./model.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./app.js").Tab} Tab
  * @typedef {import("./studio.js").Studio} Studio
  * @typedef {{ id: string, label: string, group?: boolean | "only", badge?(tab: Tab): number | boolean,
  *   draw(S: Studio, tab: Tab): { el: HTMLElement, syncUrl?(): void, redraw?(): void } }} Section
+ *   `label`: a message's id.
  */
 
 /** @type {Section[]} */
@@ -53,7 +55,7 @@ export const counted = (list) => active(list).length;
 export function requestPane(S, tab) {
   const strip = h("div.desk-tabs.as-subtabs", {
     role: "tablist",
-    "aria-label": "Request sections",
+    "aria-label": t("request.sections"),
   });
   const panel = h("div.as-subpanel", { role: "tabpanel" });
   /** @type {ReturnType<Section["draw"]> | undefined} */
@@ -77,11 +79,11 @@ export function requestPane(S, tab) {
               S.app.emit("layout");
             },
           },
-          s.label,
+          t(s.label),
           typeof badge === "number" && badge > 0
             ? h("span.tab-count", null, String(badge))
             : badge === true
-              ? h("span.tab-dot", { "aria-label": "set" })
+              ? h("span.tab-dot", { "aria-label": t("request.sectionSet") })
               : null,
         );
       }),

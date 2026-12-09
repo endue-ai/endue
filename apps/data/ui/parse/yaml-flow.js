@@ -1,8 +1,8 @@
 // YAML's flow collections, `[a, b]` and `{a: 1}`, over as many lines as they take: single pairs in
 // sequences, empty values, JSON-like keys, and nested collections, anchors, tags and aliases.
 
+import { Fail } from "../said.js";
 import { keyText, quoted } from "./yaml-scalars.js";
-import { YamlFail } from "./yaml-scan.js";
 
 /**
  * @typedef {import("../tree.js").DataNode} DataNode
@@ -35,8 +35,9 @@ export function flow(y, n, place) {
       r.pos++;
       break;
     }
-    if (c === "") throw new YamlFail(at, `This ${array ? "[" : "{"} is not closed.`);
-    if (c === ",") throw new YamlFail(r.pos, 'Unexpected ",".');
+    if (c === "")
+      throw new Fail(at, "yaml.open", "This {char} is not closed.", { char: array ? "[" : "{" });
+    if (c === ",") throw new Fail(r.pos, "parse.unexpected", "Unexpected {char}.", { char: '","' });
     const entryAt = r.pos;
     if (r.isIndicator(r.pos, "?")) {
       r.pos++;
@@ -72,7 +73,8 @@ export function flow(y, n, place) {
     }
     flowSpace(r);
     if (r.ch() === ",") r.pos++;
-    else if (r.ch() !== close) throw new YamlFail(r.pos, `Expected "," or "${close}".`);
+    else if (r.ch() !== close)
+      throw new Fail(r.pos, "parse.next", 'Expected "," or "{close}".', { close });
   }
   node.to = r.pos;
 }

@@ -8,6 +8,9 @@ import { bodyInfo, responseBody, viewsOf } from "../ui/res-body.js";
 import { parseEvents } from "../ui/res-find.js";
 import { childPath, jsonTree } from "../ui/res-tree.js";
 import type { Response } from "../ui/send.js";
+import { speak } from "./words";
+
+speak();
 
 function response(text: string, type: string): Response {
   return {

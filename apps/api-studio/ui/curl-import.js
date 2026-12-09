@@ -5,6 +5,7 @@
 
 import { CONTENT_TYPES, newRequest, pair } from "./model.js";
 import { paramsFromUrl, splitUrl } from "./url.js";
+import { t } from "./words.js";
 
 /** Split a command line into words. @param {string} text */
 export function shellWords(text) {
@@ -116,7 +117,7 @@ const WITH_VALUE = new Set([
 export function fromCurl(text) {
   const words = shellWords(text.trim());
   if (words[0] !== "curl") return undefined;
-  const req = newRequest({ name: "Imported request" });
+  const req = newRequest();
   /** @type {string[]} */
   const data = [];
   /** @type {string[]} */
@@ -304,6 +305,6 @@ export function fromCurl(text) {
       .base.replace(/^[a-z]+:\/\//i, "")
       .split("/")[0] ?? "";
   const path = splitUrl(url).base.replace(/^[a-z]+:\/\/[^/]*/i, "") || "/";
-  req.name = (path === "/" ? host : path).slice(0, 60) || "Imported request";
+  req.name = (path === "/" ? host : path).slice(0, 60) || t("import.requestName");
   return { req, ignored };
 }

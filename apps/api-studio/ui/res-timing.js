@@ -4,26 +4,27 @@
 
 import { h, icon } from "./dom.js";
 import { bytes, duration } from "./format.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./send.js").Response} Response */
 
 export const PHASES = /** @type {const} */ ([
-  ["redirect", "Redirects", "c-redirect"],
-  ["dns", "DNS lookup", "c-dns"],
-  ["tcp", "TCP connect", "c-tcp"],
-  ["tls", "TLS handshake", "c-tls"],
-  ["wait", "Waiting (time to first byte)", "c-wait"],
-  ["download", "Content download", "c-download"],
+  ["redirect", "timing.redirect", "c-redirect"],
+  ["dns", "timing.dns", "c-dns"],
+  ["tcp", "timing.tcp", "c-tcp"],
+  ["tls", "timing.tls", "c-tls"],
+  ["wait", "timing.wait", "c-wait"],
+  ["download", "timing.download", "c-download"],
 ]);
 
 /** The waterfall: one bar per phase, placed where it started. @param {Response} res */
 export function waterfall(res) {
-  const t = res.timings;
-  const total = Math.max(t.total, 0.001);
+  const times = res.timings;
+  const total = Math.max(times.total, 0.001);
   let at = 0;
   const rows = [];
   for (const [key, label, cls] of PHASES) {
-    const span = t[key];
+    const span = times[key];
     if (key === "redirect" && span <= 0) continue;
     const left = (at / total) * 100;
     const width = Math.max(0.6, (span / total) * 100);
@@ -31,7 +32,7 @@ export function waterfall(res) {
       h(
         "div.wf-row",
         null,
-        h("span.wf-label", null, label),
+        h("span.wf-label", null, t(label)),
         h(
           "span.wf-track",
           null,
@@ -51,22 +52,22 @@ export function waterfall(res) {
     h(
       "div.wf-row.wf-total",
       null,
-      h("span.wf-label", null, "Total"),
+      h("span.wf-label", null, t("timing.total")),
       h("span.wf-track"),
-      h("span.wf-time", null, duration(t.total)),
+      h("span.wf-time", null, duration(times.total)),
     ),
   );
 }
 
 /** A stacked bar of the phases for the status line's tooltip. @param {Response} res */
 export function miniBar(res) {
-  const t = res.timings;
-  const total = Math.max(t.total, 0.001);
+  const times = res.timings;
+  const total = Math.max(times.total, 0.001);
   return h(
     "span.wf-mini",
     { "aria-hidden": "true" },
-    ...PHASES.filter(([k]) => t[k] > 0).map(([k, , cls]) =>
-      h(`span.${cls}`, { style: { flex: `${t[k] / total}` } }),
+    ...PHASES.filter(([k]) => times[k] > 0).map(([k, , cls]) =>
+      h(`span.${cls}`, { style: { flex: `${times[k] / total}` } }),
     ),
   );
 }
@@ -76,15 +77,15 @@ function facts(res) {
   /** @type {[string, string][]} */
   const rows = [
     ["URL", res.sent.url],
-    ["Remote address", res.remote || "—"],
-    ["Protocol", res.httpVersion || "—"],
-    ["Response size", `${bytes(res.size)} body, ${bytes(res.headerSize)} headers`],
+    [t("timing.remote"), res.remote || "—"],
+    [t("timing.protocol"), res.httpVersion || "—"],
+    [t("timing.size"), t("res.sizes", { body: bytes(res.size), headers: bytes(res.headerSize) })],
   ];
   if (res.cert) {
     rows.push(
-      ["Certificate", res.cert.subject],
-      ["Issued by", res.cert.issuer],
-      ["Valid until", res.cert.expire],
+      [t("timing.certificate"), res.cert.subject],
+      [t("timing.issuer"), res.cert.issuer],
+      [t("timing.until"), res.cert.expire],
     );
   }
   return h("dl.as-facts", null, ...rows.flatMap(([k, v]) => [h("dt", null, k), h("dd", null, v)]));
@@ -96,7 +97,7 @@ export function timelineView(res) {
     ? h(
         "div.as-hops",
         null,
-        h("h3", null, "Redirects"),
+        h("h3", null, t("timing.redirect")),
         ...res.hops.map((hop, i) =>
           h(
             "div.as-hop",
@@ -129,10 +130,10 @@ export function timelineView(res) {
     h(
       "div.as-tl-grid",
       null,
-      h("div.as-tl-card", null, h("h3", null, "Timing"), waterfall(res)),
-      h("div.as-tl-card", null, h("h3", null, "Connection"), facts(res)),
+      h("div.as-tl-card", null, h("h3", null, t("res.timing")), waterfall(res)),
+      h("div.as-tl-card", null, h("h3", null, t("timing.connection")), facts(res)),
     ),
     hops,
-    h("div.as-tl-card.as-tl-log", null, h("h3", null, "What curl saw"), log),
+    h("div.as-tl-card.as-tl-log", null, h("h3", null, t("timing.log")), log),
   );
 }

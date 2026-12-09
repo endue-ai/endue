@@ -5,8 +5,10 @@
 // in the save dialog (save-copy.js). Each file
 // also keeps the values its edits set since the file on disk, for a sleep to keep (keep.js).
 
+import { Problem, said } from "../said.js";
+import { t } from "../words.js";
 import { createSaveChoice } from "./save-copy.js";
-import { MAX_EDIT } from "./session.js";
+import { MAX_EDIT, readOnly } from "./session.js";
 import { bytesSum } from "./sum.js";
 
 /**
@@ -19,7 +21,7 @@ import { bytesSum } from "./sum.js";
  * @property {string} name
  * @property {Opened} opened
  * @property {EditTier} tier
- * @property {string} [why]
+ * @property {import("./session.js").Why} [why]
  * @property {ReturnType<typeof import("./session.js").createSession>} [session] Below 1 MiB
  * @property {boolean} [edited] Marked unsaved since the last load or save
  * @property {Promise<unknown>} [pending] The edits still running
@@ -27,7 +29,7 @@ import { bytesSum } from "./sum.js";
  *   on disk, by path: replaced, never changed in place, so a save can tell what came after it
  * @property {import("../keep.js").Base} [base] The bytes on disk the values are set on
  * @typedef {{ shown(): EditedFile | undefined, held(buffer: string): EditedFile,
- *   changed(file: EditedFile): Promise<void>, say(text: string): void }} Hooks
+ *   changed(file: EditedFile): Promise<void>, say(what: import("../said.js").Said): void }} Hooks
  */
 
 const nameOf = (/** @type {string} */ path) => path.slice(path.lastIndexOf("/") + 1);
@@ -51,25 +53,26 @@ function base64(/** @type {Uint8Array} */ bytes) {
 export function createEditing({ bridge, commands }, hooks) {
   const choice = createSaveChoice(bridge);
 
-  const readOnly = (/** @type {EditedFile} */ file) =>
-    new Error(`${file.name} opens read-only: ${file.why ?? "it is not edited here"}.`);
   const current = () => {
     const file = hooks.shown();
-    if (!file) throw new Error("Open a file first.");
+    if (!file) throw new Problem(said("edit.none", "Open a file first."));
     return file;
   };
 
   /** Write `bytes` to `path`; when the grants do not cover it, ask for that file. */
   const write = async (/** @type {string} */ path, /** @type {Uint8Array} */ bytes) => {
-    if (/[*?]/u.test(path)) throw new Error("Choose an exact file path to save.");
+    if (/[*?]/u.test(path))
+      throw new Problem(said("save.exact", "Choose an exact file path to save."));
     const scope = { permission: /** @type {const} */ ("fs:write"), paths: [path] };
     const content = base64(bytes);
     const call = () => bridge.call("fs.write", { path, content, encoding: "base64", scope });
-    const refusal = new Error(`Not allowed to write ${path}.`);
+    const refusal = new Problem(said("save.refused", "Not allowed to write {path}.", { path }));
     const failed = (/** @type {unknown} */ error) =>
       codeOf(error) === "permission_denied"
         ? refusal
-        : new Error(`Could not write ${path}: ${codeOf(error)}.`);
+        : new Problem(
+            said("save.failed", "Could not write {path}: {code}.", { path, code: codeOf(error) }),
+          );
     try {
       return await call();
     } catch (error) {
@@ -77,7 +80,7 @@ export function createEditing({ bridge, commands }, hooks) {
     }
     // perm.request answers a refusal as a result; a failed ask counts as one.
     const decision = await bridge
-      .call("perm.request", { permission: scope, reason: `To save ${path}` })
+      .call("perm.request", { permission: scope, reason: t("save.reason", { path }) })
       .catch(() => ({ granted: false }));
     if (!decision.granted) throw refusal;
     try {
@@ -176,12 +179,13 @@ export function createEditing({ bridge, commands }, hooks) {
      */
     async save(buffer, asked) {
       const file = hooks.held(buffer);
+      const { name } = file;
       await file.pending;
       if (file.tier === "read-only") throw readOnly(file);
       let target = asked ?? file.path;
       if (file.tier === "text") {
         const answer = await choice.ask({ path: file.path, format: file.opened.label });
-        if (!answer) throw new Error(`Did not save ${file.name}.`);
+        if (!answer) throw new Problem(said("save.not", "Did not save {name}.", { name }));
         target = answer;
       }
       const remote = file.opened.remote;
@@ -190,7 +194,9 @@ export function createEditing({ bridge, commands }, hooks) {
         ? await remote.request("bytes")
         : /** @type {NonNullable<EditedFile["session"]>} */ (file.session).bytes;
       if (bytes.length > MAX_EDIT)
-        throw new Error(`Did not save ${file.name}: Data saves files up to 64 MiB.`);
+        throw new Problem(
+          said("save.large", "Did not save {name}: Data saves files up to 64 MiB.", { name }),
+        );
       const before = file.values;
       await write(target, bytes);
       if (file.tier === "text") choice.saved(file.path, target);
@@ -204,8 +210,8 @@ export function createEditing({ bridge, commands }, hooks) {
       }
       hooks.say(
         target === file.path
-          ? `Saved ${file.name}.`
-          : `Saved a copy as ${nameOf(target)}; ${file.name} is unchanged.`,
+          ? { id: "save.done", params: { name } }
+          : { id: "save.copied", params: { copy: nameOf(target), name } },
       );
     },
 

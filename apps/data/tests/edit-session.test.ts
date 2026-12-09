@@ -52,7 +52,7 @@ describe("the edit tier of each file", () => {
       new Uint8Array([0x7b, 0x22, 0x61, 0x22, 0x3a, 0x22, 0xe9, 0x22, 0x7d]),
     );
     expect(latin.tier).toBe("read-only");
-    expect(latin.why).toBe("the file is not UTF-8");
+    expect(latin.why).toBe("encoding");
     const utf16 = new Uint8Array([
       0xff,
       0xfe,
@@ -68,13 +68,13 @@ describe("the edit tier of each file", () => {
     expect(tierOf(opened, bytes, MAX_EDIT)).toEqual({ tier: "lossless" });
     expect(tierOf(opened, bytes, MAX_EDIT + 1)).toEqual({
       tier: "read-only",
-      why: "the file is larger than 64 MiB",
+      why: "size",
     });
   });
 
   it("says why other formats and broken files are read-only", () => {
-    expect(open("feed.xml", "<a/>").why).toBe("XML files are not edited here");
-    expect(open("broken.json", "{").why).toBe("the file does not parse");
+    expect(open("feed.xml", "<a/>").why).toBe("format");
+    expect(open("broken.json", "{").why).toBe("parse");
   });
 
   it("refuses an edit in a read-only file in words", () => {

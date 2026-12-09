@@ -9,11 +9,16 @@ import { newRequest } from "../ui/model.js";
 import {
   parseCsv,
   parseData,
+  problemsOf,
+  type RunRow,
   reportMarkdown,
   requestsOf,
   startRun,
   summarize,
 } from "../ui/runner.js";
+import { say, speak } from "./words";
+
+speak();
 
 describe("data rows", () => {
   it("reads CSV with quotes, commas and line breaks in cells", () => {
@@ -114,5 +119,20 @@ describe("a run", () => {
     ).promise;
     expect(stopped).toHaveLength(2);
     expect(seen).toEqual(["A:bo", "B:bo"]);
+  });
+
+  it("says what failed in English to agents, in the page's language in the report", () => {
+    const row = {
+      ...{ iteration: 1, item: requestsOf(nodes)[0], status: 0, reason: "", time: 5, size: 0 },
+      ...{ passed: 0, failed: 1, at: 0, error: say("run.error"), said: { id: "run.error" } },
+      failures: [{ name: "res.status", text: say("run.gone"), said: { id: "run.gone" } }],
+    } as RunRow;
+    const { t } = speak("ko");
+    expect(problemsOf(row)).toEqual([say("run.error"), `res.status: ${say("run.gone")}`]);
+    expect(reportMarkdown("C", [row])).toContain(
+      `- A (#1): ${t("run.error")}\n- A (#1): res.status: ${t("run.gone")}\n`,
+    );
+    expect(t("run.gone")).not.toBe(say("run.gone"));
+    speak();
   });
 });

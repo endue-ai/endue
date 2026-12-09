@@ -3,11 +3,14 @@
 import { defineUiApp } from "@endue-ai/app-sdk";
 import { wireCommands } from "./commands.js";
 import { createStudio } from "./studio.js";
+import { useMessages } from "./words.js";
 
 defineUiApp({
   mount(ctx) {
+    useMessages(ctx.messages);
     const studio = createStudio(ctx, document);
     wireCommands(ctx, studio.S);
+    ctx.messages.onChange(() => studio.relang());
     void studio.start().then(() => {
       document.body.dataset.ready = "1";
     });

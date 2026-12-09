@@ -16,24 +16,26 @@ import { parsePlist } from "./parse/plist.js";
 import { parseToml } from "./parse/toml.js";
 import { parseXml } from "./parse/xml.js";
 import { parseYaml } from "./parse/yaml.js";
+import { only, said, saidOf } from "./said.js";
 
 /**
  * @typedef {import("./tree.js").DataDoc} DataDoc
+ * @typedef {import("./said.js").Said} Said
  * @typedef {"json" | "jsonc" | "json5" | "jsonl" | "yaml" | "toml" | "xml" | "plist" | "bplist" | "ini"
  *   | "properties" | "env" | "hcl" | "msgpack" | "cbor" | "bson" | "text"} FormatId
  * @typedef {object} Opened
  * @property {FormatId} format
- * @property {string} label What the format is called, for people
+ * @property {string} label What the format is called in English
  * @property {DataDoc} [doc] The tree; absent for details and raw-only files
  * @property {string} [text] The text, for the raw view of text formats
  * @property {Uint8Array} [bytes] The bytes, for the hex dump of binary formats
  * @property {{ request(method: string, args?: any): Promise<any>, close(): void }} [remote]
  * @property {number} [lineCount]
  * @property {number} [rootCount]
- * @property {string} [note] Said above the raw view (a .conf that is not INI, a guessed encoding)
- * @property {string} [reason] Why the file opens as details only
+ * @property {Said} [note] Said above the raw view (a .conf that is not INI, a guessed encoding)
+ * @property {Said} [reason] Why the file opens as details only
  * @property {import("./edit/session.js").EditTier} [tier] The edit tier, from the worker
- * @property {string} [why] Why the worker's file is read-only
+ * @property {import("./edit/session.js").Why} [why] Why the worker's file is read-only
  * @typedef {{ DOMParser?: typeof DOMParser, onProgress?: (fraction: number) => void }} OpenOptions
  */
 
@@ -92,8 +94,8 @@ export function openFile(name, bytes, options = {}) {
   try {
     return open(name, bytes, format, label, options);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return { format, label, reason: `It could not be read: ${message}` };
+    const reason = said("reason.unread", "It could not be read: {error}", { error: saidOf(error) });
+    return { format, label, reason };
   }
 }
 
@@ -106,14 +108,19 @@ export function openFile(name, bytes, options = {}) {
  * @returns {Opened}
  */
 function open(name, bytes, format, label, options) {
-  if (bytes.length === 0) return { format, label, reason: "The file is empty." };
+  if (bytes.length === 0)
+    return { format, label, reason: said("reason.empty", "The file is empty.") };
   const head = String.fromCharCode(...bytes.subarray(0, 8));
   if (head.startsWith("bplist")) {
     const binary = { format: /** @type {FormatId} */ ("bplist"), label: "Property list (binary)" };
     if (head !== "bplist00")
       return {
         ...binary,
-        reason: `It is a binary property list of a later kind (${head}), which Data does not read.`,
+        reason: said(
+          "reason.later",
+          "It is a binary property list of a later kind ({kind}), which Data does not read.",
+          { kind: head },
+        ),
       };
     return binaryResult(binary, bytes, parseBplist(bytes));
   }
@@ -151,14 +158,23 @@ function open(name, bytes, format, label, options) {
     return {
       format,
       label,
-      reason: "It is an old-style (OpenStep) property list, which Data does not read.",
+      reason: said(
+        "reason.openStep",
+        "It is an old-style (OpenStep) property list, which Data does not read.",
+      ),
     };
   const doc = parseText(name, text, format, label, options);
   if (doc === "raw") {
     const note =
       format === "ini"
-        ? `This file does not read as INI (line ${iniLine(text)}), so it opens as raw text.`
-        : "Data does not know this file's format, so it opens as raw text.";
+        ? said(
+            "note.ini",
+            "This file does not read as INI (line {line}), so it opens as raw text.",
+            {
+              line: iniLine(text),
+            },
+          )
+        : said("note.unknown", "Data does not know this file's format, so it opens as raw text.");
     return { format: "text", label: "Text", text, note };
   }
   return { format: doc.format, label: doc.label, text, doc: doc.doc, ...extra };
@@ -227,20 +243,20 @@ function parseText(name, text, format, label, options) {
  */
 function binaryResult(kind, bytes, doc) {
   const error = doc.errors[0];
-  if (doc.roots.length === 0 && error) return { ...kind, reason: damaged(error.message) };
+  if (doc.roots.length === 0 && error) return { ...kind, reason: damaged(error) };
   return { ...kind, bytes, doc };
 }
 
-const damaged = (/** @type {string} */ message) =>
-  /damaged|ends early|too deep|loop|does not know/i.test(message)
-    ? message
-    : `It is damaged: ${message}`;
+const damaged = (/** @type {import("./tree.js").ParseError} */ error) =>
+  /damaged|ends early|too deep|loop|does not know/i.test(error.message)
+    ? only(error)
+    : said("reason.damaged", "It is damaged: {error}", { error: only(error) });
 
 /**
  * The file's text: UTF-8 (with or without a BOM) or UTF-16 with a BOM; other bytes that are not
  * UTF-8 are read as Windows-1252, and NUL bytes mean the file is not text.
  * @param {Uint8Array} bytes
- * @returns {{ text: string, note?: string } | { text?: undefined, reason: string }}
+ * @returns {{ text: string, note?: Said } | { text?: undefined, reason: Said }}
  */
 export function decodeText(bytes) {
   if (bytes[0] === 0xff && bytes[1] === 0xfe)
@@ -250,13 +266,13 @@ export function decodeText(bytes) {
   const body =
     bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? bytes.subarray(3) : bytes;
   if (body.subarray(0, 8192).includes(0))
-    return { reason: "It holds binary data: it is not text." };
+    return { reason: said("reason.binary", "It holds binary data: it is not text.") };
   try {
     return { text: new TextDecoder("utf-8", { fatal: true }).decode(body) };
   } catch {
     return {
       text: new TextDecoder("windows-1252").decode(body),
-      note: "This file is not UTF-8; it is read as Windows-1252.",
+      note: said("note.encoding", "This file is not UTF-8; it is read as Windows-1252."),
     };
   }
 }

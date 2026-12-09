@@ -5,6 +5,7 @@
 
 import { hexRow, rawLines, tokenize } from "./raw.js";
 import { createVirtual } from "./virtual.js";
+import { wording } from "./words.js";
 
 /**
  * @typedef {import("./formats.js").Opened} Opened
@@ -40,6 +41,10 @@ const firstAfter = (/** @type {Ranges} */ ranges, /** @type {number} */ at) => {
   return low;
 };
 
+/** What ends a line that is cut: how many characters are left out. */
+export const moreText = (count = 0) =>
+  count > 0 ? ` ${wording({ id: "raw.more", params: { count } })}` : "";
+
 /**
  * @param {Document} doc
  * @param {HTMLElement} el The raw element, which scrolls.
@@ -51,7 +56,7 @@ export function createRawView(doc, el) {
   let lines = null;
   /** @type {Ranges} */
   let masks = [];
-  /** @type {Map<number, string>} */
+  /** @type {Map<number, import("./said.js").Said>} */
   let errors = new Map();
   let current = { line: 0, col: 0 };
 
@@ -77,8 +82,7 @@ export function createRawView(doc, el) {
       at = Math.min(Math.max(at, maskTo), to);
     }
     if (at < to) out += text.slice(at, to);
-    if (to < end) out += ` … ${(end - to).toLocaleString("en-US")} more characters`;
-    return out;
+    return out + moreText(end - to);
   };
 
   const hexLine = (/** @type {number} */ n) => {
@@ -120,7 +124,7 @@ export function createRawView(doc, el) {
       line.classList.add("error");
       const said = doc.createElement("span");
       said.className = "visually-hidden";
-      said.textContent = ` Parse error: ${error}`;
+      said.textContent = ` ${wording({ id: "raw.error", params: { error } })}`;
       line.append(said);
     }
     if (n === current.line) {
@@ -140,13 +144,13 @@ export function createRawView(doc, el) {
     /**
      * @param {Opened | null} next
      * @param {Ranges} hidden The ranges that draw as dots.
-     * @param {Array<{ line: number, message: string }>} marked Lines with a parse error.
+     * @param {import("./tree.js").ParseError[]} marked Lines with a parse error.
      */
     load(next, hidden, marked) {
       opened = next;
       lines = next && (next.text !== undefined || next.bytes) ? rawLines(next) : null;
       masks = union(hidden);
-      errors = new Map(marked.map((e) => [e.line, e.message]));
+      errors = new Map(marked.map((e) => [e.line, e]));
       current = { line: 0, col: 0 };
       el.scrollTop = 0;
       virtual.setCount(lines?.count ?? 0);
@@ -164,6 +168,8 @@ export function createRawView(doc, el) {
       virtual.reveal(current.line - 1);
       virtual.render();
     },
+    /** Draw its words again: the language changed. */
+    relang: virtual.render,
     focus() {
       el.focus();
     },

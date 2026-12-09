@@ -7,6 +7,7 @@
 import { newRequest, pair } from "./model.js";
 import { isSecretField, isSecretName, varName } from "./secret-names.js";
 import { paramsFromUrl, urlFromParams } from "./url.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./openapi.js").Imported} Imported */
 
@@ -120,13 +121,18 @@ export function fromHar(har) {
     requests.push(req);
   }
   return {
-    name: "Recorded requests",
-    docs: `Imported from a HAR file: ${requests.length} requests.${keeper.vars.length ? ` Its ${keeper.vars.length} secrets are in the Recorded environment, kept in the desk.` : ""}`,
+    name: t("import.harName"),
+    docs: [
+      t("import.harDocs", { count: requests.length }),
+      ...(keeper.vars.length
+        ? [t("import.harSecrets", { count: keeper.vars.length, name: t("import.harEnv") })]
+        : []),
+    ].join(" "),
     auth: { type: "none" },
     vars: [],
     folders: [],
     requests,
-    envs: keeper.vars.length ? [{ name: "Recorded", vars: keeper.vars }] : [],
+    envs: keeper.vars.length ? [{ name: t("import.harEnv"), vars: keeper.vars }] : [],
   };
 }
 

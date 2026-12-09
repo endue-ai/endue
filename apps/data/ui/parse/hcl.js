@@ -4,7 +4,8 @@
 // calls, conditionals, for expressions) and every template with `${...}` keeps its text.
 
 import { errorAt } from "../lines.js";
-import { HclFail, HclText } from "./hcl-text.js";
+import { Fail } from "../said.js";
+import { HclText } from "./hcl-text.js";
 
 /**
  * @typedef {import("../tree.js").DataNode} DataNode
@@ -24,8 +25,8 @@ export function parseHcl(text) {
   try {
     parser.body(root, false);
   } catch (error) {
-    if (!(error instanceof HclFail)) throw error;
-    errors.push(errorAt(parser.lines, error.offset, error.message));
+    if (!(error instanceof Fail)) throw error;
+    errors.push(errorAt(parser.lines, error.offset, error.said));
   }
   return { roots: [root], errors, warnings: [] };
 }
@@ -43,7 +44,7 @@ class Hcl extends HclText {
       this.space(true);
       const at = this.pos;
       if (at >= text.length) {
-        if (braced) throw new HclFail(at, "A block is not closed: expected }.");
+        if (braced) throw new Fail(at, "hcl.block", "A block is not closed: expected }.");
         return;
       }
       if (text[at] === "}" && braced) {
@@ -54,10 +55,9 @@ class Hcl extends HclText {
       IDENT.lastIndex = at;
       const name = IDENT.exec(text)?.[0];
       if (!name)
-        throw new HclFail(
-          at,
-          `Unexpected ${JSON.stringify(text[at])}: expected an attribute or a block.`,
-        );
+        throw new Fail(at, "hcl.body", "Unexpected {char}: expected an attribute or a block.", {
+          char: JSON.stringify(text[at]),
+        });
       this.pos += name.length;
       this.space();
       if (text[this.pos] === "=" && text[this.pos + 1] !== "=") {
@@ -83,7 +83,8 @@ class Hcl extends HclText {
           this.pos += label.length;
         } else break;
       }
-      if (text[this.pos] !== "{") throw new HclFail(this.pos, `Expected "=" or "{" after ${name}.`);
+      if (text[this.pos] !== "{")
+        throw new Fail(this.pos, "hcl.name", 'Expected "=" or "{" after {name}.', { name });
       this.pos++;
       /** @type {DataNode} */
       const block = {
@@ -105,7 +106,9 @@ class Hcl extends HclText {
     const c = this.text[this.pos];
     if (c === "\n") this.pos++;
     else if (c !== undefined && !(braced && c === "}"))
-      throw new HclFail(this.pos, `Unexpected ${JSON.stringify(c)} after the attribute.`);
+      throw new Fail(this.pos, "hcl.attribute", "Unexpected {char} after the attribute.", {
+        char: JSON.stringify(c),
+      });
   }
 
   /**
@@ -128,7 +131,7 @@ class Hcl extends HclText {
     this.pos = at;
     const end = this.scanExpression(context);
     const value = this.text.slice(at, end).trim();
-    if (value === "") throw new HclFail(at, "Expected a value.");
+    if (value === "") throw new Fail(at, "parse.value", "Expected a value.");
     this.pos = end;
     return { kind: "string", value, tag: "expression", ...this.where(at), from: at, to: end };
   }
@@ -188,12 +191,13 @@ class Hcl extends HclText {
       this.space(true);
       if (this.text[this.pos] === "]") break;
       if (this.pos >= this.text.length)
-        throw new HclFail(this.pos, "A list is not closed: expected ].");
+        throw new Fail(this.pos, "hcl.list", "A list is not closed: expected ].");
       const item = this.expression("tuple");
       children.push(Object.assign(item, { key: children.length }));
       this.space(true);
       if (this.text[this.pos] === ",") this.pos++;
-      else if (this.text[this.pos] !== "]") throw new HclFail(this.pos, 'Expected "," or "]".');
+      else if (this.text[this.pos] !== "]")
+        throw new Fail(this.pos, "parse.next", 'Expected "," or "{close}".', { close: "]" });
     }
     this.pos++;
     return { kind: "array", children, line: 0, col: 0 };
@@ -209,19 +213,19 @@ class Hcl extends HclText {
       this.space(true);
       if (text[this.pos] === "}") break;
       if (this.pos >= text.length)
-        throw new HclFail(this.pos, "An object is not closed: expected }.");
+        throw new Fail(this.pos, "hcl.object", "An object is not closed: expected }.");
       const at = this.pos;
       let key;
       if (text[at] === '"') key = this.quoted().value;
       else {
         IDENT.lastIndex = at;
         key = IDENT.exec(text)?.[0];
-        if (!key) throw new HclFail(at, "Expected a key in the object.");
+        if (!key) throw new Fail(at, "hcl.key", "Expected a key in the object.");
         this.pos += key.length;
       }
       this.space();
       if (text[this.pos] !== "=" && text[this.pos] !== ":")
-        throw new HclFail(this.pos, `Expected "=" after ${key}.`);
+        throw new Fail(this.pos, "parse.equals", 'Expected "=" after {key}.', { key });
       this.pos++;
       this.space();
       const value = this.expression("object");
@@ -269,7 +273,8 @@ class Hcl extends HclText {
       }
       at++;
     }
-    if (depth > 0) throw new HclFail(this.pos, "A bracket in this expression is not closed.");
+    if (depth > 0)
+      throw new Fail(this.pos, "hcl.bracket", "A bracket in this expression is not closed.");
     return at;
   }
 }

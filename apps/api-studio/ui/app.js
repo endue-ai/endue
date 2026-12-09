@@ -4,6 +4,7 @@
 // state; the history in the app's store, trimmed to fit.
 
 import { clone, newRequest, normalize, same } from "./model.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./model.js").Request} Request
@@ -11,7 +12,7 @@ import { clone, newRequest, normalize, same } from "./model.js";
  * @typedef {{ id: string, req: Request, saved: string | null, ref?: { collection: string, path: string },
  *   response?: Response, running?: { cancel(): void }, reqTab: string, resTab: string,
  *   kind?: "group" | "env" | "runner", extra?: Record<string, string>,
- *   lastCaptures?: { name: string, value?: string, error?: string }[], received?: number,
+ *   lastCaptures?: { name: string, value?: string, error?: string, said?: import("./result-words.js").Said }[], received?: number,
  *   results?: import("./features-scripts.js").Results, quiet?: boolean, data?: Record<string, string>,
  *   preview?: boolean, agent?: boolean, sentSecrets?: string[] }} Tab
  *   `agent`: a request an agent wrote itself, which gets no secret variables and no cookies.
@@ -185,7 +186,7 @@ export function createApp(persist = {}) {
     remember,
     /** A new, empty request in its own tab. */
     blank: (/** @type {Partial<Request>} */ over = {}) =>
-      open(newRequest({ name: "Untitled request", ...over })),
+      open(newRequest({ name: t("request.untitled"), ...over })),
     /** @param {string} id */
     activate(id) {
       if (state.active === id) return;

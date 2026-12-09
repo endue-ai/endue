@@ -9,6 +9,7 @@ import {
   concerns,
   createFiles,
   envFile,
+  problemText,
   readCollection,
   requestFile,
   slug,
@@ -18,6 +19,9 @@ import type { Auth, Pair } from "../ui/model.js";
 import { newRequest, normalize, pair } from "../ui/model.js";
 import type { Scope } from "../ui/vars.js";
 import { fsBridge } from "./fs-bridge";
+import { speak } from "./words";
+
+speak();
 
 type Studio = {
   ctx: { bridge: Awaited<ReturnType<typeof fsBridge>> };
@@ -229,7 +233,7 @@ describe("a collection on disk", () => {
     expect(read.children.map((n) => n.name)).toEqual(["B", "A"]);
     expect(folder(read.children[0]).children.map((n) => n.name)).toEqual(["Two", "One"]);
     expect(read.envs.map((e) => e.name)).toEqual(["Local"]);
-    expect(read.error).toContain("broken.request.json");
+    expect(problemText(read)).toContain("broken.request.json");
 
     await S.collections.reload(made.path);
     const fresh = coll(S.collections.byPath(made.path));

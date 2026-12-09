@@ -17,6 +17,7 @@ import {
   text,
 } from "./collection-fs.js";
 import { clone, newRequest, normalize, uid } from "./model.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./collection-fs.js").Collection} Collection
@@ -73,7 +74,7 @@ export function editOps(c) {
     },
     /** A new request in a folder, opened in a tab. @param {Collection} coll @param {string} dir */
     async newRequest(coll, dir, over = {}) {
-      const req = newRequest({ name: "New request", ...over, seq: nextSeq(coll, dir) });
+      const req = newRequest({ name: t("coll.newRequestName"), ...over, seq: nextSeq(coll, dir) });
       const path = await freeName(files, dir, req.name, REQUEST_EXT, coll.path);
       wrote();
       await files.write(path, text(requestFile(req)), coll.path);
@@ -141,7 +142,7 @@ export function editOps(c) {
       const req = {
         ...clone(node.req),
         id: uid("r"),
-        name: `${node.req.name} copy`,
+        name: t("request.copyName", { name: node.req.name }),
         seq: node.seq + 0.5,
       };
       const path = await freeName(files, parentOf(node.path), req.name, REQUEST_EXT, coll.path);

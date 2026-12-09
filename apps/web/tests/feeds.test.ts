@@ -56,7 +56,7 @@ const OPML = `<?xml version="1.0" encoding="UTF-8"?>
 describe("feeds", () => {
   it("RSS 2.0: entries with title, date and author; content sanitized", async () => {
     const model = await entries(RSS2, "~/Feeds/news.rss");
-    expect(model).toMatchObject({ format: "RSS feed", title: "Example news", selected: 0 });
+    expect(model).toMatchObject({ format: "rss", title: "Example news", selected: 0 });
     expect(model.entries.map(({ title, date, author }) => ({ title, date, author }))).toEqual([
       { title: "First & best", date: "2026-10-30T09:00:00.000Z", author: "Ada" },
       { title: "Second", date: undefined, author: "editor@example.com (Grace)" },
@@ -73,7 +73,7 @@ describe("feeds", () => {
 
   it("RSS 1.0 (RDF): items next to the channel, Dublin Core dates and creators", async () => {
     const model = await entries(RSS1, "~/Feeds/site.rdf.rss");
-    expect(model).toMatchObject({ format: "RSS feed", title: "RDF site" });
+    expect(model).toMatchObject({ format: "rss", title: "RDF site" });
     expect(model.entries).toMatchObject([
       {
         title: "Entry A",
@@ -87,7 +87,7 @@ describe("feeds", () => {
 
   it("Atom: html and xhtml content, authors and dates", async () => {
     const model = await entries(ATOM, "~/Feeds/blog.atom");
-    expect(model).toMatchObject({ format: "Atom feed", title: "Atom blog" });
+    expect(model).toMatchObject({ format: "atom", title: "Atom blog" });
     expect(
       model.entries.map(({ title, date, author, link }) => ({ title, date, author, link })),
     ).toEqual([
@@ -111,7 +111,7 @@ describe("feeds", () => {
     const model = await openFile(utf8(OPML), "~/Feeds/subs.opml", nowhere);
     expect(model).toMatchObject({
       kind: "outline",
-      format: "OPML outline",
+      format: "opml",
       title: "My feeds",
       outlines: [
         {
@@ -137,6 +137,6 @@ describe("feeds", () => {
       "~/Feeds/bad.rss",
       nowhere,
     );
-    expect(model).toMatchObject({ kind: "details", format: "RSS feed" });
+    expect(model).toMatchObject({ kind: "details", format: "rss" });
   });
 });

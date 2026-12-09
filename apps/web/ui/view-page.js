@@ -4,6 +4,7 @@
 // copied as it is scrolled to (or jumped to). Clicks on links and form submissions never reach
 // the browser: the view decides what a link does. The page's preparation (page.js, its sanitizer
 // and its resources) loads with the first page, not with the app.
+import { respeak, speak } from "./spoken.js";
 
 /**
  * @typedef {import("./formats.js").PageInput} PageInput
@@ -61,10 +62,11 @@ const linkIn = (/** @type {Event} */ event, needsHref = true) =>
  * @param {Document} doc
  * @param {HTMLElement} host the element the shadow root is attached to; it scrolls
  * @param {{ link(href: string): void, submitted(): void }} on
+ * @param {import("./words.js").Words["t"]} t
  * @param {{ sliceOver?: number, first?: number }} [options] pages longer than sliceOver are parsed
  *   in slices; first elements are copied before a page counts as drawn
  */
-export function createPageView(doc, host, on, options = {}) {
+export function createPageView(doc, host, on, t, options = {}) {
   const shadow = host.attachShadow({ mode: "open" });
   /** Prepared pages by their input, kept in a detached holder while another one is shown. */
   /** @type {WeakMap<PageInput, Promise<Drawn>>} */
@@ -73,6 +75,12 @@ export function createPageView(doc, host, on, options = {}) {
   let current = null;
 
   let drawing = 0;
+
+  /** Say what stands for a frame. @param {Element} box @param {string | undefined} src */
+  const frame = (box, src) =>
+    speak(box, () => (src ? t("page.frame", { src }) : t("page.frameEmbedded")));
+  /** Word again what stands for frames, and why a page was not drawn. */
+  const reword = () => respeak(shadow, ".web-frame");
 
   shadow.addEventListener("click", (event) => {
     const anchor = linkIn(event);
@@ -110,7 +118,7 @@ export function createPageView(doc, host, on, options = {}) {
     let pending = cache.get(input);
     if (!pending) {
       const page = import("./page.js").then(({ startPage }) =>
-        startPage(input, doc, { ...job, ...options }),
+        startPage(input, doc, { ...job, ...options, frame }),
       );
       pending = page.then(
         (page) => {
@@ -151,7 +159,8 @@ export function createPageView(doc, host, on, options = {}) {
           const nodes = doc.createElement("div");
           const message = doc.createElement("p");
           message.className = "web-frame";
-          message.textContent = `This page could not be drawn: ${error instanceof Error ? error.message : String(error)}`;
+          const reason = error instanceof Error ? error.message : String(error);
+          speak(message, () => t("page.failed", { reason }));
           nodes.append(message);
           return {
             nodes,
@@ -179,6 +188,7 @@ export function createPageView(doc, host, on, options = {}) {
   };
 
   return {
+    reword,
     /**
      * Draw a page (prepared once), or nothing; null when another draw took over. The job's signal
      * stops a page still being prepared, which rejects with an AbortError.
@@ -200,6 +210,8 @@ export function createPageView(doc, host, on, options = {}) {
       if (ticket !== drawing) return null;
       stash();
       shadow.append(...drawn.nodes.childNodes);
+      // A page kept off screen may be in another language's words.
+      reword();
       if (!drawn.painted) {
         drawn.painted = true;
         paintCanvas(shadow, doc.defaultView);

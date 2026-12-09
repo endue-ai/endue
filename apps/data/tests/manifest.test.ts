@@ -66,7 +66,13 @@ describe("app.json", () => {
     expect(existsSync(join(folder, data.entry ?? "missing"))).toBe(true);
     expect(data).toMatchObject({ id: "endue.data", name: "Data", kind: "ui" });
     expect(data.surfaces).toEqual([
-      { id: "main", title: "Data", placement: "center", instances: "per-file" },
+      {
+        id: "main",
+        title: "Data",
+        titleMessage: "title",
+        placement: "center",
+        instances: "per-file",
+      },
     ]);
     expect(data.contributes?.files).toEqual(
       PATTERNS.map((pattern) => ({ pattern, app: "endue.data" })),

@@ -8,6 +8,7 @@ import { h, icon, keys } from "./dom.js";
 import { createEngine } from "./engine.js";
 import { installCollections } from "./features-collections.js";
 import { groupPane } from "./group-pane.js";
+import { holdPlace } from "./hold-place.js";
 import { closeMenus } from "./menu.js";
 import { pair } from "./model.js";
 import { createRuntime } from "./runtime.js";
@@ -19,6 +20,7 @@ import { responsePane } from "./view-response.js";
 import { sideBar } from "./view-side.js";
 import { tabStrip } from "./view-tabs.js";
 import { urlBar } from "./view-urlbar.js";
+import { t } from "./words.js";
 import "./section-basic.js";
 import "./section-auth.js";
 import "./section-settings.js";
@@ -90,7 +92,7 @@ export function createStudio(ctx, doc) {
         ? /** @type {[string, string][]} */ ([["Accept-Encoding", "deflate, gzip, br"]])
         : []),
       ...(tab.req.body.mode !== "none"
-        ? /** @type {[string, string][]} */ ([["Content-Length", "the body's size"]])
+        ? /** @type {[string, string][]} */ ([["Content-Length", t("studio.bodySize")]])
         : []),
     ],
     drawBody: (/** @type {Tab} */ tab) => drawBody(S, tab),
@@ -102,7 +104,7 @@ export function createStudio(ctx, doc) {
     globalScopes: () => [],
     /** Save a tab to its collection; collections replace this. @param {Tab} _tab @param {import("./features-collections.js").SaveDestination} [_destination] @returns {Promise<boolean>} */
     save: async (_tab, _destination) => {
-      app.toast("Open or make a collection to save requests in.", "info");
+      app.toast(t("studio.saveNeedsCollection"), "info");
       return false;
     },
     /** @param {Tab} _tab */
@@ -110,7 +112,7 @@ export function createStudio(ctx, doc) {
     /** Ask for a file and give back its path. @returns {Promise<string | undefined>} */
     pickFile: async () => {
       try {
-        const chosen = await ctx.bridge.call("dialog.open", { title: "Choose a file" });
+        const chosen = await ctx.bridge.call("dialog.open", { title: t("studio.chooseFile") });
         return chosen?.cancelled ? undefined : chosen?.paths?.[0];
       } catch {
         return undefined;
@@ -132,7 +134,7 @@ export function createStudio(ctx, doc) {
       for (let i = 2; taken.has(name); i++) name = `${last}${i}`;
       tab.req.vars.post = [...tab.req.vars.post, pair({ key: name, value: path })];
       app.emit("req", { field: "vars" });
-      app.toast(`Each response now sets {{${name}}} from ${path}`, "ok");
+      app.toast(t("studio.capture", { variable: `{{${name}}}`, path }), "ok");
     },
     /** @param {Tab} tab @param {string} view */
     setResView(tab, view) {
@@ -155,8 +157,8 @@ export function createStudio(ctx, doc) {
   S.homeActions = () => [
     {
       icon: "plus",
-      label: "New request",
-      text: "Start from an empty request",
+      label: t("studio.newRequest"),
+      text: t("studio.newRequestText"),
       keys: "Mod+T",
       run: () => app.blank(),
     },
@@ -190,12 +192,8 @@ export function createStudio(ctx, doc) {
       "div.as-home",
       null,
       h("div.as-home-mark", null, icon("mark", 34)),
-      h("h1", null, "API Studio"),
-      h(
-        "p.as-home-sub",
-        null,
-        "Build, send and test HTTP requests. Collections are folders of plain files you can keep in Git.",
-      ),
+      h("h1", null, t("title")),
+      h("p.as-home-sub", null, t("studio.homeText")),
       h(
         "div.as-home-actions",
         null,
@@ -235,7 +233,10 @@ export function createStudio(ctx, doc) {
     const url = urlBar(S, tab);
     const req = requestPane(S, tab);
     const res = responsePane(S, tab);
-    const gutter = h("div.as-gutter-split", { role: "separator", "aria-label": "Resize" });
+    const gutter = h("div.as-gutter-split", {
+      role: "separator",
+      "aria-label": t("studio.resize"),
+    });
     const box = split();
     box.append(req.el, gutter, res.el);
     gutter.addEventListener("pointerdown", (event) => {
@@ -262,8 +263,8 @@ export function createStudio(ctx, doc) {
       "button.desk-icon-btn.as-flip",
       {
         type: "button",
-        "aria-label": "Put the response beside or below the request",
-        title: "Put the response beside or below the request",
+        "aria-label": t("studio.flip"),
+        title: t("studio.flip"),
         onClick: () => {
           app.layout({ split: app.state.layout.split === "h" ? "v" : "h" });
           drawWork();
@@ -351,6 +352,15 @@ export function createStudio(ctx, doc) {
     tabs,
     side,
     redraw: drawWork,
+    /** The language changed: draw every text again from the state, keeping scroll, focus and caret. */
+    relang() {
+      const where = holdPlace(root);
+      side.relang();
+      tabs.redraw();
+      tabs.setRight(S.envPicker());
+      drawWork();
+      where();
+    },
     /** Load what lives in the store, then draw. */
     async start() {
       try {

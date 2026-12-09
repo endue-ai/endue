@@ -3,6 +3,7 @@
 // value, or to capture it as a variable (and, once tests exist, to assert on it).
 
 import { h, icon } from "./dom.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {{ onCopy(text: string, said: string): void, onCapture?(path: string): void,
@@ -53,9 +54,9 @@ export function jsonTree(value, actions, options = {}) {
         "button.desk-icon-btn.jt-tool",
         {
           type: "button",
-          title: `Copy the path ${path}`,
-          "aria-label": "Copy the path",
-          onClick: act(() => actions.onCopy(path, "Path copied")),
+          title: t("tree.copyPathOf", { path }),
+          "aria-label": t("tree.copyPath"),
+          onClick: act(() => actions.onCopy(path, t("tree.pathCopied"))),
         },
         icon("link", 12),
       ),
@@ -63,10 +64,13 @@ export function jsonTree(value, actions, options = {}) {
         "button.desk-icon-btn.jt-tool",
         {
           type: "button",
-          title: "Copy the value",
-          "aria-label": "Copy the value",
+          title: t("tree.copyValue"),
+          "aria-label": t("tree.copyValue"),
           onClick: act(() =>
-            actions.onCopy(typeof v === "string" ? v : JSON.stringify(v, null, 2), "Value copied"),
+            actions.onCopy(
+              typeof v === "string" ? v : JSON.stringify(v, null, 2),
+              t("tree.valueCopied"),
+            ),
           ),
         },
         icon("copy", 12),
@@ -76,8 +80,8 @@ export function jsonTree(value, actions, options = {}) {
             "button.desk-icon-btn.jt-tool",
             {
               type: "button",
-              title: "Capture as a variable",
-              "aria-label": "Capture as a variable",
+              title: t("tree.capture"),
+              "aria-label": t("tree.capture"),
               onClick: act(() => actions.onCapture?.(path)),
             },
             icon("variable", 12),
@@ -88,8 +92,8 @@ export function jsonTree(value, actions, options = {}) {
             "button.desk-icon-btn.jt-tool",
             {
               type: "button",
-              title: "Assert on this value",
-              "aria-label": "Assert on this value",
+              title: t("tree.assert"),
+              "aria-label": t("tree.assert"),
               onClick: act(() => actions.onAssert?.(path, v)),
             },
             icon("test", 12),
@@ -118,9 +122,7 @@ export function jsonTree(value, actions, options = {}) {
       ? v.map((x, i) => /** @type {[number, unknown]} */ ([i, x]))
       : Object.entries(/** @type {object} */ (v));
     const [open, close] = isArray ? ["[", "]"] : ["{", "}"];
-    const summary = isArray
-      ? `${entries.length} item${entries.length === 1 ? "" : "s"}`
-      : `${entries.length} key${entries.length === 1 ? "" : "s"}`;
+    const summary = t(isArray ? "tree.items" : "tree.keys", { count: entries.length });
     if (!entries.length)
       return h(
         "div.jt-row",
@@ -143,7 +145,7 @@ export function jsonTree(value, actions, options = {}) {
         ),
       );
       if (entries.length > LIMIT)
-        children.append(h("div.jt-more", null, `${entries.length - LIMIT} more not drawn`));
+        children.append(h("div.jt-more", null, t("tree.more", { count: entries.length - LIMIT })));
     };
     const box = h("div.jt-node", { dataset: { path } });
     const toggle = h(

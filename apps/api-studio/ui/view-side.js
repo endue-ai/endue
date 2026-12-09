@@ -2,15 +2,18 @@
 // of the one chosen, which can be hidden (Mod+B) and resized. Features add their sections; this
 // file only switches between them, and draws History.
 
+import { HISTORY_MAX } from "./app.js";
 import { button, h, icon, methodBadge } from "./dom.js";
 import { ago, bytes, clock, dayOf, duration, statusClass } from "./format.js";
 import { confirm, showMenu } from "./menu.js";
 import { methodClass } from "./model.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
  * @typedef {{ id: string, label: string, icon: import("./dom.js").IconName, order: number,
  *   draw(S: Studio): { el: HTMLElement, redraw?(): void, topics?: import("./app.js").Topic[] } }} RailItem
+ *   `label`: a message's id.
  */
 
 /** @type {RailItem[]} */
@@ -26,12 +29,11 @@ export function addRail(item) {
 
 /** @param {Studio} S */
 export function sideBar(S) {
-  const rail = h("nav.as-rail", { "aria-label": "Sections" });
-  const panel = h("aside.as-side", { "aria-label": "Side panel" });
+  const rail = h("nav.as-rail");
+  const panel = h("aside.as-side");
   const grip = h("div.as-side-grip", {
     role: "separator",
     "aria-orientation": "vertical",
-    "aria-label": "Resize the side panel",
   });
   /** @type {ReturnType<RailItem["draw"]> | undefined} */
   let shown;
@@ -47,8 +49,8 @@ export function sideBar(S) {
           `button.desk-icon-btn.as-rail-btn${item.id === chosen && side ? ".is-active" : ""}`,
           {
             type: "button",
-            "aria-label": item.label,
-            title: item.label,
+            "aria-label": t(item.label),
+            title: t(item.label),
             "aria-pressed": String(item.id === chosen && side),
             onClick: () => {
               if (item.id === chosen) S.app.layout({ side: !side });
@@ -56,7 +58,7 @@ export function sideBar(S) {
             },
           },
           icon(item.icon, 19),
-          h("span.as-rail-label", null, item.label),
+          h("span.as-rail-label", null, t(item.label)),
         ),
       ),
       h("span.as-grow"),
@@ -64,8 +66,8 @@ export function sideBar(S) {
         "button.desk-icon-btn.as-rail-btn",
         {
           type: "button",
-          "aria-label": "Settings",
-          title: "Settings",
+          "aria-label": t("side.settings"),
+          title: t("side.settings"),
           onClick: () => S.openSettings(),
         },
         icon("settings", 19),
@@ -109,9 +111,16 @@ export function sideBar(S) {
     addEventListener("pointerup", up);
   });
   last = `${S.app.state.layout.rail}|${S.app.state.layout.side}`;
-  drawRail();
-  drawPanel();
-  return { rail, panel, grip, redraw: drawPanel };
+  /** Draw all of it in the language the page speaks now. */
+  const relang = () => {
+    rail.setAttribute("aria-label", t("side.sections"));
+    panel.setAttribute("aria-label", t("side.panel"));
+    grip.setAttribute("aria-label", t("side.resize"));
+    drawRail();
+    drawPanel();
+  };
+  relang();
+  return { rail, panel, grip, redraw: drawPanel, relang };
 }
 
 /** A side panel's header: its title and a few buttons. @param {string} title @param {...Node} tools */
@@ -146,12 +155,8 @@ function historyPanel(S) {
           "div.as-side-empty",
           null,
           icon("history", 22),
-          h(
-            "p",
-            null,
-            query ? "Nothing in the history matches." : "Requests you send show up here.",
-          ),
-          h("p.as-hint", null, "The last 150 are kept."),
+          h("p", null, t(query ? "history.noMatch" : "history.empty")),
+          h("p.as-hint", null, t("history.kept", { count: HISTORY_MAX })),
         ),
       );
       return;
@@ -178,15 +183,15 @@ function historyPanel(S) {
               ev.preventDefault();
               showMenu(
                 [
-                  { label: "Open in a new tab", icon: "plus", run: () => S.openHistory(e) },
+                  { label: t("history.open"), icon: "plus", run: () => S.openHistory(e) },
                   {
-                    label: "Save to a collection…",
+                    label: t("history.save"),
                     icon: "download",
                     run: () => S.saveHistory?.(e),
                   },
                   "-",
                   {
-                    label: "Remove from history",
+                    label: t("history.remove"),
                     icon: "trash",
                     danger: true,
                     run: () => S.app.setHistory(S.app.state.history.filter((x) => x.id !== e.id)),
@@ -212,7 +217,7 @@ function historyPanel(S) {
           h(
             `span.status-dot.s-${e.error && !e.status ? "server" : statusClass(e.status)}`,
             { title: e.error ?? String(e.status) },
-            e.status ? String(e.status) : "ERR",
+            e.status ? String(e.status) : t("history.failed"),
           ),
         ),
       );
@@ -224,25 +229,20 @@ function historyPanel(S) {
     "div.as-panel",
     null,
     panelHead(
-      "History",
+      t("history.title"),
       button({
-        label: "Clear the history",
+        label: t("history.clearTitle"),
         icon: "trash",
         hideLabel: true,
         onClick: async () => {
           if (
-            await confirm(
-              "Clear the history",
-              "Every request in the history goes. Saved requests stay.",
-              "Clear",
-              true,
-            )
+            await confirm(t("history.clearTitle"), t("history.clearText"), t("history.clear"), true)
           )
             S.app.setHistory([]);
         },
       }),
     ),
-    panelSearch("Filter the history", (q) => {
+    panelSearch(t("history.filter"), (q) => {
       query = q;
       draw();
     }),
@@ -251,4 +251,4 @@ function historyPanel(S) {
   return { el, redraw: draw, topics: /** @type {import("./app.js").Topic[]} */ (["history"]) };
 }
 
-addRail({ id: "history", label: "History", icon: "history", order: 30, draw: historyPanel });
+addRail({ id: "history", label: "history.title", icon: "history", order: 30, draw: historyPanel });

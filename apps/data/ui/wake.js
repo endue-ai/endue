@@ -23,7 +23,8 @@ import { editsOf, placeOf, readEdit, readPlace } from "./keep.js";
  *   files(): File[], shown(): string | null, has(buffer: string): boolean,
  *   hold(file: File, watchId: string | undefined): void, present(file: File): void,
  *   restore(file: File, values: import("./keep.js").Value[]): Promise<boolean>,
- *   marked(buffer: string): void, say(text: string): void, opening(file: File): string,
+ *   marked(buffer: string): void, say(what: import("./said.js").Said | Error): void,
+ *   opening(file: File): import("./said.js").Said,
  *   busy(): boolean,
  * }} deps hold: take the file for its buffer, following it on disk and checking its schema;
  *   present: put it on screen without the focus; restore: set the kept values on it again
@@ -87,11 +88,7 @@ export function createWake(deps) {
     // clears the mark itself.
     if (edits && (lost || !found)) {
       deps.marked(buffer);
-      deps.say(
-        lost
-          ? `The unsaved changes to ${file.name} could not be kept while its window slept.`
-          : `${file.name} was opened again from disk.`,
-      );
+      deps.say({ id: lost ? "wake.lost" : "wake.again", params: { name: file.name } });
     } else if (waking) deps.say(deps.opening(file));
     return file;
   };
@@ -141,7 +138,7 @@ export function createWake(deps) {
       lost(back.buffer, back.path, { waking: true }).catch((error) => {
         // A show or a visit meanwhile goes first, and this one gives way quietly.
         if (deps.busy() || deps.shown() !== null || error?.name === "AbortError") return;
-        deps.say(error instanceof Error ? error.message : String(error));
+        deps.say(error);
       });
     },
   };

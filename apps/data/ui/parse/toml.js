@@ -4,7 +4,8 @@
 // before the first error.
 
 import { errorAt, lineStarts, positionOf } from "../lines.js";
-import { BARE_KEY, bareEnd, classify, readString, TomlFail } from "./toml-values.js";
+import { Fail } from "../said.js";
+import { BARE_KEY, bareEnd, classify, readString } from "./toml-values.js";
 
 /**
  * @typedef {import("../tree.js").DataNode} DataNode
@@ -49,8 +50,8 @@ class Toml {
         this.endLine();
       }
     } catch (error) {
-      if (!(error instanceof TomlFail)) throw error;
-      errors.push(errorAt(this.lines, error.offset, error.message));
+      if (!(error instanceof Fail)) throw error;
+      errors.push(errorAt(this.lines, error.offset, error.said));
     }
     return { roots: [this.root], errors, warnings: [] };
   }
@@ -75,10 +76,9 @@ class Toml {
     if (c === "\r" && this.text[this.pos + 1] === "\n") this.pos += 2;
     else if (c === "\n") this.pos++;
     else if (c !== undefined)
-      throw new TomlFail(
-        this.pos,
-        `Unexpected ${JSON.stringify(c)}: expected the end of the line.`,
-      );
+      throw new Fail(this.pos, "toml.line", "Unexpected {char}: expected the end of the line.", {
+        char: JSON.stringify(c),
+      });
   }
 
   /** A key, bare or quoted, with its dotted parts. */
@@ -91,14 +91,16 @@ class Toml {
       const c = this.text[at];
       if (c === '"' || c === "'") {
         if (this.text.startsWith(c.repeat(3), at))
-          throw new TomlFail(at, "A key cannot be a multi-line string.");
+          throw new Fail(at, "toml.keyString", "A key cannot be a multi-line string.");
         const { value, end } = readString(this.text, at);
         parts.push({ name: value, at });
         this.pos = end;
       } else {
         while (BARE_KEY.test(this.text[this.pos] ?? "")) this.pos++;
         if (this.pos === at)
-          throw new TomlFail(at, `Unexpected ${JSON.stringify(c ?? "end")}: expected a key.`);
+          throw new Fail(at, "toml.key", "Unexpected {char}: expected a key.", {
+            char: JSON.stringify(c ?? "end"),
+          });
         parts.push({ name: this.text.slice(at, this.pos), at });
       }
       this.space();
@@ -134,7 +136,9 @@ class Toml {
     }
     const origin = this.origin.get(child);
     if (child.kind !== "object" || origin === "inline" || origin === "value")
-      throw new TomlFail(part.at, `${JSON.stringify(part.name)} is already a value.`);
+      throw new Fail(part.at, "toml.taken", "{key} is already a value.", {
+        key: JSON.stringify(part.name),
+      });
     return child;
   }
 
@@ -145,7 +149,9 @@ class Toml {
     this.pos += array ? 2 : 1;
     const parts = this.key();
     if (!this.text.startsWith(array ? "]]" : "]", this.pos))
-      throw new TomlFail(this.pos, `Expected "${array ? "]]" : "]"}" to end the header.`);
+      throw new Fail(this.pos, "toml.header", 'Expected "{close}" to end the header.', {
+        close: array ? "]]" : "]",
+      });
     this.pos += array ? 2 : 1;
     const last = /** @type {{ name: string, at: number }} */ (parts.pop());
     let table = this.root;
@@ -165,7 +171,9 @@ class Toml {
         };
         children.push(list);
       } else if (list.tag !== "array of tables")
-        throw new TomlFail(last.at, `${JSON.stringify(last.name)} is not an array of tables.`);
+        throw new Fail(last.at, "toml.notTables", "{key} is not an array of tables.", {
+          key: JSON.stringify(last.name),
+        });
       const items = /** @type {DataNode[]} */ (list.children);
       /** @type {DataNode} */
       const entry = {
@@ -182,7 +190,9 @@ class Toml {
     }
     if (found) {
       if (found.kind !== "object" || this.origin.get(found) !== "implicit")
-        throw new TomlFail(last.at, `The table ${JSON.stringify(last.name)} is defined twice.`);
+        throw new Fail(last.at, "toml.tableTwice", "The table {key} is defined twice.", {
+          key: JSON.stringify(last.name),
+        });
       this.origin.set(found, "header");
       Object.assign(found, this.where(at));
       this.table = found;
@@ -201,7 +211,8 @@ class Toml {
    */
   pair(table) {
     const parts = this.key();
-    if (this.text[this.pos] !== "=") throw new TomlFail(this.pos, 'Expected "=" after the key.');
+    if (this.text[this.pos] !== "=")
+      throw new Fail(this.pos, "toml.equals", 'Expected "=" after the key.');
     this.pos++;
     this.space();
     const last = /** @type {{ name: string, at: number }} */ (parts.pop());
@@ -209,7 +220,9 @@ class Toml {
     for (const part of parts) into = this.descend(into, part, "dotted");
     const children = /** @type {DataNode[]} */ (into.children);
     if (children.some((c) => c.key === last.name))
-      throw new TomlFail(last.at, `The key ${JSON.stringify(last.name)} is defined twice.`);
+      throw new Fail(last.at, "toml.keyTwice", "The key {key} is defined twice.", {
+        key: JSON.stringify(last.name),
+      });
     const value = this.value();
     Object.assign(value, { key: last.name }, this.where(parts[0]?.at ?? last.at));
     children.push(value);
@@ -229,12 +242,12 @@ class Toml {
     if (c === "{") return this.inline();
     const end = bareEnd(text, at);
     const raw = text.slice(at, end);
-    const type = raw === "" ? undefined : classify(raw);
+    if (raw === "") throw new Fail(at, "parse.value", "Expected a value.");
+    const type = classify(raw);
     if (!type)
-      throw new TomlFail(
-        at,
-        raw === "" ? "Expected a value." : `${JSON.stringify(raw)} is not a TOML value.`,
-      );
+      throw new Fail(at, "toml.value", "{value} is not a TOML value.", {
+        value: JSON.stringify(raw),
+      });
     this.pos = end;
     /** @type {DataNode} */
     const node = {
@@ -256,14 +269,14 @@ class Toml {
     for (;;) {
       this.space(true);
       if (this.text[this.pos] === "]") break;
-      if (this.pos >= this.text.length) throw new TomlFail(at, "An array is not closed.");
+      if (this.pos >= this.text.length) throw new Fail(at, "toml.open", "An array is not closed.");
       const item = this.value();
       item.key = children.length;
       children.push(item);
       this.space(true);
       if (this.text[this.pos] === ",") this.pos++;
       else if (this.text[this.pos] !== "]")
-        throw new TomlFail(this.pos, 'Expected "," or "]" in an array.');
+        throw new Fail(this.pos, "toml.array", 'Expected "," or "]" in an array.');
     }
     this.pos++;
     return /** @type {DataNode} */ ({
@@ -293,7 +306,8 @@ class Toml {
       const c = this.text[this.pos];
       this.pos++;
       if (c === "}") break;
-      if (c !== ",") throw new TomlFail(this.pos - 1, 'Expected "," or "}" in an inline table.');
+      if (c !== ",")
+        throw new Fail(this.pos - 1, "toml.inline", 'Expected "," or "}" in an inline table.');
     }
     this.markInline(node);
     node.to = this.pos;

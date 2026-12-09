@@ -4,51 +4,61 @@
 // test() and expect(). Snippets insert the common things at the cursor.
 
 import { codeEditor } from "./code-editor.js";
-import { button, h, icon } from "./dom.js";
+import { button, h, icon, phrase } from "./dom.js";
 import { showMenu } from "./menu.js";
 import { addSections } from "./view-request.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").Studio} Studio @typedef {import("./app.js").Tab} Tab */
 
+/** Snippets: a message id and the code. */
 export const PRE_SNIPPETS = [
-  ["Add a header", 'req.setHeader("X-Request-Id", api.uuid());'],
-  ["Set a variable", 'api.set("startedAt", String(Date.now()));'],
+  ["snippet.addHeader", 'req.setHeader("X-Request-Id", api.uuid());'],
+  ["snippet.setVariable", 'api.set("startedAt", String(Date.now()));'],
   [
-    "Sign the body with HMAC",
+    "snippet.hmac",
     'const signature = await api.hmac256(api.get("secret"), JSON.stringify(req.body));\nreq.setHeader("X-Signature", signature);',
   ],
-  ["Change the body", "req.setBody({ ...req.body, sentAt: new Date().toISOString() });"],
-  ["Skip when a variable is missing", 'if (!api.get("token")) api.skip();'],
-  ["Log the request", "console.log(req.method, req.url, req.headers);"],
+  ["snippet.changeBody", "req.setBody({ ...req.body, sentAt: new Date().toISOString() });"],
+  ["snippet.skip", 'if (!api.get("token")) api.skip();'],
+  ["snippet.logRequest", "console.log(req.method, req.url, req.headers);"],
 ];
 export const POST_SNIPPETS = [
-  ["Keep a value from the body", 'api.set("userId", res.body.id);'],
-  ["Keep a header", 'api.set("etag", res.header("etag"));'],
-  ["Keep it in the environment", 'api.env.set("token", res.body.access_token);'],
-  ["Log the response", "console.log(res.status, res.time, res.body);"],
+  ["snippet.keepValue", 'api.set("userId", res.body.id);'],
+  ["snippet.keepHeader", 'api.set("etag", res.header("etag"));'],
+  ["snippet.keepInEnv", 'api.env.set("token", res.body.access_token);'],
+  ["snippet.logResponse", "console.log(res.status, res.time, res.body);"],
 ];
 export const TEST_SNIPPETS = [
-  ["Status is 200", 'test("status is 200", () => {\n  expect(res.status).to.equal(200);\n});'],
+  ["snippet.status", 'test("status is 200", () => {\n  expect(res.status).to.equal(200);\n});'],
   [
-    "Answers quickly",
+    "snippet.fast",
     'test("answers within 500 ms", () => {\n  expect(res.time).to.be.below(500);\n});',
   ],
+  ["snippet.field", 'test("has an id", () => {\n  expect(res.body).to.have.property("id");\n});'],
   [
-    "Body is JSON with a field",
-    'test("has an id", () => {\n  expect(res.body).to.have.property("id");\n});',
-  ],
-  [
-    "List is not empty",
+    "snippet.list",
     'test("returns items", () => {\n  expect(res.body.data).to.be.an("array").that.is.not.empty;\n});',
   ],
   [
-    "Header is set",
+    "snippet.header",
     'test("sends JSON", () => {\n  expect(res.header("content-type")).to.include("application/json");\n});',
   ],
   [
-    "Each item has a shape",
+    "snippet.each",
     'test("each user has an email", () => {\n  for (const user of res.body.data) expect(user.email).to.match(/@/);\n});',
   ],
+];
+
+/** What the help names of what a script sees. */
+const HELP_NAMES = [
+  "req",
+  "res",
+  "api.get/set",
+  "api.env.set",
+  "api.uuid()",
+  "api.sha256()",
+  "console.log",
 ];
 
 /** An editor with a title and a Snippets menu. @param {{ title: string, hint: string, value: string, snippets: string[][], minLines?: number, onChange(v: string): void }} spec */
@@ -62,13 +72,13 @@ function block(spec) {
     onChange: spec.onChange,
   });
   const snippets = button({
-    label: "Snippets",
+    label: t("scripts.snippets"),
     icon: "code",
     kind: "desk-btn-quiet as-snip-btn",
     onClick: (e) =>
       showMenu(
         spec.snippets.map(([label, code]) => ({
-          label: label ?? "",
+          label: t(label ?? ""),
           run: () => {
             const at = ed.area.selectionStart ?? ed.value.length;
             const before = ed.value.slice(0, at);
@@ -108,10 +118,8 @@ function drawScripts(S, tab) {
       "div.as-section.as-scripts",
       null,
       block({
-        title: "Before the request",
-        hint: group
-          ? "Runs before every request below, outermost first."
-          : "Can change the request and set variables.",
+        title: t("scripts.pre"),
+        hint: t(group ? "scripts.pre.group" : "scripts.pre.hint"),
         value: tab.req.scripts.pre,
         snippets: PRE_SNIPPETS,
         onChange: (v) => {
@@ -120,10 +128,8 @@ function drawScripts(S, tab) {
         },
       }),
       block({
-        title: "After the response",
-        hint: group
-          ? "Runs after every request below, innermost first."
-          : "Reads the response; sets variables; logs.",
+        title: t("scripts.post"),
+        hint: t(group ? "scripts.post.group" : "scripts.post.hint"),
         value: tab.req.scripts.post,
         snippets: POST_SNIPPETS,
         onChange: (v) => {
@@ -138,21 +144,9 @@ function drawScripts(S, tab) {
         h(
           "span",
           null,
-          "Scripts run in a sealed worker: ",
-          h("code", null, "req"),
-          ", ",
-          h("code", null, "res"),
-          ", ",
-          h("code", null, "api.get/set"),
-          ", ",
-          h("code", null, "api.env.set"),
-          ", ",
-          h("code", null, "api.uuid()"),
-          ", ",
-          h("code", null, "api.sha256()"),
-          ", ",
-          h("code", null, "console.log"),
-          ". Ten seconds at most.",
+          phrase("scripts.help", {
+            names: HELP_NAMES.flatMap((name, i) => [i ? ", " : "", h("code", null, name)]),
+          }),
         ),
       ),
     ),
@@ -166,8 +160,8 @@ function drawTests(S, tab) {
       "div.as-section.as-scripts",
       null,
       block({
-        title: "Tests",
-        hint: "Run after the response; results show in the response's Tests tab.",
+        title: t("section.tests"),
+        hint: t("scripts.tests.hint"),
         value: tab.req.tests,
         snippets: TEST_SNIPPETS,
         minLines: 16,
@@ -183,10 +177,15 @@ function drawTests(S, tab) {
 addSections([
   {
     id: "scripts",
-    label: "Scripts",
+    label: "section.scripts",
     group: true,
     badge: (tab) => !!(tab.req.scripts.pre.trim() || tab.req.scripts.post.trim()),
     draw: drawScripts,
   },
-  { id: "tests", label: "Tests", badge: (tab) => tab.req.tests.trim() !== "", draw: drawTests },
+  {
+    id: "tests",
+    label: "section.tests",
+    badge: (tab) => tab.req.tests.trim() !== "",
+    draw: drawTests,
+  },
 ]);

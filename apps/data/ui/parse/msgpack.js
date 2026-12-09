@@ -2,6 +2,7 @@
 // floats, booleans, nil, bin, ext and the timestamp ext (-1) as a date. A stream of several values
 // gives one root each. Each node knows its byte offset; data cut short keeps what decoded.
 
+import { said } from "../said.js";
 import { bytesPosition, dateText } from "./binary.js";
 import { keyOf, Reader } from "./bytes.js";
 
@@ -101,7 +102,10 @@ function read(r, into, key, depth, at = r.pos) {
     case 0xdf:
       return map(r, put, r.uint(b === 0xde ? 2 : 4), depth);
     default:
-      throw r.bad(start, `0x${b.toString(16)} is not a MessagePack type`);
+      throw r.bad(
+        start,
+        said("msgpack.type", "{type} is not a MessagePack type", { type: `0x${b.toString(16)}` }),
+      );
   }
 }
 

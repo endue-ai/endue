@@ -20,7 +20,7 @@ export { BUDGET };
  *   fill copies the first part of the page into root's body, once, and answers whether it shows
  *   nothing; more copies the next part, all the rest; done tells whether all of it is copied.
  * @typedef {{ signal?: AbortSignal, budget?: number, sliceOver?: number, first?: number,
- *   progress?(label: string, value: number | null, max: number, detail: string): void }} PageOptions
+ *   progress?: import("./web.js").Report, frame?: import("./sanitize.js").Policy["frame"] }} PageOptions
  *   first: the elements copied before the page counts as drawn (30,000).
  */
 
@@ -90,8 +90,6 @@ function writesInParts(/** @type {Document} */ target) {
   return incremental;
 }
 
-const count = (/** @type {number} */ n) => n.toLocaleString("en-US");
-
 /**
  * Parse as parse() does, a slice at a time when the text is long: the parser keeps its state
  * between writes, so the tree is the one DOMParser builds. Slices never split a surrogate pair or
@@ -102,7 +100,7 @@ async function parseSlowly(text, mime, target, options) {
   const { signal, progress } = options;
   if (text.length <= (options.sliceOver ?? SLICE_OVER)) return parse(text, mime);
   if (mime !== "text/html" || !writesInParts(target)) {
-    progress?.("Parsing", null, 1, "");
+    progress?.("parsing", null, 1);
     await pause();
     return parse(text, mime);
   }
@@ -114,7 +112,7 @@ async function parseSlowly(text, mime, target, options) {
     while (end < text.length && /[\uD800-\uDBFF\r]/.test(text[end - 1] ?? "")) end++;
     doc.write(text.slice(at, end));
     at = end;
-    progress?.("Parsing", at, text.length, `${count(at)} of ${count(text.length)} characters`);
+    progress?.("parsing", at, text.length);
     await pause();
   }
   doc.close();
@@ -171,6 +169,7 @@ export async function startPage(input, target, options = {}) {
       return collected.picture(element) ?? (isImageData(own) ? own : null);
     },
     style: (element) => collected.style(element) || null,
+    frame: options.frame,
   };
 
   const root = target.createDocumentFragment();
@@ -225,9 +224,7 @@ export async function startPage(input, target, options = {}) {
           else copied = step.value;
           if (report) signal?.throwIfAborted();
           if (finished || performance.now() - since < WORK) continue;
-          const done = Math.min(copied, total);
-          if (report)
-            progress?.("Drawing", done, total, `${count(done)} of ${count(total)} elements`);
+          if (report) progress?.("drawing", Math.min(copied, total), total);
           await pause();
           since = performance.now();
         }

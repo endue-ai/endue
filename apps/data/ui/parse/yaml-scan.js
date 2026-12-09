@@ -2,13 +2,7 @@
 // document markers, anchors, tags and plain scalars. Quoted and block scalars are in
 // yaml-scalars.js, flow collections in yaml-flow.js, and the composer (yaml.js) builds the tree.
 
-export class YamlFail extends Error {
-  /** @param {number} offset @param {string} message */
-  constructor(offset, message) {
-    super(message);
-    this.offset = offset;
-  }
-}
+import { Fail } from "../said.js";
 
 export const FLOW_INDICATORS = ",[]{}";
 
@@ -76,7 +70,9 @@ export class Reader {
     this.inlineSpace();
     this.comment();
     if (!this.eolAt())
-      throw new YamlFail(this.pos, `Unexpected ${JSON.stringify(this.ch())} here.`);
+      throw new Fail(this.pos, "yaml.here", "Unexpected {char} here.", {
+        char: JSON.stringify(this.ch()),
+      });
     this.pos = this.nextLine();
   }
 
@@ -120,7 +116,7 @@ export class Reader {
   name() {
     const start = ++this.pos;
     while (!this.blankAt() && !FLOW_INDICATORS.includes(this.ch())) this.pos++;
-    if (this.pos === start) throw new YamlFail(start, "An anchor or alias needs a name.");
+    if (this.pos === start) throw new Fail(start, "yaml.name", "An anchor or alias needs a name.");
     return this.text.slice(start, this.pos);
   }
 
@@ -129,7 +125,7 @@ export class Reader {
     const start = this.pos;
     if (this.ch(start + 1) === "<") {
       const close = this.text.indexOf(">", start);
-      if (close < 0) throw new YamlFail(start, "A verbatim tag is not closed.");
+      if (close < 0) throw new Fail(start, "yaml.tag", "A verbatim tag is not closed.");
       this.pos = close + 1;
     } else {
       while (!this.blankAt() && !FLOW_INDICATORS.includes(this.ch())) this.pos++;
@@ -201,7 +197,7 @@ export class Reader {
         break;
       }
       if (!flow && this.ch() === ":")
-        throw new YamlFail(this.pos, "A mapping value is not allowed here.");
+        throw new Fail(this.pos, "yaml.value", "A mapping value is not allowed here.");
       value += empty > 0 ? "\n".repeat(empty) : " ";
       value += more;
     }
