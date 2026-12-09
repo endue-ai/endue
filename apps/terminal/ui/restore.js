@@ -5,7 +5,7 @@
 // With neither, one terminal opens. No DOM.
 
 import { withoutCopies } from "./clipboard.js";
-import { KEY, readKept } from "./keep.js";
+import { readKept } from "./keep.js";
 import { leaf, panesOf } from "./layout.js";
 import { decode } from "./output.js";
 
@@ -43,7 +43,7 @@ import { blankSession, restoredSession } from "./snapshot.js";
 /**
  * @param {{
  *   bridge: { call(method: "store.get", params: { key: string }): Promise<{ value?: unknown }> },
- *   sessions: Map<string, Session>, byProc: Map<string, string>,
+ *   key: string, sessions: Map<string, Session>, byProc: Map<string, string>,
  *   tabset: ReturnType<typeof import("./panes.js").createTabSet>, view: View,
  *   platform: import("./shell.js").Platform, settings(): import("./shell.js").Settings,
  *   id(): string, seen(next: number): void,
@@ -154,7 +154,7 @@ export function createRestore(deps) {
         return;
       }
       const kept = readKept(
-        await deps.bridge.call("store.get", { key: KEY }).then(
+        await deps.bridge.call("store.get", { key: deps.key }).then(
           (answer) => answer?.value,
           () => undefined,
         ),

@@ -225,7 +225,8 @@ Any windowed app can open another window by running `desk.apps.open` with
 To open several, pass `{ app: ctx.appId, count: 10 }`. The answer lists the new IDs in `windows`.
 Each is a page of its own, as a file opener's windows are (see `per-file` under Contributions): it
 calls as your app, keeps its own `state`, reads its name in `ctx.instance` and closes on its own.
-The desk does not open them again after a restart.
+After a restart the desk reopens those that were open, at their places and under the same names.
+They share your app's store: keep what one window shows under a key of its own.
 
 ## Permissions
 

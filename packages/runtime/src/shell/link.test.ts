@@ -117,6 +117,19 @@ describe("the shell's part of desk.session keeps the windows open", () => {
     expect(shown?.has(AWAY)).toBe(false);
   });
 
+  it("an app's second window is kept as its first is, shown or put away (ADR 0456)", async () => {
+    const second = `${ONE}@2`;
+    const open = await shell(adopt(ONE, second));
+    expect(open.part.save()).toMatchObject({ shows: [ONE, second], away: [] });
+    await open.wm.edit([{ op: "put-away", id: second, name: "one", now: 1 }]);
+    expect(open.part.save()).toMatchObject({ shows: [ONE], away: [second] });
+    // It sleeps in the drawer at the next start, and is there at the one after.
+    const next = await shell(adopt(ONE));
+    next.part.restore(JSON.parse(JSON.stringify(open.part.save())));
+    await next.kept.done();
+    expect(next.part.save()).toMatchObject({ shows: [ONE], away: [second] });
+  });
+
   it("restored, each window that came back takes its saved slot and pan, and one it did not save a free slot", async () => {
     const saved = JSON.parse(JSON.stringify((await shell(OPEN)).part.save()));
     // The next start: the apps mounted in their own order, each on the first slot left free.

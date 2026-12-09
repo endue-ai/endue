@@ -185,6 +185,8 @@ export async function mount(
     handlers?: Handlers;
     commands?: Commands;
     state?: unknown;
+    /** Which of the terminal's windows it is (ctx.instance); its first by default. */
+    instance?: string;
     platform?: Platform;
     settings?: Record<string, unknown>;
     size?: { cols: number; rows: number };
@@ -200,6 +202,7 @@ export async function mount(
   const host = createTestHost({
     appId: "endue.terminal",
     state: options.state,
+    ...(options.instance ? { instance: options.instance } : {}),
     handlers: {
       ...processes(),
       "init.get": () => ({ profile: "default", settings: options.settings ?? {} }),

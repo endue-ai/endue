@@ -1,5 +1,6 @@
 /** What the app host (`apps.ts`) is given: where app files load from, and the runtime. */
 import type { AppInfo, BridgeClient, Language } from "@endue-ai/bridge";
+import type { StartWindows } from "./frames/start-asleep";
 import type { KeyLike } from "./input";
 import type { SurfaceSpec } from "./surfaces";
 
@@ -41,8 +42,8 @@ export interface AppHostDeps {
   /** False when a role the app provides went to another app (ADR 0104). */
   mayMount?(info: AppInfo): boolean;
   /**
-   * Of the apps listed at start, those that start asleep (#590): mounted with their manifest's
-   * commands but no surface, which opens on their first use. None when not given.
+   * The windows the apps listed at start open, and those that start asleep (#590): there with the
+   * app's commands but no surface, which opens on first use. Every app's first when not given.
    */
-  startAsleep?(apps: AppInfo[]): Promise<ReadonlySet<string>>;
+  atStart?(apps: AppInfo[]): Promise<StartWindows>;
 }

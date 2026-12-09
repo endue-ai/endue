@@ -229,9 +229,9 @@ impl Desk {
     }
 
     /// `p` with the tabs it has now (ADR 0270): in a window of several tabs, one showing an app's
-    /// window the runtime does not hold is not there. Such a window closed by its app, or was
-    /// open in a session before this one: an app's later windows (ADR 0212) do not come back
-    /// with a layout. A window none of whose tabs is there keeps them all, and is not drawn.
+    /// window the runtime does not hold is not there: its app closed it, or did not open it again
+    /// at this start (ADR 0456). A window none of whose tabs is there keeps them all, and is not
+    /// drawn.
     pub(super) fn with_live_tabs(&self, mut p: Placement) -> Placement {
         let Some(tabs) = p.tabs.as_ref().filter(|tabs| tabs.len() > 1) else {
             return p;
