@@ -3,7 +3,7 @@ import type { BrainName, BrainStatus } from "../bridge/types";
 import { EMPTY_DESKTOP } from "../modes/model";
 import type { ShellCtx } from "../shell/context";
 import { emptyState } from "../shell/state";
-import { defineModelCommands, MODEL, modelChoiceOf, modelName, useModel } from "./model";
+import { defineModelCommands, MODEL, MODELS, modelChoiceOf, modelName, useModel } from "./model";
 
 describe("modelChoiceOf", () => {
   it("reads brains, Claude Code's aliases and local models as a person names them", () => {
@@ -139,5 +139,55 @@ describe("Use model… with nothing named", () => {
     const { answer, popover } = run(false);
     await expect(answer).rejects.toThrow("Name a model or a brain");
     expect(popover()).toBeNull();
+  });
+});
+
+describe("desk.eris.models", () => {
+  /** What the command answers while the core reports `status`. */
+  async function models(status: BrainStatus) {
+    const defined = new Map<string, (args: unknown, from: object) => unknown>();
+    const ctx = {
+      bridge: {
+        brain: {
+          status: async () => status,
+          models: { get: async () => ({ local: "", claude: "" }) },
+        },
+      },
+      runtime: {
+        commands: {
+          define: (id: string, spec: { run: (args: unknown, from: object) => unknown }) => {
+            defined.set(id, spec.run);
+            return () => defined.delete(id);
+          },
+        },
+      },
+    } as unknown as ShellCtx;
+    defineModelCommands(ctx);
+    return (await defined.get(MODELS)?.(undefined, {})) as Record<string, unknown>;
+  }
+
+  it("names the brain that answers in place of the chosen one, in the cloud or on this computer", async () => {
+    await expect(
+      models({ mode: "cloud", credits: 0, brain: "endue", answering: "claude" }),
+    ).resolves.toMatchObject({
+      brain: "endue",
+      answering: "claude",
+      fallback: true,
+      said: "Eris thinks with endue AI, which cannot be reached now: Claude Code answers in its place.",
+    });
+    await expect(
+      models({ mode: "local", model: "qwen2.5", brain: "endue", fallback: true }),
+    ).resolves.toMatchObject({
+      brain: "endue",
+      answering: "local",
+      fallback: true,
+      said: "Eris thinks with endue AI, which cannot be reached now: the local brain (qwen2.5) answers in its place.",
+    });
+  });
+
+  it("says only the chosen brain while it answers", async () => {
+    const now = await models({ mode: "cloud", credits: 0, brain: "codex", answering: "codex" });
+    expect(now).toMatchObject({ brain: "codex", fallback: false, said: "Eris thinks with Codex." });
+    expect(now).not.toHaveProperty("answering");
   });
 });

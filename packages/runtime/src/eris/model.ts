@@ -61,7 +61,10 @@ export interface ModelsInForce {
   brain: BrainName;
   local: string;
   claude: string;
+  /** Another brain answers in place of the chosen one, which cannot be reached now. */
   fallback: boolean;
+  /** The brain that answers now, when it is not the chosen one. */
+  answering?: BrainName;
 }
 
 /** The brain a status names; a host that cannot say is on endue or the local one. */
@@ -71,12 +74,28 @@ export const brainOf = (status: BrainStatus): BrainName =>
 async function inForce(ctx: ShellCtx): Promise<ModelsInForce> {
   const status = await ctx.bridge.brain.status();
   const models = (await ctx.bridge.brain.models?.get()) ?? { local: "", claude: "" };
+  const brain = brainOf(status);
+  // A stand-in in the cloud (Codex, Claude Code) names itself; the local brain marks fallback.
+  const answering =
+    status.mode === "cloud" && status.answering && status.answering !== brain
+      ? status.answering
+      : status.mode === "local" && status.fallback === true && brain !== "local"
+        ? "local"
+        : undefined;
   return {
-    brain: brainOf(status),
+    brain,
     local: models.local || (status.mode === "local" ? status.model : ""),
     claude: models.claude,
-    fallback: status.mode === "local" && status.fallback === true,
+    fallback: answering !== undefined,
+    ...(answering ? { answering } : {}),
   };
+}
+
+/** What Eris says of the brain in force, and of the one answering in its place. */
+export function inForceSaid(now: ModelsInForce): string {
+  const chosen = modelName(now.brain, now);
+  if (!now.answering) return `Eris thinks with ${chosen}.`;
+  return `Eris thinks with ${chosen}, which cannot be reached now: ${modelName(now.answering, now)} answers in its place.`;
 }
 
 /** Switch Eris to `choice`: the model first, so the brain's next turn starts on it. */
@@ -158,12 +177,12 @@ export function defineModelCommands(ctx: ShellCtx): () => void {
           ...now,
           brains: BRAINS,
           claudeModels: CLAUDE_MODELS,
-          said: `Eris thinks with ${modelName(now.brain, now)}.`,
+          said: inForceSaid(now),
         };
       },
       agent: {
         description:
-          "Which brain and model you (Eris) think with now, and the ones you can switch to with desk.eris.model.",
+          "Which brain and model you (Eris) think with now, and the ones you can switch to with desk.eris.model. When the chosen brain cannot be reached, answering names the brain that answers in its place.",
         readOnly: true,
       },
     }),

@@ -48,6 +48,16 @@ pub(crate) trait Tools: Send + Sync {
         _why: Option<desk_brain::BrainFailure>,
     ) {
     }
+    /// The chosen brain (in `mode`) could not be reached for turn `turn`, and `answering` takes it
+    /// in its place: the first turn of an outage. `why` is what the chosen brain's call met.
+    fn stood_in(
+        &self,
+        _turn: &str,
+        _mode: &BrainMode,
+        _answering: desk_bridge::BrainName,
+        _why: Option<desk_brain::BrainFailure>,
+    ) {
+    }
     /// A turn ended in words: what was asked, the answer and the commands its errands ran.
     fn finished(&self, _asked: &str, _answered: &str, _steps: Vec<MemoryStep>) {}
 }

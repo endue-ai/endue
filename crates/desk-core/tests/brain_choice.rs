@@ -358,6 +358,26 @@ fn a_turn_goes_down_endue_codex_claude_then_local() {
     let expected = json!({ "mode": "cloud", "brain": "endue", "answering": "claude" });
     assert_eq!(status(&core), expected);
     assert_eq!(claude.turns.load(Ordering::SeqCst), 2);
+
+    // The log says so once for the outage, with why, never the person's lines (#1110).
+    grant(&core, "desk", json!({ "permission": "log:read" }));
+    let params = json!({ "channel": "brain", "scope": { "permission": "log:read" } });
+    let tail = call(&core, "desk", "log.tail", params).unwrap();
+    let entries = tail["entries"].as_array().unwrap();
+    let stood: Vec<_> = entries
+        .iter()
+        .filter(|e| e["fields"]["answering"].is_string())
+        .collect();
+    assert_eq!(stood.len(), 1, "{entries:?}");
+    assert_eq!(stood[0]["level"], "warn");
+    assert_eq!(stood[0]["fields"]["answering"], "claude");
+    assert_eq!(stood[0]["fields"]["kind"], "unreachable");
+    assert_eq!(stood[0]["fields"]["brain"], json!({ "mode": "cloud" }));
+    let text = tail.to_string();
+    assert!(
+        !text.contains("\"hi\"") && !text.contains("again"),
+        "{text}"
+    );
 }
 
 #[test]

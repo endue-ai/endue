@@ -215,11 +215,7 @@ impl Conversation {
         state.store.record(Speaker::Person, line.text);
         let mut sink = Sink::new(&self.events, turn);
         sink.prefix = prefix.map(str::to_owned);
-        sink.stop = self
-            .tools
-            .get()
-            .and_then(Weak::upgrade)
-            .and_then(|tools| tools.stop(turn));
+        sink.stop = self.tools().and_then(|tools| tools.stop(turn));
         let mut held = Held::default();
         let (mut wait, mut again) = (self.options.retry, 0);
         let mut waited = Duration::ZERO;
@@ -254,10 +250,14 @@ impl Conversation {
                 Err(Stop::Unreachable) => {
                     // The chosen brain is out of reach and a brain after it is not (ADR 0094,
                     // 0405). One look: each asks the brains again, so a second can answer otherwise.
-                    if let Some((_, to, rest)) = fallback.and_then(Fallback::next) {
+                    if let Some((name, to, rest)) = fallback.and_then(Fallback::next) {
                         sink.reached();
-                        drop(state);
                         let first = !rest.said.swap(true, Ordering::SeqCst);
+                        // The first turn of an outage keeps why in the desk's log (#1110).
+                        if let Some(tools) = self.tools().filter(|_| first) {
+                            tools.stood_in(turn, &self.options.mode, name, state.why.take());
+                        }
+                        drop(state);
                         to.run(
                             turn,
                             line,
@@ -353,14 +353,14 @@ impl Conversation {
     }
 
     pub(crate) fn log_ask_failure(&self, turn: &str, failure: BrainFailure) {
-        if let Some(tools) = self.tools.get().and_then(Weak::upgrade) {
-            tools.failed(
-                turn,
-                &self.options.mode,
-                BrainTurnReason::Failed,
-                Some(failure),
-            );
+        let reason = BrainTurnReason::Failed;
+        if let Some(tools) = self.tools() {
+            tools.failed(turn, &self.options.mode, reason, Some(failure));
         }
+    }
+
+    fn tools(&self) -> Option<Arc<dyn Tools>> {
+        self.tools.get().and_then(Weak::upgrade)
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {
