@@ -3,6 +3,8 @@
 // images, volumes and networks in a few numbers. Built from the lists' own models, so it costs no
 // docker call of its own. Sizes are docker's text ("1.2GB", "37.75MiB") read as bytes.
 
+import { t } from "./words.js";
+
 /**
  * @typedef {import("./parse-list.js").Container} Container
  * @typedef {import("./parse-list.js").Project} Project
@@ -127,24 +129,32 @@ export function stacksOf(projects, containers) {
   return [...stacks.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** `system df`'s kinds, in the order the card lists them. */
+/** `system df`'s kinds, with the message that names each, in the order the card lists them. */
 const DISK_LABELS = /** @type {Record<string, string>} */ ({
-  Images: "Images",
-  Containers: "Containers",
-  "Local Volumes": "Volumes",
-  "Build Cache": "Build cache",
+  Images: "common.images",
+  Containers: "common.containers",
+  "Local Volumes": "common.volumes",
+  "Build Cache": "overview.buildCache",
 });
 
 /** @param {DiskUse[]} disk */
 function diskOf(disk) {
-  const rows = disk.map((d) => ({
-    type: d.type,
-    label: DISK_LABELS[d.type] ?? d.type,
-    bytes: parseSize(d.size),
-    reclaimable: parseSize(d.reclaimable),
-    count: Number.parseInt(d.total, 10) || 0,
-    active: Number.parseInt(d.active, 10) || 0,
-  }));
+  const rows = disk.map((d) => {
+    const row = {
+      type: d.type,
+      label: d.type,
+      bytes: parseSize(d.size),
+      reclaimable: parseSize(d.reclaimable),
+      count: Number.parseInt(d.total, 10) || 0,
+      active: Number.parseInt(d.active, 10) || 0,
+    };
+    // Worded when it is read, and not part of what an agent is given.
+    Object.defineProperty(row, "label", {
+      enumerable: false,
+      get: () => (DISK_LABELS[d.type] ? t(DISK_LABELS[d.type] ?? "") : d.type),
+    });
+    return row;
+  });
   return {
     rows,
     bytes: rows.reduce((sum, r) => sum + r.bytes, 0),

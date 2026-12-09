@@ -4,6 +4,7 @@
 // under them, hairline grid, an end dot with a ring of the surface.
 
 import { h, svg } from "./dom.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {{ name: string, values: number[], color: string }} Series
@@ -89,7 +90,9 @@ export function areaChart(first) {
         h(
           "div.tip-when",
           null,
-          i === n - 1 ? "now" : `${Math.round((n - 1 - i) * (spec.step ?? 1.5))} s ago`,
+          i === n - 1
+            ? t("chart.now")
+            : t("chart.secondsAgo", { seconds: Math.round((n - 1 - i) * (spec.step ?? 1.5)) }),
         ),
       );
       tip.hidden = false;

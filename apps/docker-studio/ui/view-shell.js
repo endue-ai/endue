@@ -3,45 +3,44 @@
 // the page's own buttons) and the status bar (engine, resource use, disk, live).
 
 import { button, dot, fill, h, icon } from "./dom.js";
+import { errorText } from "./errors.js";
 import { bytes, memory, percent } from "./format.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./dom.js").IconName} IconName
- * @typedef {{ id: string, title: string, icon: IconName, group: string, count?(state: any): string }} Section
+ * @typedef {{ id: string, icon: IconName, group: string, count?(state: any): string }} Section
  */
 
-/** @type {Section[]} */
+/** The sections, with their texts `shell.section.<id>` and, in a group, `shell.group.<group>`. @type {Section[]} */
 export const SECTIONS = [
-  { id: "dashboard", title: "Dashboard", icon: "dashboard", group: "" },
+  { id: "dashboard", icon: "dashboard", group: "" },
   {
     id: "containers",
-    title: "Containers",
     icon: "container",
-    group: "Engine",
+    group: "engine",
     count: (s) => {
       const running = s.containers.filter((/** @type {any} */ c) => c.state === "running").length;
       return s.containers.length ? `${running}/${s.containers.length}` : "";
     },
   },
-  { id: "images", title: "Images", icon: "image", group: "Engine", count: (s) => num(s.images) },
+  { id: "images", icon: "image", group: "engine", count: (s) => num(s.images) },
   {
     id: "volumes",
-    title: "Volumes",
     icon: "volume",
-    group: "Engine",
+    group: "engine",
     count: (s) => num(s.volumes),
   },
   {
     id: "networks",
-    title: "Networks",
     icon: "network",
-    group: "Engine",
+    group: "engine",
     count: (s) => num(s.networks),
   },
-  { id: "compose", title: "Compose", icon: "stack", group: "Engine", count: (s) => stacks(s) },
-  { id: "builds", title: "Builds", icon: "build", group: "Build and ship" },
-  { id: "hub", title: "Explore images", icon: "hub", group: "Build and ship" },
-  { id: "contexts", title: "Contexts", icon: "server", group: "Connection" },
+  { id: "compose", icon: "stack", group: "engine", count: (s) => stacks(s) },
+  { id: "builds", icon: "build", group: "build" },
+  { id: "hub", icon: "hub", group: "build" },
+  { id: "contexts", icon: "server", group: "connection" },
 ];
 
 const num = (/** @type {unknown[]} */ list) => (list.length ? String(list.length) : "");
@@ -59,10 +58,10 @@ const stacks = (/** @type {any} */ s) => {
  *   refresh(): void, search(text: string): void }} on
  */
 export function createShell(doc, on) {
-  const nav = h("nav.side-nav", { "aria-label": "Sections" });
+  const nav = h("nav.side-nav", { "aria-label": t("shell.sections") });
   const engineCard = h("button.desk-btn.desk-btn-quiet.engine-card", {
     type: "button",
-    title: "Contexts and the engine",
+    title: t("shell.engineTip"),
     onClick: () => on.go("contexts"),
   });
   const cleanupNote = h("small.side-note");
@@ -77,7 +76,7 @@ export function createShell(doc, on) {
         "div.brand-text",
         null,
         h("b", null, "Docker Studio"),
-        h("small", null, "Containers, images, stacks"),
+        h("small", null, t("shell.tagline")),
       ),
     ),
     engineCard,
@@ -90,21 +89,21 @@ export function createShell(doc, on) {
         "button.desk-btn.desk-btn-quiet.side-item.ai-item",
         { type: "button", onClick: () => on.assistant() },
         icon("sparkle"),
-        h("span.side-label", null, "Ask AI"),
+        h("span.side-label", null, t("shell.askAi")),
         h("kbd", null, "A"),
       ),
       h(
         "button.desk-btn.desk-btn-quiet.side-item",
         { type: "button", onClick: () => on.cleanup() },
         icon("broom"),
-        h("span.side-label", null, "Clean up"),
+        h("span.side-label", null, t("shell.cleanUp")),
         cleanupNote,
       ),
       h(
         "button.desk-btn.desk-btn-quiet.side-item",
         { type: "button", onClick: () => on.settings() },
         icon("settings"),
-        h("span.side-label", null, "Settings"),
+        h("span.side-label", null, t("shell.settings")),
       ),
     ),
   );
@@ -115,8 +114,8 @@ export function createShell(doc, on) {
   const search = /** @type {HTMLInputElement} */ (
     h("input.desk-field.top-search", {
       type: "search",
-      placeholder: "Search containers, images, volumes…",
-      "aria-label": "Search",
+      placeholder: t("shell.searchPlaceholder"),
+      "aria-label": t("common.search"),
       spellcheck: "false",
       autocomplete: "off",
       onInput: () => on.search(search.value),
@@ -141,14 +140,14 @@ export function createShell(doc, on) {
   for (const section of SECTIONS) {
     if (section.group !== group) {
       group = section.group;
-      nav.append(h("p.side-group", null, group));
+      nav.append(h("p.side-group", null, t(`shell.group.${group}`)));
     }
     const badge = h("span.side-count");
     const item = h(
       "button.desk-btn.desk-btn-quiet.side-item",
       { type: "button", dataset: { page: section.id }, onClick: () => on.go(section.id) },
       icon(section.icon),
-      h("span.side-label", null, section.title),
+      h("span.side-label", null, t(`shell.section.${section.id}`)),
       badge,
     );
     items.set(section.id, item);
@@ -156,6 +155,7 @@ export function createShell(doc, on) {
   }
 
   return {
+    root,
     content,
     tools,
     search,
@@ -189,15 +189,14 @@ export function createShell(doc, on) {
     engine(state) {
       const e = state.engine;
       const info = e.info;
-      const label =
-        e.status === "up" ? "Running" : e.status === "down" ? "Not reachable" : "Connecting";
+      const label = t(`shell.engine.${e.status}`);
       fill(
         engineCard,
         dot(e.status === "up" ? "running" : e.status === "down" ? "dead" : "created", label),
         h(
           "span.engine-text",
           null,
-          h("b", null, `Engine ${label.toLowerCase()}`),
+          h("b", null, t(`shell.engineState.${e.status}`)),
           h(
             "small",
             null,
@@ -212,8 +211,8 @@ export function createShell(doc, on) {
         fill(
           banner,
           icon("alert", 18),
-          h("p", null, e.problem),
-          button({ label: "Try again", icon: "restart", onClick: () => on.refresh() }),
+          h("p", null, e.fault ? errorText({ fault: e.fault, params: e.params }) : e.problem),
+          button({ label: t("common.retry"), icon: "restart", onClick: () => on.refresh() }),
         );
         banner.hidden = false;
       } else banner.hidden = true;
@@ -240,11 +239,7 @@ export function createShell(doc, on) {
           "span.sb-item",
           null,
           dot(e.status === "up" ? "running" : e.status === "down" ? "dead" : "created"),
-          e.status === "up"
-            ? "Engine running"
-            : e.status === "down"
-              ? "Engine not reachable"
-              : "Connecting…",
+          e.status === "connecting" ? t("shell.connecting") : t(`shell.engineState.${e.status}`),
         ),
         info
           ? h("span.sb-item", null, icon("server", 13), state.context || info.context || "default")
@@ -253,35 +248,44 @@ export function createShell(doc, on) {
           ? [
               h(
                 "span.sb-item",
-                { title: "CPU used by containers, of every core" },
+                { title: t("shell.tip.cpu") },
                 icon("cpu", 13),
                 cpu === undefined ? "CPU –" : `CPU ${percent(cpu / Math.max(1, info?.cpus ?? 1))}`,
               ),
               h(
                 "span.sb-item",
-                { title: "Memory used by containers" },
+                { title: t("shell.tip.memory") },
                 icon("memory", 13),
-                mem === undefined ? "Memory –" : `${memory(mem)} of ${memory(info?.memory ?? 0)}`,
+                mem === undefined
+                  ? t("shell.memoryNone")
+                  : t("shell.memoryOf", { used: memory(mem), total: memory(info?.memory ?? 0) }),
               ),
               diskTotal > 0
                 ? h(
                     "span.sb-item",
-                    { title: "Disk used by Docker" },
+                    { title: t("shell.tip.disk") },
                     icon("disk", 13),
                     bytes(diskTotal),
                   )
                 : null,
-              h("span.sb-item", null, icon("container", 13), `${running} running`),
+              h(
+                "span.sb-item",
+                null,
+                icon("container", 13),
+                t("shell.running", { count: running }),
+              ),
             ]
           : null,
         h("span.sb-spacer"),
-        state.busy > 0 ? h("span.sb-item.sb-busy", null, h("span.spinner"), "Working") : null,
+        state.busy > 0
+          ? h("span.sb-item.sb-busy", null, h("span.spinner"), t("shell.working"))
+          : null,
         e.status === "up"
           ? h(
               "span.sb-item.live",
-              { title: "Following the engine's events" },
+              { title: t("shell.tip.live") },
               h("span.live-dot"),
-              "Live",
+              t("shell.live"),
             )
           : null,
         info

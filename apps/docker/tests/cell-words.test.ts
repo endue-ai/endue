@@ -1,7 +1,11 @@
 // What the lists' cells say (AW-07): a container's status without its exit code, a Compose
 // project's status in words, and its files from the home folder with long paths cut in the middle.
+
 import { describe, expect, it } from "vitest";
 import { composeWords, filesWords, shortPath, statusWords } from "../ui/cell-words.js";
+import { useEnglish } from "./words";
+
+useEnglish();
 
 describe("the cells' words", () => {
   it("status words drop the exit code", () => {

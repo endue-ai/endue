@@ -3,7 +3,26 @@
 // failures everyone meets (no engine at the endpoint, the socket not allowed, Compose missing, a
 // context that is gone) said the same way every time, with what to do.
 
+import { t } from "./words.js";
+
 /** @typedef {{ code: number | null, signal: string | null, stdout: string, stderr: string }} Outcome */
+
+/**
+ * A failure's text in the desk's language: errors the studio itself words carry `fault` (an id of
+ * en.json under `error.`) and its `params`, and their English `message` is what an agent reads.
+ * What docker said has no fault: it is shown as it came.
+ * @param {unknown} error
+ */
+export function errorText(error) {
+  const e = /** @type {any} */ (error);
+  if (typeof e?.fault !== "string") return String(e?.message ?? e);
+  const { what, ...rest } = e.params ?? {};
+  return t(`error.${e.fault}`, what ? { ...rest, what: t(`error.what.${what}`) } : rest);
+}
+
+/** A failure of the studio's own: English for the agents, with its id and values for the page. @param {string} message @param {string} fault @param {Record<string, string | number>} [params] */
+export const faulty = (message, fault, params) =>
+  Object.assign(new Error(message), { fault, params });
 
 /**
  * No engine answers where docker looked, which docker's own words name: "not reachable", since an
@@ -51,20 +70,53 @@ const endpointIn = (/** @type {string} */ stderr) =>
  * @param {Outcome} outcome
  */
 export function explain(args, outcome) {
+  return diagnose(args, outcome).text;
+}
+
+/**
+ * The same, as the text in English and, for the failures the studio words itself, the id and values
+ * the page words in the desk's language.
+ * @param {string[]} args
+ * @param {Outcome} outcome
+ * @returns {{ text: string, fault?: string, params?: Record<string, string | number> }}
+ */
+export function diagnose(args, outcome) {
   const kind = kindOf(outcome.stderr);
-  if (kind === "daemon") return notReachable(endpointIn(outcome.stderr));
-  if (kind === "socket") return SOCKET_DENIED;
-  if (kind === "compose") return NO_COMPOSE;
-  if (kind === "context")
-    return `The Docker context ${contextIn(outcome.stderr)} does not exist: pick another one under Contexts.`;
+  if (kind === "daemon") {
+    const at = endpointIn(outcome.stderr);
+    return {
+      text: notReachable(at),
+      fault: at ? "notReachableAt" : "notReachable",
+      params: { at },
+    };
+  }
+  if (kind === "socket") return { text: SOCKET_DENIED, fault: "socketDenied" };
+  if (kind === "compose") return { text: NO_COMPOSE, fault: "noCompose" };
+  if (kind === "context") {
+    const name = contextIn(outcome.stderr);
+    return {
+      text: `The Docker context ${name} does not exist: pick another one under Contexts.`,
+      fault: "contextGone",
+      params: { name },
+    };
+  }
   const said = outcome.stderr
     .split("\n")
     .map(clean)
     .filter((line) => line !== "" && !HINT.test(line));
-  if (said.length > 0) return sentence(said.slice(0, 3).join(" "));
+  if (said.length > 0) return { text: sentence(said.slice(0, 3).join(" ")) };
   const what = args.find((arg) => !arg.startsWith("-")) ?? "";
-  const how = outcome.signal ? `was ended by ${outcome.signal}` : `exited with ${outcome.code}`;
-  return `docker ${what} ${how}.`;
+  if (outcome.signal)
+    return {
+      text: `docker ${what} was ended by ${outcome.signal}.`,
+      fault: "ended",
+      params: { what, signal: outcome.signal },
+    };
+  return {
+    text: `docker ${what} exited with ${outcome.code}.`,
+    fault: "exited",
+    params: { what, code: String(outcome.code) },
+  };
 }
 
 /** Lines that are advice about the CLI, not about what failed. */

@@ -7,15 +7,17 @@ import { installFeatures } from "./features.js";
 import { createLive } from "./live.js";
 import { stacksOf } from "./model.js";
 import { createOverlay } from "./overlay.js";
+import { keep, restore } from "./redraw.js";
 import { createRunner } from "./run.js";
 import { DEFAULTS, loadSettings } from "./settings.js";
 import { createStore } from "./store.js";
 import { openKeys } from "./view-keys.js";
 import { createShell, SECTIONS } from "./view-shell.js";
+import { t, useMessages } from "./words.js";
 
 /**
  * @typedef {{ element: HTMLElement, title: string, subtitle?: string, stats?: boolean,
- *   tools?(): HTMLElement[], update(state: any, changed: Set<string>): void, dispose?(): void,
+ *   tools?(): HTMLElement[], takeView?(): { tab: string, view: any } | null, update(state: any, changed: Set<string>): void, dispose?(): void,
  *   search?(text: string): void, key?(event: KeyboardEvent): boolean }} Page
  * @typedef {{ kind: string, id: string, tab?: string }} Target
  * @typedef {ReturnType<typeof createStudio>} App
@@ -27,6 +29,7 @@ import { createShell, SECTIONS } from "./view-shell.js";
  * @param {Record<string, (app: App, target?: Target) => Page>} pages
  */
 export function createStudio(ctx, doc, pages) {
+  useMessages(ctx.messages);
   const store = createStore();
   const runner = createRunner(ctx.bridge, {
     onBusy: (running) => store.set({ busy: running }),
@@ -69,22 +72,28 @@ export function createStudio(ctx, doc, pages) {
 
   const overlay = createOverlay(doc);
 
-  const shell = createShell(doc, {
-    go: (id) => app.go(id),
-    assistant: () => app.ai.open(),
-    cleanup: () => app.dialogs.cleanup(),
-    settings: () => app.go("settings"),
-    refresh: () => void live.refresh(),
-    search: (text) => page?.search?.(text),
-  });
+  const frame = () =>
+    createShell(doc, {
+      go: (id) => app.go(id),
+      assistant: () => app.ai.open(),
+      cleanup: () => app.dialogs.cleanup(),
+      settings: () => app.go("settings"),
+      refresh: () => void live.refresh(),
+      search: (text) => page?.search?.(text),
+    });
+  let shell = frame();
 
-  const show = (/** @type {string} */ id, /** @type {Target | null} */ to) => {
+  const show = (
+    /** @type {string} */ id,
+    /** @type {Target | null} */ to,
+    /** @type {{ tab: string, view: any } | null} */ kept = null,
+  ) => {
     page?.dispose?.();
     page?.element.remove();
     target = to;
     const make = pages[to ? to.kind : id] ?? pages.missing;
     if (!make) return;
-    page = make(app, to ?? undefined);
+    page = make(app, to ?? undefined, kept);
     shell.content.replaceChildren(page.element);
     shell.heading(page.title, page.subtitle ?? "");
     shell.pageTools(...(page.tools?.() ?? []));
@@ -135,6 +144,25 @@ export function createStudio(ctx, doc, pages) {
       event.preventDefault();
       app.back();
     }
+  });
+
+  /** Another language: the frame and the page are drawn again, and the person finds their place. */
+  ctx.messages?.onChange?.(() => {
+    const kept = keep(shell.root);
+    const search = shell.search.value;
+    // A view that holds a session (a shell, a log stream, a folder open) stands as it is.
+    const view = page?.takeView?.() ?? null;
+    const own = view && keep(view.view.element);
+    shell.root.remove();
+    shell = frame();
+    show(store.state.page, target, view);
+    shell.search.value = search;
+    shell.counts(store.state);
+    shell.engine(store.state);
+    shell.status(store.state, live.total);
+    restore(shell.root, kept);
+    if (view && own) restore(view.view.element, own);
+    if (search) page?.search?.(search);
   });
 
   const app = {
@@ -217,12 +245,13 @@ export function createStudio(ctx, doc, pages) {
       });
       app.savePrefs("context", { name });
       live.stop();
-      app.toast(`The studio now uses ${name}.`, "success");
+      app.toast(t("shell.usesContext", { name }), "success");
       void live.start();
     },
     async start() {
       // A window that closed was not asked to stop its streams: they are this page's to end.
       void runner.end(saved.streams ?? []);
+      await ctx.messages?.ready;
       await loadSettings(ctx, settings);
       store.state.context = app.prefs("context", { name: "" }).name;
       installFeatures(app);

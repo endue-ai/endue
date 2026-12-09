@@ -3,8 +3,10 @@
 // container's own ls and head, or a volume's (files.js volumeSource).
 
 import { button, fill, h, icon } from "./dom.js";
+import { errorText } from "./errors.js";
 import { crumbs, isText, lsArgs, PREVIEW_BYTES, parentOf, parseLs, readArgs } from "./files.js";
 import { bytes } from "./format.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").App} App @typedef {import("./files.js").Entry} Entry
@@ -18,8 +20,7 @@ export function containerSource(c) {
     key: c.id,
     start: c.workdir || "/",
     root: "/",
-    ready: () =>
-      c.state === "running" ? "" : "Files are read inside the container: start it to browse them.",
+    ready: () => (c.state === "running" ? "" : t("files.notRunning")),
     ls: (path) => lsArgs(c.id, path),
     read: (path) => readArgs(c.id, path),
   };
@@ -33,8 +34,12 @@ export function createFilesView(app, c) {
   let entries = [];
   /** @type {Entry | null} */
   let chosen = null;
-  const trail = h("nav.crumbs", { "aria-label": "Folder" });
-  const list = h("div.file-list", { role: "listbox", "aria-label": "Files", tabindex: "0" });
+  const trail = h("nav.crumbs", { "aria-label": t("files.folder") });
+  const list = h("div.file-list", {
+    role: "listbox",
+    "aria-label": t("common.files"),
+    tabindex: "0",
+  });
   const preview = h("div.file-preview");
   const element = h(
     "section.files-view",
@@ -43,19 +48,24 @@ export function createFilesView(app, c) {
       "div.files-bar",
       null,
       button({
-        label: "Up a folder",
+        label: t("files.up"),
         icon: "arrowLeft",
         hideLabel: true,
         onClick: () => go(parentOf(path)),
       }),
       trail,
       h("span.grow"),
-      button({ label: "Reload", icon: "restart", hideLabel: true, onClick: () => go(path) }),
       button({
-        label: "Copy the path",
+        label: t("files.reload"),
+        icon: "restart",
+        hideLabel: true,
+        onClick: () => go(path),
+      }),
+      button({
+        label: t("files.copyPath"),
         icon: "copy",
         hideLabel: true,
-        onClick: () => void app.act.copy(chosen?.path ?? path, "the path"),
+        onClick: () => void app.act.copy(chosen?.path ?? path, t("files.thePath")),
       }),
     ),
     h("div.files-split", null, list, preview),
@@ -65,7 +75,7 @@ export function createFilesView(app, c) {
     chosen = e;
     for (const el of list.querySelectorAll(".file-row"))
       el.classList.toggle("chosen", /** @type {HTMLElement} */ (el).dataset.path === e.path);
-    preview.replaceChildren(h("p.muted.pad", null, "Reading…"));
+    preview.replaceChildren(h("p.muted.pad", null, t("files.reading")));
     try {
       const { stdout } = await app.docker(await c.read(e.path), { timeoutMs: 30_000 });
       if (!isText(stdout)) {
@@ -75,7 +85,7 @@ export function createFilesView(app, c) {
             null,
             icon("file", 28),
             h("b", null, e.name),
-            h("p", null, `A binary file of ${bytes(e.size)}.`),
+            h("p", null, t("files.binary", { size: bytes(e.size) })),
           ),
         );
         return;
@@ -92,10 +102,10 @@ export function createFilesView(app, c) {
           h("small.muted", null, bytes(e.size)),
           h("span.grow"),
           button({
-            label: "Copy the text",
+            label: t("files.copyText"),
             icon: "copy",
             hideLabel: true,
-            onClick: () => void app.act.copy(stdout, "the text"),
+            onClick: () => void app.act.copy(stdout, t("files.theText")),
           }),
         ),
         h(
@@ -106,13 +116,15 @@ export function createFilesView(app, c) {
           ),
         ),
         e.size > PREVIEW_BYTES
-          ? h("p.muted.pad", null, `The first ${bytes(PREVIEW_BYTES)} of ${bytes(e.size)}.`)
+          ? h(
+              "p.muted.pad",
+              null,
+              t("files.firstOf", { shown: bytes(PREVIEW_BYTES), total: bytes(e.size) }),
+            )
           : null,
       );
     } catch (error) {
-      preview.replaceChildren(
-        h("p.error-text.pad", null, String(/** @type {any} */ (error)?.message ?? error)),
-      );
+      preview.replaceChildren(h("p.error-text.pad", null, errorText(error)));
     }
   };
 
@@ -155,7 +167,7 @@ export function createFilesView(app, c) {
         ),
       ),
     );
-    if (!entries.length) list.append(h("p.muted.pad", null, "This folder is empty."));
+    if (!entries.length) list.append(h("p.muted.pad", null, t("files.empty")));
   };
 
   const go = async (/** @type {string} */ wanted) => {
@@ -167,7 +179,7 @@ export function createFilesView(app, c) {
       list.replaceChildren(h("div.preview-empty", null, icon("folder", 28), h("p", null, why)));
       return;
     }
-    list.replaceChildren(h("p.muted.pad", null, "Listing…"));
+    list.replaceChildren(h("p.muted.pad", null, t("files.listing")));
     try {
       const { stdout } = await app.docker(await c.ls(next), { timeoutMs: 30_000 });
       path = next;
@@ -175,15 +187,13 @@ export function createFilesView(app, c) {
       entries = parseLs(stdout, next);
       draw();
     } catch (error) {
-      list.replaceChildren(
-        h("p.error-text.pad", null, String(/** @type {any} */ (error)?.message ?? error)),
-      );
+      list.replaceChildren(h("p.error-text.pad", null, errorText(error)));
     }
   };
 
   preview.replaceChildren(
-    h("div.preview-empty", null, icon("file", 28), h("p", null, "Choose a file to read it here.")),
+    h("div.preview-empty", null, icon("file", 28), h("p", null, t("files.choose"))),
   );
   void go(path);
-  return { element, dispose() {} };
+  return { element, keep: true, dispose() {} };
 }

@@ -3,7 +3,12 @@
 // it frees, and the last twenty builds to open, run, build again or forget.
 
 import { button, h, icon, pill } from "./dom.js";
+import { errorText } from "./errors.js";
 import { ago, bytes, duration } from "./format.js";
+import { language, t } from "./words.js";
+
+const tenth = (/** @type {number} */ n) =>
+  n.toLocaleString(language(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** @typedef {import("./studio.js").App} App @typedef {import("./actions-build.js").BuildRecord} BuildRecord */
 
@@ -32,7 +37,7 @@ function stepRow(
     h(
       "span.step-time",
       null,
-      s.status === "cached" ? "cached" : s.seconds ? `${s.seconds.toFixed(1)} s` : "",
+      s.status === "cached" ? t("builds.cached") : s.seconds ? `${tenth(s.seconds)} s` : "",
     ),
     open && output.length ? h("pre.step-out", null, output.slice(-12).join("\n")) : null,
   );
@@ -58,15 +63,18 @@ export function createBuildsPage(app) {
             "header.card-head",
             null,
             h("span.spinner"),
-            h("h2", null, `Building ${record.tag}`),
+            h("h2", null, t("builds.building", { tag: record.tag })),
             h("span.card-sub.mono", null, record.context),
             h(
               "span.card-sub",
               null,
-              `${model.steps.length} steps · ${duration(now - record.started)}`,
+              t("builds.steps", {
+                count: model.steps.length,
+                time: duration(now - record.started),
+              }),
             ),
             button({
-              label: "Cancel",
+              label: t("common.cancel"),
               icon: "x",
               kind: "desk-btn-quiet",
               onClick: () => app.builds.cancel(record.id),
@@ -86,7 +94,7 @@ export function createBuildsPage(app) {
   const drawCache = () => {
     const row = app.store.state.disk.find((d) => d.kind === "cache");
     cache.replaceChildren(
-      h("header.card-head", null, h("h2", null, "Build cache")),
+      h("header.card-head", null, h("h2", null, t("builds.cache"))),
       h(
         "div.cache-body",
         null,
@@ -94,13 +102,11 @@ export function createBuildsPage(app) {
           "p.disk-total",
           null,
           h("b", null, row ? bytes(row.size) : "–"),
-          h("span", null, " kept to make builds faster"),
+          h("span", null, ` ${t("builds.keptFaster")}`),
         ),
-        row
-          ? h("p.muted", null, `${bytes(row.reclaimable)} of it is not used by any image now.`)
-          : null,
+        row ? h("p.muted", null, t("builds.reclaimable", { size: bytes(row.reclaimable) })) : null,
         button({
-          label: "Clear the build cache",
+          label: t("builds.clearCache"),
           icon: "broom",
           onClick: () => void app.builds.pruneCache(),
         }),
@@ -114,7 +120,7 @@ export function createBuildsPage(app) {
       h(
         "header.card-head",
         null,
-        h("h2", null, "Recent builds"),
+        h("h2", null, t("builds.recent")),
         h("span.card-sub", null, String(list.length)),
       ),
       list.length
@@ -150,10 +156,10 @@ export function createBuildsPage(app) {
                       r.tag,
                       " ",
                       r.status === "failed"
-                        ? pill("Failed", "bad")
+                        ? pill(t("builds.failed"), "bad")
                         : r.status === "cancelled"
-                          ? pill("Cancelled")
-                          : pill("Built", "ok"),
+                          ? pill(t("builds.cancelled"))
+                          : pill(t("builds.built"), "ok"),
                     ),
                     h(
                       "small",
@@ -163,23 +169,21 @@ export function createBuildsPage(app) {
                   ),
                   r.status === "ok" && r.image
                     ? button({
-                        label: `Run ${r.image}`,
+                        label: t("builds.runImage", { image: r.image }),
                         icon: "play",
                         hideLabel: true,
                         onClick: () => app.dialogs.run(r.image),
                       })
                     : null,
                   button({
-                    label: `Build ${r.tag} again`,
+                    label: t("builds.again", { tag: r.tag }),
                     icon: "restart",
                     hideLabel: true,
                     onClick: () =>
-                      void app.builds
-                        .start(r.form)
-                        .catch((e) => app.toast(String(e?.message ?? e), "danger")),
+                      void app.builds.start(r.form).catch((e) => app.toast(errorText(e), "danger")),
                   }),
                   button({
-                    label: "Forget this build",
+                    label: t("builds.forget"),
                     icon: "x",
                     hideLabel: true,
                     onClick: () => app.builds.forget(r.id),
@@ -197,7 +201,7 @@ export function createBuildsPage(app) {
                       ),
                       r.error
                         ? button({
-                            label: "Explain the failure",
+                            label: t("builds.explain"),
                             icon: "sparkle",
                             kind: "desk-btn-quiet ai",
                             onClick: () => app.ai.explainBuild(r, model),
@@ -212,9 +216,9 @@ export function createBuildsPage(app) {
             "div.table-empty",
             null,
             icon("build", 28),
-            h("b", null, "No builds yet."),
+            h("b", null, t("builds.none")),
             button({
-              label: "Build an image",
+              label: t("builds.buildImage"),
               icon: "build",
               kind: "desk-btn-primary",
               onClick: () => app.dialogs.build(),
@@ -236,15 +240,19 @@ export function createBuildsPage(app) {
 
   return {
     element,
-    title: "Builds",
+    title: t("builds.title"),
     get subtitle() {
       const n = app.builds.active().length;
-      return n ? `${n} building now` : "Images built from a Dockerfile";
+      return n ? t("builds.nowBuilding", { count: n }) : t("builds.subtitle");
     },
     tools: () => [
-      button({ label: "Write a Dockerfile", icon: "wand", onClick: () => app.dialogs.scaffold() }),
       button({
-        label: "Build an image",
+        label: t("builds.writeDockerfile"),
+        icon: "wand",
+        onClick: () => app.dialogs.scaffold(),
+      }),
+      button({
+        label: t("builds.buildImage"),
         icon: "build",
         kind: "desk-btn-primary",
         onClick: () => app.dialogs.build(),

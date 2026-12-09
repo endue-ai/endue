@@ -5,6 +5,9 @@ import { parseContainers } from "../ui/parse-list.js";
 import { PS } from "./fixtures";
 import { mount } from "./harness";
 import { html, surface } from "./surface";
+import { useEnglish } from "./words";
+
+useEnglish();
 
 const [, db, scratch] = parseContainers(PS);
 const item = (c: typeof db) =>
@@ -72,7 +75,9 @@ describe("the key line", () => {
     ]);
     // ? All keys ends the line, beside it rather than in it: it always shows.
     expect(stoppedLine.byId("keys-btn").parent).toBe(stoppedLine.byId("hints").parent);
-    expect(html).toMatch(/id="keys-btn"[^>]*><kbd class="desk-kbd">\?<\/kbd>All keys<\/button>/);
+    expect(html).toMatch(
+      /id="keys-btn"[^>]*><kbd class="desk-kbd">\?<\/kbd><span data-t="keys.all">All keys<\/span><\/button>/,
+    );
   });
 
   it("each key line button runs its key's action", () => {

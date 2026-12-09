@@ -2,6 +2,7 @@
 // holds, a value per row coloured by its type. Deep levels start folded, so the tree opens readable.
 
 import { caret, el, row, span } from "./dom.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./tree.js").RowSpec} RowSpec */
 
@@ -75,14 +76,6 @@ export function renderJson(doc, value, folded) {
   };
   walk("", value, "$", 0);
   if (rows.length >= MAX_ROWS)
-    rows.push(
-      row(doc, "empty", undefined, 1, [
-        span(
-          doc,
-          "desk-muted",
-          "The rest is cut: copy the JSON from the terminal with docker inspect.",
-        ),
-      ]),
-    );
+    rows.push(row(doc, "empty", undefined, 1, [span(doc, "desk-muted", t("view.jsonCut"))]));
   return rows;
 }

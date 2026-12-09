@@ -4,7 +4,7 @@
 
 import { areaChart } from "./chart.js";
 import { button, h, icon as iconOf } from "./dom.js";
-import { bytes, memory, percent, plural } from "./format.js";
+import { bytes, memory, percent } from "./format.js";
 import {
   activityCard,
   attentionCard,
@@ -12,6 +12,7 @@ import {
   diskCard,
   stacksCard,
 } from "./view-dash-cards.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").App} App
@@ -19,17 +20,17 @@ import {
 
 /** @param {App} app */
 export function createDashboard(app) {
-  const tiles = h("section.tiles", { "aria-label": "Summary" });
+  const tiles = h("section.tiles", { "aria-label": t("dash.summary") });
   const cpu = areaChart({
-    label: "CPU used by containers",
+    label: t("dash.cpuLabel"),
     series: [{ name: "CPU", values: [], color: "--desk-chart-1" }],
     format: (v) => percent(v),
     points: 90,
     floor: 5,
   });
   const mem = areaChart({
-    label: "Memory used by containers",
-    series: [{ name: "Memory", values: [], color: "--desk-chart-2" }],
+    label: t("dash.memoryLabel"),
+    series: [{ name: t("dash.memory"), values: [], color: "--desk-chart-2" }],
     format: (v) => memory(v),
     points: 90,
   });
@@ -52,7 +53,7 @@ export function createDashboard(app) {
       h(
         "header.card-head",
         null,
-        h("h2", null, "Memory"),
+        h("h2", null, t("dash.memory")),
         h("span.card-sub", null, memSub),
         memNow,
       ),
@@ -61,33 +62,33 @@ export function createDashboard(app) {
   );
   const quick = h(
     "section.quick",
-    { "aria-label": "Start" },
+    { "aria-label": t("dash.start") },
     button({
-      label: "Run a container",
+      label: t("dash.runContainer"),
       icon: "play",
       kind: "quick",
       onClick: () => app.dialogs.run(),
     }),
     button({
-      label: "Pull an image",
+      label: t("dash.pullImage"),
       icon: "download",
       kind: "quick",
       onClick: () => app.dialogs.pull(),
     }),
     button({
-      label: "Build an image",
+      label: t("dash.buildImage"),
       icon: "build",
       kind: "quick",
       onClick: () => app.dialogs.build(),
     }),
     button({
-      label: "Compose up",
+      label: t("dash.composeUp"),
       icon: "stack",
       kind: "quick",
       onClick: () => app.dialogs.composeUp(),
     }),
     button({
-      label: "Write a Dockerfile",
+      label: t("dash.writeDockerfile"),
       icon: "wand",
       kind: "quick",
       onClick: () => app.dialogs.scaffold(),
@@ -102,14 +103,16 @@ export function createDashboard(app) {
     const cpuValues = app.live.total.cpu.map((v) => v / cores);
     cpu.update({ series: [{ name: "CPU", values: cpuValues, color: "--desk-chart-1" }] });
     mem.update({
-      series: [{ name: "Memory", values: [...app.live.total.mem], color: "--desk-chart-2" }],
+      series: [
+        { name: t("dash.memory"), values: [...app.live.total.mem], color: "--desk-chart-2" },
+      ],
     });
     const lastCpu = cpuValues.at(-1);
     const lastMem = app.live.total.mem.at(-1);
     cpuNow.textContent = lastCpu === undefined ? "–" : percent(lastCpu);
     memNow.textContent = lastMem === undefined ? "–" : memory(lastMem);
-    cpuSub.textContent = `of ${plural(cores, "core")}`;
-    memSub.textContent = info?.memory ? `of ${memory(info.memory)}` : "";
+    cpuSub.textContent = t("dash.ofCores", { count: cores });
+    memSub.textContent = info?.memory ? t("dash.ofMemory", { size: memory(info.memory) }) : "";
   };
 
   /** @param {any} state */
@@ -133,24 +136,28 @@ export function createDashboard(app) {
     );
     tiles.replaceChildren(
       tile(
-        "Running containers",
+        t("dash.runningContainers"),
         String(running),
-        `of ${state.containers.length} · ${stopped} stopped · ${by("paused")} paused`,
+        t("dash.runningSub", { total: state.containers.length, stopped, paused: by("paused") }),
         "container",
         () => app.go("containers"),
       ),
-      tile("Images", String(state.images.length), bytes(imageSize), "image", () =>
+      tile(t("common.images"), String(state.images.length), bytes(imageSize), "image", () =>
         app.go("images"),
       ),
       tile(
-        "Volumes",
+        t("common.volumes"),
         String(state.volumes.length),
-        volumeSize ? bytes(volumeSize) : "sizes loading",
+        volumeSize ? bytes(volumeSize) : t("dash.sizesLoading"),
         "volume",
         () => app.go("volumes"),
       ),
-      tile("Compose stacks", String(projects.size), `${live.size} running`, "stack", () =>
-        app.go("compose"),
+      tile(
+        t("dash.composeStacks"),
+        String(projects.size),
+        t("dash.stacksRunning", { count: live.size }),
+        "stack",
+        () => app.go("compose"),
       ),
     );
   };
@@ -175,7 +182,7 @@ export function createDashboard(app) {
 
   return {
     element,
-    title: "Dashboard",
+    title: t("dash.title"),
     subtitle: "",
     stats: true,
     /** @param {any} state @param {Set<string>} changed */
@@ -201,7 +208,7 @@ export function createDashboard(app) {
 function tile(label, value, sub, icon, open) {
   return h(
     "button.desk-btn.desk-btn-quiet.tile",
-    { type: "button", onClick: open, "aria-label": `${label}: ${value}` },
+    { type: "button", onClick: open, "aria-label": t("dash.tileLabel", { label, value }) },
     h("span.tile-label", null, label),
     h("span.tile-value", null, value),
     h("span.tile-sub", null, sub),

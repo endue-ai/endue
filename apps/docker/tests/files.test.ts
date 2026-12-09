@@ -10,6 +10,10 @@ import {
   parseLs,
 } from "../ui/files.js";
 import { DB_ID } from "./fixtures";
+import { say, useEnglish } from "./words";
+
+useEnglish();
+
 import { LS_ROOT } from "./fixtures-more";
 import { engine, mount } from "./harness";
 
@@ -48,8 +52,8 @@ describe("a container's files (DOCK-22)", () => {
       lsProblem(
         'OCI runtime exec failed: exec failed: unable to start container process: exec: "ls": executable file not found in $PATH',
       ),
-    ).toMatch(/has no ls/);
-    expect(lsProblem("Container 3f77 is not running")).toMatch(/^Start the container/);
+    ).toBe(say("files.noLs"));
+    expect(lsProblem("Container 3f77 is not running")).toBe(say("files.notRunning"));
   });
 
   it("copies out to and in from this computer with docker cp, paths checked", () => {

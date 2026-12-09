@@ -7,14 +7,15 @@ import { ago, bytes, short } from "./format.js";
 import { imageName, imageUse, splitRef } from "./model.js";
 import { matches, parseQuery } from "./query.js";
 import { createTable } from "./table.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./parse.js").Image} Image @typedef {import("./studio.js").App} App */
 
 const FILTERS = /** @type {const} */ ([
-  ["all", "All"],
-  ["used", "In use"],
-  ["unused", "Unused"],
-  ["dangling", "Dangling"],
+  ["all", "common.all"],
+  ["used", "objects.filter.used"],
+  ["unused", "objects.filter.unused"],
+  ["dangling", "images.filter.dangling"],
 ]);
 
 /** @param {App} app */
@@ -34,7 +35,7 @@ export function createImages(app) {
           : true;
 
   const table = createTable({
-    label: "Images",
+    label: t("common.images"),
     keyOf: (i) => i.id,
     sortKey: prefs.sort,
     sortDir: prefs.dir,
@@ -47,9 +48,9 @@ export function createImages(app) {
         "div.table-empty",
         null,
         icon("image", 28),
-        h("b", null, "No images match."),
+        h("b", null, t("images.empty")),
         button({
-          label: "Pull an image",
+          label: t("pull.title"),
           icon: "download",
           kind: "desk-btn-primary",
           onClick: () => app.dialogs.pull(),
@@ -58,7 +59,7 @@ export function createImages(app) {
     columns: [
       {
         key: "name",
-        title: "Image",
+        title: t("common.image"),
         sort: (a, b) => imageName(a).localeCompare(imageName(b)),
         cell: (i) => {
           const { repo, tag } = splitRef(i.refs[0] ?? "<none>:<none>");
@@ -79,7 +80,13 @@ export function createImages(app) {
                 "small.mono",
                 null,
                 short(i.id),
-                i.refs.length > 1 ? h("span.more-tags", null, ` +${i.refs.length - 1} tags`) : null,
+                i.refs.length > 1
+                  ? h(
+                      "span.more-tags",
+                      null,
+                      ` ${t("images.moreTags", { count: i.refs.length - 1 })}`,
+                    )
+                  : null,
               ),
             ),
           );
@@ -87,24 +94,27 @@ export function createImages(app) {
       },
       {
         key: "use",
-        title: "Used by",
+        title: t("images.col.usedBy"),
         width: "14%",
         sort: (a, b) => usedBy(a) - usedBy(b),
         cell: (i) =>
           usedBy(i)
-            ? pill(`${usedBy(i)} container${usedBy(i) === 1 ? "" : "s"}`, "ok")
-            : pill(i.dangling ? "Dangling" : "Unused", i.dangling ? "warn" : ""),
+            ? pill(t("images.usedByCount", { count: usedBy(i) }), "ok")
+            : pill(
+                t(i.dangling ? "images.filter.dangling" : "objects.filter.unused"),
+                i.dangling ? "warn" : "",
+              ),
       },
       {
         key: "created",
-        title: "Created",
+        title: t("common.created"),
         width: "14%",
         sort: (a, b) => b.created - a.created,
         cell: (i) => h("span.muted", null, ago(i.created)),
       },
       {
         key: "size",
-        title: "Size",
+        title: t("common.size"),
         width: "18%",
         sort: (a, b) => b.size - a.size,
         cell: (i) =>
@@ -131,32 +141,32 @@ export function createImages(app) {
             "div.row-actions",
             null,
             button({
-              label: `Run ${imageName(i)}`,
+              label: t("images.run", { name: imageName(i) }),
               icon: "play",
               hideLabel: true,
               onClick: () => app.dialogs.run(i.refs[0] ?? i.id),
             }),
             i.refs[0] && !i.refs[0].endsWith(":dev")
               ? button({
-                  label: `Pull ${i.refs[0]} again`,
+                  label: t("images.pullAgain", { ref: i.refs[0] }),
                   icon: "download",
                   hideLabel: true,
                   onClick: () => app.dialogs.pullRef(i.refs[0] ?? ""),
                 })
               : button({
-                  label: "Tag",
+                  label: t("common.tag"),
                   icon: "tag",
                   hideLabel: true,
                   onClick: () => app.dialogs.tag(i),
                 }),
             button({
-              label: `More for ${imageName(i)}`,
+              label: t("objects.moreFor", { name: imageName(i) }),
               icon: "more",
               hideLabel: true,
               onClick: (e) => app.menus.image([i], /** @type {HTMLElement} */ (e.currentTarget)),
             }),
             button({
-              label: `Remove ${imageName(i)}`,
+              label: t("objects.remove", { name: imageName(i) }),
               icon: "trash",
               hideLabel: true,
               kind: "danger-hover",
@@ -167,9 +177,9 @@ export function createImages(app) {
     ],
   });
 
-  const filters = h("div.desk-tabs.filters", { role: "tablist", "aria-label": "Show" });
+  const filters = h("div.desk-tabs.filters", { role: "tablist", "aria-label": t("objects.show") });
   const summary = h("div.list-summary");
-  const bulk = h("div.bulk", { hidden: true, role: "toolbar", "aria-label": "Marked images" });
+  const bulk = h("div.bulk", { hidden: true, role: "toolbar", "aria-label": t("images.marked") });
   const element = h(
     "div.page.list-page",
     null,
@@ -183,15 +193,22 @@ export function createImages(app) {
     bulk.hidden = marked.length === 0;
     if (!marked.length) return;
     bulk.replaceChildren(
-      h("b", null, `${marked.length} marked · ${bytes(marked.reduce((s, i) => s + i.size, 0))}`),
+      h(
+        "b",
+        null,
+        t("images.bulk", {
+          count: marked.length,
+          size: bytes(marked.reduce((s, i) => s + i.size, 0)),
+        }),
+      ),
       button({
-        label: "Remove",
+        label: t("common.remove"),
         icon: "trash",
         kind: "desk-btn-quiet danger-text",
         onClick: () => void app.act.removeImages(marked).then((ok) => ok && table.clear()),
       }),
       h("span.grow"),
-      button({ label: "Clear", kind: "desk-btn-quiet", onClick: () => table.clear() }),
+      button({ label: t("common.clear"), kind: "desk-btn-quiet", onClick: () => table.clear() }),
     );
   };
 
@@ -213,7 +230,7 @@ export function createImages(app) {
               draw();
             },
           },
-          label,
+          t(label),
           h("span.tab-count", null, String(images.filter((i) => pass(id, i)).length)),
         ),
       ),
@@ -221,10 +238,14 @@ export function createImages(app) {
     const unused = images.filter((i) => usedBy(i) === 0);
     const free = unused.reduce((s, i) => s + i.size, 0);
     summary.replaceChildren(
-      h("span.muted", null, `${bytes(images.reduce((s, i) => s + i.size, 0))} in all`),
+      h(
+        "span.muted",
+        null,
+        t("objects.total", { size: bytes(images.reduce((s, i) => s + i.size, 0)) }),
+      ),
       free > 0
         ? button({
-            label: `Remove unused · ${bytes(free)}`,
+            label: t("images.removeUnused", { size: bytes(free) }),
             icon: "broom",
             kind: "desk-btn-quiet",
             onClick: () => app.act.pruneImages(),
@@ -252,15 +273,14 @@ export function createImages(app) {
 
   return {
     element,
-    title: "Images",
+    title: t("common.images"),
     get subtitle() {
-      const n = app.store.state.images.length;
-      return `${n} image${n === 1 ? "" : "s"} on this engine`;
+      return t("images.subtitle", { count: app.store.state.images.length });
     },
     tools: () => [
-      button({ label: "Build", icon: "build", onClick: () => app.dialogs.build() }),
+      button({ label: t("images.build"), icon: "build", onClick: () => app.dialogs.build() }),
       button({
-        label: "Pull an image",
+        label: t("pull.title"),
         icon: "download",
         kind: "desk-btn-primary",
         onClick: () => app.dialogs.pull(),

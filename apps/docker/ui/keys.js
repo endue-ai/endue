@@ -4,10 +4,12 @@
 // Pure: `actionFor` maps a key press to an action name, `hints` lists them, `LINE` names the few a
 // list offers on its key line (key-help.js picks them for the selected row).
 
+import { t } from "./words.js";
+
 /**
  * @typedef {"overview" | "containers" | "compose" | "images" | "volumes" | "networks" | "logs" | "inspect"} ViewName
  * @typedef {{ key: string, mod: boolean, shift: boolean, alt: boolean }} KeyPress
- * @typedef {{ key: string, action: string, label: string }} Binding
+ * @typedef {{ key: string, action: string, label: string }} Binding The label is an id of `keys.label.`.
  */
 
 /** The lists, in the order of their number keys. */
@@ -60,7 +62,7 @@ const COMMON = [
 const LIST = [
   { key: "/", action: "search", label: "search" },
   { key: " ", action: "mark", label: "" },
-  { key: "M", action: "markAll", label: "mark all" },
+  { key: "M", action: "markAll", label: "markAll" },
   { key: "S", action: "nextSort", label: "sort" },
   { key: "Z", action: "reverseSort", label: "reverse" },
   { key: "Escape", action: "escape", label: "" },
@@ -79,7 +81,7 @@ export const BINDINGS = {
   overview: [
     { key: "Enter", action: "activate", label: "open" },
     { key: "c", action: "switchContext", label: "context" },
-    { key: "X", action: "pruneSystem", label: "clean up" },
+    { key: "X", action: "pruneSystem", label: "cleanUp" },
     ...COMMON,
   ],
   containers: [
@@ -94,7 +96,7 @@ export const BINDINGS = {
     { key: "w", action: "openPort", label: "browser" },
     { key: "Enter", action: "inspect", label: "detail" },
     { key: "i", action: "inspect", label: "" },
-    { key: "a", action: "toggleAll", label: "all/running" },
+    { key: "a", action: "toggleAll", label: "allRunning" },
     ...LIST,
     ...COMMON,
   ],
@@ -106,7 +108,7 @@ export const BINDINGS = {
     { key: "r", action: "composeRestart", label: "restart" },
     { key: "U", action: "composePull", label: "pull" },
     { key: "l", action: "logs", label: "logs" },
-    { key: "o", action: "openFile", label: "open file" },
+    { key: "o", action: "openFile", label: "openFile" },
     { key: "Enter", action: "activate", label: "" },
     ...LIST,
     ...COMMON,
@@ -156,8 +158,8 @@ export const BINDINGS = {
     { key: "w", action: "openPort", label: "browser" },
     { key: "Enter", action: "activate", label: "" },
     { key: "Backspace", action: "up", label: "" },
-    { key: "y", action: "copyOut", label: "copy out" },
-    { key: "Y", action: "copyIn", label: "copy in" },
+    { key: "y", action: "copyOut", label: "copyOut" },
+    { key: "Y", action: "copyIn", label: "copyIn" },
     ...PANE,
     ...COMMON,
   ],
@@ -169,7 +171,7 @@ export const BINDINGS = {
  * none). A key that cannot act on the row is left off: Start on a running container, Stop on a
  * stopped one. With no row (an empty list) only the list's own keys hold.
  * @typedef {{ item: import("./actions.js").Item | undefined, state: string, open: boolean }} LineRow
- * @typedef {{ key: string, word: string, when?: (row: LineRow) => boolean }} LineKey
+ * @typedef {{ key: string, word: string, when?: (row: LineRow) => boolean }} LineKey The word is an id of `keys.label.`.
  */
 const kind = (/** @type {string} */ name) => (/** @type {LineRow} */ row) =>
   row.item?.kind === name;
@@ -184,72 +186,72 @@ const project = (/** @type {(state: string) => boolean} */ test) => (/** @type {
   row.item?.kind === "project" && test(row.state);
 /** @type {LineKey[]} */
 const OWN = [
-  { key: "/", word: "Search", when: none },
-  { key: "g", word: "Refresh", when: none },
+  { key: "/", word: "search", when: none },
+  { key: "g", word: "refresh", when: none },
 ];
 
 /** @type {Record<ViewName, LineKey[]>} */
 export const LINE = {
   overview: [
-    { key: "Enter", word: "Open", when: kind("goto") },
-    { key: "c", word: "Context" },
-    { key: "g", word: "Refresh" },
+    { key: "Enter", word: "open", when: kind("goto") },
+    { key: "c", word: "context" },
+    { key: "g", word: "refresh" },
   ],
   containers: [
-    { key: "Enter", word: "Detail", when: kind("container") },
-    { key: "l", word: "Logs", when: kind("container") },
-    { key: "e", word: "Shell", when: container(["running"]) },
-    { key: "x", word: "Stop", when: container(LIVE) },
-    { key: "s", word: "Start", when: container(STOPPED) },
-    { key: "r", word: "Restart", when: container(ANY_CONTAINER) },
-    { key: " ", word: "Mark", when: kind("section") },
-    { key: "ArrowLeft", word: "Fold", when: (row) => row.item?.kind === "section" && row.open },
-    { key: "ArrowRight", word: "Unfold", when: (row) => row.item?.kind === "section" && !row.open },
+    { key: "Enter", word: "detail", when: kind("container") },
+    { key: "l", word: "logs", when: kind("container") },
+    { key: "e", word: "shell", when: container(["running"]) },
+    { key: "x", word: "stop", when: container(LIVE) },
+    { key: "s", word: "start", when: container(STOPPED) },
+    { key: "r", word: "restart", when: container(ANY_CONTAINER) },
+    { key: " ", word: "mark", when: kind("section") },
+    { key: "ArrowLeft", word: "fold", when: (row) => row.item?.kind === "section" && row.open },
+    { key: "ArrowRight", word: "unfold", when: (row) => row.item?.kind === "section" && !row.open },
     ...OWN,
   ],
   compose: [
-    { key: "Enter", word: "Logs", when: kind("project") },
-    { key: "u", word: "Up", when: kind("project") },
-    { key: "x", word: "Stop", when: project((state) => state !== "exited") },
-    { key: "s", word: "Start", when: project((state) => state === "exited") },
-    { key: "r", word: "Restart", when: kind("project") },
+    { key: "Enter", word: "logs", when: kind("project") },
+    { key: "u", word: "up", when: kind("project") },
+    { key: "x", word: "stop", when: project((state) => state !== "exited") },
+    { key: "s", word: "start", when: project((state) => state === "exited") },
+    { key: "r", word: "restart", when: kind("project") },
     {
       key: "o",
-      word: "Open file",
+      word: "openFile",
       when: (row) => row.item?.kind === "project" && row.item.files.length > 0,
     },
-    { key: "Enter", word: "Detail", when: kind("container") },
-    { key: "l", word: "Logs", when: kind("container") },
+    { key: "Enter", word: "detail", when: kind("container") },
+    { key: "l", word: "logs", when: kind("container") },
     ...OWN,
   ],
   images: [
-    { key: "Enter", word: "Detail", when: kind("image") },
-    { key: "R", word: "Run", when: kind("image") },
-    { key: "h", word: "History", when: kind("image") },
-    { key: "U", word: "Pull", when: (row) => row.item?.kind === "image" && !row.item.dangling },
-    { key: "D", word: "Remove", when: kind("image") },
+    { key: "Enter", word: "detail", when: kind("image") },
+    { key: "R", word: "run", when: kind("image") },
+    { key: "h", word: "history", when: kind("image") },
+    { key: "U", word: "pull", when: (row) => row.item?.kind === "image" && !row.item.dangling },
+    { key: "D", word: "remove", when: kind("image") },
     ...OWN,
   ],
-  volumes: [{ key: "D", word: "Remove", when: kind("volume") }, ...OWN],
+  volumes: [{ key: "D", word: "remove", when: kind("volume") }, ...OWN],
   networks: [
-    { key: "D", word: "Remove", when: (row) => row.item?.kind === "network" && !row.item.builtin },
+    { key: "D", word: "remove", when: (row) => row.item?.kind === "network" && !row.item.builtin },
     ...OWN,
   ],
   logs: [
-    { key: "f", word: "Follow" },
-    { key: "t", word: "Times" },
-    { key: "w", word: "Wrap" },
-    { key: "/", word: "Search" },
-    { key: "q", word: "Back" },
+    { key: "f", word: "follow" },
+    { key: "t", word: "times" },
+    { key: "w", word: "wrap" },
+    { key: "/", word: "search" },
+    { key: "q", word: "back" },
   ],
   inspect: [
-    { key: "l", word: "Logs", when: kind("container") },
-    { key: "e", word: "Shell", when: container(["running"]) },
-    { key: "x", word: "Stop", when: container(LIVE) },
-    { key: "s", word: "Start", when: container(STOPPED) },
-    { key: "r", word: "Restart", when: container(ANY_CONTAINER) },
-    { key: "q", word: "Back" },
-    { key: "]", word: "Next tab" },
+    { key: "l", word: "logs", when: kind("container") },
+    { key: "e", word: "shell", when: container(["running"]) },
+    { key: "x", word: "stop", when: container(LIVE) },
+    { key: "s", word: "start", when: container(STOPPED) },
+    { key: "r", word: "restart", when: container(ANY_CONTAINER) },
+    { key: "q", word: "back" },
+    { key: "]", word: "nextTab" },
   ],
 };
 
@@ -263,14 +265,17 @@ export function actionFor(view, press) {
   return BINDINGS[view].find((binding) => binding.key === press.key)?.action;
 }
 
+/** What a binding's label id (or a key line's word id) says, in lower case. */
+export const labelOf = (/** @type {string} */ id) => t(`keys.label.${id}`);
+
 const KEY_NAMES = /** @type {Record<string, string>} */ ({ Enter: "↵", " ": "Space" });
 
 /** The hint line of a view: "s start · x stop · …", then "1–6 lists" where they switch. */
 export function hints(/** @type {ViewName} */ view) {
   const keys = BINDINGS[view]
     .filter((binding) => binding.label !== "")
-    .map((binding) => `${KEY_NAMES[binding.key] ?? binding.key} ${binding.label}`);
-  if (BINDINGS[view].some((binding) => binding.key === "1")) keys.push("1–6 lists");
+    .map((binding) => `${KEY_NAMES[binding.key] ?? binding.key} ${labelOf(binding.label)}`);
+  if (BINDINGS[view].some((binding) => binding.key === "1")) keys.push(t("keys.lists"));
   return keys.join(" · ");
 }
 

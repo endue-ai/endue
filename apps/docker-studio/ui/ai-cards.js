@@ -4,6 +4,14 @@
 
 import { runSuggested } from "./ai-commands.js";
 import { button, h, icon, pill } from "./dom.js";
+import { t } from "./words.js";
+
+/** A word the model chose from a list, in the person's language when the app has it. */
+const said = (/** @type {string} */ kind, /** @type {string} */ value) => {
+  const id = `ai.${kind}.${value}`;
+  const text = t(id);
+  return text === id ? value : text;
+};
 
 /** @typedef {import("./studio.js").App} App */
 
@@ -73,13 +81,13 @@ export function commandChip(
       h("span", null, cmd.title),
       h("span.grow"),
       button({
-        label: "Copy",
+        label: t("common.copy"),
         icon: "copy",
         hideLabel: true,
-        onClick: () => void app.act.copy(line, "the command"),
+        onClick: () => void app.act.copy(line, t("ai.theCommand")),
       }),
       button({
-        label: "Run",
+        label: t("common.run"),
         icon: "play",
         kind: "desk-btn-quiet",
         onClick: async () => {
@@ -122,7 +130,7 @@ export function diagnosisCard(/** @type {App} */ app, /** @type {any} */ a) {
       String(a.headline ?? ""),
       a.confidence
         ? pill(
-            `${a.confidence} confidence`,
+            said("confidence", a.confidence),
             a.confidence === "high" ? "ok" : a.confidence === "low" ? "warn" : "",
           )
         : null,
@@ -132,11 +140,11 @@ export function diagnosisCard(/** @type {App} */ app, /** @type {any} */ a) {
       ? h(
           "div.ai-evidence",
           null,
-          h("span.field-label", null, "Evidence"),
+          h("span.field-label", null, t("ai.evidence")),
           ...a.evidence.map((/** @type {string} */ e) => h("code.evidence-line", null, e)),
         )
       : null,
-    a.fixes?.length ? [h("span.field-label", null, "How to fix it"), fixes(app, a.fixes)] : null,
+    a.fixes?.length ? [h("span.field-label", null, t("ai.howToFix")), fixes(app, a.fixes)] : null,
   );
 }
 
@@ -157,7 +165,7 @@ export function logsCard(/** @type {App} */ _app, /** @type {any} */ a) {
             "div.issue-head",
             null,
             pill(
-              i.severity,
+              said("severity", i.severity),
               i.severity === "error" ? "bad" : i.severity === "warning" ? "warn" : "",
             ),
             h("b", null, i.title),
@@ -177,7 +185,9 @@ export function fixesCard(/** @type {App} */ app, /** @type {any} */ a) {
     null,
     a.headline ? h("h3.ai-headline", null, String(a.headline)) : null,
     prose(String(a.summary ?? a.cause ?? "")),
-    a.savings ? h("p.ai-savings", null, icon("disk", 14), `Saves ${a.savings}`) : null,
+    a.savings
+      ? h("p.ai-savings", null, icon("disk", 14), t("ai.saves", { size: a.savings }))
+      : null,
     fixes(app, a.suggestions ?? a.fixes ?? []),
   );
 }
@@ -215,7 +225,7 @@ export function filesCard(
     ),
     files.length
       ? button({
-          label: "Use these files",
+          label: t("ai.useFiles"),
           icon: "check",
           kind: "desk-btn-primary",
           onClick: () => use(files),

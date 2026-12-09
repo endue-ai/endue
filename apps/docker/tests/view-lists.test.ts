@@ -34,6 +34,9 @@ import {
 } from "./fixtures";
 import { STATS_STREAM } from "./fixtures-more";
 import { surface } from "./surface";
+import { useEnglish } from "./words";
+
+useEnglish();
 
 const doc = fakeDocument();
 const prefs = (query = "", key = "name", desc = false) => ({ query, sort: { key, desc } });

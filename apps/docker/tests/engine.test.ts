@@ -29,6 +29,9 @@ import {
   VERSION_DOWN,
   WEB_ID,
 } from "./fixtures";
+import { useEnglish } from "./words";
+
+useEnglish();
 
 const failed = (stderr: string, code = 1) => ({ code, signal: null, stdout: "", stderr });
 

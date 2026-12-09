@@ -3,6 +3,7 @@
 // stays at the bottom unless the person scrolled up to read.
 
 import { matches } from "./logs.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./docker.js").LogsView} LogsView */
 
@@ -17,6 +18,20 @@ export function createLogPane(doc, { head, lines, end, onState }) {
   let drawn = { generation: -1, filter: "", timestamps: false, first: 0 };
   /** The number of the last line drawn. */
   let last = -1;
+
+  /** The head and the closing words: the one place the pane words anything itself. */
+  const wording = (/** @type {LogsView} */ model) => {
+    const state = model.running ? (model.follow ? "following" : "reading") : "stopped";
+    const shown = model.filter ? lines.childElementCount : 0;
+    head.textContent = model.filter
+      ? t("logs.headFiltered", { title: model.title, count: shown, filter: model.filter })
+      : model.title;
+    head.dataset.state = state;
+    end.textContent =
+      model.ended || (model.lines.length === 0 && !model.running ? t("logs.none") : "");
+  };
+  /** @type {LogsView | undefined} */
+  let lastModel;
 
   const atBottom = () => lines.scrollHeight - lines.scrollTop - lines.clientHeight < 24;
 
@@ -103,14 +118,15 @@ export function createLogPane(doc, { head, lines, end, onState }) {
         timestamps: model.timestamps,
         first: model.first,
       };
-      const state = model.running ? (follow ? "following" : "reading") : "stopped";
-      const shown = model.filter ? lines.childElementCount : 0;
-      head.textContent = `${model.title}${model.filter ? ` · ${shown} line${shown === 1 ? "" : "s"} with “${model.filter}”` : ""}`;
-      head.dataset.state = state;
-      end.textContent =
-        model.ended || (model.lines.length === 0 && !model.running ? "No log lines." : "");
+      lastModel = { ...model, follow: model.follow };
+      wording(model);
       if (full || (follow && stick)) lines.scrollTop = lines.scrollHeight;
       onState?.({ follow, timestamps: model.timestamps, running: model.running });
+    },
+    /** The head and closing words again, in the desk's language now; the lines stay as they are. */
+    relabel(/** @type {LogsView | undefined} */ model) {
+      if (model) lastModel = model;
+      if (lastModel) wording(lastModel);
     },
     end() {
       lines.scrollTop = lines.scrollHeight;

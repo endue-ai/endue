@@ -2,7 +2,7 @@
 // Compose project's logs, an image (Info, History) or the output of a pull or a build. It holds what
 // the pane shows and reads it; docker.js decides where the focus is and which buffer is open.
 
-import { stripAnsi } from "./errors.js";
+import { errorText, faulty, stripAnsi } from "./errors.js";
 import {
   containerPath,
   copyInCommand,
@@ -15,6 +15,7 @@ import {
 import { historyArgs, imageInfo, parseHistory } from "./images.js";
 import { detailExtras, firstOf, inspectModel } from "./inspect.js";
 import { imageRef, objectRef } from "./refs.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./actions.js").Item} Item
@@ -44,9 +45,6 @@ export const TABS = /** @type {const} */ ({
 const OP_LINES = 5000;
 /** The output pane is drawn again at most this often while lines come. */
 const OP_DRAW_MS = 100;
-
-const messageOf = (/** @type {unknown} */ error) =>
-  error instanceof Error ? error.message : String(error);
 
 /**
  * @param {object} deps
@@ -89,7 +87,7 @@ export function createPane(deps) {
   const loadDetail = async (/** @type {string} */ ref) => {
     const { stdout } = await deps.docker(["container", "inspect", "--", ref]);
     const json = firstOf(stdout);
-    if (!json) throw new Error(`docker said nothing about ${ref}.`);
+    if (!json) throw faulty(`docker said nothing about ${ref}.`, "saidNothing", { ref });
     const reveal = deps.settings().revealEnv;
     /** @type {FullDetail} */
     const detail = { ...inspectModel(json, { reveal }), ...detailExtras(json, { reveal }) };
@@ -120,7 +118,7 @@ export function createPane(deps) {
   /** A folder of the pane's container, listed with its own ls; a failure is said in the tab. */
   const listFiles = async (/** @type {unknown} */ path) => {
     if (model?.kind !== "container" || model.item?.kind !== "container")
-      throw new Error("Open a container first.");
+      throw faulty("Open a container first.", "openContainer");
     const id = model.item.id;
     const at = containerPath(path);
     model = {
@@ -134,7 +132,7 @@ export function createPane(deps) {
     try {
       files = { path: at, entries: await readFiles(id, at), problem: "", loading: false };
     } catch (error) {
-      files = { path: at, entries: [], problem: lsProblem(messageOf(error)), loading: false };
+      files = { path: at, entries: [], problem: lsProblem(errorText(error)), loading: false };
     }
     if (model?.kind === "container" && model.item?.kind === "container" && model.item.id === id) {
       model = { ...model, files };
@@ -147,7 +145,7 @@ export function createPane(deps) {
   const copyTarget = (/** @type {Record<string, unknown>} */ args) => {
     if (args.container !== undefined) return objectRef(args.container);
     if (model?.item?.kind === "container") return model.item.id;
-    throw new Error("Open a container, or name one with container.");
+    throw faulty("Open a container, or name one with container.", "openContainerOrName");
   };
 
   /** Whether the pane lists files of `ref`, so a copy in can list them again. */
@@ -176,7 +174,7 @@ export function createPane(deps) {
         kind: "project",
         key: `project:${name}`,
         title: name,
-        subtitle: "Compose project",
+        subtitle: t("pane.composeProject"),
         state: "",
         tab: "logs",
         tabs: TABS.project,
@@ -211,7 +209,7 @@ export function createPane(deps) {
       } else if (selected?.kind === "image") {
         ref = selected.dangling ? selected.id : selected.ref;
         item = selected;
-      } else throw new Error("Select an image, or name one with image.");
+      } else throw faulty("Select an image, or name one with image.", "selectImage");
       const [inspected, history] = await Promise.all([
         deps.docker(["image", "inspect", "--", ref]),
         deps.docker(historyArgs(ref)),
@@ -291,7 +289,11 @@ export function createPane(deps) {
       const path = containerPath(args.path);
       const { args: argv, cwd } = copyOutCommand(ref, path, dest);
       await deps.docker(argv, { timeoutMs: 0, ...(cwd ? { cwd } : {}) });
-      return `Copied ${path} to ${localPath(dest).shown}.`;
+      const there = localPath(dest).shown;
+      return {
+        words: `Copied ${path} to ${there}.`,
+        said: t("pane.copiedOut", { path, dest: there }),
+      };
     },
 
     /**
@@ -309,7 +311,11 @@ export function createPane(deps) {
       await deps.docker(argv, { timeoutMs: 0, ...(cwd ? { cwd } : {}) });
       const shown = listing(ref);
       if (shown !== undefined) await listFiles(shown);
-      return `Copied ${localPath(source).shown} into ${path}.`;
+      const from = localPath(source).shown;
+      return {
+        words: `Copied ${from} into ${path}.`,
+        said: t("pane.copiedIn", { source: from, path }),
+      };
     },
     /** The folder the Files tab shows, for a copy in that names none. */
     folder: () => (model?.kind === "container" ? model.files?.path : undefined),

@@ -8,6 +8,7 @@ import { ago, bytes } from "./format.js";
 import { createInspectView } from "./json-tree.js";
 import { dotState, volumeUse } from "./model.js";
 import { createFilesView } from "./tab-files.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
 
@@ -15,21 +16,22 @@ import { createFilesView } from "./tab-files.js";
 export function page(
   /** @type {App} */ app,
   /** @type {{ back: string, icon: import("./dom.js").IconName, tabs: Array<[string, string, import("./dom.js").IconName]>, tab: string }} */ o,
+  /** @type {{ tab: string, view: any } | null} */ kept = null,
 ) {
   const hero = h("section.hero");
   const tabs = h("nav.desk-tabs.detail-tabs", { role: "tablist" });
   const host = h("div.tab-host");
   /** @type {{ element: HTMLElement, dispose(): void } | null} */
   let view = null;
-  let tab = o.tab;
+  let tab = kept?.tab ?? o.tab;
   /** @type {(id: string) => { element: HTMLElement, dispose(): void } | null} */
   let make = () => null;
-  const show = (/** @type {string} */ id) => {
+  const show = (/** @type {string} */ id, /** @type {any} */ reuse = null) => {
     tab = id;
     for (const b of tabs.querySelectorAll("button"))
       b.setAttribute("aria-selected", String(/** @type {HTMLElement} */ (b).dataset.tab === id));
     view?.dispose();
-    view = make(id);
+    view = reuse ?? make(id);
     host.replaceChildren(...(view ? [view.element] : []));
   };
   tabs.append(
@@ -48,10 +50,16 @@ export function page(
     /** @param {(id: string) => { element: HTMLElement, dispose(): void } | null} fn */
     start(fn) {
       make = fn;
-      show(tab);
+      show(tab, kept?.view);
     },
     redraw: () => show(tab),
     dispose: () => view?.dispose(),
+    takeView() {
+      if (!view?.keep) return null;
+      const taken = { tab, view };
+      view = null;
+      return taken;
+    },
     top: (/** @type {HTMLElement[]} */ actions) =>
       h(
         "div.hero-top",
@@ -69,19 +77,23 @@ export function page(
 }
 
 /** @param {App} app @param {{ id: string, tab?: string }} target */
-export function createVolumePage(app, target) {
+export function createVolumePage(app, target, kept = null) {
   const find = () => app.store.state.volumes.find((v) => v.name === target.id);
   let v = find();
-  const p = page(app, {
-    back: "Volumes",
-    icon: "volume",
-    tab: target.tab ?? "files",
-    tabs: [
-      ["files", "Files", "folder"],
-      ["containers", "Containers", "container"],
-      ["inspect", "Inspect", "eye"],
-    ],
-  });
+  const p = page(
+    app,
+    {
+      back: t("common.volumes"),
+      icon: "volume",
+      tab: target.tab ?? "files",
+      tabs: [
+        ["files", t("common.files"), "folder"],
+        ["containers", t("common.containers"), "container"],
+        ["inspect", t("common.inspect"), "eye"],
+      ],
+    },
+    kept,
+  );
   const users = () => volumeUse(app.store.state.containers).get(target.id) ?? [];
   const drawHero = () => {
     if (!v)
@@ -90,8 +102,8 @@ export function createVolumePage(app, target) {
           "div.gone",
           null,
           icon("volume", 28),
-          h("b", null, "This volume is gone."),
-          button({ label: "Back to volumes", icon: "arrowLeft", onClick: () => app.back() }),
+          h("b", null, t("volumes.gone")),
+          button({ label: t("volumes.back"), icon: "arrowLeft", onClick: () => app.back() }),
         ),
       );
     const x = v;
@@ -99,7 +111,7 @@ export function createVolumePage(app, target) {
     p.hero.replaceChildren(
       p.top([
         button({
-          label: "Delete",
+          label: t("objects.delete"),
           icon: "trash",
           kind: "danger-hover",
           onClick: () => void app.objects.removeVolumes([x]).then((ok) => ok && app.back()),
@@ -117,17 +129,21 @@ export function createVolumePage(app, target) {
             null,
             x.anonymous ? `${x.name.slice(0, 16)}…` : x.name,
             " ",
-            users().length ? pill(`Mounted by ${users().length}`, "ok") : pill("Unused"),
+            users().length
+              ? pill(t("volumes.mountedBy", { count: users().length }), "ok")
+              : pill(t("objects.filter.unused")),
           ),
           h(
             "p.hero-meta",
             null,
-            h("b", null, size === undefined ? "size unknown" : bytes(size)),
+            h("b", null, size === undefined ? t("volumes.sizeUnknown") : bytes(size)),
             h("span.meta-sep", null, "·"),
             x.driver,
             h("span.meta-sep", null, "·"),
-            `Created ${ago(x.created)}`,
-            x.project ? [h("span.meta-sep", null, "·"), `stack ${x.project}`] : null,
+            t("objects.created", { when: ago(x.created) }),
+            x.project
+              ? [h("span.meta-sep", null, "·"), t("objects.stack", { name: x.project })]
+              : null,
             h("span.meta-sep", null, "·"),
             h("span.mono", null, x.mountpoint),
           ),
@@ -143,18 +159,15 @@ export function createVolumePage(app, target) {
       const helper = helperImage(app.store.state.images);
       const where = volumeTarget(x.name, running, helper);
       const note = running
-        ? `Read in ${running.name}, where it is mounted at ${where.root}.`
+        ? t("volumes.readIn", { name: running.name, path: where.root })
         : helper
-          ? `Read by a short-lived ${helper} container that mounts it read-only.`
+          ? t("volumes.readBy", { helper })
           : "";
       const files = createFilesView(app, {
         key: `volume:${x.name}`,
         start: where.root,
         root: where.root,
-        ready: () =>
-          running || helper
-            ? ""
-            : "No running container mounts it, and no small image (alpine, busybox) is here to read it with: pull alpine to browse it.",
+        ready: () => (running || helper ? "" : t("volumes.noReader")),
         ls: where.ls,
         read: where.read,
       });
@@ -165,6 +178,7 @@ export function createVolumePage(app, target) {
           note ? h("p.muted.files-note", null, icon("info", 13), " ", note) : null,
           files.element,
         ),
+        keep: true,
         dispose: files.dispose,
       };
     }
@@ -176,7 +190,7 @@ export function createVolumePage(app, target) {
           h(
             "article.card",
             null,
-            h("header.card-head", null, h("h2", null, "Containers that mount it")),
+            h("header.card-head", null, h("h2", null, t("volumes.mounters"))),
             users().length
               ? h(
                   "ul.rows",
@@ -197,13 +211,13 @@ export function createVolumePage(app, target) {
                         h(
                           "small.mono",
                           null,
-                          `${m?.destination ?? ""}${m?.rw === false ? " (read-only)" : ""}`,
+                          `${m?.destination ?? ""}${m?.rw === false ? ` ${t("volumes.readOnly")}` : ""}`,
                         ),
                       ),
                     );
                   }),
                 )
-              : h("p.card-empty", null, icon("info"), "No container mounts it."),
+              : h("p.card-empty", null, icon("info"), t("volumes.noMounters")),
           ),
         ),
         dispose() {},
@@ -215,9 +229,9 @@ export function createVolumePage(app, target) {
   return {
     element: p.element,
     get title() {
-      return v?.name ?? "Volume";
+      return v?.name ?? t("volumes.one");
     },
-    subtitle: "Volume",
+    subtitle: t("volumes.one"),
     /** @param {any} _s @param {Set<string>} changed */
     update(_s, changed) {
       if (changed.has("volumes") || changed.has("volumeSizes") || changed.has("containers")) {
@@ -225,6 +239,7 @@ export function createVolumePage(app, target) {
         drawHero();
       }
     },
+    takeView: p.takeView,
     dispose: p.dispose,
   };
 }

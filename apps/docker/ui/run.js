@@ -4,7 +4,8 @@
 // processes (logs -f, events) are streams: their output arrives line by line until they are stopped.
 // Every failure is a DockerError whose message is the sentence the person reads.
 
-import { explain, kindOf } from "./errors.js";
+import { DockerError, diagnose } from "./errors.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppBridge} AppBridge
@@ -50,21 +51,7 @@ const EARLY_EVENTS = 512;
 /** A line longer than this is cut, so one runaway line cannot hold the whole stream. */
 const LINE_LIMIT = 64 * 1024;
 
-/** docker ended with a failure, a timeout or a cancel; `outcome` holds what it said. */
-export class DockerError extends Error {
-  /**
-   * @param {string} message
-   * @param {Partial<Outcome> & { cancelled?: boolean, kind?: string }} [outcome]
-   */
-  constructor(message, outcome = {}) {
-    super(message);
-    this.name = "DockerError";
-    this.outcome = outcome;
-    this.cancelled = outcome.cancelled === true;
-    /** What went wrong, for the header: missing, unsupported, denied, daemon, socket, compose. */
-    this.kind = outcome.kind ?? kindOf(outcome.stderr ?? "");
-  }
-}
+export { DockerError } from "./errors.js";
 
 /** The flags before every subcommand: the context, when one is picked. */
 export function globalFlags(/** @type {string} */ context) {
@@ -154,13 +141,17 @@ export function createRunner(bridge, options = {}) {
       if (code === "unsupported")
         return new DockerError("This desk cannot run programs yet: proc.spawn is unsupported.", {
           kind: "unsupported",
+          fault: "unsupported",
         });
       if (code === "not_found")
         return new DockerError(
           "The docker program is not on PATH: install Docker Desktop, Colima, OrbStack or the docker CLI, or set endue.docker.path to the folders it is in.",
-          { kind: "missing" },
+          { kind: "missing", fault: "missing" },
         );
-      return new DockerError(`Could not run docker: ${code}.`);
+      return new DockerError(`Could not run docker: ${code}.`, {
+        fault: "spawnFailed",
+        params: { code },
+      });
     };
     try {
       return await bridge.call("proc.spawn", params);
@@ -178,9 +169,10 @@ export function createRunner(bridge, options = {}) {
       if (codeOf(error) !== "permission_denied") throw refused(error);
     }
     const decision = await bridge
-      .call("perm.request", { permission: params.scope, reason: "To run docker" })
+      .call("perm.request", { permission: params.scope, reason: t("error.permReason") })
       .catch(() => ({ granted: false }));
-    if (!decision.granted) throw new DockerError("Not allowed to run docker.", { kind: "denied" });
+    if (!decision.granted)
+      throw new DockerError("Not allowed to run docker.", { kind: "denied", fault: "denied" });
     try {
       return await bridge.call("proc.spawn", params);
     } catch (error) {
@@ -226,7 +218,13 @@ export function createRunner(bridge, options = {}) {
       if (timeoutMs > 0) {
         timer = setTimeout(() => {
           const what = args.find((arg) => !arg.startsWith("-")) ?? "";
-          fail(new DockerError(`docker ${what} took longer than ${timeoutMs / 1000} s.`), "term");
+          fail(
+            new DockerError(`docker ${what} took longer than ${timeoutMs / 1000} s.`, {
+              fault: "timeout",
+              params: { what, seconds: timeoutMs / 1000 },
+            }),
+            "term",
+          );
         }, timeoutMs);
       }
       const heard = options.onLine;
@@ -244,7 +242,9 @@ export function createRunner(bridge, options = {}) {
                 heard(which, line);
             if (!heard && out.size + err.size > OUTPUT_LIMIT)
               fail(
-                new DockerError("docker wrote more than 8 MiB; the output was dropped."),
+                new DockerError("docker wrote more than 8 MiB; the output was dropped.", {
+                  fault: "tooMuch",
+                }),
                 "kill",
               );
           } else if (event.event === "proc.exit" && finish()) {
@@ -261,11 +261,13 @@ export function createRunner(bridge, options = {}) {
             });
           }
         },
-        cancel: () => fail(new DockerError("Cancelled.", { cancelled: true }), "term"),
+        cancel: () =>
+          fail(new DockerError("Cancelled.", { cancelled: true, fault: "cancelled" }), "term"),
       });
     });
     if (outcome.code === 0 || (options.ok ?? []).includes(outcome.code ?? -1)) return outcome;
-    throw new DockerError(explain(args, outcome), outcome);
+    const said = diagnose(args, outcome);
+    throw new DockerError(said.text, { ...outcome, fault: said.fault, params: said.params });
   };
 
   /**

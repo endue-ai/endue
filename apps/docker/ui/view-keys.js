@@ -4,6 +4,7 @@
 
 import { el } from "./dom.js";
 import { groupsOf } from "./key-help.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./keys.js").ViewName} ViewName
@@ -16,7 +17,7 @@ import { groupsOf } from "./key-help.js";
 export function createKeysCard(doc, { card, button, title }) {
   const draw = (/** @type {ViewName} */ where) =>
     card.replaceChildren(
-      el(doc, "h2", {}, `Keys: ${title(where)}`),
+      el(doc, "h2", {}, title(where)),
       // The groups, in two columns where the window is wide enough (pane.css), so the card stays
       // short and clear of the toolbar.
       el(
@@ -41,7 +42,7 @@ export function createKeysCard(doc, { card, button, title }) {
           ),
         ),
       ),
-      el(doc, "p", { class: "desk-muted" }, "Tab moves between the list and the pane."),
+      el(doc, "p", { class: "desk-muted" }, t("keys.tabMoves")),
     );
 
   const set = (/** @type {boolean} */ open, /** @type {ViewName} */ where) => {

@@ -4,6 +4,8 @@
 
 const SVG = "http://www.w3.org/2000/svg";
 
+import { t } from "./words.js";
+
 /**
  * The points of a series in a `width` × `height` box: x spaced so `slots` points fill the width,
  * the last at the right; y from the bottom, the top at `max` (the series' peak when absent).
@@ -92,20 +94,25 @@ export function fillMetrics(doc, cells, snap, size = {}) {
     slots: 60,
   };
   cells.cpu.replaceChildren(
-    sparkline(doc, snap.cpu, { kind: "cpu", label: `CPU ${cpu}`, max: 5, ...box }),
+    sparkline(doc, snap.cpu, { kind: "cpu", label: `${t("list.col.cpu")} ${cpu}`, max: 5, ...box }),
     value(cpu),
   );
   cells.mem.replaceChildren(
     sparkline(doc, snap.mem, {
       kind: "mem",
-      label: `Memory ${mem}`,
+      label: `${t("list.col.memory")} ${mem}`,
       max: Math.max(...snap.mem, 1) * 1.25,
       ...box,
     }),
     value(mem),
   );
   cells.net.replaceChildren(
-    sparkline(doc, snap.net, { kind: "net", label: `Network ${net}`, max: 1000, ...box }),
+    sparkline(doc, snap.net, {
+      kind: "net",
+      label: `${t("pane.network")} ${net}`,
+      max: 1000,
+      ...box,
+    }),
     value(net),
   );
 }

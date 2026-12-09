@@ -7,6 +7,7 @@
 // container that failed on its own, ran out of memory or went unhealthy.
 
 import { parseEvent } from "./parse-engine.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./parse-engine.js").DockerEvent} DockerEvent
@@ -118,7 +119,7 @@ export function createWatcher({
           // A stream that ran a good while was healthy: wait from the beginning again.
           if (clock.now() - since >= MAX_DELAY_MS) delay = FIRST_DELAY_MS;
           const said = outcome.stderr.trim().split("\n").pop() ?? "";
-          retry(said || "The engine's event stream ended.");
+          retry(said || t("watch.ended"));
         },
       });
       if (mine !== run || !wanted) {
@@ -224,14 +225,14 @@ export function createAlerts({ notify, mode, now = () => Date.now() }) {
       if (action === "oom")
         return say(id, "oom", {
           level: "error",
-          title: `${name} ran out of memory`,
-          body: "The kernel killed its process. Raise its memory limit or find the leak.",
+          title: t("watch.oom.title", { name }),
+          body: t("watch.oom.body"),
         });
       if (action === "health_status" && event.detail === "unhealthy")
         return say(id, "unhealthy", {
           level: "warning",
-          title: `${name} is unhealthy`,
-          body: "Its health check failed. The detail view shows the last checks.",
+          title: t("watch.unhealthy.title", { name }),
+          body: t("watch.unhealthy.body"),
         });
       if (action !== "die") return null;
       const code = event.attributes.exitCode ?? "";
@@ -241,8 +242,8 @@ export function createAlerts({ notify, mode, now = () => Date.now() }) {
         return null;
       return say(id, "die", {
         level: "warning",
-        title: `${name} stopped with exit code ${code}`,
-        body: "It ended on its own. Its logs say why.",
+        title: t("watch.die.title", { name, code }),
+        body: t("watch.die.body"),
       });
     },
   };

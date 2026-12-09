@@ -16,6 +16,7 @@ import {
   renderPorts,
   renderStats,
 } from "./view-panels.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./pane.js").PaneModel} PaneModel
@@ -23,49 +24,53 @@ import {
  * @typedef {(action: string, ...args: unknown[]) => unknown} Act
  */
 
+/** The message of each tab's name. */
 const TAB_TITLES = /** @type {Record<string, string>} */ ({
-  info: "Info",
-  logs: "Logs",
-  stats: "Stats",
-  env: "Env",
-  ports: "Ports",
-  json: "Inspect",
-  files: "Files",
-  history: "History",
-  output: "Output",
+  info: "pane.tab.info",
+  logs: "common.logs",
+  stats: "common.stats",
+  env: "pane.tab.env",
+  ports: "common.ports",
+  json: "common.inspect",
+  files: "common.files",
+  history: "pane.tab.history",
+  output: "pane.tab.output",
 });
 
-/** The bar's buttons for each kind of pane: label, action, variant. */
+/** What a tab is called. @param {string} name */
+const tabTitle = (name) => (TAB_TITLES[name] ? t(TAB_TITLES[name]) : name);
+
+/** The bar's buttons for each kind of pane: label message, action, variant. */
 const ACTIONS = /** @type {Record<string, Array<[string, string, string]>>} */ ({
   running: [
-    ["Stop", "stop", ""],
-    ["Restart", "restart", ""],
-    ["Shell", "shell", ""],
-    ["Remove", "remove", "danger"],
+    ["common.stop", "stop", ""],
+    ["common.restart", "restart", ""],
+    ["pane.shell", "shell", ""],
+    ["common.remove", "remove", "danger"],
   ],
   paused: [
-    ["Unpause", "togglePause", ""],
-    ["Remove", "remove", "danger"],
+    ["common.unpause", "togglePause", ""],
+    ["common.remove", "remove", "danger"],
   ],
   stopped: [
-    ["Start", "start", "primary"],
-    ["Remove", "remove", "danger"],
+    ["common.start", "start", "primary"],
+    ["common.remove", "remove", "danger"],
   ],
   // Logs opened before the detail was read: the state is not known yet.
   unknown: [
-    ["Restart", "restart", ""],
-    ["Shell", "shell", ""],
+    ["common.restart", "restart", ""],
+    ["pane.shell", "shell", ""],
   ],
   image: [
-    ["Run", "run", "primary"],
-    ["Pull", "pull", ""],
-    ["Remove", "removeImage", "danger"],
+    ["common.run", "run", "primary"],
+    ["common.pull", "pull", ""],
+    ["common.remove", "removeImage", "danger"],
   ],
   project: [
-    ["Restart", "composeRestart", ""],
-    ["Open file", "openFile", ""],
+    ["common.restart", "composeRestart", ""],
+    ["pane.openFile", "openFile", ""],
   ],
-  op: [["Cancel", "cancel", ""]],
+  op: [["common.cancel", "cancel", ""]],
 });
 
 /**
@@ -137,12 +142,12 @@ export function createPaneView(doc, act) {
     const buttons =
       model.kind === "op" && model.op?.state !== "running" ? [] : (ACTIONS[stateOf()] ?? []);
     actions.replaceChildren(
-      ...buttons.map(([label, action, variant]) =>
+      ...buttons.map(([id, action, variant]) =>
         el(
           doc,
           "button",
           { type: "button", class: `desk-btn desk-btn-${variant || "quiet"}`, "data-act": action },
-          label,
+          t(id),
         ),
       ),
     );
@@ -166,7 +171,7 @@ export function createPaneView(doc, act) {
             tabindex: on ? "0" : "-1",
             "data-tab": name,
           },
-          TAB_TITLES[name] ?? name,
+          tabTitle(name),
         );
       }),
     );
@@ -213,7 +218,10 @@ export function createPaneView(doc, act) {
     const drawn = /** @type {{ rows: any[], nodes?: Node[], focus?: HTMLElement }} */ (panel());
     tree.set(drawn.rows, drawn.nodes);
     focusEl = drawn.focus;
-    body.setAttribute("aria-label", `${model.title}: ${TAB_TITLES[model.tab] ?? model.tab}`);
+    body.setAttribute(
+      "aria-label",
+      t("pane.bodyLabel", { title: model.title, tab: tabTitle(model.tab) }),
+    );
     body.setAttribute("aria-labelledby", `pane-tab-${model.tab}`);
     if (drawn.focus) drawn.focus.scrollTop = drawn.focus.scrollHeight;
   };
@@ -268,6 +276,11 @@ export function createPaneView(doc, act) {
       if (onTab)
         /** @type {HTMLElement | null} */ (tabs.querySelector('[aria-selected="true"]'))?.focus();
       else if (inPane && !root.contains(doc.activeElement)) this.focus();
+    },
+    /** The same pane in the desk's language now: the tab, the scroll and the focus stay. */
+    relabel() {
+      if (model) this.render(model);
+      logs.relabel();
     },
     /** New resource use: the Stats tab and the state follow it. */
     stats(/** @type {StatsRead} */ next) {

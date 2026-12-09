@@ -11,6 +11,7 @@ import { portText } from "./parse-list.js";
 import { portUrl } from "./ports.js";
 import { viewContainers } from "./query.js";
 import { drawn, noMatch } from "./view-list-head.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./view-list-head.js").Spec} Spec
@@ -21,10 +22,10 @@ import { drawn, noMatch } from "./view-list-head.js";
 
 /** How many of a group's containers run: "2 of 3 running", "none of 2", "all 3", one "running". */
 export function groupWords(/** @type {number} */ running, /** @type {number} */ total) {
-  if (total === 1) return running === 1 ? "running" : "not running";
-  if (running === 0) return `none of ${total} running`;
-  if (running === total) return `all ${total} running`;
-  return `${running} of ${total} running`;
+  if (total === 1) return t(running === 1 ? "list.group.running" : "list.group.notRunning");
+  if (running === 0) return t("list.group.none", { total });
+  if (running === total) return t("list.group.all", { total });
+  return t("list.group.some", { running, total });
 }
 
 /** The ports a container publishes, each a link when it opens in the browser. */
@@ -46,7 +47,7 @@ function ports(/** @type {Document} */ doc, /** @type {Container} */ c) {
               href: url,
               "data-container": c.id,
               "data-port": p.host,
-              title: `Open ${url}`,
+              title: t("list.openPort", { url }),
               tabindex: "-1",
             },
             portText(p),
@@ -137,12 +138,7 @@ export function containerRow(
 export function renderContainers(doc, model, prefs, folded, stats) {
   if (model.containers.length === 0)
     return drawn(doc, "containers", prefs, [
-      empty(
-        doc,
-        model.all
-          ? "No containers yet. Run one from an image: 4, then R."
-          : "No running containers. a shows the stopped ones too.",
-      ),
+      empty(doc, t(model.all ? "list.noContainers" : "list.noRunning")),
     ]);
   const shown = viewContainers(model.containers, prefs.query, prefs.sort, stats);
   if (shown.length === 0) return drawn(doc, "containers", prefs, [noMatch(doc, prefs)]);
@@ -167,7 +163,7 @@ export function renderContainers(doc, model, prefs, folded, stats) {
       heading(
         doc,
         fold,
-        key || "Other containers",
+        key || t("list.otherContainers"),
         folded,
         groupWords(running, list.length),
         list.map((c) => `container:${c.id}`),
@@ -191,9 +187,7 @@ export function renderContainers(doc, model, prefs, folded, stats) {
  */
 export function renderCompose(doc, model, prefs, folded) {
   if (model.projects.length === 0)
-    return drawn(doc, "compose", prefs, [
-      empty(doc, "No Compose projects. Docker: Compose up with a compose file starts one."),
-    ]);
+    return drawn(doc, "compose", prefs, [empty(doc, t("list.noProjects"))]);
   const words = prefs.query.trim().toLowerCase();
   const projects = [...model.projects]
     .filter((p) => words === "" || `${p.name} ${p.files.join(" ")}`.toLowerCase().includes(words))

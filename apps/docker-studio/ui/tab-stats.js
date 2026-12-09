@@ -5,6 +5,7 @@
 import { areaChart } from "./chart.js";
 import { h } from "./dom.js";
 import { bytes, memory, percent } from "./format.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
 
@@ -27,17 +28,17 @@ export function createStatsView(app, c) {
     height: 150,
   });
   const mem = areaChart({
-    label: "Memory",
-    series: [{ name: "Memory", values: [], color: "--desk-chart-2" }],
+    label: t("dash.memory"),
+    series: [{ name: t("dash.memory"), values: [], color: "--desk-chart-2" }],
     format: (v) => memory(v),
     points: 90,
     height: 150,
   });
   const net = areaChart({
-    label: "Network",
+    label: t("stats.network"),
     series: [
-      { name: "Received", values: [], color: "--desk-chart-3" },
-      { name: "Sent", values: [], color: "--desk-chart-4" },
+      { name: t("stats.received"), values: [], color: "--desk-chart-3" },
+      { name: t("stats.sent"), values: [], color: "--desk-chart-4" },
     ],
     format: (v) => `${bytes(v)}/s`,
     points: 89,
@@ -51,10 +52,10 @@ export function createStatsView(app, c) {
     return { el: h("div.figure-tile", null, h("span", null, label), value, sub), value, sub };
   };
   const fCpu = figure("CPU");
-  const fMem = figure("Memory");
-  const fNet = figure("Network");
-  const fIo = figure("Disk I/O");
-  const fPids = figure("Processes");
+  const fMem = figure(t("dash.memory"));
+  const fNet = figure(t("stats.network"));
+  const fIo = figure(t("stats.diskIo"));
+  const fPids = figure(t("tab.processes"));
   figures.append(fCpu.el, fMem.el, fNet.el, fIo.el, fPids.el);
   const legend = h(
     "ul.legend.inline",
@@ -63,20 +64,16 @@ export function createStatsView(app, c) {
       "li",
       null,
       h("span.key", { style: { "--series": "var(--desk-chart-3)" } }),
-      h("span.legend-name", null, "Received"),
+      h("span.legend-name", null, t("stats.received")),
     ),
     h(
       "li",
       null,
       h("span.key", { style: { "--series": "var(--desk-chart-4)" } }),
-      h("span.legend-name", null, "Sent"),
+      h("span.legend-name", null, t("stats.sent")),
     ),
   );
-  const note = h(
-    "p.stats-note",
-    { hidden: true },
-    "This container is not running: it has no resource use.",
-  );
+  const note = h("p.stats-note", { hidden: true }, t("stats.notRunning"));
   const element = h(
     "section.stats-view",
     null,
@@ -92,20 +89,20 @@ export function createStatsView(app, c) {
           "header.card-head",
           null,
           h("h2", null, "CPU"),
-          h("span.card-sub", null, "100% is one core"),
+          h("span.card-sub", null, t("stats.oneCore")),
         ),
         cpu.element,
       ),
       h(
         "article.card.chart-card",
         null,
-        h("header.card-head", null, h("h2", null, "Memory")),
+        h("header.card-head", null, h("h2", null, t("dash.memory"))),
         mem.element,
       ),
       h(
         "article.card.chart-card.wide",
         null,
-        h("header.card-head", null, h("h2", null, "Network"), legend),
+        h("header.card-head", null, h("h2", null, t("stats.network")), legend),
         net.element,
       ),
     ),
@@ -118,25 +115,27 @@ export function createStatsView(app, c) {
     const s = hist.latest;
     cpu.update({ series: [{ name: "CPU", values: [...hist.cpu], color: "--desk-chart-1" }] });
     mem.update({
-      series: [{ name: "Memory", values: [...hist.mem], color: "--desk-chart-2" }],
+      series: [{ name: t("dash.memory"), values: [...hist.mem], color: "--desk-chart-2" }],
       max: undefined,
     });
     const rx = rates(hist.netIn);
     const tx = rates(hist.netOut);
     net.update({
       series: [
-        { name: "Received", values: rx, color: "--desk-chart-3" },
-        { name: "Sent", values: tx, color: "--desk-chart-4" },
+        { name: t("stats.received"), values: rx, color: "--desk-chart-3" },
+        { name: t("stats.sent"), values: tx, color: "--desk-chart-4" },
       ],
     });
     fCpu.value.textContent = percent(s.cpu);
-    fCpu.sub.textContent = "of one core";
+    fCpu.sub.textContent = t("stats.ofOneCore");
     fMem.value.textContent = memory(s.mem);
-    fMem.sub.textContent = s.memLimit ? `of ${memory(s.memLimit)} (${percent(s.memPerc)})` : "";
+    fMem.sub.textContent = s.memLimit
+      ? t("stats.ofLimit", { limit: memory(s.memLimit), percent: percent(s.memPerc) })
+      : "";
     fNet.value.textContent = `${bytes(rx.at(-1) ?? 0)}/s`;
-    fNet.sub.textContent = `${bytes(s.netIn)} in · ${bytes(s.netOut)} out`;
+    fNet.sub.textContent = t("stats.netSub", { in: bytes(s.netIn), out: bytes(s.netOut) });
     fIo.value.textContent = bytes(s.blockIn + s.blockOut);
-    fIo.sub.textContent = `${bytes(s.blockIn)} read · ${bytes(s.blockOut)} written`;
+    fIo.sub.textContent = t("stats.ioSub", { read: bytes(s.blockIn), written: bytes(s.blockOut) });
     fPids.value.textContent = String(s.pids);
     fPids.sub.textContent = "PIDs";
   };

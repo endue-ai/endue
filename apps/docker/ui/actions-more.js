@@ -3,10 +3,12 @@
 // pull a Compose project; prune the system. Same rules as actions.js: names checked, the
 // irreversible confirmed with a preview of what goes, a sentence and a refresh at the end.
 
-import { basics, names, reclaimed } from "./actions.js";
+import { basics, names, reclaimed, reclaimedSaid } from "./actions.js";
+import { faulty } from "./errors.js";
 import { composeBase } from "./logs.js";
 import { previewNetworks, previewSystem, previewVolumes } from "./preview.js";
 import { objectRef, projectName } from "./refs.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./actions.js").Deps} Deps
@@ -23,7 +25,11 @@ export function folderOf(/** @type {string} */ path) {
 /** An absolute path to a Compose file. */
 function composeFile(/** @type {unknown} */ value) {
   if (typeof value !== "string" || !value.startsWith("/") || value.includes("\0"))
-    throw new Error(`The Compose file ${JSON.stringify(value)} is not an absolute path.`);
+    throw faulty(
+      `The Compose file ${JSON.stringify(value)} is not an absolute path.`,
+      "composeFile",
+      { value: JSON.stringify(value) },
+    );
   return value;
 }
 
@@ -55,22 +61,25 @@ export function createMoreActions(deps, known) {
       const targets = marked.map((item) => ({ ref: item.name, name: item.name, state: "", item }));
       if (!reviewed)
         await ensure(
-          `Remove ${targets.length} volumes: ${names(targets.map((t) => t.name))}? Their data is gone for good.`,
-          `Remove ${targets.length} volumes`,
+          t("act.removeVolume.many", {
+            count: targets.length,
+            names: names(targets.map((x) => x.name)),
+          }),
+          t("act.removeVolume.yesMany", { count: targets.length }),
         );
       return bulk(
         targets,
         { past: "Removed", verb: "remove" },
         "volume",
-        (t) => docker(["volume", "rm", "--", t.ref]),
+        (x) => docker(["volume", "rm", "--", x.ref]),
         false,
       );
     }
     const name = volume(args);
     if (!reviewed)
-      await ensure(`Remove the volume ${name}? Its data is gone for good.`, `Remove ${name}`);
+      await ensure(t("act.removeVolume.one", { name }), t("act.removeVolume.yesOne", { name }));
     await docker(["volume", "rm", "--", name]);
-    return done(`Removed the volume ${name}.`);
+    return done(`Removed the volume ${name}.`, t("act.removeVolume.done", { name }));
   };
 
   /** @param {Args} [args] `all: true` takes named volumes too, not only anonymous ones. */
@@ -78,16 +87,17 @@ export function createMoreActions(deps, known) {
     const all = args.all === true;
     if (!reviewed)
       await ensure(
-        all
-          ? "Remove every volume no container uses, named ones too? Their data is gone for good."
-          : "Remove every anonymous volume no container uses? Their data is gone for good.",
-        "Remove them",
+        all ? t("act.pruneVolumes.all") : t("act.pruneVolumes.anonymous"),
+        t("act.removeThem"),
         await preview(() => previewVolumes(docker, all)),
       );
     const { stdout } = await docker(["volume", "prune", "-f", ...(all ? ["-a"] : [])], {
       timeoutMs: 0,
     });
-    return done(reclaimed(stdout, "No volume was removed."));
+    return done(
+      reclaimed(stdout, "No volume was removed."),
+      reclaimedSaid(stdout, "act.pruneVolumes.none"),
+    );
   };
 
   /** @param {Args} [args] */
@@ -100,14 +110,17 @@ export function createMoreActions(deps, known) {
       const targets = marked.map((item) => ({ ref: item.id, name: item.name, state: "", item }));
       if (!reviewed)
         await ensure(
-          `Remove ${targets.length} networks: ${names(targets.map((t) => t.name))}?`,
-          `Remove ${targets.length} networks`,
+          t("act.removeNetwork.many", {
+            count: targets.length,
+            names: names(targets.map((x) => x.name)),
+          }),
+          t("act.removeNetwork.yesMany", { count: targets.length }),
         );
       return bulk(
         targets,
         { past: "Removed", verb: "remove" },
         "network",
-        (t) => docker(["network", "rm", "--", t.ref]),
+        (x) => docker(["network", "rm", "--", x.ref]),
         false,
       );
     }
@@ -115,17 +128,22 @@ export function createMoreActions(deps, known) {
     const ref = objectRef("named" in found ? found.named : found.id, "The network");
     const name = "named" in found ? found.named : found.name;
     if (["bridge", "host", "none"].includes(name))
-      throw new Error(`${name} is one of the engine's own networks and cannot be removed.`);
-    if (!reviewed) await ensure(`Remove the network ${name}?`, `Remove ${name}`);
+      throw faulty(
+        `${name} is one of the engine's own networks and cannot be removed.`,
+        "ownNetwork",
+        { name },
+      );
+    if (!reviewed)
+      await ensure(t("act.removeNetwork.one", { name }), t("act.removeNetwork.yesOne", { name }));
     await docker(["network", "rm", "--", ref]);
-    return done(`Removed the network ${name}.`);
+    return done(`Removed the network ${name}.`, t("act.removeNetwork.done", { name }));
   };
 
   const pruneNetworks = async (_args = {}, reviewed = false) => {
     if (!reviewed)
       await ensure(
-        "Remove every network no container uses?",
-        "Remove them",
+        t("act.pruneNetworks.ask"),
+        t("act.removeThem"),
         await preview(() => previewNetworks(docker)),
       );
     const { stdout } = await docker(["network", "prune", "-f"]);
@@ -134,6 +152,9 @@ export function createMoreActions(deps, known) {
       gone.length
         ? `Removed ${gone.length} network${gone.length === 1 ? "" : "s"}.`
         : "No network was removed.",
+      gone.length
+        ? t("act.pruneNetworks.done", { count: gone.length })
+        : t("act.pruneNetworks.none"),
     );
   };
 
@@ -170,15 +191,22 @@ export function createMoreActions(deps, known) {
   /** How a project reads: its name, or for a file Compose names itself, the folder it is in. */
   const label = (/** @type {ProjectRef & { file?: string }} */ ref) =>
     ref.name || `the project in ${folderOf(ref.file ?? "")}`;
+  /** The same for the person, in the desk's language. */
+  const labelSaid = (/** @type {ProjectRef & { file?: string }} */ ref) =>
+    ref.name || t("act.project.inFolder", { folder: folderOf(ref.file ?? "") });
 
   /** @param {Args} [args] */
   const up = async (args = {}) => {
     const ref = project(args);
     if (ref.files.length === 0)
-      throw new Error(`Compose does not know where ${ref.name}'s files are: up it with a file.`);
-    deps.say(`Starting ${label(ref)}…`);
+      throw faulty(
+        `Compose does not know where ${ref.name}'s files are: up it with a file.`,
+        "noFilesUp",
+        { name: ref.name },
+      );
+    deps.say(t("act.up.start", { project: labelSaid(ref) }));
     await docker([...base(ref, true), "up", "-d"], { ...where(ref, true), timeoutMs: 0 });
-    return done(`${label(ref)} is up.`);
+    return done(`${label(ref)} is up.`, t("act.up.done", { project: labelSaid(ref) }));
   };
 
   /** @param {Args} [args] `volumes: true` also removes the project's named volumes. */
@@ -188,15 +216,15 @@ export function createMoreActions(deps, known) {
     if (!reviewed)
       await ensure(
         volumes
-          ? `Take ${label(ref)} down and remove its volumes? Their data is gone for good.`
-          : `Take ${label(ref)} down? Its containers and networks are removed; volumes and images stay.`,
-        `Take ${label(ref)} down`,
+          ? t("act.down.withVolumes", { project: labelSaid(ref) })
+          : t("act.down.ask", { project: labelSaid(ref) }),
+        t("act.down.yes", { project: labelSaid(ref) }),
       );
     await docker([...base(ref, ref.name === ""), "down", ...(volumes ? ["-v"] : [])], {
       ...where(ref, ref.name === ""),
       timeoutMs: 0,
     });
-    return done(`${label(ref)} is down.`);
+    return done(`${label(ref)} is down.`, t("act.down.done", { project: labelSaid(ref) }));
   };
 
   /**
@@ -213,17 +241,24 @@ export function createMoreActions(deps, known) {
         ...where(ref, ref.name === ""),
         timeoutMs: 0,
       });
-      return done(`${past} ${label(ref)}.`);
+      return done(`${past} ${label(ref)}.`, t(`act.compose.${verb}`, { project: labelSaid(ref) }));
     };
 
   /** @param {Args} [args] */
   const pull = async (args = {}) => {
     const ref = project(args);
     if (ref.files.length === 0)
-      throw new Error(`Compose does not know where ${ref.name}'s files are: pull it with a file.`);
-    deps.say(`Pulling ${label(ref)}'s images…`);
+      throw faulty(
+        `Compose does not know where ${ref.name}'s files are: pull it with a file.`,
+        "noFilesPull",
+        { name: ref.name },
+      );
+    deps.say(t("act.composePull.start", { project: labelSaid(ref) }));
     await docker([...base(ref, true), "pull"], { ...where(ref, true), timeoutMs: 0 });
-    return done(`Pulled ${label(ref)}'s images.`);
+    return done(
+      `Pulled ${label(ref)}'s images.`,
+      t("act.composePull.done", { project: labelSaid(ref) }),
+    );
   };
 
   /** @param {Args} [args] `volumes: true` also removes anonymous volumes; `all: true` unused images. */
@@ -232,15 +267,18 @@ export function createMoreActions(deps, known) {
     const all = args.all === true;
     if (!reviewed)
       await ensure(
-        `Remove stopped containers, unused networks, ${all ? "every unused image" : "dangling images"} and the build cache${volumes ? ", and anonymous volumes no container uses" : ""}?`,
-        "Clean up",
+        t(`act.pruneSystem.${all ? "all" : "dangling"}${volumes ? "Volumes" : ""}`),
+        t("act.pruneSystem.yes"),
         await preview(() => previewSystem(docker, { all, volumes })),
       );
     const { stdout } = await docker(
       ["system", "prune", "-f", ...(all ? ["-a"] : []), ...(volumes ? ["--volumes"] : [])],
       { timeoutMs: 0 },
     );
-    return done(reclaimed(stdout, "Nothing needed cleaning up."));
+    return done(
+      reclaimed(stdout, "Nothing needed cleaning up."),
+      reclaimedSaid(stdout, "act.pruneSystem.none"),
+    );
   };
 
   return {

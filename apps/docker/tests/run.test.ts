@@ -13,6 +13,9 @@ import {
 } from "../ui/run.js";
 import { DAEMON_DOWN } from "./fixtures";
 import { fakeDocker, type Handlers, type Script } from "./harness";
+import { say, useEnglish } from "./words";
+
+useEnglish();
 
 /** What the header says of DAEMON_DOWN: not reachable, where docker looked. */
 const DOWN = notReachable("unix:///Users/me/.docker/run/docker.sock");
@@ -177,7 +180,7 @@ describe("createRunner.run", () => {
     expect(tries).toBe(2);
     expect(host.calls.find((c) => c.method === "perm.request")?.params).toMatchObject({
       permission: { permission: "proc:spawn", commands: ["docker"] },
-      reason: "To run docker",
+      reason: say("error.permReason"),
     });
   });
 

@@ -17,6 +17,7 @@ import { createVolumePage } from "./view-objects.js";
 import { createSettings } from "./view-settings.js";
 import { createStackPage } from "./view-stack.js";
 import { createVolumes } from "./view-volumes.js";
+import { t } from "./words.js";
 
 /**
  * A page the studio does not have, or an object of a kind it no longer opens (a page kept from an
@@ -28,20 +29,20 @@ const missing = (app) => ({
     "div.page.empty-page",
     null,
     h("div.empty-art", null, icon("container", 40)),
-    h("h2", null, "Not found"),
-    h("p", null, "This page is not here any more."),
+    h("h2", null, t("shell.notFound")),
+    h("p", null, t("shell.notFoundText")),
     button({
-      label: "Go to the dashboard",
+      label: t("shell.toDashboard"),
       icon: "arrowLeft",
       kind: "desk-btn-primary",
       onClick: () => app.go("dashboard"),
     }),
   ),
-  title: "Not found",
+  title: t("shell.notFound"),
   update() {},
 });
 
-/** @type {Record<string, (app: any, target?: any) => any>} */
+/** @type {Record<string, (app: any, target?: any, kept?: any) => any>} */
 export const PAGES = {
   dashboard: createDashboard,
   containers: createContainers,

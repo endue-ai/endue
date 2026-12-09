@@ -1,6 +1,9 @@
 // A stack's resolved config as services in levels, and the compose commands it runs.
 import { describe, expect, it } from "vitest";
 import { configArgs, levels, parseConfig, serviceArgs, upArgs } from "../ui/compose.js";
+import { useEnglish } from "./words";
+
+useEnglish();
 
 const config = JSON.stringify({
   name: "shop",

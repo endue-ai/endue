@@ -4,7 +4,9 @@
 // container's working folder), then each path is copied in with its own docker cp, the progress in
 // the pane as an operation, and the pane comes back to the Files tab on that folder.
 
+import { errorText } from "./errors.js";
 import { containerPath } from "./files.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {{ kind: "files", container: string, path: string, name?: string } | { kind: string }} DropTarget
@@ -21,8 +23,6 @@ import { containerPath } from "./files.js";
  * }} App
  */
 
-const messageOf = (/** @type {unknown} */ error) =>
-  error instanceof Error ? error.message : String(error);
 const nameOf = (/** @type {string} */ path) =>
   path.replace(/\/+$/, "").slice(path.replace(/\/+$/, "").lastIndexOf("/") + 1) || path;
 
@@ -56,7 +56,7 @@ async function workdirOf(/** @type {App} */ app, /** @type {string} */ ref) {
   try {
     const detail = await app.pane.loadDetail(ref);
     const fields = detail.sections.flatMap((section) => section.fields);
-    return fields.find((field) => field.label === "Working dir")?.value ?? "";
+    return fields.find((field) => field.id === "workdir")?.value ?? "";
   } catch {
     return "";
   }
@@ -71,18 +71,19 @@ export function createCopyIn(app) {
     /** @type {Array<{ id: string, label: string, detail?: string }>} */
     const items = [];
     if (target.kind === "files")
-      items.push({ id: target.path, label: target.path, detail: "the folder the Files tab shows" });
+      items.push({ id: target.path, label: target.path, detail: t("drop.filesFolder") });
     else {
       const workdir = (await workdirOf(app, ref)) || "/";
-      items.push({ id: workdir, label: workdir, detail: "the container's working folder" });
+      items.push({ id: workdir, label: workdir, detail: t("drop.workdir") });
       if (workdir !== "/tmp") items.push({ id: "/tmp", label: "/tmp" });
     }
-    const what = sources.length === 1 ? nameOf(sources[0] ?? "") : `${sources.length} items`;
+    const what =
+      sources.length === 1 ? nameOf(sources[0] ?? "") : t("drop.items", { count: sources.length });
     const answer = await app.pick(
-      `Docker: copy ${what} into ${name}, into which folder?`,
+      t("drop.which", { what, name }),
       items,
       true,
-      "or type a folder of the container, like /srv/data",
+      t("drop.placeholder"),
     );
     if (answer === undefined) return undefined;
     const folder = containerPath(answer.trim() === "" ? (items[0]?.id ?? "/") : answer.trim());
@@ -96,36 +97,43 @@ export function createCopyIn(app) {
     try {
       where = await confirm(target, sources);
     } catch (error) {
-      app.say(messageOf(error));
+      app.say(errorText(error));
       return "none";
     }
     if (!where) return "none";
     const { ref, name, folder } = where;
     const place = `${name}:${folder}`;
     const progress = { done: 0, total: sources.length, status: "" };
-    const job = app.pane.track(`Copy into ${place}`, { feed: () => ({ ...progress }) });
+    const job = app.pane.track(t("drop.title", { place }), { feed: () => ({ ...progress }) });
     for (const source of sources) {
-      progress.status = `Copying ${source}…`;
+      progress.status = t("drop.copying", { source });
       job.line("stdout", progress.status);
       app.say(progress.status);
       try {
-        const words = await app.pane.copyIn({ container: ref, path: folder }, source, true);
+        const { said } = await app.pane.copyIn({ container: ref, path: folder }, source, true);
         progress.done += 1;
-        progress.status = words;
-        job.line("stdout", words);
+        progress.status = said;
+        job.line("stdout", said);
       } catch (error) {
-        const why = messageOf(error).replace(/\.$/, "");
+        const why = errorText(error).replace(/\.$/, "");
         job.end("failed", why);
         app.say(
           progress.done
-            ? `Copied ${progress.done} of ${progress.total} into ${place}; ${nameOf(source)} failed: ${why}.`
-            : `Copied nothing into ${place}: ${why}.`,
+            ? t("drop.someFailed", {
+                done: progress.done,
+                total: progress.total,
+                place,
+                name: nameOf(source),
+                why,
+              })
+            : t("drop.noneCopied", { place, why }),
         );
         return progress.done ? "copy" : "none";
       }
     }
     job.end("done");
-    const what = sources.length === 1 ? nameOf(sources[0] ?? "") : `${sources.length} items`;
+    const what =
+      sources.length === 1 ? nameOf(sources[0] ?? "") : t("drop.items", { count: sources.length });
     // The Files tab on the folder they went to, so the person sees them there.
     try {
       await app.inspect({ container: ref }, "files");
@@ -134,7 +142,7 @@ export function createCopyIn(app) {
     } catch {
       // The copy is done; a container that cannot be read again is said by the pane.
     }
-    app.say(`Copied ${what} into ${place}.`);
+    app.say(t("drop.copied", { what, place }));
     return "copy";
   };
 }

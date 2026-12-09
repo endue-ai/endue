@@ -2,6 +2,7 @@
 
 import { button } from "./dom.js";
 import { check, field, input, select } from "./form.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
 
@@ -10,7 +11,7 @@ export function openVolumeDialog(app) {
   let name = "";
   let driver = "local";
   const create = button({
-    label: "Create",
+    label: t("common.create"),
     icon: "plus",
     kind: "desk-btn-primary",
     onClick: async () => {
@@ -18,36 +19,36 @@ export function openVolumeDialog(app) {
     },
   });
   const dialog = app.overlay.dialog({
-    title: "Create a volume",
-    subtitle: "Storage docker keeps for containers, apart from any of them",
+    title: t("volumes.create"),
+    subtitle: t("volumes.dialogSub"),
     icon: "volume",
     body: [
       field(
-        "Name",
+        t("common.name"),
         input({
           placeholder: "app-data",
-          label: "Name",
+          label: t("common.name"),
           onInput: (v) => {
             name = v;
           },
         }),
-        "Letters, digits, _ . and -",
+        t("volumes.nameHint"),
       ),
       field(
-        "Driver",
+        t("objects.driver"),
         select(
           [["local", "local"]],
           driver,
           (v) => {
             driver = v;
           },
-          "Driver",
+          t("objects.driver"),
         ),
-        "local keeps it on the engine's disk",
+        t("volumes.driverHint"),
       ),
     ],
     actions: [
-      button({ label: "Cancel", kind: "desk-btn-quiet", onClick: () => dialog.close() }),
+      button({ label: t("common.cancel"), kind: "desk-btn-quiet", onClick: () => dialog.close() }),
       create,
     ],
   });
@@ -64,7 +65,7 @@ export function openNetworkDialog(app) {
     attachable: false,
   };
   const create = button({
-    label: "Create",
+    label: t("common.create"),
     icon: "plus",
     kind: "desk-btn-primary",
     onClick: async () => {
@@ -72,67 +73,67 @@ export function openNetworkDialog(app) {
     },
   });
   const dialog = app.overlay.dialog({
-    title: "Create a network",
-    subtitle: "Containers on it reach each other by name",
+    title: t("networks.create"),
+    subtitle: t("networks.dialogSub"),
     icon: "network",
     body: [
       field(
-        "Name",
+        t("common.name"),
         input({
           placeholder: "backend",
-          label: "Name",
+          label: t("common.name"),
           onInput: (v) => {
             spec.name = v;
           },
         }),
       ),
       field(
-        "Driver",
+        t("objects.driver"),
         select(
           [
-            ["bridge", "bridge (one engine)"],
-            ["overlay", "overlay (a swarm)"],
-            ["macvlan", "macvlan (the LAN)"],
+            ["bridge", t("networks.driver.bridge")],
+            ["overlay", t("networks.driver.overlay")],
+            ["macvlan", t("networks.driver.macvlan")],
             ["ipvlan", "ipvlan"],
           ],
           spec.driver,
           (v) => {
             spec.driver = v;
           },
-          "Driver",
+          t("objects.driver"),
         ),
       ),
       field(
-        "Subnet",
+        t("objects.subnet"),
         input({
-          placeholder: "172.30.0.0/16, or docker picks",
+          placeholder: t("networks.subnetHint"),
           mono: true,
-          label: "Subnet",
+          label: t("objects.subnet"),
           onInput: (v) => {
             spec.subnet = v;
           },
         }),
       ),
       field(
-        "Gateway",
+        t("objects.gateway"),
         input({
-          placeholder: "172.30.0.1, or the first address",
+          placeholder: t("networks.gatewayHint"),
           mono: true,
-          label: "Gateway",
+          label: t("objects.gateway"),
           onInput: (v) => {
             spec.gateway = v;
           },
         }),
       ),
-      check("Internal: no way out to the internet", false, (on) => {
+      check(t("networks.internalCheck"), false, (on) => {
         spec.internal = on;
       }),
-      check("Attachable: containers outside a swarm service may join", false, (on) => {
+      check(t("networks.attachableCheck"), false, (on) => {
         spec.attachable = on;
       }),
     ],
     actions: [
-      button({ label: "Cancel", kind: "desk-btn-quiet", onClick: () => dialog.close() }),
+      button({ label: t("common.cancel"), kind: "desk-btn-quiet", onClick: () => dialog.close() }),
       create,
     ],
   });

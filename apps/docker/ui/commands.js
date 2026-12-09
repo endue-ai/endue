@@ -3,10 +3,12 @@
 // redesign (overview, query, sort, the pane, files, build) are in commands-more.js.
 
 import { wireMore } from "./commands-more.js";
+import { errorText, faulty } from "./errors.js";
 import { hints, LISTS } from "./keys.js";
 import { statsFor } from "./parse-engine.js";
 import { containerTarget, projectName } from "./refs.js";
 import { globalFlags } from "./run.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppCommands} AppCommands
@@ -24,10 +26,10 @@ const OPEN_ALIASES = /** @type {Record<string, ListName>} */ ({ system: "overvie
 /**
  * @param {{ commands: AppCommands, bridge: Pick<AppBridge, "call"> }} ctx
  * @param {App} app
- * @param {unknown} _view
+ * @param {{ marked(): unknown[] }} view
  * @returns {Record<string, (...args: unknown[]) => unknown>} The actions the view's keys run.
  */
-export function wireCommands({ commands, bridge }, app, _view) {
+export function wireCommands({ commands, bridge }, app, view) {
   const { actions } = app;
 
   /** A list shown fresh; what it holds is the command's answer. */
@@ -62,7 +64,7 @@ export function wireCommands({ commands, bridge }, app, _view) {
       });
     } catch (error) {
       if (codeOf(error) === "unknown_command" || codeOf(error) === "permission_denied")
-        throw new Error("Turn on the Terminal app to open a shell in a container.");
+        throw faulty("Turn on the Terminal app to open a shell in a container.", "terminalOff");
       throw error;
     }
   };
@@ -76,13 +78,15 @@ export function wireCommands({ commands, bridge }, app, _view) {
         : item?.kind === "project"
           ? item.name
           : undefined;
-    if (name === undefined) throw new Error("Select a Compose project, or name one with project.");
+    if (name === undefined)
+      throw faulty("Select a Compose project, or name one with project.", "selectProject");
     const model = app.model("compose") ?? (await app.load("compose"));
     const project = /** @type {{ name: string, files: string[] }[]} */ (model.projects).find(
       (p) => p.name === name,
     );
     const file = project?.files[0];
-    if (!file) throw new Error(`Compose does not say where ${name}'s files are.`);
+    if (!file)
+      throw faulty(`Compose does not say where ${name}'s files are.`, "noComposeFile", { name });
     await commands.run("desk.files.open", { path: file });
     return file;
   };
@@ -95,27 +99,27 @@ export function wireCommands({ commands, bridge }, app, _view) {
       const items = [
         {
           id: CONTEXT_DEFAULT,
-          label: "The CLI's current context",
-          detail: "docker context use decides",
+          label: t("context.cli"),
+          detail: t("context.cliDetail"),
         },
         ...model.contexts.map((/** @type {import("./parse-engine.js").Context} */ c) => ({
           id: c.name,
-          label: c.name === app.context() ? `${c.name} (in use here)` : c.name,
+          label: c.name === app.context() ? t("context.inUse", { name: c.name }) : c.name,
           detail: [c.description, c.endpoint].filter(Boolean).join(" · "),
         })),
       ];
-      const picked = await app.pick("Docker: which context?", items);
+      const picked = await app.pick(t("context.pick"), items);
       if (picked === undefined || picked === "") return app.context();
       name = picked === CONTEXT_DEFAULT ? "" : picked;
     }
     const used = await app.useContext(name);
-    app.say(used ? `Using the context ${used}.` : "Using the CLI's current context.");
+    app.say(used ? t("context.using", { name: used }) : t("context.usingCli"));
     return used;
   };
 
   /** Ask for words to filter the logs by; empty shows every line. */
   const filter = async () => {
-    const text = await app.pick("Docker: show log lines with", [], true, "words, any case");
+    const text = await app.pick(t("logs.filterTitle"), [], true, t("logs.filterHint"));
     if (text !== undefined) app.setFilter(text);
   };
 
@@ -136,7 +140,7 @@ export function wireCommands({ commands, bridge }, app, _view) {
       try {
         return await handler(/** @type {Args} */ (args ?? {}), invocation);
       } catch (error) {
-        if (!codeOf(error)) app.say(error instanceof Error ? error.message : String(error));
+        if (!codeOf(error)) app.say(errorText(error));
         throw error;
       }
     });
@@ -147,7 +151,19 @@ export function wireCommands({ commands, bridge }, app, _view) {
     (/** @type {Args} */ args, /** @type {Invocation | undefined} */ invocation = undefined) =>
       action(args, invocation?.approved === true);
 
-  answer("endue.docker.view", () => app.viewState());
+  answer("endue.docker.view", () => {
+    const { query, sort } = app.prefs.get(app.back());
+    return {
+      list: app.back(),
+      view: app.current(),
+      query,
+      sort,
+      selection: app.selection() ?? null,
+      marks: view.marked().slice(0, 200),
+      paneTab: app.pane.model()?.tab ?? null,
+      context: app.context(),
+    };
+  });
   answer("endue.docker.open", async ({ view: name }) => {
     const wanted = typeof name === "string" ? (OPEN_ALIASES[name] ?? name) : undefined;
     const target =

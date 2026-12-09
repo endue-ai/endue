@@ -1,7 +1,9 @@
 // What a command AI suggested may say, read the way docker reads it: per subcommand, the flags the
 // studio knows (none it does not), which of them take a value, and the values that name something
 // on this computer, a folder, a volume or a mount, held to the person's own folders. Anything else
-// is still the person's to run: the card copies the command. Pure.
+// is still the person's to run: the card copies the command.
+
+import { t } from "./words.js";
 
 /**
  * A flag's kind: `true` takes no value, "value" one value, "path" a folder or file on this computer,
@@ -263,31 +265,28 @@ export function readFlags(list, group) {
       if (verb === first && group) {
         verb = `${first} ${arg}`;
         flags = flagsOf(verb);
-        if (!flags)
-          return { verb, why: `docker ${verb} is not one the studio runs from a suggestion.` };
+        if (!flags) return { verb, why: t("flags.notRun", { verb }) };
         continue;
       }
       if (UNTIL_WORD.has(verb)) return { verb, why: "" };
       if (verb === "build" && !/^https?:\/\//.test(arg) && !ownPath(arg))
-        return { verb, why: `${arg} is not a folder of yours written in full.` };
+        return { verb, why: t("flags.notFolder", { path: arg }) };
       if (verb === "cp" && !arg.includes(":") && arg !== "-" && !ownPath(arg))
-        return { verb, why: `${arg} is not a folder of yours written in full.` };
+        return { verb, why: t("flags.notFolder", { path: arg }) };
       continue;
     }
     const at = arg.indexOf("=");
     const name = at > 0 && arg.startsWith("--") ? arg.slice(0, at) : arg;
     const kind = { ...ANY, ...(flags ?? {}) }[name];
-    if (kind === undefined)
-      return { verb, why: `${name} is not a flag the studio runs from a suggestion.` };
+    if (kind === undefined) return { verb, why: t("flags.notFlag", { name }) };
     if (kind === true) {
-      if (at > 0) return { verb, why: `${name} takes no value.` };
+      if (at > 0) return { verb, why: t("flags.noValue", { name }) };
       continue;
     }
     const value = at > 0 ? arg.slice(at + 1) : rest[++i];
-    if (value === undefined) return { verb, why: `${name} needs a value.` };
-    if (!fits(kind, value))
-      return { verb, why: `${name} ${value} reaches outside your own folders.` };
+    if (value === undefined) return { verb, why: t("flags.needsValue", { name }) };
+    if (!fits(kind, value)) return { verb, why: t("flags.outside", { name, value }) };
   }
-  if (group && verb === first) return { verb, why: `docker ${first} needs what to do.` };
-  return { verb, why: flags ? "" : `docker ${verb} is not one the studio runs from a suggestion.` };
+  if (group && verb === first) return { verb, why: t("flags.needsVerb", { group: first }) };
+  return { verb, why: flags ? "" : t("flags.notRun", { verb }) };
 }

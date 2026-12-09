@@ -3,11 +3,30 @@
 // Pure.
 
 import { ago, duration } from "./format.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./parse.js").Container} Container */
 
-/** "Running · healthy", "Exited (1)", "Paused", … */
+/** The states docker names, which have a word of their own. */
+const STATES = new Set(["running", "paused", "restarting", "created", "dead", "removing"]);
+
+/** "Running · healthy", "Exited (1)", "Paused", … in the desk's language. */
 export function stateLabel(/** @type {Container} */ c) {
+  if (c.state === "exited")
+    return c.exitCode === 0 ? t("state.exited") : t("state.exitedCode", { code: c.exitCode });
+  if (c.state === "running" && c.health)
+    return t("state.runningHealth", {
+      health: ["healthy", "unhealthy", "starting"].includes(c.health)
+        ? t(`state.${c.health}`)
+        : c.health,
+    });
+  return STATES.has(c.state)
+    ? t(`state.${c.state}`)
+    : c.state.charAt(0).toUpperCase() + c.state.slice(1);
+}
+
+/** The same in English, for what an agent or a model reads. */
+export function stateEnglish(/** @type {Container} */ c) {
   if (c.state === "exited") return c.exitCode === 0 ? "Exited" : `Exited (${c.exitCode})`;
   if (c.state === "running" && c.health) return `Running · ${c.health}`;
   return c.state.charAt(0).toUpperCase() + c.state.slice(1);
@@ -23,28 +42,51 @@ export function dotState(/** @type {Container} */ c) {
 /** How long it has run, or how long ago it stopped. */
 export function since(/** @type {Container} */ c, now = Date.now()) {
   if (c.state === "running" || c.state === "paused")
-    return c.startedAt ? `Up ${duration(now - c.startedAt)}` : "Up";
-  if (c.finishedAt) return `Stopped ${ago(c.finishedAt, now)}`;
-  return "Never started";
+    return c.startedAt ? t("state.upFor", { time: duration(now - c.startedAt) }) : t("state.up");
+  if (c.finishedAt) return t("state.stoppedAgo", { time: ago(c.finishedAt, now) });
+  return t("state.neverStarted");
 }
+
+/** What `problemOf` says in English, for the agents that read it: the desk's language is the person's. */
+const ENGLISH = /** @type {Record<string, (p: any) => string>} */ ({
+  oom: () => "Killed: out of memory",
+  loop: ({ count }) => `Restarting again and again (${count} restarts)`,
+  unhealthy: () => "Health check failing",
+  restarted: ({ count }) => `Restarted ${count} times`,
+  exit: ({ code }) => `Exited with code ${code}`,
+  dead: () => "Dead",
+});
+
+/** @param {"danger" | "warning"} level @param {string} id @param {Record<string, number>} [params] */
+const problem = (level, id, params = {}) => ({
+  level,
+  id,
+  params,
+  text: /** @type {(p: any) => string} */ (ENGLISH[id])(params),
+});
 
 /**
  * What is wrong with a container, if anything: a crash, an OOM kill, a failing health check, a
- * restart loop. @returns {{ level: "danger" | "warning", text: string } | null}
+ * restart loop. `text` is English (what an agent reads; docker's own words when it gave them);
+ * a page draws `problemText`. @returns {{ level: "danger" | "warning", text: string, id?: string, params?: Record<string, number> } | null}
  */
 export function problemOf(/** @type {Container} */ c) {
-  if (c.oom) return { level: "danger", text: "Killed: out of memory" };
-  if (c.state === "restarting")
-    return { level: "danger", text: `Restarting again and again (${c.restarts} restarts)` };
-  if (c.state === "dead") return { level: "danger", text: c.error || "Dead" };
-  if (c.state === "running" && c.health === "unhealthy")
-    return { level: "warning", text: "Health check failing" };
+  if (c.oom) return problem("danger", "oom");
+  if (c.state === "restarting") return problem("danger", "loop", { count: c.restarts });
+  if (c.state === "dead")
+    return c.error ? { level: "danger", text: c.error } : problem("danger", "dead");
+  if (c.state === "running" && c.health === "unhealthy") return problem("warning", "unhealthy");
   if (c.state === "exited" && c.exitCode !== 0 && c.exitCode !== 130 && c.exitCode !== 143)
-    return { level: "danger", text: c.error || `Exited with code ${c.exitCode}` };
+    return c.error
+      ? { level: "danger", text: c.error }
+      : problem("danger", "exit", { code: c.exitCode });
   if (c.state === "running" && c.restarts >= 3)
-    return { level: "warning", text: `Restarted ${c.restarts} times` };
+    return problem("warning", "restarted", { count: c.restarts });
   return null;
 }
+
+/** A problem in the desk's language; what docker said stays as it said it. @param {NonNullable<ReturnType<typeof problemOf>>} p */
+export const problemText = (p) => (p.id ? t(`state.problem.${p.id}`, p.params) : p.text);
 
 /** The Compose stacks: from `compose ls` and from the containers' labels, with their containers. */
 /** A compose label's path as the studio takes it: written in full, with no step up; else none. */

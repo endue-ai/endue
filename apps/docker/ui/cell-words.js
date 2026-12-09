@@ -2,6 +2,8 @@
 // Detail keeps it), a Compose project's status as counts, and its files from the home folder with
 // the middle of a long path cut.
 
+import { t } from "./words.js";
+
 /** What an empty cell shows. */
 export const NONE = "–";
 
@@ -49,6 +51,9 @@ export function filesWords(/** @type {string[]} */ files) {
   const [first] = files;
   if (first === undefined) return { text: NONE, title: "" };
   const more = files.length - 1;
-  const rest = more === 0 ? "" : ` +${more} file${more === 1 ? "" : "s"}`;
-  return { text: `${shortPath(first)}${rest}`, title: files.join("\n") };
+  const path = shortPath(first);
+  return {
+    text: more === 0 ? path : t("cell.moreFiles", { path, count: more }),
+    title: files.join("\n"),
+  };
 }

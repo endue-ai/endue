@@ -4,6 +4,7 @@
 
 import { stripAnsi } from "./errors.js";
 import { imageRef } from "./refs.js";
+import { language, t } from "./words.js";
 
 /**
  * @typedef {{ id: number, name: string, stage: string, status: "running" | "cached" | "done" | "error",
@@ -13,32 +14,32 @@ import { imageRef } from "./refs.js";
  * @typedef {{ steps: Step[], error: string, image: string }} BuildModel
  */
 
-const absolute = (/** @type {string} */ path, /** @type {string} */ what) => {
+const absolute = (/** @type {string} */ path, /** @type {"context" | "file"} */ what) => {
   if (!path.startsWith("/") || path.includes("\0"))
-    throw new Error(`${what} ${JSON.stringify(path)} is not an absolute path.`);
+    throw new Error(t(`build.notAbsolute.${what}`, { path: JSON.stringify(path) }));
   return path;
 };
 
 /** The arguments of `docker build` for a form. */
 export function buildArgs(/** @type {BuildForm} */ f) {
-  const context = absolute(f.context.trim(), "The build context");
+  const context = absolute(f.context.trim(), "context");
   const args = ["build", "--progress", "plain"];
-  if (f.dockerfile.trim()) args.push("--file", absolute(f.dockerfile.trim(), "The Dockerfile"));
+  if (f.dockerfile.trim()) args.push("--file", absolute(f.dockerfile.trim(), "file"));
   if (f.tag.trim()) args.push("--tag", imageRef(f.tag.trim()));
   if (f.target.trim()) {
     if (!/^[a-zA-Z0-9][\w.-]*$/.test(f.target.trim()))
-      throw new Error(`The stage ${f.target} is not a stage name.`);
+      throw new Error(t("build.notStage", { target: f.target }));
     args.push("--target", f.target.trim());
   }
   if (f.platform) {
     if (!/^[a-z0-9]+\/[a-z0-9]+(\/v\d)?(,[a-z0-9]+\/[a-z0-9]+(\/v\d)?)*$/.test(f.platform))
-      throw new Error(`${f.platform} is not a platform like linux/amd64.`);
+      throw new Error(t("build.notPlatform", { platform: f.platform }));
     args.push("--platform", f.platform);
   }
   for (const a of f.args) {
     if (!a.key.trim()) continue;
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(a.key.trim()))
-      throw new Error(`${a.key} is not a build argument name.`);
+      throw new Error(t("build.notArg", { key: a.key }));
     args.push("--build-arg", `${a.key.trim()}=${a.value}`);
   }
   if (f.noCache) args.push("--no-cache");
@@ -108,7 +109,12 @@ export function createBuild() {
 export function summary(/** @type {BuildModel} */ b) {
   const cached = b.steps.filter((s) => s.status === "cached").length;
   const seconds = b.steps.reduce((sum, s) => sum + s.seconds, 0);
-  return `${b.steps.length} steps${cached ? `, ${cached} cached` : ""}${seconds ? `, ${seconds.toFixed(1)} s of work` : ""}`;
+  const work = seconds.toLocaleString(language(), {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const kind = `${cached ? "Cached" : ""}${seconds ? "Work" : ""}`;
+  return t(`build.summary${kind}`, { count: b.steps.length, cached, seconds: work });
 }
 
 /** An empty form for a context folder. @returns {BuildForm} */

@@ -38,7 +38,9 @@ describe("app.json", () => {
     expect(validate(docker), JSON.stringify(validate.errors)).toBe(true);
     expect(existsSync(join(folder, docker.entry ?? "missing"))).toBe(true);
     expect(docker).toMatchObject({ id: "endue.docker", name: "Docker", kind: "ui" });
-    expect(docker.surfaces).toEqual([{ id: "main", title: "Docker", placement: "center" }]);
+    expect(docker.surfaces).toEqual([
+      { id: "main", title: "Docker", titleMessage: "surface.main", placement: "center" },
+    ]);
     expect(docker.permissions).toEqual([
       { permission: "proc:spawn", commands: ["docker"] },
       {

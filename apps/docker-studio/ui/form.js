@@ -2,6 +2,7 @@
 // add to and remove from (ports, volumes, variables), each control a design system component.
 
 import { button, h } from "./dom.js";
+import { t } from "./words.js";
 
 /** A labelled field with an optional hint under it. */
 export function field(
@@ -79,7 +80,7 @@ export function rows(spec) {
           null,
           ...spec.row(item, spec.changed),
           button({
-            label: "Remove this row",
+            label: t("field.removeRow"),
             icon: "x",
             hideLabel: true,
             onClick: () => {

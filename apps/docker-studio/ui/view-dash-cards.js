@@ -5,6 +5,7 @@ import { meter, segments, sparkline } from "./chart.js";
 import { button, dot, h, icon } from "./dom.js";
 import { ago, bytes, memory, percent } from "./format.js";
 import { problemOf, stateLabel } from "./model.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
 
@@ -55,13 +56,13 @@ export function attentionCard(app, state) {
               h("small", null, problem.text),
             ),
             button({
-              label: "Logs",
+              label: t("common.logs"),
               icon: "logs",
               hideLabel: true,
               onClick: () => app.open({ kind: "container", id: c.id, tab: "logs" }),
             }),
             button({
-              label: "Diagnose with AI",
+              label: t("dash.diagnose"),
               icon: "sparkle",
               kind: "desk-btn-quiet ai",
               onClick: () => app.ai.diagnose(c.id),
@@ -69,8 +70,8 @@ export function attentionCard(app, state) {
           ),
         ),
       )
-    : empty("Every container is healthy.");
-  return card("Needs attention", body, {
+    : empty(t("dash.healthy"));
+  return card(t("dash.needsAttention"), body, {
     cls: "attention",
     sub: troubled.length ? String(troubled.length) : "",
   });
@@ -92,9 +93,9 @@ export function consumersCard(app, state) {
         h(
           "div.consumer-head",
           { "aria-hidden": "true" },
-          h("span", null, "Container"),
+          h("span", null, t("dash.container")),
           h("span", null, "CPU"),
-          h("span", null, "Memory"),
+          h("span", null, t("dash.memory")),
         ),
         h(
           "ul.rows",
@@ -120,7 +121,7 @@ export function consumersCard(app, state) {
                   height: 22,
                   color: "--desk-chart-1",
                 }),
-                meter(s.cpu / 100 / cores, `${c.name} CPU`),
+                meter(s.cpu / 100 / cores, t("dash.cpuOf", { name: c.name })),
                 h("b", null, percent(s.cpu)),
               ),
               h(
@@ -131,15 +132,15 @@ export function consumersCard(app, state) {
                   height: 22,
                   color: "--desk-chart-2",
                 }),
-                meter(limit ? s.mem / limit : 0, `${c.name} memory`),
+                meter(limit ? s.mem / limit : 0, t("dash.memoryOf", { name: c.name })),
                 h("b", null, memory(s.mem)),
               ),
             ),
           ),
         ),
       ]
-    : empty(state.engine.status === "up" ? "Reading resource use…" : "No engine.", "pulse");
-  return card("Busiest containers", body, { cls: "consumers" });
+    : empty(state.engine.status === "up" ? t("dash.readingUse") : t("dash.noEngine"), "pulse");
+  return card(t("dash.busiest"), body, { cls: "consumers" });
 }
 
 /** @param {App} app @param {any} state */
@@ -171,19 +172,21 @@ export function stacksCard(app, state) {
               h(
                 "span.service-dots",
                 null,
-                list.map((c) => dot(c.state, `${c.service || c.name}: ${stateLabel(c)}`)),
+                list.map((c) =>
+                  dot(c.state, t("dash.dot", { name: c.service || c.name, state: stateLabel(c) })),
+                ),
               ),
             ),
-            h("small.stack-count", null, `${up}/${list.length} running`),
+            h("small.stack-count", null, t("dash.stackRunning", { up, total: list.length })),
             up > 0
               ? button({
-                  label: `Stop ${name}`,
+                  label: t("dash.stopStack", { name }),
                   icon: "stop",
                   hideLabel: true,
                   onClick: () => app.act.compose("stop", name),
                 })
               : button({
-                  label: `Start ${name}`,
+                  label: t("dash.startStack", { name }),
                   icon: "play",
                   hideLabel: true,
                   onClick: () => app.act.compose("start", name),
@@ -191,10 +194,14 @@ export function stacksCard(app, state) {
           );
         }),
       )
-    : empty("No Compose stacks yet.", "stack");
-  return card("Stacks", body, {
+    : empty(t("dash.noStacks"), "stack");
+  return card(t("dash.stacks"), body, {
     cls: "stacks",
-    action: button({ label: "All", kind: "desk-btn-quiet link", onClick: () => app.go("compose") }),
+    action: button({
+      label: t("common.all"),
+      kind: "desk-btn-quiet link",
+      onClick: () => app.go("compose"),
+    }),
   });
 }
 
@@ -203,17 +210,17 @@ export function diskCard(app, state) {
   const of = (/** @type {string} */ kind) =>
     state.disk.find((/** @type {any} */ d) => d.kind === kind);
   const parts = [
-    { name: "Images", kind: "images", color: "--desk-chart-1" },
-    { name: "Containers", kind: "containers", color: "--desk-chart-2" },
-    { name: "Volumes", kind: "volumes", color: "--desk-chart-3" },
-    { name: "Build cache", kind: "cache", color: "--desk-chart-4" },
+    { name: t("common.images"), kind: "images", color: "--desk-chart-1" },
+    { name: t("common.containers"), kind: "containers", color: "--desk-chart-2" },
+    { name: t("common.volumes"), kind: "volumes", color: "--desk-chart-3" },
+    { name: t("dash.buildCache"), kind: "cache", color: "--desk-chart-4" },
   ].map((p) => {
     const row = of(p.kind);
     return {
       name: p.name,
       value: row?.size ?? 0,
       color: p.color,
-      note: row?.reclaimable ? `${bytes(row.reclaimable)} reclaimable` : "",
+      note: row?.reclaimable ? t("dash.reclaimable", { size: bytes(row.reclaimable) }) : "",
     };
   });
   const total = parts.reduce((s, p) => s + p.value, 0);
@@ -225,43 +232,48 @@ export function diskCard(app, state) {
     ? h(
         "div.disk",
         null,
-        h("p.disk-total", null, h("b", null, bytes(total)), h("span", null, " used by Docker")),
-        segments(parts, (v) => bytes(v), "Disk used by Docker"),
+        h(
+          "p.disk-total",
+          null,
+          h("b", null, bytes(total)),
+          h("span", null, ` ${t("dash.usedByDocker")}`),
+        ),
+        segments(parts, (v) => bytes(v), t("dash.diskUsed")),
         reclaim > 0
           ? button({
-              label: `Clean up ${bytes(reclaim)}`,
+              label: t("dash.cleanUp", { size: bytes(reclaim) }),
               icon: "broom",
               kind: "desk-btn-primary",
               onClick: () => app.dialogs.cleanup(),
             })
           : null,
       )
-    : empty("Reading disk use…", "disk");
-  return card("Disk", body, { cls: "disk-card" });
+    : empty(t("dash.readingDisk"), "disk");
+  return card(t("dash.disk"), body, { cls: "disk-card" });
 }
 
 const VERBS = /** @type {Record<string, string>} */ ({
-  create: "created",
-  start: "started",
-  stop: "stopped",
-  die: "exited",
-  kill: "killed",
-  pause: "paused",
-  unpause: "resumed",
-  restart: "restarted",
-  destroy: "removed",
-  remove: "removed",
-  oom: "ran out of memory",
-  health_status: "health",
-  rename: "renamed",
-  pull: "pulled",
-  push: "pushed",
-  tag: "tagged",
-  untag: "untagged",
-  delete: "deleted",
-  load: "loaded",
-  import: "imported",
-  save: "saved",
+  create: "dash.verb.created",
+  start: "dash.verb.started",
+  stop: "dash.verb.stopped",
+  die: "dash.verb.exited",
+  kill: "dash.verb.killed",
+  pause: "dash.verb.paused",
+  unpause: "dash.verb.resumed",
+  restart: "dash.verb.restarted",
+  destroy: "dash.verb.removed",
+  remove: "dash.verb.removed",
+  oom: "dash.verb.oom",
+  health_status: "dash.verb.health",
+  rename: "dash.verb.renamed",
+  pull: "dash.verb.pulled",
+  push: "dash.verb.pushed",
+  tag: "dash.verb.tagged",
+  untag: "dash.verb.untagged",
+  delete: "dash.verb.deleted",
+  load: "dash.verb.loaded",
+  import: "dash.verb.imported",
+  save: "dash.verb.saved",
 });
 
 const ICON = /** @type {Record<string, import("./dom.js").IconName>} */ ({
@@ -288,13 +300,13 @@ export function activityCard(_app, state) {
               "span.act-text",
               null,
               h("b", null, a.name || a.id.slice(0, 12)),
-              ` ${VERBS[a.action] ?? a.action}`,
+              ` ${VERBS[a.action] ? t(VERBS[a.action]) : a.action}`,
               a.detail ? h("small", null, ` · ${a.detail}`) : null,
             ),
             h("time", { datetime: new Date(a.time).toISOString() }, ago(a.time, now)),
           ),
         ),
       )
-    : empty("Events show here as they happen.", "clock");
-  return card("Activity", body, { cls: "activity-card", sub: "live" });
+    : empty(t("dash.noEvents"), "clock");
+  return card(t("dash.activity"), body, { cls: "activity-card", sub: t("dash.live") });
 }

@@ -2,7 +2,9 @@
 // the flags the studio knows and folders of the person's own (suggested-flags.js), always shown in
 // full and asked first, its output said where the suggestion stood.
 
+import { errorText } from "./errors.js";
 import { readFlags } from "./suggested-flags.js";
+import { t } from "./words.js";
 
 /** Subcommands AI may suggest, and those that change something (asked with a warning). */
 const READS = new Set([
@@ -115,20 +117,19 @@ export function checkSuggested(args) {
     args.length === 0 ||
     !args.every((a) => typeof a === "string" && !a.includes("\0"))
   )
-    return no("It is not a list of arguments.");
+    return no(t("ai.notList"));
   const list = /** @type {string[]} */ (args[0] === "docker" ? args.slice(1) : args);
   const line = `docker ${list.join(" ")}`;
   const [first = "", second = ""] = list;
   const group = GROUPS[first] !== undefined;
   if (!group && !READS.has(first) && !CHANGES.has(first))
-    return no(`docker ${first} ${second} is not one the studio runs from a suggestion.`, line);
-  if (list.some((a) => SOCKET.test(a)))
-    return no("It reaches into this computer (the Docker socket).", line, true);
+    return no(t("flags.notRun", { verb: `${first} ${second}` }), line);
+  if (list.some((a) => SOCKET.test(a))) return no(t("ai.socket"), line, true);
   const { verb, why } = readFlags(list, group);
   const sub = group ? verb.slice(first.length + 1) : first;
   if (group && !GROUPS[first]?.has(sub))
-    return no(`docker ${first} ${sub} is not one the studio runs from a suggestion.`, line);
-  if (why) return no(`${why} Copy the command to run it yourself.`, line, true);
+    return no(t("flags.notRun", { verb: `${first} ${sub}` }), line);
+  if (why) return no(t("ai.copyToRun", { why }), line, true);
   return {
     ok: true,
     why: "",
@@ -150,9 +151,9 @@ export async function runSuggested(app, args, title) {
     return null;
   }
   const yes = await app.overlay.confirm({
-    title: check.destructive ? `Run this? It removes or stops things.` : `Run this command?`,
-    text: `${title}. AI suggested it; the studio runs it exactly as shown:`,
-    ok: "Run",
+    title: check.destructive ? t("ai.runDestructive") : t("ai.runThis"),
+    text: t("ai.runText", { title }),
+    ok: t("common.run"),
     danger: check.destructive,
     detail: Object.assign(document.createElement("pre"), {
       className: "cmd-line confirm-cmd",
@@ -164,8 +165,8 @@ export async function runSuggested(app, args, title) {
     const { stdout, stderr } = await app.docker(check.args, { timeoutMs: 0 });
     for (const name of ["containers", "images", "volumes", "networks", "projects", "disk"])
       void app.engine.load(/** @type {any} */ (name));
-    return (stdout || stderr || "Done.").trim();
+    return (stdout || stderr || t("ai.done")).trim();
   } catch (error) {
-    return `Failed: ${String(/** @type {any} */ (error)?.message ?? error)}`;
+    return t("ai.failed", { error: errorText(error) });
   }
 }

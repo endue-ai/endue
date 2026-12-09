@@ -2,11 +2,35 @@
 // overview, state and health, ports, mounts, networks, environment, labels and limits. Values that
 // look like secrets are masked unless the person asked to see them. Reading never throws.
 
+import { t } from "./words.js";
+
 /**
- * @typedef {{ label: string, value: string, masked?: boolean }} Field
+ * A text the page words when it draws: a message with its params, a literal, or parts joined.
+ * The English `label` and `value` of a field stay what an agent reads.
+ * @typedef {string | { id: string, params?: Record<string, string | number> }
+ *   | { join: string, parts: Spec[] }} Spec
+ * @typedef {{ id?: string, label: string, value: string, masked?: boolean, labelWord?: Spec,
+ *   word?: Spec }} Field
  * @typedef {{ id: string, title: string, fields: Field[] }} Section
  * @typedef {{ id: string, name: string, image: string, state: string, sections: Section[] }} Detail
  */
+
+/** A spec in the desk's language. @param {Spec} spec @returns {string} */
+export function say(spec) {
+  if (typeof spec === "string") return spec;
+  if ("join" in spec) return spec.parts.map(say).join(spec.join);
+  return t(spec.id, spec.params);
+}
+
+/** A section's title in the desk's language. */
+export const sectionTitle = (/** @type {Section} */ section) => t(`inspect.section.${section.id}`);
+
+/** A field's label: fixed ones are words, the rest (variables, labels, ports) are data. */
+export const fieldLabel = (/** @type {Field} */ f) =>
+  f.labelWord ? say(f.labelWord) : f.id ? t(`inspect.field.${f.id}`) : f.label;
+
+/** A field's value, worded when it is a sentence of the app's. */
+export const fieldValue = (/** @type {Field} */ f) => (f.word ? say(f.word) : f.value);
 
 /** Environment keys whose values are hidden by default. */
 const SECRET = /pass|secret|token|key|credential|auth|private|salt|cookie|session|dsn|cert/i;
@@ -44,9 +68,49 @@ const argv = (/** @type {unknown} */ value) =>
     .map((part) => (/\s/.test(str(part)) ? JSON.stringify(str(part)) : str(part)))
     .join(" ");
 
-/** Keep only fields with a value. */
-const fields = (/** @type {Array<[string, string]>} */ pairs) =>
-  pairs.filter(([, value]) => value !== "").map(([label, value]) => ({ label, value }));
+const FIELD_IDS = /** @type {Record<string, string>} */ ({
+  Id: "id",
+  Image: "image",
+  "Image id": "imageId",
+  Created: "created",
+  Command: "command",
+  Entrypoint: "entrypoint",
+  "Working dir": "workdir",
+  User: "user",
+  "Restart policy": "restartPolicy",
+  Restarts: "restarts",
+  Platform: "platform",
+  Status: "status",
+  Health: "health",
+  Started: "started",
+  Finished: "finished",
+  "Exit code": "exitCode",
+  "Out of memory": "outOfMemory",
+  Error: "error",
+  "Process id": "processId",
+  Memory: "memory",
+  "Memory + swap": "memorySwap",
+  CPUs: "cpus",
+  "CPU shares": "cpuShares",
+  Processes: "processes",
+  Privileged: "privileged",
+  "Read-only root": "readOnlyRoot",
+  "Network mode": "networkMode",
+});
+
+/** Keep only fields with a value; each is known by its id, and `words` say the sentences. */
+const fields = (
+  /** @type {Array<[string, string]>} */ pairs,
+  /** @type {Record<string, Spec>} */ words = {},
+) =>
+  pairs
+    .filter(([, value]) => value !== "")
+    .map(([label, value]) => ({
+      id: FIELD_IDS[label] ?? "",
+      label,
+      value,
+      ...(words[label] ? { word: words[label] } : {}),
+    }));
 
 /**
  * @param {unknown} json One element of `docker container inspect`'s array.
@@ -90,20 +154,32 @@ export function inspectModel(json, options = {}) {
 
   const log = list(health.Log).slice(-5);
   add("state", "State", [
-    ...fields([
-      ["Status", str(state.Status)],
-      ["Health", str(health.Status)],
-      ["Started", when(state.StartedAt)],
-      ["Finished", state.Running ? "" : when(state.FinishedAt)],
-      ["Exit code", state.Running || !when(state.FinishedAt) ? "" : str(state.ExitCode)],
-      ["Out of memory", state.OOMKilled ? "yes, it was killed" : ""],
-      ["Error", str(state.Error)],
-      ["Process id", state.Pid ? str(state.Pid) : ""],
-    ]),
-    ...log.map((entry) => ({
-      label: `Check ${when(obj(entry).Start) || ""}`.trim(),
-      value: `exit ${str(obj(entry).ExitCode)}: ${str(obj(entry).Output).trim().slice(0, 200)}`,
-    })),
+    ...fields(
+      [
+        ["Status", str(state.Status)],
+        ["Health", str(health.Status)],
+        ["Started", when(state.StartedAt)],
+        ["Finished", state.Running ? "" : when(state.FinishedAt)],
+        ["Exit code", state.Running || !when(state.FinishedAt) ? "" : str(state.ExitCode)],
+        ["Out of memory", state.OOMKilled ? "yes, it was killed" : ""],
+        ["Error", str(state.Error)],
+        ["Process id", state.Pid ? str(state.Pid) : ""],
+      ],
+      { "Out of memory": { id: "inspect.oomKilled" } },
+    ),
+    ...log.map((entry) => {
+      const start = when(obj(entry).Start) || "";
+      const code = str(obj(entry).ExitCode);
+      const output = str(obj(entry).Output).trim().slice(0, 200);
+      return {
+        label: `Check ${start}`.trim(),
+        value: `exit ${code}: ${output}`,
+        labelWord: start
+          ? { id: "inspect.check", params: { time: start } }
+          : { id: "inspect.checkBare" },
+        word: { id: "inspect.checkExit", params: { code, output } },
+      };
+    }),
   ]);
 
   /** @type {Field[]} */
@@ -113,7 +189,12 @@ export function inspectModel(json, options = {}) {
       const ip = str(obj(b).HostIp);
       return `${ip && ip !== "0.0.0.0" && ip !== "::" ? `${ip}:` : ""}${str(obj(b).HostPort)}`;
     });
-    ports.push({ label: inside, value: [...new Set(published)].join(", ") || "not published" });
+    const shown = [...new Set(published)].join(", ");
+    ports.push({
+      label: inside,
+      value: shown || "not published",
+      ...(shown ? {} : { word: { id: "pane.notPublished" } }),
+    });
   }
   add("ports", "Ports", ports);
 
@@ -123,9 +204,11 @@ export function inspectModel(json, options = {}) {
     list(c.Mounts).map((m) => {
       const mount = obj(m);
       const source = str(mount.Name) || str(mount.Source);
+      const what = `${str(mount.Type)} ${source}`.trim();
       return {
         label: str(mount.Destination),
-        value: `${str(mount.Type)} ${source}${mount.RW === false ? " (read-only)" : ""}`.trim(),
+        value: `${what}${mount.RW === false ? " (read-only)" : ""}`.trim(),
+        ...(mount.RW === false ? { word: { id: "inspect.readOnlyMount", params: { what } } } : {}),
       };
     }),
   );
@@ -142,7 +225,17 @@ export function inspectModel(json, options = {}) {
       ];
       const aliases = list(n.Aliases).map(str).filter(Boolean);
       if (aliases.length) parts.push(`aliases ${aliases.join(", ")}`);
-      return { label: net, value: parts.filter(Boolean).join(" · ") || "attached" };
+      /** @type {Spec[]} */
+      const said = [];
+      if (ip) said.push(`${ip}/${str(n.IPPrefixLen)}`);
+      if (str(n.Gateway)) said.push({ id: "inspect.via", params: { gateway: str(n.Gateway) } });
+      if (aliases.length)
+        said.push({ id: "inspect.aliases", params: { list: aliases.join(", ") } });
+      return {
+        label: net,
+        value: parts.filter(Boolean).join(" · ") || "attached",
+        word: said.length ? { join: " · ", parts: said } : { id: "inspect.attached" },
+      };
     }),
   );
 
@@ -171,16 +264,19 @@ export function inspectModel(json, options = {}) {
   add(
     "limits",
     "Limits",
-    fields([
-      ["Memory", bytes(Number(host.Memory))],
-      ["Memory + swap", bytes(Number(host.MemorySwap))],
-      ["CPUs", cpus > 0 ? String(cpus) : ""],
-      ["CPU shares", host.CpuShares ? str(host.CpuShares) : ""],
-      ["Processes", Number(host.PidsLimit) > 0 ? str(host.PidsLimit) : ""],
-      ["Privileged", host.Privileged ? "yes" : ""],
-      ["Read-only root", host.ReadonlyRootfs ? "yes" : ""],
-      ["Network mode", str(host.NetworkMode)],
-    ]),
+    fields(
+      [
+        ["Memory", bytes(Number(host.Memory))],
+        ["Memory + swap", bytes(Number(host.MemorySwap))],
+        ["CPUs", cpus > 0 ? String(cpus) : ""],
+        ["CPU shares", host.CpuShares ? str(host.CpuShares) : ""],
+        ["Processes", Number(host.PidsLimit) > 0 ? str(host.PidsLimit) : ""],
+        ["Privileged", host.Privileged ? "yes" : ""],
+        ["Read-only root", host.ReadonlyRootfs ? "yes" : ""],
+        ["Network mode", str(host.NetworkMode)],
+      ],
+      { Privileged: { id: "common.yes" }, "Read-only root": { id: "common.yes" } },
+    ),
   );
 
   return { id: str(c.Id), name, image: str(config.Image), state: str(state.Status), sections };

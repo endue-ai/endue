@@ -4,7 +4,9 @@
 // as an option. A drop copies in through the same command (drop.js), and a container's file dragged
 // to a folder elsewhere copies out through it (dnd.js).
 
+import { faulty, whatOf } from "./errors.js";
 import { hostPath } from "./images.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {"dir" | "file" | "link" | "other"} Kind
@@ -15,7 +17,11 @@ import { hostPath } from "./images.js";
 /** A path inside a container: absolute, without a NUL, `.` and `..` resolved, no trailing slash. */
 export function containerPath(/** @type {unknown} */ value) {
   if (typeof value !== "string" || !value.startsWith("/") || value.includes("\0"))
-    throw new Error(`${JSON.stringify(value)} is not an absolute path in the container.`);
+    throw faulty(
+      `${JSON.stringify(value)} is not an absolute path in the container.`,
+      "containerPath",
+      { value: JSON.stringify(value) },
+    );
   /** @type {string[]} */
   const parts = [];
   for (const part of value.split("/")) {
@@ -103,7 +109,10 @@ export function localPath(value, what = "The path") {
   if (typeof value === "string" && (value === "~" || value.startsWith("~/"))) {
     const rest = value.slice(2).replace(/\/+$/, "");
     if (value.includes("\0") || rest.split("/").includes(".."))
-      throw new Error(`${what} ${JSON.stringify(value)} is not a path on this computer.`);
+      throw faulty(`${what} ${JSON.stringify(value)} is not a path on this computer.`, "notLocal", {
+        value: JSON.stringify(value),
+        ...(whatOf(what) ? { what: whatOf(what) } : {}),
+      });
     return {
       arg: rest === "" ? "." : `./${rest}`,
       cwd: "~",
@@ -144,8 +153,7 @@ export function copyOutCommand(
 /** What ls said when the container cannot list: no ls in the image, or it is not running. */
 export function lsProblem(/** @type {string} */ message) {
   if (/executable file not found|no such file or directory.*ls|"ls"/i.test(message))
-    return "This image has no ls (a distroless or scratch image): copy a path out to read it.";
-  if (/is not running|is paused/i.test(message))
-    return "Start the container to browse its files; copying out works while it is stopped.";
+    return t("files.noLs");
+  if (/is not running|is paused/i.test(message)) return t("files.notRunning");
   return message;
 }

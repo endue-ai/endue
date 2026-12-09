@@ -10,6 +10,9 @@ import {
 } from "../ui/parse-list.js";
 import { DB_ID, DISK, IMAGES, NETWORKS, PROJECTS, PS, VERSION, VOLUMES, WEB_ID } from "./fixtures";
 import { engine, mount } from "./harness";
+import { useEnglish } from "./words";
+
+useEnglish();
 
 const line = (record: Record<string, unknown>) => JSON.stringify(record);
 /** Three more containers: one unhealthy, one paused, one a Compose service that died. */

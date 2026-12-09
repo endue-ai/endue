@@ -4,8 +4,10 @@
 // or have AI tailor them to what the project says it is.
 
 import { button, h, icon } from "./dom.js";
+import { errorText } from "./errors.js";
 import { check, field, input, select } from "./form.js";
 import { filesFor, PLATFORMS, scaffoldFor } from "./templates.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App @typedef {import("./templates.js").Platform} Platform */
 
@@ -15,8 +17,7 @@ export async function saveFiles(
   /** @type {string} */ folder,
   /** @type {Array<[string, string]>} */ files,
 ) {
-  if (!folder.startsWith("/") || folder.includes("\0"))
-    throw new Error("Write the folder's whole path, starting with /.");
+  if (!folder.startsWith("/") || folder.includes("\0")) throw new Error(t("scaffold.wholePath"));
   const dir = folder.replace(/\/+$/, "");
   const read = { permission: "fs:read", paths: [`${dir}/**`] };
   const write = { permission: "fs:write", paths: [`${dir}/**`] };
@@ -31,9 +32,9 @@ export async function saveFiles(
       if (/** @type {any} */ (error)?.code !== "permission_denied") throw error;
       const answer = await app.ctx.bridge.call("perm.request", {
         permission: scope,
-        reason: `To write the Docker files into ${dir}`,
+        reason: t("scaffold.reason", { dir }),
       });
-      if (!answer?.granted) throw new Error(`Not allowed to write into ${dir}.`);
+      if (!answer?.granted) throw new Error(t("scaffold.notAllowed", { dir }));
       return app.ctx.bridge.call(method, { ...params, scope });
     }
   };
@@ -44,9 +45,9 @@ export async function saveFiles(
   }
   if (there.length) {
     const yes = await app.overlay.confirm({
-      title: `Replace ${there.join(", ")}?`,
-      text: `${dir} already has ${there.length === 1 ? "it" : "them"}. The desk keeps the old versions in the file's history.`,
-      ok: "Replace",
+      title: t("scaffold.replaceTitle", { files: there.join(", ") }),
+      text: t("scaffold.replaceText", { dir, count: there.length }),
+      ok: t("scaffold.replace"),
       danger: true,
     });
     if (!yes) return false;
@@ -73,17 +74,17 @@ export function openScaffoldDialog(app) {
   const entry = input({
     value: o.entry,
     mono: true,
-    label: "Starts",
+    label: t("scaffold.starts"),
     onInput: (v) => {
       o.entry = v;
       changed();
     },
   });
-  const entryHint = h("small.field-hint", null, PLATFORMS[o.platform].hint);
+  const entryHint = h("small.field-hint", null, t(PLATFORMS[o.platform].hint));
   const port = input({
     value: String(o.port),
     mono: true,
-    label: "Port",
+    label: t("scaffold.port"),
     onInput: (v) => {
       o.port = Number(v) || 0;
       changed();
@@ -92,7 +93,7 @@ export function openScaffoldDialog(app) {
   const version = input({
     value: o.version,
     mono: true,
-    label: "Version",
+    label: t("scaffold.version"),
     onInput: (v) => {
       o.version = v;
       changed();
@@ -141,7 +142,7 @@ export function openScaffoldDialog(app) {
     entry.value = o.entry;
     port.value = String(o.port);
     version.value = o.version;
-    entryHint.textContent = PLATFORMS[id].hint;
+    entryHint.textContent = t(PLATFORMS[id].hint);
     for (const b of choices.querySelectorAll("button"))
       b.setAttribute("aria-pressed", String(/** @type {HTMLElement} */ (b).dataset.id === id));
     changed();
@@ -158,27 +159,30 @@ export function openScaffoldDialog(app) {
           "aria-pressed": String(id === o.platform),
           onClick: () => platform(/** @type {Platform} */ (id)),
         },
-        p.label,
+        p.label.startsWith("templates.") ? t(p.label) : p.label,
       ),
     ),
   );
 
   const save = button({
-    label: "Save into the folder",
+    label: t("scaffold.save"),
     icon: "download",
     kind: "desk-btn-primary",
     onClick: async () => {
       try {
         if (!(await saveFiles(app, folder.trim(), current()))) return;
         app.toast(
-          `Wrote ${current()
-            .map(([n]) => n)
-            .join(", ")} into ${folder}.`,
+          t("scaffold.wrote", {
+            files: current()
+              .map(([n]) => n)
+              .join(", "),
+            folder,
+          }),
           "success",
         );
         save.replaceWith(
           button({
-            label: "Build it",
+            label: t("scaffold.buildIt"),
             icon: "build",
             kind: "desk-btn-primary",
             onClick: () => {
@@ -191,7 +195,7 @@ export function openScaffoldDialog(app) {
           }),
         );
       } catch (error) {
-        app.toast(String(/** @type {any} */ (error)?.message ?? error), "danger");
+        app.toast(errorText(error), "danger");
       }
     },
   });
@@ -202,51 +206,51 @@ export function openScaffoldDialog(app) {
     h(
       "div.scaffold-form",
       null,
-      h("span.field-label", null, "Platform"),
+      h("span.field-label", null, t("build.platform")),
       choices,
       h(
         "div.form-grid",
         null,
         field(
-          "Service name",
+          t("scaffold.serviceName"),
           input({
             value: o.name,
-            label: "Service name",
+            label: t("scaffold.serviceName"),
             onInput: (v) => {
               o.name = v.trim() || "app";
               changed();
             },
           }),
         ),
-        field("Version", version),
-        h("label.field", null, h("span.field-label", null, "Starts"), entry, entryHint),
-        field("Port", port),
+        field(t("scaffold.version"), version),
+        h("label.field", null, h("span.field-label", null, t("scaffold.starts")), entry, entryHint),
+        field(t("scaffold.port"), port),
       ),
       h(
         "div.checks.column",
         null,
-        check("Run as a user that is not root", o.nonRoot, (on) => {
+        check(t("scaffold.nonRoot"), o.nonRoot, (on) => {
           o.nonRoot = on;
           changed();
         }),
-        check("Check its health", o.health, (on) => {
+        check(t("scaffold.health"), o.health, (on) => {
           o.health = on;
           changed();
         }),
-        check("A compose.yaml too", o.compose, (on) => {
+        check(t("scaffold.composeToo"), o.compose, (on) => {
           o.compose = on;
           changed();
         }),
-        check("With a Redis cache", o.cache, (on) => {
+        check(t("scaffold.redis"), o.cache, (on) => {
           o.cache = on;
           changed();
         }),
       ),
       field(
-        "Database",
+        t("scaffold.database"),
         select(
           [
-            ["", "None"],
+            ["", t("common.none")],
             ["postgres", "PostgreSQL"],
             ["mysql", "MySQL"],
           ],
@@ -255,33 +259,33 @@ export function openScaffoldDialog(app) {
             o.db = /** @type {any} */ (v);
             changed();
           },
-          "Database",
+          t("scaffold.database"),
         ),
       ),
       field(
-        "Save into",
+        t("scaffold.saveInto"),
         input({
           placeholder: "/Users/you/code/app",
           mono: true,
-          label: "Folder",
+          label: t("scaffold.folder"),
           onInput: (v) => {
             folder = v;
           },
         }),
-        "The project's folder; asked before a file there is replaced",
+        t("scaffold.folderHint"),
       ),
     ),
     h("div.scaffold-preview", null, tabs, code),
   );
   const dialog = app.overlay.dialog({
-    title: "Write a Dockerfile",
-    subtitle: "Starting files for a project, ready to build",
+    title: t("builds.writeDockerfile"),
+    subtitle: t("scaffold.subtitle"),
     icon: "wand",
     wide: true,
     body,
     actions: [
       button({
-        label: "Tailor with AI",
+        label: t("scaffold.tailor"),
         icon: "sparkle",
         kind: "desk-btn-quiet ai lead",
         onClick: () =>
@@ -291,7 +295,7 @@ export function openScaffoldDialog(app) {
           }),
       }),
       button({
-        label: "Copy",
+        label: t("common.copy"),
         icon: "copy",
         kind: "desk-btn-quiet",
         onClick: () => void app.act.copy(current().find(([n]) => n === tab)?.[1] ?? "", tab),

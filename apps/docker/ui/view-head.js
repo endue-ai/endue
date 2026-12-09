@@ -4,13 +4,12 @@
 // engine does not answer stays in the alert under the row.
 
 import { el } from "./dom.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./engine.js").Header} Header */
 
-export const CHECKING = "Checking Docker…";
-export const NOT_ANSWERING = "Docker is not answering";
-/** What the context word says when hovered; `c` on the overview switches it. */
-export const CONTEXT_TITLE = "The Docker context every call uses (c switches)";
+/** Stands where the context goes in the sentence, so the context can be its own element. */
+const HERE = "\u0001";
 
 /**
  * The sentence in its parts: words before the context, the context (its own element, with a
@@ -18,20 +17,20 @@ export const CONTEXT_TITLE = "The Docker context every call uses (c switches)";
  * @param {Header | undefined} header Undefined before the first read has said anything.
  */
 export function headOf(header) {
-  if (header?.problem) return { lead: NOT_ANSWERING, context: "", rest: "", live: false };
-  if (!header?.engine) return { lead: CHECKING, context: "", rest: "", live: false };
-  return {
-    lead: header.context ? "Running on " : "Running",
-    context: header.context,
-    rest: ` · ${header.engine}`,
-    live: header.live,
-  };
+  if (header?.problem) return { lead: t("head.notAnswering"), context: "", rest: "", live: false };
+  if (!header?.engine) return { lead: t("head.checking"), context: "", rest: "", live: false };
+  const sentence = t(header.context ? "head.runningOn" : "head.running", {
+    context: HERE,
+    engine: header.engine,
+  });
+  const [lead = "", rest = ""] = sentence.split(HERE);
+  return { lead, context: header.context, rest, live: header.live };
 }
 
 /** The sentence as one line of text. @param {Header | undefined} header */
 export function headSentence(header) {
   const { lead, context, rest, live } = headOf(header);
-  return `${lead}${context}${rest}${live ? " · live" : ""}`;
+  return `${lead}${context}${rest}${live ? ` ${t("head.live")}` : ""}`;
 }
 
 /**
@@ -41,20 +40,25 @@ export function headSentence(header) {
  */
 export function createHead(doc, p) {
   const lead = el(doc, "span");
-  const context = el(doc, "span", { id: "context", class: "context", title: CONTEXT_TITLE });
+  const context = el(doc, "span", { id: "context", class: "context" });
   const rest = el(doc, "span");
-  const live = el(doc, "span", { id: "live", title: "Following the engine's events" });
+  const live = el(doc, "span", { id: "live" });
   p.replaceChildren(lead, context, rest, live);
+  /** @type {Header | undefined} */
+  let last;
 
   const draw = (/** @type {Header | undefined} */ header) => {
+    last = header;
     const said = headOf(header);
     lead.textContent = said.lead;
     context.textContent = said.context;
+    context.setAttribute("title", t("head.contextTitle"));
     context.hidden = said.context === "";
     rest.textContent = said.rest;
-    live.textContent = said.live ? " · live" : "";
+    live.textContent = said.live ? ` ${t("head.live")}` : "";
+    live.setAttribute("title", t("head.liveTitle"));
     live.hidden = !said.live;
   };
   draw(undefined);
-  return { draw };
+  return { draw, /** The same header, in the desk's language now. */ relabel: () => draw(last) };
 }

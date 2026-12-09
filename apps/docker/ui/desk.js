@@ -1,6 +1,8 @@
 // The desk commands the app leans on: the palette's pick, to ask for a name or confirm what
 // cannot be undone, and buffers, so the logs and detail views are in Mod+B and the buffer list.
 
+import { errorText, faulty } from "./errors.js";
+
 /**
  * @typedef {{ id: string, label: string, detail?: string }} PickItem
  * @typedef {"logs" | "inspect"} BufferKey
@@ -30,7 +32,7 @@ export function createDesk(commands) {
       return typeof picked === "string" ? picked : undefined;
     } catch (error) {
       if (/** @type {{ code?: string }} */ (error)?.code === "cancelled") return undefined;
-      throw new Error("Cannot ask: the palette is off.");
+      throw faulty("Cannot ask: the palette is off.", "paletteOff");
     }
   };
 
@@ -66,7 +68,7 @@ export function guarded(say, succeeded) {
         succeeded();
       } catch (error) {
         if (/** @type {{ code?: string }} */ (error)?.code === "cancelled") return;
-        say(error instanceof Error ? error.message : String(error));
+        say(errorText(error));
       }
     };
 }

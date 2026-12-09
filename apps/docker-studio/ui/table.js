@@ -3,6 +3,7 @@
 // move, mark and open, and live cells that redraw in place without touching the rest.
 
 import { h, icon } from "./dom.js";
+import { t } from "./words.js";
 
 /**
  * @template T
@@ -40,7 +41,7 @@ export function createTable(spec) {
   const all = /** @type {HTMLInputElement} */ (
     h("input.desk-check", {
       type: "checkbox",
-      "aria-label": "Mark every row",
+      "aria-label": t("table.markAll"),
       onChange: () => markAll(all.checked),
     })
   );
@@ -111,7 +112,7 @@ export function createTable(spec) {
     const key = spec.keyOf(row);
     const check = h("input.desk-check", {
       type: "checkbox",
-      "aria-label": "Mark",
+      "aria-label": t("table.mark"),
       checked: marks.has(key),
       onClick: (/** @type {MouseEvent} */ e) => {
         e.stopPropagation();
@@ -155,7 +156,7 @@ export function createTable(spec) {
         null,
         h("input.desk-check", {
           type: "checkbox",
-          "aria-label": `Mark ${g.title}`,
+          "aria-label": t("table.markGroup", { name: g.title }),
           checked: allMarked,
           onChange: () => {
             for (const k of gkeys) allMarked ? marks.delete(k) : marks.add(k);
@@ -174,7 +175,7 @@ export function createTable(spec) {
             {
               type: "button",
               "aria-expanded": open ? "true" : "false",
-              "aria-label": `${open ? "Fold" : "Unfold"} ${g.title}`,
+              "aria-label": t(open ? "table.fold" : "table.unfold", { name: g.title }),
               onClick: () => {
                 if (open) folded.add(g.key);
                 else folded.delete(g.key);

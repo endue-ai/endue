@@ -7,10 +7,13 @@ import { docker } from "../dev/fake/cli.mjs";
 import { createWorld, seedEvents } from "../dev/fake/world.mjs";
 import { PAGES } from "../ui/pages.js";
 import { createStudio } from "../ui/studio.js";
+import { say, words } from "./words";
 
 type Listener = (event: { event: string; data: Record<string, unknown> }) => void;
 type Input = (data: string, close: boolean) => void;
 type Io = { stop(): void; input: Input[] };
+
+const english = await words();
 
 function fakeBridge(saved?: unknown) {
   const world = createWorld();
@@ -84,6 +87,7 @@ function fakeBridge(saved?: unknown) {
   };
   const ctx = {
     bridge,
+    messages: english,
     commands: {
       on: (id: string, fn: (a: unknown) => unknown) => handlers.set(id, fn),
       run: async () => ({}),
@@ -186,7 +190,7 @@ describe("Docker Studio on the seeded engine", () => {
 
     await until(() => document.querySelector(".tile .tile-value")?.textContent === "10");
     expect(document.querySelectorAll(".tile")).toHaveLength(4);
-    expect(document.querySelector(".tile")?.textContent).toContain("Running containers");
+    expect(document.querySelector(".tile")?.textContent).toContain(say("dash.runningContainers"));
     expect(document.querySelector(".attention")?.textContent).toContain("shop-migrate-1");
 
     app.go("containers");
@@ -297,4 +301,80 @@ describe("a page nobody sees", () => {
     }
     expect(of("system").length - before).toBeLessThanOrEqual(1);
   }, 20_000);
+});
+
+describe("the window in the desk's language", () => {
+  it("shows another language and follows a change without losing what was typed", async () => {
+    const fake = fakeBridge();
+    const messages = await words("ko");
+    const app = createStudio({ ...fake.ctx, messages }, document, PAGES);
+    stop = () => {
+      fake.dispose();
+      app.live.stop();
+    };
+    const [ko, de] = [messages, await words("de")];
+    await app.start();
+    await until(() => app.store.state.containers.length > 0);
+    app.go("containers");
+    const title = () => document.querySelector(".page-title")?.textContent;
+    const nav = () => document.querySelector("[data-page=containers] .side-label")?.textContent;
+    expect(title()).toBe(ko.t("shell.section.containers"));
+    expect(nav()).toBe(ko.t("shell.section.containers"));
+
+    const search = document.querySelector<HTMLInputElement>(".top-search");
+    if (!search) throw new Error("no search field");
+    search.value = "shop";
+    search.dispatchEvent(new Event("input"));
+    const rows = () => document.querySelectorAll("tr.row-item").length;
+    const shown = rows();
+    expect(shown).toBeGreaterThan(0);
+    expect(shown).toBeLessThan(app.store.state.containers.length);
+
+    messages.set("de");
+    await until(() => title() === de.t("shell.section.containers"));
+    expect(nav()).toBe(de.t("shell.section.containers"));
+    expect(document.documentElement.querySelectorAll(".top-search")).toHaveLength(1);
+    expect(document.querySelector<HTMLInputElement>(".top-search")?.value).toBe("shop");
+    expect(rows()).toBe(shown);
+    expect(document.querySelector<HTMLInputElement>(".top-search")?.placeholder).toBe(
+      de.t("shell.searchPlaceholder"),
+    );
+  }, 20_000);
+
+  it.each(["exec", "logs"])(
+    "leaves the %s tab's session standing, and words what is around it",
+    async (tab) => {
+      const fake = fakeBridge();
+      const messages = await words("ko");
+      const app = createStudio({ ...fake.ctx, messages }, document, PAGES);
+      stop = () => {
+        fake.dispose();
+        app.live.stop();
+      };
+      const de = await words("de");
+      await app.start();
+      await until(() => app.store.state.containers.length > 0);
+      const api = app.store.state.containers.find((c) => c.name === "shop-api-1");
+      app.open({ kind: "container", id: api?.id ?? "", tab });
+      await until(() => fake.of(tab).length === 1);
+      const session = document.querySelector(
+        tab === "exec" ? ".console-out" : ".log-list, .log-lines",
+      );
+      const field = document.querySelector<HTMLInputElement>(
+        tab === "exec" ? ".console-input" : ".log-search, input",
+      );
+      if (!session || !field) throw new Error("the tab is not drawn");
+      field.value = "half typed";
+      const stopLabel = () => document.querySelector(".hero-actions button")?.textContent;
+      expect(stopLabel()).toBe(messages.t("common.stop"));
+
+      messages.set("de");
+      await until(() => stopLabel() === de.t("common.stop"));
+      expect(document.contains(session)).toBe(true);
+      expect(field.value).toBe("half typed");
+      expect(fake.killed).toEqual([]);
+      expect(fake.of(tab)).toHaveLength(1);
+    },
+    20_000,
+  );
 });

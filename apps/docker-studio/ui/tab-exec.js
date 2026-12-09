@@ -4,7 +4,9 @@
 // need a terminal (editors, top) belong in Open a terminal, which the tab offers.
 
 import { button, h, icon } from "./dom.js";
+import { errorText } from "./errors.js";
 import { objectRef } from "./refs.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
 
@@ -30,7 +32,7 @@ export function createExecView(app, c) {
 
   const transcript = h("div.console-out", {
     role: "log",
-    "aria-label": `Shell of ${c.name}`,
+    "aria-label": t("exec.shellOf", { name: c.name }),
     tabindex: "0",
   });
   const prompt = h("span.console-prompt");
@@ -39,8 +41,8 @@ export function createExecView(app, c) {
       type: "text",
       spellcheck: "false",
       autocomplete: "off",
-      "aria-label": "Command",
-      placeholder: "Type a command and press Enter",
+      "aria-label": t("common.command"),
+      placeholder: t("exec.placeholder"),
     })
   );
   const state = h("span.console-state");
@@ -56,13 +58,13 @@ export function createExecView(app, c) {
         h("button.desk-btn.desk-btn-quiet.chip", { type: "button", onClick: () => send(q) }, q),
       ),
       button({
-        label: "Clear",
+        label: t("common.clear"),
         icon: "x",
         hideLabel: true,
         onClick: () => transcript.replaceChildren(),
       }),
       button({
-        label: "Open a terminal",
+        label: t("exec.openTerminal"),
         icon: "terminal",
         kind: "desk-btn-quiet",
         onClick: () => void app.act.shell(c),
@@ -112,7 +114,7 @@ export function createExecView(app, c) {
         const code = Number(done[1]);
         block.status.replaceChildren(
           code === 0 ? icon("check", 12) : icon("x", 12),
-          code === 0 ? "" : ` exit ${code}`,
+          code === 0 ? "" : ` ${t("exec.exit", { code })}`,
         );
         block.el.classList.add(code === 0 ? "ok" : "failed");
         block.el.classList.remove("running");
@@ -131,11 +133,11 @@ export function createExecView(app, c) {
 
   const connect = async () => {
     if (c.state !== "running") {
-      state.replaceChildren(icon("info", 13), "Start the container to run commands in it.");
+      state.replaceChildren(icon("info", 13), t("exec.notRunning"));
       input.disabled = true;
       return;
     }
-    state.replaceChildren(h("span.spinner"), "Connecting…");
+    state.replaceChildren(h("span.spinner"), t("exec.connecting"));
     try {
       session = await app.runner.stream(
         ["exec", "--interactive", "--", objectRef(c.id), app.settings.shell],
@@ -145,9 +147,9 @@ export function createExecView(app, c) {
             session = null;
             state.replaceChildren(
               icon("alert", 13),
-              `The shell ended${outcome.code !== null ? ` (${outcome.code})` : ""}. `,
+              `${outcome.code !== null ? t("exec.endedCode", { code: outcome.code }) : t("exec.ended")} `,
               button({
-                label: "Reconnect",
+                label: t("exec.reconnect"),
                 kind: "desk-btn-quiet link",
                 onClick: () => void connect(),
               }),
@@ -157,15 +159,15 @@ export function createExecView(app, c) {
         },
       );
       await session.write(PROBE);
-      state.replaceChildren(h("span.live-dot"), `${app.settings.shell} in ${c.name}`);
+      state.replaceChildren(
+        h("span.live-dot"),
+        t("exec.session", { shell: app.settings.shell, name: c.name }),
+      );
       input.disabled = false;
       drawPrompt();
       input.focus();
     } catch (error) {
-      state.replaceChildren(
-        icon("alert", 13),
-        String(/** @type {any} */ (error)?.message ?? error),
-      );
+      state.replaceChildren(icon("alert", 13), errorText(error));
     }
   };
 
@@ -211,6 +213,7 @@ export function createExecView(app, c) {
   void connect();
   return {
     element,
+    keep: true,
     dispose() {
       void session?.write("", true).catch(() => {});
       void session?.stop();

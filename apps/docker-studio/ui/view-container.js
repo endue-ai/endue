@@ -3,7 +3,7 @@
 // tab is made when it shows; a change of state remakes the tabs that depend on it.
 
 import { button, dot, h, icon, pill } from "./dom.js";
-import { short } from "./format.js";
+import { ago, short } from "./format.js";
 import { createInspectView } from "./json-tree.js";
 import { containerMenu } from "./menus.js";
 import { dotState, portUrl, problemOf, since, stateLabel } from "./model.js";
@@ -12,33 +12,37 @@ import { createExecView } from "./tab-exec.js";
 import { containerSource, createFilesView } from "./tab-files.js";
 import { createLogView } from "./tab-logs.js";
 import { createStatsView } from "./tab-stats.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App @typedef {import("./parse.js").Container} Container */
 
 const TABS = /** @type {const} */ ([
-  ["logs", "Logs", "logs"],
-  ["stats", "Stats", "chart"],
-  ["files", "Files", "folder"],
-  ["exec", "Exec", "terminal"],
-  ["top", "Processes", "pulse"],
-  ["details", "Details", "info"],
-  ["inspect", "Inspect", "eye"],
+  ["logs", "common.logs", "logs"],
+  ["stats", "common.stats", "chart"],
+  ["files", "common.files", "folder"],
+  ["exec", "tab.exec", "terminal"],
+  ["top", "tab.processes", "pulse"],
+  ["details", "common.details", "info"],
+  ["inspect", "common.inspect", "eye"],
 ]);
 
 /** @param {App} app @param {{ id: string, tab?: string }} target */
-export function createContainerPage(app, target) {
+export function createContainerPage(app, target, kept = null) {
   const find = () =>
     app.store.state.containers.find((c) => c.id === target.id || c.name === target.id);
   let c = find();
   const prefs = app.prefs("container", { tab: "logs" });
-  let tab = target.tab ?? prefs.tab;
+  let tab = kept?.tab ?? target.tab ?? prefs.tab;
   /** @type {{ element: HTMLElement, dispose(): void } | null} */
   let view = null;
   let shownState = c?.state ?? "";
 
   const hero = h("section.hero");
   const problem = h("div.problem", { hidden: true, role: "alert" });
-  const tabs = h("nav.desk-tabs.detail-tabs", { role: "tablist", "aria-label": "Container" });
+  const tabs = h("nav.desk-tabs.detail-tabs", {
+    role: "tablist",
+    "aria-label": t("container.label"),
+  });
   const host = h("div.tab-host");
   const element = h("div.page.detail-page", null, hero, problem, tabs, host);
 
@@ -49,21 +53,25 @@ export function createContainerPage(app, target) {
           "div.gone",
           null,
           icon("container", 28),
-          h("b", null, "This container is gone."),
-          button({ label: "Back to containers", icon: "arrowLeft", onClick: () => app.back() }),
+          h("b", null, t("container.gone")),
+          button({
+            label: t("container.backToContainers"),
+            icon: "arrowLeft",
+            onClick: () => app.back(),
+          }),
         ),
       );
       return;
     }
     const x = c;
-    const t = [{ id: x.id, name: x.name, state: x.state }];
+    const ops = [{ id: x.id, name: x.name, state: x.state }];
     const running = x.state === "running";
     hero.replaceChildren(
       h(
         "div.hero-top",
         null,
         button({
-          label: "Containers",
+          label: t("common.containers"),
           icon: "arrowLeft",
           kind: "desk-btn-quiet back",
           onClick: () => app.back(),
@@ -73,53 +81,61 @@ export function createContainerPage(app, target) {
           "div.hero-actions",
           null,
           running
-            ? button({ label: "Stop", icon: "stop", onClick: () => app.act.container("stop", t) })
+            ? button({
+                label: t("common.stop"),
+                icon: "stop",
+                onClick: () => app.act.container("stop", ops),
+              })
             : x.state === "paused"
               ? button({
-                  label: "Resume",
+                  label: t("container.resume"),
                   icon: "play",
-                  onClick: () => app.act.container("unpause", t),
+                  onClick: () => app.act.container("unpause", ops),
                 })
               : button({
-                  label: "Start",
+                  label: t("common.start"),
                   icon: "play",
                   kind: "desk-btn-primary",
-                  onClick: () => app.act.container("start", t),
+                  onClick: () => app.act.container("start", ops),
                 }),
           button({
-            label: "Restart",
+            label: t("common.restart"),
             icon: "restart",
-            onClick: () => app.act.container("restart", t),
+            onClick: () => app.act.container("restart", ops),
           }),
           running
             ? button({
-                label: "Pause",
+                label: t("common.pause"),
                 icon: "pause",
-                onClick: () => app.act.container("pause", t),
+                onClick: () => app.act.container("pause", ops),
               })
             : null,
           running
-            ? button({ label: "Terminal", icon: "terminal", onClick: () => app.act.shell(x) })
+            ? button({
+                label: t("container.terminal"),
+                icon: "terminal",
+                onClick: () => app.act.shell(x),
+              })
             : null,
           running && x.ports[0]
             ? button({
-                label: "Open",
+                label: t("common.open"),
                 icon: "external",
                 onClick: () => app.act.browse(portUrl(/** @type {any} */ (x.ports[0]))),
               })
             : null,
           button({
-            label: "More",
+            label: t("container.more"),
             icon: "more",
             hideLabel: true,
             onClick: (e) => containerMenu(app, [x], /** @type {HTMLElement} */ (e.currentTarget)),
           }),
           button({
-            label: "Remove",
+            label: t("common.remove"),
             icon: "trash",
             hideLabel: true,
             kind: "danger-hover",
-            onClick: () => void app.act.container("remove", t).then((ok) => ok && app.back()),
+            onClick: () => void app.act.container("remove", ops).then((ok) => ok && app.back()),
           }),
         ),
       ),
@@ -158,7 +174,11 @@ export function createContainerPage(app, target) {
             h("span.meta-sep", null, "·"),
             h(
               "button.desk-btn.desk-btn-quiet.cell-link.inline.mono",
-              { type: "button", title: "Copy the id", onClick: () => app.act.copy(x.id, "the id") },
+              {
+                type: "button",
+                title: t("container.copyId"),
+                onClick: () => app.act.copy(x.id, t("container.theId")),
+              },
               short(x.id),
               icon("copy", 12),
             ),
@@ -209,18 +229,18 @@ export function createContainerPage(app, target) {
             "small",
             null,
             x.state === "exited"
-              ? `It stopped ${since(x).replace("Stopped ", "")}. The last lines of its log usually say why.`
-              : "Its health check keeps failing.",
+              ? t("container.stoppedWhy", { when: ago(x.finishedAt) })
+              : t("container.unhealthy"),
           ),
         ),
         button({
-          label: "Diagnose with AI",
+          label: t("dash.diagnose"),
           icon: "sparkle",
           kind: "desk-btn-primary",
           onClick: () => app.ai.diagnose(x.id),
         }),
         button({
-          label: "Logs",
+          label: t("common.logs"),
           icon: "logs",
           kind: "desk-btn-quiet",
           onClick: () => show("logs"),
@@ -244,39 +264,46 @@ export function createContainerPage(app, target) {
     return createInspectView(app, c.raw, c.name);
   };
 
-  const show = (/** @type {string} */ id) => {
+  const show = (/** @type {string} */ id, /** @type {any} */ reuse = null) => {
     tab = id;
     prefs.tab = id;
     app.savePrefs("container", prefs);
     for (const b of tabs.querySelectorAll("button"))
       b.setAttribute("aria-selected", String(/** @type {HTMLElement} */ (b).dataset.tab === id));
     view?.dispose();
-    view = make(id);
+    view = reuse ?? make(id);
     host.replaceChildren(...(view ? [view.element] : []));
   };
 
   tabs.append(
-    ...TABS.map(([id, label, name]) =>
+    ...TABS.map(([id, message, name]) =>
       h(
         "button.desk-tab",
         { type: "button", role: "tab", dataset: { tab: id }, onClick: () => show(id) },
         icon(name, 14),
-        label,
+        t(message),
       ),
     ),
   );
   drawHero();
-  show(tab);
+  show(tab, kept?.view);
 
   return {
     element,
     get title() {
-      return c?.name ?? "Container";
+      return c?.name ?? t("container.label");
     },
     get subtitle() {
       return c ? `${c.image} · ${short(c.id)}` : "";
     },
     stats: true,
+    /** The tab that holds a session, taken to the page that replaces this one. */
+    takeView() {
+      if (!view?.keep) return null;
+      const taken = { tab, view };
+      view = null;
+      return taken;
+    },
     /** @param {any} _state @param {Set<string>} changed */
     update(_state, changed) {
       if (!changed.has("containers")) return;

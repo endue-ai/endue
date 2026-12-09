@@ -4,8 +4,10 @@
 
 import { buildArgs, buildForm } from "./build.js";
 import { button, h, icon } from "./dom.js";
+import { errorText } from "./errors.js";
 import { check, field, input, rows, select } from "./form.js";
 import { shellLine } from "./images.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
 
@@ -15,7 +17,7 @@ export function openBuildDialog(app, preset = {}) {
   const line = h("code.cmd-line");
   const problem = h("p.form-error", { role: "alert" });
   const go = button({
-    label: "Build",
+    label: t("build.go"),
     icon: "build",
     kind: "desk-btn-primary",
     onClick: () => {
@@ -28,7 +30,7 @@ export function openBuildDialog(app, preset = {}) {
       app.go("builds");
       void app.builds
         .start(form)
-        .catch((/** @type {any} */ e) => app.toast(String(e?.message ?? e), "danger"));
+        .catch((/** @type {any} */ e) => app.toast(errorText(e), "danger"));
     },
   });
   const changed = () => {
@@ -38,9 +40,7 @@ export function openBuildDialog(app, preset = {}) {
       go.disabled = false;
     } catch (error) {
       line.textContent = "";
-      problem.textContent = form.context
-        ? String(/** @type {any} */ (error)?.message ?? error)
-        : "";
+      problem.textContent = form.context ? errorText(error) : "";
       go.disabled = true;
     }
   };
@@ -60,8 +60,8 @@ export function openBuildDialog(app, preset = {}) {
       },
     });
   const dialog = app.overlay.dialog({
-    title: "Build an image",
-    subtitle: "From a folder with a Dockerfile, with BuildKit",
+    title: t("builds.buildImage"),
+    subtitle: t("build.subtitle"),
     icon: "build",
     wide: true,
     body: h(
@@ -71,48 +71,44 @@ export function openBuildDialog(app, preset = {}) {
         "div.form-grid",
         null,
         field(
-          "Context folder",
+          t("build.context"),
           text("context", "/Users/you/code/app"),
-          "Everything the Dockerfile may COPY is under it",
+          t("build.contextHint"),
           "span2",
         ),
-        field("Dockerfile", text("dockerfile", "The folder's Dockerfile when empty")),
-        field("Tag", text("tag", "app:dev")),
+        field("Dockerfile", text("dockerfile", t("build.dockerfilePlaceholder"))),
+        field(t("common.tag"), text("tag", "app:dev")),
+        field(t("build.stage"), text("target", t("build.stagePlaceholder")), t("build.stageHint")),
         field(
-          "Stage",
-          text("target", "The last one when empty"),
-          "--target, for a multi-stage Dockerfile",
-        ),
-        field(
-          "Platform",
+          t("build.platform"),
           select(
             [
-              ["", "This engine's"],
+              ["", t("build.thisEngine")],
               ["linux/amd64", "linux/amd64"],
               ["linux/arm64", "linux/arm64"],
-              ["linux/amd64,linux/arm64", "Both (needs a builder that can)"],
+              ["linux/amd64,linux/arm64", t("build.both")],
             ],
             form.platform,
             (v) => {
               form.platform = v;
               changed();
             },
-            "Platform",
+            t("build.platform"),
           ),
         ),
       ),
       rows({
-        title: "Build arguments",
+        title: t("build.args"),
         items: form.args,
         make: () => ({ key: "", value: "" }),
-        add: "Add a build argument",
+        add: t("build.addArg"),
         changed,
         row: (a, ch) => [
           input({
             value: a.key,
             placeholder: "NAME",
             mono: true,
-            label: "Name",
+            label: t("common.name"),
             onInput: (v) => {
               a.key = v;
               ch();
@@ -121,9 +117,9 @@ export function openBuildDialog(app, preset = {}) {
           h("span.rows-arrow", null, "="),
           input({
             value: a.value,
-            placeholder: "value",
+            placeholder: t("build.argValuePlaceholder"),
             mono: true,
-            label: "Value",
+            label: t("build.value"),
             onInput: (v) => {
               a.value = v;
               ch();
@@ -134,11 +130,11 @@ export function openBuildDialog(app, preset = {}) {
       h(
         "div.checks",
         null,
-        check("Build every step again (--no-cache)", form.noCache, (on) => {
+        check(t("build.noCache"), form.noCache, (on) => {
           form.noCache = on;
           changed();
         }),
-        check("Pull newer base images (--pull)", form.pull, (on) => {
+        check(t("build.pull"), form.pull, (on) => {
           form.pull = on;
           changed();
         }),
@@ -146,13 +142,13 @@ export function openBuildDialog(app, preset = {}) {
       h(
         "div.cmd-preview",
         null,
-        h("span.field-label", null, "Command line"),
+        h("span.field-label", null, t("build.commandLine")),
         h("div.cmd-box", null, icon("terminal", 14), line),
       ),
       problem,
     ),
     actions: [
-      button({ label: "Cancel", kind: "desk-btn-quiet", onClick: () => dialog.close() }),
+      button({ label: t("common.cancel"), kind: "desk-btn-quiet", onClick: () => dialog.close() }),
       go,
     ],
   });

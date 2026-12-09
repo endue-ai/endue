@@ -2,6 +2,7 @@
 // the pointer or under a button, confirmations for what cannot be undone, and toasts.
 
 import { button, h, icon } from "./dom.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./dom.js").IconName} IconName
@@ -58,7 +59,7 @@ export function createOverlay(/** @type {Document} */ doc) {
           h("h2", null, spec.title),
           spec.subtitle ? h("p", null, spec.subtitle) : null,
         ),
-        button({ label: "Close", icon: "x", hideLabel: true, onClick: close }),
+        button({ label: t("common.close"), icon: "x", hideLabel: true, onClick: close }),
       ),
       h("div.dialog-body", null, spec.body),
       spec.actions?.length ? h("footer.dialog-foot", null, spec.actions) : null,
@@ -189,7 +190,7 @@ export function createOverlay(/** @type {Document} */ doc) {
         // What takes something away starts on Cancel, so Enter alone never does it (C-02).
         actions: [
           button({
-            label: "Cancel",
+            label: t("common.cancel"),
             kind: "desk-btn-quiet",
             onClick: () => answer(false),
             ...(spec.danger ? { attrs: { autofocus: true } } : {}),

@@ -2,7 +2,48 @@
 // usage hints dropped, and the failures everyone meets (no engine at the endpoint, the socket not
 // allowed, Compose missing, a context that is gone) said the same way every time, with what to do.
 
+import { t } from "./words.js";
+
 /** @typedef {{ code: number | null, signal: string | null, stdout: string, stderr: string }} Outcome */
+
+/**
+ * A failure's text in the desk's language: errors the app itself words carry `fault` (an id of
+ * en.json under `error.`) and its `params`, and their English `message` is what an agent reads.
+ * What docker said has no fault: it is shown as it came.
+ * @param {unknown} error
+ */
+export function errorText(error) {
+  const e = /** @type {any} */ (error);
+  if (typeof e?.said === "string") return e.said;
+  if (typeof e?.fault !== "string") return String(e?.message ?? e);
+  const { what, kind, ...rest } = e.params ?? {};
+  return t(`error.${e.fault}`, {
+    ...rest,
+    ...(what ? { what: t(`error.what.${what}`) } : {}),
+    ...(kind ? { kind: t(`error.kind.${kind}`) } : {}),
+  });
+}
+
+/** The labels callers name a value by, as ids of the `error.what.` messages. */
+const WHAT = /** @type {Record<string, string>} */ ({
+  "The container": "container",
+  "The image": "image",
+  "The volume": "volume",
+  "The network": "network",
+  "The driver": "driver",
+  "The service": "service",
+  "The container name": "containerName",
+  "The path": "path",
+  "The destination": "destination",
+  "The source": "source",
+  "The Dockerfile": "dockerfile",
+  "The build context": "buildContext",
+});
+export const whatOf = (/** @type {string} */ label) => WHAT[label] ?? "";
+
+/** A failure of the app's own: English for the agents, with its id and values for the page. @param {string} message @param {string} fault @param {Record<string, string | number>} [params] */
+export const faulty = (message, fault, params) =>
+  Object.assign(new Error(message), { fault, params });
 
 /**
  * No engine answers where docker looked, which docker's own words name: "not reachable", as the
@@ -50,20 +91,53 @@ const endpointIn = (/** @type {string} */ stderr) =>
  * @param {Outcome} outcome
  */
 export function explain(args, outcome) {
+  return diagnose(args, outcome).text;
+}
+
+/**
+ * The same, as the text in English and, for the failures the app words itself, the id and values
+ * the page words in the desk's language.
+ * @param {string[]} args
+ * @param {Outcome} outcome
+ * @returns {{ text: string, fault?: string, params?: Record<string, string | number> }}
+ */
+export function diagnose(args, outcome) {
   const kind = kindOf(outcome.stderr);
-  if (kind === "daemon") return notReachable(endpointIn(outcome.stderr));
-  if (kind === "socket") return SOCKET_DENIED;
-  if (kind === "compose") return NO_COMPOSE;
-  if (kind === "context")
-    return `The Docker context ${contextIn(outcome.stderr)} does not exist: pick another with Docker: switch context.`;
+  if (kind === "daemon") {
+    const at = endpointIn(outcome.stderr);
+    return {
+      text: notReachable(at),
+      fault: at ? "notReachableAt" : "notReachable",
+      params: { at },
+    };
+  }
+  if (kind === "socket") return { text: SOCKET_DENIED, fault: "socketDenied" };
+  if (kind === "compose") return { text: NO_COMPOSE, fault: "noCompose" };
+  if (kind === "context") {
+    const name = contextIn(outcome.stderr);
+    return {
+      text: `The Docker context ${name} does not exist: pick another with Docker: switch context.`,
+      fault: "contextGone",
+      params: { name },
+    };
+  }
   const said = outcome.stderr
     .split("\n")
     .map(clean)
     .filter((line) => line !== "" && !HINT.test(line));
-  if (said.length > 0) return sentence(said.slice(0, 3).join(" "));
+  if (said.length > 0) return { text: sentence(said.slice(0, 3).join(" ")) };
   const what = args.find((arg) => !arg.startsWith("-")) ?? "";
-  const how = outcome.signal ? `was ended by ${outcome.signal}` : `exited with ${outcome.code}`;
-  return `docker ${what} ${how}.`;
+  if (outcome.signal)
+    return {
+      text: `docker ${what} was ended by ${outcome.signal}.`,
+      fault: "ended",
+      params: { what, signal: outcome.signal },
+    };
+  return {
+    text: `docker ${what} exited with ${outcome.code}.`,
+    fault: "exited",
+    params: { what, code: String(outcome.code) },
+  };
 }
 
 /** Lines that are advice about the CLI, not about what failed. */
@@ -100,4 +174,24 @@ const CONTROL = new RegExp(`[${char(0)}-${char(8)}${char(11)}-${char(31)}${char(
 /** Text without ANSI escape sequences and other control characters. */
 export function stripAnsi(/** @type {string} */ text) {
   return text.replace(ANSI, "").replace(CONTROL, "");
+}
+
+/** docker ended with a failure, a timeout or a cancel; `outcome` holds what it said. */
+export class DockerError extends Error {
+  /**
+   * @param {string} message
+   * @param {Partial<Outcome> & { cancelled?: boolean, kind?: string, fault?: string,
+   *   params?: Record<string, string | number> }} [outcome]
+   */
+  constructor(message, outcome = {}) {
+    super(message);
+    this.name = "DockerError";
+    this.outcome = outcome;
+    this.cancelled = outcome.cancelled === true;
+    /** The id of the sentence the page words in the desk's language (errors.js errorText), and its values. */
+    this.fault = outcome.fault;
+    this.params = outcome.params;
+    /** What went wrong, for the header: missing, unsupported, denied, daemon, socket, compose. */
+    this.kind = outcome.kind ?? kindOf(outcome.stderr ?? "");
+  }
 }

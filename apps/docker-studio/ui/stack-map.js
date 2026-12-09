@@ -4,6 +4,7 @@
 
 import { h, svg } from "./dom.js";
 import { dotState, stateLabel } from "./model.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./compose.js").StackConfig} StackConfig @typedef {import("./parse.js").Container} Container */
 
@@ -41,7 +42,7 @@ export function stackMap(config, containers, open) {
     width,
     height,
     role: "img",
-    "aria-label": `The services of ${config.name}`,
+    "aria-label": t("stackmap.services", { name: config.name }),
   });
   const defs = svg("defs");
   const marker = svg("marker", {
@@ -88,7 +89,10 @@ export function stackMap(config, containers, open) {
       transform: `translate(${p.x} ${p.y})`,
       tabindex: "0",
       role: "button",
-      "aria-label": `${s.name}: ${c ? stateLabel(c) : "not created"}`,
+      "aria-label": t("dash.dot", {
+        name: s.name,
+        state: c ? stateLabel(c) : t("stackmap.notCreated"),
+      }),
     });
     g.append(
       svg("rect", { width: CARD_W, height: CARD_H, rx: 12 }),
@@ -97,7 +101,7 @@ export function stackMap(config, containers, open) {
     const name = svg("text", { x: 16, y: 25, class: "svc-name" });
     name.textContent = s.name;
     const image = svg("text", { x: 16, y: 44, class: "svc-image" });
-    image.textContent = `${s.build ? "⚒ " : ""}${s.image || "built here"}`.slice(0, 30);
+    image.textContent = `${s.build ? "⚒ " : ""}${s.image || t("stackmap.builtHere")}`.slice(0, 30);
     g.append(name, image);
     if (s.ports.length) {
       const port = svg("text", { x: CARD_W - 12, y: 25, class: "svc-port" });
@@ -106,7 +110,7 @@ export function stackMap(config, containers, open) {
     }
     if (s.volumes.length) {
       const vol = svg("text", { x: CARD_W - 12, y: 44, class: "svc-vol" });
-      vol.textContent = `${s.volumes.length} vol`;
+      vol.textContent = t("stackmap.volumes", { count: s.volumes.length });
       g.append(vol);
     }
     if (c) {
@@ -124,8 +128,8 @@ export function stackMap(config, containers, open) {
     h(
       "ul.legend.inline.map-legend",
       null,
-      h("li", null, h("span.edge-key.solid"), h("span.legend-name", null, "waits until healthy")),
-      h("li", null, h("span.edge-key"), h("span.legend-name", null, "starts after")),
+      h("li", null, h("span.edge-key.solid"), h("span.legend-name", null, t("stackmap.waits"))),
+      h("li", null, h("span.edge-key"), h("span.legend-name", null, t("stackmap.after"))),
     ),
   );
 }

@@ -2,6 +2,7 @@
 // column that sorts, and the rows and nodes a renderer hands back (the header first).
 
 import { el, empty } from "./dom.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./tree.js").RowSpec & { metrics?: Metrics }} Spec
@@ -10,31 +11,44 @@ import { el, empty } from "./dom.js";
  * @typedef {{ rows: Spec[], nodes: Node[] }} Drawn
  */
 
+/** Each column: the sort key it sorts by (none: it does not sort) and its name (a message id). */
 const COLUMNS = /** @type {Record<string, Array<[string, string]>>} */ ({
   containers: [
     ["", ""],
-    ["name", "Name"],
-    ["image", "Image"],
-    ["", "Ports"],
-    ["cpu", "CPU"],
-    ["memory", "Memory"],
-    ["", "Net"],
-    ["uptime", "Status"],
+    ["name", "common.name"],
+    ["image", "common.image"],
+    ["", "common.ports"],
+    ["cpu", "list.col.cpu"],
+    ["memory", "list.col.memory"],
+    ["", "list.col.net"],
+    ["uptime", "common.status"],
   ],
   compose: [
     ["", ""],
     ["", ""],
-    ["name", "Name"],
-    ["", "Status"],
-    ["", "Files"],
+    ["name", "common.name"],
+    ["", "common.status"],
+    ["", "common.files"],
   ],
   images: [
-    ["name", "Image"],
-    ["", "Id"],
-    ["size", "Size"],
-    ["created", "Created"],
-    ["used", "Used by"],
+    ["name", "common.image"],
+    ["", "list.col.id"],
+    ["size", "common.size"],
+    ["created", "common.created"],
+    ["used", "list.col.used"],
   ],
+});
+
+/** The message that titles the button of each column that sorts. */
+const SORT_BY = /** @type {Record<string, string>} */ ({
+  "common.name": "list.sortBy.name",
+  "common.image": "list.sortBy.image",
+  "list.col.cpu": "list.sortBy.cpu",
+  "list.col.memory": "list.sortBy.memory",
+  "common.status": "list.sortBy.status",
+  "common.size": "list.sortBy.size",
+  "common.created": "list.sortBy.created",
+  "list.col.used": "list.sortBy.used",
 });
 
 /** The column header: a sort button on each column that sorts, the sorted one showing its way. */
@@ -49,7 +63,8 @@ function header(
     doc,
     "div",
     { class: `row head ${list}`, role: "presentation" },
-    ...columns.map(([key, label]) => {
+    ...columns.map(([key, id]) => {
+      const label = id === "" ? "" : t(id);
       if (key === "") return el(doc, "span", { class: "col" }, label);
       const on = prefs.sort.key === key;
       return el(
@@ -60,7 +75,7 @@ function header(
           class: `desk-btn desk-btn-quiet col sort${on ? " is-sorted" : ""}`,
           "data-sort": key,
           "aria-pressed": on ? "true" : "false",
-          title: `Sort by ${label.toLowerCase()}`,
+          title: t(SORT_BY[id] ?? "list.sortBy.name"),
         },
         `${label}${on ? (prefs.sort.desc ? " ↓" : " ↑") : ""}`,
       );
@@ -80,4 +95,4 @@ export const drawn = (doc, list, prefs, rows) => {
 
 /** The row a search that matches nothing shows. */
 export const noMatch = (/** @type {Document} */ doc, /** @type {Prefs} */ prefs) =>
-  empty(doc, `Nothing matches “${prefs.query.trim()}”. Esc clears the search.`);
+  empty(doc, t("list.noMatch", { query: prefs.query.trim() }));

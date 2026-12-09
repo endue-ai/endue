@@ -5,6 +5,7 @@
 import { el, row, span, stateDot } from "./dom.js";
 import { formatBytes } from "./overview.js";
 import { cpuText, sparkline } from "./sparkline.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./view-lists.js").Spec} Spec
@@ -12,8 +13,7 @@ import { cpuText, sparkline } from "./sparkline.js";
  * @typedef {import("./docker.js").StatsRead} StatsRead
  */
 
-const plural = (/** @type {number} */ n, /** @type {string} */ noun) =>
-  `${n} ${noun}${n === 1 ? "" : "s"}`;
+const containers = (/** @type {number} */ count) => t("overview.containers", { count });
 
 /** A row that opens a list filtered by `query`, or (a list starting with @) runs an action. */
 const go = (
@@ -56,14 +56,19 @@ function card(
 function engineCard(doc, model, rows) {
   const { engine } = model;
   const status = go(doc, "engine-line", "@refresh", "", [
-    stateDot(doc, engine.up ? "running" : "dead", null, engine.up ? "running" : "not reachable"),
-    span(doc, "title", engine.up ? `Docker ${engine.version}` : "Not reachable"),
+    stateDot(
+      doc,
+      engine.up ? "running" : "dead",
+      null,
+      t(engine.up ? "overview.engineUp" : "overview.engineDown"),
+    ),
+    span(doc, "title", engine.up ? `Docker ${engine.version}` : t("overview.notReachable")),
     engine.platform ? span(doc, "desk-muted", engine.platform) : undefined,
   ]);
   const context = go(doc, "context", "@switchContext", "", [
-    span(doc, "label", "Context"),
-    span(doc, "value", engine.context || "the CLI's current"),
-    span(doc, "hint desk-muted", "c switches"),
+    span(doc, "label", t("overview.context")),
+    span(doc, "value", engine.context || t("overview.cliContext")),
+    span(doc, "hint desk-muted", t("overview.cSwitches")),
   ]);
   rows.push(status, context);
   const problem = engine.problem
@@ -76,11 +81,11 @@ function engineCard(doc, model, rows) {
           doc,
           "button",
           { type: "button", class: "desk-btn", "data-act": "refresh" },
-          "Try again",
+          t("common.retry"),
         ),
       )
     : undefined;
-  return card(doc, "engine", "Engine", "", [status.el, context.el, problem]);
+  return card(doc, "engine", t("overview.engine"), "", [status.el, context.el, problem]);
 }
 
 /** The containers by state: each tile opens the containers with only those. */
@@ -91,10 +96,10 @@ function containersCard(
 ) {
   const { counts } = model;
   const tiles = [
-    ["running", "Running", counts.running, "is:running"],
-    ["unhealthy", "Unhealthy", counts.unhealthy, "is:unhealthy"],
-    ["paused", "Paused or restarting", counts.paused + counts.restarting, "is:paused"],
-    ["exited", "Stopped", counts.stopped, "is:stopped"],
+    ["running", t("overview.tile.running"), counts.running, "is:running"],
+    ["unhealthy", t("overview.tile.unhealthy"), counts.unhealthy, "is:unhealthy"],
+    ["paused", t("overview.tile.paused"), counts.paused + counts.restarting, "is:paused"],
+    ["exited", t("overview.tile.stopped"), counts.stopped, "is:stopped"],
   ].map(([state, label, n, query]) => {
     const tile = go(
       doc,
@@ -110,7 +115,7 @@ function containersCard(
     rows.push(tile);
     return tile.el;
   });
-  return card(doc, "containers", "Containers", plural(counts.total, "container"), [
+  return card(doc, "containers", t("common.containers"), containers(counts.total), [
     el(doc, "div", { class: "tiles" }, ...tiles),
   ]);
 }
@@ -119,7 +124,12 @@ function containersCard(
 function stacksCard(doc, model, rows) {
   const lines = model.stacks.map((s) => {
     const spec = go(doc, `stack state-${s.state}`, "containers", `project:${s.name}`, [
-      stateDot(doc, s.state, null, `${s.name}: ${s.running} of ${s.total} running`),
+      stateDot(
+        doc,
+        s.state,
+        null,
+        t("overview.stackState", { name: s.name, running: s.running, total: s.total }),
+      ),
       span(doc, "name", s.name),
       span(doc, "count desk-muted", `${s.running}/${s.total}`),
       el(
@@ -131,7 +141,11 @@ function stacksCard(doc, model, rows) {
             doc,
             v.state,
             v.health,
-            `${v.name}: ${v.state}${v.health ? `, ${v.health}` : ""}`,
+            t(v.health ? "overview.serviceStateHealth" : "overview.serviceState", {
+              name: v.name,
+              state: v.state,
+              health: v.health,
+            }),
           ),
         ),
       ),
@@ -141,17 +155,18 @@ function stacksCard(doc, model, rows) {
   });
   if (model.standalone > 0) {
     const other = go(doc, "stack standalone", "containers", "is:standalone", [
-      span(doc, "name", "Not in a stack"),
-      span(doc, "count desk-muted", plural(model.standalone, "container")),
+      span(doc, "name", t("overview.standalone")),
+      span(doc, "count desk-muted", containers(model.standalone)),
     ]);
     rows.push(other);
     lines.push(other.el);
   }
   const none =
-    lines.length === 0
-      ? el(doc, "p", { class: "desk-muted" }, "No Compose stacks yet.")
-      : undefined;
-  return card(doc, "stacks", "Compose stacks", String(model.stacks.length || ""), [...lines, none]);
+    lines.length === 0 ? el(doc, "p", { class: "desk-muted" }, t("overview.noStacks")) : undefined;
+  return card(doc, "stacks", t("overview.stacks"), String(model.stacks.length || ""), [
+    ...lines,
+    none,
+  ]);
 }
 
 /** The running containers using the most CPU, with their sparklines. */
@@ -179,7 +194,7 @@ function busiestCard(
           span(doc, "name", c.name),
           sparkline(doc, snap.cpu, {
             kind: "cpu",
-            label: `CPU ${cpu}`,
+            label: `${t("list.col.cpu")} ${cpu}`,
             max: 5,
             width: 80,
             height: 18,
@@ -195,14 +210,11 @@ function busiestCard(
     rows.push(spec);
     return spec.el;
   });
-  const note =
-    model.running.length === 0
-      ? "Nothing is running."
-      : "Resource use shows once docker stats reports it.";
+  const note = model.running.length === 0 ? t("overview.nothingRunning") : t("overview.statsWait");
   return card(
     doc,
     "busiest",
-    "Busiest",
+    t("overview.busiest"),
     "",
     lines.length ? lines : [el(doc, "p", { class: "desk-muted" }, note)],
   );
@@ -211,8 +223,8 @@ function busiestCard(
 /** @param {Document} doc @param {Overview} model @param {Spec[]} rows */
 function diskCard(doc, model, rows) {
   if (!model.disk)
-    return card(doc, "disk", "Disk use", "", [
-      el(doc, "p", { class: "desk-muted" }, "Reading disk use…"),
+    return card(doc, "disk", t("overview.disk"), "", [
+      el(doc, "p", { class: "desk-muted" }, t("overview.readingDisk")),
     ]);
   const lines = model.disk.rows.map((d) => {
     const share = d.bytes > 0 ? Math.round((d.reclaimable / d.bytes) * 100) : 0;
@@ -225,7 +237,7 @@ function diskCard(doc, model, rows) {
         "aria-valuemin": "0",
         "aria-valuemax": "100",
         "aria-valuenow": String(share),
-        "aria-label": `${share}% of ${d.label} could be reclaimed`,
+        "aria-label": t("overview.reclaimShare", { share, label: d.label }),
       },
       el(doc, "span", { class: "fill" }),
     );
@@ -243,21 +255,21 @@ function diskCard(doc, model, rows) {
       span(doc, "label", d.label),
       span(doc, "value", formatBytes(d.bytes)),
       meter,
-      span(doc, "desk-muted", `${formatBytes(d.reclaimable)} reclaimable`),
+      span(doc, "desk-muted", t("overview.reclaimable", { size: formatBytes(d.reclaimable) })),
     ]);
     rows.push(spec);
     return spec.el;
   });
   const clean = go(doc, "clean", "@pruneSystem", "", [
-    span(doc, "title", "Clean up…"),
-    span(doc, "desk-muted", "X: says what goes before anything does"),
+    span(doc, "title", t("overview.cleanUp")),
+    span(doc, "desk-muted", t("overview.cleanHint")),
   ]);
   rows.push(clean);
   return card(
     doc,
     "disk",
-    "Disk use",
-    `${formatBytes(model.disk.bytes)} · ${formatBytes(model.disk.reclaimable)} reclaimable`,
+    t("overview.disk"),
+    `${formatBytes(model.disk.bytes)} · ${t("overview.reclaimable", { size: formatBytes(model.disk.reclaimable) })}`,
     [...lines, clean.el],
   );
 }
@@ -267,38 +279,38 @@ function objectsCard(doc, model, rows) {
   const { images, volumes, networks } = model;
   const lines = [
     go(doc, "count-line", "images", "", [
-      span(doc, "label", "Images"),
+      span(doc, "label", t("common.images")),
       span(doc, "value", String(images.count)),
       span(doc, "desk-muted", formatBytes(images.bytes)),
     ]),
     go(doc, "count-line", "images", "is:dangling", [
-      span(doc, "label", "Dangling"),
+      span(doc, "label", t("overview.dangling")),
       span(doc, "value", String(images.dangling.count)),
       span(doc, "desk-muted", formatBytes(images.dangling.bytes)),
     ]),
     ...images.largest.map((i) =>
       go(doc, "count-line largest", "images", i.ref.split("@")[0] ?? i.ref, [
-        span(doc, "label desk-muted", "Largest"),
+        span(doc, "label desk-muted", t("overview.largest")),
         el(doc, "span", { class: "value name", title: i.ref }, i.ref),
         span(doc, "desk-muted", formatBytes(i.bytes)),
       ]),
     ),
     go(doc, "count-line", "volumes", "", [
-      span(doc, "label", "Volumes"),
+      span(doc, "label", t("common.volumes")),
       span(doc, "value", String(volumes.count)),
-      span(doc, "desk-muted", `${volumes.anonymous} anonymous`),
+      span(doc, "desk-muted", t("overview.anonymous", { count: volumes.anonymous })),
     ]),
     go(doc, "count-line", "networks", "", [
-      span(doc, "label", "Networks"),
+      span(doc, "label", t("common.networks")),
       span(doc, "value", String(networks.count)),
-      span(doc, "desk-muted", `${networks.custom} of your own`),
+      span(doc, "desk-muted", t("overview.ownNetworks", { count: networks.custom })),
     ]),
   ];
   rows.push(...lines);
   return card(
     doc,
     "objects",
-    "Images, volumes and networks",
+    t("overview.objects"),
     "",
     lines.map((l) => l.el),
   );

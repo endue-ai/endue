@@ -5,6 +5,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createOverlay } from "../ui/overlay.js";
 import { PAGES } from "../ui/pages.js";
+import { say, useEnglish } from "./words";
+
+useEnglish();
 
 afterEach(() => document.body.replaceChildren());
 
@@ -21,7 +24,7 @@ describe("a confirmation", () => {
       danger: true,
     });
     await settle();
-    expect(label(document.activeElement)).toBe("Cancel");
+    expect(label(document.activeElement)).toBe(say("common.cancel"));
     (document.activeElement as HTMLButtonElement).click();
     await expect(answer).resolves.toBe(false);
   });
@@ -41,8 +44,8 @@ describe("a page the studio does not have", () => {
     const go = vi.fn();
     const page = PAGES.missing?.({ go });
     const text = page.element.textContent;
-    expect(text).toContain("Not found");
-    expect(text).toContain("This page is not here any more.");
+    expect(text).toContain(say("shell.notFound"));
+    expect(text).toContain(say("shell.notFoundText"));
     expect(text).not.toContain("on its way");
     page.element.querySelector("button")?.click();
     expect(go).toHaveBeenCalledExactlyOnceWith("dashboard");
