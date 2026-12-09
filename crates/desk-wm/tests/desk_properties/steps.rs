@@ -58,11 +58,10 @@ pub enum Step {
     Screen(usize),
 }
 
-pub const VIEWS: [&str; 4] = ["notes", "calendar", "agent:ana", "keys"];
+pub const VIEWS: [&str; 5] = ["notes", "calendar", "agent:ana", "keys", "tomorrow"];
 pub const APPS: [&str; 3] = ["endue.mail", "endue.terminal", "endue.music"];
-/// Wider than 1048: on a narrower app a window opened where `default_placement` says (x 1000 at
-/// most) has no title bar in reach. Not mended here (#928).
-pub const SCREENS: [Size; 4] = [
+/// The last is as small as the app gets.
+pub const SCREENS: [Size; 5] = [
     Size {
         w: 1440.0,
         h: 900.0,
@@ -78,6 +77,10 @@ pub const SCREENS: [Size; 4] = [
     Size {
         w: 1152.0,
         h: 720.0,
+    },
+    Size {
+        w: 1024.0,
+        h: 500.0,
     },
 ];
 const FILLS: [Fill; 8] = [
