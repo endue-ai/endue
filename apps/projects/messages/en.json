@@ -100,8 +100,9 @@
     "one": "{count} task · estimate {estimate}",
     "other": "{count} tasks · estimate {estimate}"
   },
-  "detail.readOnly": "{source} provides no {actions}: changes happen in {system}.",
-  "detail.or": "{first} or {second}",
+  "detail.noMove": "{source} provides no task.move: changes happen in {system}.",
+  "detail.noUpdate": "{source} provides no task.update: changes happen in {system}.",
+  "detail.noMoveOrUpdate": "{source} provides no task.move or task.update: changes happen in {system}.",
   "detail.close": "Close",
   "detail.closeTitle": "Close (Escape)",
   "detail.originalTitle": "Open the original (o)",

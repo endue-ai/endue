@@ -56,13 +56,14 @@ export const STUDIO = /** @type {const} */ ({ permission: "studio:manage" });
  * @typedef {"unavailable" | "signed-out" | "offline" | "forbidden" | "denied" | "missing" | "failed"} StudioProblem
  */
 
-/** A failed studio.* call, said for people, with what kind of failure it was. */
+/** A failed studio.* call, with what kind of failure it was and the message that says it, if one does. */
 export class StudioError extends Error {
-  /** @param {string} message @param {StudioProblem} kind */
-  constructor(message, kind) {
+  /** @param {string} message @param {StudioProblem} kind @param {string} [said] */
+  constructor(message, kind, said) {
     super(message);
     this.name = "StudioError";
     this.kind = kind;
+    this.said = said;
   }
 }
 
@@ -76,15 +77,23 @@ export function studioError(/** @type {unknown} */ error) {
   const why = whyOf(error);
   switch (codeOf(error)) {
     case "signed_out":
-      return new StudioError("Sign in to see your endue agents.", "signed-out");
+      return new StudioError("Sign in to see your endue agents.", "signed-out", "empty.signIn");
     case "offline":
       return new StudioError(why || "endue AI is out of reach right now.", "offline");
     case "forbidden":
       return new StudioError(why || "endue AI refused that.", "forbidden");
     case "unsupported":
-      return new StudioError("This desk does not reach endue agents yet.", "unavailable");
+      return new StudioError(
+        "This desk does not reach endue agents yet.",
+        "unavailable",
+        "side.endue.unavailable",
+      );
     case "permission_denied":
-      return new StudioError("Not allowed to manage your endue agents.", "denied");
+      return new StudioError(
+        "Not allowed to manage your endue agents.",
+        "denied",
+        "side.endue.denied",
+      );
     case "not_found":
       return new StudioError(why || "That is not there any more.", "missing");
     default:

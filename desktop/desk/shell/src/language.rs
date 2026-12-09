@@ -178,7 +178,8 @@ pub fn start(core: &Arc<Core>, pump: &Pump) {
     }
 }
 
-/// The menu bar's items in the language in force, in place, and the tray's menu made again.
+/// The menu bar's items and the computer-use banner in the language in force, in place, and the
+/// tray's menu made again.
 pub(crate) fn reword(shell: &mut Shell) {
     let language = in_force();
     if let Some(bar) = &shell.menu_bar {
@@ -187,4 +188,5 @@ pub(crate) fn reword(shell: &mut Shell) {
     if let Some(tray) = &shell.tray {
         crate::tray::offer(tray, language, shell.offered.as_deref());
     }
+    crate::computer::reword(shell, language);
 }

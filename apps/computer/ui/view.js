@@ -3,6 +3,8 @@
 // Add and Remove; and what was done lately. Native controls with the base sheet's kit classes
 // (desk-btn, desk-field), so the design system in force draws them. Text is set as text.
 
+import { actText } from "./acts.js";
+
 /**
  * @typedef {import("./page.js").Shown} Shown
  * @typedef {import("./page.js").OsPermission} OsPermission
@@ -96,21 +98,22 @@ export function createView(doc, actions, t) {
       );
       recent.replaceChildren(
         ...(shown.recent.length
-          ? shown.recent.map((row) =>
-              el(
+          ? shown.recent.map(({ when, who, app, state, ...row }) => {
+              const what = actText(row.what, t);
+              return el(
                 "li",
-                { "data-state": row.state },
-                el("span", { class: "when", text: row.when }),
+                { "data-state": state },
+                el("span", { class: "when", text: when }),
                 el("span", {
-                  text: row.app
-                    ? t("recent.rowIn", { who: row.who, what: row.what, app: row.app })
-                    : t("recent.row", { who: row.who, what: row.what }),
+                  text: app
+                    ? t("recent.rowIn", { who, what, app })
+                    : t("recent.row", { who, what }),
                 }),
-                row.state === "failed"
+                state === "failed"
                   ? el("span", { class: "state", text: t("recent.failed") })
                   : null,
-              ),
-            )
+              );
+            })
           : [
               el("li", {
                 class: "empty",

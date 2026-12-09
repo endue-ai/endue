@@ -15,6 +15,34 @@ const SPACE5 = /[\v\f\u00a0\ufeff\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u30
 /** @type {Record<string, string>} */
 const ESCAPES = { b: "\b", f: "\f", n: "\n", r: "\r", t: "\t", v: "\v", 0: "\0" };
 
+/** What the text is not, by what was expected and by what is there: a letter, its end or its line's. */
+const UNEXPECTED = {
+  value: {
+    found: said("json.value", "Unexpected {found}: expected a value."),
+    end: said("json.endValue", "Unexpected end of input: expected a value."),
+    line: said("json.lineValue", "Unexpected end of the line: expected a value."),
+  },
+  key: {
+    found: said("json.key", "Unexpected {found}: expected a key in quotes."),
+    end: said("json.endKey", "Unexpected end of input: expected a key in quotes."),
+    line: said("json.lineKey", "Unexpected end of the line: expected a key in quotes."),
+  },
+  next: {
+    found: said("json.next", 'Unexpected {found}: expected "," or "{close}".'),
+    end: said("json.endNext", 'Unexpected end of input: expected "," or "{close}".'),
+    line: said("json.lineNext", 'Unexpected end of the line: expected "," or "{close}".'),
+  },
+  colon: {
+    found: said("json.colon", 'Unexpected {found}: expected ":".'),
+    end: said("json.endColon", 'Unexpected end of input: expected ":".'),
+    line: said("json.lineColon", 'Unexpected end of the line: expected ":".'),
+  },
+  cut: {
+    end: said("json.end", "Unexpected end of input."),
+    line: said("json.line", "Unexpected end of the line."),
+  },
+};
+
 /** @param {number} c */
 const isDigit = (c) => c >= 0x30 && c <= 0x39;
 
@@ -32,19 +60,21 @@ export class Lexer {
     this.comments = dialect !== "json";
     this.trailing = dialect !== "json";
     this.five = dialect === "json5";
-    /** What the text ends with, as an error says it. */
-    this.last = said("json.end", "end of input");
+    /** What ends where the text does. @type {"end" | "line"} */
+    this.last = "end";
   }
 
-  /** @param {import("../said.js").Said | string} what was expected */
-  unexpected(what) {
+  /** @param {"value" | "key" | "next" | "colon"} wanted @param {Record<string, string>} [params] */
+  unexpected(wanted, params) {
     const at = this.pos;
-    const found = at >= this.end ? this.last : JSON.stringify(this.text[at]);
-    return new Fail(at, "json.expected", "Unexpected {found}: expected {what}.", { found, what });
+    const ended = at >= this.end;
+    const { id, message } = UNEXPECTED[wanted][ended ? this.last : "found"];
+    const found = ended ? {} : { found: JSON.stringify(this.text[at]) };
+    return new Fail(at, id, message, { ...params, ...found });
   }
 
   expectedValue() {
-    return this.unexpected(said("json.value", "a value"));
+    return this.unexpected("value");
   }
 
   /** Skip white space and, where the dialect allows them, comments. */
@@ -202,8 +232,10 @@ export class Lexer {
 
   /** @param {number} pos */
   after(pos) {
-    if (pos > this.end)
-      throw new Fail(this.end, "json.unexpected", "Unexpected {found}.", { found: this.last });
+    if (pos > this.end) {
+      const { id, message } = UNEXPECTED.cut[this.last];
+      throw new Fail(this.end, id, message);
+    }
     this.pos = pos;
     return pos;
   }
@@ -234,6 +266,6 @@ export class Lexer {
         );
       }
     }
-    throw this.unexpected(said("json.key", "a key in quotes"));
+    throw this.unexpected("key");
   }
 }

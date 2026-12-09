@@ -153,8 +153,8 @@ export function hostPath(/** @type {unknown} */ value, /** @type {string} */ wha
   if (typeof value !== "string" || !value.startsWith("/") || value.includes("\0"))
     throw faulty(
       `${what} ${JSON.stringify(value)} is not an absolute path on this computer.`,
-      "hostPath",
-      { value: JSON.stringify(value), ...(whatOf(what) ? { what: whatOf(what) } : {}) },
+      `hostPath.${whatOf(what)}`,
+      { value: JSON.stringify(value) },
     );
   return value.replace(/\/+$/, "") || "/";
 }

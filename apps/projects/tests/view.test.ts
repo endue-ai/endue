@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Screen } from "../ui/present.js";
 import { createView } from "../ui/view.js";
 import { JIRA, jiraIssue, sample } from "./fixtures";
-import { installed, mount } from "./harness";
+import { installed, mount, say } from "./harness";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const PAY12 = `${JIRA}/work#10001`;
@@ -137,6 +137,20 @@ describe("the six views", () => {
     expect(a.command).toHaveBeenCalledWith("endue.projects.open-original", {});
     $("#detail .close").click();
     expect(a.open).toHaveBeenCalledWith(null);
+  });
+
+  it("says what its connector does not let the person change", async () => {
+    const screen = must((await screens()).detail);
+    const view = createView(document, actions());
+    const hint = (canMove: boolean, canUpdate: boolean) => {
+      view.render({ ...screen, detail: { ...must(screen.detail), canMove, canUpdate } });
+      return document.querySelector("#detail .hint")?.textContent;
+    };
+    const places = { source: must(screen.detail).source, system: "Jira" };
+    expect(hint(true, true)).toBeUndefined();
+    expect(hint(true, false)).toBe(say("detail.noUpdate", places));
+    expect(hint(false, true)).toBe(say("detail.noMove", places));
+    expect(hint(false, false)).toBe(say("detail.noMoveOrUpdate", places));
   });
 });
 

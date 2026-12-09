@@ -42,5 +42,6 @@ it("shows the home page in German and keeps the typed URL, caret and focus throu
   expect(after?.value).toBe("https://example.com/typed");
   expect(document.activeElement).toBe(after);
   expect([after?.selectionStart, after?.selectionEnd]).toEqual([5, 9]);
+  expect(tabName()).toBe(korean.t("request.untitled"));
   expect(document.querySelector(".as-rail-label")?.textContent).toBe(korean.t("rail.collections"));
 });

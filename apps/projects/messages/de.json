@@ -100,8 +100,9 @@
     "one": "{count} Aufgabe · Schätzung {estimate}",
     "other": "{count} Aufgaben · Schätzung {estimate}"
   },
-  "detail.readOnly": "{source} bietet kein {actions}: Änderungen erfolgen in {system}.",
-  "detail.or": "{first} oder {second}",
+  "detail.noMove": "{source} bietet kein task.move: Änderungen erfolgen in {system}.",
+  "detail.noUpdate": "{source} bietet kein task.update: Änderungen erfolgen in {system}.",
+  "detail.noMoveOrUpdate": "{source} bietet weder task.move noch task.update: Änderungen erfolgen in {system}.",
   "detail.close": "Schließen",
   "detail.closeTitle": "Schließen (Esc)",
   "detail.originalTitle": "Original öffnen (o)",

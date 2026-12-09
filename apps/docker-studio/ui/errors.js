@@ -16,8 +16,7 @@ import { t } from "./words.js";
 export function errorText(error) {
   const e = /** @type {any} */ (error);
   if (typeof e?.fault !== "string") return String(e?.message ?? e);
-  const { what, ...rest } = e.params ?? {};
-  return t(`error.${e.fault}`, what ? { ...rest, what: t(`error.what.${what}`) } : rest);
+  return t(`error.${e.fault}`, e.params);
 }
 
 /** A failure of the studio's own: English for the agents, with its id and values for the page. @param {string} message @param {string} fault @param {Record<string, string | number>} [params] */

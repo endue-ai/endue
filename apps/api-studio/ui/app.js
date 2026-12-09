@@ -57,6 +57,8 @@ export function createApp(persist = {}) {
       expanded: Array.isArray(saved.layout?.expanded) ? saved.layout.expanded.map(String) : [],
     },
   };
+  /** What a request without a name is called, in the language in force. */
+  let untitled = t("request.untitled");
   if (!state.tabs.some((t) => t.id === state.active)) state.active = state.tabs[0]?.id ?? null;
 
   /** @param {Topic} topic @param {(detail?: any) => void} fn */
@@ -186,7 +188,13 @@ export function createApp(persist = {}) {
     remember,
     /** A new, empty request in its own tab. */
     blank: (/** @type {Partial<Request>} */ over = {}) =>
-      open(newRequest({ name: t("request.untitled"), ...over })),
+      open(newRequest({ name: untitled, ...over })),
+    /** The language changed: a request still without a name is called so in the new one. */
+    relang() {
+      const was = untitled;
+      untitled = t("request.untitled");
+      for (const { ref, req } of state.tabs) if (!ref && req.name === was) req.name = untitled;
+    },
     /** @param {string} id */
     activate(id) {
       if (state.active === id) return;

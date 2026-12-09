@@ -61,7 +61,7 @@ export function createAssistant(app) {
       h("div", null, h("b", null, t("ai.title")), h("small", null, t("ai.subtitle"))),
       h("span.grow"),
       button({
-        label: t("common.clear"),
+        label: t("ai.clear"),
         icon: "trash",
         hideLabel: true,
         onClick: () => thread.replaceChildren(empty()),

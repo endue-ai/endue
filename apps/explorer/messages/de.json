@@ -1,5 +1,6 @@
 {
   "title": "Explorer",
+  "heading": "Explorer",
   "command.open": "Explorer anzeigen",
   "command.reveal": "Verwendete Datei im Explorer anzeigen",
   "command.refresh": "Explorer aktualisieren",

@@ -58,7 +58,7 @@ export function createExecView(app, c) {
         h("button.desk-btn.desk-btn-quiet.chip", { type: "button", onClick: () => send(q) }, q),
       ),
       button({
-        label: t("common.clear"),
+        label: t("exec.clear"),
         icon: "x",
         hideLabel: true,
         onClick: () => transcript.replaceChildren(),

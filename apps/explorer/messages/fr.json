@@ -1,5 +1,6 @@
 {
   "title": "Explorateur",
+  "heading": "Explorateur",
   "command.open": "Afficher l’explorateur",
   "command.reveal": "Repérer le fichier en cours dans l’explorateur",
   "command.refresh": "Actualiser l’explorateur",

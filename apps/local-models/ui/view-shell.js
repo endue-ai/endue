@@ -22,7 +22,7 @@ export const SECTIONS = [
 /** @param {App} app @param {HTMLElement} root */
 export function mountShell(app, root) {
   const { S } = app;
-  const rail = h("nav.lm-rail", { "aria-label": t("shell.sections") });
+  const rail = h("nav.lm-rail");
   const stage = h("div.lm-stage");
   const toastHost = h("div.lm-toasts", { role: "status", "aria-live": "polite" });
   const shell = h("div.lm-app", null, rail, stage, toastHost);
@@ -41,6 +41,7 @@ export function mountShell(app, root) {
     const downloading = downloads.filter(
       (d) => d.state === "running" || d.state === "queued",
     ).length;
+    rail.setAttribute("aria-label", t("shell.sections"));
     const online = servers.filter((s) => s.status === "online").length;
     fill(
       rail,

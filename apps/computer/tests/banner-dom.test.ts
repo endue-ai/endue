@@ -3,9 +3,9 @@
 // acts, then who and what with Stop, which goes back to the desk as `?stop`; Resume after a stop.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
-import { mountBanner } from "../ui/banner.js";
-import { say, sayIn } from "./say";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mountBanner, wordsOf } from "../ui/banner.js";
+import { catalogs, say, sayIn } from "./say";
 
 const words = (language = "en" as Parameters<typeof sayIn>[0]) => {
   let current = sayIn(language);
@@ -56,8 +56,25 @@ describe("banner.html", () => {
     expect(button.textContent).toBe(say("resume"));
     button.click();
     expect(went).toEqual(["?stop", "?resume"]);
-    banner.key("Ctrl+Alt+Cmd+Period stops");
-    expect(document.getElementById("banner-key")?.textContent).toBe("Ctrl+Alt+Cmd+Period stops");
+    const chord = "Ctrl+Alt+Cmd+Period";
+    banner.key(chord);
+    const key = document.getElementById("banner-key");
+    expect(key?.textContent).toBe(say("banner.key", { key: chord }));
+    banner.key("");
+    expect(key?.textContent).toBe(say("banner.hold"));
+  });
+
+  it("reads its words in the language the desk names, with their plurals", async () => {
+    vi.stubGlobal("fetch", async (url: string) => ({
+      json: async () => catalogs[/(\w+)\.json$/.exec(url)?.[1] as never],
+    }));
+    const { t, load } = await wordsOf({ search: "?lang=de" }).finally(() => vi.unstubAllGlobals());
+    const de = sayIn("de");
+    expect(t("banner.key", { key: "Esc" })).toBe(de("banner.key", { key: "Esc" }));
+    for (const count of [1, 3])
+      expect(t("act.scrollDown", { count })).toBe(de("act.scrollDown", { count }));
+    await load("en");
+    expect(t("act.scrollDown", { count: 1 })).toBe(say("act.scrollDown", { count: 1 }));
   });
 
   it("speaks the language it is given, and again when it changes", async () => {

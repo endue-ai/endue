@@ -4,7 +4,7 @@
 import { meter, segments, sparkline } from "./chart.js";
 import { button, dot, h, icon } from "./dom.js";
 import { ago, bytes, memory, percent } from "./format.js";
-import { problemOf, stateLabel } from "./model.js";
+import { problemOf, problemText, stateLabel } from "./model.js";
 import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").App} App */
@@ -48,12 +48,12 @@ export function attentionCard(app, state) {
           h(
             "li.row",
             null,
-            dot(problem.level === "danger" ? "dead" : "restarting", problem.text),
+            dot(problem.level === "danger" ? "dead" : "restarting", problemText(problem)),
             h(
               "button.desk-btn.desk-btn-quiet.row-main",
               { type: "button", onClick: () => app.open({ kind: "container", id: c.id }) },
               h("b", null, c.name),
-              h("small", null, problem.text),
+              h("small", null, problemText(problem)),
             ),
             button({
               label: t("common.logs"),
@@ -283,6 +283,14 @@ const ICON = /** @type {Record<string, import("./dom.js").IconName>} */ ({
   network: "network",
 });
 
+/** What an event adds to its verb, in the desk's language. @param {{ action: string, detail: string }} a */
+const detailOf = ({ action, detail }) =>
+  action === "die"
+    ? t("dash.exit", { code: detail })
+    : ["healthy", "unhealthy", "starting"].includes(detail)
+      ? t(`state.${detail}`)
+      : detail;
+
 /** @param {App} app @param {any} state */
 export function activityCard(_app, state) {
   const now = Date.now();
@@ -301,7 +309,7 @@ export function activityCard(_app, state) {
               null,
               h("b", null, a.name || a.id.slice(0, 12)),
               ` ${VERBS[a.action] ? t(VERBS[a.action]) : a.action}`,
-              a.detail ? h("small", null, ` · ${a.detail}`) : null,
+              a.detail ? h("small", null, ` · ${detailOf(a)}`) : null,
             ),
             h("time", { datetime: new Date(a.time).toISOString() }, ago(a.time, now)),
           ),

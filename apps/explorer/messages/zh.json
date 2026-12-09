@@ -1,5 +1,6 @@
 {
   "title": "资源管理器",
+  "heading": "文件",
   "command.open": "显示资源管理器",
   "command.reveal": "在资源管理器中定位当前使用的文件",
   "command.refresh": "刷新资源管理器",

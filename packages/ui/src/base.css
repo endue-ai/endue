@@ -239,6 +239,8 @@ textarea.desk-field {
   background: transparent;
   color: var(--desk-tab-fg);
   cursor: pointer;
+  /* A squeezed tab breaks its label where English's breaks, not inside a Chinese or Japanese word. */
+  word-break: keep-all;
 }
 .desk-tab:hover:not(:disabled) {
   background: var(--desk-tab-hover-bg);

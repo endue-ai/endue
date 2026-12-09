@@ -12,7 +12,7 @@
   "mode.graph": "Graphe",
   "mode.local": "Alentours",
   "mode.note": "Note",
-  "search.placeholder": "Rechercher un ticket, un fichier ou une session",
+  "search.placeholder": "Ticket, fichier, session",
   "filters.title": "Filtres",
   "sync": "Synchroniser",
   "writeNotes": "Écrire les notes",

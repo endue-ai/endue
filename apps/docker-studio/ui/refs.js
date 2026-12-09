@@ -6,7 +6,7 @@
 
 import { faulty } from "./errors.js";
 
-/** The labels callers name a value by, as ids of the `error.what.` messages. */
+/** The labels callers name a value by, as the last part of a fault: `badName.volume`. */
 const KIND = /** @type {Record<string, string>} */ ({
   "The container": "container",
   "The volume": "volume",
@@ -22,10 +22,7 @@ const KIND = /** @type {Record<string, string>} */ ({
  * @param {string} fault @param {string} what @param {unknown} value @param {string} why
  */
 const bad = (fault, what, value, why) =>
-  faulty(`${what} ${JSON.stringify(value)} ${why}`, fault, {
-    value: JSON.stringify(value),
-    ...(KIND[what] ? { what: KIND[what] } : {}),
-  });
+  faulty(`${what} ${JSON.stringify(value)} ${why}`, fault, { value: JSON.stringify(value) });
 
 const OBJECT_NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
 
@@ -36,9 +33,14 @@ const OBJECT_NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
  */
 export function objectRef(value, what = "The container") {
   if (typeof value !== "string" || value === "")
-    throw faulty(`${what} is not named.`, "notNamed", { what: KIND[what] ?? "" });
+    throw faulty(`${what} is not named.`, `notNamed.${KIND[what]}`);
   if (value.length > 255 || !OBJECT_NAME.test(value))
-    throw bad("badName", what, value, "is not a name docker allows (letters, digits, _ . -).");
+    throw bad(
+      `badName.${KIND[what]}`,
+      what,
+      value,
+      "is not a name docker allows (letters, digits, _ . -).",
+    );
   return value;
 }
 

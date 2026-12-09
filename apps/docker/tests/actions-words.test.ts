@@ -2,7 +2,7 @@
 // reads follows the language, what an agent reads stays English.
 import { afterEach, describe, expect, it } from "vitest";
 import { names, reclaimedSaid } from "../ui/actions.js";
-import { errorText, faulty } from "../ui/errors.js";
+import { diagnose, errorText, faulty } from "../ui/errors.js";
 import { containerPath, copyInCommand, lsProblem } from "../ui/files.js";
 import { imageRef, objectRef } from "../ui/refs.js";
 import { useMessages } from "../ui/words.js";
@@ -48,6 +48,8 @@ describe("errorText", () => {
     expect(errorText(path)).toContain("n’est pas un chemin absolu");
     expect(errorText(image)).not.toBe(image.message);
     expect(errorText(source)).toContain("La source");
+    const exit = diagnose(["ps"], { code: 2, signal: null, stdout: "", stderr: "" });
+    expect(errorText(faulty(exit.text, exit.fault ?? "", exit.params))).toContain("docker ps");
   });
 
   it("shows what docker said as it came, in every language", async () => {

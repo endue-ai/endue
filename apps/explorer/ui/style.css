@@ -32,6 +32,7 @@ h1 {
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+  word-break: keep-all;
   color: var(--desk-text-muted);
 }
 

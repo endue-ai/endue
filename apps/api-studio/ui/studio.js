@@ -355,6 +355,7 @@ export function createStudio(ctx, doc) {
     /** The language changed: draw every text again from the state, keeping scroll, focus and caret. */
     relang() {
       const where = holdPlace(root);
+      app.relang();
       side.relang();
       tabs.redraw();
       tabs.setRight(S.envPicker());

@@ -8,7 +8,7 @@
   "empty.title": "アーカイブでは、ZIP、7z、RAR などのアーカイブ、パッケージ、ディスクイメージを開けます。",
   "empty.open": "ファイルを開く…",
   "levels.label": "アーカイブの階層",
-  "filter.label": "名前で絞り込む",
+  "filter.label": "絞り込み",
   "up": "1つ上の階層へ",
   "extract.selected": "選択を展開",
   "extract.all": "すべて展開",

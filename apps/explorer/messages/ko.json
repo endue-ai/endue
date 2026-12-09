@@ -1,5 +1,6 @@
 {
   "title": "탐색기",
+  "heading": "탐색기",
   "command.open": "탐색기 보기",
   "command.reveal": "사용 중인 파일을 탐색기에서 보기",
   "command.refresh": "탐색기 새로고침",

@@ -136,8 +136,10 @@ test.describe("endue.mail at the first sizes", () => {
     await expect(frame.locator("#reader")).toBeVisible();
     expect(await inside(frame, "#list [role=option]", "#messages")).toBe(true);
     expect(await inside(frame, "#reader h2", "#pane")).toBe(true);
-    const [list, pane] = [await box(frame, "#messages"), await box(frame, "#pane")];
-    expect(pane?.top).toBe(list?.bottom);
+    await expect(async () => {
+      const [list, pane] = [await box(frame, "#messages"), await box(frame, "#pane")];
+      expect(pane?.top).toBe(list?.bottom);
+    }).toPass();
     for (let nth = 1; nth <= MAILBOXES.length; nth++)
       expect(await inside(frame, `#mailboxes li:nth-child(${nth}) button`, "#nav")).toBe(true);
   });

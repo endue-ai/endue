@@ -26,7 +26,7 @@
   "back": "Revenir au Soleil",
   "map": "Schéma interactif des orbites",
   "scale": "L’écart entre les orbites et la taille des astres sont adaptés pour la lisibilité. Les trajectoires des lunes suivent leur plan de référence local. Les positions sont approximatives.",
-  "search": "Rechercher une planète, une lune ou un petit corps",
+  "search": "Planète, lune ou petit corps",
   "chooseBody": "Choisir un astre",
   "pickResult": "Choisir un résultat",
   "unnamed": "Lune sans nom {n}",

@@ -112,7 +112,7 @@ export function createLive({ runner, store, engine, visible = () => true }) {
     if (told) return;
     const detail =
       e.action === "die" && e.attributes.exitCode !== undefined
-        ? `exit ${e.attributes.exitCode}`
+        ? e.attributes.exitCode
         : e.action === "health_status"
           ? (e.attributes.health_status ?? "")
           : "";

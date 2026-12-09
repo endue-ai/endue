@@ -133,7 +133,7 @@ export function createLogView(app, target, about) {
         ),
     }),
     button({
-      label: t("common.clear"),
+      label: t("logs.clear"),
       icon: "x",
       hideLabel: true,
       onClick: () => {

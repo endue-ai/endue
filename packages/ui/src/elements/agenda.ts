@@ -1,5 +1,6 @@
 import { Base, childOf, element, reflect, shadow, step, uid } from "./base";
 import { compareValues, instant } from "./order";
+import { followLanguage, uiLocale, uiWord } from "./words";
 
 const css = `
 :host {
@@ -99,6 +100,7 @@ export class DeskAgenda extends Base {
     shadow(this, css, [this.#list], { delegatesFocus: true });
     this.#list.addEventListener("keydown", this.#onKeyDown);
     this.#list.addEventListener("click", this.#onClick);
+    followLanguage(this, () => this.#render());
   }
 
   get events(): DeskAgendaEvent[] {
@@ -146,7 +148,7 @@ export class DeskAgenda extends Base {
 
   #time(at: number): string {
     const zone = this.getAttribute("time-zone") ?? undefined;
-    const locale = this.getAttribute("locale") ?? undefined;
+    const locale = this.getAttribute("locale") ?? uiLocale(this);
     const options = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } as const;
     return new Intl.DateTimeFormat(locale, { ...options, timeZone: zone }).format(at);
   }
@@ -164,7 +166,7 @@ export class DeskAgenda extends Base {
     const nodes: HTMLElement[] = this.#shown.map((event, index) => this.#option(event, index, now));
     if (line >= 0) {
       const separator = element("div", { role: "separator", class: "now" });
-      separator.setAttribute("aria-label", `Now, ${this.#time(now)}`);
+      separator.setAttribute("aria-label", `${uiWord(this, "view.now")}, ${this.#time(now)}`);
       nodes.splice(line, 0, separator);
     }
     this.#list.replaceChildren(...nodes);
@@ -184,7 +186,9 @@ export class DeskAgenda extends Base {
     const ends = instant(event.end ?? event.start);
     if (ends <= now) option.setAttribute("data-past", "");
     const time = element("span", { class: "time" });
-    time.textContent = event.allDay ? "All day" : this.#time(instant(event.start));
+    time.textContent = event.allDay
+      ? uiWord(this, "view.allDay")
+      : this.#time(instant(event.start));
     const title = element("span", { class: "title" });
     title.textContent = event.title;
     option.append(time, title);

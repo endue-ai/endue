@@ -91,6 +91,7 @@
 }
 
 .last {
+  word-break: keep-all;
   color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }

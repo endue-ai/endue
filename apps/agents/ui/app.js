@@ -17,7 +17,7 @@ import {
 } from "./home.js";
 import { createLocalApi } from "./local-api.js";
 import { createLocalChat } from "./local-chat.js";
-import { t } from "./say.js";
+import { t, wording } from "./say.js";
 import { createReaders, foldRun, sidesOf } from "./sides.js";
 import { cardFor, localFacets, localInspector } from "./studio.js";
 import { createStudioActions } from "./studio-actions.js";
@@ -332,7 +332,7 @@ export function createApp(ctx, view, deps) {
     stopRun: (/** @type {string} */ runId) =>
       local.stop(runId).then(
         () => undefined,
-        (error) => actions.say(t("notice.stopFailed", { why: error.message })),
+        (error) => actions.say(t("notice.stopFailed", { why: wording(error) })),
       ),
     /** Use a local inspector's fields: the chat's model or folder, a session to continue. */
     local(

@@ -712,7 +712,7 @@
   "curl.notCurl": "URL を含む curl コマンドではありません。",
   "curl.menu": "curl コマンドをインポート…",
   "curl.home": "curl をインポート",
-  "curl.homeHint": "コマンドを貼り付けてリクエストを作成",
+  "curl.homeHint": "コマンドの貼り付けで作成",
   "cookies.title": "Cookie",
   "cookies.removeDomain": "{domain} の Cookie を削除",
   "cookies.remove": "{name} を削除",

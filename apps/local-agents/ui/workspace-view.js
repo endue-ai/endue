@@ -2,7 +2,7 @@
 import { defineElements, mergeSessionRows, sessionKey } from "@endue-ai/ui/elements";
 import { button } from "./dom.js";
 import { wording } from "./fault.js";
-import { t } from "./say.js";
+import { language, t } from "./say.js";
 
 const savedKey = (id) => sessionKey(id, "app");
 function savedTurns(chat) {
@@ -139,6 +139,7 @@ export function createWorkspaceView(doc, act) {
       }
       bar.replaceChildren(...controls);
       ws.view = {
+        lang: language(),
         rows,
         selected,
         turns: native ? n.turns : savedTurns(chat),

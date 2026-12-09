@@ -106,17 +106,18 @@ const labelOf = (name: string) =>
 /** A field that is an RFC 3339 instant, drawn as a day and time like the roles. */
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
-/** One row's fields: the selected one (by key), else the first. */
+/** One row's fields: the selected one (by key), else the first. `roleLabel` words a role. */
 export function detailOf(
   rows: UniversalRow[],
   env: UniversalEnv,
   key?: string | null,
+  roleLabel: (role: string) => string | undefined = () => undefined,
 ): DetailModel {
   const row = rows.find((r) => r.key === key) ?? rows[0] ?? null;
   if (!row) return { row: null, fields: [] };
   const fields: DetailField[] = [];
   const add = (name: string, value: string) => {
-    if (value) fields.push({ label: labelOf(name), value });
+    if (value) fields.push({ label: roleLabel(name) ?? labelOf(name), value });
   };
   for (const role of SHOWN_ROLES) {
     if (role === "start" || role === "end") {

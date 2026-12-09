@@ -38,7 +38,7 @@
   "stopped.on": "Gestoppt. Auf Ihrem Computer geschieht nichts, bis Sie fortsetzen.",
   "stopped.off": "Eris darf den Computer nutzen. Jede Aktion wartet auf Ihre Freigabe.",
   "apps.title": "Apps, die Eris bedienen darf",
-  "apps.example": "Eine Bundle-ID, z. B. com.apple.Safari",
+  "apps.example": "z. B. com.apple.Safari",
   "apps.label": "Bundle-ID einer App",
   "apps.add": "Hinzufügen",
   "apps.remove": "Entfernen",
@@ -49,6 +49,46 @@
   "recent.row": "{who}: {what}",
   "recent.rowIn": "{who}: {what} in {app}",
   "recent.failed": "nicht ausgeführt",
+  "act.at": "{act} bei {at}",
+  "act.then": "{first}, dann {then}",
+  "act.clickLeft": "Linksklick",
+  "act.clickRight": "Rechtsklick",
+  "act.clickMiddle": "Mittelklick",
+  "act.doubleLeft": "Doppelklick links",
+  "act.doubleRight": "Doppelklick rechts",
+  "act.doubleMiddle": "Doppelklick Mitte",
+  "act.tripleLeft": "Dreifachklick links",
+  "act.tripleRight": "Dreifachklick rechts",
+  "act.tripleMiddle": "Dreifachklick Mitte",
+  "act.scrollDown": {
+    "one": "{count} Zeile nach unten scrollen",
+    "other": "{count} Zeilen nach unten scrollen"
+  },
+  "act.scrollUp": {
+    "one": "{count} Zeile nach oben scrollen",
+    "other": "{count} Zeilen nach oben scrollen"
+  },
+  "act.scrollLeft": {
+    "one": "{count} Zeile nach links scrollen",
+    "other": "{count} Zeilen nach links scrollen"
+  },
+  "act.scrollRight": {
+    "one": "{count} Zeile nach rechts scrollen",
+    "other": "{count} Zeilen nach rechts scrollen"
+  },
+  "act.move": "Zeiger zu {to} bewegen",
+  "act.drag": "von {from} nach {to} ziehen",
+  "act.press": "{keys} drücken",
+  "act.type": "{text} tippen",
+  "act.typeLong": "{text} tippen ({count} Zeichen)",
+  "act.perform": "{action} für Element {path} (PID {pid})",
+  "act.focus": "Element {path} (PID {pid}) fokussieren",
+  "act.unfocus": "Fokus von Element {path} (PID {pid}) nehmen",
+  "act.set": "Element {path} (PID {pid}) auf {text} setzen",
+  "act.launch": "{app} öffnen",
+  "act.activate": "zur App wechseln (PID {pid})",
+  "act.hide": "App ausblenden (PID {pid})",
+  "act.quit": "App beenden (PID {pid})",
   "agent.some": "Ein Agent",
   "done.asked": "macOS wurde gefragt.",
   "done.settings": "Die Systemeinstellungen sind geöffnet. Schalten Sie dort endue ein und kehren Sie dann zurück.",
@@ -71,5 +111,6 @@
   "banner.didIn": "Erledigt: {what} in {app}",
   "banner.failed": "Fehlgeschlagen: {what}",
   "banner.failedIn": "Fehlgeschlagen: {what} in {app}",
-  "banner.hold": "Zum Stoppen Esc halten"
+  "banner.hold": "Zum Stoppen Esc halten",
+  "banner.key": "Stoppen mit {key}"
 }

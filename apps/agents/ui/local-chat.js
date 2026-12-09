@@ -4,7 +4,7 @@
 // lets the agent change files waits for the person's yes first (ADR 0099); a read-only one does not.
 
 import { nativeSessionTurns, sessionTool } from "@endue-ai/ui/elements";
-import { t } from "./say.js";
+import { t, wording } from "./say.js";
 
 /**
  * @typedef {import("./local-api.js").LocalApi} LocalApi
@@ -176,7 +176,7 @@ export function createLocalChat({ api, agent, approve, changed = () => {}, ended
       } catch (error) {
         if (mine !== generation) return;
         state.error = t("chat.historyFailed", {
-          why: error instanceof Error ? error.message : String(error),
+          why: wording(error),
         });
       }
       state.phase = "idle";
@@ -269,7 +269,7 @@ export function createLocalChat({ api, agent, approve, changed = () => {}, ended
           allowed = await approve({ prompt, folder, agent });
         } catch (error) {
           if (mine !== generation) return false;
-          state.error = error instanceof Error ? error.message : String(error);
+          state.error = wording(error);
           state.phase = "idle";
           emit();
           return false;
@@ -320,7 +320,7 @@ export function createLocalChat({ api, agent, approve, changed = () => {}, ended
         const reply = answer();
         if (reply) {
           reply.state = "failed";
-          reply.error = error instanceof Error ? error.message : String(error);
+          reply.error = wording(error);
         }
         state.phase = "idle";
         emit();
@@ -343,7 +343,7 @@ export function createLocalChat({ api, agent, approve, changed = () => {}, ended
         if (state.runId === runId && state.phase === "stopping") state.phase = "running";
         if (state.runId === runId && /** @type {{ kind?: string }} */ (error).kind !== "missing")
           state.error = t("notice.stopFailed", {
-            why: error instanceof Error ? error.message : String(error),
+            why: wording(error),
           });
       }
       emit();

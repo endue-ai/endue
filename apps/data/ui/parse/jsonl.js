@@ -2,7 +2,6 @@
 // own and the lines after it still parse; blank lines are skipped.
 
 import { lineStarts } from "../lines.js";
-import { said } from "../said.js";
 import { JsonParser } from "./json.js";
 
 /**
@@ -17,7 +16,7 @@ import { JsonParser } from "./json.js";
 export function parseJsonLines(text) {
   const starts = lineStarts(text);
   const parser = new JsonParser(text, "json", { starts });
-  parser.lex.last = said("json.endOfLine", "end of the line");
+  parser.lex.last = "line";
   /** @type {DataDoc} */
   const out = { roots: [], errors: [], warnings: [], secretRanges: [], rootLabel: "Line" };
   for (let i = 0; i < starts.length; i++) {

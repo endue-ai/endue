@@ -1,23 +1,14 @@
 import { Base, element, shadow } from "./base";
+import { followLanguage, type UiWord, uiWord } from "./words";
 
 /** What a file app promises when it saves a format (ADR 0071), most to least. */
 export const EDIT_TIERS = ["lossless", "text", "read-only"] as const;
 export type EditTier = (typeof EDIT_TIERS)[number];
 
-const WORDS: Record<EditTier, { label: string; detail: string }> = {
-  lossless: {
-    label: "Lossless editing",
-    detail: "Saving changes only the bytes you edit; the rest of the file stays as it was.",
-  },
-  text: {
-    label: "Text editing",
-    detail:
-      "Saving keeps the content, not always the formatting. The first save makes a copy unless you choose to overwrite.",
-  },
-  "read-only": {
-    label: "Read-only",
-    detail: "This format opens for reading; it is not edited here.",
-  },
+const WORDS: Record<EditTier, { label: UiWord; detail: UiWord }> = {
+  lossless: { label: "tier.lossless", detail: "tier.losslessDetail" },
+  text: { label: "tier.text", detail: "tier.textDetail" },
+  "read-only": { label: "tier.readOnly", detail: "tier.readOnlyDetail" },
 };
 
 const css = `
@@ -61,8 +52,8 @@ const css = `
 /**
  * `<desk-edit-tier tier="lossless" format="CSV">`: what saving does to this file, shown before the
  * first edit. `tier` is `lossless`, `text` or `read-only` (missing or unknown reads as read-only);
- * `format` prefixes the label ("CSV · Lossless editing"). `label` and `detail` replace the words,
- * for translations. The detail is the label's tooltip; screen readers read the host once, as a note
+ * `format` prefixes the label ("CSV · Lossless editing"). The words are in the page's language;
+ * `label` and `detail` replace them. The detail is the label's tooltip; screen readers read the host once, as a note
  * named "CSV: Lossless editing. Saving changes only …".
  */
 export class DeskEditTier extends Base {
@@ -74,6 +65,7 @@ export class DeskEditTier extends Base {
     super();
     const mark = element("span", { class: "mark", part: "mark", "aria-hidden": "true" });
     shadow(this, css, [mark, this.#label]);
+    followLanguage(this, () => this.#sync());
   }
 
   /** The tier stated: `read-only` unless the attribute names another. */
@@ -97,8 +89,8 @@ export class DeskEditTier extends Base {
 
   #sync(): void {
     const words = WORDS[this.tier];
-    const label = this.getAttribute("label") || words.label;
-    const detail = this.getAttribute("detail") || words.detail;
+    const label = this.getAttribute("label") || uiWord(this, words.label);
+    const detail = this.getAttribute("detail") || uiWord(this, words.detail);
     const format = this.getAttribute("format") ?? "";
     this.#label.textContent = format ? `${format} · ${label}` : label;
     this.#label.setAttribute("title", detail);

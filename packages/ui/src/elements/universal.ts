@@ -28,9 +28,9 @@ import {
   drawText,
   drawTimeline,
 } from "./universal-draw";
-import { drawChart, drawDetail, drawStat, LABELS } from "./universal-figures";
+import { drawChart, drawDetail, drawStat, roleLabel } from "./universal-figures";
 import { keyMove } from "./universal-keys";
-import { followLanguage, uiWord } from "./words";
+import { followLanguage, type UiWord, uiLocale, uiWord } from "./words";
 
 /** A view as the element reads it: everything a UniversalView says but where the entries come from. */
 export type DeskUniversalViewSpec = Omit<UniversalView, "source"> &
@@ -46,11 +46,7 @@ export type DeskUniversalTypeDetail = { type: UniversalType };
 /** `desk-range`: the calendar moved to another period. */
 export type DeskUniversalRangeDetail = { anchor: string; range: CalendarRange };
 
-const MESSAGES: Record<string, string> = {
-  loading: "Loading…",
-  error: "The source did not answer.",
-  denied: "endue may not read this source yet.",
-};
+const STATES: ReadonlySet<string> = new Set(["loading", "error", "denied"]);
 const TALK = new Set<UniversalType>(["chat", "agent"]);
 type Entry = { node: HTMLElement; row: UniversalRow; lane: number };
 
@@ -79,7 +75,7 @@ export class DeskUniversalView extends Base {
     "compose",
   ];
   readonly #title = element("h2", { class: "title", part: "title" });
-  readonly #switch = element("div", { role: "tablist", class: "switch", "aria-label": "Show as" });
+  readonly #switch = element("div", { role: "tablist", class: "switch" });
   readonly #status = element("div", { class: "status", role: "status", part: "status" });
   readonly #body = element("div", { class: "body", part: "body" });
   readonly #input = element("textarea", { rows: "2" }) as HTMLTextAreaElement;
@@ -98,7 +94,6 @@ export class DeskUniversalView extends Base {
     const head = element("div", { class: "head", part: "head" });
     head.append(this.#title, this.#switch);
     this.#input.value = "";
-    this.#send.textContent = "Send";
     this.#compose.append(this.#input, this.#send);
     const view = element("div", { class: "view", part: "view" });
     view.append(head, this.#status, this.#body, this.#compose);
@@ -171,7 +166,7 @@ export class DeskUniversalView extends Base {
   #env(): UniversalEnv {
     const now = Date.parse(this.getAttribute("now") ?? "");
     const zone = this.getAttribute("time-zone") ?? this.#view?.options?.zone;
-    const locale = this.getAttribute("locale") ?? undefined;
+    const locale = this.getAttribute("locale") ?? uiLocale(this);
     return {
       now: Number.isNaN(now) ? Date.now() : now,
       ...(zone ? { zone } : {}),
@@ -203,12 +198,14 @@ export class DeskUniversalView extends Base {
       lane: () => {
         lane += 1;
       },
+      say: (key) => uiWord(this, key),
     };
     this.#body.replaceChildren(this.#draw(type, env, drawing));
     this.#body.setAttribute("data-type", type);
     this.#drawStatus(type);
     const talk = TALK.has(type) && (!!view?.send || this.hasAttribute("compose"));
     this.#compose.hidden = !talk;
+    this.#send.textContent = uiWord(this, "view.send");
     const hint = view?.options?.placeholder ?? uiWord(this, "write");
     this.#input.setAttribute("placeholder", hint);
     this.#input.setAttribute("aria-label", hint);
@@ -258,11 +255,11 @@ export class DeskUniversalView extends Base {
       case "agent":
         return drawAgent(agentOf(rows, env), d);
       case "chart":
-        return drawChart(chartOf(rows, env, options.chart));
+        return drawChart(chartOf(rows, env, options.chart), d);
       case "stat":
-        return drawStat(statOf(rows, options.aggregate), this.#view?.empty);
+        return drawStat(statOf(rows, options.aggregate), this.#view?.empty, env.locale);
       case "detail":
-        return drawDetail(detailOf(rows, env, this.#active), d);
+        return drawDetail(detailOf(rows, env, this.#active, roleLabel(d)), d);
       default:
         return drawList(listOf(rows, options.order), d);
     }
@@ -272,6 +269,7 @@ export class DeskUniversalView extends Base {
     const types = [...(this.#view?.types ?? [])];
     if (!types.includes(type)) types.unshift(type);
     this.#switch.hidden = types.length < 2;
+    this.#switch.setAttribute("aria-label", uiWord(this, "view.showAs"));
     this.#switch.replaceChildren(
       ...types.map((each) => {
         const tab = element("button", {
@@ -281,7 +279,7 @@ export class DeskUniversalView extends Base {
           "aria-selected": String(each === type),
           tabindex: each === type ? "0" : "-1",
         });
-        tab.textContent = LABELS[each] ?? each;
+        tab.textContent = uiWord(this, `view.${each}`) ?? each;
         tab.addEventListener("click", () => this.#switchTo(each));
         return tab;
       }),
@@ -297,10 +295,10 @@ export class DeskUniversalView extends Base {
 
   #drawStatus(type: UniversalType): void {
     const state = this.getAttribute("state") ?? "";
-    const busy = state in MESSAGES;
+    const busy = STATES.has(state);
     const empty = this.#rows.length === 0;
     const text = busy
-      ? (this.getAttribute("message") ?? MESSAGES[state] ?? "")
+      ? (this.getAttribute("message") ?? uiWord(this, `view.${state}` as UiWord))
       : empty
         ? (this.#view?.empty ?? uiWord(this, "nothing"))
         : "";

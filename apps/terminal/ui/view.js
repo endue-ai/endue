@@ -365,7 +365,10 @@ export function createView(doc, actions, options, deps) {
       tabs.speak();
       bar.speak();
       speakNotes();
-      for (const { search } of items.values()) search.speak();
+      for (const { term, search } of items.values()) {
+        term.textarea?.setAttribute("aria-label", t("xterm.prompt"));
+        search.speak();
+      }
     },
     scrollback: (/** @type {string} */ id) => items.get(id)?.term.buffer.active,
     /** The settings or the theme changed: every terminal takes the new options. */

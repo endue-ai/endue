@@ -4,7 +4,7 @@
 // 50 MB file opens. Numbers stay as written. After an error the tree keeps what parsed before it.
 
 import { duplicateAt, errorAt, lineStarts, positionOf } from "../lines.js";
-import { Fail, said } from "../said.js";
+import { Fail } from "../said.js";
 import { isSecretKey } from "../secrets.js";
 import { Lexer } from "./json-lex.js";
 
@@ -165,9 +165,7 @@ export class JsonParser {
         } else if (c === close) {
           this.close(stack, keys, secret);
         } else {
-          throw lex.unexpected(
-            said("json.next", '"," or "{close}"', { close: object ? "}" : "]" }),
-          );
+          throw lex.unexpected("next", { close: object ? "}" : "]" });
         }
       }
       lex.space();
@@ -194,7 +192,7 @@ export class JsonParser {
         this.warnings.push(duplicateAt(this.lines, start, key));
     } else seen?.add(key);
     lex.space();
-    if (lex.peek() !== COLON) throw lex.unexpected('":"');
+    if (lex.peek() !== COLON) throw lex.unexpected("colon");
     lex.pos++;
     return isSecretKey(key);
   }

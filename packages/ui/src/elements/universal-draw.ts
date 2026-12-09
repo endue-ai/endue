@@ -10,6 +10,7 @@ import type {
   UniversalRow,
 } from "../universal";
 import { element } from "./base";
+import type { UiWord } from "./words";
 
 /** What a presentation asks of the element. */
 export interface Drawing {
@@ -17,6 +18,8 @@ export interface Drawing {
   make(row: UniversalRow, tag?: string): HTMLElement;
   /** Start a new lane: a board's column, for the left and right arrows. */
   lane(): void;
+  /** The element's own word in the page's language. */
+  say(key: UiWord): string;
 }
 
 /** A span with a class and its text, or null when there is no text. */
@@ -52,14 +55,15 @@ function markdown(source: string): HTMLElement | null {
   return node;
 }
 
-const titleOf = (row: UniversalRow) => row.title || row.text.split("\n")[0] || "Untitled";
+const titleOf = (row: UniversalRow, d: Drawing) =>
+  row.title || row.text.split("\n")[0] || d.say("view.untitled");
 
 /** One row per entry: its title, a detail line, tags and status. */
 export function drawList(rows: UniversalRow[], d: Drawing): HTMLElement {
   const list = element("div", { role: "list", class: "list" });
   for (const row of rows) {
     const node = d.make(row);
-    add(node, span("entry-title", titleOf(row)), span("entry-detail", row.detail), tags(row));
+    add(node, span("entry-title", titleOf(row, d)), span("entry-detail", row.detail), tags(row));
     add(node, badge(row));
     list.append(node);
   }
@@ -69,7 +73,7 @@ export function drawList(rows: UniversalRow[], d: Drawing): HTMLElement {
 /** Days in order, each with its rows and their times; the now-line between past and ahead. */
 export function drawTimeline(model: TimelineModel, d: Drawing): HTMLElement {
   const root = element("div", { class: "timeline" });
-  const nowLine = () => element("div", { role: "separator", "aria-label": "Now" });
+  const nowLine = () => element("div", { role: "separator", "aria-label": d.say("view.now") });
   for (const [index, day] of model.days.entries()) {
     const heading = add(element("div", { class: "day" }), document.createTextNode(day.label));
     if (day.today) heading.setAttribute("data-today", "");
@@ -79,8 +83,9 @@ export function drawTimeline(model: TimelineModel, d: Drawing): HTMLElement {
       const node = d.make(item.row);
       if (item.past) node.setAttribute("data-past", "");
       if (item.current) node.setAttribute("data-current", "");
-      const time = item.until ? `${item.time}–${item.until}` : item.time;
-      add(node, span("time", time), span("entry-title", titleOf(item.row)));
+      const starts = item.row.allDay ? d.say("view.allDay") : item.time;
+      const time = item.until ? `${starts}–${item.until}` : starts;
+      add(node, span("time", time), span("entry-title", titleOf(item.row, d)));
       add(node, span("entry-detail", item.row.detail), tags(item.row), badge(item.row));
       list.append(node);
     }
@@ -88,7 +93,9 @@ export function drawTimeline(model: TimelineModel, d: Drawing): HTMLElement {
     root.append(heading, list);
   }
   if (model.undated.length > 0) {
-    root.append(add(element("div", { class: "day" }), document.createTextNode("No date")));
+    root.append(
+      add(element("div", { class: "day" }), document.createTextNode(d.say("view.noDate"))),
+    );
     root.append(drawList(model.undated, d));
   }
   return root;
@@ -105,13 +112,13 @@ export function drawCalendar(
   const title = element("h3", { class: "title", "aria-live": "polite" });
   title.textContent = model.title;
   const nav = element("div", { class: "nav" });
-  for (const [label, anchor] of [
-    ["Previous", model.prev],
-    ["Today", model.today],
-    ["Next", model.next],
+  for (const [to, anchor] of [
+    ["previous", model.prev],
+    ["today", model.today],
+    ["next", model.next],
   ] as const) {
-    const button = element("button", { type: "button", "data-go": label.toLowerCase() });
-    button.textContent = label;
+    const button = element("button", { type: "button", "data-go": to });
+    button.textContent = d.say(`view.${to}`);
     button.addEventListener("click", () => go(anchor));
     nav.append(button);
   }
@@ -127,14 +134,14 @@ export function drawCalendar(
       const node = d.make(entry.row);
       if (entry.row.allDay) node.setAttribute("data-all-day", "");
       if (entry.continues) node.setAttribute("data-continues", "");
-      add(node, span("time", entry.time), span("entry-title", titleOf(entry.row)));
+      add(node, span("time", entry.time), span("entry-title", titleOf(entry.row, d)));
       box.append(node);
     }
     grid.append(box);
   }
   root.append(head, grid);
   if (model.undated > 0)
-    add(root, span("summary", `${model.undated} without a date are not shown.`));
+    add(root, span("summary", d.say("view.undated").replace("{count}", String(model.undated))));
   return root;
 }
 
@@ -149,20 +156,21 @@ export function drawKanban(columns: KanbanColumn[], d: Drawing, drag: Dragging):
   const board = element("div", { class: "board" });
   for (const column of columns) {
     d.lane();
+    const title = column.group ? column.title : d.say("view.noGroup");
     const box = element("div", {
       role: "group",
       class: "column",
-      "aria-label": column.title,
+      "aria-label": title,
       "data-group": column.group,
     });
     const head = element("div", { class: "column-title" });
-    add(head, span("name", column.title), span("summary", String(column.rows.length)));
+    add(head, span("name", title), span("summary", String(column.rows.length)));
     const list = element("div", { role: "list" });
     for (const row of column.rows) {
       const card = d.make(row);
       card.setAttribute("draggable", "true");
       card.addEventListener("dragstart", () => drag.start(row));
-      add(card, span("entry-title", titleOf(row)), span("entry-detail", row.detail));
+      add(card, span("entry-title", titleOf(row, d)), span("entry-detail", row.detail));
       add(card, tags(row), span("author", row.author));
       if (row.status && row.status !== row.group.toLowerCase()) add(card, badge(row));
       list.append(card);
@@ -215,17 +223,22 @@ export function drawChat(days: ChatDay[], d: Drawing): HTMLElement {
 export function drawAgent(model: AgentModel, d: Drawing): HTMLElement {
   const root = element("div", { class: "agent", "data-tone": model.tone });
   const head = element("div", { class: "agent-head" });
-  const state = span("badge", model.tone);
+  const state = span("badge", d.say(`tone.${model.tone}`));
   state?.setAttribute("data-tone", model.tone);
-  add(head, state, span("summary", model.summary));
+  const done = model.steps.filter((step) => step.tone === "done").length;
+  const progress = d
+    .say("view.progress")
+    .replace("{done}", String(done))
+    .replace("{total}", String(model.steps.length));
+  add(head, state, span("summary", progress));
   const list = element("div", { role: "list", "aria-live": "polite" });
   for (const step of model.steps) {
     const node = d.make(step.row);
     node.setAttribute("data-tone", step.tone);
-    const status = span("badge", step.status);
+    const status = span("badge", step.row.status || d.say(`tone.${step.tone}`));
     status?.setAttribute("data-tone", step.tone);
     const when = [step.time, step.duration].filter(Boolean).join(" · ");
-    add(node, status, span("entry-title", titleOf(step.row)), span("time", when));
+    add(node, status, span("entry-title", titleOf(step.row, d)), span("time", when));
     add(node, markdown(step.row.text));
     list.append(node);
   }

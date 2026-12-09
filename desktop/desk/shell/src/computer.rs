@@ -24,6 +24,7 @@ use crate::hotkeys::Action;
 use crate::locks;
 use crate::pump::Pump;
 use crate::window::Shell;
+use crate::words::Language;
 
 const APP: &str = "endue.computer";
 const BANNER: (f64, f64) = (460.0, 52.0);
@@ -55,12 +56,14 @@ pub fn asked(url: &str) -> Option<Ask> {
     }
 }
 
-/// The banner's page, with the first activity in its fragment.
-pub fn banner_url(first: &Value) -> String {
+/// The banner's page, which has no bridge: its language in the query, the first activity in its
+/// fragment.
+pub fn banner_url(first: &Value, language: Language) -> String {
     let page = format!("desk-app-surface://localhost/{APP}/ui/banner.html");
     let Ok(mut url) = url::Url::parse(&page) else {
         return page;
     };
+    url.set_query(Some(&format!("lang={}", language.code())));
     url.set_fragment(Some(&first.to_string()));
     url.into()
 }
@@ -130,9 +133,8 @@ fn heard(
         // Made once it is first needed; the page reads this first activity from its URL.
         None if wanted => {
             let attributes = float::attributes("Eris is using your computer", BANNER);
-            if let Some(pane) =
-                shell.open_pane(event_loop, Role::Banner, attributes, &banner_url(&value))
-            {
+            let url = banner_url(&value, crate::language::in_force());
+            if let Some(pane) = shell.open_pane(event_loop, Role::Banner, attributes, &url) {
                 float::join(&pane.window, Spaces::Over);
                 if let Some(monitor) = pane.window.primary_monitor() {
                     let width = monitor
@@ -161,6 +163,17 @@ fn heard(
             hold_key(pump, core, watch);
         }
         _ => {}
+    }
+}
+
+/// The desk speaks `language` now: the banner says itself again in it.
+pub(crate) fn reword(shell: &Shell, language: Language) {
+    if let Some(pane) = shell.pane(Role::Banner) {
+        let code = language.code();
+        eval(
+            pane,
+            &format!("window.deskBanner && window.deskBanner.language('{code}')"),
+        );
     }
 }
 
@@ -202,11 +215,9 @@ fn hold_key(pump: &Pump, core: &Core, watch: &Watching) {
     let key = stop_key(core);
     held.hold = matches!(key.to_ascii_lowercase().as_str(), "escape" | "esc");
     held.key = Some(key.clone());
-    let label = if held.hold {
-        "Hold Esc to stop".to_owned()
-    } else {
-        format!("{key} stops")
-    };
+    // The banner words it: no chord is Escape, held.
+    let chord = if held.hold { "" } else { &key };
+    let chord = serde_json::to_string(chord).unwrap_or_default();
     pump.run(move |shell, _| {
         if let Err(why) = shell.hotkeys.register(Action::StopComputer, &key) {
             Channel::Shell
@@ -216,10 +227,9 @@ fn hold_key(pump: &Pump, core: &Core, watch: &Watching) {
                 .say();
         }
         if let Some(pane) = shell.pane(Role::Banner) {
-            let text = serde_json::to_string(&label).unwrap_or_default();
             eval(
                 pane,
-                &format!("window.deskBanner && window.deskBanner.key({text})"),
+                &format!("window.deskBanner && window.deskBanner.key({chord})"),
             );
         }
     });
@@ -272,6 +282,7 @@ fn stop_key(core: &Core) -> String {
 #[cfg(test)]
 mod tests {
     use super::{Ask, asked, banner_url};
+    use crate::words::Language;
     use serde_json::json;
 
     #[test]
@@ -286,13 +297,15 @@ mod tests {
     }
 
     #[test]
-    fn the_banner_opens_with_its_first_activity_in_the_fragment() {
-        let url = banner_url(&json!({ "state": "acting", "agent": "a b" }));
+    fn the_banner_opens_in_the_desks_language_with_its_first_activity_in_the_fragment() {
+        let first = json!({ "state": "acting", "agent": "a b" });
+        let url = banner_url(&first, Language::De);
         let (page, fragment) = url.split_once('#').unwrap();
         assert_eq!(
             page,
-            "desk-app-surface://localhost/endue.computer/ui/banner.html"
+            "desk-app-surface://localhost/endue.computer/ui/banner.html?lang=de"
         );
+        assert_eq!(asked(&url), None);
         assert!(!fragment.contains(' '), "{fragment}");
         assert!(fragment.contains("acting"), "{fragment}");
     }

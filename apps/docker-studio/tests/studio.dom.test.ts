@@ -315,6 +315,12 @@ describe("the window in the desk's language", () => {
     const [ko, de] = [messages, await words("de")];
     await app.start();
     await until(() => app.store.state.containers.length > 0);
+    const ended = { kind: "container", action: "die", name: "job", id: "job", detail: "1" };
+    app.store.set({ activity: [{ ...ended, time: Date.now() }] });
+    const text = () => document.body.textContent ?? "";
+    await until(() => text().includes(ko.t("dash.exit", { code: 1 })));
+    expect(text()).toContain(ko.t("state.problem.unhealthy"));
+
     app.go("containers");
     const title = () => document.querySelector(".page-title")?.textContent;
     const nav = () => document.querySelector("[data-page=containers] .side-label")?.textContent;
