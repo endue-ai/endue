@@ -64,6 +64,13 @@ async function desk() {
     if (!found) throw new Error(`${id} has no frame`);
     return found;
   };
+  // An overlay never shown sleeps until it is (ADR 0453): the keys going to it load it, as the key
+  // that summons it does, and they go back to Notes.
+  for (const id of [VIEW, PALETTE, ASKS]) {
+    runtime.focusSurface(id);
+    await vi.waitFor(() => frame(id));
+  }
+  runtime.focusSurface(NOTES);
   const send = (id: string, data: unknown) =>
     window.dispatchEvent(new MessageEvent("message", { data, source: frame(id) }));
   for (const id of FRAMES) {
