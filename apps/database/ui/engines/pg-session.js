@@ -113,7 +113,7 @@ export function createSessions(bridge, options = {}) {
     } catch (error) {
       if (codeOf(error) !== "permission_denied" || quiet) throw error;
     }
-    const reason = `To run SQL on ${conn.name}, a PostgreSQL server`;
+    const reason = messageText("session.connectGate.toRunSqlOn", { name: conn.name });
     const decision = await call("perm.request", { permission: scope, reason }).catch(() => ({
       granted: false,
     }));

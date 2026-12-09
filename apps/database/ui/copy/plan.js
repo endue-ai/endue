@@ -14,7 +14,7 @@ import { copyOf } from "./statement.js";
  */
 
 /** Why a check refuses a COPY through standard input or output: describing it would not say more. */
-export const COPY_UNCHECKED = t("copy.plan.aCopyThroughStandardInputOr");
+export const COPY_UNCHECKED = () => t("copy.plan.aCopyThroughStandardInputOr");
 
 /**
  * The run's COPY through standard input or output, undefined for none, or the sentence that
@@ -32,12 +32,12 @@ export function copyStep(dialect, statements, options) {
   if (statements.length > 1)
     return t("copy.plan.statementACopyThroughStandardInput", { value: String(at + 1) });
   if (/** @type {import("../editor/bind.js").Bound} */ (statement).params?.length)
-    return "COPY takes no bound values: write the values into its query and run it again.";
+    return t("copy.plan.copyTakesNoBoundValues");
   if (options.agent) return t("copy.plan.anAgentCannotRunACopy");
   const fits = direction === "out" ? options.copy?.sink : options.copy?.source;
   if (options.copy && !fits)
     return direction === "out"
-      ? "COPY ... TO STDOUT writes its rows: the run has no place to write them."
-      : "COPY ... FROM STDIN reads its rows: the run has nothing to read them from.";
+      ? t("copy.plan.theRunHasNoPlaceToWrite")
+      : t("copy.plan.theRunHasNothingToRead");
   return { statement, direction };
 }

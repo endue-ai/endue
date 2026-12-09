@@ -69,7 +69,7 @@ export function createReconnect(deps) {
     if (tries.get(owner) !== t) return;
     t.timer = undefined;
     if (!deps.lost(owner)) return stop(owner);
-    if (!(await deps.may(owner))) return giveUp(owner, t, GAVE_UP.ask);
+    if (!(await deps.may(owner))) return giveUp(owner, t, GAVE_UP.ask());
     if (tries.get(owner) !== t) return;
     t.tries++;
     const done = await deps.attempt(owner, true);

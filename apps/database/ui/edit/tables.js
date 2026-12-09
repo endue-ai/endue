@@ -9,7 +9,7 @@
 
 import { literalFor } from "../cell-editors/values.js";
 import { qualified, quoteText } from "../sql/quote.js";
-import { t as messageText } from "../strings/index.js";
+import { listed, t as messageText } from "../strings/index.js";
 import { isDefault, literal } from "./values.js";
 
 /**
@@ -57,7 +57,7 @@ export function whereOf(target, t, row) {
     if (v === null)
       throw new Error(
         messageText("edit.tables.thisRowSOfIsNull", {
-          value: String(column?.name ?? messageText("edit.tables.key")),
+          value: String(column?.name ?? messageText("edit.cells.keyColumn")),
           name: String(table.name),
           name2: String(table.name),
         }),
@@ -79,19 +79,20 @@ export function whereOf(target, t, row) {
 /** Why rows of the target cannot be added or deleted, or "" when they can. */
 export function rowsRefusal(/** @type {Target} */ target, /** @type {"insert" | "delete"} */ kind) {
   const tables = target.tables ?? [];
-  const verb = kind === "insert" ? "added" : "deleted";
   const read = target.joined ?? tables.map((t) => t.name);
   if (read.length > 1)
-    return messageText("edit.tables.rowsOfAJoinOfCannot", {
-      value: String(read.join(" and ")),
-      verb: String(verb),
-    });
+    return messageText(
+      kind === "insert"
+        ? "edit.tables.joinRowsCannotBeAdded"
+        : "edit.tables.joinRowsCannotBeDeleted",
+      { tables: listed(read) },
+    );
   const [table] = tables;
   if (table && !table[kind])
-    return messageText("edit.tables.takesNoRowsTheServerRefuses", {
-      name: String(table.name),
-      verb: String(verb),
-    });
+    return messageText(
+      kind === "insert" ? "edit.tables.takesNoAddedRows" : "edit.tables.takesNoDeletedRows",
+      { name: table.name },
+    );
   return "";
 }
 

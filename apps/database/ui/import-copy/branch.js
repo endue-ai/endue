@@ -4,7 +4,6 @@
 // progress and Cancel, said in one sentence at the end. No DOM.
 
 import { tableName } from "../catalog.js";
-import { formatCount } from "../format.js";
 import { t } from "../strings/index.js";
 import { tableOf } from "./sample.js";
 import { copyModel, copyState, copyStatements, inferInto, targetColumns } from "./wizard.js";
@@ -25,7 +24,6 @@ import { copyModel, copyState, copyStatements, inferInto, targetColumns } from "
 
 const messageOf = (/** @type {unknown} */ error) =>
   error instanceof Error ? error.message : String(error);
-const rowsText = (/** @type {number} */ n) => `${formatCount(n)} row${n === 1 ? "" : "s"}`;
 
 /** @param {ReturnType<typeof import("./start.js").createCopyStarts>} starts */
 export function createCopyBranch(starts) {
@@ -122,30 +120,35 @@ export function createCopyBranch(starts) {
         });
         if (!done) return undefined;
         const state = /** @type {CopyState} */ (s.copy);
-        const refused = done.rejected
-          ? `; ${rowsText(done.rejected)} refused went to the reject file`
-          : "";
         if (done.ok) {
-          const how =
-            state.batch > 0 ? `in ${formatCount(done.batches)} batches` : "in one transaction";
+          const says =
+            state.batch > 0
+              ? done.rejected
+                ? "importCopy.branch.importedInBatchesSomeRefused"
+                : "importCopy.branch.importedInBatches"
+              : done.rejected
+                ? "importCopy.branch.importedInOneSomeRefused"
+                : "importCopy.branch.importedInOne";
           return {
             ok: true,
-            message: t("importCopy.branch.importedIntoByCopy", {
-              value: String(rowsText(done.rows)),
-              name: String(name),
-              how: String(how),
-              refused: String(refused),
+            message: t(says, {
+              count: done.rows,
+              name,
+              batches: done.batches,
+              refused: t("import.rows", { count: done.rejected }),
             }),
           };
         }
-        const said = abort.signal.aborted ? "Cancelled" : done.message;
-        const kept =
-          done.rows > 0
-            ? `the first ${rowsText(done.rows)} stay, committed in ${formatCount(done.batches)} batches`
-            : "nothing was imported";
+        const said = abort.signal.aborted ? t("importCopy.branch.cancelled") : done.message;
         return {
           ok: false,
-          message: t("importCopy.branch.rolledBack", { kept: String(kept), said: String(said) }),
+          message: done.rows
+            ? t("importCopy.branch.rolledBackTheFirstStay", {
+                count: done.rows,
+                batches: done.batches,
+                said,
+              })
+            : t("importCopy.branch.rolledBackNothingWasImported", { said }),
         };
       } catch (error) {
         return { ok: false, message: messageOf(error) };

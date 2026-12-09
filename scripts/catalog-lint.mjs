@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // catalog-lint: the desk speaks six languages (ADR 0458), so every folder of message catalogs
-// (`messages/<language>.json`, ADR 0250) has all of them, and each says what English says: the same
-// ids, the same {parameters}, and the plural forms its language counts with. An app without a
-// `messages` folder is not judged. A manifest's `title` is what its `titleMessage` says in English:
-// an English desk reads no catalog for it.
+// (`messages/<language>.json`, ADR 0250, or where a manifest's `messages` says) has all of them, and
+// so has a catalog in parts (`en/<part>.json` and a folder beside it per language, ADR 0366). Each
+// says what English says: the same ids, the same {parameters}, and the plural forms its language
+// counts with. An app without a catalog is not judged. A manifest's `title` is what its
+// `titleMessage` says in English: an English desk reads no catalog for it.
 //
 //   node scripts/catalog-lint.mjs            check every folder (just check)
 //   node scripts/catalog-lint.mjs de ja      only what is wrong with these languages
@@ -17,21 +18,49 @@ export const LANGUAGES = ["en", "ko", "ja", "zh", "fr", "de"];
 const DIRS = ["packages", "desktop/desk", "apps"];
 const SKIP_DIRS = new Set(["node_modules", "dist", "vendor", "target"]);
 
-/** Every folder named `messages` that holds a catalog, from `root` with forward slashes. */
-export function folders(root = ROOT) {
+/** Every folder under `root` that `is` one, by its path from there with forward slashes. */
+function dirs(root, is) {
   const found = [];
   const walk = (abs) => {
     for (const name of readdirSync(abs).sort()) {
       const path = join(abs, name);
       if (!statSync(path).isDirectory() || SKIP_DIRS.has(name) || name.startsWith(".")) continue;
-      if (name === "messages" && LANGUAGES.some((l) => existsSync(join(path, `${l}.json`))))
-        found.push(relative(root, path).split(sep).join("/"));
+      if (is(path, name)) found.push(relative(root, path).split(sep).join("/"));
       else walk(path);
     }
   };
   for (const dir of DIRS) if (existsSync(join(root, dir))) walk(join(root, dir));
   return found;
 }
+
+const jsons = (path) =>
+  existsSync(path) && statSync(path).isDirectory()
+    ? readdirSync(path).filter((name) => name.endsWith(".json"))
+    : [];
+
+/** The apps' manifests under `root`, by the folder of each app. */
+const apps = (root) =>
+  (existsSync(join(root, "apps")) ? readdirSync(join(root, "apps")).sort() : [])
+    .map((app) => [`apps/${app}`, join(root, "apps", app, "app.json")])
+    .filter(([, file]) => existsSync(file))
+    .map(([app, file]) => [app, JSON.parse(readFileSync(file, "utf8"))]);
+
+/** Every folder of catalogs: one named `messages` that holds any, and each a manifest names. */
+export function folders(root = ROOT) {
+  const named = apps(root)
+    .filter(([, manifest]) => manifest.messages)
+    .map(([app, manifest]) => `${app}/${manifest.messages}`);
+  const found = dirs(
+    root,
+    (path, name) =>
+      name === "messages" && LANGUAGES.some((l) => existsSync(join(path, `${l}.json`))),
+  );
+  return [...new Set([...found, ...named])];
+}
+
+/** Every folder of a catalog in parts: one whose `en` folder holds JSON files. */
+export const partFolders = (root = ROOT) =>
+  dirs(root, (path) => jsons(join(path, "en")).length > 0);
 
 const params = (text) => new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
 const braces = (names) => [...names].sort().map((name) => `{${name}}`);
@@ -64,12 +93,13 @@ function message(language, own, english) {
   return problems;
 }
 
-/** What is wrong with `catalogs` (language to catalog) of `folder`, as sentences. */
-export function check(folder, catalogs) {
+/** What is wrong with `catalogs` (language to catalog) of `folder`, or of its `part`, as sentences. */
+export function check(folder, catalogs, part = "") {
   const problems = [];
   const en = catalogs.en ?? {};
+  const fileOf = (language) => `${folder}/${part ? `${language}/${part}` : language}.json`;
   for (const language of LANGUAGES) {
-    const file = `${folder}/${language}.json`;
+    const file = fileOf(language);
     const catalog = catalogs[language];
     if (!catalog) {
       problems.push(`${file} is missing`);
@@ -78,20 +108,35 @@ export function check(folder, catalogs) {
     for (const id of Object.keys(en))
       if (!Object.hasOwn(catalog, id)) problems.push(`${file}: ${id} is missing`);
     for (const [id, own] of Object.entries(catalog))
-      if (!Object.hasOwn(en, id)) problems.push(`${file}: ${id} is not in en.json`);
+      if (!Object.hasOwn(en, id))
+        problems.push(`${file}: ${id} is not in ${part ? `en/${part}` : "en"}.json`);
       else for (const why of message(language, own, en[id])) problems.push(`${file}: ${id} ${why}`);
   }
   for (const language of Object.keys(catalogs))
     if (!LANGUAGES.includes(language))
-      problems.push(`${folder}/${language}.json is no language of the desk's`);
+      problems.push(`${fileOf(language)} is no language of the desk's`);
   return problems;
+}
+
+/** What is wrong with a catalog in parts: each part checked on its own. */
+export function checkParts(root, folder) {
+  const languages = readdirSync(join(root, folder)).filter(
+    (name) => LANGUAGES.includes(name) && jsons(join(root, folder, name)).length > 0,
+  );
+  const files = new Set(languages.flatMap((language) => jsons(join(root, folder, language))));
+  return [...files].sort().flatMap((file) => {
+    const catalogs = languages
+      .map((language) => [language, join(root, folder, language, file)])
+      .filter(([, path]) => existsSync(path))
+      .map(([language, path]) => [language, JSON.parse(readFileSync(path, "utf8"))]);
+    return check(folder, Object.fromEntries(catalogs), file.slice(0, -".json".length));
+  });
 }
 
 /** The catalogs of a folder, by file name. */
 export function read(root, folder) {
-  const names = readdirSync(join(root, folder)).filter((name) => name.endsWith(".json"));
   return Object.fromEntries(
-    names.map((name) => [
+    jsons(join(root, folder)).map((name) => [
       name.slice(0, -".json".length),
       JSON.parse(readFileSync(join(root, folder, name), "utf8")),
     ]),
@@ -111,26 +156,26 @@ export function titles(file, manifest, en) {
 
 /** What is wrong with the titles of the apps' manifests under `root`. */
 export function manifests(root = ROOT) {
-  return readdirSync(join(root, "apps"))
-    .sort()
-    .flatMap((app) => {
-      const file = `apps/${app}/app.json`;
-      if (!existsSync(join(root, file))) return [];
-      const manifest = JSON.parse(readFileSync(join(root, file), "utf8"));
-      const en = join(root, "apps", app, manifest.messages ?? "messages", "en.json");
-      return titles(file, manifest, existsSync(en) ? JSON.parse(readFileSync(en, "utf8")) : {});
-    });
+  return apps(root).flatMap(([app, manifest]) => {
+    const en = join(root, app, manifest.messages ?? "messages", "en.json");
+    const catalog = existsSync(en) ? JSON.parse(readFileSync(en, "utf8")) : {};
+    return titles(`${app}/app.json`, manifest, catalog);
+  });
 }
 
 function main(only) {
   const found = folders();
+  const parted = partFolders();
+  const about = (line, language) => new RegExp(`/${language}(?:\\.json|/)`).test(line);
   const problems = [
     ...found.flatMap((folder) => check(folder, read(ROOT, folder))),
+    ...parted.flatMap((folder) => checkParts(ROOT, folder)),
     ...manifests(),
-  ].filter((line) => !only.length || only.some((language) => line.includes(`/${language}.json`)));
+  ].filter((line) => !only.length || only.some((language) => about(line, language)));
   for (const problem of problems) console.error(`catalog-lint: ${problem}`);
+  const count = found.length + parted.length;
   if (problems.length === 0)
-    console.log(`catalog-lint: ${found.length} folders say the same in ${LANGUAGES.join(", ")}`);
+    console.log(`catalog-lint: ${count} folders say the same in ${LANGUAGES.join(", ")}`);
   return problems.length === 0 ? 0 : 1;
 }
 

@@ -8,6 +8,7 @@
 import { createTotals } from "../chart/totals.js";
 import { el } from "../dom.js";
 import { rowsShown, valueAt } from "../grid-model.js";
+import { t } from "../strings/index.js";
 import { drawHeader, drawRows, ROW } from "../view-grid-draw.js";
 import { laneOf, range, recordLane } from "./lane.js";
 
@@ -147,8 +148,12 @@ export function createScreen(doc, st, hooks) {
     const { layout } = st;
     const heads = st.record
       ? [
-          { name: "Column", key: "", number: false },
-          { name: `Row ${st.recordAt + 1} of ${st.order.length}`, key: "", number: false },
+          { name: t("grid.screen.column"), key: "", number: false },
+          {
+            name: t("grid.screen.rowOf", { n: st.recordAt + 1, count: st.order.length }),
+            key: "",
+            number: false,
+          },
         ]
       : layout.visible.map((c) => ({
           name: set().columns[c] ?? "",

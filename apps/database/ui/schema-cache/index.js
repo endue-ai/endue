@@ -177,7 +177,7 @@ export function createSchemaCache(deps) {
         entry.note = "";
       })
       .catch((error) => {
-        entry.note = `Not kept: ${messageOf(error)}`;
+        entry.note = t("schemaCache.index.notKept", { why: messageOf(error) });
       });
     return entry.saving;
   };

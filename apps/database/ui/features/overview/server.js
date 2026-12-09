@@ -87,7 +87,7 @@ function figures(server) {
     source: `pg_stat_activity, pg_stat_database, ${checkpoints}, pg_settings`,
     counters: "rows",
     columns: [
-      { key: "figure", label: t("features.overview.server.figure") },
+      { key: "figure", label: t("features.overview.server.figure"), format: "word" },
       { key: "value", label: t("features.overview.server.value") },
       { key: "statistic", label: t("features.overview.server.from") },
       { key: "since", label: t("features.overview.server.countedSince"), format: "time" },
@@ -234,7 +234,7 @@ function standby() {
     source: "pg_stat_wal_receiver, pg_last_wal_replay_lsn(), pg_last_xact_replay_timestamp()",
     counters: "none",
     columns: [
-      { key: "status", label: t("features.overview.server.receiver") },
+      { key: "status", label: t("features.overview.server.receiver"), format: "word" },
       { key: "slot", label: t("features.overview.server.slot") },
       {
         key: "replay_lag_bytes",

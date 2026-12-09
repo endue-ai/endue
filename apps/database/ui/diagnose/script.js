@@ -7,6 +7,7 @@
 // be read. The script's state layers these over the schema cache's model (a copy of only what
 // changed). Pure: it runs in the parse worker.
 import { fieldsOf, kindOf, listOf, stringOf, walk } from "../sql/parse/tree.js";
+import { t } from "../strings/index.js";
 
 /**
  * @typedef {import("../sql/parse/model.js").ModelIndex} ModelIndex
@@ -47,11 +48,11 @@ export function pathOf(/** @type {string} */ value) {
 
 /** The path as the server shows it: names that need quotes in double quotes. */
 export function pathText(/** @type {string[]} */ path) {
-  if (path.length === 0) return "search path is empty";
+  if (path.length === 0) return t("diagnose.script.searchPathIsEmpty");
   const quoted = path.map((s) =>
     /^[a-z_][a-z0-9_]*$/u.test(s) ? s : `"${s.replaceAll('"', '""')}"`,
   );
-  return `search path: ${quoted.join(", ")}`;
+  return t("diagnose.script.searchPath", { path: quoted.join(", ") });
 }
 
 const constOf = (/** @type {unknown} */ node) => fieldsOf(node, "A_Const")?.sval?.sval;

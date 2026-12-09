@@ -1,3 +1,5 @@
+import { t } from "./strings/index.js";
+
 // The value viewer's reading of one value: JSON laid out, bytes as a hex dump with their text
 // beside, text as it is with its length. NULL, a pending DEFAULT and '' are said in words. Pure.
 
@@ -15,20 +17,23 @@ const HEX = /^(?:0x|\\x)((?:[0-9a-fA-F]{2})*)$/u;
  */
 export function describeValue(value, type = "") {
   if (value === null)
-    return { views: ["text"], meta: `NULL${type ? ` · ${type}` : ""}`, text: () => "" };
+    return { views: ["text"], meta: ["NULL", type].filter(Boolean).join(" · "), text: () => "" };
   // A pending DEFAULT (edit/values.js) is a String object of its own, not the text 'DEFAULT'.
   if (typeof value === "object")
-    return { views: ["text"], meta: `DEFAULT, pending${type ? ` · ${type}` : ""}`, text: () => "" };
+    return {
+      views: ["text"],
+      meta: [t("value.defaultPending"), type].filter(Boolean).join(" · "),
+      text: () => "",
+    };
   const hex = HEX.exec(value);
   const bytes = hex ? (hex[1] ?? "").length / 2 : new TextEncoder().encode(value).length;
   const json = jsonOf(value);
   /** @type {ValueView[]} */
   const views = [...(json !== undefined ? /** @type {const} */ (["json"]) : []), "text"];
   if (hex) views.unshift("hex");
-  const size = hex
-    ? `${bytes} byte${bytes === 1 ? "" : "s"}`
-    : `${[...value].length} character${[...value].length === 1 ? "" : "s"}, ${bytes} bytes`;
-  const meta = [type, value === "" ? "'' (an empty string)" : size].filter(Boolean).join(" · ");
+  const size = t("cellEditors.bytes.bytes", { count: bytes });
+  const long = hex ? size : `${t("value.characters", { count: [...value].length })}, ${size}`;
+  const meta = [type, value === "" ? t("value.emptyString") : long].filter(Boolean).join(" · ");
   return {
     views,
     meta,

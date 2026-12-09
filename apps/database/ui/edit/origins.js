@@ -113,7 +113,10 @@ export async function readOrigins({ execute, conn, set, statement }) {
   const run = await execute(conn, originsSql(originOids(set)), { catalog: true, maxRows: 1000 });
   const read = run.result.statements[0];
   const error = run.result.error ?? read?.error;
-  if (error) return { reason: `The tables of this result could not be read: ${error.message}` };
+  if (error)
+    return {
+      reason: messageText("edit.origins.theTablesCouldNotBeRead", { message: error.message }),
+    };
   const relations = relationsOf(read?.sets[0]?.rows ?? []);
   const repeated = statement ? repeatedNames(statement, "postgresql") : () => false;
   let target = originTarget(set, relations, repeated);

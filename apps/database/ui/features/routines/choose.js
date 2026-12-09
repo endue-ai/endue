@@ -5,6 +5,7 @@
 
 import { engineOf } from "../../engines/index.js";
 import { t } from "../../strings/index.js";
+import { tagWord } from "../../tags.js";
 
 /**
  * @typedef {import("../../feature-host.js").Deps} Deps
@@ -50,7 +51,7 @@ export function createChooser(deps) {
       list.map((c) => ({
         id: c.id,
         label: c.name,
-        ...(c.tag !== "none" ? { detail: c.tag } : {}),
+        ...(c.tag !== "none" ? { detail: tagWord(c.tag) } : {}),
       })),
     );
     return picked ? deps.manager.get(picked) : undefined;
@@ -114,8 +115,7 @@ export function createChooser(deps) {
         throw new Error(
           t("features.routines.choose.hasNoFunctionOrProcedure", {
             name: String(conn.name),
-            value: String(schema ? `${schema}.` : ""),
-            name2: String(args.name),
+            routine: schema ? `${schema}.${args.name}` : args.name,
           }),
         );
       return signature(found, args);

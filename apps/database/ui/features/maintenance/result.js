@@ -17,18 +17,33 @@ export function progressLine(/** @type {MaintenanceState} */ s, now = Date.now()
   if (!run) return { text: "", value: null, max: null, wait: "" };
   const ms = run.progress?.ms ?? Math.max(0, now - run.started);
   const p = run.progress;
-  const parts = [`Running for ${formatDuration(ms)}`];
+  const parts = [t("features.maintenance.result.runningFor", { time: formatDuration(ms) })];
   if (p?.command) parts.push(p.command);
   if (p?.phase) parts.push(p.phase);
   if (p?.total)
     parts.push(
-      `${(p.done ?? 0).toLocaleString("en-US")} of ${p.total.toLocaleString("en-US")} blocks (${Math.floor(((p.done ?? 0) * 100) / p.total)}%)`,
+      t("features.maintenance.result.ofBlocks", {
+        done: p.done ?? 0,
+        total: p.total,
+        percent: Math.floor(((p.done ?? 0) * 100) / p.total),
+      }),
     );
   if (p?.relation) parts.push(p.relation);
-  if (!p) parts.push(run.reads ? "its session is not in the progress views yet" : "starting");
-  const held = p?.blockedBy.length ? ` held by session ${p.blockedBy.join(", ")}` : "";
+  if (!p)
+    parts.push(
+      t(
+        run.reads
+          ? "features.maintenance.result.notInTheProgressViewsYet"
+          : "features.maintenance.result.starting",
+      ),
+    );
   const wait = p?.wait
-    ? t("features.maintenance.result.waitingForALock", { wait: String(p.wait), held: String(held) })
+    ? t(
+        p.blockedBy.length
+          ? "features.maintenance.result.waitingForALockHeldBy"
+          : "features.maintenance.result.waitingForALock",
+        { wait: p.wait, pids: p.blockedBy.join(", ") },
+      )
     : "";
   return {
     text: `${parts.join(" · ")}.`,
@@ -103,14 +118,7 @@ export function runSection(/** @type {Document} */ doc, /** @type {MaintenanceSt
           doc,
           "summary",
           {},
-          t("features.maintenance.result.theServerSOutput", {
-            length: String(run.output.length),
-            value: String(
-              run.output.length === 1
-                ? t("features.maintenance.result.line")
-                : t("features.maintenance.result.lines"),
-            ),
-          }),
+          t("features.maintenance.result.theServerSOutput", { count: run.output.length }),
         ),
         el(doc, "pre", {}, run.output.join("\n")),
       ),
@@ -131,7 +139,11 @@ export function runSection(/** @type {Document} */ doc, /** @type {MaintenanceSt
             doc,
             "tr",
             {},
-            ...["", "Before", "After"].map((h) => el(doc, "th", { scope: "col" }, h)),
+            ...[
+              "",
+              t("features.plans.comparePanel.before"),
+              t("features.plans.comparePanel.after"),
+            ].map((h) => el(doc, "th", { scope: "col" }, h)),
           ),
         ),
         el(

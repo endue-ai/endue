@@ -13,13 +13,15 @@ import { on } from "./options.js";
  * @typedef {import("./model.js").Read} Read
  */
 
-const QUEUE = messageText("features.maintenance.locks.whileItWaitsForItsLock");
+const QUEUE = () => messageText("features.maintenance.locks.whileItWaitsForItsLock");
 
 /** What the target is called in a sentence. */
 function subjectOf(/** @type {Plan["target"]} */ t, /** @type {Read} */ read) {
   if (t.kind === "table") return `${t.schema}.${t.table}`;
   if (t.kind === "index") return `${t.schema}.${t.table || read.table}`;
-  return t.kind === "schema" ? `each table of schema ${t.schema}` : "each table of the database";
+  return t.kind === "schema"
+    ? messageText("features.maintenance.locks.eachTableOfSchema", { schema: t.schema })
+    : messageText("features.maintenance.locks.eachTableOfTheDatabase");
 }
 
 /**
@@ -34,7 +36,6 @@ export function locksOf(plan, read, timeoutSeconds) {
     on(key, op, t, read, o) && Boolean(o[key]);
   const one = t.kind === "table" || t.kind === "index";
   const who = subjectOf(t, read);
-  const turn = one ? "" : ", one table at a time";
   const copy = messageText("features.maintenance.locks.itNeedsFreeDiskForThe", {
     value: String(sizeOf(read.stats.total)),
   });
@@ -44,12 +45,14 @@ export function locksOf(plan, read, timeoutSeconds) {
   if (op === "vacuum" && o.full) {
     heavy = true;
     lines.push(
-      messageText("features.maintenance.locks.everyReadAndWriteOfWaits", {
-        who: String(who),
-        turn: String(turn),
-      }),
+      messageText(
+        one
+          ? "features.maintenance.locks.everyReadAndWriteOfWaits"
+          : "features.maintenance.locks.everyReadAndWriteOfEachTableWaits",
+        { who },
+      ),
       copy,
-      QUEUE,
+      QUEUE(),
     );
   } else if (op === "vacuum") {
     lines.push(
@@ -80,32 +83,33 @@ export function locksOf(plan, read, timeoutSeconds) {
     lines.push(
       t.kind === "index"
         ? messageText("features.maintenance.locks.writesToWaitUntilItEnds", { who: String(who) })
-        : messageText("features.maintenance.locks.writesToWaitWhileItsIndexes", {
-            who: String(who),
-            turn: String(turn),
-          }),
+        : messageText(
+            one
+              ? "features.maintenance.locks.writesToWaitWhileItsIndexes"
+              : "features.maintenance.locks.writesToEachTableWaitWhileItsIndexes",
+            { who },
+          ),
       messageText("features.maintenance.locks.concurrentlyKeepsReadsAndWritesGoing"),
-      QUEUE,
+      QUEUE(),
     );
   } else if (t.kind === "database") {
     heavy = true;
-    lines.push(messageText("features.maintenance.locks.eachTableClusteredBeforeAndOwned"), QUEUE);
+    lines.push(messageText("features.maintenance.locks.eachTableClusteredBeforeAndOwned"), QUEUE());
   } else {
     heavy = true;
-    const using = t.kind === "index" ? t.index : o.using || "its index";
+    const using =
+      t.kind === "index" ? t.index : o.using || messageText("features.maintenance.locks.itsIndex");
     lines.push(
       messageText("features.maintenance.locks.everyReadAndWriteOfWaits2", {
         who: String(who),
         using: String(using),
       }),
       copy,
-      QUEUE,
+      QUEUE(),
     );
   }
   if (op === "vacuum" && has("analyze"))
-    lines.push(
-      "ANALYZE: then it reads a sample of the rows for the planner's statistics, under the same lock.",
-    );
+    lines.push(messageText("features.maintenance.locks.analyzeThenReadsASample"));
   if (has("skipLocked"))
     lines.push(messageText("features.maintenance.locks.skipLockedATableAnotherSession"));
   if (has("tablespace"))

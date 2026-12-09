@@ -19,20 +19,27 @@ import { countText, HIT_CAP, summaryText, whyText } from "./model.js";
 /** At most this many hits are drawn per column; the rest are counted. */
 export const HITS_DRAWN = 20;
 
-const SCAN = { index: "by an index", full: "read in full", "": "" };
+/** How a table was read, and how its rows are named without a primary key: the badges' messages. */
+const SCAN = {
+  index: "features.search.results.byAnIndex",
+  full: "features.search.results.readInFull",
+  "": "",
+};
 const BY = {
   key: "",
-  ctid: "no primary key: rows by ctid",
-  rowid: "no primary key: rows by rowid",
-  match: "no primary key: rows by the match",
+  ctid: "features.search.results.noPrimaryKeyCtid",
+  rowid: "features.search.results.noPrimaryKeyRowid",
+  match: "features.search.results.noPrimaryKeyMatch",
 };
 
 /** A hit's key as it reads: `id 17`, `(0,5)`. */
 function keyText(/** @type {TableHits} */ t, /** @type {(string | null)[]} */ key) {
   if (t.key.by === "key") return t.key.columns.map((c, i) => `${c} ${key[i] ?? "NULL"}`).join(", ");
-  if (t.key.by === "ctid") return key.filter(Boolean).join(" in ");
+  if (t.key.by === "ctid" && key[1])
+    return messageText("features.search.results.ctidIn", { ctid: key[0] ?? "", table: key[1] });
+  if (t.key.by === "ctid") return key[0] ?? "";
   if (t.key.by === "rowid") return `rowid ${key[0] ?? ""}`;
-  return "a matching row";
+  return messageText("features.search.results.aMatchingRow");
 }
 
 /**
@@ -133,7 +140,7 @@ export function createResults(doc, open) {
         "div",
         { class: "search-table-head" },
         el(doc, "h3", { class: "search-table-name" }, `${t.schema}.${t.name}`),
-        ...badges.map((b) => el(doc, "span", { class: "desk-badge" }, b)),
+        ...badges.map((b) => el(doc, "span", { class: "desk-badge" }, messageText(b))),
       ),
       el(doc, "ul", { class: "search-columns" }, ...columns),
     );
@@ -161,14 +168,7 @@ export function createResults(doc, open) {
             })
           : "",
         run.empty
-          ? messageText("features.search.results.noColumnOfTheChosenKinds", {
-              value: String(formatCount(run.empty)),
-              value2: String(
-                run.empty === 1
-                  ? messageText("features.search.results.tableHas")
-                  : messageText("features.search.results.tablesHave"),
-              ),
-            })
+          ? messageText("features.search.results.noColumnOfTheChosenKinds", { count: run.empty })
           : "",
       ].filter(Boolean);
       notes.replaceChildren(

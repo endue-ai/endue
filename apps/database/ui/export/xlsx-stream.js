@@ -44,7 +44,7 @@ export function xlsxWriter(meta, o, name) {
         throw new Error(
           t("export.xlsxStream.exportHasMoreThanRowsAs", {
             sheetName: String(sheetName),
-            value: String(MAX_ROWS.toLocaleString("en-US")),
+            value: MAX_ROWS,
           }),
         );
       kinds ??= kindsOf(rows, meta.columns.length, meta.oids, meta.types);

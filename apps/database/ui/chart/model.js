@@ -122,11 +122,7 @@ export function chartTitle(/** @type {Settings} */ s) {
   const what = s.y
     ? t("chart.title.aggregate", { aggregate: AGGREGATE_NAMES[s.aggregate], column: s.y })
     : t("chart.title.rowCount");
-  const split = s.series && s.type !== "pie" ? t("chart.title.split", { column: s.series }) : "";
-  return t("chart.model.ofBy", {
-    type: String(type),
-    what: String(what),
-    x: String(s.x),
-    split: String(split),
-  });
+  return s.series && s.type !== "pie"
+    ? t("chart.model.ofBySplitBy", { type, what, x: s.x, column: s.series })
+    : t("chart.model.ofBy", { type, what, x: s.x });
 }

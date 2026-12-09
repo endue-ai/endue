@@ -88,7 +88,7 @@ describe("the panel box", () => {
     expect(document.getElementById("diagram-box")).toBeNull();
     expect(byId("title").textContent).toBe("Notes · main");
     const svg = box.querySelector(".diagram svg.er");
-    expect(svg?.getAttribute("aria-label")).toBe("3 tables, 1 relations");
+    expect(svg?.getAttribute("aria-label")).toBe("3 tables, 1 relation");
     expect(box.querySelectorAll("g.er-table")).toHaveLength(3);
     expect(box.querySelectorAll("g.er-link polyline")).toHaveLength(1);
     expect(

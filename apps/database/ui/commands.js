@@ -171,14 +171,7 @@ export function registerCommands(deps) {
   answer("endue.database.submit-changes", () => said(consoles.edits.submit()));
   answer("endue.database.revert-changes", () => {
     const dropped = consoles.edits.revert(undefined);
-    view.say(
-      dropped
-        ? t("commands.revertedPendingChange", {
-            dropped: String(dropped),
-            value: String(dropped === 1 ? "" : t("commands.s")),
-          })
-        : t("commands.noPendingChanges"),
-    );
+    view.say(dropped ? t("commands.reverted", { count: dropped }) : t("commands.noPendingChanges"));
     return dropped;
   });
   answer("endue.database.preview-changes", (_args, invocation) => {

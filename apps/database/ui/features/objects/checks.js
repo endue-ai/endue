@@ -11,38 +11,48 @@ const LIMITS = {
   sqlite: { max: Number.POSITIVE_INFINITY, bytes: false },
 };
 
+/** What an operation asks for anew: what is said of none typed, and of the one it has now. */
+const ASKS = {
+  name: {
+    empty: "features.objects.checks.typeTheNewName",
+    same: "features.objects.checks.thatIsItsNameNow",
+  },
+  schema: {
+    empty: "features.objects.checks.typeTheNewSchema",
+    same: "features.objects.checks.thatIsItsSchemaNow",
+  },
+  database: {
+    empty: "features.objects.checks.typeTheNewDatabase",
+    same: "features.objects.checks.thatIsItsDatabaseNow",
+  },
+  owner: {
+    empty: "features.objects.checks.typeTheNewOwner",
+    same: "features.objects.checks.thatIsItsOwnerNow",
+  },
+};
+
 /**
  * A new name as typed (never trimmed: it is written quoted, spaces and case kept), refused when
  * empty, unchanged or longer than the engine keeps.
  * @param {import("../../engines/common.js").EngineId} engine
  * @param {string | undefined} value
  * @param {string} current
- * @param {string} [what] "name", "schema", "owner" ...
+ * @param {keyof typeof ASKS} [what]
  */
 export function newName(engine, value, current, what = "name") {
   const name = value ?? "";
-  if (name.trim() === "")
-    throw new Error(t("features.objects.checks.typeTheNew", { what: String(what) }));
-  if (name === current)
-    throw new Error(t("features.objects.checks.thatIsItsNowTypeAnother", { what: String(what) }));
+  if (name.trim() === "") throw new Error(t(ASKS[what].empty));
+  if (name === current) throw new Error(t(ASKS[what].same));
   const limit = LIMITS[engine];
   const size = limit.bytes ? new TextEncoder().encode(name).length : [...name].length;
   if (size > limit.max)
     throw new Error(
-      t("features.objects.checks.keepsANameOfAtMost", {
-        value: String(
-          engine === "mysql"
-            ? t("features.objects.checks.mysql")
-            : t("features.objects.checks.postgresql"),
-        ),
-        max: String(limit.max),
-        value2: String(
-          limit.bytes
-            ? t("features.objects.checks.bytes")
-            : t("features.objects.checks.characters"),
-        ),
-        size: String(size),
-      }),
+      t(
+        limit.bytes
+          ? "features.objects.checks.keepsANameOfBytes"
+          : "features.objects.checks.keepsANameOfCharacters",
+        { max: String(limit.max), size: String(size) },
+      ),
     );
   return name;
 }

@@ -16,8 +16,8 @@ import { listOf, membershipScript, roleScript } from "./roles.js";
 /** A new default privileges grant's changes, from its form. */
 function formDefaults(/** @type {ChangeModel} */ model, /** @type {Answers} */ a) {
   const on = (a.values.on ?? "tables").toUpperCase();
-  const letter = Object.entries(DEFAULT_KINDS).find(([, k]) => k.on === on)?.[0];
-  if (!letter)
+  const [letter, kind] = Object.entries(DEFAULT_KINDS).find(([, k]) => k.on === on) ?? [];
+  if (!letter || !kind)
     throw new Error(
       t("features.privileges.script.defaultPrivilegesAreOn", {
         value: String(
@@ -30,22 +30,22 @@ function formDefaults(/** @type {ChangeModel} */ model, /** @type {Answers} */ a
   const grantee = (a.values.grantee ?? "").trim();
   if (!grantee) throw new Error(t("features.privileges.script.nameTheGranteeARoleOr"));
   const offered = defaultPrivilegesOf(letter, model.data.version ?? 170000);
-  const pick = (/** @type {string} */ field) =>
+  const typed = (/** @type {string} */ field) =>
     listOf(a.values[field]).map((p) => {
       const word = p.toUpperCase() === "ALL" ? "ALL" : p.toUpperCase();
       if (word !== "ALL" && !offered.includes(word))
         throw new Error(
           t("features.privileges.script.isNotAPrivilegeOn", {
             p: String(p),
-            value: String(on.toLowerCase()),
+            value: kind.label,
             value2: String(offered.join(", ")),
           }),
         );
       return word;
     });
   const expand = (/** @type {string[]} */ list) => (list.includes("ALL") ? offered : list);
-  const grant = expand(pick(t("features.privileges.script.grant")));
-  const revoke = expand(pick(t("features.privileges.script.revoke")));
+  const grant = expand(typed("grant"));
+  const revoke = expand(typed("revoke"));
   const to = a.choices.includes("option") ? "option" : "granted";
   const changes = [
     ...revoke.map((privilege) => ({

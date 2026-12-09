@@ -3,6 +3,8 @@
 // counts positions as ST_NPoints does (a ring's closing point too). A curve the readers do not draw
 // comes back unread, by its type, for the viewer's own statement to read (features/geo/). Pure.
 
+import { t } from "../strings/index.js";
+
 /**
  * @typedef {{
  *   type: string, srid: number, z: boolean, m: boolean, points: number[], lines: Float64Array[],
@@ -72,8 +74,16 @@ export function union(/** @type {Bounds | null} */ a, /** @type {Bounds | null} 
   return both;
 }
 
+/** A shape's type in the person's words: PostGIS's names as they are. */
+export const typeWord = (/** @type {string} */ type) =>
+  type === "path (open)"
+    ? t("geo.geometry.pathOpen")
+    : type === "path (closed)"
+      ? t("geo.geometry.pathClosed")
+      : type;
+
 /** The type as the value viewer says it: `Polygon`, `Point Z`, `LineString ZM`. */
 export function typeName(/** @type {Geometry} */ g) {
   const dims = g.z && g.m ? " ZM" : g.z ? " Z" : g.m ? " M" : "";
-  return `${g.type}${dims}`;
+  return `${typeWord(g.type)}${dims}`;
 }

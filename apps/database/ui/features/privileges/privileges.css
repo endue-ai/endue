@@ -208,3 +208,7 @@
   color: var(--desk-danger-text);
   font-size: var(--desk-text-xs);
 }
+
+.privileges-tabs {
+  flex-wrap: wrap;
+}

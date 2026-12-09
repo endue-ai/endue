@@ -31,8 +31,10 @@ const SERVER_ONLY = new Set([
 
 /** The routine as a phrase: "Function public.f(a integer)". */
 export function titleOf(/** @type {Routine} */ r) {
-  const kind = r.kind === "procedure" ? "Procedure" : "Function";
-  return `${kind} ${r.schema}.${r.name}(${r.identity})`;
+  const routine = `${r.schema}.${r.name}(${r.identity})`;
+  return r.kind === "procedure"
+    ? t("features.routines.guard.procedureNamed", { routine })
+    : t("features.routines.guard.functionNamed", { routine });
 }
 
 /** Why a routine cannot be called from the form, or "". */
@@ -76,20 +78,17 @@ export function natureOf(/** @type {Routine} */ r) {
 export const canRollBack = (/** @type {Routine} */ r) => writes(r) && !r.controls;
 
 /** What a rolled-back run undoes, said plainly. */
-export const ROLLBACK_WORDS = t("features.routines.guard.itRunsBetweenBeginAndRollback");
+export const ROLLBACK_WORDS = () => t("features.routines.guard.itRunsBetweenBeginAndRollback");
 
 /** Why a run does not start on this connection, or "". */
 export function refusalOf(/** @type {Conn} */ conn, /** @type {Routine} */ r) {
   const why = uncallable(r);
   if (why) return why;
   if (conn.readOnly && writes(r)) {
-    const what = r.kind === "procedure" ? "is a procedure" : "is VOLATILE";
-    return t("features.routines.guard.isReadOnlySoItMay", {
-      name: String(conn.name),
-      schema: String(r.schema),
-      name2: String(r.name),
-      what: String(what),
-    });
+    const params = { name: conn.name, routine: `${r.schema}.${r.name}` };
+    return r.kind === "procedure"
+      ? t("features.routines.guard.isReadOnlyForAProcedure", params)
+      : t("features.routines.guard.isReadOnlySoItMay", params);
   }
   return "";
 }
@@ -119,15 +118,12 @@ export function questionOf(conn, r, sql, how) {
     ...(production
       ? [t("features.routines.guard.isTaggedProduction", { name: String(conn.name) })]
       : []),
-    t("features.routines.guard.itMayChangeData", {
-      schema: String(r.schema),
-      name: String(r.name),
-      value: String(
-        r.kind === "procedure"
-          ? t("features.routines.guard.isAProcedure")
-          : t("features.routines.guard.isVolatile"),
-      ),
-    }),
+    t(
+      r.kind === "procedure"
+        ? "features.routines.guard.isAProcedure"
+        : "features.routines.guard.isVolatile",
+      { routine: `${r.schema}.${r.name}` },
+    ),
     ...(how.rollback ? [t("features.routines.guard.itRunsInATransactionRolled")] : []),
     oneLine(sql),
   ];

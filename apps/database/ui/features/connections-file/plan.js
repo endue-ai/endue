@@ -19,18 +19,42 @@ import { entryOf, FIELDS } from "./file.js";
  */
 
 const LABELS = /** @type {Record<string, string>} */ ({
-  ssl: t("features.connectionsFile.plan.ssl"),
-  sslCa: t("features.connectionsFile.plan.caFile"),
-  sslCert: t("features.connectionsFile.plan.certificateFile"),
-  sslKey: t("features.connectionsFile.plan.keyFile"),
-  tag: t("features.connectionsFile.plan.environment"),
-  readOnly: t("features.connectionsFile.plan.readOnly"),
-  color: t("features.connectionsFile.plan.colour"),
-  searchPath: t("features.connectionsFile.plan.searchPath"),
-  timeZone: t("features.connectionsFile.plan.timeZone"),
-  lockTimeout: t("features.connectionsFile.plan.lockTimeout"),
-  idleTimeout: t("features.connectionsFile.plan.idleInTransactionTimeout"),
-  applicationName: t("features.connectionsFile.plan.applicationName"),
+  get ssl() {
+    return t("features.connectionsFile.plan.ssl");
+  },
+  get sslCa() {
+    return t("features.connectionsFile.plan.caFile");
+  },
+  get sslCert() {
+    return t("features.connectionsFile.plan.certificateFile");
+  },
+  get sslKey() {
+    return t("features.connectionsFile.plan.keyFile");
+  },
+  get tag() {
+    return t("features.connectionsFile.plan.environment");
+  },
+  get readOnly() {
+    return t("features.connectionsFile.plan.readOnly");
+  },
+  get color() {
+    return t("features.connectionsFile.plan.colour");
+  },
+  get searchPath() {
+    return t("features.connectionsFile.plan.searchPath");
+  },
+  get timeZone() {
+    return t("features.connectionsFile.plan.timeZone");
+  },
+  get lockTimeout() {
+    return t("features.connectionsFile.plan.lockTimeout");
+  },
+  get idleTimeout() {
+    return t("features.connectionsFile.plan.idleInTransactionTimeout");
+  },
+  get applicationName() {
+    return t("features.connectionsFile.plan.applicationName");
+  },
 });
 const lower = (/** @type {string} */ name) => name.toLowerCase();
 

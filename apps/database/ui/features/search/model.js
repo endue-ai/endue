@@ -2,8 +2,8 @@
 // clamped the same), the results folded table by table (counts per column, the hits kept up to one
 // cap for the whole search), the sentences that say what ran, and the answer agents get. No DOM.
 
-import { formatCount, formatDuration } from "../../format.js";
-import { t as messageText } from "../../strings/index.js";
+import { formatDuration } from "../../format.js";
+import { english, inEnglish, t as messageText } from "../../strings/index.js";
 import { FAMILY_IDS, MATCH_IDS } from "./columns.js";
 import { keyWidth } from "./sql.js";
 
@@ -141,19 +141,33 @@ export function fold(run, table, columns, conditions, rows) {
 }
 
 const WHY = {
-  size: messageText("features.search.model.overTheSizeLimit"),
-  permission: messageText("features.search.model.noPermissionToReadIt"),
-  timeout: messageText("features.search.model.pastItsTimeout"),
-  failed: messageText("features.search.model.failed"),
-  cancelled: messageText("features.search.model.cancelled"),
+  get size() {
+    return messageText("features.search.model.overTheSizeLimit");
+  },
+  get permission() {
+    return messageText("features.search.model.noPermissionToReadIt");
+  },
+  get timeout() {
+    return messageText("features.search.model.pastItsTimeout");
+  },
+  get failed() {
+    return messageText("features.search.model.failed");
+  },
+  get cancelled() {
+    return messageText("features.search.model.cancelled");
+  },
 };
 /** Why a table was not searched, in words. */
 export const whyText = (/** @type {Skipped} */ s) =>
-  s.detail && s.why !== "cancelled" ? `${WHY[s.why]}: ${s.detail}` : WHY[s.why];
+  s.detail && s.why !== "cancelled"
+    ? messageText("features.search.model.whyInDetail", { why: WHY[s.why], detail: s.detail })
+    : WHY[s.why];
 
 /** A count, with + when the row limit stopped it. */
 export const countText = (/** @type {number} */ n, /** @type {boolean} */ more) =>
-  `${formatCount(n)}${more ? "+" : ""} ${n === 1 && !more ? "row" : "rows"}`;
+  messageText(more ? "features.search.model.rowsOrMore" : "features.search.model.rows", {
+    count: n,
+  });
 
 /** How many tables a run read: not those left out, nor those with no column to look in. */
 export const searchedOf = (/** @type {Run} */ run) =>
@@ -165,25 +179,30 @@ export function summaryText(/** @type {Run} */ run) {
   const more = run.tables.some((t) => t.more);
   const columns = run.tables.reduce((n, t) => n + t.columns.length, 0);
   const searched = searchedOf(run);
-  const tables = (/** @type {number} */ n) => `${formatCount(n)} ${n === 1 ? "table" : "tables"}`;
+  const tables = (/** @type {number} */ count) =>
+    messageText("features.search.model.tables", { count });
   const found =
     run.tables.length === 0
-      ? "No match"
-      : `Found ${countText(rows, more)} in ${tables(run.tables.length)} (${formatCount(columns)} ${columns === 1 ? "column" : "columns"})`;
-  const out = run.skipped.filter((s) => s.why !== "cancelled").length;
-  const left = out ? `, ${formatCount(out)} left out` : "";
+      ? messageText("features.search.model.noMatch")
+      : messageText("features.search.model.found", {
+          rows: countText(rows, more),
+          tables: tables(run.tables.length),
+          columns: messageText("features.search.model.columns", { count: columns }),
+        });
+  const left = run.skipped.filter((s) => s.why !== "cancelled").length;
   const end =
     run.phase === "cancelled"
-      ? `cancelled after ${formatCount(run.done)} of ${tables(run.total)}`
+      ? messageText("features.search.model.cancelledAfter", {
+          done: run.done,
+          tables: tables(run.total),
+        })
       : run.phase === "failed"
-        ? `stopped: ${run.error}`
-        : `in ${formatDuration(run.ms)}`;
-  return messageText("features.search.model.searched", {
-    found: String(found),
-    value: String(tables(searched)),
-    left: String(left),
-    end: String(end),
-  });
+        ? messageText("features.search.model.stopped", { error: run.error })
+        : messageText("features.search.model.inTime", { time: formatDuration(run.ms) });
+  return messageText(
+    left ? "features.search.model.searchedAndLeftOut" : "features.search.model.searched",
+    { found, tables: tables(searched), left, end },
+  );
 }
 
 /** What an agent gets back: per table and column the count and the first keys, and what was left. */
@@ -205,15 +224,18 @@ export function answerOf(/** @type {Run} */ run) {
         rows: c.hits.slice(0, 10).map((h) => h.key),
       })),
     })),
-    skipped: run.skipped.map((s) => ({ table: `${s.schema}.${s.name}`, why: whyText(s) })),
+    skipped: run.skipped.map((s) => ({
+      table: `${s.schema}.${s.name}`,
+      why: inEnglish(whyText(s)),
+    })),
     ...(run.capped
       ? {
-          note: messageText("features.search.model.onlyTheFirstHitsWereKept", {
-            value: String(formatCount(HIT_CAP)),
+          note: english("features.search.model.onlyTheFirstHitsWereKept", {
+            value: HIT_CAP,
           }),
         }
       : {}),
-    ...(run.error ? { error: run.error } : {}),
-    summary: summaryText(run),
+    ...(run.error ? { error: inEnglish(run.error) } : {}),
+    summary: inEnglish(summaryText(run)),
   };
 }

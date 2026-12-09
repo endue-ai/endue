@@ -10,10 +10,10 @@
 
 import { textOf } from "../editor/facade.js";
 import { dialectFacet } from "../editor/lexing.js";
+import { phrases } from "../editor/phrases.js";
 import { sqlParser } from "../sql/parse/client.js";
-import { t } from "../strings/index.js";
+import { languageOf, t } from "../strings/index.js";
 import {
-  EditorState,
   forEachDiagnostic,
   keymap,
   linter,
@@ -32,7 +32,7 @@ import { sentence } from "./text.js";
  * @typedef {import("../vendor/editor/editor-component.mjs").EditorView} View
  * @typedef {import("./requests.js").Context & { doc: string }} ProblemsContext
  * @typedef {"list" | "next" | "previous" | "fix"} Step
- * @typedef {{ message: string, source?: string, actions?: Array<{ name: string,
+ * @typedef {{ message: string, severity: string, source?: string, actions?: Array<{ name: string,
  *   apply(view: View, from: number, to: number): void }> }} Drawn
  */
 
@@ -42,12 +42,17 @@ export const DELAY = 300;
 export const MAX_DRAWN = 1000;
 const recheck = StateEffect.define();
 /** Who found a problem, under its message. */
-const SOURCES = { syntax: "PostgreSQL's parser", names: "the cached schema", server: "the server" };
-const PHRASES = EditorState.phrases.of({
-  Diagnostics: "Problems",
-  "No diagnostics": "No problems",
-  close: "Close the problems",
-});
+const SOURCES = {
+  get syntax() {
+    return t("diagnose.editor.postgresqlsParser");
+  },
+  get names() {
+    return t("diagnose.editor.theCachedSchema");
+  },
+  get server() {
+    return t("diagnose.editor.theServer");
+  },
+};
 
 /** Resolves once an IME's composition ends. */
 const composed = (/** @type {View} */ view) =>
@@ -78,7 +83,7 @@ export function sqlProblems(act, parser = sqlParser) {
     if (!c) return "";
     if (c.model && !models.has(c.model)) models.set(c.model, ++nextModel);
     const warned = c.warnings ? (c.off ?? []).join(",") : "-";
-    return `${c.doc}|${c.syntax}|${c.names}|${warned}|${c.model ? models.get(c.model) : 0}`;
+    return `${languageOf()}|${c.doc}|${c.syntax}|${c.names}|${warned}|${c.model ? models.get(c.model) : 0}`;
   };
 
   /** @param {View} view */
@@ -109,7 +114,7 @@ export function sqlProblems(act, parser = sqlParser) {
         to,
         severity: /** @type {const} */ ("warning"),
         message: p.message,
-        source: `warning ${p.rule}`,
+        source: t("diagnose.editor.warning", { rule: p.rule ?? "" }),
         ...(fix
           ? {
               actions: [
@@ -164,10 +169,10 @@ export function sqlProblems(act, parser = sqlParser) {
     if (!checked(view.state)) return false;
     if (what === "list") return openLintPanel(view);
     if (what === "fix") return fixAt(view);
-    /** @type {Array<{ message: string, source?: string, from: number, to: number }>} */
+    /** @type {Array<{ d: Drawn, from: number, to: number }>} */
     const found = [];
     forEachDiagnostic(view.state, (/** @type {Drawn} */ d, from, to) =>
-      found.push({ message: d.message, source: d.source, from, to }),
+      found.push({ d, from, to }),
     );
     if (found.length === 0) {
       act("say", t("diagnose.editor.noProblemsInThisScript"));
@@ -179,15 +184,20 @@ export function sqlProblems(act, parser = sqlParser) {
       0,
       found.findIndex((p) => p.from === from && p.to === to),
     );
-    const problem = /** @type {{ message: string, source?: string }} */ (found[at]);
-    const warning = problem.source?.startsWith("warning ") ? `, ${problem.source}` : "";
-    act("say", `Problem ${at + 1} of ${found.length}${warning}: ${sentence(problem.message)}`);
+    const { d } = /** @type {{ d: Drawn }} */ (found[at]);
+    const said = { at: at + 1, total: found.length, message: sentence(d.message) };
+    act(
+      "say",
+      d.severity === "warning"
+        ? t("diagnose.editor.problemOfAsAWarning", { ...said, source: d.source ?? "" })
+        : t("diagnose.editor.problemOf", said),
+    );
     return true;
   };
 
   return {
     extension: [
-      PHRASES,
+      phrases,
       linter(source, {
         delay: DELAY,
         needsRefresh: (update) =>

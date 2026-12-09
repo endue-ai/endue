@@ -45,7 +45,7 @@ const fold = (/** @type {string | null | undefined} */ s) => (s ?? "").trim().to
  */
 function valueFor(target, col, value, inserting) {
   const column = target.columns[col];
-  const name = column?.name ?? "This column";
+  const name = column?.name ?? t("edit.cells.thisColumn");
   if (!column?.known)
     return {
       error:
@@ -81,7 +81,7 @@ function rowWhy(
   const blank = target.key.find((c) => (original?.[c] ?? null) === null);
   if (blank === undefined) return "";
   return t("edit.cells.itsIsNullSoTheRow", {
-    value: String(target.columns[blank]?.name ?? t("edit.cells.key")),
+    value: String(target.columns[blank]?.name ?? t("edit.cells.keyColumn")),
   });
 }
 
@@ -125,11 +125,10 @@ export function planCells({ target, set, changes, at, values, header = true }) {
   plan.width = grid.reduce((most, line) => Math.max(most, line.length), 0);
   const room = at.columns.length - at.left;
   if (plan.width > room) {
-    plan.wide = t("edit.cells.thePasteIsColumnsWideAnd", {
-      width: String(plan.width),
-      value: String(nameAt(at.left) ?? t("edit.cells.here")),
-      room: String(room),
-      value2: String(room === 1 ? t("edit.cells.is") : t("edit.cells.sAre")),
+    plan.wide = t("edit.cells.thePasteIsTooWide", {
+      width: plan.width,
+      from: nameAt(at.left) ?? t("edit.cells.thisColumn"),
+      count: room,
     });
     return plan;
   }
@@ -158,19 +157,26 @@ export function planCells({ target, set, changes, at, values, header = true }) {
   return plan;
 }
 
-/** Why a plan is refused, as "Nothing <verb>: <row>, <column>: <why>", or "" when it is not. */
-export function refusalOf(/** @type {Plan} */ plan, /** @type {string} */ verb) {
-  if (plan.wide) return `Nothing ${verb}: ${plan.wide}`;
+const NOTHING = {
+  changed: "edit.cells.nothingChanged",
+  pasted: "edit.cells.nothingPasted",
+  filled: "edit.cells.nothingFilled",
+  cleared: "edit.cells.nothingCleared",
+};
+
+/**
+ * Why a plan is refused, as "Nothing pasted: <row>, <column>: <why>", or "" when it is not.
+ * @param {Plan} plan
+ * @param {keyof typeof NOTHING} did
+ */
+export function refusalOf(plan, did) {
+  if (plan.wide) return t(NOTHING[did], { why: plan.wide });
   const first = plan.bad[0];
   if (!first) return "";
-  const more = plan.refused - 1;
-  const rest = more
-    ? t("edit.cells.moreCellRefusedToo", {
-        more: String(more),
-        value: String(more === 1 ? t("edit.cells.is") : t("edit.cells.sAre")),
-      })
-    : "";
-  return `Nothing ${verb}: ${first.row}, ${first.column}: ${first.reason}${rest}`;
+  const refused = t(NOTHING[did], { why: `${first.row}, ${first.column}: ${first.reason}` });
+  return plan.refused > 1
+    ? t("edit.cells.moreCellsRefused", { refused, count: plan.refused - 1 })
+    : refused;
 }
 
 /**

@@ -140,18 +140,10 @@ export function undeclared(/** @type {Input} */ input) {
         from: token.start,
         to: token.end,
         kind: "names",
-        message:
-          messageText("diagnose.plpgsqlChecks.columnDoesNotExistIsNot", {
-            name: String(name),
-            name2: String(name),
-          }) +
-          messageText("diagnose.plpgsqlChecks.refusesThisLineWhenItRuns", {
-            value: String(
-              near
-                ? messageText("diagnose.plpgsqlChecks.perhapsYouMeant", { near: String(near) })
-                : "",
-            ),
-          }),
+        message: messageText("diagnose.plpgsqlChecks.columnDoesNotExistIsNot", {
+          name,
+          hint: near ? messageText("diagnose.plpgsqlChecks.perhapsYouMeant", { near }) : "",
+        }),
       });
     }
   }
@@ -179,6 +171,12 @@ export function unused(/** @type {Input} */ input) {
   }
   return out;
 }
+
+/** What is said of the code after a statement that ends its list, by what that one is called. */
+const NEVER = /** @type {Record<string, string>} */ ({
+  RETURN: "diagnose.plpgsqlChecks.neverRunsReturned",
+  "RAISE EXCEPTION": "diagnose.plpgsqlChecks.neverRunsRaised",
+});
 
 /** What a statement that ends its list is called, or "" when it lets the next run. */
 function ender(/** @type {Record<string, any>} */ stmt) {
@@ -240,16 +238,9 @@ export function unreachable(/** @type {Input} */ input) {
       to: last.end,
       kind: "warning",
       rule: "unreachable-code",
-      message: messageText("diagnose.plpgsqlChecks.thisNeverRunsTheOnLine", {
-        said: String(said),
-        value: String(linenoOf(stop)),
-        value2: String(
-          said === "RETURN"
-            ? messageText("diagnose.plpgsqlChecks.endsTheRoutine")
-            : said === "RAISE EXCEPTION"
-              ? messageText("diagnose.plpgsqlChecks.raises")
-              : messageText("diagnose.plpgsqlChecks.leaves"),
-        ),
+      message: messageText(NEVER[said] ?? "diagnose.plpgsqlChecks.neverRunsLeft", {
+        said,
+        line: String(linenoOf(stop)),
       }),
     });
   }

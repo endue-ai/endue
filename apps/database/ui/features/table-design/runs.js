@@ -29,6 +29,22 @@ export function wordsOf(/** @type {Pick<DbError, "message" | "detail">} */ error
   return more ? `${error.message}. ${more}` : error.message;
 }
 
+/** What a failed step says: the server's words, and what became of the transaction's `inside` steps. */
+function failedWords(
+  /** @type {{ step: number, error: DbError }} */ failed,
+  /** @type {number} */ inside,
+) {
+  const words = wordsOf(failed.error);
+  return t(
+    !inside
+      ? "features.tableDesign.runs.stepFailed"
+      : failed.step < inside
+        ? "features.tableDesign.runs.stepFailedRolledBack"
+        : "features.tableDesign.runs.stepFailedCommitted",
+    { step: failed.step + 1, said: /[.!?]$/u.test(words) ? words : `${words}.` },
+  );
+}
+
 /** Why the form's script does not run, or "". */
 export function refusalOf(/** @type {DesignState} */ s) {
   if (s.conn.readOnly)
@@ -108,42 +124,16 @@ export function createRuns({ execute, stateOf, update, connOf }) {
       setRun(id, null);
       throw error;
     }
-    const left =
-      dry && script.after.length
-        ? t("features.tableDesign.runs.theConcurrentlyIndexesAreNotPart")
-        : "";
-    const said = failed ? wordsOf(failed.error) : "";
     const message = failed
-      ? t("features.tableDesign.runs.stepFailed", {
-          value: String(failed.step + 1),
-          said: String(said),
-          value2: String(/[.!?]$/u.test(said) ? "" : "."),
-          value3: String(
-            failed.step >= script.inside.length && script.inside.length
-              ? t("features.tableDesign.runs.theTransactionBeforeItWasCommitted")
-              : script.inside.length && failed.step < script.inside.length
-                ? t("features.tableDesign.runs.nothingWasChangedTheTransactionRolled")
-                : "",
-          ),
-        })
+      ? failedWords(failed, script.inside.length)
       : dry
-        ? t("features.tableDesign.runs.theDryRunWentThroughAnd", {
-            length: String(script.inside.length),
-            value: String(
-              script.inside.length === 1
-                ? t("features.tableDesign.runs.step")
-                : t("features.tableDesign.runs.steps"),
-            ),
-            left: String(left),
-          })
-        : t("features.tableDesign.runs.doneRan", {
-            ran: String(ran),
-            value: String(
-              ran === 1
-                ? t("features.tableDesign.runs.step")
-                : t("features.tableDesign.runs.steps"),
-            ),
-          });
+        ? t(
+            script.after.length
+              ? "features.tableDesign.runs.theDryRunWentThroughButConcurrently"
+              : "features.tableDesign.runs.theDryRunWentThroughAnd",
+            { count: script.inside.length },
+          )
+        : t("features.tableDesign.runs.doneRan", { count: ran });
     setRun(id, { status: failed ? "failed" : "done", dry, message, step: failed?.step ?? -1 });
     return { script: script.text, ok: !failed, message };
   };

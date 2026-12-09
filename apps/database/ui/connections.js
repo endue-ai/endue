@@ -99,11 +99,11 @@ export function normalize(raw, others = []) {
     )
   );
   conn.engine = engine;
-  conn.host = text("Host", conn.host, 255).trim();
-  conn.database = text("Database", conn.database, 255);
-  conn.user = text("User", conn.user, 255);
-  conn.sslCa = path("CA file", text("CA file", conn.sslCa, 1024).trim(), false);
-  conn.file = text("File", conn.file, 1024).trim();
+  conn.host = text(t("index.host"), conn.host, 255).trim();
+  conn.database = text(t("index.database"), conn.database, 255);
+  conn.user = text(t("index.user"), conn.user, 255);
+  conn.sslCa = file(t("index.caFile"), conn.sslCa);
+  conn.file = text(t("index.file"), conn.file, 1024).trim();
   clientCert(conn);
   if (/\s/u.test(conn.host)) throw new Error(t("connections.hostNoSpaces"));
   if (conn.port !== null && conn.port !== undefined && `${conn.port}` !== "") {
@@ -118,16 +118,16 @@ export function normalize(raw, others = []) {
   // Only when on, so a connection that never chose it reads as before.
   if (/** @type {{ keychain?: unknown }} */ (raw).keychain === true && engine === "postgresql")
     /** @type {{ keychain?: boolean }} */ (conn).keychain = true;
-  conn.group = text("Group", conn.group, 40).trim();
+  conn.group = text(t("index.group"), conn.group, 40).trim();
   if (!COLORS.includes(/** @type {never} */ (conn.color)))
     throw new Error(t("connections.colourPickOneOfTheColours"));
   if (engine === "sqlite") {
     if (!conn.file) throw new Error(t("connections.fileTheDatabaseFileLikeData"));
-    if (conn.file !== ":memory:") conn.file = path("File", conn.file, true);
+    if (conn.file !== ":memory:") conn.file = path(t("index.file"), conn.file, true);
     conn.host = "";
     conn.port = null;
   }
-  conn.name = text("Name", conn.name, 80).trim() || defaultName(conn);
+  conn.name = text(t("index.name"), conn.name, 80).trim() || defaultName(conn);
   Object.assign(conn, optionsOf(/** @type {Record<string, unknown>} */ (raw), conn));
   Object.assign(conn, authOf(/** @type {Record<string, unknown>} */ (raw), conn));
   Object.assign(conn, tunnelOf(/** @type {Record<string, unknown>} */ (raw), conn));
@@ -141,8 +141,8 @@ export function normalize(raw, others = []) {
 
 /** The client certificate and key files: PostgreSQL only, full paths, both or neither. */
 function clientCert(/** @type {Connection} */ conn) {
-  const cert = path("Certificate file", text("Certificate file", conn.sslCert, 1024).trim(), false);
-  const key = path("Key file", text("Key file", conn.sslKey, 1024).trim(), false);
+  const cert = file(t("index.certificateFile"), conn.sslCert);
+  const key = file(t("index.keyFile"), conn.sslKey);
   const postgres = conn.engine === "postgresql";
   if (postgres && cert && !key) throw new Error(t("connections.keyFileTheCertificateFileNeeds"));
   if (postgres && key && !cert) throw new Error(t("connections.certificateFileTheKeyFileNeeds"));
@@ -177,6 +177,10 @@ function path(
     return value;
   throw new Error(t("connections.aFullPathStartingWithOr", { field: String(field) }));
 }
+
+/** A file the person may leave out. */
+const file = (/** @type {string} */ field, /** @type {unknown} */ value) =>
+  path(field, text(field, value, 1024).trim(), false);
 
 /** user@host/db, or the file's name. */
 export function defaultName(/** @type {Connection} */ conn) {

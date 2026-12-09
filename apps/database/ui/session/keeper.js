@@ -112,7 +112,7 @@ export function createKeeper(deps) {
       return true;
     }
     void deps.call("db.close", { sessionId: entry.sessionId }).catch(() => {});
-    lose(entry, SLEPT, "slept");
+    lose(entry, SLEPT(), "slept");
     return false;
   };
 
@@ -152,8 +152,7 @@ export function createKeeper(deps) {
     if (held >= limit && !reclaim(mine))
       return t("session.keeper.keepsSessionOpenItsLimitSessions", {
         name: String(conn.name),
-        limit: String(limit),
-        value: String(limit === 1 ? "" : t("session.keeper.s")),
+        count: limit,
       });
     if (entries.size + signing() >= KEPT_MAX && !reclaim(() => true))
       return t("session.keeper.theAppKeepsPostgresqlSessionsOpen", {
@@ -176,7 +175,7 @@ export function createKeeper(deps) {
         return { entry: had, notes: [] };
       }
       // Its transaction went with it: this run was meant to run inside it, so it does not.
-      if (held) return { error: { kind: "client", message: SLEPT_REFUSED } };
+      if (held) return { error: { kind: "client", message: SLEPT_REFUSED() } };
     }
     if (had) shut(had, "");
     const full = room(conn);

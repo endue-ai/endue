@@ -59,7 +59,8 @@
   align-items: center;
   gap: var(--desk-space-1);
   min-height: var(--desk-control-sm);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .src-set {

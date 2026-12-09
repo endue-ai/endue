@@ -1,6 +1,7 @@
 // Two plans of a statement compared node by node: the trees are walked together, a node's children
 // paired by their type and relation, then by relation, then by position, and each pair says what changed:
 // its kind, or its cost or time by a fifth or more; a node only one plan has is added or gone. Pure.
+import { number, t } from "../strings/index.js";
 
 /**
  * @typedef {import("./node.js").PlanNode} PlanNode
@@ -28,36 +29,34 @@ const brief = (/** @type {PlanNode} */ n) => ({
 
 const relationOf = (/** @type {PlanNode} */ n) => /\bon (\S+)/u.exec(n.label)?.[1] ?? "";
 const keyOf = (/** @type {PlanNode} */ n) => `${n.kind}|${relationOf(n)}`;
-const round = (/** @type {number} */ n) =>
-  n >= 100 ? Math.round(n).toLocaleString() : String(Number(n.toFixed(2)));
+const round = (/** @type {number} */ n) => number(n, { maximumFractionDigits: n >= 100 ? 0 : 2 });
 
 /** "cost 30 → 12 (−60%)", when the change is large enough. */
 function moved(
-  /** @type {string} */ what,
+  /** @type {"cost" | "time"} */ what,
   /** @type {number | null} */ a,
   /** @type {number | null} */ b,
-  /** @type {string} */ unit,
 ) {
   if (a === null || b === null) return undefined;
   if (what === "time" && Math.abs(b - a) < NOISE_MS) return undefined;
   const ratio = a > 0 ? b / a : b > 0 ? Number.POSITIVE_INFINITY : 1;
   if (ratio < RATIO && ratio > 1 / RATIO) return undefined;
   const percent = Number.isFinite(ratio) ? Math.round((ratio - 1) * 100) : null;
-  const by =
-    percent === null ? "" : ` (${percent > 0 ? "+" : "−"}${Math.abs(percent).toLocaleString()}%)`;
-  return `${what} ${round(a)}${unit} → ${round(b)}${unit}${by}`;
+  const by = percent === null ? "" : ` (${percent > 0 ? "+" : "−"}${number(Math.abs(percent))}%)`;
+  const key = what === "time" ? "explain.compare.time" : "explain.compare.cost";
+  return `${t(key, { before: round(a), after: round(b) })}${by}`;
 }
 
 /** What changed from one node to its pair. */
 function changesOf(/** @type {PlanNode | undefined} */ a, /** @type {PlanNode | undefined} */ b) {
-  if (!a) return ["added"];
-  if (!b) return ["gone"];
+  if (!a) return [t("explain.compare.added")];
+  if (!b) return [t("explain.compare.gone")];
   const out = [];
   if (a.kind !== b.kind) out.push(`${a.kind} → ${b.kind}`);
-  else if (a.label !== b.label) out.push(`now ${b.label}`);
-  const cost = moved("cost", a.cost, b.cost, "");
+  else if (a.label !== b.label) out.push(t("explain.compare.now", { label: b.label }));
+  const cost = moved("cost", a.cost, b.cost);
   if (cost) out.push(cost);
-  const time = moved("time", a.time, b.time, " ms");
+  const time = moved("time", a.time, b.time);
   if (time) out.push(time);
   return out;
 }

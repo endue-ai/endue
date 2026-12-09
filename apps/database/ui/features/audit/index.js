@@ -34,6 +34,13 @@ export const feature = {
   id: "audit",
   commands: (deps) => ({ ...agentTools(deps, need(deps.bridge)), ...of(deps).commands }),
   actions: (deps) => of(deps).actions,
-  panels: { [TYPE]: { label: t("features.audit.index.agentAudit"), render: auditPanel } },
+  panels: {
+    [TYPE]: {
+      get label() {
+        return t("features.audit.index.agentAudit");
+      },
+      render: auditPanel,
+    },
+  },
   styles: [new URL("./audit.css", import.meta.url).href],
 };

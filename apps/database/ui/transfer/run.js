@@ -23,7 +23,7 @@ import { failureOf } from "./read.js";
  */
 
 /** What the pipe fails the source's COPY with when the target stopped reading. */
-const STOPPED = t("transfer.run.theTargetStoppedReadingTheRows");
+const STOPPED = () => t("transfer.run.theTargetStoppedReadingTheRows");
 const textOf = (/** @type {unknown} */ error) =>
   error instanceof Error ? error.message : String(error);
 
@@ -91,10 +91,10 @@ export async function runTransfer(deps, job) {
         session: into,
         signal,
         asked: true,
-      }).finally(() => pipe.fail(new Error(STOPPED)));
+      }).finally(() => pipe.fail(new Error(STOPPED())));
       const [outFailed, inRun] = await Promise.all([out, read.catch((error) => error)]);
       if (signal.aborted) throw new Error(t("transfer.run.cancelled"));
-      if (outFailed && !outFailed.includes(STOPPED))
+      if (outFailed && !outFailed.includes(STOPPED()))
         throw new Error(`${source.name}: ${outFailed}`);
       if (inRun instanceof Error) throw new Error(`${target.name}: ${inRun.message}`);
       const inFailed = failureOf(inRun);

@@ -18,6 +18,10 @@
   flex-wrap: wrap;
 }
 
+.audit-header .desk-header-actions {
+  flex: 0 1 auto;
+}
+
 .audit-access {
   display: flex;
   flex-direction: column;

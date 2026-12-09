@@ -137,7 +137,10 @@ function withOutcome(
   /** @type {Server} */ server,
 ) {
   if (!outcome || "message" in outcome)
-    return { ...section, ...failureOf(section, outcome?.message ?? "not run", server.role) };
+    return {
+      ...section,
+      ...failureOf(section, outcome?.message ?? t("features.overview.read.notRun"), server.role),
+    };
   /** @type {Read} */
   const read = { ...section, names: outcome.names, rows: outcome.rows };
   if (section.counters === "database") read.since = server.statsReset;

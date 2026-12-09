@@ -72,7 +72,7 @@ async function schemaOf(
  * One side from a command's arguments, asked for what they leave out.
  * @param {Deps} deps
  * @param {Record<string, any> | undefined} arg
- * @param {string} which "left" or "right", as the palette says it.
+ * @param {"left" | "right"} which
  * @returns {Promise<Side>}
  */
 export async function sideOf(deps, arg, which) {
@@ -86,7 +86,9 @@ export async function sideOf(deps, arg, which) {
   if (!kind)
     kind =
       (await deps.pick(
-        t("features.compareSchema.sides.databaseCompareWhatOnThe", { which: String(which) }),
+        which === "left"
+          ? t("features.compareSchema.sides.compareWhatOnTheLeft")
+          : t("features.compareSchema.sides.compareWhatOnTheRight"),
         [
           { id: "schema", label: t("features.compareSchema.sides.aSchemaOfAConnection") },
           {
@@ -105,7 +107,9 @@ export async function sideOf(deps, arg, which) {
     const conn = await connectionFor(
       deps,
       arg?.connection,
-      t("features.compareSchema.sides.databaseCompareASchemaOfWhich", { which: String(which) }),
+      which === "left"
+        ? t("features.compareSchema.sides.compareASchemaOnTheLeft")
+        : t("features.compareSchema.sides.compareASchemaOnTheRight"),
     );
     const schema = await schemaOf(deps, conn, arg?.schema);
     return { kind, connection: conn.id, schema, label: `${conn.name} · ${schema}` };
@@ -116,7 +120,9 @@ export async function sideOf(deps, arg, which) {
         ? arg.folder
         : await pickFolder(
             deps,
-            t("features.compareSchema.sides.compareWithWhichFolderOfDdl", { which: String(which) }),
+            which === "left"
+              ? t("features.compareSchema.sides.whichFolderOnTheLeft")
+              : t("features.compareSchema.sides.whichFolderOnTheRight"),
           );
     const schema = typeof arg?.schema === "string" ? arg.schema : "";
     return {

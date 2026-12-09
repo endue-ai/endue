@@ -4,6 +4,7 @@
 // header still names the objects by what the server holds, which the ALTER then renames), and the
 // ALTER last. Pure.
 
+import { kindWord } from "../navigate/kind-word.js";
 import { t } from "../strings/index.js";
 import { written } from "./syntax.js";
 
@@ -52,9 +53,9 @@ export function alterOf(/** @type {Rename} */ r) {
 
 /** A usage of the dependency catalog's as a header line. */
 function keptLine(/** @type {Usage} */ u) {
-  const on = u.table ? ` on ${u.table}` : "";
   const args = u.kind === "function" || u.kind === "procedure" ? `(${u.detail ?? ""})` : "";
-  return `${u.kind} ${u.schema}.${u.name}${args}${on}`;
+  const name = `${kindWord(u.kind)} ${u.schema}.${u.name}${args}`;
+  return u.table ? t("navigate.usagesPanel.nameOnTable", { name, table: u.table }) : name;
 }
 
 /** A comment line: nothing in it closes or opens anything. */
@@ -85,7 +86,11 @@ export function headerOf(r, parts) {
   if (r.kind === "schema") lines.push(t("refactor.script.everyObjectInTheSchemaAnd"));
   lines.push(t("refactor.script.checkByHandWhatCannotBe", { length: String(parts.checks.length) }));
   for (const c of parts.checks)
-    lines.push(`  ${c.label}${c.line ? `, line ${c.line}` : ""}: ${c.why}`);
+    lines.push(
+      c.line
+        ? `  ${t("refactor.script.checkAtLine", { label: c.label, line: String(c.line), why: c.why })}`
+        : `  ${c.label}: ${c.why}`,
+    );
   if (parts.capped) lines.push(t("refactor.script.moreRoutinesNameItThanWere"));
   return lines.map(comment);
 }

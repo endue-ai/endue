@@ -7,7 +7,7 @@
 
 import { quoteText } from "../../sql/quote.js";
 import { t } from "../../strings/index.js";
-import { kindOf, whereOf } from "./kinds.js";
+import { kindOf, kindWord, whereOf } from "./kinds.js";
 
 /** @typedef {import("./kinds.js").Target} Target */
 
@@ -67,7 +67,7 @@ export function objectSql(/** @type {Target} */ target, /** @type {boolean} */ c
   const row = kindOf(target.kind);
   if (!row)
     throw new Error(
-      t("features.privileges.sql.aHasNoPrivilegesOfIts", { kind: String(target.kind) }),
+      t("features.privileges.sql.aHasNoPrivilegesOfIts", { kind: kindWord(target.kind) }),
     );
   const where = whereOf(target);
   const relation = row.catalog === "pg_class";

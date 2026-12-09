@@ -6,6 +6,7 @@
 // grid leaves the page (a Messages, plan or Chart tab) or the record view is on.
 
 import { formatCount } from "../format.js";
+import { t } from "../strings/index.js";
 import { chartClient } from "./client.js";
 
 /**
@@ -24,19 +25,21 @@ const cut = (/** @type {string} */ s) => (s.length > SHORT ? `${s.slice(0, SHORT
 
 /** The totals in words, for the footer; `whole` keeps long values whole (the title). */
 export function totalsText(
-  /** @type {Totals} */ t,
+  /** @type {Totals} */ totals,
   /** @type {{ rows: unknown[], truncated: boolean }} */ set,
   whole = false,
 ) {
   const v = (/** @type {string} */ s) => (whole ? s : cut(s));
-  const parts = [`Count ${formatCount(t.count)}`, `Distinct ${formatCount(t.distinct)}`];
-  if (t.sum !== null) parts.push(`Sum ${v(t.sum)}`);
-  if (t.average !== null) parts.push(`Average ${v(t.average)}`);
-  if (t.min !== null) parts.push(`Min ${v(t.min)}`);
-  if (t.max !== null) parts.push(`Max ${v(t.max)}`);
-  if (t.nulls) parts.push(`${formatCount(t.nulls)} NULL`);
-  if (set.truncated)
-    parts.push(`of the ${formatCount(set.rows.length)} rows fetched (more not loaded)`);
+  const parts = [
+    t("chart.totals.count", { count: totals.count }),
+    t("chart.totals.distinct", { count: totals.distinct }),
+  ];
+  if (totals.sum !== null) parts.push(t("chart.totals.sum", { value: v(totals.sum) }));
+  if (totals.average !== null) parts.push(t("chart.totals.average", { value: v(totals.average) }));
+  if (totals.min !== null) parts.push(t("chart.totals.min", { value: v(totals.min) }));
+  if (totals.max !== null) parts.push(t("chart.totals.max", { value: v(totals.max) }));
+  if (totals.nulls) parts.push(`${formatCount(totals.nulls)} NULL`);
+  if (set.truncated) parts.push(t("chart.totals.ofTheRowsFetched", { count: set.rows.length }));
   return parts.join(" · ");
 }
 

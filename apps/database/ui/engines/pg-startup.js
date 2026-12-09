@@ -32,15 +32,17 @@ export async function runStartup(deps, conn, sessionId, timeoutMs) {
   const failed = index >= 0 ? done.statements[index]?.error : done.error;
   if (!failed && !job.ended) return undefined;
   await deps.close(sessionId).catch(() => {});
-  const at = index >= 0 ? `, statement ${index + 1}` : "";
   const why = failed?.message ?? job.ended ?? "";
   return {
     kind: failed?.kind === "timeout" || failed?.kind === "cancelled" ? failed.kind : "connect",
-    message: t("engines.pgStartup.sStartupScript", {
-      name: String(conn.name),
-      at: String(at),
-      why: String(why),
-    }),
+    message:
+      index >= 0
+        ? t("engines.pgStartup.sStartupScriptStatement", {
+            name: conn.name,
+            n: String(index + 1),
+            why,
+          })
+        : t("engines.pgStartup.sStartupScript", { name: conn.name, why }),
     ...(failed?.code ? { code: failed.code } : {}),
     ...(failed?.detail ? { detail: failed.detail } : {}),
   };

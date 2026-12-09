@@ -1,4 +1,5 @@
-import { t as messageText } from "../../strings/index.js";
+import { kindWord } from "../../navigate/kind-word.js";
+import { t as messageText, number } from "../../strings/index.js";
 
 // The maintenance form's model: a target from an explorer row or a command's arguments, what the
 // server's rows say of it (the version, the sizes, the statistics, the indexes), what the progress
@@ -60,7 +61,7 @@ export function targetOf(/** @type {import("../../explorer.js").Node} */ node) {
       throw new Error(
         messageText("features.maintenance.model.isAMaintenanceRunsOnTables", {
           label: String(node.label),
-          kind: String(kind),
+          kind: kindWord(kind),
         }),
       );
   }
@@ -83,10 +84,12 @@ export function targetFrom(/** @type {Record<string, unknown>} */ args) {
 
 /** A target in words: "public.orders", "index public.orders_pkey", "schema public". */
 export function labelOf(/** @type {Target} */ t, /** @type {string} */ database) {
-  if (t.kind === "index") return `index ${t.schema}.${t.index}`;
+  if (t.kind === "index")
+    return messageText("features.maintenance.model.indexNamed", { name: `${t.schema}.${t.index}` });
   if (t.kind === "table") return `${t.schema}.${t.table}`;
-  if (t.kind === "schema") return `schema ${t.schema}`;
-  return `database ${database}`;
+  if (t.kind === "schema")
+    return messageText("features.maintenance.model.schemaNamed", { name: t.schema });
+  return messageText("features.maintenance.model.databaseNamed", { name: database });
 }
 
 /** The key of a target, for one panel per connection and target. */
@@ -184,8 +187,8 @@ export function progressOf(/** @type {(string | null)[][]} */ rows) {
 
 /** Bytes in words, in steps of 1024 as pg_size_pretty: "8 kB", "1.2 MB". */
 export function sizeOf(/** @type {number | null} */ bytes) {
-  if (bytes === null) return "unknown";
-  const units = ["bytes", "kB", "MB", "GB", "TB", "PB"];
+  if (bytes === null) return unknown();
+  const units = ["", "kB", "MB", "GB", "TB", "PB"];
   let n = bytes;
   let u = 0;
   while (n >= 1024 && u < units.length - 1) {
@@ -193,11 +196,14 @@ export function sizeOf(/** @type {number | null} */ bytes) {
     u++;
   }
   const shown = u === 0 || n >= 100 ? Math.round(n) : Math.round(n * 10) / 10;
-  return `${shown.toLocaleString("en-US")} ${units[u]}`;
+  return u === 0
+    ? messageText("features.maintenance.model.bytes", { count: shown })
+    : `${number(shown)} ${units[u]}`;
 }
 
-const count = (/** @type {number | null} */ n) =>
-  n === null ? "unknown" : n.toLocaleString("en-US");
+const unknown = () => messageText("features.maintenance.model.unknown");
+const never = () => messageText("features.maintenance.panel.never");
+const count = (/** @type {number | null} */ n) => (n === null ? unknown() : number(n));
 
 /**
  * The statistics before and after, a row each: what, before, after, whether it changed.
@@ -208,24 +214,27 @@ const count = (/** @type {number | null} */ n) =>
 export function compared(target, before, after) {
   /** @type {[string, (s: Stats) => string][]} */
   const rows = [
-    ["Live rows", (s) => count(s.live)],
-    ["Dead rows", (s) => count(s.dead)],
-    ["Size in all", (s) => sizeOf(s.total)],
+    [messageText("features.overview.health.liveRows"), (s) => count(s.live)],
+    [messageText("features.maintenance.model.deadRows"), (s) => count(s.dead)],
+    [messageText("features.maintenance.model.sizeInAll"), (s) => sizeOf(s.total)],
     ...(target.kind === "database"
       ? []
       : /** @type {[string, (s: Stats) => string][]} */ ([
-          ["Table", (s) => sizeOf(s.table)],
-          ["Indexes", (s) => sizeOf(s.indexes)],
+          [messageText("features.overview.sizes.table"), (s) => sizeOf(s.table)],
+          [messageText("features.overview.sizes.indexes"), (s) => sizeOf(s.indexes)],
         ])),
     ...(target.kind === "index"
       ? /** @type {[string, (s: Stats) => string][]} */ ([
-          [`Index ${target.index}`, (s) => sizeOf(s.index)],
+          [
+            messageText("features.maintenance.model.theIndexNamed", { name: target.index }),
+            (s) => sizeOf(s.index),
+          ],
         ])
       : []),
-    ["Last vacuum", (s) => s.lastVacuum ?? "never"],
-    ["Last autovacuum", (s) => s.lastAutovacuum ?? "never"],
-    ["Last analyze", (s) => s.lastAnalyze ?? "never"],
-    ["Last autoanalyze", (s) => s.lastAutoanalyze ?? "never"],
+    [messageText("features.overview.health.lastVacuum"), (s) => s.lastVacuum ?? never()],
+    [messageText("features.overview.health.lastAutovacuum"), (s) => s.lastAutovacuum ?? never()],
+    [messageText("features.overview.health.lastAnalyze"), (s) => s.lastAnalyze ?? never()],
+    [messageText("features.overview.health.lastAutoanalyze"), (s) => s.lastAutoanalyze ?? never()],
   ];
   return rows.map(([label, show]) => {
     const [b, a] = [show(before), show(after)];
@@ -235,13 +244,24 @@ export function compared(target, before, after) {
 
 /** The target's size and rows in one line. */
 export function summaryOf(/** @type {Target} */ t, /** @type {Stats} */ s) {
-  const parts =
+  const size = messageText(
     t.kind === "database"
-      ? [`${sizeOf(s.total)} in all`]
-      : [`${sizeOf(s.total)} in all (table ${sizeOf(s.table)}, indexes ${sizeOf(s.indexes)})`];
-  if (t.kind === "index") parts.push(`the index ${sizeOf(s.index)}`);
-  if (t.kind === "schema" || t.kind === "database")
-    parts.push(`${count(s.tables)} ${s.tables === 1 ? "table" : "tables"}`);
-  parts.push(`${count(s.live)} rows, ${count(s.dead)} dead`);
-  return parts.join(" · ");
+      ? "features.maintenance.model.inAll"
+      : "features.maintenance.model.inAllTableAndIndexes",
+    { size: sizeOf(s.total), table: sizeOf(s.table), indexes: sizeOf(s.indexes) },
+  );
+  const rows = messageText("features.maintenance.model.rowsAndDead", {
+    rows: s.live ?? unknown(),
+    dead: s.dead ?? unknown(),
+  });
+  if (t.kind === "table")
+    return messageText("features.maintenance.model.sizeAndRows", { size, rows });
+  return messageText("features.maintenance.model.sizePartAndRows", {
+    size,
+    part:
+      t.kind === "index"
+        ? messageText("features.maintenance.model.theIndex", { size: sizeOf(s.index) })
+        : messageText("features.maintenance.model.tables", { count: s.tables }),
+    rows,
+  });
 }

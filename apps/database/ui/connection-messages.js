@@ -1,11 +1,17 @@
-// The message for a closed connection includes its session and remembered-password state.
+// What the connections' form and footer say of a connection that opened or closed.
+import { formatDuration } from "./format.js";
 import { t } from "./strings/index.js";
+
+/** @param {number} ms @param {string} version */
+export const connectedIn = (ms, version) =>
+  t("manage.connectedIn", { time: formatDuration(ms), version });
 
 /** @param {import("./engines/common.js").Connection} conn @param {boolean} remembered */
 export function disconnectedMessage(conn, remembered) {
-  return t("manage.disconnectedItsPasswordIsForgotten", {
-    name: conn.name,
-    closed: conn.engine === "postgresql" ? t("manage.disconnectedSessions") : "",
-    kept: remembered ? t("manage.disconnectedKeptPassword") : "",
-  });
+  const { name } = conn;
+  if (conn.engine === "postgresql")
+    return t(remembered ? "manage.disconnectedSessionsKept" : "manage.disconnectedSessions", {
+      name,
+    });
+  return t(remembered ? "manage.disconnectedKept" : "manage.disconnected", { name });
 }

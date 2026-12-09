@@ -39,16 +39,36 @@ export const EXTENSIONS = /** @type {Record<ExportFormat, string>} */ ({
 });
 
 export const LABELS = /** @type {Record<ExportFormat, string>} */ ({
-  tsv: t("export.options.tsv"),
-  csv: t("export.options.csv"),
-  json: t("export.options.json"),
-  markdown: t("export.options.markdown"),
-  insert: t("export.options.sqlInsert"),
-  update: t("export.options.sqlUpdate"),
-  xlsx: t("export.options.spreadsheetXlsx"),
-  html: t("export.options.htmlTable"),
-  xml: t("export.options.xml"),
-  template: t("export.options.yourOwnTemplate"),
+  get tsv() {
+    return t("export.options.tsv");
+  },
+  get csv() {
+    return t("export.options.csv");
+  },
+  get json() {
+    return t("export.options.json");
+  },
+  get markdown() {
+    return t("export.options.markdown");
+  },
+  get insert() {
+    return t("export.options.sqlInsert");
+  },
+  get update() {
+    return t("export.options.sqlUpdate");
+  },
+  get xlsx() {
+    return t("export.options.spreadsheetXlsx");
+  },
+  get html() {
+    return t("export.options.htmlTable");
+  },
+  get xml() {
+    return t("export.options.xml");
+  },
+  get template() {
+    return t("export.options.yourOwnTemplate");
+  },
 });
 
 /** The options each format reads, in the dialog's order. */
@@ -94,6 +114,14 @@ export function defaultsOf(/** @type {ExportFormat} */ format) {
 export const isExportFormat = (/** @type {unknown} */ format) =>
   EXPORT_FORMATS.includes(/** @type {ExportFormat} */ (format));
 
+/** A template's parts and the message that names each. */
+const TEMPLATE_PART = {
+  head: "export.options.theTemplateSHead",
+  row: "export.options.theTemplateSRow",
+  separator: "export.options.theTemplateSSeparator",
+  foot: "export.options.theTemplateSFoot",
+};
+
 const choice = (
   /** @type {string} */ name,
   /** @type {unknown} */ value,
@@ -124,17 +152,21 @@ export function optionsOf(format, given = {}) {
   for (const [key, value] of Object.entries(given ?? {})) {
     if (value === undefined || !read.has(/** @type {keyof ExportOptions} */ (key))) continue;
     if (key === "delimiter") {
-      const d = text("the delimiter", value === "\\t" ? "\t" : value, 2);
+      const d = text(t("export.options.theDelimiter"), value === "\\t" ? "\t" : value, 2);
       if (d.length !== 1 || /["\r\n\\]/u.test(d))
         throw new Error(t("export.options.exportTheDelimiterIsOneCharacter"));
       out.delimiter = d;
     } else if (key === "quote")
-      out.quote = /** @type {Quote} */ (choice("quoting", value, ["needed", "always", "never"]));
+      out.quote = /** @type {Quote} */ (
+        choice(t("export.options.quoting"), value, ["needed", "always", "never"])
+      );
     else if (key === "lineEnding")
-      out.lineEnding = /** @type {LineEnding} */ (choice("the line ending", value, ["lf", "crlf"]));
+      out.lineEnding = /** @type {LineEnding} */ (
+        choice(t("export.options.theLineEnding"), value, ["lf", "crlf"])
+      );
     else if (key === "encoding")
       out.encoding = /** @type {Encoding} */ (
-        choice("the encoding", value, ["utf-8", "utf-16le", "utf-16be"])
+        choice(t("export.options.theEncoding"), value, ["utf-8", "utf-16le", "utf-16be"])
       );
     else if (key === "header" || key === "bom") {
       if (typeof value !== "boolean")
@@ -144,10 +176,10 @@ export function optionsOf(format, given = {}) {
       if (!Number.isInteger(value) || Number(value) < 1 || Number(value) > 10_000)
         throw new Error(t("export.options.exportTheBatchSizeIsA"));
       out.batch = Number(value);
-    } else if (key === "null") out.null = text("the text for NULL", value, 100);
-    else if (key === "table") out.table = text("the table", value, 300).trim();
+    } else if (key === "null") out.null = text(t("export.options.theTextForNull"), value, 100);
+    else if (key === "table") out.table = text(t("export.options.theTable"), value, 300).trim();
     else if (key === "head" || key === "row" || key === "separator" || key === "foot")
-      out[key] = text(`the template's ${key}`, value);
+      out[key] = text(t(TEMPLATE_PART[key]), value);
   }
   if (format === "template" && !out.row)
     throw new Error(t("export.options.exportATemplateNeedsARow", { id: "{id}", name: "{name}" }));

@@ -16,11 +16,15 @@ export const feature = {
   }),
   dialogs: {
     connectionsExport: {
-      label: t("features.connectionsFile.index.exportConnections"),
+      get label() {
+        return t("features.connectionsFile.index.exportConnections");
+      },
       render: exportDialog,
     },
     connectionsImport: {
-      label: t("features.connectionsFile.index.importConnections"),
+      get label() {
+        return t("features.connectionsFile.index.importConnections");
+      },
       render: importDialog,
     },
   },

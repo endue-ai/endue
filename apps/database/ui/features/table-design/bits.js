@@ -116,7 +116,9 @@ export function columnsPick(
   /** @type {{ key: string, label: string, ids: string[], columns: Named[], disabled?: boolean }} */ f,
   /** @type {(ids: string[]) => void} */ on,
 ) {
-  const named = new Map(f.columns.map((c) => [c.id, c.name || "(no name)"]));
+  const named = new Map(
+    f.columns.map((c) => [c.id, c.name || t("features.tableDesign.bits.noName")]),
+  );
   const chips = f.ids.map((id, i) =>
     el(
       doc,
@@ -125,8 +127,13 @@ export function columnsPick(
       el(doc, "span", { class: "td-mono" }, named.get(id) ?? t("features.tableDesign.bits.gone")),
       f.disabled
         ? undefined
-        : remove(doc, `${f.key}:x${i}`, `Take ${named.get(id) ?? "it"} out`, () =>
-            on(f.ids.filter((x) => x !== id)),
+        : remove(
+            doc,
+            `${f.key}:x${i}`,
+            t("features.tableDesign.bits.takeOut", {
+              name: named.get(id) ?? t("features.tableDesign.bits.gone"),
+            }),
+            () => on(f.ids.filter((x) => x !== id)),
           ),
     ),
   );
@@ -139,7 +146,7 @@ export function columnsPick(
         class: "desk-field td-add",
         "data-key": `${f.key}:add`,
         "aria-label": t("features.tableDesign.bits.addAColumnTo", {
-          value: String(f.label.toLowerCase()),
+          value: f.label,
         }),
         ...(f.disabled || left.length === 0 ? { disabled: true } : {}),
       },
@@ -214,11 +221,15 @@ export function keysPick(
       expression,
       f.disabled
         ? undefined
-        : remove(doc, `${f.key}:${i}:x`, `Remove key ${i + 1}`, () =>
-            on(
-              f.keys.filter((_, j) => j !== i),
-              true,
-            ),
+        : remove(
+            doc,
+            `${f.key}:${i}:x`,
+            t("features.tableDesign.bits.removeKey", { value: i + 1 }),
+            () =>
+              on(
+                f.keys.filter((_, j) => j !== i),
+                true,
+              ),
           ),
     );
   });

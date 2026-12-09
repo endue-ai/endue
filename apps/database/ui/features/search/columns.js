@@ -12,22 +12,22 @@
  *   `whole`: an integer column, which equals only a whole number.
  */
 
-/** The families in the form's order, with the words it shows. */
+/** The families in the form's order, each with its message. */
 export const FAMILIES = /** @type {const} */ ([
-  ["text", "Text"],
-  ["number", "Numbers"],
-  ["uuid", "UUID"],
-  ["json", "JSON"],
-  ["date", "Dates as text"],
+  ["text", "features.search.columns.text"],
+  ["number", "features.search.columns.numbers"],
+  ["uuid", "features.search.columns.uuid"],
+  ["json", "features.search.columns.json"],
+  ["date", "features.search.columns.datesAsText"],
 ]);
 export const FAMILY_IDS = /** @type {Family[]} */ (FAMILIES.map(([id]) => id));
 
-/** The ways to match, with the words the form shows. */
+/** The ways to match, each with its message. */
 export const MATCHES = /** @type {const} */ ([
-  ["equals", "Equals"],
-  ["contains", "Contains"],
-  ["starts", "Starts with"],
-  ["regex", "Regular expression"],
+  ["equals", "features.search.columns.equals"],
+  ["contains", "features.search.columns.contains"],
+  ["starts", "features.search.columns.startsWith"],
+  ["regex", "features.search.columns.regularExpression"],
 ]);
 export const MATCH_IDS = /** @type {Match[]} */ (MATCHES.map(([id]) => id));
 

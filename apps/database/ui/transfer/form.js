@@ -16,11 +16,12 @@ import { t } from "../strings/index.js";
  * }} FormModel
  */
 
-const CONTENTS = [
-  ["both", "Structure and data"],
-  ["structure", "Structure only"],
-  ["data", "Data only, into tables already there"],
-];
+/** What to copy, and the message that says it. */
+const CONTENTS = /** @type {const} */ ([
+  ["both", "transfer.form.structureAndData"],
+  ["structure", "transfer.form.structureOnly"],
+  ["data", "transfer.form.dataOnly"],
+]);
 
 /**
  * @param {Document} doc
@@ -85,9 +86,7 @@ export function transferDialog(doc, model, done) {
       "select",
       { class: "desk-field", name: "content" },
       ...CONTENTS.map(([value, text]) => {
-        const option = /** @type {HTMLOptionElement} */ (
-          el(doc, "option", { value: value ?? "" }, text ?? "")
-        );
+        const option = /** @type {HTMLOptionElement} */ (el(doc, "option", { value }, t(text)));
         option.selected = value === (model.content ?? "both");
         return option;
       }),
@@ -95,14 +94,10 @@ export function transferDialog(doc, model, done) {
   );
   const keys = check(
     "foreignKeys",
-    "Foreign keys, added once every table's rows are in",
+    t("transfer.form.foreignKeysAdded"),
     model.foreignKeys !== false,
   );
-  const append = check(
-    "append",
-    "Append to a table already there, by a column mapping",
-    model.append === true,
-  );
+  const append = check("append", t("transfer.form.appendToATable"), model.append === true);
   const problem = el(doc, "p", { class: "transfer-problem", role: "alert" });
   const submit = /** @type {HTMLButtonElement} */ (
     el(
@@ -126,10 +121,10 @@ export function transferDialog(doc, model, done) {
     database.placeholder = chosen?.database ?? "";
     keys.label.hidden = !tables || content.value === "data";
     const missing = !chosen
-      ? "Choose a connection to copy into."
+      ? t("transfer.choose.chooseTheConnectionToCopyInto")
       : name.hidden || name.value.trim() || tables
         ? ""
-        : "Name the table the result goes into.";
+        : t("transfer.controller.nameTheTableTheResultGoes");
     problem.textContent = missing;
     submit.disabled = missing !== "";
   };
@@ -165,11 +160,13 @@ export function transferDialog(doc, model, done) {
           ? t("transfer.form.from", { source: String(model.source) })
           : t("transfer.form.from2", { source: String(model.source), what: String(model.what) }),
       ),
-      labelled("Into", target, "target"),
-      labelled("Database", database, "database"),
-      labelled("Schema", schema, "schema"),
-      ...(name.hidden ? [] : [labelled(tables ? "Name" : "Table", name, "name")]),
-      ...(tables ? [labelled("Copy", content, "content"), keys.label] : [append.label]),
+      labelled(t("transfer.form.into"), target, "target"),
+      labelled(t("index.database"), database, "database"),
+      labelled(t("index.schema"), schema, "schema"),
+      ...(name.hidden ? [] : [labelled(t(tables ? "index.name" : "index.table"), name, "name")]),
+      ...(tables
+        ? [labelled(t("transfer.form.whatToCopy"), content, "content"), keys.label]
+        : [append.label]),
       el(doc, "p", { class: "hint" }, t("transfer.form.bothSidesAreReadAndCompared")),
       problem,
       el(doc, "p", { class: "buttons" }, cancel, submit),

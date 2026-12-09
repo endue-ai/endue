@@ -9,6 +9,7 @@
 // and set-returning functions with them. Tables whose columns are not read yet come back in `wants`,
 // so the caller reads them and asks again. Inside a string or a comment nothing is offered. Pure.
 
+import { kindWord } from "../navigate/kind-word.js";
 import { quoteName } from "../sql/quote.js";
 import { t as messageText } from "../strings/index.js";
 import { builtinsOf } from "./builtins.js";
@@ -131,7 +132,7 @@ export function complete(text, caret, dialect, schema, options = {}) {
       items.push({
         label: t.name,
         kind: t.type.includes("view") ? "view" : "table",
-        detail: `${t.type} · ${s}`,
+        detail: `${kindWord(t.type)} · ${s}`,
         insert: name(t.name),
         ...(comment ? { info: comment } : {}),
         key: keyOf("table", t.name),
@@ -143,7 +144,7 @@ export function complete(text, caret, dialect, schema, options = {}) {
       items.push({
         label: t.name,
         kind: "type",
-        detail: `${t.type} · ${s}`,
+        detail: `${kindWord(t.type)} · ${s}`,
         insert: name(t.name),
         key: keyOf("type", t.name),
       });

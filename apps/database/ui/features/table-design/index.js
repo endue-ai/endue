@@ -135,7 +135,9 @@ export const feature = {
   },
   panels: {
     [TYPE]: {
-      label: messageText("features.tableDesign.index.tableDesign"),
+      get label() {
+        return messageText("features.tableDesign.index.tableDesign");
+      },
       render: tableDesignPanel,
     },
   },

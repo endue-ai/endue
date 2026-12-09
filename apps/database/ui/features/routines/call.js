@@ -41,7 +41,9 @@ export function labelOf(/** @type {Routine} */ r, /** @type {Arg} */ a) {
   if (a.name) return a.name;
   const inputs = r.args.filter((x) => inputOf(r, x) && x.mode !== "o");
   const at = inputs.indexOf(a);
-  return at >= 0 ? `$${at + 1}` : `column ${a.position}`;
+  return at >= 0
+    ? `$${at + 1}`
+    : t("features.routines.call.columnNumber", { position: String(a.position) });
 }
 
 /** An argument's entry when the form has none: DEFAULT where it has one, else an empty value. */

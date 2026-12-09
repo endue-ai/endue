@@ -5,6 +5,7 @@
 
 import { qualified, quoteName } from "../../sql/quote.js";
 import { t } from "../../strings/index.js";
+import { kindLabel } from "./kinds.js";
 
 /**
  * @typedef {import("../../engines/common.js").EngineId} EngineId
@@ -55,7 +56,7 @@ export function templateOf(engine, which, target, read) {
   if (!templatesOf(target.kind).includes(which))
     throw new Error(
       t("features.objects.templates.aHasNoTemplate", {
-        kind: String(target.kind),
+        kind: kindLabel(engine, target.kind),
         value: String(TEMPLATES[which]),
       }),
     );

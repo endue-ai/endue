@@ -103,7 +103,9 @@ export function createRunner(deps) {
       const regex = how.match === "regex" && first.result.statements[1]?.error === failed;
       return end(
         failed.kind === "cancelled" ? "cancelled" : "failed",
-        regex ? `not a regular expression the server reads: ${failed.message}` : words(failed),
+        regex
+          ? messageText("features.search.runner.notARegularExpression", { message: failed.message })
+          : words(failed),
       );
     }
     const server = serverOf(engine, first.result.statements[0]?.sets[0]?.rows[0]?.[0] ?? "");
@@ -180,7 +182,11 @@ export function createRunner(deps) {
         return end("cancelled");
       }
       if (!finished) {
-        if (timedOut) skip("timeout", `stopped after ${backstop / 1000} s`);
+        if (timedOut)
+          skip(
+            "timeout",
+            messageText("features.search.runner.stoppedAfter", { seconds: backstop / 1000 }),
+          );
         else if (error?.kind === "cancelled") {
           skip("cancelled");
           tell({ done: state.done + 1 });

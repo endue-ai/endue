@@ -95,6 +95,7 @@ nav > button {
   inset: var(--db-dialog-edge) auto auto 50%;
   z-index: 2;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   box-sizing: border-box;
   width: min(440px, calc(100% - 16px));
@@ -112,7 +113,7 @@ nav > button {
 
 .dialog label {
   display: grid;
-  grid-template-columns: 7em 1fr;
+  grid-template-columns: 7em minmax(0, 1fr);
   align-items: center;
   gap: 8px;
 }
@@ -151,6 +152,7 @@ nav > button {
   position: sticky;
   bottom: 0;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
   margin-top: 4px;

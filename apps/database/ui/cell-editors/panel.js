@@ -103,12 +103,15 @@ export function openPanel(doc, host, anchor, opened, make, hooks) {
     return b;
   });
   const setNull = nullable
-    ? button({ "data-choice": "null", title: messageText("cellEditors.panel.altN") }, "Set NULL")
+    ? button(
+        { "data-choice": "null", title: messageText("cellEditors.panel.altN") },
+        messageText("index.setNull"),
+      )
     : undefined;
   const setDefault = editor.hasDefault
     ? button(
         { "data-choice": "default", title: messageText("cellEditors.panel.altD") },
-        "Set DEFAULT",
+        messageText("index.setDefault"),
       )
     : undefined;
   setNull?.addEventListener("click", () => choose(null, "none"));
@@ -121,8 +124,10 @@ export function openPanel(doc, host, anchor, opened, make, hooks) {
   );
   keepButton.addEventListener("click", () => keep("none"));
   const hint = [
-    view.multiline ? "Mod+Enter keeps" : "Enter keeps",
-    "Escape cancels",
+    messageText(
+      view.multiline ? "cellEditors.panel.modEnterKeeps" : "cellEditors.panel.enterKeeps",
+    ),
+    messageText("cellEditors.panel.escapeCancels"),
     nullable ? "Alt+N NULL" : "",
     editor.hasDefault ? "Alt+D DEFAULT" : "",
   ].filter(Boolean);
@@ -208,7 +213,7 @@ export function openPanel(doc, host, anchor, opened, make, hooks) {
     const read = view.read();
     if ("error" in read) {
       cancel();
-      hooks.act("say", `Not kept: ${read.error}`);
+      hooks.act("say", messageText("cellEditors.panel.notKept", { why: read.error }));
     } else choose(read.value, "none");
   };
   doc.addEventListener("pointerdown", outside, true);

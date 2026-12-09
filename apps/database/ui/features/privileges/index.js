@@ -153,13 +153,17 @@ export const feature = {
   },
   panels: {
     [TYPE]: {
-      label: messageText("features.privileges.index.rolesAndPrivileges"),
+      get label() {
+        return messageText("features.privileges.index.rolesAndPrivileges");
+      },
       render: privilegesPanel,
     },
   },
   dialogs: {
     [DIALOG]: {
-      label: messageText("features.privileges.index.changePrivileges"),
+      get label() {
+        return messageText("features.privileges.index.changePrivileges");
+      },
       render: privilegesDialog,
     },
   },

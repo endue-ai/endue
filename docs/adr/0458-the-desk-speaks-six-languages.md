@@ -47,6 +47,9 @@ Chosen option: 1. Words do not wait for a voice. Option 3 saves about 100 kB per
   start waits 50 ms for them, then opens with the manifest's titles until they come
   (`app-title-messages.ts`). A change of language gives open windows and registered commands their
   titles at once, in their places.
+* **The database app**: its 4,000 messages are a folder of parts per language (ADR 0366), read by the app,
+  one request a part, when the desk speaks it. The manifest's `messages` folder holds only the titles, so
+  the desk does not read 400 kB for them.
 * **Fonts**: a Japanese, Chinese, French or German desk puts fonts of its own before the theme's Korean
   ones (`fontsIn`, `theme.ts`). Those draw Han characters the Korean way and have no `é`. English and
   Korean keep theirs. The compositor's chrome falls back as the OS does.
@@ -58,8 +61,7 @@ Chosen option: 1. Words do not wait for a voice. Option 3 saves about 100 kB per
 * Bad: the runtime's bundle holds all six.
 * Neutral, still English or Korean and English: the palette's search keywords, lines Eris matches without a
   model (`eris/look.ts`, `propose/`), hands-free outcome lines, `desk.describe`, titles and settings that
-  a manifest writes without a message, and the apps without a `messages` folder (the database's
-  `ui/strings` is English).
+  a manifest writes without a message, and the apps without a `messages` folder.
 
 ## More Information
 

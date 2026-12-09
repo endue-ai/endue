@@ -19,13 +19,30 @@ import { t } from "../strings/index.js";
 
 /** The isolation levels a transaction can take, in the order the question lists them. */
 export const ISOLATIONS = /** @type {const} */ ({
-  default: { sql: "", label: t("session.transactionWords.serverDefault") },
-  "read-committed": { sql: "READ COMMITTED", label: t("session.transactionWords.readCommitted") },
+  default: {
+    sql: "",
+    get label() {
+      return t("session.transactionWords.serverDefault");
+    },
+  },
+  "read-committed": {
+    sql: "READ COMMITTED",
+    get label() {
+      return t("session.transactionWords.readCommitted");
+    },
+  },
   "repeatable-read": {
     sql: "REPEATABLE READ",
-    label: t("session.transactionWords.repeatableRead"),
+    get label() {
+      return t("session.transactionWords.repeatableRead");
+    },
   },
-  serializable: { sql: "SERIALIZABLE", label: t("session.transactionWords.serializable") },
+  serializable: {
+    sql: "SERIALIZABLE",
+    get label() {
+      return t("session.transactionWords.serializable");
+    },
+  },
 });
 
 /** A console's choice before the person makes one. @type {Readonly<Chosen>} */
@@ -39,7 +56,9 @@ export function beginSql(/** @type {Chosen} */ chosen) {
 
 /** What the next transaction takes, in words: "Serializable, read only". */
 export const nextLabel = (/** @type {Chosen} */ chosen) =>
-  `${ISOLATIONS[chosen.isolation]?.label ?? "Server default"}, ${chosen.readOnly ? "read only" : "read write"}`;
+  t(chosen.readOnly ? "session.transactionWords.readOnly" : "session.transactionWords.readWrite", {
+    level: (ISOLATIONS[chosen.isolation] ?? ISOLATIONS.default).label,
+  });
 
 const RESERVED = new Set(
   "all and any array as asc between both case cast check collate column constraint create current_date current_time current_user default deferrable desc distinct do else end except false fetch for foreign from grant group having in initially intersect into lateral leading limit localtime not null offset on only or order placing primary references returning select session_user some symmetric table then to trailing true union unique user using variadic when where window with".split(
@@ -101,10 +120,10 @@ export function clock(/** @type {number} */ ms) {
 }
 
 /** "1 statement", "3 statements". */
-export const statementsLine = (/** @type {number} */ n) => `${n} statement${n === 1 ? "" : "s"}`;
+const statementsLine = (/** @type {number} */ n) =>
+  t("session.transactionWords.statements", { count: n });
 
-const KEYS = "Commit (Mod+Shift+Y) or Rollback (Mod+Shift+S) ends it";
-const ASKS = t("session.transactionWords.closingTheConsoleOrDisconnectAsks");
+const ASKS = () => t("session.transactionWords.closingTheConsoleOrDisconnectAsks");
 
 /**
  * What the header shows beside a console's session at `now`: the open transaction's statements and
@@ -122,24 +141,30 @@ export function transactionLine(model, now) {
   const idle = model.at ? now - model.at : 0;
   const flagged = model.state === "open" && (model.flagMs ?? 0) > 0 && idle >= (model.flagMs ?? 0);
   const minutes = Math.floor(idle / 60_000);
-  const text = `${count} · ${open}${flagged ? ` · idle ${minutes} min` : ""}`;
-  const points = model.savepoints?.length ? `; savepoints ${model.savepoints.join(", ")}` : "";
+  const idles = flagged
+    ? ` · ${t("session.transactionWords.idleMin", { minutes: String(minutes) })}`
+    : "";
+  const text = `${count} · ${open}${idles}`;
   const detail =
     model.state === "failed"
-      ? t("session.transactionWords.aStatementFailedInThisTransaction", { ASKS: String(ASKS) })
-      : t("session.transactionWords.openForWith", {
-          value: String(
-            flagged
-              ? t("session.transactionWords.idleForMinWithTheTransaction", {
-                  minutes: String(minutes),
-                })
-              : "",
-          ),
-          open: String(open),
-          count: String(count),
-          points: String(points),
-          KEYS: String(KEYS),
-          ASKS: String(ASKS),
-        });
+      ? t("session.transactionWords.aStatementFailedInThisTransaction", { ASKS: String(ASKS()) })
+      : [
+          flagged
+            ? t("session.transactionWords.idleForMinWithTheTransaction", {
+                minutes: String(minutes),
+              })
+            : "",
+          model.savepoints?.length
+            ? t("session.transactionWords.openForWithSavepoints", {
+                open,
+                count: model.statements ?? 0,
+                names: model.savepoints.join(", "),
+              })
+            : t("session.transactionWords.openForWith", { open, count: model.statements ?? 0 }),
+          t("session.transactionWords.commitOrRollbackEndsIt"),
+          ASKS(),
+        ]
+          .filter(Boolean)
+          .join(" ");
   return { text, flagged, tone: flagged ? "danger" : model.tone, detail };
 }

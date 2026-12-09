@@ -6,7 +6,9 @@ import { engineOf } from "../../engines/index.js";
 import { fileName, passwordFile } from "../../platform.js";
 import { t } from "../../strings/index.js";
 import { errorText } from "../../tabs.js";
+import { tagWord } from "../../tags.js";
 import { majorOf } from "./args.js";
+import { errorWords } from "./toc.js";
 
 /**
  * @typedef {import("../../feature-host.js").Deps} Deps
@@ -51,7 +53,7 @@ export async function choosePostgres(deps, ref, title) {
   const items = list.map((c) => ({
     id: c.id,
     label: c.name,
-    ...(c.tag !== "none" ? { detail: c.tag } : {}),
+    ...(c.tag !== "none" ? { detail: tagWord(c.tag) } : {}),
   }));
   const picked = await deps.pick(title, items);
   return picked ? deps.manager.get(picked) : undefined;
@@ -119,16 +121,30 @@ export async function askPath(deps, permission, path, reason) {
     .catch(() => ({ granted: false }));
   if (!decision.granted)
     throw new Error(
-      t("features.backup.common.notAllowedTo", {
-        value: String(
-          permission === "fs:read"
-            ? t("features.backup.common.read")
-            : t("features.backup.common.write"),
-        ),
-        path: String(path),
-      }),
+      permission === "fs:read"
+        ? t("features.backup.common.notAllowedToRead", { path: String(path) })
+        : t("features.backup.common.notAllowedToWrite", { path: String(path) }),
     );
 }
+
+/** What a dump or a restore takes, and the message that says it. @type {[string, string][]} */
+export const CONTENTS = [
+  ["all", "features.backup.common.schemaAndData"],
+  ["schema", "features.backup.common.schemaOnly"],
+  ["data", "features.backup.common.dataOnly"],
+];
+
+/** Why a program failed: its own words, else how it ended. */
+export const failure = (
+  /** @type {string} */ program,
+  /** @type {import("../../engines/common.js").Outcome} */ outcome,
+) =>
+  t("features.backup.common.failed", {
+    program,
+    why:
+      errorWords(outcome.stderr, program) ||
+      t("features.backup.common.itEndedWith", { value: String(outcome.code ?? outcome.signal) }),
+  });
 
 /** A size as the person reads it: `812 B`, `48 KiB`, `3.2 MiB`, `1.4 GiB`. */
 export function sizeText(/** @type {number} */ bytes) {

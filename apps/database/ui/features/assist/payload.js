@@ -1,4 +1,4 @@
-import { t } from "../../strings/index.js";
+import { english, languageOf, t } from "../../strings/index.js";
 // What Eris is sent from a console (PG-90, ADR 0345), and the prompt that carries it. The facts are
 // the request, the statement, the error's SQLSTATE, message, position and HINT, a plan's nodes and
 // the schema in scope (assist/scope.js: names, kinds, types and comments). Rows and values are not
@@ -178,10 +178,10 @@ export function factsOf(input) {
 
 /** What each task asks for. */
 const ASKS = /** @type {Record<Task, string>} */ ({
-  write: t("features.assist.payload.writeSqlForThePersonS"),
-  explain: t("features.assist.payload.explainWhatTheStatementDoesIn"),
-  fix: t("features.assist.payload.theStatementFailedWithTheError"),
-  plan: t("features.assist.payload.explainTheQueryPlanBelowIn"),
+  write: english("features.assist.payload.writeSqlForThePersonS"),
+  explain: english("features.assist.payload.explainWhatTheStatementDoesIn"),
+  fix: english("features.assist.payload.theStatementFailedWithTheError"),
+  plan: english("features.assist.payload.explainTheQueryPlanBelowIn"),
 });
 
 /**
@@ -193,13 +193,20 @@ export function promptOf(task, facts) {
   const { schema } = facts;
   const left =
     schema.left > 0
-      ? t("features.assist.payload.theSchemaIsCutToWhat", { left: String(schema.left) })
+      ? english("features.assist.payload.theSchemaIsCutToWhat", { left: String(schema.left) })
       : "";
   const lines = [
     `You help a person with SQL in a ${facts.engine} console of their desk. ${ASKS[task]}`,
-    t("features.assist.payload.answerOnlyByCallingTheTool", { value: String(TOOL_NAMES[task]) }),
-    t("features.assist.payload.theSchemaListsNamesTypesAnd"),
+    english("features.assist.payload.answerOnlyByCallingTheTool", {
+      value: String(TOOL_NAMES[task]),
+    }),
+    english("features.assist.payload.theSchemaListsNamesTypesAnd"),
     left,
+    languageOf() === "en"
+      ? ""
+      : english("features.assist.payload.writeForThePersonIn", {
+          language: new Intl.DisplayNames("en", { type: "language" }).of(languageOf()) ?? "English",
+        }),
     `Facts:\n${JSON.stringify(facts, null, 1)}`,
   ].filter(Boolean);
   return clip(lines.join("\n\n"), LIMITS.prompt - 64);

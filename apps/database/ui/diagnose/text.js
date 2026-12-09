@@ -1,6 +1,7 @@
 // Small pieces the problems check shares (ADR 0294): the nearest name for a hint, as the server
 // measures it, a problem's message read as one sentence, and where a token or an expression of a
 // statement ends. Pure.
+import { t } from "../strings/index.js";
 
 /** The edit distance of `a` and `b`, or `limit + 1` once it is past `limit`. */
 export function distance(/** @type {string} */ a, /** @type {string} */ b, limit = 3) {
@@ -54,8 +55,9 @@ export function nearest(name, candidates, nameOf) {
 export const sentence = (/** @type {string} */ message) =>
   message
     .split("\n")
-    .map((line, i, all) => (i < all.length - 1 && !/[.!?]$/u.test(line) ? `${line}.` : line))
-    .join(" ");
+    .reduce((said, line) =>
+      /[.!?。！？]$/u.test(said) ? `${said} ${line}` : t("diagnose.text.sentences", { said, line }),
+    );
 
 /**
  * The end of the token that `at` is in, or of the expression it starts (up to a comma or a closing

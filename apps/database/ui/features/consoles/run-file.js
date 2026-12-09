@@ -111,8 +111,8 @@ export async function runFile(deps, args, skips) {
       deps.say(
         t("features.consoles.runFile.statementsRunLine", {
           name: String(name),
-          value: String(formatCount(total)),
-          value2: String(formatCount(line)),
+          count: total,
+          line: formatCount(line),
           done: String(done),
         }),
       );
@@ -130,7 +130,12 @@ export async function runFile(deps, args, skips) {
     while (!failure) {
       const call = () =>
         deps.bridge.call("fs.read", { path, offset, length: RANGE, encoding: "base64", scope });
-      const got = await withGrant(deps.bridge, scope, call, `To run ${name} in Database`);
+      const got = await withGrant(
+        deps.bridge,
+        scope,
+        call,
+        t("features.consoles.runFile.toRunInDatabase", { name }),
+      );
       const bytes = bytesOf(got.content);
       offset += bytes.length;
       size = got.size ?? size;
@@ -155,18 +160,19 @@ export async function runFile(deps, args, skips) {
     target.filing = false;
   }
   const fail = /** @type {Failure | null} */ (failure);
+  const ran = () => ({ name, count: total, took: formatDuration(Date.now() - started) });
   const said = fail
     ? t("features.consoles.runFile.stoppedAtLine", {
         name: String(name),
         value: String(formatCount(fail.line)),
         text: String(fail.text),
       })
-    : t("features.consoles.runFile.doneStatementsIn", {
-        name: String(name),
-        value: String(formatCount(total)),
-        value2: String(formatDuration(Date.now() - started)),
-        value3: String(skips && skipped.size ? `; ${skips.note([...skipped])}` : ""),
-      });
+    : skips && skipped.size
+      ? t("features.consoles.runFile.doneStatementsInNote", {
+          ...ran(),
+          note: skips.note([...skipped]),
+        })
+      : t("features.consoles.runFile.doneStatementsIn", ran());
   const lines = [
     { level: /** @type {const} */ (fail ? "error" : "ok"), text: said, statement: -1 },
     ...(fail?.detail

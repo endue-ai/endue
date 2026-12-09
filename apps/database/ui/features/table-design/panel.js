@@ -10,6 +10,7 @@
 
 import { el } from "../../dom.js";
 import { t as messageText } from "../../strings/index.js";
+import { tagWord } from "../../tags.js";
 import { selectField, textField } from "./bits.js";
 import { columnsView } from "./columns-view.js";
 import { setTable } from "./edits.js";
@@ -26,14 +27,15 @@ import { scriptParts } from "./script-view.js";
  * @typedef {(action: string, ...args: unknown[]) => unknown} Act
  */
 
+/** The form's sections and the message that names each. */
 const TABS = /** @type {[Tab, string][]} */ ([
-  ["columns", "Columns"],
-  ["keys", "Keys"],
-  ["foreign", "Foreign keys"],
-  ["indexes", "Indexes"],
-  ["table", "Table"],
+  ["columns", "tableDesign.columns"],
+  ["keys", "tableDesign.keys"],
+  ["foreign", "tableDesign.foreignKeys"],
+  ["indexes", "tableDesign.indexes"],
+  ["table", "tableDesign.table"],
 ]);
-const HINTS = messageText("features.tableDesign.panel.modEnterRun");
+const HINTS = () => messageText("features.tableDesign.panel.modEnterRun");
 
 /** How many parts a tab holds, for its label. */
 function countOf(/** @type {Design} */ d, /** @type {Tab} */ tab) {
@@ -130,7 +132,7 @@ export function tableDesignPanel(doc, first, act, buffer) {
 
   root.addEventListener("focusin", () => {
     const line = doc.getElementById("hints");
-    if (line) line.textContent = HINTS;
+    if (line) line.textContent = HINTS();
   });
   root.addEventListener("keydown", (event) => {
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
@@ -150,7 +152,7 @@ export function tableDesignPanel(doc, first, act, buffer) {
     const where = s.read?.facts.version
       ? ` · PostgreSQL ${Math.floor(s.read.facts.version / 10000)}`
       : s.reading
-        ? " · Reading…"
+        ? ` · ${messageText("features.tableDesign.panel.reading")}`
         : "";
     const title =
       s.mode === "create"
@@ -181,12 +183,9 @@ export function tableDesignPanel(doc, first, act, buffer) {
           "p",
           { class: "td-title" },
           el(doc, "strong", {}, title),
-          messageText("features.tableDesign.panel.on", {
-            name: String(s.conn.name),
-            where: String(where),
-          }),
+          `${messageText("features.tableDesign.panel.on", { name: s.conn.name })}${where}`,
           s.conn.tag && s.conn.tag !== "none"
-            ? el(doc, "span", { class: `tag tag-${s.conn.tag}` }, s.conn.tag)
+            ? el(doc, "span", { class: `tag tag-${s.conn.tag}` }, tagWord(s.conn.tag))
             : undefined,
         ),
         refresh,
@@ -250,7 +249,8 @@ export function tableDesignPanel(doc, first, act, buffer) {
             "aria-label": messageText("features.tableDesign.panel.partsOfTheTable"),
             "data-part": "tabs",
           },
-          ...TABS.map(([t, label]) => {
+          ...TABS.map(([t, says]) => {
+            const label = messageText(says);
             const n = countOf(design, t);
             const b = el(
               doc,
@@ -262,7 +262,9 @@ export function tableDesignPanel(doc, first, act, buffer) {
                 "data-key": `tab:${t}`,
                 "aria-selected": String(t === current),
               },
-              n >= 0 ? `${label} (${n})` : label,
+              n >= 0
+                ? messageText("features.tableDesign.panel.tabCount", { label, count: n })
+                : label,
             );
             b.addEventListener("click", () => tab(t));
             return b;

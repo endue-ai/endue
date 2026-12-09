@@ -62,38 +62,64 @@ export function diagramPanel(doc, first, act, buffer) {
   columns.setAttribute("role", "group");
   columns.setAttribute("aria-label", t("features.diagram.panel.columnsShown"));
   const modes = /** @type {const} */ ([
-    ["all", "All", "Every column"],
-    ["keys", "Keys", "Primary and foreign key columns only"],
-    ["none", "None", "Table names only"],
-  ]).map(([mode, label, title]) => {
-    const b = button(label, title, () => run("diagramColumns", mode), "desk-tab");
+    ["all", "features.diagram.panel.all", "features.diagram.panel.everyColumn"],
+    ["keys", "features.diagram.panel.keys", "features.diagram.panel.keyColumnsOnly"],
+    ["none", "features.diagram.controller.none", "features.diagram.controller.tableNamesOnly"],
+  ]).map(([mode, says, hint]) => {
+    const b = button(t(says), t(hint), () => run("diagramColumns", mode), "desk-tab");
     b.dataset.mode = mode;
     columns.append(b);
     return b;
   });
-  const out = button("−", "Zoom out (-)", () => stage.zoom(1 / 1.25), "desk-icon-btn");
+  const out = button(
+    "−",
+    t("features.diagram.panel.withKey", { label: t("features.diagram.panel.zoomOut"), key: "-" }),
+    () => stage.zoom(1 / 1.25),
+    "desk-icon-btn",
+  );
   out.setAttribute("aria-label", t("features.diagram.panel.zoomOut"));
-  const into = button("+", "Zoom in (+)", () => stage.zoom(1.25), "desk-icon-btn");
+  const into = button(
+    "+",
+    t("features.diagram.panel.withKey", { label: t("features.diagram.panel.zoomIn"), key: "+" }),
+    () => stage.zoom(1.25),
+    "desk-icon-btn",
+  );
   into.setAttribute("aria-label", t("features.diagram.panel.zoomIn"));
-  const exporting = button(t("features.diagram.panel.exportImage"), "Save as SVG or PNG", () =>
-    menu.open(exporting),
+  const exporting = button(
+    t("features.diagram.panel.exportImage"),
+    t("features.diagram.panel.saveAsSvgOrPng"),
+    () => menu.open(exporting),
   );
   exporting.setAttribute("aria-haspopup", "menu");
   const status = make("span", "er-count");
   status.setAttribute("role", "status");
   bar.append(
-    button("Auto layout", "Lay every table out again (a)", () => run("diagramArrange")),
-    button("Fit", "Show the whole diagram (0)", () => stage.fitAll()),
+    button(
+      t("features.diagram.panel.autoLayout"),
+      t("features.diagram.panel.layEveryTableOutAgain"),
+      () => run("diagramArrange"),
+    ),
+    button(t("features.diagram.panel.fit"), t("features.diagram.panel.showTheWholeDiagram"), () =>
+      stage.fitAll(),
+    ),
     out,
     into,
     columns,
-    button("Add table", "Add a table to the diagram", () => run("diagramAdd")),
-    button("Add schema", "Add a schema's tables", () => run("diagramAddSchema")),
-    button("Draw relation", "Draw a relation the database does not declare", () =>
-      run("diagramRelation"),
+    button(t("features.diagram.panel.addTable"), t("features.diagram.panel.addATable"), () =>
+      run("diagramAdd"),
+    ),
+    button(t("features.diagram.panel.addSchema"), t("features.diagram.panel.addASchema"), () =>
+      run("diagramAddSchema"),
+    ),
+    button(
+      t("features.diagram.panel.drawRelation"),
+      t("features.diagram.panel.drawARelation"),
+      () => run("diagramRelation"),
     ),
     exporting,
-    button("Copy image", "Copy as a PNG", () => run("diagramCopy")),
+    button(t("features.diagram.panel.copyImage"), t("features.diagram.panel.copyAsAPng"), () =>
+      run("diagramCopy"),
+    ),
     make("span", "desk-bar-spacer"),
     status,
   );
@@ -115,10 +141,10 @@ export function diagramPanel(doc, first, act, buffer) {
     for (const b of modes) b.setAttribute("aria-pressed", String(b.dataset.mode === s.layout.mode));
     const { tables, links, drawn } = s.counts;
     status.textContent = [
-      `${tables} tables`,
-      `${links} foreign keys`,
-      ...(drawn ? [`${drawn} drawn (dashed: not in the database)`] : []),
-      ...(s.kept ? [] : ["not kept: too large"]),
+      t("features.diagram.panel.tables", { count: tables }),
+      t("features.diagram.panel.foreignKeys", { count: links }),
+      ...(drawn ? [t("features.diagram.panel.drawn", { count: drawn })] : []),
+      ...(s.kept ? [] : [t("features.diagram.panel.notKeptTooLarge")]),
     ].join(" · ");
     empty.hidden = s.layout.boxes.length > 0;
   };

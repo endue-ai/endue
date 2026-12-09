@@ -5,7 +5,7 @@
 // every type change in one ALTER TABLE so the table is rewritten once, then the default, NOT NULL and
 // an identity), then the new columns. What the form cannot write safely is `held` in words. Pure.
 
-import { t } from "../../strings/index.js";
+import { languageOf, t } from "../../strings/index.js";
 import { columnSql, q } from "./ddl.js";
 import { byId } from "./model.js";
 import { changeOf, typeSql } from "./types.js";
@@ -76,7 +76,7 @@ export function dropsAndRenames(table, was, now) {
   if (cycle.length)
     out.held.push(
       t("features.tableDesign.alterColumns.columnsTakeEachOtherSNames", {
-        value: String(cycle.map((r) => r.from).join(" and ")),
+        value: new Intl.ListFormat(languageOf()).format(cycle.map((r) => r.from)),
       }),
     );
   for (const r of ordered)

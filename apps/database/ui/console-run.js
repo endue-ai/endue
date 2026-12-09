@@ -50,23 +50,26 @@ export function formatNote(/** @type {Laid} */ laid) {
   const notes = [];
   const [first] = laid.left;
   if (first) {
-    const which =
-      laid.left.length === 1
-        ? "a statement that does not parse is"
-        : `${laid.left.length} statements that do not parse are`;
-    notes.push(`${which} left as written (line ${first.line}: ${first.message})`);
-  }
-  if (laid.kept > 0)
+    const count = laid.left.length;
+    const at = { line: String(first.line), why: first.message };
     notes.push(
-      `${laid.kept === 1 ? "a BEGIN ATOMIC body is" : `${laid.kept} BEGIN ATOMIC bodies are`} left as written`,
+      count === 1
+        ? messageText("consoleRun.oneNotParsed", at)
+        : messageText("consoleRun.severalNotParsed", { count, ...at }),
     );
+  }
+  if (laid.kept > 0) notes.push(messageText("consoleRun.atomicBodies", { count: laid.kept }));
   if (laid.refused > 0)
     notes.push(
-      `${laid.refused === 1 ? "a statement is" : `${laid.refused} statements are`} left as written: laid out, it would not read the same`,
+      laid.refused === 1
+        ? messageText("consoleRun.oneWouldNotReadTheSame")
+        : messageText("consoleRun.severalWouldNotReadTheSame", { count: laid.refused }),
     );
   if (notes.length === 0)
-    return laid.laid > 0 ? "Formatted." : messageText("consoleRun.nothingToFormat");
-  return `${laid.laid > 0 ? "Formatted" : "Nothing formatted"}; ${notes.join("; ")}.`;
+    return messageText(laid.laid > 0 ? "consoleRun.formatted" : "consoleRun.nothingToFormat");
+  return messageText(laid.laid > 0 ? "consoleRun.formattedBut" : "consoleRun.nothingFormatted", {
+    notes: notes.join("; "),
+  });
 }
 
 /**
@@ -81,7 +84,13 @@ export async function formatText(text, engine, settings) {
   const { dialect } = engineOf(engine);
   if (dialect !== "postgresql") {
     const laid = formatSql(text, dialect);
-    return { from: 0, to: text.length, text: laid, note: "Formatted.", left: 0 };
+    return {
+      from: 0,
+      to: text.length,
+      text: laid,
+      note: messageText("consoleRun.formatted"),
+      left: 0,
+    };
   }
   const parser = sqlParser();
   if (!parser) throw new Error(messageText("consoleRun.theSqlParserHasNotStarted"));
@@ -125,8 +134,8 @@ export function createRunning({ deps, active, execute, render, typed, pages }) {
         if (values[param.key] !== undefined) continue;
         const memo = `${owner.consoleId ?? conn.id}\u0000${param.key}`;
         const answer = await deps.ask(
-          `Value for ${param.label}`,
-          typed.get(memo) ?? "42, it's, NULL or =now()",
+          messageText("consoleRun.valueFor", { name: param.label }),
+          typed.get(memo) ?? messageText("consoleRun.valueExample"),
         );
         if (answer === undefined)
           throw deps.cancelled(messageText("consoleRun.notRunAParameterHasNo"));
@@ -185,7 +194,9 @@ export function createRunning({ deps, active, execute, render, typed, pages }) {
         : null;
     if (shown.shown?.error) deps.view.select(shown.shown.error.offset, shown.shown.error.offset);
     render();
-    return asSql.length ? `${said}; sent as SQL: ${asSql.join(", ")}` : said;
+    return asSql.length
+      ? messageText("consoleRun.sentAsSql", { said, names: asSql.join(", ") })
+      : said;
   };
 
   /**
@@ -263,7 +274,7 @@ export function createRunning({ deps, active, execute, render, typed, pages }) {
         [from, to] = [at.start, at.end];
       }
       deps.view.replace(from, to, formatSql(text.slice(from, to), dialect));
-      return "Formatted.";
+      return messageText("consoleRun.formatted");
     }
     const parser = sqlParser();
     if (!parser) throw new Error(messageText("consoleRun.theSqlParserHasNotStarted"));

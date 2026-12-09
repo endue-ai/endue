@@ -4,6 +4,7 @@
 // the file or folder, its grant is asked for, and pg_dump runs in its log panel. The end says what
 // was written and its size. No DOM.
 
+import { formatSeconds } from "../../format.js";
 import { t } from "../../strings/index.js";
 import {
   commandLine,
@@ -16,6 +17,7 @@ import {
 import {
   askPath,
   choosePostgres,
+  failure,
   fileName,
   passwordNote,
   programFor,
@@ -25,7 +27,6 @@ import {
   sizeText,
 } from "./common.js";
 import { logState } from "./job.js";
-import { errorWords } from "./toc.js";
 
 /**
  * @typedef {import("../../feature-host.js").Deps} Deps
@@ -41,10 +42,11 @@ import { errorWords } from "./toc.js";
  *   What the backup form shows; `env` has no password; `path` is "" until the save dialog names one.
  */
 
+/** The message that names each format's file in the save dialog. */
 const DIALOG_NAMES = {
-  custom: "PostgreSQL custom archive",
-  tar: "Tar archive",
-  plain: "SQL script",
+  custom: "features.backup.backup.postgresqlCustomArchive",
+  tar: "features.backup.backupForm.tar",
+  plain: "features.backup.backup.sqlScript",
 };
 
 /** The form's starting options: the command's arguments over the defaults. */
@@ -75,7 +77,7 @@ async function chooseTarget(
   const chosen = await deps.bridge.call("dialog.save", {
     title,
     suggestedName: suggested,
-    ...(named ? { filters: [{ name: named, extensions: [extension] }] } : {}),
+    ...(named ? { filters: [{ name: t(named), extensions: [extension] }] } : {}),
   });
   if (chosen.cancelled || !chosen.path)
     throw deps.cancelled(t("features.backup.backup.notBackedUp"));
@@ -136,9 +138,14 @@ export async function backup(deps, jobs, args) {
   if (!answer) throw deps.cancelled(t("features.backup.backup.notBackedUp"));
   const options = dumpOptions(answer, major);
   const path = model.path || (await chooseTarget(deps, options, conn));
-  await askPath(deps, "fs:write", path, `To write the backup of ${conn.name} with pg_dump`);
+  await askPath(
+    deps,
+    "fs:write",
+    path,
+    t("features.backup.backup.toWriteTheBackup", { name: String(conn.name) }),
+  );
   const argv = dumpArgs(options, path, major);
-  const what = options.format === "directory" ? "folder" : "file";
+  const folder = options.format === "directory";
   const state = logState(
     {
       kind: "backup",
@@ -168,7 +175,7 @@ export async function backup(deps, jobs, args) {
     },
     counts: counter(options.format),
     finish: async (outcome, last) => {
-      const took = `${((Date.now() - last.started) / 1000).toFixed(1)} s`;
+      const took = formatSeconds(Date.now() - last.started);
       if (outcome.cancelled)
         return {
           status: "cancelled",
@@ -177,25 +184,24 @@ export async function backup(deps, jobs, args) {
       if (outcome.code !== 0)
         return {
           status: "failed",
-          result: `pg_dump failed: ${errorWords(outcome.stderr, "pg_dump") || t("features.backup.backup.itEndedWith", { value: String(outcome.code ?? outcome.signal) })}`,
+          result: failure("pg_dump", outcome),
         };
       const size = await sizeOf(deps, path);
-      const measured = size === undefined ? "" : ` (${sizeText(size)})`;
-      const rows = last.done
-        ? `, with ${last.done === 1 ? "1 table's" : `${last.done} tables'`} rows`
-        : "";
-      return {
-        status: "done",
-        result: t("features.backup.backup.wroteTheIn", {
-          what: String(what),
-          path: String(path),
-          measured: String(measured),
-          took: String(took),
-          rows: String(rows),
-        }),
+      const wrote = {
+        path: size === undefined ? path : `${path} (${sizeText(size)})`,
+        took,
+        count: last.done,
       };
+      const key = last.done
+        ? folder
+          ? "features.backup.backup.wroteTheFolderWithRows"
+          : "features.backup.backup.wroteTheFileWithRows"
+        : folder
+          ? "features.backup.backup.wroteTheFolder"
+          : "features.backup.backup.wroteTheFile";
+      return { status: "done", result: t(key, wrote) };
     },
   });
-  deps.say(done.result || t("features.backup.backup.backup", { status: String(done.status) }));
+  deps.say(done.result);
   return { status: done.status, path, said: done.result };
 }

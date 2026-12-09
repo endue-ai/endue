@@ -12,7 +12,8 @@ import { ENGINE_NAMES, OPS, said } from "./kinds.js";
  * @typedef {import("./kinds.js").Target} Target
  * @typedef {import("./sql-postgres.js").AnyOp} AnyOp
  * @typedef {import("./sql-postgres.js").Facts} Facts
- * @typedef {{ name: string, label: string, kind: "text" | "select" | "textarea", value: string, options?: string[], list?: string[], hint?: string }} Field
+ * @typedef {{ name: string, label: string, kind: "text" | "select" | "textarea", value: string, options?: string[], words?: Record<string, string>, list?: string[], hint?: string }} Field
+ *   `words`: what a select shows for an option, the option itself where it has none.
  * @typedef {{ name: string, label: string, hint: string, checked: boolean, disabled?: boolean }} Choice
  * @typedef {{
  *   engine: import("../../engines/common.js").EngineId, op: AnyOp, target: Target, facts: Facts,
@@ -24,18 +25,24 @@ import { ENGINE_NAMES, OPS, said } from "./kinds.js";
 /** The dialog type every operation asks with. */
 export const DIALOG = "object-operation";
 
-const ENABLED = { O: "enabled", D: "disabled", R: "enabled on replicas only", A: "always enabled" };
-/** The dialog's button, by operation. */
+/** How a trigger is now, by PostgreSQL's letter. */
+const ENABLED = {
+  O: "features.objects.models.itIsEnabledNow",
+  D: "features.objects.models.itIsDisabledNow",
+  R: "features.objects.models.itIsEnabledOnReplicas",
+  A: "features.objects.models.itIsAlwaysEnabled",
+};
+/** The dialog's button, by operation: the message on it. */
 const RUN = {
-  rename: "Rename",
-  move: "Move",
-  owner: "Change owner",
-  comment: "Save comment",
-  drop: "Drop",
-  truncate: "Truncate",
-  refresh: "Refresh",
-  enable: "Apply",
-  apply: "Apply",
+  rename: "features.objects.models.rename",
+  move: "features.objects.models.move",
+  owner: "features.objects.models.changeOwner",
+  comment: "features.objects.models.saveComment",
+  drop: "features.objects.models.drop",
+  truncate: "features.objects.models.truncate",
+  refresh: "features.objects.models.refresh",
+  enable: "features.objects.models.apply",
+  apply: "features.objects.models.apply",
 };
 const yes = (/** @type {unknown} */ value) => value === true || value === "true";
 
@@ -57,7 +64,7 @@ export function modelOf(conn, op, target, facts, given, schemas = []) {
   const text = (/** @type {string} */ key) =>
     typeof given[key] === "string" ? /** @type {string} */ (given[key]) : undefined;
   const object = said(conn.engine, target);
-  const verb = op === "apply" ? "Apply the source of" : OPS[op].label.replace(/…$/u, "");
+  const asks = op === "apply" ? "features.objects.models.applyTheSourceOf" : OPS[op].asks;
   /** @type {Field[]} */
   const fields = [];
   /** @type {Choice[]} */
@@ -139,15 +146,12 @@ export function modelOf(conn, op, target, facts, given, schemas = []) {
       kind: "select",
       value: wanted ? "enable" : "disable",
       options: ["enable", "disable"],
+      words: {
+        enable: t("features.objects.models.enable"),
+        disable: t("features.objects.models.disable"),
+      },
     });
-    notes.push(
-      t("features.objects.models.itIsNow", {
-        value: String(
-          ENABLED[/** @type {keyof typeof ENABLED} */ (now)] ??
-            t("features.objects.models.enabled"),
-        ),
-      }),
-    );
+    notes.push(t(ENABLED[/** @type {keyof typeof ENABLED} */ (now)] ?? ENABLED.O));
   }
   if (op === "apply") notes.push(...applyNotes(conn, target));
   return {
@@ -155,14 +159,14 @@ export function modelOf(conn, op, target, facts, given, schemas = []) {
     op,
     target,
     facts,
-    title: `${verb} ${object}`,
+    title: t(asks, { object }),
     where: `${conn.name} · ${ENGINE_NAMES[conn.engine]}`,
     tag: conn.tag === "none" ? "" : conn.tag,
     fields,
     choices,
     dependents: facts.dependents ?? null,
     notes,
-    run: /** @type {Record<string, string>} */ (RUN)[op] ?? "Run",
+    run: t(/** @type {Record<string, string>} */ (RUN)[op] ?? "ask.run"),
     danger: op === "drop" || op === "truncate",
   };
 }
@@ -210,11 +214,7 @@ function truncateParts(
 ) {
   const rows = facts.rows;
   if (typeof rows === "number")
-    notes.push(
-      t("features.objects.models.aboutRowsTheServerSEstimate", {
-        value: String(rows.toLocaleString("en-US")),
-      }),
-    );
+    notes.push(t("features.objects.models.aboutRowsTheServerSEstimate", { count: rows }));
   else if (conn.engine === "postgresql")
     notes.push(t("features.objects.models.theServerHasNoEstimateOf"));
   if (conn.engine === "sqlite") {
@@ -259,9 +259,6 @@ function applyNotes(/** @type {Connection} */ conn, /** @type {Target} */ target
       t("features.objects.models.aMaterializedViewHasNoCreate"),
       t("features.objects.models.itsGrantsAreNotKeptGrant"),
     ];
-  if (target.kind === "view")
-    return [
-      "CREATE OR REPLACE keeps its grants; it can add columns at the end, not drop or rename them.",
-    ];
-  return ["CREATE OR REPLACE keeps its grants; other arguments make another routine."];
+  if (target.kind === "view") return [t("features.objects.models.createOrReplaceView")];
+  return [t("features.objects.models.createOrReplaceRoutine")];
 }

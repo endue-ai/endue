@@ -68,18 +68,33 @@ function createPanel(view) {
       )
     );
 
-  const find = field("search", "Find");
+  const find = field("search", t("editor.searchPanel.find"));
   find.setAttribute("main-field", "true");
-  const replace = field("replace", "Replace");
-  const caseBox = check("case", "Match case");
-  const wordBox = check("word", "Whole word");
-  const reBox = check("re", "Regular expression");
+  const replace = field("replace", t("editor.searchPanel.replace"));
+  const caseBox = check("case", t("editor.searchPanel.matchCase"));
+  const wordBox = check("word", t("editor.searchPanel.wholeWord"));
+  const reBox = check("re", t("features.search.columns.regularExpression"));
   const count = el(doc, "span", { class: "count", role: "status", "aria-live": "polite" });
-  const prev = button("prev", "Previous match", "desk-icon-btn", "Previous match (Shift+Enter)");
-  const next = button("next", "Next match", "desk-icon-btn", "Next match (Enter)");
-  const one = button("replace", "Replace", "desk-btn desk-btn-quiet");
-  const all = button("replaceAll", "Replace all", "desk-btn desk-btn-quiet");
-  const close = button("close", "Close find", "desk-icon-btn", "Close find (Escape)");
+  const prev = button(
+    "prev",
+    t("editor.searchPanel.previousMatch"),
+    "desk-icon-btn",
+    t("editor.searchPanel.previousMatchKey", { key: "Shift+Enter" }),
+  );
+  const next = button(
+    "next",
+    t("editor.searchPanel.nextMatch"),
+    "desk-icon-btn",
+    t("editor.searchPanel.nextMatchKey", { key: "Enter" }),
+  );
+  const one = button("replace", t("editor.searchPanel.replace"), "desk-btn desk-btn-quiet");
+  const all = button("replaceAll", t("editor.searchPanel.replaceAll"), "desk-btn desk-btn-quiet");
+  const close = button(
+    "close",
+    t("editor.searchPanel.closeFind"),
+    "desk-icon-btn",
+    t("editor.searchPanel.closeFindKey", { key: "Escape" }),
+  );
 
   const read = () =>
     new SearchQuery({
@@ -96,15 +111,13 @@ function createPanel(view) {
     clearTimeout(counting);
     counting = setTimeout(() => {
       const n = countMatches(view, query);
-      const many = n === COUNTED ? `${COUNTED}+` : String(n);
       count.textContent =
         n === null
           ? query.search
             ? t("editor.searchPanel.notAValidExpression")
             : ""
-          : t("editor.searchPanel.match", {
-              many: String(many),
-              value: String(n === 1 ? "" : t("editor.searchPanel.es")),
+          : t(n === COUNTED ? "editor.searchPanel.matchesOrMore" : "editor.searchPanel.match", {
+              count: n,
             });
       find.setAttribute("aria-invalid", String(n === null && Boolean(query.search)));
     }, COUNT_DELAY);

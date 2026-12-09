@@ -11,7 +11,7 @@ import {
   nextState,
   othersGrants,
 } from "../ui/features/privileges/acl.js";
-import { grantsLine, roleViewOf, throughWords } from "../ui/features/privileges/effective.js";
+import { grantsLine, roleViewOf } from "../ui/features/privileges/effective.js";
 import { privilegesOf } from "../ui/features/privileges/kinds.js";
 import {
   defaultsOf,
@@ -127,7 +127,8 @@ describe("privileges model", () => {
     );
     const notes = view.objects.find((o) => o.name === "notes");
     expect(notes && grantsLine(notes)).toBe("owns it");
-    expect(throughWords(["PUBLIC"])).toBe("to PUBLIC");
+    const schema = view.objects.find((o) => o.kind === "schema");
+    expect(schema && grantsLine(schema)).toBe("USAGE to PUBLIC");
   });
 
   it("groups default privileges per owner and schema, and reads row security and the probe", () => {

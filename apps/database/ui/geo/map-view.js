@@ -8,6 +8,7 @@
 import { el } from "../dom.js";
 import { t } from "../strings/index.js";
 import { geoClient } from "./client.js";
+import { typeWord } from "./geometry.js";
 import { createSurface } from "./map-canvas.js";
 import { wireInput } from "./map-input.js";
 import { fitView, fixed, scaleBar, toData, unitsOf, zoomAt } from "./plane.js";
@@ -201,7 +202,7 @@ export function createMaps(doc, act, startWorker) {
     scaleText.textContent = bar.label;
     const kinds = s
       ? Object.entries(s.types)
-          .map(([type, n]) => t("map.kind", { count: n, type }))
+          .map(([type, n]) => t("map.kind", { count: n, type: typeWord(type) }))
           .join(", ")
       : "";
     const srid = s?.srid ? t("map.srid", { srid: String(s.srid) }) : t("map.noSrid");
@@ -229,7 +230,9 @@ export function createMaps(doc, act, startWorker) {
       .flatMap((name, c) => (spatial.has(c) ? [] : [`${name} ${row[c] ?? "NULL"}`]))
       .slice(0, 3);
     const f = link.facts;
-    const facts = f ? [f.type, t("map.vertices", { count: f.vertices })] : [t("map.noShape")];
+    const facts = f
+      ? [typeWord(f.type), t("map.vertices", { count: f.vertices })]
+      : [t("map.noShape")];
     return [t("map.row", { count: link.picked + 1 }), ...values, ...facts].join(" · ");
   };
 

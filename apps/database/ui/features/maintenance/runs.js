@@ -9,7 +9,7 @@ import { formatDuration } from "../../format.js";
 import { split } from "../../sql/split.js";
 import { t } from "../../strings/index.js";
 import { labelOf } from "./model.js";
-import { TITLES } from "./options.js";
+import { COMMANDS } from "./options.js";
 import { wordsOf } from "./read.js";
 import { statementOf, tooOld } from "./sql.js";
 
@@ -118,21 +118,21 @@ export function createRuns({ deps, reader, stateOf, update, connOf }) {
       const now = stateOf(id)?.read;
       if (now) update(id, { read: { ...now, stats: after } });
     } catch (error) {
-      note = `The statistics were not read again: ${words(error)}`;
+      note = t("features.maintenance.runs.theStatisticsWereNotReadAgain", { why: words(error) });
     }
     const ms = result.ms || Date.now() - started;
     const error = failure ? wordsOf(failure) : "";
     setRun(id, { status, output, error, ms, after, cancelling: false, note });
-    const what = `${TITLES[state.operation]} of ${labelOf(state.target, read.database)}`;
+    const what = {
+      operation: COMMANDS[state.operation],
+      target: labelOf(state.target, read.database),
+    };
     deps.say(
       status === "done"
-        ? t("features.maintenance.runs.doneIn", {
-            what: String(what),
-            value: String(formatDuration(ms)),
-          })
+        ? t("features.maintenance.runs.doneIn", { ...what, time: formatDuration(ms) })
         : status === "cancelled"
-          ? t("features.maintenance.runs.cancelled", { what: String(what) })
-          : t("features.maintenance.runs.failed", { what: String(what), error: String(error) }),
+          ? t("features.maintenance.runs.cancelled", what)
+          : t("features.maintenance.runs.failed", { ...what, error }),
     );
     return { statement: sql, status, ...(error ? { error } : {}), ms, output, before, after };
   };
@@ -148,7 +148,7 @@ export function createRuns({ deps, reader, stateOf, update, connOf }) {
     try {
       seen = await reader.progress(conn, begun.sql);
     } catch (error) {
-      note = `Progress not read: ${words(error)}`;
+      note = t("features.maintenance.runs.progressNotRead", { why: words(error) });
     } finally {
       polling.delete(id);
     }

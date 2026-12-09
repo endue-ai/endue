@@ -4,7 +4,6 @@
 // the person has not scrolled up). A new state is drawn in place. Layout: backup.css.
 
 import { el } from "../../dom.js";
-import { formatCount } from "../../format.js";
 import { t } from "../../strings/index.js";
 
 /**
@@ -12,22 +11,24 @@ import { t } from "../../strings/index.js";
  * @typedef {(action: string, ...args: unknown[]) => unknown} Act
  */
 
+/** The message of each status. */
 const STATUS = {
-  running: "Running",
-  done: "Done",
-  failed: "Failed",
-  cancelled: "Cancelled",
+  running: "features.backup.logPanel.running",
+  done: "features.backup.logPanel.done",
+  failed: "features.backup.logPanel.failed",
+  cancelled: "features.backup.logPanel.cancelled",
 };
 const TONES = { running: "info", done: "success", failed: "danger", cancelled: "warning" };
 
-const ONE = /** @type {Record<string, string>} */ ({ tables: "table", entries: "entry" });
-
 /** How far it got: `12 of 40 entries`, `3 tables`, `1 table`. */
 export function progressOf(/** @type {LogState} */ s) {
-  const done = formatCount(s.done);
-  const of = s.total === null ? "" : ` of ${formatCount(s.total)}`;
-  const noun = (s.total ?? s.done) === 1 ? (ONE[s.noun] ?? s.noun) : s.noun;
-  return `${done}${of} ${noun}`;
+  if (s.total === null)
+    return s.noun === "tables"
+      ? t("features.backup.logPanel.tables", { count: s.done })
+      : t("features.backup.logPanel.entries", { count: s.done });
+  return s.noun === "tables"
+    ? t("features.backup.logPanel.ofTables", { done: s.done, count: s.total })
+    : t("features.backup.logPanel.ofEntries", { done: s.done, count: s.total });
 }
 
 /**
@@ -71,7 +72,7 @@ export function logPanel(doc, first, act, buffer) {
     const following = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
     title.textContent = s.title;
     dot.dataset.tone = TONES[s.status];
-    status.textContent = `${STATUS[s.status]} · ${progressOf(s)}`;
+    status.textContent = `${t(STATUS[s.status])} · ${progressOf(s)}`;
     cancel.hidden = s.status !== "running";
     command.textContent = s.command;
     password.textContent = s.password;
@@ -81,7 +82,9 @@ export function logPanel(doc, first, act, buffer) {
       s.status === "failed" ? "danger" : s.status === "cancelled" ? "warning" : "";
     if (s.status === "failed") result.setAttribute("role", "alert");
     else result.removeAttribute("role");
-    const head = s.dropped ? [`… ${formatCount(s.dropped)} earlier lines not kept`] : [];
+    const head = s.dropped
+      ? [t("features.backup.logPanel.earlierLinesNotKept", { count: s.dropped })]
+      : [];
     log.textContent = [...head, ...s.lines].join("\n");
     if (following) log.scrollTop = log.scrollHeight;
   };

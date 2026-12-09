@@ -4,7 +4,7 @@
 // asks where); Cancel and Escape answer nothing.
 
 import { el } from "../../dom.js";
-import { t } from "../../strings/index.js";
+import { has, t } from "../../strings/index.js";
 
 /**
  * @typedef {import("../../export/options.js").ExportOptions} ExportOptions
@@ -14,18 +14,19 @@ import { t } from "../../strings/index.js";
  * }} OptionsModel
  */
 
+/** What a choice offers: its value, and the message that names it or its name in every language. */
 const CHOICES = /** @type {Record<string, string[][]>} */ ({
   delimiter: [
-    [",", "Comma"],
-    [";", "Semicolon"],
-    ["\t", "Tab"],
-    ["|", "Bar"],
-    [" ", "Space"],
+    [",", "features.export.dialog.comma"],
+    [";", "features.export.dialog.semicolon"],
+    ["\t", "features.export.dialog.tab"],
+    ["|", "features.export.dialog.bar"],
+    [" ", "features.export.dialog.space"],
   ],
   quote: [
-    ["needed", "When needed"],
-    ["always", "Always"],
-    ["never", "Never"],
+    ["needed", "features.export.dialog.whenNeeded"],
+    ["always", "features.export.dialog.always"],
+    ["never", "features.export.dialog.never"],
   ],
   lineEnding: [
     ["lf", "LF (\\n)"],
@@ -37,20 +38,21 @@ const CHOICES = /** @type {Record<string, string[][]>} */ ({
     ["utf-16be", "UTF-16 BE"],
   ],
 });
+/** Each option, as the message that names it. */
 const NAMES = /** @type {Record<keyof ExportOptions, string>} */ ({
-  delimiter: "Delimiter",
-  quote: "Quoting",
-  header: "A first row of column names",
-  null: "NULL as",
-  lineEnding: "Line ending",
-  encoding: "Encoding",
-  bom: "A byte order mark",
-  table: "Table",
-  batch: "Rows per INSERT",
-  head: "First line",
-  row: "Each row",
-  separator: "Between rows",
-  foot: "Last line",
+  delimiter: "features.export.dialog.delimiter",
+  quote: "features.export.dialog.quoting",
+  header: "features.export.dialog.aFirstRowOfColumnNames",
+  null: "features.export.dialog.nullAs",
+  lineEnding: "features.export.dialog.lineEnding",
+  encoding: "features.export.dialog.encoding",
+  bom: "features.export.dialog.aByteOrderMark",
+  table: "index.table",
+  batch: "features.export.dialog.rowsPerInsert",
+  head: "features.export.dialog.firstLine",
+  row: "features.export.dialog.eachRow",
+  separator: "features.export.dialog.betweenRows",
+  foot: "features.export.dialog.lastLine",
 });
 
 /**
@@ -70,7 +72,7 @@ export function optionsDialog(doc, model, done) {
       );
       box.checked = value;
       reads.push(() => [key, box.checked]);
-      return el(doc, "label", { class: "check" }, box, ` ${NAMES[key]}`);
+      return el(doc, "label", { class: "check" }, box, ` ${t(NAMES[key])}`);
     }
     const items = CHOICES[key];
     /** @type {HTMLInputElement | HTMLSelectElement} */
@@ -81,7 +83,9 @@ export function optionsDialog(doc, model, done) {
       );
       const known = items.some(([v]) => v === value);
       for (const [v, text] of known ? items : [...items, [String(value), `"${value}"`]])
-        select.append(el(doc, "option", { value: v ?? "" }, text ?? ""));
+        select.append(
+          el(doc, "option", { value: v ?? "" }, text && has(text) ? t(text) : (text ?? "")),
+        );
       select.value = String(value);
       control = select;
     } else {
@@ -106,7 +110,7 @@ export function optionsDialog(doc, model, done) {
     }
     const input = control;
     reads.push(() => [key, key === "batch" ? Number(input.value) : input.value]);
-    return el(doc, "label", {}, el(doc, "span", {}, NAMES[key]), control);
+    return el(doc, "label", {}, el(doc, "span", {}, t(NAMES[key])), control);
   });
   const sheets = /** @type {HTMLInputElement} */ (
     el(doc, "input", { type: "checkbox", class: "desk-check", name: "sheets" })
@@ -121,13 +125,12 @@ export function optionsDialog(doc, model, done) {
           t("features.export.dialog.everyResultOfTheConsoleA", { results: String(model.results) }),
         )
       : undefined;
-  const count = `${model.rows.toLocaleString("en-US")} row${model.rows === 1 ? "" : "s"}`;
   const notes = [
     el(
       doc,
       "p",
       { class: "hint" },
-      t("features.export.dialog.youChooseWhereTheFileGoes", { count: String(count) }),
+      t("features.export.dialog.youChooseWhereTheFileGoes", { count: model.rows }),
     ),
     model.format === "template"
       ? el(

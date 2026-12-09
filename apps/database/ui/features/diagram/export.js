@@ -17,7 +17,12 @@ import { documentOf, sizeOfDocument } from "./svg.js";
 
 const FORMATS = /** @type {const} */ (["svg", "png", "png2x"]);
 const EXT = { svg: "svg", png: "png", png2x: "png" };
-const NAMES = { svg: "SVG", png: "PNG", png2x: "PNG at 2x" };
+/** The message that names each format. */
+const NAMES = {
+  svg: "features.diagram.export.svg",
+  png: "features.diagram.export.png",
+  png2x: "features.diagram.export.pngAtX",
+};
 
 const imager = () => {
   const found = imagerOf();
@@ -28,7 +33,11 @@ const imager = () => {
 /** The diagram's SVG document, its size and the name it is saved under. */
 export function imageOf(/** @type {Target} */ t) {
   const title = `${t.conn.name} · ${t.state.id}`;
-  const svg = documentOf(t.state.layout, imager().palette(), `ER diagram: ${title}`);
+  const svg = documentOf(
+    t.state.layout,
+    imager().palette(),
+    messageText("features.diagram.export.erDiagramOf", { title }),
+  );
   return { svg, size: sizeOfDocument(t.state.layout), base: `er-${t.conn.name}-${t.state.id}` };
 }
 
@@ -88,7 +97,14 @@ export async function exportDiagram(deps, t, args) {
     const picked = await deps.bridge.call("dialog.save", {
       title: messageText("features.diagram.export.exportTheErDiagram"),
       suggestedName: fileName(base, format),
-      filters: [{ name: `${NAMES[format]} image`, extensions: [EXT[format]] }],
+      filters: [
+        {
+          name: messageText("features.diagram.export.image", {
+            format: messageText(NAMES[format]),
+          }),
+          extensions: [EXT[format]],
+        },
+      ],
     });
     if (picked.cancelled || !picked.path)
       throw deps.cancelled(messageText("features.diagram.export.notExported"));
@@ -106,16 +122,13 @@ export async function exportDiagram(deps, t, args) {
         encoding: /** @type {"utf8" | "base64"} */ (encoding),
         scope,
       }),
-    `To export the ER diagram to ${path}`,
+    messageText("features.diagram.export.toExport", { path }),
   );
-  const smaller =
-    want && scale < want ? ` (drawn at ${scale.toFixed(2)}x, the largest that fits)` : "";
+  const done = { format: messageText(NAMES[format]), path, scale: scale.toFixed(2) };
   deps.say(
-    messageText("features.diagram.export.exportedTheDiagramAsTo", {
-      value: String(NAMES[format]),
-      path: String(path),
-      smaller: String(smaller),
-    }),
+    want && scale < want
+      ? messageText("features.diagram.export.exportedSmaller", done)
+      : messageText("features.diagram.export.exportedTheDiagramAsTo", done),
   );
   return { path, format, scale };
 }

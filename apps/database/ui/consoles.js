@@ -188,10 +188,7 @@ export function createConsoles(deps) {
   const discard = async (/** @type {Console} */ target) => {
     if (!edits.pending(target)) return;
     const count = target.edit?.count ?? 0;
-    const title = messageText("consoles.dropPendingChange", {
-      count: String(count),
-      value: String(count === 1 ? "" : messageText("consoles.s")),
-    });
+    const title = messageText("consoles.dropPending", { count });
     const why = [messageText("consoles.theNewRunReplacesTheRows")];
     const ok = await deps.confirm(title, why, messageText("ask.dropChanges"));
     if (!ok) throw deps.cancelled(messageText("consoles.notRunThePendingChangesAre"));

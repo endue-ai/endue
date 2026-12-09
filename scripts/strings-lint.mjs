@@ -6,7 +6,7 @@
 //   node scripts/strings-lint.mjs          check every target (just check)
 //   node scripts/strings-lint.mjs --list   print every finding, the same as a failure prints
 //
-// Every module uses the syntax and markup checks. Views also keep their original lexical rule.
+// Every module uses the syntax and markup checks, and reads no message as it loads. Views also keep their original lexical rule.
 // A view is named `view.js`, `view-*.js` or `*-view.js`. In it, a string literal or template is the
 // person's words when its text (each `${…}` read as a placeholder) holds a word (a letter, then
 // lowercase letters or apostrophes, with punctuation around it stripped) and
@@ -22,7 +22,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { htmlCopy } from "./strings-lint/html.mjs";
-import { javascriptCopy } from "./strings-lint/javascript.mjs";
+import { earlyMessages, javascriptCopy } from "./strings-lint/javascript.mjs";
 
 export const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The folders whose modules read their words from a catalog. */
@@ -315,7 +315,7 @@ export function scan(root = ROOT, targets = TARGETS) {
     const source = readFileSync(join(root, file), "utf8");
     const copy = file.endsWith(".html")
       ? htmlCopy(source).findings
-      : javascriptCopy(source).findings;
+      : [...javascriptCopy(source).findings, ...earlyMessages(source)];
     if (VIEW.test(file)) copy.push(...findings(source));
     return [...new Set(copy.map((f) => `${file}:${f.line}: ${JSON.stringify(f.text)}`))];
   });
@@ -329,7 +329,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   if (problems.length > 0) {
     for (const p of problems) console.error(p);
-    console.error(`strings-lint: ${problems.length} literal(s) a person reads; use a catalog key`);
+    console.error(
+      `strings-lint: ${problems.length} literal(s) a person reads, or messages read before the language is known; use a catalog key where it is shown`,
+    );
     process.exit(1);
   }
   console.log(

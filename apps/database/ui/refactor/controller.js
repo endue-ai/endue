@@ -10,7 +10,7 @@ import { aimAt } from "../navigate/target.js";
 import { sqlParser } from "../sql/parse/client.js";
 import { split, statementAt } from "../sql/split.js";
 import { t } from "../strings/index.js";
-import { extractCte, inlineCte } from "./cte.js";
+import { extractCte, inlineCte, unnamed } from "./cte.js";
 import { renameLocal, targetAt } from "./local.js";
 import { factsOf, partsOf, renameOf } from "./object.js";
 import { qualifyNames } from "./qualify.js";
@@ -26,8 +26,8 @@ import { typed } from "./syntax.js";
  */
 
 const SEARCH_PATH = ["$user", "public"];
-const NOT_PG = t("refactor.controller.renameExtractInlineAndQualifyRead");
-const NOTHING = t("refactor.controller.putTheCaretOnAName");
+const NOT_PG = () => t("refactor.controller.renameExtractInlineAndQualifyRead");
+const NOTHING = () => t("refactor.controller.putTheCaretOnAName");
 
 /** The statement at the caret of a console's text. @returns {Window | null} */
 export function windowOf(/** @type {string} */ text, /** @type {number} */ caret) {
@@ -36,6 +36,9 @@ export function windowOf(/** @type {string} */ text, /** @type {number} */ caret
     ? { text: s.text, caret: caret - s.start, offset: s.start, length: s.text.length }
     : null;
 }
+
+const renameTo = (/** @type {string} */ what) =>
+  t("refactor.controller.databaseRenameTo", { what });
 
 /** What a server object is called when the person is asked. */
 const aimLabel = (/** @type {Aim} */ a) =>
@@ -56,7 +59,7 @@ export function createRefactor(deps, parser = sqlParser) {
     const conn = shown ? deps.manager.get(shown.connection) : undefined;
     if (!shown || !conn || shown.kind !== "console")
       throw new Error(t("refactor.controller.openAConsoleFirst"));
-    if (conn.engine !== "postgresql") throw new Error(NOT_PG);
+    if (conn.engine !== "postgresql") throw new Error(NOT_PG());
     await deps.catalog.cache.open(conn, true).catch(() => undefined);
     const view = deps.catalog.cache.view(conn);
     const model = problemModel(conn.id, view);
@@ -87,18 +90,10 @@ export function createRefactor(deps, parser = sqlParser) {
   /** A new name: the one given, else asked. */
   const nameFor = async (
     /** @type {unknown} */ given,
-    /** @type {string} */ what,
+    /** @type {string} */ question,
     /** @type {string} */ now,
   ) => {
-    const to =
-      typeof given === "string"
-        ? given
-        : await deps.pick(
-            t("refactor.controller.databaseRenameTo", { what: String(what) }),
-            [],
-            true,
-            now,
-          );
+    const to = typeof given === "string" ? given : await deps.pick(question, [], true, now);
     if (to === undefined) return undefined;
     const name = typed(to);
     if (!name) throw new Error(t("refactor.controller.giveTheNewName"));
@@ -118,8 +113,8 @@ export function createRefactor(deps, parser = sqlParser) {
       aim.kind !== "type" &&
       aim.kind !== "schema"
     )
-      throw new Error(NOTHING);
-    const to = await nameFor(args.to, aimLabel(aim), aim.name);
+      throw new Error(NOTHING());
+    const to = await nameFor(args.to, renameTo(aimLabel(aim)), aim.name);
     if (to === undefined) return undefined;
     const run = await deps.execute(conn, renameReadSql(aim), { catalog: true, maxRows: 600 });
     const failed = run.result.error ?? run.result.statements.find((s) => s.error)?.error;
@@ -148,17 +143,17 @@ export function createRefactor(deps, parser = sqlParser) {
     const parts = partsOf(r, facts, bodies, catalog);
     const script = renameScript(r, parts);
     await deps.consoles.openNew(conn);
-    await deps.consoles.rename(`rename · ${labelOf(r)}`);
+    await deps.consoles.rename(t("refactor.controller.renameConsole", { name: labelOf(r) }));
     const now = deps.view.editor().text;
     deps.view.replace(0, now.length, script);
     deps.consoles.edited(script);
     deps.view.select(0, 0);
     deps.say(
-      t("refactor.controller.theRenameSScriptIsIn", { length: String(parts.replaced.length) }) +
-        t("refactor.controller.followByThemselvesToCheckBy", {
-          length: String(parts.kept.length),
-          length2: String(parts.checks.length),
-        }),
+      t("refactor.controller.theRenameSScriptIsIn", {
+        rewritten: parts.replaced.length,
+        kept: parts.kept.length,
+        checks: parts.checks.length,
+      }),
     );
     return {
       script,
@@ -181,21 +176,20 @@ export function createRefactor(deps, parser = sqlParser) {
         const hit = aimAt(names, w.text, w.caret, typeIn);
         target = hit ? { object: hit.aim } : null;
       }
-      if (!target) throw new Error(NOTHING);
+      if (!target) throw new Error(NOTHING());
       if ("reason" in target) throw new Error(target.reason);
       if ("object" in target) return renameObject(conn, target.object, args);
       const { local } = target;
-      const to = await nameFor(args.to, local.name, local.name);
+      const to = await nameFor(args.to, renameTo(local.name), local.name);
       if (to === undefined) return undefined;
       const done = renameLocal(w.text, names, local, to);
       if (typeof done === "string") throw new Error(done);
       apply(w, done.text);
       deps.say(
         t("refactor.controller.renamedToInPlace", {
-          name: String(local.name),
-          to: String(to),
-          places: String(done.places),
-          value: String(done.places === 1 ? "" : t("refactor.controller.s")),
+          name: local.name,
+          to,
+          count: done.places,
         }),
       );
       return { text: done.text };
@@ -208,7 +202,7 @@ export function createRefactor(deps, parser = sqlParser) {
         t("refactor.controller.databaseWhichConnection"),
       );
       if (!conn) return undefined;
-      if (conn.engine !== "postgresql") throw new Error(NOT_PG);
+      if (conn.engine !== "postgresql") throw new Error(NOT_PG());
       const s = (/** @type {string} */ k) =>
         typeof args[k] === "string" ? /** @type {string} */ (args[k]) : "";
       const kind = s("kind");
@@ -241,8 +235,9 @@ export function createRefactor(deps, parser = sqlParser) {
         w.caret,
         typeof args.name === "string" ? typed(args.name) : undefined,
       );
-      if (done === "Name the subquery: give it an alias first.") {
-        const name = await nameFor(undefined, "the subquery's CTE", "sub");
+      if (done === unnamed()) {
+        const question = t("refactor.controller.databaseNameTheSubquerySCte");
+        const name = await nameFor(undefined, question, "sub");
         if (name === undefined) return undefined;
         done = extractCte(w.text, names, w.caret, name);
       }
@@ -270,15 +265,13 @@ export function createRefactor(deps, parser = sqlParser) {
       const { w, names } = await here();
       const done = qualifyNames(w.text, names);
       if (done.places) apply(w, done.text);
-      const unsure = done.unsure
-        ? `; ${done.unsure} left as written: their FROM item could not be told`
-        : "";
       deps.say(
-        t("refactor.controller.nameQualified", {
-          places: String(done.places),
-          value: String(done.places === 1 ? "" : t("refactor.controller.s")),
-          unsure: String(unsure),
-        }),
+        t(
+          done.unsure
+            ? "refactor.controller.nameQualifiedAndLeft"
+            : "refactor.controller.nameQualified",
+          { count: done.places, unsure: done.unsure },
+        ),
       );
       return { text: done.text };
     },

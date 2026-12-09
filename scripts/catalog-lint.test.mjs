@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
   check,
+  checkParts,
   folders,
   forms,
   LANGUAGES,
   manifests,
+  partFolders,
   ROOT,
   read,
   titles,
@@ -23,10 +25,13 @@ test("every catalog of the desk and of its apps says what English says", () => {
   assert.ok(found.includes("packages/runtime/src/shell/messages"));
   assert.ok(found.includes("desktop/desk/shell/messages"));
   assert.ok(found.includes("apps/network/messages"));
+  assert.ok(found.includes("apps/database/ui/strings/manifest"));
   assert.deepEqual(
     found.flatMap((folder) => check(folder, read(ROOT, folder))),
     [],
   );
+  assert.deepEqual(partFolders(), ["apps/database/ui/strings"]);
+  assert.deepEqual(checkParts(ROOT, "apps/database/ui/strings"), []);
 });
 
 test("a manifest's title is its message in English", () => {
@@ -128,5 +133,41 @@ test("folders reads the packages, the desk and the apps, not what they vendor", 
     "desktop/desk/shell/messages",
     "apps/notes/messages",
     "apps/ports/messages",
+  ]);
+});
+
+test("a folder a manifest names is read, whatever it is called", () => {
+  const root = mkdtempSync(join(tmpdir(), "catalog-lint-"));
+  mkdirSync(join(root, "apps/shop/ui/titles"), { recursive: true });
+  writeFileSync(join(root, "apps/shop/app.json"), `{ "messages": "ui/titles" }`);
+  assert.deepEqual(folders(root), ["apps/shop/ui/titles"]);
+  assert.match(check("apps/shop/ui/titles", {})[0], /titles\/en\.json is missing/);
+});
+
+test("a catalog in parts has each part in every language", () => {
+  const root = mkdtempSync(join(tmpdir(), "catalog-lint-"));
+  const write = (path, catalog) => {
+    mkdirSync(join(root, "apps/shop/words", path, ".."), { recursive: true });
+    writeFileSync(join(root, "apps/shop/words", path), JSON.stringify(catalog));
+  };
+  for (const language of LANGUAGES) {
+    write(`${language}/main.json`, { a: "A {n}" });
+    write(`${language}/grid.json`, { b: "B" });
+  }
+  assert.deepEqual(partFolders(root), ["apps/shop/words"]);
+  assert.deepEqual(checkParts(root, "apps/shop/words"), []);
+  write("de/main.json", { a: "A" });
+  write("fr/main.json", { a: "A {n}", c: "C" });
+  write("ja/extra.json", {});
+  rmSync(join(root, "apps/shop/words/ko/grid.json"));
+  assert.deepEqual(checkParts(root, "apps/shop/words"), [
+    "apps/shop/words/en/extra.json is missing",
+    "apps/shop/words/ko/extra.json is missing",
+    "apps/shop/words/zh/extra.json is missing",
+    "apps/shop/words/fr/extra.json is missing",
+    "apps/shop/words/de/extra.json is missing",
+    "apps/shop/words/ko/grid.json is missing",
+    "apps/shop/words/fr/main.json: c is not in en/main.json",
+    "apps/shop/words/de/main.json: a lacks {n}",
   ]);
 });

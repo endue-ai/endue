@@ -4,11 +4,11 @@
 // answered. choose.js finds the connection and target, runs.js runs. index.js's commands and
 // actions call it. No DOM.
 
-import { t } from "../../strings/index.js";
+import { inEnglish, t } from "../../strings/index.js";
 import { createChooser, operationOf, postgres } from "./choose.js";
 import { locksOf } from "./locks.js";
 import { labelOf, summaryOf, targetFrom, targetOf, WHOLE } from "./model.js";
-import { DEFAULTS, patched, TITLES, usingOf } from "./options.js";
+import { COMMANDS, DEFAULTS, patched, usingOf } from "./options.js";
 import { createReader } from "./read.js";
 import { createRuns } from "./runs.js";
 import { statementOf, tooOld } from "./sql.js";
@@ -42,17 +42,17 @@ const words = (/** @type {unknown} */ e) => (e instanceof Error ? e.message : St
 /** What the form shows, as the palette and agents read it. */
 export function answerOf(/** @type {MaintenanceState} */ s, /** @type {number} */ timeout) {
   const read = s.read;
-  if (!read) return { target: labelOf(s.target, ""), error: s.error };
+  if (!read) return { target: inEnglish(labelOf(s.target, "")), error: inEnglish(s.error) };
   const { sql, problem } = statementOf(s, read);
   const { heavy, lines } = locksOf(s, read, timeout);
   return {
-    target: labelOf(s.target, read.database),
+    target: inEnglish(labelOf(s.target, read.database)),
     server: read.server,
-    operation: TITLES[s.operation],
+    operation: COMMANDS[s.operation],
     statement: sql,
-    ...(problem ? { problem } : {}),
+    ...(problem ? { problem: inEnglish(problem) } : {}),
     blocksReadsOrWrites: heavy,
-    locks: lines,
+    locks: lines.map(inEnglish),
     before: read.stats,
   };
 }
@@ -133,7 +133,7 @@ export function createMaintenance(deps) {
     /** @type {Record<string, any>} */ args,
   ) => {
     postgres(conn);
-    const name = `${TYPE}: ${conn.name} · ${labelOf(target, conn.database)}`;
+    const name = `${TYPE}: ${conn.name} · ${inEnglish(labelOf(target, conn.database))}`;
     const kept = panels().find((b) => b.connection === conn.id && b.name === name)?.[TYPE];
     if (kept?.run?.status === "running") {
       const shown = await deps.consoles.openPanel(conn, TYPE, name, kept);

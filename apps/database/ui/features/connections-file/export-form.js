@@ -3,7 +3,7 @@
 // nothing; nothing ticked holds the button.
 
 import { el } from "../../dom.js";
-import { t } from "../../strings/index.js";
+import { number, t } from "../../strings/index.js";
 import { checkRow, pickList } from "./pick-list.js";
 
 /**
@@ -31,7 +31,8 @@ export function exportDialog(doc, model, done) {
   const list = pickList(doc, {
     label: t("features.connectionsFile.exportForm.connections"),
     rows,
-    count: (n) => `${n} of ${rows.length} to export`,
+    count: (n) =>
+      t("features.connectionsFile.exportForm.toExport", { n: number(n), all: number(rows.length) }),
     follow: () => {
       submit.disabled = list.ticks() === 0;
     },

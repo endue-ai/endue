@@ -83,7 +83,7 @@ async function openFiltered(
   return t("features.links.follow.whereBGoesBack", {
     schema: String(end.schema),
     table: String(end.table),
-    value: String(filters.map(filterLabel).join(" and ")),
+    value: filters.map(filterLabel).reduce((a, b) => t("features.links.follow.both", { a, b })),
   });
 }
 
@@ -179,7 +179,9 @@ async function countAll(
 }
 
 const countWords = (/** @type {number | null | undefined} */ n) =>
-  n === null || n === undefined ? "not counted" : `${n} row${n === 1 ? "" : "s"}`;
+  n === null || n === undefined
+    ? t("features.links.follow.notCounted")
+    : t("transfer.panel.rows", { count: n });
 
 /** List the keys that point at the cursor's row, counted on request, and open one's rows. */
 export async function referencing(
@@ -262,13 +264,12 @@ export async function back(/** @type {Deps} */ deps, /** @type {Trail} */ trail)
       await deps.consoles.page({ where: was.where, ...(delta ? { delta } : {}) });
     }
     deps.view.focus("grid");
-    const gone = closed ? ` (${closed} closed view${closed === 1 ? "" : "s"} skipped)` : "";
+    const value = target ? nameOf(target) : t("features.links.follow.whereItWas");
     return said(
       deps,
-      t("features.links.follow.backTo", {
-        value: String(target ? nameOf(target) : t("features.links.follow.whereItWas")),
-        gone: String(gone),
-      }),
+      closed
+        ? t("features.links.follow.backToSkipped", { value, count: closed })
+        : t("features.links.follow.backTo", { value }),
     );
   }
   throw new Error(

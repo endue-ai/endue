@@ -224,7 +224,9 @@ const DATABASE_COMMENTS = [
 /** @type {import("../../schema-cache/kinds.js").Kind} */
 export const reader = {
   id: "database",
-  label: t("schema.pg.database.extensionsForeignDataPublicationsAndMore"),
+  get label() {
+    return t("schema.pg.database.extensionsForeignDataPublicationsAndMore");
+  },
   level: "database",
   marks: [
     countOf("pg_catalog.pg_extension x", "x"),

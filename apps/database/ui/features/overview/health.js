@@ -25,8 +25,18 @@ const INDEX_JOIN = lines(
 );
 
 const WHERE_TABLE = [
-  { key: "schema", label: t("features.overview.health.schema") },
-  { key: "table", label: t("features.overview.health.table") },
+  {
+    key: "schema",
+    get label() {
+      return t("features.overview.health.schema");
+    },
+  },
+  {
+    key: "table",
+    get label() {
+      return t("features.overview.health.table");
+    },
+  },
 ];
 
 /** An autovacuum reloption of a table, as text (`o.x` holds each of them). */
@@ -101,7 +111,7 @@ export function indexSections(server) {
       columns: [
         ...WHERE_TABLE,
         { key: "index", label: t("features.overview.health.index") },
-        { key: "state", label: t("features.overview.health.state") },
+        { key: "state", label: t("features.overview.health.state"), format: "word" },
         { key: "size_bytes", label: t("features.overview.health.size"), format: "bytes" },
       ],
       empty: t("features.overview.health.everyIndexIsValid"),
@@ -233,8 +243,8 @@ export function tableSections(server) {
       ],
       empty: t("features.overview.health.noDatabaseIsListed"),
       note: t("features.overview.health.wraparoundComesAtTransactionIdsAutovacuum", {
-        value: String(WRAPAROUND.toLocaleString("en-US")),
-        value2: String(Number(av.freezeMaxAge).toLocaleString("en-US")),
+        value: WRAPAROUND,
+        value2: Number(av.freezeMaxAge),
       }),
       sql: lines(
         "SELECT datname AS database, age(datfrozenxid) AS xid_age,",

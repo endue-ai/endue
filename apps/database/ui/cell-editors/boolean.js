@@ -19,7 +19,7 @@ export const boolean = {
       ? { value }
       : {
           error: t("cellEditors.boolean.isNotABooleanWriteTrue", {
-            value: String(text.trim() || t("cellEditors.boolean.nothing")),
+            value: String(text.trim() || t("cellEditors.number.nothing")),
           }),
         };
   },
@@ -58,12 +58,12 @@ export const boolean = {
       buttons.forEach((b, i) => {
         b.setAttribute("aria-pressed", String(chosen !== undefined && values[i] === chosen));
       });
-    const pick = (/** @type {string | null} */ value) => {
+    const choose = (/** @type {string | null} */ value) => {
       chosen = value;
       draw();
     };
     buttons.forEach((b, i) => {
-      b.addEventListener("click", () => pick(values[i] ?? null));
+      b.addEventListener("click", () => choose(values[i] ?? null));
     });
     draw();
     return {
@@ -74,14 +74,13 @@ export const boolean = {
       keys(event) {
         if (event.altKey || event.metaKey || event.ctrlKey) return false;
         const at = chosen === undefined ? -1 : values.indexOf(chosen);
-        if (event.key === "t") pick(t("cellEditors.boolean.t"));
-        else if (event.key === "f") pick(t("cellEditors.boolean.f"));
-        else if (event.key === "n" && editor.nullable) pick(null);
-        else if (event.key === " ")
-          pick(chosen === "t" ? t("cellEditors.boolean.f") : t("cellEditors.boolean.t"));
+        if (event.key === "t") choose("t");
+        else if (event.key === "f") choose("f");
+        else if (event.key === "n" && editor.nullable) choose(null);
+        else if (event.key === " ") choose(chosen === "t" ? "f" : "t");
         else if (event.key === "ArrowRight")
-          pick(values[Math.min(values.length - 1, at + 1)] ?? null);
-        else if (event.key === "ArrowLeft") pick(values[Math.max(0, at - 1)] ?? null);
+          choose(values[Math.min(values.length - 1, at + 1)] ?? null);
+        else if (event.key === "ArrowLeft") choose(values[Math.max(0, at - 1)] ?? null);
         else return false;
         return true;
       },

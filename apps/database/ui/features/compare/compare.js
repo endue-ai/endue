@@ -26,12 +26,24 @@ import { stateOf } from "./panel.js";
  */
 
 const LABELS = {
-  tsv: messageText("features.compare.compare.tsv"),
-  csv: messageText("features.compare.compare.csv"),
-  json: messageText("features.compare.compare.json"),
-  markdown: messageText("features.compare.compare.markdown"),
-  insert: messageText("features.compare.compare.insertStatements"),
-  update: messageText("features.compare.compare.updateStatements"),
+  get tsv() {
+    return messageText("features.compare.compare.tsv");
+  },
+  get csv() {
+    return messageText("features.compare.compare.csv");
+  },
+  get json() {
+    return messageText("features.compare.compare.json");
+  },
+  get markdown() {
+    return messageText("features.compare.compare.markdown");
+  },
+  get insert() {
+    return messageText("features.compare.compare.insertStatements");
+  },
+  get update() {
+    return messageText("features.compare.compare.updateStatements");
+  },
 };
 
 /** The last comparison of a mount of the app, for copy and export from elsewhere. */
@@ -88,23 +100,16 @@ async function finish(
   );
   if (conn) state.dialect = engineOf(conn.engine).dialect;
   lasts.set(deps, state);
+  const results = messageText("features.compare.compare.results");
   await deps.consoles.openPanel(
     conn,
     "compare",
-    `compare: ${conn?.name ?? "results"} · results`,
+    `compare: ${conn?.name ?? results} · ${results}`,
     state,
   );
-  const repeats = d.repeated
-    ? messageText("features.compare.compare.rowAKeyPairedInOrder", {
-        value: String(d.repeated.toLocaleString("en-US")),
-        value2: String(
-          d.repeated === 1
-            ? messageText("features.compare.compare.repeats")
-            : messageText("features.compare.compare.sRepeat"),
-        ),
-      })
-    : "";
-  const said = `${state.summary}${repeats}`;
+  const said = d.repeated
+    ? `${state.summary} ${messageText("features.compare.panel.rowsRepeatAKey", { count: d.repeated })}`
+    : state.summary;
   deps.say(said);
   return said;
 }
@@ -224,7 +229,11 @@ const optionsOf = (/** @type {CompareState} */ state) => ({
 /** Database: copy the difference of two results. */
 export async function copyDifference(/** @type {Deps} */ deps, /** @type {unknown} */ format) {
   const state = comparisonOf(deps);
-  const chosen = await formatOf(deps, format, "Database: copy the difference as");
+  const chosen = await formatOf(
+    deps,
+    format,
+    messageText("features.compare.compare.copyTheDifferenceAs"),
+  );
   const text = formatRows(differenceSet(state), chosen, optionsOf(state));
   deps.say(
     (await deps.view.copy(text))
@@ -239,7 +248,11 @@ export async function copyDifference(/** @type {Deps} */ deps, /** @type {unknow
 /** Database: export the difference of two results to a file where the person chooses. */
 export async function exportDifference(/** @type {Deps} */ deps, /** @type {unknown} */ format) {
   const state = comparisonOf(deps);
-  const chosen = await formatOf(deps, format, "Database: export the difference as");
+  const chosen = await formatOf(
+    deps,
+    format,
+    messageText("features.compare.compare.exportTheDifferenceAs"),
+  );
   const set = differenceSet(state);
   const done = await exportResult(deps.bridge, {
     set,
@@ -248,15 +261,13 @@ export async function exportDifference(/** @type {Deps} */ deps, /** @type {unkn
     options: optionsOf(state),
   });
   if (!done) throw deps.cancelled(messageText("features.compare.compare.notExported"));
-  const kept = set.truncated
-    ? ` (the first ${state.rows.length.toLocaleString("en-US")} of ${state.total.toLocaleString("en-US")} differences)`
-    : "";
   deps.say(
-    messageText("features.compare.compare.exportedRowsOfTheDifferenceTo", {
-      rows: String(done.rows),
-      path: String(done.path),
-      kept: String(kept),
-    }),
+    messageText(
+      set.truncated
+        ? "features.compare.compare.exportedTheFirstRowsOfTheDifference"
+        : "features.compare.compare.exportedRowsOfTheDifferenceTo",
+      { count: done.rows, path: done.path, listed: state.rows.length, total: state.total },
+    ),
   );
   void deps.commands.run("desk.files.reveal", { path: done.path }).catch(() => {});
   return done.path;

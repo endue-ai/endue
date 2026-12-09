@@ -116,14 +116,9 @@ export function structureOf(def, target, options) {
     notes.push(t("transfer.ddl.isAForeignTableItsCopy", { value: String(at(def)) }));
   if (def.triggers.length)
     notes.push(
-      t("transfer.ddl.sNotCopied", {
-        value: String(at(def)),
-        value2: String(
-          def.triggers.length === 1
-            ? t("transfer.ddl.triggerIs")
-            : t("transfer.ddl.triggersAre", { length: String(def.triggers.length) }),
-        ),
-      }),
+      def.triggers.length === 1
+        ? t("transfer.ddl.sTriggerNotCopied", { table: at(def) })
+        : t("transfer.ddl.sTriggersNotCopied", { table: at(def), count: def.triggers.length }),
     );
   const meta = [
     [

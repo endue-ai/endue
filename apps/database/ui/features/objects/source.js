@@ -91,7 +91,9 @@ export async function openSource(
   const source = { target: of, of: label };
   shown.objectSource = source;
   shown.text = text;
-  await deps.consoles.rename(`source · ${said(conn.engine, of)}`);
+  await deps.consoles.rename(
+    t("features.objects.source.sourceTab", { object: said(conn.engine, of) }),
+  );
   const now = deps.view.editor().text;
   if (now !== text) deps.view.replace(0, now.length, text);
   deps.consoles.edited(text);
@@ -128,19 +130,14 @@ export async function applySource(/** @type {Deps} */ deps) {
   const blocking = facts.dependents?.blocking ?? [];
   if (blocking.length)
     throw new Error(
-      t("features.objects.source.notAppliedOnItAndA", {
-        value: String(blocking.map((d) => `${d.kind} ${d.name}`).join(", ")),
-        value2: String(
-          blocking.length === 1
-            ? t("features.objects.source.depends")
-            : t("features.objects.source.depend"),
-        ),
-        value3: String(
-          blocking.length === 1
-            ? t("features.objects.source.it")
-            : t("features.objects.source.them"),
-        ),
-      }),
+      t(
+        blocking.length === 1
+          ? "features.objects.source.notAppliedOneDepends"
+          : "features.objects.source.notAppliedSomeDepend",
+        {
+          names: blocking.map((d) => `${d.kind} ${d.name}`).join(", "),
+        },
+      ),
     );
   const answer = await deps.dialog(DIALOG, modelOf(conn, "apply", target, facts, {}));
   if (answer === undefined) throw deps.cancelled(t("features.objects.source.notApplied2"));
@@ -166,10 +163,12 @@ export async function applySource(/** @type {Deps} */ deps) {
     const at = error && error.statement >= before.length ? lineAt(text, error.offset) : undefined;
     if (at) deps.view.select(at.from, at.to);
     throw new Error(
-      t("features.objects.source.notApplied", {
-        message: String(failed.message),
-        value: String(at ? t("features.objects.source.line", { line: String(at.line) }) : ""),
-      }),
+      at
+        ? t("features.objects.source.notAppliedLine", {
+            message: failed.message,
+            line: String(at.line),
+          })
+        : t("features.objects.source.notApplied", { message: failed.message }),
     );
   }
   deps.say(t("features.objects.source.appliedTheSourceOf", { of: String(source.of) }));

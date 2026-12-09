@@ -40,21 +40,29 @@ export const labelOf = (
 export const typeOf = (/** @type {PgType[]} */ types, /** @type {string} */ label) =>
   types.find((t) => t.label === label.trim());
 
-/** Why a column's type cannot be written, or "". */
-export function typeProblem(/** @type {PgType[]} */ types, /** @type {Typed} */ typed) {
-  if (typed.type.trim() === "") return messageText("features.tableDesign.types.hasNoTypePickOneOf");
+/** Why a column's type cannot be written, or ""; `what` says which column. */
+export function typeProblem(
+  /** @type {PgType[]} */ types,
+  /** @type {Typed} */ typed,
+  /** @type {string} */ what,
+) {
+  if (typed.type.trim() === "")
+    return messageText("features.tableDesign.types.hasNoTypePickOneOf", { what });
   const type = typeOf(types, typed.type);
   if (!type)
     return messageText("features.tableDesign.types.hasTheTypeWhichThisServer", {
+      what,
       type: String(typed.type),
     });
   const length = typed.length.trim();
   if (length && !type.modifiable)
     return messageText("features.tableDesign.types.hasALengthWhichDoesNot", {
+      what,
       label: String(type.label),
     });
   if (length && !LENGTH.test(length))
     return messageText("features.tableDesign.types.hasTheLengthWriteANumber", {
+      what,
       length: String(length),
     });
   return "";

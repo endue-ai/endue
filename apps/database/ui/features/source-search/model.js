@@ -2,7 +2,8 @@
 // way), the run folded schema by schema (each object with its matching lines, the lines kept up to
 // one cap for the whole search), the sentence that says what ran, and the answer agents get. No DOM.
 
-import { formatCount, formatDuration } from "../../format.js";
+import { formatDuration } from "../../format.js";
+import { inEnglish, t } from "../../strings/index.js";
 import { KIND_IDS } from "./items.js";
 
 /**
@@ -27,10 +28,11 @@ import { KIND_IDS } from "./items.js";
  *   `total` schemas to search, `done` so far; `lines` matching lines in all, `kept` those kept.
  */
 
+/** Where a search looks, each with its message. */
 export const SCOPES = /** @type {const} */ ([
-  ["schema", "This schema"],
-  ["database", "This database"],
-  ["all", "Every connection"],
+  ["schema", "features.sourceSearch.model.thisSchema"],
+  ["database", "features.sourceSearch.model.thisDatabase"],
+  ["all", "features.sourceSearch.model.everyConnection"],
 ]);
 const SCOPE_IDS = SCOPES.map(([id]) => id);
 /** At most this many lines are kept for a whole search. */
@@ -116,22 +118,26 @@ export function fold(run, hits) {
   return { ...run, objects, kept, capped, lines };
 }
 
-const plural = (/** @type {number} */ n, /** @type {string} */ one, /** @type {string} */ many) =>
-  `${formatCount(n)} ${n === 1 ? one : many}`;
-
 /** The sentence about a run: what it found, in how many schemas, how far it went. */
 export function summaryText(/** @type {Run} */ run) {
-  const where = plural(run.done, "schema", "schemas");
+  const schemas = (/** @type {number} */ count) =>
+    t("features.sourceSearch.model.schemas", { count });
   const found = run.objects.length
-    ? `Found ${plural(run.lines, "line", "lines")} in ${plural(run.objects.length, "object", "objects")} of ${where}`
-    : `No match in ${where}`;
-  const end =
-    run.phase === "cancelled"
-      ? `, cancelled after ${formatCount(run.done)} of ${plural(run.total, "schema", "schemas")}`
-      : run.phase === "failed"
-        ? `; stopped: ${run.error}`
-        : `, in ${formatDuration(run.ms)}`;
-  return `${found}${end}.`;
+    ? t("features.sourceSearch.model.found", {
+        lines: t("features.sourceSearch.model.lines", { count: run.lines }),
+        objects: t("features.sourceSearch.model.objects", { count: run.objects.length }),
+        schemas: schemas(run.done),
+      })
+    : t("features.sourceSearch.model.noMatchIn", { schemas: schemas(run.done) });
+  if (run.phase === "cancelled")
+    return t("features.sourceSearch.model.foundAndCancelled", {
+      found,
+      done: run.done,
+      schemas: schemas(run.total),
+    });
+  return run.phase === "failed"
+    ? t("features.sourceSearch.model.foundAndStopped", { found, error: run.error })
+    : t("features.sourceSearch.model.foundInTime", { found, time: formatDuration(run.ms) });
 }
 
 /** An object's name as an agent reads it: `schema.name`, a part's `schema.table.name`. */
@@ -152,7 +158,7 @@ export function answerOf(/** @type {Run} */ run) {
       count: h.count,
       lines: h.lines.slice(0, 10).map((l) => ({ line: l.line, text: l.text })),
     })),
-    notes: run.notes,
-    summary: summaryText(run),
+    notes: run.notes.map(inEnglish),
+    summary: inEnglish(summaryText(run)),
   };
 }

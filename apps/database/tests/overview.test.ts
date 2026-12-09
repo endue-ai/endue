@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { Console } from "../ui/consoles.js";
 import type { OverviewState, Read } from "../ui/features/overview/read.js";
-import { NOT_LOADED } from "../ui/features/overview/statements.js";
+import { notLoaded } from "../ui/features/overview/statements.js";
 import { type Mounted, mount, SAVED } from "./harness";
 import { OVERVIEW_CONNECTION, overviewServer, type ServerOptions } from "./overview-fixture";
 
@@ -121,7 +121,7 @@ describe("the overview of a connection", () => {
     const unloaded = await start({ pgss: "unloaded" });
     const said = await unloaded.host.command("endue.database.overview", { connection: "reports" });
     expect(said).toBe("Read 17 of 17 sections of reports.");
-    expect(sectionOf(unloaded, "statements")).toMatchObject({ missing: NOT_LOADED });
+    expect(sectionOf(unloaded, "statements")).toMatchObject({ missing: notLoaded() });
     expect(sectionOf(unloaded, "statements").failed).toBeUndefined();
     expect(column(sectionOf(unloaded, "long"), "pid")).toEqual(["4321"]);
   });

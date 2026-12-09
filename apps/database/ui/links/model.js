@@ -6,7 +6,7 @@
 
 import { filterSql } from "../grid/filters.js";
 import { qualified, quoteName, quoteText } from "../sql/quote.js";
-import { t as messageText } from "../strings/index.js";
+import { listed, t as messageText } from "../strings/index.js";
 
 /**
  * @typedef {import("../sql/lexer.js").Dialect} Dialect
@@ -127,12 +127,9 @@ export function linkColumns(keys, columns) {
 
 /** What a link cell's title says: where it points, and how to go there. */
 export function linkTitle(/** @type {Key[]} */ keys) {
-  const where = keys.map((k) => `${nameOf(k.to)} (${k.to.columns.join(", ")})`).join(" and ");
-  return messageText("links.model.pointsAtGOrModClick", {
-    where: String(where),
-    value: String(
-      keys.length > 1 ? messageText("links.model.one") : messageText("links.model.thatRow"),
-    ),
+  const where = listed(keys.map((k) => `${nameOf(k.to)} (${k.to.columns.join(", ")})`));
+  return messageText(keys.length > 1 ? "links.model.pointsAtSeveral" : "links.model.pointsAtOne", {
+    where,
   });
 }
 

@@ -3,9 +3,11 @@
 // in the palette), and the operation a caller names, checked against the target. No DOM.
 
 import { engineOf } from "../../engines/index.js";
+import { kindWord } from "../../navigate/kind-word.js";
 import { t as messageText } from "../../strings/index.js";
+import { tagWord } from "../../tags.js";
 import { WHOLE } from "./model.js";
-import { operationsFor, TITLES } from "./options.js";
+import { COMMANDS, operationsFor } from "./options.js";
 
 /**
  * @typedef {import("../../feature-host.js").Deps} Deps
@@ -26,6 +28,13 @@ export function postgres(/** @type {Connection} */ conn) {
   return conn;
 }
 
+const FORM_RUNS = {
+  database: "features.maintenance.choose.onADatabaseTheFormRuns",
+  schema: "features.maintenance.choose.onASchemaTheFormRuns",
+  table: "features.maintenance.choose.onATableTheFormRuns",
+  index: "features.maintenance.choose.onAnIndexTheFormRuns",
+};
+
 /** The operation a caller names, checked against the target; the target's first when none. */
 export function operationOf(/** @type {unknown} */ value, /** @type {Target} */ target) {
   const ops = operationsFor(target.kind);
@@ -33,10 +42,7 @@ export function operationOf(/** @type {unknown} */ value, /** @type {Target} */ 
   const op = String(value).toLowerCase();
   if (!ops.includes(/** @type {Operation} */ (op)))
     throw new Error(
-      messageText("features.maintenance.choose.onATheFormRuns", {
-        kind: String(target.kind),
-        value: String(ops.map((o) => TITLES[o]).join(", ")),
-      }),
+      messageText(FORM_RUNS[target.kind], { operations: ops.map((o) => COMMANDS[o]).join(", ") }),
     );
   return /** @type {Operation} */ (op);
 }
@@ -63,7 +69,7 @@ export function createChooser(deps) {
     const items = list.map((c) => ({
       id: c.id,
       label: c.name,
-      ...(c.tag !== "none" ? { detail: c.tag } : {}),
+      ...(c.tag !== "none" ? { detail: tagWord(c.tag) } : {}),
     }));
     const picked = await deps.pick(
       messageText("features.maintenance.choose.databaseMaintenanceOnWhichConnection"),
@@ -114,7 +120,7 @@ export function createChooser(deps) {
             first: String(first),
           }),
         },
-        ...tables.map((t) => ({ id: t.name, label: t.name, detail: t.kind })),
+        ...tables.map((t) => ({ id: t.name, label: t.name, detail: kindWord(t.kind) })),
       ],
     );
     if (second === undefined || second === "") return undefined;

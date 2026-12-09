@@ -195,7 +195,7 @@ export function planQuery(query, described, choice, facts) {
     ),
     steps: [
       {
-        source: "the query",
+        source: t("transfer.plan.theQuery"),
         target: shown(target),
         out: whole
           ? `COPY (${body}\n) TO STDOUT`

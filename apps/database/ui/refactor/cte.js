@@ -69,6 +69,9 @@ function fromItem(
   return false;
 }
 
+/** What extractCte answers for a subquery with no alias and no name given. */
+export const unnamed = () => messageText("refactor.cte.nameTheSubqueryGiveItAn");
+
 /**
  * The statement with the FROM subquery at the caret made a CTE, or why not.
  * @param {string} text
@@ -105,7 +108,7 @@ export function extractCte(text, names, caret, given) {
   const shut = /** @type {number} */ (close.get(open));
   const a = aliasAfter(tokens, shut);
   const alias = a < 0 ? given : identOf(tokens[a]);
-  if (!alias) return messageText("refactor.cte.nameTheSubqueryGiveItAn");
+  if (!alias) return unnamed();
   if (list?.entries.some((e) => e.name === alias))
     return messageText("refactor.cte.isAlreadyACteOfThis", { alias: String(alias) });
   let last = a < 0 ? shut : a;

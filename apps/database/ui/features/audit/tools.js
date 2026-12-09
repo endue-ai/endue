@@ -11,7 +11,7 @@ import { paramsOf } from "../../editor/params.js";
 import { engineOf } from "../../engines/index.js";
 import { classify, readsOnly } from "../../sql/classify.js";
 import { split } from "../../sql/split.js";
-import { t } from "../../strings/index.js";
+import { english, inEnglish } from "../../strings/index.js";
 import { MASK, namesOn } from "./mask.js";
 import { readOnly } from "./run.js";
 import { explainSql, objectsOf, PREPARED, SESSIONS_SQL, sampleSql, statsSql } from "./sql.js";
@@ -26,7 +26,9 @@ const SAMPLE_DEFAULT = 20;
 
 /** The text of a run's failure, if any. */
 const failureOf = (/** @type {import("../../execute.js").Execution} */ done) =>
-  done.result.error?.message ?? done.result.statements.find((s) => s.error)?.error?.message ?? "";
+  inEnglish(
+    done.result.error?.message ?? done.result.statements.find((s) => s.error)?.error?.message ?? "",
+  );
 
 /**
  * @param {Deps} deps
@@ -38,19 +40,19 @@ export function agentTools(deps, agents) {
     const conn = typeof ref === "string" ? deps.manager.get(ref) : undefined;
     if (!conn)
       throw new Error(
-        t("features.audit.tools.noConnectionIsNamed", { value: String(String(ref)) }),
+        english("features.audit.tools.noConnectionIsNamed", { value: String(String(ref)) }),
       );
     if (typeof database !== "string" || !database) return conn;
     if (conn.engine !== "postgresql")
       throw new Error(
-        t("features.audit.tools.isNotPostgresqlNameItsSchema", { name: String(conn.name) }),
+        english("features.audit.tools.isNotPostgresqlNameItsSchema", { name: String(conn.name) }),
       );
     return onDatabase(conn, database);
   };
   const postgres = (/** @type {Connection} */ conn, /** @type {string} */ what) => {
     if (conn.engine !== "postgresql")
       throw new Error(
-        t("features.audit.tools.readsPostgresqlSCatalogIsA", {
+        english("features.audit.tools.readsPostgresqlSCatalogIsA", {
           what: String(what),
           name: String(conn.name),
           title: String(engineOf(conn.engine).title),
@@ -63,14 +65,16 @@ export function agentTools(deps, agents) {
     const statements = split(typeof sql === "string" ? sql : "", dialect);
     if (statements.length !== 1)
       throw new Error(
-        t("features.audit.tools.handInOneStatementThisSql", { length: String(statements.length) }),
+        english("features.audit.tools.handInOneStatementThisSql", {
+          length: String(statements.length),
+        }),
       );
     const statement = /** @type {import("../../sql/split.js").Statement} */ (statements[0]);
     return { text: statement.text, class: classify(statement, dialect) };
   };
   const text = (/** @type {unknown} */ value, /** @type {string} */ what) => {
     if (typeof value !== "string" || !value)
-      throw new Error(t("features.audit.tools.nameThe", { what: String(what) }));
+      throw new Error(english("features.audit.tools.nameThe", { what: String(what) }));
     return value;
   };
 
@@ -82,15 +86,15 @@ export function agentTools(deps, agents) {
       if (analyze) {
         if (!(await agents.access.of(conn.id)).analyze)
           throw new Error(
-            t("features.audit.tools.explainAnalyzeRunsTheStatementThe", {
+            english("features.audit.tools.explainAnalyzeRunsTheStatementThe", {
               name: String(conn.name),
             }),
           );
         if (conn.engine === "sqlite")
-          throw new Error(t("features.audit.tools.sqliteHasNoExplainAnalyze"));
+          throw new Error(english("features.audit.tools.sqliteHasNoExplainAnalyze"));
         if (!readsOnly([statement.class]))
           throw new Error(
-            t("features.audit.tools.explainAnalyzeRunsTheStatementAnd", {
+            english("features.audit.tools.explainAnalyzeRunsTheStatementAnd", {
               verb: String(statement.class.verb),
             }),
           );
@@ -120,9 +124,9 @@ export function agentTools(deps, agents) {
       const object = objects.find((o) => o.name === name && (!kind || o.kind === kind));
       if (!object)
         throw new Error(
-          t("features.audit.tools.hasNoNamed", {
+          english("features.audit.tools.hasNoNamed", {
             schema: String(schema),
-            value: String(kind || t("features.audit.tools.object")),
+            value: String(kind || english("features.audit.tools.object")),
             name: String(name),
           }),
         );
@@ -182,7 +186,7 @@ export function agentTools(deps, agents) {
       const [size, columns] = done.result.statements.map((s) => objectsOf(s.sets[0]));
       if (!size?.[0])
         throw new Error(
-          t("features.audit.tools.hasNoTableNamed", {
+          english("features.audit.tools.hasNoTableNamed", {
             schema: String(schema),
             table: String(table),
           }),
@@ -221,9 +225,9 @@ export function agentTools(deps, agents) {
       if (!PREPARED.has(statement.class.verb))
         return {
           checked: false,
-          why: t("features.audit.tools.postgresqlChecksWithoutRunningOnlyThis", {
+          why: english("features.audit.tools.postgresqlChecksWithoutRunningOnlyThis", {
             value: String([...PREPARED].join(", ")),
-            value2: String(statement.class.verb || t("features.audit.tools.unknown")),
+            value2: String(statement.class.verb || english("features.audit.tools.unknown")),
           }),
         };
       const sent = numbered(statement.text, paramsOf(statement.text, "postgresql"));
@@ -263,7 +267,7 @@ export function agentTools(deps, agents) {
       return {
         checked: true,
         ok: false,
-        error: error.message,
+        error: inEnglish(error.message),
         ...(error.code ? { code: error.code } : {}),
         ...(error.detail ? { detail: error.detail } : {}),
         ...(error.position !== undefined ? { position: error.position } : {}),

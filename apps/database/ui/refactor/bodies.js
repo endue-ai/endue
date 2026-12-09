@@ -7,6 +7,7 @@
 // regclass, is rewritten. Pure.
 
 import { quoteText } from "../sql/quote.js";
+import { t as messageText } from "../strings/index.js";
 import { aliasAfter, applyEdits, identOf, lineAt, significant, written } from "./syntax.js";
 
 /**
@@ -139,6 +140,9 @@ function sequenceString(
   return null;
 }
 
+const columnOf = (/** @type {string | undefined} */ table) =>
+  messageText("refactor.bodies.columnOfTheSameName", { table: table ?? "" });
+
 /**
  * A body rewritten for a rename, how many places changed, and what to check by hand.
  * @param {string} source the body (prosrc)
@@ -156,7 +160,7 @@ export function rewriteBody(source, r, ctx) {
   };
   if (ctx.language !== "plpgsql" && ctx.language !== "sql") {
     const at = source.search(new RegExp(`(^|[^\\w$])${escaped(name)}($|[^\\w$])`, "iu"));
-    if (at >= 0) flag(at, `a ${ctx.language} body: it is not read`);
+    if (at >= 0) flag(at, messageText("refactor.bodies.notRead", { language: ctx.language }));
     return { text: source, places: 0, hand };
   }
   const sig = significant(source);
@@ -190,7 +194,7 @@ export function rewriteBody(source, r, ctx) {
           ? sequenceString(t.text, r)
           : null;
       if (next) put(t, next);
-      else flag(t.start, "the name is in a string (dynamic SQL?)");
+      else flag(t.start, messageText("refactor.bodies.inAString"));
       continue;
     }
     const w = identOf(t);
@@ -207,43 +211,46 @@ export function rewriteBody(source, r, ctx) {
     if (r.kind === "relation") {
       if (qualified) {
         if (q === r.schema && qq === undefined) put(t, to);
-      } else if (declared.has(w)) flag(t.start, "a variable or parameter has the same name");
+      } else if (declared.has(w))
+        flag(t.start, messageText("refactor.bodies.variableOfTheSameName"));
       else if (next?.text !== "." && ctx.elsewhere)
-        flag(t.start, "another schema has an object of the same name");
-      else if (next?.text !== "." && holders.length)
-        flag(t.start, `${holders[0]} has a column of the same name`);
+        flag(t.start, messageText("refactor.bodies.objectElsewhere"));
+      else if (next?.text !== "." && holders.length) flag(t.start, columnOf(holders[0]));
       else put(t, to);
     } else if (r.kind === "column") {
       if (qualified) {
         if (q === table && (qq === undefined || qq === r.schema)) put(t, to);
         else if ((q === "new" || q === "old") && onlyOwn) put(t, to);
         else if (q === "new" || q === "old") {
-          if (ownTrigger) flag(t.start, "a trigger function of more than one table");
+          if (ownTrigger) flag(t.start, messageText("refactor.bodies.triggerOfMoreTables"));
         } else if (q && aliasOf.get(q) === table) put(t, to);
         else if (q && (aliasOf.has(q) || relations.has(q))) {
           // Another FROM item's alias or relation.
-        } else flag(t.start, `${q}.${name}: what ${q} is cannot be told`);
+        } else
+          flag(t.start, messageText("refactor.bodies.cannotBeTold", { qualifier: q ?? "", name }));
       } else if (next?.text === ".") {
         // The name qualifies something else here.
       } else if (!relations.has(table)) {
-        if (ownTrigger) flag(t.start, "a bare name in a trigger function");
-      } else if (declared.has(w)) flag(t.start, "a variable or parameter has the same name");
-      else if (holders.length) flag(t.start, `${holders[0]} has a column of the same name`);
+        if (ownTrigger) flag(t.start, messageText("refactor.bodies.bareInATrigger"));
+      } else if (declared.has(w))
+        flag(t.start, messageText("refactor.bodies.variableOfTheSameName"));
+      else if (holders.length) flag(t.start, columnOf(holders[0]));
       else put(t, to);
     } else if (r.kind === "function") {
       if (next?.text !== "(" || (qualified && q !== r.schema)) continue;
-      if (r.overloads > 1) flag(t.start, "another overload has the same name");
+      if (r.overloads > 1) flag(t.start, messageText("refactor.bodies.overloadOfTheSameName"));
       else if (!qualified && ctx.elsewhere)
-        flag(t.start, "another schema has a routine of the same name");
+        flag(t.start, messageText("refactor.bodies.routineElsewhere"));
       else put(t, to);
     } else {
       if (qualified) {
         if (q === r.schema && qq === undefined) put(t, to);
       } else if (next?.text === "." || next?.text === "(") {
         // A qualifier or a call of the same name.
-      } else if (declared.has(w)) flag(t.start, "a variable or parameter has the same name");
-      else if (holders.length) flag(t.start, `${holders[0]} has a column of the same name`);
-      else if (ctx.elsewhere) flag(t.start, "another schema has a type of the same name");
+      } else if (declared.has(w))
+        flag(t.start, messageText("refactor.bodies.variableOfTheSameName"));
+      else if (holders.length) flag(t.start, columnOf(holders[0]));
+      else if (ctx.elsewhere) flag(t.start, messageText("refactor.bodies.typeElsewhere"));
       else put(t, to);
     }
   }

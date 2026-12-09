@@ -23,9 +23,9 @@ import { modeOf } from "./entries.js";
  */
 
 const CHOICES = /** @type {const} */ ([
-  ["value", "Value", "KeyV"],
-  ["null", "NULL", "KeyN"],
-  ["default", "DEFAULT", "KeyD"],
+  ["value", "KeyV"],
+  ["null", "KeyN"],
+  ["default", "KeyD"],
 ]);
 
 /** The line under a name: its type, its mode and its default. */
@@ -145,7 +145,7 @@ export function argumentRow(doc, r, a, entry, hooks) {
     : undefined;
   if (cast) cast.value = entry.cast ?? "";
   const offered = CHOICES.filter(([value]) => value !== "default" || a.default !== null);
-  const buttons = offered.map(([value, text, key]) =>
+  const buttons = offered.map(([value, key]) =>
     el(
       doc,
       "button",
@@ -155,10 +155,10 @@ export function argumentRow(doc, r, a, entry, hooks) {
         "data-choice": value,
         title: messageText("features.routines.fields.alt", { value: String(key.slice(3)) }),
       },
-      text,
+      value === "value" ? messageText("features.routines.fields.value") : value.toUpperCase(),
     ),
   );
-  const pick = (/** @type {string} */ value) => {
+  const choose = (/** @type {string} */ value) => {
     choice = /** @type {Entry["choice"]} */ (value);
     buttons.forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset.choice === choice));
@@ -168,11 +168,11 @@ export function argumentRow(doc, r, a, entry, hooks) {
   };
   buttons.forEach((b) => {
     b.addEventListener("click", () => {
-      pick(b.dataset.choice ?? messageText("features.routines.fields.value"));
+      choose(b.dataset.choice ?? "value");
       hooks.changed();
     });
   });
-  pick(choice);
+  choose(choice);
 
   /** @returns {Entry} */
   const read = () => {
@@ -234,9 +234,9 @@ export function argumentRow(doc, r, a, entry, hooks) {
       return;
     }
     if (!event.altKey || mod) return;
-    const to = offered.find(([, , key]) => key === event.code);
+    const to = offered.find(([, key]) => key === event.code);
     const tool = view.tools?.find((t) => t.key === event.code);
-    if (to) pick(to[0]);
+    if (to) choose(to[0]);
     else if (tool && !editor.hidden) tool.run();
     else return;
     event.preventDefault();

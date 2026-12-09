@@ -200,7 +200,12 @@ export function modelOfFiles(schema, files) {
         c.take("trigger");
         objects.push(triggerObj(table, c.one(), st.text));
       } else if (!PASSED.test(st.text.trim()))
-        notes.push(`${st.path}: not read: ${h.slice(0, 60)}`);
+        notes.push(
+          messageText("features.compareSchema.folder.notRead", {
+            path: st.path,
+            text: h.slice(0, 60),
+          }),
+        );
     } catch (error) {
       const why = error instanceof Error ? error.message : String(error);
       notes.push(`${st.path}: ${why}`);

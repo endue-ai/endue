@@ -94,15 +94,13 @@ export function serverOf(columns, row) {
 
 /** What the role cannot see, in a sentence, or "" when it sees everything. */
 export function blindSpots(/** @type {Server} */ server) {
-  const parts = [
-    ...(server.allStats
-      ? []
-      : ["other roles' sessions, transactions and statements show without their details"]),
-    ...(server.allSettings ? [] : ["settings only a superuser reads are left out"]),
-  ];
-  if (parts.length === 0) return "";
-  return t("features.overview.probe.isNotAMemberOfPg", {
-    value: String(server.role || t("features.overview.probe.thisRole")),
-    value2: String(parts.join(", and ")),
-  });
+  if (server.allStats && server.allSettings) return "";
+  return t(
+    server.allStats
+      ? "features.overview.probe.noSettings"
+      : server.allSettings
+        ? "features.overview.probe.noStats"
+        : "features.overview.probe.noStatsNorSettings",
+    { role: server.role || t("features.overview.probe.thisRole") },
+  );
 }

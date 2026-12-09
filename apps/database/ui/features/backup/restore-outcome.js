@@ -6,7 +6,7 @@
 // server's language. A plain dump, which runs through run-file, leaves such a SET out before it
 // runs. Pure.
 
-import { t } from "../../strings/index.js";
+import { languageOf, t } from "../../strings/index.js";
 import { majorOf } from "./args.js";
 
 /** The settings pg_restore sets on every session, by the PostgreSQL major that added them. */
@@ -81,12 +81,14 @@ export function oneTransactionRefusal(version, serverMajor) {
   if (!hit) return undefined;
   const [name, added] = hit;
   const older = Array.from({ length: added - serverMajor }, (_, i) => serverMajor + i);
-  const which = older.length > 1 ? `${older.slice(0, -1).join(", ")} or ${older.at(-1)}` : older[0];
+  const which = new Intl.ListFormat(languageOf(), { type: "disjunction" }).format(
+    older.map(String),
+  );
   return t("features.backup.restoreOutcome.pgRestoreSetsWhichPostgresqlDoes", {
     version: String(version),
     name: String(name),
     serverMajor: String(serverMajor),
-    which: String(which),
+    which,
   });
 }
 

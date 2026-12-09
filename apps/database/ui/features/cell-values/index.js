@@ -113,8 +113,7 @@ export const feature = {
       deps.say(
         t("features.cellValues.index.loadedByteIntoPendingUntilSubmit", {
           name: String(loaded.name),
-          size: String(loaded.size),
-          value: String(loaded.size === 1 ? "" : t("features.cellValues.index.s")),
+          count: loaded.size,
           name2: String(cell.name),
         }),
       );

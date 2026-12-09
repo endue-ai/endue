@@ -53,7 +53,9 @@ function plan(conn, options) {
 
 export const sqlite = {
   id: /** @type {const} */ ("sqlite"),
-  title: t("engines.sqlite.sqlite"),
+  get title() {
+    return t("engines.sqlite.sqlite");
+  },
   dialect: /** @type {const} */ ("sqlite"),
   port: null,
   client: "sqlite3",

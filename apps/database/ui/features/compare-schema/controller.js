@@ -4,7 +4,7 @@
 // only when the person says so (run.js), or opened in a console. The models stay here, not in the
 // panel's state. No DOM.
 
-import { t as messageText } from "../../strings/index.js";
+import { english, inEnglish, t as messageText } from "../../strings/index.js";
 import { compareIn } from "./client.js";
 import { openSnapshot, readFolder } from "./files.js";
 import { modelOfFiles, schemaOfFiles } from "./folder.js";
@@ -72,17 +72,17 @@ export function createSchemaCompare(deps) {
       const conn = connectionOf(deps, side);
       const got = await readSchema(deps, conn, side.schema, {
         signal,
-        progress: (p) => tick(`${side.label}: ${p.what || "read"}`, p.done, p.total),
+        progress: (p) => tick(p.what ? `${side.label}: ${p.what}` : side.label, p.done, p.total),
       });
       return { model: got.model, facts: /** @type {Facts | null} */ (got.facts) };
     }
     if (side.kind === "folder") {
-      tick(`${side.label}: reading its files`, 0, 1);
+      tick(side.label, 0, 1);
       const files = await readFolder(deps, side.path);
       const schema = side.schema || schemaOfFiles(files) || other || "public";
       return { model: modelOfFiles(schema, files), facts: null };
     }
-    tick(`${side.label}: reading it`, 0, 1);
+    tick(side.label, 0, 1);
     const { text } = await openSnapshot(deps, side.path);
     return { model: snapshotModel(text).model, facts: null };
   };
@@ -134,7 +134,7 @@ export function createSchemaCompare(deps) {
       const done = await compareIn(left.model, right.model, {
         ...(deps.startWorker ? { startWorker: deps.startWorker } : {}),
         signal: stop.signal,
-        tick: (d, t) => tick("comparing", d, t),
+        tick: (d, total) => tick("", d, total),
       });
       const chosen = done.items.map((i) => i.key);
       const notes = [...(left.model.notes ?? []), ...(right.model.notes ?? [])];
@@ -241,8 +241,8 @@ export function summaryOf(/** @type {SchemaState} */ s) {
     differ: count("differs"),
     items: s.items.map((i) => ({ kind: i.kind, name: i.name, state: i.state })),
     script: s.script?.text ?? "",
-    ...(s.script?.held.length ? { held: s.script.held } : {}),
-    ...(s.notes.length ? { notes: s.notes } : {}),
-    run: messageText("features.compareSchema.controller.thePersonReadsTheScriptIn"),
+    ...(s.script?.held.length ? { held: s.script.held.map(inEnglish) } : {}),
+    ...(s.notes.length ? { notes: s.notes.map(inEnglish) } : {}),
+    run: english("features.compareSchema.controller.thePersonReadsTheScriptIn"),
   };
 }

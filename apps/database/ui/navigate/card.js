@@ -1,8 +1,11 @@
-import { t } from "../strings/index.js";
 // What a name's card says (PG-32), from the connection's schema cache alone (nothing is asked of
 // the server): a relation's kind, columns with their types, keys, comment and row estimate; a
 // routine's overloads with their results and comments; a column's type, default and comment; a
 // type's kind; an alias's or a CTE's what it stands for. Pure.
+
+import { relationDetail } from "../schema/pg/tree.js";
+import { t } from "../strings/index.js";
+import { kindWord } from "./kind-word.js";
 
 /**
  * @typedef {import("./target.js").Aim} Aim
@@ -21,6 +24,12 @@ import { t } from "../strings/index.js";
 export const MAX_COLUMNS = 24;
 const RELATIONS = new Set(["table", "view", "materialized view", "foreign table", "sequence"]);
 const KEYS = new Set(["primary key", "unique", "foreign key"]);
+
+/** A column's type with its NOT NULL and default, as SQL declares them. */
+export const declared = (/** @type {Card} */ card) =>
+  [card.type, card.notNull && "not null", card.default && `default ${card.default}`]
+    .filter(Boolean)
+    .join(" ");
 
 /** The foreign key a column is the first column of, as `→ schema.table.column`. */
 function referenceOf(
@@ -45,7 +54,7 @@ function relationCard(
   const keys = view.foreignKeys(schema, name);
   const all = view.columns(schema, name) ?? [];
   const columns = all.slice(0, MAX_COLUMNS).map((c) => {
-    const key = c.primary ? "primary key" : referenceOf(keys, c.name, schema);
+    const key = c.primary ? kindWord("primary key") : referenceOf(keys, c.name, schema);
     return {
       name: c.name,
       type: c.type,
@@ -57,7 +66,7 @@ function relationCard(
   const parts = (view.parts(schema, name) ?? []).filter((p) => KEYS.has(p.kind));
   const comment = view.comment(schema, name);
   return {
-    kind: object.detail ? `${object.kind} · ${object.detail}` : object.kind,
+    kind: [kindWord(object.kind), relationDetail(object.detail)].filter(Boolean).join(" · "),
     title: `${schema}.${name}`,
     ...(comment ? { comment } : {}),
     ...(object.rows !== null && object.kind !== "view" ? { estimate: object.rows } : {}),
@@ -79,10 +88,10 @@ export function cardOf(view, aim) {
     const column = view.columns(aim.schema, aim.table)?.find((c) => c.name === aim.name);
     if (!column) return null;
     const key = column.primary
-      ? "primary key"
+      ? kindWord("primary key")
       : referenceOf(view.foreignKeys(aim.schema, aim.table), aim.name, aim.schema);
     return {
-      kind: key ? `column · ${key}` : "column",
+      kind: [kindWord("column"), key].filter(Boolean).join(" · "),
       title: `${aim.schema}.${aim.table}.${aim.name}`,
       type: column.type,
       ...(column.nullable === false ? { notNull: true } : {}),
@@ -94,7 +103,7 @@ export function cardOf(view, aim) {
     const overloads = (view.routines(aim.schema) ?? []).filter((r) => r.name === aim.name);
     if (overloads.length === 0) return null;
     return {
-      kind: overloads[0]?.kind ?? "function",
+      kind: kindWord(overloads[0]?.kind ?? "function"),
       title: `${aim.schema}.${aim.name}`,
       signatures: overloads.map((r) => ({
         text: `${r.name}(${r.args})${r.result ? ` → ${r.result}` : ""}`,
@@ -106,7 +115,7 @@ export function cardOf(view, aim) {
     const object = view.objects(aim.schema)?.find((o) => o.kind === "type" && o.name === aim.name);
     if (!object) return null;
     return {
-      kind: "type",
+      kind: kindWord("type"),
       title: `${aim.schema}.${aim.name}`,
       ...(object.detail ? { detail: object.detail } : {}),
       ...(object.comment ? { comment: object.comment } : {}),
@@ -116,9 +125,9 @@ export function cardOf(view, aim) {
     const objects = view.objects(aim.name);
     if (!objects) return null;
     return {
-      kind: "schema",
+      kind: kindWord("schema"),
       title: aim.name,
-      detail: t("navigate.card.objects", { length: String(objects.length) }),
+      detail: t("navigate.card.objects", { count: objects.length }),
     };
   }
   if (aim.kind === "alias") {
@@ -127,7 +136,7 @@ export function cardOf(view, aim) {
       const card = relationCard(view, of.schema, of.name);
       return card && { ...card, title: `${aim.name}: ${card.title}` };
     }
-    return { kind: of.kind, title: aim.name };
+    return { kind: kindWord(of.kind), title: aim.name };
   }
   if (aim.kind === "cte") return { kind: "CTE", title: aim.name };
   return null;

@@ -12,11 +12,13 @@ const NUMBER = /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?/uy;
 const STRING = /"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/uy;
 const WORD = /true|false|null/uy;
 
-/** Where an offset is, as words: "line 2, column 5". */
+/** The line and column an offset is at. */
 const where = (/** @type {string} */ text, /** @type {number} */ at) => {
   const before = text.slice(0, at);
-  const line = before.split("\n").length;
-  return `line ${line}, column ${at - before.lastIndexOf("\n")}`;
+  return {
+    line: String(before.split("\n").length),
+    column: String(at - before.lastIndexOf("\n")),
+  };
 };
 
 /**
@@ -28,10 +30,7 @@ export function scanJson(text) {
   /** @type {Token[]} */
   const tokens = [];
   const fail = (/** @type {number} */ at, /** @type {string} */ why) => ({
-    error: messageText("cellEditors.jsonText.notJsonAt", {
-      value: String(where(text, at)),
-      why: String(why),
-    }),
+    error: messageText("cellEditors.jsonText.notJsonAt", { ...where(text, at), why }),
   });
   let i = 0;
   while (i < text.length) {
@@ -51,9 +50,9 @@ export function scanJson(text) {
     const [string, number, word] = match;
     const found = string ?? number ?? word;
     if (!found) {
-      if (c === '"') return fail(i, "this string is not closed, or holds a bad escape");
-      if (c === "'") return fail(i, "strings take double quotes");
-      return fail(i, `"${c}" cannot stand here`);
+      if (c === '"') return fail(i, messageText("cellEditors.jsonText.stringNotClosed"));
+      if (c === "'") return fail(i, messageText("cellEditors.jsonText.doubleQuotes"));
+      return fail(i, messageText("cellEditors.jsonText.cannotStandHere", { text: c }));
     }
     tokens.push({ kind: string ? "string" : "value", text: found, at: i });
     i += found.length;
@@ -75,7 +74,8 @@ function checkTokens(text, tokens, fail) {
   for (let t = 0; t < tokens.length; t++) {
     const token = /** @type {Token} */ (tokens[t]);
     const top = stack.at(-1);
-    if (want === "end") return fail(token.at, "there is more after the value");
+    if (want === "end")
+      return fail(token.at, messageText("cellEditors.jsonText.moreAfterTheValue"));
     if (want === "value" || want === "value or ]") {
       if (token.kind === "]" && want === "value or ]") {
         stack.pop();
@@ -87,24 +87,35 @@ function checkTokens(text, tokens, fail) {
         stack.push("[");
         want = "value or ]";
       } else if (token.kind === "string" || token.kind === "value") want = after(stack);
-      else return fail(token.at, `a value is wanted here, not "${token.text}"`);
+      else
+        return fail(
+          token.at,
+          messageText("cellEditors.jsonText.aValueIsWanted", { text: token.text }),
+        );
     } else if (want === "key" || want === "key or }") {
       if (token.kind === "}" && want === "key or }") {
         stack.pop();
         want = after(stack);
       } else if (token.kind === "string") {
         if (tokens[t + 1]?.kind !== ":")
-          return fail(tokens[t + 1]?.at ?? text.length, "a colon is wanted after the key");
+          return fail(
+            tokens[t + 1]?.at ?? text.length,
+            messageText("cellEditors.jsonText.aColonIsWanted"),
+          );
         t++;
         want = "value";
-      } else return fail(token.at, "a key in double quotes is wanted");
+      } else return fail(token.at, messageText("cellEditors.jsonText.aKeyIsWanted"));
     } else if (token.kind === ",") want = top === "{" ? "key" : "value";
     else if (token.kind === (top === "{" ? "}" : "]")) {
       stack.pop();
       want = after(stack);
-    } else return fail(token.at, `a comma or ${top === "{" ? "}" : "]"} is wanted`);
+    } else
+      return fail(
+        token.at,
+        messageText("cellEditors.jsonText.aCommaIsWanted", { close: top === "{" ? "}" : "]" }),
+      );
   }
-  if (want !== "end") return fail(text.length, "it ends too soon");
+  if (want !== "end") return fail(text.length, messageText("cellEditors.jsonText.endsTooSoon"));
   return { tokens };
 }
 

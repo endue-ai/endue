@@ -62,8 +62,12 @@ export const MINIMUM = {
 
 /** How to install each engine's client, said when it is missing. */
 export const INSTALL_HINTS = /** @type {Partial<Record<EngineId, string>>} */ ({
-  mysql: t("clients.installMysqlBrewInstallMysqlClient"),
-  sqlite: t("clients.installSqlite3BrewInstallSqliteOr"),
+  get mysql() {
+    return t("clients.installMysqlBrewInstallMysqlClient");
+  },
+  get sqlite() {
+    return t("clients.installSqlite3BrewInstallSqliteOr");
+  },
 });
 
 /** How to install one of PostgreSQL's programs on `platform`, said when it is missing. */

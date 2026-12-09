@@ -6,6 +6,8 @@
 // the ones in a buffer the desk opened for a file (a .sql file, a SQLite database) come back with
 // the desk's own files. Pure.
 
+import { t } from "./strings/index.js";
+
 /**
  * @typedef {import("./engines/common.js").Connection} Connection
  * @typedef {import("./consoles.js").Console} Console
@@ -24,7 +26,7 @@ export const baseName = (/** @type {string} */ path) => path.slice(path.lastInde
  * @param {Connection | undefined | null} conn
  */
 export function labelOf(console, conn) {
-  const on = conn?.name ?? "no connection";
+  const on = conn?.name ?? t("consoles.noConnection");
   if (console.file) return `${baseName(console.file.path)} · ${on}`;
   if (console.title) return `${on} · ${console.title}`;
   return (console.number ?? 1) > 1 ? `${on} ${console.number}` : on;

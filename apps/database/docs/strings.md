@@ -2,21 +2,33 @@
 
 What the views show a person comes from one catalog by a named key (PG-108, NF-06, ADR 0366).
 
-- The catalog: `ui/strings/en.json`, in the desk's message format (ADR 0250, `specs/app/v0/messages.schema.json`):
-  an id is camelCase words joined by dots, its first word the view (`grid.noRows`, `plan.columnShare`); a
-  message is a text with `{name}` placeholders, or plural forms (`one`, `other`, and the rest of
-  `Intl.PluralRules`' categories) that the `count` parameter picks. English is complete.
+- The catalog: a folder per language, `ui/strings/<language>/`, in parts by area (`main.json`,
+  `results.json`, `drivers.json` …), in the desk's message format (ADR 0250,
+  `specs/app/v0/messages.schema.json`): an id is camelCase words joined by dots, its first word the view or
+  `features.<feature>` (`grid.noRows`, `plan.columnShare`); a message is a text with `{name}` placeholders, or
+  plural forms (`one`, `other`, and the rest of `Intl.PluralRules`' categories) that the `count` parameter
+  picks. English, Korean, Japanese, Chinese, French and German are complete, and `scripts/catalog-lint.mjs`
+  keeps them so. `ui/strings/agents.json` is what agents and models read, in English only.
+- The titles of the window and the commands: `ui/strings/manifest/<language>.json`, the manifest's `messages`
+  folder. The desk reads it for a `titleMessage` without reading the app's own words.
 - The lookup: `ui/strings/index.js`. `t(key, params)` fills a message; a number parameter, the count among
   them, is written in the language's way (`Intl.NumberFormat`), so pass a string for a number that is not a
   quantity (an SRID, an ordinal). `nodes(key, params)` gives the message as text and nodes, for a message
   that holds one. `number(n)` writes any quantity, and `formatCount` (`ui/format.js`) goes through it.
   `clock(at)` and `day(at)` write a moment by the catalog's `format.time` and `format.date` patterns, with the
   language's digits, on the 24-hour clock.
-- The language: the desk hands it to the app (`ctx.messages`, ADR 0250). `ui/main.js` loads its catalog
-  before the page mounts and again on each change; what is drawn after a change follows it. A language with no
-  file reads in English, and so does a key a language lacks.
-- Adding a language: add `ui/strings/<language>.json` with the keys it translates. Nothing else changes: the
-  manifest's `messages` already names the folder.
+- A message is a whole sentence. No piece of one is put into another: a count is a plural message, a choice
+  is a message per case, names are joined by `listed`. A module never calls `t` as it loads, when the language
+  is not known yet: a table keeps keys. Nothing decides by comparing a message's words.
+- The language: the desk hands it to the app (`ctx.messages`, ADR 0250). `ui/main.js` reads the parts of its
+  folder, all at once, before the page mounts and again on each change; English comes with the module and
+  asks for no file. A part that does not come, and a key a language lacks, read in English.
+- A change while the app is open (`followLanguage`, `ui/strings/markup.js`): the explorer and the buffer on
+  screen are drawn again, then every text `t` gave out is said again where it stands (`again`), so the editor's
+  text, a result and a half-filled form stay. Cells, rows of the tree, code and `translate="no"` are data and
+  are never touched. A worker is handed the language's words (`ui/strings/workers.js`).
+- Agents: what a command answers is English on every desk, by `english(key)` or `inEnglish(text)`.
+- Adding a language: its folder next to `en/`, its file in `manifest/`, and the desk's own list (ADR 0458).
 - The server's words: an error, a notice or a message from the server is shown as it came, never looked
   up. `serverWords(doc, text)` marks it (`data-words="server"`, `translate="no"`) inside the catalog's
   sentence around it (`copyImport.server`: "The server: {error}").
@@ -37,8 +49,7 @@ view modules hold no literal a person reads.
 Not caught: a lone lowercase word outside those places (`"read-only"` in an array), which the catalog's
 tests (`tests/strings.test.ts`) do not see either. Review keeps them out.
 
-## Not moved yet
+## Still English
 
-The modules outside the views (feature panels and models, `commands.js`, `app.json`'s titles) and the
-page's own HTML (`ui/index.html`) still hold English. Each moves the same way: a key in `en.json`, `t()` in
-the code, and the module named in the lint's view pattern or in a target of its own.
+Key names, SQL, plan nodes, the catalog's own words (`INVALID`, `SHARE UPDATE EXCLUSIVE`), units, the names of
+workers, and the manifest's `name`, `description` and setting descriptions, which have no message key.

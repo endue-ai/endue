@@ -4,13 +4,19 @@
 // ticked rows' indexes; Cancel and Escape nothing; nothing ticked holds the button.
 
 import { el } from "../../dom.js";
-import { t } from "../../strings/index.js";
+import { number, t } from "../../strings/index.js";
 import { checkRow, pickList } from "./pick-list.js";
 import { applyImport } from "./plan.js";
 
 /** @typedef {import("./transfer.js").ImportModel} ImportModel */
 
-const KINDS = { add: "new", change: "changes", same: "already here", taken: "name taken" };
+/** What importing a row does, as the message that says it. */
+const KINDS = {
+  add: "features.connectionsFile.importForm.new",
+  change: "features.connectionsFile.importForm.kindChanges",
+  same: "features.connectionsFile.importForm.alreadyHere",
+  taken: "features.connectionsFile.importForm.nameTaken",
+};
 
 /** What the row's line says after its name. */
 function whatOf(/** @type {import("./plan.js").Row} */ row) {
@@ -23,24 +29,27 @@ function whatOf(/** @type {import("./plan.js").Row} */ row) {
     return t("features.connectionsFile.importForm.aConnectionHereIsNamed", {
       was: String(row.was),
     });
-  return "Added.";
+  return t("features.connectionsFile.importForm.added");
 }
 
 /** The line under the title: what kind of file, and how many entries. */
 function aboutOf(/** @type {ImportModel} */ model) {
-  const n = model.rows.length;
+  const count = model.rows.length;
   if (model.kind === "service")
     return t("features.connectionsFile.importForm.aPostgresqlServiceFileServiceEach", {
-      n: String(n),
-      value: String(n === 1 ? "" : t("features.connectionsFile.importForm.s")),
+      count,
     });
-  const at = model.exported ? `, exported ${model.exported.slice(0, 10)}` : "";
-  return t("features.connectionsFile.importForm.aConnectionsFileVersionConnectionNothing", {
-    version: String(model.version),
-    at: String(at),
-    n: String(n),
-    value: String(n === 1 ? "" : t("features.connectionsFile.importForm.s")),
-  });
+  const version = String(model.version);
+  return model.exported
+    ? t("features.connectionsFile.importForm.aConnectionsFileExported", {
+        version,
+        at: model.exported.slice(0, 10),
+        count,
+      })
+    : t("features.connectionsFile.importForm.aConnectionsFileVersionConnectionNothing", {
+        version,
+        count,
+      });
 }
 
 /**
@@ -63,7 +72,7 @@ export function importDialog(doc, model, done) {
         off: row.kind === "same",
         kind: row.kind,
       },
-      el(doc, "span", { class: "connections-kind" }, KINDS[row.kind]),
+      el(doc, "span", { class: "connections-kind" }, t(KINDS[row.kind])),
       el(
         doc,
         "span",
@@ -87,7 +96,8 @@ export function importDialog(doc, model, done) {
   const list = pickList(doc, {
     label: t("features.connectionsFile.importForm.connections"),
     rows,
-    count: (n) => `${n} of ${rows.length} to import`,
+    count: (n) =>
+      t("features.connectionsFile.importForm.toImport", { n: number(n), all: number(rows.length) }),
     follow: () => {
       const kept = applyImport(model.local, model.rows, ticked());
       for (const as of named) as.textContent = "";

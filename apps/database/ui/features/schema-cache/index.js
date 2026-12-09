@@ -35,8 +35,7 @@ async function reload(/** @type {Deps} */ deps, /** @type {Record<string, unknow
   const count = report.read.length;
   deps.say(
     t("features.schemaCache.index.readSchemaOfInStatements", {
-      count: String(count),
-      value: String(count === 1 ? "" : t("features.schemaCache.index.s")),
+      count,
       name: String(conn.name),
       statements: String(report.statements),
     }),
@@ -69,7 +68,12 @@ async function choose(/** @type {Deps} */ deps, /** @type {Record<string, unknow
             ...all.map((s) => ({
               id: s.name,
               label: `${s.chosen ? "✓ " : ""}${s.name}`,
-              detail: `${s.system ? "system · " : ""}${s.chosen ? "read: pick to leave it out" : "not read: pick to read it"}`,
+              detail: [
+                ...(s.system ? [t("features.schemaCache.index.system")] : []),
+                s.chosen
+                  ? t("features.schemaCache.index.readPickToLeaveItOut")
+                  : t("features.schemaCache.index.notReadPickToReadIt"),
+              ].join(" · "),
             })),
           ],
         );

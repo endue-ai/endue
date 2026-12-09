@@ -26,7 +26,10 @@ function checkElements(elements, editor) {
       continue;
     }
     const done = checkValue(editor.element, element);
-    if ("error" in done) return { error: `The array's element ${i + 1}: ${done.error}` };
+    if ("error" in done)
+      return {
+        error: t("cellEditors.array.elementWrong", { n: String(i + 1), why: done.error }),
+      };
     out.push(done.value);
   }
   return { value: formatArray(out) };

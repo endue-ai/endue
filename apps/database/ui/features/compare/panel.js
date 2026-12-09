@@ -15,28 +15,28 @@ import { t } from "../../strings/index.js";
  * @typedef {Difference & { before: Side, after: Side, why: Why, summary: string, dialect?: import("../../sql/lexer.js").Dialect }} CompareState
  */
 
-const n = (/** @type {number} */ count) => count.toLocaleString("en-US");
-const CHANGE_WORD = { added: "Added", removed: "Removed", changed: "Changed" };
+/** The message of each change. */
+const CHANGE_WORD = {
+  added: "features.compare.panel.added",
+  removed: "features.compare.panel.removed",
+  changed: "features.compare.panel.changed",
+};
 
-/** What the rows were paired by, in words. */
-function keyed(/** @type {Difference} */ d, /** @type {Why} */ why) {
-  if (why === "primary") return `the primary key (${d.key.join(", ")})`;
-  if (why === "picked") return d.key.join(", ");
-  if (why === "position") return "row position";
-  return "row position, as the results do not both carry a primary key";
-}
+/** The message that says what the rows were paired by. @type {Record<Why, string>} */
+const COMPARED_BY = {
+  primary: "features.compare.panel.comparedByThePrimaryKey",
+  picked: "features.compare.panel.comparedByColumns",
+  position: "features.compare.panel.comparedByRowPosition",
+  default: "features.compare.panel.comparedByRowPositionForWantOfAKey",
+};
 
 /** The comparison in one sentence, as the panel and the status line say it. */
 export function summaryOf(/** @type {Difference} */ d, /** @type {Why} */ why) {
-  const { added, removed, changed, same } = d.counts;
   const counts =
     d.total === 0
-      ? `no difference, ${n(same)} row${same === 1 ? "" : "s"} the same`
-      : `${n(changed)} changed, ${n(added)} added, ${n(removed)} removed, ${n(same)} the same`;
-  return t("features.compare.panel.comparedBy", {
-    value: String(keyed(d, why)),
-    counts: String(counts),
-  });
+      ? t("features.compare.panel.noDifference", { count: d.counts.same })
+      : t("features.compare.panel.counts", d.counts);
+  return t(COMPARED_BY[why], { key: d.key.join(", "), counts });
 }
 
 /** The panel's state: the difference, the two results, and what is said of them. */
@@ -82,8 +82,8 @@ function cell(
 
 /** @param {Document} doc @param {CompareState} state @param {(action: string, ...args: unknown[]) => unknown} act */
 export function comparePanel(doc, state, act) {
-  const side = (/** @type {string} */ name, /** @type {Side} */ s) =>
-    el(doc, "p", { title: s.sql }, `${name}: ${s.label} (${s.console})`);
+  const side = (/** @type {string} */ key, /** @type {Side} */ s) =>
+    el(doc, "p", { title: s.sql }, t(key, { label: s.label, console: s.console }));
   const only = [
     state.onlyBefore.length
       ? t("features.compare.panel.onlyBefore", { value: String(state.onlyBefore.join(", ")) })
@@ -115,15 +115,17 @@ export function comparePanel(doc, state, act) {
     return b;
   };
   const byPosition = state.by === "position";
-  const head = ["Change", ...(byPosition ? ["Row"] : []), ...state.common].map((name) =>
-    el(doc, "th", { scope: "col" }, name),
-  );
+  const head = [
+    t("features.compare.panel.change"),
+    ...(byPosition ? [t("features.compare.panel.row")] : []),
+    ...state.common,
+  ].map((name) => el(doc, "th", { scope: "col" }, name));
   const body = state.rows.map((row) =>
     el(
       doc,
       "tr",
       { class: `compare-${row.change}` },
-      el(doc, "td", { class: "compare-change" }, CHANGE_WORD[row.change]),
+      el(doc, "td", { class: "compare-change" }, t(CHANGE_WORD[row.change])),
       ...(byPosition ? [el(doc, "td", {}, row.at)] : []),
       ...state.common.map((name, c) => cell(doc, row, c, name)),
     ),
@@ -140,15 +142,15 @@ export function comparePanel(doc, state, act) {
         doc,
         "div",
         { class: "compare-sides" },
-        side("Before", state.before),
-        side("After", state.after),
+        side("features.compare.panel.before", state.before),
+        side("features.compare.panel.after", state.after),
       ),
       el(
         doc,
         "div",
         { class: "compare-actions" },
-        button("copy", "Copy", "copyDifference"),
-        button("export", "Export", "exportDifference"),
+        button("copy", t("ask.copy"), "copyDifference"),
+        button("export", t("index.export2"), "exportDifference"),
       ),
     ),
     el(doc, "p", { class: "compare-count", role: "status" }, state.summary),
@@ -165,14 +167,7 @@ export function comparePanel(doc, state, act) {
           doc,
           "p",
           { class: "compare-repeated hint" },
-          t("features.compare.panel.rowAKeyTheyArePaired", {
-            value: String(n(state.repeated)),
-            value2: String(
-              state.repeated === 1
-                ? t("features.compare.panel.repeats")
-                : t("features.compare.panel.sRepeat"),
-            ),
-          }),
+          t("features.compare.panel.rowsRepeatAKey", { count: state.repeated }),
         )
       : undefined,
     note ? el(doc, "p", { class: "compare-note hint" }, note) : undefined,
@@ -182,8 +177,8 @@ export function comparePanel(doc, state, act) {
           "p",
           { class: "compare-kept hint" },
           t("features.compare.panel.listedTheFirstOfDifferencesCopy", {
-            value: String(n(state.rows.length)),
-            value2: String(n(state.total)),
+            value: state.rows.length,
+            value2: state.total,
           }),
         )
       : undefined,

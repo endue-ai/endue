@@ -65,7 +65,8 @@
   align-items: center;
   gap: var(--desk-space-1);
   min-height: var(--desk-control-sm);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .search-set {
@@ -134,6 +135,10 @@
   gap: var(--desk-space-2);
 }
 
+.search-table-head .desk-badge {
+  white-space: normal;
+}
+
 .search-table-name {
   overflow: hidden;
   margin: 0;
@@ -174,10 +179,21 @@
   font-weight: 600;
 }
 
-.search-column-type,
+.search-column-type {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .search-count,
 .search-key {
   flex: none;
+}
+
+.search-column-type,
+.search-count,
+.search-key {
   color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
   font-variant-numeric: tabular-nums;

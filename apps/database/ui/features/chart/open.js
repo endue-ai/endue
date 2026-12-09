@@ -54,10 +54,9 @@ export async function openChart(deps, args) {
   if (index < 0) {
     index = tabs.indexOf(tab) + 1;
     tabs.splice(index, 0, {
-      label:
-        tab.label === "Result"
-          ? messageText("features.chart.open.chart")
-          : messageText("features.chart.open.chart2", { label: String(tab.label) }),
+      label: tab.only
+        ? messageText("features.chart.open.chart")
+        : messageText("features.chart.open.chart2", { label: String(tab.label) }),
       kind: "chart",
       statement: tab.statement,
       ...(tab.pin ? { pin: tab.pin } : {}),

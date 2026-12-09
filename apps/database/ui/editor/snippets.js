@@ -4,6 +4,7 @@
 // `endue.database.snippets` (name to template) and are offered in both places, one named like a
 // built-in replacing it. Pure.
 
+import { t } from "../strings/index.js";
 import { keyOf } from "./rank.js";
 
 /**
@@ -111,7 +112,7 @@ export function snippetItems(snippets, place) {
         label: s.name,
         kind: /** @type {const} */ ("snippet"),
         detail: text.length > 40 ? `${text.slice(0, 39)}…` : text,
-        info: s.own ? `Your snippet: ${text}` : text,
+        info: s.own ? t("editor.snippets.yourSnippet", { text }) : text,
         insert: s.template,
         snippet: true,
         key: keyOf("snippet", s.name),

@@ -63,7 +63,9 @@ export const feature = {
   },
   panels: {
     [TYPE]: {
-      label: t("features.search.index.searchForAValue"),
+      get label() {
+        return t("features.search.index.searchForAValue");
+      },
       render: searchPanel,
       keep: (/** @type {import("./controller.js").SearchState} */ state) => ({
         ...state,

@@ -62,10 +62,27 @@ export const feature = {
   actions: (deps) => ({
     backupCancel: (/** @type {string} */ id) => cancel(deps, id),
   }),
-  panels: { [TYPE]: { label: t("features.backup.index.backupOrRestore"), render: logPanel } },
+  panels: {
+    [TYPE]: {
+      get label() {
+        return t("features.backup.index.backupOrRestore");
+      },
+      render: logPanel,
+    },
+  },
   dialogs: {
-    backup: { label: t("features.backup.index.backUpADatabase"), render: backupDialog },
-    restore: { label: t("features.backup.index.restoreADatabase"), render: restoreDialog },
+    backup: {
+      get label() {
+        return t("features.backup.index.backUpADatabase");
+      },
+      render: backupDialog,
+    },
+    restore: {
+      get label() {
+        return t("features.backup.index.restoreADatabase");
+      },
+      render: restoreDialog,
+    },
   },
   styles: [new URL("./backup.css", import.meta.url).href],
 };

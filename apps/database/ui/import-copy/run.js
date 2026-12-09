@@ -30,7 +30,6 @@ import { replay } from "./source.js";
 export const SEGMENT_ROWS = 10_000;
 /** The refused rows past which skip mode stops. */
 export const MAX_REJECTS = 1000;
-const LINE = /^(?:.*?, )?line (\d+): /iu;
 
 class Stop extends Error {}
 
@@ -65,9 +64,16 @@ export async function runCopy(run) {
   };
   /** One COPY from `source`; answers the rows it took, or its error. */
   const copy = async (/** @type {Source} */ source) => {
-    const done = await copyIn(execute, conn, run.copy, source, on);
+    /** @type {import("../copy/stream.js").Refused | undefined} */
+    let refused;
+    const done = await copyIn(execute, conn, run.copy, source, {
+      ...on,
+      refused: (row) => {
+        refused = row;
+      },
+    });
     const error = failureOf(done);
-    if (error) return { error };
+    if (error) return { error, refused };
     return { count: done.result.statements[0]?.affected ?? 0 };
   };
 
@@ -79,12 +85,11 @@ export async function runCopy(run) {
     await exec("SAVEPOINT desk_import");
     let got = await copy(fresh);
     while ("error" in got && got.error) {
-      const line = Number(LINE.exec(got.error.message)?.[1] ?? 0);
+      const { line = 0, message = "" } = got.refused ?? {};
       if (signal.aborted || got.error.kind === "cancelled" || !line || !held.lines[line - 1])
         throw new Stop(got.error.message);
       await exec("ROLLBACK TO SAVEPOINT desk_import");
-      const reason = got.error.message.replace(LINE, "");
-      rejects?.write(held.rows[line - 1] ?? 0, reason, held.lines[line - 1] ?? "");
+      rejects?.write(held.rows[line - 1] ?? 0, message, held.lines[line - 1] ?? "");
       held.lines.splice(line - 1, 1);
       held.rows.splice(line - 1, 1);
       if (++rejected > MAX_REJECTS)

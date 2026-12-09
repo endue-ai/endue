@@ -10,6 +10,7 @@ import { ownDatabase } from "./databases.js";
 import { engineOf } from "./engines/index.js";
 import { oneLine } from "./execute.js";
 import { addHistory, readHistory, readSaved, removeSaved, saveQuery } from "./history.js";
+import { kindWord } from "./navigate/kind-word.js";
 import { FORMATS, formatRows, htmlTable } from "./results.js";
 import { RELATIONS } from "./schema/common.js";
 import { split, statementAt } from "./sql/split.js";
@@ -140,7 +141,7 @@ export function createTools(deps) {
     if (!object)
       throw new Error(
         messageText("tools.noWasFound", {
-          value: String(ref.kind ?? messageText("tools.object")),
+          value: ref.kind ? kindWord(ref.kind) : messageText("tools.object"),
           schema: String(ref.schema),
           name: String(ref.name),
         }),
@@ -168,7 +169,7 @@ export function createTools(deps) {
     /** Copy the result on screen (or the grid's selection) as a format; a large one asks first. */
     async copy(/** @type {string | undefined} */ format) {
       const { set, options } = shownResult();
-      const chosen = await formatOf(format, "Database: copy the result as");
+      const chosen = await formatOf(format, messageText("tools.copyTheResultAs"));
       if (!chosen) return undefined;
       const part = picked();
       const cells = (part.rows ?? set.rows).length * (part.columns ?? set.columns).length;
@@ -310,12 +311,7 @@ export function createTools(deps) {
         names.map((t) => t.label),
       );
       explorer.counted(names.map((t, i) => [t.key, counts[i] ?? null]));
-      view.say(
-        messageText("tools.countedTable", {
-          length: String(names.length),
-          value: String(names.length === 1 ? "" : messageText("tools.s")),
-        }),
-      );
+      view.say(messageText("tools.counted", { count: names.length }));
       return counts;
     },
     /**
@@ -335,14 +331,14 @@ export function createTools(deps) {
                     short: `${c.command} ${c.version}`,
                   }
                 : {
-                    line: "PostgreSQL: built into the desk, no client program needed",
-                    short: "PostgreSQL built in",
+                    line: messageText("tools.postgresqlNeedsNoClient"),
+                    short: messageText("tools.postgresqlBuiltIn"),
                   },
             (error) => {
               const line = error instanceof Error ? error.message : String(error);
               const missing = /** @type {{ kind?: string }} */ (error)?.kind === "missing";
               const short = missing
-                ? `${PROGRAMS[engine]} not found`
+                ? messageText("tools.programNotFound", { program: PROGRAMS[engine] })
                 : (line.split(/[:.](?:\s|$)/u)[0] ?? line);
               return { line, short };
             },

@@ -51,7 +51,7 @@ export function createDropped(deps) {
         scope,
         ...(length === undefined ? {} : { length }),
       });
-    const file = await withGrant(deps.bridge, scope, call, `To open ${name} in Database`);
+    const file = await withGrant(deps.bridge, scope, call, t("consoleFiles.toOpen", { name }));
     if (length === undefined && file.content.length > MAX_BYTES)
       throw new Error(
         t("dropped.isLargerThanMib", {

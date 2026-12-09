@@ -12,9 +12,9 @@ import { t } from "../../strings/index.js";
 
 const ITEM = { role: "menuitem", tabindex: "-1" };
 const FILES = /** @type {const} */ ([
-  ["svg", "SVG, vector"],
-  ["png", "PNG"],
-  ["png2x", "PNG at 2x"],
+  ["svg", "features.diagram.exportMenu.svgVector"],
+  ["png", "features.diagram.export.png"],
+  ["png2x", "features.diagram.export.pngAtX"],
 ]);
 
 /**
@@ -28,12 +28,12 @@ export function createExportMenu(doc, home, choose) {
       doc,
       "desk-menu",
       { class: "er-export-menu", label: t("features.diagram.exportMenu.exportTheDiagram") },
-      ...FILES.map(([format, label]) =>
+      ...FILES.map(([format, says]) =>
         el(
           doc,
           "div",
           { ...ITEM, "data-choice": format },
-          t("features.diagram.exportMenu.exportAs", { label: String(label) }),
+          t("features.diagram.exportMenu.exportAs", { label: t(says) }),
         ),
       ),
       el(doc, "div", { role: "separator" }),

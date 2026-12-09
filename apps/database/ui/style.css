@@ -29,6 +29,12 @@ body {
   font: calc(var(--desk-text-sm) - 1px)/1.5 var(--desk-font-sans);
 }
 
+/* Korean breaks a line between words. */
+body:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 /* A production connection draws a band at the top, so a write there is never a surprise. */
 body[data-tag="production"] {
   box-shadow: inset 0 3px 0 var(--db-production);
@@ -116,14 +122,22 @@ main {
 }
 
 .side-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 6px 8px;
 }
 
+.side-head span {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
 .side-head h2 {
+  flex: 1 0 auto;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -220,6 +234,7 @@ main {
 #table-bar label {
   display: flex;
   flex: 1 1 12em;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   min-width: 0;
@@ -243,6 +258,7 @@ main {
 
 #tabs {
   display: flex;
+  min-width: 0;
   gap: 2px;
   padding: 4px 8px 0;
   overflow-x: auto;

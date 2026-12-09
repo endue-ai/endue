@@ -17,14 +17,14 @@ import { t } from "../strings/index.js";
  * @typedef {"searchPath" | "role" | "timeZone" | "lockTimeout" | "idleTimeout" | "applicationName" | "startup"} Option
  */
 
-/** Each option's field, its name in the form's words and on the server, and its longest value. */
+/** Each option's field, the message of its name, its name on the server, and its longest value. */
 const PARAMETERS = /** @type {const} */ ([
-  ["searchPath", "Search path", "search_path", 1024],
-  ["role", "Role", "role", 63],
-  ["timeZone", "Time zone", "TimeZone", 64],
-  ["lockTimeout", "Lock timeout", "lock_timeout", 32],
-  ["idleTimeout", "Idle in transaction timeout", "idle_in_transaction_session_timeout", 32],
-  ["applicationName", "Application name", "application_name", 63],
+  ["searchPath", "index.searchPath", "search_path", 1024],
+  ["role", "index.role", "role", 63],
+  ["timeZone", "index.timeZone", "TimeZone", 64],
+  ["lockTimeout", "index.lockTimeout", "lock_timeout", 32],
+  ["idleTimeout", "engines.pgOptions.idleTimeout", "idle_in_transaction_session_timeout", 32],
+  ["applicationName", "index.applicationName", "application_name", 63],
 ]);
 const STARTUP_MAX = 8000;
 /** The fields, in the form's order: a change to any closes the connection's sessions. */
@@ -113,10 +113,10 @@ export function optionsOf(raw, conn) {
   const out = {};
   for (const [key, label, , max] of PARAMETERS) {
     const value = raw[key] === undefined || raw[key] === null ? "" : raw[key];
-    const text = checked(key, label, value, max);
+    const text = checked(key, t(label), value, max);
     if (text) out[key] = text;
   }
-  const script = checked("startup", "Startup script", raw.startup ?? "");
+  const script = checked("startup", t("index.startupScript"), raw.startup ?? "");
   if (script) {
     guard({ ...conn, startup: script });
     out.startup = script;
@@ -128,7 +128,7 @@ export function optionsOf(raw, conn) {
 function guard(/** @type {Connection} */ conn) {
   startupStatements(conn).forEach((statement, i) => {
     const c = classify(statement, "postgresql");
-    const at = `Startup script: statement ${i + 1}`;
+    const at = t("engines.pgOptions.startupScriptStatement", { n: String(i + 1) });
     if (c.refused) throw new Error(`${at}: ${c.refused}`);
     if (c.kind === "transaction")
       throw new Error(
@@ -138,20 +138,10 @@ function guard(/** @type {Connection} */ conn) {
         }),
       );
     if (c.kind !== "write" && c.kind !== "ddl" && !c.opensWrite) return;
-    const where = conn.readOnly
-      ? "is read-only"
-      : conn.tag === "production"
-        ? "is tagged production"
-        : "";
-    if (where)
-      throw new Error(
-        t("engines.pgOptions.mayChangeDataAnd", {
-          at: String(at),
-          verb: String(c.verb),
-          name: String(conn.name),
-          where: String(where),
-        }),
-      );
+    const where = { at, verb: String(c.verb), name: conn.name };
+    if (conn.readOnly) throw new Error(t("engines.pgOptions.mayChangeDataReadOnly", where));
+    if (conn.tag === "production")
+      throw new Error(t("engines.pgOptions.mayChangeDataProduction", where));
   });
 }
 
@@ -182,7 +172,9 @@ export function pathOf(/** @type {Connection} */ conn) {
 /** What the header says of the options: the role and the search path, when the connection sets them. */
 export function headerOf(/** @type {Connection | null} */ conn) {
   if (conn?.engine !== "postgresql") return "";
-  return [conn.role ? `as ${conn.role}` : "", conn.searchPath ?? ""].filter(Boolean).join(" · ");
+  return [conn.role ? t("engines.pgOptions.as", { role: conn.role }) : "", conn.searchPath ?? ""]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** A URI's `options` and `application_name` as the fields; another setting is refused by name. */

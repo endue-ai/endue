@@ -252,9 +252,9 @@ export function createStage(doc, host, hooks) {
       lineShown = lines.map(() => true);
       svg.setAttribute(
         "aria-label",
-        t("features.diagram.stage.tablesRelations", {
-          length: String(layout.boxes.length),
-          length2: String(layout.lines.length),
+        t("features.diagram.stage.tablesAndRelations", {
+          tables: t("features.diagram.panel.tables", { count: layout.boxes.length }),
+          relations: t("features.diagram.stage.relations", { count: layout.lines.length }),
         }),
       );
       // The first frame has the stage's size: fit again then.

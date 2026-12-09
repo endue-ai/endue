@@ -3,6 +3,7 @@
 // none. And what the status line and a question call each. Pure.
 
 import { labelOf } from "../console-list.js";
+import { t } from "../strings/index.js";
 
 /**
  * @typedef {import("../consoles.js").Console} Console
@@ -31,7 +32,7 @@ export function sessionLabel(
 ) {
   if (target.kind === "table" && target.table) {
     const { schema, name } = target.table;
-    return `${conn?.name ?? "no connection"} · ${schema ? `${schema}.` : ""}${name}`;
+    return `${conn?.name ?? t("session.owners.noConnection")} · ${schema ? `${schema}.` : ""}${name}`;
   }
   return labelOf(target, conn);
 }

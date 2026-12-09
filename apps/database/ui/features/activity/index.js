@@ -46,6 +46,13 @@ export const feature = {
         activity.stopFrom(id, how, pid),
     };
   },
-  panels: { [TYPE]: { label: t("features.activity.index.serverActivity"), render: activityPanel } },
+  panels: {
+    [TYPE]: {
+      get label() {
+        return t("features.activity.index.serverActivity");
+      },
+      render: activityPanel,
+    },
+  },
   styles: [new URL("./activity.css", import.meta.url).href],
 };

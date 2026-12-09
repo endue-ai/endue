@@ -8,6 +8,7 @@
 import { el } from "./dom.js";
 import { actionFor, pressOf } from "./keys.js";
 import { t } from "./strings/index.js";
+import { tagWord } from "./tags.js";
 
 /**
  * @typedef {import("./explorer.js").Node} Node
@@ -75,7 +76,7 @@ export function createTree(doc, tree, act, moved = () => {}) {
       : undefined;
     const tag =
       row.tag && row.tag !== "none"
-        ? el(doc, "span", { class: `tag tag-${row.tag}` }, row.tag)
+        ? el(doc, "span", { class: `tag tag-${row.tag}` }, tagWord(row.tag))
         : undefined;
     const node = el(
       doc,

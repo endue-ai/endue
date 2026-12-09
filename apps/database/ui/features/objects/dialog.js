@@ -6,6 +6,7 @@
 
 import { el } from "../../dom.js";
 import { t } from "../../strings/index.js";
+import { tagWord } from "../../tags.js";
 import { scriptOf } from "./statements.js";
 
 /**
@@ -25,7 +26,7 @@ function fieldOf(/** @type {Document} */ doc, /** @type {Field} */ field) {
         doc,
         "select",
         { id, name: field.name, class: "desk-field" },
-        ...(field.options ?? []).map((o) => el(doc, "option", { value: o }, o)),
+        ...(field.options ?? []).map((o) => el(doc, "option", { value: o }, field.words?.[o] ?? o)),
       )
     );
   } else if (field.kind === "textarea") {
@@ -86,9 +87,7 @@ function dependentsOf(/** @type {Document} */ doc, /** @type {OperationModel} */
     );
   const { blocking, along, more } = found;
   const heading = (/** @type {number} */ n) =>
-    n === 1
-      ? "1 object depends on it: CASCADE drops it too"
-      : `${n} objects depend on it: CASCADE drops them too`;
+    t("features.objects.dialog.objectsDependOnIt", { count: n });
   return el(
     doc,
     "section",
@@ -194,7 +193,9 @@ export function operationDialog(doc, model, done) {
         "p",
         { class: "hint object-where" },
         model.where,
-        model.tag ? el(doc, "span", { class: `tag tag-${model.tag}` }, model.tag) : undefined,
+        model.tag
+          ? el(doc, "span", { class: `tag tag-${model.tag}` }, tagWord(model.tag))
+          : undefined,
       ),
       ...fields.map((f) => f.label),
       choices.length

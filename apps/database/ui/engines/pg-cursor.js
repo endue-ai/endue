@@ -139,11 +139,9 @@ export function createCursors({ script, kept = () => [] }) {
       const sessionId = id.slice(0, id.lastIndexOf("#"));
       if (!kept().some((k) => k.sessionId === sessionId)) {
         open.delete(sessionId);
-        return "the rows past these went with its session";
+        return t("engines.pgCursor.wentWithItsSession");
       }
-      return open.get(sessionId)?.id === id
-        ? undefined
-        : "the rows past these went when the console ran again";
+      return open.get(sessionId)?.id === id ? undefined : t("engines.pgCursor.wentWhenItRanAgain");
     },
 
     /**

@@ -5,6 +5,7 @@
 // the server's error position means in the sent text maps back to the person's. Pure.
 
 import { builtinType } from "../cell-editors/pg-types.js";
+import { t } from "../strings/index.js";
 
 /**
  * @typedef {import("./params.js").Param} Param
@@ -105,28 +106,33 @@ export function misfit(value, oid) {
   const range = RANGES[typname];
   if (range) {
     const [low, high, name] = range;
-    if (!INTEGER.test(value)) return `${name} takes a whole number`;
+    if (!INTEGER.test(value)) return t("editor.bind.takesAWholeNumber", { type: name });
     const plain = value.trim().replaceAll("_", "");
     if (/^[+-]?\d+$/u.test(plain) && (BigInt(plain) < low || BigInt(plain) > high))
-      return `${name} holds ${low} to ${high}`;
+      return t("editor.bind.holds", { type: name, low: String(low), high: String(high) });
     return "";
   }
   if (typname === "numeric" || typname === "float4" || typname === "float8")
-    return DECIMAL.test(value) || SPECIAL.test(value) ? "" : `${typname} takes a number`;
-  if (typname === "bool") return BOOLEAN.test(value) ? "" : "boolean takes true or false";
+    return DECIMAL.test(value) || SPECIAL.test(value)
+      ? ""
+      : t("editor.bind.takesANumber", { type: typname });
+  if (typname === "bool")
+    return BOOLEAN.test(value) ? "" : t("editor.bind.takesTrueOrFalse", { type: "boolean" });
   if (typname === "uuid") {
     const hex = value
       .trim()
       .replace(/^\{(.*)\}$/u, "$1")
       .replaceAll("-", "");
-    return /^[0-9a-f]{32}$/iu.test(hex) ? "" : "uuid takes 32 hexadecimal digits";
+    return /^[0-9a-f]{32}$/iu.test(hex)
+      ? ""
+      : t("editor.bind.takesHexadecimalDigits", { type: typname, count: 32 });
   }
   if (typname === "json" || typname === "jsonb") {
     try {
       JSON.parse(value);
       return "";
     } catch {
-      return `${typname} takes a JSON value`;
+      return t("editor.bind.takesAJsonValue", { type: typname });
     }
   }
   return "";

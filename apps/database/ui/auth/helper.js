@@ -67,10 +67,7 @@ export function createHelper(deps) {
     const yes = await deps
       .confirm(
         t("auth.helper.databaseRunAProgramToGet", { name: String(conn.name) }),
-        [
-          command,
-          "It runs without a shell each time a session of this connection signs in; what it prints is the password, never kept",
-        ],
+        [command, t("auth.helper.itRunsWithoutAShell")],
         t("ask.runProgram"),
       )
       .catch(() => false);
@@ -89,14 +86,12 @@ export function createHelper(deps) {
   const fetch = async (conn, quiet = false) => {
     const command = commandFor(conn);
     const { program, args } = argvOf(command);
-    const said = `${conn.name}'s password command`;
-    if (!program) return failed(t("auth.helper.isEmpty", { said: String(said) }));
+    const { name } = conn;
+    if (!program) return failed(t("auth.helper.isEmpty", { name }));
     const mayRun = quiet ? (await approvals())[conn.id] === command : await approved(conn, command);
     if (!mayRun)
       return failed(
-        quiet
-          ? t("auth.helper.wasNotRunAllowItFrom", { said: String(said) })
-          : t("auth.helper.wasNotRunItIsNot", { said: String(said) }),
+        t(quiet ? "auth.helper.notRunAllowIt" : "auth.helper.notRunNotAllowed", { name }),
       );
     /** @type {Outcome} */
     let outcome;
@@ -110,29 +105,29 @@ export function createHelper(deps) {
           statements: [],
           maxRows: 0,
           stopAfter: 0,
-          reason: `To get ${conn.name}'s password, its password command`,
+          reason: t("auth.helper.toGetThePassword", { name }),
         },
         { timeoutMs: HELPER_MS, quiet },
       );
     } catch (error) {
-      return failed(`${said}: ${error instanceof Error ? error.message : String(error)}`);
+      const why = error instanceof Error ? error.message : String(error);
+      return failed(t("auth.helper.failed", { name, why }));
     }
     if (outcome.timedOut)
-      return failed(
-        t("auth.helper.didNotFinishInS", { said: String(said), value: String(HELPER_MS / 1000) }),
-      );
-    if (outcome.cancelled) return failed(t("auth.helper.wasStopped", { said: String(said) }));
+      return failed(t("auth.helper.didNotFinish", { name, seconds: HELPER_MS / 1000 }));
+    if (outcome.cancelled) return failed(t("auth.helper.wasStopped", { name }));
     if (outcome.code !== 0) {
       const why = firstLine(outcome.stderr) || t("auth.helper.itWroteNothingToItsStandard");
-      const how =
-        outcome.code === null
-          ? `ended by ${outcome.signal ?? "a signal"}`
-          : `exited with ${outcome.code}`;
-      return failed(`${said} ${how}: ${why}`);
+      if (outcome.code !== null)
+        return failed(t("auth.helper.exited", { name, code: String(outcome.code), why }));
+      return failed(
+        outcome.signal
+          ? t("auth.helper.endedBySignal", { name, signal: outcome.signal, why })
+          : t("auth.helper.ended", { name, why }),
+      );
     }
     const password = outcome.stdout.split(/\r?\n/u)[0] ?? "";
-    if (!password)
-      return failed(t("auth.helper.printedNoPasswordOnItsFirst", { said: String(said) }));
+    if (!password) return failed(t("auth.helper.printedNoPassword", { name }));
     return { password };
   };
   return Object.assign(fetch, {

@@ -184,7 +184,9 @@ export const feature = {
   },
   panels: {
     [TYPE]: {
-      label: messageText("features.diagram.index.erDiagram"),
+      get label() {
+        return messageText("features.diagram.index.erDiagram");
+      },
       render: (doc, state, act, buffer) => diagramPanel(doc, state, act, buffer),
     },
   },

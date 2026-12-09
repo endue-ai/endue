@@ -174,8 +174,8 @@ describe("the plans feature's views", () => {
     expect(form.querySelector(".hint")?.textContent).toBe(
       "Shop · PostgreSQL 17 · remembered for this connection",
     );
-    expect(document.getElementById("plan-options-safety")?.textContent).toBe(SAFETY);
-    expect(SAFETY).toMatch(/rolled back.*read-only, production and agent guards/u);
+    expect(document.getElementById("plan-options-safety")?.textContent).toBe(SAFETY());
+    expect(SAFETY()).toMatch(/rolled back.*read-only, production and agent guards/u);
     const box = (name: string) => form.querySelector(`input[name=${name}]`) as HTMLInputElement;
     expect([...form.querySelectorAll("input")].map((i) => i.name)).toEqual(
       model.options.map((o) => o.name),

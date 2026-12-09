@@ -6,7 +6,7 @@
 import { t } from "../../strings/index.js";
 import { wordsOf } from "../activity/read.js";
 import { roleViewOf } from "./effective.js";
-import { kindOf, privilegesOf } from "./kinds.js";
+import { kindOf, kindWord, privilegesOf } from "./kinds.js";
 import {
   defaultsOf,
   membershipsOf,
@@ -26,19 +26,18 @@ import { DEFAULTS, MEMBERSHIPS, objectSql, PROBE, policiesSql, ROLES, roleSql } 
 
 const MAX_ROWS = 5000;
 
-/** Why a section is not read: the catalogs it needs that this role may not read, in words. */
+/**
+ * Why a section is not read: the catalogs it needs that this role may not read, in words.
+ * `says` is the message that names the section.
+ */
 export function cannotRead(
   /** @type {Probe} */ probe,
   /** @type {string[]} */ needs,
-  /** @type {string} */ what,
+  /** @type {string} */ says,
 ) {
   const missing = needs.filter((c) => probe.cannot.includes(c));
   if (missing.length === 0) return "";
-  return t("features.privileges.read.mayNotReadCannotBeShown", {
-    user: String(probe.user),
-    value: String(missing.join(" or ")),
-    what: String(what),
-  });
+  return t(says, { user: probe.user, catalogs: missing.join(", ") });
 }
 
 /** @param {{ execute: import("../../catalog.js").Execute }} deps */
@@ -73,9 +72,9 @@ export function createReader(deps) {
 
   /** The roles and their memberships. */
   const roles = async (/** @type {Connection} */ conn, /** @type {Probe} */ p) => {
-    const noRoles = cannotRead(p, ["pg_roles"], "the roles");
+    const noRoles = cannotRead(p, ["pg_roles"], "features.privileges.read.noRoles");
     if (noRoles) return { roles: [], memberships: [], error: noRoles, membersError: "" };
-    const noMembers = cannotRead(p, ["pg_auth_members"], "memberships");
+    const noMembers = cannotRead(p, ["pg_auth_members"], "features.privileges.read.noMemberships");
     const [r, m] = await many(conn, noMembers ? [ROLES] : [ROLES, MEMBERSHIPS]);
     return {
       roles: rolesOf(r?.rows ?? []),
@@ -94,13 +93,15 @@ export function createReader(deps) {
     const row = kindOf(target.kind);
     if (!row)
       throw new Error(
-        t("features.privileges.read.aHasNoPrivilegesOfIts", { kind: String(target.kind) }),
+        t("features.privileges.read.aHasNoPrivilegesOfIts", { kind: kindWord(target.kind) }),
       );
-    const blocked = cannotRead(p, [row.catalog], "its privileges");
+    const blocked = cannotRead(p, [row.catalog], "features.privileges.read.noPrivileges");
     if (blocked) return { acl: null, error: blocked, security: null, securityError: "", note: "" };
     const columns = !p.cannot.includes("pg_attribute");
     const table = target.kind === "table";
-    const noPolicies = table ? cannotRead(p, ["pg_policy"], "its row security policies") : "";
+    const noPolicies = table
+      ? cannotRead(p, ["pg_policy"], "features.privileges.read.noPolicies")
+      : "";
     const sqls = [
       objectSql(target, columns),
       ...(table && !noPolicies ? [policiesSql(target)] : []),
@@ -112,7 +113,7 @@ export function createReader(deps) {
       (acl
         ? ""
         : t("features.privileges.read.noWasFound", {
-            kind: String(target.kind),
+            kind: kindWord(target.kind),
             name: String(target.name),
           }));
     return {
@@ -120,7 +121,10 @@ export function createReader(deps) {
       error,
       security: s && !s.error ? rowSecurityOf(s.rows) : null,
       securityError: noPolicies || s?.error || "",
-      note: row.columns && !columns ? cannotRead(p, ["pg_attribute"], "column grants") : "",
+      note:
+        row.columns && !columns
+          ? cannotRead(p, ["pg_attribute"], "features.privileges.read.noColumnGrants")
+          : "",
       privileges: privilegesOf(target.kind, p.version),
     };
   };
@@ -131,7 +135,11 @@ export function createReader(deps) {
     /** @type {Probe} */ p,
     /** @type {string} */ name,
   ) => {
-    const blocked = cannotRead(p, ["pg_roles", "pg_auth_members"], "what it may do");
+    const blocked = cannotRead(
+      p,
+      ["pg_roles", "pg_auth_members"],
+      "features.privileges.read.noRoleView",
+    );
     if (blocked) return { view: null, error: blocked, note: "" };
     const can = new Set(p.can);
     const skipped = ["pg_class", "pg_namespace", "pg_proc", "pg_type", "pg_database"].filter(
@@ -143,13 +151,17 @@ export function createReader(deps) {
     return {
       view: roleViewOf(name, got.rows),
       error: "",
-      note: skipped.length ? cannotRead(p, skipped, "grants on what they hold") : "",
+      note: skipped.length ? cannotRead(p, skipped, "features.privileges.read.noGrantsHeld") : "",
     };
   };
 
   /** The default privileges. */
   const defaults = async (/** @type {Connection} */ conn, /** @type {Probe} */ p) => {
-    const blocked = cannotRead(p, ["pg_default_acl", "pg_namespace"], "default privileges");
+    const blocked = cannotRead(
+      p,
+      ["pg_default_acl", "pg_namespace"],
+      "features.privileges.read.noDefaults",
+    );
     if (blocked) return { entries: [], error: blocked };
     const [got] = await many(conn, [DEFAULTS]);
     return { entries: defaultsOf(got?.rows ?? []), error: got?.error ?? "" };

@@ -24,52 +24,80 @@ export const OPTIONS = [
   {
     name: "ANALYZE",
     since: 0,
-    hint: t("explain.options.runsTheStatementAndShowsWhat"),
+    get hint() {
+      return t("explain.options.runsTheStatementAndShowsWhat");
+    },
   },
   {
     name: "BUFFERS",
     since: 0,
-    hint: t("explain.options.pagesFoundInTheCacheAnd"),
+    get hint() {
+      return t("explain.options.pagesFoundInTheCacheAnd");
+    },
     byDefault: (analyze, version) => analyze && version >= 180000,
   },
-  { name: "VERBOSE", since: 0, hint: t("explain.options.outputColumnsAndSchemaQualifiedNames") },
+  {
+    name: "VERBOSE",
+    since: 0,
+    get hint() {
+      return t("explain.options.outputColumnsAndSchemaQualifiedNames");
+    },
+  },
   {
     name: "SETTINGS",
     since: 120000,
-    hint: t("explain.options.settingsChangedFromTheirDefaultsThat"),
+    get hint() {
+      return t("explain.options.settingsChangedFromTheirDefaultsThat");
+    },
   },
   {
     name: "WAL",
     since: 130000,
     needs: "ANALYZE",
-    hint: t("explain.options.writeAheadLogRecordsAndBytes"),
+    get hint() {
+      return t("explain.options.writeAheadLogRecordsAndBytes");
+    },
   },
   {
     name: "TIMING",
     since: 0,
     needs: "ANALYZE",
-    hint: t("explain.options.timePerNodeOffTheRun"),
+    get hint() {
+      return t("explain.options.timePerNodeOffTheRun");
+    },
     byDefault: (analyze) => analyze,
   },
   {
     name: "SUMMARY",
     since: 0,
-    hint: t("explain.options.planningAndExecutionTime"),
+    get hint() {
+      return t("explain.options.planningAndExecutionTime");
+    },
     byDefault: (analyze) => analyze,
   },
   {
     name: "GENERIC_PLAN",
     since: 160000,
     not: "ANALYZE",
-    hint: t("explain.options.aPlanForAnyValuesOf"),
+    get hint() {
+      return t("explain.options.aPlanForAnyValuesOf");
+    },
   },
   {
     name: "SERIALIZE",
     since: 170000,
     needs: "ANALYZE",
-    hint: t("explain.options.timeAndBytesItTakesTo"),
+    get hint() {
+      return t("explain.options.timeAndBytesItTakesTo");
+    },
   },
-  { name: "MEMORY", since: 170000, hint: t("explain.options.memoryThePlannerUsed") },
+  {
+    name: "MEMORY",
+    since: 170000,
+    get hint() {
+      return t("explain.options.memoryThePlannerUsed");
+    },
+  },
 ];
 
 /** What is on when a connection has nothing saved. */

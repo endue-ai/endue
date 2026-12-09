@@ -64,7 +64,7 @@ export function jumpOf(written, user) {
     throw new Error(t("tunnel.fields.jumpHostIsNotAHost", { host: String(host) }));
   const who = match[1] ?? user;
   if (!USER.test(who)) throw new Error(t("tunnel.fields.jumpHostTheUserHasNo"));
-  return { host, port: port("Jump host", match[3]) ?? 22, user: who };
+  return { host, port: port(t("index.jumpHost"), match[3]) ?? 22, user: who };
 }
 
 /**
@@ -75,10 +75,10 @@ export function jumpOf(written, user) {
  */
 export function tunnelOf(raw, conn) {
   if (conn.engine !== "postgresql") return {};
-  const host = text("SSH host", raw.sshHost, 253);
+  const host = text(t("index.sshHost"), raw.sshHost, 253);
   if (!host) return {};
   if (!HOST.test(host)) throw new Error(t("tunnel.fields.sshHostAHostNameOr"));
-  const user = text("SSH user", raw.sshUser, 256);
+  const user = text(t("index.sshUser"), raw.sshUser, 256);
   if (!user) throw new Error(t("tunnel.fields.sshUserWhoSignsInOn"));
   if (!USER.test(user)) throw new Error(t("tunnel.fields.sshUserNoSpacesOr"));
   const auth = raw.sshAuth === undefined || raw.sshAuth === "" ? "key" : raw.sshAuth;
@@ -86,16 +86,16 @@ export function tunnelOf(raw, conn) {
     throw new Error(t("tunnel.fields.signInWithAKeyFile"));
   /** @type {Partial<Pick<Connection, typeof TUNNEL[number]>>} */
   const out = { sshHost: host, sshUser: user, sshAuth: /** @type {"key"} */ (auth) };
-  const sshPort = port("SSH port", raw.sshPort);
+  const sshPort = port(t("index.sshPort"), raw.sshPort);
   if (sshPort !== undefined) out.sshPort = sshPort;
-  const key = text("SSH key file", raw.sshKey, 1024);
+  const key = text(t("index.sshKeyFile"), raw.sshKey, 1024);
   if (auth === "key") {
     if (!key) throw new Error(t("tunnel.fields.sshKeyFileThePrivateKey"));
     if (!/^(\/|~\/|[A-Za-z]:[\\/])/u.test(key))
       throw new Error(t("tunnel.fields.sshKeyFileAFullPath"));
     out.sshKey = key;
   }
-  const jump = text("Jump host", raw.sshJump, 512);
+  const jump = text(t("index.jumpHost"), raw.sshJump, 512);
   if (jump) {
     jumpOf(jump, user);
     out.sshJump = jump;

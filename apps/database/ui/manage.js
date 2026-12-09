@@ -9,10 +9,9 @@
 // sessions as Save does.
 
 import { chooseConnection, findConnection } from "./choose-connection.js";
-import { disconnectedMessage } from "./connection-messages.js";
+import { connectedIn, disconnectedMessage } from "./connection-messages.js";
 import { blank, newId, normalize, parseUri, SIGN_IN, saveConnections } from "./connections.js";
 import { engineOf } from "./engines/index.js";
-import { formatDuration } from "./format.js";
 import { clearHistory } from "./history.js";
 import { chosen, offered, withChoice } from "./keychain.js";
 import { t } from "./strings/index.js";
@@ -269,7 +268,7 @@ export function createManager(deps) {
         .../** @type {FormModel} */ (form),
         fields: { .../** @type {FormModel} */ (form).fields, ...fields, id: conn.id },
         error: "",
-        note: "Testing…",
+        note: t("manage.testing"),
       };
       showForm();
       const options = { catalog: true, permissionsReviewed: deps.reviewConnection !== undefined };
@@ -287,7 +286,7 @@ export function createManager(deps) {
         form = {
           ...form,
           error: error ? error.message : "",
-          note: done && !error ? `Connected in ${formatDuration(done.result.ms)}: ${version}` : "",
+          note: done && !error ? connectedIn(done.result.ms, version) : "",
         };
         showForm();
       }

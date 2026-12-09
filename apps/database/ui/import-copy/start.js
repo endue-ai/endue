@@ -56,7 +56,7 @@ export async function headOf(bridge, path, whole = false) {
     bridge,
     scope,
     () => bridge.call("fs.read", { path, offset: 0, length, encoding: "base64", scope }),
-    `To open ${baseName(path)} in Database`,
+    messageText("importCopy.start.toOpenInDatabase", { name: baseName(path) }),
   );
   if (read.encoding === "base64") {
     const pad = read.content.match(/=*$/u)?.[0].length ?? 0;
@@ -86,7 +86,7 @@ export async function textOf(/** @type {Deps["bridge"]} */ bridge, /** @type {st
     bridge,
     scope,
     () => bridge.call("fs.read", { path, encoding: "utf8", scope }),
-    `To open ${baseName(path)} in Database`,
+    messageText("importCopy.start.toOpenInDatabase", { name: baseName(path) }),
   );
   return read.content;
 }

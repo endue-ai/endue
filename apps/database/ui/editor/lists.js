@@ -26,7 +26,12 @@ const stop = (/** @type {string} */ name) => `\${${literal(name)}}`;
  */
 export function insertItems(columns, ident, { upper, rest }) {
   const values = upper ? "VALUES" : "values";
-  const item = (/** @type {Column[]} */ list, /** @type {string} */ detail, scope = 0) => {
+  const item = (
+    /** @type {Column[]} */ list,
+    /** @type {string} */ detail,
+    /** @type {string} */ id,
+    scope = 0,
+  ) => {
     const names = list.map((c) => literal(ident(c.name))).join(", ");
     const row = list.map((c) => stop(c.name)).join(", ");
     return /** @type {Item} */ ({
@@ -36,14 +41,25 @@ export function insertItems(columns, ident, { upper, rest }) {
       insert: rest ? names : `${names}) ${values} (${row})`,
       snippet: true,
       scope,
-      key: keyOf("columns", detail),
+      key: keyOf("columns", id),
     });
   };
   if (columns.length === 0) return [];
-  const items = [item(columns, rest ? "every column" : "every column, with a VALUES row")];
+  const items = [
+    rest
+      ? item(columns, t("editor.lists.everyColumn"), "every column")
+      : item(columns, t("editor.lists.everyColumnWithValues"), "every column, with a VALUES row"),
+  ];
   const required = columns.filter((c) => !c.default);
   if (required.length > 0 && required.length < columns.length)
-    items.push(item(required, "the columns without a default", 0.5));
+    items.push(
+      item(
+        required,
+        t("editor.lists.columnsWithoutADefault"),
+        "the columns without a default",
+        0.5,
+      ),
+    );
   return items;
 }
 
@@ -89,7 +105,7 @@ export function starItems(entries, star, ident) {
     {
       label: text.length > 60 ? `${text.slice(0, 59)}…` : text,
       kind: "expand",
-      detail: t("editor.lists.columns", { length: String(parts.length) }),
+      detail: t("editor.lists.columns", { count: parts.length }),
       info: text,
       insert: text,
       range: { from: star.from, to: star.to },

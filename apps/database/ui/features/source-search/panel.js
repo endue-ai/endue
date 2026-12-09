@@ -6,7 +6,6 @@
 // Escape cancels. Layout: source-search.css.
 
 import { el } from "../../dom.js";
-import { formatCount } from "../../format.js";
 import { t } from "../../strings/index.js";
 import { KINDS } from "./items.js";
 import { SCOPES } from "./model.js";
@@ -17,7 +16,7 @@ import { createResults } from "./results.js";
  * @typedef {(action: string, ...args: unknown[]) => unknown} Act
  */
 
-const HINTS = t("features.sourceSearch.panel.enterSearchEscapeCancelALine");
+const HINTS = () => t("features.sourceSearch.panel.enterSearchEscapeCancelALine");
 
 /**
  * @param {Document} doc
@@ -50,7 +49,7 @@ export function sourcePanel(doc, first, act, buffer) {
         doc,
         "select",
         { class: "desk-field", name, "data-field": name },
-        ...options.map(([key, text]) => el(doc, "option", { value: key }, text)),
+        ...options.map(([key, message]) => el(doc, "option", { value: key }, t(message))),
       )
     );
 
@@ -66,13 +65,13 @@ export function sourcePanel(doc, first, act, buffer) {
       "aria-label": t("features.sourceSearch.panel.textToFind"),
     })
   );
-  const regex = check("regex", "yes", "Regular expression");
-  const ignore = check("ignoreCase", "yes", "Ignore case");
-  const comments = check("comments", "yes", "Comments too");
+  const regex = check("regex", "yes", t("features.search.columns.regularExpression"));
+  const ignore = check("ignoreCase", "yes", t("features.search.panel.ignoreCase"));
+  const comments = check("comments", "yes", t("features.sourceSearch.panel.commentsToo"));
   const scope = select("scope", SCOPES);
   const schema = select("schema", []);
-  const schemaField = labelled("Schema", schema);
-  const kinds = KINDS.map(([key, label]) => check("kinds", key, label));
+  const schemaField = labelled(t("features.sourceSearch.panel.schema"), schema);
+  const kinds = KINDS.map(([key, message]) => check("kinds", key, t(message)));
   const error = el(doc, "div", { "data-part": "error" });
   const search = /** @type {HTMLButtonElement} */ (
     el(
@@ -103,12 +102,18 @@ export function sourcePanel(doc, first, act, buffer) {
         doc,
         "div",
         { class: "src-row" },
-        labelled("Find", text, "src-text"),
+        labelled(t("features.sourceSearch.panel.find"), text, "src-text"),
         regex.label,
         ignore.label,
         comments.label,
       ),
-      el(doc, "div", { class: "src-row" }, labelled("In", scope), schemaField),
+      el(
+        doc,
+        "div",
+        { class: "src-row" },
+        labelled(t("features.sourceSearch.panel.in"), scope),
+        schemaField,
+      ),
       el(
         doc,
         "fieldset",
@@ -177,7 +182,7 @@ export function sourcePanel(doc, first, act, buffer) {
   });
   root.addEventListener("focusin", () => {
     const line = doc.getElementById("hints");
-    if (line) line.textContent = HINTS;
+    if (line) line.textContent = HINTS();
   });
 
   /** Put the state's options in the fields, but the one being typed in. */
@@ -208,7 +213,7 @@ export function sourcePanel(doc, first, act, buffer) {
     const about = [
       s.conn.name,
       s.conn.tag !== "none" ? s.conn.tag : "",
-      s.conn.readOnly ? "read-only" : "",
+      s.conn.readOnly ? t("features.search.panel.readOnly") : "",
     ];
     /** @type {HTMLElement} */ (root.querySelector('[data-part="about"]')).textContent = t(
       "features.sourceSearch.panel.inTheDefinitionsTheSchemaCache",
@@ -224,9 +229,11 @@ export function sourcePanel(doc, first, act, buffer) {
     const run = s.run;
     if (run?.phase === "running") {
       const line = [
-        run.current ? `Searching ${run.current}` : "Starting",
-        `${formatCount(run.done)} of ${formatCount(run.total)} schemas`,
-        `${formatCount(run.objects.length)} ${run.objects.length === 1 ? "object" : "objects"} found so far`,
+        run.current
+          ? t("features.sourceSearch.panel.searching", { where: run.current })
+          : t("features.sourceSearch.panel.starting"),
+        t("features.sourceSearch.panel.ofSchemas", { done: run.done, count: run.total }),
+        t("features.sourceSearch.panel.objectsFoundSoFar", { count: run.objects.length }),
       ].join(" · ");
       progress.replaceChildren(
         el(

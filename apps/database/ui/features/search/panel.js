@@ -6,7 +6,6 @@
 // has the focus keeps what was typed. Enter searches, Escape cancels. Layout: search.css.
 
 import { el } from "../../dom.js";
-import { formatCount } from "../../format.js";
 import { t as messageText } from "../../strings/index.js";
 import { FAMILIES, MATCHES } from "./columns.js";
 import { LIMITS } from "./model.js";
@@ -18,7 +17,7 @@ import { createResults } from "./results.js";
  * @typedef {(action: string, ...args: unknown[]) => unknown} Act
  */
 
-const HINTS = messageText("features.search.panel.enterSearchEscapeCancelAColumn");
+const HINTS = () => messageText("features.search.panel.enterSearchEscapeCancelAColumn");
 
 /**
  * @param {Document} doc
@@ -67,10 +66,10 @@ export function searchPanel(doc, first, act, buffer) {
       doc,
       "select",
       { class: "desk-field", name: "match", "data-field": "match" },
-      ...MATCHES.map(([key, text]) => el(doc, "option", { value: key }, text)),
+      ...MATCHES.map(([key, message]) => el(doc, "option", { value: key }, messageText(message))),
     )
   );
-  const ignore = check("ignoreCase", "yes", "Ignore case");
+  const ignore = check("ignoreCase", "yes", messageText("features.search.panel.ignoreCase"));
   const schemaBox = el(doc, "div", { class: "search-checks" });
   /** @type {{ input: HTMLInputElement, label: HTMLElement }[]} */
   let schemaChecks = [];
@@ -80,11 +79,11 @@ export function searchPanel(doc, first, act, buffer) {
     autocomplete: "off",
     spellcheck: "false",
   });
-  const families = FAMILIES.map(([key, text]) => check("families", key, text));
+  const families = FAMILIES.map(([key, message]) => check("families", key, messageText(message)));
   const rowLimit = number("rowLimit", LIMITS.rowLimit);
   const timeout = number("timeoutSeconds", LIMITS.timeoutSeconds);
   const size = number("sizeLimit", LIMITS.sizeLimit);
-  const big = check("big", "yes", "Search them too");
+  const big = check("big", "yes", messageText("features.search.panel.searchThemToo"));
   const estimate = el(doc, "p", { class: "search-estimate", "data-part": "estimate" });
   const error = el(doc, "div", { "data-part": "error" });
   const search = /** @type {HTMLButtonElement} */ (
@@ -116,8 +115,8 @@ export function searchPanel(doc, first, act, buffer) {
         doc,
         "div",
         { class: "search-row" },
-        labelled("Value", value, "search-value"),
-        labelled("Match", match),
+        labelled(messageText("features.search.panel.value"), value, "search-value"),
+        labelled(messageText("features.search.panel.match"), match),
         ignore.label,
       ),
       el(
@@ -127,7 +126,11 @@ export function searchPanel(doc, first, act, buffer) {
         el(doc, "legend", {}, messageText("features.search.panel.schemas")),
         schemaBox,
       ),
-      labelled("Tables (every one when empty)", tables, "search-names"),
+      labelled(
+        messageText("features.search.panel.tablesEveryOneWhenEmpty"),
+        tables,
+        "search-names",
+      ),
       el(
         doc,
         "fieldset",
@@ -139,9 +142,9 @@ export function searchPanel(doc, first, act, buffer) {
         doc,
         "div",
         { class: "search-row" },
-        labelled("Rows per table", rowLimit),
-        labelled("Seconds per table", timeout),
-        labelled("Skip tables over (rows)", size),
+        labelled(messageText("features.search.panel.rowsPerTable"), rowLimit),
+        labelled(messageText("features.search.panel.secondsPerTable"), timeout),
+        labelled(messageText("features.search.panel.skipTablesOver"), size),
         big.label,
       ),
       estimate,
@@ -215,7 +218,7 @@ export function searchPanel(doc, first, act, buffer) {
   });
   root.addEventListener("focusin", () => {
     const line = doc.getElementById("hints");
-    if (line) line.textContent = HINTS;
+    if (line) line.textContent = HINTS();
   });
 
   /** Put the state's options in the fields, but the one being typed in. */
@@ -257,7 +260,7 @@ export function searchPanel(doc, first, act, buffer) {
     const where = [
       s.conn.name,
       s.conn.tag !== "none" ? s.conn.tag : "",
-      s.conn.readOnly ? "read-only" : "",
+      s.conn.readOnly ? messageText("features.search.panel.readOnly") : "",
     ];
     /** @type {HTMLElement} */ (root.querySelector('[data-part="about"]')).textContent =
       messageText("features.search.panel.inTheTablesOfOneTable", {
@@ -281,9 +284,11 @@ export function searchPanel(doc, first, act, buffer) {
       });
       const found = run.tables.reduce((n, t) => n + t.rows, 0);
       const line = [
-        run.current ? `Searching ${run.current}` : "Starting",
-        `${formatCount(run.done)} of ${formatCount(run.total)} tables`,
-        `${formatCount(found)} ${found === 1 ? "row" : "rows"} found so far`,
+        run.current
+          ? messageText("features.search.panel.searching", { table: run.current })
+          : messageText("features.search.panel.starting"),
+        messageText("features.search.panel.ofTables", { done: run.done, count: run.total }),
+        messageText("features.search.panel.rowsFoundSoFar", { count: found }),
       ].join(" · ");
       progress.replaceChildren(
         el(

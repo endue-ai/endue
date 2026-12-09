@@ -4,7 +4,7 @@
 // drawn in place. Layout: transfer.css.
 
 import { el } from "../dom.js";
-import { formatBytes, formatCount } from "../format.js";
+import { formatBytes } from "../format.js";
 import { t } from "../strings/index.js";
 
 /**
@@ -12,14 +12,15 @@ import { t } from "../strings/index.js";
  * @typedef {(action: string, ...args: unknown[]) => unknown} Act
  */
 
+/** Each status, as the message that says it. */
 const STATUS = {
-  checking: "Reading both sides",
-  ready: "Ready to copy",
-  held: "Held",
-  running: "Copying",
-  done: "Done",
-  failed: "Failed",
-  cancelled: "Cancelled",
+  checking: "transfer.panel.readingBothSides",
+  ready: "transfer.panel.readyToCopy",
+  held: "transfer.panel.held",
+  running: "transfer.panel.copying",
+  done: "tabs.done",
+  failed: "tabs.failed",
+  cancelled: "features.backup.logPanel.cancelled",
 };
 const TONES = {
   checking: "info",
@@ -33,8 +34,8 @@ const TONES = {
 
 /** A table's line: `public.items → public.items · 2 MiB · 1,000 rows`. */
 export function stepLine(/** @type {TransferState["steps"][number]} */ step) {
-  const moved = step.state === "waiting" ? "waiting" : formatBytes(step.bytes);
-  const rows = step.rows === null ? "" : ` · ${formatCount(step.rows)} rows`;
+  const moved = step.state === "waiting" ? t("transfer.panel.waiting") : formatBytes(step.bytes);
+  const rows = step.rows === null ? "" : ` · ${t("transfer.panel.rows", { count: step.rows })}`;
   return `${step.source} → ${step.target} · ${moved}${rows}`;
 }
 
@@ -140,7 +141,7 @@ export function transferPanel(doc, first, act, buffer) {
   const update = (/** @type {TransferState} */ s) => {
     title.textContent = s.title;
     dot.dataset.tone = TONES[s.status];
-    status.textContent = STATUS[s.status];
+    status.textContent = t(STATUS[s.status]);
     startButton.hidden = s.status !== "ready";
     cancel.hidden = s.status !== "running";
     route.textContent = t("transfer.panel.fromInto", { from: String(s.from), to: String(s.to) });

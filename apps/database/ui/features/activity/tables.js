@@ -6,9 +6,9 @@
 
 import { el } from "../../dom.js";
 import { oneLine } from "../../execute.js";
-import { t } from "../../strings/index.js";
-import { durationOf, lockText, waitText } from "./model.js";
-import { nothingToCancel, refusal } from "./signal.js";
+import { number, t } from "../../strings/index.js";
+import { durationOf, waitText } from "./model.js";
+import { nothingToCancel, refusal, roleOn } from "./signal.js";
 import { blockingTree } from "./tree.js";
 
 /**
@@ -19,26 +19,42 @@ import { blockingTree } from "./tree.js";
  * @typedef {import("./controller.js").ActivityState} ActivityState
  */
 
-/** The sessions' columns: heading, sort key, the cell's text. */
+/** The sessions' columns: the heading's message, sort key. */
 const COLUMNS = /** @type {const} */ ([
-  ["PID", "pid"],
-  ["User", "user"],
-  ["Database", "database"],
-  ["Application", "application"],
-  ["Client", "client"],
-  ["State", "state"],
-  ["In state", "stateMs"],
-  ["Transaction", "xactMs"],
-  ["Query", "queryMs"],
-  ["Waits for", "wait"],
+  ["features.activity.tables.pid", "pid"],
+  ["features.activity.tables.user", "user"],
+  ["features.activity.panel.database", "database"],
+  ["features.activity.tables.application", "application"],
+  ["features.activity.tables.client", "client"],
+  ["features.activity.tables.state", "state"],
+  ["features.activity.tables.inState", "stateMs"],
+  ["features.activity.tables.transaction", "xactMs"],
+  ["features.activity.tables.query", "queryMs"],
+  ["features.activity.tables.waitsForColumn", "wait"],
 ]);
+/** The locks' columns, by their headings' messages. */
+const LOCK_COLUMNS = [
+  "features.activity.tables.pid",
+  "features.activity.tables.type",
+  "features.activity.tables.on",
+  "features.activity.tables.mode",
+  "features.activity.tables.held",
+  "features.activity.tables.waitingFor",
+];
 /** At most this many locks are drawn; the rest are counted. */
 const LOCKS_DRAWN = 200;
-/** What marks the view's own session and the app's others on this desk. */
-const MARKS = { view: "this view", desk: "this app", "": "" };
+/** What marks the view's own session and the app's others on this desk: its message. */
+const MARKS = {
+  view: "features.activity.tables.thisView",
+  desk: "features.activity.tables.thisApp",
+};
 
 const who = (/** @type {Session | undefined} */ s) =>
-  s ? `${s.user ?? "another role"}${s.application ? ` · ${s.application}` : ""}` : "";
+  s
+    ? [s.user ?? t("features.activity.signal.anotherRole"), s.application]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
 const section = (
   /** @type {Document} */ doc,
   /** @type {string} */ part,
@@ -57,21 +73,34 @@ export function treeSection(doc, state) {
     ? blockingTree(read.sessions, read.locks).filter((n) => !db || n.session?.database === db)
     : [];
   const waiting = read?.sessions.filter((s) => s.blockedBy.length).length ?? 0;
-  const box = section(doc, "tree", `Waiting (${waiting})`);
+  const box = section(doc, "tree", t("features.activity.tables.waitingCount", { count: waiting }));
   box.hidden = roots.length === 0;
   const item = (/** @type {TreeNode} */ node) => {
     const s = node.session;
-    const name = node.pid === 0 ? "a prepared transaction" : `${node.pid} ${who(s)}`;
+    const name =
+      node.pid === 0 ? t("features.activity.tables.aPreparedTransaction") : `${node.pid} ${who(s)}`;
     const line = node.lock
-      ? t("features.activity.tables.waitsFor", {
-          name: String(name),
-          value: String(durationOf(node.waitMs)),
-          value2: String(lockText(node.lock)),
-          value3: String(
-            node.held ? t("features.activity.tables.heldAs", { mode: String(node.held.mode) }) : "",
-          ),
-        })
-      : `${name}${s?.state ? ` · ${s.state}` : ""}${s?.xactMs ? ` · in a transaction for ${durationOf(s.xactMs)}` : ""}`;
+      ? t(
+          node.held ? "features.activity.tables.waitsForHeld" : "features.activity.tables.waitsFor",
+          {
+            name,
+            time: durationOf(node.waitMs),
+            lock: t("features.activity.tables.lockOn", {
+              mode: node.lock.mode,
+              target: node.lock.target,
+            }),
+            held: node.held?.mode,
+          },
+        )
+      : [
+          name,
+          s?.state,
+          s?.xactMs
+            ? t("features.activity.tables.inATransactionFor", { time: durationOf(s.xactMs) })
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" · ");
     const li = el(
       doc,
       "li",
@@ -116,13 +145,17 @@ export function treeSection(doc, state) {
  */
 export function sessionsSection(doc, state, shown) {
   const total = state.read?.sessions.length ?? 0;
-  const box = section(doc, "sessions", `Sessions (${shown.length} of ${total})`);
+  const box = section(
+    doc,
+    "sessions",
+    t("features.activity.tables.sessionsOf", { shown: shown.length, total }),
+  );
   const { key, desc } = state.sort;
   const head = el(
     doc,
     "tr",
     {},
-    ...COLUMNS.map(([label, sort]) =>
+    ...COLUMNS.map(([message, sort]) =>
       el(
         doc,
         "th",
@@ -134,7 +167,8 @@ export function sessionsSection(doc, state, shown) {
           doc,
           "button",
           { type: "button", class: "desk-btn desk-btn-quiet", "data-sort": sort },
-          sort === key ? `${label} ${desc ? "↓" : "↑"}` : label,
+          t(message),
+          sort === key ? ` ${desc ? "↓" : "↑"}` : "",
         ),
       ),
     ),
@@ -155,7 +189,7 @@ export function sessionsSection(doc, state, shown) {
         "td",
         {},
         String(s.pid),
-        s.own ? el(doc, "span", { class: "desk-badge" }, MARKS[s.own]) : undefined,
+        s.own ? el(doc, "span", { class: "desk-badge" }, t(MARKS[s.own])) : undefined,
       ),
       ...[s.user, s.database, s.application, s.client, s.state].map((v) =>
         el(doc, "td", {}, v ?? ""),
@@ -167,7 +201,12 @@ export function sessionsSection(doc, state, shown) {
         doc,
         "td",
         {},
-        `${waitText(s) ?? ""}${s.blockedBy.length ? ` · by ${s.blockedBy.join(", ")}` : ""}`,
+        [
+          waitText(s) ?? "",
+          s.blockedBy.length
+            ? t("features.activity.tables.by", { pids: s.blockedBy.join(", ") })
+            : "",
+        ].join(s.blockedBy.length ? " · " : ""),
       ),
       el(
         doc,
@@ -205,10 +244,12 @@ function details(
     : (s.query ?? t("features.activity.tables.noStatementYet"));
   const long = query.length > 400;
   const where = [
-    `${s.user ?? "another role"} on ${s.database ?? "no database"}`,
+    roleOn(s),
     s.application,
     s.client,
-    s.state ? `${s.state} for ${durationOf(s.stateMs)}` : "",
+    s.state
+      ? t("features.activity.signal.stateFor", { state: s.state, time: durationOf(s.stateMs) })
+      : "",
   ];
   const refused = refusal(/** @type {never} */ (state.conn));
   const box = el(
@@ -282,8 +323,13 @@ export function locksSection(doc, state) {
     (l) =>
       (!database || l.database === null || l.database === database) && !(own && reads.has(l.pid)),
   );
-  const box = section(doc, "locks", `Locks (${locks.length}${read.more ? "+" : ""})`);
-  const heads = ["PID", "Type", "On", "Mode", "Held", "Waiting for"];
+  const box = section(
+    doc,
+    "locks",
+    t("features.activity.tables.locksCount", {
+      count: `${number(locks.length)}${read.more ? "+" : ""}`,
+    }),
+  );
   const rows = locks
     .slice(0, LOCKS_DRAWN)
     .map((l) =>
@@ -296,7 +342,9 @@ export function locksSection(doc, state) {
           l.type,
           l.target,
           l.mode,
-          l.granted ? "held" : "waiting",
+          l.granted
+            ? t("features.activity.tables.isHeld")
+            : t("features.activity.tables.isWaiting"),
           durationOf(l.waitMs),
         ].map((v) => el(doc, "td", {}, v)),
       ),
@@ -309,7 +357,7 @@ export function locksSection(doc, state) {
       doc,
       "thead",
       {},
-      el(doc, "tr", {}, ...heads.map((h) => el(doc, "th", { scope: "col" }, h))),
+      el(doc, "tr", {}, ...LOCK_COLUMNS.map((h) => el(doc, "th", { scope: "col" }, t(h)))),
     ),
     el(doc, "tbody", {}, ...rows),
   );
@@ -321,8 +369,8 @@ export function locksSection(doc, state) {
         "p",
         { class: "desk-muted" },
         t("features.activity.tables.theFirstOfLocksTheWaiting", {
-          LOCKS_DRAWN: String(LOCKS_DRAWN),
-          length: String(locks.length),
+          LOCKS_DRAWN,
+          length: locks.length,
         }),
       ),
     );

@@ -7,7 +7,7 @@
 // routine again (outside the arguments). Layout: routines.css.
 
 import { el } from "../../dom.js";
-import { t } from "../../strings/index.js";
+import { nodes, t } from "../../strings/index.js";
 import { callOf } from "./call.js";
 import { argumentRow } from "./fields.js";
 import { canRollBack, natureOf, ROLLBACK_WORDS, refusalOf, titleOf } from "./guard.js";
@@ -19,7 +19,13 @@ import { canRollBack, natureOf, ROLLBACK_WORDS, refusalOf, titleOf } from "./gua
  * @typedef {(action: string, ...args: unknown[]) => unknown} Act
  */
 
-const HINTS = t("features.routines.panel.modEnterRunGReadAgain");
+const HINTS = () => t("features.routines.panel.modEnterRunGReadAgain");
+
+/** What a function returns, as the form says it. */
+const returnsWords = (/** @type {string} */ result) =>
+  result
+    ? t("features.routines.panel.returns", { result })
+    : t("features.routines.panel.returnsNothing");
 
 /**
  * @param {Document} doc
@@ -69,7 +75,7 @@ export function routinePanel(doc, first, act, buffer) {
     "rollback",
     { class: "routine-rollback" },
     el(doc, "label", {}, check, t("features.routines.panel.runInATransactionAndRoll")),
-    el(doc, "p", { class: "desk-muted" }, ROLLBACK_WORDS),
+    el(doc, "p", { class: "desk-muted" }, ROLLBACK_WORDS()),
   );
   const refused = part("p", "refused", { class: "routine-refused" });
   const run = el(
@@ -141,7 +147,7 @@ export function routinePanel(doc, first, act, buffer) {
 
   root.addEventListener("focusin", () => {
     const line = doc.getElementById("hints");
-    if (line) line.textContent = HINTS;
+    if (line) line.textContent = HINTS();
   });
   root.addEventListener("click", (event) => {
     const ctl = /** @type {HTMLElement | null} */ (event.target)?.closest?.("[data-ctl]");
@@ -208,12 +214,16 @@ export function routinePanel(doc, first, act, buffer) {
       build();
     }
     title.replaceChildren(
-      el(doc, "strong", {}, r ? titleOf(r) : t("features.routines.panel.aRoutine")),
-      ` on ${s.conn.name}`,
+      ...nodes("features.routines.panel.routineOn", {
+        routine: el(doc, "strong", {}, r ? titleOf(r) : t("features.routines.panel.aRoutine")),
+        name: s.conn.name,
+      }),
     );
     refresh.toggleAttribute("disabled", s.running || s.reading);
     facts.textContent = r
-      ? `${r.kind === "procedure" ? "" : `Returns ${r.result || "nothing"} · `}${r.language} · ${natureOf(r)}`
+      ? [...(r.kind === "procedure" ? [] : [returnsWords(r.result)]), r.language, natureOf(r)].join(
+          " · ",
+        )
       : s.reading
         ? t("features.routines.panel.reading")
         : "";

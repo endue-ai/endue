@@ -4,6 +4,7 @@
 // What the cache cannot tell is left out: names it did not read, functions (it leaves out aggregates,
 // window functions and what extensions bring), system columns, relations in a schema an extension
 // or IMPORT FOREIGN SCHEMA filled, and every name of a statement under IF EXISTS. Pure.
+import { kindWord } from "../navigate/kind-word.js";
 import { effectivePath } from "../sql/parse/scope.js";
 import { walk } from "../sql/parse/tree.js";
 import { t } from "../strings/index.js";
@@ -180,7 +181,7 @@ export function nameProblems(names, tree, state, sql) {
           }),
         );
         i++;
-      } else put(name, name, `schema "${name.name}" does not exist`);
+      } else put(name, name, t("diagnose.names.schemaDoesNotExist", { name: name.name }));
       continue;
     }
     if (name.kind === "relation") {
@@ -188,9 +189,8 @@ export function nameProblems(names, tree, state, sql) {
       if (schema ? state.open.has(schema) : pathOpen) continue;
       const message = dropped
         ? t("diagnose.names.doesNotExist", {
-            dropped: String(dropped),
-            value: String(schema ? `${schema}.` : ""),
-            name: String(name.name),
+            kind: kindWord(dropped),
+            name: schema ? `${schema}.${name.name}` : name.name,
           })
         : relationMessage(state, schema, name.name);
       put(schema && before ? before : name, name, message);
@@ -199,7 +199,7 @@ export function nameProblems(names, tree, state, sql) {
     if (name.kind === "column") {
       if (SYSTEM_COLUMNS.has(name.name)) continue;
       if (name.reason === "ambiguous") {
-        put(name, name, `column reference "${name.name}" is ambiguous`);
+        put(name, name, t("diagnose.names.columnReferenceIsAmbiguous", { name: name.name }));
         continue;
       }
       const qualifier = before?.kind === "qualifier" && dotted(sql, before, name) ? before : null;
@@ -214,12 +214,23 @@ export function nameProblems(names, tree, state, sql) {
               near: String(near),
             })
           : "";
-        put(qualifier, name, `column ${qualifier.name}.${name.name} does not exist${hint}`);
+        put(
+          qualifier,
+          name,
+          t("diagnose.names.columnOfDoesNotExist", {
+            table: qualifier.name,
+            name: name.name,
+            hint,
+          }),
+        );
       } else if (facts.written.has(name.start.byte))
         put(
           name,
           name,
-          `column "${name.name}" of relation "${facts.written.get(name.start.byte)}" does not exist`,
+          t("diagnose.names.columnOfRelationDoesNotExist", {
+            name: name.name,
+            relation: String(facts.written.get(name.start.byte)),
+          }),
         );
       else if (facts.outputs.has(name.name))
         put(
@@ -233,7 +244,7 @@ export function nameProblems(names, tree, state, sql) {
       else {
         // Inside a subquery the nearest column may be another level's: no hint then.
         const hint = facts.nested ? "" : columnHint(state, facts.items, name.name);
-        put(name, name, `column "${name.name}" does not exist${hint}`);
+        put(name, name, t("diagnose.names.columnDoesNotExist", { name: name.name, hint }));
       }
       continue;
     }
@@ -280,10 +291,10 @@ function qualifierMessage(
       name: String(name.name),
       name2: String(name.name),
     });
-  const where = facts.inOn.has(name.start.byte) ? ": a JOIN's ON sees only its own two sides" : "";
-  return t("diagnose.names.isInFromButNotWhere", {
-    missing: String(missing),
-    name: String(name.name),
-    where: String(where),
-  });
+  return t(
+    facts.inOn.has(name.start.byte)
+      ? "diagnose.names.isInFromButNotInThisOn"
+      : "diagnose.names.isInFromButNotWhere",
+    { missing, name: name.name },
+  );
 }

@@ -29,7 +29,7 @@ import { postgresOnly, sourceOf, tableItem } from "./source.js";
  * @typedef {{ format?: unknown, options?: unknown, compress?: unknown }} FormatArgs
  */
 
-const NOTE = t("features.exportAll.run.everyRowTheServerHasRead");
+const NOTE = () => t("features.exportAll.run.everyRowTheServerHasRead");
 
 /** The format, its options and whether to compress: from the arguments, else asked. */
 async function chooseFormat(
@@ -76,7 +76,7 @@ async function chooseFormat(
           fields: FIELDS[format],
           options,
           table: "",
-          note: NOTE,
+          note: NOTE(),
           compress,
           compressible: format !== "xlsx",
         })
@@ -164,12 +164,19 @@ async function runJob(deps, jobs, conn, plan) {
       throw deps.cancelled(t("features.exportAll.run.notExported"));
     }
     const rows = written.reduce((n, w) => n + w.rows, 0);
-    const where = written.length === 1 ? (written[0]?.path ?? "") : `${written.length} files`;
-    const sentence = t("features.exportAll.run.exportedRowsAsTo", {
-      value: String(rows.toLocaleString("en-US")),
-      value2: String(LABELS[plan.format]),
-      where: String(where),
-    });
+    const format = LABELS[plan.format];
+    const sentence =
+      written.length === 1
+        ? t("features.exportAll.run.exportedRowsAsTo", {
+            count: rows,
+            format,
+            path: written[0]?.path ?? "",
+          })
+        : t("features.exportAll.run.exportedRowsAsToFiles", {
+            count: rows,
+            format,
+            files: String(written.length),
+          });
     job.end("done", sentence);
     deps.say(sentence);
     return { files: written, rows };
@@ -185,7 +192,11 @@ async function runJob(deps, jobs, conn, plan) {
 /** Database: export every row to a file. @param {Deps} deps @param {Jobs} jobs */
 export async function exportAll(deps, jobs, /** @type {Record<string, any>} */ args) {
   const { conn, item } = await sourceOf(deps, args);
-  const { format, options, gzip } = await chooseFormat(deps, args, "Database: export every row as");
+  const { format, options, gzip } = await chooseFormat(
+    deps,
+    args,
+    t("features.exportAll.run.databaseExportEveryRowAs"),
+  );
   const kept = await deps.bridge.call("store.get", { key: FOLDER_KEY }).catch(() => ({}));
   const folder = typeof kept?.value === "string" ? kept.value : "";
   const name = exportName(item.name, format, new Date());
@@ -253,7 +264,7 @@ export async function exportTables(deps, jobs, /** @type {Record<string, any>} *
   const { format, options, gzip } = await chooseFormat(
     deps,
     args,
-    "Database: export the tables as",
+    t("features.exportAll.run.databaseExportTheTablesAs"),
   );
   const picked = await deps.bridge.call("dialog.open", {
     title: t("features.exportAll.run.theFolderTheTablesOfGo", { schema: String(schema) }),

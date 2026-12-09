@@ -6,7 +6,7 @@
 
 import { qualified, quoteName } from "../../sql/quote.js";
 import { t } from "../../strings/index.js";
-import { DEFAULT_KINDS, kindOf } from "./kinds.js";
+import { DEFAULT_KINDS, kindOf, kindWord } from "./kinds.js";
 
 /**
  * @typedef {import("./acl.js").Change} Change
@@ -27,7 +27,7 @@ export function objectRef(target, routine = []) {
   const row = kindOf(target.kind);
   if (!row)
     throw new Error(
-      t("features.privileges.grants.aHasNoPrivilegesOfIts", { kind: String(target.kind) }),
+      t("features.privileges.grants.aHasNoPrivilegesOfIts", { kind: kindWord(target.kind) }),
     );
   if (row.routine) {
     const [name, args] = routine;

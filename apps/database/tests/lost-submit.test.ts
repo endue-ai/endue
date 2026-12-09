@@ -69,7 +69,7 @@ describe("a Submit the lost connection interrupted", () => {
     const done = await submit({
       statements: [
         ok(0),
-        { ...ok(1), error: { kind: "client", message: "The session ended: io_error" } },
+        { ...ok(1), error: { kind: "client", gone: true, message: "The session ended: io_error" } },
       ],
     });
     expect(done.message).toMatch(/^Not committed: the session ended/u);
@@ -86,7 +86,7 @@ describe("a Submit the lost connection interrupted", () => {
     );
     const io = await submit({
       statements: [ok(0), ok(1)],
-      error: { kind: "client", message: "COMMIT: the session has ended" },
+      error: { kind: "client", gone: true, message: "COMMIT: the session has ended" },
     });
     expect(io.message).toMatch(/^Unknown whether the server committed/u);
   });

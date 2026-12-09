@@ -125,8 +125,7 @@ export function pageNotices(/** @type {import("@endue-ai/bridge").DbPage | undef
   if (skipped > 0)
     lines.push(
       t("engines.pgResult.moreNoticeLeftOutAPage", {
-        skipped: String(skipped),
-        value: String(skipped === 1 ? t("engines.pgResult.was") : t("engines.pgResult.sWere")),
+        count: skipped,
       }),
     );
   return lines;

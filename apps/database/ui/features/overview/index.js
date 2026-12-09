@@ -8,7 +8,7 @@
 import { engineOf } from "../../engines/index.js";
 import { oneLine } from "../../execute.js";
 import { keepable } from "../../history.js";
-import { t } from "../../strings/index.js";
+import { inEnglish, t } from "../../strings/index.js";
 import { agentsOf } from "../audit/agents.js";
 import { MASK, namesOf } from "../audit/mask.js";
 import { formatValue } from "./format.js";
@@ -124,9 +124,17 @@ function createOverview(deps) {
       const state = await readOverview(deps.execute, conn);
       consoles.updatePanel(shown.id, state);
       const failed = state.sections.filter((s) => s.failed).length;
-      const said = `Read ${state.sections.length - failed} of ${state.sections.length} sections of ${conn.name}${
-        failed ? t("features.overview.index.couldNotBeRead", { failed: String(failed) }) : "."
-      }`;
+      const said = t(
+        failed
+          ? "features.overview.index.readSectionsButNotAll"
+          : "features.overview.index.readSections",
+        {
+          read: state.sections.length - failed,
+          all: state.sections.length,
+          name: conn.name,
+          failed,
+        },
+      );
       deps.say(said);
       return said;
     } catch (error) {
@@ -158,7 +166,9 @@ function createOverview(deps) {
     const runnable = state.sections.filter((s) => s.sql && !s.missing);
     const named = typeof id === "string" && id ? id.toLowerCase() : "";
     let section = named
-      ? state.sections.find((s) => s.id === named || s.title.toLowerCase() === named)
+      ? state.sections.find((s) =>
+          [s.id, s.title, inEnglish(s.title)].some((name) => name.toLowerCase() === named),
+        )
       : undefined;
     if (named && !section)
       throw new Error(t("features.overview.index.theOverviewHasNoSection", { id: String(id) }));
@@ -231,9 +241,12 @@ function createOverview(deps) {
       );
     await consoles.open(conn);
     view.insert(text.trimEnd().endsWith(";") ? text : `${text.trimEnd()};`);
-    const said = `Statement ${at + 1} is in the console of ${conn.name}${
-      /\$\d/u.test(text) ? t("features.overview.index.itsParametersAreAskedForWhen") : "."
-    }`;
+    const said = t(
+      /\$\d/u.test(text)
+        ? "features.overview.index.statementWithParametersIsInTheConsole"
+        : "features.overview.index.statementIsInTheConsole",
+      { at: at + 1, name: conn.name },
+    );
     deps.say(said);
     return said;
   };
@@ -271,7 +284,9 @@ export const feature = {
   }),
   panels: {
     [TYPE]: {
-      label: t("features.overview.index.serverOverview"),
+      get label() {
+        return t("features.overview.index.serverOverview");
+      },
       render: (doc, /** @type {OverviewState} */ state, act, buffer) =>
         overviewView(doc, state, act, buffer),
     },

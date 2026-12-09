@@ -36,8 +36,8 @@ export const PANEL = "usages";
  */
 export const typePath = (/** @type {string[]} */ searchPath, /** @type {string} */ user) =>
   searchPath.flatMap((s) => (s === "$user" ? (user ? [user] : []) : [s]));
-const NOT_PG = t("navigate.controller.goToDefinitionTheCardAnd");
-const NOTHING = t("navigate.controller.putTheCaretOnAName");
+const NOT_PG = () => t("navigate.controller.goToDefinitionTheCardAnd");
+const NOTHING = () => t("navigate.controller.putTheCaretOnAName");
 
 /** What an aim is called on the status line and in the panel's title. */
 export function labelOf(/** @type {Aim} */ aim) {
@@ -56,8 +56,8 @@ export function createNavigator(deps, parser = sqlParser) {
   const here = async () => {
     const shown = deps.consoles.current();
     const conn = shown ? deps.manager.get(shown.connection) : undefined;
-    if (!shown || !conn || (shown.kind !== "console" && shown.kind !== "ddl")) return NOTHING;
-    if (conn.engine !== "postgresql") return NOT_PG;
+    if (!shown || !conn || (shown.kind !== "console" && shown.kind !== "ddl")) return NOTHING();
+    if (conn.engine !== "postgresql") return NOT_PG();
     await deps.catalog.cache.open(conn, true).catch(() => undefined);
     const view = deps.catalog.cache.view(conn);
     const model = problemModel(conn.id, view);
@@ -79,7 +79,7 @@ export function createNavigator(deps, parser = sqlParser) {
         at.view.objects(s)?.some((o) => o.kind === "type" && o.name === name),
       ) ?? null;
     const hit = aimAt(names, w.text, w.caret, typeIn);
-    return hit ? { ...at, names, hit } : NOTHING;
+    return hit ? { ...at, names, hit } : NOTHING();
   };
 
   /** Open an object's DDL view, a column's table's, a routine's overload picked when it has more. */
@@ -171,9 +171,8 @@ export function createNavigator(deps, parser = sqlParser) {
         deps.consoles.updatePanel(panel.id, { ...state, ...done, status: "done" });
         deps.say(
           t("navigate.controller.usageOf", {
-            length: String(done.items.length),
-            value: String(done.items.length === 1 ? "" : t("navigate.controller.s")),
-            of: String(state.of),
+            count: done.items.length,
+            of: state.of,
           }),
         );
       } catch (error) {

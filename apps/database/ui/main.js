@@ -16,40 +16,40 @@ import { provideLayoutWorker } from "./features/diagram/layout-client.js";
 import { createOutputReader } from "./output-client.js";
 import { provideSqlParser } from "./sql/parse/client.js";
 import { loadLanguage } from "./strings/index.js";
-import { renderStaticMessages } from "./strings/markup.js";
+import { followLanguage } from "./strings/markup.js";
+import { speaking } from "./strings/workers.js";
 import { createView } from "./view.js";
 import { createDropView } from "./view-dnd.js";
 
 defineElements();
+const start = speaking(startWorker);
 // Its worker starts on the first parse.
-provideSqlParser(startWorker);
-provideLayoutWorker(startWorker);
+provideSqlParser(start);
+provideLayoutWorker(start);
 provideImager(createImager(document));
 provideChartPage(createChartPage(document));
 
 defineUiApp({
   async mount(ctx) {
-    // The words in the desk's language (ui/strings/, PG-108): what is drawn after a change follows it.
+    // The words in the desk's language (ui/strings/, PG-108).
     await loadLanguage(ctx.messages.language());
-    ctx.messages.onChange(async (language) => {
-      await loadLanguage(language);
-      renderStaticMessages(document);
-    });
     /** @type {Record<string, (...args: unknown[]) => unknown> | undefined} */
     let app;
     const view = createView(document, (action, ...args) => app?.[action]?.(...args), undefined, {
-      startWorker,
+      startWorker: start,
     });
     const database = createDatabase(ctx, view, {
       cancelled: (message) => new CommandFailed("endue.database.run", "cancelled", message),
       platform: platformOf(navigator.platform),
-      output: (onBusy) => createOutputReader(startWorker, { onBusy }),
-      plans: createPlanReader(startWorker),
-      startWorker,
+      output: (onBusy) => createOutputReader(start, { onBusy }),
+      plans: createPlanReader(start),
+      startWorker: start,
     });
     app = /** @type {Record<string, (...args: unknown[]) => unknown>} */ (
       /** @type {unknown} */ (database)
     );
     createDatabaseDrops(ctx, database, createDropView(document, ctx.dnd, database, view));
+    followLanguage(document, database.redraw);
+    ctx.messages.onChange((language) => loadLanguage(language));
   },
 });

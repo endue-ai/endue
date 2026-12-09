@@ -10,6 +10,7 @@
 import { t } from "../strings/index.js";
 import { lostDetail, lostNotice } from "./lost-words.js";
 import { AUTO, beginSql, controlOf, nextLabel } from "./transaction-words.js";
+import { isNewSession } from "./words.js";
 
 /**
  * @typedef {import("../engines/common.js").Connection} Connection
@@ -122,7 +123,7 @@ export function createTransactions(deps) {
     if (!lost) return result;
     dropped.delete(owner);
     if (!lost.statements) return result;
-    const at = result.notices.findIndex((n) => n.startsWith("A new session")) + 1;
+    const at = result.notices.findIndex(isNewSession) + 1;
     const notices = [...result.notices];
     notices.splice(at, 0, lostNotice(lost));
     return { ...result, notices };

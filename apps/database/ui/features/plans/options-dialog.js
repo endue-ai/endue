@@ -14,7 +14,7 @@ import { t } from "../../strings/index.js";
 /** "PostgreSQL 17" from 170012. */
 const release = (/** @type {number} */ version) => `PostgreSQL ${Math.floor(version / 10000)}`;
 
-export const SAFETY = t("features.plans.optionsDialog.analyzeRunsTheStatementAWrite");
+export const SAFETY = () => t("features.plans.optionsDialog.analyzeRunsTheStatementAWrite");
 
 /**
  * @param {Document} doc
@@ -36,14 +36,19 @@ export function optionsDialog(doc, model, done) {
     );
     box.checked = on.has(option.name);
     boxes.set(option.name, box);
-    const rule = option.needs ? " · needs ANALYZE" : option.not ? " · not with ANALYZE" : "";
+    const { hint } = option;
+    const said = option.needs
+      ? t("features.plans.optionsDialog.needsAnalyze", { hint })
+      : option.not
+        ? t("features.plans.optionsDialog.notWithAnalyze", { hint })
+        : hint;
     return el(
       doc,
       "label",
       { class: "check plan-option" },
       box,
       el(doc, "span", { class: "plan-option-name" }, option.name),
-      el(doc, "span", { class: "hint" }, `${option.hint}${rule}`),
+      el(doc, "span", { class: "hint" }, said),
     );
   });
   const analyze = boxes.get("ANALYZE");
@@ -93,7 +98,12 @@ export function optionsDialog(doc, model, done) {
         el(doc, "legend", { class: "sr-only" }, t("features.plans.optionsDialog.options")),
         ...rows,
       ),
-      el(doc, "p", { class: "hint plan-safety", id: "plan-options-safety", role: "note" }, SAFETY),
+      el(
+        doc,
+        "p",
+        { class: "hint plan-safety", id: "plan-options-safety", role: "note" },
+        SAFETY(),
+      ),
       el(
         doc,
         "p",

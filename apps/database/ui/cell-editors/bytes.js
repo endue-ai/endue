@@ -16,7 +16,6 @@ const sizeOf = (/** @type {string} */ text) => {
   const hex = HEX.exec(text.trim());
   return hex ? (hex[1] ?? "").replace(/\s/gu, "").length / 2 : undefined;
 };
-const bytesWord = (/** @type {number} */ n) => `${n} byte${n === 1 ? "" : "s"}`;
 
 export const bytes = {
   /** @param {string} text @param {Editor} editor */
@@ -49,7 +48,7 @@ export const bytes = {
       size.textContent =
         n === undefined
           ? t("cellEditors.bytes.notHexYet")
-          : `${bytesWord(n)}${file ? ` · ${file}` : ""}`;
+          : [t("cellEditors.bytes.bytes", { count: n }), file].filter(Boolean).join(" · ");
     };
     f.input.addEventListener("input", () => {
       file = "";

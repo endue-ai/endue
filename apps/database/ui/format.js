@@ -1,16 +1,23 @@
-import { number } from "./strings/index.js";
+import { number, t } from "./strings/index.js";
 
 /** Format a count in the desk's language (ui/strings/, PG-108). */
 export function formatCount(/** @type {number} */ count) {
   return number(count);
 }
 
+/** Format milliseconds as seconds with one decimal. */
+export function formatSeconds(/** @type {number} */ ms) {
+  const digits = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+  return t("format.seconds", { seconds: number(ms / 1000, digits) });
+}
+
 /** Format milliseconds as milliseconds, seconds, or minutes and seconds. */
 export function formatDuration(/** @type {number} */ ms) {
   if (ms <= 1000) return `${formatCount(ms)} ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
+  if (ms < 60_000) return formatSeconds(ms);
   const seconds = Math.round(ms / 1000);
-  return `${formatCount(Math.floor(seconds / 60))} min ${seconds % 60} s`;
+  const minutes = Math.floor(seconds / 60);
+  return t("format.minutesAndSeconds", { minutes, seconds: seconds % 60 });
 }
 
 /** Format a size in bytes in binary units: "640 B", "48 KiB", "1.5 GiB". */

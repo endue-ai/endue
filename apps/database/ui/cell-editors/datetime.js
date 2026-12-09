@@ -5,15 +5,11 @@
 // session's time zone for a type that keeps one.
 
 import { el } from "../dom.js";
-import { t as messageText } from "../strings/index.js";
+import { languageOf, t as messageText } from "../strings/index.js";
 import { field } from "./panel.js";
 
 /** @typedef {import("./resolve.js").Editor} Editor */
 
-const MONTHS =
-  "January February March April May June July August September October November December".split(
-    " ",
-  );
 const DAY_WORDS = /^(?:-?infinity|epoch|now|today|tomorrow|yesterday)$/iu;
 const TIME_WORDS = /^(?:now|allballs)$/iu;
 const DATE = /^(\d{4,})-(\d{2})-(\d{2})$/u;
@@ -22,6 +18,22 @@ const ZONE = /^(?:Z|[-+]\d{1,2}(?::?\d{2}(?::?\d{2})?)?|\s+[A-Za-z][A-Za-z0-9_+\
 const PARTS = /^(\d{4,}-\d{2}-\d{2})?([ T])?(\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?(.*)$/u;
 
 const leap = (/** @type {number} */ y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+
+/** A month of a year in the language's way: "February 2025", "March 44 BC". */
+function monthText(
+  /** @type {number} */ year,
+  /** @type {number} */ month,
+  /** @type {boolean} */ bc,
+) {
+  const at = new Date(0);
+  at.setUTCFullYear(year, month - 1, 1);
+  return new Intl.DateTimeFormat(languageOf(), {
+    year: "numeric",
+    month: "long",
+    timeZone: "UTC",
+    ...(bc ? { era: "short" } : {}),
+  }).format(at);
+}
 
 /** Why an ISO day does not exist, or "" when it does. */
 function dayWhy(/** @type {string} */ text, /** @type {boolean} */ bc) {
@@ -36,15 +48,13 @@ function dayWhy(/** @type {string} */ text, /** @type {boolean} */ bc) {
     31;
   if (day < 1 || day > days)
     return messageText("cellEditors.datetime.hasDays", {
-      value: String(MONTHS[month - 1]),
-      y: String(y),
-      value2: String(bc ? messageText("cellEditors.datetime.bc") : ""),
-      days: String(days),
+      month: monthText(bc ? 1 - year : year, month, bc),
+      count: days,
     });
   return "";
 }
 
-/** Why a time (with what follows it) is wrong for the type, or "" when it is right. */
+/** Why a time (with what follows it) is wrong for the type, null when it is no time, "" when right. */
 function timeWhy(/** @type {string} */ text, /** @type {Editor} */ editor) {
   const [, h, m, s, rest = ""] = TIME.exec(text) ?? [];
   if (h === undefined) return "";
@@ -55,7 +65,7 @@ function timeWhy(/** @type {string} */ text, /** @type {Editor} */ editor) {
     return messageText("cellEditors.datetime.minuteDoesNotExistAMinute", { m: String(m) });
   if (second > 60)
     return messageText("cellEditors.datetime.secondDoesNotExistASecond", { s: String(s) });
-  if (rest && !ZONE.test(rest)) return messageText("cellEditors.datetime.bad");
+  if (rest && !ZONE.test(rest)) return null;
   if (rest && !editor.zone)
     return messageText("cellEditors.datetime.keepsNoOffsetRemove", {
       type: String(editor.type),
@@ -65,11 +75,14 @@ function timeWhy(/** @type {string} */ text, /** @type {Editor} */ editor) {
 }
 
 const formats = (/** @type {Editor} */ editor) => {
-  const zone = editor.zone ? ", with an offset such as +09 if you like" : "";
   if (editor.kind === "date") return messageText("cellEditors.datetime.aDateIsYyyyMmDd");
   if (editor.kind === "time")
-    return messageText("cellEditors.datetime.aTimeIsHhMmOr", { zone: String(zone) });
-  return messageText("cellEditors.datetime.aTimestampIsYyyyMmDd", { zone: String(zone) });
+    return messageText(
+      editor.zone ? "cellEditors.datetime.aTimeWithAZone" : "cellEditors.datetime.aTime",
+    );
+  return messageText(
+    editor.zone ? "cellEditors.datetime.aTimestampWithAZone" : "cellEditors.datetime.aTimestamp",
+  );
 };
 
 /** @param {string} text @param {Editor} editor */
@@ -82,7 +95,7 @@ function check(text, editor) {
     if (TIME_WORDS.test(t)) return { value: t };
     if (!TIME.test(t)) return bad;
     const why = timeWhy(t, editor);
-    return why === "bad" ? bad : why ? { error: why } : { value: t };
+    return why === null ? bad : why ? { error: why } : { value: t };
   }
   if (DAY_WORDS.test(t)) return { value: t };
   const [, day, sep, time, rest = ""] = PARTS.exec(body) ?? [];
@@ -92,7 +105,7 @@ function check(text, editor) {
   if (editor.kind === "date") return { value: t };
   if (!time) return sep || rest ? bad : { value: t };
   const why = timeWhy(`${time}${rest}`, editor);
-  return why === "bad" ? bad : why ? { error: why } : { value: t };
+  return why === null ? bad : why ? { error: why } : { value: t };
 }
 
 /**

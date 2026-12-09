@@ -6,6 +6,10 @@ decision-makers: Team endue
 
 # The database app's words live in one catalog
 
+Amended by ADR 0458: the app speaks the desk's six languages. Each is a folder of parts
+(`ui/strings/<language>/<part>.json`) in this format; the titles the desk reads are apart, in
+`ui/strings/manifest/`, the manifest's `messages`. A change of language words the open page again.
+
 ## Context and Problem Statement
 
 PG-108 (#503, NF-06): the database app wrote every string a person reads in English, inline, across

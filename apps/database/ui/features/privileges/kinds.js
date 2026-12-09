@@ -6,6 +6,7 @@
 
 import { qualified, quoteText } from "../../sql/quote.js";
 import { t } from "../../strings/index.js";
+import { kindLabel } from "../objects/kinds.js";
 
 /**
  * @typedef {{ kind: string, schema: string, name: string, table?: string, ident?: string }} Target
@@ -29,9 +30,11 @@ const TABLE = [
   "TRIGGER",
   "MAINTAIN",
 ];
-const relation = (/** @type {string} */ label) => ({
+const relation = (/** @type {string} */ says) => ({
   on: "TABLE",
-  label,
+  get label() {
+    return t(says);
+  },
   catalog: "pg_class",
   acl: "relacl",
   owner: "relowner",
@@ -39,9 +42,11 @@ const relation = (/** @type {string} */ label) => ({
   privileges: TABLE,
   columns: true,
 });
-const routine = (/** @type {string} */ on) => ({
+const routine = (/** @type {string} */ on, /** @type {string} */ says) => ({
   on,
-  label: on.toLowerCase(),
+  get label() {
+    return t(says);
+  },
   catalog: "pg_proc",
   acl: "proacl",
   owner: "proowner",
@@ -51,51 +56,69 @@ const routine = (/** @type {string} */ on) => ({
 });
 const single = (
   /** @type {string} */ on,
+  /** @type {string} */ says,
   /** @type {string} */ catalog,
   /** @type {string} */ prefix,
   /** @type {string} */ letter,
   /** @type {string[]} */ privileges,
+  level = true,
 ) => ({
   on,
-  label: on.toLowerCase(),
+  get label() {
+    return t(says);
+  },
   catalog,
   acl: `${prefix}acl`,
   owner: `${prefix}owner`,
   letter,
   privileges,
-  level: true,
+  level,
 });
 
 /** The kinds that hold privileges, by the explorer's word for them. */
 export const KINDS = /** @type {Record<string, KindRow>} */ ({
-  table: relation("table"),
-  view: relation("view"),
-  "materialized view": relation("materialized view"),
-  "foreign table": relation("foreign table"),
+  table: relation("features.objects.kinds.table"),
+  view: relation("features.objects.kinds.view"),
+  "materialized view": relation("features.objects.kinds.materializedView"),
+  "foreign table": relation("features.objects.kinds.foreignTable"),
   sequence: {
     on: "SEQUENCE",
-    label: t("features.privileges.kinds.sequence"),
+    get label() {
+      return t("features.privileges.kinds.sequence");
+    },
     catalog: "pg_class",
     acl: "relacl",
     owner: "relowner",
     letter: "s",
     privileges: ["USAGE", "SELECT", "UPDATE"],
   },
-  function: routine("FUNCTION"),
-  procedure: routine("PROCEDURE"),
+  function: routine("FUNCTION", "features.objects.kinds.function"),
+  procedure: routine("PROCEDURE", "features.objects.kinds.procedure"),
   type: {
     on: "TYPE",
-    label: t("features.privileges.kinds.type"),
+    get label() {
+      return t("features.privileges.kinds.type");
+    },
     catalog: "pg_type",
     acl: "typacl",
     owner: "typowner",
     letter: "T",
     privileges: ["USAGE"],
   },
-  schema: { ...single("SCHEMA", "pg_namespace", "nsp", "n", ["USAGE", "CREATE"]), level: false },
+  schema: single(
+    "SCHEMA",
+    "features.objects.kinds.schema",
+    "pg_namespace",
+    "nsp",
+    "n",
+    ["USAGE", "CREATE"],
+    false,
+  ),
   database: {
     on: "DATABASE",
-    label: t("features.privileges.kinds.database"),
+    get label() {
+      return t("features.privileges.kinds.database");
+    },
     catalog: "pg_database",
     acl: "datacl",
     owner: "datdba",
@@ -103,17 +126,42 @@ export const KINDS = /** @type {Record<string, KindRow>} */ ({
     privileges: ["CONNECT", "CREATE", "TEMPORARY"],
     level: true,
   },
-  language: single("LANGUAGE", "pg_language", "lan", "l", ["USAGE"]),
-  "foreign data wrapper": single("FOREIGN DATA WRAPPER", "pg_foreign_data_wrapper", "fdw", "F", [
+  language: single("LANGUAGE", "features.privileges.kinds.language", "pg_language", "lan", "l", [
     "USAGE",
   ]),
-  "foreign server": single("FOREIGN SERVER", "pg_foreign_server", "srv", "S", ["USAGE"]),
-  tablespace: single("TABLESPACE", "pg_tablespace", "spc", "t", ["CREATE"]),
+  "foreign data wrapper": single(
+    "FOREIGN DATA WRAPPER",
+    "features.privileges.kinds.foreignDataWrapper",
+    "pg_foreign_data_wrapper",
+    "fdw",
+    "F",
+    ["USAGE"],
+  ),
+  "foreign server": single(
+    "FOREIGN SERVER",
+    "features.privileges.kinds.foreignServer",
+    "pg_foreign_server",
+    "srv",
+    "S",
+    ["USAGE"],
+  ),
+  tablespace: single(
+    "TABLESPACE",
+    "features.privileges.kinds.tablespace",
+    "pg_tablespace",
+    "spc",
+    "t",
+    ["CREATE"],
+  ),
 });
 
 /** A kind's row, or undefined for a kind without privileges of its own. */
 export const kindOf = (/** @type {string} */ kind) =>
   Object.hasOwn(KINDS, kind) ? KINDS[kind] : undefined;
+
+/** A kind as the person reads it. */
+export const kindWord = (/** @type {string} */ kind) =>
+  kindOf(kind)?.label ?? kindLabel("postgresql", kind);
 
 /** The privileges a kind shows on a server's version (MAINTAIN from 17). */
 export function privilegesOf(/** @type {string} */ kind, /** @type {number} */ version) {
@@ -127,21 +175,39 @@ export const COLUMN_PRIVILEGES = ["SELECT", "INSERT", "UPDATE", "REFERENCES"];
 
 /** Default privileges' kinds: pg_default_acl's letter, the word, the privileges. */
 export const DEFAULT_KINDS = /** @type {const} */ ({
-  r: { on: "TABLES", label: t("features.privileges.kinds.tables"), privileges: TABLE },
+  r: {
+    on: "TABLES",
+    get label() {
+      return t("features.privileges.kinds.tables");
+    },
+    privileges: TABLE,
+  },
   S: {
     on: "SEQUENCES",
-    label: t("features.privileges.kinds.sequences"),
+    get label() {
+      return t("features.privileges.kinds.sequences");
+    },
     privileges: ["USAGE", "SELECT", "UPDATE"],
   },
   f: {
     on: "FUNCTIONS",
-    label: t("features.privileges.kinds.functionsAndProcedures"),
+    get label() {
+      return t("features.privileges.kinds.functionsAndProcedures");
+    },
     privileges: ["EXECUTE"],
   },
-  T: { on: "TYPES", label: t("features.privileges.kinds.types"), privileges: ["USAGE"] },
+  T: {
+    on: "TYPES",
+    get label() {
+      return t("features.privileges.kinds.types");
+    },
+    privileges: ["USAGE"],
+  },
   n: {
     on: "SCHEMAS",
-    label: t("features.privileges.kinds.schemas"),
+    get label() {
+      return t("features.privileges.kinds.schemas");
+    },
     privileges: ["USAGE", "CREATE"],
   },
 });
@@ -162,7 +228,7 @@ export function whereOf(/** @type {Target} */ target) {
   const row = kindOf(target.kind);
   if (!row)
     throw new Error(
-      t("features.privileges.kinds.aHasNoPrivilegesOfIts", { kind: String(target.kind) }),
+      t("features.privileges.kinds.aHasNoPrivilegesOfIts", { kind: kindWord(target.kind) }),
     );
   const name = qualified(PG, target.schema, target.name);
   switch (row.catalog) {
@@ -189,9 +255,8 @@ export function whereOf(/** @type {Target} */ target) {
 
 /** How an object is said: `table public.orders`, `database shop`. */
 export function saidOf(/** @type {Target} */ target) {
-  const row = kindOf(target.kind);
-  const label = row?.label ?? target.kind;
-  return row?.level || target.kind === "schema" || !target.schema
+  const label = kindWord(target.kind);
+  return kindOf(target.kind)?.level || target.kind === "schema" || !target.schema
     ? `${label} ${target.name}`
     : `${label} ${target.schema}.${target.name}`;
 }

@@ -4,6 +4,7 @@
 // first value or column too many). An INSERT ... SELECT counts the select list, unless it has a `*`
 // or is a UNION. Pure.
 import { fieldsOf, kindOf, listOf } from "../sql/parse/tree.js";
+import { t } from "../strings/index.js";
 import { relationIn } from "./names.js";
 
 /**
@@ -64,16 +65,16 @@ export function insertProblems(tree, state, offsetOf, endAt) {
   };
   const width = rows[0]?.length ?? 0;
   const uneven = rows.find((row) => row.length !== width);
-  if (uneven) return at(startOf(uneven[0]), "VALUES lists must all be the same length");
+  if (uneven) return at(startOf(uneven[0]), t("diagnose.insert.valuesListsMustAllBeThe"));
   const cols = listOf(f.cols).map((c) => fieldsOf(c, "ResTarget"));
   const known = cols.length > 0 ? cols.length : columnsOf(state, f.relation);
   const values = /** @type {unknown[]} */ (rows[0]);
   if (known !== null && values.length > known)
-    return at(startOf(values[known]), "INSERT has more expressions than target columns");
+    return at(startOf(values[known]), t("diagnose.insert.insertHasMoreExpressions"));
   if (cols.length > 0 && values.length < cols.length)
     return at(
       cols[values.length]?.location ?? -1,
-      "INSERT has more target columns than expressions",
+      t("diagnose.insert.insertHasMoreTargetColumns"),
       false,
     );
   return [];

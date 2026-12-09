@@ -3,6 +3,7 @@
 // listed with what follows the rename by itself (the dependency catalog's usages) and what to check
 // by hand, for script.js to write. Pure.
 
+import { kindWord } from "../navigate/kind-word.js";
 import { catalogUsages } from "../navigate/usages.js";
 import { t } from "../strings/index.js";
 import { mentions, rewriteBody } from "./bodies.js";
@@ -112,7 +113,7 @@ export function partsOf(r, facts, bodies, catalog) {
   for (const row of bodies.slice(0, BODIES_MAX)) {
     const [schema, name, args, kind, language, source, definition, argnames, triggers, config] =
       row.map(text);
-    const label = `${kind} ${schema}.${name}(${args})`;
+    const label = `${kindWord(kind ?? "")} ${schema}.${name}(${args})`;
     const done = rewriteBody(/** @type {string} */ (source), r, {
       language: /** @type {string} */ (language),
       args: json(argnames).map(text),
@@ -122,20 +123,16 @@ export function partsOf(r, facts, bodies, catalog) {
     });
     for (const h of done.hand) parts.checks.push({ label, line: h.line, why: h.why });
     if (r.kind === "schema" && config && mentions(config, r.name))
-      parts.checks.push({ label, why: `its settings name the schema (${config})` });
+      parts.checks.push({ label, why: t("refactor.object.settingsNameTheSchema", { config }) });
     if (done.places === 0) continue;
     const def = /** @type {string} */ (definition);
     const at = def.lastIndexOf(/** @type {string} */ (source));
     if (at < 0) {
-      parts.checks.push({ label, why: "its definition could not be read back" });
+      parts.checks.push({ label, why: t("refactor.object.definitionNotRead") });
       continue;
     }
     parts.replaced.push({
-      label: t("refactor.object.place", {
-        label: String(label),
-        places: String(done.places),
-        value: String(done.places === 1 ? "" : t("refactor.object.s")),
-      }),
+      label: t("refactor.object.place", { label, count: done.places }),
       definition: def.slice(0, at) + done.text + def.slice(at + (source ?? "").length),
     });
   }

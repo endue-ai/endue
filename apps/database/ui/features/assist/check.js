@@ -29,10 +29,10 @@ const EXPLAINED = new Set([
   "MERGE",
 ]);
 const KINDS = /** @type {Record<string, string>} */ ({
-  write: "Writes",
-  ddl: "Changes the schema",
-  transaction: "Controls a transaction",
-  session: "Changes the session",
+  write: "features.assist.check.writes",
+  ddl: "features.assist.check.changesTheSchema",
+  transaction: "features.assist.check.controlsATransaction",
+  session: "features.assist.check.changesTheSession",
 });
 
 /**
@@ -51,7 +51,7 @@ export function marksOf(conn, text) {
     if (c.refused) marks.push(c.refused);
     if (c.kind === "read") continue;
     if (c.kind === "write" || c.kind === "ddl") write = true;
-    marks.push(`${KINDS[c.kind] ?? "Writes"}: ${c.verb}`);
+    marks.push(messageText(KINDS[c.kind] ?? "features.assist.check.writes", { verb: c.verb }));
     if (c.dangerous) marks.push(c.dangerous);
   }
   if (write && conn.readOnly)
@@ -88,13 +88,11 @@ export async function checkWithServer(deps, conn, text) {
           ? messageText("features.assist.check.itHasParameters")
           : "";
     if (why) {
-      const rest = checked ? `the first ${checked} checked; ` : "";
       return {
         state: "unchecked",
-        text: messageText("features.assist.check.notCheckedByTheServer", {
-          rest: String(rest),
-          why: String(why),
-        }),
+        text: checked
+          ? messageText("features.assist.check.notCheckedPastTheFirst", { count: checked, why })
+          : messageText("features.assist.check.notCheckedByTheServer", { why }),
       };
     }
     try {
@@ -104,10 +102,17 @@ export async function checkWithServer(deps, conn, text) {
         maxRows: 1,
       });
       const error = done.result.error ?? done.result.statements[0]?.error;
-      if (error) return { state: "refused", text: `The server refuses it: ${error.message}` };
+      if (error)
+        return {
+          state: "refused",
+          text: messageText("features.assist.check.theServerRefusesIt", { why: error.message }),
+        };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      return { state: "unchecked", text: `Not checked by the server: ${message}` };
+      return {
+        state: "unchecked",
+        text: messageText("features.assist.check.notCheckedError", { why: message }),
+      };
     }
     checked++;
   }

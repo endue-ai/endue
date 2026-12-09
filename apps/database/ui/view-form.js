@@ -10,6 +10,7 @@
 import { COLORS, SSL_MODES, TAGS } from "./connections.js";
 import { OPTIONS } from "./engines/pg-options.js";
 import { t } from "./strings/index.js";
+import { tagWord } from "./tags.js";
 import { TUNNEL } from "./tunnel/fields.js";
 
 /**
@@ -65,7 +66,7 @@ export function createForms(doc, act) {
 
   for (const mode of SSL_MODES)
     ssl.append(new Option(mode === "default" ? t("form.sslDefault") : mode, mode));
-  for (const value of TAGS) tag.append(new Option(value, value));
+  for (const value of TAGS) tag.append(new Option(tagWord(value), value));
   COLORS.forEach((value, i) => {
     color.append(
       new Option(value ? t("form.colour", { n: String(i) }) : t("form.colourNone"), value),

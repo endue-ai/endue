@@ -6,7 +6,7 @@
 // statement answers it). Everything runs through `execute` as the app's own reading
 // (`catalog: true`), so it moves with the engine to the core's sessions (PG-01c). No DOM.
 
-import { t } from "../strings/index.js";
+import { number, t } from "../strings/index.js";
 import { DATABASE } from "./kinds.js";
 import { bySchema } from "./model.js";
 
@@ -36,7 +36,7 @@ const NEWEST = 170000;
 /** A pass that stopped because the person cancelled it. */
 export class Cancelled extends Error {
   constructor() {
-    super("Cancelled.");
+    super(t("schemaCache.index.cancelled"));
     this.name = "Cancelled";
   }
 }
@@ -84,7 +84,7 @@ async function readPass(run, plan) {
     if (set?.truncated)
       throw new Error(
         t("schemaCache.pass.moreThanRowsOfTheCatalog", {
-          value: String(PASS_ROWS.toLocaleString("en")),
+          value: number(PASS_ROWS),
         }),
       );
     return set?.rows ?? [];

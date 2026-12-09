@@ -4,6 +4,8 @@
 // what it owns; then what its attributes and PostgreSQL's predefined roles let it do beyond any
 // grant. Pure.
 
+import { t } from "../../strings/index.js";
+
 /**
  * @typedef {(string | null)[]} Row
  * @typedef {import("./model.js").Role} Role
@@ -13,23 +15,23 @@
  * @typedef {{ role: string, reach: Reach[], objects: Reached[], total: number, listed: number, powers: string[] }} RoleView
  */
 
-/** What PostgreSQL's predefined roles let a member do, beyond any grant. */
+/** What PostgreSQL's predefined roles let a member do, beyond any grant: the message that says it. */
 export const PREDEFINED = /** @type {Record<string, string>} */ ({
-  pg_read_all_data: "may read every table, view and sequence (pg_read_all_data)",
-  pg_write_all_data: "may write every table, view and sequence (pg_write_all_data)",
-  pg_read_all_settings: "may read every setting (pg_read_all_settings)",
-  pg_read_all_stats: "may read every statistics view (pg_read_all_stats)",
-  pg_stat_scan_tables: "may run the functions that lock tables to scan them (pg_stat_scan_tables)",
-  pg_monitor: "may read the server's monitoring views and settings (pg_monitor)",
-  pg_signal_backend: "may cancel and end other sessions but superusers' (pg_signal_backend)",
-  pg_read_server_files: "may read files on the server (pg_read_server_files)",
-  pg_write_server_files: "may write files on the server (pg_write_server_files)",
-  pg_execute_server_program: "may run programs on the server (pg_execute_server_program)",
-  pg_checkpoint: "may run CHECKPOINT (pg_checkpoint)",
-  pg_maintain: "may VACUUM, ANALYZE, REINDEX and more on every table (pg_maintain)",
-  pg_use_reserved_connections: "may use the reserved connections (pg_use_reserved_connections)",
-  pg_create_subscription: "may create subscriptions (pg_create_subscription)",
-  pg_database_owner: "has what the database's owner has (pg_database_owner)",
+  pg_read_all_data: "features.privileges.effective.readAllData",
+  pg_write_all_data: "features.privileges.effective.writeAllData",
+  pg_read_all_settings: "features.privileges.effective.readAllSettings",
+  pg_read_all_stats: "features.privileges.effective.readAllStats",
+  pg_stat_scan_tables: "features.privileges.effective.statScanTables",
+  pg_monitor: "features.privileges.effective.monitor",
+  pg_signal_backend: "features.privileges.effective.signalBackend",
+  pg_read_server_files: "features.privileges.effective.readServerFiles",
+  pg_write_server_files: "features.privileges.effective.writeServerFiles",
+  pg_execute_server_program: "features.privileges.effective.executeServerProgram",
+  pg_checkpoint: "features.privileges.effective.checkpoint",
+  pg_maintain: "features.privileges.effective.maintain",
+  pg_use_reserved_connections: "features.privileges.effective.useReservedConnections",
+  pg_create_subscription: "features.privileges.effective.createSubscription",
+  pg_database_owner: "features.privileges.effective.databaseOwner",
 });
 
 const json = (/** @type {string | null | undefined} */ text) => {
@@ -42,24 +44,28 @@ const json = (/** @type {string | null | undefined} */ text) => {
 };
 const yes = (/** @type {unknown} */ v) => v === "t" || v === "true";
 
-/** Where a grant comes from, in words. */
-export function throughWords(/** @type {string[]} */ path) {
-  if (path[0] === "PUBLIC") return "to PUBLIC";
-  if (path.length <= 1) return "directly";
-  return `through ${path.at(-1)} (${path.join(" → ")})`;
+/** Privileges with where they come from: `SELECT through readers (ana → readers)`. */
+function fromWords(/** @type {string[]} */ path, /** @type {string} */ privileges) {
+  if (path[0] === "PUBLIC") return t("features.privileges.effective.toPublic", { privileges });
+  if (path.length <= 1) return t("features.privileges.effective.directly", { privileges });
+  return t("features.privileges.effective.through", {
+    privileges,
+    role: String(path.at(-1)),
+    path: path.join(" → "),
+  });
 }
 
 /** What a role's attributes let it do. */
 export function attributeWords(/** @type {Role | undefined} */ role) {
   if (!role) return [];
   return [
-    ...(role.superuser ? ["is a superuser: every check passes, whatever is granted"] : []),
-    ...(role.login ? [] : ["cannot log in (NOLOGIN): only roles that are its members use it"]),
-    ...(role.createDb ? ["may create databases"] : []),
-    ...(role.createRole ? ["may create, change and drop roles"] : []),
-    ...(role.replication ? ["may connect for replication"] : []),
-    ...(role.bypassRls ? ["passes every row security policy (BYPASSRLS)"] : []),
-    ...(role.inherit ? [] : ["inherits nothing from the roles it joins (NOINHERIT)"]),
+    ...(role.superuser ? [t("features.privileges.effective.isASuperuser")] : []),
+    ...(role.login ? [] : [t("features.privileges.effective.cannotLogIn")]),
+    ...(role.createDb ? [t("features.privileges.effective.mayCreateDatabases")] : []),
+    ...(role.createRole ? [t("features.privileges.effective.mayCreateRoles")] : []),
+    ...(role.replication ? [t("features.privileges.effective.mayReplicate")] : []),
+    ...(role.bypassRls ? [t("features.privileges.effective.passesRowSecurity")] : []),
+    ...(role.inherit ? [] : [t("features.privileges.effective.inheritsNothing")]),
   ];
 }
 
@@ -119,25 +125,34 @@ export function roleViewOf(role, rows) {
   );
   const powers = list
     .filter((m) => m.inherits && Object.hasOwn(PREDEFINED, m.role))
-    .map((m) => PREDEFINED[m.role] ?? "");
+    .map((m) => t(PREDEFINED[m.role] ?? ""));
   return { role, reach: list, objects: [...objects.values()], total, listed: rows.length, powers };
 }
 
+/** That a role owns an object, itself or through a role it is in. */
+const ownsWords = (/** @type {string[]} */ path) =>
+  path.length <= 1
+    ? t("features.privileges.effective.ownsIt")
+    : t("features.privileges.effective.ownsItThrough", {
+        role: String(path.at(-1)),
+        path: path.join(" → "),
+      });
+
 /** An object's privileges in one line: `SELECT, INSERT through readers (…); USAGE to PUBLIC`. */
 export function grantsLine(/** @type {Reached} */ object) {
-  /** @type {Map<string, string[]>} */
+  /** @type {Map<string, { path: string[], privileges: Set<string> }>} */
   const by = new Map();
   for (const g of object.grants) {
-    const words = throughWords(g.path);
-    by.set(words, [
-      ...(by.get(words) ?? []),
-      `${g.privilege}${g.grantable ? " (may grant it)" : ""}`,
-    ]);
+    const key = fromWords(g.path, "");
+    const from = by.get(key) ?? { path: g.path, privileges: new Set() };
+    from.privileges.add(
+      g.grantable
+        ? t("features.privileges.effective.mayGrantIt", { privilege: g.privilege })
+        : g.privilege,
+    );
+    by.set(key, from);
   }
-  const parts = [...by].map(
-    ([words, privileges]) => `${[...new Set(privileges)].join(", ")} ${words}`,
-  );
-  if (object.owns)
-    parts.unshift(object.owns.length <= 1 ? "owns it" : `owns it ${throughWords(object.owns)}`);
+  const parts = [...by.values()].map((f) => fromWords(f.path, [...f.privileges].join(", ")));
+  if (object.owns) parts.unshift(ownsWords(object.owns));
   return parts.join("; ");
 }
