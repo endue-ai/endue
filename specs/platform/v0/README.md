@@ -59,6 +59,14 @@ The separate [space documents contract](space-documents.openapi.yaml) describes 
 
 The [space lobby and wall contract](space-community.openapi.yaml) covers shared messages, read cursors, public wall notes and moderation. The shell passes the reviewed note revision and retains a lobby retry key until the message is acknowledged.
 
+## Decisions (proposed)
+
+The [decisions relay contract](decisions.openapi.yaml) is proposed by ADR 0462; endue AI does not
+serve it yet. The desk sends one short line of the person's and its own questions, each a list of
+choices; endue AI's decision model picks a choice for each and says how sure it is. The desk holds the
+choices and reads the answers, and the platform holds the key and the model version and caps what it
+relays. An answer without a decision sends the line on to a turn of the brain.
+
 ## Questions and threads
 
 One agent question opens a conversation with the agent and requests the `ask` approval level.
