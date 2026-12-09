@@ -66,17 +66,5 @@ export function isDesignRequest(text: string): boolean {
   return !words.some((w) => !shaped(w) && (BUILDING.has(w) || BUILDING.has(w.replace(/s$/, ""))));
 }
 
-/** What Eris says as she opens the design system studio on it. */
-export const DESIGN_REPLY = {
-  ko: "디자인 시스템으로 만들어 볼게요.",
-  en: "Let me make it a design system.",
-} as const;
-
 /** The event the studio raises (bubbling, `detail.text`) to say a sentence to Eris after all. */
 export const SAY_TO_ERIS = "desk:say-to-eris";
-
-/** What Eris says as she opens the studio on it. */
-export const LOOK_REPLY = {
-  ko: "데스크에 입혀 볼게요.",
-  en: "Let me show it on the desk.",
-} as const;

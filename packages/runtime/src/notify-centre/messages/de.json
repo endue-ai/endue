@@ -1,0 +1,17 @@
+{
+  "notifyCentre.bell": "Mitteilungen",
+  "notifyCentre.bellUnread": "Mitteilungen, {count} ungelesen",
+  "notifyCentre.title": "Mitteilungen",
+  "notifyCentre.count": {
+    "one": "{count} Mitteilung",
+    "other": "{count} Mitteilungen"
+  },
+  "notifyCentre.none": "Keine Mitteilungen",
+  "notifyCentre.empty": "Was endue und Ihre Apps melden, bleibt hier, damit Sie es später nachlesen können.",
+  "notifyCentre.today": "Heute",
+  "notifyCentre.earlier": "Früher",
+  "notifyCentre.dnd": "Nicht stören",
+  "notifyCentre.clear": "Alle löschen",
+  "notifyCentre.dismiss": "Schließen",
+  "notifyCentre.desk": "endue"
+}

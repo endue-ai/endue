@@ -14,14 +14,13 @@ import {
 } from "@endue-ai/bridge";
 import { type KeyOf, moduleText } from "../i18n/messages";
 import { h, render } from "../shell/dom";
+import * as catalogs from "./catalogs";
 import type { SettingsLanguage } from "./copy";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
 
 const SCOPE = { permission: "account:manage" } as const;
 
-const text = moduleText("settingsUi", { en, ko });
-type Id = KeyOf<keyof typeof en, "settingsUi">;
+const text = moduleText("settingsUi", catalogs);
+type Id = KeyOf<keyof typeof catalogs.en, "settingsUi">;
 type Copy = KeyOf<Id, "endueConnectors">;
 
 export interface EndueConnectorsSection {
@@ -38,7 +37,7 @@ export function mayLine(language: SettingsLanguage, may: AccountConnectorPower[]
   const list =
     words.length < 2
       ? words.join("")
-      : `${words.slice(0, -1).join(", ")}${tr("lastAnd")}${words.at(-1)}`;
+      : `${words.slice(0, -1).join(text(language, "connections.comma"))}${tr("lastAnd")}${words.at(-1)}`;
   return text(language, "endueConnectors.mayLine", { list });
 }
 

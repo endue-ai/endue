@@ -4,12 +4,11 @@
  */
 import { type KeyOf, moduleText } from "../../i18n/messages";
 import type { Lang } from "../../shell/copy";
-import en from "../messages/en.json";
-import ko from "../messages/ko.json";
+import * as catalogs from "../catalogs";
 
-const text = moduleText("surface.localAgent", { en, ko });
+const text = moduleText("surface.localAgent", catalogs);
 
-export type LocalCopyKey = KeyOf<keyof typeof en, "surface.localAgent">;
+export type LocalCopyKey = KeyOf<keyof typeof catalogs.en, "surface.localAgent">;
 
 export function localText(
   lang: Lang,

@@ -64,7 +64,7 @@ pub struct Core {
     pub(crate) approvals: Mutex<Approvals>,
     /// The turns going on, each with its stop (brain.stop, ADR 0409).
     pub(crate) turn_stops: crate::core_turn_stop::TurnStops,
-    pub(crate) system_language: std::sync::OnceLock<desk_bridge::AudioLang>,
+    pub(crate) system_language: std::sync::OnceLock<crate::language::Language>,
     pub(crate) subscriptions: Mutex<Subscriptions>,
     pub(crate) apps: Mutex<AppRegistry>,
     /// apps.lock: its path, the digests it pins, the text last written (ADR 0079).

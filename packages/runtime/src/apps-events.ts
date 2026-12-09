@@ -169,7 +169,8 @@ export interface ChangeHost {
   /** Whether an app was not ready when last listed. */
   unready(app: string): boolean;
   windows(app: string): string[];
-  list(): Promise<AppInfo[]>;
+  /** The apps; `wait`: the ms their titles in the desk's language may take. */
+  list(wait?: number): Promise<AppInfo[]>;
   mount(info: AppInfo): void;
   unmount(app: string): void;
   dropOwners(key: string): void;

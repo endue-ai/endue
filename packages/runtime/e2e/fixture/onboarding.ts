@@ -6,7 +6,7 @@
 //   ?resume=<scene>                                an interrupted first run (with ?name, ?connect=a,b)
 //   ?brain=echo (default) | offline                how brain.say answers: like brain-echo, or offline
 //   ?account=signed-out (default) | signed-in | none   the desk's endue ID; none serves no account.*
-//   ?lang=en (default) | ko                        the OS's language (desk.language's `system`, ADR 0250)
+//   ?lang=en (default), ko, ja…                     the OS's language (desk.language's `system`, ADR 0250)
 // The account follows the account.changed events the tests emit, as the core's would.
 import {
   type AccountStatus,
@@ -16,6 +16,7 @@ import {
   BridgeClient,
   type BridgeEvent,
   browserStub,
+  resolveLanguage,
   type StubHandlers,
 } from "@endue-ai/bridge";
 import "../../src/desk.css";
@@ -168,7 +169,7 @@ const runtime = createRuntime({
   clock,
   platform: "other",
   // The OS's language as this page names it: English, as the specs read the first run, unless ?lang=ko.
-  language: query.get("lang") === "ko" ? "ko" : "en",
+  language: resolveLanguage(query.get("lang") ?? "en", []),
   apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 

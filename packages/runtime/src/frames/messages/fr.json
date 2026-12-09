@@ -1,0 +1,13 @@
+{
+  "frames.notResponding": "Ne répond pas",
+  "frames.notRespondingLine": "{title} ne répond pas depuis 5 secondes. Vous pouvez attendre ou l’arrêter.",
+  "frames.wait": "Attendre",
+  "frames.stop": "Arrêter",
+  "frames.stoppedLine": "Fenêtre arrêtée, faute de réponse. Rechargez-la pour retrouver son dernier état.",
+  "frames.reload": "Recharger",
+  "frames.crashedLine": "{title} a cessé de fonctionner et se recharge.",
+  "frames.heldLine": "Cette fenêtre s’est arrêtée deux fois en une minute : elle attend que vous la rechargiez. Les autres fenêtres ne sont pas concernées.",
+  "frames.cmdWait": "Fenêtre bloquée · Attendre",
+  "frames.cmdStop": "Fenêtre bloquée · Arrêter",
+  "frames.cmdReload": "Fenêtre arrêtée · Recharger"
+}

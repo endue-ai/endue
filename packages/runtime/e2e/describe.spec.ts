@@ -6,7 +6,7 @@ const dialog = ".desk-describe";
 
 /** The bare desk with init.yaml setting the scheme, once the palette answers. */
 async function open(page: Page) {
-  await page.goto(`/desk.html?init=${encodeURIComponent('{"desk.theme.scheme":"light"}')}`);
+  await page.goto(`/desk.html?lang=en&init=${encodeURIComponent('{"desk.theme.scheme":"light"}')}`);
   await page.waitForFunction(() => window.__desk !== undefined);
   await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await expect

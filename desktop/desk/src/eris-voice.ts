@@ -1,7 +1,6 @@
 import type { ErisVoiceHost, mountDesk, VoiceStatus } from "@endue-ai/runtime";
 import { invoke, listen } from "./host";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
+import { type Lang, words } from "./words";
 
 const call = (action: string, args: Record<string, unknown> = {}) =>
   invoke<VoiceStatus>("eris_voice", { action, ...args });
@@ -52,12 +51,12 @@ export function nativeVoice(): ErisVoiceHost {
 /** A fresh profile may refuse HTML audio until a gesture. The first-run app can still narrate. */
 export function firstRunVoice(
   commands: ReturnType<typeof mountDesk>["runtime"]["commands"],
-  lang: "ko" | "en",
+  lang: Lang,
 ) {
   let active: { id: string; stop(): void } | undefined;
   const remove = commands.define("desk.eris.play-recording", {
     owner: "desk",
-    title: { en, ko }[lang]["desk.eris.playRecording"],
+    title: words(lang, "desk.eris.playRecording"),
     async run(args, from) {
       if (
         from.caller !== "endue.onboarding" ||

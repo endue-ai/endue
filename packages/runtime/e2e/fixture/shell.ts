@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 // Test page: the desk shell on the browser bridge stubs (the core's and the shell's), a manual clock
-// and in-memory storage. ?lang=en, ?persist=1 (the core's store and the desk folder in localStorage), ?reduced=1
+// and in-memory storage. ?lang=en (ko by default), ?persist=1 (the core's store and the desk folder in localStorage), ?reduced=1
 // (desk.theme.motion: reduce), ?init={...} (more init.yaml settings), ?themes=1 (the test theme
 // app installed), ?studio=1 (the theme studio open once the desk is ready; ?studio=<theme id>
 // previews that theme too; ?edit=<theme id> opens the editor on a copy of it; ?describe=<sentence>
@@ -20,8 +20,9 @@
 // adds a long note and a large image (heavy-files.ts, #38). With ?files=1, ?viewers=1 adds every app
 // that opens files. ?hang=1 adds test.hang, a window whose frame stops answering the desk on command
 // and whose net.fetch the core never answers (#39); ?hang=late wedges it once mounted and
-// ?hang=stopped stops it once late (for screenshots). Never shipped.
-import type { AppManifest } from "@endue-ai/bridge";
+// ?hang=stopped stops it once late (for screenshots). ?astronomy=1 adds endue.astronomy, whose titles
+// are in the desk's languages. Never shipped.
+import { type AppManifest, resolveLanguage } from "@endue-ai/bridge";
 import "../../src/desk.css";
 import "../../src/shell/styles";
 import { proposeTheme } from "../../../../examples/brain-echo/theme.mjs";
@@ -146,6 +147,9 @@ const core = browserCore({
           ["endue.images", "endue.explorer", ...viewers].includes(m.id),
         )
       : []),
+    ...(params.has("astronomy")
+      ? Object.values(manifests).filter((m) => m.id === "endue.astronomy")
+      : []),
     ...(params.has("imageStudio")
       ? Object.values(manifests).filter((m) => m.id === "endue.image-studio")
       : []),
@@ -215,7 +219,7 @@ if (params.has("holdHelpers") && bridge.studio?.ask) {
 }
 if (params.get("endue") === "signed-in")
   bridge.fake.setAccount({ state: "signed-in", profile: { ...SAMPLE_PROFILE } });
-const lang = params.get("lang") === "en" ? "en" : "ko";
+const lang = resolveLanguage(params.get("lang") ?? "ko", []);
 // desk-wm as WebAssembly: this page has no compositor (#83).
 const windowManager = await pageWindowManager();
 function voiceFixture(): ErisVoiceHost {

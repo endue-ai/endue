@@ -1,7 +1,8 @@
 import type { StudioLobbyMessage, StudioWallNote } from "@endue-ai/bridge";
+import { camelKey } from "../../i18n/messages";
 import { h } from "../../shell/dom";
 import { button } from "../space-documents/controls";
-import type { Words } from "./messages";
+import type { Words } from "./words";
 
 export function lobbyArticle(m: StudioLobbyMessage, messages: StudioLobbyMessage[], t: Words) {
   const author = (row: StudioLobbyMessage) =>
@@ -11,8 +12,8 @@ export function lobbyArticle(m: StudioLobbyMessage, messages: StudioLobbyMessage
     news = m.news;
   const status =
     flow &&
-    (["running", "awaiting_approval", "done", "failed", "denied"] as const).find(
-      (x) => x === flow.status,
+    (["running", "awaitingApproval", "done", "failed", "denied"] as const).find(
+      (x) => x === camelKey(flow.status),
     );
   const kind =
     news && (["received", "hand", "released", "closed"] as const).find((x) => x === news.kind);

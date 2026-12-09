@@ -2,9 +2,16 @@
 // toolbar (right), the dock (bottom) and two apps on the grid. Manifests are read from the app
 // folders, so the page shows what `just dev` installs. Never shipped.
 //   ?broken=<id>    app.list reports that app as failed
+//   ?lang=en        the desk's language, Korean by default
 //   ?roles=1        test.dock is installed too: another provider of role:dock (ADR 0104), the
 //                   counter under that id on the bottom edge
-import { type AppInfo, type AppManifest, BridgeClient, browserStub } from "@endue-ai/bridge";
+import {
+  type AppInfo,
+  type AppManifest,
+  BridgeClient,
+  browserStub,
+  resolveLanguage,
+} from "@endue-ai/bridge";
 import "../../src/desk.css";
 import { openApps } from "../../src/frames/testing";
 import { createRuntime, ManualClock } from "../../src/index";
@@ -83,8 +90,8 @@ const runtime = createRuntime({
   bridge: new BridgeClient(stub),
   clock,
   platform: "other",
-  // desk.language's `system` as this page names it (ADR 0250): Korean, as the specs read the desk.
-  language: "ko",
+  // desk.language's `system` as this page names it (ADR 0250): ?lang=en, Korean by default.
+  language: resolveLanguage(query.get("lang") ?? "ko", []),
   apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 

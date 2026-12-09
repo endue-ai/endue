@@ -1,3 +1,4 @@
+import type { Language } from "@endue-ai/bridge";
 import { tokens } from "@endue-ai/ui";
 import { parseColor } from "@endue-ai/ui/theme";
 import { describe, expect, it } from "vitest";
@@ -24,6 +25,39 @@ const themes = [
   theme("example.paper.light", "light", { background: "#fdfcf8" }),
 ];
 const os = { dark: false, highContrast: false, reducedMotion: false };
+
+describe("the font of the desk's language (ADR 0458)", () => {
+  const fonts = (language?: Language, themes: Parameters<typeof resolveTheme>[0] = []) =>
+    resolveTheme(
+      themes,
+      { scheme: "dark", contrast: "normal", motion: "full" },
+      os,
+      undefined,
+      undefined,
+      language,
+    ).variables["--desk-font-sans"] ?? "";
+
+  it("goes ahead of the Korean fonts: Han characters drawn its way, a letter's accents its own", () => {
+    for (const [language, own] of [
+      ["ja", "Hiragino Sans"],
+      ["zh", "PingFang SC"],
+      ["fr", "BlinkMacSystemFont"],
+      ["de", "BlinkMacSystemFont"],
+    ] as const) {
+      const stack = fonts(language);
+      expect(stack.indexOf(own)).toBeGreaterThan(stack.indexOf("Inter"));
+      for (const korean of ["Apple SD Gothic Neo", "Noto Sans KR"])
+        expect(stack.indexOf(own), korean).toBeLessThan(stack.indexOf(korean));
+    }
+  });
+
+  it("English and Korean keep the stack, and so does a theme with no Korean font", () => {
+    for (const language of [undefined, "en", "ko"] as const)
+      expect(fonts(language)).toBe(tokens.fontSans);
+    const serif = [theme("example.serif.dark", "dark", { fontSans: "Literata, serif" })];
+    expect(fonts("ja", serif)).toBe("Literata, serif");
+  });
+});
 
 describe("resolveTheme", () => {
   it("provides light and high contrast colors without a theme app", () => {

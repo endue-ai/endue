@@ -3,24 +3,30 @@
 import type { Permission } from "@endue-ai/bridge";
 import { permissionWords } from "../describe/words";
 import { type KeyOf, moduleText } from "../i18n/messages";
+import * as catalogs from "./catalogs";
 import type { SettingsLanguage } from "./copy";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
 
-const text = moduleText("settingsUi", { en, ko });
-type Id = KeyOf<keyof typeof en, "settingsUi">;
+const text = moduleText("settingsUi", catalogs);
+type Id = KeyOf<keyof typeof catalogs.en, "settingsUi">;
 export type Copy = KeyOf<Id, "market">;
 export const say = (language: SettingsLanguage, key: Copy, vars?: Record<string, string>) =>
   text(language, `market.${key}` as Id, vars);
 
+/** A kind of item in words; its id when the catalogs do not name it. */
+function kindText(language: SettingsLanguage, kind: string): string {
+  const key = `connections.kind.${kind}`;
+  return `settingsUi.${key}` in catalogs.en ? text(language, key as Id) : kind;
+}
+
 /** One permission in words a person reads before allowing it. */
 export function permissionText(permission: Permission, language: SettingsLanguage): string {
   const p = permission as Permission & Record<string, unknown>;
-  const list = (value: unknown) => (Array.isArray(value) ? value.join(", ") : "");
+  const comma = text(language, "connections.comma");
+  const list = (value: unknown) => (Array.isArray(value) ? value.join(comma) : "");
   switch (p.permission) {
     case "data:read":
-      return list(p.kinds)
-        ? say(language, "dataRead", { kinds: list(p.kinds) })
+      return Array.isArray(p.kinds) && p.kinds.length
+        ? say(language, "dataRead", { kinds: list(p.kinds.map((k) => kindText(language, k))) })
         : say(language, "dataReadAll");
     case "net:fetch":
       return say(language, "netFetch", { hosts: list(p.hosts) });

@@ -58,6 +58,14 @@ describe("what the brain is told", () => {
       expect(prompt).not.toContain(secret);
     expect(prompt).toContain("Korean");
     expect(prompt).toContain("IP 주소, MAC 주소, 제조사, 포트, Wi-Fi 채널, 핑(ms)");
+    for (const [language, name] of [
+      ["en", "English"],
+      ["ja", "Japanese"],
+      ["zh", "Simplified Chinese"],
+      ["fr", "French"],
+      ["de", "German"],
+    ] as const)
+      expect(promptFor({ device, ...payload }, language)).toContain(`Answer in ${name}.`);
     expect(payload.items.map((i) => i.item)).toEqual(["unknown", "ports", "wifi"]);
     const random = devicePayload({ ...camera, randomMac: true, vendor: null } as never);
     expect(random.manufacturer).toBe("random MAC address");

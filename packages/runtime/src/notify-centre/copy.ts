@@ -4,12 +4,11 @@
  */
 import type { Language, MessageParams } from "@endue-ai/bridge";
 import { type KeyOf, moduleText } from "../i18n/messages";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
+import * as catalogs from "./catalogs";
 
-const text = moduleText("notifyCentre", { en, ko });
+const text = moduleText("notifyCentre", catalogs);
 
-export type CentreCopyKey = KeyOf<keyof typeof en, "notifyCentre">;
+export type CentreCopyKey = KeyOf<keyof typeof catalogs.en, "notifyCentre">;
 
 export function centreText(lang: Language, key: CentreCopyKey, params?: MessageParams): string {
   return text(lang, key, params);

@@ -37,6 +37,7 @@ import { installSettingCommands } from "./policies/settings-commands";
 import { startStatus } from "./policies/start-status";
 import { installTheme } from "./policies/theme";
 import { installWorkspaceTools } from "./policies/workspace-tools";
+import { retitler } from "./retitle";
 import { chosenOf, mayMount, ROLES_SETTING } from "./roles";
 import type { Runtime, RuntimeApps } from "./runtime-api";
 import type { SettingsLanguage } from "./settings-ui/copy";
@@ -165,10 +166,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // Under a window host the side surfaces are windows too (#163); desk.roles names the desk's parts.
   const roles = () => chosenOf(hub.settings.get(ROLES_SETTING));
   const sleep = () => ({ windows: windows !== undefined, parts: new Set(Object.values(roles())) });
+  const speech = installLanguage(ctx, options.language);
   const theme = installTheme(ctx, options.themeRoot, options.apps?.url);
   const customize = installCustomize(ctx, !!options.start?.safe);
   const notify = installNotify(ctx, statusLine);
-  const speech = installLanguage(ctx, options.language);
   const keys = installKeys(ctx, speech.current(), notify.notify);
   const preferences = installSettingCommands(hub, bridge);
   const settingsWindow = installLiveSettingsWindow(ctx, keys, preferences, speech);
@@ -262,16 +263,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     () => startup.over(false),
   );
-  const { openSurface, closeSurface } = surfaceOpener({
-    root,
-    windows,
-    surfaces,
-    shortcuts,
-    display,
-    buffers,
-    frames,
-    focus: focusSurface,
-  });
+  const held = { root, windows, surfaces, shortcuts, display, buffers, frames };
+  const { openSurface, closeSurface } = surfaceOpener({ ...held, focus: focusSurface });
 
   let apps: RuntimeApps | undefined;
   if (!options.apps) void ready.then(() => keysFile.start()).then(() => session.restore());
@@ -281,6 +274,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         bridge: appSettings(bridge, personalOf(hub, preferences)),
         win,
         language: speech.current,
+        onLanguage: speech.onChange,
+        retitle: retitler(surfaces, buffers.buffers, windows),
         open: openSurface,
         close: closeSurface,
         reload: (id, src) => frames.reload(id, src),

@@ -267,5 +267,5 @@ export const EXAMPLES = [
   },
 }));
 
-/** The language the lines are said in now: their recordings are that language's. */
+/** The language the lines are in now. */
 export { language };

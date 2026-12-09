@@ -1,0 +1,13 @@
+{
+  "frames.notResponding": "Reagiert nicht",
+  "frames.notRespondingLine": "{title} reagiert seit 5 Sekunden nicht. Sie können warten oder stoppen.",
+  "frames.wait": "Warten",
+  "frames.stop": "Stoppen",
+  "frames.stoppedLine": "Gestoppt, weil keine Reaktion kam. „Neu laden“ holt den letzten Stand zurück.",
+  "frames.reload": "Neu laden",
+  "frames.crashedLine": "{title} funktioniert nicht mehr und wird neu geladen.",
+  "frames.heldLine": "Zweimal in einer Minute abgestürzt, daher aus, bis Sie neu laden. Andere Fenster sind nicht betroffen.",
+  "frames.cmdWait": "Reagiert nicht · Warten",
+  "frames.cmdStop": "Reagiert nicht · Stoppen",
+  "frames.cmdReload": "Gestopptes Fenster · Neu laden"
+}

@@ -6,6 +6,7 @@
  * no card: her soul text or her card's text says it, as before. Changes are announced politely, once
  * per state change, and the end in words for screen readers only.
  */
+import type { Language } from "@endue-ai/bridge";
 import type { BrainReply, BrainStep } from "../bridge/types";
 import { h } from "../shell/dom";
 import { icon } from "../shell/icons";
@@ -13,7 +14,7 @@ import { erisText } from "./copy";
 import { prose } from "./prose";
 import { type Component, type Hint, type Row, TurnModel } from "./turn-model";
 
-type Lang = "ko" | "en";
+type Lang = Language;
 type Key = Parameters<typeof erisText>[1];
 
 /** What the card's buttons do; the desk gives them their meaning. */

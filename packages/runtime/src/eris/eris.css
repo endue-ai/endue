@@ -313,6 +313,8 @@
 }
 .soul-solemn { text-transform: uppercase; letter-spacing: 0.01em; }
 .soul-word { display: inline-block; white-space: nowrap; }
+/* A sentence without spaces is one word: it wraps between its glyphs. */
+.soul-word:is(:lang(ja), :lang(zh)) { display: inline; white-space: normal; }
 .soul-glyph { display: inline-block; white-space: pre; }
 .soul-glyph.is-eris { color: var(--desk-eris); }
 .soul-glyph.is-user { text-shadow: none; }

@@ -173,7 +173,7 @@
     {
       "tag": "button",
       "class": "btn btn-xs desk-notify-bell",
-      "title": "Notifications",
+      "title": "알림",
       "box": [
         1246,
         774,

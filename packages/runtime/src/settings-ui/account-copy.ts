@@ -1,17 +1,16 @@
 /**
- * Every line of Settings, endue account (ADR 0130), in Korean and English (messages/, ADR 0250). The wording follows
+ * Every line of Settings, endue account (ADR 0130) (messages/, ADR 0250). The wording follows
  * endue.ai's Account and General settings where they have a line for the same setting, so the two
  * read alike; sign-in lines follow the account popover's (system/account-copy.ts).
  */
 import type { AccountNotificationKind } from "@endue-ai/bridge";
 import { type KeyOf, moduleText } from "../i18n/messages";
+import * as catalogs from "./catalogs";
 import type { SettingsLanguage } from "./copy";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
 
-const text = moduleText("settingsUi", { en, ko });
+const text = moduleText("settingsUi", catalogs);
 
-type Id = KeyOf<keyof typeof en, "settingsUi">;
+type Id = KeyOf<keyof typeof catalogs.en, "settingsUi">;
 export type AccountCopy = Exclude<KeyOf<Id, "account">, `kind.${string}` | `kindHint.${string}`>;
 
 export const accountText = (

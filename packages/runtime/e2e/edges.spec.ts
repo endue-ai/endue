@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { renderTree } from "./render-tree";
 
 async function open(page: Page, query = "") {
-  await page.goto(`/edges.html${query}`);
+  await page.goto(`/edges.html?lang=en${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
   await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await expect(page.locator(".desk-surface")).toHaveCount(query ? 7 : 6);
@@ -64,7 +64,7 @@ test("an edge goes away with its last surface, and the surfaces take the room ba
 test("an app named in desk.roles takes its edge's place alone, and turning it off removes that edge", async ({
   page,
 }) => {
-  await open(page, "?roles=1");
+  await open(page, "&roles=1");
   // Nobody named: every enabled provider of role:dock mounts, as before roles.
   await expect(page.locator('.desk-edge--bottom [data-surface="endue.dock"]')).toHaveCount(1);
   await expect(page.locator('.desk-edge--bottom [data-surface="test.dock"]')).toHaveCount(1);

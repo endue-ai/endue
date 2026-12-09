@@ -1,4 +1,5 @@
 /** Keep dictation in the draft. Recognition is explicit and stops with the composer. */
+import { spokenLanguage } from "@endue-ai/bridge";
 import { audioContext, hasSpeechRecognition, openMic } from "../../eris/ear";
 import type { Ear } from "../../eris/talk";
 import type { ShellCtx } from "../../shell/context";
@@ -38,7 +39,7 @@ export function mountDictation(
       const audio = audioContext();
       const granted = await ctx.bridge.perm.request("mic").catch(() => false);
       if (granted && !dead) {
-        const ear = await openMic(lang, audio, ctx.bridge.audio).catch(() => null);
+        const ear = await openMic(spokenLanguage(lang), audio, ctx.bridge.audio).catch(() => null);
         listening = typeof ear === "object" ? ear : null;
       } else void audio?.close().catch(() => {});
       if (dead) void listening?.close();

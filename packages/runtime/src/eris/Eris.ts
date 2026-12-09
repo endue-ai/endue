@@ -1,3 +1,4 @@
+import { spokenLanguage } from "@endue-ai/bridge";
 import type { BrainTurnReason, WordTime } from "../bridge/types";
 import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
@@ -11,7 +12,7 @@ import { wantsHelpers } from "./helper-intent";
 import { offerVoice, replyVoice } from "./local-voice";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
-import { voiceIf } from "./mouth";
+import { speaks, voiceIf } from "./mouth";
 import { atWork, homeOf, Pace, pillOf, Rest, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
 import { mountSaid } from "./said";
@@ -128,13 +129,14 @@ export function mountEris(
     openEar: async (signal) => {
       // Made inside the click, so the page lets it run once the person allows the microphone.
       const audio = audioContext();
+      const { lang } = ctx.store.get();
       const granted = await ctx.bridge.perm.request("mic").catch(() => false);
       if (!granted || signal.aborted) {
         void audio?.close();
         return "refused";
       }
-      ctx.bridge.voice?.warm?.();
-      return (await openMic(ctx.store.get().lang, audio, ctx.bridge.audio)) ?? "none";
+      if (speaks(lang)) ctx.bridge.voice?.warm?.();
+      return (await openMic(spokenLanguage(lang), audio, ctx.bridge.audio)) ?? "none";
     },
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.

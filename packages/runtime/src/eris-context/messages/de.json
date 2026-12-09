@@ -1,0 +1,7 @@
+{
+  "erisContext.cmdClosed": "Fenster · Zuletzt geschlossen",
+  "erisContext.cmdReopen": "Fenster · Geschlossenes wieder öffnen",
+  "erisContext.cmdCapabilities": "Was kann ich hier tun",
+  "erisContext.noneClosed": "Zuletzt wurde kein Fenster geschlossen.",
+  "erisContext.notClosed": "{id} ist nicht unter den zuletzt geschlossenen Fenstern."
+}

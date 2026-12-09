@@ -128,6 +128,7 @@ mod history_index;
 mod http_binding;
 mod init;
 mod item_map;
+mod language;
 mod last_start;
 mod lease;
 mod local_agents;
@@ -182,6 +183,7 @@ pub use eris_lines::{
 pub use events::{Delivery, EventBus};
 pub use handler::{Core, Roots};
 pub use init::{AppSetup, INIT_TEMPLATE, INIT_VERSION, Init, SyncSetup};
+pub use language::Language;
 pub use last_start::{Begun, CRASH_LOOP, LastStart, READY_WITHIN, Unclean};
 pub use lease::{LeaseClient, LeaseError};
 pub use local_agents::{LocalAgents, LocalAgentsOptions};

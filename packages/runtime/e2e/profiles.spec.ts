@@ -7,7 +7,7 @@ const setting = (page: Page, key: string) =>
   page.evaluate((key) => window.__desk.runtime.settings.get(key), key);
 
 async function open(page: Page, query = "") {
-  await page.goto(`/desk.html${query}`);
+  await page.goto(`/desk.html?lang=en${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
   await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await expect(echo(page).getByTestId("scheme")).not.toHaveText("none");
@@ -30,7 +30,7 @@ const setEnabled = (page: Page, app: string, enabled: boolean) =>
 
 test.describe("desk.profiles", () => {
   test("the profile init.yaml names applies at start", async ({ page }) => {
-    await open(page, "?profile=focus");
+    await open(page, "&profile=focus");
     expect(await setting(page, "desk.notify.dnd")).toBe(true);
     await echo(page).getByTestId("notify").click();
     await page.waitForTimeout(100);
@@ -38,7 +38,7 @@ test.describe("desk.profiles", () => {
   });
 
   test("a profile init.yaml names but nobody has is reported", async ({ page }) => {
-    await open(page, "?profile=nope");
+    await open(page, "&profile=nope");
     await expect(status(page)).toHaveText("No profile nope — init.yaml names it.");
   });
 
@@ -101,7 +101,7 @@ test.describe("desk.profiles: what a switch turned off", () => {
   });
 
   test("init.yaml's problem shows as a warning at start", async ({ page }) => {
-    await open(page, `?initProblem=${encodeURIComponent("line 3 is not YAML")}`);
+    await open(page, `&initProblem=${encodeURIComponent("line 3 is not YAML")}`);
     await expect(status(page)).toHaveText("init.yaml is not in force — line 3 is not YAML");
     await expect(status(page)).toHaveAttribute("data-level", "warning");
   });

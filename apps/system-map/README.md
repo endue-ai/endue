@@ -30,7 +30,7 @@ What the reports cannot show:
 
 Collection uses the scoped process bridge with fixed programs, at most three at once; a drive's
 mount point is the only argument that varies. Observations stay in memory until the next refresh or
-close. The launcher command is `endue.system-map.open`. English and Korean follow the Desk language.
+close. The launcher command is `endue.system-map.open`. Its words follow the desk's language.
 
 In `ui/`, `topology.js` builds the snapshot, `relations.js` the map's items and uses, `layout.js`
 their places on the board, `routes.js` the ways of the lines, `frame.js` the scale and `tags.js` the

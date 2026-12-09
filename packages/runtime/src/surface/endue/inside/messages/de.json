@@ -1,0 +1,18 @@
+{
+  "spaceInside.browse": "Räume ansehen",
+  "spaceInside.search": "Räume suchen",
+  "spaceInside.empty": "Keine Räume",
+  "spaceInside.noMatch": "Keine passenden Räume",
+  "spaceInside.last": "Letzte Nachricht",
+  "spaceInside.live": "Im Gespräch",
+  "spaceInside.messages": "Ungelesene Nachrichten",
+  "spaceInside.active": "Aktive Threads",
+  "spaceInside.needs": "Threads, die Sie brauchen",
+  "spaceInside.unread": "Ungelesene Threads",
+  "spaceInside.continue": "Unterhaltung fortsetzen",
+  "spaceInside.back": "Zurück zum Space",
+  "spaceInside.reply": "Antwort an den Empfang",
+  "spaceInside.loadFailed": "Lesen der Unterhaltung fehlgeschlagen: {why}",
+  "spaceInside.awaiting": "Braucht Ihre Antwort.",
+  "spaceInside.backRooms": "Zurück zu den Räumen"
+}

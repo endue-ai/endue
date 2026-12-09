@@ -1,12 +1,26 @@
 // The one lookup for message catalogs (specs/app/v0/messages.schema.json, ADR 0250): the desk's
 // runtime and every app, through the SDK, read their words with it.
-import type { Message, MessageCatalog } from "./generated";
+import type { AudioLang, Message, MessageCatalog } from "./generated";
 
 /** The languages the desk speaks. English comes first: it is the fallback. */
-export const LANGUAGES = ["en", "ko"] as const;
+export const LANGUAGES = ["en", "ko", "ja", "zh", "fr", "de"] as const;
 export type Language = (typeof LANGUAGES)[number];
 /** What the desk.language setting holds: a language, or the OS's. */
 export type LanguageChoice = "system" | Language;
+
+/** Each language's name in itself, as a person who reads only it would look for it. */
+export const LANGUAGE_NAMES: Record<Language, string> = {
+  en: "English",
+  ko: "한국어",
+  ja: "日本語",
+  zh: "简体中文",
+  fr: "Français",
+  de: "Deutsch",
+};
+
+const SPOKEN: Partial<Record<Language, AudioLang>> = { ko: "ko" };
+/** The language the desk hears and speaks where it reads `language`: Korean or English (ADR 0458). */
+export const spokenLanguage = (language: Language): AudioLang => SPOKEN[language] ?? "en";
 
 /** One catalog per language; English is the one every other falls back to. */
 export type Catalogs = Partial<Record<Language, MessageCatalog>>;
@@ -17,7 +31,8 @@ const isLanguage = (value: unknown): value is Language =>
 
 /**
  * The language in force: the one chosen, or with `system` (or nothing) the first of the OS's
- * preferred languages (BCP 47 tags, `navigator.languages`) the desk speaks, else English.
+ * preferred languages (BCP 47 tags, `navigator.languages`) the desk speaks, else English. Only a
+ * tag's language counts: `fr-CA` is French, and `zh-Hant-TW` reads the desk's Chinese.
  */
 export function resolveLanguage(
   choice: string | undefined,

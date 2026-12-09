@@ -102,6 +102,7 @@ check:
     node scripts/ui-lint.mjs
     node scripts/ds-lint.mjs
     node scripts/copy-lint.mjs
+    node scripts/catalog-lint.mjs
     node scripts/strings-lint.mjs
     node scripts/cast-lint.mjs
     node scripts/theme-market.mjs

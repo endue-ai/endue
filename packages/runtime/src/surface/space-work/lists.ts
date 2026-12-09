@@ -93,7 +93,7 @@ export function lists(c: Controls, route: Route, d: Data): Child[] {
         w("kind"),
         "kind",
         kind,
-        kinds.map((k) => [k, w(k)]),
+        kinds.map((k) => [k, label(w, k)]),
         (v) => {
           draft.kind = v;
           c.draw();

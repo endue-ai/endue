@@ -134,7 +134,7 @@ impl Conversation {
         desk: Option<BrainDesk>,
         fallback: Option<Fallback>,
         person: bool,
-        language: Option<desk_bridge::AudioLang>,
+        language: Option<crate::language::Language>,
     ) -> String {
         let turn = format!("t{}", self.turns.fetch_add(1, Ordering::Relaxed) + 1);
         let (this, id, text) = (Arc::clone(self), turn.clone(), text.to_owned());

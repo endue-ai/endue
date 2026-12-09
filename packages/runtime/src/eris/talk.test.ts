@@ -1,3 +1,4 @@
+import type { Language } from "@endue-ai/bridge";
 import { describe, expect, test } from "vitest";
 import type { Bands, BrainTurnReason, WordTime } from "../bridge/types";
 import type { ErisState } from "./states";
@@ -21,7 +22,12 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 
 /** A turn with a fake ear and brain; records her states, lines and voice. */
 function turn(
-  options: { ear?: Opened | Promise<Opened> | (() => Opened); reply?: Reply; fails?: boolean } = {},
+  options: {
+    ear?: Opened | Promise<Opened> | (() => Opened);
+    reply?: Reply;
+    fails?: boolean;
+    lang?: Language;
+  } = {},
 ) {
   const states: ErisState[] = [];
   const hearing: string[] = [];
@@ -29,12 +35,13 @@ function turn(
   const failed: Array<[string, BrainTurnReason]> = [];
   const lines: { text: string; words: WordTime[]; pulses: number[] }[] = [];
   const said: string[] = [];
+  const saidIn: Language[] = [];
   const asked: string[] = [];
   let hushed = 0;
   let asks = 0;
   let now = 0;
   const deps: TalkDeps = {
-    lang: () => "en",
+    lang: () => options.lang ?? "en",
     openEar: async () => {
       asks++;
       const ear = options.ear;
@@ -54,8 +61,9 @@ function turn(
       lines.push({ text, words, pulses });
       return now;
     },
-    voice: (text) => {
+    voice: (text, lang) => {
       said.push(text);
+      saidIn.push(lang);
       return null;
     },
     setState: (s) => states.push(s),
@@ -76,6 +84,7 @@ function turn(
     states,
     lines,
     said,
+    saidIn,
     asked,
     hearing,
     typed,
@@ -107,6 +116,23 @@ function mic(from: number, to: number, words = ""): Ear {
 }
 
 describe("a spoken turn with Eris", () => {
+  test("on a German desk her lines are German, and her voice is asked for German", async () => {
+    const t = turn({
+      ear: mic(100, 600, "open mail"),
+      reply: { text: "Mail ist offen." },
+      lang: "de",
+    });
+    t.talk.toggle(0);
+    await t.run(6000);
+    expect(t.lines.map((l) => l.text)).toEqual(["Mail ist offen."]);
+    expect(t.saidIn).toEqual(["de"]);
+    const refused = turn({ ear: "refused", lang: "de" });
+    refused.talk.toggle(0);
+    await refused.run(3000);
+    expect([...refused.typed, ...refused.lines.map((l) => l.text)]).toContain(REFUSED_LINES.de);
+    expect(REFUSED_LINES.de).not.toBe(REFUSED_LINES.en);
+  });
+
   test("native playback outlives the caption estimate and a new turn interrupts it immediately", async () => {
     const t = turn();
     let finished = false;

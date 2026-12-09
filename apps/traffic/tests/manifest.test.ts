@@ -41,7 +41,14 @@ it("is endue.traffic: a UI app, autoload, one main surface, Traffic and 트래�
     surfaces: [{ id: "main", title: "Traffic", titleMessage: "title", placement: "center" }],
   });
   expect(manifest().surfaces).toHaveLength(1);
-  expect(readdirSync(join(app, "messages")).sort()).toEqual(["en.json", "ko.json"]);
+  expect(readdirSync(join(app, "messages")).sort()).toEqual([
+    "de.json",
+    "en.json",
+    "fr.json",
+    "ja.json",
+    "ko.json",
+    "zh.json",
+  ]);
   expect(json("messages/en.json").title).toBe("Traffic");
   expect(json("messages/ko.json").title).toBe("트래픽");
 });

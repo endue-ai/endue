@@ -10,7 +10,7 @@ test.use({ timezoneId: "Asia/Seoul", locale: "en-US" });
 
 async function load(page: Page, query = ""): Promise<void> {
   await page.clock.setFixedTime("2026-10-30T09:00:00+09:00");
-  await page.goto(`/views.html${query}`);
+  await page.goto(`/views.html?lang=en${query}`);
   await page.waitForFunction(() => window.__views !== undefined);
   await page.evaluate(() => window.__views.ready);
   await page.evaluate(() => window.__desk.runtime.apps?.ready);
@@ -53,7 +53,7 @@ test.describe("desk.views", () => {
   test("view-table-with-actions renders its table, and a sortable column sorts", async ({
     page,
   }) => {
-    await load(page, "?jira=1");
+    await load(page, "&jira=1");
     const frame = await open(page, { id: "example.open-tasks" });
     await expect(frame.locator('[data-component="table"][data-state="ready"]')).toBeVisible();
     expect(await viewTree(frame)).toMatchSnapshot("view-table-with-actions.json");
@@ -113,7 +113,7 @@ test.describe("desk.views", () => {
   });
 
   test("a connector in error draws the error state with Reconnect", async ({ page }) => {
-    await load(page, "?status=error");
+    await load(page, "&status=error");
     const frame = await open(page, { id: "test.view-today" });
     const bound = frame.locator("[data-component]");
     await expect(bound).toHaveCount(2);
@@ -139,7 +139,7 @@ test.describe("desk.views", () => {
   test('Enter runs the first action; "." and a right click open the actions menu', async ({
     page,
   }) => {
-    await load(page, "?jira=1");
+    await load(page, "&jira=1");
     const frame = await open(page, { id: "example.open-tasks" });
     const first = frame.getByRole("row").filter({ hasText: "Send the weekly report" });
     await first.click();

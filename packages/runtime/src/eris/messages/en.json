@@ -74,5 +74,7 @@
   "eris.helpers.needsInput": "Needs your answer",
   "eris.helpers.interrupted": "Interrupted",
   "eris.helpers.blocked": "A prerequisite did not complete. This task could not start.",
-  "eris.helpers.tooLong": "The prerequisite replies are too long. Select the relevant parts and delegate again."
+  "eris.helpers.tooLong": "The prerequisite replies are too long. Select the relevant parts and delegate again.",
+  "eris.look.desk": "Let me show it on the desk.",
+  "eris.look.design": "Let me make it a design system."
 }

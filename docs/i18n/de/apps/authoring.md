@@ -171,9 +171,10 @@ nie aus dem Origin.
 
 ### Wörter in der Sprache des Desktops
 
-Der Desktop spricht Englisch und Koreanisch, und die Einstellung `desk.language` wählt, welche
+Der Desktop spricht Englisch, Koreanisch, Japanisch, vereinfachtes Chinesisch, Französisch und Deutsch,
+und die Einstellung `desk.language` wählt, welche
 (`system`, die Vorgabe, folgt der Sprache des Computers). Liefern Sie Ihre Wörter als
-Nachrichtenkataloge mit (ADR 0250): eine JSON-Datei je Sprache in einem Ordner, den Ihr Manifest nennt,
+Nachrichtenkataloge mit (ADR 0250, [so geht es](../../apps.md)): eine JSON-Datei je Sprache in einem Ordner, den Ihr Manifest nennt,
 `"messages": "messages"`, wobei `en.json` Pflicht ist. Ein Katalog ordnet einer Nachrichten-ID
 (`greeting.hello`) einen Text zu oder Pluralformen, die der Parameter `count` wählt
 (`{ "one": "{count} file", "other": "{count} files" }`). `{name}` füllt der gleichnamige Parameter. In

@@ -11,7 +11,7 @@ import { progressRail } from "./progress.js";
 import { recordedVoice } from "./recordings.js";
 import { SAY, TIMES } from "./script.js";
 import { createSound } from "./sound.js";
-import { language, t } from "./words.js";
+import { spoken, t } from "./words.js";
 
 export const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const style = reduced ? REDUCED : WISP;
@@ -336,7 +336,7 @@ export class Director {
    */
   async hear(token, input, hint, heard, answer) {
     if (this.ear || this.waiting !== token) return;
-    const ear = await listen(this.ctx.bridge, language(), {
+    const ear = await listen(this.ctx.bridge, spoken(), {
       heard: (said) => {
         if (this.waiting !== token) return;
         input.value = said;

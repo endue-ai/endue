@@ -1,12 +1,15 @@
 /** The settings window's words, from its catalogs (messages/, ADR 0250). */
+import type { Language } from "@endue-ai/bridge";
 import { type KeyOf, moduleText } from "../i18n/messages";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
+import * as catalogs from "./catalogs";
 
-export type SettingsLanguage = "ko" | "en";
+export type SettingsLanguage = Language;
 
-const text = moduleText("settingsUi", { en, ko });
+const text = moduleText("settingsUi", catalogs);
 
-export type SettingsCopy = Exclude<KeyOf<keyof typeof en, "settingsUi">, `account.${string}`>;
+export type SettingsCopy = Exclude<
+  KeyOf<keyof typeof catalogs.en, "settingsUi">,
+  `account.${string}`
+>;
 
 export const settingsText = (lang: SettingsLanguage, key: SettingsCopy): string => text(lang, key);

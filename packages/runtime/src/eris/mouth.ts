@@ -3,17 +3,19 @@
  * synthesis, only where the profile lets her speak aloud (`eris.manner.voice`). Without timestamps
  * per syllable, each word's time is shared evenly by its syllables.
  */
+import type { Language } from "@endue-ai/bridge";
 import type { WordTime } from "../bridge/types";
 import type { Speech, TalkLang } from "./talk";
 
-const HANGUL = /[가-힣]/g;
+/** One syllable each: a Hangul block, a kana, a Han character. */
+const BLOCKS = /[가-힣ぁ-ゖァ-ヺ一-鿿]/g;
 const VOWELS = /[aeiouyàáâäèéêëìíîïòóôöùúûü]+/gi;
 
-/** Syllables in a word: each Hangul block is one, Latin words count vowel groups; at least one. */
+/** Syllables in a word: each block is one, Latin words count vowel groups; at least one. */
 export function syllables(word: string): number {
-  const hangul = word.match(HANGUL)?.length ?? 0;
-  const latin = word.replace(HANGUL, " ").match(VOWELS)?.length ?? 0;
-  return Math.max(1, hangul + latin);
+  const blocks = word.match(BLOCKS)?.length ?? 0;
+  const latin = word.replace(BLOCKS, " ").match(VOWELS)?.length ?? 0;
+  return Math.max(1, blocks + latin);
 }
 
 /**
@@ -71,15 +73,18 @@ export const VOICES: Record<TalkLang, readonly string[]> = {
   ],
 };
 
+/** Whether she speaks `lang`; a reply in another language is shown only (ADR 0458). */
+export const speaks = (lang: Language): lang is TalkLang => lang in LOCALE;
+
 /**
- * Her voice as the profile allows it: `speak` while `allowed()` (the profile's `eris.manner.voice`),
- * else none, so her line is soul text only.
+ * Her voice as the profile allows it: `speak` while `allowed()` (the profile's `eris.manner.voice`)
+ * in a language she speaks, else none, so her line is soul text only.
  */
 export function voiceIf(
   allowed: () => boolean,
   speak: (text: string, lang: TalkLang) => Speech | null = speakAloud,
-): (text: string, lang: TalkLang) => Speech | null {
-  return (text, lang) => (allowed() ? speak(text, lang) : null);
+): (text: string, lang: Language) => Speech | null {
+  return (text, lang) => (speaks(lang) && allowed() ? speak(text, lang) : null);
 }
 
 /** Say `text` with the platform's speech synthesis; null when the page has none. */
