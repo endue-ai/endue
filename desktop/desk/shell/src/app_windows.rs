@@ -169,7 +169,7 @@ pub fn close(shell: &mut Shell, surface: &str) {
 
 fn close_browser(shell: &Shell, browser: i32) {
     if let Some(app) = shell.apps.going(browser) {
-        app.pane.window.set_visible(false);
+        crate::sight::show(&app.pane.window, false);
         app.pane.close(true);
     }
 }

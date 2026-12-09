@@ -169,7 +169,7 @@ pub fn keep(shell: &Shell) {
 pub fn frame_of(window: &Window) -> Option<Frame> {
     let away = window.fullscreen().is_some()
         || window.is_minimized() == Some(true)
-        || window.is_visible() == Some(false);
+        || crate::sight::shows(window) == Some(false);
     if away {
         return None;
     }

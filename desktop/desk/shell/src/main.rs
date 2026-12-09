@@ -55,12 +55,16 @@ fn main() -> ExitCode {
     // The shell sets its own menu bar (`menu.rs`), with Edit and its own Quit.
     #[cfg(target_os = "macos")]
     {
-        use winit::platform::macos::EventLoopBuilderExtMacOS;
+        use winit::platform::macos::{ActivationPolicy, EventLoopBuilderExtMacOS};
         builder.with_default_menu(false);
-        // A headless desk (the gates' and the checks') uses no keyboard of the machine's: it does
-        // not come in front of the app the person is in. Nor does a start at login (`resident.rs`).
-        if desk_shell::compositor_window::headless() || desk_shell::resident::background() {
+        // A start at login does not come in front of the app the person is in (`resident.rs`).
+        if desk_shell::resident::background() {
             builder.with_activate_ignoring_other_apps(false);
+        }
+        // Nor does a headless desk, which has no icon in the Dock either (`sight.rs`).
+        if desk_shell::compositor_window::headless() {
+            builder.with_activate_ignoring_other_apps(false);
+            builder.with_activation_policy(ActivationPolicy::Prohibited);
         }
     }
     let event_loop = match builder.build() {

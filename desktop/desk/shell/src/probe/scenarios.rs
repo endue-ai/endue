@@ -29,14 +29,17 @@ fn surface(probe: &Probe, surface: &str) -> Value {
 }
 
 pub fn import(probe: &mut Probe) -> Value {
-    probe.create("colour", "probe.colour", SIZE);
-    probe.create("webgpu", "probe.webgpu", SIZE);
-    probe.create("dot", "probe.dot", SIZE);
+    // Each surface is called as its page's host is, or what its page posts is not heard (ADR 0436).
+    let [colour, webgpu, dot] = ["probe.colour", "probe.webgpu", "probe.dot"].map(|app| {
+        let id = super::pages::host(app);
+        probe.create(&id, app, SIZE);
+        id
+    });
     let started = probe.pump_until(START, |p| {
-        p.paints("colour") >= 1
-            && p.paints("webgpu") >= 5
-            && p.paints("dot") >= 5
-            && p.title("webgpu").is_some_and(|t| t.contains("gpu:"))
+        p.paints(&colour) >= 1
+            && p.paints(&webgpu) >= 5
+            && p.paints(&dot) >= 5
+            && p.title(&webgpu).is_some_and(|t| t.contains("gpu:"))
     });
     // A still page paints once or twice; give the WebGPU page a few frames more.
     probe.pump_for(Duration::from_millis(300));
@@ -45,7 +48,7 @@ pub fn import(probe: &mut Probe) -> Value {
         "started": started,
         "software": desk_env::DESK_SURFACE_SOFTWARE.on(),
         "expected": { "colour": super::pages::COLOUR, "webgpu": super::pages::WEBGPU },
-        "surfaces": { "colour": surface(probe, "colour"), "webgpu": surface(probe, "webgpu"), "dot": surface(probe, "dot") },
+        "surfaces": { "colour": surface(probe, &colour), "webgpu": surface(probe, &webgpu), "dot": surface(probe, &dot) },
         "relayed": probe.host.relay().counts(),
     })
 }

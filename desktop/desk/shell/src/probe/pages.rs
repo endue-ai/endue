@@ -105,10 +105,15 @@ const HOG_PAGE: &str = concat!(
     r#"</script>"#
 );
 
+/// The host of a probe app's page: what the desk calls the surface that shows it.
+pub fn host(id: &str) -> String {
+    let label = id.replace('-', "--").replace('.', "-");
+    format!("main.{label}")
+}
+
 /// The URL of a probe app's page on its own surface host.
 pub fn url(id: &str) -> String {
-    let label = id.replace('-', "--").replace('.', "-");
-    format!("desk-app-surface://main.{label}/{id}/index.html")
+    format!("desk-app-surface://{}/{id}/index.html", host(id))
 }
 
 const TITLE: &str = r#"<script>

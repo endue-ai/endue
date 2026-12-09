@@ -67,7 +67,7 @@ impl Shell {
         };
         let hidden = !main.visible();
         main.window.set_minimized(false);
-        main.window.set_visible(true);
+        crate::sight::show(&main.window, true);
         self.main_back(hidden);
     }
 

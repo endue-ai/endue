@@ -113,6 +113,11 @@ impl Hotkeys {
         if let Some(other) = self.table.taken(action, key) {
             return Err(format!("the desk holds {text} for {other:?} already"));
         }
+        // A headless desk holds them in its table only: it takes no keys of the machine's.
+        if crate::compositor_window::headless() {
+            self.table.hold(action, key);
+            return Ok(());
+        }
         let manager = self.manager.as_ref().ok_or("no global shortcuts here")?;
         manager.register(key).map_err(|why| why.to_string())?;
         if let Some(before) = self.table.hold(action, key) {
