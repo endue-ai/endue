@@ -4,6 +4,7 @@ import "../../src/desk.css";
 import notes from "../../../../apps/notes/app.json";
 import theme from "../../../../apps/theme/app.json";
 import { browserCore, memoryStore } from "../../src/bridge/core";
+import { openApps } from "../../src/frames/testing";
 import { createRuntime, ManualClock } from "../../src/index";
 import tiles from "../themes/test-theme/app.json";
 
@@ -21,3 +22,4 @@ const runtime = createRuntime({
   apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 window.__desk = { clock, runtime, stub: core.stub, commands: [] };
+void openApps(runtime);

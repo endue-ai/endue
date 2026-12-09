@@ -1,3 +1,4 @@
+import { LANGUAGES } from "@endue-ai/bridge";
 import type { Settings } from "../settings";
 import { append, type Child, h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
@@ -111,7 +112,7 @@ const SEARCH_TEXT = Object.fromEntries(
     section,
     [
       TERMS[section],
-      ...SECTION_COPY[section].flatMap((key) => [settingsText("ko", key), settingsText("en", key)]),
+      ...SECTION_COPY[section].flatMap((key) => LANGUAGES.map((lang) => settingsText(lang, key))),
     ]
       .join(" ")
       .toLowerCase(),

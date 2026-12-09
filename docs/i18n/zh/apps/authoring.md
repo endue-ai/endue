@@ -120,8 +120,8 @@ SDK 从加载那一刻起就自行回应 endue 的 ping（`desk:ping`），所�
 
 ### 用桌面的语言显示文字
 
-桌面说英语和韩语,用哪一种由 `desk.language` 设置决定(默认的 `system` 跟随电脑的语言)。把你的文字作为
-消息目录随应用发布(ADR 0250):在清单指定的文件夹(`"messages": "messages"`)里每种语言放一个 JSON 文件,
+桌面说英语、韩语、日语、简体中文、法语和德语,用哪一种由 `desk.language` 设置决定(默认的 `system` 跟随电脑的语言)。把你的文字作为
+消息目录随应用发布(ADR 0250,[做法](../../apps.md)):在清单指定的文件夹(`"messages": "messages"`)里每种语言放一个 JSON 文件,
 `en.json` 必不可少。目录把消息 ID(`greeting.hello`)映射到文本,或映射到由 `count` 参数选择的复数形式
 (`{ "one": "{count} file", "other": "{count} files" }`)。`{name}` 由同名参数填入。在页面里,
 `ctx.messages.t("greeting.hello", { name })` 先读桌面的语言,再读英语,最后是 ID 本身。
@@ -174,7 +174,8 @@ SDK 从加载那一刻起就自行回应 endue 的 ping（`desk:ping`），所�
 应用需要对该命令的 `cmd:invoke` 权限。传入 `{ app: ctx.appId, count: 10 }` 可打开十个窗口，返回值的 `windows` 字段列出它们的 ID。
 每个窗口都是独立的页面，和文件打开器的窗口一样
 （见贡献项里的 `per-file`）：它以你的应用身份调用，保留自己的 `state`，在 `ctx.instance` 里读到自己的
-名字，并单独关闭。重启之后桌面不会重新打开它们。
+名字，并单独关闭。重启之后，桌面会在原来的位置以相同的名字重新打开当时开着的窗口。它们共用应用的存储：
+某个窗口显示的内容请保存在它自己的键下。
 
 ## 权限
 

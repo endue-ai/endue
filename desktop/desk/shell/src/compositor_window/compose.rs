@@ -91,7 +91,10 @@ impl CompositorWindow {
                     spread: self.spreading.open.as_ref().map(|s| (s, at)),
                     map,
                 };
-                draw::draw(&mut self.scene, &self.theme, &self.hosted, &sources)
+                let drawn = draw::draw(&mut self.scene, &self.theme, &self.hosted, &sources);
+                // What changed until now is in this scene; what changes from here on, the next one's.
+                composed.drawn();
+                drawn
             };
             // An app's picture of the size its pane is drawn at now waited aside: the scene
             // again, once, with it (ADR 0227).
@@ -108,8 +111,6 @@ impl CompositorWindow {
                 .say();
             draw::Drawn::default()
         });
-        // What changed until now is in this scene; what changes from here on, the next one's.
-        self.shared.lock().drawn();
         self.a11y_drawn(&drawn);
         self.gestures.buttons = drawn.buttons;
         self.parts = (drawn.parts, drawn.order);

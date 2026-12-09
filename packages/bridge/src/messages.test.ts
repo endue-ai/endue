@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Catalogs, messageText, resolveLanguage } from "./messages";
+import { type Catalogs, LANGUAGES, messageText, resolveLanguage, spokenLanguage } from "./messages";
 
 const catalogs: Catalogs = {
   en: {
@@ -42,11 +42,34 @@ describe("messageText", () => {
 describe("resolveLanguage", () => {
   it("system follows the OS's languages", () => {
     expect(resolveLanguage("system", ["ko-KR"])).toBe("ko");
-    expect(resolveLanguage("system", ["fr-FR", "ko"])).toBe("ko");
-    expect(resolveLanguage("system", ["fr-FR"])).toBe("en");
+    expect(resolveLanguage("system", ["fr-FR", "ko"])).toBe("fr");
+    expect(resolveLanguage("system", ["pt-PT", "ko"])).toBe("ko");
+    expect(resolveLanguage("system", ["pt-PT"])).toBe("en");
     expect(resolveLanguage("system", [])).toBe("en");
     expect(resolveLanguage(undefined, ["ko-KR"])).toBe("ko");
     expect(resolveLanguage("en", ["ko-KR"])).toBe("en");
     expect(resolveLanguage("ko", ["en-US"])).toBe("ko");
+  });
+
+  it.each([
+    ["ja-JP", "ja"],
+    ["zh-Hans-CN", "zh"],
+    ["zh-Hant-TW", "zh"],
+    ["fr-CA", "fr"],
+    ["de-AT", "de"],
+    ["en-GB", "en"],
+  ])("system reads the OS's %s as %s", (tag, language) => {
+    expect(resolveLanguage("system", [tag])).toBe(language);
+  });
+
+  it("a chosen language wins over the OS's, and one the desk does not speak is the OS's", () => {
+    for (const language of LANGUAGES) expect(resolveLanguage(language, ["ko-KR"])).toBe(language);
+    expect(resolveLanguage("es", ["de-DE"])).toBe("de");
+  });
+});
+
+describe("spokenLanguage", () => {
+  it("Eris hears and speaks Korean and English: English where the desk reads another", () => {
+    expect(LANGUAGES.map(spokenLanguage)).toEqual(["en", "ko", "en", "en", "en", "en"]);
   });
 });

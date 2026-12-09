@@ -50,13 +50,12 @@
         "color": "rgb(179, 175, 165)",
         "border-top-color": "rgb(50, 48, 43)",
         "opacity": "1"
-      },
-      "text": "endue ready · bridge: browser"
+      }
     },
     {
       "tag": "button",
       "class": "btn btn-xs desk-notify-bell",
-      "title": "Notifications",
+      "title": "알림",
       "box": [
         1246,
         774,

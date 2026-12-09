@@ -56,13 +56,15 @@ export function anotherWindow(
     whenReady(key: string): Promise<void>;
   },
   focus: OpenAppDeps["focus"],
+  /** An app that started asleep has no window yet: its first opens, not another. */
+  hasWindow = (id: string) => host.instances(id).length > 0,
 ): OpenAppDeps["openWindow"] {
   const starting = new Map<string, Promise<void>>();
   return async (id, waitForReady, beforeEnable) => {
     const pending = starting.get(id);
     if (pending) await pending;
     let key: string | undefined;
-    if (host.instances(id).length > 0) {
+    if (hasWindow(id)) {
       key = host.another(id);
     } else {
       // Concurrent requests must let the first one mount the app before minting more windows.

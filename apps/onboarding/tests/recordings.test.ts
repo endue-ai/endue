@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { expect, test, vi } from "vitest";
 import { keyOf, LANGUAGES, RECORDED, recordedVoice, recordingOf } from "../ui/recordings.js";
 import { SAY } from "../ui/script.js";
+import { spoken } from "../ui/words.js";
 import { catalog, useWords } from "./words";
 
 useWords("en");
@@ -54,6 +55,21 @@ test("a line is played in the language the words are in", () => {
   try {
     expect(recordingOf(SAY.ask)).toBe("ko-say-ask");
     expect(recordingOf(SAY.nice("동수"))).toBeUndefined();
+  } finally {
+    useWords("en");
+  }
+});
+
+test("where she does not speak the words' language, its line plays in English and is heard in it", () => {
+  try {
+    for (const lang of ["ja", "zh", "fr", "de"] as const) {
+      useWords(lang);
+      expect(SAY.ask).toBe(catalog(lang)["say.ask"]);
+      expect(recordingOf(SAY.ask)).toBe("en-say-ask");
+      expect(spoken()).toBe("en");
+    }
+    useWords("ko");
+    expect(spoken()).toBe("ko");
   } finally {
     useWords("en");
   }

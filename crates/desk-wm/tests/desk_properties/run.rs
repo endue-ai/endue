@@ -120,9 +120,9 @@ impl Run {
             "slots": slots,
         });
         let saved: Value = serde_json::from_str(&saved.to_string()).unwrap();
-        // Only an app's first window comes back (ADR 0212); one in the drawer sleeps until used.
-        let first = desk.adopted.iter().filter(|a| app_of(&a.id) == a.id);
-        let (asleep, awake): (Vec<_>, Vec<_>) = first.partition(|a| is_away(desk, &a.id));
+        // Every app's window comes back (ADR 0456); one in the drawer sleeps until used.
+        let (asleep, awake): (Vec<_>, Vec<_>) =
+            (desk.adopted.iter()).partition(|a| is_away(desk, &a.id));
         let adopt = |a: &Adopted| Edit::Adopt {
             id: a.id.clone(),
             title: a.title.clone(),

@@ -40,7 +40,14 @@ export const EXPLAIN_TOOL = Object.freeze({
 });
 
 /** The desk's languages, as the prompt names them. @type {Record<string, string>} */
-const LANGUAGES = { en: "English", ko: "Korean" };
+const LANGUAGES = {
+  en: "English",
+  ko: "Korean",
+  ja: "Japanese",
+  zh: "Simplified Chinese",
+  fr: "French",
+  de: "German",
+};
 
 /** The terms the answer must use as they are. */
 export const TERMS = Object.freeze([
@@ -93,7 +100,7 @@ export function promptFor(payload, language) {
   return [
     "You explain a home network checkup to a person who is not a network expert.",
     `Answer in ${LANGUAGES[language] ?? "English"}.`,
-    `Use the standard terms as they are (${TERMS.join(", ")}; in Korean IP 주소, MAC 주소, 제조사, 포트, Wi-Fi 채널, 핑(ms)).`,
+    `Use the standard terms as they are (${TERMS.join(", ")}; in Korean IP 주소, MAC 주소, 제조사, 포트, Wi-Fi 채널, 핑(ms); in another language its usual words).`,
     "Do not compare the network to a house, rooms, doors, roads or lanes. Be concrete and calm.",
     "The steps must be things the person can do on their router or device; never ask them to run scanning tools.",
     `Facts:\n${JSON.stringify(payload, null, 2)}`,

@@ -6,6 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
+use std::thread;
 use std::time::Duration;
 
 use crate::common::Echo;
@@ -22,11 +23,13 @@ use serde_json::{Value, json};
 pub const MAIL: &str = "example.mail";
 pub const LATEST: &str = "example.mail.latest";
 
-/// brain-echo, except that a turn offering tools calls `example_mail_latest` (forever, when
-/// `endless`) and then says what the tool answered. It keeps each turn's request.
+/// brain-echo, except that a turn calls `example_mail_latest` `calls` times and then says what the
+/// tool answered last. Asked without tools, it answers `words` when it has them, and calls the tool
+/// all the same when not. It keeps each turn's request.
 pub struct Errands {
     pub inner: HttpBrain,
-    pub endless: bool,
+    pub calls: usize,
+    pub words: Option<&'static str>,
     pub asked: Mutex<Vec<TurnRequest>>,
     pub results: Mutex<Vec<Value>>,
 }
@@ -67,6 +70,22 @@ pub fn ask_latest(turn: &str, n: usize, on: &mut dyn FnMut(TurnEvent)) {
     }));
 }
 
+fn answer(turn: &str, text: &str, on: &mut dyn FnMut(TurnEvent)) {
+    on(TurnEvent::TextDelta(TextDeltaEvent {
+        r#type: Default::default(),
+        turn_id: turn.to_owned(),
+        text: text.to_owned(),
+    }));
+}
+
+fn end(turn: &str, on: &mut dyn FnMut(TurnEvent)) {
+    on(event(
+        turn,
+        "turn.completed",
+        json!({ "stopReason": "end_turn" }),
+    ));
+}
+
 impl Brain for Errands {
     pass! {
         create_session(request: &CreateSessionRequest) -> Session;
@@ -87,7 +106,15 @@ impl Brain for Errands {
             r#type: Default::default(),
             turn_id: "turn1".to_owned(),
         }));
-        ask_latest("turn1", 1, on);
+        match self.words.filter(|_| request.tools.is_none()) {
+            Some(words) => {
+                answer("turn1", words, on);
+                // Long enough for the person to press Stop on what she has said so far.
+                thread::sleep(Duration::from_millis(300));
+                end("turn1", on);
+            }
+            None => ask_latest("turn1", 1, on),
+        }
         Ok(())
     }
     fn submit_tool_result(
@@ -99,22 +126,12 @@ impl Brain for Errands {
     ) -> Result<(), BrainFailure> {
         let mut results = self.results.lock().unwrap();
         results.push(request.output.clone());
-        if self.endless {
+        if results.len() < self.calls {
             ask_latest(turn, results.len() + 1, on);
             return Ok(());
         }
-        let said = format!("You have mail: {}", request.output);
-        let text = TurnEvent::TextDelta(TextDeltaEvent {
-            r#type: Default::default(),
-            turn_id: turn.to_owned(),
-            text: said,
-        });
-        on(text);
-        on(event(
-            turn,
-            "turn.completed",
-            json!({ "stopReason": "end_turn" }),
-        ));
+        answer(turn, &format!("You have mail: {}", request.output), on);
+        end(turn, on);
         Ok(())
     }
 }
@@ -184,10 +201,16 @@ pub fn core_with(
     (core, deliveries)
 }
 
-pub fn errands(echo: &Echo, endless: bool) -> Arc<Errands> {
+pub fn errands(echo: &Echo, calls: usize) -> Arc<Errands> {
+    errands_saying(echo, calls, None)
+}
+
+/// `errands`, with what it answers once it is asked without tools.
+pub fn errands_saying(echo: &Echo, calls: usize, words: Option<&'static str>) -> Arc<Errands> {
     Arc::new(Errands {
         inner: HttpBrain::new(echo.url()).unwrap(),
-        endless,
+        calls,
+        words,
         asked: Mutex::default(),
         results: Mutex::default(),
     })
@@ -202,6 +225,17 @@ pub fn say(core: &Core, text: &str) -> String {
 /// The turn's brain.turn data up to its completed or error, answering every cmd.invoked of the
 /// mail app with two messages.
 pub fn play(core: &Core, deliveries: &Receiver<Delivery>, turn: &str) -> Vec<Value> {
+    let messages = json!({ "messages": [{ "subject": "Lunch?" }, { "subject": "Invoice" }] });
+    play_with(core, deliveries, turn, &json!({ "result": messages }))
+}
+
+/// `play`, answering every cmd.invoked with `answer`: its `result`, or its `error`.
+pub fn play_with(
+    core: &Core,
+    deliveries: &Receiver<Delivery>,
+    turn: &str,
+    answer: &Value,
+) -> Vec<Value> {
     let mut steps = Vec::new();
     loop {
         let delivery = deliveries
@@ -211,8 +245,8 @@ pub fn play(core: &Core, deliveries: &Receiver<Delivery>, turn: &str) -> Vec<Val
         let data = seen["data"].clone();
         if seen["event"] == "cmd.invoked" {
             assert_eq!(data["caller"], "agent:eris");
-            let answered = json!({ "invocationId": data["invocationId"],
-                "result": { "messages": [{ "subject": "Lunch?" }, { "subject": "Invoice" }] } });
+            let mut answered = answer.clone();
+            answered["invocationId"] = data["invocationId"].clone();
             call(core, MAIL, "cmd.answer", answered).unwrap();
             continue;
         }

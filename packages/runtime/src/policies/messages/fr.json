@@ -1,0 +1,6 @@
+{
+  "policies.keysQuit": "Interrompre l’action en cours",
+  "policies.keysList": "Lister les raccourcis clavier",
+  "policies.keysConflicts": "Lister les conflits de raccourcis",
+  "policies.startFailed": "endue n’a pas démarré correctement. Quittez endue, puis rouvrez-le."
+}

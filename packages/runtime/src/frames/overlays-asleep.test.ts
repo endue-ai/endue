@@ -4,11 +4,12 @@
 // loads again with its state when the page shows. A shown overlay keeps its frame. On the runtime
 // itself, as unload.test.ts plays it: the browser stub's core, app frames played by the test,
 // fake timers and a window host whose live set keeps every window.
-import type { AppManifest } from "@endue-ai/bridge";
+import type { AppManifest, BridgeEvent } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import display from "../../../../apps/display/app.json";
 import { browserCore } from "../bridge/core";
 import { createRuntime, type WindowHost } from "../runtime";
+import { openApps } from "./testing";
 
 type Message = { type: string; name?: string; call?: number; [field: string]: unknown };
 
@@ -18,6 +19,7 @@ const overlay = (id: string): AppManifest => ({
   kind: "ui",
   entry: "ui/index.html",
   surfaces: [{ id: "main", title: id.toUpperCase(), placement: "overlay", hidden: true }],
+  contributes: { commands: [{ id: `${id}.close`, title: "Close" }] },
 });
 const centre = (id: string): AppManifest => ({
   id,
@@ -91,7 +93,7 @@ async function desk(overlays: string[], windows: string[]) {
     windows: host,
   });
   let started = false;
-  void runtime.apps?.ready.then(() => {
+  void openApps(runtime).then(() => {
     started = true;
   });
   for (let i = 0; i < 50 && !started; i++) await flush(10);
@@ -99,7 +101,7 @@ async function desk(overlays: string[], windows: string[]) {
   for (const app of Object.values(apps)) app.connect();
   await flush();
   const asleep = (id: string) => apps[id]?.frame() === null;
-  return { runtime, apps, asleep };
+  return { runtime, core, apps, asleep };
 }
 
 afterEach(() => {
@@ -141,6 +143,39 @@ describe("a hidden overlay sleeps while the desk is out of sight", () => {
     await pageHidden(true);
     expect(d.asleep("a.palette")).toBe(false);
     expect(d.asleep("c.permissions")).toBe(false);
+  });
+
+  it("keeps one put aside for a window while it holds the person's work", async () => {
+    const d = await desk(["a.view"], ["b.notes"]);
+    const view = d.apps["a.view"];
+    if (!view) throw new Error("no a.view");
+    const asked: unknown[] = [];
+    let kept = true;
+    view.frame()?.contentWindow?.addEventListener("message", ({ data }) => {
+      const event = (data as { event?: BridgeEvent }).event;
+      if (event?.event !== "cmd.invoked") return;
+      asked.push(event.data.args);
+      const answer = { invocationId: event.data.invocationId, result: { kept } };
+      void d.core.client.call("cmd.answer", answer, { caller: "a.view" });
+    });
+    const aside = async () => {
+      view.send({ type: "desk:visible", visible: true });
+      await flush();
+      d.runtime.focusSurface("b.notes");
+      await flush(10);
+      expect(view.section()?.hidden).toBe(true);
+    };
+    await aside();
+    expect(asked).toEqual([{ aside: true }]);
+    await pageHidden(true);
+    expect(d.asleep("a.view")).toBe(false);
+
+    // Put aside with nothing left to keep: one like any other.
+    await pageHidden(false);
+    kept = false;
+    await aside();
+    await pageHidden(true);
+    expect(d.asleep("a.view")).toBe(true);
   });
 
   it("a desk in sight keeps every hidden overlay", async () => {

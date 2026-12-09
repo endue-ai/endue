@@ -15,6 +15,9 @@ use crate::words::{Language, filled, text};
 /// The app's icon: the bundles' 32 px PNG (`desktop/desk/shell/icons`).
 const ICON: &[u8] = include_bytes!("../icons/32x32.png");
 
+/// How tall macOS draws it in the menu bar, in points.
+const MENU_BAR_POINTS: f64 = 18.0;
+
 /// The tray's items in `language`: Search endue, Talk to Eris, Open endue, with a staged build the
 /// offer to restart into it, and Quit endue.
 pub fn items(language: Language, staged: Option<&str>) -> Vec<(Choice, String)> {
@@ -89,7 +92,9 @@ pub fn setup(language: Language, staged: Option<&str>) -> Option<TrayIcon> {
 /// The icon as RGBA pixels.
 fn icon() -> Option<Icon> {
     let (rgba, width, height) = decode(ICON)?;
-    Icon::from_rgba(rgba, width, height).ok()
+    // Pixels per point: without it macOS draws the icon as tall as the menu bar.
+    let scale = f64::from(height) / MENU_BAR_POINTS;
+    Icon::from_rgba_with_scale(rgba, width, height, scale).ok()
 }
 
 /// A PNG as RGBA pixels, its width and height.

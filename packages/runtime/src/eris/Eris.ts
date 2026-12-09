@@ -1,3 +1,4 @@
+import { spokenLanguage } from "@endue-ai/bridge";
 import type { BrainTurnReason, WordTime } from "../bridge/types";
 import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
@@ -11,7 +12,7 @@ import { wantsHelpers } from "./helper-intent";
 import { offerVoice, replyVoice } from "./local-voice";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
-import { voiceIf } from "./mouth";
+import { speaks, voiceIf } from "./mouth";
 import { atWork, homeOf, Pace, pillOf, Rest, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
 import { mountSaid } from "./said";
@@ -116,25 +117,26 @@ export function mountEris(
     () => (root.closest(".shell") as HTMLElement | null) ?? document.body,
     ctx,
   );
+  const unmounted = new AbortController();
+  const aloud = replyVoice(ctx.bridge.voice);
+  const speakReply: typeof aloud = (text, lang) => {
+    const shell = root.closest<HTMLElement>(".shell") ?? root;
+    if (ctx.bridge.voice) void offerVoice(ctx.bridge.voice, shell, lang, unmounted.signal);
+    return aloud(text, lang);
+  };
   const talk = new Talk({
     lang: () => ctx.store.get().lang,
     openEar: async (signal) => {
       // Made inside the click, so the page lets it run once the person allows the microphone.
       const audio = audioContext();
+      const { lang } = ctx.store.get();
       const granted = await ctx.bridge.perm.request("mic").catch(() => false);
-      if (granted && ctx.bridge.voice)
-        await offerVoice(
-          ctx.bridge.voice,
-          root.closest<HTMLElement>(".shell") ?? root,
-          ctx.store.get().lang,
-          signal,
-        );
       if (!granted || signal.aborted) {
         void audio?.close();
         return "refused";
       }
-      ctx.bridge.voice?.warm?.();
-      return (await openMic(ctx.store.get().lang, audio, ctx.bridge.audio)) ?? "none";
+      if (speaks(lang)) ctx.bridge.voice?.warm?.();
+      return (await openMic(spokenLanguage(lang), audio, ctx.bridge.audio)) ?? "none";
     },
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
@@ -173,7 +175,7 @@ export function mountEris(
       const s = ctx.store.get();
       const mode = s.modes.find((m) => m.manifest.id === s.modeId) ?? s.modes[0];
       return mode?.eris.manner.voice ?? false;
-    }, replyVoice(ctx.bridge.voice)),
+    }, speakReply),
     setState,
     hush: () => {
       const now = ctx.ticker.now();
@@ -378,6 +380,7 @@ export function mountEris(
       talk.toggle(ctx.ticker.now());
     },
     dispose() {
+      unmounted.abort();
       pace.dispose();
       observer?.disconnect();
       talk.dispose();

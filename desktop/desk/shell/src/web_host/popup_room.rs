@@ -24,14 +24,14 @@
 //! browser closes, and its window opens a page anew from the desk's page, which draws the window
 //! meanwhile. Every page that came back had painted by then.
 
-use std::sync::{Mutex, Weak};
+use std::sync::Weak;
 
 use cef::*;
 
 use super::super::lifecycle::State;
 use super::super::view::SharedView;
 use super::super::window_pages::{close_replaced, forget, is_window_page};
-use super::super::{Inner, WebHost, frames};
+use super::super::{Locked, WebHost, frames};
 use super::popup_screen::paints;
 
 /// How long after a window page is shown again its paint must have come (the module's doc).
@@ -39,7 +39,7 @@ const LOOK: i64 = 500;
 
 /// A way back to the host's surfaces from a surface's render handler; nothing once the host is gone.
 #[derive(Clone)]
-pub struct Room(Weak<Mutex<Inner>>);
+pub struct Room(Weak<Locked>);
 
 impl WebHost {
     /// What a render handler makes room through.
@@ -68,7 +68,7 @@ impl Room {
         };
         // Never wait here: CEF may call while the host holds its lock further up the stack.
         let others: Vec<(String, Browser)> = {
-            let Ok(inner) = inner.try_lock() else {
+            let Some(inner) = inner.try_lock() else {
                 return;
             };
             (inner.records.iter())
@@ -92,7 +92,7 @@ impl Room {
 
 contained! { wrap_task:
     struct GiveBack {
-        inner: Weak<Mutex<Inner>>,
+        inner: Weak<Locked>,
         hidden: Vec<(String, Browser)>,
     }
 
@@ -100,7 +100,7 @@ contained! { wrap_task:
         fn execute(&self) {
             let still: Vec<(String, Browser, SharedView)> = {
                 let Some(inner) = self.inner.upgrade() else { return };
-                let inner = inner.lock().unwrap_or_else(|e| e.into_inner());
+                let inner = inner.lock();
                 (self.hidden.iter())
                     .filter_map(|(surface, browser)| {
                         let r = inner.records.get(surface)?;
@@ -171,11 +171,7 @@ pub(in crate::web_host) fn replace(shown_now: bool, paints: (u64, u64), fed: (u6
 
 /// Look `LOOK` from now at the window pages shown again after `after` (a popup's room, a window
 /// shown again: `window_pages.rs`), and replace each that `replace` says.
-pub(in crate::web_host) fn look_later(
-    inner: Weak<Mutex<Inner>>,
-    pages: Vec<Shown>,
-    after: &'static str,
-) {
+pub(in crate::web_host) fn look_later(inner: Weak<Locked>, pages: Vec<Shown>, after: &'static str) {
     if pages.is_empty() {
         return;
     }
@@ -186,7 +182,7 @@ pub(in crate::web_host) fn look_later(
 // The window pages shown again, `LOOK` on.
 contained! { wrap_task:
     struct Look {
-        inner: Weak<Mutex<Inner>>,
+        inner: Weak<Locked>,
         pages: Vec<Shown>,
         after: &'static str,
     }
@@ -195,7 +191,7 @@ contained! { wrap_task:
         fn execute(&self) {
             let gone: Vec<(String, Browser)> = {
                 let Some(inner) = self.inner.upgrade() else { return };
-                let mut inner = inner.lock().unwrap_or_else(|e| e.into_inner());
+                let mut inner = inner.lock();
                 let stalled: Vec<&Shown> = (self.pages.iter())
                     .filter(|page| {
                         let shown_now = inner.records.get(&page.surface).is_some_and(|r| {

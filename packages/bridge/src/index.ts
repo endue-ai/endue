@@ -28,6 +28,7 @@ export * from "./generated";
 export {
   type Catalogs,
   fill,
+  LANGUAGE_NAMES,
   LANGUAGES,
   type Language,
   type LanguageChoice,
@@ -35,6 +36,7 @@ export {
   mergeCatalogs,
   messageText,
   resolveLanguage,
+  spokenLanguage,
 } from "./messages";
 export {
   type StubCommands,

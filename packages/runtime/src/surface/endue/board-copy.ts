@@ -5,13 +5,12 @@
  */
 import { type KeyOf, moduleText } from "../../i18n/messages";
 import type { Lang } from "../../shell/copy";
-import en from "../messages/en.json";
-import ko from "../messages/ko.json";
+import * as catalogs from "../catalogs";
 
 const PREFIX = "surface.board";
-const text = moduleText(PREFIX, { en, ko });
+const text = moduleText(PREFIX, catalogs);
 
-export type BoardKey = KeyOf<keyof typeof en, typeof PREFIX>;
+export type BoardKey = KeyOf<keyof typeof catalogs.en, typeof PREFIX>;
 
 export function boardText(
   lang: Lang,
@@ -30,7 +29,7 @@ export type BoardGroup = "channel" | "wallpaper" | "trait" | "tool";
  */
 export function boardWord(lang: Lang, group: BoardGroup, key: string): string | undefined {
   const name = `${group}.${key.replace(/_(\w)/g, (_, c: string) => c.toUpperCase())}`;
-  return Object.hasOwn(en, `${PREFIX}.${name}`) ? text(lang, name as BoardKey) : undefined;
+  return Object.hasOwn(catalogs.en, `${PREFIX}.${name}`) ? text(lang, name as BoardKey) : undefined;
 }
 
 /** A piece of the sentence: plain, in the brand's colour (`hl`), or a problem (`warn`). */

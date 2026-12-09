@@ -22,12 +22,14 @@
 
 mod stand_in;
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use desk_handoff::{Guard, Ranked};
 use desk_web::sender::Role;
 use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
 
+use crate::locks;
 use crate::window::Shell;
 use stand_in::StandIn;
 pub use stand_in::{Look, Soon};
@@ -88,10 +90,10 @@ pub struct Counts {
 /// The pump schedule, shared between CEF's threads and the event loop.
 #[derive(Clone)]
 pub struct Pump {
-    schedule: Arc<Mutex<Schedule>>,
-    proxy: Arc<Mutex<Option<EventLoopProxy<Wake>>>>,
-    parked: Arc<Mutex<Option<std::thread::Thread>>>,
-    counts: Arc<Mutex<Counts>>,
+    schedule: Arc<Ranked<locks::PumpSchedule, Schedule>>,
+    proxy: Arc<Ranked<locks::PumpLoop, Option<EventLoopProxy<Wake>>>>,
+    parked: Arc<Ranked<locks::PumpThread, Option<std::thread::Thread>>>,
+    counts: Arc<Ranked<locks::PumpCounts, Counts>>,
     stand_in: StandIn,
 }
 
@@ -100,25 +102,25 @@ impl Pump {
         let now = Instant::now();
         Self {
             // The first call runs at once.
-            schedule: Arc::new(Mutex::new(Schedule {
+            schedule: Arc::new(Ranked::new(Schedule {
                 asked: Some(now),
                 last: now,
                 poll: now + MAX_DELAY,
             })),
-            proxy: Arc::new(Mutex::new(proxy)),
+            proxy: Arc::new(Ranked::new(proxy)),
             parked: Arc::default(),
             counts: Arc::default(),
             stand_in: StandIn::default(),
         }
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, Schedule> {
-        self.schedule.lock().unwrap_or_else(|e| e.into_inner())
+    fn lock(&self) -> Guard<'_, Schedule> {
+        self.schedule.lock()
     }
 
     /// Without an event loop: every wake unparks `thread`, which waits with `park_timeout`.
     pub fn wake_thread(&self, thread: std::thread::Thread) {
-        *self.parked.lock().unwrap_or_else(|e| e.into_inner()) = Some(thread);
+        *self.parked.lock() = Some(thread);
     }
 
     /// CEF wants work in `delay_ms` (at once when zero or negative).
@@ -134,20 +136,10 @@ impl Pump {
 
     /// Wake the event loop with `what`.
     pub fn wake(&self, what: Wake) {
-        if let Some(proxy) = self
-            .proxy
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .as_ref()
-        {
+        if let Some(proxy) = self.proxy.lock().as_ref() {
             let _ = proxy.send_event(what);
         }
-        if let Some(thread) = self
-            .parked
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .as_ref()
-        {
+        if let Some(thread) = self.parked.lock().as_ref() {
             thread.unpark();
         }
     }
@@ -180,7 +172,7 @@ impl Pump {
             self.stand_in.leave();
             took = started.elapsed();
         }
-        let mut counts = self.counts.lock().unwrap_or_else(|e| e.into_inner());
+        let mut counts = self.counts.lock();
         counts.turns += 1;
         if due {
             counts.works += 1;
@@ -195,7 +187,7 @@ impl Pump {
 
     /// What the event loop did so far.
     pub fn counts(&self) -> Counts {
-        *self.counts.lock().unwrap_or_else(|e| e.into_inner())
+        *self.counts.lock()
     }
 
     /// When the event loop should wake next, given its own next wake-up `desk` (the frame clock's

@@ -29,6 +29,10 @@ describe("Settings › General", () => {
       ["system", "Follow the system"],
       ["en", "English"],
       ["ko", "한국어"],
+      ["ja", "日本語"],
+      ["zh", "简体中文"],
+      ["fr", "Français"],
+      ["de", "Deutsch"],
     ]);
     expect(select.value).toBe("system");
 

@@ -1,13 +1,13 @@
 /** The words of key sequences: the which-key overlay, the pending indicator and Settings › Keyboard. */
+import type { Language } from "@endue-ai/bridge";
 import { type KeyOf, moduleText } from "../i18n/messages";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
+import * as catalogs from "./catalogs";
 
-export type SequenceLanguage = "ko" | "en";
+export type SequenceLanguage = Language;
 
-const text = moduleText("sequences", { en, ko });
+const text = moduleText("sequences", catalogs);
 
-export type SequenceCopy = KeyOf<keyof typeof en, "sequences">;
+export type SequenceCopy = KeyOf<keyof typeof catalogs.en, "sequences">;
 
 export const sequenceText = (lang: SequenceLanguage, key: SequenceCopy): string => text(lang, key);
 

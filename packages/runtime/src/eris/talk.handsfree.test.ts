@@ -1,3 +1,4 @@
+import type { Language } from "@endue-ai/bridge";
 import { describe, expect, test } from "vitest";
 import type { Bands } from "../bridge/types";
 import type { ErisState } from "./states";
@@ -29,8 +30,14 @@ function mic(from: number, to: number, words: string, closed: string[]): Ear {
  * Hands-free use with the ears it opens in turn and what voice.hear answers for each final line
  * (`partial:<text>` for a line still being said).
  */
-function handsFree(ears: Ear[], answers: Record<string, HandsFreeHeard>, on = () => true) {
+function handsFree(
+  ears: Ear[],
+  answers: Record<string, HandsFreeHeard>,
+  on = () => true,
+  lang: Language = "ko",
+) {
   const heard: Array<[string, boolean]> = [];
+  const hearsIn = new Set<string>();
   const shown: Array<[string, string]> = [];
   const asked: string[] = [];
   const lines: string[] = [];
@@ -38,7 +45,7 @@ function handsFree(ears: Ear[], answers: Record<string, HandsFreeHeard>, on = ()
   let opened = 0;
   let now = 0;
   const deps: TalkDeps = {
-    lang: () => "ko",
+    lang: () => lang,
     openEar: async () => ears[opened++] ?? "none",
     answer: async (text): Promise<Reply> => {
       asked.push(text);
@@ -57,8 +64,9 @@ function handsFree(ears: Ear[], answers: Record<string, HandsFreeHeard>, on = ()
     handsFree: () =>
       on()
         ? {
-            hear: async (text, final) => {
+            hear: async (text, final, spoken) => {
               heard.push([text, final]);
+              hearsIn.add(spoken);
               // As the core answers: a line still being said is quiet unless it settled.
               return answers[final ? text : `partial:${text}`] ?? { heard: "quiet" };
             },
@@ -73,7 +81,7 @@ function handsFree(ears: Ear[], answers: Record<string, HandsFreeHeard>, on = ()
       await flush();
     }
   };
-  return { talk, run, heard, shown, asked, lines, states, opened: () => opened };
+  return { talk, run, heard, hearsIn, shown, asked, lines, states, opened: () => opened };
 }
 
 describe("hands-free use", () => {
@@ -163,5 +171,19 @@ describe("hands-free use", () => {
     await t.run(9000);
     expect(t.talk.phase).toBe("off");
     expect(t.opened()).toBe(1);
+  });
+
+  test("she hears Korean on a Korean desk and English on any other (ADR 0458)", async () => {
+    for (const [lang, spoken] of [
+      ["ko", "ko"],
+      ["de", "en"],
+      ["ja", "en"],
+    ] as const) {
+      const t = handsFree([mic(100, 1500, "down", [])], {}, () => true, lang);
+      t.talk.toggle(0);
+      await t.run(6000);
+      expect(t.heard).toContainEqual(["down", true]);
+      expect([...t.hearsIn]).toEqual([spoken]);
+    }
   });
 });

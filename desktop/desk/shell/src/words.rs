@@ -1,5 +1,5 @@
 //! The shell's words (ADR 0250, ADR 0276): the menu bar, the tray, the dialogs' titles and the
-//! notices the shell sends read them from its catalogs, `desktop/desk/shell/messages/{en,ko}.json` in
+//! notices the shell sends read them from its catalogs, `desktop/desk/shell/messages/<language>.json` in
 //! the format of `specs/app/v0/messages.schema.json`, embedded at build time. The lookup is
 //! `messageText`'s (`@endue-ai/bridge`): a language that lacks an id reads it in English, an id
 //! English lacks too reads as the id itself, and `{name}` is filled from the parameters, a missing
@@ -10,38 +10,22 @@ use std::sync::LazyLock;
 use desk_boot::report::Channel;
 use desk_bridge::{Message, MessageCatalog};
 
-/// The languages the desk speaks. English comes first: it is the fallback.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum Language {
-    #[default]
-    En,
-    Ko,
-}
-
-impl Language {
-    pub const ALL: [Language; 2] = [Language::En, Language::Ko];
-
-    /// Its code, as `desk.language` and the catalogs' file names write it.
-    pub fn code(self) -> &'static str {
-        match self {
-            Language::En => "en",
-            Language::Ko => "ko",
-        }
-    }
-
-    /// The language a code names (`en`, `ko`), if the desk speaks it.
-    pub fn of(code: &str) -> Option<Self> {
-        Self::ALL
-            .into_iter()
-            .find(|language| language.code() == code)
-    }
-}
-
-const EN: &str = include_str!("../messages/en.json");
-const KO: &str = include_str!("../messages/ko.json");
+pub use desk_core::Language;
 
 /// The catalogs, English's first. One that does not read (a test catches it) is empty here.
-static CATALOGS: LazyLock<[MessageCatalog; 2]> = LazyLock::new(|| [parse(EN), parse(KO)]);
+static CATALOGS: LazyLock<[MessageCatalog; Language::ALL.len()]> =
+    LazyLock::new(|| Language::ALL.map(|language| parse(source(language))));
+
+fn source(language: Language) -> &'static str {
+    match language {
+        Language::En => include_str!("../messages/en.json"),
+        Language::Ko => include_str!("../messages/ko.json"),
+        Language::Ja => include_str!("../messages/ja.json"),
+        Language::Zh => include_str!("../messages/zh.json"),
+        Language::Fr => include_str!("../messages/fr.json"),
+        Language::De => include_str!("../messages/de.json"),
+    }
+}
 
 fn parse(text: &str) -> MessageCatalog {
     serde_json::from_str(text).unwrap_or_else(|why| {
@@ -83,6 +67,7 @@ fn lookup(language: Language, id: &str, params: Option<&[(&str, &str)]>) -> Stri
         Message::MessageText(text) => text,
         Message::Plural(plural) => match count.map(|count| category(rules, count)) {
             Some(Category::One) => plural.one.as_ref().unwrap_or(&plural.other),
+            Some(Category::Many) => plural.many.as_ref().unwrap_or(&plural.other),
             _ => &plural.other,
         },
     };
@@ -96,17 +81,25 @@ fn param<'a>(params: &[(&str, &'a str)], name: &str) -> Option<&'a str> {
     params.iter().find(|(key, _)| *key == name).map(|(_, v)| *v)
 }
 
-/// The plural categories English and Korean use (`Intl.PluralRules`): English's `one` is the
-/// count 1 written without a fraction; Korean has only `other`.
+/// The plural categories of the desk's languages (`Intl.PluralRules`): English's and German's
+/// `one` is the count 1 written without a fraction, French's anything under 2, and French has
+/// `many` for whole millions; Korean, Japanese and Chinese have only `other`.
 #[derive(Debug, PartialEq, Eq)]
 enum Category {
     One,
+    Many,
     Other,
 }
 
 fn category(language: Language, count: &str) -> Category {
+    let count = count.trim();
     match language {
-        Language::En if count.trim() == "1" => Category::One,
+        Language::En | Language::De if count == "1" => Category::One,
+        Language::Fr => match count.parse::<f64>() {
+            Ok(n) if n.abs() < 2.0 => Category::One,
+            Ok(n) if n % 1e6 == 0.0 && !count.contains('.') => Category::Many,
+            _ => Category::Other,
+        },
         _ => Category::Other,
     }
 }
@@ -138,22 +131,16 @@ mod tests {
     use super::{Category, Language, catalog, category, fill, filled};
 
     #[test]
-    fn both_catalogs_read_and_english_is_complete() {
-        for language in Language::ALL {
-            assert!(!catalog(language).is_empty(), "{language:?}");
-            assert_eq!(Language::of(language.code()), Some(language));
-        }
+    fn every_catalog_reads_and_says_every_word() {
         let english = catalog(Language::En);
-        assert!(
-            catalog(Language::Ko)
-                .keys()
-                .all(|id| english.contains_key(id))
-        );
-        assert_eq!(
-            catalog(Language::Ko).len(),
-            english.len(),
-            "Korean says every word"
-        );
+        assert!(!english.is_empty());
+        for language in Language::ALL {
+            assert_eq!(Language::of(language.code()), Some(language));
+            assert!(
+                catalog(language).keys().eq(english.keys()),
+                "{language:?} says other words than English"
+            );
+        }
     }
 
     #[test]
@@ -165,11 +152,23 @@ mod tests {
     }
 
     #[test]
-    fn english_has_one_for_a_single_thing_and_korean_only_other() {
-        assert_eq!(category(Language::En, "1"), Category::One);
-        assert_eq!(category(Language::En, "1.0"), Category::Other);
-        assert_eq!(category(Language::En, "2"), Category::Other);
-        assert_eq!(category(Language::Ko, "1"), Category::Other);
+    fn each_language_takes_its_own_plural_form() {
+        for (language, count, form) in [
+            (Language::En, "1", Category::One),
+            (Language::En, "1.0", Category::Other),
+            (Language::En, "2", Category::Other),
+            (Language::De, "1", Category::One),
+            (Language::De, "0", Category::Other),
+            (Language::Fr, "0", Category::One),
+            (Language::Fr, "1.5", Category::One),
+            (Language::Fr, "2", Category::Other),
+            (Language::Fr, "1000000", Category::Many),
+            (Language::Ko, "1", Category::Other),
+            (Language::Ja, "1", Category::Other),
+            (Language::Zh, "1", Category::Other),
+        ] {
+            assert_eq!(category(language, count), form, "{language:?} {count}");
+        }
         assert_eq!(
             filled(Language::Ko, "desk.no.such", &[("count", "1")]),
             "desk.no.such"

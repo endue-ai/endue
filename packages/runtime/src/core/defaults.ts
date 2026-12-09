@@ -1,5 +1,5 @@
 /** Settings supplied by the core even when no policy apps are installed. */
-import type { KeyBinding, SettingContribution } from "@endue-ai/bridge";
+import { type KeyBinding, LANGUAGES, type SettingContribution } from "@endue-ai/bridge";
 import { isSequence } from "../sequences/parse";
 
 export const PERSONAL_KEYS = "desk.keys.bindings";
@@ -25,9 +25,9 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
   "desk.language": {
     kind: "string",
     default: "system",
-    choices: ["system", "en", "ko"],
+    choices: ["system", ...LANGUAGES],
     description:
-      "The language the desk speaks (ADR 0250): system follows the OS's language, en and ko are chosen. A change applies at once.",
+      "The language the desk speaks (ADR 0250, ADR 0458): system follows the OS's language; en, ko, ja, zh, fr and de are chosen. A change applies at once.",
   },
   "desk.theme.scheme": {
     kind: "string",

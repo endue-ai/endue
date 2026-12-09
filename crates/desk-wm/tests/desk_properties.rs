@@ -125,11 +125,10 @@ impl Known {
             "after {step:?}, {} of desktop {desktop} at {r:?} of {screen:?}",
             p.id
         );
-        let small = r.w < MIN.w || r.h < MIN.h;
-        prop_assert!(
-            !small || self.tiled.contains(&Size { w: r.w, h: r.h }),
-            "small: {said}"
-        );
+        // Tile goes below the smallest; a side pulled then leaves the other as it was.
+        let wide = r.w >= MIN.w || self.tiled.iter().any(|t| t.w == r.w);
+        let tall = r.h >= MIN.h || self.tiled.iter().any(|t| t.h == r.h);
+        prop_assert!(wide && tall, "small: {said}");
         if is_floating(p) {
             prop_assert_eq!(*r, clamp_rect(*r, screen.w, screen.h), "{}", said);
             return Ok(());
@@ -293,15 +292,9 @@ proptest! {
             prop_assert_eq!(back.layout_of(d.id.as_str()), desk.layout_of(d.id.as_str()));
             prop_assert_eq!(back.pan_of(&d.id), desk.pan_of(&d.id));
         }
-        // An app's later windows come back when it opens them (ADR 0212).
-        let windows = |desk: &Desk| -> BTreeMap<String, Vec<String>> {
-            let all = places(desk).into_iter();
-            all.filter(|(id, at)| at[0] != SLOT || app_of(id) == id).collect()
-        };
-        prop_assert_eq!(windows(&back), windows(desk));
+        prop_assert_eq!(places(&back), places(desk));
         let slots = |desk: &Desk| -> Vec<(String, Option<usize>, Option<Offset>)> {
-            let first = |a: &&Adopted| app_of(&a.id) == a.id && !is_away(desk, &a.id);
-            let slots = desk.adopted.iter().filter(first);
+            let slots = desk.adopted.iter().filter(|a| !is_away(desk, &a.id));
             slots.map(|a| (a.id.clone(), a.slot, a.at)).collect()
         };
         prop_assert_eq!(slots(&back), slots(desk));

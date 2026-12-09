@@ -1,0 +1,6 @@
+{
+  "policies.keysQuit": "中止正在进行的操作",
+  "policies.keysList": "列出快捷键",
+  "policies.keysConflicts": "列出快捷键冲突",
+  "policies.startFailed": "endue 未能正常启动。请退出 endue，然后重新打开。"
+}

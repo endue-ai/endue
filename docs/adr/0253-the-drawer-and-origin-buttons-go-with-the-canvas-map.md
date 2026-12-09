@@ -6,6 +6,8 @@ decision-makers: Team endue
 
 Amends ADR 0221 (what stays while a window fills the app: now the account bar alone).
 
+Amended by ADR 0455: while a window fills the app the account bar goes too.
+
 # The Drawer and origin buttons go with the canvas map
 
 ## Context and Problem Statement

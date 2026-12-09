@@ -20,7 +20,7 @@ const buffers = (page: Page) =>
   );
 
 async function open(page: Page, query = "") {
-  await page.goto(`/desk.html${query}`);
+  await page.goto(`/desk.html?lang=en${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
   await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await expect(echo(page).getByTestId("scheme")).not.toHaveText("none");
@@ -132,7 +132,7 @@ test.describe("desk.buffers", () => {
 });
 
 test.describe("desk.files: a file no rule names, one file one buffer, the ring (#162)", () => {
-  const fallback = `?init=${encodeURIComponent(JSON.stringify({ "desk.files.fallback": "test.lazy" }))}`;
+  const fallback = `&init=${encodeURIComponent(JSON.stringify({ "desk.files.fallback": "test.lazy" }))}`;
 
   test("a file no rule names opens in the fallback; a name without an extension as text", async ({
     page,

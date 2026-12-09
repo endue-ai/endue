@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Mutex;
 
 use desk_compositor::{AttachError, Attached, Source, headless};
 use desk_surface::generated::{CompositorMessage, SurfaceAttach};

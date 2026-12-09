@@ -10,6 +10,7 @@
 // folder is covered by crates/desk-boot/src/core_files.rs's unit test.
 import { $, browser, expect } from "@wdio/globals";
 import { inFrame, MODE, press, shellReady, waitForData } from "../support/desk";
+import { openApps } from "../support/windows";
 
 const ASK = "e2e.ask";
 const PERMISSIONS = "endue.permissions";
@@ -36,6 +37,7 @@ async function pickBrain(brain: string): Promise<void> {
 describe("persist: grants and settings across a relaunch", () => {
   it("an always grant and a set setting land in the data folder", async () => {
     await shellReady();
+    await openApps(ASK);
 
     await ask();
     await inFrame(PERMISSIONS, async () => {

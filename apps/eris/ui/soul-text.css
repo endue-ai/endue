@@ -70,6 +70,13 @@
   white-space: nowrap;
 }
 
+/* A sentence without spaces is one word: it wraps between its glyphs. */
+.cap .word:is(:lang(ja), :lang(zh)) {
+  flex-wrap: wrap;
+  justify-content: center;
+  white-space: normal;
+}
+
 .sphere {
   position: relative;
   width: 360px;

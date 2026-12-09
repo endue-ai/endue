@@ -6,7 +6,7 @@ of work in six views: Kanban (a column per status), Swimlane (those columns in l
 (grouped rows), Database (a table of chosen fields, sorted by its headings), Timeline (bars from start
 to due, milestones, today) and Calendar (work on its due date). Its page takes every colour, font,
 size and radius from the theme and every control from the design system (`tests/theme.test.ts`).
-Under 560 px (a first window is 328×211) the toolbar folds and the details cover the view (small.css).
+Under 560 px the toolbar folds and the details cover the view (small.css).
 
 Adapters (`ui/adapters/`, ADR 0085) read each source's own record, which its connector keeps whole in
 `raw`, into one shape (status and its category, type, priority, assignee, labels, project, sprint,

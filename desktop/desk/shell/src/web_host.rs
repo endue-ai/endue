@@ -49,17 +49,18 @@ pub mod web_views;
 pub mod window_pages;
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use cef::*;
 use desk_boot::report::Channel;
 use desk_compositor::convert::{count, single};
+use desk_handoff::{Guard, Ranked};
 use desk_surface::generated::{
     CompositorMessage, SurfaceMessage, SurfaceReady, SurfaceReadyType, SurfaceTitle,
     SurfaceTitleType,
 };
 
-use crate::host::Desk;
+use crate::{host::Desk, locks};
 use lifecycle::{Action, State, size_of, surface_of};
 use relay::Relay;
 use view::{Counts, SharedView, View};
@@ -86,6 +87,7 @@ struct Record {
     composing: Option<String>,
 }
 
+type Locked = Ranked<locks::WebHost, Inner>;
 #[derive(Default)]
 struct Inner {
     records: HashMap<String, Record>,
@@ -103,7 +105,7 @@ struct Inner {
 /// The web host. Cheap to clone; every clone is the same host. Call it on CEF's UI thread.
 #[derive(Clone)]
 pub struct WebHost {
-    inner: Arc<Mutex<Inner>>,
+    inner: Arc<Locked>,
     sink: Arc<dyn SurfaceSink>,
     relay: Relay,
     desk: Option<Arc<Desk>>,
@@ -130,8 +132,8 @@ impl WebHost {
         host
     }
 
-    fn inner(&self) -> MutexGuard<'_, Inner> {
-        self.inner.lock().unwrap_or_else(|e| e.into_inner())
+    fn inner(&self) -> Guard<'_, Inner> {
+        self.inner.lock()
     }
 
     pub fn relay(&self) -> &Relay {

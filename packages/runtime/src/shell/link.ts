@@ -11,6 +11,7 @@
 import { baseMode, LAYOUTS, MODE, profileMode } from "../modes/profiles";
 import type { Mode } from "../modes/types";
 import type { Runtime } from "../runtime";
+import type { SavedOpen, WakePlaced } from "../surface/placed";
 import { positionOf } from "../wm/view";
 import { desktopId, desktopsOf, edit, movedValue, switched } from "./actions";
 import type { ShellCtx } from "./context";
@@ -79,7 +80,7 @@ export function syncProfiles(ctx: ShellCtx): () => void {
   };
 }
 
-interface SavedShell {
+interface SavedShell extends SavedOpen {
   profile: string;
   /** desk.shell.layouts as it was: `{ desktops: [...] }`, or layouts by number before ADR 0117. */
   layouts: unknown;
@@ -103,23 +104,28 @@ interface SavedShell {
    * `shows`, so they mount at the next start instead of starting asleep (ADR 0070).
    */
   shows?: string[];
+  /** Those in the drawer, asleep at the next start until they are used. */
+  away?: string[];
   /** Each one's slot and the pan it arrived at (`DeskState.adopted`), so it comes back there. */
   slots?: Record<string, Slot>;
 }
 
 type Slot = { slot: number; at?: { x: number; y: number } };
 
-/** The app windows open and not put away in the drawer, with their slots. */
-function openWindows(s: DeskState): Required<Pick<SavedShell, "shows" | "slots">> {
-  const away = new Set(s.drawer.map((d) => d.placement?.app));
+/** The app windows open, with their slots, and those put away in the drawer. */
+export function openWindows(s: DeskState): Required<Pick<SavedShell, "shows" | "away" | "slots">> {
+  const away = s.drawer.flatMap((d) => d.placement?.app ?? []);
   const open = s.adopted.flatMap((a, i): [string, Slot][] =>
-    away.has(a.id) ? [] : [[a.id, { slot: a.slot ?? i, ...(a.at ? { at: a.at } : {}) }]],
+    away.includes(a.id) ? [] : [[a.id, { slot: a.slot ?? i, ...(a.at ? { at: a.at } : {}) }]],
   );
-  return { shows: open.map(([id]) => id), slots: Object.fromEntries(open) };
+  return { shows: open.map(([id]) => id), away, slots: Object.fromEntries(open) };
 }
 
 /** Keep the shell in the session record; `done` resolves once a restore has finished. */
-export function keepShell(ctx: ShellCtx): { off(): void; done(): Promise<void> } {
+export function keepShell(
+  ctx: ShellCtx,
+  placed?: Pick<WakePlaced, "saved" | "restore">,
+): { off(): void; done(): Promise<void> } {
   const { runtime, store } = ctx;
   const { settings } = runtime;
   let restoring = Promise.resolve();
@@ -141,10 +147,11 @@ export function keepShell(ctx: ShellCtx): { off(): void; done(): Promise<void> }
         ...(s.mapWidth === null ? {} : { mapWidth: s.mapWidth }),
         ...(s.agentsPinned ? { agentsPinned: true as const } : {}),
         ...openWindows(s),
+        ...placed?.saved(),
       };
     },
     restore: (value) => {
-      restoring = restore(ctx, value as Partial<SavedShell> | null);
+      restoring = restore(ctx, value as Partial<SavedShell> | null, placed);
     },
     onChange: (listener) => {
       const offs = [
@@ -176,7 +183,11 @@ export function keepShell(ctx: ShellCtx): { off(): void; done(): Promise<void> }
   return { off, done: () => restoring };
 }
 
-async function restore(ctx: ShellCtx, saved: Partial<SavedShell> | null): Promise<void> {
+async function restore(
+  ctx: ShellCtx,
+  saved: Partial<SavedShell> | null,
+  placed?: Pick<WakePlaced, "restore">,
+): Promise<void> {
   if (!saved || typeof saved !== "object") return;
   const { runtime, store } = ctx;
   const { profile } = saved;
@@ -187,6 +198,8 @@ async function restore(ctx: ShellCtx, saved: Partial<SavedShell> | null): Promis
   ) {
     await runtime.commands.run("desk.profiles.switch", { id: profile }).catch(() => {});
   }
+  // After the switch, which forgets what was closed under the last profile.
+  placed?.restore(saved);
   const { layouts } = saved;
   if (layouts && typeof layouts === "object" && Object.keys(layouts).length) {
     runtime.settings.set(LAYOUTS, layouts);

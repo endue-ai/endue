@@ -4,6 +4,7 @@
 // to the app under the pointer as `desk/paths`, and a drop nobody takes opens through the opened
 // files' queue (`open-files.ts`). Stage 1's windowed browser told this page that files entered and
 // the page followed the drag itself; that path went with the windowed desk (#83).
+import type { FileFilter } from "@endue-ai/runtime";
 import { invoke } from "./host";
 
 /** Native paths only: DOM File.name and browser URLs are not filesystem authority. */
@@ -35,8 +36,14 @@ export async function pickNativeImages(): Promise<string[]> {
   return Array.isArray(paths) ? paths.flatMap((path) => localPath(path) ?? []) : [];
 }
 
-export async function pickNativeFile(): Promise<string | null> {
-  const options = { multiple: false, directory: false };
+/** One file; with `filter`, only those with one of its extensions, in any case. */
+export async function pickNativeFile(filter?: FileFilter): Promise<string | null> {
+  const any = (filter?.extensions ?? []).flatMap((e) => [e, e.toLowerCase(), e.toUpperCase()]);
+  const options = {
+    multiple: false,
+    directory: false,
+    ...(filter ? { filters: [{ name: filter.name, extensions: [...new Set(any)] }] } : {}),
+  };
   const path = await invoke<string | string[] | null>("app:dialog|open", { options });
   return typeof path === "string" ? localPath(path) : null;
 }

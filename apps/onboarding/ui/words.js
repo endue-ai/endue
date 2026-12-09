@@ -6,7 +6,7 @@ let lookup = (/** @type {string} */ id) => id;
 let current = "en";
 
 /**
- * Use `t` for the words and `language` ("en", "ko") for the recordings from now on.
+ * Use `t` for the words from now on; they are in `language`.
  * @param {(id: string, params?: Record<string, string | number>) => string} t
  * @param {string} language
  */
@@ -27,6 +27,14 @@ export function t(id, params) {
 /** The language the words are in. */
 export function language() {
   return current;
+}
+
+/** The languages Eris speaks and hears: her recordings' (ADR 0458). */
+export const SPOKEN = ["en", "ko"];
+
+/** The language she speaks and hears now: the words', or English where she does not speak it. */
+export function spoken() {
+  return SPOKEN.includes(current) ? current : "en";
 }
 
 /**

@@ -9,8 +9,10 @@ use std::path::PathBuf;
 
 use desk_bridge::{DialogFilter, DialogOpenKind, DialogOpenParams, DialogSaveParams};
 use desk_core::{Asker, DialogError, Dialogs};
+use desk_handoff::Ranked;
 
 use super::{Filter, NotShown, Options, on_the_loop, start};
+use crate::locks;
 use crate::pump::Pump;
 use crate::words::{Language, text};
 
@@ -19,7 +21,7 @@ pub struct ShellDialogs {
     pump: Pump,
     home: PathBuf,
     /// Held while a dialog shows: the next one waits for the person's answer to this one.
-    one: std::sync::Mutex<()>,
+    one: Ranked<locks::Dialog, ()>,
 }
 
 impl ShellDialogs {
@@ -27,7 +29,7 @@ impl ShellDialogs {
         Self {
             pump,
             home,
-            one: std::sync::Mutex::new(()),
+            one: Ranked::default(),
         }
     }
 }
@@ -118,6 +120,17 @@ pub(crate) fn save_options(
     }
 }
 
+/// The filters the save dialog is given. On macOS several become one that allows what any of them
+/// does: for more than one, rfd adds a "Format:" list to the panel, and only its choice is allowed.
+fn given(filters: Vec<Filter>) -> Vec<Filter> {
+    if cfg!(not(target_os = "macos")) || filters.len() < 2 {
+        return filters;
+    }
+    let extensions = filters.into_iter().flat_map(|f| f.extensions).collect();
+    let name = String::new();
+    vec![Filter { name, extensions }]
+}
+
 /// The save dialog `options` asks for, over `parent`. Call on the event loop's thread.
 fn start_save(
     options: SaveOptions,
@@ -133,7 +146,7 @@ fn start_save(
     if let Some(name) = &options.file_name {
         dialog = dialog.set_file_name(name);
     }
-    for filter in &options.filters {
+    for filter in given(options.filters) {
         dialog = dialog.add_filter(&filter.name, &filter.extensions);
     }
     let saving = dialog.save_file();
@@ -146,7 +159,7 @@ impl Dialogs for ShellDialogs {
         asker: &Asker,
         params: &DialogOpenParams,
     ) -> Result<Option<Vec<PathBuf>>, DialogError> {
-        let _one = self.one.lock().unwrap_or_else(|e| e.into_inner());
+        let _one = self.one.lock();
         let options = open_options(asker, params, &self.home, crate::language::in_force());
         on_the_loop(&self.pump, true, move |parent| start(options, parent)).map_err(not_shown)
     }
@@ -156,7 +169,7 @@ impl Dialogs for ShellDialogs {
         asker: &Asker,
         params: &DialogSaveParams,
     ) -> Result<Option<PathBuf>, DialogError> {
-        let _one = self.one.lock().unwrap_or_else(|e| e.into_inner());
+        let _one = self.one.lock();
         let options = save_options(asker, params, &self.home, crate::language::in_force());
         on_the_loop(&self.pump, true, move |parent| start_save(options, parent)).map_err(not_shown)
     }
@@ -170,7 +183,9 @@ mod tests {
     use desk_core::{Asker, DialogError};
     use serde_json::json;
 
-    use super::{Filter, NotShown, SaveOptions, local, not_shown, open_options, save_options};
+    use super::{
+        Filter, NotShown, SaveOptions, given, local, not_shown, open_options, save_options,
+    };
     use crate::words::Language;
 
     fn notes() -> Asker {
@@ -236,6 +251,23 @@ mod tests {
         let none = save_options(&notes(), &none, fixture_home(), Language::En);
         assert_eq!(none.title, "Notes: Save");
         assert!(none.directory.is_none() && none.file_name.is_none() && none.filters.is_empty());
+    }
+
+    #[test]
+    fn several_save_filters_are_one_on_macos_and_stay_apart_elsewhere() {
+        let csv = || Filter {
+            name: "CSV".into(),
+            extensions: vec!["csv".into(), "tsv".into()],
+        };
+        assert_eq!(given(Vec::new()), []);
+        assert_eq!(given(vec![markdown()]), [markdown()]);
+        let several = given(vec![markdown(), csv()]);
+        if cfg!(target_os = "macos") {
+            assert_eq!(several.len(), 1);
+            assert_eq!(several[0].extensions, ["md", "csv", "tsv"]);
+        } else {
+            assert_eq!(several, [markdown(), csv()]);
+        }
     }
 
     #[test]

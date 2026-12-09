@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/_desk/base.css" />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./small.css" />
+    <link rel="stylesheet" href="./empty.css" />
   </head>
   <body>
     <header>
@@ -49,6 +50,10 @@
       </div>
       <section id="preview" aria-label="Preview" hidden></section>
     </main>
+    <div id="empty" class="desk-empty">
+      <p class="desk-empty-title">Archives opens ZIP, 7z, RAR and other archives, packages and disk images.</p>
+      <button type="button" id="open-file" class="desk-btn desk-btn-primary">Open file…</button>
+    </div>
     <footer>
       <desk-progress id="progress" hidden></desk-progress>
       <p id="status" role="status"></p>

@@ -17,7 +17,7 @@ use std::collections::BTreeSet;
 use common::{EPOCH, adopt};
 use desk_wm::host::{BORDER, TAB_STRIP, TITLE, TITLE_END, TITLE_START};
 use desk_wm::{
-    Desk, FREE, Fill, FrameState, LiveBudget, Offset, Rect, SAFE, Step, Surfaces, TopChrome,
+    Desk, FREE, Fill, FrameState, LiveBudget, MIN, Offset, Rect, SAFE, Step, Surfaces, TopChrome,
     Unseen, free_area, free_top,
 };
 use support::*;
@@ -316,8 +316,11 @@ fn with_twenty_windows_and_eight_live_only_the_visible_and_the_eight_most_recent
     let mut budget = LiveBudget::new();
     let mut holder = Holder::default();
     let mut surfaces = Surfaces::new();
-    for id in &ids {
+    for (i, id) in ids.iter().enumerate() {
         desk.adopt(id, id, FREE);
+        // Every one in sight: five to a row.
+        let (x, y) = ((i % 5) as f64 * 280.0, (i / 5) as f64 * 200.0);
+        desk.place(id, Rect::new(20.0 + x, 20.0 + y, MIN.w, MIN.h));
         budget.track(id);
     }
     assert_eq!(desk.windows().len(), 20);

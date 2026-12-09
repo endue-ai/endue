@@ -1,0 +1,22 @@
+{
+  "notifyCentre.bell": "Notifications",
+  "notifyCentre.bellUnread": {
+    "one": "Notifications, {count} non lue",
+    "many": "Notifications, {count} non lues",
+    "other": "Notifications, {count} non lues"
+  },
+  "notifyCentre.title": "Notifications",
+  "notifyCentre.count": {
+    "one": "{count} notification",
+    "many": "{count} de notifications",
+    "other": "{count} notifications"
+  },
+  "notifyCentre.none": "Aucune notification",
+  "notifyCentre.empty": "Les messages d’endue et de vos apps restent ici : vous pourrez y revenir.",
+  "notifyCentre.today": "Aujourd’hui",
+  "notifyCentre.earlier": "Plus tôt",
+  "notifyCentre.dnd": "Ne pas déranger",
+  "notifyCentre.clear": "Tout effacer",
+  "notifyCentre.dismiss": "Fermer",
+  "notifyCentre.desk": "endue"
+}

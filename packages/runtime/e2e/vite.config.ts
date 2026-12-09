@@ -53,6 +53,12 @@ const apps: Record<string, string> = {
   "endue.social-studio": join(repo, "apps/social-studio"),
   "endue.projects": join(repo, "apps/projects"),
   "endue.docs": join(repo, "apps/docs"),
+  "endue.sheets": join(repo, "apps/sheets"),
+  "endue.slides": join(repo, "apps/slides"),
+  "endue.data": join(repo, "apps/data"),
+  "endue.web": join(repo, "apps/web"),
+  "endue.archives": join(repo, "apps/archives"),
+  "endue.formats": join(repo, "apps/formats"),
 };
 /** The shell page's ?many=<n> windows (#37): the hello-ui page under test.many-1, test.many-2 … */
 /** Each fixture app's manifest `imports` by its app label: whose files its surfaces may load. */
@@ -153,10 +159,13 @@ export function appFiles() {
         }
         // The fixture theme market (?market=1 on the shell page names it https://market.test/).
         const market = /^\/market\/(.+)$/.exec(url.pathname)?.[1];
+        // A library app's files are every app's.
+        const library = /^\/(endue\.formats)\/(lib\/.+)$/.exec(url.pathname);
         // The SDK reads its catalogs at /<id>/messages/<language>.json, as desk-app-surface:// serves them.
         const match =
           /^\/apps\/([^/]+)\/(.+)$/.exec(url.pathname) ??
-          /^\/([^/]+)\/(messages\/[a-z]+\.json)$/.exec(url.pathname);
+          /^\/([^/]+)\/(messages\/[a-z]+\.json)$/.exec(url.pathname) ??
+          library;
         if (!source && !match && market === undefined) return next();
         // As the app's scheme does: a host that names no surface is refused, and so is another
         // app's path on a surface's host.
@@ -164,6 +173,7 @@ export function appFiles() {
         const asked = match?.[1] ?? "";
         const other =
           match &&
+          !library &&
           host?.label !== undefined &&
           host.label !== appLabel(asked) &&
           !importsOf(host.label).includes(asked);

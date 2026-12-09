@@ -93,3 +93,15 @@ test("the notification centre holds what the desk said", async ({ page }) => {
   await expect(panel).toBeVisible();
   await expect(bell.locator(".desk-notify-count")).toBeHidden();
 });
+
+test("with nothing to say the status line takes no room, and its control stays", async ({
+  page,
+}, info) => {
+  await openShell(page, "?lang=en");
+  const line = page.locator(".desk-status");
+  await expect(line).toHaveAttribute("data-start", /^endue ready/);
+  await expect(line).toBeEmpty();
+  expect(await line.evaluate((el) => el.getBoundingClientRect().width)).toBe(0);
+  await expect(page.locator(".desk-notify-bell")).toBeInViewport();
+  await page.screenshot({ path: info.outputPath("desk.png") });
+});

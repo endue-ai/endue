@@ -78,7 +78,7 @@ enum Stop {
     /// The session or lease is gone (the brain restarted, the lease expired): try again at once.
     Again,
     Failed,
-    /// The brain called tools past `MAX_STEPS` in one turn.
+    /// The turn may call no more tools, and the brain did not say what it did (ADR 0459).
     TooMany,
     /// The brain wants an endue ID token: nobody is signed in, or the token is no longer good.
     SignedOut,
@@ -134,7 +134,7 @@ impl Conversation {
         desk: Option<BrainDesk>,
         fallback: Option<Fallback>,
         person: bool,
-        language: Option<desk_bridge::AudioLang>,
+        language: Option<crate::language::Language>,
     ) -> String {
         let turn = format!("t{}", self.turns.fetch_add(1, Ordering::Relaxed) + 1);
         let (this, id, text) = (Arc::clone(self), turn.clone(), text.to_owned());

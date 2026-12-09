@@ -21,14 +21,16 @@ function desk() {
   const surfaces = { focus: vi.fn(() => place.focus()) };
   const show = vi.fn(() => Promise.resolve(["shown"]));
   const moved = vi.fn();
+  const uncover = vi.fn();
   const focus = surfaceFocus({
     root,
     shortcuts: shortcuts as unknown as ShortcutRouter,
     surfaces: surfaces as unknown as SurfaceHost,
     show,
+    uncover,
     moved,
   });
-  return { root, place, shortcuts, surfaces, show, moved, focus };
+  return { root, place, shortcuts, surfaces, show, uncover, moved, focus };
 }
 
 describe("giving a surface the focus", () => {
@@ -49,6 +51,17 @@ describe("giving a surface the focus", () => {
     expect(d.shortcuts.focused).toBe("p.a");
     expect(d.moved).toHaveBeenCalledWith("p.a");
     expect(document.activeElement).toBe(d.place);
+  });
+
+  it("uncovers the window it gives the keys, not one the window manager put in use unasked", () => {
+    const d = desk();
+    d.focus.focus(null);
+    d.focus.follow("p.a", true);
+    expect(d.uncover).not.toHaveBeenCalled();
+    d.focus.focus("p.a");
+    d.focus.follow("p.b");
+    d.focus.follow(null);
+    expect(d.uncover.mock.calls).toEqual([["p.a"], ["p.b"], [null]]);
   });
 
   it("a window the window manager put in use unasked leaves an overlay with the page's focus alone", () => {

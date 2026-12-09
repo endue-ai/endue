@@ -9,8 +9,8 @@ binding through `data.query` and keeps it live with `data.subscribe`, and draws 
 | Command | What it does |
 | --- | --- |
 | `desk.views.open`, `.list`, `.read` | Agents open or read saved views with `{ id, params? }` and list them by ID. Reads answer item sections. The window remembers accounts picked per view and can pass temporary bindings or a notice (ADR 0389). |
-| `desk.views.preview` | `{ view, note? }`: a proposed view drawn as given in a floating card with Apply, Try again (a correction) and Discard; answers `{ choice, correction? }` like a pick; Escape is Discard (ADR 0073) |
-| `desk.views.close` | `{ id? }`: ends its subscriptions and hides it (Escape); with `id`, only that view |
+| `desk.views.preview` | `{ view, note? }`: a proposed view drawn as given in a floating card with Apply, Try again (a correction) and Discard; answers `{ choice, correction? }` like a pick; Escape is Discard; without `view` it shows the one that waits (ADR 0073) |
+| `desk.views.close` | `{ id? }`: ends its subscriptions and hides it (Escape, and the desk, with `aside`, when the person asks for an app's window: a preview that waits is only hidden); with `id`, only that view |
 | `desk.views.reconnect` | `{ connector, instance }`: `connector.sync` (the Reconnect button) |
 | `desk.views.request-access` | `{ kinds, sources }`: `perm.request` for that `data:read`, then queries again |
 | `desk.views.open-original` | `{ url }`: `shell.open` of the item's URL (http, https, mailto); a refusal is said in a toast |

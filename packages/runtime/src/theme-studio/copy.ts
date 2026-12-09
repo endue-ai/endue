@@ -1,13 +1,13 @@
-/** The theme studio's words, in the shell's two languages. */
+/** The theme studio's words, in the shell's languages. */
+import type { Language } from "@endue-ai/bridge";
 import { type KeyOf, moduleText } from "../i18n/messages";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
+import * as catalogs from "./catalogs";
 
-export type StudioLang = "ko" | "en";
+export type StudioLang = Language;
 
-const text = moduleText("themeStudio", { en, ko });
+const text = moduleText("themeStudio", catalogs);
 
-export type StudioCopy = KeyOf<keyof typeof en, "themeStudio">;
+export type StudioCopy = KeyOf<keyof typeof catalogs.en, "themeStudio">;
 
 export function studioText(lang: StudioLang, key: StudioCopy): string {
   return text(lang, key);

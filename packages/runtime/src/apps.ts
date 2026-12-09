@@ -3,7 +3,7 @@ import { AppCommands } from "./app-commands";
 import type { AppHostDeps, AppHostOptions } from "./app-host-deps";
 import type { AppMessage } from "./app-messages";
 import { surfaceUrl } from "./app-origins";
-import { readTitleMessages } from "./app-title-messages";
+import { readTitleMessages, retitle } from "./app-title-messages";
 import { AppAsks } from "./apps-asks";
 import { closeSessions } from "./apps-db";
 import {
@@ -19,6 +19,7 @@ import { greeting } from "./apps-init";
 import { enableForLaunch, hasSurface, type LaunchAppOptions, MANAGE_APPS } from "./apps-launch";
 import { WindowSearch } from "./apps-search";
 import { type SharedMessage, SharedMessages } from "./apps-shared";
+import { windowSpec } from "./apps-window";
 import { CommandError } from "./commands";
 import { type Dnd, installDnd } from "./dnd/install";
 import { Sleepers } from "./frames/sleepers";
@@ -55,11 +56,14 @@ export class AppHost {
   readonly #sleepers = new Sleepers((id) => this.#deps.wake?.(id) === true);
   readonly #dnd: Dnd;
   readonly #background = new Set<string>();
+  /** Apps that open no window as they next turn on: a profile brings them back (ADR 0456). */
+  readonly quiet = new Set<string>();
 
   constructor(deps: AppHostDeps, options: AppHostOptions) {
     this.#deps = deps;
     this.#options = options;
-    this.#titleMessages = readTitleMessages(options.url, deps.language ?? (() => "en"));
+    const late = () => retitle(this.#changes, this.#commands, deps);
+    this.#titleMessages = readTitleMessages(options.url, deps.language ?? (() => "en"), late);
     this.#commands = new AppCommands(deps.bridge, {
       launch: (id, options) => this.launch(id, options),
       post: (id, message) => this.#post(this.#instances.resolve(id) ?? id, message),
@@ -76,16 +80,17 @@ export class AppHost {
       mounted: this.#mounted,
       unready: (id) => this.#unready.has(id),
       windows: (id) => this.#instances.of(id),
-      list: () => this.#list(),
-      mount: (info) => this.#mount(info),
+      list: (wait) => this.#list(wait),
+      mount: (info) => this.#mount(info, this.quiet),
       unmount: (id) => this.#unmount(id),
       dropOwners: (key) => this.#owners.drop(key),
       reload: (key, info) => {
         const src = surfaceUrl(this.#options, info, instanceNumber(key));
         if (!this.#sleepers.dozing(key)) this.#reload(key, src);
       },
-      rise: (id) => this.#sleepers.rise(id),
+      rise: (id) => this.quiet.delete(id) || this.#sleepers.rise(id),
     };
+    deps.onLanguage?.(late);
     this.#dnd = installDnd(deps, () => this.#instances.keys(), this.#mounted);
   }
 
@@ -96,8 +101,8 @@ export class AppHost {
     const all = await this.#list();
     await this.#listed(all);
     // Whatever goes wrong deciding it, every app mounts as before.
-    const asleep = (await this.#deps.startAsleep?.(all).catch(() => undefined)) ?? new Set();
-    for (const info of all) this.#mount(info, asleep.has(info.id));
+    const at = await this.#deps.atStart?.(all).catch(() => undefined);
+    for (const info of all) this.#mount(info, at?.asleep, at?.windows.get(info.id));
     phase("app list", start);
   }
 
@@ -121,6 +126,14 @@ export class AppHost {
       if (waitForReady) await this.whenReady(key);
     } finally {
       this.#background.delete(id);
+    }
+  }
+
+  /** Open the windows of those of `ids` that are on and have none; none takes the focus. */
+  async open(ids: readonly string[]): Promise<void> {
+    for (const info of (await this.#list()).filter(({ id }) => ids.includes(id))) {
+      this.#mount(info);
+      this.#sleepers.rise(info.id);
     }
   }
 
@@ -229,10 +242,10 @@ export class AppHost {
     for (const id of this.mounted()) this.#unmount(id);
   }
 
-  async #list(): Promise<AppInfo[]> {
+  async #list(wait?: number): Promise<AppInfo[]> {
     const { apps } = await this.#deps.bridge.call("app.list", { scope: MANAGE_APPS });
     this.#unready = new Set(apps.filter((p) => p.status !== "ready").map((p) => p.id));
-    return this.#titleMessages(apps);
+    return this.#titleMessages(apps, wait);
   }
 
   /** Mount and unmount as `mayMount` says now: the roles setting changed (ADR 0104). */
@@ -254,33 +267,22 @@ export class AppHost {
     await this.#commands.prepare(all.filter((info) => this.#eligible(info)));
   }
 
-  /** Mount an app: its surface opens now, or on its first use when it starts `asleep` (#590). */
-  #mount(info: AppInfo, asleep = false): void {
+  /** Mount an app with windows `keys`: each opens now, or on its first use if `asleep` (#590). */
+  #mount(info: AppInfo, asleep?: ReadonlySet<string>, keys: readonly string[] = [info.id]): void {
     if (!info.enabled || this.#mounted.has(info.id) || !this.#eligible(info)) return;
     this.#mounted.set(info.id, info);
-    this.#open(info, info.id, asleep);
+    for (const key of keys) this.#open(info, key, asleep?.has(key));
     this.#commands.mounted(info);
   }
 
   /** Open window `key` of a mounted app: its surface opens now, or on its first use (#590). */
   #open(info: AppInfo, key: string, asleep = false): void {
-    const manifest = info.manifest;
-    const surface = manifest?.surfaces?.[0];
     this.#instances.add(key);
     const open = () => {
       this.#mounting.set(key, now());
-      this.#deps.open({
-        id: key,
-        title: surface?.title ?? manifest?.name ?? info.id,
-        // The revision as it is when the surface opens: an update may come while it sleeps.
-        src: surfaceUrl(this.#options, this.#mounted.get(info.id) ?? info, instanceNumber(key)),
-        ...(surface ? { surface: surface.id, placement: surface.placement } : {}),
-        ...(this.#background.delete(key) || surface?.hidden ? { hidden: true } : {}),
-        ...(surface?.window ? { window: surface.window } : {}),
-        ...(manifest?.permissions?.some((p) => p.permission === "perm:manage") && info.builtIn
-          ? { asks: true }
-          : {}),
-      });
+      // The revision and the title as they are when the surface opens: they may change while it sleeps.
+      const latest = this.#mounted.get(info.id) ?? info;
+      this.#deps.open(windowSpec(this.#options, latest, key, this.#background.delete(key)));
     };
     if (asleep) this.#sleepers.doze(key, open);
     else this.#sleepers.load(key, open);
@@ -342,11 +344,11 @@ export class AppHost {
       this.#deps.frame(id)?.postMessage(message, "*");
       return;
     }
-    if (
-      this.#sleepers.dozing(id) &&
-      this.#commands.background((message as { event?: BridgeEvent }).event)
-    )
-      this.#background.add(id);
+    if (this.#sleepers.dozing(id)) {
+      const { event } = message as { event?: BridgeEvent };
+      if (this.#commands.background(event)) this.#background.add(id);
+      else if (this.#commands.asked(event)) this.#deps.uncover?.();
+    }
     if (this.#sleepers.hold(id, message) === "stuck")
       this.#commands.refuse(message, appOf(id), `${id} is asleep and its frame cannot load`);
   }

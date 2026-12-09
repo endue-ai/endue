@@ -64,6 +64,13 @@ coverage:
 test-sanitized *args:
     node scripts/sanitized.mjs "$@"
 
+# For a change to the hand-off: crates/desk-handoff, the shell's render_thread.rs, composed_retired.rs
+# and frame.rs. Its flag would build the workspace again, so it builds in target/loom, and in release:
+# there a ranked lock's test is that it checks nothing.
+# The frames' way to the render thread in every order its threads can run in, under loom (#925)
+test-loom:
+    RUSTFLAGS="--cfg loom" cargo test -p desk-handoff --test loom --test ranked --release --target-dir target/loom
+
 # Runtime tests in headless Chromium on the browser bridge stub, four workers at most; Playwright
 # arguments pass through (`just test-e2e e2e/shell.spec.ts --update-snapshots`; ADR 0018, ADR 0144)
 [positional-arguments]
@@ -95,6 +102,7 @@ check:
     node scripts/ui-lint.mjs
     node scripts/ds-lint.mjs
     node scripts/copy-lint.mjs
+    node scripts/catalog-lint.mjs
     node scripts/strings-lint.mjs
     node scripts/cast-lint.mjs
     node scripts/theme-market.mjs
@@ -216,8 +224,8 @@ perf-app mode="check":
 perf-compositor mode="check":
     node e2e/perf/compositor.ts {{mode}}
 
-# The motion gate (#247, ADR 0208): the optimized shell (development commands on) on the Default
-# profile's 13 app windows, one shaken by its title bar at 2 Hz ±200 px, a move every 8 ms, headless
+# The motion gate (#247, ADR 0208): the optimized shell (development commands on) with its
+# apps' windows open, one shaken by its title bar at 2 Hz ±200 px, a move every 8 ms, headless
 # (no screen, pointer or keyboard of the machine's), three runs; fails on dropped frames, a window
 # showing pixels not its own, a page that stops painting, a window softer at rest than at a whole
 # pixel. Then the sway (#258, ADR 0213): the app window grown and shrunk on a sine (±300×±200 points, a

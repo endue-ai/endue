@@ -1,0 +1,6 @@
+{
+  "policies.keysQuit": "進行中の操作を中止",
+  "policies.keysList": "ショートカットの一覧",
+  "policies.keysConflicts": "ショートカットの競合一覧",
+  "policies.startFailed": "endue が正しく起動しませんでした。endue を終了して、もう一度開いてください。"
+}

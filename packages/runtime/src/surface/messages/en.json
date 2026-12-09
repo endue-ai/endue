@@ -440,5 +440,11 @@
   "surface.localAgent.imageError": "Could not select images: {why}",
   "surface.localAgent.sessionBusy": "This chat is open in another Codex. You can continue in a new chat.",
   "surface.localAgent.forkAndSend": "Send again in a new chat",
-  "surface.localAgent.forkChat": "Continue in a new chat"
+  "surface.localAgent.forkChat": "Continue in a new chat",
+  "surface.sample.noteNames": "Keep profile names short.",
+  "surface.sample.noteEdges": "Surfaces live at the edges.",
+  "surface.sample.standup": "Prepare for the 09:30 standup",
+  "surface.sample.notes": "Send the meeting notes to Theo",
+  "surface.sample.flights": "Pick one of the two flights",
+  "surface.sample.overlap": "Decide the 14:00 overlap"
 }

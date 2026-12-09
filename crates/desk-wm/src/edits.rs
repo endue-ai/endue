@@ -266,8 +266,8 @@ pub fn apply(desk: &mut Desk, kept: &mut Kept, edit: &Edit, screen: Size) -> Val
         } => desk.restore_session(desktop, pan, drawer, slots, *now),
         Edit::Drawer { items } => desk.set(|d| d.drawer = items.clone()),
         Edit::Adopt { id, title, window } => {
-            let eris_home = desk.layout().eris.is_none();
-            desk.adopt(id, title, arrange_area(screen.w, screen.h, eris_home));
+            // From under the top bars down: Eris at rest is in the talk line (ADR 0254).
+            desk.adopt(id, title, arrange_area(screen.w, screen.h, false));
             desk.hint(id, *window);
         }
         Edit::Release { id } => desk.release(id),

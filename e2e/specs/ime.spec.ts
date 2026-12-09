@@ -7,6 +7,7 @@
 import { browser, expect } from "@wdio/globals";
 import { feed, INPUT, inputState, inSurface, keyPress, raise } from "../support/compositor";
 import { shellReady } from "../support/desk";
+import { openApps } from "../support/windows";
 
 interface Seen {
   value: string;
@@ -24,6 +25,7 @@ const preedit = (text: string) => ({
 describe("ime: keys and a Korean composition reach an app's input through the compositor", () => {
   before(async () => {
     await shellReady();
+    await openApps("e2e.input");
     await browser.waitUntil(
       async () =>
         (await inSurface<string>(

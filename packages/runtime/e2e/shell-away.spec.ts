@@ -7,9 +7,17 @@ import { DESK, openShell } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 
-const AWAY = [".sidebar", ".rail", ".map-strip", ".modes", ".desktops", ".eris", ".composer"];
-// The account bar alone (#296): the Drawer and the origin button go with the map's strip.
-const STAY = [".account-bar"];
+// The account bar too (ADR 0455); the Drawer and the origin button go with the map's strip.
+const AWAY = [
+  ".sidebar",
+  ".account-bar",
+  ".rail",
+  ".map-strip",
+  ".modes",
+  ".desktops",
+  ".eris",
+  ".composer",
+];
 
 /**
  * Two of the shell's own windows on desktop 1, Notes in use; Eris placed at the top centre, so she
@@ -57,8 +65,21 @@ const places = (page: Page, selectors: string[]) =>
     selectors,
   );
 
+/** What lies over window `id` where it can be pressed, by its classes, at every 8th pixel. */
+const over = (page: Page, id: string) =>
+  page.evaluate((window_) => {
+    const found = new Set<string>();
+    for (let y = 2; y < innerHeight; y += 8)
+      for (let x = 2; x < innerWidth; x += 8) {
+        const el = document.elementFromPoint(x, y);
+        if (el?.closest(`[data-surface="${window_}"]`)) continue;
+        found.add((el?.closest("button") ?? el)?.getAttribute("class") ?? "nothing");
+      }
+    return [...found];
+  }, id);
+
 test.describe("a window that fills the whole app", () => {
-  test("sends the desk's chrome out past the edges, all but the bottom left, and brings it back when it no longer fills", async ({
+  test("sends the desk's chrome out past the edges, and brings it back when it no longer fills", async ({
     page,
   }) => {
     await openShell(page, "?lang=en");
@@ -67,7 +88,6 @@ test.describe("a window that fills the whole app", () => {
     await fill(page, "full");
     await expect(page.locator("#desk")).toHaveClass(/is-away/);
     for (const selector of AWAY) await expect(part(page, selector)).toBeHidden();
-    for (const selector of STAY) await expect(part(page, selector)).toBeVisible();
     // Out of the app, each past the edge it is nearest.
     const out = await page.evaluate(
       (all) =>
@@ -93,6 +113,91 @@ test.describe("a window that fills the whole app", () => {
     await expect.poll(() => places(page, AWAY)).toEqual(rest);
   });
 
+  for (const viewport of [DESK, { width: 1024, height: 500 }]) {
+    test(`has nothing of the desk's over its content at ${viewport.width} by ${viewport.height}`, async ({
+      page,
+    }, info) => {
+      await page.setViewportSize(viewport);
+      await openShell(page, "?lang=en");
+      await seed(page);
+      await fill(page, "full");
+      for (const selector of AWAY) await expect(part(page, selector)).toBeHidden();
+      // The notices' bell, on the title bar's line, is all.
+      expect(await over(page, "notes")).toEqual(["btn btn-xs desk-notify-bell"]);
+      await page.screenshot({ path: info.outputPath("filled.png") });
+    });
+  }
+
+  test("brings the account bar back at the left edge, at the bottom one near it, and with its menu or the inbox", async ({
+    page,
+  }, info) => {
+    await openShell(page, "?lang=en");
+    await seed(page);
+    const bar = part(page, ".account-bar");
+    const rest = await places(page, [".account-bar"]);
+    await fill(page, "full");
+    await expect(bar).toBeHidden();
+    await page.mouse.move(60, 897);
+    await expect(bar).toBeVisible();
+    await expect.poll(() => places(page, [".account-bar"])).toEqual(rest);
+    await page.screenshot({ path: info.outputPath("corner.png") });
+    await bar.hover();
+    await page.waitForTimeout(700);
+    await expect(bar).toBeVisible();
+    // Its menu open keeps it, wherever the pointer is.
+    await bar.locator(".account-profile").click();
+    await page.mouse.move(700, 400);
+    await page.waitForTimeout(700);
+    await expect(bar).toBeVisible();
+    await page.screenshot({ path: info.outputPath("menu.png") });
+    await page.mouse.click(700, 400);
+    await expect(page.locator(".account-popover")).toHaveCount(0);
+    await expect(bar).toBeHidden();
+    // Farther along the bottom edge is the talk pill's, not its.
+    await page.mouse.move(140, 897);
+    await expect(part(page, ".composer")).toBeVisible();
+    await expect(bar).toBeHidden();
+  });
+
+  test("leaves the keyboard its way to the account, the inbox and the drawer: the palette's commands", async ({
+    page,
+  }, info) => {
+    await openShell(page, "?lang=en");
+    await seed(page);
+    await fill(page, "full");
+    const run = (id: string) =>
+      page.evaluate((command) => window.__shell.desk.runtime.commands.run(command), id);
+    const focused = () =>
+      page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.key);
+    for (const [command, dialog] of [
+      ["desk.account.open", "User information"],
+      ["desk.inbox.open", "Inbox"],
+    ] as const) {
+      await expect(part(page, ".account-bar")).toBeHidden();
+      await run(command);
+      await expect(page.getByRole("dialog", { name: dialog, exact: true })).toBeVisible();
+      await expect(part(page, ".account-bar")).toBeVisible();
+      // Escape leaves the avatar the focus, which keeps its bar; it goes once the focus moves on.
+      await page.keyboard.press("Escape");
+      expect(await focused()).toBe("account-profile");
+      await page.waitForTimeout(700);
+      await expect(part(page, ".account-bar")).toBeVisible();
+      await part(page, ".account-profile").blur();
+    }
+    await expect(part(page, ".account-bar")).toBeHidden();
+
+    await expect(part(page, ".map-strip")).toBeHidden();
+    await run("desk.drawer.open");
+    await expect(page.getByRole("dialog", { name: "Drawer", exact: true })).toBeVisible();
+    await expect(part(page, ".map-strip")).toBeVisible();
+    expect(await focused()).toMatch(/^raise-/);
+    await page.screenshot({ path: info.outputPath("drawer.png") });
+    await page.keyboard.press("Escape");
+    expect(await focused()).toBe("drawer");
+    await part(page, ".drawer-button").blur();
+    await expect(part(page, ".map-strip")).toBeHidden();
+  });
+
   test("leaves the chrome where it is for a window that fills half the app", async ({ page }) => {
     await openShell(page, "?lang=en");
     await seed(page);
@@ -111,9 +216,10 @@ test.describe("a window that fills the whole app", () => {
     await fill(page, "full");
     await expect(part(page, ".sidebar")).toBeHidden();
 
-    // The left edge: the agent bar, and nothing else.
+    // The left edge: the agent bar and the account bar, and nothing else.
     await page.mouse.move(3, 300);
     await expect(part(page, ".sidebar")).toBeVisible();
+    await expect(part(page, ".account-bar")).toBeVisible();
     await expect.poll(() => places(page, [".sidebar"])).toEqual({ ".sidebar": rest[".sidebar"] });
     await expect(part(page, ".rail")).toBeHidden();
     await expect(part(page, ".modes")).toBeHidden();

@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/_desk/base.css" />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./small.css" />
+    <link rel="stylesheet" href="./empty.css" />
   </head>
   <body>
     <header id="bar">
@@ -63,6 +64,10 @@
       <img id="details-preview" alt="" hidden />
       <dl id="details-facts"></dl>
     </section>
+    <div id="empty" class="desk-empty">
+      <p class="desk-empty-title">Docs opens Word, Pages, OpenDocument, RTF and Hangul documents.</p>
+      <button type="button" id="open-file" class="desk-btn desk-btn-primary">Open file…</button>
+    </div>
     <p id="status" role="status"></p>
     <script type="module" src="./main.js"></script>
   </body>

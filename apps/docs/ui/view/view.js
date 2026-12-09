@@ -7,6 +7,7 @@
 // the opening's progress is the page's <desk-progress>.
 import { renderDetails } from "./details.js";
 import { createDraw } from "./draw.js";
+import { createEmpty } from "./empty.js";
 import { createFind } from "./find.js";
 import { createPanels, headingsOf, renderComments, renderOutline } from "./panels.js";
 
@@ -63,6 +64,7 @@ export function createView(doc, actions = {}) {
   /** @type {Promise<void>} */
   let drawn = Promise.resolve();
   const draw = createDraw(doc, sheet);
+  const empty = createEmpty(doc);
   const panels = createPanels(doc, {
     outline,
     comments: commentsPanel,
@@ -328,6 +330,7 @@ export function createView(doc, actions = {}) {
       tools.hidden = !document_;
       layout.hidden = !document_;
       details.hidden = shown?.doc.kind !== "details";
+      empty.show(!shown);
       if (!findBar.hidden && !document_) closeFind();
       if (!shown) {
         sheet.replaceChildren();
@@ -391,6 +394,7 @@ export function createView(doc, actions = {}) {
     progress: createProgress(doc),
     focus() {
       if (!layout.hidden) desk.focus();
+      else empty.focus();
     },
   };
 }

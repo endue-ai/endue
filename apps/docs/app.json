@@ -9,7 +9,7 @@
   "permissions": [
     {
       "permission": "cmd:invoke",
-      "ids": ["desk.files.changed"]
+      "ids": ["desk.files.open", "desk.files.changed"]
     },
     {
       "permission": "fs:read",
@@ -24,7 +24,8 @@
     {
       "id": "main",
       "title": "Docs",
-      "placement": "center"
+      "placement": "center",
+      "window": { "size": { "width": 960, "height": 760 } }
     }
   ],
   "contributes": {

@@ -171,9 +171,10 @@ nie aus dem Origin.
 
 ### Wörter in der Sprache des Desktops
 
-Der Desktop spricht Englisch und Koreanisch, und die Einstellung `desk.language` wählt, welche
+Der Desktop spricht Englisch, Koreanisch, Japanisch, vereinfachtes Chinesisch, Französisch und Deutsch,
+und die Einstellung `desk.language` wählt, welche
 (`system`, die Vorgabe, folgt der Sprache des Computers). Liefern Sie Ihre Wörter als
-Nachrichtenkataloge mit (ADR 0250): eine JSON-Datei je Sprache in einem Ordner, den Ihr Manifest nennt,
+Nachrichtenkataloge mit (ADR 0250, [so geht es](../../apps.md)): eine JSON-Datei je Sprache in einem Ordner, den Ihr Manifest nennt,
 `"messages": "messages"`, wobei `en.json` Pflicht ist. Ein Katalog ordnet einer Nachrichten-ID
 (`greeting.hello`) einen Text zu oder Pluralformen, die der Parameter `count` wählt
 (`{ "one": "{count} file", "other": "{count} files" }`). `{name}` füllt der gleichnamige Parameter. In
@@ -237,8 +238,9 @@ ein weiteres Fenster öffnen. Dafür braucht sie die Berechtigung `cmd:invoke` f
 Mit `{ app: ctx.appId, count: 10 }` öffnet sie zehn Fenster. Die Antwort enthält deren IDs in `windows`.
 Jedes ist eine eigene Seite, wie die Fenster eines Datei-Öffners
 (siehe `per-file` unter Beiträge): Es ruft als Ihr App auf, behält seinen eigenen `state`, liest
-seinen Namen in `ctx.instance` und schließt für sich. Nach einem Neustart öffnet der Desktop sie nicht
-wieder.
+seinen Namen in `ctx.instance` und schließt für sich. Nach einem Neustart öffnet der Desktop
+die Fenster, die offen waren, an ihrem Platz und unter demselben Namen wieder. Sie teilen sich den
+Speicher Ihrer App: Was ein Fenster zeigt, gehört unter einen eigenen Schlüssel.
 
 ## Berechtigungen
 

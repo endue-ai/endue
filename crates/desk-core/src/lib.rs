@@ -128,6 +128,7 @@ mod history_index;
 mod http_binding;
 mod init;
 mod item_map;
+mod language;
 mod last_start;
 mod lease;
 mod local_agents;
@@ -176,12 +177,13 @@ pub use desk_files::{
     desk_folder_files,
 };
 pub use eris_lines::{
-    FAILED_LINE, FALLBACK_LINE, MAX_STEPS, OFFLINE_LINE, READ_ONLY_LINE, SIGN_IN_LINE,
-    TOO_MANY_LINE,
+    FAILED_LINE, FALLBACK_LINE, MAX_SAME_FAILURES, MAX_STEPS, OFFLINE_LINE, READ_ONLY_LINE,
+    SIGN_IN_LINE, TOO_MANY_LINE,
 };
 pub use events::{Delivery, EventBus};
 pub use handler::{Core, Roots};
 pub use init::{AppSetup, INIT_TEMPLATE, INIT_VERSION, Init, SyncSetup};
+pub use language::Language;
 pub use last_start::{Begun, CRASH_LOOP, LastStart, READY_WITHIN, Unclean};
 pub use lease::{LeaseClient, LeaseError};
 pub use local_agents::{LocalAgents, LocalAgentsOptions};

@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { browser } from "@wdio/globals";
 import { feed, keyPress, shellCommand } from "../support/compositor";
 import { shellReady } from "../support/desk";
-import { deskNow, onScreen, type Rect, run, type Window } from "../support/windows";
+import { deskNow, onScreen, openApps, type Rect, run, type Window } from "../support/windows";
 
 interface InUse {
   window: string | null;
@@ -157,6 +157,7 @@ async function pick(not: string[], title: boolean) {
 describe("one owner of focus", () => {
   before(async () => {
     await shellReady();
+    await openApps("endue.calendar", "endue.mail", "endue.notes", "endue.terminal");
     await feed([{ type: "windowFocused", focused: true }]);
     // The desk as it starts: whatever is in use, the three agree before anything is done.
     await run("desk.windows.list");

@@ -1,5 +1,5 @@
 // Terminal sessions, PTY I/O, split layout, shell integration, and desk buffers.
-import { createKeeper, createPace, whereOf } from "./keep.js";
+import { createKeeper, createPace, keyOf, whereOf } from "./keep.js";
 import { createLaunch } from "./launch.js";
 import { createNames, programName } from "./names.js";
 import { createNotices } from "./notices.js";
@@ -27,11 +27,11 @@ import { scopeOf } from "./spawn.js";
  */
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "state" | "surface">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "state" | "surface" | "instance">} ctx
  * @param {View} view
  * @param {{ platform: Platform, snapshotMs?: number, restMs?: number, looking?: (id: string) => boolean, now?: () => number }} options
  */
-export function createTerminals({ bridge, commands, state, surface }, view, options) {
+export function createTerminals({ bridge, commands, state, surface, instance }, view, options) {
   const { platform, snapshotMs = 250, restMs = 5000, looking = () => false } = options;
   const { now = Date.now } = options;
   /** @type {Map<string, Session>} */
@@ -72,7 +72,8 @@ export function createTerminals({ bridge, commands, state, surface }, view, opti
     settings: () => settings,
   });
 
-  const keeper = createKeeper({ state, bridge });
+  const key = keyOf(instance);
+  const keeper = createKeeper({ state, bridge, key });
   /** The reload snapshot and the layout kept for a restart, written when things settle (keep.js). */
   const { flush, changed, printed } = createPace(
     () => keeper.write(next, shown, tabset, held),
@@ -312,6 +313,7 @@ export function createTerminals({ bridge, commands, state, surface }, view, opti
 
   const restoring = createRestore({
     bridge: /** @type {any} */ (bridge),
+    key,
     sessions,
     byProc,
     tabset,

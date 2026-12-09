@@ -1,6 +1,6 @@
 // The desk the motion gate measures (`e2e/perf/motion.ts`, #247): started from a bundle with a fresh
-// data folder, the e2e init (no first run) and the repository's apps, so its first layout is the
-// Default profile's 13 app windows; headless unless `screen` (frames rendered off screen, so no
+// data folder, the e2e init (no first run) and the repository's apps, whose windows it opens
+// (`apps.ts`); headless unless `screen` (frames rendered off screen, so no
 // screen, pointer or keyboard of the machine's is needed); with a frame trace. The shake and its
 // captures are the shell's (`compositor_input { shake }`), as is the sway of the app window
 // (`compositor_window { sway }`, #258); a poke makes every page in sight paint; the busy shake
@@ -12,7 +12,9 @@ import { setTimeout as delay } from "node:timers/promises";
 import { type CefDesk, dataDir, freePort, launchCef } from "../../support/cef.ts";
 import { type BundleProcess, ofBundle } from "../lib/bundle-processes.ts";
 import { gripOf, swingRoom } from "../lib/motion.ts";
+import { APPS } from "./apps.ts";
 import { session, shell, targets, until } from "./devtools.ts";
+import { DeskSocket, socketPath } from "./socket.ts";
 
 export interface MotionDesk {
   /** Whether the desk's page came to rest before the shakes. */
@@ -78,6 +80,7 @@ export async function startDesk(opts: {
   // No OS focus comes to a headless window or under a locked screen: the desk is told it has it,
   // so its surfaces run at the front window's pace, as the app e2e does.
   await focus(port);
+  await until(60_000, () => openApps(home));
   const ready = await until(60_000, async () => {
     const stats: Stats = await shell(port, "compositor_stats");
     const windows = (stats.windows ?? []) as WindowAt[];
@@ -92,6 +95,17 @@ export async function startDesk(opts: {
   // entrance): the shake waits until it rests, as a person's desk mostly is.
   run.rested = await rested(trace, 1_500, 45_000);
   return run;
+}
+
+/** Open the apps' windows. Fails while the desk still starts. */
+async function openApps(home: string): Promise<boolean> {
+  const desk = await DeskSocket.connect(socketPath(home));
+  try {
+    for (const app of APPS) await desk.run("desk.apps.open", { app });
+    return true;
+  } finally {
+    desk.close();
+  }
 }
 
 /** Whether the desk's page painted nothing for `quiet` ms, within `ms`: the trace's attaches. */

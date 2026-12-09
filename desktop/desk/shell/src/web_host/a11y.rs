@@ -195,7 +195,8 @@ impl WebHost {
         let Some((_, view)) = self.browser_and_view(surface) else {
             return;
         };
-        let enabled = view.lock().a11y.lock().enabled;
+        let exports = view.lock().a11y.clone();
+        let enabled = exports.lock().enabled;
         if enabled {
             self.set_a11y(Some(browser), &view, true);
         }

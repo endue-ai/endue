@@ -40,7 +40,12 @@ describe("app.json", () => {
     });
     expect(existsSync(join(folder, screens.entry ?? "missing"))).toBe(true);
     expect(screens.surfaces).toEqual([
-      { id: "main", title: "Screen Sharing", placement: "center" },
+      {
+        id: "main",
+        title: "Screen Sharing",
+        placement: "center",
+        window: { size: { width: 1200, height: 760 } },
+      },
     ]);
     // `*` holds no host: each computer is still asked for at its first connection (ADR 0260).
     expect(screens.permissions).toEqual([{ permission: "net:connect", hosts: ["*"] }]);

@@ -8,7 +8,7 @@
 #![cfg_attr(not(test), warn(clippy::cast_possible_wrap, clippy::cast_sign_loss))]
 
 use std::collections::{BTreeSet, HashMap};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 use std::time::Instant;
 
 use desk_compositor::attach::size_of;
@@ -16,11 +16,12 @@ use desk_compositor::headless::Target;
 use desk_compositor::{
     AttachError, Attached, Compositor, Frames, GpuTime, Scene, Source, Submitted, TextureId,
 };
+use desk_handoff::{Guard, Ranked};
 use desk_surface::generated::{SurfaceAttach, SurfaceMessage, SurfacePixelRect};
 
-use crate::frame_trace;
 use crate::web_host::SurfaceSink;
 use crate::web_host::render::popup::{self, Place};
+use crate::{frame_trace, locks};
 
 /// The most page paints kept between two looks of the window.
 const PAGE_PAINTS: usize = 64;
@@ -71,11 +72,19 @@ impl Composed {
         id
     }
 
-    /// A frame was drawn of everything that changed. A window's page's picture still waiting
-    /// asks for the next one, whose scene counts towards ending its wait (ADR 0233).
+    /// The scene was laid out, of everything that changed: the next frame brings it (#925). A
+    /// window's page's picture still waiting asks for the one after, whose scene counts towards
+    /// ending its wait (ADR 0233).
     pub fn drawn(&mut self) {
         self.dirty = self.pages_waiting();
         self.repainted.clear();
+        self.retired.textures.laid_out();
+    }
+
+    /// Whether a frame is due: the scene or a picture changed, or the scene was laid out since the
+    /// last frame, for something else than a frame.
+    pub fn changed(&self) -> bool {
+        self.dirty || !self.repainted.is_empty() || self.retired.textures.scene_waits()
     }
 
     /// `attach` came for texture `id`, now `size` pixels, `had` before (`taken`).
@@ -178,11 +187,11 @@ pub fn taken(attach: &SurfaceAttach, size: (u32, u32), had: Option<(u32, u32)>) 
 
 /// The compositor's state, shared with the web host's handlers.
 #[derive(Clone)]
-pub struct Shared(Arc<Mutex<Composed>>);
+pub struct Shared(Arc<Ranked<locks::Composed, Composed>>);
 
 impl Shared {
     pub fn new(compositor: Compositor) -> Shared {
-        Shared(Arc::new(Mutex::new(Composed {
+        Shared(Arc::new(Ranked::new(Composed {
             compositor,
             frames: Frames::new(),
             textures: HashMap::new(),
@@ -203,8 +212,8 @@ impl Shared {
 
     /// Lock it; never across a call into CEF, whose paint callbacks lock it too, nor across a wait
     /// for the GPU, which the render thread and every other surface would wait for too.
-    pub fn lock(&self) -> MutexGuard<'_, Composed> {
-        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    pub fn lock(&self) -> Guard<'_, Composed> {
+        self.0.lock()
     }
 
     /// Take a frame, then have `wait` wait for its copy with the lock let go (ADR 0416): frames are

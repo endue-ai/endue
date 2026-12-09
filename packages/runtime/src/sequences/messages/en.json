@@ -18,8 +18,6 @@
   "sequences.nextKey": "Press the next key · Enter to save",
   "sequences.several": "Record several keys in a row (Ctrl+X Ctrl+F)",
   "sequences.save": "Save",
-  "sequences.never": "This key can never run:",
-  "sequences.reservedAsk": "The system keeps a chord of this key:",
   "sequences.shadowAsk": "This key would take these shortcuts away:",
   "sequences.bindAnyway": "Bind Anyway",
   "sequences.shadowed": "Shortcuts one prefix away were cleared.",

@@ -9,7 +9,7 @@ import { browser, expect } from "@wdio/globals";
 import { feed, inputState, keyPress, shellCommand } from "../support/compositor";
 import { shellReady } from "../support/desk";
 import { inWindowPage } from "../support/pages";
-import { deskNow, onScreen } from "../support/windows";
+import { deskNow, onScreen, openApps } from "../support/windows";
 
 interface Stats {
   system: {
@@ -61,6 +61,7 @@ async function pageHolds() {
 describe("system surfaces: the desk is the compositor and its system surfaces", () => {
   before(async () => {
     await shellReady();
+    await openApps("endue.notes");
     await feed([{ type: "windowFocused", focused: true }]);
   });
 

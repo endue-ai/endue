@@ -184,13 +184,26 @@ fn the_language_is_the_one_chosen_else_the_oss() {
         Language::Ko
     );
     assert_eq!(
-        language::resolve(None, &os(&["fr-FR", "ko_KR.UTF-8"])),
+        language::resolve(None, &os(&["pt-PT", "ko_KR.UTF-8"])),
         Language::Ko
     );
     assert_eq!(
-        language::resolve(Some("fr"), &os(&["fr-FR", "de"])),
+        language::resolve(Some("pt"), &os(&["pt-PT", "it"])),
         Language::En
     );
+    for (tag, language) in [
+        ("ja-JP", Language::Ja),
+        ("zh-Hans-CN", Language::Zh),
+        ("zh-Hant-TW", Language::Zh),
+        ("fr-CA", Language::Fr),
+        ("de-AT", Language::De),
+    ] {
+        assert_eq!(language::resolve(Some("system"), &os(&[tag])), language);
+        assert_eq!(
+            language::resolve(Some(language.code()), &os(&["ko-KR"])),
+            language
+        );
+    }
     assert_eq!(language::resolve(Some("system"), &[]), Language::En);
     assert_eq!(language::resolve(Some("system"), &os(&["C"])), Language::En);
 }

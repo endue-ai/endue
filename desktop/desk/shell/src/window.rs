@@ -6,7 +6,7 @@
 //! browser first.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Instant;
 
 use cef::*;
@@ -39,7 +39,7 @@ pub struct Shell {
     roles: HashMap<WindowId, Role>,
     /// Windows dropped for a closing browser whose `OnBeforeClose` has not come yet.
     closing: HashSet<Role>,
-    computer: Arc<Mutex<computer::Watch>>,
+    computer: computer::Watching,
     pub(crate) tray: Option<tray_icon::TrayIcon>,
     /// The staged build the tray offers to restart into (#47).
     pub(crate) offered: Option<String>,
@@ -56,7 +56,7 @@ pub struct Shell {
 
 impl Shell {
     /// Call on the event loop's thread, before it runs (the shortcuts' manager lives there).
-    pub fn new(desk: Arc<Desk>, url: String, computer: Arc<Mutex<computer::Watch>>) -> Self {
+    pub fn new(desk: Arc<Desk>, url: String, computer: computer::Watching) -> Self {
         let pump = desk.pump.clone();
         Self {
             hotkeys: Hotkeys::new(&pump),

@@ -166,9 +166,9 @@ URLs from relative paths, never from the origin.
 
 ### Words in the desk's language
 
-The desk speaks English and Korean, and the `desk.language` setting chooses which (`system`, the
-default, follows the computer's language). Ship your words as message catalogs (ADR 0250): one JSON
-file per language in a folder your manifest names, `"messages": "messages"`, with `en.json` required.
+The desk speaks English, Korean, Japanese, Simplified Chinese, French and German, and the
+`desk.language` setting chooses which (`system`, the default, follows the computer's language). Ship
+your words as message catalogs (ADR 0250, [how](../i18n/apps.md)): one JSON file per language in a folder your manifest names, `"messages": "messages"`, with `en.json` required.
 A catalog maps a message id (`greeting.hello`) to a text, or to plural forms the `count` parameter
 picks (`{ "one": "{count} file", "other": "{count} files" }`). `{name}` is filled by the parameter of
 that name. In the page, `ctx.messages.t("greeting.hello", { name })` reads the desk's language, then
@@ -196,7 +196,7 @@ block to set how it opens (ADR 0226).
 
 | Hint | Meaning |
 | --- | --- |
-| `size` | Your page the first time its window opens, in CSS pixels; on the canvas the desk's title bar and border come on top. Later the window opens where the person left it |
+| `size` | Your page the first time its window opens, in CSS pixels; on the canvas the desk's title bar and border come on top. 960 × 640 without it, less in a small app window. Later the window opens where the person left it |
 | `minSize` | The smallest the person can make your page, at least 240 × 160 |
 | `resizable` | `false`: the window has no edge to drag and keeps the size it opened with |
 | `opens` | `canvas` (the default): on the desk. `out`: in an OS window of its own, the first time the window shows in a session |
@@ -225,7 +225,8 @@ Any windowed app can open another window by running `desk.apps.open` with
 To open several, pass `{ app: ctx.appId, count: 10 }`. The answer lists the new IDs in `windows`.
 Each is a page of its own, as a file opener's windows are (see `per-file` under Contributions): it
 calls as your app, keeps its own `state`, reads its name in `ctx.instance` and closes on its own.
-The desk does not open them again after a restart.
+After a restart the desk reopens those that were open, at their places and under the same names.
+They share your app's store: keep what one window shows under a key of its own.
 
 ## Permissions
 

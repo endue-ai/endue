@@ -1,12 +1,13 @@
 // The preview's stand-in for /_desk/app-sdk.js: defineUiApp mounts the app with a ctx
-// whose bridge answers from home.js. Query parameters: lang (en, ko), scheme (dark, light), admin
+// whose bridge answers from home.js. Query parameters: lang (en, ko, ja, zh, fr, de), scheme (dark, light), admin
 // (yes, no: what the person said earlier, with the devices and log kept from before), tab, select
 // (a MAC address), check (all: check every device's ports), brain (demo), ssid (1: names shown).
 // Served at /_desk/app-sdk.js, so home.js is named from the app folder.
 import * as home from "/dev/home.js";
 
 const q = new URLSearchParams(location.search);
-const language = q.get("lang") === "ko" ? "ko" : "en";
+const asked = q.get("lang") ?? "";
+const language = ["ko", "ja", "zh", "fr", "de"].includes(asked) ? asked : "en";
 document.documentElement.dataset.scheme = q.get("scheme") === "light" ? "light" : "dark";
 document.documentElement.lang = language;
 
@@ -101,7 +102,11 @@ const bridge = {
       case "brain.ask":
         if (q.get("brain") !== "demo")
           throw Object.assign(new Error("no brain"), { code: "unsupported" });
-        emit("brain.turn", { turnId: "t", kind: "completed", structured: said[language] });
+        emit("brain.turn", {
+          turnId: "t",
+          kind: "completed",
+          structured: said[language] ?? said.en,
+        });
         return { turnId: "t" };
       default:
         throw Object.assign(new Error(method), { code: "unsupported" });

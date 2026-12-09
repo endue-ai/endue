@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { DESK, openShell, step } from "./shell-helpers";
+import { DESK, openApps, openShell, step } from "./shell-helpers";
 import { shellTree } from "./shell-tree";
 
 test.use({ viewport: DESK });
@@ -263,7 +263,7 @@ test.describe("desktops are a named, open-ended list", () => {
 // said "empty" with a hollow map over them while the preview counted those windows.
 test("a desktop that shows app windows in their slots is not called empty", async ({ page }) => {
   await openShell(page, "?testApps=1&lang=en");
-  await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+  await openApps(page);
   await expect(page.locator('section.surface[data-surface="test.counter"]')).toBeVisible();
   await expect(desktop(page, 4)).toHaveAttribute("aria-label", "Desktop 4 (⌃4)");
   await expect(desktop(page, 4).locator(".mini-dot.is-on")).not.toHaveCount(0);

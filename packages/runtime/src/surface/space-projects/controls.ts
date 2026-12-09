@@ -1,10 +1,9 @@
-import { moduleText } from "../../i18n/messages";
+import { camelKey, moduleText } from "../../i18n/messages";
 import { h } from "../../shell/dom";
-import en from "./en.json";
-import ko from "./ko.json";
+import * as catalogs from "./catalogs";
 
 export { button, select } from "../space-documents/controls";
-export const projectText = moduleText("projects", { en, ko });
+export const projectText = moduleText("projects", catalogs);
 export type Words = (
   key: Parameters<typeof projectText>[1],
   params?: Record<string, string | number>,
@@ -16,13 +15,13 @@ export function status(t: Words, s: string) {
       "active",
       "closed",
       "todo",
-      "in_progress",
+      "inProgress",
       "review",
       "done",
       "running",
       "waiting",
     ] as const
-  ).find((k) => k === s);
+  ).find((k) => k === camelKey(s));
   return key ? t(key) : s;
 }
 export function input(

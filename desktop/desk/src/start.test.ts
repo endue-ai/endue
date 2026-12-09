@@ -15,7 +15,7 @@ describe("readStart", () => {
 
   it("starts normal when the app cannot say", async () => {
     const invoke = () => Promise.reject(new Error("unknown command desk_start"));
-    vi.stubGlobal("navigator", { languages: ["fr-CA", "ko-KR"] });
+    vi.stubGlobal("navigator", { languages: ["pt-PT", "ko-KR"] });
     try {
       expect(await readStart(invoke)).toEqual({ broken: [], systemLanguage: "ko" });
       expect((await readStart(async () => ({ systemLanguage: "en" }))).systemLanguage).toBe("en");

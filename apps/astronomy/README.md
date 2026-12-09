@@ -1,7 +1,7 @@
 # Solar system
 
 `endue.astronomy` is an offline Desk app. Run `just dev` and choose **Explore the solar system**.
-The `endue.astronomy.open` command opens the same window. English and Korean are included.
+The `endue.astronomy.open` command opens the same window. It speaks the desk's six languages.
 
 - Start at real time, pause, reverse, or play from ¼× to one Julian year per second. Jump to a Gregorian UTC time, a Korean lunar date (including leap months), or a solar term in 1800–2050.
 - Enlarge a solar or planetary observation, browse all nine portraits and inspect the image at its native pixel size. [Image sources and credits](OBSERVATIONS.md) document the observing dates, filters and color processing.

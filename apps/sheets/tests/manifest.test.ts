@@ -61,7 +61,14 @@ describe("app.json", () => {
     expect(sheets.entry).toBe("ui/index.html");
     expect(existsSync(join(folder, sheets.entry ?? "missing"))).toBe(true);
     expect(sheets).toMatchObject({ id: "endue.sheets", name: "Sheets", kind: "ui" });
-    expect(sheets.surfaces).toEqual([{ id: "main", title: "Sheets", placement: "center" }]);
+    expect(sheets.surfaces).toEqual([
+      {
+        id: "main",
+        title: "Sheets",
+        placement: "center",
+        window: { size: { width: 1080, height: 720 } },
+      },
+    ]);
     expect(EXTENSIONS).toHaveLength(23);
     expect(sheets.contributes?.files).toEqual(
       EXTENSIONS.map((ext) => ({ pattern: `*.${ext}`, app: "endue.sheets" })),
@@ -73,7 +80,10 @@ describe("app.json", () => {
     // `/**` says only what may be asked: an install grants none of it, and each folder is still
     // asked for, or granted when the person opens a file there (ADR 0131, ADR 0260).
     expect(sheets.permissions).toEqual([
-      { permission: "cmd:invoke", ids: ["desk.files.changed", "desk.buffers.update"] },
+      {
+        permission: "cmd:invoke",
+        ids: ["desk.files.open", "desk.files.changed", "desk.buffers.update"],
+      },
       { permission: "fs:read", paths: ["/**"] },
       { permission: "fs:write", paths: ["/**"] },
     ]);

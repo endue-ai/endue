@@ -11,6 +11,7 @@ import type { Resolved } from "./conflicts";
 import { type SequenceLanguage, sequenceText, TIMEOUTS, timeoutText } from "./copy";
 import { formatChords, formatSequence } from "./parse";
 import { sourceText } from "./report";
+import type { Reserved } from "./reserved";
 
 export interface PartsOptions {
   platform: Platform;
@@ -19,6 +20,8 @@ export interface PartsOptions {
   name(command: string): string;
   /** Who set a binding, in words; its source line when absent. */
   where?(binding: Resolved): string;
+  /** Why a chord of the system's or the desk's own does not run a command. */
+  reserved(chord: Reserved): string;
 }
 
 /** A key as <kbd>s, one per chord. */
@@ -44,13 +47,11 @@ export function askBeforeBinding(
       },
       label,
     );
-  if (check.refused) {
-    const why = `${formatSequence(check.refused.chord, options.platform)} ${check.refused.does}`;
+  if (check.refused)
     return [
-      h("p", {}, `${shown} — ${tr("never")} ${why}`),
+      h("p", {}, `${shown} — ${options.reserved(check.refused)}`),
       button(options.cancel, false, answer.cancel),
     ];
-  }
   if (!check.replaces && !check.shadows.length && !check.reserved) return null;
   const line = (b: Resolved) =>
     h(
@@ -69,16 +70,7 @@ export function askBeforeBinding(
       h("p", {}, `${shown} — ${tr("shadowAsk")}`),
       h("ul", { class: "keys-shadowed" }, check.shadows.map(line)),
     );
-  if (check.reserved) {
-    const { chord, by, does } = check.reserved;
-    parts.push(
-      h(
-        "p",
-        {},
-        `${tr("reservedAsk")} ${formatSequence(chord, options.platform)} — ${by}, ${does}`,
-      ),
-    );
-  }
+  if (check.reserved) parts.push(h("p", {}, `${shown} — ${options.reserved(check.reserved)}`));
   const only = !check.replaces && !check.shadows.length;
   return [
     ...parts,

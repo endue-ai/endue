@@ -6,7 +6,7 @@
 // page asks its desk-wm for them (`fixture/wm.ts`). Which windows the budget keeps is desk-wm's to
 // decide too (crates/desk-wm tests/host.rs, #83): this page names the set, the runtime carries it out.
 import { expect, type Page, test } from "@playwright/test";
-import { DESK, openShell, putAway, step } from "./shell-helpers";
+import { DESK, openApps, openShell, putAway, step } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 
@@ -20,10 +20,10 @@ const frame = (page: Page, id = COUNTER) =>
 test.describe("app surfaces as shell windows", () => {
   test.beforeEach(async ({ page }) => {
     await openShell(page, "?testApps=1&lang=en");
-    await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+    await openApps(page);
   });
 
-  test("a UI app's surface opens inside a shell window, in the slot beside the other", async ({
+  test("a UI app's surface opens inside a shell window, large enough to work in, a step from the other", async ({
     page,
   }) => {
     await expect(window_(page)).toBeVisible();
@@ -31,12 +31,16 @@ test.describe("app surfaces as shell windows", () => {
     await expect(window_(page).locator(`[data-pane][data-view="app:${COUNTER}"]`)).toHaveCount(1);
     await expect(inner(page)).toBeVisible();
     await expect(frame(page).getByRole("button")).toBeVisible();
-    // Two unplaced windows take the first two slots under Eris: side by side, one size.
+    // Two unplaced windows take the first two slots under the top bars: one size, the second a step
+    // down and right of the first.
+    for (const id of [COUNTER, HELLO]) {
+      await expect(window_(page, id)).toHaveCSS("width", "962px");
+      await expect(window_(page, id)).toHaveCSS("height", "652px");
+    }
     await expect(window_(page)).toHaveCSS("left", "104px");
-    await expect(window_(page)).toHaveCSS("top", "190px");
-    await expect(window_(page, HELLO)).toHaveCSS("left", "497px");
-    await expect(window_(page)).toHaveCSS("width", "381px");
-    await expect(window_(page)).toHaveCSS("height", "261px");
+    await expect(window_(page)).toHaveCSS("top", "72px");
+    await expect(window_(page, HELLO)).toHaveCSS("left", "134px");
+    await expect(window_(page, HELLO)).toHaveCSS("top", "104px");
     // The runtime's surfaces layer holds nothing but overlays: the window manager placed them.
     await expect(
       page.locator(".desk-surfaces > .desk-surface:not(.desk-surface--overlay)"),
@@ -66,8 +70,8 @@ test.describe("app surfaces as shell windows", () => {
     );
     await expect(window_(page)).toHaveCount(0);
     // The other window stays where it was, at its size.
-    await expect(window_(page, HELLO)).toHaveCSS("left", "497px");
-    await expect(window_(page, HELLO)).toHaveCSS("width", "381px");
+    await expect(window_(page, HELLO)).toHaveCSS("left", "134px");
+    await expect(window_(page, HELLO)).toHaveCSS("width", "962px");
     await page.evaluate(
       (id) =>
         window.__shell.stub.emit({
@@ -142,7 +146,7 @@ test.describe("the live budget (#37)", () => {
 
   test.beforeEach(async ({ page }) => {
     await openShell(page, `?testApps=1&many=${MANY}&lang=en&init=${init}`);
-    await page.evaluate(() => window.__shell.desk.runtime.apps?.ready);
+    await openApps(page);
   });
 
   test("with 20 windows the ones the budget leaves out sleep, and one woken gets its count back", async ({

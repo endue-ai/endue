@@ -2,11 +2,15 @@
  * The apps the windows of the desktop in front place wake (ADR 0070): an app that started asleep
  * has no surface until its first use, and a window showing nothing but apps the runtime does not
  * hold is not drawn (`shell/actions.ts`). A profile's window named after its surface shows the
- * app it names (`surface/views.ts`), so its app is placed too.
+ * app it names (`surface/views.ts`), so its app is placed too. A start opens what was open before
+ * (ADR 0456): an app whose window was closed sleeps on, though a layout still places it. A profile
+ * that places no window opens those that were open when it was last left.
  */
+import { appOf } from "../instances";
 import type { SurfacePlacement } from "../modes/types";
-import { layoutOf, windowsOf } from "../shell/actions";
+import { baseOf, layoutOf, modeOf, savedOf, windowsOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
+import { openWindows } from "../shell/link";
 import type { DeskState } from "../shell/state";
 import { shownTab, tabsOf } from "./tree";
 
@@ -57,26 +61,107 @@ export function shownApp(s: DeskState, id: string): string | undefined {
   return view.startsWith(VIEW) ? view.slice(VIEW.length) : undefined;
 }
 
-/** The apps the layout of the desktop in front places, each once. */
-export function placedApps(s: DeskState): string[] {
-  const ids = layoutOf(s).surfaces.flatMap((p) => [
+const appsOf = (surfaces: SurfacePlacement[]): string[] => {
+  const ids = surfaces.flatMap((p) => [
     p.app,
     ...tabsOf(p)
       .filter((leaf) => leaf.view.startsWith(VIEW))
       .map((leaf) => leaf.view.slice(VIEW.length)),
   ]);
   return [...new Set(ids)];
+};
+
+/** The apps the layout of the desktop in front places, each once. */
+export const placedApps = (s: DeskState): string[] => appsOf(layoutOf(s).surfaces);
+
+/** Whether the profile in force places a window on one of its desktops. */
+function namesWindows(s: DeskState): boolean {
+  const { desktop, desktops } = savedOf(modeOf(s), baseOf(s));
+  return [desktop, ...Object.values(desktops)].some((l) => l.surfaces.length > 0);
 }
 
-/** Wake what the windows place as the layout changes; `now` wakes what they place already. */
-export function wakePlaced(ctx: Pick<ShellCtx, "store" | "runtime">): {
+/** What a session keeps of the windows that open by themselves. */
+export interface SavedOpen {
+  /** The apps a desktop places whose window was closed. */
+  closed?: string[];
+  /** The apps with a window when each profile was last left. */
+  open?: Record<string, string[]>;
+}
+
+export interface WakePlaced {
+  /** The start is over: wake what the windows come to place, and place now if no session came back. */
   now(): void;
+  saved(): SavedOpen;
+  restore(saved: SavedOpen): void;
   off(): void;
-} {
+}
+
+/** Wake what the windows place as the layout changes, once the start is over. */
+export function wakePlaced(ctx: Pick<ShellCtx, "store" | "runtime">): WakePlaced {
+  const { store, runtime } = ctx;
+  let started = false;
+  let restored = false;
+  let mode = store.get().modeId;
+  let arrived = false;
+  let open = new Set<string>();
+  const closed = new Set<string>();
+  const last = new Map<string, string[]>();
   const wake = (ids: string[]) => {
-    for (const id of ids) ctx.runtime.apps?.wake(id);
+    if (!started) return;
+    for (const id of ids) if (!closed.has(id)) runtime.apps?.wake(id);
   };
-  // After the change that placed them: opening a surface changes the store again (it is adopted).
-  const off = ctx.store.watch(placedApps, (ids) => queueMicrotask(() => wake(ids)));
-  return { now: () => wake(placedApps(ctx.store.get())), off };
+  const offs = [
+    // After the change that placed them: opening a surface changes the store again (it is adopted).
+    store.watch(placedApps, (ids) => queueMicrotask(() => wake(ids))),
+    store.watch(
+      (s) => s.adopted.map((a) => a.id),
+      (ids) => {
+        for (const id of open) if (!ids.includes(id)) closed.add(id);
+        for (const id of ids) closed.delete(id);
+        open = new Set(ids);
+      },
+    ),
+    store.watch(
+      (s) => s.modeId,
+      (id) => {
+        if (started) last.set(mode, [...new Set(openWindows(store.get()).shows.map(appOf))]);
+        arrived = started;
+        mode = id;
+        closed.clear();
+      },
+    ),
+    // Once the switch has turned its apps on and off.
+    runtime.profiles?.onChange(() =>
+      queueMicrotask(() => {
+        const s = store.get();
+        const ids = last.get(s.modeId);
+        if (arrived && ids && !namesWindows(s)) void runtime.apps?.open?.(ids);
+        arrived = false;
+      }),
+    ),
+  ];
+  return {
+    now() {
+      started = true;
+      if (!restored) wake(placedApps(store.get()));
+    },
+    saved() {
+      const placed = appsOf(Object.values(store.get().wm.layouts).flatMap((l) => l.surfaces));
+      const shut = [...closed].filter((id) => placed.includes(id));
+      return {
+        ...(shut.length > 0 ? { closed: shut } : {}),
+        ...(last.size > 0 ? { open: Object.fromEntries(last) } : {}),
+      };
+    },
+    restore(saved) {
+      restored = true;
+      const ids = (value: unknown) =>
+        Array.isArray(value) ? value.filter((id) => typeof id === "string") : [];
+      for (const id of ids(saved.closed)) closed.add(id);
+      for (const [profile, apps] of Object.entries(saved.open ?? {})) last.set(profile, ids(apps));
+    },
+    off() {
+      for (const off of offs) off?.();
+    },
+  };
 }

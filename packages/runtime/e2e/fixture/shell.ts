@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 // Test page: the desk shell on the browser bridge stubs (the core's and the shell's), a manual clock
-// and in-memory storage. ?lang=en, ?persist=1 (the core's store and the desk folder in localStorage), ?reduced=1
+// and in-memory storage. ?lang=en (ko by default), ?persist=1 (the core's store and the desk folder in localStorage), ?reduced=1
 // (desk.theme.motion: reduce), ?init={...} (more init.yaml settings), ?themes=1 (the test theme
 // app installed), ?studio=1 (the theme studio open once the desk is ready; ?studio=<theme id>
 // previews that theme too; ?edit=<theme id> opens the editor on a copy of it; ?describe=<sentence>
@@ -17,11 +17,12 @@
 // signed in with the sample account (ADR 0130); ?account=signedout starts signed out. ?many=<n>
 // (with ?testApps=1) adds n more centre windows, test.many-1 to test.many-<n>, each the hello-ui page
 // whose count lives in desk:state, for the live budget (#37). With ?files=1 and ?apps=1, ?heavy=1
-// adds a long note and a large image (heavy-files.ts, #38). ?hang=1 adds test.hang, a window whose
-// frame stops answering the desk on command and whose net.fetch the core never answers (#39);
-// ?hang=late wedges it once mounted and ?hang=stopped stops it once late (for screenshots). Never
-// shipped.
-import type { AppManifest } from "@endue-ai/bridge";
+// adds a long note and a large image (heavy-files.ts, #38). With ?files=1, ?viewers=1 adds every app
+// that opens files. ?hang=1 adds test.hang, a window whose frame stops answering the desk on command
+// and whose net.fetch the core never answers (#39); ?hang=late wedges it once mounted and
+// ?hang=stopped stops it once late (for screenshots). ?astronomy=1 adds endue.astronomy, whose titles
+// are in the desk's languages. Never shipped.
+import { type AppManifest, resolveLanguage } from "@endue-ai/bridge";
 import "../../src/desk.css";
 import "../../src/shell/styles";
 import { proposeTheme } from "../../../../examples/brain-echo/theme.mjs";
@@ -33,12 +34,14 @@ import userHello from "../../src/bridge/envelopes/user-hello.json";
 import { studioHandlers } from "../../src/bridge/studio";
 import { ManualClock } from "../../src/clock";
 import type { ErisVoiceHost, VoiceStatus } from "../../src/eris/local-voice";
+import { openApps } from "../../src/frames/testing";
 import { proposalFor } from "../../src/propose/fixtures";
 import { mountDesk } from "../../src/shell/Desk";
 import { sampleState } from "../../src/shell/state";
 import testTheme from "../themes/test-theme/app.json";
 import { fileHandlers, files as fixtureFiles, grantFileApps } from "./file-viewers";
 import { heavyHandlers } from "./heavy-files";
+import { VIEWERS } from "./viewers";
 import { fixtureWm } from "./wm";
 import { pageWindowManager } from "./wm-host";
 
@@ -103,6 +106,7 @@ const terminal: AppManifest = {
   },
 };
 const apps = Object.values(manifests).filter((m) => m.id === "endue.notes");
+const viewers = params.has("viewers") ? VIEWERS : [];
 const files = params.has("heavy") ? await heavyHandlers(fileHandlers) : fileHandlers;
 const hang: AppManifest = {
   id: "test.hang",
@@ -139,7 +143,12 @@ const core = browserCore({
     ...(params.has("apps") ? [...apps, terminal] : []),
     ...(params.has("hang") ? [hang] : []),
     ...(params.has("files")
-      ? Object.values(manifests).filter((m) => ["endue.images", "endue.explorer"].includes(m.id))
+      ? Object.values(manifests).filter((m) =>
+          ["endue.images", "endue.explorer", ...viewers].includes(m.id),
+        )
+      : []),
+    ...(params.has("astronomy")
+      ? Object.values(manifests).filter((m) => m.id === "endue.astronomy")
       : []),
     ...(params.has("imageStudio")
       ? Object.values(manifests).filter((m) => m.id === "endue.image-studio")
@@ -178,9 +187,12 @@ const core = browserCore({
     },
   },
 });
+// ?on=<app>: an autoload app the last start turned on for a file, which desk-core keeps on.
+for (const app of core.apps) if (params.get("on") === app.id) app.enabled = true;
 if (params.has("files")) {
   const more = [
     ...(params.has("heavy") ? ["endue.notes"] : []),
+    ...viewers,
     ...(params.has("imageStudio") ? ["endue.image-studio"] : []),
   ];
   await grantFileApps(core, more);
@@ -207,7 +219,7 @@ if (params.has("holdHelpers") && bridge.studio?.ask) {
 }
 if (params.get("endue") === "signed-in")
   bridge.fake.setAccount({ state: "signed-in", profile: { ...SAMPLE_PROFILE } });
-const lang = params.get("lang") === "en" ? "en" : "ko";
+const lang = resolveLanguage(params.get("lang") ?? "ko", []);
 // desk-wm as WebAssembly: this page has no compositor (#83).
 const windowManager = await pageWindowManager();
 function voiceFixture(): ErisVoiceHost {
@@ -216,13 +228,24 @@ function voiceFixture(): ErisVoiceHost {
     ask: true,
     neverAsk: false,
     local: false,
-    phase: "ready",
+    phase: params.get("nativeVoice") === "ready" ? "ready" : "idle",
+    size: 2_498_375_584,
+    received: 0,
   };
   return {
     status: async () => state,
     retry: async () => state,
+    later: async () => {
+      state = { ...state, ask: false };
+      return state;
+    },
     choose: async (_version, change) => {
       state = { ...state, ...change, ask: false };
+      // A download that has come half the way.
+      if (change.local !== undefined && state.phase !== "ready")
+        state = change.local
+          ? { ...state, phase: "downloading", received: state.size / 2 }
+          : { ...state, phase: "idle" };
       return state;
     },
     speak: () => ({ done: Promise.resolve(), stop() {} }),
@@ -321,6 +344,7 @@ if (params.has("say")) {
 // once its window says it is not responding (#39).
 const hangMode = params.get("hang");
 if (hangMode === "late" || hangMode === "stopped") {
+  void openApps(desk.runtime, ["test.hang"]);
   desk.runtime.frames.onChange((id, state) => {
     if (id !== "test.hang") return;
     if (state === "responding") desk.runtime.apps?.command(id, "wedge");

@@ -30,6 +30,7 @@ import {
   deskNow,
   front,
   onScreen,
+  openApps,
   rectOf,
   run,
   until,
@@ -116,9 +117,9 @@ const mac = process.platform === "darwin";
       expect(await appWindows()).toEqual([]);
     });
 
-    it("every window of one app the Default profile lays out pops out and docks back where it was", async function () {
+    it("every window of one app pops out and docks back where it was", async function () {
       this.timeout(180_000);
-      await until((d) => byId(d, FLOATING) !== undefined, "the floating app's window");
+      await openApps("endue.calendar", "endue.mail", "endue.terminal", NOTES, HELLO, FLOATING);
       const before = onScreen(await deskNow()).filter(oneApp);
       const ids = before.map((w) => w.id);
       expect(ids).toEqual(expect.arrayContaining([HELLO, NOTES, FLOATING]));

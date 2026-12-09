@@ -4,7 +4,8 @@ date: 2026-11-12
 decision-makers: Team endue
 ---
 
-Amends ADR 0070 (which windows start asleep) and ADR 0040 (what a close shows next).
+Amends ADR 0070 (which windows start asleep) and ADR 0040 (what a close shows next). Amended by ADR 0456:
+a start with no saved session opens no app window either, and a closed window a layout places stays closed.
 
 # What the person closed, put away and placed stays so
 

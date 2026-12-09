@@ -7,10 +7,10 @@ app would. The desk, Eris, agents and the palette use it by command instead of w
 | Command | What it does |
 | --- | --- |
 | `desk.universal.open` | `{ view }`, `{ id }` (a saved or an app's view, or a page of them: ADR 0103), `{ file }`, `{ url }` or `{ data }`; `type`, `title`, `params` (what `{params.<name>}` reads) and `notice` (a line with an action, such as Undo). Opened again under the id and params it is drawn with, it keeps the element and data |
-| `desk.universal.build` | The view builder: a source (file, URL, command, items), a shape, the field each role reads, a live preview, then Save as `~/.desk/views/my.<slug>.yaml` (view.save); `{ id }` edits a saved one |
-| `desk.universal.drafting`, `desk.universal.preview` | Eris's (ADR 0073): the drafting state at once, then `{ view, note }` with Apply, Try again and Discard, answering the choice |
+| `desk.universal.build` | The view builder: a source (file, URL, command, items), a shape, the field each role reads, a live preview, then Save as `~/.desk/views/my.<slug>.yaml` (view.save); `{ id }` edits a saved one; as it was left when the desk put it aside |
+| `desk.universal.drafting`, `desk.universal.preview` | Eris's (ADR 0073): the drafting state at once, then `{ view, note }` with Apply, Try again and Discard, answering the choice; without a view, the preview that waits, put aside |
 | `desk.universal.folder` | `{ path }`: a folder as universal data (fs.list), newest first |
-| `desk.universal.close`, `desk.universal.allow` | Hide it (`{ id }`: only that view; Escape); ask for the permission a source was refused |
+| `desk.universal.close`, `desk.universal.allow` | Hide it (`{ id }`: only that view; Escape, and the desk, with `aside`, when the person asks for an app's window: the builder and a preview that waits are kept); ask for the permission a source was refused |
 
 | Permission | Why |
 | --- | --- |

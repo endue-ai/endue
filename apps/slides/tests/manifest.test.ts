@@ -51,14 +51,21 @@ describe("app.json", () => {
     expect(slides.entry).toBe("ui/index.html");
     expect(existsSync(join(folder, slides.entry ?? "missing"))).toBe(true);
     expect(slides).toMatchObject({ id: "endue.slides", name: "Slides", kind: "ui" });
-    expect(slides.surfaces).toEqual([{ id: "main", title: "Slides", placement: "center" }]);
+    expect(slides.surfaces).toEqual([
+      {
+        id: "main",
+        title: "Slides",
+        placement: "center",
+        window: { size: { width: 1080, height: 720 } },
+      },
+    ]);
     expect(slides.contributes?.files).toEqual(
       PATTERNS.map((pattern) => ({ pattern, app: "endue.slides" })),
     );
     // Any folder may be asked for, and none is held: it asks for a file's folder when it opens one
     // (ADR 0260); links ask for shell:open once.
     expect(slides.permissions).toEqual([
-      { permission: "cmd:invoke", ids: ["desk.files.changed"] },
+      { permission: "cmd:invoke", ids: ["desk.files.open", "desk.files.changed"] },
       { permission: "fs:read", paths: ["/**"] },
       { permission: "shell:open", schemes: ["http", "https", "mailto"] },
     ]);

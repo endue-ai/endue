@@ -28,10 +28,8 @@ static IN_FORCE: AtomicU8 = AtomicU8::new(Language::En as u8);
 
 /// The language the shell speaks now.
 pub fn in_force() -> Language {
-    match IN_FORCE.load(Relaxed) {
-        1 => Language::Ko,
-        _ => Language::En,
-    }
+    let at = usize::from(IN_FORCE.load(Relaxed));
+    Language::ALL.get(at).copied().unwrap_or_default()
 }
 
 /// Speak `language` from now on; whether that changed it.
@@ -39,7 +37,7 @@ fn speak(language: Language) -> bool {
     IN_FORCE.swap(language as u8, Relaxed) != language as u8
 }
 
-/// The language in force for `choice` (`system`, `en`, `ko`, or none): the one chosen, else the
+/// The language in force for `choice` (`system`, a language's code, or none): the one chosen, else the
 /// first of the OS's `preferred` (BCP 47 tags, or POSIX locales such as `ko_KR.UTF-8`) the desk
 /// speaks, else English, as `resolveLanguage` (`@endue-ai/bridge`) decides it.
 pub fn resolve(choice: Option<&str>, preferred: &[String]) -> Language {
@@ -125,7 +123,7 @@ fn mac_languages() -> Vec<String> {
     })
 }
 
-/// The choice the core holds (`system`, `en`, `ko`), if any layer has one.
+/// The choice the core holds (`system` or a language's code), if any layer has one.
 pub fn chosen(core: &Core) -> Option<String> {
     let request = json!({ "id": 0, "method": "settings.get", "params": { "key": KEY } });
     let value = crate::eris_window::calls::call(core, OWNER, request).ok()?;
@@ -165,11 +163,7 @@ pub fn follow(core: &Arc<Core>, heard: impl Fn(Language) + Send + 'static) -> st
 /// Read the language in force and follow it: a change re-words the menu bar and the tray on the
 /// event loop's thread. Call once the core is up, before anything is worded.
 pub fn start(core: &Arc<Core>, pump: &Pump) {
-    let system = resolve(None, &os_languages());
-    core.set_system_language(match system {
-        Language::Ko => desk_bridge::AudioLang::Ko,
-        Language::En => desk_bridge::AudioLang::En,
-    });
+    core.set_system_language(resolve(None, &os_languages()));
     speak(read(core));
     let pump = pump.clone();
     let followed = follow(core, move |language| {

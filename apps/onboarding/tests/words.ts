@@ -7,6 +7,6 @@ export const catalog = (lang: string): Record<string, string> =>
   JSON.parse(readFileSync(new URL(`../messages/${lang}.json`, import.meta.url), "utf8"));
 
 /** Read the words in `lang` from now on (English fills what it lacks). */
-export function useWords(lang: "en" | "ko") {
+export function useWords(lang: "en" | "ko" | "ja" | "zh" | "fr" | "de") {
   setWords(catalogWords(catalog(lang), catalog("en")), lang);
 }

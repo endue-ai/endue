@@ -5,12 +5,11 @@
  */
 import { type KeyOf, moduleText } from "../i18n/messages";
 import type { Lang } from "../shell/copy";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
+import * as catalogs from "./catalogs";
 
-const text = moduleText("arrange", { en, ko });
+const text = moduleText("arrange", catalogs);
 
-export type ArrangeCopyKey = KeyOf<keyof typeof en, "arrange">;
+export type ArrangeCopyKey = KeyOf<keyof typeof catalogs.en, "arrange">;
 
 export function arrangeText(
   lang: Lang,

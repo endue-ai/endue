@@ -93,6 +93,17 @@ export class AppCommands {
     await Promise.all(registering);
   }
 
+  /** The desk's language changed: what `apps` keep registered takes its title in it (ADR 0393). */
+  retitle(apps: AppInfo[]): void {
+    for (const info of apps) {
+      const { id } = info;
+      const kept =
+        this.#declared.get(id) ?? this.#closed.get(id) ?? this.#reserved.get(id)?.ids ?? new Set();
+      const titled = this.#own(info).filter((c) => c.titleMessage && kept.has(c.id));
+      void this.#register(info, titled);
+    }
+  }
+
   /**
    * Whether an invocation can wake its provider without showing its window: a read-only command an
    * agent, or an app that is not a palette, asks for itself.
@@ -102,6 +113,12 @@ export class AppCommands {
     const { caller } = event.data;
     if (caller.startsWith("agent:")) return true;
     return APP_ID.test(caller) && !this.#palettes.has(caller);
+  }
+
+  /** Whether an invocation is the person's own: what the desk or a palette runs. */
+  asked(event: BridgeEvent | undefined): boolean {
+    if (event?.event !== "cmd.invoked") return false;
+    return event.data.caller === "desk" || this.#palettes.has(event.data.caller);
   }
 
   #own(info: AppInfo) {

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { DESK, openShell, step, windowMenu } from "./shell-helpers";
+import { DESK, openApps, openShell, sideBySide, step, windowMenu } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 /**
@@ -100,7 +100,10 @@ test("app side windows use the same normal and floating modes", async ({ page })
   await page.evaluate(() =>
     window.__shell.desk.runtime.commands.run("desk.profiles.switch", { id: "default" }),
   );
-  for (const id of ["endue.sidebar", "endue.toolbar"]) {
+  const sides = ["endue.sidebar", "endue.toolbar"];
+  await openApps(page, ...sides);
+  await sideBySide(page, sides);
+  for (const id of sides) {
     const win = page.locator(`.surface[data-surface="${id}"]`);
     await expect(win).toHaveAttribute("data-floating", "false");
     const before = await win.boundingBox();

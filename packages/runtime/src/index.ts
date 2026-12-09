@@ -47,6 +47,7 @@ export {
   surfaceHostOf,
 } from "./pages/remote";
 export type { SurfacePages } from "./pages/types";
+export type { FileFilter } from "./policies/files-open";
 export {
   createRuntime,
   type Runtime,

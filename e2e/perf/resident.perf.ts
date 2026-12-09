@@ -9,9 +9,11 @@ import { browser } from "@wdio/globals";
 import { shellCommand } from "../support/compositor";
 import { shellReady } from "../support/desk";
 import { appPid } from "../support/driver";
+import { openApps } from "../support/windows";
 import { cpuPercent, parseCpu } from "./lib/cpu";
 import { kinds, parsePs, rssMb, treeOf } from "./lib/memory";
 import { round1 } from "./lib/stats";
+import { APPS } from "./support/apps";
 import { measured } from "./support/out";
 
 const SETTLE_MS = 20_000;
@@ -26,6 +28,7 @@ const memory = () =>
 describe("endue at rest with no window", () => {
   it("costs its own process under a share of a core, and its tree a known memory", async () => {
     await shellReady();
+    await openApps(...APPS);
     const pid = appPid();
     if (!pid) throw new Error("no desk process");
     await shellCommand("compositor_window", { to: "closed" });

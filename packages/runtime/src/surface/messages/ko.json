@@ -440,5 +440,11 @@
   "surface.localAgent.imageError": "이미지를 선택하지 못했습니다: {why}",
   "surface.localAgent.sessionBusy": "이 채팅은 다른 Codex에서 열려 있습니다. 새 채팅으로 이어갈 수 있습니다.",
   "surface.localAgent.forkAndSend": "새 채팅에서 다시 보내기",
-  "surface.localAgent.forkChat": "새 채팅으로 이어가기"
+  "surface.localAgent.forkChat": "새 채팅으로 이어가기",
+  "surface.sample.noteNames": "프로필 이름은 짧게.",
+  "surface.sample.noteEdges": "표면은 가장자리에.",
+  "surface.sample.standup": "09:30 스탠드업 준비",
+  "surface.sample.notes": "Theo 에게 회의록 보내기",
+  "surface.sample.flights": "항공권 두 개 중 고르기",
+  "surface.sample.overlap": "14:00 겹치는 일정 정하기"
 }

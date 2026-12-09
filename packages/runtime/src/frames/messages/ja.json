@@ -1,0 +1,13 @@
+{
+  "frames.notResponding": "応答なし",
+  "frames.notRespondingLine": "{title} が 5秒間応答していません。このまま待つか、停止できます。",
+  "frames.wait": "待つ",
+  "frames.stop": "停止",
+  "frames.stoppedLine": "応答がないため停止しました。再読み込みすると最後の状態に戻ります。",
+  "frames.reload": "再読み込み",
+  "frames.crashedLine": "{title} の動作が停止したため、再読み込みしています。",
+  "frames.heldLine": "1分以内に 2回停止したため、再読み込みするまでオフになります。ほかのウィンドウに影響はありません。",
+  "frames.cmdWait": "応答なし · 待つ",
+  "frames.cmdStop": "応答なし · 停止",
+  "frames.cmdReload": "停止したウィンドウ · 再読み込み"
+}

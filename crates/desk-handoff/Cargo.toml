@@ -1,0 +1,18 @@
+[package]
+name = "desk-handoff"
+description = "What the shell's threads pass each other a frame with (#925): the queue to the render thread and the set of what it still draws, checked in every order under a model checker, and locks taken in one order."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+# The model checker (`just test-loom`): in no build but its own.
+[target.'cfg(loom)'.dependencies]
+loom = "0.7"
+
+[lints]
+workspace = true

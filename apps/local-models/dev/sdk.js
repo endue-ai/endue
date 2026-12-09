@@ -126,7 +126,8 @@ async function call(method, params) {
 /** ctx.messages over the app's own catalogs. */
 async function messages() {
   const load = async (/** @type {string} */ l) => (await fetch(`/messages/${l}.json`)).json();
-  const language = query.get("lang") === "ko" ? "ko" : "en";
+  const asked = query.get("lang") ?? "";
+  const language = ["ko", "ja", "zh", "fr", "de"].includes(asked) ? asked : "en";
   const words = { ...(await load("en")), ...(await load(language)) };
   const plurals = new Intl.PluralRules(language);
   return {

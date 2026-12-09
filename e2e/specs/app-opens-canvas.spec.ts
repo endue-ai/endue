@@ -17,7 +17,7 @@ import {
   PAGE,
   pageIs,
 } from "../support/hello-window";
-import { rectOf, run } from "../support/windows";
+import { openApps, rectOf, run } from "../support/windows";
 
 type CanvasMap = { shows: boolean; folded?: boolean; outer?: [number, number, number, number] };
 const canvasMap = async () =>
@@ -38,6 +38,7 @@ async function uncoverGrip(point: Point): Promise<void> {
 describe("an app that opens on the canvas", () => {
   it("opens in a window of the canvas, its page as large as its manifest asks", async () => {
     await shellReady();
+    await openApps(APP);
     const w = await appWindow((w) => !w.hidden, "has no window");
     expect(w.out).toBeUndefined();
     expect({ w: w.w, h: w.h }).toEqual(framed(PAGE));

@@ -27,6 +27,17 @@ describe("native file entry", () => {
     expect(await pickNativeFile()).toBeNull();
   });
 
+  it("limits the picker to an app's formats, in any case", async () => {
+    await pickNativeFile({ name: "Archives", extensions: ["zip", "Z"] });
+    expect(shell.invoke).toHaveBeenCalledWith("app:dialog|open", {
+      options: {
+        multiple: false,
+        directory: false,
+        filters: [{ name: "Archives", extensions: ["zip", "ZIP", "Z", "z"] }],
+      },
+    });
+  });
+
   it("filters the native multi-file picker for images", async () => {
     expect(await pickNativeImages()).toEqual([]);
     expect(shell.invoke).toHaveBeenCalledWith("app:dialog|open", {

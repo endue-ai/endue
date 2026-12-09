@@ -113,7 +113,7 @@ function itemControls(c: Controls, d: StudioWorkItemDetail, rights: StudioWorkAc
           reason,
           [
             [live ? "amend" : "revise", w(live ? "amend" : "revise")],
-            ...(team ? [["narrow_scope", w("narrow_scope")] as [string, string]] : []),
+            ...(team ? [["narrow_scope", w("narrowScope")] as [string, string]] : []),
           ],
           (v) => {
             draft.reason = v;
@@ -121,7 +121,7 @@ function itemControls(c: Controls, d: StudioWorkItemDetail, rights: StudioWorkAc
           },
         ),
         reason === "narrow_scope" ? [text("criteria"), text("deliverables")] : text("instruction"),
-        action(w(reason), "start", () => start(reason)),
+        action(label(w, reason), "start", () => start(reason)),
       ),
     d.results.map((r) => action(r.title, "result", () => c.go({ view: "result", id: r.id }))),
   ];

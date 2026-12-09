@@ -1,0 +1,14 @@
+{
+  "notifyCentre.bell": "通知",
+  "notifyCentre.bellUnread": "通知、未読 {count}件",
+  "notifyCentre.title": "通知",
+  "notifyCentre.count": "通知 {count}件",
+  "notifyCentre.none": "通知はありません",
+  "notifyCentre.empty": "endue やアプリからの通知はここに残り、あとで確認できます。",
+  "notifyCentre.today": "今日",
+  "notifyCentre.earlier": "以前",
+  "notifyCentre.dnd": "おやすみモード",
+  "notifyCentre.clear": "すべて消去",
+  "notifyCentre.dismiss": "閉じる",
+  "notifyCentre.desk": "endue"
+}

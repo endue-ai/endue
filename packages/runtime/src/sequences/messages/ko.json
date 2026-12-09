@@ -18,8 +18,6 @@
   "sequences.nextKey": "다음 키를 누르세요 · Enter로 저장",
   "sequences.several": "여러 키를 차례로 기록 (Ctrl+X Ctrl+F)",
   "sequences.save": "저장",
-  "sequences.never": "이 키는 실행될 수 없습니다:",
-  "sequences.reservedAsk": "시스템이 쓰는 키가 들어 있습니다:",
   "sequences.shadowAsk": "이 키는 다음 단축키를 가립니다:",
   "sequences.bindAnyway": "그래도 지정",
   "sequences.shadowed": "앞뒤가 겹치는 단축키를 정리했습니다.",

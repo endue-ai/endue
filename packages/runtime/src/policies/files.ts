@@ -18,7 +18,15 @@ import type { BufferEvents, BuffersPolicy } from "./buffers";
 import { type DeskContext, disposer, type Installed } from "./context";
 import { fileChanges } from "./files-changed";
 import { installFileChoices, pickFileChoice } from "./files-choices";
-import { OPEN_FOR_AGENTS, onePath, opener, openers, personChose } from "./files-open";
+import {
+  type FileFilter,
+  filterFor,
+  OPEN_FOR_AGENTS,
+  onePath,
+  opener,
+  openers,
+  personChose,
+} from "./files-open";
 import { fileWindows } from "./files-windows";
 
 export { folderRead, opener, personChose } from "./files-open";
@@ -50,7 +58,7 @@ export function installFiles(
   ctx: DeskContext,
   buffers: BuffersPolicy & BufferEvents,
   notify: (input: NoticeInput) => void,
-  pickFile?: () => Promise<string | null>,
+  pickFile?: (filter?: FileFilter) => Promise<string | null>,
   /** The recent list in the store could not be read; it was kept as `<key>.broken` (ADR 0061). */
   broken?: (key: string) => void,
   /**
@@ -164,6 +172,7 @@ export function installFiles(
     show = true,
     chosen = true,
     caller?: string,
+    window?: string,
   ): Promise<string> => {
     const path = await named(given);
     const going = visiting.get(path);
@@ -175,7 +184,7 @@ export function installFiles(
       if (chosen) await choices.read(buffer.app, path, buffer.id);
       return show && !going?.show ? reveal(buffer.id) : buffer.id;
     }
-    const opening = visit(path, by, show, chosen, caller).finally(() => {
+    const opening = visit(path, by, show, chosen, caller, window).finally(() => {
       if (visiting.get(path)?.opening === opening) visiting.delete(path);
     });
     visiting.set(path, { opening, show });
@@ -196,6 +205,7 @@ export function installFiles(
     show: boolean,
     chosen: boolean,
     caller: string | undefined,
+    window: string | undefined,
   ) => {
     const apps = openersOf(path, by);
     if (apps.length === 0) {
@@ -204,7 +214,7 @@ export function installFiles(
     }
     const id = `file:${path}`;
     for (const [at, app] of apps.entries()) {
-      const { key, opened } = await windows.place(app, caller, () => ready(app));
+      const { key, opened } = await windows.place(app, caller, () => ready(app), window);
       if (chosen) await choices.read(app, path, id);
       const file = { id, name: baseName(path), app, path, modified: false, surface: false };
       list.add(key === app ? file : { ...file, instance: key });
@@ -271,17 +281,20 @@ export function installFiles(
     "desk.files.open",
     "Open a file",
     async (args, from) => {
-      const { path, app, show, grant } = (args ?? {}) as {
+      const { path, app, show, grant, window } = (args ?? {}) as {
         path?: string;
         app?: string;
+        /** The window it was in: a session puts it back there. */
+        window?: string;
         show?: boolean;
         /** false: grant the opener nothing, so it asks for its read as usual (a link's open, #310). */
         grant?: boolean;
       };
+      const asker = hub.apps.find((p) => p.id === from.caller);
       const chosen =
         path ??
         (pickFile
-          ? await pickFile()
+          ? await pickFile(filterFor(hub.policy.files, asker))
           : await pickFileChoice(
               commands,
               "Open a file",
@@ -289,8 +302,11 @@ export function installFiles(
               true,
             ));
       if (!chosen) return null;
-      const chose = personChose(from, app) && grant !== false;
-      return open(chosen, app, show !== false, chose, from.caller);
+      // The host's picker alone says the person chose: the palette's list answers to commands too.
+      const picked = path === undefined && pickFile !== undefined && asker !== undefined;
+      const chose = personChose(from, app, picked) && grant !== false;
+      const { caller } = from;
+      return open(chosen, app, show !== false, chose, caller, caller ? undefined : window);
     },
     ["find-file"],
     OPEN_FOR_AGENTS,

@@ -86,6 +86,9 @@ for (const size of SIZES) {
       page,
     }) => {
       await openShell(page, "?lang=en");
+      await page.evaluate(() =>
+        window.__shell.desk.runtime.notify({ caller: "desk", title: "Not saved", level: "error" }),
+      );
       const boxes = await parts(page);
       expect(boxes.map((b) => b.id.split(" ")[0])).toEqual(
         expect.arrayContaining(["desk.profiles", "desk.agents", "desk.account", "desk.notices"]),

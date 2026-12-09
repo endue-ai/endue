@@ -7,10 +7,11 @@
 //   ?store={"session":{...}}             what the core's store holds for the runtime at start
 //   ?initProblem=why                     init.get reports init.yaml as not in force
 //   ?account=1 | ?account=signedout      account.* from the sample endue account, or signed out
-import type { AppManifest } from "@endue-ai/bridge";
+import { type AppManifest, resolveLanguage } from "@endue-ai/bridge";
 import "../../src/desk.css";
 import { accountStub } from "../../src/bridge/account-stub";
 import { browserCore, memoryStore } from "../../src/bridge/core";
+import { openApps } from "../../src/frames/testing";
 import { createRuntime, ManualClock } from "../../src/index";
 
 const params = new URLSearchParams(location.search);
@@ -124,11 +125,12 @@ const runtime = createRuntime({
   platform: params.get("platform") === "mac" ? "mac" : "other",
   // The OS's language as this page names it (desk.language's `system`, ADR 0250): Korean, as the
   // specs read the desk, unless ?lang=en; never the headless browser's own en-US.
-  language: params.get("lang") === "en" ? "en" : "ko",
+  language: resolveLanguage(params.get("lang") ?? "ko", []),
   apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 
 window.__desk = { clock, runtime, stub, commands: [] };
+void openApps(runtime, ["test.echo", "test.counter", "endue.astronomy"]);
 window.__deskStore = store;
 window.__deskWritten = written;
 window.__deskFolder = folder;

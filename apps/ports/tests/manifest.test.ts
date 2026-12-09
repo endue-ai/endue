@@ -31,7 +31,7 @@ function files(dir: string): string[] {
   });
 }
 
-it("is endue.ports, Ports and 포트: a UI app with one main surface and catalogs in en and ko", () => {
+it("is endue.ports, Ports and 포트: a UI app with one main surface and catalogs in the desk's languages", () => {
   const validate = validator();
   expect(validate(manifest()), JSON.stringify(validate.errors)).toBe(true);
   expect(manifest()).toMatchObject({
@@ -40,7 +40,14 @@ it("is endue.ports, Ports and 포트: a UI app with one main surface and catalog
     surfaces: [{ id: "main", title: "Ports", titleMessage: "title", placement: "center" }],
   });
   expect(manifest().surfaces).toHaveLength(1);
-  expect(readdirSync(join(app, "messages")).sort()).toEqual(["en.json", "ko.json"]);
+  expect(readdirSync(join(app, "messages")).sort()).toEqual([
+    "de.json",
+    "en.json",
+    "fr.json",
+    "ja.json",
+    "ko.json",
+    "zh.json",
+  ]);
   expect(json("messages/en.json").title).toBe("Ports");
   expect(json("messages/ko.json").title).toBe("포트");
 });

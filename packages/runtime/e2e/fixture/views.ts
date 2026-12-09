@@ -12,6 +12,7 @@
 //   market.list, app.install and app.remove answer from fixture/market.ts
 //   ?empty=1        every fixture item is removed before anything opens
 //   ?resources=event,message,note   desk.fixtures serves and indexes only these kinds
+//   ?lang=en        the desk's language, Korean by default
 //   ?propose=1      desk.propose on a scripted brain (src/propose/fixtures.ts), as the shell has it,
 //                   with the card for profiles and key bindings
 // fs.read serves the fixture board ~/boards/launch.yaml and fs.list the folder ~/notes, for
@@ -25,6 +26,7 @@ import {
   fixtureItems,
   type Item,
   type ItemSource,
+  resolveLanguage,
 } from "@endue-ai/bridge";
 import table from "../../../../specs/view/v0/vectors/valid/view-table-with-actions.json";
 import today from "../../../../specs/view/v0/vectors/valid/view-today.json";
@@ -190,8 +192,8 @@ const runtime = createRuntime({
   bridge: client,
   clock,
   platform: "other",
-  // desk.language's `system` as this page names it (ADR 0250): Korean, as the specs read the desk.
-  language: "ko",
+  // desk.language's `system` as this page names it (ADR 0250): ?lang=en, Korean by default.
+  language: resolveLanguage(params.get("lang") ?? "ko", []),
   apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
 });
 

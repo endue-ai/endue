@@ -1,12 +1,12 @@
 //! Only fixed data files from the official CustomVoice repository reach the cache. The full Hub
 //! commit makes URLs immutable. Unchanged inference files keep the current consent version.
+use crate::transfer::{Transfer, curl};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     fs,
     io::{self, Read},
     path::{Path, PathBuf},
-    process::Command,
 };
 
 const VERIFIED: &str = "verified.json";
@@ -126,19 +126,35 @@ impl Release {
         Ok(release)
     }
 
-    pub fn install(&self, root: &Path) -> io::Result<()> {
-        self.install_with(root, |file, path, lock| {
-            file.fetch(path, &self.revision, lock)
+    fn stage(&self, root: &Path) -> PathBuf {
+        root.join(format!("{}.partial", self.revision))
+    }
+
+    pub fn size(&self) -> u64 {
+        self.files.iter().map(|f| f.size).sum()
+    }
+
+    /// How much of a download that has not ended is on disk.
+    pub fn received(&self, root: &Path) -> u64 {
+        let stage = self.stage(root);
+        let come = |f: &Asset| fs::metadata(stage.join(&f.name)).map_or(0, |m| m.len().min(f.size));
+        self.files.iter().map(come).sum()
+    }
+
+    pub fn install(&self, root: &Path, transfer: &Transfer) -> io::Result<()> {
+        self.install_with(root, |file, path| {
+            transfer.fetch(&file.url(&self.revision), file.size, path)
         })
     }
 
     fn install_with(
         &self,
         root: &Path,
-        fetch: impl Fn(&Asset, &Path, &fs::File) -> io::Result<()>,
+        fetch: impl Fn(&Asset, &Path) -> io::Result<()>,
     ) -> io::Result<()> {
         fs::create_dir_all(root)?;
-        // An interrupted download and another instance opening this data directory share the lock.
+        // Another instance on this data directory, and the download of one before ADR 0457, which
+        // can outlive it, hold the lock.
         let lock = fs::OpenOptions::new()
             .create(true)
             .truncate(false)
@@ -148,7 +164,7 @@ impl Release {
         if self.ready(root) {
             return Ok(());
         }
-        let stage = root.join(format!("{}.partial", self.revision));
+        let stage = self.stage(root);
         for file in &self.files {
             let path = stage.join(&file.name);
             fs::create_dir_all(path.parent().unwrap_or(&stage))?;
@@ -158,7 +174,7 @@ impl Release {
             if path.exists() && fs::metadata(&path)?.len() >= file.size {
                 fs::remove_file(&path)?;
             }
-            fetch(file, &path, &lock)?;
+            fetch(file, &path)?;
             if !file.verified(&path)? {
                 fs::remove_file(&path)?;
                 return Err(io::Error::other("voice download failed its checksum"));
@@ -175,61 +191,14 @@ impl Release {
     }
 }
 
-fn curl() -> Command {
-    let mut cmd = Command::new("/usr/bin/curl");
-    cmd.args([
-        "-q",
-        "--fail",
-        "--location",
-        "--silent",
-        "--show-error",
-        "--proto",
-        "=https",
-        "--proto-redir",
-        "=https",
-        "--connect-timeout",
-        "10",
-    ]);
-    cmd
-}
-
 impl Asset {
-    fn fetch(&self, path: &Path, revision: &str, lock: &fs::File) -> io::Result<()> {
+    fn url(&self, revision: &str) -> String {
         let route = if self.hash.len() == 64 {
             "resolve"
         } else {
             "raw"
         };
-        let url = format!("{REPO}/{route}/{}/{}", revision, self.name);
-        let run = |resume: bool| -> io::Result<bool> {
-            let mut cmd = curl();
-            // If the desk exits mid-transfer, the writer holds the same flock until curl exits.
-            cmd.stdin(lock.try_clone()?);
-            if resume {
-                cmd.args(["--continue-at", "-"]);
-            }
-            Ok(cmd
-                .args([
-                    "--retry",
-                    "2",
-                    "--speed-limit",
-                    "1000",
-                    "--speed-time",
-                    "60",
-                    "--max-filesize",
-                    &self.size.to_string(),
-                    "--output",
-                ])
-                .arg(path)
-                .arg(&url)
-                .status()?
-                .success())
-        };
-        let partial = path.exists();
-        if !(run(partial)? || partial && run(false)?) {
-            return Err(io::Error::other("voice download interrupted"));
-        }
-        Ok(())
+        format!("{REPO}/{route}/{revision}/{}", self.name)
     }
 
     fn verified(&self, path: &Path) -> io::Result<bool> {
@@ -276,22 +245,24 @@ mod tests {
             f.hash = "b6fc4c620b67d95f953a5c1c1230aaab5db5a1b0".into();
         }
         let fetched = std::cell::RefCell::new(Vec::new());
-        let fetch = |asset: &Asset, path: &Path, _lock: &fs::File| {
+        let fetch = |asset: &Asset, path: &Path| {
             fetched.borrow_mut().push(asset.name.clone());
             fs::write(path, b"hello")
         };
         assert!(
             release
-                .install_with(root.path(), |asset, path, lock| {
+                .install_with(root.path(), |asset, path| {
                     if asset.name == "merges.txt" {
                         fs::write(path, b"he")?;
                         return Err(io::Error::other("offline"));
                     }
-                    fetch(asset, path, lock)
+                    fetch(asset, path)
                 })
                 .is_err()
         );
         assert!(!release.ready(root.path()));
+        // One file came whole, and two bytes of the next.
+        assert_eq!((release.received(root.path()), release.size()), (7, 30));
         release.install_with(root.path(), fetch).unwrap();
         assert!(release.ready(root.path()));
         assert_eq!(
@@ -303,7 +274,7 @@ mod tests {
                 .collect::<Vec<_>>()
         );
         release
-            .install_with(root.path(), |_, _, _| panic!("already installed"))
+            .install_with(root.path(), |_, _| panic!("already installed"))
             .unwrap();
     }
     #[test]
@@ -334,14 +305,14 @@ mod tests {
         let model = PathBuf::from(std::env::var_os("ERIS_TEST_MODEL").expect("model directory"));
         let root = tempfile::tempdir().unwrap();
         let release = Release::initial();
-        let stage = root.path().join(format!("{}.partial", release.revision));
+        let stage = release.stage(root.path());
         for file in &release.files {
             let dest = stage.join(&file.name);
             fs::create_dir_all(dest.parent().unwrap()).unwrap();
             fs::hard_link(model.join(&file.name), dest).unwrap();
         }
         release
-            .install_with(root.path(), |_, _, _| panic!("unexpected network request"))
+            .install_with(root.path(), |_, _| panic!("unexpected network request"))
             .unwrap();
         let voice = Voice::open(
             root.path().into(),
@@ -363,7 +334,7 @@ mod tests {
         release.files[0].size = 5;
         assert!(
             release
-                .install_with(root.path(), |_, path, _| fs::write(path, b"wrong"))
+                .install_with(root.path(), |_, path| fs::write(path, b"wrong"))
                 .is_err()
         );
         assert!(!release.directory(root.path()).exists());

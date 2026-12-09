@@ -9,7 +9,7 @@
   "permissions": [
     {
       "permission": "cmd:invoke",
-      "ids": ["desk.files.changed", "desk.buffers.update"]
+      "ids": ["desk.files.open", "desk.files.changed", "desk.buffers.update"]
     },
     {
       "permission": "fs:read",
@@ -24,7 +24,8 @@
     {
       "id": "main",
       "title": "Sheets",
-      "placement": "center"
+      "placement": "center",
+      "window": { "size": { "width": 1080, "height": 720 } }
     }
   ],
   "contributes": {

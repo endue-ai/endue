@@ -6,6 +6,7 @@
  * `session.broken` and the desk starts empty (ADR 0061); in safe mode the record waits untouched.
  */
 import { WORKSPACE_TOOLS } from "../agent-specs";
+import { windowOf } from "../buffers";
 import type { AgentSpec, CommandHandler } from "../commands";
 import type { Notice } from "../notify";
 import { now, phase } from "../timing";
@@ -18,8 +19,11 @@ const SAVE_DELAY_MS = 250;
 
 export interface SavedSession {
   version: 1;
-  /** File buffers, least recently used first, so reopening them in order ends on the last one. */
-  files: Array<{ path: string; app: string }>;
+  /**
+   * File buffers with the window of their app each is in (ADR 0212), least recently used first, so
+   * reopening them in order ends on the last one.
+   */
+  files: Array<{ path: string; app: string; window?: string }>;
   focused: string | null;
   notices: Notice[];
   /** What each part kept, by part name. */
@@ -31,6 +35,7 @@ export interface SessionPart {
   /**
    * What the part keeps. A `shows` list of surface ids in it names the surfaces it shows (the
    * shell's open windows, #76): they mount at the next start instead of starting asleep (`shows`).
+   * An `away` list names those it has put away, which start asleep.
    */
   save(): unknown;
   restore(value: unknown): void;
@@ -51,11 +56,13 @@ export interface SessionPolicy extends Installed {
   /** Put the saved session back (once, after the apps mounted), if desk.session says so. */
   restore(): Promise<void>;
   /**
-   * The surfaces a restore would put back (#590): the apps of the saved files,
-   * the surface in use and those the saved parts name in their `shows` (#76); undefined when no
-   * saved session would be put back.
+   * The surfaces a restore would put back (#590): the windows of the saved files, the surface in use
+   * and those the saved parts name in their `shows` (#76). None when no saved session would be put
+   * back (ADR 0456); undefined in safe mode, which has none to go by.
    */
   shows(): Promise<ReadonlySet<string> | undefined>;
+  /** The surfaces the saved parts have put away. */
+  away(): Promise<ReadonlySet<string>>;
   save(): Promise<void>;
   /** Keep a part in the record; its saved value comes back on restore. Returns a function that drops it. */
   keep(name: string, part: SessionPart): () => void;
@@ -77,14 +84,17 @@ function restorable(value: Partial<SavedSession>): value is SavedSession {
   );
 }
 
-/** The surfaces the saved parts name in their `shows`, read as data: the session knows no part. */
-function partsShow(parts: unknown): unknown[] {
+/** The surfaces the saved parts name in a list of theirs, read as data: the session knows no part. */
+function partsName(parts: unknown, list: "shows" | "away"): unknown[] {
   if (typeof parts !== "object" || parts === null) return [];
   return Object.values(parts).flatMap((part) => {
-    const shows = (part as { shows?: unknown } | null)?.shows;
-    return Array.isArray(shows) ? shows : [];
+    const ids = (part as { shows?: unknown; away?: unknown } | null)?.[list];
+    return Array.isArray(ids) ? ids : [];
   });
 }
+
+const idsOf = (values: unknown[]) =>
+  new Set(values.filter((id): id is string => typeof id === "string"));
 
 export function installSession(
   ctx: DeskContext,
@@ -106,7 +116,11 @@ export function installSession(
     files: buffers.buffers
       .list()
       .filter((buffer) => buffer.path !== undefined)
-      .map((buffer) => ({ path: buffer.path as string, app: buffer.app }))
+      .map((buffer) => ({
+        path: buffer.path as string,
+        app: buffer.app,
+        window: windowOf(buffer),
+      }))
       .reverse(),
     focused: actions.focused(),
     notices: settings.get("desk.session.save-history", true) ? actions.notices().reverse() : [],
@@ -188,15 +202,19 @@ export function installSession(
   };
 
   // Read on its own, before the apps mount: a record that cannot be put back shows nothing.
-  const shows = async () => {
-    if (options.hold || !on() || !settings.get("desk.session.restore", true)) return undefined;
+  const last = async (): Promise<Partial<SavedSession>> => {
+    if (options.hold || !on() || !settings.get("desk.session.restore", true)) return {};
     const stored = await bridge.call("store.get", { key: SESSION_KEY }).catch(() => ({}));
     const saved = (stored as { value?: Partial<SavedSession> | null }).value;
-    if (!saved || !restorable(saved)) return undefined;
-    const files = (saved.files ?? []).map((file) => file?.app);
-    const ids = [...files, saved.focused, ...partsShow(saved.parts)];
-    return new Set(ids.filter((id): id is string => typeof id === "string"));
+    return saved && restorable(saved) ? saved : {};
   };
+  const shows = async () => {
+    if (options.hold) return undefined;
+    const { files, focused, parts } = await last();
+    const windows = (files ?? []).map((file) => file?.window ?? file?.app);
+    return idsOf([...windows, focused, ...partsName(parts, "shows")]);
+  };
+  const away = async () => idsOf(partsName((await last()).parts, "away"));
 
   offs.add(buffers.buffers.onChange(changed));
   const onHide = () => void save();
@@ -253,6 +271,7 @@ export function installSession(
     changed,
     restore,
     shows,
+    away,
     keep,
     dispose: offs.dispose,
     save: async () => {

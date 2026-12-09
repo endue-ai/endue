@@ -1,6 +1,6 @@
 /**
  * The account bar: the launcher and the person's avatar, fixed at the bottom left in every desktop
- * and mode. The inbox, Settings and the person's profile are in the avatar's popover
+ * and mode, and out past the left edge while a window fills the app (away.ts, ADR 0455). The inbox, Settings and the person's profile are in the avatar's popover
  * (account-menu.ts); this keeps the bar, its two commands and the focus as the popover comes and goes.
  * It stays when the rail is hidden or another app holds `role:rail`, so while anything captures
  * the microphone the avatar says so too, and its menu's first row stops it (ADR 0245).

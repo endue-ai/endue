@@ -169,9 +169,10 @@ relatifs, jamais à partir de l'origine.
 
 ### Les mots dans la langue du bureau
 
-Le bureau parle anglais et coréen, et le réglage `desk.language` choisit laquelle (`system`, par
+Le bureau parle anglais, coréen, japonais, chinois simplifié, français et allemand, et le réglage
+`desk.language` choisit laquelle (`system`, par
 défaut, suit la langue de l'ordinateur). Livrez vos mots sous forme de catalogues de messages
-(ADR 0250) : un fichier JSON par langue dans un dossier que nomme votre manifeste,
+(ADR 0250, [la marche à suivre](../../apps.md)) : un fichier JSON par langue dans un dossier que nomme votre manifeste,
 `"messages": "messages"`, `en.json` étant obligatoire. Un catalogue associe un identifiant de message
 (`greeting.hello`) à un texte, ou à des formes plurielles que choisit le paramètre `count`
 (`{ "one": "{count} file", "other": "{count} files" }`). `{name}` reçoit le paramètre de ce nom. Dans la
@@ -234,8 +235,9 @@ Toute application dotée d’une fenêtre peut en ouvrir une autre en appelant `
 Pour ouvrir dix fenêtres, passez `{ app: ctx.appId, count: 10 }`. Le champ `windows` contient leurs identifiants.
 Chacune est une page à part, comme les fenêtres
 d'un ouvreur de fichiers (voir `per-file` sous Contributions) : elle appelle en tant que votre app,
-garde son propre `state`, lit son nom dans `ctx.instance` et se ferme seule. Le bureau ne les rouvre
-pas après un redémarrage.
+garde son propre `state`, lit son nom dans `ctx.instance` et se ferme seule. Après un
+redémarrage, le bureau rouvre celles qui étaient ouvertes, à leur place et sous le même nom. Elles
+partagent le stockage de votre app : ce qu'une fenêtre affiche va sous une clé à elle.
 
 ## Permissions
 

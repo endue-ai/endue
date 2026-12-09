@@ -81,7 +81,7 @@ describe("app.json", () => {
     expect(data.permissions).toEqual([
       {
         permission: "cmd:invoke",
-        ids: ["desk.files.changed", "desk.palette.pick", "desk.buffers.update"],
+        ids: ["desk.files.open", "desk.files.changed", "desk.palette.pick", "desk.buffers.update"],
       },
       { permission: "fs:read", paths: ["/**"] },
       { permission: "fs:write", paths: ["/**"] },

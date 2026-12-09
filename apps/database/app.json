@@ -59,7 +59,8 @@
       "id": "main",
       "title": "Database",
       "titleMessage": "database.surface.main",
-      "placement": "center"
+      "placement": "center",
+      "window": { "size": { "width": 1200, "height": 760 } }
     }
   ],
   "contributes": {

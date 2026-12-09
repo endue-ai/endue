@@ -139,7 +139,9 @@ describe("desk.session opens the saved files together, in the saved order", () =
     expect(d.shows()).toEqual([A, B, C].map((id) => `desk.buffers.show ${id}`));
     expect(d.buffers.buffers.list().map((buffer) => buffer.id)).toEqual([C, B, A]);
     const snapshot = (await d.hub.commands.run("desk.session.save")) as { files: unknown };
-    expect(snapshot.files, "the next start opens them the same way").toEqual(FILES);
+    expect(snapshot.files, "the next start opens them the same way").toEqual(
+      FILES.map((file) => ({ ...file, window: file.app })),
+    );
     expect(d.files.recent().map((file) => file.path)).toEqual(["~/c.json", "~/b.csv", "~/a.md"]);
     expect(d.log.at(-1), "the saved surface, not the last file's viewer").toBe(`focus ${NOTES}`);
     expect(d.log.lastIndexOf(`focus ${NOTES}`)).toBeGreaterThan(

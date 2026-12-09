@@ -132,6 +132,17 @@ impl Desk {
     /// app is away (it comes back there), the app windows in their slots, and the drawer's.
     /// The drawer and `desk.windows.list` know a window by its id alone.
     pub fn window_ids(&self) -> BTreeSet<String> {
+        let mut ids = self.ids_on_desktops();
+        ids.extend(
+            self.drawer
+                .iter()
+                .filter_map(|d| d.placement.as_ref().map(|p| p.id.clone())),
+        );
+        ids
+    }
+
+    /// The same without the drawer's.
+    pub(crate) fn ids_on_desktops(&self) -> BTreeSet<String> {
         let mut ids = BTreeSet::new();
         for d in self.desktops() {
             ids.extend(
@@ -142,11 +153,6 @@ impl Desk {
             );
             ids.extend(self.windows_of(d.id.as_str()).into_iter().map(|p| p.id));
         }
-        ids.extend(
-            self.drawer
-                .iter()
-                .filter_map(|d| d.placement.as_ref().map(|p| p.id.clone())),
-        );
         ids
     }
 

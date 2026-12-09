@@ -12,6 +12,7 @@ import { testWindowManager } from "../wm/testing";
 import { takeDesk } from "../wm/view";
 import { edit, layoutOf, settled } from "./actions";
 import { mountBottom } from "./Bottom";
+import { dismiss } from "./commands";
 import type { ShellCtx } from "./context";
 import { t } from "./copy";
 import { type DrawerItem, Store, sampleState } from "./state";
@@ -61,6 +62,7 @@ describe("the drawer under the canvas map", () => {
         keymap: new Keymap(shortcuts, commands as never),
         focusSurface: () => {},
         followSurface: () => {},
+        uncover: vi.fn(),
         notify: vi.fn(),
       },
       eris: { say: vi.fn(), setState: vi.fn() },
@@ -103,7 +105,7 @@ describe("the drawer under the canvas map", () => {
     expect(panel()).toBeNull();
   });
 
-  it("the panel's contents and Raise are unchanged", async () => {
+  it("the panel lists what is put away, and Raise brings it back in sight", async () => {
     dispose();
     root.remove();
     ticker.dispose();
@@ -121,12 +123,31 @@ describe("the drawer under the canvas map", () => {
     root
       .querySelector<HTMLButtonElement>('.drawer-panel [data-key="raise-recent-weather"]')
       ?.click();
+    // A view that covers the desk goes: the window comes back behind it.
+    expect(ctx.runtime.uncover).toHaveBeenCalledOnce();
     await settled(ctx);
     expect(store.get().popover).toBeNull();
     expect(store.get().drawer.some((d) => d.id === "recent-weather")).toBe(false);
     expect(button().querySelector(".badge")?.textContent).toBe("2");
     expect(button().getAttribute("aria-label")).toBe(t("en", "drawer", { n: 2 }));
     expect(button().closest(".map-strip")).not.toBeNull();
+  });
+
+  it("desk.drawer.open opens and closes it from the keyboard, which starts in its panel", async () => {
+    const focused = () => (document.activeElement as HTMLElement | null)?.dataset.key;
+    await ctx.runtime.commands.run("desk.drawer.open");
+    expect(panel()).not.toBeNull();
+    expect(focused()).toBe("raise-file-brief");
+    // Escape closes it (desk.keys.quit): its button has the focus.
+    dismiss(ctx);
+    expect([panel(), focused()]).toEqual([null, "drawer"]);
+    await ctx.runtime.commands.run("desk.drawer.open");
+    await ctx.runtime.commands.run("desk.drawer.open");
+    expect(panel()).toBeNull();
+    // With nothing in it, the button has the focus at once.
+    store.set({ drawer: [] });
+    await ctx.runtime.commands.run("desk.drawer.open");
+    expect([panel()?.textContent, focused()]).toEqual(["DrawerNothing here", "drawer"]);
   });
 
   it("a profile whose layout hides the drawer hides the button, not the strip", () => {
@@ -137,6 +158,11 @@ describe("the drawer under the canvas map", () => {
       },
     }));
     const drawer = root.querySelector<HTMLElement>(".drawer");
+    expect(drawer?.hidden).toBe(true);
+    // Its command still opens it, and it is hidden again once closed.
+    store.set({ popover: "drawer" });
+    expect(drawer?.hidden).toBe(false);
+    store.set({ popover: null });
     expect(drawer?.hidden).toBe(true);
     expect(drawer?.closest(".map-strip")).not.toBeNull();
     for (const selector of [".map-strip", ".map-strip-name", ".canvas-reset"]) {
