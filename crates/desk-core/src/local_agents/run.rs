@@ -147,6 +147,9 @@ pub(crate) fn start(
     let report = reporter(run_id.clone(), Arc::downgrade(runs), events.clone());
     // The table stays locked until the entry is in it, so the reporter finds it.
     let process = sysproc::spawn(&options, report)?;
+    // Nothing is ever written to an agent program, so its input ends at once: one that reads an
+    // input that is a pipe to its end before it starts would otherwise wait as long as the desk runs.
+    let _ = process.close_stdin();
     run.pid = process.pid().filter(|pid| *pid > 0).map(u64::from);
     table.entries.push_back(Entry {
         run: run.clone(),

@@ -49,6 +49,15 @@ describe("the runner", () => {
     expect(spawn.env).toEqual(AGENT_ENV);
   });
 
+  it("ends a program's input as it starts, so one that reads its input to the end runs", async () => {
+    const { run, programs } = await runner({
+      script: () => ({ readsInput: true, stdout: "done\n" }),
+    });
+    const outcome = await run.run("codex", ["exec", "--json", "hello"]);
+    expect(outcome).toMatchObject({ code: 0, stdout: "done", timedOut: false });
+    expect(programs.closed).toEqual([programs.calls[0]?.procId]);
+  });
+
   it("hands output over line by line, stdout and stderr apart, and the stderr tail at the end", async () => {
     const seen: string[] = [];
     const { run, programs } = await runner({ script: () => ({ hang: true }) });
