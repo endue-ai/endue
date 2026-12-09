@@ -13,6 +13,8 @@ mod model;
 
 pub use model::{APP, Entry, Section, Standard, bar, texts};
 
+use std::sync::Arc;
+
 #[cfg(target_os = "macos")]
 use desk_boot::report::Channel;
 use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem};
@@ -72,11 +74,11 @@ pub fn item(choice: Choice, text: &str) -> MenuItem {
 /// Send menu choices to the event loop. Call once.
 pub fn listen(pump: &Pump) {
     let pump = pump.clone();
-    MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+    MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
         if let Some(choice) = Choice::of(event.id()) {
             pump.run(move |shell, event_loop| shell.menu(event_loop, choice));
         }
-    }));
+    })));
 }
 
 /// The app's menu bar and the items it words, kept for the app's life: re-worded in place.

@@ -217,7 +217,7 @@ fn boot(
 ) -> (
     std::sync::Arc<Desk>,
     std::sync::mpsc::Receiver<desk_core::Delivery>,
-    std::sync::Arc<std::sync::Mutex<computer::Watch>>,
+    computer::Watching,
 ) {
     let data = paths::data_dir();
     let _ = std::fs::create_dir_all(&data);

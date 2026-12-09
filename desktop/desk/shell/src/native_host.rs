@@ -18,11 +18,12 @@ mod page;
 mod repaint;
 
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::sync::mpsc::{self, SyncSender, TrySendError};
-use std::sync::{Arc, Mutex, MutexGuard};
 
 use desk_boot::report::Channel;
 use desk_core::native::{Ended, Exit, NativeProcess};
+use desk_handoff::{Guard, Ranked};
 use desk_surface::generated::{
     CompositorMessage, SurfaceA11yEnable, SurfaceA11yEnableType, SurfaceDeathReason, SurfaceDied,
     SurfaceDiedType, SurfaceMessage,
@@ -31,6 +32,7 @@ use desk_surface::native::lines::line;
 use serde_json::{Value, json};
 
 use crate::host::Desk;
+use crate::locks;
 use crate::web_host::SurfaceSink;
 use crate::web_host::lifecycle::surface_of;
 use crate::web_host::relay::Relay;
@@ -73,7 +75,7 @@ struct Inner {
 /// The native host. Cheap to clone; every clone is the same host.
 #[derive(Clone)]
 pub struct NativeHost {
-    inner: Arc<Mutex<Inner>>,
+    inner: Arc<Ranked<locks::NativeHost, Inner>>,
     sink: Arc<dyn SurfaceSink>,
     relay: Relay,
     desk: Arc<Desk>,
@@ -89,8 +91,8 @@ impl NativeHost {
         }
     }
 
-    fn inner(&self) -> MutexGuard<'_, Inner> {
-        self.inner.lock().unwrap_or_else(|e| e.into_inner())
+    fn inner(&self) -> Guard<'_, Inner> {
+        self.inner.lock()
     }
 
     /// Whether `surface` is a native app's.

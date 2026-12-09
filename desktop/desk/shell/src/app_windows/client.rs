@@ -23,7 +23,7 @@ use desk_web::sender::Role;
 use serde_json::Value;
 
 use super::drags::{ANSWER_WAIT, Act, Drags};
-use super::keys::Keys;
+use super::keys::SharedKeys;
 use crate::host::{self, Desk};
 use crate::pump::Pump;
 use crate::renderer::{CALL, POST, WAKE};
@@ -105,7 +105,7 @@ contained! { wrap_keyboard_handler:
     pub struct AppKeys {
         host: WebHost,
         surface: String,
-        keys: Arc<Mutex<Keys>>,
+        keys: SharedKeys,
     }
 
     impl KeyboardHandler {
@@ -117,7 +117,7 @@ contained! { wrap_keyboard_handler:
             _is_keyboard_shortcut: Option<&mut ::std::os::raw::c_int>,
         ) -> ::std::os::raw::c_int {
             let Some(event) = event else { return 0 };
-            let (taken, said) = lock(&self.keys).event(event, &self.surface);
+            let (taken, said) = self.keys.lock().event(event, &self.surface);
             if let Some(said) = said {
                 self.host.relay().up(&self.surface, said.to_string());
             }

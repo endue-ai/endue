@@ -1,6 +1,7 @@
 //! A frame of the compositor window (#249, ADR 0235): due on the display's beat (`clock.rs`), its
 //! scene laid out again or drawn as it was (`compose.rs`), then handed to the render thread, which
-//! draws it to the window or off screen (`render_thread.rs`); the main thread draws nothing.
+//! draws it to the window or off screen (`render_thread.rs`); the main thread draws nothing. A scene
+//! laid out since the last frame for something else (a press, the accessibility tree) goes with it.
 //!
 //! In development builds `compositor_input { busy: ms }` holds the main thread in a busy loop of
 //! that long right after the next frame is handed, as a slow CEF task, bridge call or import
@@ -53,10 +54,10 @@ impl CompositorWindow {
             self.host.keep_beat(last + every, self.last_frame);
         }
         timed.slot(self.last_frame);
-        self.shared.lock().handed(self.composed);
+        let brings_scene = self.shared.lock().handed(self.composed);
         self.window.pre_present_notify();
         let handed = Handed {
-            scene: laid.then(|| self.scene.clone()),
+            scene: brings_scene.then(|| self.scene.clone()),
             slot: self.last_frame,
             timed,
             n: self.composed,

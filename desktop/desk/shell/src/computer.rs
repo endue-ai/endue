@@ -7,19 +7,21 @@
 //! `endue.computer.stop-key` names) is the desk's only while an agent acts.
 
 use std::path::Path;
+use std::sync::Arc;
 use std::sync::mpsc::RecvTimeoutError;
-use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use desk_boot::report::Channel;
 use desk_bridge::{BridgeEvent, BridgeRequest, BridgeResponse, ComputerActivityData};
 use desk_core::Core;
+use desk_handoff::Ranked;
 use desk_web::sender::Role;
 use serde_json::{Value, json};
 use winit::dpi::LogicalPosition;
 
 use crate::float::{self, Spaces};
 use crate::hotkeys::Action;
+use crate::locks;
 use crate::pump::Pump;
 use crate::window::Shell;
 
@@ -72,12 +74,15 @@ pub struct Watch {
     pressed: Option<Instant>,
 }
 
+/// The stop key, shared by the window that hears it and the thread that watches the agents.
+pub type Watching = Arc<Ranked<locks::StopKey, Watch>>;
+
 /// Give the core the OS driver, and show the banner and hold the stop key while agents act.
-pub fn attach(core: &Arc<Core>, pump: &Pump, data: &Path) -> Arc<Mutex<Watch>> {
+pub fn attach(core: &Arc<Core>, pump: &Pump, data: &Path) -> Watching {
     core.serve_computer(desk_computer::os(), Some(data.join("computer")));
     let events =
         (core.events()).subscribe_to(|event| matches!(event, BridgeEvent::ComputerActivity(_)));
-    let watch = Arc::new(Mutex::new(Watch::default()));
+    let watch = Watching::default();
     let (pump, core, watching) = (pump.clone(), Arc::clone(core), Arc::clone(&watch));
     let spawned = std::thread::Builder::new()
         .name("desk-computer".to_owned())
@@ -110,7 +115,7 @@ pub fn attach(core: &Arc<Core>, pump: &Pump, data: &Path) -> Arc<Mutex<Watch>> {
 fn heard(
     pump: &Pump,
     core: &Arc<Core>,
-    watch: &Arc<Mutex<Watch>>,
+    watch: &Watching,
     data: &ComputerActivityData,
     last: &mut Option<Instant>,
 ) {
@@ -176,8 +181,8 @@ fn show(pump: &Pump) {
 }
 
 /// The agent went idle, or the person resumed: hide the banner, give the key back.
-fn quiet(pump: &Pump, watch: &Arc<Mutex<Watch>>) {
-    let mut held = watch.lock().unwrap_or_else(|e| e.into_inner());
+fn quiet(pump: &Pump, watch: &Watching) {
+    let mut held = watch.lock();
     held.key = None;
     held.pressed = None;
     pump.run(|shell, _| {
@@ -189,8 +194,8 @@ fn quiet(pump: &Pump, watch: &Arc<Mutex<Watch>>) {
 }
 
 /// Hold the stop key while an agent acts: Escape held for `HOLD`, any other chord at once.
-fn hold_key(pump: &Pump, core: &Core, watch: &Arc<Mutex<Watch>>) {
-    let mut held = watch.lock().unwrap_or_else(|e| e.into_inner());
+fn hold_key(pump: &Pump, core: &Core, watch: &Watching) {
+    let mut held = watch.lock();
     if held.key.is_some() {
         return;
     }
@@ -221,9 +226,9 @@ fn hold_key(pump: &Pump, core: &Core, watch: &Arc<Mutex<Watch>>) {
 }
 
 /// The stop key went down (`pressed`) or up.
-pub fn key(shell: &Shell, watch: &Arc<Mutex<Watch>>, pressed: bool) {
+pub fn key(shell: &Shell, watch: &Watching, pressed: bool) {
     let core = Arc::clone(&shell.desk.core);
-    let mut held = watch.lock().unwrap_or_else(|e| e.into_inner());
+    let mut held = watch.lock();
     if !held.hold {
         if pressed {
             core.stop_computer();
@@ -237,7 +242,7 @@ pub fn key(shell: &Shell, watch: &Arc<Mutex<Watch>>, pressed: bool) {
             let watch = Arc::clone(watch);
             std::thread::spawn(move || {
                 std::thread::sleep(HOLD);
-                let still = watch.lock().unwrap_or_else(|e| e.into_inner()).pressed;
+                let still = watch.lock().pressed;
                 if still == Some(down) {
                     core.stop_computer();
                 }

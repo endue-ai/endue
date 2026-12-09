@@ -64,6 +64,13 @@ coverage:
 test-sanitized *args:
     node scripts/sanitized.mjs "$@"
 
+# For a change to the hand-off: crates/desk-handoff, the shell's render_thread.rs, composed_retired.rs
+# and frame.rs. Its flag would build the workspace again, so it builds in target/loom, and in release:
+# there a ranked lock's test is that it checks nothing.
+# The frames' way to the render thread in every order its threads can run in, under loom (#925)
+test-loom:
+    RUSTFLAGS="--cfg loom" cargo test -p desk-handoff --test loom --test ranked --release --target-dir target/loom
+
 # Runtime tests in headless Chromium on the browser bridge stub, four workers at most; Playwright
 # arguments pass through (`just test-e2e e2e/shell.spec.ts --update-snapshots`; ADR 0018, ADR 0144)
 [positional-arguments]

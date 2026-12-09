@@ -7,10 +7,13 @@
 //! compositor asks on every plan.
 
 use std::collections::{BTreeSet, HashMap};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 
 use desk_bridge::{AppKind, AppManifest, SurfaceOpens, SurfacePlacement, SurfaceWindow};
 use desk_core::Core;
+use desk_handoff::Ranked;
+
+use crate::locks;
 
 pub use desk_wm::app_of;
 
@@ -128,10 +131,10 @@ impl App {
 struct Known {
     switch: Switch,
     core: OnceLock<Arc<Core>>,
-    apps: Mutex<HashMap<String, Option<App>>>,
+    apps: Ranked<locks::Manifests, HashMap<String, Option<App>>>,
     /// Whether each app's windows open out, as `handed` answered: the compositor asks on
     /// every look, so the answer is kept apart from the manifest it came from.
-    handed: Mutex<HashMap<String, bool>>,
+    handed: Ranked<locks::OpensOut, HashMap<String, bool>>,
 }
 
 fn known() -> &'static Known {
@@ -139,8 +142,8 @@ fn known() -> &'static Known {
     KNOWN.get_or_init(|| Known {
         switch: Switch::parse(desk_env::DESK_APP_WINDOWS.get().as_deref()),
         core: OnceLock::new(),
-        apps: Mutex::default(),
-        handed: Mutex::default(),
+        apps: Ranked::default(),
+        handed: Ranked::default(),
     })
 }
 
@@ -157,7 +160,7 @@ pub fn know(core: &Arc<Core>) {
 /// Window settings for the installed app, cached for the session.
 pub fn app(id: &str) -> Option<App> {
     let known = known();
-    let mut apps = known.apps.lock().unwrap_or_else(|e| e.into_inner());
+    let mut apps = known.apps.lock();
     if let Some(app) = apps.get(id) {
         return app.clone();
     }
@@ -177,7 +180,7 @@ pub fn handed(key: &str) -> bool {
         return false;
     }
     let id = app_of(key);
-    let mut handed = known.handed.lock().unwrap_or_else(|e| e.into_inner());
+    let mut handed = known.handed.lock();
     if let Some(yes) = handed.get(id) {
         return *yes;
     }
