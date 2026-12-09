@@ -47,6 +47,8 @@ const MAIN_COMMANDS: &[&str] = &[
     "compositor_focus",
     "compositor_input",
     "compositor_input_state",
+    // A method CEF calls panics on purpose, for a check in development builds (ADR 0429).
+    "compositor_panic",
     // The window manager (#80): a press the page found starts a gesture, a window command; the
     // runtime's edits of its state and what desk.windows.list answers (#83).
     "compositor_grab",
@@ -269,6 +271,7 @@ mod tests {
             "compositor_focus",
             "compositor_input",
             "compositor_input_state",
+            "compositor_panic",
             "compositor_grab",
             "compositor_wm",
             "app_window",
