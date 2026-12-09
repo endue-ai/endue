@@ -81,7 +81,7 @@ export function createTerminals(
   const key = keyOf(instance);
   const keeper = createKeeper({ state, bridge, key });
   /** The reload snapshot and the layout kept for a restart, written when things settle (keep.js). */
-  const { flush, changed, printed } = createPace(
+  const { flush, changed, printed, starts } = createPace(
     () => keeper.write(next, shown, tabset, held),
     snapshotMs,
     restMs,
@@ -102,7 +102,10 @@ export function createTerminals(
     retitle,
     say,
     changed,
-    started: protection.reset,
+    started(session) {
+      protection.reset(session);
+      starts();
+    },
     t,
   });
 

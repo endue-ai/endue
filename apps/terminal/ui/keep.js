@@ -109,6 +109,7 @@ export function createPace(write, settleMs, restMs) {
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let resting;
   let waits = false;
+  let first = false;
   const now = () => {
     clearTimeout(settling);
     clearTimeout(resting);
@@ -130,10 +131,15 @@ export function createPace(write, settleMs, restMs) {
     },
     /** Something the person or the desk did: written once it settles. */
     changed,
+    /** A program starts: what it prints first, a shell its prompt, waits for no rest. */
+    starts() {
+      first = true;
+    },
     /** A program printed or named itself. */
     printed() {
-      if (resting === undefined) changed();
+      if (resting === undefined || first) changed();
       else waits = true;
+      first = false;
     },
   };
 }

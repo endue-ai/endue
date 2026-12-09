@@ -7,9 +7,9 @@ import { mount } from "./harness";
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
 afterEach(() => vi.useRealTimers());
 
-const mounted = async () => {
+const mounted = async (after = 10_000) => {
   const m = await mount({ snapshotMs: 250, restMs: 5000 });
-  await vi.advanceTimersByTimeAsync(10_000);
+  await vi.advanceTimersByTimeAsync(after);
   const tail = () =>
     (m.host.state as { sessions: Array<{ tail: Array<{ data: string }> }> }).sessions[0]?.tail
       .map((c) => c.data)
@@ -47,6 +47,15 @@ describe("keeping what a terminal shows", () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(saves() - before).toBe(1);
     expect(host.state).toMatchObject({ sessions: [{ title: "Build", named: true }] });
+  });
+
+  it("is done at once for the prompt a terminal starts with, though one was just written", async () => {
+    const { print, saves, tail } = await mounted(1_000);
+    const before = saves();
+    print("$ ");
+    await vi.advanceTimersByTimeAsync(500);
+    expect(saves() - before).toBe(1);
+    expect(tail()).toBe("$ ");
   });
 
   it("loses no output when the desk puts the page to sleep", async () => {
