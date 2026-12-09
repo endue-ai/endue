@@ -8,6 +8,8 @@ use desk_bridge::{AppManifest, SCHEMAS, ThemePackage};
 use serde_json::{Value, json};
 
 const MANIFEST_ID: &str = "https://endue.ai/specs/app/v0/app.schema.json";
+/// The longest name of a field, in bytes: what is wrong in the field says the name each time.
+const NAME_MAX: usize = 256;
 
 /// Every schema embedded in desk-bridge (bridge, app and init), for `$ref`s between them.
 #[expect(
@@ -60,6 +62,11 @@ pub fn validate_dir(dir: &Path) -> Result<AppManifest, Vec<String>> {
 pub(crate) fn validate(dir: &Path, text: &str) -> Result<AppManifest, Vec<String>> {
     let value: Value =
         serde_json::from_str(text).map_err(|e| vec![format!("app.json: not valid JSON: {e}")])?;
+    if let Some(name) = long_name(&value) {
+        let start: String = name.chars().take(32).collect();
+        let problem = format!("app.json: the name {start}… is longer than {NAME_MAX} bytes");
+        return Err(vec![problem]);
+    }
     let problems: Vec<String> = validator()
         .iter_errors(&value)
         .map(|error| format!("app.json{}: {error}", error.instance_path()))
@@ -87,6 +94,17 @@ pub(crate) fn validate(dir: &Path, text: &str) -> Result<AppManifest, Vec<String
     match inside(dir, entry) {
         Some(file) if file.is_file() => Ok(manifest),
         _ => Err(vec![format!("app.json: entry {entry} does not exist")]),
+    }
+}
+
+fn long_name(value: &Value) -> Option<&str> {
+    match value {
+        Value::Object(fields) => fields.iter().find_map(|(name, value)| {
+            let long = (name.len() > NAME_MAX).then_some(name.as_str());
+            long.or_else(|| long_name(value))
+        }),
+        Value::Array(items) => items.iter().find_map(long_name),
+        _ => None,
     }
 }
 

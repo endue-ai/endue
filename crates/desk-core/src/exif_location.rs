@@ -19,7 +19,9 @@ fn jpeg(mut bytes: Vec<u8>) -> Vec<u8> {
     if !bytes.starts_with(&[0xFF, 0xD8]) {
         return bytes;
     }
-    let mut drop = Vec::new();
+    let mut out = Vec::with_capacity(bytes.len());
+    // Where what `out` does not have yet starts.
+    let mut kept = 0;
     let mut at = 2;
     while at + 4 <= bytes.len() && bytes[at] == 0xFF {
         let marker = bytes[at + 1];
@@ -37,15 +39,14 @@ fn jpeg(mut bytes: Vec<u8>) -> Vec<u8> {
             if bytes[body..end].starts_with(b"Exif\0\0") {
                 tiff(&mut bytes[body + 6..end]);
             } else if bytes[body..end].starts_with(XMP) {
-                drop.push(at..end);
+                out.extend_from_slice(&bytes[kept..at]);
+                kept = end;
             }
         }
         at = end;
     }
-    for range in drop.into_iter().rev() {
-        bytes.drain(range);
-    }
-    bytes
+    out.extend_from_slice(&bytes[kept..]);
+    out
 }
 
 /// A TIFF block's numbers in its own byte order.
